@@ -1,0 +1,452 @@
+# Plan 105 — Specialised Classes
+
+Plan ID: `specialised-classes`
+Depends on: 94, 98, 104
+Milestone: 18 — *specialised classes*
+Status: `planned` — approved by the owner 2026-11-30, all waves; this document is
+wave 0. Ticket: Industrial/voltaic#22. Execution plan:
+`.maestro/missions/hkt-specialised-classes.plan.md`.
+
+---
+
+## 1. What this plan is, and why it is legal in generation 2
+
+`class Monad m` over a type constructor, **specialised away before emission**. A
+function generic over `m` is a *template*: it is never emitted. Each constructor it is
+used at — `Option`, `Result e`, a user's `Parser` — gets one monomorphic Rust function,
+`__vlt_<fn>_<ctor>`, and each instance says by attribute how its bind is written in Rust:
+as `?` statements, or as a `.method(move |x| …)` closure chain. One plain `do` block
+spends the word plan 55 §9 decision 4 kept reserved for exactly this.
+
+```
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(statement)]
+instance Monad Option
+  pure a = Some a
+  bind m f = f m?
+
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both ma mb = do
+  a <- ma
+  b <- mb
+  pure (a, b)
+```
+
+At `Option`, `both` becomes `fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) ->
+Option<(A, B)> { let a = ma?; let b = mb?; Some((a, b)) }` — the function a Rust author
+would have written by hand. No trait named `Monad`, no GAT, no `dyn` and no class
+parameter reaches the `.vrs`.
+
+This is milestone 1 of the ticket. §6 lists milestone 2, which is named and not leafed.
+
+### 1.1 The generation-2 freeze is on what the seed must parse, and this adds nothing to it
+
+Doc 97 wave 9 (`docs/97 - 99 - The Surface Contraction.md:281-310`) records that after
+row 103's migration **no addition the seed cannot parse is legal**: the version-skew rule
+in `AGENTS.md` demands a seed refresh in the same commit, and a refresh built from a
+generation-2 tree is `built by: g2`, which `blob.rs` refuses and doc 100 §1.2 forbids.
+Row 104's register entry (`docs/89 - Voltaic 2 Plan of Plans.md:235`) carries the same
+conclusion for its three gap rows. Read quickly, that
+forbids this plan outright. Read exactly, it does not, and the difference is the whole
+staging argument.
+
+What the seed must parse is fixed by what the seed is *asked* to compile.
+`crates/voltaic-seed/tests/across_the_turn.rs` asks it two things:
+
+- `the_g2_blob_and_the_tree_agree_on_every_ported_crate` (`:166`) — every crate listed in
+  `seed/GENERATION`, i.e. `crates/*/vlt/`;
+- `the_g2_blob_and_the_tree_agree_on_the_examples` (`:215`) — every `examples/*.vlt`, read
+  off the directory at `:222`.
+
+Doc 97's `as` cast broke the second and nothing else, which is the measurement the freeze
+rests on. The freeze is therefore a freeze on **the tree and the example corpus**, and
+this plan touches neither with new syntax:
+
+| Where the new surface appears | Read by a seed test? |
+|---|---|
+| `crates/voltaic-cli/tests/ui/` and `tests/run/` | no — `voltaic-cli`'s `ui.rs` and `run.rs` run the *tree's* compiler |
+| Lattice, parser, driver and emit fixture directories under `crates/*/tests/` | no — integration tests of the tree's crates |
+| `benchmarks/pairs/` | no — read by `crates/voltaic-bench/tests/zero_cost.rs`; nothing under `crates/voltaic-seed/tests/` names `benchmarks` (checked 2026-11-30; `leaf-bench-pair` re-checks before it writes) |
+| `examples/`, `tests/golden/`, `crates/*/vlt/` | **never** in this plan |
+
+The compiler's own `.vlt` is edited — `voltaic-ast/vlt/expr.vlt` gains a variant — but in
+generation-2 syntax only, so the blob still reads every file it is given. And the tree's
+output on every input the seed gate compares must stay **byte-identical** to the blob's,
+which is why every code leaf in §7 carries `cargo nextest run -p voltaic-seed` as its
+seed invariant.
+
+The cost is stated rather than hidden: a feature that may not appear in `examples/` has
+no golden and no place in the tour. That is the generation-3 promotion in §6.2, and it is
+the same deferral row 104 recorded for its gap rows — except that here the capability
+ships now and only its *showcase* waits.
+
+### 1.2 Why this is not the `with M` venue, and what it answers instead
+
+Doc 93 §6 and doc 86 §5.6 name the venue for general monadic comprehension as a `with M`
+block modifier, deferred because *"shipping an effect row and a user-monad construct in the
+same generation would mean two answers to one question on day one"*. This plan is the
+reopening, by a different route, and the two-answers objection is answered by scope: the
+effect row stays the closed answer for its seven effects, and classes answer the user's own
+types. The amendments to docs 86, 93, 80-86, `DECLINED.md` and the register are wave 0's
+other leaf, `leaf-charter-amendments`; this document is what they cite.
+
+---
+
+## 2. The admitted fragment, and what it refuses
+
+### 2.1 Kinds are arity, and only `* -> *` is admitted
+
+Lattice's `Ty` is `Hole | Con { name, args } | Nil`
+(`crates/voltaic-lattice/vlt/ty.vlt:8-15`), and constructors unify by same name and same
+arity (`unify.vlt:57-65`). This plan adds one variant:
+
+```
+Apply { head Variable, args Vec<Ty> }
+```
+
+`head` is always a **variable**. A concrete constructor is already a `Con`, so `Apply`
+exists only for `m<x>` where `m` is a class parameter. A constructor *value* is a
+`Con { name, rest }` read as `λx. name<x, rest…>`.
+
+**The applied argument fills the first Rust type argument.** `Option<T>`, `Result<T, E>`
+and `Vec<T>` all carry their element first, so `instance Monad (Result e)` means
+`m x = Result<x, e>`. Unifying `Apply { m, [x] }` with `Con { n, [b0, b1, …] }` binds
+`m ↦ Con { n, [b1, …] }` and `x ~ b0`. That is deterministic, first-order, and complete
+for every specialisation: no higher-order unification is ever attempted.
+
+The alternative was an explicit hole, `instance Monad (Result _ e)`, which needs
+`TypeApp.args` to admit `_` — an AST change for a convention every standard container
+already satisfies. The owner chose the first-argument convention on 2026-11-30. A type
+whose element is not its first argument is not an instance in milestone 1; it is written
+with a newtype that puts it first.
+
+### 2.2 What makes a class higher-kinded is syntactic
+
+A class is higher-kinded iff it has **exactly one parameter**, that parameter appears
+**applied** (`m<…>`) in a member signature, and **no member takes a receiver**. The test
+reads the declaration and nothing else.
+
+That is what keeps every existing class meaning what it meant. A class parameter in
+generation 2 is a trait parameter and the implementing type is `Self`
+(`examples/receiver.vlt:65-83`, `class Scale t` becoming `impl Scale<f64> for Meters`); no
+existing class applies its parameter, so none can become higher-kinded by accident.
+`class Scale t` is a fixture of `leaf-kinds` precisely to assert that it does not.
+
+### 2.3 Templates need a written signature
+
+A template is a function whose written signature carries a bound naming a higher-kinded
+class:
+
+```
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+```
+
+Inferring higher-kinded generality for a signatureless function is out of scope: it is the
+one place this design would have to *choose* a generalisation rather than compute one. A
+signatureless function that uses a plain `do` is not a template; it gets a monomorphic
+instance from its context (§5).
+
+Lattice's globals stay monomorphic. `Scheme` and `instantiate` exist in
+`crates/voltaic-lattice/vlt/scheme.vlt:25-40` and have never been called — `lib.vlt` only
+re-exports them — and `lookup` returns the stored type unchanged
+(`generate.vlt:442-447`). This plan instantiates **only template schemes and higher-kinded
+class members**; every other global keeps `written_globals`' path (`generate.vlt:138-144`).
+That narrowness is what keeps every existing `.vlt.sig` sidecar and every existing
+`Outcome` identical.
+
+### 2.4 Each excluded shape, and its code
+
+| Shape | Code | Why it is refused |
+|---|---|---|
+| A class parameter applied in a class with two parameters, or with a receiver member | `VLT0129 KindShape` | §2.2's test failed; the class is not higher-kinded and cannot apply its parameter |
+| `m<a, b>` — a constructor applied to two arguments | `VLT0129` | only `* -> *` is admitted (§2.1) |
+| `m` used bare, or as a field type in a `data` | `VLT0129` | a constructor of kind `* -> *` is not a type, and Rust has nowhere to put one |
+| An instance argument with the same name as a template type variable | `VLT0129` | milestone 1 does not alpha-rename silently (§3.3) |
+| No instance resolvable for a plain `do` | `VLT0130 InstanceUnresolved` | §5 |
+| A template named outside call position (passed as a value) | `VLT0130` | the only reachable form of higher rank; it needs a `forall` Voltaic does not have |
+| A higher-kinded instance with no `voltaic::lowering` attribute, an unknown form, or a `bind`/`pure` body outside §4's shapes | `VLT0131 LoweringShape` | §4 |
+| A worklist pair whose constructor is not ground, or more than 64 pairs from one root | `VLT0132 SpecialisationDiverges` | polymorphic recursion over `m` has no finite specialisation |
+
+The four codes continue the error band after `VLT0128 SignatureNotInferred`
+(`crates/voltaic-diag/vlt/code.vlt:41,91`); lints live in the 1000s
+(`LatticeConflict = 1004`, `:95`). Each is added by the leaf that first raises it, with its
+`tests/ui` case in the same commit, because `crates/voltaic-cli/tests/code_coverage.rs`
+fails on a code no `.stderr` contains and its `NOT_YET_REACHABLE` list (`:26`) is empty and
+should stay so.
+
+`VLT0130` is deliberately the sibling of `VLT0128`: both say Voltaic cannot compute what
+to write, and both refuse rather than guess.
+
+### 2.5 The instance header is load-bearing here, and row 98 plans to delete it
+
+A higher-kinded instance is declared with an `instance` header whose target is a
+parenthesised application — `instance Monad (Result e)` — and the header's leading trivia
+is where `#[voltaic::lowering(..)]` is read from. Row 98's §1 plans to **delete** the
+`instance` header in favour of structural satisfaction by receiver pattern
+(`docs/96 - 98 - Structural Classes.md:12`). §2.2 requires that a higher-kinded class's
+members take **no receiver**, so a receiver pattern cannot attach them. If row 98's
+remaining leaves land as written, a higher-kinded instance needs a declaration site that
+row does not provide. This plan keeps the header for higher-kinded instances only, and
+that is an exception row 98 must carry, not an oversight. Recorded here so whichever row
+lands second sees it.
+
+---
+
+## 3. Specialisation
+
+### 3.1 Lattice answers, the driver rewrites, the emitter stays dumb
+
+Lattice produces a span-keyed `Instantiation` table: each template call span, and each
+`do` span, mapped to the constructor `Ty` it was used at. A new driver pass, `specialise`,
+runs inside `analyse_at` after annotation:
+
+1. seed a worklist with every `(template, constructor)` pair the table records in
+   non-template code;
+2. for each pair, clone the template's `FnDecl`, rename it (§3.3), substitute `m<X>` in
+   every `TypeExpr` and drop the higher-kinded bound;
+3. re-solve the copy, so the calls and `do`s inside it resolve against the concrete
+   constructor — which may push new pairs;
+4. rewrite call sites to the copy's name, inline `pure` and rewrite each `do` (§4);
+5. erase higher-kinded classes, their instances and the templates themselves (§3.4).
+
+The emitter receives an ordinary monomorphic `Program` plus one new form,
+`Expr::Do { form = Statement }`.
+
+`analyse_at` (`crates/voltaic-driver/vlt/annotate.vlt:45`) is the one wiring point because
+every emitting path goes through it: `compile_tree.vlt:19`, `compile_dir.vlt:30`,
+`check.vlt:22` and `migrate.vlt:8` in the driver, `crates/voltaic-cli/vlt/build_command.vlt:14`,
+and `crates/voltaic-mcp/vlt/tools.vlt:21`. The call-site and `do` rewrites are new `Pass`
+variants in `crates/voltaic-driver/vlt/visit.vlt:18-98`, the existing rewriter, rather than
+a second walker.
+
+### 3.2 Two rejected alternatives
+
+**Rejected: the emitter consumes a span-keyed table.** Copies call other templates, so
+specialisation is a fixpoint over the AST. Doing it in the printer would mean the emitter
+clones bodies and owns a worklist; `voltaic check` and the `.vrs.map` would both describe a
+program that never existed as an AST; and the `MethodScope` thread-local the emitting paths
+already enter (`build_command.vlt:22`, `check.vlt:31`, `compile_dir.vlt:33`) would grow from
+a lookup table into a second compiler stage hidden inside `Sink`.
+
+**Rejected: specialise inside Lattice.** Doc 86 §3 makes Lattice an inference engine whose
+job is to compute what the emitter writes down. An AST rewriter is not that, and putting one
+there would make Lattice the only crate that both answers questions about a program and
+changes it.
+
+### 3.3 Naming
+
+A copy is named `__vlt_<fn>_<constructor snake>`: `__vlt_both_option`, `__vlt_both_result`.
+The prefix is `AGENTS.md`'s generated-identifier rule, so a copy cannot collide with a user
+name. There is **one copy per `(fn, constructor)`**, not per instantiation: the instance's
+remaining arguments — `e` in `Result e` — stay Rust generics on the copy, so a call at
+`Result<_, IoError>` and one at `Result<_, ParseError>` share `__vlt_both_result<…, E>`.
+That is why a clash between an instance argument and a template type variable is `VLT0129`
+rather than a silent rename: milestone 1 would rather refuse than print a generic list the
+author did not write.
+
+### 3.4 Erasure, and where the comments go
+
+A higher-kinded class has no Rust counterpart, its instances are consumed as lowering
+oracles (§4), and a template is replaced by its copies. All three are removed from the
+`Program` before emission, so none reaches the `.vrs`.
+
+Comments do. Doc 02 §10.1 makes comments trivia that must reach the generated `.vrs`, and
+today `emit_class` and `emit_instance` write an item's leading trivia before the item
+(`crates/voltaic-emit/vlt/datatype.vlt:27-49,354-376`). An erased item's leading comment
+trivia therefore **moves to the next emitted item**. The one thing dropped is the
+`voltaic::lowering` attribute, which is consumed exactly as `voltaic::allow` is
+(`crates/voltaic-emit/vlt/sink.vlt:448-450`; `docs/GRAMMAR.md:83` records that exception
+and gains this one beside it) — an unconsumed `voltaic::` attribute is rustc's `E0433`.
+
+---
+
+## 4. Lowering contracts
+
+The instance's own members are the oracle for how its bind is written; the
+`#[voltaic::lowering(..)]` attribute on the instance picks which of two forms that is. Both
+forms already exist in the emitter, which is why neither needs a new lowering.
+
+### 4.1 `#[voltaic::lowering(statement)]` — `bind m f = f m?`
+
+The only accepted `bind` body in milestone 1. The `?` statement form is already in the
+emitter: `BindMode { Await, Question }` is a thread-local and `emit_bind` writes
+`let p = e?;` under `Question` (`crates/voltaic-emit/vlt/binding.vlt:54-85,205-216`),
+entered for a `try` block at `crates/voltaic-emit/vlt/expr.vlt:280-289`.
+
+- **At a function-body tail whose declared return head is the constructor**, the `do`
+  becomes `Expr::Do { form = Statement }` and its rows are spliced into the function body as
+  `let p = e?;` statements. That is `leaf-emit-statement`, in `emit_body`
+  (`crates/voltaic-emit/vlt/item.vlt:56`).
+- **Anywhere else** the `do` is rewritten to the existing `Expr::TryBlock`, which lowers to
+  an immediately-invoked closure. `benchmarks/pairs/try_block.vlt` and `.rs` already prove
+  that closure free at `-O`.
+
+Neither case is a diagnostic. A non-tail statement-form `do` is not an error the author has
+to work around; it is the same program, lowered through a construct that already has a
+zero-cost proof.
+
+### 4.2 `#[voltaic::lowering(closure)]` — `bind m f = .method f m`
+
+`method` becomes `Expr::BindBlock { method }`, the node `do .method` already parses to
+(`crates/voltaic-parser/vlt/block.vlt:41-54`) and the emitter right-folds into
+`recv.method(move |x| rest)` (`binding.vlt:33-52`, dispatched at `expr.vlt:290`). The emitted
+text is therefore **exactly** `do .method`'s, by construction rather than by test — and
+`tests/golden/bind.vrs`'s `doubled` (`:70-72`) is the witness `leaf-corpus-grammar`
+compares against.
+
+### 4.3 `pure` is inlined, and it is the author's
+
+`pure a = <expr>`, with `a` used exactly once in `<expr>`, is inlined by substitution:
+`pure x` at `Option` becomes `Some x`. A `pure` body that uses its argument twice or not at
+all is `VLT0131`, because substitution would duplicate or drop an expression.
+
+This is a **user-written** member, not a fabricated one. Doc 80-86 §6 says *"No `pure`,
+ever"* and doc 93 §6 says fabricating `pure` would be the inference doc 86 §2 clause 1
+forbids; both are about the compiler inventing a constructor the author did not name. Here
+the author names it, in the instance, and the compiler copies it. The amendment to doc
+80-86 §6 says so in those words.
+
+### 4.4 What is refused
+
+A higher-kinded instance with no `voltaic::lowering` attribute, with a form other than
+`statement` or `closure`, or whose `bind` or `pure` is outside the shapes above, is
+`VLT0131`. Milestone 1 reads two shapes and refuses the rest rather than pattern-matching
+an arbitrary body into one of them.
+
+---
+
+## 5. How a plain `do` finds its instance
+
+First match wins:
+
+1. **The template's `m`, in a copy.** Inside `__vlt_both_option`, `m` is `Option`.
+2. **The enclosing function's declared return head**, when the `do` is the body's tail.
+3. **An ascription on the binding** the `do` is assigned to.
+4. **Lattice's inference over the rows** — each row's value unifies with
+   `Apply { m, fresh }`, and the first row that fixes `m` fixes it for the block.
+
+None ⇒ `VLT0130 InstanceUnresolved`.
+
+The order puts what the author **wrote** before what Lattice **inferred**, which is doc 86
+§8's posture: inference is never invisible, so where a written answer exists it wins and the
+inferred one is only consulted when nothing was written.
+
+Plain `do` is reserved today: `bind_block` raises `VLT0114 ReservedWord` when `do` is not
+followed by `.` (`crates/voltaic-parser/vlt/block.vlt:43-45`), and
+`crates/voltaic-cli/tests/ui/reserved_do.vlt` pins it. `leaf-surface-do` spends that
+reservation: `do` with no `.` parses to `Expr::Do { form = Unresolved }`, and `do` used as
+an identifier is still `VLT0114`. Until `leaf-specialise` lands, every `Expr::Do` reaching
+`analyse_at` is refused as `VLT0130`, so the surface is never accepted and then emitted
+wrong in between.
+
+`do .method` is untouched: it keeps its own node and its own path, so no program that is
+valid today can start raising `VLT0130`. `examples/bind.vlt` and its golden are the witness.
+
+`Expr::BindBlock` is matched at nine places in six files —
+`crates/voltaic-ast/vlt/expr.vlt:86,264,287`, `crates/voltaic-driver/vlt/visit.vlt:151`,
+`crates/voltaic-emit/vlt/expr.vlt:290`, `crates/voltaic-fmt/vlt/expr_text.vlt:120,294`,
+`crates/voltaic-lattice/vlt/infer_row.vlt:92` and `crates/voltaic-parser/vlt/block.vlt:50` —
+and `Expr::Do` is added at the same nine.
+
+---
+
+## 6. Milestone 2, and generation 3
+
+### 6.1 Milestone 2 — named, not leafed
+
+- **The parameter form.** `StateT s n` lowered as a `&mut S` parameter, `ReaderT` as `&R`,
+  `WriterT` likewise; transformer stacks and how two forms compose.
+- **`Future`.** Not a Rust type constructor — an `impl Future<Output = T>` has no name to
+  apply — so a `.await` statement instance needs a design of its own.
+- **`Iterator`.** `flat_map` takes an `FnMut`, and a bind row that uses a captured value
+  twice would need the implicit clone `AGENTS.md` declines non-negotiably. The answer is a
+  diagnostic at the bind row, never a clone.
+- **id_effect's `Effect`.** Its `Send + 'static` bounds make some closures unwritable; again
+  a diagnostic at the row.
+- **Cross-file and cross-crate templates.** Templates are erased in the file that declares
+  them, so a call from another file would name a function that is never emitted — rustc's
+  `E0425`. Fixing it means publishing templates in the `.vlt.sig` sidecar. Milestone 1 also
+  inherits `AGENTS.md`'s rule that an `instance` must sit in its `class`'s file.
+- **Explicit `bind` calls** under statement form.
+- **The fate of `do .method`**: kept as sugar beside plain `do`, or retired. Milestone 1
+  keeps it, unchanged, by construction (§4.2).
+- Per-instance law tests; a code-size report on copies; and dogfooding against the
+  dotfiles' 176 `.flat_map (move \…)` chains.
+
+### 6.2 Generation 3: promotion to `examples/`
+
+§1.1's staging is what makes milestone 1 legal, and its cost is that the feature has no
+example and no golden. Promotion to `examples/` with goldens is a generation-3 act: it is
+the first moment a seed exists that can parse the surface, so it is the first moment the
+example corpus may use it.
+
+---
+
+## 7. Leaves
+
+Common to every code leaf: edit `.vlt`, never `src/*.rs`; regenerate with
+`VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test port` and each touched `.vlt.sig`;
+the crate's test count must not drop; `cargo nextest run -p voltaic-seed` green (§1.1);
+`bin/with-devenv moon run :check :lint :test`, exit code checked.
+
+| Wave | Leaf | What | Depends on | Gate |
+|---|---|---|---|---|
+| 0 | `leaf-charter-design-doc` | this document | — | `--test design --test plan_orientation --test generation_headers` |
+| 0 | `leaf-charter-amendments` | `DECLINED.md`, doc 86 §5.6, doc 93 §6, doc 80-86 §6, register row 105 | — | `--test declined --test status --test design` |
+| 1 | `leaf-surface-do` | plain `do` parses to `Expr::Do`; refused as `VLT0130` until wave 3 | — | `-p voltaic-parser`, `--test ui --test code_coverage` |
+| 1 | `leaf-tree-sitter` | `grammar.js`: plain `do`, parenthesised instance target; corpus cases | — | `--test tree_sitter --test editors` |
+| 1 | `leaf-kinds` | `Ty::Apply`, constructor-variable unification, `Kind` check | — | `-p voltaic-lattice`, `--test sidecars_current --test inferred --test annotate_before_emit` |
+| 2 | `leaf-instantiate` | template schemes; per-call-site and per-`do` `Instantiation` table | kinds, surface-do | `-p voltaic-lattice`, `--test sidecars_current --test inferred` |
+| 2 | `leaf-instances` | read `voltaic::lowering`, validate shapes, erase with comment relocation | kinds | `-p voltaic-driver`, `--test ui --test code_coverage --test check` |
+| 2 | `leaf-emit-statement` | splice a statement-form `Do` into the body under `BindMode::Question` | surface-do | `-p voltaic-emit` |
+| 3 | `leaf-specialise` | the worklist: copies, call rewrites, `pure`, `do` | instantiate, instances, emit-statement | `-p voltaic-driver`, `--test ui --test code_coverage --test source_map` |
+| 4 | `leaf-corpus-grammar` | `tests/run` and `tests/ui` corpus; `GRAMMAR.md` rows | specialise, tree-sitter | `--test run --test grammar_inventory --test construct_coverage --test keyword_usage --test tree_sitter` |
+| 4 | `leaf-bench-pair` | `benchmarks/pairs/specialised_try` — a template at `Result` and its hand-written `?` twin | specialise | `-p voltaic-bench` |
+| 5 | `leaf-release` | `CHANGELOG.md`, 0.3.0 → 0.4.0, register status, §10 below | corpus-grammar, bench-pair | the full gate |
+
+The owner gate sits between wave 0 and wave 1. Leaves within a wave touch disjoint files.
+
+---
+
+## 8. Gate
+
+```bash
+bin/with-devenv moon run :check :lint :test        # exit code, not output text
+bin/with-devenv cargo nextest run -p voltaic-seed  # blob/tree agreement, fixpoint
+bin/with-devenv ./vlt-fmt.sh --check
+git diff --stat bc9942b -- examples/ tests/golden/ seed/   # must be empty
+```
+
+The last line is §1.1 as a command. A diff under `examples/`, `tests/golden/` or `seed/`
+means the staging leaked, and `across_the_turn.rs` would say so on the blob side anyway.
+
+---
+
+## 9. Decision log
+
+| Decision | Why |
+|---|---|
+| Specialise in a driver pass inside `analyse_at` | one wiring point for every emitting path; the emitter stays a printer (§3.1) |
+| Not in the emitter, not in Lattice | a fixpoint over the AST is neither a printer's job nor an inference engine's (§3.2) |
+| Only `* -> *`, first-argument convention | first-order, deterministic unification; matches every standard container; no AST change (§2.1) |
+| Higher-kinded-ness is syntactic | existing classes cannot change meaning (§2.2) |
+| Templates need a written signature | inferring higher-kinded generality would be a choice, not a computation (§2.3) |
+| Instantiate only template schemes | every existing sidecar and `Outcome` stays identical (§2.3) |
+| `__vlt_<fn>_<ctor>`, one copy per constructor | generated-identifier rule; instance arguments stay Rust generics (§3.3) |
+| The instance's members are the lowering oracle | both forms already exist in the emitter; the author names the bind (§4) |
+| Non-tail statement form falls back to `TryBlock` | an existing construct with a zero-cost proof, not a diagnostic (§4.1) |
+| `pure` inlined, written by the author | doc 80-86 §6 forbids a *fabricated* `pure`, and this one is not (§4.3) |
+| Written answers before inferred ones in `do` resolution | doc 86 §8: inference is never invisible (§5) |
+| `VLT0129`–`VLT0132` in the error band | errors are the 100s, lints the 1000s (§2.4) |
+| New syntax only in test corpora, fixtures and bench pairs | the generation-2 freeze is on what the seed must parse (§1.1) |
+| Comments of erased items move to the next item | doc 02 §10.1 (§3.4) |
+
+---
+
+## 10. Result
+
+Not started. Wave 0 is this document and its amendments; findings are recorded here as
+the leaves land.

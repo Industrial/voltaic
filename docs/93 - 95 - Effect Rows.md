@@ -223,6 +223,33 @@ would mean two answers to one question on day one, and the row is the one that p
 for itself (§1.1's 2.85×). The venue is a later generation, and the condition is that
 the effect row has been in use long enough to know which of the two people reach for.
 
+**Answered 2026-11-30 by plan 105, and not in the form sketched.**
+`docs/103 - 105 - Specialised Classes.md` takes the venue with a user-declared
+`class Monad m` over a `* -> *` constructor and a plain `do` that resolves to the
+author's instance — not a `with M` modifier, because `with` is doc 30 §3.3's callback
+bind (doc 86 §5.6 has the correction). The final row still fabricates no `pure`: a
+`pure` the instance's author wrote is inlined, which is the author's text and not a
+choice the solver makes. It arrives in generation 2's register rather than a later
+generation's, with its surface staged in the test corpora rather than `examples/` until
+a generation 3 promotes it (doc 103 §1).
+
+The "two answers to one question" objection is answered by giving the two answers
+different questions. **The effect row remains the closed answer for the seven built-in
+effects**: its alphabet, doc 86 §5.4's termination argument and the counting bound in
+the decision log below are untouched, it stays implicit and inferred, and no instance
+can add an eighth effect. **A class answers user types**, which the row by
+construction cannot name, and only where the author has written an instance and a
+`do`. An author *can* write an instance for `Option` or `Result` as well, and then
+both routes reach the same type; the row is still the default there, because it needs
+nothing written, and the class is the explicit opt-in.
+
+The order of arrival is the one this section asked for. The row came first — the
+alphabet, the lattice and propagation shipped as row 95's leaves 1 and 2 on
+2026-11-14 — and classes second, as row 105, planned 2026-11-30. The condition above
+was **not** measured: nobody has counted which of the two people reach for. It was set
+aside because the two are no longer substitutes, which is a different argument from
+the one the condition asked for, and is recorded as such.
+
 Also out of scope: user-declared effects (§1.2), resumable handlers (doc 87 §22.2),
 and modes — row 96, even though a discharge creates mode constraints.
 
@@ -253,6 +280,7 @@ None. Emerald had no effect system; its fallibility story was `Result` by hand.
 | `else` chooses its own lowering | doc 03 §12.1's problem, solved by the reversal (§1.4) |
 | `async` still ships without an executor | clause 2, unchanged from generation 1 |
 | Defer `with M` | two answers to one question on day one is worse than a named debt |
+| Take the venue as specialised classes, not `with M` (2026-11-30, row 105) | the row stays the closed answer for the seven effects and a class answers user types, so the two are not one question; `with` was already doc 30 §3.3's bind. Supersedes the row above's form, not its order: the row arrived first (§6) |
 
 ---
 

@@ -263,6 +263,13 @@ opposite of this row's situation: the lowering is the author's named method.
 **No `pure`, ever.** §1.4. Haskell programmers will find the final row verbose, and the
 verbosity is load-bearing.
 
+*Narrowed 2026-11-30 to "no **fabricated** `pure`".*
+`docs/103 - 105 - Specialised Classes.md` §4 inlines a `pure` the author wrote as an
+instance member — `pure a = Some a` makes `pure x` emit `Some x` — and that is a
+substitution of the author's own text, not a choice among `Ok`, `Some` and `iter::once`.
+What §1.4 refused, Voltaic inventing the final row's wrapper, stays refused, and under
+`do .method` the final row is still written out.
+
 **One block, one bind method.** A block that needs both `await` and `and_then` nests two blocks.
 Precondition 5 confirms this works; a combined modifier is not in scope and §9 decision 4 is why.
 
@@ -272,6 +279,15 @@ row makes the third meaning open-ended rather than adding a fourth position.
 **Nothing here is a monad.** There is no `Monad` class, no law, and no check that the named method
 behaves like a bind. Voltaic cannot check it, rustc cannot check it, and this document should not
 imply otherwise.
+
+*Superseded 2026-11-30 by doc 103, for plain `do` only.* `do .method` is unchanged in
+milestone 1, and the paragraph above still describes it exactly.
+`docs/103 - 105 - Specialised Classes.md` adds a user-declared `class Monad m` that a
+plain `do` resolves through, so there now is a `Monad` class — the author's, never the
+compiler's, which ships no class and no instance (doc 86 §7.4). The rest of the
+paragraph stands: no law is checked, and an instance's `bind` is the author's claim,
+which rustc type-checks and nothing verifies further. Per-instance law tests are
+milestone 2's (doc 103 §6).
 
 ---
 

@@ -253,6 +253,19 @@ probe's own bug**. A predicted grade is worth what a prediction is worth.
 
 ---
 
+## Milestone 18 — specialised classes
+
+One row, added 2026-11-30, and the first that adds to the language after the turn
+rather than toward it. Its new surface is staged in `crates/voltaic-cli/tests/` and
+fixture files, never in `examples/` or the compiler's own `.vlt`, so the freeze row 104
+records — on what the seed must parse — is not crossed (doc 103 §1).
+
+| # | Plan | Scope | Status | Depends on |
+|---|---|---|---|---|
+| 105 | Specialised Classes | `class Monad m` over a `* -> *` constructor, specialised before emission into one monomorphic `__vlt_` function per constructor; plain `do` resolved to the author's instance; per-instance statement (`?`) and closure (`.method`) lowering picked by `#[voltaic::lowering(..)]`; `VLT0129`–`VLT0132`. Milestone 1 only — parameter form, transformers, `Future`/`Iterator`/`Effect` instances and cross-file templates are milestone 2's (doc 103 §6). | `planned` 2026-11-30 — plan approved; wave 0 is doc 103 and the charter amendments to `DECLINED.md`, doc 86 §5.6, doc 93 §6 and doc 80-86 §6 | 94, 98, 104 |
+
+---
+
 ## Dependency graph
 
 ```
@@ -263,6 +276,7 @@ probe's own bug**. A predicted grade is worth what a prediction is worth.
                  └── 98 ──┴────────┘        └── 102 ── 103 ── 104
 
 94, 95, 96, 97 ─────────────────────────────── 101
+94, 98, 104 ────────────────────────────────── 105
 ```
 
 Three rows can run in parallel after 94: 95, 97 and 98 touch disjoint modules and
@@ -280,6 +294,7 @@ all four engines, because it renders their provenance.
 | 15 — the solver | the four engines terminate, agree, and can explain themselves | `tests/solve/` green; bench axes inside doc 88 §4.2's thresholds |
 | 16 — the surface | the language of doc 87 is the language the compiler accepts | `examples/*.vlt` green; 11 keywords in the lexer; `construct_coverage` green with an empty `ALLOW` list |
 | 17 — the turn | the tree is generation 2, and a clean clone builds | `fixpoint` green on g2; `bootstrap.rs` green; `migrate` reports zero `manual` files outstanding |
+| 18 — specialised classes | a user-declared `* -> *` class costs nothing at run time and changes nothing the seed reads | the zero-cost pair for a statement-form copy; `across_the_turn` and `fixpoint` unchanged; `git diff` of `examples/`, `tests/golden/` and `seed/` empty |
 
 ---
 
