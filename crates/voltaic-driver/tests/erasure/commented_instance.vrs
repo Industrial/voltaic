@@ -1,0 +1,14 @@
+// Doc 103 §3.4: a higher-kinded class has no Rust counterpart, so it is
+// erased, and this comment moves to the next item that is emitted.
+
+// Option binds with `?`, so its `do` rows become `let` statements.
+
+// Result binds through `.and_then`, and keeps `e` as the copy's generic.
+
+fn doubled(n: u32) -> u32 {
+    n * 2
+}
+
+fn main() {
+    println!("{}", doubled(21));
+}

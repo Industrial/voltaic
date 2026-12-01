@@ -31,3 +31,4 @@ Unresolved.span field
 Unresolved.code field
 Analysis.open field
 Analysis.methods field
+Analysis.instances field

@@ -1,0 +1,99 @@
+//! The lowering contracts: which higher-kinded instances are read, and which
+//! are refused with `VLT0131`.
+//!
+//! Plan 105 leaf-instances (`docs/103 - 105 - Specialised Classes.md` §4).
+//! Milestone 1 reads two `bind` shapes and one `pure` shape and refuses the
+//! rest rather than pattern-matching an arbitrary body into one of them. The
+//! three end-to-end refusals live in `crates/voltaic-cli/tests/ui/`
+//! (`lowering_missing`, `lowering_shape`, and `kind_shape` for `VLT0129`); this
+//! file covers the remaining shapes against [`oracles`] directly, one fixture
+//! file under `tests/lowering/` each.
+
+use std::path::PathBuf;
+
+use voltaic_diag::Code;
+use voltaic_driver::{Lowering, Oracle, Unresolved, oracles};
+use voltaic_parser::parse_source;
+
+fn read(name: &str) -> (Vec<Oracle>, Vec<Unresolved>) {
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/lowering")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  oracles(&program)
+}
+
+/// One `VLT0131`, whose message carries `phrase`.
+fn refused(name: &str, phrase: &str) {
+  let (found, refused) = read(name);
+  assert!(
+    found.is_empty(),
+    "{name}: nothing should be read, got {found:#?}"
+  );
+  assert_eq!(
+    refused.len(),
+    1,
+    "{name}: exactly one refusal, got {refused:#?}"
+  );
+  assert_eq!(refused[0].code, Code::LoweringShape, "{name}");
+  assert!(
+    refused[0].shown.contains(phrase),
+    "{name}: expected {phrase:?} in {:?}",
+    refused[0].shown
+  );
+}
+
+#[test]
+fn a_pure_that_uses_its_argument_twice_is_refused() {
+  refused("pure_twice", "uses `a` 2 times");
+}
+
+#[test]
+fn a_pure_that_binds_a_name_of_its_own_is_refused() {
+  refused("pure_lambda", "not a plain expression");
+}
+
+#[test]
+fn an_unknown_lowering_form_is_refused() {
+  refused("unknown_form", "`parameter` is not a lowering form");
+}
+
+#[test]
+fn a_second_lowering_attribute_is_refused() {
+  refused("two_attributes", "this is a second");
+}
+
+#[test]
+fn a_member_other_than_bind_or_pure_is_refused() {
+  refused("stray_member", "`fmap` is not `bind` or `pure`");
+}
+
+#[test]
+fn an_instance_with_no_bind_is_refused() {
+  refused("no_bind", "has no `bind`");
+}
+
+#[test]
+fn a_second_instance_for_one_constructor_is_refused() {
+  let (found, refused) = read("second_instance");
+  assert_eq!(found.len(), 1, "the first instance is still read");
+  assert_eq!(refused.len(), 1);
+  assert_eq!(refused[0].code, Code::LoweringShape);
+  assert!(
+    refused[0]
+      .shown
+      .contains("already has an instance of `Monad`")
+  );
+}
+
+/// `pure` is optional: an instance without one is read, and a template that
+/// needs it at this constructor is leaf-specialise's to refuse.
+#[test]
+fn an_instance_with_no_pure_is_read() {
+  let (found, refused) = read("no_pure");
+  assert!(refused.is_empty(), "{refused:#?}");
+  assert_eq!(found.len(), 1);
+  assert!(found[0].pure.is_none());
+  assert!(matches!(&found[0].lowering, Lowering::Closure(m) if m.text == "and_then"));
+}

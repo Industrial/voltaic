@@ -6,6 +6,7 @@ module compile_tree
 module annotate
 module judge
 module lint
+module lowering
 module migrate
 module realign
 module remap
@@ -48,6 +49,11 @@ export import compile_tree::write_changed
 export import judge::judge
 export import judge::judgements
 export import lint::lint
+export import lowering::Lowering
+export import lowering::Oracle
+export import lowering::Pure
+export import lowering::erase
+export import lowering::oracles
 export import migrate::Gate
 export import migrate::Side
 export import migrate::apply

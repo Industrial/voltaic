@@ -43,6 +43,7 @@ export data Unresolved {
 export data Analysis {
   export open Vec<Unresolved>,
   export methods Vec<Span>,
+  export instances Vec<crate::lowering::Oracle>,
 }
   deriving (Debug, Clone)
 
@@ -72,10 +73,16 @@ analyse_at program from =
         modes = .clone definition.modes,
       })
   mut open = unresolved_dos program
+  open.extend (crate::lowering::kind_refusals program)
+  read = crate::lowering::oracles program
+  open.extend read.1
+  instances = read.0
+  crate::lowering::erase program
   if .is_empty filled
     return Analysis {
       open,
       methods,
+      instances,
     }
 
   for item in .iter_mut program.items
@@ -100,6 +107,7 @@ analyse_at program from =
   Analysis {
     open,
     methods,
+    instances,
   }
 
 method_spans : &Store -> &Outcome -> &Declarations -> Vec<Span>
@@ -205,11 +213,14 @@ refusals path source open =
 refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved -> .to_string "cannot resolve which instance this `do` binds through"
+  Code::KindShape or Code::LoweringShape -> .clone one.shown
   _ -> format! \-> "cannot infer a signature for `#{one.name}`"
 
 refusal_help : &Unresolved -> String
 refusal_help one = case one.code of
   Code::InstanceUnresolved -> .to_string "a plain `do` takes its bind from a specialised class instance, and none is resolved here. Name the bind method instead, as in `do .and_then` (doc 103 §5)."
+  Code::KindShape -> .to_string "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2)."
+  Code::LoweringShape -> .to_string "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `\#[voltaic::lowering(closure)]` with `bind m f = .method f m`, and a `pure a` that uses `a` exactly once (doc 103 §4)."
   _ -> format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 
 unresolved_dos : &Program -> Vec<Unresolved>

@@ -1,0 +1,14 @@
+error[VLT0129]: `M` is a type constructor of one argument, and is applied here to more than one
+  --> kind_shape.vlt:14:19
+   |
+14 | kept : Monad m => m<a, b> -> m<a, b>
+   |                   ^^^^^^^
+  = help: a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).
+
+error[VLT0129]: `M` is a type constructor of one argument, and is applied here to more than one
+  --> kind_shape.vlt:14:30
+   |
+14 | kept : Monad m => m<a, b> -> m<a, b>
+   |                              ^^^^^^^
+  = help: a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).
+
