@@ -19,6 +19,7 @@ export data Outcome {
   export failures Vec<Failure>,
   export rounds u32,
   export deferred Vec<usize>,
+  export instantiations Vec<crate::instantiation::Instantiation>,
 }
   deriving (Debug, Clone)
 
@@ -52,12 +53,23 @@ solve_with store known =
       apply pair.0 pair.1 known (&mut subst) (&mut failures) (&mut deferred)
     if .len subst != before
       changed := true
+  instantiations = grounded store (&subst)
   Outcome {
     substitution = subst,
     failures,
     rounds,
     deferred,
+    instantiations,
   }
+
+grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation>
+grounded store subst =
+  mut found = Vec::new ()
+  for site in .sites store
+    resolved = crate::instantiation::Instantiation::at site.span (.resolve (&site.constructor) subst)
+    if .is_ground resolved
+      found.push resolved
+  found
 
 apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> ()
 apply at c known subst failures deferred =

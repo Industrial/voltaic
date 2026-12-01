@@ -1,0 +1,4 @@
+first : Vec<u8> -> Option<u8>
+first xs = do
+  a <- .first xs
+  Some a

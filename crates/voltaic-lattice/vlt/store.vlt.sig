@@ -10,10 +10,13 @@ is_empty : Store -> bool @ self shared
 variables : Store -> u32 @ self shared
 at : usize -> Store -> Option<&Constraint> ! none @ index owned, self shared
 all : Store -> &[Constraint] @ self shared
+site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, self shared
+sites : Store -> &[crate::instantiation::Instantiation] @ self shared
 chain : usize -> Store -> Vec<Provenance> @ index shared, self shared
 chain_indices : usize -> Store -> Vec<usize> @ index shared, self shared
 Store.constraints field
 Store.next field
+Store.sites field
 Store.new method
 Store.fresh method
 Store.fresh_hole method
@@ -25,5 +28,7 @@ Store.is_empty method
 Store.variables method
 Store.at method
 Store.all method
+Store.site method
+Store.sites method
 Store.chain method
 Store.chain_indices method
