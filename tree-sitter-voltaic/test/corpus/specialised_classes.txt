@@ -1,0 +1,172 @@
+================================================================
+a higher-kinded class whose members apply its parameter
+================================================================
+
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+----------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (identifier)
+    (block
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (identifier)
+          (identifier)))
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (identifier)
+          (identifier)
+          (identifier)
+          (identifier)
+          (identifier)
+          (identifier))))))
+
+================================================================
+a statement-form instance at a bare constructor
+================================================================
+
+#[voltaic::lowering(statement)]
+instance Monad Option
+  pure a = Some a
+  bind m f = f m?
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (instance_declaration
+    (type_identifier)
+    (type_identifier)
+    (block
+      (equation
+        (identifier)
+        (identifier)
+        (type_identifier)
+        (identifier))
+      (equation
+        (identifier)
+        (identifier)
+        (identifier)
+        (identifier)
+        (identifier)
+        (operator)))))
+
+================================================================
+a closure-form instance at a parenthesised application
+================================================================
+
+#[voltaic::lowering(closure)]
+instance Monad (Result e)
+  pure a = Ok a
+  bind m f = .and_then f m
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (instance_declaration
+    (type_identifier)
+    (type_application
+      (type_identifier)
+      (identifier))
+    (block
+      (equation
+        (identifier)
+        (identifier)
+        (type_identifier)
+        (identifier))
+      (equation
+        (identifier)
+        (identifier)
+        (identifier)
+        (operator)
+        (identifier)
+        (identifier)
+        (identifier)))))
+
+================================================================
+a template whose body is a plain do
+================================================================
+
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both ma mb = do
+  a <- ma
+  b <- mb
+  pure (a, b)
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (bind_block
+      (reserved_word)
+      (statement_block
+        (await_statement
+          (identifier)
+          (identifier))
+        (await_statement
+          (identifier)
+          (identifier))
+        (expression_statement
+          (identifier)
+          (parenthesized
+            (identifier)
+            (identifier)))))))
+
+================================================================
+a named bind is unchanged
+================================================================
+
+lone : Option<u64>
+lone = do .and_then
+  n <- Some 7
+  Some (n + 1)
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (bind_block
+      (reserved_word)
+      (identifier)
+      (statement_block
+        (await_statement
+          (identifier)
+          (type_identifier)
+          (number))
+        (expression_statement
+          (type_identifier)
+          (parenthesized
+            (identifier)
+            (operator)
+            (number)))))))

@@ -69,13 +69,11 @@ module.exports = grammar({
 	// only name a node the grammar has, and `editors.rs` derives its keyword
 	// set from the literals in this file.
 	//
-	// **One spelling still recovers silently**, and it is disclosed rather than
-	// claimed: `found = do` with a block under it drops the `do` and produces no
-	// ERROR node, while `do = 2` produces one — `test/corpus/block_expressions.txt`
-	// asserts the second. That is tree-sitter's lossy recovery, the same class
-	// plan 65 recorded when `tree-sitter parse` could not see a missing hidden
-	// rule. `VLT0114` is the authority on the refusal; this makes the word a
-	// keyword rather than an identifier, which is what an editor needs.
+	// `found = do` with a block under it is a construct again since plan 105 —
+	// the plain `do` of `bind_block` — while `do = 2` is still an ERROR node,
+	// which `test/corpus/block_expressions.txt` asserts. `VLT0114` is the
+	// authority on the refusal; this makes the word a keyword rather than an
+	// identifier, which is what an editor needs.
 	//
 	// Named through [`reserved_word`](#reserved_word) rather than as a bare
 	// `"do"`: tree-sitter answers *"Reserved word 'do' must be a token"* for a
@@ -466,9 +464,26 @@ module.exports = grammar({
 				optional($.constraints),
 				field(
 					"target",
-					repeat1(choice($.type_identifier, $.identifier, $.path)),
+					repeat1(
+						choice($.type_identifier, $.identifier, $.path, $.type_application),
+					),
 				),
 				choice($.block, $._newline),
+			),
+
+		// Plan 105's higher-kinded instance head, `instance Monad (Result e)`:
+		// a constructor applied to the arguments it keeps, parenthesised so the
+		// head's last name is still the one being implemented. Its own node and
+		// not a flat run of names, because `instance Monad Result e` is a
+		// different head and the tree should say which one was written.
+		type_application: ($) =>
+			seq(
+				"(",
+				field("constructor", choice($.type_identifier, $.path)),
+				repeat1(
+					field("argument", choice($.type_identifier, $.identifier, $.path)),
+				),
+				")",
 			),
 
 		// `given <…>` on an `instance` head — **delimited, not a flat run**.
@@ -586,21 +601,13 @@ module.exports = grammar({
 		// gives about `f (x) = y`: which one it is depends on a `=` an unknown
 		// distance away.
 		//
-		// **One shape still loses that conflict, and it is disclosed rather than
-		// fixed.** A signature whose return type is `()` *inside a block* comes
-		// out as an `expression_statement` holding an `ascription`, two
-		// `(operator)`s and a `(parenthesized)` — with **no `ERROR` node**, so
-		// `tree_sitter.rs`'s examples sweep cannot report it. `a : u32 -> ()`,
-		// `a : &Self -> ()` and `a : &self -> ()` all do it; the same lines at
-		// item level parse as a signature, which is why
-		// `classify : i32 -> ()` in `examples/control.vlt` never showed it, and
-		// why doc 18 §2.5's own `increment : &mut Self -> ()` would have shown it
-		// long before plan 67's `bump : &mut self -> ()` did.
-		//
-		// Measured at plan 67 and left alone: `prec.dynamic` on this rule and a
-		// token `prec` on `_type_punctuation` were both tried and changed
-		// nothing, so the fix is a structural one and belongs to a row that owns
-		// the grammar rather than to one passing through. Plan 67 §10 records it.
+		// Plan 67 disclosed one shape that lost that conflict: a signature with a
+		// parenthesis in it *inside a block* — `a : u32 -> ()`, and plan 105's
+		// `bind : m<a> -> (a -> m<b>) -> m<b>` in a `class` — came out as an
+		// `expression_statement` holding an `ascription`, with **no `ERROR`
+		// node**. `prec.dynamic` could not fix it, because the signature reading
+		// was not losing a choice: it was already dead. `_signature_group` has
+		// the cause and the fix.
 		signature: ($) =>
 			seq(
 				optional($.visibility),
@@ -620,56 +627,69 @@ module.exports = grammar({
 		// and return types: a signature's arrows, constraints and markers are a
 		// type-level language of their own, and §1.2's answer is that a highlight
 		// query wants the tokens rather than the shape.
-		signature_type: ($) =>
-			repeat1(
-				choice(
-					$.type_identifier,
-					$.identifier,
-					$.lifetime,
-					// An array's length is a literal or a constant's name, so a
-					// signature holds numbers too — `zeros : [u8; 4]`.
-					$.number,
-					"->",
-					"=>",
-					"async",
-					"const",
-					// Plan 45 leaf 2's `unsafe fn` marker, in the signature for
-					// `async`'s reason: it sits inside the type run.
-					"unsafe",
-					// `&mut T`, and plan 67's `&mut self`. A reserved word, so it is not
-					// reached through `$.identifier` — and until plan 67 nothing in the
-					// corpus had a `&mut` in a signature at all, so `increment : &mut
-					// Self -> ()` from doc 18 §2.5's own example parsed as an
-					// `expression_statement` with an `ascription` and **no `ERROR`
-					// node** — which is why the examples sweep could not report it.
-					"mut",
-					// Plan 84's verbatim binder, and the two keywords it brings into
-					// the type run: `given <…>` opens the parameter list, and a
-					// signature-position `where` carries the predicates — doc 03
-					// §14.2's role for that position, which was declared and
-					// unimplemented until that row.
-					//
-					// Added as literals in this flat `repeat1` because that is what
-					// the rule already is, and `AGENTS.md` is explicit about the cost:
-					// a flat run accepts `>>` then `>` with no `ERROR` node, so the
-					// gates went green before `grammar.js` knew `>>>`. The check that
-					// answers is therefore `tree-sitter parse` on
-					// `test/corpus/binder.txt` and not the examples sweep.
-					//
-					// `for` is **not** here and does not need to be: a higher-ranked
-					// bound's `for<'a>` reaches this run through `$.identifier`, since
-					// `for` is a Voltaic keyword only in a loop position.
-					"given",
-					"where",
-					$._type_punctuation,
-				),
+		signature_type: ($) => repeat1($._signature_part),
+
+		// Plan 105. A parenthesis in a signature is a **delimited group**, not
+		// two more punctuation tokens in the flat run, and the reason is the
+		// external scanner rather than the grammar: inside an indented block a
+		// `)` ahead makes `scanner.c` emit the `_newline` that closes the line
+		// whenever the grammar says one is valid. In a flat run one is valid
+		// after every token, so the signature ended before its own `)` and the
+		// expression reading was the only one left. Inside an open group a
+		// `_newline` is not valid, so the scanner leaves the `)` alone.
+		//
+		// Measured with `tree-sitter parse -d`, which shows the zero-width
+		// `_newline` arriving at the `)`. Brackets and braces still ride in
+		// `_type_punctuation` and so still have the old shape inside a block.
+		_signature_group: ($) => seq("(", repeat($._signature_part), ")"),
+
+		_signature_part: ($) =>
+			choice(
+				$._signature_group,
+				$.type_identifier,
+				$.identifier,
+				$.lifetime,
+				// An array's length is a literal or a constant's name, so a
+				// signature holds numbers too — `zeros : [u8; 4]`.
+				$.number,
+				"->",
+				"=>",
+				"async",
+				"const",
+				// Plan 45 leaf 2's `unsafe fn` marker, in the signature for
+				// `async`'s reason: it sits inside the type run.
+				"unsafe",
+				// `&mut T`, and plan 67's `&mut self`. A reserved word, so it is not
+				// reached through `$.identifier` — and until plan 67 nothing in the
+				// corpus had a `&mut` in a signature at all, so `increment : &mut
+				// Self -> ()` from doc 18 §2.5's own example parsed as an
+				// `expression_statement` with an `ascription` and **no `ERROR`
+				// node** — which is why the examples sweep could not report it.
+				"mut",
+				// Plan 84's verbatim binder, and the two keywords it brings into
+				// the type run: `given <…>` opens the parameter list, and a
+				// signature-position `where` carries the predicates — doc 03
+				// §14.2's role for that position, which was declared and
+				// unimplemented until that row.
+				//
+				// Added as literals in this flat `repeat1` because that is what
+				// the rule already is, and `AGENTS.md` is explicit about the cost:
+				// a flat run accepts `>>` then `>` with no `ERROR` node, so the
+				// gates went green before `grammar.js` knew `>>>`. The check that
+				// answers is therefore `tree-sitter parse` on
+				// `test/corpus/binder.txt` and not the examples sweep.
+				//
+				// `for` is **not** here and does not need to be: a higher-ranked
+				// bound's `for<'a>` reaches this run through `$.identifier`, since
+				// `for` is a Voltaic keyword only in a loop position.
+				"given",
+				"where",
+				$._type_punctuation,
 			),
 
 		_type_punctuation: (_) =>
 			token(
 				choice(
-					"(",
-					")",
 					"[",
 					"]",
 					"<",
@@ -1309,11 +1329,15 @@ module.exports = grammar({
 		// away from every other position — which is exactly the split the
 		// compiler makes, where `bind_block` reads `do .name` and raises
 		// `VLT0114` for every other `do`.
+		//
+		// Plan 105 adds the **plain** `do`, whose bind is the instance's rather
+		// than a method the author names — so the `.name` is optional, and a
+		// `do` is a construct only when a statement block follows it. `do = 2`
+		// is still an `ERROR`, which `test/corpus/block_expressions.txt` asserts.
 		bind_block: ($) =>
 			seq(
 				$.reserved_word,
-				".",
-				field("method", $.identifier),
+				optional(seq(".", field("method", $.identifier))),
 				$.statement_block,
 			),
 
