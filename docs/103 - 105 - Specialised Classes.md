@@ -3,8 +3,8 @@
 Plan ID: `specialised-classes`
 Depends on: 94, 98, 104
 Milestone: 18 — *specialised classes*
-Status: `planned` — approved by the owner 2026-11-30, all waves; this document is
-wave 0. Ticket: Industrial/voltaic#22. Execution plan:
+Status: milestone 1 `done` 2026-12-01, released as 0.4.0 (§10); milestone 2 not
+started. Approved by the owner 2026-11-30, all waves; this document was wave 0. Ticket: Industrial/voltaic#22. Execution plan:
 `.maestro/missions/hkt-specialised-classes.plan.md`.
 
 ---
@@ -457,5 +457,64 @@ means the staging leaked, and `across_the_turn.rs` would say so on the blob side
 
 ## 10. Result
 
-Not started. Wave 0 is this document and its amendments; findings are recorded here as
-the leaves land.
+Milestone 1 landed on 2026-12-01 as twelve commits on `feat/22-specialised-classes`, one per
+leaf, every one gated on the seed's byte-identity test (12/12 throughout) and on no crate
+losing a test. Test counts from the 0.3.0 baseline: lattice 284 → 332, parser 63 → 66,
+emit 383 → 389, driver 143 → 177, cli 329 → 331 (plus eleven `tests/run` programs),
+bench 4 with one new pair. Nothing under `examples/`, `tests/golden/` or `seed/` changed.
+
+### 10.1 What it emits
+
+`both` over `instance Monad (Result e)`, called at two error types:
+
+```rust
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    let a = ma?;
+    let b = mb?;
+    Ok((a, b))
+}
+```
+
+One copy, generic over the instance's remaining argument, no trait, no closure. A
+closure-form instance writes the same `.and_then(move |` chain `do .and_then` writes
+(`crates/voltaic-cli/tests/run.rs`, `a_closure_instance_writes_the_named_bind_chain`).
+
+### 10.2 Zero cost, measured two ways
+
+`benchmarks/pairs/specialised_try` asserts identical optimised IR between the specialised
+output and a hand-written generic helper — the class, instance, template and `do` add
+nothing over writing that helper. Against a *flat* twin (`let a = x?; let b = y?;
+Ok((a, b))`) the IR text differs only by inlining residue (`noalias.scope.decl`, alias-scope
+metadata, `.i` labels), and the optimised x86-64 machine code of the caller is identical,
+47 of 47 lines. The IR comparison was not weakened to admit the flat twin. Making that pair
+possible meant routing `zero_cost.rs` through the driver: it had called the emitter
+directly and so never ran specialisation.
+
+### 10.3 Findings
+
+1. **A pre-existing Lattice bug, exposed by the copies.** `written_globals` read a generic
+   function's signature as one fixed type, so its `A`, `B`, `E` were rigid names shared by
+   every caller. Through a generic copy this raised a false `VLT1004` when the arguments were
+   untyped and *hid a genuine contradiction* when they were typed. A generic function with a
+   complete signature is now a scheme instantiated per use (`2d2d4c0`).
+2. **Lattice reached far fewer positions than the specialiser needed.** Sites were recorded
+   only where `expr_type` already walked. The wider walk (binding values, macro arguments,
+   lambdas, method arguments, case arms, …) runs only when a program declares a
+   higher-kinded class, which keeps every existing program's inference unchanged by
+   construction (`dc99d2d`).
+3. **The tree-sitter grammar silently misparsed any parenthesis in a block-level
+   signature** as an expression with no `ERROR` node — plan 67's symptom, unfixed until
+   signatures gained a delimited group (`0ada0f7`).
+4. **`voltaic fmt` cannot round-trip a generic user type in a data field** (#18): two
+   fixtures are excluded from `vlt-fmt.sh` for it, and the run corpus's closure case uses
+   `Option` rather than a user type.
+5. **The port's crate order is not dependency order**: an AST variant fails at
+   `voltaic-fuzz` before emit and driver are written. Worked around per leaf; not fixed.
+
+### 10.4 Limits carried to milestone 2
+
+`\x -> both x x` under a `.map` with nothing fixing the constructor is `VLT0130`, because
+Lattice does not type `.map`; so are comprehensions, `over`, sections and local functions.
+A template with two constructor variables is refused. Statement form splices only into a
+single-clause body; elsewhere it is a `try` block. Copies keep the template's visibility.
+Every limit refuses; none miscompiles.
