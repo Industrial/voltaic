@@ -1,0 +1,35 @@
+// Plan 105 leaf-sites: a template called in a `case` arm, and a plain `do`
+// in another `case` arm. The `do`'s rows say nothing Lattice can read, so its
+// constructor comes from the declared return through the arms, and because it
+// is not the body's tail it lowers to a `try` block.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn chosen(flag: bool, x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    match flag {
+        true => __vlt_both_option(x, y),
+        false => None,
+    }
+}
+
+fn picked(flag: bool, xs: Vec<u8>) -> Option<u8> {
+    match flag {
+        true => (|| {
+            let a = xs.first().copied()?;
+            Some(a)
+        })(),
+        false => None,
+    }
+}
+
+fn main() {
+    println!(
+        "{:?} {:?}",
+        chosen(true, Some(1), Some('x')),
+        picked(true, vec!(4))
+    );
+}

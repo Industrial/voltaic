@@ -37,17 +37,17 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-bench` | 353 | 217 |
 | `voltaic-cli` | 2078 | 15067 |
 | `voltaic-diag` | 1054 | 0 |
-| `voltaic-driver` | 5603 | 848 |
+| `voltaic-driver` | 5603 | 883 |
 | `voltaic-emit` | 4314 | 4797 |
 | `voltaic-fmt` | 1736 | 1782 |
 | `voltaic-fuzz` | 62 | 379 |
-| `voltaic-lattice` | 6946 | 1848 |
+| `voltaic-lattice` | 7283 | 1967 |
 | `voltaic-lexer` | 2439 | 1312 |
 | `voltaic-lsp` | 875 | 756 |
 | `voltaic-mcp` | 458 | 776 |
 | `voltaic-parser` | 6324 | 933 |
 | `voltaic-seed` | 140 | 1130 |
-| **total** | **34148** | **29845** |
+| **total** | **34485** | **29999** |
 
 ---
 

@@ -1,0 +1,16 @@
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(statement)]
+instance Monad Option
+  pure a = Some a
+  bind m f = f m?
+
+summed : Option<u8> -> Vec<Option<u8>> -> Vec<Option<u8>>
+summed y xs =
+  add = \x -> do
+    a <- x
+    b <- y
+    Some (a + b)
+  .collect (.map add (.into_iter xs))

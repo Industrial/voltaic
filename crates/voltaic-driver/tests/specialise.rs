@@ -25,7 +25,15 @@ const FIXTURES: &[&str] = &[
   "closure_form",
   "statement_tail_and_nontail",
   "no_template_no_change",
+  "binding_value",
+  "macro_argument",
+  "lambda_body",
+  "case_arm",
 ];
+
+/// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
+/// template call or a `do` used to be `VLT0130`.
+const DEEPER: &[&str] = &["binding_value", "macro_argument", "lambda_body", "case_arm"];
 
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -163,6 +171,33 @@ fn a_closure_instance_binds_through_its_named_method() {
     !copy.contains('?'),
     "a closure instance binds with no `?`:\n{copy}"
   );
+}
+
+/// Every call of the template in a binding value, a macro argument, a lambda
+/// body or a `case` arm is rewritten to the copy, so the erased `both` is
+/// called nowhere.
+#[test]
+fn a_template_call_off_the_old_walk_calls_the_copy() {
+  for name in DEEPER {
+    let text = code(name);
+    assert!(text.contains("fn __vlt_both_option<"), "{name}:\n{text}");
+    let rest = text.replace("__vlt_both_option(", "");
+    assert!(
+      !rest.contains("both("),
+      "{name}: the template is still called:\n{text}"
+    );
+  }
+}
+
+/// A `do` in a `case` arm takes the declared return's constructor through the
+/// arms, and is a `try` block because it is not the body's tail.
+#[test]
+fn a_do_in_a_case_arm_is_a_try_block() {
+  let text = rust("case_arm");
+  let picked = &text[text.find("fn picked").expect("picked is emitted")..];
+  let picked = &picked[..picked.find("\n}").expect("picked closes")];
+  assert!(picked.contains("(|| {"), "{picked}");
+  assert!(picked.contains("?;"), "{picked}");
 }
 
 #[test]

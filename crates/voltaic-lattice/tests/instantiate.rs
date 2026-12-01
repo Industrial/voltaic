@@ -171,6 +171,120 @@ fn a_plain_do_does_not_suspend() {
   assert!(!expr_row(body).holds(&Effect::Suspends));
 }
 
+/// The name spans of every `needle` in `source`, as `(start, start + width)`
+/// where `width` is the callee's length — the key the table uses.
+fn calls(source: &str, needle: &str, callee: &str) -> Vec<(usize, usize)> {
+  source
+    .match_indices(needle)
+    .map(|(at, _)| (at, at + callee.len()))
+    .collect()
+}
+
+fn spans(found: &[Instantiation]) -> Vec<(usize, usize)> {
+  found.iter().map(|site| site.span).collect()
+}
+
+/// Plan 105 leaf-sites: a template call in a plain binding value records a
+/// site, and the bound name is in scope afterwards, so a second call over it
+/// resolves through the first call's result.
+#[test]
+fn a_call_in_a_binding_value_records_a_site_and_binds_its_name() {
+  let (source, found) = table("site_binding_value");
+  let mut wanted = calls(&source, "both x y", "both");
+  wanted.extend(calls(&source, "both pair pair", "both"));
+  assert_eq!(spans(&found), wanted, "{found:?}");
+  for site in &found {
+    assert_eq!(site.constructor, option());
+  }
+}
+
+/// A macro's arguments, the interpolated parts of a string among them.
+#[test]
+fn a_call_in_a_macro_argument_records_a_site() {
+  let (source, found) = table("site_macro_argument");
+  assert_eq!(
+    spans(&found),
+    calls(&source, "both x y", "both"),
+    "{found:?}"
+  );
+  assert_eq!(found.len(), 2, "{found:?}");
+  for site in &found {
+    assert_eq!(site.constructor, option());
+  }
+}
+
+/// A lambda body is walked with its parameters in scope. `x` is unknown, but
+/// the captured `y : Option<char>` fixes the constructor.
+#[test]
+fn a_call_in_a_lambda_body_records_a_site() {
+  let (source, found) = table("site_lambda_body");
+  assert_eq!(
+    spans(&found),
+    calls(&source, "both x y", "both"),
+    "{found:?}"
+  );
+  assert_eq!(found[0].constructor, option());
+}
+
+#[test]
+fn a_call_in_a_method_argument_records_a_site() {
+  let (source, found) = table("site_method_argument");
+  assert_eq!(
+    spans(&found),
+    calls(&source, "both x y", "both"),
+    "{found:?}"
+  );
+  assert_eq!(found[0].constructor, option());
+}
+
+/// A `case` arm: the call resolves from its arguments, and the `do` — whose
+/// rows Lattice cannot type — from the declared return, which reaches it
+/// because the arms are unified with the `case`'s result.
+#[test]
+fn a_call_and_a_do_in_case_arms_record_sites() {
+  let (source, found) = table("site_case_arm");
+  let call = nth(&source, "both x y", 0);
+  let block = nth(&source, "do\n    a <-", 0);
+  assert_eq!(found.len(), 2, "{found:?}");
+  assert_eq!(found[0].span, (call, call + 4));
+  assert_eq!(found[1].span.0, block);
+  for site in &found {
+    assert_eq!(site.constructor, option());
+  }
+}
+
+#[test]
+fn a_call_in_a_where_binding_records_a_site() {
+  let (source, found) = table("site_where");
+  assert_eq!(
+    spans(&found),
+    calls(&source, "both x y", "both"),
+    "{found:?}"
+  );
+  assert_eq!(found[0].constructor, option());
+}
+
+/// A `do` inside a lambda inside a binding value: the rows reach the
+/// lambda's capture `y : Option<u8>`.
+#[test]
+fn a_do_in_a_lambda_records_a_site() {
+  let (source, found) = table("do_in_lambda");
+  assert_eq!(found.len(), 1, "{found:?}");
+  assert_eq!(found[0].span.0, nth(&source, "do", 0));
+  assert_eq!(found[0].constructor, option());
+}
+
+/// The safety gate: the wider walk runs only in a program that declares a
+/// higher-kinded class. The same `do` with no class records nothing, so a
+/// program without one is walked exactly as it was before leaf-sites.
+#[test]
+fn the_wider_walk_is_off_without_a_higher_kinded_class() {
+  let (_, program) = fixture("do_in_lambda_unkinded");
+  let found = walk(&program);
+  assert!(found.known.kinded.is_empty());
+  assert!(found.store.sites().is_empty(), "{:?}", found.store.sites());
+}
+
 fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
   let Ok(entries) = std::fs::read_dir(dir) else {
     return;
@@ -233,6 +347,11 @@ fn no_program_in_the_existing_corpus_records_an_instantiation() {
       continue;
     };
     let found = walk(&program);
+    assert!(
+      found.known.kinded.is_empty(),
+      "{} declares a higher-kinded class, so Lattice walks it more widely",
+      path.display()
+    );
     assert!(found.store.sites().is_empty(), "{}", path.display());
     let outcome = solve_with(&found.store, &found.known);
     assert!(

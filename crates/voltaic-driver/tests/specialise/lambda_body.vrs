@@ -1,0 +1,17 @@
+// Plan 105 leaf-sites: a template called in a lambda body, mapped over a
+// `Vec` of `Option`s. Lattice does not type `.map`, so `x` is unknown; the
+// captured `y : Option<char>` is what fixes the constructor.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn paired(xs: Vec<Option<u8>>, y: Option<char>) -> Vec<Option<(u8, char)>> {
+    xs.into_iter().map(|x| __vlt_both_option(x, y)).collect()
+}
+
+fn main() {
+    println!("{:?}", paired(vec!(Some(1), None), Some('x')));
+}

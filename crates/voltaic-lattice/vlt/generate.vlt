@@ -10,12 +10,14 @@ import voltaic_ast::BinaryOp
 import voltaic_ast::Block
 import voltaic_ast::ClassMember
 import voltaic_ast::ClauseBody
+import voltaic_ast::ConditionOperand
 import voltaic_ast::Expr
 import voltaic_ast::Item
 import voltaic_ast::Pattern
 import voltaic_ast::Program
 import voltaic_ast::Signature
 import voltaic_ast::Span
+import voltaic_ast::StrInterpPart
 import voltaic_ast::Visibility
 
 export data Inferred {
@@ -99,13 +101,14 @@ published_constants program =
 data Scope {
   values Vec<(String, Ty)>,
   schemes Vec<(String, Scheme, Variable)>,
+  deep bool,
 }
   deriving (Debug, Clone)
 
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>)
 infer_all program globals schematic known =
   mut store = Store::new ()
-  scope = scope_of schematic globals (&mut store)
+  scope = scope_of schematic globals (!.is_empty known.kinded) (&mut store)
   mut definitions = Vec::new ()
   for item in .iter program.items
     case item of
@@ -144,8 +147,8 @@ templates program known =
       _ -> ()
   found
 
-scope_of : &[(String, Signature, String)] -> &[(String, Ty)] -> &mut Store -> Scope
-scope_of schematic globals store =
+scope_of : &[(String, Signature, String)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
+scope_of schematic globals deep store =
   mut schemes = Vec::new ()
   for held in .iter schematic
     m = .fresh store
@@ -167,6 +170,7 @@ scope_of schematic globals store =
   Scope {
     values = .to_vec globals,
     schemes,
+    deep,
   }
 
 quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
@@ -404,9 +408,10 @@ clause_type : &[voltaic_ast::Clause] -> &mut Store -> &Scope -> Ty
 clause_type clauses store env =
   result = .fresh_hole store
   for clause in .iter clauses
+    local = where_scope (.as_slice clause.wheres) store env
     case &clause.body of
       ClauseBody::Plain block ->
-        found = block_type block store env
+        found = block_type block store (&local)
         .require (Obligation::Unify {
           left = .clone result,
           right = found,
@@ -416,21 +421,31 @@ clause_type clauses store env =
         for arm in .iter arms
           if .as_ref arm.condition is Some condition
             for held in .sources condition
-              seen = expr_type held store env
+              seen = expr_type held store (&local)
               if !.has_pattern condition
                 .require (Obligation::Unify {
                   left = seen,
                   right = Ty::named "bool",
                 }) arm.span Reason::GuardCondition store
-          found = block_type (&arm.body) store env
+          found = block_type (&arm.body) store (&local)
           .require (Obligation::Unify {
             left = .clone result,
             right = found,
           }) arm.span Reason::EquationBody store
   result
 
+where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope
+where_scope wheres store env =
+  mut local = .clone env
+  if local.deep
+    for stmt in .iter wheres
+      _ = statement_type (&stmt.expr) store (&mut local)
+  local
+
 block_type : &Block -> &mut Store -> &Scope -> Ty
 block_type block store env =
+  if env.deep
+    return deep_block block store env
   mut last = Ty::unit ()
   for stmt in .iter block.stmts
     last := expr_type (&stmt.expr) store env
@@ -438,6 +453,7 @@ block_type block store env =
 
 expr_type : &Expr -> &mut Store -> &Scope -> Ty
 expr_type e store env = case e of
+  _ | env.deep && widened e -> deeper e store env
   Expr::Num { .. } -> .fresh_hole store
   Expr::Bool { .. } -> Ty::named "bool"
   Expr::Char { .. } -> Ty::named "char"
@@ -523,14 +539,208 @@ do_type body span store env =
       }) (*span) Reason::Discharged store
       if pattern is Some (Pattern::Binding name)
         inner.values.push (.clone name.text, element)
+      else if inner.deep && pattern is Some held
+        bind_pattern held element store (&mut inner)
     else
-      seen = expr_type (&pair.1.expr) store (&inner)
+      seen = if inner.deep
+        statement_type (&pair.1.expr) store (&mut inner)
+      else
+        expr_type (&pair.1.expr) store (&inner)
       if pair.0 + 1 == count
         .require (Obligation::Unify {
           left = seen,
           right = .clone whole,
         }) pair.1.span Reason::EquationBody store
   whole
+
+deep_block : &Block -> &mut Store -> &Scope -> Ty
+deep_block block store env =
+  mut inner = .clone env
+  mut last = Ty::unit ()
+  for stmt in .iter block.stmts
+    last := statement_type (&stmt.expr) store (&mut inner)
+  last
+
+statement_type : &Expr -> &mut Store -> &mut Scope -> Ty
+statement_type e store env = case e of
+  Expr::Binding b ->
+    seen = expr_type (&b.value) store env
+    bound = if .as_ref b.ty is Some written
+      declared = annotation::read written
+      .require (Obligation::Unify {
+        left = seen,
+        right = .clone declared,
+      }) b.span Reason::Ascribed store
+      declared
+    else
+      seen
+    if .as_ref b.r#otherwise is Some other
+      _ = block_type other store env
+    bind_pattern (&b.pattern) bound store env
+    .fresh_hole store
+  Expr::Guard { pattern, source, r#otherwise, .. } ->
+    seen = expr_type source store env
+    _ = block_type r#otherwise store env
+    bind_pattern pattern seen store env
+    .fresh_hole store
+  Expr::Draw { name, value, .. } ->
+    _ = expr_type value store env
+    held = .fresh_hole store
+    env.values.push (.clone name.text, held)
+    .fresh_hole store
+  Expr::Await { pattern, value, .. } ->
+    _ = expr_type value store env
+    if pattern is Some held
+      fresh = .fresh_hole store
+      bind_pattern held fresh store env
+    .fresh_hole store
+  _ -> expr_type e store env
+
+bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> ()
+bind_pattern pattern seen store env =
+  if pattern is Pattern::Binding name
+    if binds (&name.text)
+      env.values.push (.clone name.text, seen)
+    return ()
+  for name in .binders pattern
+    if binds (&name)
+      held = .fresh_hole store
+      env.values.push (name, held)
+  ()
+
+binds : &str -> bool
+binds name = .is_some_and (\c -> .is_lowercase c || c == '_') (.next (.chars name))
+
+condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> ()
+condition_scope condition store env =
+  for operand in .iter condition.operands
+    case operand of
+      ConditionOperand::Expr held ->
+        _ = expr_type held store env
+        ()
+      ConditionOperand::Pattern { pattern, source } ->
+        seen = expr_type source store env
+        bind_pattern pattern seen store env
+  ()
+
+widened : &Expr -> bool
+widened e = case e of
+  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::While { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } -> true
+  _ -> false
+
+deeper : &Expr -> &mut Store -> &Scope -> Ty
+deeper e store env = case e of
+  Expr::If { condition, then_block, r#otherwise, span } ->
+    mut inner = .clone env
+    condition_scope condition store (&mut inner)
+    taken = block_type then_block store (&inner)
+    if .as_ref (*r#otherwise) is Some other
+      skipped = block_type other store env
+      .require (Obligation::Unify {
+        left = .clone taken,
+        right = skipped,
+      }) (*span) Reason::EquationBody store
+    taken
+  Expr::Case { scrutinee, arms, .. } ->
+    seen = expr_type scrutinee store env
+    result = .fresh_hole store
+    for arm in .iter arms
+      mut inner = .clone env
+      bind_pattern (&arm.pattern) (.clone seen) store (&mut inner)
+      if .as_ref arm.r#guard is Some held
+        condition_scope held store (&mut inner)
+      found = expr_type (&arm.body) store (&inner)
+      .require (Obligation::Unify {
+        left = .clone result,
+        right = found,
+      }) arm.span Reason::EquationBody store
+    result
+  Expr::Ladder { rows, .. } ->
+    result = .fresh_hole store
+    for row in .iter rows
+      mut inner = .clone env
+      if .as_ref row.condition is Some held
+        condition_scope held store (&mut inner)
+      found = block_type (&row.body) store (&inner)
+      .require (Obligation::Unify {
+        left = .clone result,
+        right = found,
+      }) row.span Reason::EquationBody store
+    result
+  Expr::StrInterp { parts, .. } ->
+    for part in .iter parts
+      if part is StrInterpPart::Interp { expr, .. }
+        _ = expr_type expr store env
+    Ty::named "String"
+  Expr::Lambda { params, body, .. } ->
+    mut inner = .clone env
+    for p in .iter params
+      seen = if .as_ref p.ty is Some written
+        annotation::read written
+      else
+        .fresh_hole store
+      inner.values.push (.clone p.name.text, seen)
+    _ = expr_type body store (&inner)
+    .fresh_hole store
+  Expr::Dot { recv, args, .. } ->
+    _ = expr_type recv store env
+    each (.as_slice args) store env
+  Expr::MacroCall { args, .. } -> each (.as_slice args) store env
+  Expr::Tuple { items, .. } or Expr::List { items, .. } -> each (.as_slice items) store env
+  Expr::Record { fields, base, .. } ->
+    for field in .iter fields
+      if .as_ref field.value is Some held
+        _ = expr_type held store env
+    if .as_ref (*base) is Some held
+      _ = expr_type held store env
+    .fresh_hole store
+  Expr::Try { inner, .. } ->
+    _ = expr_type inner store env
+    .fresh_hole store
+  Expr::Unary { operand, .. } ->
+    _ = expr_type operand store env
+    .fresh_hole store
+  Expr::Index { recv, index, .. } ->
+    _ = expr_type recv store env
+    _ = expr_type index store env
+    .fresh_hole store
+  Expr::UserBinary { lhs, rhs, .. } ->
+    _ = expr_type lhs store env
+    _ = expr_type rhs store env
+    .fresh_hole store
+  Expr::ArrayRepeat { value, count, .. } ->
+    _ = expr_type value store env
+    _ = expr_type count store env
+    .fresh_hole store
+  Expr::Return { value, .. } or Expr::Break { value, .. } ->
+    if .as_ref (*value) is Some held
+      _ = expr_type held store env
+    .fresh_hole store
+  Expr::Assign { value, .. } ->
+    _ = expr_type value store env
+    Ty::unit ()
+  Expr::For { binder, source, body, .. } ->
+    _ = expr_type source store env
+    mut inner = .clone env
+    held = .fresh_hole store
+    inner.values.push (.clone binder.text, held)
+    _ = block_type body store (&inner)
+    Ty::unit ()
+  Expr::While { condition, body, .. } ->
+    mut inner = .clone env
+    condition_scope condition store (&mut inner)
+    _ = block_type body store (&inner)
+    Ty::unit ()
+  Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } ->
+    _ = block_type body store env
+    .fresh_hole store
+  _ -> .fresh_hole store
+
+each : &[Expr] -> &mut Store -> &Scope -> Ty
+each items store env =
+  for item in .iter items
+    _ = expr_type item store env
+  .fresh_hole store
 
 str_ref : Ty
 str_ref = Ty::applied "&" (vec! \-> Ty::named "str")

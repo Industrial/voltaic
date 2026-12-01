@@ -7,7 +7,7 @@ walk : &Program -> Report @ program shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) @ program shared, globals shared, schematic shared, known shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, String)> @ program shared, known shared
-scope_of : &[(String, Signature, String)] -> &[(String, Ty)] -> &mut Store -> Scope @ schematic shared, globals owned, store owned
+scope_of : &[(String, Signature, String)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals owned, deep shared, store owned
 quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty @ t owned, variables shared, store owned
 mentions : &str -> &str -> bool @ text owned, word shared
 separates : char -> bool @ c shared
@@ -29,10 +29,19 @@ written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @
 row_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> crate::row::Row ! mut found @ sig shared, clauses shared
 signature_type : &voltaic_ast::Signature -> Option<&str> -> Option<Ty> ! none @ sig shared, owner shared
 clause_type : &[voltaic_ast::Clause] -> &mut Store -> &Scope -> Ty @ clauses shared, store shared, env shared
-block_type : &Block -> &mut Store -> &Scope -> Ty @ block shared, store shared, env shared
-expr_type : &Expr -> &mut Store -> &Scope -> Ty @ e shared, store owned, env owned
+where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope @ wheres shared, store shared, env shared
+block_type : &Block -> &mut Store -> &Scope -> Ty @ block owned, store owned, env owned
+expr_type : &Expr -> &mut Store -> &Scope -> Ty @ e owned, store owned, env owned
 holds_do : &Expr -> bool @ e shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty @ body shared, span shared, store shared, env shared
+deep_block : &Block -> &mut Store -> &Scope -> Ty @ block shared, store shared, env shared
+statement_type : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
+bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store shared, env shared
+binds : &str -> bool @ name owned
+condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () @ condition shared, store shared, env shared
+widened : &Expr -> bool @ e shared
+deeper : &Expr -> &mut Store -> &Scope -> Ty @ e shared, store owned, env owned
+each : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store owned, env shared
 str_ref : Ty
 binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store owned
 is_comparison : BinaryOp -> bool @ op shared
@@ -58,3 +67,4 @@ Report.constants field
 Report.find method
 Scope.values field
 Scope.schemes field
+Scope.deep field

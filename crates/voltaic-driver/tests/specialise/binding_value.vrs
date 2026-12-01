@@ -1,0 +1,19 @@
+// Plan 105 leaf-sites: a template called in a plain binding value, and again
+// over the name that binding introduces. Both calls are at `Option`, so they
+// share one copy.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn present(x: Option<u8>, y: Option<char>) -> bool {
+    let pair = __vlt_both_option(x, y);
+    let again = __vlt_both_option(pair, pair);
+    again.is_some()
+}
+
+fn main() {
+    println!("{}", present(Some(1), Some('x')));
+}
