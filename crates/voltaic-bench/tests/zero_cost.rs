@@ -42,15 +42,33 @@ const NEGATIVE: &str = "unequal";
 
 /// Transpile a pair's `.vlt` to Rust.
 ///
-/// Through the parser and emitter rather than the `voltaic` binary, so a failure
-/// is a diagnostic here instead of an exit code, and so the test does not
-/// depend on a build having happened.
+/// The same steps as `voltaic build` — parse, `analyse_at`, refuse on an open
+/// row, emit under the analysis's method scope — but linked rather than run
+/// through the `voltaic` binary, so a failure is a diagnostic here instead of
+/// an exit code, and so the test does not depend on a build having happened.
+///
+/// It once stopped at parse and emit, which was the same output for every pair
+/// that needed no analysis and a panic for the first one that did: a template
+/// and its `do` are resolved by the driver's `specialise` pass, inside
+/// `analyse_at`, and reach the emitter unresolved without it.
 fn generated(pair: &Pair) -> String {
   let source = std::fs::read_to_string(&pair.vlt)
     .unwrap_or_else(|e| panic!("should read {}: {e}", pair.vlt.display()));
-  let program = voltaic_parser::parse_source(&source)
+  let mut program = voltaic_parser::parse_source(&source)
     .unwrap_or_else(|e| panic!("{} should parse: {e:?}", pair.vlt.display()));
-  voltaic_emit::emit(&program)
+  let analysis = voltaic_driver::analyse_at(&mut program, &pair.vlt);
+  assert!(
+    analysis.open.is_empty(),
+    "{} should analyse with nothing open, as `voltaic build` requires: {:?}",
+    pair.vlt.display(),
+    analysis.open
+  );
+  let scope = voltaic_emit::MethodScope::enter(voltaic_emit::MethodTable::from_spans(
+    analysis.methods.as_slice(),
+  ));
+  let emitted = voltaic_emit::emit(&program);
+  drop(scope);
+  emitted
 }
 
 fn hand_written(pair: &Pair) -> String {
