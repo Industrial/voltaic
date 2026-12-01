@@ -69,7 +69,7 @@ member_name p message =
 
 export(crate) reserved_word : &mut Parser -> ParseError
 reserved_word p =
-  debug_assert! \-> .check (&TokenKind::Kw Keyword::Do) p \-> "`do` is the only reserved word with no construct"
+  debug_assert! \-> .check (&TokenKind::Kw Keyword::Do) p \-> "`reserved_word` reports a `do` that opens neither do-notation nor `do .method`"
   keyword = .peek_span p
   .advance p
   labelled = case (.peek p).kind of
@@ -80,7 +80,7 @@ reserved_word p =
   if .check (&TokenKind::Newline) p
     _dropped = block_expr p None keyword.0
     ()
-  ParseError::with_help Code::ReservedWord "`do` is a reserved word and names no construct" "an indented block is an expression on its own, so drop the `do` and keep the block — `found = 'search` for the labelled form. The word stays reserved for plan 60's do-notation (plan 55 §1.7)" keyword
+  ParseError::with_help Code::ReservedWord "`do` is reserved for do-notation and cannot stand here" "`do` begins do-notation — `do` with an indented block of rows under it (doc 103), or `do .method` (plan 86) — and nothing else, so it cannot be a name. A labelled block needs no `do`: `found = 'search` with the block under it" keyword
 
 export(crate) rust_hatch : &mut Parser -> Result<(String, Span), ParseError>
 rust_hatch p =

@@ -196,3 +196,56 @@ fn every_case_documents_itself_and_keeps_its_comments() {
     );
   }
 }
+
+/// Doc 103 §4.2: a `closure` instance's `do` is written as `do .method` is.
+///
+/// Plan 105 leaf-corpus-grammar. Running `specialised_closure` proves what it
+/// prints and not which lowering printed it — a `statement` copy prints the
+/// same `Some((1, 'x'))` — so the generated Rust is held to the chain that
+/// `tests/golden/bind.vrs` already pins for `do .and_then`.
+#[test]
+fn a_closure_instance_writes_the_named_bind_chain() {
+  let chain = ".and_then(move |";
+  let golden = workspace_root().join("tests/golden/bind.vrs");
+  let golden = std::fs::read_to_string(&golden)
+    .unwrap_or_else(|e| panic!("should read {}: {e}", golden.display()));
+  assert!(
+    golden.contains(chain),
+    "tests/golden/bind.vrs no longer writes `{chain}`, so this test compares against nothing"
+  );
+  let case = support::transpile_path(&corpus().join("specialised_closure.vlt"));
+  assert!(
+    case.rust.contains(chain),
+    "specialised_closure's copy should be the `{chain}` chain `do .and_then` emits, got:\n{}",
+    case.rust
+  );
+}
+
+/// Doc 103 §3.4: a comment above an erased class, instance or template moves
+/// to the next kept item rather than being dropped with it.
+///
+/// [`every_case_documents_itself_and_keeps_its_comments`] asks for *a* `//`,
+/// which the file's own header satisfies; this asks for every line, and that
+/// a `-- |` doc comment on an erased item did not become a `///` on another.
+#[test]
+fn erased_items_keep_their_comments() {
+  let source = corpus().join("erased_comments.vlt");
+  let text = std::fs::read_to_string(&source).expect("should read the case");
+  let case = support::transpile_path(&source);
+  let rust = &case.rust;
+  let lost: Vec<&str> = text
+    .lines()
+    .filter_map(|line| line.trim_start().strip_prefix("--"))
+    .map(|comment| comment.strip_prefix(" |").unwrap_or(comment).trim())
+    .filter(|comment| !comment.is_empty() && !rust.contains(comment))
+    .collect();
+  assert!(
+    lost.is_empty(),
+    "erased_comments lost these comments on the way to Rust (doc 02 §10.1):\n  {}",
+    lost.join("\n  ")
+  );
+  assert!(
+    !rust.contains("///"),
+    "a doc comment on an erased item should be demoted, not left documenting the next item"
+  );
+}

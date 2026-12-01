@@ -67,6 +67,20 @@ pub(crate) fn has_inner_attribute(file: &Source) -> bool {
   has_trivia(file, &[TriviaKind::InnerAttribute])
 }
 
+/// Plan 105's `#[voltaic::lowering(…)]`.
+///
+/// An attribute is trivia rather than a token, so no token run reaches it, and
+/// [`has_outer_attribute`] is satisfied by any attribute at all.
+pub(crate) fn has_lowering_attribute(file: &Source) -> bool {
+  file
+    .tokens
+    .iter()
+    .flat_map(|token| token.leading.iter().chain(token.trailing.iter()))
+    .any(|trivium| {
+      trivium.kind == TriviaKind::Attribute && trivium.text.contains("voltaic::lowering")
+    })
+}
+
 /// Whether the token at `index` opens a line.
 fn starts_a_line(file: &Source, index: usize) -> bool {
   index == 0
