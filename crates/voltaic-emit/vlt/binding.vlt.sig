@@ -3,6 +3,8 @@ annotated_binding : &Binding -> (Option<String>, &Expr) @ b shared
 selects_a_container : &Expr -> bool @ inner shared
 bind_block : &Ident -> &[Stmt] -> usize -> String @ method shared, stmts shared, indent owned
 do_block : DoForm -> String @ form shared
+statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)> ! none @ stmts shared
+emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> () @ out shared, prefix shared, stmt shared, body shared, indent shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode
 drop : BindScope -> () @ self shared

@@ -1,0 +1,13 @@
+fn check(a: u8) -> Option<()> {
+    Some(())
+}
+
+fn sum(ma: Option<u8>, mb: Option<u8>) -> Option<u8> {
+    let base = 1;
+    // every row binds through `?`
+    let a = ma?;
+    check(a)?;
+    let total = a + base;
+    let b = mb?;
+    Some(total + b)
+}

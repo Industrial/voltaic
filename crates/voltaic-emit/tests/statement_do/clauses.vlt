@@ -1,0 +1,5 @@
+first : Option<u8> -> bool -> Option<u8>
+first m true = do
+  a <- m
+  Some a
+first m false = None

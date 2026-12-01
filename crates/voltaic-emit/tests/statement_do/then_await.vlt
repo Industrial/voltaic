@@ -1,0 +1,10 @@
+both : Option<u8> -> Option<u8> -> Option<(u8, u8)>
+both ma mb = do
+  a <- ma
+  b <- mb
+  Some (a, b)
+
+later : ()
+later =
+  x <- ready ()
+  ()

@@ -1,6 +1,8 @@
 import crate::binding::BindingKind
 import crate::binding::BindingScope
+import crate::binding::emit_statement_do
 import crate::binding::emit_where_locals
+import crate::binding::statement_do
 import crate::control::emit_arm
 import crate::control::emit_guards
 import crate::control::emit_stmts
@@ -56,7 +58,11 @@ without_unit_tail stmts tail =
 export(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool -> ()
 emit_body out body indent tail joinable =
   case body of
-    ClauseBody::Plain block -> emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
+    ClauseBody::Plain block ->
+      if tail && statement_do (&block.stmts) is Some found
+        emit_statement_do out found.0 found.1 found.2 indent
+      else
+        emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
     ClauseBody::Guarded guards -> emit_guards out guards indent tail joinable
   ()
 

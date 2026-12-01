@@ -1,0 +1,5 @@
+fn both(ma: Option<u8>, mb: Option<u8>) -> Option<(u8, u8)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
