@@ -540,8 +540,18 @@ different program.
 A template call whose arguments fix the constructor but not the element type is refused:
 `both (Some 1) (Some 2)` is `VLT0130`, because Lattice leaves an unsuffixed integer literal's
 type open and the instantiation is therefore not ground. Ascribing one argument
-(`Some 1u8`, or `a : Option<u8>`) resolves it. The constructor is all specialisation
-needs, so a later leaf could ground on it alone.
+(`Some 1u8`, or `a : Option<u8>`) resolves it in a binding or a function body; inside a
+`println!` interpolation even a suffixed literal was still `VLT0130` in the second review,
+cause not isolated. The constructor is all specialisation needs, so a later leaf could ground
+on it alone.
+
+A `do` row must be monadic in both forms. A unit-valued row — `println!`, an `if` whose
+branches are unit — is written `…?;` under statement form and rustc rejects it (`E0277`),
+just as the closure form's `.and_then` on a unit rejects it (`E0599`); a logging line belongs
+before the `do` or inside a row's own expression. A `loop { break g }` row is the one shape
+found where the forms differ: the closure form accepts it, while statement form writes a
+block-like statement Rust types as `()` and rustc rejects it (`E0308`). Each is a rejection,
+not a different program.
 
 ### 10.5 Review findings, fixed before release
 
@@ -557,7 +567,10 @@ fixed on the branch before 0.4.0 was tagged, each with a fixture.
   assignment, `return`, loop, `guard` or declaration stays an ordinary statement. The emitter
   applies it at a function's tail and the specialiser applies it to the `try`-block fallback,
   so both statement positions agree with the closure form wherever the closure form lowers
-  at all (`tests/run/statement_bare_row.vlt`, `tests/specialise/bare_row.vlt`,
+  at all, one shape excepted: a `loop { break g }` row, which statement form writes in a
+  position rustc rejects (§10.4; a rejection, never a different value). A second review
+  found no row on which both forms build and print different results
+  (`tests/run/statement_bare_row.vlt`, `tests/specialise/bare_row.vlt`,
   `tests/statement_do/bare_row.vlt`).
 - **N1 — copy names were not injective.** `t` at `PX` and `t_p` at `X` both became
   `__vlt_t_p_x`, which Voltaic accepted and rustc rejected as `E0428`. A collision among

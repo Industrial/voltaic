@@ -48,8 +48,10 @@ bench pair, and no golden example uses it until generation 3 (doc 103 §1).
 - **Plain `do`.** `do` followed by an indented block of `<-` rows binds through the
   instance the types select. The constructor comes from the template, the declared
   return type, an ascription, or the rows themselves. A row with no `<-` that is not
-  the last binds and discards its value, under either lowering; a `name = value` row
-  is an ordinary binding. Outside a template, a constructor with an instance of more
+  the last binds and discards its value, under either lowering, so it must itself be
+  monadic: a `println!` or other unit-valued row is rejected by rustc in both forms.
+  Under statement form a `name = value` row is an ordinary binding; the closure form
+  cannot lower one. Outside a template, a constructor with an instance of more
   than one such class is refused rather than resolved by declaration order.
 - **`#[voltaic::lowering(statement | closure)]`** picks how an instance's bind is
   written in Rust:
