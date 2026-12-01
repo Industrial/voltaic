@@ -35,6 +35,7 @@ export data Declarations {
   export requirements Vec<Requirement>,
   export types Vec<String>,
   export aliases Vec<Alias>,
+  export kinded Vec<String>,
 }
   deriving (Debug, Clone, Default)
 
@@ -45,6 +46,7 @@ instance Declarations
     requirements = Vec::new (),
     types = Vec::new (),
     aliases = Vec::new (),
+    kinded = Vec::new (),
   }
 
   export len : &self -> usize
@@ -62,6 +64,12 @@ instance Declarations
 
   export expand : &Ty -> &self -> Ty
   expand t self = expand_within t self (Vec::new ())
+
+  export is_higher_kinded : &str -> &self -> bool
+  is_higher_kinded class_name self = .any (\k -> k == class_name) (.iter self.kinded)
+
+  export constructors_of : &voltaic_ast::Signature -> &self -> Vec<String>
+  constructors_of sig self = crate::kind::constructor_variables sig (.as_slice self.kinded)
 
   export knows : &str -> &self -> bool
   knows name self = .any (\t -> t == name) (.iter self.types)
@@ -112,6 +120,9 @@ export collect : &Program -> Declarations
 collect program =
   mut found = Declarations::empty ()
   for item in .iter program.items
+    if item is Item::Class c && crate::kind::is_higher_kinded c
+      found.kinded.push (.clone c.name.text)
+  for item in .iter program.items
     case item of
       Item::Data d ->
         found.types.push (.clone d.name.text)
@@ -157,8 +168,9 @@ collect program =
         ()
       Item::Instance block ->
         owner = .clone block.target.head.text
+        kinded = .is_some_and (\named -> .is_higher_kinded (&named.head.text) found) (.as_ref block.r#class)
         for member in .iter block.members
-          if member is ClassMember::Method f && .as_ref f.sig.ret is Some written
+          if !kinded && member is ClassMember::Method f && .as_ref f.sig.ret is Some written
             found.members.push (Member {
               owner = .clone owner,
               name = .clone f.name.text,

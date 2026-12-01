@@ -1,10 +1,12 @@
 import crate::ty::Ty
+import crate::variable::Variable
 import voltaic_ast::TypeExpr
 
 export write_type : &Ty -> Option<String>
 write_type t = case t of
   Ty::Nil -> Some (.to_string "()")
   Ty::Hole _ -> None
+  Ty::Apply { .. } -> None
   Ty::Con { name, args, .. } ->
     if name == crate::ty::ARROW
       return None
@@ -30,29 +32,41 @@ with_owner t owner = case t of
     else
       name
     Ty::applied resolved (.collect (.map (\a -> with_owner a owner) (.iter args)))
+  Ty::Apply { head, args, .. } -> Ty::apply (*head) (.collect (.map (\a -> with_owner a owner) (.iter args)))
   _ -> .clone t
 
 export read : &TypeExpr -> Ty
 read written = from_text (.trim written.text)
 
+export read_under : &TypeExpr -> &[(String, Variable)] -> Ty
+read_under written constructors = from_text_under (.trim written.text) constructors
+
 export from_text : &str -> Ty
 from_text text =
+  trimmed = .trim text
+  from_text_under trimmed (&[])
+
+export from_text_under : &str -> &[(String, Variable)] -> Ty
+from_text_under text constructors =
   trimmed = .trim text
   if .is_empty trimmed || trimmed == "()"
     return Ty::unit ()
   if split_arrow trimmed is Some at
-    left = from_text (.trim trimmed[0 .. at])
-    right = from_text (.trim trimmed[at + 2 .. .len trimmed])
+    left = from_text_under (.trim trimmed[0 .. at]) constructors
+    right = from_text_under (.trim trimmed[at + 2 .. .len trimmed]) constructors
     return Ty::arrow left right
   if .starts_with '&' trimmed
     inner = without_lifetime (.trim trimmed[1 .. .len trimmed])
     if .starts_with "mut " inner
-      return Ty::applied "&mut" (vec! \-> from_text (.trim inner[4 .. .len inner]))
-    return Ty::applied "&" (vec! \-> from_text inner)
+      return Ty::applied "&mut" (vec! \-> from_text_under (.trim inner[4 .. .len inner]) constructors)
+    return Ty::applied "&" (vec! \-> from_text_under inner constructors)
   if .ends_with '>' trimmed && .find '<' trimmed is Some open
     head = .trim trimmed[0 .. open]
     body = .trim trimmed[open + 1 .. .len trimmed - 1]
-    return Ty::applied head (split_arguments body)
+    args = split_arguments body constructors
+    if .find (\c -> c.0 == head) (.iter constructors) is Some found
+      return Ty::apply found.1 args
+    return Ty::applied head args
   Ty::named trimmed
 
 without_lifetime : &str -> &str
@@ -81,8 +95,8 @@ split_arrow text =
     index += 1
   None
 
-split_arguments : &str -> Vec<Ty>
-split_arguments body =
+split_arguments : &str -> &[(String, Variable)] -> Vec<Ty>
+split_arguments body constructors =
   mut parts = Vec::new ()
   mut depth = 0
   mut start = 0
@@ -95,11 +109,11 @@ split_arguments body =
     if byte == b'>' || byte == b')' || byte == b']'
       depth -= 1
     if depth == 0 && byte == b','
-      parts.push (from_text (.trim body[start .. index]))
+      parts.push (from_text_under (.trim body[start .. index]) constructors)
       start := index + 1
     index += 1
   if start < .len bytes
-    parts.push (from_text (.trim body[start .. .len bytes]))
+    parts.push (from_text_under (.trim body[start .. .len bytes]) constructors)
   parts
 
 test "a nullary constructor writes as its name"
@@ -183,6 +197,22 @@ test "reading a written annotation goes through the same path"
 test "a lifetime is dropped, because Lattice does not infer lifetimes"
   assert_eq! \-> .to_string (from_text "&'static str") \-> "&str"
   assert_eq! \-> from_text "&'a str" \-> from_text "&str"
+
+test "an application of a named constructor variable reads as an application"
+  m = crate::variable::Variable::new 0
+  under = vec! \-> (.to_string "M", m)
+  assert_eq! \-> from_text_under "M<(A, B)>" (.as_slice under) \-> Ty::apply m (vec! \-> Ty::named "(A, B)")
+  assert_eq! \-> from_text_under "A -> M<B>" (.as_slice under) \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
+  assert_eq! \-> from_text_under "Vec<M<u8>>" (.as_slice under) \-> Ty::applied "Vec" (vec! \-> Ty::apply m (vec! \-> Ty::named "u8"))
+
+test "a name that is not a constructor variable still reads as a constructor"
+  under = vec! \-> (.to_string "M", crate::variable::Variable::new 0)
+  assert_eq! \-> from_text_under "Option<M>" (.as_slice under) \-> Ty::applied "Option" (vec! \-> Ty::named "M")
+  assert_eq! \-> from_text_under "Option<u8>" (.as_slice under) \-> from_text "Option<u8>"
+
+test "an application has no Rust spelling until its head is bound"
+  applied = Ty::apply (crate::variable::Variable::new 0) (vec! \-> Ty::named "u8")
+  assert_eq! \-> write_type (&applied) \-> None
 
 test "an arrow is not found inside a generic bound's >"
   assert! \-> .is_arrow (from_text "Vec<u8> -> bool")

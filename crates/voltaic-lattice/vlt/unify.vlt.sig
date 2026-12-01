@@ -5,6 +5,7 @@ is_cycle : Mismatch -> bool @ self shared
 is_ground_conflict : Mismatch -> bool @ self shared
 unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left shared, right shared, subst owned
 bind : Variable -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ v owned, t owned, subst shared
+unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ head shared, args owned, other owned, subst owned
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ l owned, r owned, subst shared
 unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left shared, right shared, subst shared
 Mismatch.left field

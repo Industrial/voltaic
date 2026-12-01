@@ -12,6 +12,10 @@ export data Ty
     args Vec<Ty>,
   }
   | Nil
+  | Apply {
+    head Variable,
+    args Vec<Ty>,
+  }
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
 instance Ty
@@ -27,6 +31,12 @@ instance Ty
   export applied : &str -> Vec<Ty> -> Self
   applied name args = Ty::Con {
     name = .to_string name,
+    args,
+  }
+
+  export apply : Variable -> Vec<Ty> -> Self
+  apply head args = Ty::Apply {
+    head,
     args,
   }
 
@@ -49,6 +59,7 @@ instance Ty
     Ty::Hole _ -> false
     Ty::Con { args, .. } -> .all (\a -> .is_resolved a) (.iter args)
     Ty::Nil -> true
+    Ty::Apply { .. } -> false
 
   export holes : &self -> Vec<Variable>
   holes self =
@@ -66,6 +77,11 @@ instance Ty
         for a in .iter args
           .collect_holes out a
       Ty::Nil -> ()
+      Ty::Apply { head, args, .. } ->
+        if !.contains head out
+          out.push (*head)
+        for a in .iter args
+          .collect_holes out a
     ()
 
 export congruent : &Ty -> &Ty -> bool
@@ -107,6 +123,9 @@ instance Display Ty
         return write! \-> f \-> "#{name}"
       shown = (args.iter ().map (\a -> .to_string a)).collect () : Vec<String>
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
+    Ty::Apply { head, args, .. } ->
+      shown = (args.iter ().map (\a -> .to_string a)).collect () : Vec<String>
+      write! \-> f \-> "#{head}<#{(.join ", " (.as_slice shown))}>"
 
 test "a shared reference prints the way Rust writes it"
   assert_eq! \-> .to_string (Ty::applied "&" (vec! \-> Ty::named "Point")) \-> "&Point"
@@ -165,6 +184,14 @@ test "a type with no holes is resolved"
   assert! \-> .is_resolved (Ty::named "u64")
   assert! \-> .is_resolved (Ty::unit ())
   assert! \-> !.is_resolved (Ty::hole (Variable::new 0))
+
+test "an application prints its constructor variable and its arguments"
+  assert_eq! \-> .to_string (Ty::apply (Variable::new 4) (vec! \-> Ty::named "u8")) \-> "?4<u8>"
+
+test "an application is never resolved, and its head is one of its holes"
+  t = Ty::apply (Variable::new 2) (vec! \-> Ty::hole (Variable::new 5))
+  assert! \-> !.is_resolved t
+  assert_eq! \-> .holes t \-> vec! \-> Variable::new 2 \-> Variable::new 5
 
 test "holes are collected once each, in order"
   t = Ty::arrow (Ty::hole (Variable::new 1)) (Ty::applied "Vec" (vec! \-> Ty::hole (Variable::new 1) \-> Ty::hole (Variable::new 0)))

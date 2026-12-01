@@ -1,0 +1,11 @@
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(statement)]
+instance Monad (Result e)
+  pure a = Ok a
+  bind m f = f m?
+
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both ma mb = bind ma (\a -> bind mb (\b -> pure (a, b)))

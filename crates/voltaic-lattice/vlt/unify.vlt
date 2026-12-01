@@ -45,6 +45,10 @@ unify left right subst =
     return bind v (&r) subst
   if r is Ty::Hole v
     return bind v (&l) subst
+  if &l is Ty::Apply { head, args, .. }
+    return unify_applied (*head) (.as_slice args) (&r) subst
+  if &r is Ty::Apply { head, args, .. }
+    return unify_applied (*head) (.as_slice args) (&l) subst
   unify_constructors (&l) (&r) subst
 
 bind : Variable -> &Ty -> &mut Substitution -> Result<(), Mismatch>
@@ -53,6 +57,23 @@ bind v t subst =
     return Err (Mismatch::cycle v t)
   .bind v (.clone t) subst
   Ok ()
+
+unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+unify_applied head args other subst =
+  arity = .len args
+  case other of
+    Ty::Con { name, args = rest, .. } ->
+      if .len rest < arity
+        return Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
+      (bind head (&Ty::applied name (.to_vec rest[arity .. .len rest])) subst)?
+      unify_all args (&rest[0 .. arity]) subst
+    Ty::Apply { head = other_head, args = other_args, .. } ->
+      if .len other_args != arity
+        return Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
+      if *other_head != head
+        (bind head (&Ty::hole (*other_head)) subst)?
+      unify_all args (.as_slice other_args) subst
+    _ -> Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
 
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify_constructors l r subst =
@@ -130,6 +151,43 @@ test "an arrow unifies with an arrow, both sides"
   assert! \-> .is_ok (unify (&left) (&right) (&mut s))
   assert_eq! \-> .get (&Variable::new 0) s \-> Some (&Ty::named "u64")
   assert_eq! \-> .get (&Variable::new 1) s \-> Some (&Ty::named "bool")
+
+test "an application against a constructor binds the head to the rest and the argument to the first"
+  mut s = Substitution::new ()
+  applied = Ty::apply (Variable::new 0) (vec! \-> Ty::hole (Variable::new 1))
+  concrete = Ty::applied "Result" (vec! \-> Ty::named "u8" \-> Ty::named "E")
+  assert! \-> .is_ok (unify (&applied) (&concrete) (&mut s))
+  assert_eq! \-> .get (&Variable::new 0) s \-> Some (&Ty::applied "Result" (vec! \-> Ty::named "E"))
+  assert_eq! \-> .get (&Variable::new 1) s \-> Some (&Ty::named "u8")
+  assert_eq! \-> .resolve (&applied) s \-> concrete
+
+test "a constructor against an application unifies the same way round"
+  mut s = Substitution::new ()
+  applied = Ty::apply (Variable::new 0) (vec! \-> Ty::named "char")
+  concrete = Ty::applied "Option" (vec! \-> Ty::named "char")
+  assert! \-> .is_ok (unify (&concrete) (&applied) (&mut s))
+  assert_eq! \-> .get (&Variable::new 0) s \-> Some (&Ty::named "Option")
+
+test "an application against a nullary constructor does not unify"
+  mut s = Substitution::new ()
+  applied = Ty::apply (Variable::new 0) (vec! \-> Ty::named "u8")
+  assert! \-> .is_err (unify (&applied) (&Ty::named "u8") (&mut s))
+
+test "two applications unify head to head and argument to argument"
+  mut s = Substitution::new ()
+  left = Ty::apply (Variable::new 0) (vec! \-> Ty::hole (Variable::new 2))
+  right = Ty::apply (Variable::new 1) (vec! \-> Ty::named "u8")
+  assert! \-> .is_ok (unify (&left) (&right) (&mut s))
+  assert! \-> .is_ok (unify (&right) (&Ty::applied "Vec" (vec! \-> Ty::named "u8")) (&mut s))
+  assert_eq! \-> .resolve (&left) s \-> Ty::applied "Vec" (vec! \-> Ty::named "u8")
+
+test "one variable applied twice must agree with itself"
+  mut s = Substitution::new ()
+  left = Ty::apply (Variable::new 0) (vec! \-> Ty::hole (Variable::new 1))
+  right = Ty::apply (Variable::new 0) (vec! \-> Ty::named "u8")
+  assert! \-> .is_ok (unify (&left) (&right) (&mut s))
+  assert_eq! \-> .get (&Variable::new 1) s \-> Some (&Ty::named "u8")
+  assert_eq! \-> .get (&Variable::new 0) s \-> None
 
 test "the occurs check refuses an infinite type"
   mut s = Substitution::new ()
