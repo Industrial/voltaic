@@ -1,0 +1,72 @@
+# voltaic 2 signature sidecar — generated, do not edit
+new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Rewrites @ templates shared, members shared, oracles owned, sites shared, inside shared
+finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ self shared
+role : &str -> Rewrites -> Option<Role> ! none @ name shared, self shared
+site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
+oracle : Option<&str> -> &str -> Rewrites -> Option<&Oracle> ! none @ wanted shared, constructor shared, self shared
+context : Rewrites -> Option<&str> ! none @ self shared
+refuse : Code -> String -> Span -> &str -> Rewrites -> () @ code shared, shown shared, span shared, name owned, self shared
+replacement : &Expr -> Rewrites -> Option<Expr> ! none @ e shared, self owned
+called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none @ callee shared, args owned, is_dollar shared, span owned, self owned
+pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, self shared
+bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, span shared, self shared
+lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self shared
+statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self owned
+specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> @ program shared, store shared, outcome shared, published shared, oracles shared
+rooted : Pair -> usize -> Pair @ pair shared, root shared
+ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
+ordinary : &mut Program -> &[String] -> &Rewrites -> () @ program shared, kinded shared, plan shared
+specialise_item : &mut Item -> &Rewrites -> () @ item shared, plan shared
+mark_tail : &mut FnDecl -> &Rewrites -> () ! mut ? @ f shared, plan shared
+return_head : &str -> Option<String> ! none @ text shared
+templates_named : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
+templates_of : &Program -> &[String] -> Vec<Template> @ program shared, kinded shared
+members_of : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
+sites_of : &Store -> &Outcome -> Vec<(Span, Option<String>)> @ store shared, outcome shared
+ground_name : &Instantiation -> Option<String> ! none @ site shared
+copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Option<String>)> @ pristine shared, template shared, copy shared, published shared
+encloses : Span -> Span -> bool @ outer shared, inner shared
+copied : &Template -> &Oracle -> FnDecl ! none + mut copy + mut written @ template shared, oracle shared
+place : &mut Program -> Vec<(String, FnDecl)> -> () @ program shared, copies shared
+copy_name : &str -> &str -> String @ name shared, constructor shared
+snake : &str -> String @ text shared
+applied : &str -> &str -> &str -> &[String] -> String @ text shared, variable shared, head shared, rest shared
+names_at : &[char] -> usize -> &[char] -> bool @ chars shared, at shared, wanted shared
+closing : &[char] -> usize -> Option<usize> ! none @ chars shared, open shared
+inlined : &Pure -> &Expr -> Expr @ pure shared, value shared
+rewrite_site : &mut Expr -> &Rewrites -> () ! mut ? @ e shared, plan shared
+substitute_site : &mut Expr -> &Argument -> () ! mut ? @ e shared, argument shared
+MAX_PAIRS : usize
+Argument.param field
+Argument.value field
+Pair.template field
+Pair.constructor field
+Pair.span field
+Pair.root field
+Role.0 field
+Template.name field
+Template.r#class field
+Template.variable field
+Template.decl field
+Rewrites.templates field
+Rewrites.members field
+Rewrites.oracles field
+Rewrites.sites field
+Rewrites.inside field
+Rewrites.pairs field
+Rewrites.open field
+Rewrites.named field
+Rewrites.called field
+Rewrites.new method
+Rewrites.finish method
+Rewrites.role method
+Rewrites.site method
+Rewrites.oracle method
+Rewrites.context method
+Rewrites.refuse method
+Rewrites.replacement method
+Rewrites.called method
+Rewrites.pure_call method
+Rewrites.bind_call method
+Rewrites.lowered method
+Rewrites.statement_at method

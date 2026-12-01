@@ -1,0 +1,30 @@
+// Doc 103 §4.2: a `closure` instance names its bind method, and a copy's
+// `do` becomes the `do .and_then` block, so its Rust is the same
+// `.and_then(move |a| …)` chain `tests/golden/bind.vrs` holds.
+
+struct Parser<A> {
+    value: Option<A>,
+}
+
+impl<A> Parser<A> {
+    fn and_then<B>(self, f: impl FnOnce(A) -> Parser<B>) -> Parser<B> {
+        match self.value {
+            Some(v) => f(v),
+            None => Parser { value: None },
+        }
+    }
+}
+
+fn __vlt_both_parser<A, B>(ma: Parser<A>, mb: Parser<B>) -> Parser<(A, B)> {
+    ma.and_then(move |a| mb.and_then(move |b| Parser {
+        value: Some((a, b)),
+    }))
+}
+
+fn paired() -> Parser<(u8, char)> {
+    __vlt_both_parser(Parser { value: Some(1) }, Parser { value: Some('x') })
+}
+
+fn main() {
+    println!("{:?}", paired().value);
+}

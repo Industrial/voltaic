@@ -1,0 +1,295 @@
+//! Specialisation: a template is copied once per constructor it is called at,
+//! and no class, trait, GAT or `dyn` reaches the Rust.
+//!
+//! Plan 105 leaf-specialise (`docs/103 - 105 - Specialised Classes.md` §3-§5).
+//! `analyse_at` runs `specialise` after Lattice has solved the program: each
+//! `(template, constructor)` pair the instantiation table records in ordinary
+//! code is copied to `__vlt_<fn>_<constructor>`, the copy is solved again so
+//! the templates and `do`s inside it resolve at the same constructor, and the
+//! template itself is erased with the class and its instances.
+//!
+//! Every fixture is a file under `tests/specialise/` with its expected `.vrs`
+//! beside it. `VOLTAIC_UPDATE=1` rewrites the expectations and then fails, so
+//! a changed expectation is always reviewed. Each is also handed to rustc
+//! through `voltaic check`, which is the check that the copies are well typed.
+
+use std::path::{Path, PathBuf};
+
+use voltaic_driver::{analyse, check, emit_file, oracles, specialise};
+use voltaic_parser::parse_source;
+
+const FIXTURES: &[&str] = &[
+  "one_copy_per_constructor",
+  "two_result_errors",
+  "transitive_template",
+  "closure_form",
+  "statement_tail_and_nontail",
+  "no_template_no_change",
+];
+
+fn fixture(name: &str) -> PathBuf {
+  PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/specialise")
+    .join(format!("{name}.vlt"))
+}
+
+fn emitted(name: &str) -> (String, String) {
+  let path = fixture(name);
+  match emit_file(&path, &format!("{name}.vlt")) {
+    Ok(out) => (out.rust, out.map),
+    Err(diagnostics) => panic!("{} should build: {diagnostics:#?}", path.display()),
+  }
+}
+
+fn rust(name: &str) -> String {
+  emitted(name).0
+}
+
+/// The generated Rust without its comment lines. A fixture's comments are user
+/// trivia and reach the `.vrs` by design (doc 02 §10.1), so they may name
+/// anything; what is checked here is the code.
+fn code(name: &str) -> String {
+  rust(name)
+    .lines()
+    .filter(|l| !l.trim_start().starts_with("//"))
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+#[test]
+fn each_fixture_emits_its_expectation() {
+  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
+  let mut changed = Vec::new();
+  for name in FIXTURES {
+    let expected_path = fixture(name).with_extension("vrs");
+    let actual = rust(name);
+    if updating {
+      std::fs::write(&expected_path, &actual).expect("should write the expectation");
+      changed.push(expected_path.display().to_string());
+      continue;
+    }
+    let expected = std::fs::read_to_string(&expected_path)
+      .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
+    assert_eq!(actual, expected, "{name}: the specialised Rust changed");
+  }
+  assert!(
+    !updating,
+    "rewrote {changed:?} — review the diff rather than absorbing it"
+  );
+}
+
+/// The ticket's criterion: no output names the class, its parameter, a trait,
+/// an associated type standing in for a GAT, or a trait object.
+#[test]
+fn no_class_trait_gat_or_dyn_reaches_the_rust() {
+  for name in FIXTURES {
+    let text = code(name);
+    for absent in [
+      "Monad",
+      "trait ",
+      "type ",
+      "dyn ",
+      "M<",
+      "voltaic::lowering",
+    ] {
+      assert!(
+        !text.contains(absent),
+        "{name}: `{absent}` reached the generated Rust:\n{text}"
+      );
+    }
+  }
+}
+
+#[test]
+fn rustc_accepts_every_specialised_program() {
+  for name in FIXTURES {
+    let path = fixture(name);
+    let source = std::fs::read_to_string(&path).expect("should read the fixture");
+    let outcome = check(&path, &source).expect("voltaic check should run");
+    assert!(
+      !outcome.failed,
+      "{name}: rustc rejected the specialised program: {:#?}",
+      outcome.diagnostics
+    );
+  }
+}
+
+#[test]
+fn two_calls_at_one_constructor_share_one_copy() {
+  let text = rust("one_copy_per_constructor");
+  assert_eq!(text.matches("fn __vlt_both_option<").count(), 1, "{text}");
+  assert_eq!(text.matches("__vlt_both_option(").count(), 2, "{text}");
+  assert!(
+    !text.contains("fn both"),
+    "the template was emitted:\n{text}"
+  );
+}
+
+/// `Result<_, String>` and `Result<_, ParseIntError>` are one constructor,
+/// `Result e`, so they share a copy that is generic over the error type.
+#[test]
+fn two_error_types_share_one_copy_generic_over_the_error() {
+  let text = rust("two_result_errors");
+  assert_eq!(
+    text.matches("fn __vlt_both_result<A, B, E>(").count(),
+    1,
+    "{text}"
+  );
+  assert_eq!(text.matches("__vlt_both_result(").count(), 2, "{text}");
+}
+
+#[test]
+fn a_copy_calls_the_copies_of_the_templates_it_calls() {
+  let text = rust("transitive_template");
+  assert_eq!(text.matches("fn __vlt_triple_option<").count(), 1, "{text}");
+  assert_eq!(text.matches("fn __vlt_both_option<").count(), 1, "{text}");
+  assert!(text.contains("= __vlt_both_option(ma, mb)?;"), "{text}");
+}
+
+/// The emitted text is `do .and_then`'s by construction, which is the shape
+/// `tests/golden/bind.vrs` already pins for `doubled`.
+#[test]
+fn a_closure_instance_binds_through_its_named_method() {
+  let text = code("closure_form");
+  assert!(
+    text.contains("ma.and_then(move |a| mb.and_then(move |b| "),
+    "{text}"
+  );
+  let copy = &text[text
+    .find("fn __vlt_both_parser")
+    .expect("the copy is emitted")..];
+  let copy = &copy[..copy.find("\n}").expect("the copy closes")];
+  assert!(
+    !copy.contains('?'),
+    "a closure instance binds with no `?`:\n{copy}"
+  );
+}
+
+#[test]
+fn a_statement_do_is_spliced_at_a_tail_and_is_a_try_block_elsewhere() {
+  let text = rust("statement_tail_and_nontail");
+  let summed = &text[text.find("fn summed").expect("summed is emitted")..];
+  let summed = &summed[..summed.find("\n}").expect("summed closes")];
+  assert!(summed.contains("let a = ma?;"), "{summed}");
+  assert!(!summed.contains("(|| {"), "{summed}");
+  let present = &text[text.find("fn present").expect("present is emitted")..];
+  assert!(present.contains("(|| {"), "{present}");
+}
+
+/// A program with no higher-kinded class is returned untouched: `==` on the
+/// `Program`, over the fixture and over every example.
+#[test]
+fn a_program_with_no_higher_kinded_class_is_returned_untouched() {
+  let mut paths = vec![fixture("no_template_no_change")];
+  let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+  let mut found: Vec<PathBuf> = std::fs::read_dir(&examples)
+    .expect("examples/ should exist")
+    .map(|e| e.expect("an entry").path())
+    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .collect();
+  found.sort();
+  paths.extend(found);
+  let mut seen = 0;
+  for path in paths {
+    let source = std::fs::read_to_string(&path).expect("should read");
+    let Ok(program) = parse_source(&source) else {
+      continue;
+    };
+    let report = voltaic_lattice::walk(&program);
+    let outcome = voltaic_lattice::solve_with(&report.store, &report.known);
+    let table = oracles(&program).0;
+    let mut specialised = program.clone();
+    let open = specialise(
+      &mut specialised,
+      &report.store,
+      &outcome,
+      &voltaic_lattice::Declarations::default(),
+      &table,
+    );
+    assert!(open.is_empty(), "{}: {open:#?}", path.display());
+    assert!(specialised == program, "{} changed", path.display());
+    seen += 1;
+  }
+  assert!(seen > 1, "no example was checked");
+}
+
+fn refused(name: &str) -> Vec<voltaic_driver::Unresolved> {
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/specialise/refused")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("should read the fixture");
+  let mut program = parse_source(&source).expect("the fixture should parse");
+  analyse(&mut program).open
+}
+
+/// Doc 103 §2.4 and §3.3: an instance argument named like a template's type
+/// variable is `VLT0129`, raised only because a call makes that copy.
+#[test]
+fn an_instance_argument_named_like_a_type_variable_is_refused() {
+  let open = refused("instance_argument_clash");
+  assert_eq!(open.len(), 1, "{open:#?}");
+  assert_eq!(open[0].code, voltaic_diag::Code::KindShape);
+}
+
+/// Doc 103 §4.3: a copy that needs `pure` at an instance that writes none.
+#[test]
+fn a_template_needing_pure_at_an_instance_without_one_is_refused() {
+  let open = refused("missing_pure");
+  assert_eq!(open.len(), 1, "{open:#?}");
+  assert_eq!(open[0].code, voltaic_diag::Code::LoweringShape);
+}
+
+/// The analysis of a specialised program refuses nothing.
+#[test]
+fn no_fixture_is_refused() {
+  for name in FIXTURES {
+    let source = std::fs::read_to_string(fixture(name)).expect("should read");
+    let mut program = parse_source(&source).expect("the fixture should parse");
+    let analysis = analyse(&mut program);
+    assert!(analysis.open.is_empty(), "{name}: {:#?}", analysis.open);
+  }
+}
+
+/// A copy's lines map back to its template's lines, because the copy keeps the
+/// template's spans: a rustc error inside `__vlt_both_option` is reported
+/// against `both`.
+#[test]
+fn the_source_map_points_a_copy_at_its_template() {
+  let name = "one_copy_per_constructor";
+  let source = std::fs::read_to_string(fixture(name)).expect("should read");
+  let first = 1
+    + source
+      .lines()
+      .position(|l| l.starts_with("both :"))
+      .expect("the template's signature");
+  let last = 1
+    + source
+      .lines()
+      .position(|l| l.starts_with("  pure (a, b)"))
+      .expect("the template's last row");
+  let (text, map) = emitted(name);
+  let map = voltaic_diag::parse_map(&map).expect("the map parses");
+  let lines: Vec<&str> = text.lines().collect();
+  let start = 1
+    + lines
+      .iter()
+      .position(|l| l.starts_with("fn __vlt_both_option"))
+      .expect("the copy is emitted");
+  let end = start
+    + lines[start - 1..]
+      .iter()
+      .position(|l| *l == "}")
+      .expect("the copy closes");
+  let mut mapped = 0;
+  for gen_line in start..end {
+    if let Some(origin) = map.origin(gen_line) {
+      assert!(
+        (first..=last).contains(&origin.src_line),
+        "line {gen_line} of the copy maps to source line {}, outside `both` ({first}-{last})",
+        origin.src_line
+      );
+      mapped += 1;
+    }
+  }
+  assert!(mapped >= 3, "only {mapped} lines of the copy are mapped");
+}

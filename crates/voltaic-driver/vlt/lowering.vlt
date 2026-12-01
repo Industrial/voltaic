@@ -86,7 +86,7 @@ erase_from program kinded =
     program.trailing := carried
   ()
 
-kinded_classes : &Program -> Vec<String>
+export(crate) kinded_classes : &Program -> Vec<String>
 kinded_classes program =
   mut found = Vec::new ()
   for item in .iter program.items
@@ -101,8 +101,9 @@ kinded_class block kinded =
     return Some (.clone named.head.text)
   None
 
-erased : &Item -> &[String] -> bool
+export(crate) erased : &Item -> &[String] -> bool
 erased item kinded = case item of
+  Item::Fn f -> !.is_empty (voltaic_lattice::constructor_variables (&f.sig) kinded)
   Item::Class declared -> .contains (&declared.name.text) kinded
   Item::Instance block -> .is_some (kinded_class block kinded)
   _ -> false

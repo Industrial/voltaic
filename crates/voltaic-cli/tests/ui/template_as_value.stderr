@@ -1,0 +1,7 @@
+error[VLT0130]: `both` is a template, and is named here outside a call, where no constructor is fixed for it
+  --> template_as_value.vlt:24:18
+   |
+24 | paired = applied both
+   |                  ^^^^
+  = help: a template is copied once per constructor it is called at, so each use must be a call whose arguments or expected type fix that constructor. Passing a template as a value would need a `forall` Voltaic does not have (doc 103 §2.4).
+

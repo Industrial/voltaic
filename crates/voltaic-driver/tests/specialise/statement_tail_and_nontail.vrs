@@ -1,0 +1,23 @@
+// Doc 103 §4.1: a `statement` instance's `do` at a function body's tail,
+// where the declared return is the constructor, becomes `let p = e?;`
+// statements in that body. Anywhere else it is a `try` block, which lowers
+// to an immediately invoked closure with the same statements in it.
+
+fn summed(ma: Option<u8>, mb: Option<u8>) -> Option<u8> {
+    let a = ma?;
+    let b = mb?;
+    Some(a + b)
+}
+
+fn present(ma: Option<u8>, mb: Option<u8>) -> bool {
+    let found = (|| {
+        let a = ma?;
+        let b = mb?;
+        Some(a + b)
+    })();
+    found.is_some()
+}
+
+fn main() {
+    println!("{:?} {}", summed(Some(1), Some(2)), present(Some(1), None));
+}

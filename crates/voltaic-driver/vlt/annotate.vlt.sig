@@ -13,14 +13,6 @@ arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ held shared
 refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source owned, open shared
 refusal_message : &Unresolved -> String @ one shared
 refusal_help : &Unresolved -> String @ one shared
-unresolved_dos : &Program -> Vec<Unresolved> @ program shared
-item_dos : &Item -> &mut Vec<Span> -> () @ item shared, found owned
-fn_dos : &FnDecl -> &mut Vec<Span> -> () @ f shared, found shared
-block_dos : &Block -> &mut Vec<Span> -> () @ block shared, found shared
-guard_dos : &Guard -> &mut Vec<Span> -> () @ row shared, found shared
-condition_dos : &Condition -> &mut Vec<Span> -> () @ cond shared, found shared
-exprs_dos : &[Expr] -> &mut Vec<Span> -> () @ items shared, found shared
-expr_dos : &Expr -> &mut Vec<Span> -> () @ e shared, found owned
 Filled.name field
 Filled.ty field
 Filled.span field

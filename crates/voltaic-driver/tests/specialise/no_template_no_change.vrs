@@ -1,0 +1,13 @@
+// Doc 103 §3: a program with no higher-kinded class is returned by the
+// specialiser exactly as it came in. `do .and_then` keeps its own node.
+fn first_word(s: &str) -> Option<&str> {
+    Some(s.trim()).and_then(move |t| t.split_whitespace().next().and_then(move |w| Some(w)))
+}
+
+fn doubled(n: u32) -> u32 {
+    n * 2
+}
+
+fn main() {
+    println!("{:?} {}", first_word("  hello world  "), doubled(21));
+}

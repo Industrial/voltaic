@@ -1,0 +1,22 @@
+// Doc 103 §3.3: `instance Monad (Result e)` keeps `e` as a generic of the
+// copy, so a call at `Result<_, String>` and one at
+// `Result<_, ParseIntError>` share one `__vlt_both_result`.
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    let a = ma?;
+    let b = mb?;
+    Ok((a, b))
+}
+
+fn named(x: Result<u8, String>, y: Result<char, String>) -> Result<(u8, char), String> {
+    __vlt_both_result(x, y)
+}
+
+fn parsed(x: &str, y: &str) -> Result<(u8, u8), std::num::ParseIntError> {
+    __vlt_both_result(x.parse(), y.parse())
+}
+
+fn main() {
+    println!("{:?}", named(Ok(1), Ok('x')));
+    println!("{:?}", parsed("4", "2"));
+}

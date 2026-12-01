@@ -7,6 +7,7 @@ import voltaic_ast::Condition
 import voltaic_ast::ConditionOperand
 import voltaic_ast::Expr
 import voltaic_ast::FieldInit
+import voltaic_ast::FnDecl
 import voltaic_ast::Guard
 import voltaic_ast::Item
 import voltaic_ast::Program
@@ -18,6 +19,8 @@ import voltaic_ast::StrInterpPart
 export data Pass
   = BlankNumbers
   | Pipelines
+  | Specialise &'a crate::specialise::Rewrites
+  | Substitute &'a crate::specialise::Argument
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -28,33 +31,28 @@ rewrite_program program step =
 
 export rewrite_item : &mut Item -> Pass -> ()
 rewrite_item item step = case item of
-  Item::Fn f ->
-    for clause in .iter_mut f.clauses
-      case &mut clause.body of
-        ClauseBody::Plain block -> rewrite_block block step
-        ClauseBody::Guarded rows ->
-          for row in .iter_mut rows
-            rewrite_guard row step
-          ()
-      for stmt in .iter_mut clause.wheres
-        rewrite_stmt stmt step
-    ()
+  Item::Fn f -> rewrite_fn f step
   Item::Instance block ->
     for member in .iter_mut block.members
       if member is ClassMember::Method f
-        for clause in .iter_mut f.clauses
-          case &mut clause.body of
-            ClauseBody::Plain b -> rewrite_block b step
-            ClauseBody::Guarded rows ->
-              for row in .iter_mut rows
-                rewrite_guard row step
-              ()
-          for stmt in .iter_mut clause.wheres
-            rewrite_stmt stmt step
+        rewrite_fn f step
     ()
   Item::Test t -> rewrite_block (&mut t.body) step
   Item::Const c -> rewrite_expr (&mut c.value) step
   _ -> ()
+
+export rewrite_fn : &mut FnDecl -> Pass -> ()
+rewrite_fn f step =
+  for clause in .iter_mut f.clauses
+    case &mut clause.body of
+      ClauseBody::Plain block -> rewrite_block block step
+      ClauseBody::Guarded rows ->
+        for row in .iter_mut rows
+          rewrite_guard row step
+        ()
+    for stmt in .iter_mut clause.wheres
+      rewrite_stmt stmt step
+  ()
 
 export rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
@@ -235,6 +233,8 @@ export apply_pass : &mut Expr -> Pass -> ()
 apply_pass e pass = case pass of
   Pass::BlankNumbers -> blank_number e
   Pass::Pipelines -> collapse_pipeline e
+  Pass::Specialise plan -> crate::specialise::rewrite_site e plan
+  Pass::Substitute argument -> crate::specialise::substitute_site e argument
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

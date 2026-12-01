@@ -1,0 +1,7 @@
+error[VLT0132]: `depth` is called inside `depth`'s copy at `Option` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies
+  --> polymorphic_recursion.vlt:16:12
+   |
+16 | depth ma = depth (pure ma)
+   |            ^^^^^
+  = help: each copy of a template is made at one constructor, and a call inside a copy that fixes no constructor would need a copy at every one. Write the constructor down, or call a function that is not a template (doc 103 §2.4).
+

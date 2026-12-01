@@ -11,6 +11,7 @@ module migrate
 module realign
 module remap
 module resolve
+module specialise
 module visit
 
 export import cache::CacheReporter
@@ -66,6 +67,7 @@ export import remap::remap
 export import remap::remap_file
 export import resolve::upstream
 export import resolve::workspace_above
+export import specialise::specialise
 export import visit::Pass
 export import visit::apply_pass
 export import visit::descend
