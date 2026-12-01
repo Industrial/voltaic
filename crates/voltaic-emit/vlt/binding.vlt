@@ -5,9 +5,12 @@ import crate::expr::unparen
 import crate::item::is_shareable
 import crate::pattern::pattern_text
 import crate::sink::Sink
+import crate::sink::emit_trivia
 import voltaic_ast::Binding
+import voltaic_ast::Block
 import voltaic_ast::Clause
 import voltaic_ast::ClauseBody
+import voltaic_ast::DoForm
 import voltaic_ast::Expr
 import voltaic_ast::FnDecl
 import voltaic_ast::Ident
@@ -50,6 +53,56 @@ bind_block method stmts indent =
     other ->
       recv = receiver (unparen other) indent
       format! \-> "#{recv}.#{name}(move |_| #{rest})"
+
+export(crate) do_block : DoForm -> String
+do_block form = case form of
+  DoForm::Unresolved -> panic! \-> "an unresolved `do` reached the emitter: the driver's `specialise` pass resolves every `do` and `analyse_at` refuses one it cannot"
+  DoForm::Statement -> panic! \-> "a statement-form `do` is emitted by `emit_body` at a function's tail; `specialise` rewrites every other one to a `try` block"
+
+export(crate) statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)>
+statement_do stmts =
+  split = (.split_last stmts)?
+  guard &split.0.expr is Expr::Do { body, form, .. } else
+    return None
+  drawn = .any (\s -> case &s.expr of
+    Expr::Draw { .. } -> true
+    _ -> false) (.iter split.1)
+  if *form != DoForm::Statement || drawn
+    return None
+  Some (split.1, split.0, body)
+
+export(crate) emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> ()
+emit_statement_do out prefix stmt body indent =
+  emit_stmts out prefix indent false
+  .mark stmt.span out
+  emit_trivia out (&stmt.leading) indent
+  _bind = BindScope::enter BindMode::Question
+  rows = sequenced body
+  emit_stmts out (&rows.stmts) indent true
+  ()
+
+export(crate) do_binds : &Expr -> bool
+do_binds e = case e of
+  Expr::If { r#otherwise, .. } -> .is_some r#otherwise
+  _ -> !.is_statement_form e
+
+export sequenced : &Block -> Block
+sequenced body =
+  mut rows = .clone body
+  n = .len rows.stmts
+  mut at = 0
+  while at + 1 < n
+    row = &mut rows.stmts[at]
+    if do_binds (&row.expr)
+      value = .clone row.expr
+      span = .span value
+      row.expr := Expr::Await {
+        pattern = None,
+        value = Box::new value,
+        span,
+      }
+    at += 1
+  rows
 
 export(crate) data BindMode
   #[default]
@@ -230,7 +283,7 @@ one_tail_expression clause tail =
     return None
   plain = (.plain clause.body)?
   case .as_slice plain.stmts of
-    [stmt] | !.is_statement_form stmt.expr && .is_empty stmt.leading -> Some stmt
+    [stmt] | !.is_statement_form stmt.expr && .is_empty stmt.leading && .is_none (statement_do (&plain.stmts)) -> Some stmt
     _ -> None
 
 export(crate) where_order : &[Stmt] -> Vec<usize>

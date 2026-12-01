@@ -2,6 +2,7 @@
 hole : Variable -> Ty @ v owned
 named : &str -> Ty @ name owned
 applied : &str -> Vec<Ty> -> Ty @ name owned, args shared
+apply : Variable -> Vec<Ty> -> Ty @ head shared, args shared
 arrow : Ty -> Ty -> Ty @ from shared, to shared
 unit : Ty
 is_arrow : Ty -> bool @ self shared
@@ -15,9 +16,11 @@ ARROW : &str
 Ty.0 field
 Ty.name field
 Ty.args field
+Ty.head field
 Ty.hole method
 Ty.named method
 Ty.applied method
+Ty.apply method
 Ty.arrow method
 Ty.unit method
 Ty.is_arrow method

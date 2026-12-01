@@ -90,6 +90,7 @@ expr_row_with e known = case e of
   Expr::Block { body, .. } -> block_row_with body known
   Expr::UnsafeBlock { body, .. } -> block_row_with body known
   Expr::BindBlock { body, .. } -> .discharge_fallible (block_row_with body known)
+  Expr::Do { body, .. } -> .discharge_fallible (do_row_with body known)
   Expr::Draw { value, .. } -> expr_row_with value known
   Expr::Return { value, .. } ->
     if .as_ref (*value) is Some held
@@ -103,6 +104,16 @@ expr_row_with e known = case e of
   Expr::Break { .. } -> Row::single Effect::Diverges
   Expr::Continue { .. } -> Row::single Effect::Diverges
   _ -> Row::empty ()
+
+do_row_with : &Block -> &[(String, Row)] -> Row
+do_row_with body known =
+  mut found = Row::empty ()
+  for stmt in .iter body.stmts
+    reached = case &stmt.expr of
+      Expr::Await { value, .. } -> expr_row_with value known
+      other -> expr_row_with other known
+    found := .join (&reached) found
+  found
 
 called : &str -> &[(String, Row)] -> Row
 called name known =

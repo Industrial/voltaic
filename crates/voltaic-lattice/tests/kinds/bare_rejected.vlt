@@ -1,0 +1,6 @@
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+unwrapped : Monad m => m -> m<u8>
+unwrapped held = held

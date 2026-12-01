@@ -1,0 +1,3 @@
+class Container m
+  wrap : a -> m<a>
+  peek : &self -> m<u8>

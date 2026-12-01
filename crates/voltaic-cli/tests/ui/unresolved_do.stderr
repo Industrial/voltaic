@@ -1,0 +1,7 @@
+error[VLT0130]: cannot resolve which instance this `do` binds through
+  --> unresolved_do.vlt:9:14
+  |
+9 | both ma mb = do
+  |              ^^
+  = help: a plain `do` takes its bind from a specialised class instance, and none is resolved here. Name the bind method instead, as in `do .and_then` (doc 103 §5).
+

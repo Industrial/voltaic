@@ -4,6 +4,8 @@ len : Declarations -> usize @ self shared
 is_empty : Declarations -> bool @ self shared
 alias : &str -> Declarations -> Option<&Ty> ! none @ name shared, self shared
 expand : &Ty -> Declarations -> Ty @ t owned, self owned
+is_higher_kinded : &str -> Declarations -> bool @ class_name shared, self shared
+constructors_of : &voltaic_ast::Signature -> Declarations -> Vec<String> @ sig owned, self shared
 knows : &str -> Declarations -> bool @ name shared, self shared
 member : &str -> &str -> Declarations -> Option<&Ty> ! none @ owner shared, name shared, self shared
 kind_of : &str -> &str -> Declarations -> Option<MemberKind> ! none @ owner shared, name shared, self shared
@@ -26,11 +28,14 @@ Declarations.members field
 Declarations.requirements field
 Declarations.types field
 Declarations.aliases field
+Declarations.kinded field
 Declarations.empty method
 Declarations.len method
 Declarations.is_empty method
 Declarations.alias method
 Declarations.expand method
+Declarations.is_higher_kinded method
+Declarations.constructors_of method
 Declarations.knows method
 Declarations.member method
 Declarations.kind_of method

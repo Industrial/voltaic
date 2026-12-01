@@ -1,0 +1,7 @@
+summed : Option<u8> -> Vec<Option<u8>> -> Vec<Option<u8>>
+summed y xs =
+  add = \x -> do
+    a <- x
+    b <- y
+    Some (a + b)
+  .collect (.map add (.into_iter xs))

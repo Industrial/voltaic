@@ -850,6 +850,12 @@ The second row is the only decline in this document that is a **regression** aga
 generation 1 rather than a refusal of something new, and doc 86 §5.6 states it in
 those words. It should be read as a debt, not a decision.
 
+> *Corrected 2026-11-30: both higher-kinded rows above are lifted by plan 105,
+> `docs/103 - 105 - Specialised Classes.md`, for the `* -> *` fragment specialised away before
+> emission. The venue is specialised classes, not `with M`, because `with v = e` already owns
+> the keyword. This table stays as the generation-2 record and `docs/DECLINED.md` carries the
+> lift. The effect-handler row is unchanged.*
+
 ### 22.3 Declined because it would imply a dependency
 
 Generation 1's §22 reasons, unchanged and carried forward verbatim in substance:

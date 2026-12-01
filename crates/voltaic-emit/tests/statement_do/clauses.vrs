@@ -1,0 +1,9 @@
+fn first(m: Option<u8>, __vlt_a1: bool) -> Option<u8> {
+    match (m, __vlt_a1) {
+        (m, true) => {
+            let a = m?;
+            Some(a)
+        }
+        (m, false) => None,
+    }
+}

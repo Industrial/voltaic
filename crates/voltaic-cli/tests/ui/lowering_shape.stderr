@@ -1,0 +1,7 @@
+error[VLT0131]: `statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape
+  --> lowering_shape.vlt:12:3
+   |
+12 |   bind m f = .and_then f m
+   |   ^^^^
+  = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `#[voltaic::lowering(closure)]` with `bind m f = .method f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
+

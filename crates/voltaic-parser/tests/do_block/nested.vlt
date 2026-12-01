@@ -1,0 +1,9 @@
+paired : Option<u8> -> Option<u8> -> Option<(u8, u8)>
+paired ma mb =
+  found = do
+    a <- ma
+    b <- do
+      c <- mb
+      Some c
+    Some (a, b)
+  found

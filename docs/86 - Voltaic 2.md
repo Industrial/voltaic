@@ -385,6 +385,21 @@ venue for reopening is a `with M` block modifier that names the type rather than
 method; `docs/93 - 95 - Effect Rows.md` §6 holds the sketch and the reason it is not
 in this generation.
 
+**Corrected 2026-11-30: the venue is specialised classes, not `with M`.**
+`docs/103 - 105 - Specialised Classes.md` reopens this loss with a user-declared
+`class Monad m` over a `* -> *` constructor, specialised before emission into one
+monomorphic `__vlt_` function per constructor, and a plain `do` that resolves to the
+author's own instance. Every copy is monomorphic, so §3's rank-1 inference is not
+widened. The `with M` sketch above was not taken, for two reasons. `with` is already
+spent: `with v = e` is doc 30 §3.3's callback bind (`try_draw` in
+`crates/voltaic-parser/vlt/parser.vlt`), so `with M` would have been a second meaning
+for one keyword, told apart by the token after it. And `with M` had the solver choose
+among `and_then`, `flat_map` and `bind`, where an instance lets the author say which —
+its `bind` member and its `#[voltaic::lowering(..)]` attribute are the lowering. So
+the five-row chain is terse again over any type its author gives an instance, and
+`do .method` is unchanged beside it. Of the two regressions this section states, this
+one is closed; the next stands.
+
 **Nested optionals flatten.** Doc 01 §13.1 deliberately does not flatten
 `Option<Option<T>>`, and generation 1 honours it because `?` does not flatten. An
 effect cannot nest — that is what being an effect means — so

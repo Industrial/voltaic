@@ -1,0 +1,7 @@
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(closure)]
+instance Monad Option
+  bind m f = .and_then f m

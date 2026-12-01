@@ -9,6 +9,7 @@ module pattern
 module sink
 module template
 
+export import binding::sequenced
 export import emit::emit
 export import expr::emit_with_map
 export import method::MethodScope

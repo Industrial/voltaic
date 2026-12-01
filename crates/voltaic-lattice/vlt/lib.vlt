@@ -8,6 +8,8 @@ module explain
 module generate
 module infer_mode
 module infer_row
+module instantiation
+module kind
 module mode
 module predicate
 module provenance
@@ -22,7 +24,9 @@ module unify
 module variable
 
 export import annotation::from_text
+export import annotation::from_text_under
 export import annotation::read
+export import annotation::read_under
 export import annotation::with_owner
 export import annotation::write_type
 export import constraint::Constraint
@@ -66,6 +70,12 @@ export import infer_row::block_row_with
 export import infer_row::clause_row_with
 export import infer_row::expr_row_with
 export import infer_row::fail_of
+export import instantiation::Instantiation
+export import kind::KindError
+export import kind::KindFault
+export import kind::check as check_kinds
+export import kind::constructor_variables
+export import kind::is_higher_kinded
 export import mode::Mode
 export import predicate::Comparison
 export import predicate::Predicate
@@ -76,6 +86,7 @@ export import row::Row
 export import scheme::Scheme
 export import scheme::generalise
 export import scheme::instantiate
+export import scheme::instantiate_with
 export import sidecar::Change
 export import sidecar::Published
 export import sidecar::Sidecar

@@ -1,0 +1,12 @@
+fn check(a: u8) -> Option<()> {
+    Some(())
+}
+
+fn gate(g: Option<()>, ma: Option<u8>) -> Option<u8> {
+    // a row with no `<-` still binds, and discards its value
+    g?;
+    let a = ma?;
+    check(a)?;
+    let total = a + 1;
+    Some(total)
+}

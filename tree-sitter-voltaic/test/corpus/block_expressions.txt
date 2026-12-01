@@ -68,7 +68,7 @@ main =
         argument: (string)))))
 
 ================================================================
-`do` is reserved and names no construct
+`do` is reserved and is never an identifier
 :error
 ================================================================
 

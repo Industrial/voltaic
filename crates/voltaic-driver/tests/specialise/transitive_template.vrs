@@ -1,0 +1,23 @@
+// Doc 103 §3.1 step 3: a copy is solved again, so a template it calls is
+// copied at the same constructor. Only `triple` is called from ordinary code;
+// `__vlt_both_option` exists because `__vlt_triple_option` calls it.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn __vlt_triple_option<A, B, C>(ma: Option<A>, mb: Option<B>, mc: Option<C>) -> Option<(A, B, C)> {
+    let (a, b) = __vlt_both_option(ma, mb)?;
+    let c = mc?;
+    Some((a, b, c))
+}
+
+fn gathered() -> Option<(u8, u8, u8)> {
+    __vlt_triple_option(Some(1), Some(2), Some(3))
+}
+
+fn main() {
+    println!("{:?}", gathered());
+}

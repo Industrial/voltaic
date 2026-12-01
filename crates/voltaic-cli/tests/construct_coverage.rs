@@ -75,8 +75,8 @@ use crate::shape::{
   has_a_local_declaration, has_a_parameterised_class, has_an_associated_function,
   has_associated_const, has_async_marker, has_const_item, has_const_marker, has_doc_comment,
   has_fenced_comment, has_ident, has_inner_attribute, has_interpolation, has_line_comment,
-  has_outer_attribute, has_raw_ident, has_shadowing, has_signature_line, has_static_item,
-  has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_unit_struct,
+  has_lowering_attribute, has_outer_attribute, has_raw_ident, has_shadowing, has_signature_line,
+  has_static_item, has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_unit_struct,
   has_unsafe_marker,
 };
 
@@ -524,6 +524,14 @@ const WITNESSES: &[Covers] = &[
       Witness::Shape("a `#![…]` inner attribute", has_inner_attribute),
     ]),
   },
+  Covers {
+    row: "The voltaic::lowering attribute",
+    spelling: "`#[voltaic::lowering(statement)]` and `#[voltaic::lowering(closure)]`",
+    witness: Witness::Shape(
+      "an attribute naming `voltaic::lowering`",
+      has_lowering_attribute,
+    ),
+  },
   // --- §1.3 Types ---
   Covers {
     row: "Paths and generic arguments",
@@ -600,6 +608,14 @@ const WITNESSES: &[Covers] = &[
     // a construct rather than an error.
     spelling: "`do .and_then` and `do .flat_map`",
     witness: Witness::Toks(&["do", ".", "«id»"]),
+  },
+  Covers {
+    row: "Plain do — do-notation over a specialised class",
+    // `do` closing a line, so a block follows it. `tests/ui/unresolved_do.vlt`
+    // matches this too, and is refused; the run cases are what make it a
+    // construct, and the row cites them rather than the fixture.
+    spelling: "`summed ma mb = do` with `<-` rows under it",
+    witness: Witness::Toks(&["=", "do", "«nl»"]),
   },
   Covers {
     row: "The composed selector, (.a.b.c)",
@@ -690,6 +706,19 @@ const WITNESSES: &[Covers] = &[
     // alone is satisfied by any of the signatures above it in the same file.
     spelling: "`instance given <T: Display> Describe T`",
     witness: Witness::Toks(&["instance", "given", "<"]),
+  },
+  Covers {
+    row: "Higher-kinded classes",
+    // The class parameter applied, which is the whole of what makes a class
+    // higher-kinded (doc 103 §2.2). `class Monad m` alone would be satisfied by
+    // any one-parameter class, and that is the hollow witness to avoid.
+    spelling: "`pure : a -> m<a>` inside `class Monad m`",
+    witness: Witness::Toks(&["m", "<", "a", ">"]),
+  },
+  Covers {
+    row: "Instances over a type constructor, instance C (T a)",
+    spelling: "`instance Monad (Result e)`",
+    witness: Witness::Toks(&["instance", "«id»", "(", "«id»", "«id»", ")"]),
   },
   // --- plan 84's verbatim binder, and the six shapes it reaches ---
   //

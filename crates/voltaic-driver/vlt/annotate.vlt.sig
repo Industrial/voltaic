@@ -11,6 +11,8 @@ fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool ! mut f @ f unique, whole
 spine_of : &Ty -> usize -> Option<(Vec<String>, String)> ! none @ whole shared, arity shared
 arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ held shared
 refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source owned, open shared
+refusal_message : &Unresolved -> String @ one shared
+refusal_help : &Unresolved -> String @ one shared
 Filled.name field
 Filled.ty field
 Filled.span field
@@ -18,5 +20,7 @@ Filled.modes field
 Unresolved.name field
 Unresolved.shown field
 Unresolved.span field
+Unresolved.code field
 Analysis.open field
 Analysis.methods field
+Analysis.instances field

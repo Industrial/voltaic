@@ -38,6 +38,10 @@ of one the project's load-bearing constraint.
 | UFCS | Nim | requires type knowledge to choose a shape (doc 03 §2) |
 | A Voltaic type checker | — | the project's load-bearing constraint (doc 02 §12.4) |
 
+> *Corrected 2026-11-30: "the only decline … ever lifted" stopped being true at plan 90, and is
+> further from true since plan 105 lifted the higher-kinded and comprehension rows (the "Lifted
+> 2026-11-30" note below; doc 103). The paragraph stays as the record of the first lift.*
+>
 > **One row has left this table, and it is the only decline in the document ever
 > lifted.** *General monadic comprehension* (Scala) was declined because it
 > *"must choose `flat_map` versus `and_then`"*, with the sole reopening venue
@@ -164,13 +168,58 @@ admitting a construct at all, not a quality to aim for.
 
 | Construct | From | Reason |
 |---|---|---|
-| Higher-kinded abstraction (`Monad m`) | Haskell | rank-1 HM is what makes doc 86 §3's inference complete; rank-N breaks it, and clause 1's printability with it |
-| General monadic comprehension over user types | Haskell, **generation 1's own `do`** | the effect alphabet is closed at seven (doc 86 §5.1). **Venue: a `with M` block modifier naming the type**, sketched in doc 93 §6 |
+| Higher-rank polymorphism (a quantifier inside an argument type) | Haskell | rank-1 HM is what makes doc 86 §3's inference complete; rank-N breaks it, and clause 1's printability with it. Voltaic has no `forall` to spell it, and its one reachable shape — a class-polymorphic template named outside call position — is `VLT0130` (doc 103 §2) |
+| Kinds beyond `* -> *` | Haskell | doc 103 §2 admits exactly one kind of constructor variable and `VLT0129` refuses the rest; arity one is what keeps specialisation first-order and complete |
 | Effect handlers (resumable) | Koka, Eff | the row is for *tracking*, not delimited control; resumption needs a runtime representation, which clause 2 forbids |
 
-> **The second row is a regression, not a refusal.** It is the only entry in this
-> document that takes away something generation 1 had — `do` over a user type — and doc
-> 86 §5.6 states it in those words. Read it as a debt.
+> **Lifted 2026-11-30 by plan 105: two rows, for the admitted fragment.**
+> `docs/103 - 105 - Specialised Classes.md` is the design. Until this date the table
+> opened with:
+>
+> - *Higher-kinded abstraction (`Monad m`)*, Haskell — *"rank-1 HM is what makes doc
+>   86 §3's inference complete; rank-N breaks it, and clause 1's printability with it"*;
+> - *General monadic comprehension over user types*, Haskell and generation 1's own
+>   `do` — *"the effect alphabet is closed at seven (doc 86 §5.1). **Venue: a `with M`
+>   block modifier naming the type**, sketched in doc 93 §6"*.
+>
+> The first row's reason was about **rank**, and its construct was about **kind**.
+> Those are different axes, and the same conflation plan 90 found in the
+> custom-operator row. A `class Monad m` whose `m` is a `* -> *` constructor is
+> rank-1: every use is instantiated at a ground constructor and **specialised before
+> emission** into one monomorphic `__vlt_` function per constructor
+> (`__vlt_both_option`, `__vlt_both_result`). Neither Lattice's printed signatures nor
+> rustc ever see a variable of higher kind, so rank-1 is preserved because every copy
+> is monomorphic, and clause 1's printability with it. The reason was true of rank-N
+> and stays — it is now the first row above — and kinds wider than `* -> *` stay out
+> with it.
+>
+> The second row's venue was taken in a different form. `with` was already spent on
+> doc 30 §3.3's `with v = e` callback bind, and `with M` had the solver choose among
+> `and_then`, `flat_map` and `bind`. What ships instead is a plain `do` resolved to
+> **the author's own instance**, whose `bind` and
+> `#[voltaic::lowering(statement | closure)]` say how it lowers — the author's own
+> syntax selects, as it did for plan 86's lift above. `do .method` is unchanged beside
+> it. Doc 86 §5.6 carries the same correction.
+>
+> Four things stay declined, and the lift does not touch them: **higher-rank** and
+> **kinds beyond `* -> *`** (the rows above); **implicit cloning** (below — a copy that
+> would need one is a diagnostic, and in milestone 1 that diagnostic is rustc's: a copy is
+> emitted with no clone in it, and a value its rows use after a move is `E0382` against the
+> generated Rust, not a Voltaic code); and **compiler-shipped instances or a prelude**
+> (below, and doc 86 §7.4) — every instance is written by the author, and a `pure` is
+> inlined only when the author wrote it. Milestone 1's surface is staged in
+> `crates/voltaic-cli/tests/run/` and `tests/ui/` rather than `examples/` (doc 103 §1),
+> so the witness is there.
+
+> **Closed 2026-11-30.** This note read, while the comprehension row was still second
+> in the table above:
+>
+> > *"The second row is a regression, not a refusal. It is the only entry in this
+> > document that takes away something generation 1 had — `do` over a user type — and
+> > doc 86 §5.6 states it in those words. Read it as a debt."*
+>
+> Plan 105 pays the debt: `do` over a user type is back, through the author's instance
+> rather than a method name.
 
 ## Declined because it would fabricate names or API
 
@@ -236,6 +285,15 @@ until plan 86 lifted the second, which is what a venue is for:
 | Lifted | By | On |
 |---|---|---|
 | General monadic comprehension | plan 86, `do .method` | the block modifier, which plan 60 had already made a type-free discrimination |
+| General monadic comprehension over user types | plan 105, plain `do` (doc 103) | the author's own instance, resolved per `do` and specialised before emission — 2026-11-30 |
+| Higher-kinded abstraction (`Monad m`) | plan 105, specialised classes (doc 103) | `* -> *` only, one monomorphic copy per constructor, so rank-1 holds — 2026-11-30 |
+
+> **The first row and the second are the same construct, lifted twice, and that is
+> recorded rather than merged.** Plan 86 lifted the **method-named** form, `do .method`,
+> and it still ships. Generation 2's §22 then declined comprehension *over user types*
+> as the cost of a closed effect alphabet — the decline the higher-kinded section above
+> called a debt — and plan 105 lifted that in the **instance-resolved** form, plain
+> `do`, on 2026-11-30. Neither lift replaces the other.
 
 ---
 

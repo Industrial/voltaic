@@ -1,0 +1,22 @@
+// Doc 103 §3.3: one copy per template and constructor, however many calls
+// reach it. Both calls below are at `Option`, so there is one
+// `__vlt_both_option` and both calls name it.
+
+// The template: never emitted, copied once per constructor.
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn numbers() -> Option<(u8, u16)> {
+    __vlt_both_option(Some(1), Some(2))
+}
+
+fn letters() -> Option<(char, char)> {
+    __vlt_both_option(Some('a'), None)
+}
+
+fn main() {
+    println!("{:?} {:?}", numbers(), letters());
+}

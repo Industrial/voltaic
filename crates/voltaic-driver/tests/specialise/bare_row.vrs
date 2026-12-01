@@ -1,0 +1,31 @@
+// Doc 80-86 §1.5: a `do` row with no `<-` that is not the last is `>>`. In a
+// `statement` instance it becomes `g?;`, both where the `do` is spliced into a
+// copy's body and where it is a `try` block, so a `None` there ends the block
+// exactly as the closure form's `g.and_then(move |_| …)` does.
+
+fn __vlt_gate_option<B, A>(g: Option<B>, ma: Option<A>) -> Option<A> {
+    g?;
+    let a = ma?;
+    Some(a)
+}
+
+fn present(g: Option<u8>, ma: Option<u8>) -> bool {
+    let found = (|| {
+        g?;
+        let a = ma?;
+        Some(a)
+    })();
+    found.is_some()
+}
+
+fn closed() -> Option<u8> {
+    None
+}
+
+fn main() {
+    println!(
+        "{:?} {}",
+        __vlt_gate_option(closed(), Some(1)),
+        present(closed(), Some(1))
+    );
+}

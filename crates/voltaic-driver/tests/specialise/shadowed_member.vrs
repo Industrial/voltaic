@@ -1,0 +1,23 @@
+// A local named like a class member is the local. `pure` below is bound in
+// `apply`'s body, so `pure x` calls that closure and is not the class's
+// `pure`: the specialiser leaves it alone rather than refusing it as a member
+// call it cannot resolve, and the `do` in `both` still lowers.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn apply(x: u8) -> Option<u8> {
+    let pure = |v| Some(v + 100);
+    pure(x)
+}
+
+fn paired() -> Option<(u8, u8)> {
+    __vlt_both_option(Some(1), Some(2))
+}
+
+fn main() {
+    println!("{:?} {:?}", apply(1), paired());
+}

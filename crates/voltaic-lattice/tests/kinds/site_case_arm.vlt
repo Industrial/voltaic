@@ -1,0 +1,26 @@
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(statement)]
+instance Monad Option
+  pure a = Some a
+  bind m f = f m?
+
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both ma mb = do
+  a <- ma
+  b <- mb
+  pure (a, b)
+
+chosen : bool -> Option<u8> -> Option<char> -> Option<(u8, char)>
+chosen flag x y = case flag of
+  true -> both x y
+  false -> None
+
+picked : bool -> Vec<u8> -> Option<u8>
+picked flag xs = case flag of
+  true -> do
+    a <- .copied (.first xs)
+    Some a
+  false -> None

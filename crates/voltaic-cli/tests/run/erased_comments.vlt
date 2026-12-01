@@ -1,0 +1,32 @@
+-- Doc 103 §3.4, run. The class, the instance and the template below emit no
+-- Rust item of their own, and their comments are trivia all the same (doc 02
+-- §10.1): each moves onto the next item that is kept. `run.rs` asserts every
+-- comment line in this file reaches the generated Rust. A `-- |` doc comment
+-- is demoted to a plain comment on the way, so it documents nothing else.
+
+-- | erased class: `Monad` names a shape the specialiser reads, not a trait.
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+-- erased instance: its members are the lowering, and are inlined.
+#[voltaic::lowering(statement)]
+instance Monad Option
+  pure a = Some a
+  bind m f = f m?
+
+-- erased template: only its copy, `__vlt_both_option`, is emitted.
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both ma mb = do
+  a <- ma
+  b <- mb
+  pure (a, b)
+
+-- kept: an ordinary function, which the comments above now precede.
+paired : Option<u8> -> Option<char> -> Option<(u8, char)>
+paired x y = both x y
+
+main : ()
+main =
+  println! \-> "#{(paired (Some 1) (Some 'x')):?}"
+  ()

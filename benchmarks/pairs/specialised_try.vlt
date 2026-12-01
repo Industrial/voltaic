@@ -1,0 +1,33 @@
+-- Doc 103 §3-§4: a template over `class Monad m`, specialised at `Result`.
+-- The class, the instance and the template are erased; what reaches rustc is
+-- one private generic copy, `__vlt_both_result`, whose `do` became
+-- `let a = ma?; let b = mb?;` because the instance is `statement` form and
+-- the `do` is the copy's body tail.
+--
+-- So the claim is that class, instance, template and `do` add nothing over
+-- hand-writing the generic helper: the `.rs` half defines that helper, under
+-- the copy's name, and `pair` calls it. The name matters because LLVM keeps
+-- an inlined callee's mangled symbol in the caller's block labels.
+--
+-- The IR gate compares against that helper twin, not against `?` written
+-- flat in `pair`, because against the flat twin the IR differs only by the
+-- inliner's alias-scope metadata; compiled to x86-64 at -O, the flat twin
+-- and this file's output are identical machine code, 47 of 47 lines.
+
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(statement)]
+instance Monad (Result e)
+  pure a = Ok a
+  bind m f = f m?
+
+both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both ma mb = do
+  a <- ma
+  b <- mb
+  pure (a, b)
+
+pair : Result<u32, String> -> Result<u32, String> -> Result<(u32, u32), String>
+pair x y = both x y

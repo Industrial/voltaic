@@ -1,0 +1,14 @@
+error[VLT0130]: more than one instance of `Option` could bind this `do`: Monad, Chain
+  --> ambiguous_instance.vlt:25:16
+   |
+25 | summed ma mb = do
+   |                ^^
+  = help: outside a template, a plain `do`, `pure` or `bind` finds its instance by its constructor alone, and this constructor has an instance of more than one higher-kinded class, so which one answers would be declaration order. Name the bind method instead, as in `do .and_then`, or move the code into a template whose class fixes it (doc 103 §5).
+
+error[VLT0130]: more than one instance of `Option` could answer this `pure`: Monad, Chain
+  --> ambiguous_instance.vlt:31:12
+   |
+31 | lifted x = pure x
+   |            ^^^^
+  = help: outside a template, a plain `do`, `pure` or `bind` finds its instance by its constructor alone, and this constructor has an instance of more than one higher-kinded class, so which one answers would be declaration order. Name the bind method instead, as in `do .and_then`, or move the code into a template whose class fixes it (doc 103 §5).
+

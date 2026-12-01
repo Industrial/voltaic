@@ -18,6 +18,7 @@ import voltaic_ast::Block
 import voltaic_ast::CaseArm
 import voltaic_ast::Condition
 import voltaic_ast::ConditionOperand
+import voltaic_ast::DoForm
 import voltaic_ast::Expr
 import voltaic_ast::Program
 import voltaic_ast::Qualifier
@@ -40,6 +41,15 @@ arm_body p =
 
 export(crate) bind_block : &mut Parser -> usize -> Result<Expr, ParseError>
 bind_block p start =
+  opens_a_block = .is_some_and (\t -> t.kind == TokenKind::Newline) (.peek_at 1 p)
+  if opens_a_block
+    .advance p
+    body = (.statement_block "expected an indented `do` body" p)?
+    return Ok (Expr::Do {
+      body,
+      form = DoForm::Unresolved,
+      span = (start, (.prev_span p).1),
+    })
   names_a_method = .is_some_and (\t -> t.kind == TokenKind::Dot) (.peek_at 1 p)
   if !names_a_method
     return Err $ reserved_word p

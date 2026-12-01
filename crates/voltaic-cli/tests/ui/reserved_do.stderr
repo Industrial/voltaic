@@ -1,14 +1,14 @@
-error[VLT0114]: `do` is a reserved word and names no construct
-  --> reserved_do.vlt:32:3
+error[VLT0114]: `do` is reserved for do-notation and cannot stand here
+  --> reserved_do.vlt:40:3
    |
-32 |   do = 2
+40 |   do = 2
    |   ^^
-  = help: an indented block is an expression on its own, so drop the `do` and keep the block — `found = 'search` for the labelled form. The word stays reserved for plan 60's do-notation (plan 55 §1.7)
+  = help: `do` begins do-notation — `do` with an indented block of rows under it (doc 103), or `do .method` (plan 86) — and nothing else, so it cannot be a name. A labelled block needs no `do`: `found = 'search` with the block under it
 
-error[VLT0114]: `do` is a reserved word and names no construct
-  --> reserved_do.vlt:33:11
+error[VLT0114]: `do` is reserved for do-notation and cannot stand here
+  --> reserved_do.vlt:41:11
    |
-33 |   found = do
+41 |   found = do 'search
    |           ^^
-  = help: an indented block is an expression on its own, so drop the `do` and keep the block — `found = 'search` for the labelled form. The word stays reserved for plan 60's do-notation (plan 55 §1.7)
+  = help: `do` begins do-notation — `do` with an indented block of rows under it (doc 103), or `do .method` (plan 86) — and nothing else, so it cannot be a name. A labelled block needs no `do`: `found = 'search` with the block under it
 

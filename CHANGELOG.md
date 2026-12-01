@@ -11,6 +11,91 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+Specialised higher-kinded classes (Industrial/voltaic#22, plan 105, doc 103). A class
+can range over a type constructor, code generic over it is specialised away before
+emission, and one plain `do` binds through whichever instance the types select. This is
+a minor release because it is new surface. Every example and every crate of the compiler
+emits byte-identical Rust under 0.4.0 (the seed gate). An unannotated function that calls
+a generic one may now be inferred more precisely: see *Fixed*. The new surface is staged: it is exercised by the test corpora and a
+bench pair, and no golden example uses it until generation 3 (doc 103 §1).
+
+### Added
+
+- **Higher-kinded classes.** A class whose single parameter is applied in its member
+  signatures ranges over a `* -> *` constructor:
+
+  ```
+  class Monad m
+    pure : a -> m<a>
+    bind : m<a> -> (a -> m<b>) -> m<b>
+
+  #[voltaic::lowering(statement)]
+  instance Monad (Result e)
+    pure a = Ok a
+    bind m f = f m?
+  ```
+
+  The applied argument fills the constructor's first type argument, so `Result e`
+  means `Result<_, e>`. The compiler ships no instances: you write them, and the
+  prelude stays closed (doc 86 §7.4).
+- **Templates.** A function with a written signature bounded by such a class is
+  emitted once per constructor it is used at, as `__vlt_<fn>_<ctor>`, and its callers
+  are rewritten to the copy. The class, the instance and the template are erased, and
+  their comments move onto the next item that is emitted. A call at `Result<_, String>`
+  and one at `Result<_, ParseIntError>` share one copy that is generic over `E`.
+- **Plain `do`.** `do` followed by an indented block of `<-` rows binds through the
+  instance the types select. The constructor comes from the template, the declared
+  return type, an ascription, or the rows themselves. A row with no `<-` that is not
+  the last binds and discards its value, under either lowering, so it must itself be
+  monadic: a `println!` or other unit-valued row is rejected by rustc in both forms.
+  Under statement form a `name = value` row is an ordinary binding; the closure form
+  cannot lower one. Outside a template, a constructor with an instance of more
+  than one such class is refused rather than resolved by declaration order.
+- **`#[voltaic::lowering(statement | closure)]`** picks how an instance's bind is
+  written in Rust:
+  - `statement` (`bind m f = f m?`) writes `let a = ma?;` rows straight into the
+    function body, or a `try` block when the `do` is not the body's tail;
+  - `closure` (`bind m f = .method f m`) writes the same `.method(move |x| …)` chain
+    `do .method` writes.
+
+  `benchmarks/pairs/specialised_try` asserts identical optimised IR between the
+  specialised output and its twin, and the twin is the hand-written equivalent of the
+  generic helper the specialiser generates. What it gates is that the class, instance,
+  template and `do` add nothing over writing that helper. That the caller's machine code
+  is also identical to flat `?` was measured once (47 of 47 lines) and is not gated.
+- **Diagnostics.**
+  - `VLT0129`: a constructor variable used at the wrong kind, or a copy whose
+    generated name or generics would clash.
+  - `VLT0130`: no instance, or more than one, could be selected for a `do`, a member
+    call or a template.
+  - `VLT0131`: an instance whose lowering attribute, `bind` or `pure` has the wrong
+    shape.
+  - `VLT0132`: specialisation that cannot terminate.
+- **tree-sitter:** plain `do`, parenthesised instance targets such as `(Result e)`,
+  and the parenthesised groups described under Fixed.
+
+### Changed
+
+- **`VLT0114` is about `do` used as a name.** It now says "`do` is reserved for
+  do-notation and cannot stand here", where it used to say `do` "names no construct".
+- **`DECLINED.md` lifts higher-kinded abstraction and general monadic comprehension**
+  for the admitted fragment. Higher-rank types, kinds beyond `* -> *`, implicit
+  cloning and compiler-shipped instances stay declined.
+
+### Fixed
+
+- **A generic function's written signature is now instantiated afresh at every use.**
+  Before, its type variables were rigid names shared by every caller. That raised false
+  `VLT1004` contradictions when the arguments were untyped, and it hid genuine ones when
+  they were typed. This applies to every program, not only to ones with a higher-kinded
+  class: an existing program whose unannotated functions call a generic one can be
+  inferred differently under 0.4.0, and can gain or lose a `VLT1004` warning.
+- **tree-sitter parses a parenthesis in a block-level signature as a signature.**
+  `bind : m<a> -> (a -> m<b>) -> m<b>` inside a class used to parse silently as an
+  expression with no `ERROR` node.
+
 ## [0.3.0] - 2026-11-21
 
 `voltaic fmt` has one layout per construct, and it is the multi-line one.

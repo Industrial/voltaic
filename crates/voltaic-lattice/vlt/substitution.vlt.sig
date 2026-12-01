@@ -6,6 +6,7 @@ get : &Variable -> Substitution -> Option<&Ty> ! none @ v owned, self shared
 bind : Variable -> Ty -> Substitution -> () @ v shared, t shared, self shared
 bound_variables : Substitution -> Vec<Variable> @ self shared
 resolve : &Ty -> Substitution -> Ty @ t owned, self owned
+flatten : Variable -> Vec<Ty> -> &Substitution -> Ty @ head owned, applied owned, subst owned
 Substitution.bound field
 Substitution.new method
 Substitution.len method

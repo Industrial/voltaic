@@ -9,6 +9,7 @@ import voltaic_ast::Span
 export data Store {
   constraints Vec<Constraint>,
   next u32,
+  sites Vec<crate::instantiation::Instantiation>,
 }
   deriving (Debug, Clone, Default)
 
@@ -17,6 +18,7 @@ instance Store
   new = Store {
     constraints = Vec::new (),
     next = 0,
+    sites = Vec::new (),
   }
 
   export fresh : &mut self -> Variable
@@ -54,6 +56,12 @@ instance Store
 
   export all : &self -> &[Constraint]
   all self = .as_slice self.constraints
+
+  export site : Span -> Ty -> &mut self -> ()
+  site span constructor self = self.sites.push (crate::instantiation::Instantiation::at span constructor)
+
+  export sites : &self -> &[crate::instantiation::Instantiation]
+  sites self = .as_slice self.sites
 
   export chain : usize -> &self -> Vec<Provenance>
   chain index self =

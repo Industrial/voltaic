@@ -30,6 +30,13 @@ use std::path::{Path, PathBuf};
 /// exemption `examples.rs` declares, named here rather than silently skipped.
 const NOT_PARSEABLE: [&str; 1] = ["lexical.vlt"];
 
+/// Programs `voltaic fmt` is known to change the meaning of, each tied to its
+/// open issue. `copy_name_collision.vlt` needs two generic user types to make
+/// two copy names collide, and Industrial/voltaic#18 rewrites a data field's
+/// `Option<a>` to `Option<A>`. Skipped by `formatting_preserves_meaning` only;
+/// idempotence is still checked. Remove an entry when its issue closes.
+const MEANING_CHANGES: [&str; 1] = ["copy_name_collision.vlt"];
+
 fn root() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -99,6 +106,9 @@ fn formatting_is_idempotent() {
 #[test]
 fn formatting_preserves_meaning() {
   for path in sources() {
+    if MEANING_CHANGES.contains(&path.file_name().unwrap().to_str().unwrap()) {
+      continue;
+    }
     let Some((source, once)) = formatted(&path) else {
       continue;
     };

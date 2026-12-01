@@ -4,6 +4,7 @@ resolved : &Ty -> Outcome -> Ty @ t owned, self shared
 contradictions : &Store -> Outcome -> Vec<&Failure> @ store shared, self shared
 solve : &Store -> Outcome @ store owned
 solve_with : &Store -> &crate::declarations::Declarations -> Outcome @ store shared, known shared
+grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
 apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () @ at shared, c shared, known shared, subst shared, failures shared, deferred shared
 receiver_owner : &Store -> &Outcome -> Span -> Option<String> ! none @ store shared, outcome shared, at shared
 owner_of : &Ty -> Option<String> ! none @ resolved shared
@@ -16,6 +17,7 @@ Outcome.substitution field
 Outcome.failures field
 Outcome.rounds field
 Outcome.deferred field
+Outcome.instantiations field
 Outcome.is_solved method
 Outcome.resolved method
 Outcome.contradictions method

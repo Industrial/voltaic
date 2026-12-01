@@ -1,0 +1,339 @@
+import crate::annotate::Unresolved
+import voltaic_ast::ClassMember
+import voltaic_ast::Expr
+import voltaic_ast::FnDecl
+import voltaic_ast::Ident
+import voltaic_ast::InstanceDecl
+import voltaic_ast::Item
+import voltaic_ast::Pattern
+import voltaic_ast::Program
+import voltaic_ast::Span
+import voltaic_ast::Trivia
+import voltaic_ast::TriviaKind
+import voltaic_ast::TypeApp
+import voltaic_diag::Code
+
+export data Lowering
+  = Statement
+  | Closure Ident
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Pure {
+  export param String,
+  export body Expr,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Oracle {
+  export r#class String,
+  export constructor String,
+  export rest Vec<String>,
+  export lowering Lowering,
+  export pure Option<Pure>,
+  export span Span,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+instance Oracle
+  export lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
+  lookup constructor table = .find (\o -> o.constructor == constructor) (.iter table)
+
+export kind_refusals : &Program -> Vec<Unresolved>
+kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e -> Unresolved {
+  name = .clone e.name,
+  shown = .to_string e,
+  span = e.span,
+  code = Code::KindShape,
+})).collect ()
+
+export oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>)
+oracles program =
+  kinded = kinded_classes program
+  mut found : Vec<Oracle> = Vec::new ()
+  mut refused = Vec::new ()
+  for item in .iter program.items
+    if item is Item::Instance block && kinded_class block (.as_slice kinded) is Some owner
+      case read block (&owner) of
+        Ok one ->
+          if .any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) (.iter found)
+            refused.push (shape_refusal (format! \-> "`#{one.constructor}` already has an instance of `#{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
+          else
+            found.push one
+        Err problem -> refused.push (shape_refusal problem.0 problem.1)
+  (found, refused)
+
+export(crate) declared_instances : &Program -> Vec<(String, String)>
+declared_instances program =
+  kinded = kinded_classes program
+  mut found = Vec::new ()
+  for item in .iter program.items
+    if item is Item::Instance block && kinded_class block (.as_slice kinded) is Some owner
+      found.push (owner, .clone block.target.head.text)
+  found
+
+export erase : &mut Program -> ()
+erase program =
+  kinded = kinded_classes program
+  if !.is_empty kinded
+    erase_from program (.as_slice kinded)
+  ()
+
+erase_from : &mut Program -> &[String] -> ()
+erase_from program kinded =
+  items = std::mem::take $ &mut program.items
+  mut carried = Vec::new ()
+  for item in items
+    if erased (&item) kinded
+      carried.extend (relocated (voltaic_ast::leading (&item)))
+    else
+      mut kept = item
+      if !.is_empty carried
+        prepend (&mut kept) (std::mem::take $ &mut carried)
+      program.items.push kept
+  if !.is_empty carried
+    .append (&mut program.trailing) carried
+    program.trailing := carried
+  ()
+
+export(crate) kinded_classes : &Program -> Vec<String>
+kinded_classes program =
+  mut found = Vec::new ()
+  for item in .iter program.items
+    if item is Item::Class declared && voltaic_lattice::is_higher_kinded declared
+      found.push (.clone declared.name.text)
+  found
+
+kinded_class : &InstanceDecl -> &[String] -> Option<String>
+kinded_class block kinded =
+  named = (.as_ref block.r#class)?
+  if .contains (&named.head.text) kinded
+    return Some (.clone named.head.text)
+  None
+
+export(crate) erased : &Item -> &[String] -> bool
+erased item kinded = case item of
+  Item::Fn f -> !.is_empty (voltaic_lattice::constructor_variables (&f.sig) kinded)
+  Item::Class declared -> .contains (&declared.name.text) kinded
+  Item::Instance block -> .is_some (kinded_class block kinded)
+  _ -> false
+
+relocated : &[Trivia] -> Vec<Trivia>
+relocated leading = .collect (.filter_map relocate (.iter leading))
+
+relocate : &Trivia -> Option<Trivia>
+relocate t = case t.kind of
+  TriviaKind::Attribute or TriviaKind::InnerAttribute -> None
+  TriviaKind::DocComment -> Some (Trivia {
+    kind = TriviaKind::LineComment,
+    text = .clone t.text,
+    span = t.span,
+  })
+  _ -> Some (.clone t)
+
+prepend : &mut Item -> Vec<Trivia> -> ()
+prepend item carried =
+  slot = leading_mut item
+  mut joined = carried
+  .append slot joined
+  std::mem::swap slot (&mut joined)
+  ()
+
+leading_mut : &mut Item -> &mut Vec<Trivia>
+leading_mut item = case item of
+  Item::Fn f -> &mut f.leading
+  Item::Data d -> &mut d.leading
+  Item::Type a -> &mut a.leading
+  Item::Class c -> &mut c.leading
+  Item::Instance i -> &mut i.leading
+  Item::Errors e -> &mut e.leading
+  Item::Test t -> &mut t.leading
+  Item::Import i -> &mut i.leading
+  Item::Module m -> &mut m.leading
+  Item::Const c -> &mut c.leading
+  Item::InlineRust r -> &mut r.leading
+  Item::Extern e -> &mut e.leading
+  Item::PatternSynonym p -> &mut p.leading
+  Item::DeriveTemplate t -> &mut t.leading
+  Item::OperatorDecl o -> &mut o.leading
+
+read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
+read block owner =
+  attribute = (lowering_of (&block.leading) block.target.span owner)?
+  form = attribute.0
+  if form != "statement" && form != "closure"
+    return Err (format! \-> "`#{form}` is not a lowering form: milestone 1 reads `statement` and `closure`", attribute.1)
+  if stray_member block is Some extra
+    return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
+  guard member block "bind" is Some bind else
+    return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
+  lowering = (bind_shape bind (&form))?
+  pure = case member block "pure" of
+    Some f -> Some (pure_shape f)?
+    None -> None
+  Ok (Oracle {
+    r#class = .to_string owner,
+    constructor = .clone block.target.head.text,
+    rest = (block.target.args.iter ().map (\a -> TypeApp::rust_name (&a.text))).collect (),
+    lowering,
+    pure,
+    span = block.span,
+  })
+
+lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)>
+lowering_of leading at owner =
+  mut found = Vec::new ()
+  for t in leading
+    if t.kind == TriviaKind::Attribute && lowering_word (.trim t.text) is Some word
+      found.push (word, t.span)
+  if .len found > 1
+    return Err (.to_string "an instance takes one `voltaic::lowering` attribute, and this is a second", found[1].1)
+  guard .pop found is Some one else
+    return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
+  Ok one
+
+lowering_word : &str -> Option<String>
+lowering_word text =
+  rest = (.strip_prefix "voltaic::lowering" text)?
+  if .is_some_and (\c -> .is_alphanumeric c || c == '_') (.next (.chars rest))
+    return None
+  trimmed = .trim rest
+  inner = .unwrap_or trimmed (.and_then (\r -> .strip_suffix ')' r) (.strip_prefix '(' trimmed))
+  Some (.to_string (.trim inner))
+
+stray_member : &InstanceDecl -> Option<Ident>
+stray_member block =
+  for m in .iter block.members
+    case m of
+      ClassMember::Method f ->
+        if f.name.text != "bind" && f.name.text != "pure"
+          return Some (.clone f.name)
+      ClassMember::AssocType { name, .. } or ClassMember::AssocConst { name, .. } ->
+        return Some (.clone name)
+  None
+
+member : &'a InstanceDecl -> &str -> Option<&'a FnDecl>
+member block name =
+  for m in .iter block.members
+    if m is ClassMember::Method f && f.name.text == name
+      return Some f
+  None
+
+bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)>
+bind_shape f form =
+  guard equation f is Some shape else
+    return Err (bind_refused form, f.name.span)
+  names = shape.0
+  if .len names != 2 || names[0] == names[1]
+    return Err (bind_refused form, f.name.span)
+  if form == "statement" && is_statement_bind shape.1 names[0] names[1]
+    return Ok Lowering::Statement
+  if form == "closure" && closure_method shape.1 names[0] names[1] is Some method
+    return Ok (Lowering::Closure method)
+  Err (bind_refused form, f.name.span)
+
+bind_refused : &str -> String
+bind_refused form = case form of
+  "statement" -> .to_string "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape"
+  _ -> .to_string "`closure` lowering reads exactly `bind m f = .method f m`, and this `bind` is not that shape"
+
+is_statement_bind : &Expr -> &str -> &str -> bool
+is_statement_bind body m k =
+  guard body is Expr::Call { callee, args, .. } else
+    return false
+  if !names_local callee k || .len args != 1
+    return false
+  if &args[0] is Expr::Try { inner, .. }
+    return names_local inner m
+  false
+
+closure_method : &Expr -> &str -> &str -> Option<Ident>
+closure_method body m k =
+  guard body is Expr::Call { callee, args, .. } else
+    return None
+  if .len args != 2 || !names_local (&args[0]) k || !names_local (&args[1]) m
+    return None
+  method_ref callee
+
+method_ref : &Expr -> Option<Ident>
+method_ref e =
+  if e is Expr::MethodRef { name, .. }
+    return Some (.clone name)
+  None
+
+names_local : &Expr -> &str -> bool
+names_local e name =
+  if e is Expr::Ident id
+    return id.text == name
+  false
+
+pure_shape : &FnDecl -> Result<Pure, (String, Span)>
+pure_shape f =
+  guard equation f is Some shape else
+    return Err (.to_string "`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`", f.name.span)
+  if .len shape.0 != 1
+    return Err (.to_string "`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`", f.name.span)
+  param = shape.0[0]
+  guard uses shape.1 param is Some count else
+    return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `#{param}` in it is not safe", f.name.span)
+  if count != 1
+    return Err (format! \-> "`pure` uses `#{param}` #{count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
+  Ok (Pure {
+    param = .to_string param,
+    body = .clone shape.1,
+  })
+
+equation : &FnDecl -> Option<(Vec<&str>, &Expr)>
+equation f =
+  if .len f.clauses != 1
+    return None
+  clause = &f.clauses[0]
+  if !.is_empty clause.wheres
+    return None
+  mut names = Vec::new ()
+  for p in .iter clause.patterns
+    guard p is Pattern::Binding name else
+      return None
+    names.push (.as_str name.text)
+  block = (.plain clause.body)?
+  case .as_slice block.stmts of
+    [one] -> Some (names, &one.expr)
+    _ -> None
+
+uses : &Expr -> &str -> Option<usize>
+uses e name = case e of
+  Expr::Ident id -> Some (usize::from (id.text == name))
+  Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } -> Some 0
+  Expr::Call { callee, args, .. } -> Some ((uses callee name)? + (all_uses (.as_slice args) name)?)
+  Expr::Dot { recv, args, .. } -> Some ((uses recv name)? + (all_uses (.as_slice args) name)?)
+  Expr::Index { recv, index, .. } -> Some ((uses recv name)? + (uses index name)?)
+  Expr::Binary { lhs, rhs, .. } -> Some ((uses lhs name)? + (uses rhs name)?)
+  Expr::Field { recv, .. } -> uses recv name
+  Expr::Unary { operand, .. } -> uses operand name
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } -> uses inner name
+  Expr::Tuple { items, .. } or Expr::List { items, .. } -> all_uses (.as_slice items) name
+  Expr::Record { head, fields, base, .. } ->
+    mut total = (uses head name)?
+    for field in .iter fields
+      if &field.value is Some value
+        total += (uses value name)?
+      else if field.name.text == name
+        total += 1
+    if base is Some spread
+      total += (uses spread name)?
+    Some total
+  _ -> None
+
+all_uses : &[Expr] -> &str -> Option<usize>
+all_uses items name =
+  mut total = 0
+  for e in items
+    total += (uses e name)?
+  Some total
+
+shape_refusal : String -> Span -> Unresolved
+shape_refusal message span = Unresolved {
+  name = String::new (),
+  shown = message,
+  span,
+  code = Code::LoweringShape,
+}

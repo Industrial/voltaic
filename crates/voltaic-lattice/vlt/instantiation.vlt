@@ -1,0 +1,20 @@
+import crate::ty::Ty
+import voltaic_ast::Span
+
+export data Instantiation {
+  export span Span,
+  export constructor Ty,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+instance Instantiation
+  export at : Span -> Ty -> Self
+  at span constructor = Instantiation {
+    span,
+    constructor,
+  }
+
+  export is_ground : &self -> bool
+  is_ground self = case &self.constructor of
+    Ty::Con { name, .. } -> name != crate::ty::ARROW && .is_resolved self.constructor
+    _ -> false
