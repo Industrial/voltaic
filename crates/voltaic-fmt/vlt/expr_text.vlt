@@ -119,6 +119,8 @@ expr_text expr required indent source = case expr of
     format! \-> "try\n#{(block_text body (indent + 1) source)}"
   Expr::BindBlock { method, body, .. } ->
     format! \-> "do .#{method.text}\n#{(block_text body (indent + 1) source)}"
+  Expr::Do { body, .. } ->
+    format! \-> "do\n#{(block_text body (indent + 1) source)}"
   Expr::Case { scrutinee, arms, .. } ->
     printed : Vec<String> = (arms.iter ().map (\arm -> case_arm_text arm (indent + 1) source)).collect ()
     format! \-> "case #{(expr_text scrutinee 0 indent source)} of\n#{(.join "\n" printed)}"
@@ -291,7 +293,7 @@ power_of expr = case expr of
   Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Unit { .. } -> Some u8::MAX
   Expr::Paren { inner, .. } -> power_of inner
   Expr::Record { .. } or Expr::Comprehension { .. } or Expr::Section { .. } -> Some u8::MAX
-  Expr::Lambda { .. } or Expr::Ascribe { .. } or Expr::If { .. } or Expr::Block { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } -> None
+  Expr::Lambda { .. } or Expr::Ascribe { .. } or Expr::If { .. } or Expr::Block { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Do { .. } -> None
   Expr::Dot { .. } -> Some u8::MAX
   Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } or Expr::Over { .. } -> None
   Expr::Guard { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } -> None

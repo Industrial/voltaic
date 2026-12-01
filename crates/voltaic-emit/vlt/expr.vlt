@@ -4,6 +4,7 @@ import crate::binding::BindingScope
 import crate::binding::BindingTable
 import crate::binding::bind_block
 import crate::binding::binding_text
+import crate::binding::do_block
 import crate::binding::member_word
 import crate::control::ascribed_list
 import crate::control::assert_call
@@ -288,6 +289,7 @@ emit_expr e indent = case e of
       "async"
     format! \-> "#{marker} #{emit_block (&None) body indent}"
   Expr::BindBlock { method, body, .. } -> bind_block method (&body.stmts) indent
+  Expr::Do { form, .. } -> do_block (*form)
   Expr::UnsafeBlock { body, .. } -> emit_unsafe_block body indent
   Expr::Tuple { items, .. } ->
     inner = expr_list items indent

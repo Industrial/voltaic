@@ -6,10 +6,17 @@
 -- `do 'search` became `'search` — `examples/control.vlt`'s
 -- `first_square_over` is the migrated form.
 --
--- The **word** stays, and §9 decision 4 is why: plan 60 takes `<-` as a
--- monadic bind, and `do`'s Haskell meaning is the one still unclaimed, so
--- spending the token on an identifier now would make that row a breaking
+-- The **word** stayed, and §9 decision 4 is why: plan 60 takes `<-` as a
+-- monadic bind, and `do`'s Haskell meaning was the one still unclaimed, so
+-- spending the token on an identifier would have made that row a breaking
 -- change rather than an addition.
+--
+-- Doc 103 §5 is that row. A bare `do` over an indented block now parses as
+-- plain do-notation, so `found = do` with a block under it is no longer this
+-- file's error: it is a `do` the driver must resolve, and `unresolved_do.vlt`
+-- pins its `VLT0130`. It cannot live here, because a parse error stops the
+-- build before the driver looks. What stays reserved is every other use of
+-- the word, and the two lines below are the two that remain.
 --
 -- This fixture is here because a reservation nothing says out loud is
 -- indistinguishable from an oversight. Before `VLT0114` both lines below were
@@ -21,7 +28,8 @@
 -- The **first** line below is criterion 8's own wording — *"using it as an
 -- identifier is diagnosed"* — and it reaches the same arm, because a reserved
 -- word cannot be a binding's name either and `prefix` is where the statement
--- ends up.
+-- ends up. The second is the retired labelled form, `do 'search` over a
+-- block, which plain do-notation does not take.
 --
 -- It is first because recovery is line-oriented: `reserved_word` consumes the
 -- old construct's block, so recovery resumes on the line *after* it and the
@@ -30,6 +38,6 @@
 main : ()
 main =
   do = 2
-  found = do
+  found = do 'search
     1
   println! \-> "#{found}"

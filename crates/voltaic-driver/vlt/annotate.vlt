@@ -1,7 +1,16 @@
+import voltaic_ast::Block
 import voltaic_ast::ClassMember
+import voltaic_ast::ClauseBody
+import voltaic_ast::Condition
+import voltaic_ast::ConditionOperand
+import voltaic_ast::Expr
 import voltaic_ast::FnDecl
+import voltaic_ast::Guard
 import voltaic_ast::Item
 import voltaic_ast::Program
+import voltaic_ast::Qualifier
+import voltaic_ast::Section
+import voltaic_ast::StrInterpPart
 import voltaic_ast::TypeExpr
 import voltaic_lattice::Declarations
 import voltaic_lattice::Mode
@@ -27,6 +36,7 @@ export data Unresolved {
   export name String,
   export shown String,
   export span voltaic_ast::Span,
+  export code Code,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -61,13 +71,13 @@ analyse_at program from =
         span = definition.span,
         modes = .clone definition.modes,
       })
+  mut open = unresolved_dos program
   if .is_empty filled
     return Analysis {
-      open = Vec::new (),
+      open,
       methods,
     }
 
-  mut open = Vec::new ()
   for item in .iter_mut program.items
     for f in methods_of item
       if .is_none f.sig.ret
@@ -78,12 +88,14 @@ analyse_at program from =
               name = .clone f.name.text,
               shown = .to_string whole,
               span = f.span,
+              code = Code::SignatureNotInferred,
             })
         else
           open.push (Unresolved {
             name = .clone f.name.text,
             shown = .to_string "?",
             span = f.span,
+            code = Code::SignatureNotInferred,
           })
   Analysis {
     open,
@@ -179,16 +191,193 @@ refusals path source open =
   mut diagnostics = Vec::new ()
   for one in .iter open
     diagnostics.push (Diagnostic {
-      code = DiagnosticCode::from Code::SignatureNotInferred,
+      code = DiagnosticCode::from one.code,
       severity = Severity::Error,
-      message = format! \-> "cannot infer a signature for `#{one.name}`",
+      message = refusal_message one,
       span = one.span,
       related = Vec::new (),
-      help = Some (format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."),
+      help = Some (refusal_help one),
       path = .clone shown,
       source = .to_string source,
     })
   diagnostics
+
+refusal_message : &Unresolved -> String
+refusal_message one = case one.code of
+  Code::InstanceUnresolved -> .to_string "cannot resolve which instance this `do` binds through"
+  _ -> format! \-> "cannot infer a signature for `#{one.name}`"
+
+refusal_help : &Unresolved -> String
+refusal_help one = case one.code of
+  Code::InstanceUnresolved -> .to_string "a plain `do` takes its bind from a specialised class instance, and none is resolved here. Name the bind method instead, as in `do .and_then` (doc 103 §5)."
+  _ -> format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
+
+unresolved_dos : &Program -> Vec<Unresolved>
+unresolved_dos program =
+  mut found = Vec::new ()
+  for item in .iter program.items
+    item_dos item (&mut found)
+  (found.iter ().map (\span -> Unresolved {
+    name = .to_string "do",
+    shown = String::new (),
+    span = (span.0, span.0 + 2),
+    code = Code::InstanceUnresolved,
+  })).collect ()
+
+item_dos : &Item -> &mut Vec<Span> -> ()
+item_dos item found = case item of
+  Item::Fn f -> fn_dos f found
+  Item::Class decl ->
+    for member in .iter decl.members
+      if member is ClassMember::Method f
+        fn_dos f found
+    ()
+  Item::Instance decl ->
+    for member in .iter decl.members
+      if member is ClassMember::Method f
+        fn_dos f found
+    ()
+  Item::Module decl ->
+    for inner in .flatten (.iter decl.items)
+      item_dos inner found
+    ()
+  Item::Test t -> block_dos (&t.body) found
+  Item::Const c -> expr_dos (&c.value) found
+  _ -> ()
+
+fn_dos : &FnDecl -> &mut Vec<Span> -> ()
+fn_dos f found =
+  for clause in .iter f.clauses
+    case &clause.body of
+      ClauseBody::Plain block -> block_dos block found
+      ClauseBody::Guarded rows ->
+        for row in .iter rows
+          guard_dos row found
+    for stmt in .iter clause.wheres
+      expr_dos (&stmt.expr) found
+  ()
+
+block_dos : &Block -> &mut Vec<Span> -> ()
+block_dos block found =
+  for stmt in .iter block.stmts
+    expr_dos (&stmt.expr) found
+  ()
+
+guard_dos : &Guard -> &mut Vec<Span> -> ()
+guard_dos row found =
+  if &row.condition is Some cond
+    condition_dos cond found
+  block_dos (&row.body) found
+  ()
+
+condition_dos : &Condition -> &mut Vec<Span> -> ()
+condition_dos cond found =
+  for operand in .iter cond.operands
+    case operand of
+      ConditionOperand::Expr e -> expr_dos e found
+      ConditionOperand::Pattern { source, .. } -> expr_dos source found
+  ()
+
+exprs_dos : &[Expr] -> &mut Vec<Span> -> ()
+exprs_dos items found =
+  for e in items
+    expr_dos e found
+  ()
+
+expr_dos : &Expr -> &mut Vec<Span> -> ()
+expr_dos e found = case e of
+  Expr::Do { body, span, .. } ->
+    found.push (*span)
+    block_dos body found
+  Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } or Expr::Block { body, .. } or Expr::Loop { body, .. } -> block_dos body found
+  Expr::Call { callee, args, .. } ->
+    expr_dos callee found
+    exprs_dos args found
+  Expr::Dot { recv, args, .. } ->
+    expr_dos recv found
+    exprs_dos args found
+  Expr::Index { recv, index, .. } ->
+    expr_dos recv found
+    expr_dos index found
+  Expr::Binary { lhs, rhs, .. } or Expr::UserBinary { lhs, rhs, .. } ->
+    expr_dos lhs found
+    expr_dos rhs found
+  Expr::Over { function, place, .. } ->
+    expr_dos function found
+    expr_dos place found
+  Expr::ArrayRepeat { value, count, .. } ->
+    expr_dos value found
+    expr_dos count found
+  Expr::Assign { target, value, .. } ->
+    expr_dos target found
+    expr_dos value found
+  Expr::Field { recv, .. } -> expr_dos recv found
+  Expr::Unary { operand, .. } -> expr_dos operand found
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } -> expr_dos inner found
+  Expr::Lambda { body, .. } -> expr_dos body found
+  Expr::Draw { value, .. } or Expr::Await { value, .. } -> expr_dos value found
+  Expr::Tuple { items, .. } or Expr::List { items, .. } -> exprs_dos items found
+  Expr::MacroCall { args, .. } -> exprs_dos args found
+  Expr::Return { value, .. } or Expr::Break { value, .. } ->
+    if value is Some v
+      expr_dos v found
+    ()
+  Expr::StrInterp { parts, .. } ->
+    for part in .iter parts
+      if part is StrInterpPart::Interp { expr, .. }
+        expr_dos expr found
+    ()
+  Expr::Record { head, fields, base, .. } ->
+    expr_dos head found
+    for field in .iter fields
+      if &field.value is Some value
+        expr_dos value found
+    if base is Some spread
+      expr_dos spread found
+    ()
+  Expr::Comprehension { element, qualifiers, .. } ->
+    expr_dos element found
+    for q in .iter qualifiers
+      case q of
+        Qualifier::Draw { source, .. } -> expr_dos source found
+        Qualifier::Guard g -> expr_dos g found
+    ()
+  Expr::Section { section, .. } -> case section of
+    Section::Right { operand, .. } or Section::Left { operand, .. } -> expr_dos operand found
+    Section::Field _ -> ()
+  Expr::If { condition, then_block, r#otherwise, .. } ->
+    condition_dos condition found
+    block_dos then_block found
+    if r#otherwise is Some other
+      block_dos other found
+    ()
+  Expr::Case { scrutinee, arms, .. } ->
+    expr_dos scrutinee found
+    for arm in .iter arms
+      if &arm.r#guard is Some cond
+        condition_dos cond found
+      expr_dos (&arm.body) found
+    ()
+  Expr::Ladder { rows, .. } ->
+    for row in .iter rows
+      guard_dos row found
+    ()
+  Expr::Binding b ->
+    expr_dos (&b.value) found
+    if &b.r#otherwise is Some other
+      block_dos other found
+    ()
+  Expr::Guard { source, r#otherwise, .. } ->
+    expr_dos source found
+    block_dos r#otherwise found
+  Expr::While { condition, body, .. } ->
+    condition_dos condition found
+    block_dos body found
+  Expr::For { source, body, .. } ->
+    expr_dos source found
+    block_dos body found
+  Expr::Item { item, .. } -> item_dos item found
+  _ -> ()
 
 test "the solver resolves a method and a field through an annotated receiver"
   source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  export depth : &self -> usize\n  depth self = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"

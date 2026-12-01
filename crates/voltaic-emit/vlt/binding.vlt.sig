@@ -2,6 +2,7 @@
 annotated_binding : &Binding -> (Option<String>, &Expr) @ b shared
 selects_a_container : &Expr -> bool @ inner shared
 bind_block : &Ident -> &[Stmt] -> usize -> String @ method shared, stmts shared, indent owned
+do_block : DoForm -> String @ form shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode
 drop : BindScope -> () @ self shared

@@ -90,6 +90,7 @@ expr_row_with e known = case e of
   Expr::Block { body, .. } -> block_row_with body known
   Expr::UnsafeBlock { body, .. } -> block_row_with body known
   Expr::BindBlock { body, .. } -> .discharge_fallible (block_row_with body known)
+  Expr::Do { body, .. } -> .discharge_fallible (block_row_with body known)
   Expr::Draw { value, .. } -> expr_row_with value known
   Expr::Return { value, .. } ->
     if .as_ref (*value) is Some held

@@ -8,6 +8,7 @@ import crate::sink::Sink
 import voltaic_ast::Binding
 import voltaic_ast::Clause
 import voltaic_ast::ClauseBody
+import voltaic_ast::DoForm
 import voltaic_ast::Expr
 import voltaic_ast::FnDecl
 import voltaic_ast::Ident
@@ -50,6 +51,11 @@ bind_block method stmts indent =
     other ->
       recv = receiver (unparen other) indent
       format! \-> "#{recv}.#{name}(move |_| #{rest})"
+
+export(crate) do_block : DoForm -> String
+do_block form = case form of
+  DoForm::Unresolved -> panic! \-> "an unresolved `do` reached the emitter: the driver's `specialise` pass resolves every `do` and `analyse_at` refuses one it cannot"
+  DoForm::Statement -> panic! \-> "a statement-form `do` is emitted by `emit_body` at a function's tail; `specialise` rewrites every other one to a `try` block"
 
 export(crate) data BindMode
   #[default]

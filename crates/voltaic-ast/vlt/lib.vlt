@@ -14,6 +14,7 @@ export import block::ConditionOperand
 export import block::Stmt
 export import expr::BinaryOp
 export import expr::CaseArm
+export import expr::DoForm
 export import expr::Expr
 export import expr::FieldInit
 export import expr::Ident
