@@ -342,6 +342,15 @@ an identifier is still `VLT0114`. Until `leaf-specialise` lands, every `Expr::Do
 `analyse_at` is refused as `VLT0130`, so the surface is never accepted and then emitted
 wrong in between.
 
+**Correction, 2026-12-01: that blanket refusal is gone.** `leaf-specialise` (ad79cde) deleted
+the interim walker in `annotate.vlt` and raises `VLT0130` **per site**, only where none of
+the four rules above resolves a constructor — a `do` (or a template named outside call
+position) whose constructor stays a hole. Every `do` that resolves is lowered: in a copy
+through the template's `m`, elsewhere through Lattice's `Outcome.instantiations`.
+`crates/voltaic-driver/tests/specialise/` and `crates/voltaic-cli/tests/run/` hold the
+accepted cases, beside `crates/voltaic-driver/tests/specialise/refused/` for the refused
+ones. The paragraph above is kept as the state between the two leaves.
+
 `do .method` is untouched: it keeps its own node and its own path, so no program that is
 valid today can start raising `VLT0130`. `examples/bind.vlt` and its golden are the witness.
 

@@ -53,11 +53,12 @@ module.exports = grammar({
 
 	word: ($) => $.identifier,
 
-	// `do` is **reserved and names no construct** — plan 55 leaf 7, `VLT0114`.
-	// §1.7 retired the construct and §9 decision 4 kept the word, for plan 60's
-	// sake, and this is how the second parser says the same thing: a reserved
-	// word may not be matched where `word` — `identifier` — is expected, and `do`
-	// appears in no rule, so every way of writing it is an error.
+	// `do` is **reserved, and is never an identifier** — plan 55 leaf 7,
+	// `VLT0114`. §1.7 retired the construct and §9 decision 4 kept the word, for
+	// plan 60's sake, and this is how the second parser says the same thing: a
+	// reserved word may not be matched where `word` — `identifier` — is expected.
+	// Until plan 105 `do` appeared in no rule, so every way of writing it was an
+	// error; it now opens `bind_block` and nothing else (corrected 2026-12-01).
 	//
 	// Two weaker versions were tried first. **Leaving it out** made `do` lex as
 	// an identifier, so `found = do` parsed clean and the grammar and the
@@ -1310,8 +1311,9 @@ module.exports = grammar({
 		// records.
 		block_expression: ($) => seq(optional($.label), $.statement_block),
 
-		// `do` — reserved, and the production of no rule. Named here because
-		// `reserved` needs a token to point at; see the note beside it.
+		// `do` — reserved, and produced only through this rule, which
+		// `bind_block` opens with. Named here because `reserved` needs a token
+		// to point at; see the note beside it.
 		reserved_word: (_) => "do",
 		// `async move` owns its captures; doc 03 §14.3, amended 2026-11-20.
 		async_block: ($) => seq("async", optional("move"), $.statement_block),

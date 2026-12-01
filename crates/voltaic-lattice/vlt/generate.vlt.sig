@@ -5,9 +5,11 @@ self_free : &Ty -> &Inferred -> Ty @ t owned, definition shared
 find : &str -> Report -> Option<&Inferred> ! none @ name shared, self shared
 walk : &Program -> Report @ program shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
-infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) @ program shared, globals shared, schematic shared, known shared
+infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut scope @ program shared, globals shared, schematic shared, generic shared, known shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, String)> @ program shared, known shared
 scope_of : &[(String, Signature, String)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals owned, deep shared, store owned
+generic_functions : &Program -> &[String] -> Vec<(String, Signature)> @ program shared, skipped shared
+generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme)> @ generic shared, store owned
 quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty @ t owned, variables shared, store owned
 mentions : &str -> &str -> bool @ text owned, word shared
 separates : char -> bool @ c shared
@@ -67,4 +69,5 @@ Report.constants field
 Report.find method
 Scope.values field
 Scope.schemes field
+Scope.generic field
 Scope.deep field

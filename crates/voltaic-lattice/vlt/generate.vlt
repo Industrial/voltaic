@@ -66,9 +66,11 @@ export walk : &Program -> Report
 walk program =
   known = crate::declarations::collect program
   schematic = templates program (&known)
-  skipped : Vec<String> = .collect (.map (\t -> .clone t.0) (.iter schematic))
+  mut skipped : Vec<String> = .collect (.map (\t -> .clone t.0) (.iter schematic))
+  generic = generic_functions program (.as_slice skipped)
+  skipped.extend (.map (\g -> .clone g.0) (.iter generic))
   mut globals = written_globals program (.as_slice skipped)
-  mut built = infer_all program (.as_slice globals) (.as_slice schematic) (&known)
+  mut built = infer_all program (.as_slice globals) (.as_slice schematic) (.as_slice generic) (&known)
   mut rounds = 0
   while rounds < GLOBAL_ROUNDS
     rounds += 1
@@ -77,7 +79,7 @@ walk program =
     if .len grown == .len globals
       break
     globals := grown
-    built := infer_all program (.as_slice globals) (.as_slice schematic) (&known)
+    built := infer_all program (.as_slice globals) (.as_slice schematic) (.as_slice generic) (&known)
   store = built.0
   mut definitions = built.1
   raise_receivers (.as_mut_slice definitions) program
@@ -101,14 +103,16 @@ published_constants program =
 data Scope {
   values Vec<(String, Ty)>,
   schemes Vec<(String, Scheme, Variable)>,
+  generic Vec<(String, Scheme)>,
   deep bool,
 }
   deriving (Debug, Clone)
 
-infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>)
-infer_all program globals schematic known =
+infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>)
+infer_all program globals schematic generic known =
   mut store = Store::new ()
-  scope = scope_of schematic globals (!.is_empty known.kinded) (&mut store)
+  mut scope = scope_of schematic globals (!.is_empty known.kinded) (&mut store)
+  scope.generic := generic_schemes generic (&mut store)
   mut definitions = Vec::new ()
   for item in .iter program.items
     case item of
@@ -170,8 +174,30 @@ scope_of schematic globals deep store =
   Scope {
     values = .to_vec globals,
     schemes,
+    generic = Vec::new (),
     deep,
   }
+
+generic_functions : &Program -> &[String] -> Vec<(String, Signature)>
+generic_functions program skipped =
+  mut found = Vec::new ()
+  for item in .iter program.items
+    if item is Item::Fn f && !.contains (&f.name.text) skipped && .any (\g -> !.starts_with '\'' g) (.iter f.sig.generics) && .is_some (signature_type (&f.sig) None)
+      found.push (.clone f.name.text, .clone f.sig)
+  found
+
+generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme)>
+generic_schemes generic store =
+  mut found = Vec::new ()
+  for held in .iter generic
+    if signature_type (&held.1) None is Some written
+      mut variables = Vec::new ()
+      for name in .iter held.1.generics
+        if !.starts_with '\'' name
+          variables.push (.clone name, .fresh_hole store)
+      body = quantified (&written) (.as_slice variables) store
+      found.push (.clone held.0, crate::scheme::generalise (&body) (&[]))
+  found
 
 quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
 quantified t variables store = case t of
@@ -786,6 +812,9 @@ lookup name span store env =
   for pair in .rev (.iter env.values)
     if pair.0 == name
       return .clone pair.1
+  for held in .iter env.generic
+    if held.0 == name
+      return crate::scheme::instantiate (&held.1) store
   for held in .iter env.schemes
     if held.0 == name
       made = crate::scheme::instantiate_with (&held.1) store

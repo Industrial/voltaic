@@ -285,6 +285,51 @@ fn no_fixture_is_refused() {
   }
 }
 
+/// The `VLT1004` warnings `voltaic build` prints for a program: Lattice's
+/// judgement of the specialised tree, as `build_command` lints it.
+fn lattice_warnings(path: &Path) -> Vec<voltaic_diag::Diagnostic> {
+  let source = std::fs::read_to_string(path).expect("should read");
+  let mut program = parse_source(&source).expect("the fixture should parse");
+  let analysis = analyse(&mut program);
+  assert!(
+    analysis.open.is_empty(),
+    "{}: {:#?}",
+    path.display(),
+    analysis.open
+  );
+  let conflict = voltaic_diag::DiagnosticCode::from(voltaic_diag::Code::LatticeConflict);
+  voltaic_driver::lint(path, &source, Some(&program))
+    .into_iter()
+    .filter(|d| d.code == conflict)
+    .collect()
+}
+
+/// A copy is generic over the template's type variables and the instance's
+/// remaining arguments, and each call instantiates them afresh, so a call whose
+/// arguments Lattice cannot type — `.parse x` in `two_result_errors` — is not
+/// judged against the copy's own `A`, `B` and `E`.
+#[test]
+fn no_fixture_raises_a_lattice_conflict() {
+  for name in FIXTURES {
+    let found = lattice_warnings(&fixture(name));
+    assert!(found.is_empty(), "{name}: {found:#?}");
+  }
+}
+
+/// The same instantiation still sees a real contradiction through a copy.
+#[test]
+fn a_genuine_conflict_through_a_copy_still_warns() {
+  let path =
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/specialise/conflict/error_type.vlt");
+  let found = lattice_warnings(&path);
+  assert_eq!(found.len(), 1, "{found:#?}");
+  assert!(
+    found[0].message.starts_with("`wrong` cannot be both"),
+    "{}",
+    found[0].message
+  );
+}
+
 /// A copy's lines map back to its template's lines, because the copy keeps the
 /// template's spans: a rustc error inside `__vlt_both_option` is reported
 /// against `both`.
