@@ -2,6 +2,7 @@
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table owned
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
 oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) @ program shared
+declared_instances : &Program -> Vec<(String, String)> @ program shared
 erase : &mut Program -> () ! mut program @ program shared
 erase_from : &mut Program -> &[String] -> () ! mut program @ program unique, kinded shared
 kinded_classes : &Program -> Vec<String> @ program shared

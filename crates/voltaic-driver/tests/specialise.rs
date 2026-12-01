@@ -29,6 +29,8 @@ const FIXTURES: &[&str] = &[
   "macro_argument",
   "lambda_body",
   "case_arm",
+  "bare_row",
+  "shadowed_member",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -209,6 +211,35 @@ fn a_statement_do_is_spliced_at_a_tail_and_is_a_try_block_elsewhere() {
   assert!(!summed.contains("(|| {"), "{summed}");
   let present = &text[text.find("fn present").expect("present is emitted")..];
   assert!(present.contains("(|| {"), "{present}");
+}
+
+/// Doc 80-86 §1.5: a bare non-final row is `>>`, so under a `statement`
+/// instance it is `g?;` at a copy's tail and inside a `try` block, never a
+/// `g;` that discards a `None`.
+#[test]
+fn a_bare_row_binds_in_both_statement_positions() {
+  let text = code("bare_row");
+  let copy = &text[text
+    .find("fn __vlt_gate_option")
+    .expect("the copy is emitted")..];
+  let copy = &copy[..copy.find("\n}").expect("the copy closes")];
+  assert!(copy.contains("    g?;\n"), "{copy}");
+  let present = &text[text.find("fn present").expect("present is emitted")..];
+  let present = &present[..present.find("\n}").expect("present closes")];
+  assert!(present.contains("(|| {"), "{present}");
+  assert!(present.contains("g?;"), "{present}");
+  assert!(!text.contains(" g;"), "{text}");
+}
+
+/// A local bound with a member's name is the local: `pure x` calls it, and is
+/// neither rewritten nor refused.
+#[test]
+fn a_local_named_like_a_member_is_left_alone() {
+  let text = code("shadowed_member");
+  let apply = &text[text.find("fn apply").expect("apply is emitted")..];
+  let apply = &apply[..apply.find("\n}").expect("apply closes")];
+  assert!(apply.contains("pure(x)"), "{apply}");
+  assert!(text.contains("fn __vlt_both_option<"), "{text}");
 }
 
 /// A program with no higher-kinded class is returned untouched: `==` on the

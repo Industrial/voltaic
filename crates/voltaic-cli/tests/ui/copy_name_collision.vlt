@@ -1,0 +1,70 @@
+-- Doc 103 §3.3: a copy is named `__vlt_<template>_<constructor snake>`, so
+-- `t` at `PX` and `t_p` at `X` both spell `__vlt_t_p_x`. Two functions of one
+-- name are rustc's `E0428`; `VLT0129` refuses the second pair at the call that
+-- made it, rather than renaming a copy the author never sees.
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+data PX {
+  value Option<a>,
+}
+
+instance (PX a)
+  and_then : self -> impl FnOnce(a) -> PX<b> -> PX<b>
+  and_then self f = case self.value of
+    Some v -> f v
+    None -> PX {
+      value = None,
+    }
+
+data X {
+  value Option<a>,
+}
+
+instance (X a)
+  and_then : self -> impl FnOnce(a) -> X<b> -> X<b>
+  and_then self f = case self.value of
+    Some v -> f v
+    None -> X {
+      value = None,
+    }
+
+#[voltaic::lowering(closure)]
+instance Monad PX
+  pure a = PX {
+    value = Some a,
+  }
+  bind m f = .and_then f m
+
+#[voltaic::lowering(closure)]
+instance Monad X
+  pure a = X {
+    value = Some a,
+  }
+  bind m f = .and_then f m
+
+t : Monad m => m<a> -> m<a>
+t ma = do
+  a <- ma
+  pure a
+
+t_p : Monad m => m<a> -> m<a>
+t_p ma = do
+  a <- ma
+  pure a
+
+first : PX<u8>
+first = t (PX {
+  value = Some 1,
+})
+
+second : X<u8>
+second = t_p (X {
+  value = Some 2,
+})
+
+main : ()
+main =
+  println! \-> "#{first.value:?} #{second.value:?}"
+  ()

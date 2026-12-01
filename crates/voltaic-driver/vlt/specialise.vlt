@@ -7,6 +7,7 @@ import std::cell::RefCell
 import voltaic_ast::Block
 import voltaic_ast::ClassMember
 import voltaic_ast::ClauseBody
+import voltaic_ast::ConditionOperand
 import voltaic_ast::DoForm
 import voltaic_ast::Expr
 import voltaic_ast::FnDecl
@@ -14,6 +15,7 @@ import voltaic_ast::Ident
 import voltaic_ast::Item
 import voltaic_ast::Pattern
 import voltaic_ast::Program
+import voltaic_ast::Qualifier
 import voltaic_ast::Span
 import voltaic_ast::TriviaKind
 import voltaic_diag::Code
@@ -56,8 +58,10 @@ export data Rewrites {
   templates Vec<(String, String)>,
   members Vec<(String, String)>,
   oracles Vec<Oracle>,
+  declared Vec<(String, String)>,
   sites Vec<(Span, Option<String>)>,
   inside Option<(String, String, String)>,
+  shadowed RefCell<Vec<String>>,
   pairs RefCell<Vec<Pair>>,
   open RefCell<Vec<Unresolved>>,
   named RefCell<Vec<(Span, String)>>,
@@ -66,13 +70,15 @@ export data Rewrites {
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Rewrites
-  new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Self
-  new templates members oracles sites inside = Rewrites {
+  new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Self
+  new templates members oracles declared sites inside = Rewrites {
     templates,
     members,
     oracles = .to_vec oracles,
+    declared,
     sites,
     inside,
+    shadowed = RefCell::new (Vec::new ()),
     pairs = RefCell::new (Vec::new ()),
     open = RefCell::new (Vec::new ()),
     named = RefCell::new (Vec::new ()),
@@ -95,11 +101,20 @@ instance Rewrites
       .retain (\u -> u.code == Code::SpecialisationDiverges) open
     (open, .into_inner self.pairs)
 
+  shadow : Vec<String> -> &self -> ()
+  shadow names self =
+    _previous = .replace names self.shadowed
+    ()
+
   role : &str -> &self -> Option<Role>
   role name self =
+    if .any (\s -> s == name) (.iter (.borrow self.shadowed))
+      return None
     for t in .iter self.templates
       if t.0 == name
         return Some (Role::Template (.clone t.1))
+    if .context self is Some own && .any (\m -> m.0 == name && m.1 == own) (.iter self.members)
+      return Some (Role::Member (.to_string own))
     for m in .iter self.members
       if m.0 == name
         return Some (Role::Member (.clone m.1))
@@ -113,7 +128,20 @@ instance Rewrites
     None
 
   oracle : Option<&str> -> &str -> &self -> Option<&Oracle>
-  oracle wanted constructor self = .find (\o -> o.constructor == constructor && .is_none_or (\c -> c == o.r#class) wanted) (.iter self.oracles)
+  oracle wanted constructor self =
+    mut found = .candidates wanted constructor self
+    if .len found == 1
+      return .pop found
+    None
+
+  candidates : Option<&str> -> &str -> &self -> Vec<&Oracle>
+  candidates wanted constructor self = .collect (.filter (\o -> o.constructor == constructor && .is_none_or (\c -> c == o.r#class) wanted) (.iter self.oracles))
+
+  declares : Option<&str> -> &str -> &self -> bool
+  declares wanted constructor self = .any (\d -> d.1 == constructor && .is_none_or (\c -> c == d.0) wanted) (.iter self.declared)
+
+  owners : &str -> &str -> &self -> Vec<String>
+  owners name constructor self = .collect (.map (\m -> .clone m.1) (.filter (\m -> m.0 == name && .is_some (.oracle (Some (&m.1)) constructor self)) (.iter self.members)))
 
   context : &self -> Option<&str>
   context self = .map (\i -> .as_str i.1) (.as_ref self.inside)
@@ -159,7 +187,8 @@ instance Rewrites
     case role of
       Role::Template owner ->
         if .is_none (.oracle (Some (&owner)) (&constructor) self)
-          .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has no copy to call") id.span (&id.text) self
+          if !.declares (Some (&owner)) (&constructor) self
+            .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has no copy to call") id.span (&id.text) self
           return None
         .push (Pair {
           template = .clone id.text,
@@ -176,9 +205,17 @@ instance Rewrites
           is_dollar,
           span,
         })
-      Role::Member owner ->
+      Role::Member first ->
+        owners = case .context self of
+          Some _ -> vec! \-> .clone first
+          None -> .owners (&id.text) (&constructor) self
+        if .len owners > 1
+          .refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could answer this `#{id.text}`: #{(.join ", " owners)}") id.span (&id.text) self
+          return None
+        owner = .clone (.unwrap_or (&first) (.first owners))
         guard .oracle (Some (&owner)) (&constructor) self is Some oracle else
-          .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has nothing to lower to") id.span (&id.text) self
+          if !.declares (Some (&owner)) (&constructor) self
+            .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has nothing to lower to") id.span (&id.text) self
           return None
         case .as_str id.text of
           "pure" -> .pure_call oracle id args self
@@ -219,12 +256,18 @@ instance Rewrites
     guard .site span self is Some (Some constructor) else
       .refuse Code::InstanceUnresolved (String::new ()) keyword "do" self
       return None
-    guard .oracle (.context self) (&constructor) self is Some oracle else
-      .refuse Code::InstanceUnresolved (String::new ()) keyword "do" self
+    found = .candidates (.context self) (&constructor) self
+    if .len found > 1
+      classes : Vec<&str> = .collect (.map (\o -> .as_str o.r#class) (.iter found))
+      .refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could bind this `do`: #{(.join ", " classes)}") keyword "do" self
+      return None
+    guard .first found is Some oracle else
+      if !.declares (.context self) (&constructor) self
+        .refuse Code::InstanceUnresolved (String::new ()) keyword "do" self
       return None
     case &oracle.lowering of
       Lowering::Statement -> Some (Expr::TryBlock {
-        body = .clone body,
+        body = voltaic_emit::sequenced body,
         span,
       })
       Lowering::Closure method -> Some (Expr::BindBlock {
@@ -249,7 +292,8 @@ specialise program store outcome published oracles =
   kinded = crate::lowering::kinded_classes program
   named = templates_named program (.as_slice kinded)
   members = members_of program (.as_slice kinded)
-  plan = Rewrites::new (.clone named) (.clone members) oracles (sites_of store outcome) None
+  declared = crate::lowering::declared_instances program
+  plan = Rewrites::new (.clone named) (.clone members) oracles (.clone declared) (sites_of store outcome) None
   if .is_empty named
     ordinary program (.as_slice kinded) (&plan)
     return ordered (.finish plan).0
@@ -264,6 +308,7 @@ specialise program store outcome published oracles =
   mut grown : Vec<usize> = .collect (std::iter::repeat_n 0 (.len queue))
   mut made : Vec<(String, String)> = Vec::new ()
   mut copies : Vec<(String, FnDecl)> = Vec::new ()
+  mut spelled : Vec<(String, String, String, Span)> = Vec::new ()
   mut at = 0
   while at < .len queue
     pair = .clone queue[at]
@@ -294,16 +339,49 @@ specialise program store outcome published oracles =
       })
       continue
     mut copy = copied template oracle
-    inner = Rewrites::new (.clone named) (.clone members) oracles (copy_sites (&pristine) template (&copy) published) (Some (.clone template.name, .clone template.r#class, .clone oracle.constructor))
+    inner = Rewrites::new (.clone named) (.clone members) oracles (.clone declared) (copy_sites (&pristine) template (&copy) published) (Some (.clone template.name, .clone template.r#class, .clone oracle.constructor))
+    .shadow (bound_in_fn (&mut copy)) inner
     mark_tail (&mut copy) (&inner)
     crate::visit::rewrite_fn (&mut copy) (Pass::Specialise (&inner))
     done = .finish inner
     open.extend done.0
     for next in done.1
       queue.push (rooted next pair.root)
+    spelled.push (.clone copy.name.text, .clone template.name, .clone oracle.constructor, pair.span)
     copies.push (.clone template.name, copy)
+  open.extend (collisions (.as_slice spelled) program)
   place program copies
   ordered open
+
+collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved>
+collisions spelled program =
+  mut found = Vec::new ()
+  mut at = 0
+  while at < .len spelled
+    one = &spelled[at]
+    at += 1
+    if .find (\other -> other.0 == one.0) (.take (at - 1) (.iter spelled)) is Some earlier
+      found.push (Unresolved {
+        name = .clone one.0,
+        shown = format! \-> "`#{earlier.1}` at `#{earlier.2}` and `#{one.1}` at `#{one.2}` would both be copied to `#{one.0}`, and Rust takes one function of a name",
+        span = one.3,
+        code = Code::KindShape,
+      })
+    else if names_a_function program (&one.0)
+      found.push (Unresolved {
+        name = .clone one.0,
+        shown = format! \-> "`#{one.1}` at `#{one.2}` would be copied to `#{one.0}`, which a function here is already named",
+        span = one.3,
+        code = Code::KindShape,
+      })
+  found
+
+names_a_function : &Program -> &str -> bool
+names_a_function program name =
+  for item in .iter program.items
+    if item is Item::Fn f && f.name.text == name
+      return true
+  false
 
 rooted : Pair -> usize -> Pair
 rooted pair root = Pair {
@@ -329,6 +407,7 @@ ordinary program kinded plan =
 
 specialise_item : &mut Item -> &Rewrites -> ()
 specialise_item item plan =
+  .shadow (bound_in item) plan
   case item of
     Item::Fn f -> mark_tail f plan
     Item::Instance block ->
@@ -348,6 +427,66 @@ specialise_item item plan =
       ()
     _ -> ()
   crate::visit::rewrite_item item (Pass::Specialise plan)
+  ()
+
+bound_in : &mut Item -> Vec<String>
+bound_in item =
+  names = RefCell::new (Vec::new ())
+  case item of
+    Item::Fn f -> bound_fn f (&names)
+    Item::Instance block ->
+      for member in .iter_mut block.members
+        if member is ClassMember::Method f
+          bound_fn f (&names)
+      ()
+    Item::Class block ->
+      for member in .iter_mut block.members
+        if member is ClassMember::Method f
+          bound_fn f (&names)
+      ()
+    _ -> crate::visit::rewrite_item item (Pass::Binders (&names))
+  .into_inner names
+
+bound_in_fn : &mut FnDecl -> Vec<String>
+bound_in_fn f =
+  names = RefCell::new (Vec::new ())
+  bound_fn f (&names)
+  .into_inner names
+
+bound_fn : &mut FnDecl -> &RefCell<Vec<String>> -> ()
+bound_fn f names =
+  for clause in .iter f.clauses
+    for p in .iter clause.patterns
+      .extend (.binders p) (.borrow_mut names)
+  crate::visit::rewrite_fn f (Pass::Binders names)
+  ()
+
+export(crate) bound_site : &Expr -> &RefCell<Vec<String>> -> ()
+bound_site e names =
+  mut found = .borrow_mut names
+  case e of
+    Expr::Binding b -> .extend (.binders b.pattern) found
+    Expr::Lambda { params, .. } ->
+      for p in .iter params
+        .push (.clone p.name.text) found
+      ()
+    Expr::Await { pattern = Some p, .. } or Expr::Guard { pattern = p, .. } -> .extend (.binders p) found
+    Expr::For { binder, .. } or Expr::Draw { name = binder, .. } -> .push (.clone binder.text) found
+    Expr::Case { arms, .. } ->
+      for arm in .iter arms
+        .extend (.binders arm.pattern) found
+      ()
+    Expr::If { condition, .. } or Expr::While { condition, .. } ->
+      for operand in .iter condition.operands
+        if operand is ConditionOperand::Pattern { pattern, .. }
+          .extend (.binders pattern) found
+      ()
+    Expr::Comprehension { qualifiers, .. } ->
+      for q in .iter qualifiers
+        if q is Qualifier::Draw { name, .. }
+          .push (.clone name.text) found
+      ()
+    _ -> ()
   ()
 
 mark_tail : &mut FnDecl -> &Rewrites -> ()

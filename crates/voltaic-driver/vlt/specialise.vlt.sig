@@ -1,9 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Rewrites @ templates shared, members shared, oracles owned, sites shared, inside shared
+new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Rewrites @ templates shared, members shared, oracles owned, declared shared, sites shared, inside shared
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ self shared
+shadow : Vec<String> -> Rewrites -> () @ names shared, self shared
 role : &str -> Rewrites -> Option<Role> ! none @ name shared, self shared
 site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
 oracle : Option<&str> -> &str -> Rewrites -> Option<&Oracle> ! none @ wanted shared, constructor shared, self shared
+candidates : Option<&str> -> &str -> Rewrites -> Vec<&Oracle> @ wanted shared, constructor shared, self shared
+declares : Option<&str> -> &str -> Rewrites -> bool @ wanted shared, constructor shared, self shared
+owners : &str -> &str -> Rewrites -> Vec<String> @ name shared, constructor shared, self shared
 context : Rewrites -> Option<&str> ! none @ self shared
 refuse : Code -> String -> Span -> &str -> Rewrites -> () @ code shared, shown shared, span shared, name owned, self shared
 replacement : &Expr -> Rewrites -> Option<Expr> ! none @ e shared, self owned
@@ -13,10 +17,16 @@ bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! n
 lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self shared
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self owned
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> @ program shared, store shared, outcome shared, published shared, oracles shared
+collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> @ spelled shared, program shared
+names_a_function : &Program -> &str -> bool @ program shared, name shared
 rooted : Pair -> usize -> Pair @ pair shared, root shared
 ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
 ordinary : &mut Program -> &[String] -> &Rewrites -> () @ program shared, kinded shared, plan shared
 specialise_item : &mut Item -> &Rewrites -> () @ item shared, plan shared
+bound_in : &mut Item -> Vec<String> @ item shared
+bound_in_fn : &mut FnDecl -> Vec<String> @ f shared
+bound_fn : &mut FnDecl -> &RefCell<Vec<String>> -> () @ f shared, names shared
+bound_site : &Expr -> &RefCell<Vec<String>> -> () @ e shared, names shared
 mark_tail : &mut FnDecl -> &Rewrites -> () ! mut ? @ f shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
 templates_named : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
@@ -51,17 +61,23 @@ Template.decl field
 Rewrites.templates field
 Rewrites.members field
 Rewrites.oracles field
+Rewrites.declared field
 Rewrites.sites field
 Rewrites.inside field
+Rewrites.shadowed field
 Rewrites.pairs field
 Rewrites.open field
 Rewrites.named field
 Rewrites.called field
 Rewrites.new method
 Rewrites.finish method
+Rewrites.shadow method
 Rewrites.role method
 Rewrites.site method
 Rewrites.oracle method
+Rewrites.candidates method
+Rewrites.declares method
+Rewrites.owners method
 Rewrites.context method
 Rewrites.refuse method
 Rewrites.replacement method

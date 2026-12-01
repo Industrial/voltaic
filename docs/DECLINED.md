@@ -203,7 +203,9 @@ admitting a construct at all, not a quality to aim for.
 >
 > Four things stay declined, and the lift does not touch them: **higher-rank** and
 > **kinds beyond `* -> *`** (the rows above); **implicit cloning** (below — a copy that
-> would need one is a diagnostic); and **compiler-shipped instances or a prelude**
+> would need one is a diagnostic, and in milestone 1 that diagnostic is rustc's: a copy is
+> emitted with no clone in it, and a value its rows use after a move is `E0382` against the
+> generated Rust, not a Voltaic code); and **compiler-shipped instances or a prelude**
 > (below, and doc 86 §7.4) — every instance is written by the author, and a `pure` is
 > inlined only when the author wrote it. Milestone 1's surface is staged in
 > `crates/voltaic-cli/tests/run/` and `tests/ui/` rather than `examples/` (doc 103 §1),

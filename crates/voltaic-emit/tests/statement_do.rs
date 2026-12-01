@@ -84,6 +84,19 @@ fn a_bare_row_and_an_ordinary_binding_sit_between_the_rows() {
   assert!(rust.contains("// every row binds through `?`"), "{rust}");
 }
 
+/// Doc 80-86 §1.5: a row that is neither the last nor a `<-` binding is `>>`,
+/// which the closure form writes as `g.and_then(move |_| …)`. The statement
+/// form must bind it too — `g?;`, never a bare `g;` that discards a `None` —
+/// while a `name = value` row stays an ordinary `let`.
+#[test]
+fn a_bare_row_binds_with_a_question_mark() {
+  let rust = matches_expectation("bare_row");
+  assert!(rust.contains("    g?;\n"), "{rust}");
+  assert!(rust.contains("    check(a)?;\n"), "{rust}");
+  assert!(rust.contains("let total = a + 1;"), "{rust}");
+  assert!(!rust.contains("    g;\n"), "{rust}");
+}
+
 #[test]
 fn a_clause_whose_body_is_a_do_emits_it_in_its_arm() {
   let rust = matches_expectation("clauses");

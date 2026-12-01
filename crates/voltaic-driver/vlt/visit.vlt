@@ -1,3 +1,4 @@
+import std::cell::RefCell
 import voltaic_ast::BinaryOp
 import voltaic_ast::Block
 import voltaic_ast::CaseArm
@@ -21,6 +22,7 @@ export data Pass
   | Pipelines
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
+  | Binders &'a RefCell<Vec<String>>
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -235,6 +237,7 @@ apply_pass e pass = case pass of
   Pass::Pipelines -> collapse_pipeline e
   Pass::Specialise plan -> crate::specialise::rewrite_site e plan
   Pass::Substitute argument -> crate::specialise::substitute_site e argument
+  Pass::Binders names -> crate::specialise::bound_site e names
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

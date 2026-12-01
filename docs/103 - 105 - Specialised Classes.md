@@ -247,6 +247,10 @@ That is why a clash between an instance argument and a template type variable is
 rather than a silent rename: milestone 1 would rather refuse than print a generic list the
 author did not write.
 
+The name is not injective — `t` at `PX` and `t_p` at `X` both spell `__vlt_t_p_x` — and a
+second pair that spells a name already taken is `VLT0129` for the same reason, raised at the
+call that made it. Every name that does not collide is unchanged (§10.5).
+
 ### 3.4 Erasure, and where the comments go
 
 A higher-kinded class has no Rust counterpart, its instances are consumed as lowering
@@ -384,6 +388,8 @@ and `Expr::Do` is added at the same nine.
   keeps it, unchanged, by construction (§4.2).
 - Per-instance law tests; a code-size report on copies; and dogfooding against the
   dotfiles' 176 `.flat_map (move \…)` chains.
+- **Two more bench pairs**: a template at `Option`, and a closure-form instance. Milestone 1
+  gates only `specialised_try`, at `Result` in statement form (§10.2).
 
 ### 6.2 Generation 3: promotion to `examples/`
 
@@ -460,8 +466,9 @@ means the staging leaked, and `across_the_turn.rs` would say so on the blob side
 Milestone 1 landed on 2026-12-01 as twelve commits on `feat/22-specialised-classes`, one per
 leaf, every one gated on the seed's byte-identity test (12/12 throughout) and on no crate
 losing a test. Test counts from the 0.3.0 baseline: lattice 284 → 332, parser 63 → 66,
-emit 383 → 389, driver 143 → 177, cli 329 → 331 (plus eleven `tests/run` programs),
-bench 4 with one new pair. Nothing under `examples/`, `tests/golden/` or `seed/` changed.
+emit 383 → 390, driver 143 → 179, cli 329 → 331 (plus eight `tests/run` programs and nine
+new `tests/ui` cases, which each run inside one test), bench 4 with one new pair. The counts
+include §10.5's review fixes. Nothing under `examples/`, `tests/golden/` or `seed/` changed.
 
 ### 10.1 What it emits
 
@@ -482,11 +489,15 @@ closure-form instance writes the same `.and_then(move |` chain `do .and_then` wr
 ### 10.2 Zero cost, measured two ways
 
 `benchmarks/pairs/specialised_try` asserts identical optimised IR between the specialised
-output and a hand-written generic helper — the class, instance, template and `do` add
-nothing over writing that helper. Against a *flat* twin (`let a = x?; let b = y?;
-Ok((a, b))`) the IR text differs only by inlining residue (`noalias.scope.decl`, alias-scope
-metadata, `.i` labels), and the optimised x86-64 machine code of the caller is identical,
-47 of 47 lines. The IR comparison was not weakened to admit the flat twin. Making that pair
+output and its twin, and the twin is **the hand-written equivalent of the generic helper the
+specialiser generates**, not flat `?`. So what the pair gates is that the class, instance,
+template and `do` add nothing over writing that helper by hand. Against a *flat* twin
+(`let a = x?; let b = y?; Ok((a, b))`) the IR text differs only by inlining residue
+(`noalias.scope.decl`, alias-scope metadata, `.i` labels), and the optimised x86-64 machine
+code of the caller is identical, 47 of 47 lines — but that was **measured once**, by
+`.tmp/bp/asm.sh`, and **is not gated**. The IR comparison was not weakened to admit the flat
+twin. Only `Result` in statement form has a pair; `Option` and the closure form are deferred
+to milestone 2 (§6.1). Making that pair
 possible meant routing `zero_cost.rs` through the driver: it had called the emitter
 directly and so never ran specialisation.
 
@@ -518,3 +529,53 @@ Lattice does not type `.map`; so are comprehensions, `over`, sections and local 
 A template with two constructor variables is refused. Statement form splices only into a
 single-clause body; elsewhere it is a `try` block. Copies keep the template's visibility.
 Every limit refuses; none miscompiles.
+
+A local is recognised by name, not by scope: if a function binds a name a class member or
+template has — a `pure = …` binding, a lambda parameter, a pattern — every use of that name
+anywhere in that function is taken to be the local and left alone. A member call written
+*before* the local, or outside the lambda that binds it, is therefore not lowered, and rustc
+reports the unresolved name (`E0425`) rather than Voltaic. That is a rejection, never a
+different program.
+
+A template call whose arguments fix the constructor but not the element type is refused:
+`both (Some 1) (Some 2)` is `VLT0130`, because Lattice leaves an unsuffixed integer literal's
+type open and the instantiation is therefore not ground. Ascribing one argument
+(`Some 1u8`, or `a : Option<u8>`) resolves it. The constructor is all specialisation
+needs, so a later leaf could ground on it alone.
+
+### 10.5 Review findings, fixed before release
+
+The milestone-1 review reproduced one miscompile and four smaller defects. All five were
+fixed on the branch before 0.4.0 was tagged, each with a fixture.
+
+- **B1 — a bare `do` row was dropped under statement form.** In
+  `do { g; a <- ma; pure a }` the closure form wrote `g.and_then(move |_| …)`, as doc 80-86
+  §1.5 says a non-final row without `<-` must, but the statement form wrote `g;` and
+  discarded a `None`: `gate None (Some 1)` printed `Some(1)` instead of `None`. A non-final
+  row is now classified once, by `voltaic_emit::sequenced`: anything with a value — every
+  expression, and an `if` with an `else` — is a bind and is written `g?;`, while a binding,
+  assignment, `return`, loop, `guard` or declaration stays an ordinary statement. The emitter
+  applies it at a function's tail and the specialiser applies it to the `try`-block fallback,
+  so both statement positions agree with the closure form wherever the closure form lowers
+  at all (`tests/run/statement_bare_row.vlt`, `tests/specialise/bare_row.vlt`,
+  `tests/statement_do/bare_row.vlt`).
+- **N1 — copy names were not injective.** `t` at `PX` and `t_p` at `X` both became
+  `__vlt_t_p_x`, which Voltaic accepted and rustc rejected as `E0428`. A collision among
+  generated copies, or with a function already in the file, is now `VLT0129` at the call
+  that made the second pair (§3.3). No existing name changed (`tests/ui/copy_name_collision`).
+- **N2 — a local named like a member was refused.** `pure = \v -> …` then `pure x` was
+  `VLT0130`, because the specialiser matched bare names. It now collects the names each item
+  binds and leaves those alone, with the by-name limit recorded in §10.4
+  (`tests/specialise/shadowed_member.vlt`).
+- **N3 — two classes over one constructor chose by declaration order.** With an instance of
+  both `Monad` and `Chain` for `Option`, a plain `do` or a bare `pure` outside any template
+  took whichever instance was declared first. That is now `VLT0130`, naming both classes
+  (`tests/ui/ambiguous_instance`). Inside a copy the template's class still decides, so a
+  template is unaffected. Separately, an instance refused as `VLT0131` no longer also draws a
+  `VLT0130` saying the constructor *has no* instance of that class
+  (`tests/ui/refused_instance`).
+- **N4/N5 — the record overstated what was measured.** §10.2 and the changelog now say what the
+  bench pair's twin is and that the flat-`?` machine-code equality is unmeasured by any gate;
+  `DECLINED.md` says the implicit-clone diagnostic is rustc's in milestone 1; the changelog
+  says the generic-signature fix can change inference for existing programs; and §10's count
+  of `tests/run` programs is corrected.

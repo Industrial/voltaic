@@ -47,7 +47,10 @@ bench pair, and no golden example uses it until generation 3 (doc 103 §1).
   and one at `Result<_, ParseIntError>` share one copy that is generic over `E`.
 - **Plain `do`.** `do` followed by an indented block of `<-` rows binds through the
   instance the types select. The constructor comes from the template, the declared
-  return type, an ascription, or the rows themselves.
+  return type, an ascription, or the rows themselves. A row with no `<-` that is not
+  the last binds and discards its value, under either lowering; a `name = value` row
+  is an ordinary binding. Outside a template, a constructor with an instance of more
+  than one such class is refused rather than resolved by declaration order.
 - **`#[voltaic::lowering(statement | closure)]`** picks how an instance's bind is
   written in Rust:
   - `statement` (`bind m f = f m?`) writes `let a = ma?;` rows straight into the
@@ -55,12 +58,16 @@ bench pair, and no golden example uses it until generation 3 (doc 103 §1).
   - `closure` (`bind m f = .method f m`) writes the same `.method(move |x| …)` chain
     `do .method` writes.
 
-  `benchmarks/pairs/specialised_try` asserts the statement form is free. Its IR is
-  identical to a hand-written generic helper, and the caller's machine code is
-  identical to flat `?`.
+  `benchmarks/pairs/specialised_try` asserts identical optimised IR between the
+  specialised output and its twin, and the twin is the hand-written equivalent of the
+  generic helper the specialiser generates. What it gates is that the class, instance,
+  template and `do` add nothing over writing that helper. That the caller's machine code
+  is also identical to flat `?` was measured once (47 of 47 lines) and is not gated.
 - **Diagnostics.**
-  - `VLT0129`: a constructor variable used at the wrong kind.
-  - `VLT0130`: no instance could be selected for a `do` or a template.
+  - `VLT0129`: a constructor variable used at the wrong kind, or a copy whose
+    generated name or generics would clash.
+  - `VLT0130`: no instance, or more than one, could be selected for a `do`, a member
+    call or a template.
   - `VLT0131`: an instance whose lowering attribute, `bind` or `pure` has the wrong
     shape.
   - `VLT0132`: specialisation that cannot terminate.
@@ -80,7 +87,9 @@ bench pair, and no golden example uses it until generation 3 (doc 103 §1).
 - **A generic function's written signature is now instantiated afresh at every use.**
   Before, its type variables were rigid names shared by every caller. That raised false
   `VLT1004` contradictions when the arguments were untyped, and it hid genuine ones when
-  they were typed.
+  they were typed. This applies to every program, not only to ones with a higher-kinded
+  class: an existing program whose unannotated functions call a generic one can be
+  inferred differently under 0.4.0, and can gain or lose a `VLT1004` warning.
 - **tree-sitter parses a parenthesis in a block-level signature as a signature.**
   `bind : m<a> -> (a -> m<b>) -> m<b>` inside a class used to parse silently as an
   expression with no `ERROR` node.

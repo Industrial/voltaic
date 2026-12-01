@@ -77,8 +77,32 @@ emit_statement_do out prefix stmt body indent =
   .mark stmt.span out
   emit_trivia out (&stmt.leading) indent
   _bind = BindScope::enter BindMode::Question
-  emit_stmts out (&body.stmts) indent true
+  rows = sequenced body
+  emit_stmts out (&rows.stmts) indent true
   ()
+
+export(crate) do_binds : &Expr -> bool
+do_binds e = case e of
+  Expr::If { r#otherwise, .. } -> .is_some r#otherwise
+  _ -> !.is_statement_form e
+
+export sequenced : &Block -> Block
+sequenced body =
+  mut rows = .clone body
+  n = .len rows.stmts
+  mut at = 0
+  while at + 1 < n
+    row = &mut rows.stmts[at]
+    if do_binds (&row.expr)
+      value = .clone row.expr
+      span = .span value
+      row.expr := Expr::Await {
+        pattern = None,
+        value = Box::new value,
+        span,
+      }
+    at += 1
+  rows
 
 export(crate) data BindMode
   #[default]

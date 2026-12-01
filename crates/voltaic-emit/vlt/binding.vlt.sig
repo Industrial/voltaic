@@ -5,6 +5,8 @@ bind_block : &Ident -> &[Stmt] -> usize -> String @ method shared, stmts shared,
 do_block : DoForm -> String @ form shared
 statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)> ! none @ stmts shared
 emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> () @ out shared, prefix shared, stmt shared, body shared, indent shared
+do_binds : &Expr -> bool @ e shared
+sequenced : &Block -> Block @ body shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode
 drop : BindScope -> () @ self shared

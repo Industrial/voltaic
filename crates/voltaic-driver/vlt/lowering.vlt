@@ -62,6 +62,15 @@ oracles program =
         Err problem -> refused.push (shape_refusal problem.0 problem.1)
   (found, refused)
 
+export(crate) declared_instances : &Program -> Vec<(String, String)>
+declared_instances program =
+  kinded = kinded_classes program
+  mut found = Vec::new ()
+  for item in .iter program.items
+    if item is Item::Instance block && kinded_class block (.as_slice kinded) is Some owner
+      found.push (owner, .clone block.target.head.text)
+  found
+
 export erase : &mut Program -> ()
 erase program =
   kinded = kinded_classes program

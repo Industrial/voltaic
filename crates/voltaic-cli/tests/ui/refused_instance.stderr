@@ -1,0 +1,7 @@
+error[VLT0131]: `wrap` is not `bind` or `pure`, and a higher-kinded instance has only those two members
+  --> refused_instance.vlt:20:3
+   |
+20 |   wrap a = Some a
+   |   ^^^^
+  = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `#[voltaic::lowering(closure)]` with `bind m f = .method f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
+
