@@ -12,7 +12,9 @@ export data Origin {
 
 instance Origin
   export map_col : &self -> usize -> usize
-  map_col self gen_col = self.src_col + .saturating_sub self.gen_col gen_col
+  map_col self gen_col =
+    shift = .saturating_sub self.gen_col gen_col
+    .saturating_add shift self.src_col
 
 export data SourceMap {
   export source_path String,
@@ -144,6 +146,15 @@ test "shifts a column by the indentation difference"
 test "floors at the construct's first column"
   assert_eq! \-> .map_col 1 (sample_origin ()) \-> 3
   assert_eq! \-> .map_col 4 (sample_origin ()) \-> 3
+
+test "saturates a column that would overflow"
+  origin = Origin {
+    span = (0, 0),
+    src_line = 1,
+    src_col = usize::MAX,
+    gen_col = 1,
+  }
+  assert_eq! \-> .map_col 2 origin \-> usize::MAX
 
 test "resolves a mapped line"
   assert_eq! \-> .resolve 3 7 (sample_map ()) \-> Some (2, 5)
