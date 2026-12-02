@@ -1,0 +1,40 @@
+export data Entry {
+  export key u32,
+  export weight u32,
+}
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+export data Table {
+  export rows Vec<Option<Entry>>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+instance Table
+  export size : &self -> usize
+  size self = .len self.rows
+
+  export row : &self -> usize -> Option<&Entry>
+  row self line =
+    at = (.checked_sub 1 line)?
+    slot = (.get at self.rows)?
+    .as_ref slot
+
+  export weight_of : &self -> usize -> Option<u32>
+  weight_of self line =
+    found = (.row line self)?
+    Some found.weight
+
+  export has : &self -> usize -> bool
+  has self line = case .row line self of
+    Some _ -> true
+    None -> false
+
+  export weight_or : &self -> usize -> u32 -> u32
+  weight_or self line fallback = case .weight_of line self of
+    Some weight -> weight
+    None -> fallback
+
+  export doubled_weight : &self -> usize -> u32 -> u32
+  doubled_weight self line fallback = case .weight_of line self of
+    Some weight -> weight + weight
+    None -> fallback

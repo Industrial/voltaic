@@ -35,19 +35,20 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 1766 | 0 |
 | `voltaic-bench` | 353 | 235 |
-| `voltaic-cli` | 2078 | 15163 |
+| `voltaic-cli` | 2233 | 15175 |
 | `voltaic-diag` | 1054 | 0 |
 | `voltaic-driver` | 5846 | 959 |
 | `voltaic-emit` | 4344 | 4810 |
 | `voltaic-fmt` | 1736 | 1792 |
 | `voltaic-fuzz` | 62 | 379 |
 | `voltaic-lattice` | 7337 | 2035 |
+| `voltaic-lean` | 1898 | 142 |
 | `voltaic-lexer` | 2439 | 1312 |
 | `voltaic-lsp` | 875 | 756 |
 | `voltaic-mcp` | 458 | 776 |
 | `voltaic-parser` | 6324 | 933 |
 | `voltaic-seed` | 140 | 1130 |
-| **total** | **34812** | **30280** |
+| **total** | **36865** | **30434** |
 
 ---
 
@@ -56,7 +57,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | Generation | Crates | Seed |
 |---|---:|---|
 | `g1` | 0 | retired |
-| `g2` | 14 | `seed/voltaic-g2.wasm` |
+| `g2` | 15 | `seed/voltaic-g2.wasm` |
 
 `seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation is **not** a dispatch — `bootstrap.sh` validates the column and runs the one blob — which doc 100 §10.8 records after the comment there claimed otherwise.
 

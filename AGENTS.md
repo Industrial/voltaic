@@ -164,6 +164,9 @@ workspace splits along pipeline stages (`docs/02 - Voltaic Update Blueprint.md` 
 - `crates/voltaic-parser/` — hand-written recursive descent (see `docs/COMPILER.md` §1)
 - `crates/voltaic-emit/` — Rust source emitter
 - `crates/voltaic-cli/` — the `voltaic` binary, plus the end-to-end and golden test harnesses
+- `crates/voltaic-lean/` — the Lean backend: a second printer over the syntax tree, emitting a
+  Lean 4 model of the pure fragment (`docs/LEAN.md`). Its `prelude/` and `proofs/` are
+  hand-written Lean; `scripts/lean-check.sh` checks them and needs a Lean toolchain
 - `crates/voltaic-diag/`, `voltaic-driver/`, `voltaic-fmt/` — diagnostics, the incremental
   driver and the canonical formatter, filled by plans 05, 10 and 34. This bullet said
   *"declared empty"* until plan 70; all three have shipped

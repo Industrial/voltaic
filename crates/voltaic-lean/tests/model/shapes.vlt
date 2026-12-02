@@ -1,0 +1,59 @@
+export type Pair = (u32, u32)
+
+export const LIMIT : u32 = 100
+
+export data Point {
+  export x u32,
+  export y u32,
+}
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+export data Meters u64
+  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
+
+export data Marker = Marker
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+export data Level
+  = Low
+  | Mid
+  | High
+  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
+
+export data Shape
+  = Dot
+  | Circle u32
+  | Rect {
+    wide u32,
+    tall u32,
+  }
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export origin : Point
+origin = Point {
+  x = 0,
+  y = 0,
+}
+
+export corner : u32 -> Point
+corner size = Point {
+  x = size,
+  y = size,
+}
+
+export swap : Pair -> Pair
+swap pair = (pair.1, pair.0)
+
+export raw : Meters -> u64
+raw distance = distance.0
+
+export at_least : Level -> Level -> bool
+at_least floor level = level >= floor
+
+export is_round : &Shape -> bool
+is_round shape = case shape of
+  Circle _ -> true
+  Dot or Rect { .. } -> false
+
+export unit : Marker
+unit = Marker
