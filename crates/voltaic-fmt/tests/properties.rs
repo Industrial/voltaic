@@ -42,7 +42,9 @@ fn root() -> PathBuf {
 }
 
 /// Every `.vlt` in the repository that is meant to parse — the examples, the
-/// UI corpus and the lint corpus together.
+/// UI corpus and the lint corpus together, plus the formatter fixtures that are
+/// already canonical. The other `tests/fmt/` inputs are not: they hold the
+/// redundant parentheses the formatter exists to drop, so the program changes.
 ///
 /// The UI corpus is included deliberately even though its cases are *invalid*
 /// programs: a case that fails to parse is skipped by `parse_source`, and one
@@ -67,6 +69,7 @@ fn sources() -> Vec<PathBuf> {
       }
     }
   }
+  found.push(root().join("crates/voltaic-fmt/tests/fmt/comment_markers.vlt"));
   found.sort();
   assert!(found.len() > 20, "expected the corpora, found {found:?}");
   found
@@ -249,6 +252,32 @@ fn formatting_loses_no_comments() {
       before,
       after,
       "formatting {} changed the number of `--` markers, so text moved or vanished",
+      path.display()
+    );
+  }
+}
+
+/// A comment on a line of its own comes back with the same text and the same
+/// marker. Counting `--` cannot see `---` printed as `-- -`, since both hold one
+/// `--` (Industrial/voltaic#95), so this compares the lines themselves.
+#[test]
+fn formatting_keeps_every_comment_line() {
+  let comment_lines = |text: &str| -> Vec<String> {
+    text
+      .lines()
+      .map(str::trim)
+      .filter(|l| l.starts_with("--"))
+      .map(str::to_string)
+      .collect()
+  };
+  for path in sources() {
+    let Some((source, once)) = formatted(&path) else {
+      continue;
+    };
+    assert_eq!(
+      comment_lines(&source),
+      comment_lines(&once),
+      "formatting {} rewrote a comment line",
       path.display()
     );
   }

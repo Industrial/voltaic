@@ -157,6 +157,7 @@ trivia_text trivium indent =
   pad = indent_text indent
   case trivium.kind of
     TriviaKind::BlankLines -> String::new ()
+    TriviaKind::LineComment | trivium.span.1 - trivium.span.0 == 2 + .len trivium.text -> format! \-> "#{pad}--#{trivium.text}"
     TriviaKind::LineComment -> with_marker (&pad) "--" (&trivium.text)
     TriviaKind::DocComment -> with_marker (&pad) "-- |" (&trivium.text)
     TriviaKind::InnerDocComment -> with_marker (&pad) "-- !" (&trivium.text)
