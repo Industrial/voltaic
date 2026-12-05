@@ -30,6 +30,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   fragment. `moon run :lean-check` runs Lean over the golden models and the
   proofs about them; it needs Lean 4 and is not in the push gate.
 
+- **A Lean proof that a source map survives being written and read back**
+  (Industrial/voltaic#67). `crates/voltaic-diag/proofs/` models `render_map` and
+  `parse_map` by hand and proves `parse_map (render_map m) = Ok m` for every
+  well-formed map, with one counterexample per precondition. No compiler code
+  changes. The proof found that a source path ending in `\r` reads back with no
+  error and a different path, and that a blank line inside a map is skipped but
+  still counted; neither is fixed here. `moon run :lean-check` now checks every
+  `crates/*/proofs/*.lean`.
+
 ### Fixed
 
 - **`Origin::map_col` no longer overflows on a crafted source map**

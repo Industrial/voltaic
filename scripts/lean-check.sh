@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Checks, with Lean 4, the models `voltaic lean` emits and the proofs about them.
+# Checks, with Lean 4, the models `voltaic lean` emits and the proofs in this repository.
 #
-# Industrial/voltaic#65. `cargo test -p voltaic-lean` compares each fixture's
-# model as text; this is the half that needs a Lean toolchain:
+# Industrial/voltaic#65 and #67. `cargo test -p voltaic-lean` compares each
+# fixture's model as text; this is the half that needs a Lean toolchain:
 #
 #   1. the prelude, crates/voltaic-lean/prelude/Voltaic.lean
 #   2. every golden model, crates/voltaic-lean/tests/model/*.lean
-#   3. every proof file, crates/voltaic-lean/proofs/*.lean
+#   3. every proof file, crates/*/proofs/*.lean
+#
+# Proof files may import one another and the models. They are checked in
+# whatever order works: each pass compiles the files whose imports are already
+# built, and the run fails when a pass builds nothing.
 #
 # It is not in the push gate, because the devenv shell does not pin Lean. It
 # FAILS when Lean is missing rather than skipping: a check that passes without
@@ -32,7 +36,7 @@ trap 'rm -rf "$work"' EXIT
 
 cp "$crate/prelude/Voltaic.lean" "$work/"
 cp "$crate"/tests/model/*.lean "$work/"
-cp "$crate"/proofs/*.lean "$work/"
+cp "$root"/crates/*/proofs/*.lean "$work/"
 cd "$work"
 
 # The devenv shell exports an LD_LIBRARY_PATH whose libstdc++ is older than the
@@ -50,10 +54,29 @@ for model in "$crate"/tests/model/*.lean; do
     models=$((models + 1))
 done
 
-proofs=0
-for proof in "$crate"/proofs/*.lean; do
-    check "$(basename "$proof")"
-    proofs=$((proofs + 1))
+pending=()
+for proof in "$root"/crates/*/proofs/*.lean; do
+    pending+=("$(basename "$proof" .lean)")
+done
+proofs=${#pending[@]}
+
+while [ "${#pending[@]}" -gt 0 ]; do
+    waiting=()
+    for name in "${pending[@]}"; do
+        if check -o "$name.olean" "$name.lean" >"$name.log" 2>&1; then
+            :
+        else
+            waiting+=("$name")
+        fi
+    done
+    if [ "${#waiting[@]}" -eq "${#pending[@]}" ]; then
+        for name in "${waiting[@]}"; do
+            echo "error: $name.lean does not check:" >&2
+            cat "$name.log" >&2
+        done
+        exit 1
+    fi
+    pending=("${waiting[@]}")
 done
 
 echo "lean-check: the prelude, $models models and $proofs proof files check"
