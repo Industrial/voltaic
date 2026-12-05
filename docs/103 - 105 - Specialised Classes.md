@@ -551,10 +551,17 @@ copy keeps `E` generic as §3.3 already does
 A `do` row must be monadic in both forms. A unit-valued row — `println!`, an `if` whose
 branches are unit — is written `…?;` under statement form and rustc rejects it (`E0277`),
 just as the closure form's `.and_then` on a unit rejects it (`E0599`); a logging line belongs
-before the `do` or inside a row's own expression. A `loop { break g }` row is the one shape
-found where the forms differ: the closure form accepts it, while statement form writes a
-block-like statement Rust types as `()` and rustc rejects it (`E0308`). Each is a rejection,
-not a different program.
+before the `do` or inside a row's own expression. Each is a rejection, not a different
+program.
+
+A `loop { break g }` row was the one shape found where the forms differed: the closure form
+accepted it, while statement form wrote a block-like statement Rust types as `()` and rustc
+rejected it (`E0308`). **Fixed after 0.4.0 (#88).** `sequenced` now classifies a `loop` whose
+`break` carries a value — unlabelled and not inside an inner `while`, `for` or `loop`, or
+labelled with the loop's own label — as a bind, and `emit_bind` parenthesises it, so the row
+is written `(loop { … })?;`. A `loop` with no valued `break` has no value to bind and stays an
+ordinary statement (`crates/voltaic-cli/tests/run/statement_loop_row.vlt`,
+`crates/voltaic-emit/tests/statement_do/loop_row.vlt`).
 
 ### 10.5 Review findings, fixed before release
 
@@ -571,7 +578,8 @@ fixed on the branch before 0.4.0 was tagged, each with a fixture.
   applies it at a function's tail and the specialiser applies it to the `try`-block fallback,
   so both statement positions agree with the closure form wherever the closure form lowers
   at all, one shape excepted: a `loop { break g }` row, which statement form writes in a
-  position rustc rejects (§10.4; a rejection, never a different value). A second review
+  position rustc rejects (§10.4; a rejection, never a different value, and fixed after 0.4.0
+  by #88). A second review
   found no row on which both forms build and print different results
   (`tests/run/statement_bare_row.vlt`, `tests/specialise/bare_row.vlt`,
   `tests/statement_do/bare_row.vlt`).

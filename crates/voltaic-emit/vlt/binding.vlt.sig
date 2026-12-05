@@ -6,6 +6,8 @@ do_block : DoForm -> String @ form shared
 statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)> ! none @ stmts shared
 emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> () @ out shared, prefix shared, stmt shared, body shared, indent shared
 do_binds : &Expr -> bool @ e shared
+breaks_with_value : &Block -> Option<&str> -> bool -> bool @ body shared, own shared, nested shared
+break_valued : &Expr -> Option<&str> -> bool -> bool @ e shared, own owned, nested owned
 sequenced : &Block -> Block @ body shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode

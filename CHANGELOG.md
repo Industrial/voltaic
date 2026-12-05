@@ -53,6 +53,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A `loop { break g }` row of a `do` binds under statement form**
+  (Industrial/voltaic#88). The closure form wrote it as
+  `loop { … }.and_then(move |_| …)`, but statement form wrote a bare
+  `loop { … }` statement, which Rust types as `()`, so rustc rejected it with
+  `E0308`. A `loop` row whose `break` carries a value, to it rather than to an
+  inner loop, is now a bind like any other row and is written
+  `(loop { … })?;`. A `loop` that breaks with no value stays an ordinary
+  statement. Programs with no statement-form `do` are unchanged.
+
 - **`scripts/validate-crate-packaging.sh` verifies the current source, not an
   earlier run's build** (Industrial/voltaic#96). Re-run after the code changed
   under a version already packaged on the same machine, it compiled the earlier

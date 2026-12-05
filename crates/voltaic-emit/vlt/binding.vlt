@@ -84,7 +84,23 @@ emit_statement_do out prefix stmt body indent =
 export(crate) do_binds : &Expr -> bool
 do_binds e = case e of
   Expr::If { r#otherwise, .. } -> .is_some r#otherwise
+  Expr::Loop { body, label, .. } -> breaks_with_value body (.as_deref label) false
   _ -> !.is_statement_form e
+
+export(crate) breaks_with_value : &Block -> Option<&str> -> bool -> bool
+breaks_with_value body own nested =
+  .any (\s -> break_valued (&s.expr) own nested) (.iter body.stmts)
+
+export(crate) break_valued : &Expr -> Option<&str> -> bool -> bool
+break_valued e own nested = case e of
+  Expr::Break { label, value, .. } | .is_some value -> case label of
+    Some name -> own == Some (.as_str name)
+    None -> !nested
+  Expr::While { body, .. } or Expr::For { body, .. } or Expr::Loop { body, .. } -> breaks_with_value body own true
+  Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } -> breaks_with_value body own nested
+  Expr::Case { arms, .. } -> .any (\arm -> break_valued (&arm.body) own nested) (.iter arms)
+  Expr::Ladder { rows, .. } -> .any (\row -> breaks_with_value (&row.body) own nested) (.iter rows)
+  other -> .any (\b -> breaks_with_value b own nested) (.into_iter (.statement_blocks other))
 
 export sequenced : &Block -> Block
 sequenced body =
@@ -260,7 +276,11 @@ emit_bind pattern value indent =
   postfix = case BindScope::mode () of
     BindMode::Await -> ".await"
     BindMode::Question -> "?"
-  recv = receiver (unparen value) indent
+  inner = unparen value
+  text = receiver inner indent
+  recv = case inner of
+    Expr::Loop { .. } -> format! \-> "(#{text})"
+    _ -> text
   bound = format! \-> "#{recv}#{postfix}"
   case pattern of
     Some p ->
