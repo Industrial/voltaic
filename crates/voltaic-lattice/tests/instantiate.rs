@@ -78,6 +78,18 @@ fn a_call_to_a_template_at_option_records_option() {
   assert_eq!(found[0].constructor, option());
 }
 
+/// Issue #61: `Some 1` fixes the constructor even though an unsuffixed literal
+/// leaves its element type open. Under a higher-kinded class the prelude's
+/// `Some`, `None`, `Ok` and `Err` are typed, so the call records `Option`.
+#[test]
+fn a_call_on_bare_constructors_records_the_constructor() {
+  let (source, found) = table("call_site_constructor");
+  assert_eq!(found.len(), 1, "{found:?}");
+  let call = nth(&source, "both (Some 1)", 0);
+  assert_eq!(found[0].span, (call, call + 4));
+  assert_eq!(found[0].constructor, option());
+}
+
 /// `instance Monad (Result e)`: the constructor value is `Result` with its
 /// first argument removed, so the error type stays in it. Two calls at two
 /// error types get two entries — which they could not if `both` were a

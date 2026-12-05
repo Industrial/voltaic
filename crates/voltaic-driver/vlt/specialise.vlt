@@ -563,12 +563,9 @@ sites_of store outcome =
   found
 
 ground_name : &Instantiation -> Option<String>
-ground_name site =
-  if !.is_ground site
-    return None
-  case &site.constructor of
-    Ty::Con { name, .. } -> Some (.clone name)
-    _ -> None
+ground_name site = case &site.constructor of
+  Ty::Con { name, .. } | name != voltaic_lattice::ARROW -> Some (.clone name)
+  _ -> None
 
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Option<String>)>
 copy_sites pristine template copy published =

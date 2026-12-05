@@ -113,6 +113,8 @@ infer_all program globals schematic generic known =
   mut store = Store::new ()
   mut scope = scope_of schematic globals (!.is_empty known.kinded) (&mut store)
   scope.generic := generic_schemes generic (&mut store)
+  if scope.deep
+    .extend (prelude_constructors program (&mut store)) scope.generic
   mut definitions = Vec::new ()
   for item in .iter program.items
     case item of
@@ -130,6 +132,24 @@ infer_all program globals schematic generic known =
             definitions.push (one f None (&mut store) (&scope) (&[]))
       _ -> ()
   (store, definitions)
+
+prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)>
+prelude_constructors program store =
+  value = .fresh_hole store
+  error = .fresh_hole store
+  option = Ty::applied "Option" (vec! \-> .clone value)
+  result = Ty::applied "Result" (vec! \-> .clone value \-> .clone error)
+  typed = [("Some", Ty::arrow (.clone value) (.clone option)), ("None", option), ("Ok", Ty::arrow value (.clone result)), ("Err", Ty::arrow error result)]
+  mut found = Vec::new ()
+  for pair in typed
+    if !declares_constructor program pair.0
+      found.push (.to_string pair.0, crate::scheme::generalise (&pair.1) (&[]))
+  found
+
+declares_constructor : &Program -> &str -> bool
+declares_constructor program name = .any (\item -> case item of
+  Item::Data d -> .any (\c -> c.name.text == name) (.iter d.constructors)
+  _ -> false) (.iter program.items)
 
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, String)>
 templates program known =

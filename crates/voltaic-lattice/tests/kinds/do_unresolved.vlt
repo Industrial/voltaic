@@ -10,6 +10,6 @@ both ma mb = do
 
 loose xs = do
   a <- .first xs
-  Some a
+  pure a
 
 vague x y = both x y

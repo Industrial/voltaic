@@ -537,13 +537,16 @@ anywhere in that function is taken to be the local and left alone. A member call
 reports the unresolved name (`E0425`) rather than Voltaic. That is a rejection, never a
 different program.
 
-A template call whose arguments fix the constructor but not the element type is refused:
-`both (Some 1) (Some 2)` is `VLT0130`, because Lattice leaves an unsuffixed integer literal's
-type open and the instantiation is therefore not ground. Ascribing one argument
-(`Some 1u8`, or `a : Option<u8>`) resolves it in a binding or a function body; inside a
-`println!` interpolation even a suffixed literal was still `VLT0130` in the second review,
-cause not isolated. The constructor is all specialisation needs, so a later leaf could ground
-on it alone.
+A template call whose arguments fix the constructor but not the element type was refused:
+`both (Some 1) (Some 2)` was `VLT0130`. **Fixed after 0.4.0 (#61).** The literal was not the
+cause: Lattice gave the prelude constructors no type, so `Some 1` and `Some 1u8` were both an
+open hole, and only an ascription or a typed parameter fixed the constructor — which is also
+why a `println!` interpolation, with neither, was refused. Under a higher-kinded class
+Lattice now types `Some`, `None`, `Ok` and `Err` (unless the file declares a constructor of
+that name), and `ground_name` grounds on the constructor's name alone, since that is all a
+copy is named and lowered by: `Ok 5` resolves to `Result` with its error type open, and the
+copy keeps `E` generic as §3.3 already does
+(`crates/voltaic-cli/tests/run/specialised_open_element.vlt`).
 
 A `do` row must be monadic in both forms. A unit-valued row — `println!`, an `if` whose
 branches are unit — is written `…?;` under statement form and rustc rejects it (`E0277`),
