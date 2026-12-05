@@ -53,6 +53,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A local named like a class member hides it only where it is in scope**
+  (Industrial/voltaic#90). The specialiser took any name a function bound —
+  a `pure = …` binding, a lambda parameter, a pattern — to be that local
+  everywhere in the function, so a member call written *before* the binding,
+  or outside the lambda that binds the name, was left unlowered and rustc
+  reported `E0425`. Each binder now covers only its scope: the rest of its
+  block, the lambda's body, the `case` arm, the loop or `if` body. Such a call
+  is lowered like any other. Programs with no higher-kinded class are
+  unchanged.
+
 - **A `loop { break g }` row of a `do` binds under statement form**
   (Industrial/voltaic#88). The closure form wrote it as
   `loop { … }.and_then(move |_| …)`, but statement form wrote a bare

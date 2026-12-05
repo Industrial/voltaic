@@ -7,10 +7,12 @@ import std::cell::RefCell
 import voltaic_ast::Block
 import voltaic_ast::ClassMember
 import voltaic_ast::ClauseBody
+import voltaic_ast::Condition
 import voltaic_ast::ConditionOperand
 import voltaic_ast::DoForm
 import voltaic_ast::Expr
 import voltaic_ast::FnDecl
+import voltaic_ast::Guard
 import voltaic_ast::Ident
 import voltaic_ast::Item
 import voltaic_ast::Pattern
@@ -61,7 +63,7 @@ export data Rewrites {
   declared Vec<(String, String)>,
   sites Vec<(Span, Option<String>)>,
   inside Option<(String, String, String)>,
-  shadowed RefCell<Vec<String>>,
+  shadowed RefCell<Vec<(String, Span)>>,
   pairs RefCell<Vec<Pair>>,
   open RefCell<Vec<Unresolved>>,
   named RefCell<Vec<(Span, String)>>,
@@ -101,14 +103,14 @@ instance Rewrites
       .retain (\u -> u.code == Code::SpecialisationDiverges) open
     (open, .into_inner self.pairs)
 
-  shadow : Vec<String> -> &self -> ()
+  shadow : Vec<(String, Span)> -> &self -> ()
   shadow names self =
     _previous = .replace names self.shadowed
     ()
 
-  role : &str -> &self -> Option<Role>
-  role name self =
-    if .any (\s -> s == name) (.iter (.borrow self.shadowed))
+  role : &str -> Span -> &self -> Option<Role>
+  role name at self =
+    if .any (\s -> s.0 == name && encloses s.1 at) (.iter (.borrow self.shadowed))
       return None
     for t in .iter self.templates
       if t.0 == name
@@ -159,7 +161,7 @@ instance Rewrites
   replacement : &Expr -> &self -> Option<Expr>
   replacement e self = case e of
     Expr::Ident id ->
-      if .is_some (.role (&id.text) self)
+      if .is_some (.role (&id.text) id.span self)
         .push (id.span, .clone id.text) (.borrow_mut self.named)
       None
     Expr::Call { callee, args, is_dollar, span } -> .called callee (.as_slice args) (*is_dollar) (*span) self
@@ -173,7 +175,7 @@ instance Rewrites
   called callee args is_dollar span self =
     guard callee is Expr::Ident id else
       return None
-    role = (.role (&id.text) self)?
+    role = (.role (&id.text) id.span self)?
     .push id.span (.borrow_mut self.called)
     guard .site id.span self is Some found else
       .refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text) self
@@ -429,9 +431,11 @@ specialise_item item plan =
   crate::visit::rewrite_item item (Pass::Specialise plan)
   ()
 
-bound_in : &mut Item -> Vec<String>
+bound_in : &mut Item -> Vec<(String, Span)>
 bound_in item =
   names = RefCell::new (Vec::new ())
+  if item is Item::Test t
+    block_scopes (&t.body) (&names)
   case item of
     Item::Fn f -> bound_fn f (&names)
     Item::Instance block ->
@@ -447,44 +451,119 @@ bound_in item =
     _ -> crate::visit::rewrite_item item (Pass::Binders (&names))
   .into_inner names
 
-bound_in_fn : &mut FnDecl -> Vec<String>
+bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
 bound_in_fn f =
   names = RefCell::new (Vec::new ())
   bound_fn f (&names)
   .into_inner names
 
-bound_fn : &mut FnDecl -> &RefCell<Vec<String>> -> ()
+bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
 bound_fn f names =
-  for clause in .iter f.clauses
-    for p in .iter clause.patterns
-      .extend (.binders p) (.borrow_mut names)
+  clause_scopes f names
   crate::visit::rewrite_fn f (Pass::Binders names)
   ()
 
-export(crate) bound_site : &Expr -> &RefCell<Vec<String>> -> ()
+clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
+clause_scopes f names =
+  for clause in .iter f.clauses
+    mut end = clause.span.1
+    for stmt in .iter clause.wheres
+      end := .max end stmt.span.1
+    case &clause.body of
+      ClauseBody::Plain block -> end := .max end (extent block).1
+      ClauseBody::Guarded rows ->
+        for row in .iter rows
+          end := .max end (.max row.span.1 (extent (&row.body)).1)
+        ()
+    whole = (clause.span.0, end)
+    for p in .iter clause.patterns
+      scoped (.binders p) whole names
+    for stmt in .iter clause.wheres
+      scoped (introduced (&stmt.expr)) whole names
+    case &clause.body of
+      ClauseBody::Plain block -> block_scopes block names
+      ClauseBody::Guarded rows ->
+        for row in .iter rows
+          row_scopes row names
+        ()
+  ()
+
+scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> ()
+scoped found within names =
+  for name in found
+    .push (name, within) (.borrow_mut names)
+  ()
+
+introduced : &Expr -> Vec<String>
+introduced e = case e of
+  Expr::Binding b -> .binders b.pattern
+  Expr::Await { pattern = Some p, .. } or Expr::Guard { pattern = p, .. } -> .binders p
+  Expr::Draw { name, .. } -> vec! \-> .clone name.text
+  _ -> Vec::new ()
+
+block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> ()
+block_scopes body names =
+  end = (extent body).1
+  for stmt in .iter body.stmts
+    scoped (introduced (&stmt.expr)) (stmt.span.1, end) names
+  ()
+
+extent : &Block -> Span
+extent body = case .last body.stmts of
+  Some last -> (body.span.0, .max body.span.1 last.span.1)
+  None -> body.span
+
+row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> ()
+row_scopes row names =
+  if &row.condition is Some condition
+    condition_scopes condition (extent (&row.body)) names
+  block_scopes (&row.body) names
+  ()
+
+condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> ()
+condition_scopes condition body names =
+  for operand in .iter condition.operands
+    if operand is ConditionOperand::Pattern { pattern, source }
+      scoped (.binders pattern) ((.span source).1, body.1) names
+  ()
+
+owned_blocks : &Expr -> Vec<&Block>
+owned_blocks e = case e of
+  Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } -> [body] : Vec<&Block>
+  Expr::Binding b -> .collect (.iter b.r#otherwise)
+  _ -> .statement_blocks e
+
+export(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
 bound_site e names =
-  mut found = .borrow_mut names
+  for body in owned_blocks e
+    block_scopes body names
   case e of
-    Expr::Binding b -> .extend (.binders b.pattern) found
-    Expr::Lambda { params, .. } ->
+    Expr::Lambda { params, body, .. } ->
       for p in .iter params
-        .push (.clone p.name.text) found
+        .push (.clone p.name.text, .span body) (.borrow_mut names)
       ()
-    Expr::Await { pattern = Some p, .. } or Expr::Guard { pattern = p, .. } -> .extend (.binders p) found
-    Expr::For { binder, .. } or Expr::Draw { name = binder, .. } -> .push (.clone binder.text) found
     Expr::Case { arms, .. } ->
       for arm in .iter arms
-        .extend (.binders arm.pattern) found
+        covered = (arm.span.0, .max arm.span.1 (.span arm.body).1)
+        scoped (.binders arm.pattern) covered names
+        if &arm.r#guard is Some condition
+          condition_scopes condition covered names
       ()
-    Expr::If { condition, .. } or Expr::While { condition, .. } ->
-      for operand in .iter condition.operands
-        if operand is ConditionOperand::Pattern { pattern, .. }
-          .extend (.binders pattern) found
-      ()
-    Expr::Comprehension { qualifiers, .. } ->
+    Expr::If { condition, then_block, .. } -> condition_scopes condition (extent then_block) names
+    Expr::While { condition, body, .. } -> condition_scopes condition (extent body) names
+    Expr::For { binder, body, .. } -> .push (.clone binder.text, extent body) (.borrow_mut names)
+    Expr::Comprehension { qualifiers, span, .. } ->
       for q in .iter qualifiers
         if q is Qualifier::Draw { name, .. }
-          .push (.clone name.text) found
+          .push (.clone name.text, *span) (.borrow_mut names)
+      ()
+    Expr::Ladder { rows, .. } ->
+      for row in .iter rows
+        row_scopes row names
+      ()
+    Expr::Item { item, .. } ->
+      if .as_ref item is Item::Fn f
+        clause_scopes f names
       ()
     _ -> ()
   ()
