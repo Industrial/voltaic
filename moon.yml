@@ -36,7 +36,7 @@ tasks:
       - 'scripts/lean-check.sh'
       - 'crates/voltaic-lean/prelude/**/*.lean'
       - 'crates/voltaic-lean/tests/model/**/*.lean'
-      - 'crates/voltaic-lean/proofs/**/*.lean'
+      - 'crates/*/proofs/**/*.lean'
     options:
       cache: false
   format:

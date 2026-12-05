@@ -130,12 +130,34 @@ buy:
 - `settle_never_panics`: `Counter.settle` subtracts in both branches and still
   cannot panic, because each subtraction is guarded by the comparison above it.
 
+### A proof about a hand-written model: the source map round trip
+
+`crates/voltaic-diag/proofs/` holds a proof the backend cannot yet produce a
+model for (Industrial/voltaic#67). `render_map` and `parse_map` use loops,
+string splitting and `Result`, all outside the fragment, so `MapModel.lean`
+models them by hand, with `str::lines`, `split`, `join` and `parse` modelled
+too. `MapProof.lean` proves
+
+```lean
+theorem round_trip (m : SourceMap) (h : WellFormed m) :
+    parse_map (render_map m) = .ok (forgetSpans m)
+```
+
+and `MapLimits.lean` holds one counterexample for each condition of
+`WellFormed`. One of them is a defect: a source path ending in `\r` reads back
+with no error and a different path, because `str::lines` strips it.
+
+Nothing ties a hand-written model to the code except the file's own tests
+replayed against it and the counterexamples confirmed against the real crate.
+A generated model does not have that gap, which is the argument for widening
+the fragment.
+
 ## Checking
 
 | Check | Command | Needs |
 |---|---|---|
 | The emitted text of each fixture | `cargo test -p voltaic-lean` | nothing extra; in the gate |
-| Lean accepts the prelude, the golden models and the proofs | `moon run :lean-check` | Lean 4 |
+| Lean accepts the prelude, the golden models and every `crates/*/proofs/*.lean` | `moon run :lean-check` | Lean 4 |
 
 `:lean-check` is not in the push gate, because the devenv shell does not pin
 Lean. It fails when Lean is missing; it does not skip. With Nix:
