@@ -53,6 +53,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`voltaic fmt` keeps a `---` comment as written** (Industrial/voltaic#95).
+  `---` is a line comment whose text starts with a dash, and the formatter put a
+  space after every `--`, so it came back as `-- -` above a class, an instance,
+  a `data` declaration, a function or a statement. A comment written with no
+  space after `--` is now printed with none, so `---` and `-----` survive
+  byte for byte and `-- -` stays `-- -`.
+  `crates/voltaic-fmt/tests/fmt/comment_markers.vlt` holds the cases, and a new
+  property checks that formatting rewrites no comment line anywhere in the
+  corpus.
+
 - **tree-sitter: brackets and braces in a block-level signature**
   (Industrial/voltaic#94). Inside a `class` or `instance` block,
   `f : [u8; 4] -> u8` parsed as an expression statement with no `ERROR` node,

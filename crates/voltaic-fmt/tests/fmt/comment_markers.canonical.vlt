@@ -1,0 +1,26 @@
+--- A `---` comment is a line comment whose text begins with a dash, and the
+--- formatter keeps its marker as written above every kind of declaration.
+-- - A `-- -` comment is a different spelling and is kept as written too.
+-----
+
+--- Above a class.
+class Describe
+  describe : &self -> String
+
+--- Above an instance.
+instance Describe u8
+  describe : &self -> String
+  describe self = format! \-> "byte #{self}"
+
+--- Above a data declaration.
+data Point {
+  x f64,
+  y f64,
+}
+
+--- Above a function.
+main : ()
+main =
+  --- Above a statement.
+  println! \-> "#{(.describe 7u8)}"
+  ()
