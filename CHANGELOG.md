@@ -53,6 +53,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A source map reads back every source path, and skips blank lines**
+  (Industrial/voltaic#73). The `.map` format is now version 2: its header escapes
+  `\`, a line break and a carriage return in the source path (`\\`, `\n`, `\r`, as
+  JSON does), so a path holding a line break no longer writes a map that cannot
+  be read, and one ending in `\r` no longer reads back without it. Version 1 maps
+  still read, their path taken as written. A blank line between records is now
+  skipped instead of shifting every later record's number. The docs now say
+  that a map does not store spans. The Lean round-trip proof drops its two path
+  preconditions.
+
 - **`Origin::map_col` no longer overflows on a crafted source map**
   (Industrial/voltaic#64). A `.map` record whose source column is near `usize::MAX`
   parsed, and resolving a column on that line then added past the end of `usize`:

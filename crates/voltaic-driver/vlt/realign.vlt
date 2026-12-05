@@ -106,7 +106,7 @@ sample_after = "fn f(a: u32, b: u32) -> u32 {\n    a + b\n}\nfn g() {}\n"
 
 #[cfg(test)]
 sample_map : &'static str
-sample_map = "voltaic-map 1 a.vlt\n1 1 1 1\n2 4 1 1\n"
+sample_map = "voltaic-map 2 a.vlt\n1 1 1 1\n2 4 1 1\n"
 
 test "a line split by the formatter keeps its source line"
   found = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) (sample_map ())
@@ -129,7 +129,7 @@ test "a synthetic line stays synthetic"
 test "an inserted comma does not lose the alignment"
   old = "f(a,\n  b)\ng()\n"
   new = "f(a,\n  b,)\ng()\n"
-  three = "voltaic-map 1 a.vlt\n1 1 1 1\n2 2 1 1\n3 3 1 1\n"
+  three = "voltaic-map 2 a.vlt\n1 1 1 1\n2 2 1 1\n3 3 1 1\n"
   found = .expect "the map parses" $ realign old new three
   assert_eq! \-> found \-> three
 

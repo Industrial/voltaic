@@ -1,6 +1,8 @@
 /-
   `parse_map (render_map m) = Ok m`, for every well-formed `m`.
   Industrial/voltaic#67. The model is MapModel.lean.
+  Industrial/voltaic#73: format version 2 escapes the source path, so the path
+  needs no condition beyond being non-empty.
 -/
 import MapModel
 
@@ -20,8 +22,6 @@ def SlotOk : Option Origin → Prop
     can write something `parse_map` will not accept or will not return. -/
 structure WellFormed (m : SourceMap) : Prop where
   path_nonempty : m.source_path ≠ []
-  path_one_line : ∀ c ∈ m.source_path, c ≠ '\n'
-  path_no_trailing_cr : m.source_path.getLast? ≠ some '\r'
   count_fits : m.origins.length ≤ usizeMax
   slots_ok : ∀ slot ∈ m.origins, SlotOk slot
 
@@ -220,6 +220,124 @@ theorem getLast?_mem {α : Type} (l : List α) (a : α) (h : l.getLast? = some a
       simp only [List.getLast?_cons_cons] at h
       exact List.mem_cons_of_mem _ (ih h)
 
+/-! ## Escaping the path -/
+
+theorem escape_cons (c : Char) (cs : Str) : escape (c :: cs) = escapeChar c ++ escape cs := by
+  first
+  | rfl
+  | simp [escape]
+
+/-- An escaped path holds no line break and no carriage return. -/
+theorem escapeChar_safe (c x : Char) (hx : x ∈ escapeChar c) : x ≠ '\n' ∧ x ≠ '\r' := by
+  unfold escapeChar at hx
+  by_cases h1 : c = '\\'
+  · rw [if_pos h1] at hx
+    revert hx
+    revert x
+    decide
+  · rw [if_neg h1] at hx
+    by_cases h2 : c = '\n'
+    · rw [if_pos h2] at hx
+      revert hx
+      revert x
+      decide
+    · rw [if_neg h2] at hx
+      by_cases h3 : c = '\r'
+      · rw [if_pos h3] at hx
+        revert hx
+        revert x
+        decide
+      · rw [if_neg h3, List.mem_singleton] at hx
+        subst hx
+        exact ⟨h2, h3⟩
+
+theorem escape_safe (s : Str) : ∀ x ∈ escape s, x ≠ '\n' ∧ x ≠ '\r' := by
+  induction s with
+  | nil =>
+    intro x hx
+    simp [escape] at hx
+  | cons c cs ih =>
+    intro x hx
+    rw [escape_cons, List.mem_append] at hx
+    rcases hx with hx | hx
+    · exact escapeChar_safe c x hx
+    · exact ih x hx
+
+theorem escapeChar_ne_nil (c : Char) : escapeChar c ≠ [] := by
+  unfold escapeChar
+  by_cases h1 : c = '\\'
+  · rw [if_pos h1]
+    simp
+  · rw [if_neg h1]
+    by_cases h2 : c = '\n'
+    · rw [if_pos h2]
+      simp
+    · rw [if_neg h2]
+      by_cases h3 : c = '\r'
+      · rw [if_pos h3]
+        simp
+      · rw [if_neg h3]
+        simp
+
+theorem escape_ne_nil (s : Str) (h : s ≠ []) : escape s ≠ [] := by
+  cases s with
+  | nil => exact absurd rfl h
+  | cons c cs =>
+    rw [escape_cons]
+    cases hc : escapeChar c with
+    | nil => exact absurd hc (escapeChar_ne_nil c)
+    | cons y ys => simp
+
+theorem unescapeAux_backslash (e : Char) (more : Str) :
+    unescapeAux false ('\\' :: e :: more)
+      = (unescapeCode e).bind fun d => (unescapeAux false more).map (d :: ·) := by
+  first
+  | rfl
+  | simp [unescapeAux]
+
+theorem unescapeAux_plain (c : Char) (rest : Str) (h : c ≠ '\\') :
+    unescapeAux false (c :: rest) = (unescapeAux false rest).map (c :: ·) := by
+  simp [unescapeAux, h]
+
+/-- `unescape_path` undoes `escape_path`, for every string. -/
+theorem unescape_escape (s : Str) : unescape (escape s) = some s := by
+  unfold unescape
+  induction s with
+  | nil => rfl
+  | cons c cs ih =>
+    rw [escape_cons]
+    by_cases h1 : c = '\\'
+    · subst h1
+      have hc : escapeChar '\\' = ['\\', '\\'] := by decide
+      have hd : unescapeCode '\\' = some '\\' := by decide
+      rw [hc]
+      show unescapeAux false ('\\' :: '\\' :: escape cs) = some ('\\' :: cs)
+      rw [unescapeAux_backslash, ih, hd]
+      all_goals rfl
+    · by_cases h2 : c = '\n'
+      · subst h2
+        have hc : escapeChar '\n' = ['\\', 'n'] := by decide
+        have hd : unescapeCode 'n' = some '\n' := by decide
+        rw [hc]
+        show unescapeAux false ('\\' :: 'n' :: escape cs) = some ('\n' :: cs)
+        rw [unescapeAux_backslash, ih, hd]
+        all_goals rfl
+      · by_cases h3 : c = '\r'
+        · subst h3
+          have hc : escapeChar '\r' = ['\\', 'r'] := by decide
+          have hd : unescapeCode 'r' = some '\r' := by decide
+          rw [hc]
+          show unescapeAux false ('\\' :: 'r' :: escape cs) = some ('\r' :: cs)
+          rw [unescapeAux_backslash, ih, hd]
+          all_goals rfl
+        · have hc : escapeChar c = [c] := by
+            unfold escapeChar
+            rw [if_neg h1, if_neg h2, if_neg h3]
+          rw [hc]
+          show unescapeAux false (c :: escape cs) = some (c :: cs)
+          rw [unescapeAux_plain c _ h1, ih]
+          all_goals rfl
+
 /-! ## The records -/
 
 def rowBodies : Nat → List (Option Origin) → List Str
@@ -333,11 +451,11 @@ theorem magic_no_space : ∀ c ∈ magic, c ≠ ' ' := by decide
 theorem magic_no_newline : ∀ c ∈ magic, c ≠ '\n' := by decide
 
 theorem splitOn_headerLine (m : SourceMap) :
-    splitOn ' ' (headerLine m) = magic :: showNat VERSION :: splitOn ' ' m.source_path := by
+    splitOn ' ' (headerLine m) = magic :: showNat VERSION :: splitOn ' ' (escape m.source_path) := by
   simp only [headerLine]
   rw [splitOn_append _ _ _ magic_no_space, splitOn_append _ _ _ (showNat_no_space VERSION)]
 
-theorem headerLine_no_newline (m : SourceMap) (h : ∀ c ∈ m.source_path, c ≠ '\n') :
+theorem headerLine_no_newline (m : SourceMap) :
     ∀ c ∈ headerLine m, c ≠ '\n' := by
   intro c hc
   simp [headerLine] at hc
@@ -350,21 +468,22 @@ theorem headerLine_no_newline (m : SourceMap) (h : ∀ c ∈ m.source_path, c �
     revert this
     decide
   · subst hc; decide
-  · exact h c hc
+  · exact (escape_safe m.source_path c hc).1
 
 theorem linesOf_render (m : SourceMap) (h : WellFormed m) :
     linesOf (render_map m) = headerLine m :: rowBodies 1 m.origins := by
   have hsplit : splitOn '\n' (render_map m)
       = (headerLine m :: rowBodies 1 m.origins) ++ [[]] := by
     simp only [render_map]
-    rw [splitOn_append _ _ _ (headerLine_no_newline m h.path_one_line), splitOn_renderRows]
+    rw [splitOn_append _ _ _ (headerLine_no_newline m), splitOn_renderRows]
     rfl
   have hhead : stripCr (headerLine m) = headerLine m := by
     apply stripCr_of_last
-    have : headerLine m = (magic ++ ' ' :: (showNat VERSION ++ [' '])) ++ m.source_path := by
+    have : headerLine m = (magic ++ ' ' :: (showNat VERSION ++ [' '])) ++ escape m.source_path := by
       simp [headerLine]
-    rw [this, getLast?_append_ne_nil _ _ h.path_nonempty]
-    exact h.path_no_trailing_cr
+    rw [this, getLast?_append_ne_nil _ _ (escape_ne_nil _ h.path_nonempty)]
+    intro e
+    exact (escape_safe m.source_path '\r' (getLast?_mem _ _ e)).2 rfl
   have hrows : ∀ (slots : List (Option Origin)) (n : Nat),
       (rowBodies n slots).map stripCr = rowBodies n slots := by
     intro slots
@@ -388,9 +507,15 @@ theorem round_trip (m : SourceMap) (h : WellFormed m) :
     (by simpa using h.count_fits) h.slots_ok
   have hversion : parseBounded u32Max (showNat VERSION) = some VERSION :=
     parseBounded_showNat u32Max VERSION (by decide)
+  have hv1 : VERSION ≠ 1 := by decide
+  have hpath : readPath VERSION (escape m.source_path) = some m.source_path := by
+    unfold readPath
+    rw [if_neg hv1]
+    exact unescape_escape m.source_path
   unfold parse_map
   rw [linesOf_render m h]
   simp only [splitOn_headerLine]
-  simp [hversion, hrecords, joinWith_splitOn, h.path_nonempty, forgetSpans]
+  simp [hversion, hrecords, joinWith_splitOn, escape_ne_nil _ h.path_nonempty, hpath,
+    forgetSpans]
 
 end Voltaic.Diag.Map
