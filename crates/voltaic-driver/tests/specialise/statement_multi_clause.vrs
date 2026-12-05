@@ -1,0 +1,46 @@
+// Doc 103 §4.1 at a multi-clause body (#92): each clause's tail `do` is a
+// tail of the function, since the clauses merge into one `match` that is the
+// body's last expression. A `statement` instance's `do` there becomes
+// `let p = e?;` statements in that clause's arm, not a `try` block, in an
+// ordinary function and in a template's copy alike.
+
+fn added(n: u8, ma: Option<u8>, mb: Option<u8>) -> Option<u8> {
+    match (n, ma, mb) {
+        (0, ma, _) => {
+            let a = ma?;
+            Some(a)
+        }
+        (n, ma, mb) => {
+            let a = ma?;
+            let b = mb?;
+            Some(n + a + b)
+        }
+    }
+}
+
+fn __vlt_paired_option(n: u8, ma: Option<u8>, mb: Option<u8>) -> Option<u8> {
+    match (n, ma, mb) {
+        (0, ma, _) => {
+            let a = ma?;
+            Some(a)
+        }
+        (n, ma, mb) => {
+            let a = ma?;
+            let b = mb?;
+            Some(n + a + b)
+        }
+    }
+}
+
+fn main() {
+    println!(
+        "{:?} {:?}",
+        added(0, Some(1), None),
+        added(1, Some(2), None)
+    );
+    println!(
+        "{:?} {:?}",
+        __vlt_paired_option(0, Some(1), None),
+        __vlt_paired_option(1, Some(2), Some(3))
+    );
+}

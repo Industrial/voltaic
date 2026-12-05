@@ -1,0 +1,3 @@
+Ok(1) Ok(6) Err("failed")
+Some(1) Some(6) None
+Ok(4) Ok(5) Err("failed")

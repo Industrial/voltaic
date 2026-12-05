@@ -35,7 +35,8 @@ row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> () @ row shared, names s
 condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> () @ condition shared, body shared, names shared
 owned_blocks : &Expr -> Vec<&Block> @ e owned
 bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> () @ e shared, names shared
-mark_tail : &mut FnDecl -> &Rewrites -> () ! mut ? @ f shared, plan shared
+mark_tail : &mut FnDecl -> &Rewrites -> () @ f shared, plan shared
+mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! mut ? @ clause shared, head shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
 templates_named : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
 templates_of : &Program -> &[String] -> Vec<Template> @ program shared, kinded shared

@@ -530,6 +530,15 @@ A template with two constructor variables is refused. Statement form splices onl
 single-clause body; elsewhere it is a `try` block. Copies keep the template's visibility.
 Every limit refuses; none miscompiles.
 
+**Statement form at a multi-clause tail: fixed after 0.4.0 (#92).** The clauses of a
+multi-clause function merge into one `match` that is the body's last expression, so each
+clause's tail is a tail of the function, and `emit_arm` already wrote a statement-form `do`
+there through `emit_body`. Only `mark_tail` stopped short: it returned at once unless the
+function had one clause with irrefutable patterns. It now marks the tail `do` of every
+clause whose body is plain (`crates/voltaic-driver/tests/specialise/statement_multi_clause.vlt`,
+`crates/voltaic-cli/tests/run/statement_multi_clause.vlt`). A guarded clause's rows are still
+written as a `try` block, since `emit_guards` has no statement-form path.
+
 A local is recognised by name, not by scope: if a function binds a name a class member or
 template has — a `pure = …` binding, a lambda parameter, a pattern — every use of that name
 anywhere in that function is taken to be the local and left alone. A member call written

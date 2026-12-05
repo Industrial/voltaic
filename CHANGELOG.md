@@ -51,6 +51,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SourceMap::origin` from three to one. The run corpus is built both ways and
   must print the same. `docs/LEAN.md` has the table and what is left alone.
 
+### Changed
+
+- **Statement form reaches every clause of a multi-clause function**
+  (Industrial/voltaic#92). A `statement` instance's `do` at a function's tail
+  was written as `let p = e?;` statements only when the function had a single
+  clause with irrefutable patterns; at the tail of any clause of a multi-clause
+  function it fell back to a `try` block, an immediately invoked closure. Each
+  clause's tail `do` is now spliced into that clause's `match` arm as `?`
+  statements, in ordinary functions and in a template's copies alike. A guarded
+  clause's rows still use a `try` block. The program means the same either way;
+  programs with no higher-kinded class are unchanged.
+
 ### Fixed
 
 - **A local named like a class member hides it only where it is in scope**
