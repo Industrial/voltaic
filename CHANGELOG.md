@@ -70,6 +70,22 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   type still open. Programs without a higher-kinded class infer exactly as
   before.
 
+- **The port regenerates crates in dependency order** (Industrial/voltaic#62).
+  `seed/GENERATION` listed `voltaic-fuzz`, `voltaic-bench`, `voltaic-mcp` and
+  `voltaic-lsp` above `voltaic-emit` and `voltaic-driver`, which they depend on,
+  so `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test port` checked them
+  against the old emit and driver and refused any change that added an AST
+  variant. The list is reordered, and a test now checks it against each
+  crate's `Cargo.toml`.
+
+- **nextest's configuration is read, and retries the `watch` flake**
+  (Industrial/voltaic#62). The root `nextest.toml` was never loaded, because
+  nextest reads `.config/nextest.toml`. It is replaced by a
+  `.config/nextest.toml` that keeps nextest's defaults and retries
+  `voltaic-cli`'s `watch` tests twice, so their load-dependent 20-second
+  timeout no longer fails the pre-commit gate. A retried pass is still
+  reported as FLAKY.
+
 ## [0.4.0] - 2026-12-01
 
 Specialised higher-kinded classes (Industrial/voltaic#22, plan 105, doc 103). A class

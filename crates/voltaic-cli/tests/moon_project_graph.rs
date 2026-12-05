@@ -233,3 +233,51 @@ fn every_dependency_contributes_its_sidecars() {
      against, or a changed upstream API leaves it reporting cached: {missing:#?}"
   );
 }
+
+/// `seed/GENERATION` lists every crate after the crates it depends on.
+///
+/// `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test port` regenerates the
+/// crates in this order and runs `cargo check -p` on each one before writing
+/// it, so a crate checked before one of its dependencies is checked against the
+/// dependency's **old** generated tree. #62: `voltaic-fuzz` was listed above
+/// `voltaic-emit` and `voltaic-driver`, so every change that added an AST
+/// variant failed at fuzz's check until emit's and driver's `src/` were copied
+/// in by hand. The file's own comment already said the order was dependency
+/// order; nothing checked it.
+///
+/// Dev-dependencies count too. The port's check does not build tests, but an
+/// order that also respects them is never wrong, and one rule is easier to keep
+/// than two.
+#[test]
+fn seed_generation_lists_every_crate_after_its_dependencies() {
+  let (_, direct) = manifests();
+  let listed: Vec<String> = std::fs::read_to_string(workspace_root().join("seed/GENERATION"))
+    .expect("should read seed/GENERATION")
+    .lines()
+    .map(|l| l.split('#').next().unwrap_or("").trim())
+    .filter_map(|l| l.split_whitespace().next().map(str::to_owned))
+    .collect();
+  assert!(
+    !listed.is_empty(),
+    "seed/GENERATION names no crates, so this test would assert nothing"
+  );
+
+  let mut late = Vec::new();
+  for (at, name) in listed.iter().enumerate() {
+    let Some(deps) = direct.get(name) else {
+      continue;
+    };
+    for dep in deps {
+      let dep_at = listed.iter().position(|c| c == dep);
+      if dep_at.is_some_and(|d| d > at) {
+        late.push(format!("{name} is listed before its dependency {dep}"));
+      }
+    }
+  }
+  assert!(
+    late.is_empty(),
+    "seed/GENERATION must be in dependency order, or the port checks a crate \
+     against a dependency it has not regenerated yet:\n  {}",
+    late.join("\n  ")
+  );
+}

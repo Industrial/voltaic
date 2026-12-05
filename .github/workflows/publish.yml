@@ -157,13 +157,11 @@ jobs:
       # anything is packaged — so the cost is a re-run, but a release process
       # that needs re-running by default is not one you reach for often.
       #
-      # Set as an environment variable rather than in `nextest.toml`, which
-      # declares `retries = 3` and has never taken effect: nextest reads
-      # `.config/nextest.toml` and that file is at the repository root, so every
-      # run so far has used nextest's built-in defaults of no retries and abort
-      # on first failure. Moving it is a separate change — several of its keys
-      # look invalid against nextest's schema, and a config that fails to parse
-      # is worse than one that is ignored. See docs/RELEASING.md.
+      # `.config/nextest.toml` now retries the `watch` binary twice on its own
+      # (#62). This variable is wider — every test in this job — and it beats
+      # that file's override, which is fine because both say 2. It stays
+      # because a release is the run least worth repeating for any flake.
+      # See docs/RELEASING.md.
       NEXTEST_RETRIES: 2
     steps:
       # A standard runner has ~14 GB free, most of it preinstalled toolchains
