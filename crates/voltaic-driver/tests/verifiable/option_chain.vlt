@@ -1,0 +1,13 @@
+export data Table {
+  rows Vec<Option<u32>>,
+}
+
+instance Table
+  export cell : &self -> usize -> Option<u32>
+  cell self line =
+    at = (.checked_sub 1 line)?
+    slot = (.get at self.rows)?
+    *slot
+
+  export doubled : &self -> usize -> Option<u32>
+  doubled self line = .checked_mul 2 (.cell line self)?

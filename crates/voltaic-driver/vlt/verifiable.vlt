@@ -1,0 +1,141 @@
+import crate::visit::Pass
+import crate::visit::rewrite_fn
+import voltaic_ast::CaseArm
+import voltaic_ast::ClassMember
+import voltaic_ast::Expr
+import voltaic_ast::FnDecl
+import voltaic_ast::Ident
+import voltaic_ast::Item
+import voltaic_ast::Pattern
+import voltaic_ast::Program
+import voltaic_ast::Span
+
+const HELD : &str = "__vlt_held"
+
+const FAILED : &str = "__vlt_failed"
+
+export data Flavour
+  = Optional
+  | Fallible
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+export verifiable : &mut Program -> ()
+verifiable program =
+  for item in .iter_mut program.items
+    case item of
+      Item::Fn f -> lower_fn f
+      Item::Instance block ->
+        for member in .iter_mut block.members
+          if member is ClassMember::Method f
+            lower_fn f
+        ()
+      _ -> ()
+  ()
+
+lower_fn : &mut FnDecl -> ()
+lower_fn f =
+  crate::unchain::unchain_fn f
+  guard flavour_of f is Some flavour else
+    return ()
+  rewrite_fn f (Pass::Verifiable flavour)
+  ()
+
+export(crate) flavour_of : &FnDecl -> Option<Flavour>
+flavour_of f =
+  ret = (.as_ref f.sig.ret)?
+  text = .trim ret.text
+  if .starts_with "Option<" text
+    return Some Flavour::Optional
+  if .starts_with "Result<" text
+    return Some Flavour::Fallible
+  None
+
+export(crate) is_boundary : &Expr -> bool
+is_boundary e = case e of
+  Expr::Lambda { .. } or Expr::TryBlock { .. } or Expr::AsyncBlock { .. } or Expr::Item { .. } -> true
+  Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Comprehension { .. } or Expr::Section { .. } -> true
+  _ -> false
+
+export(crate) lower_try : &mut Expr -> Flavour -> ()
+lower_try e flavour =
+  guard e is Expr::Try { inner, span } else
+    return ()
+  at = *span
+  held = std::mem::replace (.as_mut inner) (Expr::Unit {
+    span = at,
+  })
+  *e := case flavour of
+    Flavour::Optional -> option_match held at
+    Flavour::Fallible -> result_match held at
+  ()
+
+option_match : Expr -> Span -> Expr
+option_match held at =
+  kept = arm (applied "Some" HELD at) (named HELD at) at
+  left = arm (Pattern::Binding (ident "None" at)) (returned (named "None" at) at) at
+  arms : Vec<CaseArm> = vec! \-> kept \-> left
+  Expr::Case {
+    scrutinee = Box::new held,
+    arms,
+    span = at,
+  }
+
+result_match : Expr -> Span -> Expr
+result_match held at =
+  converted = call (Expr::Path {
+    text = .to_string "From::from",
+    span = at,
+  }) (named FAILED at) at
+  kept = arm (applied "Ok" HELD at) (named HELD at) at
+  left = arm (applied "Err" FAILED at) (returned (call (named "Err" at) converted at) at) at
+  arms : Vec<CaseArm> = vec! \-> kept \-> left
+  Expr::Case {
+    scrutinee = Box::new held,
+    arms,
+    span = at,
+  }
+
+ident : &str -> Span -> Ident
+ident text at = Ident {
+  text = .to_string text,
+  span = at,
+}
+
+named : &str -> Span -> Expr
+named text at = Expr::Ident (ident text at)
+
+call : Expr -> Expr -> Span -> Expr
+call callee argument at =
+  args : Vec<Expr> = vec! \-> argument
+  Expr::Call {
+    callee = Box::new callee,
+    args,
+    is_dollar = false,
+    span = at,
+  }
+
+returned : Expr -> Span -> Expr
+returned value at = Expr::Return {
+  value = Some (Box::new value),
+  span = at,
+}
+
+applied : &str -> &str -> Span -> Pattern
+applied constructor binder at =
+  args : Vec<Pattern> = vec! \-> Pattern::Binding (ident binder at)
+  Pattern::Apply {
+    path = .to_string constructor,
+    args,
+    span = at,
+  }
+
+arm : Pattern -> Expr -> Span -> CaseArm
+arm pattern body at = CaseArm {
+  pattern,
+  ty = None,
+  r#guard = None,
+  body,
+  span = at,
+  leading = Vec::new (),
+  trailing = None,
+}

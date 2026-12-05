@@ -1,0 +1,10 @@
+export lengths : &[&str] -> Option<Vec<usize>>
+lengths words = (words.iter ().map (\w -> Some (.checked_sub 1 (.len w))?)).collect ()
+
+export first_length : &[&str] -> Option<usize>
+first_length words =
+  all = (lengths words)?
+  .copied (.first all)
+
+export untouched : u32 -> u32
+untouched n = n

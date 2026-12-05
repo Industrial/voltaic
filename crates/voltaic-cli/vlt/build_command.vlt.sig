@@ -6,3 +6,4 @@ parse_build_args : &[String] -> Result<BuildArgs, String> ! fail String @ args s
 BuildArgs.input field
 BuildArgs.output field
 BuildArgs.plain field
+BuildArgs.verifiable field

@@ -13,13 +13,18 @@ export data Emitted {
   deriving (Debug, Clone)
 
 export emit_file : &Path -> &str -> Result<Emitted, Vec<Diagnostic>>
-emit_file source label =
+emit_file source label = emit_file_with source label false
+
+export emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>>
+emit_file_with source label for_verifier =
   text = (.map_err (\e -> vec! \-> io_diagnostic label (format! \-> "cannot read #{label}: #{e}")) (std::fs::read_to_string source))?
   mut program = (.map_err (\failure -> diagnose source (&text) (&failure)) (voltaic_parser::parse_source (&text)))?
   analysis = crate::annotate::analyse_at (&mut program) source
   if !.is_empty analysis.open
     return Err (crate::annotate::refusals source (&text) (.as_slice analysis.open))
   warnings = crate::lint::lint source (&text) (Some (&program))
+  if for_verifier
+    crate::verifiable::verifiable (&mut program)
   scope = voltaic_emit::MethodScope::enter (voltaic_emit::MethodTable::from_spans (.as_slice analysis.methods))
   emitted = voltaic_emit::emit_with_map (&program) (&text) label
   drop scope

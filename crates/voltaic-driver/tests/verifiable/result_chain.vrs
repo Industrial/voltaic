@@ -1,0 +1,19 @@
+pub fn parse_pair(a: &str, b: &str) -> Result<(u32, u32), std::num::ParseIntError> {
+    let left: u32 = match a.parse() {
+        Ok(__vlt_held) => __vlt_held,
+        Err(__vlt_failed) => return Err(From::from(__vlt_failed)),
+    };
+    let right: u32 = match b.parse() {
+        Ok(__vlt_held) => __vlt_held,
+        Err(__vlt_failed) => return Err(From::from(__vlt_failed)),
+    };
+    Ok((left, right))
+}
+
+pub fn described(text: &str) -> Result<String, String> {
+    let value: u32 = match text.parse().map_err(|e| format!("{e}")) {
+        Ok(__vlt_held) => __vlt_held,
+        Err(__vlt_failed) => return Err(From::from(__vlt_failed)),
+    };
+    Ok(format!("{value}"))
+}

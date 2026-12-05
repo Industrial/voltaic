@@ -23,6 +23,7 @@ export data Pass
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
   | Binders &'a RefCell<Vec<String>>
+  | Verifiable crate::verifiable::Flavour
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -113,6 +114,8 @@ rewrite_section s step = case s of
 
 export rewrite_expr : &mut Expr -> Pass -> ()
 rewrite_expr e step =
+  if step is Pass::Verifiable _ && crate::verifiable::is_boundary e
+    return ()
   descend e step
   apply_pass e step
   ()
@@ -238,6 +241,7 @@ apply_pass e pass = case pass of
   Pass::Specialise plan -> crate::specialise::rewrite_site e plan
   Pass::Substitute argument -> crate::specialise::substitute_site e argument
   Pass::Binders names -> crate::specialise::bound_site e names
+  Pass::Verifiable flavour -> crate::verifiable::lower_try e flavour
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

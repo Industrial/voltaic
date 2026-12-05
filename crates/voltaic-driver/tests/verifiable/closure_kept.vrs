@@ -1,0 +1,15 @@
+pub fn lengths(words: &[&str]) -> Option<Vec<usize>> {
+    words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()
+}
+
+pub fn first_length(words: &[&str]) -> Option<usize> {
+    let all = match lengths(words) {
+        Some(__vlt_held) => __vlt_held,
+        None => return None,
+    };
+    all.first().copied()
+}
+
+pub fn untouched(n: u32) -> u32 {
+    n
+}
