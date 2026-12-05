@@ -30,6 +30,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   fragment. `moon run :lean-check` runs Lean over the golden models and the
   proofs about them; it needs Lean 4 and is not in the push gate.
 
+### Fixed
+
+- **`Origin::map_col` no longer overflows on a crafted source map**
+  (Industrial/voltaic#64). A `.map` record whose source column is near `usize::MAX`
+  parsed, and resolving a column on that line then added past the end of `usize`:
+  a panic in a debug build, and column 0 in a release build, in a format whose
+  columns are 1-based. The sum now saturates. Found by the Lean proof of `map_col`
+  in Industrial/voltaic#59; none of the file's tests reached it.
+
 ## [0.4.0] - 2026-12-01
 
 Specialised higher-kinded classes (Industrial/voltaic#22, plan 105, doc 103). A class
