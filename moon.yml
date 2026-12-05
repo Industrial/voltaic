@@ -27,6 +27,18 @@ workspace:
       - 'lint'
       - 'test'
 tasks:
+  # Industrial/voltaic#65. Not in the push gate: the devenv shell does not pin
+  # Lean, and the script fails rather than skips when Lean is missing.
+  lean-check:
+    description: 'Check the Lean prelude, the golden models and the proofs about them (needs Lean 4)'
+    command: 'bash scripts/lean-check.sh'
+    inputs:
+      - 'scripts/lean-check.sh'
+      - 'crates/voltaic-lean/prelude/**/*.lean'
+      - 'crates/voltaic-lean/tests/model/**/*.lean'
+      - 'crates/voltaic-lean/proofs/**/*.lean'
+    options:
+      cache: false
   format:
     description: 'Format the workspace with treefmt (Rust, Nix, shell, JS/TS, YAML, TOML)'
     command: 'treefmt'

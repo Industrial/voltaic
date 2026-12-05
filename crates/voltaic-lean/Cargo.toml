@@ -1,0 +1,26 @@
+[package]
+name = "voltaic-lean"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Emits a Lean 4 model of the pure fragment of a Voltaic source file."
+
+# Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
+# The prelude is the Lean file every emitted model imports, so it ships too.
+include = ["src/**/*.rs", "vlt/**/*.vlt", "prelude/**/*.lean", "Cargo.toml"]
+
+[dependencies]
+# Industrial/voltaic#65: the model is printed from the syntax tree the parser
+# produced, before Lattice has inferred anything, so that a proof about the
+# model is a proof about what the author wrote.
+voltaic-ast.workspace = true
+
+[dev-dependencies]
+# The golden tests parse a `.vlt` fixture and compare the emitted Lean.
+voltaic-parser = { path = "../voltaic-parser" }
+
+# The five surface-fact allows — see the root manifest.
+[lints]
+workspace = true

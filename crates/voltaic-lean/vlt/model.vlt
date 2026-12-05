@@ -1,0 +1,204 @@
+import crate::datatype::alias_text
+import crate::datatype::const_text
+import crate::datatype::data_text
+import crate::function::Definition
+import crate::function::function_key
+import crate::function::function_text
+import crate::scope::Scope
+import voltaic_ast::ClassMember
+import voltaic_ast::ConstructorFields
+import voltaic_ast::DataDecl
+import voltaic_ast::InstanceDecl
+import voltaic_ast::Item
+import voltaic_ast::Program
+
+export const PRELUDE : &str = include_str! \-> "../prelude/Voltaic.lean"
+
+export data Outcome {
+  export name String,
+  export kind &'static str,
+  export reason Option<String>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Model {
+  export text String,
+  export outcomes Vec<Outcome>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+instance Model
+  export modelled : &self -> usize
+  modelled self = .count (.filter (\o -> .is_none o.reason) (.iter self.outcomes))
+
+  export skipped : &self -> usize
+  skipped self = .count (.filter (\o -> .is_some o.reason) (.iter self.outcomes))
+
+data Candidate {
+  name String,
+  kind &'static str,
+  item usize,
+  member Option<usize>,
+  reason String,
+}
+  deriving (Debug, Clone)
+
+export model : &Program -> &str -> Model
+model program namespace =
+  mut scope = Scope::over (every_method program)
+  mut pending = candidates program
+  mut emitted : Vec<String> = Vec::new ()
+  mut outcomes : Vec<Outcome> = Vec::new ()
+  loop
+    mut progressed = false
+    mut waiting : Vec<Candidate> = Vec::new ()
+    for candidate in pending
+      case attempt program (&candidate) (&scope) of
+        Ok definition ->
+          register (&mut scope) program (&candidate) definition.fallible
+          .push definition.text emitted
+          .push (Outcome {
+            name = .clone candidate.name,
+            kind = candidate.kind,
+            reason = None,
+          }) outcomes
+          progressed := true
+        Err reason ->
+          mut held = candidate
+          held.reason := reason
+          .push held waiting
+    pending := waiting
+    if !progressed || .is_empty pending
+      break
+  for candidate in pending
+    .push (Outcome {
+      name = candidate.name,
+      kind = candidate.kind,
+      reason = Some candidate.reason,
+    }) outcomes
+  Model {
+    text = assembled namespace (&emitted) (&outcomes),
+    outcomes,
+  }
+
+assembled : &str -> &[String] -> &[Outcome] -> String
+assembled namespace emitted outcomes =
+  mut out = format! \-> "import Voltaic\n\nnamespace #{namespace}\n"
+  for piece in emitted
+    .push_str (&format! \-> "\n#{piece}\n") out
+  .push_str (&format! \-> "\nend #{namespace}\n") out
+  for outcome in outcomes
+    case &outcome.reason of
+      Some reason -> .push_str (&format! \-> "\n-- not modelled: #{outcome.kind} #{outcome.name}: #{reason}") out
+      None -> ()
+  if .any (\o -> .is_some o.reason) (.iter outcomes)
+    .push '\n' out
+  out
+
+candidates : &Program -> Vec<Candidate>
+candidates program =
+  mut found : Vec<Candidate> = Vec::new ()
+  for pair in program.items.iter ().enumerate ()
+    case pair.1 of
+      Item::Data decl -> .push (candidate (&decl.name.text) "data" pair.0 None) found
+      Item::Type decl -> .push (candidate (&decl.name.text) "type" pair.0 None) found
+      Item::Const decl -> .push (candidate (&decl.name.text) "const" pair.0 None) found
+      Item::Fn decl -> .push (candidate (&decl.name.text) "fn" pair.0 None) found
+      Item::Class decl -> .push (candidate (&decl.name.text) "class" pair.0 None) found
+      Item::Errors decl -> .push (candidate (&decl.name.text) "errors" pair.0 None) found
+      Item::Instance decl ->
+        for inner in decl.members.iter ().enumerate ()
+          .push (candidate (&member_name decl inner.1) "fn" pair.0 (Some inner.0)) found
+      _ -> ()
+  found
+
+candidate : &str -> &'static str -> usize -> Option<usize> -> Candidate
+candidate name kind item member = Candidate {
+  name = .to_string name,
+  kind,
+  item,
+  member,
+  reason = String::new (),
+}
+
+member_name : &InstanceDecl -> &ClassMember -> String
+member_name decl member =
+  inner = case member of
+    ClassMember::Method held -> .clone held.name.text
+    ClassMember::AssocType { name, .. } -> .clone name.text
+    ClassMember::AssocConst { name, .. } -> .clone name.text
+  format! \-> "#{decl.target.head.text}.#{inner}"
+
+every_method : &Program -> Vec<(String, String)>
+every_method program =
+  mut found : Vec<(String, String)> = Vec::new ()
+  for item in &program.items
+    case item of
+      Item::Instance decl ->
+        for member in &decl.members
+          case member of
+            ClassMember::Method held -> .push (.clone held.name.text, .clone decl.target.head.text) found
+            _ -> ()
+      _ -> ()
+  found
+
+attempt : &Program -> &Candidate -> &Scope -> Result<Definition, String>
+attempt program candidate scope = case &program.items[candidate.item] of
+  Item::Data decl -> plain (data_text decl scope)
+  Item::Type decl -> plain (alias_text decl scope)
+  Item::Const decl -> plain (const_text decl scope)
+  Item::Fn decl -> function_text decl None scope
+  Item::Instance decl -> member_attempt decl candidate scope
+  Item::Class _ -> Err (String::from "a class has no model")
+  Item::Errors _ -> Err (String::from "an `errors` declaration has no model")
+  _ -> Err (String::from "this declaration has no model")
+
+plain : Result<String, String> -> Result<Definition, String>
+plain text = .map (\held -> Definition {
+  text = held,
+  fallible = false,
+}) text
+
+member_attempt : &InstanceDecl -> &Candidate -> &Scope -> Result<Definition, String>
+member_attempt decl candidate scope =
+  if .is_some decl.r#class
+    return Err (String::from "a member of a class instance has no model")
+  if !.is_empty decl.target.args
+    return Err (String::from "a member of a generic type has no model")
+  at = (.ok_or (String::from "this member has no model") candidate.member)?
+  case &decl.members[at] of
+    ClassMember::Method held -> function_text held (Some (.as_str decl.target.head.text)) scope
+    _ -> Err (String::from "an associated type or constant has no model")
+
+register : &mut Scope -> &Program -> &Candidate -> bool -> ()
+register scope program candidate fallible =
+  case &program.items[candidate.item] of
+    Item::Data decl -> register_data scope decl
+    Item::Type decl -> .push (.clone decl.name.text) scope.types
+    Item::Const decl -> .push (.clone decl.name.text) scope.functions
+    Item::Fn decl -> register_function scope (function_key decl None) fallible
+    Item::Instance _ -> register_function scope (.clone candidate.name) fallible
+    _ -> ()
+  ()
+
+register_function : &mut Scope -> String -> bool -> ()
+register_function scope key fallible =
+  if fallible
+    .push (.clone key) scope.fallible
+  .push key scope.functions
+  ()
+
+register_data : &mut Scope -> &DataDecl -> ()
+register_data scope decl =
+  owner = &decl.name.text
+  .push (.clone owner) scope.types
+  for constructor in &decl.constructors
+    sole = constructor.name.text == *owner && .len decl.constructors == 1
+    case &constructor.fields of
+      ConstructorFields::Record fields | sole ->
+        .push (.clone owner) scope.records
+        for field in fields
+          .push (.clone owner, .clone field.name.text, .clone field.ty.text) scope.fields
+      _ | sole -> .push (.clone owner) scope.newtypes
+      _ -> .push (.clone constructor.name.text, .clone owner) scope.constructors
+  ()

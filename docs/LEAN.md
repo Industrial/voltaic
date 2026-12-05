@@ -1,0 +1,147 @@
+# Lean models
+
+`voltaic lean` emits a Lean 4 model of the pure fragment of a `.vlt` file. A
+theorem about the model is a theorem about the Voltaic source for every input,
+checked by Lean before any Rust exists. Industrial/voltaic#65 built it; #59 is
+the trial that showed it was worth building.
+
+```bash
+voltaic lean crates/voltaic-diag/vlt/source.vlt --out Source.lean
+voltaic lean --prelude > Voltaic.lean
+lean -o Voltaic.olean Voltaic.lean && LEAN_PATH=. lean Source.lean
+```
+
+The model goes to standard output, or to `--out`. A summary goes to standard
+error: how many declarations were modelled, and one line with a reason for each
+that was not. The same reasons are written as comments at the end of the model.
+
+Only core Lean is needed. There is no Mathlib dependency, so a model checks in
+about a second.
+
+## What Voltaic decides and what Lean decides
+
+The backend is a printer over the parser's syntax tree. It runs before Lattice,
+so the model describes what the author wrote and not what the inference engine
+made of it. It does no type checking of its own: if it emits something
+ill-typed, Lean rejects it. That is the charter's rule for rustc applied to a
+second checker. Voltaic never decides whether a program is correct.
+
+## The fragment
+
+| Voltaic | Lean |
+|---|---|
+| `data` with named fields | `structure` |
+| `data` with one positional constructor of its own name, or none | `structure` with `field0`, `field1`, ... |
+| `data` with variants | `inductive` |
+| `type` alias | `abbrev` |
+| `const` | `def` |
+| a function, or a member of a plain `instance` | `def`, the member named `Type.member` |
+| `usize`, `u8`, `u16`, `u32`, `u64` | `Voltaic.Usize`, `Voltaic.U8`, ...: bounded naturals |
+| `bool`, `String`, `&str`, `char`, `()` | `Bool`, `String`, `String`, `Char`, `Unit` |
+| `Option<T>`, `Vec<T>`, `[T]`, `(A, B)`, `&T`, `Box<T>` | `Option T`, `List T`, `List T`, `A × B`, `T`, `T` |
+| `case` over constructors, literals, tuples and `or` | `match` |
+| `if` with an `else`, bindings, tuples, records, field access | the same in Lean |
+| `deriving (PartialEq, Debug, PartialOrd)` | `deriving DecidableEq, Repr, Ord`, with `LT` and `LE` instances |
+
+A reference is the value it refers to. `clone` is the identity.
+
+### Arithmetic can panic, and the model says so
+
+`+`, `-`, `*`, `/`, `%` and indexing return `Voltaic.Run`, which is a value or a
+`Panic`. A function that uses any of them, or calls one that does, is emitted as
+`def f ... : Voltaic.Run T := do`. A function that cannot panic has a plain
+return type. The return type is therefore the first thing a model tells you.
+
+`saturating_add`, `saturating_sub`, `checked_add` and `checked_sub` are total and
+stay outside `Run`.
+
+This is deliberate. #59's one real finding, an overflow in `map_col`, was found
+only because the hand model was made to state what happens when a sum does not
+fit. A model over unbounded naturals would have proved the function correct.
+
+### `?` on `Option`
+
+A function that returns `Option<T>` and uses `?` is emitted in Lean's `Option`
+monad: each `x = (e)?` becomes `let x ← e`. A function may use `?` or arithmetic
+that can panic, and not both; the second monad is not modelled yet.
+
+## What is left out, and why it is reported
+
+Loops, `mut`, closures, macros, string interpolation, `&mut`, generics, class
+instances, `Result`, recursion, and any type or function the file does not
+define itself. Each is reported with its reason.
+
+A function that calls something left out is left out too, and says which call
+stopped it, so a model never mentions a name Lean has not seen.
+
+Two limits come from having no types to consult:
+
+- **A method name the file and the standard library both define.** `.len x`
+  could be `Vec::len` or the file's own `len`. The backend looks at how the
+  receiver is written: a parameter, `self`, or a field of either has a declared
+  type. Anything else is reported as ambiguous.
+- **One file at a time.** A type imported from another file has no model. This
+  is by far the largest reason for leaving something out (below).
+
+## How much of the compiler it covers
+
+Measured over all 129 `.vlt` files of the fifteen crates, at the commit that
+added the backend:
+
+| | |
+|---|---|
+| Declarations considered | 1,601 |
+| Modelled | 153 (9.6%) |
+| Files whose model Lean accepts | 129 of 129 |
+
+Why the other 1,448 were left out, as a share of them:
+
+| Reason | Share |
+|---|---|
+| A type the file does not define (mostly imports) | 60% |
+| `&mut` | 12% |
+| A member of a generic type | 7% |
+| A method with no model | 5% |
+| A member of a class instance | 4% |
+| A type with two arguments (`Result`, maps) | 3% |
+| Everything else | 9% |
+
+By crate, modelled out of considered: `voltaic-lattice` 38 of 310, `voltaic-driver`
+27 of 284, `voltaic-diag` 21 of 55, `voltaic-ast` 17 of 94, `voltaic-emit` 10 of 216,
+`voltaic-lean` 8 of 112, `voltaic-lexer` 8 of 83, `voltaic-mcp` 8 of 24, `voltaic-cli`
+7 of 82, `voltaic-parser` 6 of 211, `voltaic-bench` 3 of 19, and none in
+`voltaic-fmt`, `voltaic-lsp`, `voltaic-fuzz` or `voltaic-seed`.
+
+A compiler is close to the worst case: most of it walks a syntax tree defined
+in another file and builds strings. The number says where the next work is, and
+cross-file types are most of it.
+
+## Proofs
+
+Proofs are ordinary `.lean` files that import a model. Nothing in Voltaic's
+surface states a contract; that waits until it is clear what the claims look
+like in practice.
+
+`crates/voltaic-lean/proofs/Proofs.lean` holds theorems about the fixtures in
+`crates/voltaic-lean/tests/model/`. Two of them show what the bounded integers
+buy:
+
+- `next_overflow`: `Counter.next` panics exactly when its sum does not fit.
+- `settle_never_panics`: `Counter.settle` subtracts in both branches and still
+  cannot panic, because each subtraction is guarded by the comparison above it.
+
+## Checking
+
+| Check | Command | Needs |
+|---|---|---|
+| The emitted text of each fixture | `cargo test -p voltaic-lean` | nothing extra; in the gate |
+| Lean accepts the prelude, the golden models and the proofs | `moon run :lean-check` | Lean 4 |
+
+`:lean-check` is not in the push gate, because the devenv shell does not pin
+Lean. It fails when Lean is missing; it does not skip. With Nix:
+
+```bash
+LEAN="$(nix build nixpkgs#lean4 --no-link --print-out-paths)/bin/lean" scripts/lean-check.sh
+```
+
+`usize` is modelled at 64 bits.

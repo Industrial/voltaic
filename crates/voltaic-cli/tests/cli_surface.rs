@@ -42,16 +42,26 @@
 //! caller's arguments, and remaps each primary span through the `.rs.map`
 //! beside it, so a workspace gets the `.vlt` locations one file does. `--plain`
 //! is the one flag it keeps for itself; cargo has none of that name.
+//!
+//! # `lean` is the tenth
+//!
+//! Its authority is **doc 86 §8.7** (Industrial/voltaic#65). Every other
+//! command ends at Rust; this one emits a Lean 4 model of the pure fragment so
+//! a property of the source can be proved by a second, independent checker. It
+//! is a separate command and not a flag on `build`, because it reads the
+//! parser's tree and never runs Lattice or the emitter.
 
 use std::process::Command;
 
-/// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`, and `cargo-check`.
+/// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
+/// `cargo-check`, and §8.7's `lean`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
   "check",
   "fmt",
   "gen",
+  "lean",
   "sig",
   "watch",
   "--version",

@@ -1,0 +1,107 @@
+import crate::name::argument
+import crate::name::lean_name
+import crate::scope::Scope
+
+export lean_type : &str -> &Scope -> Result<String, String>
+lean_type text scope =
+  trimmed = .trim text
+  case .strip_prefix '&' trimmed of
+    Some rest -> referent (.trim rest) scope
+    None -> owned trimmed scope
+
+referent : &str -> &Scope -> Result<String, String>
+referent text scope =
+  if .starts_with "mut " text
+    return Err (String::from "a `&mut` reference has no model")
+  if .starts_with '\'' text
+    after = .map_or "" (\pair -> pair.1) (.split_once ' ' text)
+    return lean_type after scope
+  lean_type text scope
+
+owned : &str -> &Scope -> Result<String, String>
+owned text scope =
+  if text == "()"
+    return Ok (String::from "Unit")
+  if .contains "->" text || .starts_with "impl " text || .starts_with "dyn " text
+    return Err (format! \-> "type `#{text}` has no model")
+  if .and_then (\rest -> .strip_suffix ')' rest) (.strip_prefix '(' text) is Some inner
+    return product inner scope
+  if .and_then (\rest -> .strip_suffix ']' rest) (.strip_prefix '[' text) is Some inner
+    return sequence inner scope
+  case .split_once '<' text of
+    Some pair -> generic (.trim pair.0) (.strip_suffix '>' pair.1) scope
+    None -> atom text scope
+
+product : &str -> &Scope -> Result<String, String>
+product inner scope =
+  mut parts : Vec<String> = Vec::new ()
+  for piece in split_top inner
+    part = (lean_type (&piece) scope)?
+    .push (argument (&part)) parts
+  if .len parts < 2
+    return Err (String::from "a tuple of fewer than two types has no model")
+  Ok (format! \-> "(#{(.join " × " parts)})")
+
+sequence : &str -> &Scope -> Result<String, String>
+sequence inner scope =
+  if .contains ';' inner
+    return Err (String::from "a fixed-size array has no model")
+  element = (lean_type inner scope)?
+  Ok (format! \-> "List #{(argument (&element))}")
+
+generic : &str -> Option<&str> -> &Scope -> Result<String, String>
+generic head inside scope =
+  held = (.ok_or (format! \-> "type `#{head}` is not closed") inside)?
+  parts = split_top held
+  if .len parts != 1
+    return Err (format! \-> "type `#{head}` with #{(.len parts)} arguments has no model")
+  inner = (lean_type (&parts[0]) scope)?
+  case head of
+    "Option" -> Ok (format! \-> "Option #{(argument (&inner))}")
+    "Vec" -> Ok (format! \-> "List #{(argument (&inner))}")
+    "Box" -> Ok inner
+    _ -> Err (format! \-> "generic type `#{head}` has no model")
+
+atom : &str -> &Scope -> Result<String, String>
+atom text scope = case text of
+  "usize" -> Ok (String::from "Voltaic.Usize")
+  "u8" -> Ok (String::from "Voltaic.U8")
+  "u16" -> Ok (String::from "Voltaic.U16")
+  "u32" -> Ok (String::from "Voltaic.U32")
+  "u64" -> Ok (String::from "Voltaic.U64")
+  "bool" -> Ok (String::from "Bool")
+  "String" or "str" -> Ok (String::from "String")
+  "char" -> Ok (String::from "Char")
+  "Self" -> case &scope.owner of
+    Some owner | .knows_type owner scope -> Ok (lean_name owner)
+    Some owner -> Err (format! \-> "type `#{owner}` has no model")
+    None -> Err (String::from "`Self` outside an instance has no model")
+  name | .knows_type name scope -> Ok (lean_name name)
+  name -> Err (format! \-> "type `#{name}` has no model")
+
+export(crate) split_top : &str -> Vec<String>
+split_top text =
+  mut parts : Vec<String> = Vec::new ()
+  mut current = String::new ()
+  mut depth : usize = 0
+  for c in .chars text
+    case c of
+      '<' or '(' or '[' ->
+        depth += 1
+        .push c current
+      '>' or ')' or ']' ->
+        depth := .saturating_sub 1 depth
+        .push c current
+      ',' | depth == 0 ->
+        .push (String::from (.trim current)) parts
+        current := String::new ()
+      other -> .push other current
+  if !.is_empty (.trim current)
+    .push (String::from (.trim current)) parts
+  parts
+
+test "splits at commas outside brackets only"
+  assert_eq! \-> split_top "A, Vec<(B, C)>, D" \-> vec! \-> String::from "A" \-> String::from "Vec<(B, C)>" \-> String::from "D"
+
+test "drops a trailing comma"
+  assert_eq! \-> split_top "A," \-> vec! \-> String::from "A"

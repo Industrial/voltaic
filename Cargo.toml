@@ -44,6 +44,10 @@ members = [
   # engines solve *together* and splitting them would make the dependency graph
   # a cycle (doc 88 §1.2).
   "crates/voltaic-lattice",
+  # Industrial/voltaic#65 - the Lean backend. A second printer over the same
+  # syntax tree as `voltaic-fmt`: it emits a Lean 4 model of the pure fragment
+  # of a `.vlt` file, so a property can be proved before any Rust exists.
+  "crates/voltaic-lean",
 ]
 # `.tmp/` is the gitignored scratch area. Excluded so a throwaway crate there
 # — plan 01 leaf 4's LALRPOP bake-off arm, for instance — cannot be picked up
@@ -84,6 +88,7 @@ voltaic-driver = { path = "crates/voltaic-driver", version = "0.4.0" }
 voltaic-emit = { path = "crates/voltaic-emit", version = "0.4.0" }
 voltaic-fmt = { path = "crates/voltaic-fmt", version = "0.4.0" }
 voltaic-lattice = { path = "crates/voltaic-lattice", version = "0.4.0" }
+voltaic-lean = { path = "crates/voltaic-lean", version = "0.4.0" }
 voltaic-lexer = { path = "crates/voltaic-lexer", version = "0.4.0" }
 voltaic-parser = { path = "crates/voltaic-parser", version = "0.4.0" }
 

@@ -1,0 +1,63 @@
+import crate::name::lean_name
+import crate::scope::Scope
+import voltaic_ast::Pattern
+
+export pattern_text : &Pattern -> &Scope -> bool -> Result<String, String>
+pattern_text pattern scope top = case pattern of
+  Pattern::Binding ident -> binder (&ident.text) scope
+  Pattern::Literal { text, .. } -> literal text
+  Pattern::Wildcard _ -> Ok (String::from "_")
+  Pattern::Apply { path, args, .. } -> applied_pattern path args scope
+  Pattern::Tuple { items, .. } ->
+    parts = (each items scope)?
+    Ok (format! \-> "(#{(.join ", " parts)})")
+  Pattern::Or alts ->
+    if !top
+      return Err (String::from "a nested `or` pattern has no model")
+    parts = (each alts scope)?
+    Ok (.join " | " parts)
+  Pattern::Range { .. } -> Err (String::from "a range pattern has no model")
+  Pattern::Slice { .. } -> Err (String::from "a slice pattern has no model")
+  Pattern::Record { path, fields, rest, .. } ->
+    if !.is_empty fields || !*rest
+      return Err (String::from "a record pattern that names fields has no model")
+    head = (.ok_or (format! \-> "constructor `#{path}` has no model") (.constructor path scope))?
+    Ok (format! \-> "(#{head} ..)")
+  Pattern::As { .. } -> Err (String::from "an `@` pattern has no model")
+  Pattern::Rest _ or Pattern::NamedRest { .. } -> Err (String::from "a rest pattern has no model")
+
+binder : &str -> &Scope -> Result<String, String>
+binder name scope =
+  if .constructor name scope is Some found
+    return Ok found
+  if .is_some_and char::is_uppercase (.next (.chars name))
+    return Err (format! \-> "constructor `#{name}` has no model")
+  Ok (lean_name name)
+
+literal : &str -> Result<String, String>
+literal text =
+  if .starts_with '"' text
+    if .contains "\\u" text || .contains "\\0" text
+      return Err (String::from "a string escape Lean does not share has no model")
+    return Ok (.to_string text)
+  if text == "true" || text == "false"
+    return Ok (.to_string text)
+  if !.is_empty text && .all (\c -> .is_ascii_digit c) (.chars text)
+    return Ok (.to_string text)
+  Err (format! \-> "literal pattern `#{text}` has no model")
+
+applied_pattern : &str -> &[Pattern] -> &Scope -> Result<String, String>
+applied_pattern path args scope =
+  head = (.ok_or (format! \-> "constructor `#{path}` has no model") (.constructor path scope))?
+  if .is_empty args
+    return Ok head
+  parts = (each args scope)?
+  Ok (format! \-> "(#{head} #{(.join " " parts)})")
+
+each : &[Pattern] -> &Scope -> Result<Vec<String>, String>
+each items scope =
+  mut parts : Vec<String> = Vec::new ()
+  for item in items
+    part = (pattern_text item scope false)?
+    .push part parts
+  Ok parts

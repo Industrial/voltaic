@@ -1,0 +1,114 @@
+export lean_name : &str -> String
+lean_name text =
+  plain = .unwrap_or text (.strip_prefix "r#" text)
+  if reserved plain
+    format! \-> "«#{plain}»"
+  else
+    .to_string plain
+
+export lean_path : &str -> String
+lean_path key =
+  parts : Vec<String> = ((.split '.' key).map lean_name).collect ()
+  .join "." parts
+
+export(crate) reserved : &str -> bool
+reserved text = case text of
+  "Type" or "Sort" or "Prop" -> true
+  "at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match" -> true
+  "open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for" -> true
+  "theorem" or "structure" or "inductive" or "instance" or "class" or "namespace" -> true
+  "section" or "variable" or "import" or "export" or "deriving" or "extends" -> true
+  "mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax" -> true
+  "notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return" -> true
+  "try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc" -> true
+  "nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque" -> true
+  "noncomputable" or "break" or "continue" or "mut" or "termination_by" -> true
+  _ -> false
+
+export(crate) argument : &str -> String
+argument text =
+  bare = !.contains ' ' text
+  closed = .starts_with '(' text || .starts_with '"' text || .starts_with '{' text || .starts_with '[' text
+  if bare || closed
+    .to_string text
+  else
+    format! \-> "(#{text})"
+
+export(crate) applied : &str -> &[String] -> String
+applied head parts =
+  if .is_empty parts
+    return .to_string head
+  spaced : Vec<String> = (parts.iter ().map (\part -> argument part)).collect ()
+  format! \-> "(#{head} #{(.join " " spaced)})"
+
+export(crate) unwrapped : &str -> String
+unwrapped text =
+  guard .and_then (\rest -> .strip_suffix ')' rest) (.strip_prefix '(' text) is Some inner else
+    return .to_string text
+  if .is_empty inner || .starts_with "← " inner || .starts_with '\n' inner
+    return .to_string text
+  mut depth : usize = 0
+  for c in .chars inner
+    if c == '(' || c == '[' || c == '{'
+      depth += 1
+    if c == ')' || c == ']' || c == '}'
+      if depth == 0
+        return .to_string text
+      depth -= 1
+    if c == ',' && depth == 0
+      return .to_string text
+  .to_string inner
+
+export(crate) effectful : &str -> bool
+effectful text = .contains "← " text
+
+export(crate) enclosed_action : &str -> Option<String>
+enclosed_action text =
+  inner = (.strip_suffix ')' (.strip_prefix "(← " text)?)?
+  mut depth : usize = 0
+  for c in .chars inner
+    if c == '('
+      depth += 1
+    if c == ')'
+      if depth == 0
+        return None
+      depth -= 1
+  Some (.to_string inner)
+
+export(crate) returned : &str -> String
+returned text = case enclosed_action text of
+  Some inner -> inner
+  None -> format! \-> "pure #{(argument text)}"
+
+test "wraps a reserved word in guillemets"
+  assert_eq! \-> lean_name "at" \-> "«at»"
+  assert_eq! \-> lean_name "Type" \-> "«Type»"
+
+test "drops the raw-identifier marker"
+  assert_eq! \-> lean_name "r#otherwise" \-> "otherwise"
+  assert_eq! \-> lean_name "r#class" \-> "«class»"
+
+test "unwraps one enclosing pair of parentheses"
+  assert_eq! \-> unwrapped "(f a (g b))" \-> "f a (g b)"
+
+test "keeps a tuple's parentheses"
+  assert_eq! \-> unwrapped "(a, b)" \-> "(a, b)"
+
+test "keeps parentheses that do not enclose the whole text"
+  assert_eq! \-> unwrapped "(a) + (b)" \-> "(a) + (b)"
+
+test "leaves an ordinary name alone"
+  assert_eq! \-> lean_name "gen_col" \-> "gen_col"
+
+test "escapes each segment of a path"
+  assert_eq! \-> lean_path "Keyword.Type" \-> "Keyword.«Type»"
+
+test "recognises one enclosed action"
+  assert_eq! \-> enclosed_action "(← Voltaic.add a b)" \-> Some (String::from "Voltaic.add a b")
+
+test "declines two actions side by side"
+  assert_eq! \-> enclosed_action "(← a) + (← b)" \-> None
+
+test "returns a pure value through pure"
+  assert_eq! \-> returned "x" \-> "pure x"
+  assert_eq! \-> returned "(← f x)" \-> "f x"

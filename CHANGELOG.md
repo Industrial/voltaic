@@ -11,6 +11,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`voltaic lean`: a Lean 4 model of the pure fragment of a `.vlt` file**
+  (Industrial/voltaic#65). A new crate, `voltaic-lean`, prints the model from the
+  parser's syntax tree, so a theorem about it is a theorem about the source for
+  every input, checked by Lean before any Rust exists. Records become structures,
+  variants become inductive types, and functions and plain instance members
+  become definitions. Machine integers are bounded: arithmetic that can overflow
+  returns `Voltaic.Run`, so a function that can panic says so in its return type
+  and one that cannot does not. Every declaration left out is reported with its
+  reason. `voltaic lean --prelude` prints the one Lean file a model imports; it
+  needs core Lean only, no Mathlib.
+
+  Over the compiler's own 1,601 declarations it models 153 (9.6%), and Lean
+  accepts the model of all 129 files. Sixty percent of what is left out is a
+  type defined in another file; `docs/LEAN.md` has the breakdown and the
+  fragment. `moon run :lean-check` runs Lean over the golden models and the
+  proofs about them; it needs Lean 4 and is not in the push gate.
+
 ### Fixed
 
 - **`Origin::map_col` no longer overflows on a crafted source map**

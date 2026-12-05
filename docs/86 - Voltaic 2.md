@@ -672,6 +672,25 @@ own stderr lines (`error: could not compile …`) follow the diagnostics, its
 indented progress lines dropped; when there was no compiler message at all, its
 stderr is forwarded whole, so a manifest error reads exactly as cargo wrote it.
 
+### 8.7 A model is emitted for an outside checker
+
+```
+voltaic lean <file.vlt> [--out <file.lean>] [--plain]
+voltaic lean --prelude
+```
+
+`lean` emits a Lean 4 model of the pure fragment of one file, and reports every
+declaration it left out with the reason (Industrial/voltaic#65, `docs/LEAN.md`).
+It belongs in this section because it is the same promise read the other way:
+§8.1 makes what the compiler inferred printable so a person can check it, and
+this makes what the author wrote checkable by a second tool, before any Rust is
+emitted. The model is printed from the parser's tree, ahead of Lattice, so it
+depends on no inference at all.
+
+The charter line holds. Voltaic does not judge the model: Lean accepts it or
+rejects it, as rustc does the emitted Rust. `--prelude` prints the one Lean file
+a model imports.
+
 ---
 
 ## 9. Surface inventory

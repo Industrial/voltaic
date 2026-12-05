@@ -1,0 +1,134 @@
+import crate::expr::value
+import crate::name::argument
+import crate::name::effectful
+import crate::name::unwrapped
+import crate::name::lean_name
+import crate::scope::Scope
+import crate::ty::lean_type
+import voltaic_ast::ConstDecl
+import voltaic_ast::Constructor
+import voltaic_ast::ConstructorFields
+import voltaic_ast::DataDecl
+import voltaic_ast::FieldDecl
+import voltaic_ast::TypeAlias
+import voltaic_ast::TypeExpr
+
+export data_text : &DataDecl -> &Scope -> Result<String, String>
+data_text decl scope =
+  if !.is_empty decl.generics
+    return Err (String::from "a generic type has no model")
+  if decl.is_union
+    return Err (String::from "a union has no model")
+  mut local = .clone scope
+  .push (.clone decl.name.text) local.types
+  name = lean_name (&decl.name.text)
+  suffix = derived_classes decl
+  case .as_slice decl.constructors of
+    [only] | only.name.text == decl.name.text ->
+      lines = case &only.fields of
+        ConstructorFields::Record fields -> (field_lines fields (&local))?
+        ConstructorFields::Tuple types -> (position_lines types (&local))?
+        ConstructorFields::Unit -> String::new ()
+      Ok (format! \-> "structure #{name} where#{lines}#{suffix}#{(ordering (&name) decl)}")
+    _ ->
+      body = (inductive (&name) decl (&local) (&suffix))?
+      Ok (format! \-> "#{body}#{(ordering (&name) decl)}")
+
+field_lines : &[FieldDecl] -> &Scope -> Result<String, String>
+field_lines fields scope =
+  mut out = String::new ()
+  for field in fields
+    ty = (lean_type (&field.ty.text) scope)?
+    .push_str (&format! \-> "\n  #{(lean_name (&field.name.text))} : #{ty}") out
+  Ok out
+
+position_lines : &[TypeExpr] -> &Scope -> Result<String, String>
+position_lines types scope =
+  mut out = String::new ()
+  for pair in types.iter ().enumerate ()
+    ty = (lean_type (&pair.1.text) scope)?
+    .push_str (&format! \-> "\n  field#{pair.0} : #{ty}") out
+  Ok out
+
+ordering : &str -> &DataDecl -> String
+ordering name decl =
+  if mentions_itself decl || !is_ordered decl
+    String::new ()
+  else
+    format! \-> "\n\ninstance : LT #{name} := ltOfOrd\ninstance : LE #{name} := leOfOrd"
+
+is_ordered : &DataDecl -> bool
+is_ordered decl = .any (\d -> d.text == "PartialOrd" || d.text == "Ord") (.iter decl.derives)
+
+inductive : &str -> &DataDecl -> &Scope -> &str -> Result<String, String>
+inductive name decl scope suffix =
+  if .is_empty decl.constructors
+    return Err (String::from "a type with no constructors has no model")
+  mut out = format! \-> "inductive #{name} where"
+  for constructor in &decl.constructors
+    line = (constructor_line name constructor scope)?
+    .push_str (&line) out
+  .push_str suffix out
+  Ok out
+
+constructor_line : &str -> &Constructor -> &Scope -> Result<String, String>
+constructor_line owner constructor scope =
+  head = lean_name (&constructor.name.text)
+  case &constructor.fields of
+    ConstructorFields::Unit -> Ok (format! \-> "\n  | #{head}")
+    ConstructorFields::Tuple types ->
+      mut arrows = String::new ()
+      for ty in types
+        held = (lean_type (&ty.text) scope)?
+        .push_str (&format! \-> "#{(argument (&held))} → ") arrows
+      Ok (format! \-> "\n  | #{head} : #{arrows}#{owner}")
+    ConstructorFields::Record fields ->
+      mut binders = String::new ()
+      for field in fields
+        held = (lean_type (&field.ty.text) scope)?
+        .push_str (&format! \-> " (#{(lean_name (&field.name.text))} : #{held})") binders
+      Ok (format! \-> "\n  | #{head}#{binders}")
+
+derived_classes : &DataDecl -> String
+derived_classes decl =
+  if mentions_itself decl
+    return String::new ()
+  mut classes : Vec<&str> = Vec::new ()
+  if .any (\d -> d.text == "PartialEq" || d.text == "Eq") (.iter decl.derives)
+    .push "DecidableEq" classes
+  if .any (\d -> d.text == "Debug") (.iter decl.derives)
+    .push "Repr" classes
+  if is_ordered decl
+    .push "Ord" classes
+  if .is_empty classes
+    String::new ()
+  else
+    format! \-> "\n  deriving #{(.join ", " classes)}"
+
+mentions_itself : &DataDecl -> bool
+mentions_itself decl =
+  name = &decl.name.text
+  mut found = false
+  for constructor in &decl.constructors
+    case &constructor.fields of
+      ConstructorFields::Unit -> ()
+      ConstructorFields::Tuple types ->
+        if .any (\ty -> .contains (.as_str name) ty.text) (.iter types)
+          found := true
+      ConstructorFields::Record fields ->
+        if .any (\field -> .contains (.as_str name) field.ty.text) (.iter fields)
+          found := true
+  found
+
+export alias_text : &TypeAlias -> &Scope -> Result<String, String>
+alias_text decl scope =
+  ty = (lean_type (&decl.ty.text) scope)?
+  Ok (format! \-> "abbrev #{(lean_name (&decl.name.text))} := #{ty}")
+
+export const_text : &ConstDecl -> &Scope -> Result<String, String>
+const_text decl scope =
+  ty = (lean_type (&decl.ty.text) scope)?
+  held = (value (&decl.value) scope 1)?
+  if effectful (&held)
+    return Err (String::from "a constant whose value can panic has no model")
+  Ok (format! \-> "def #{(lean_name (&decl.name.text))} : #{ty} := #{(unwrapped (&held))}")

@@ -29,6 +29,8 @@ const REWRITTEN: &[&str] = &[
   // Plan 94's crate was written comment-free from its first commit rather than
   // rewritten into that shape, so it joins the list by construction.
   "voltaic-lattice",
+  // Industrial/voltaic#65's crate, comment-free from its first commit too.
+  "voltaic-lean",
   "voltaic-diag",
   "voltaic-lexer",
   "voltaic-ast",
