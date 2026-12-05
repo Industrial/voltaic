@@ -18,6 +18,8 @@ build_command args =
   if !.is_empty warnings
     rendered = voltaic_diag::render (&warnings) parsed.plain
     eprint! \-> "#{rendered}"
+  if parsed.verifiable
+    voltaic_driver::verifiable (&mut program)
 
   scope = voltaic_emit::MethodScope::enter (voltaic_emit::MethodTable::from_spans (.as_slice analysis.methods))
   emitted = voltaic_emit::emit_with_map (&program) (&source) (&shown)
@@ -35,6 +37,7 @@ export(crate) data BuildArgs {
   export(crate) input PathBuf,
   export(crate) output PathBuf,
   export(crate) plain bool,
+  export(crate) verifiable bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -73,6 +76,7 @@ parse_build_args args =
   mut input : Option<PathBuf> = None
   mut output : Option<PathBuf> = None
   mut plain = false
+  mut verifiable = false
   mut i = 0
   while i < .len args
     case .as_str args[i] of
@@ -82,6 +86,9 @@ parse_build_args args =
         i += 2
       "--plain" ->
         plain := true
+        i += 1
+      "--verifiable" ->
+        verifiable := true
         i += 1
       flag | .starts_with '-' flag ->
         help = usage ()
@@ -99,6 +106,7 @@ parse_build_args args =
     input = resolved,
     output = out,
     plain,
+    verifiable,
   })
 
 test "rejects an unknown flag"
@@ -128,6 +136,12 @@ test "accepts the plain flag before or after the input"
     parsed = .expect "should parse" $ parse_build_args (&args)
     assert! \-> parsed.plain
     assert_eq! \-> .to_str parsed.input \-> Some "a.vlt"
+
+test "the verifier lowering is opt-in"
+  plain = [.to_string "a.vlt"]
+  flagged = [.to_string "a.vlt", .to_string "--verifiable"]
+  assert! \-> !(.expect "should parse" $ parse_build_args (&plain)).verifiable
+  assert! \-> (.expect "should parse" $ parse_build_args (&flagged)).verifiable
 
 test "defaults to graphical rendering"
   args = [.to_string "a.vlt"]

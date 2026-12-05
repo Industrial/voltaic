@@ -39,6 +39,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   still counted; neither is fixed here. `moon run :lean-check` now checks every
   `crates/*/proofs/*.lean`.
 
+- **`voltaic build --verifiable`: a second lowering an outside verifier can
+  read** (Industrial/voltaic#66). Opt-in; the default output is unchanged. Under
+  the flag a function-level `?` is written as the `match` it means, for `Option`
+  and for `Result`, and an iterator chain of `filter` and `map` collected into a
+  `Vec` is written as a `for` that pushes. A `?` inside a closure, and a chain
+  whose closure cannot be inlined, are left alone. On
+  `SourceMap::synthetic_lines` the Aeneas verifier goes from five unmodelled
+  functions and Lean that does not compile to none and Lean that does; on
+  `SourceMap::origin` from three to one. The run corpus is built both ways and
+  must print the same. `docs/LEAN.md` has the table and what is left alone.
+
 ### Fixed
 
 - **`Origin::map_col` no longer overflows on a crafted source map**

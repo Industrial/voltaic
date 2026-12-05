@@ -319,6 +319,18 @@ pub fn transpile_path(source: &Path) -> Case {
   build(source, tag)
 }
 
+/// The same, under `--verifiable`: the lowering Industrial/voltaic#66 adds for
+/// an outside verifier. The scratch tag is suffixed so a case built both ways
+/// in one test run does not share a directory.
+pub fn transpile_path_verifiable(source: &Path) -> Case {
+  let stem = source
+    .file_stem()
+    .expect("a stem")
+    .to_str()
+    .expect("a UTF-8 stem");
+  build_with(source, &format!("{stem}_verifiable"), &["--verifiable"])
+}
+
 /// The verified rustc path, for handing to a child process.
 pub fn rustc() -> &'static str {
   RUSTC.as_str()
@@ -404,11 +416,16 @@ pub fn transpile_source(tag: &str, src: &str) -> String {
 }
 
 fn build(source: &Path, tag: &str) -> Case {
+  build_with(source, tag, &[])
+}
+
+fn build_with(source: &Path, tag: &str, flags: &[&str]) -> Case {
   let dir = scratch(tag);
   let vrs = dir.join(format!("{tag}.vrs"));
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")
     .arg(source)
+    .args(flags)
     .arg("-o")
     .arg(&vrs)
     .output()

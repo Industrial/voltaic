@@ -118,6 +118,49 @@ fn every_run_case_prints_its_expectation() {
   }
 }
 
+/// Industrial/voltaic#66: the `--verifiable` lowering is a second way to write
+/// the same program, so every run case must print the same thing under it.
+///
+/// This is the behavioural check on the lowering. The golden fixtures in
+/// `voltaic-driver` pin its text; rustc, here, checks it compiles; and the
+/// recorded `.stdout` checks it still means what the default lowering means.
+/// It never rewrites an expectation: the default lowering owns those.
+#[test]
+fn every_run_case_prints_the_same_under_the_verifier_lowering() {
+  if support::skip_without_rustc("every_run_case_prints_the_same_under_the_verifier_lowering") {
+    return;
+  }
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    return;
+  }
+  let cases = cases();
+  assert!(!cases.is_empty(), "the run corpus should not be empty");
+
+  let mut lowered = 0usize;
+  for source in &cases {
+    let name = label(source);
+    let plain = support::transpile_path(source);
+    let case = support::transpile_path_verifiable(source);
+    if case.rust != plain.rust {
+      lowered += 1;
+    }
+    let actual = case.run();
+    let expected_path = source.with_extension("stdout");
+    let expected = std::fs::read_to_string(&expected_path)
+      .unwrap_or_else(|e| panic!("{name} has no .stdout ({e})"));
+    assert_eq!(
+      actual, expected,
+      "{name} prints something different under --verifiable, so the two \
+       lowerings do not mean the same thing"
+    );
+  }
+  assert!(
+    lowered > 0,
+    "no run case changed under --verifiable, so this test compared the \
+     default lowering with itself and checked nothing"
+  );
+}
+
 /// Criterion 3: no half-pairs, in either direction.
 ///
 /// A `.stdout` with no `.vlt` is a stale expectation nothing reads. A runnable

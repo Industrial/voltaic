@@ -1,0 +1,10 @@
+export parse_pair : &str -> &str -> Result<(u32, u32), std::num::ParseIntError>
+parse_pair a b =
+  left : u32 = (.parse a)?
+  right : u32 = (.parse b)?
+  Ok (left, right)
+
+export described : &str -> Result<String, String>
+described text =
+  value : u32 = (.map_err (\e -> format! \-> "#{e}") (.parse text))?
+  Ok (format! \-> "#{value}")

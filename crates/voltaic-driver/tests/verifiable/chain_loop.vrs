@@ -1,0 +1,46 @@
+pub struct Table {
+    rows: Vec<Option<u32>>,
+}
+
+impl Table {
+    pub fn gaps(&self) -> Vec<usize> {
+        let mut __vlt_out = Vec::new();
+        for __vlt_item in self.rows.iter().enumerate() {
+            let pair = &__vlt_item;
+            if pair.1.is_none() {
+                let pair = __vlt_item;
+                let __vlt_step_1 = pair.0 + 1;
+                __vlt_out.push(__vlt_step_1);
+            }
+        }
+        __vlt_out
+    }
+}
+
+pub fn doubled(numbers: &[u32]) -> Vec<u32> {
+    let mut __vlt_out = Vec::new();
+    for __vlt_item in numbers.iter() {
+        let n = __vlt_item;
+        let __vlt_step_0 = n * 2;
+        __vlt_out.push(__vlt_step_0);
+    }
+    let twice: Vec<u32> = __vlt_out;
+    twice
+}
+
+pub fn lengths(words: &[&str]) -> Vec<Option<usize>> {
+    words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()
+}
+
+fn double(n: &u32) -> u32 {
+    n * 2
+}
+
+pub fn by_name(numbers: &[u32]) -> Vec<u32> {
+    numbers.iter().map(double).collect()
+}
+
+pub fn initials(words: &[&str]) -> String {
+    let joined: String = words.iter().map(|w| w.chars().next().unwrap_or('?')).collect();
+    joined
+}

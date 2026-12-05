@@ -1,0 +1,249 @@
+import voltaic_ast::Binding
+import voltaic_ast::Block
+import voltaic_ast::ClauseBody
+import voltaic_ast::Condition
+import voltaic_ast::Expr
+import voltaic_ast::FnDecl
+import voltaic_ast::Ident
+import voltaic_ast::Pattern
+import voltaic_ast::Span
+import voltaic_ast::Stmt
+import voltaic_ast::UnaryOp
+
+const OUT : &str = "__vlt_out"
+
+const ITEM : &str = "__vlt_item"
+
+data Stage
+  = Keep {
+    binder Ident,
+    check Expr,
+  }
+  | Turn {
+    binder Ident,
+    value Expr,
+  }
+  deriving (Debug, Clone)
+
+data Chain {
+  source Expr,
+  stages Vec<Stage>,
+}
+  deriving (Debug, Clone)
+
+export(crate) unchain_fn : &mut FnDecl -> ()
+unchain_fn f =
+  returns_vec = .is_some_and (\ret -> .starts_with "Vec<" (.trim ret.text)) (.as_ref f.sig.ret)
+  for clause in .iter_mut f.clauses
+    if &mut clause.body is ClauseBody::Plain block
+      unchain_block block returns_vec
+  ()
+
+unchain_block : &mut Block -> bool -> ()
+unchain_block block returns_vec =
+  old = std::mem::take $ &mut block.stmts
+  count = .len old
+  mut fresh : Vec<Stmt> = Vec::new ()
+  for pair in old.into_iter ().enumerate ()
+    at_tail = returns_vec && pair.0 + 1 == count
+    case replacement (&pair.1) at_tail of
+      Some stmts -> .extend stmts fresh
+      None -> .push pair.1 fresh
+  block.stmts := fresh
+  ()
+
+replacement : &Stmt -> bool -> Option<Vec<Stmt>>
+replacement stmt at_tail = case &stmt.expr of
+  Expr::Binding binding ->
+    if !wants_vec binding
+      return None
+    chain = (chain_of (&binding.value))?
+    Some (looped chain stmt.span (Some binding))
+  other ->
+    if !at_tail
+      return None
+    chain = (chain_of other)?
+    Some (looped chain stmt.span None)
+
+wants_vec : &Binding -> bool
+wants_vec binding =
+  typed = .is_some_and (\ty -> .starts_with "Vec<" (.trim ty.text)) (.as_ref binding.ty)
+  simple = case &binding.pattern of
+    Pattern::Binding _ -> true
+    _ -> false
+  typed && simple && .is_none binding.r#otherwise
+
+chain_of : &Expr -> Option<Chain>
+chain_of expr =
+  outer = (method_call (bare expr))?
+  if outer.0 != "collect" || !.is_empty (real outer.2)
+    return None
+  mut stages : Vec<Stage> = Vec::new ()
+  mut current = bare outer.1
+  loop
+    guard method_call current is Some inner else
+      break
+    if inner.0 != "filter" && inner.0 != "map"
+      break
+    guard real inner.2 is [function] else
+      return None
+    guard bare function is Expr::Lambda { params, body, .. } else
+      return None
+    guard .as_slice params is [param] else
+      return None
+    if param.is_mut || .is_some param.ty || leaves body
+      return None
+    binder = .clone param.name
+    if inner.0 == "filter"
+      .push (Stage::Keep {
+        binder,
+        check = .clone (.as_ref body),
+      }) stages
+    else
+      .push (Stage::Turn {
+        binder,
+        value = .clone (.as_ref body),
+      }) stages
+    current := bare inner.1
+  if .is_empty stages
+    return None
+  .reverse stages
+  Some (Chain {
+    source = .clone current,
+    stages,
+  })
+
+leaves : &Expr -> bool
+leaves body =
+  shown = format! \-> "#{body:?}"
+  .contains "Try {" shown || .contains "Return {" shown || .contains "Await {" shown || .contains "Break {" shown || .contains "Continue {" shown
+
+bare : &Expr -> &Expr
+bare expr = case expr of
+  Expr::Paren { inner, .. } -> bare inner
+  other -> other
+
+real : &[Expr] -> &[Expr]
+real args = case args of
+  [Expr::Unit { .. }] -> (.split_at 0 args).0
+  other -> other
+
+method_call : &Expr -> Option<(&str, &Expr, &[Expr])>
+method_call expr = case expr of
+  Expr::Dot { recv, name, args, .. } -> Some (.as_str name.text, .as_ref recv, .as_slice args)
+  Expr::Call { callee, args, .. } ->
+    guard bare callee is Expr::MethodRef { name, .. } else
+      return None
+    split = (.split_last args)?
+    Some (.as_str name.text, split.0, split.1)
+  _ -> None
+
+looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt>
+looped chain at binding =
+  body = stage_block (&chain.stages) 0 (named ITEM at) at
+  opening = stmt (Expr::Binding (Box::new (Binding {
+    pattern = Pattern::Binding (ident OUT at),
+    ty = None,
+    value = call (path "Vec::new" at) (Expr::Unit {
+      span = at,
+    }) at,
+    is_mut = true,
+    r#otherwise = None,
+    span = at,
+  }))) at
+  walk = stmt (Expr::For {
+    binder = ident ITEM at,
+    source = Box::new chain.source,
+    body,
+    label = None,
+    span = at,
+  }) at
+  closing = case binding of
+    Some held -> stmt (Expr::Binding (Box::new (Binding {
+      pattern = .clone held.pattern,
+      ty = .clone held.ty,
+      value = named OUT at,
+      is_mut = held.is_mut,
+      r#otherwise = None,
+      span = at,
+    }))) at
+    None -> stmt (named OUT at) at
+  vec! \-> opening \-> walk \-> closing
+
+stage_block : &[Stage] -> usize -> Expr -> Span -> Block
+stage_block stages index current at = case .get index stages of
+  None ->
+    pushed = Expr::Dot {
+      recv = Box::new (named OUT at),
+      name = ident "push" at,
+      args = vec! \-> current,
+      span = at,
+    }
+    block (vec! \-> stmt pushed at) at
+  Some (Stage::Keep { binder, check }) ->
+    borrowed = Expr::Unary {
+      op = UnaryOp::Ref,
+      operand = Box::new (.clone current),
+      span = at,
+    }
+    inner = stage_block stages (index + 1) current at
+    guarded = Expr::If {
+      condition = Condition::plain (.clone check),
+      then_block = inner,
+      r#otherwise = None,
+      span = at,
+    }
+    block (vec! \-> stmt (bound binder borrowed at) at \-> stmt guarded at) at
+  Some (Stage::Turn { binder, value }) ->
+    step = format! \-> "__vlt_step_#{index}"
+    inner = stage_block stages (index + 1) (named (&step) at) at
+    mut stmts : Vec<Stmt> = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (.clone value) at) at
+    .extend inner.stmts stmts
+    block stmts at
+
+bound : &Ident -> Expr -> Span -> Expr
+bound binder value at = Expr::Binding (Box::new (Binding {
+  pattern = Pattern::Binding (.clone binder),
+  ty = None,
+  value,
+  is_mut = false,
+  r#otherwise = None,
+  span = at,
+}))
+
+block : Vec<Stmt> -> Span -> Block
+block stmts at = Block {
+  stmts,
+  span = at,
+}
+
+stmt : Expr -> Span -> Stmt
+stmt expr at = Stmt {
+  expr,
+  span = at,
+  leading = Vec::new (),
+  trailing = None,
+}
+
+ident : &str -> Span -> Ident
+ident text at = Ident {
+  text = .to_string text,
+  span = at,
+}
+
+named : &str -> Span -> Expr
+named text at = Expr::Ident (ident text at)
+
+path : &str -> Span -> Expr
+path text at = Expr::Path {
+  text = .to_string text,
+  span = at,
+}
+
+call : Expr -> Expr -> Span -> Expr
+call callee argument at = Expr::Call {
+  callee = Box::new callee,
+  args = vec! \-> argument,
+  is_dollar = false,
+  span = at,
+}

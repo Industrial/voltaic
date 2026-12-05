@@ -1,0 +1,26 @@
+export data Table {
+  rows Vec<Option<u32>>,
+}
+
+instance Table
+  export gaps : &self -> Vec<usize>
+  gaps self = ((self.rows.iter ().enumerate ().filter (\pair -> .is_none pair.1)).map (\pair -> pair.0 + 1)).collect ()
+
+export doubled : &[u32] -> Vec<u32>
+doubled numbers =
+  twice : Vec<u32> = (numbers.iter ().map (\n -> n * 2)).collect ()
+  twice
+
+export lengths : &[&str] -> Vec<Option<usize>>
+lengths words = (words.iter ().map (\w -> Some (.checked_sub 1 (.len w))?)).collect ()
+
+double : &u32 -> u32
+double n = n * 2
+
+export by_name : &[u32] -> Vec<u32>
+by_name numbers = (numbers.iter ().map double).collect ()
+
+export initials : &[&str] -> String
+initials words =
+  joined : String = (words.iter ().map (\w -> .unwrap_or '?' (.next (.chars w)))).collect ()
+  joined

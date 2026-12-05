@@ -1,0 +1,24 @@
+# voltaic 2 signature sidecar — generated, do not edit
+unchain_fn : &mut FnDecl -> () @ f shared
+unchain_block : &mut Block -> bool -> () ! mut block @ block unique, returns_vec shared
+replacement : &Stmt -> bool -> Option<Vec<Stmt>> ! none @ stmt shared, at_tail shared
+wants_vec : &Binding -> bool @ binding shared
+chain_of : &Expr -> Option<Chain> ! none @ expr shared
+leaves : &Expr -> bool @ body shared
+bare : &Expr -> &Expr @ expr shared
+real : &[Expr] -> &[Expr] @ args shared
+method_call : &Expr -> Option<(&str, &Expr, &[Expr])> ! none @ expr shared
+looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt> @ chain shared, at shared, binding shared
+stage_block : &[Stage] -> usize -> Expr -> Span -> Block @ stages shared, index shared, current shared, at owned
+bound : &Ident -> Expr -> Span -> Expr @ binder owned, value shared, at owned
+block : Vec<Stmt> -> Span -> Block @ stmts shared, at owned
+stmt : Expr -> Span -> Stmt @ expr shared, at owned
+ident : &str -> Span -> Ident @ text owned, at owned
+named : &str -> Span -> Expr @ text owned, at owned
+path : &str -> Span -> Expr @ text owned, at owned
+call : Expr -> Expr -> Span -> Expr @ callee owned, argument shared, at owned
+Stage.binder field
+Stage.check field
+Stage.value field
+Chain.source field
+Chain.stages field

@@ -152,6 +152,58 @@ replayed against it and the counterexamples confirmed against the real crate.
 A generated model does not have that gap, which is the argument for widening
 the fragment.
 
+## A lowering an outside verifier can read
+
+`voltaic lean` proves things about the source. Tying a proof to the *emitted
+Rust* needs a tool that reads Rust; #59 used [Aeneas](https://github.com/AeneasVerif/aeneas),
+which turns Rust into Lean. Aeneas reads a subset of Rust, and two of the
+things outside it are choices Voltaic's emitter makes. `voltaic build
+--verifiable` makes them the other way (Industrial/voltaic#66):
+
+| Source | Default Rust | Under `--verifiable` |
+|---|---|---|
+| `(e)?` in a function returning `Option` | `e?` | `match e { Some(v) => v, None => return None }` |
+| `(e)?` in a function returning `Result` | `e?` | `match e { Ok(v) => v, Err(x) => return Err(From::from(x)) }` |
+| `(xs.filter f).map g` collected into a `Vec` | the iterator chain | `let mut out = Vec::new(); for item in xs { .. out.push(..) }` |
+
+It is a second lowering, opt-in, and the default output is byte-identical with
+or without this feature. Both lowerings are ordinary Rust that rustc checks;
+there is no verifier-specific attribute in the output.
+
+What it leaves alone, each for a reason:
+
+- A `?` inside a closure, a `try` block, an `async` block, a `do` block or a
+  nested function. It returns from that, not from the function, and the
+  function's return type says nothing about it.
+- A chain whose closure leaves it (`?`, `return`), takes more than one
+  parameter or a typed one, or is a function passed by name.
+- A chain that is not at the top level of a function body, or is not collected
+  into something the source says is a `Vec`: the function's tail with a
+  `Vec<..>` return type, or a binding ascribed `Vec<..>`.
+
+Measured on the pure functions of `crates/voltaic-diag/vlt/source.vlt`, each
+extracted alone at Aeneas `c5d8af8`. An axiom is a function Aeneas emits with a
+type and no body:
+
+| Function | Axioms, default | Axioms, `--verifiable` |
+|---|---|---|
+| `Origin::map_col`, `SourceMap::len`, `SourceMap::is_empty` | 0 | 0 |
+| `SourceMap::origin` | 3 | 1 |
+| `SourceMap::resolve` | 3 | 1 |
+| `SourceMap::synthetic_lines` | 5, and Lean rejects the output | 0, and Lean accepts it |
+| `render_map` | 11 | 7, and Aeneas reports an internal error on the `for` over `1 ..= n` |
+| `parse_map` | not extracted | not extracted |
+
+The axiom left on `origin` and `resolve` is `Option::as_ref`, a method call the
+emitter cannot tell from any other `as_ref` without types. `render_map` and
+`parse_map` are strings and `format!`, which is Aeneas's to support; the loop
+the flag writes for `render_map` walks an inclusive range, which Aeneas does
+not handle either, so that function is no closer to a proof than before.
+
+The run corpus is the check that the two lowerings mean the same thing:
+`every_run_case_prints_the_same_under_the_verifier_lowering` builds every case
+both ways and requires the recorded output from each.
+
 ## Checking
 
 | Check | Command | Needs |
