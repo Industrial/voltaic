@@ -22,7 +22,7 @@ export data Pass
   | Pipelines
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
-  | Binders &'a RefCell<Vec<String>>
+  | Binders &'a RefCell<Vec<(String, voltaic_ast::Span)>>
   | Verifiable crate::verifiable::Flavour
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 

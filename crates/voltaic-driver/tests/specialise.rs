@@ -31,6 +31,7 @@ const FIXTURES: &[&str] = &[
   "case_arm",
   "bare_row",
   "shadowed_member",
+  "scoped_member",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -240,6 +241,31 @@ fn a_local_named_like_a_member_is_left_alone() {
   let apply = &apply[..apply.find("\n}").expect("apply closes")];
   assert!(apply.contains("pure(x)"), "{apply}");
   assert!(text.contains("fn __vlt_both_option<"), "{text}");
+}
+
+/// A local is the local only where it is in scope (#90): a member call written
+/// before the binding of the same name, or outside the lambda whose parameter
+/// it is, is still the class's member and is lowered. Before #90 every such use
+/// was left as a call to a name Rust has not bound yet, which is `E0425`.
+#[test]
+fn a_member_call_outside_the_locals_scope_is_lowered() {
+  let text = code("scoped_member");
+  let before = &text[text.find("fn before").expect("before is emitted")..];
+  let before = &before[..before.find("\n}").expect("before closes")];
+  assert!(
+    before.contains("let lifted: Option<u8> = Some(x);"),
+    "{before}"
+  );
+  assert!(before.contains("lifted.map(pure)"), "{before}");
+  let outside = &text[text.find("fn outside").expect("outside is emitted")..];
+  let outside = &outside[..outside.find("\n}").expect("outside closes")];
+  assert!(outside.contains("|pure, bind| (pure, bind)"), "{outside}");
+  assert!(outside.contains("m.and_then("), "{outside}");
+  assert!(outside.contains("= Some((0, 0));"), "{outside}");
+  let armed = &text[text.find("fn armed").expect("armed is emitted")..];
+  let armed = &armed[..armed.find("\n}").expect("armed closes")];
+  assert!(armed.contains("Some(pure) => Some(pure + 1),"), "{armed}");
+  assert!(armed.contains("None => Some(0),"), "{armed}");
 }
 
 /// A program with no higher-kinded class is returned untouched: `==` on the

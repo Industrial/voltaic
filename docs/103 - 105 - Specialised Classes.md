@@ -535,7 +535,12 @@ template has — a `pure = …` binding, a lambda parameter, a pattern — every
 anywhere in that function is taken to be the local and left alone. A member call written
 *before* the local, or outside the lambda that binds it, is therefore not lowered, and rustc
 reports the unresolved name (`E0425`) rather than Voltaic. That is a rejection, never a
-different program.
+different program. **Fixed after 0.4.0 (#90).** Each binder is now recorded with the span
+it covers — the rest of its block, a lambda's body, a `case` arm, an `if let` or loop
+body, a clause with its `where` rows — and a use is the local only inside that span.
+One over-approximation is kept: a local `fn` item nested in a body is still inside its
+enclosing function's binders, though Rust's nested `fn` cannot see them, so a member
+call there that shares a name with an outer local is left alone as before.
 
 A template call whose arguments fix the constructor but not the element type was refused:
 `both (Some 1) (Some 2)` was `VLT0130`. **Fixed after 0.4.0 (#61).** The literal was not the

@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Rewrites @ templates shared, members shared, oracles owned, declared shared, sites shared, inside shared
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ self shared
-shadow : Vec<String> -> Rewrites -> () @ names shared, self shared
-role : &str -> Rewrites -> Option<Role> ! none @ name shared, self shared
+shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
+role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
 site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
 oracle : Option<&str> -> &str -> Rewrites -> Option<&Oracle> ! none @ wanted shared, constructor shared, self shared
 candidates : Option<&str> -> &str -> Rewrites -> Vec<&Oracle> @ wanted shared, constructor shared, self shared
@@ -23,10 +23,18 @@ rooted : Pair -> usize -> Pair @ pair shared, root shared
 ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
 ordinary : &mut Program -> &[String] -> &Rewrites -> () @ program shared, kinded shared, plan shared
 specialise_item : &mut Item -> &Rewrites -> () @ item shared, plan shared
-bound_in : &mut Item -> Vec<String> @ item shared
-bound_in_fn : &mut FnDecl -> Vec<String> @ f shared
-bound_fn : &mut FnDecl -> &RefCell<Vec<String>> -> () @ f shared, names shared
-bound_site : &Expr -> &RefCell<Vec<String>> -> () @ e shared, names shared
+bound_in : &mut Item -> Vec<(String, Span)> @ item shared
+bound_in_fn : &mut FnDecl -> Vec<(String, Span)> @ f shared
+bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> () @ f shared, names shared
+clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> () @ f shared, names shared
+scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> () @ found shared, within owned, names shared
+introduced : &Expr -> Vec<String> @ e shared
+block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> () @ body shared, names shared
+extent : &Block -> Span @ body shared
+row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> () @ row shared, names shared
+condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> () @ condition shared, body shared, names shared
+owned_blocks : &Expr -> Vec<&Block> @ e owned
+bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> () @ e shared, names shared
 mark_tail : &mut FnDecl -> &Rewrites -> () ! mut ? @ f shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
 templates_named : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared

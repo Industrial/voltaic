@@ -1,0 +1,32 @@
+// A local named like a class member is the local only where it is in scope.
+// In `before`, the `pure x` on the first line is written before the local
+// `pure` is bound, so it is the class's `pure` and is inlined; the `pure`
+// after the binding is the closure. In `outside`, `bind` and `pure` are
+// parameters of the lambda `twice`, and the calls outside that lambda are
+// the class's: `bind` becomes `.and_then` and `pure` is inlined. In `armed`,
+// the first arm binds `pure` and the second arm's `pure 0` is the class's.
+
+fn before(x: u8) -> Option<u8> {
+    let lifted: Option<u8> = Some(x);
+    let pure = |v| v + 1;
+    lifted.map(pure)
+}
+
+fn outside(m: Option<u8>) -> Option<(u8, u8)> {
+    let twice = |pure, bind| (pure, bind);
+    let doubled: Option<(u8, u8)> = m.and_then(|v| Some(twice(v, v)));
+    let fallback: Option<(u8, u8)> = Some((0, 0));
+    doubled.or(fallback)
+}
+
+fn armed(m: Option<u8>) -> Option<u8> {
+    match m {
+        Some(pure) => Some(pure + 1),
+        None => Some(0),
+    }
+}
+
+fn main() {
+    println!("{:?} {:?} {:?}", before(1), outside(Some(2)), outside(None));
+    println!("{:?} {:?}", armed(Some(4)), armed(None));
+}
