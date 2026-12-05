@@ -60,6 +60,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   columns are 1-based. The sum now saturates. Found by the Lean proof of `map_col`
   in Industrial/voltaic#59; none of the file's tests reached it.
 
+- **A template call is specialised when its arguments fix only the constructor**
+  (Industrial/voltaic#61). `both (Some 1) (Some 2)` was `VLT0130`, and so was the
+  same call with suffixed literals or inside a `println!` interpolation: Lattice
+  gave `Some`, `None`, `Ok` and `Err` no type, so nothing fixed the constructor.
+  Under a higher-kinded class they are now typed (unless the file declares a
+  constructor of that name), and the specialiser grounds a call on the
+  constructor's name alone, so `Ok 5` picks the `Result` copy with its error
+  type still open. Programs without a higher-kinded class infer exactly as
+  before.
+
 ## [0.4.0] - 2026-12-01
 
 Specialised higher-kinded classes (Industrial/voltaic#22, plan 105, doc 103). A class
