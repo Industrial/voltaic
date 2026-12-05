@@ -221,8 +221,8 @@ fi
 #
 # **Verification is left ON**, which is the other half of why one invocation
 # matters. Without `--no-verify`, cargo extracts each archive it just built into
-# `target/package/<crate>-<version>/`, stands the siblings up in a
-# `target/package/tmp-registry`, and *compiles the extracted tree*. That is the
+# `<target>/package/<crate>-<version>/`, stands the siblings up in a
+# `<target>/package/tmp-registry`, and *compiles the extracted tree*. That is the
 # only check that proves the bytes we are about to upload build at all, as
 # opposed to merely packaging — and the empty-shell failure this script's header
 # describes packages perfectly cleanly. id_effect passes `--no-verify` here
@@ -237,20 +237,41 @@ fi
 # untracked by design, and cargo counts an untracked file it is about to package
 # as an uncommitted change. It refuses without the flag even on a spotless
 # checkout at a fresh commit.
+#
+# **A throwaway target directory, every run.** cargo treats a registry crate
+# version as immutable, and verification stands the siblings up as registry
+# crates. So when the code changes under a version this machine has already
+# packaged, a shared `target/` hands verification two things from the earlier
+# run: the compiled rlibs, and the source extracted under
+# `~/.cargo/registry/src/<hash of the tmp registry's path>/`. Found at 0.4.0:
+# `E0425: cannot find function sequenced in crate voltaic_emit`, with the
+# function plainly in the local source. Clearing `target/package` was not
+# enough, nor was clearing the extracted source. A fresh directory changes the
+# tmp registry's path, hence its hash, so neither can be found again (#96).
+# The price is a cold build of the external dependencies on every run, here and
+# in publish.yml's `validate-packaging` job, whose rust-cache it now bypasses;
+# that job runs once per release. It lives under `target/` rather than
+# `$TMPDIR`, which can be a small tmpfs, and is removed on exit. Each run does
+# leave one extracted copy of the crates in `~/.cargo/registry/src/`.
+mkdir -p "$root/target"
+package_target=$(mktemp -d "$root/target/validate-package.XXXXXX")
+trap 'rm -rf "$package_target"' EXIT
+
 package_args=()
 for crate in "${ORDER[@]}"; do package_args+=(--package "$crate"); done
 if [[ "${1:-}" == "--fast" ]]; then
     package_args+=(--no-verify)
     echo "note: --fast given, skipping the compile of each packaged crate."
 fi
-if ! cargo package --allow-dirty --quiet "${package_args[@]}" 2>/tmp/validate-pkg.err; then
+if ! CARGO_TARGET_DIR="$package_target" cargo package --allow-dirty --quiet \
+    "${package_args[@]}" 2>"$package_target/cargo-package.err"; then
     echo "ERROR: cargo package failed"
-    sed 's/^/  /' /tmp/validate-pkg.err
+    sed 's/^/  /' "$package_target/cargo-package.err"
     exit 1
 fi
 
 for crate in "${ORDER[@]}"; do
-    archive="target/package/$crate-$WS_VERSION.crate"
+    archive="$package_target/package/$crate-$WS_VERSION.crate"
     if [ ! -f "$archive" ]; then
         echo "ERROR: cargo package reported success but $archive does not exist"
         failed=1

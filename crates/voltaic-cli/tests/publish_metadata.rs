@@ -329,3 +329,64 @@ fn dev_dependencies_on_workspace_crates_are_path_only() {
     bad.join("\n  ")
   );
 }
+/// The packaging validator must verify the current source, never a build left
+/// over from an earlier run (Industrial/voltaic#96).
+///
+/// cargo treats a registry crate version as immutable, and `cargo package`
+/// verification stands the siblings up as registry crates. With the shared
+/// `target/`, re-running the script after the code changed under an
+/// already-packaged version compiled the earlier run's rlibs and extracted
+/// source: 0.4.0 failed with `E0425` for a function that was plainly in the
+/// tree. The script therefore packages into a fresh `CARGO_TARGET_DIR` and reads
+/// its archives from there. The stale state only exists on a machine that has
+/// packaged before, and the script runs only in the release workflow, so this
+/// reads the script rather than running it twice.
+#[test]
+fn the_packaging_validator_packages_into_a_fresh_target_dir() {
+  let path = workspace_root().join("scripts/validate-crate-packaging.sh");
+  let script = std::fs::read_to_string(&path).expect("should read the packaging validator");
+  let code: Vec<&str> = script
+    .lines()
+    .filter(|line| !line.trim_start().starts_with('#'))
+    .collect();
+
+  assert!(
+    code
+      .iter()
+      .any(|line| line.contains("package_target=$(mktemp -d")),
+    "the validator should create a throwaway target directory with mktemp"
+  );
+  let packaging: Vec<&&str> = code
+    .iter()
+    .filter(|line| line.contains("cargo package --"))
+    .collect();
+  assert!(
+    !packaging.is_empty(),
+    "the validator should run cargo package"
+  );
+  for line in packaging {
+    assert!(
+      line.contains("CARGO_TARGET_DIR=\"$package_target\""),
+      "cargo package must run in the throwaway target directory, or it reuses an \
+       earlier run's compiled crates: {line}"
+    );
+  }
+  let shared: Vec<&&str> = code
+    .iter()
+    .filter(|line| {
+      line
+        .replace("$package_target/package", "")
+        .contains("target/package")
+    })
+    .collect();
+  assert!(
+    shared.is_empty(),
+    "the validator should read its archives from the throwaway target directory, \
+     not the shared target/package/:\n  {}",
+    shared
+      .iter()
+      .map(|line| line.trim())
+      .collect::<Vec<_>>()
+      .join("\n  ")
+  );
+}

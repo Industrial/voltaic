@@ -124,6 +124,17 @@ gate on it will eventually be removed:
 - `cargo package` keeps verification **on** there, so every archive is extracted
   and compiled. That is the only check proving the bytes build rather than
   merely package. It costs about 17s for the whole set.
+- It packages into a **throwaway target directory**, made fresh per run under
+  `target/` and removed on exit, and reads the archives from there rather than
+  from `target/package/`. cargo treats a registry crate version as immutable,
+  and verification stands the siblings up as registry crates, so with the
+  shared `target/` a re-run after the code changed under an already-packaged
+  version compiled the *earlier* run's rlibs and extracted source. 0.4.0 hit it
+  as `E0425: cannot find function sequenced in crate voltaic_emit`, with the
+  function in the tree; clearing `target/package` did not help (#96). The fresh
+  directory costs a cold build of the external dependencies on every run (a
+  whole run took 22-26s from an empty `target/`, measured at 0.4.0), and each
+  run leaves one extracted copy of the crates in `~/.cargo/registry/src/`.
 
 ### And `--allow-dirty` is required, everywhere
 
