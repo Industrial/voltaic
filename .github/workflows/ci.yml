@@ -226,6 +226,32 @@ jobs:
       - name: treefmt (moon :ci-format)
         run: treefmt --config-file treefmt.ci.toml
   # ──────────────────────────────────────────────────────────────────────────
+  # Lean over the prelude, the golden models and the proofs (#65)
+  # ──────────────────────────────────────────────────────────────────────────
+  # `lean4` comes from the nixpkgs revision devenv.lock pins, read from the lock
+  # rather than written here, so CI checks with the Lean the devenv shell has.
+  lean:
+    name: lean-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Build lean4 from devenv.lock's nixpkgs
+        run: |
+          locked=$(jq -r '.nodes.nixpkgs.locked | "github:\(.owner)/\(.repo)/\(.rev)"' devenv.lock)
+          out=$(nix build "$locked#lean4" --no-link --print-out-paths)
+          "$out/bin/lean" --version
+          echo "LEAN=$out/bin/lean" >> "$GITHUB_ENV"
+      - name: lean-check (moon :lean-check)
+        run: bash scripts/lean-check.sh
+  # ──────────────────────────────────────────────────────────────────────────
   # Required status check gate
   # ──────────────────────────────────────────────────────────────────────────
   ci-pass:
@@ -234,6 +260,7 @@ jobs:
     needs:
       - gates
       - format
+      - lean
     if: always()
     steps:
       - name: Check all required jobs passed
