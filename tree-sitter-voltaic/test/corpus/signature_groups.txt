@@ -1,0 +1,107 @@
+================================================================
+a bracketed type in a class signature
+================================================================
+
+class Bytes a
+  f : [u8; 4] -> u8
+  g : a -> u8
+
+----------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (identifier)
+    (block
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (number)
+          (identifier)))
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (identifier))))))
+
+================================================================
+a nested bracketed type in an instance signature
+================================================================
+
+instance Bytes Grid
+  f : [[u8; 2]; 2] -> u8
+  f a = 1
+
+----------------------------------------------------------------
+
+(source_file
+  (instance_declaration
+    (type_identifier)
+    (type_identifier)
+    (block
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (number)
+          (number)
+          (identifier)))
+      (equation
+        (identifier)
+        (identifier)
+        (number)))))
+
+================================================================
+a braced const argument in a class signature
+================================================================
+
+class Grids a
+  f : Grid<{ N + 1 }> -> u8
+  g : a -> u8
+
+----------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (identifier)
+    (block
+      (signature
+        (identifier)
+        (signature_type
+          (type_identifier)
+          (type_identifier)
+          (number)
+          (identifier)))
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (identifier))))))
+
+================================================================
+bracketed and braced types at module scope are unchanged
+================================================================
+
+f : [u8; 4] -> u8
+g : Grid<{ N + 1 }> -> [[u8; 2]; 2]
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (number)
+      (identifier)))
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (type_identifier)
+      (number)
+      (identifier)
+      (number)
+      (number))))

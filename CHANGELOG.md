@@ -53,6 +53,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **tree-sitter: brackets and braces in a block-level signature**
+  (Industrial/voltaic#94). Inside a `class` or `instance` block,
+  `f : [u8; 4] -> u8` parsed as an expression statement with no `ERROR` node,
+  and `f : Grid<{ N + 1 }> -> u8` was an `ERROR` that swallowed the rest of the
+  block. Both now parse as a `signature`: `[ … ]` and `{ … }` are delimited
+  groups in a signature, as `( … )` became in #22. Module-scope trees are
+  unchanged. `test/corpus/signature_groups.txt` holds the cases.
+
 - **A source map reads back every source path, and skips blank lines**
   (Industrial/voltaic#73). The `.map` format is now version 2: its header escapes
   `\`, a line break and a carriage return in the source path (`\\`, `\n`, `\r`, as

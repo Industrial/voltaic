@@ -640,9 +640,20 @@ module.exports = grammar({
 		// `_newline` is not valid, so the scanner leaves the `)` alone.
 		//
 		// Measured with `tree-sitter parse -d`, which shows the zero-width
-		// `_newline` arriving at the `)`. Brackets and braces still ride in
-		// `_type_punctuation` and so still have the old shape inside a block.
-		_signature_group: ($) => seq("(", repeat($._signature_part), ")"),
+		// `_newline` arriving at the `)`.
+		//
+		// Issue #94 ran the same input with the other two closers the scanner
+		// watches for, `]` and `}`, which until then rode in `_type_punctuation`
+		// as flat tokens. `f : [u8; 4] -> u8` in a `class` or `instance` block
+		// was the same silent `expression_statement`, and `f : Grid<{ 4 }> -> u8`
+		// an `ERROR` that swallowed the rest of the block. Both are groups now,
+		// and both are hidden, so a module-scope tree is unchanged.
+		_signature_group: ($) =>
+			choice(
+				seq("(", repeat($._signature_part), ")"),
+				seq("[", repeat($._signature_part), "]"),
+				seq("{", repeat($._signature_part), "}"),
+			),
 
 		_signature_part: ($) =>
 			choice(
@@ -691,8 +702,6 @@ module.exports = grammar({
 		_type_punctuation: (_) =>
 			token(
 				choice(
-					"[",
-					"]",
 					"<",
 					">",
 					",",
@@ -701,8 +710,6 @@ module.exports = grammar({
 					"&",
 					"*",
 					"'",
-					"{",
-					"}",
 					// Plan 84's verbatim binder needs three more, and all three were
 					// found by **running the input** rather than by reading this rule:
 					// `tree-sitter parse` on `given <const N: usize> [u8; N]`,
