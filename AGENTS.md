@@ -490,6 +490,11 @@ result, which is why they are written down rather than rediscovered.
   you have this, and the diff is not the cause. Distinguish it from the two cases below, which
   name *every* crate rather than one test.
 
+  **Since #62, nextest retries this binary twice** (`.config/nextest.toml`), so the flake shows
+  up as `FLAKY` instead of failing the gate. It used to block commits because the root
+  `nextest.toml` that declared retries was never read: nextest reads `.config/nextest.toml`
+  only. A `watch` test that fails all three attempts is not this flake.
+
 - **Do not grep compiler output for `^error` — it reads as green when it is not.** `cargo
   clippy` colourises its output, so the line begins with an ANSI escape and the pattern
   never matches. This produced a confident "clippy clean" report while two

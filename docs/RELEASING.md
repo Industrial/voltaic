@@ -252,14 +252,18 @@ Stated rather than left to be discovered:
   That is why the `watch.rs` timing flake is fatal rather than retried, and the
   `test` job works around it with `NEXTEST_RETRIES: 2` for itself alone.
 
-  Relocating the file is the real fix and is deliberately **not** done here,
+  Relocating the file is the real fix and was deliberately **not** done here,
   because it is not just a move: `fail-fast = 5` is a boolean in nextest's schema
   (the numeric one is `max-fail`), and `cache`, `[profile.default.run].threads`
   and `capture-output` do not obviously correspond to profile keys either. A
   config nextest rejects stops every test run outright, which is worse than one
-  it ignores. Validate it against the schema with `cargo nextest show-config
-  test-groups` (or `--help` for the current key set) before moving it, and expect
-  to rewrite it rather than relocate it.
+  it ignores.
+
+  **Done in #62, as a rewrite rather than a move.** The root file is deleted, and
+  `.config/nextest.toml` holds one override: `voltaic-cli`'s `watch` binary is
+  retried twice. Every other setting stays at the defaults every run here has
+  actually used. The `test` job keeps `NEXTEST_RETRIES: 2`, which covers every
+  test in it and takes precedence over the file.
 
 ## Verifying a release yourself
 

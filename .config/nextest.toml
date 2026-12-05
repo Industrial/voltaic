@@ -1,0 +1,20 @@
+# cargo-nextest's configuration. nextest reads this path and no other, which
+# is why the `nextest.toml` that used to sit at the repository root was never
+# loaded (docs/RELEASING.md has that story). #62 moved it here and kept only
+# what is meant: everything else stays at nextest's defaults, which is what
+# every run in this repository has used so far.
+#
+# Overrides in the default profile also apply to every other profile, and a
+# `NEXTEST_RETRIES` in the environment (publish.yml sets one) beats them.
+
+# `crates/voltaic-cli/tests/watch.rs` polls a file with a 20-second ceiling,
+# and under a loaded full run one of its tests exhausts it: a different test
+# each time, each passing alone in about 0.1 s (AGENTS.md, "Known tooling
+# gotchas"). During #22 it blocked four commits at load averages of 28-46.
+# A retry runs the test again once the burst that starved it has moved on,
+# and nextest still reports a pass-on-retry as FLAKY rather than hiding it.
+# A real regression fails all three attempts. Scoped to this one binary so a
+# flake anywhere else stays fatal.
+[[profile.default.overrides]]
+filter = 'package(voltaic-cli) & binary(watch)'
+retries = 2
