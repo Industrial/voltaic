@@ -12,11 +12,13 @@
 # whatever order works: each pass compiles the files whose imports are already
 # built, and the run fails when a pass builds nothing.
 #
-# It is not in the push gate, because the devenv shell does not pin Lean. It
-# FAILS when Lean is missing rather than skipping: a check that passes without
-# running reads as green (AGENTS.md, "Known tooling gotchas").
+# It is in the push gate, and CI's `lean` job runs it: the devenv shell pins
+# `pkgs.lean4`, and CI builds the same package from the nixpkgs revision in
+# devenv.lock. It FAILS when Lean is missing rather than skipping: a check that
+# passes without running reads as green (AGENTS.md, "Known tooling gotchas").
 #
-# Only core Lean is needed, no Mathlib, so the whole run takes seconds:
+# Only core Lean is needed, no Mathlib, so the whole run takes seconds. Outside
+# the shell, point LEAN at a binary:
 #
 #   LEAN="$(nix build nixpkgs#lean4 --no-link --print-out-paths)/bin/lean" scripts/lean-check.sh
 set -euo pipefail

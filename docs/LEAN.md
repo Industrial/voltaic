@@ -209,10 +209,12 @@ both ways and requires the recorded output from each.
 | Check | Command | Needs |
 |---|---|---|
 | The emitted text of each fixture | `cargo test -p voltaic-lean` | nothing extra; in the gate |
-| Lean accepts the prelude, the golden models and every `crates/*/proofs/*.lean` | `moon run :lean-check` | Lean 4 |
+| Lean accepts the prelude, the golden models and every `crates/*/proofs/*.lean` | `moon run :lean-check` | Lean 4; in the gate |
 
-`:lean-check` is not in the push gate, because the devenv shell does not pin
-Lean. It fails when Lean is missing; it does not skip. With Nix:
+`:lean-check` is in the push gate and in CI. The devenv shell pins `pkgs.lean4`,
+and CI's `lean` job builds the same package from the nixpkgs revision in
+`devenv.lock`. It fails when Lean is missing; it does not skip. Outside the
+shell, with Nix:
 
 ```bash
 LEAN="$(nix build nixpkgs#lean4 --no-link --print-out-paths)/bin/lean" scripts/lean-check.sh

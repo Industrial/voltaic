@@ -28,7 +28,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   accepts the model of all 129 files. Sixty percent of what is left out is a
   type defined in another file; `docs/LEAN.md` has the breakdown and the
   fragment. `moon run :lean-check` runs Lean over the golden models and the
-  proofs about them; it needs Lean 4 and is not in the push gate.
+  proofs about them. The devenv shell pins Lean 4, and `:lean-check` is in the
+  push gate and in CI.
 
 - **A Lean proof that a source map survives being written and read back**
   (Industrial/voltaic#67). `crates/voltaic-diag/proofs/` models `render_map` and
