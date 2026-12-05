@@ -132,9 +132,9 @@ gate on it will eventually be removed:
   version compiled the *earlier* run's rlibs and extracted source. 0.4.0 hit it
   as `E0425: cannot find function sequenced in crate voltaic_emit`, with the
   function in the tree; clearing `target/package` did not help (#96). The fresh
-  directory costs a cold build of the external dependencies on every run (26s
-  against 22s warm, measured at 0.4.0), and each run leaves one extracted copy
-  of the crates in `~/.cargo/registry/src/`.
+  directory costs a cold build of the external dependencies on every run (a
+  whole run took 22-26s from an empty `target/`, measured at 0.4.0), and each
+  run leaves one extracted copy of the crates in `~/.cargo/registry/src/`.
 
 ### And `--allow-dirty` is required, everywhere
 
