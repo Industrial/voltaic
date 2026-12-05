@@ -32,6 +32,7 @@ const FIXTURES: &[&str] = &[
   "bare_row",
   "shadowed_member",
   "scoped_member",
+  "statement_multi_clause",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -212,6 +213,22 @@ fn a_statement_do_is_spliced_at_a_tail_and_is_a_try_block_elsewhere() {
   assert!(!summed.contains("(|| {"), "{summed}");
   let present = &text[text.find("fn present").expect("present is emitted")..];
   assert!(present.contains("(|| {"), "{present}");
+}
+
+/// #92: each clause of a multi-clause function is a tail, so each clause's
+/// `do` is spliced into its `match` arm, in an ordinary function and in a
+/// template's copy alike.
+#[test]
+fn a_statement_do_is_spliced_into_every_clause_of_a_multi_clause_body() {
+  let text = code("statement_multi_clause");
+  for name in ["fn added", "fn __vlt_paired_option"] {
+    let body = &text[text.find(name).expect("the function is emitted")..];
+    let body = &body[..body.find("\n}").expect("the function closes")];
+    assert!(body.contains("match (n, ma, mb) {"), "{body}");
+    assert_eq!(body.matches("let a = ma?;").count(), 2, "{body}");
+    assert!(body.contains("let b = mb?;"), "{body}");
+    assert!(!body.contains("(|| {"), "{body}");
+  }
 }
 
 /// Doc 80-86 §1.5: a bare non-final row is `>>`, so under a `statement`

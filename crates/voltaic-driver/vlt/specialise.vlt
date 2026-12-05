@@ -6,6 +6,7 @@ import crate::visit::Pass
 import std::cell::RefCell
 import voltaic_ast::Block
 import voltaic_ast::ClassMember
+import voltaic_ast::Clause
 import voltaic_ast::ClauseBody
 import voltaic_ast::Condition
 import voltaic_ast::ConditionOperand
@@ -15,7 +16,6 @@ import voltaic_ast::FnDecl
 import voltaic_ast::Guard
 import voltaic_ast::Ident
 import voltaic_ast::Item
-import voltaic_ast::Pattern
 import voltaic_ast::Program
 import voltaic_ast::Qualifier
 import voltaic_ast::Span
@@ -570,12 +570,15 @@ bound_site e names =
 
 mark_tail : &mut FnDecl -> &Rewrites -> ()
 mark_tail f plan =
-  if .returns_unit f.sig || .len f.clauses != 1
+  if .returns_unit f.sig
     return ()
   head = .and_then (\ret -> return_head (&ret.text)) (.as_ref f.sig.ret)
-  clause = &mut f.clauses[0]
-  if !.all Pattern::is_irrefutable (.iter clause.patterns)
-    return ()
+  for clause in .iter_mut f.clauses
+    mark_clause clause (.as_deref head) plan
+  ()
+
+mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> ()
+mark_clause clause head plan =
   guard &mut clause.body is ClauseBody::Plain block else
     return ()
   guard .split_last_mut block.stmts is Some split else
@@ -585,7 +588,7 @@ mark_tail f plan =
     _ -> false) (.iter split.1)
   guard &mut split.0.expr is Expr::Do { form, span, .. } else
     return ()
-  if !drawn && .statement_at (*span) (.as_deref head) plan
+  if !drawn && .statement_at (*span) head plan
     *form := DoForm::Statement
   ()
 
