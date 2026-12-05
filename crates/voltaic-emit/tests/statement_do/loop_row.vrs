@@ -1,0 +1,20 @@
+fn gate(g: Option<u8>, ma: Option<u8>) -> Option<u8> {
+    // a loop whose break carries a value is a row like any other
+    (loop {
+        break g;
+    })?;
+    ('outer: loop {
+        loop {
+            break 'outer g;
+        }
+    })?;
+    let mut spins = 0;
+    loop {
+        spins += 1;
+        if spins > 2 {
+            break;
+        }
+    }
+    let a = ma?;
+    Some(a)
+}

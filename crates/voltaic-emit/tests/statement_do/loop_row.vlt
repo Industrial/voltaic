@@ -1,0 +1,15 @@
+gate : Option<u8> -> Option<u8> -> Option<u8>
+gate g ma = do
+  -- a loop whose break carries a value is a row like any other
+  loop
+    break g
+  'outer loop
+    loop
+      break 'outer g
+  mut spins = 0
+  loop
+    spins += 1
+    if spins > 2
+      break
+  a <- ma
+  Some a

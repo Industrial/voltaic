@@ -97,6 +97,20 @@ fn a_bare_row_binds_with_a_question_mark() {
   assert!(!rust.contains("    g;\n"), "{rust}");
 }
 
+/// A `loop` row whose `break` carries a value has that value, so it binds
+/// like any other row — `(loop { … })?;`, parenthesised because a bare
+/// `loop { … }?` is a statement Rust types as `()`. A `loop` that only
+/// `break`s with no value, or whose valued `break` names an inner loop,
+/// stays an ordinary statement.
+#[test]
+fn a_loop_row_with_a_valued_break_binds() {
+  let rust = matches_expectation("loop_row");
+  assert_eq!(rust.matches("})?;").count(), 2, "{rust}");
+  assert!(rust.contains("    (loop {\n"), "{rust}");
+  assert!(rust.contains("    ('outer: loop {\n"), "{rust}");
+  assert!(rust.contains("    loop {\n        spins += 1;"), "{rust}");
+}
+
 #[test]
 fn a_clause_whose_body_is_a_do_emits_it_in_its_arm() {
   let rust = matches_expectation("clauses");
