@@ -53,6 +53,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`scripts/validate-crate-packaging.sh` verifies the current source, not an
+  earlier run's build** (Industrial/voltaic#96). Re-run after the code changed
+  under a version already packaged on the same machine, it compiled the earlier
+  run's crates, because cargo treats a registry version as immutable: 0.4.0 hit
+  it as `E0425` for a function that was in the tree. The script now packages into
+  a throwaway target directory, fresh per run, and reads the archives from
+  there. `docs/RELEASING.md` has the detail; CI was never affected.
+
 - **`voltaic fmt` keeps a `---` comment as written** (Industrial/voltaic#95).
   `---` is a line comment whose text starts with a dash, and the formatter put a
   space after every `--`, so it came back as `-- -` above a class, an instance,
