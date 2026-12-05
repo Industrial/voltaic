@@ -7,6 +7,8 @@ origin : SourceMap -> usize -> Option<&Origin> ! none @ self shared, gen_line sh
 resolve : SourceMap -> usize -> usize -> Option<(usize, usize)> ! none + async @ self shared, gen_line shared, gen_col shared
 synthetic_lines : SourceMap -> Vec<usize> @ self shared
 render_map : &SourceMap -> String @ map shared
+escape_path : &str -> String @ path shared
+unescape_path : &str -> Option<String> ! none @ written shared
 parse_map : &str -> Result<SourceMap, String> ! fail String @ text shared
 sample_origin : Origin
 sample_map : SourceMap

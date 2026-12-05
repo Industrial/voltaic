@@ -15,14 +15,6 @@ example : parse_map (render_map ⟨"a.vlt".toList, [some ⟨(0, 0), 1, 0, 1⟩]�
 /-- `path_nonempty`: an empty path is written and then refused. -/
 example : parse_map (render_map ⟨[], [some good]⟩) = .error .noSource := by decide
 
-/-- `path_one_line`: a line break in the path is written and then read as a record. -/
-example : parse_map (render_map ⟨"a\nb".toList, [some good]⟩)
-    = .error (.noLineNumber 1) := by decide
-
-/-- `path_no_trailing_cr`: the map reads back with no error and a different path. -/
-example : parse_map (render_map ⟨"a.vlt\r".toList, [some good]⟩)
-    = .ok ⟨"a.vlt".toList, [some good]⟩ := by decide
-
 /-- Spans are not stored: the map reads back with no error and a zero span. -/
 example : parse_map (render_map ⟨"a.vlt".toList, [some ⟨(10, 15), 2, 3, 5⟩]⟩)
     = .ok ⟨"a.vlt".toList, [some ⟨(0, 0), 2, 3, 5⟩]⟩ := by decide
@@ -32,10 +24,17 @@ example : parse_map (render_map ⟨"a.vlt".toList, [some ⟨(10, 15), 2, 3, 5⟩
 example : parse_map (render_map ⟨" my  file.vlt".toList, [some good, none]⟩)
     = .ok ⟨" my  file.vlt".toList, [some good, none]⟩ := by decide
 
-/-- A blank line is skipped but still counted, so every record after it is
-    refused as out of order. Only blank lines at the end are harmless. -/
+/-- Not a limit since Industrial/voltaic#73: a line break or a carriage return
+    in the path, which version 1 could not read back, is escaped. -/
+example : parse_map (render_map ⟨"a\nb".toList, [some good]⟩)
+    = .ok ⟨"a\nb".toList, [some good]⟩ := by decide
+
+example : parse_map (render_map ⟨"a.vlt\r".toList, [some good]⟩)
+    = .ok ⟨"a.vlt\r".toList, [some good]⟩ := by decide
+
+/-- A blank line is skipped and not counted, wherever it is (Industrial/voltaic#73). -/
 example : parse_map "voltaic-map 1 a.vlt\n\n1 1 1 1\n".toList
-    = .error (.outOfOrder 2 1) := by decide
+    = .ok ⟨"a.vlt".toList, [some good]⟩ := by decide
 
 example : parse_map "voltaic-map 1 a.vlt\n1 1 1 1\n\n".toList
     = .ok ⟨"a.vlt".toList, [some good]⟩ := by decide

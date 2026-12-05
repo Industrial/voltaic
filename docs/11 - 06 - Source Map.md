@@ -165,6 +165,16 @@ voltaic-map 1 examples/phase1.sdx
 `gen_line src_line src_col gen_col`, or `gen_line -` for a synthetic line. Round-tripped
 by a test over every example. The CLI writes `<output>.map` beside the `.xrs`.
 
+**Amended by Industrial/voltaic#73: the format is version 2.** The header's source path
+is escaped as JSON strings are: `\` is written `\\`, a line break `\n` and a carriage
+return `\r`, so every path reads back as it was written; any other character after a `\`
+is refused. `parse_map` still reads a version 1 map, whose path is taken as written. A
+blank line anywhere is skipped and not counted, so records are numbered by records, not
+by physical lines. **A map does not store spans:** every `Origin` reads back with
+`span = (0, 0)`, and only the line and column fields survive. The round trip is proved in
+`crates/voltaic-diag/proofs/MapProof.lean` and tested by
+`crates/voltaic-diag/tests/source_map.rs`.
+
 ### Leaf 5 — `leaf-totality-proof`
 
 `voltaic-cli/tests/source_map.rs`:

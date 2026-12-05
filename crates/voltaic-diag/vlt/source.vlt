@@ -1,6 +1,6 @@
 export type Span = (usize, usize)
 
-export const VERSION : u32 = 1
+export const VERSION : u32 = 2
 
 export data Origin {
   export span Span,
@@ -54,7 +54,34 @@ render_map map =
   rows : Vec<String> = ((1 ..= .len map).map (\n -> case .origin n map of
     Some o -> format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
     None -> format! \-> "#{n} -\n")).collect ()
-  format! \-> "voltaic-map #{VERSION} #{map.source_path}\n#{(.concat rows)}"
+  format! \-> "voltaic-map #{VERSION} #{(escape_path (&map.source_path))}\n#{(.concat rows)}"
+
+escape_path : &str -> String
+escape_path path =
+  mut out = String::with_capacity (.len path)
+  for ch in .chars path
+    case ch of
+      '\\' -> .push_str "\\\\" out
+      '\n' -> .push_str "\\n" out
+      '\r' -> .push_str "\\r" out
+      other -> .push other out
+  out
+
+unescape_path : &str -> Option<String>
+unescape_path written =
+  mut out = String::with_capacity (.len written)
+  mut chars = .chars written
+  while .next chars is Some ch
+    if ch != '\\'
+      .push ch out
+      continue
+    case .next chars of
+      Some '\\' -> .push '\\' out
+      Some 'n' -> .push '\n' out
+      Some 'r' -> .push '\r' out
+      _ ->
+        return None
+  Some out
 
 export parse_map : &str -> Result<SourceMap, String>
 parse_map text =
@@ -66,20 +93,22 @@ parse_map text =
   raw = (.ok_or "the map header has no version" (.next parts))?
   parsed_version : Result<u32, _> = .parse raw
   version = (.map_err (\_ -> .to_string "the map header's version is not a number") parsed_version)?
-  if version != VERSION
-    return Err (format! \-> "this map is version #{version}; this Voltaic writes version #{VERSION}")
+  if version != 1 && version != VERSION
+    return Err (format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}")
   collected : Vec<&str> = .collect parts
-  source_path = .join " " collected
-  if .is_empty source_path
+  written = .join " " collected
+  if .is_empty written
     return Err (.to_string "the map header names no source file")
-  mut origins = Vec::new ()
-  for pair in .enumerate lines
-    i = pair.0
-    line = pair.1
+  source_path = if version == 1
+    written
+  else
+    (.ok_or "the map header's source file has a malformed escape" (unescape_path (&written)))?
+  mut origins : Vec<Option<Origin>> = Vec::new ()
+  for line in lines
     if .is_empty line
       continue
     fields : Vec<&str> = (line.split ' ').collect ()
-    expected = i + 1
+    expected = .len origins + 1
     gen_line : usize = ((fields.first ().and_then (\f -> .ok (.parse f))).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
     if gen_line != expected
       return Err (format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps")
