@@ -8,16 +8,17 @@
 //! after one of Rust's own keywords. §1.4's target of eleven is a count of the
 //! first job only.
 //!
-//! That matters because the second job is load-bearing *today*. Voltaic has no
-//! raw-identifier escaping: `ref = 7` emits `let ref = 7;`, which rustc rejects
-//! with the compiler's own help text saying *"this is on a line Voltaic
-//! generated, so it has no place in your source"*. `ref` is a Rust keyword that
-//! Voltaic does not reserve, and that is the hole. Every Rust keyword Voltaic
-//! *does* reserve is a hole it is standing in front of.
+//! That matters because the second job is load-bearing *today*. When this gate
+//! was written Voltaic had no raw-identifier escaping, and `ref = 7` emitted
+//! `let ref = 7;`, which rustc rejected. `voltaic_ast::rust_word` (5ebe420) now
+//! writes a Rust keyword as `r#name` at a binder and a read (`rust_words.rs`),
+//! and 11a8832 added members and `::` paths (`run/keyword_members.vlt`).
+//! Definition sites — a function's, method's or field's name — are still
+//! written verbatim.
 //!
-//! So **culling to eleven requires `r#` escaping in the emitter first**, or the
-//! moment `struct` stops being reserved a program naming a binding `struct`
-//! emits invalid Rust. That prerequisite is not in doc 97 §4's wave list.
+//! So **culling to eleven requires `r#` escaping at every emitted identifier
+//! first**, or the moment `struct` stops being reserved a definition named
+//! `struct` emits invalid Rust. Doc 97 §10.46 and §10.47 record both halves.
 //!
 //! # Why the lexer and not a grep
 //!

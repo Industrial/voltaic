@@ -13,6 +13,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Plan 99's keyword cull and `r#` escaping are recorded**
+  (Industrial/voltaic#179, child of #32). Doc 97 gains §10.46 (55 → 52
+  keywords, 2dbd1af, and why `struct`/`enum`/`trait`/`await` stay) and §10.47
+  (`rust_word` at the binder and the read, 5ebe420; members and paths since
+  11a8832; definition sites still verbatim). Register row 99 records both, doc
+  97's `Status:` now reads `in-progress` as the register does, and
+  `keyword_usage.rs`'s header no longer says Voltaic has no raw-identifier
+  escaping.
+
 - **`README.md`'s example count, crate count and seed name are gated**
   (Industrial/voltaic#175, child of #36, plan 104). `status.rs` gained
   `the_readme_quotes_the_tree`, which checks every "N programs" against
