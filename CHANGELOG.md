@@ -380,6 +380,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A guard row with an indented block body may be followed by more rows**
+  (Industrial/voltaic#194, found by #119). In a function's guard list and in a
+  ladder, a block-bodied row parsed only as the last row: the block was read
+  as an expression, so the next row's `|` continued it as bitwise or and the
+  row after it was `VLT0101`. The parser now reads the indented body as the
+  row's block, the same tree a last-row block already had, so the emitted Rust
+  is unchanged where it parsed before. The tree-sitter grammar's `guard` takes
+  the same indented body (`test/corpus/guard_block_rows.txt`).
+  `crates/voltaic-cli/tests/run/guard_block_rows.vlt` runs every row, and
+  `crates/voltaic-fmt/tests/fmt/guard_blocks.vlt` holds the formatter to it.
+
 - **`voltaic fmt` keeps `export` on an unsigned definition**
   (Industrial/voltaic#170). A signed definition's `export` lives on its
   signature line, which the formatter copies; an unsigned one has none, so the

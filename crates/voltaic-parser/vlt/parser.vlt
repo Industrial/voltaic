@@ -1,5 +1,5 @@
 import crate::ParseError
-import crate::block::{check_callback_tails, condition, control_flow, ladder_condition, stmt}
+import crate::block::{block_expr, check_callback_tails, condition, control_flow, ladder_condition, stmt}
 import crate::datatype::{data_decl, derive_template, errors_decl, generalise}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
@@ -475,7 +475,12 @@ instance (Parser 'a)
       else
         Some (ladder_condition self)?
       (self.expect (&TokenKind::Eq) "expected `=` after a guard's condition")?
-      body = self.inline_body ()?
+      body = if self.check (&TokenKind::Newline)
+        opened = self.peek_span ().0
+        indented = (block_expr self None opened)?
+        self.one_statement indented opened
+      else
+        self.inline_body ()?
       (self.newline_with_trailing "expected a line break after a guard's body")?
       rows.push (Guard {
         condition = cond,

@@ -826,13 +826,18 @@ module.exports = grammar({
 
 		guard_ladder: ($) => repeat1($.guard),
 
+		// A row's body is inline, or an indented statement list as an equation's
+		// is (`examples/guards.vlt`'s blocks; Industrial/voltaic#194). The list
+		// ends on its own `_dedent`, so the next row follows with no newline.
 		guard: ($) =>
 			seq(
 				"|",
 				field("condition", choice("_", $.condition)),
 				"=",
-				field("body", $._expression),
-				$._newline,
+				choice(
+					seq(field("body", $._expression), $._newline),
+					seq($._indent, field("body", repeat1($._statement)), $._dedent),
+				),
 			),
 
 		// Plan 61 leaf 0: an entry is a binding, a **function declaration** or a

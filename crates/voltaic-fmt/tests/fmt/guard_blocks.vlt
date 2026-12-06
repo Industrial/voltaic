@@ -1,7 +1,8 @@
 -- A guard whose body is an indented block keeps the block one level below its
 -- `|`, in an equation's guard list and in a ladder alike. The block used to be
 -- printed twice-indented on its first line and once on the rest, which no
--- longer parsed (Industrial/voltaic#18).
+-- longer parsed (Industrial/voltaic#18). A block row may be followed by more
+-- rows, which used to be VLT0101 (Industrial/voltaic#194).
 
 visit : u32 -> u32
 visit i
@@ -17,4 +18,21 @@ pick i =
     | _ =
           j = i + 1
           j
+  r
+
+walk : u32 -> u32
+walk i
+  | i == 2 =
+      j = i + 1
+      j
+  | i > 9 = 9
+  | _ = i
+
+choose : u32 -> u32
+choose i =
+  r =
+    | i == 2 =
+          j = i + 1
+          j
+    | _ = i
   r

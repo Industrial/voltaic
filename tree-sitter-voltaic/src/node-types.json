@@ -3017,7 +3017,7 @@
     "fields": {
       "body": {
         "multiple": true,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "as",
@@ -3028,7 +3028,27 @@
             "named": true
           },
           {
+            "type": "assignment",
+            "named": true
+          },
+          {
+            "type": "attribute",
+            "named": true
+          },
+          {
+            "type": "await_statement",
+            "named": true
+          },
+          {
+            "type": "binding",
+            "named": true
+          },
+          {
             "type": "boolean",
+            "named": true
+          },
+          {
+            "type": "break_statement",
             "named": true
           },
           {
@@ -3040,6 +3060,10 @@
             "named": true
           },
           {
+            "type": "class_declaration",
+            "named": true
+          },
+          {
             "type": "comprehension",
             "named": true
           },
@@ -3048,7 +3072,47 @@
             "named": true
           },
           {
+            "type": "const_declaration",
+            "named": true
+          },
+          {
+            "type": "continue_statement",
+            "named": true
+          },
+          {
+            "type": "data_declaration",
+            "named": true
+          },
+          {
+            "type": "draw_statement",
+            "named": true
+          },
+          {
+            "type": "errors_declaration",
+            "named": true
+          },
+          {
+            "type": "expression_statement",
+            "named": true
+          },
+          {
+            "type": "for_statement",
+            "named": true
+          },
+          {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_statement",
+            "named": true
+          },
+          {
+            "type": "import",
+            "named": true
+          },
+          {
+            "type": "instance_declaration",
             "named": true
           },
           {
@@ -3064,6 +3128,10 @@
             "named": true
           },
           {
+            "type": "loop_statement",
+            "named": true
+          },
+          {
             "type": "macro_call",
             "named": true
           },
@@ -3073,6 +3141,10 @@
           },
           {
             "type": "operator",
+            "named": true
+          },
+          {
+            "type": "over_update",
             "named": true
           },
           {
@@ -3092,6 +3164,10 @@
             "named": true
           },
           {
+            "type": "return_statement",
+            "named": true
+          },
+          {
             "type": "rust_hatch",
             "named": true
           },
@@ -3108,11 +3184,19 @@
             "named": true
           },
           {
+            "type": "type_alias",
+            "named": true
+          },
+          {
             "type": "type_identifier",
             "named": true
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "while_statement",
             "named": true
           }
         ]
