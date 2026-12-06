@@ -44,12 +44,18 @@
 //!   The parser reads a lone indented expression in a row as that expression.
 //!   Ladders (`x =` then `| c = e` rows) are not changed: whether they follow
 //!   the same rule is a question for the owner on Industrial/voltaic#119.
+//!
+//! And one defect, Industrial/voltaic#192:
+//!
+//! - `head_comments`: a comment after a block's head (a `case` arm's `->`, an
+//!   `if` condition, `else`, a loop head) is printed as the block's first
+//!   line. The parser used to discard it, so formatting deleted it.
 
 use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 11] = [
+const DECISIONS: [&str; 12] = [
   "comprehension",
   "ranges",
   "else_if",
@@ -61,6 +67,7 @@ const DECISIONS: [&str; 11] = [
   "signatures",
   "one_expression_bodies",
   "guard_rows",
+  "head_comments",
 ];
 
 fn fixtures() -> PathBuf {

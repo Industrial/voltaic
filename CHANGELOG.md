@@ -391,6 +391,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `crates/voltaic-cli/tests/run/guard_block_rows.vlt` runs every row, and
   `crates/voltaic-fmt/tests/fmt/guard_blocks.vlt` holds the formatter to it.
 
+- **A comment after a block's head is kept** (Industrial/voltaic#192). A
+  comment at the end of a line that opens an indented block, such as
+  `0 ->  -- …`, `if n > 0  -- …`, `else  -- …` or a loop head, was discarded
+  by the parser: it never reached the `.vrs`, and `voltaic fmt` deleted it.
+  It is now the block's first line, in the Rust and in the formatter's output.
+  A narrow `if` / `else` whose branch holds a comment is no longer folded onto
+  one line of Rust, which had dropped that comment too.
+  `crates/voltaic-cli/tests/run/head_comments.vlt` and the
+  `head_comments` fixture pair in `crates/voltaic-fmt/tests/fmt/` cover both.
+
 - **`voltaic fmt` keeps `export` on an unsigned definition**
   (Industrial/voltaic#170). A signed definition's `export` lives on its
   signature line, which the formatter copies; an unsigned one has none, so the

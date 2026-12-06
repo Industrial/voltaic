@@ -292,3 +292,32 @@ fn erased_items_keep_their_comments() {
     "a doc comment on an erased item should be demoted, not left documenting the next item"
   );
 }
+
+/// Industrial/voltaic#192: a comment after a block's head reaches the Rust.
+///
+/// The run case holds each comment on the block's first line, which is where
+/// `voltaic fmt` prints it; the formatter's fixture holds the same program with
+/// each comment after its head (`0 ->  -- …`, `if n > 0  -- …`), the spelling
+/// the parser used to discard. Both must keep every comment, and the run case's
+/// narrow `if` must not fold onto one line, which had no room for them either.
+#[test]
+fn comments_after_a_block_head_reach_the_rust() {
+  let fmt_fixture =
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../voltaic-fmt/tests/fmt/head_comments.vlt");
+  for source in [corpus().join("head_comments.vlt"), fmt_fixture] {
+    let text = std::fs::read_to_string(&source).expect("should read the case");
+    let case = support::transpile_path(&source);
+    let rust = &case.rust;
+    let lost: Vec<&str> = text
+      .lines()
+      .filter_map(|line| line.split_once("--").map(|(_, comment)| comment.trim()))
+      .filter(|comment| !comment.is_empty() && !rust.contains(comment))
+      .collect();
+    assert!(
+      lost.is_empty(),
+      "{} lost these comments on the way to Rust (doc 02 §10.1):\n  {}\n{rust}",
+      source.display(),
+      lost.join("\n  ")
+    );
+  }
+}
