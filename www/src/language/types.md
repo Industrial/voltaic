@@ -20,6 +20,17 @@ Ascription pins a type at an expression. The parenthesis in
 `(Box::new h) : T` is load-bearing in the *source* — it ascribes the call
 rather than `h` — and is not needed in the output.
 
+## Function pointers
+
+`fn(A) -> B` is Rust's function pointer type, written as Rust writes it. In a
+record field or a constructor's argument it needs no parentheses, and a field
+holding one is called by bracketing the field: `(op.f) x`. Unbracketed,
+`op.f x` is the method call `op.f(x)`.
+
+```voltaic
+{{#include ../../../examples/function_pointer.vlt}}
+```
+
 ## `where`, in its other role
 
 In a signature, `where` carries Rust's predicates verbatim:

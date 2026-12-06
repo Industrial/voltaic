@@ -39,7 +39,10 @@ capture_type p message stop =
   mut prev_kind = TokenKind::Eof
   loop
     kind = &(.peek p).kind
-    if depth == 0 && stop == TypeStop::Atom && !.is_empty text && (.peek p).ws_before && can_end_a_type (&prev_kind)
+    arrow_continues = case kind of
+      TokenKind::Arrow -> closed_a_named_group
+      _ -> false
+    if depth == 0 && stop == TypeStop::Atom && !.is_empty text && (.peek p).ws_before && can_end_a_type (&prev_kind) && !arrow_continues
       break
     at_eof = case kind of
       TokenKind::Eof -> true
@@ -383,7 +386,7 @@ signature_only spine span =
 export(crate) starts_a_field_type : &TokenKind -> bool
 starts_a_field_type kind = case kind of
   TokenKind::Ident _ or TokenKind::Amp or TokenKind::Star or TokenKind::LParen or TokenKind::LBracket -> true
-  TokenKind::Kw (Keyword::SelfType or Keyword::Dyn or Keyword::Impl) -> true
+  TokenKind::Kw (Keyword::SelfType or Keyword::Dyn or Keyword::Impl or Keyword::Fn) -> true
   _ -> false
 
 export(crate) type_app : &mut Parser -> Result<TypeApp, ParseError>
@@ -455,7 +458,7 @@ type_vars types =
             .push named lifetimes
         continue
       is_type_word = case .as_str word of
-        "dyn" or "impl" or "mut" or "as" -> true
+        "dyn" or "impl" or "mut" or "as" or "fn" or "unsafe" or "extern" -> true
         _ -> false
       lowercase_head = word.chars ().next ().is_some_and char::is_lowercase
       excluded = !lowercase_head || primitive_type (&word) || word == "self" || is_type_word

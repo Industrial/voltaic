@@ -45,3 +45,13 @@ main =
   measured = .len (twice $ show 7)
   println! \-> "#{add 1 2}"
   ()
+
+-- A parenthesised field read in head position keeps its brackets, with or
+-- without `$`. They are what make it a call of the value in the field:
+-- unbracketed, `h.f 7` is the method call `h.f(7)`. Issue #20 found this
+-- printed as `h.f 7`, which changed the program.
+apply : Holder -> i32
+apply h =
+  called = (h.f) 7
+  dollared = (h.f) $ add 1 2
+  called + dollared

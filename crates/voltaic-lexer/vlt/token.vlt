@@ -89,6 +89,11 @@ export data TokenKind
   | StarEq
   | SlashEq
   | PercentEq
+  | CaretEq
+  | AmpEq
+  | OrEq
+  | ShlEq
+  | ShrEq
   | EqEq
   | Ne
   | Lt

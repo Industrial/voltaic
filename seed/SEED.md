@@ -100,8 +100,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | built from commit | **refreshed** by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the generation-1-written front end in the tree, which is what doc 100 §1.2 requires |
-| size | 1400171 bytes |
-| blake3 | `119bb2d82edb67fc778844907d4c077076b0ba3f92429c2b3baadd60deec1a6f` |
+| size | 1401586 bytes |
+| blake3 | `ca73a1554a552dec6229e7547ef2fd5dff8668fc337d0b0693b8fc0d6140bab2` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's

@@ -90,7 +90,10 @@ emit_application callee args indent =
       return emit_application inner (&flattened) indent
   if unparen callee is Expr::MethodRef { name, .. }
     return method_ref name args indent
-  head = receiver callee indent
+  head = if parenthesised_field callee
+    format! \-> "(#{emit_expr (unparen callee) indent})"
+  else
+    receiver callee indent
   lone_unit = case args of
     [Expr::Unit { .. }] -> true
     _ -> false
@@ -543,6 +546,13 @@ emit_section section indent =
 export(crate) sole_expression : &Guard -> usize -> Option<String>
 sole_expression row indent =
   .map (\e -> emit_expr (unparen e) indent) $ .sole_expression row.body
+
+export(crate) parenthesised_field : &Expr -> bool
+parenthesised_field callee = case callee of
+  Expr::Paren { inner, .. } -> case unparen inner of
+    Expr::Field { .. } -> true
+    _ -> false
+  _ -> false
 
 export(crate) unparen : &Expr -> &Expr
 unparen expr = case expr of

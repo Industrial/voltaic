@@ -1,0 +1,69 @@
+================================================================
+the five compound bitwise assignments
+================================================================
+
+flip x =
+  mut b = x
+  b ^= 1
+  b &= 3
+  b |= 4
+  b <<= 1
+  b >>= 1
+  b
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier))
+    (assignment
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (identifier)
+      (assignment_operator)
+      (number))
+    (expression_statement
+      (identifier))))
+
+================================================================
+a guard is still a guard beside a compound bitwise assignment
+================================================================
+
+tier n
+  | n > 1 = 1
+  | _ = 0
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (guard_ladder
+      (guard
+        (condition
+          (identifier)
+          (operator)
+          (number))
+        (number))
+      (guard
+        (number)))))

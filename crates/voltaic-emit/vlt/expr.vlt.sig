@@ -27,6 +27,7 @@ callable : &Expr -> usize -> String @ callee owned, indent owned
 receiver : &Expr -> usize -> String @ e shared, indent shared
 emit_section : &Section -> usize -> String @ section shared, indent shared
 sole_expression : &Guard -> usize -> Option<String> ! none @ row shared, indent shared
+parenthesised_field : &Expr -> bool @ callee shared
 unparen : &Expr -> &Expr @ expr shared
 ident : &str -> Expr @ text owned
 paren : Expr -> Expr @ inner owned

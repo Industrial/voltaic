@@ -1,0 +1,56 @@
+// Issue #20, items 1 and 3: Rust's function pointer type, `fn(A) -> B`, in
+// the three places a type is written, and a call through a field that holds
+// one.
+//
+// `fn` is a keyword, so it is never a type variable. Before #20 the field
+// below emitted `struct Op<FN, T> { f: FN(T) -> T }`, and a signature taking
+// `(fn(i32) -> i32)` grew a `<FN>` that rustc refused (`E0214`). A record
+// field and a constructor's argument also take the type unparenthesised now,
+// because the arrow after `fn(…)` belongs to the pointer type.
+//
+// `(op.f) x` calls the value in the field. Unparenthesised, `op.f x` is the
+// method call `op.f(x)` (doc 87 §2.2), so the parentheses are what say "the
+// field", and the emitted Rust keeps them: `(op.f)(x)`. It used to drop them,
+// which rustc reports as `E0599`, no method named `f`.
+struct Op<T> {
+    f: fn(T) -> T,
+    seed: T,
+}
+
+enum Strategy {
+    Fold(fn(i32, i32) -> i32),
+    Keep,
+}
+#[allow(unused_imports)]
+use Strategy::*;
+
+fn twice(n: i32) -> i32 {
+    n * 2
+}
+
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn applied(op: Op<i32>) -> i32 {
+    (op.f)(op.seed)
+}
+
+fn folded(s: Strategy, a: i32, b: i32) -> i32 {
+    match s {
+        Fold(f) => f(a, b),
+        Keep => a,
+    }
+}
+
+fn lifted(x: i32, g: fn(i32) -> i32) -> i32 {
+    g(x)
+}
+
+fn main() {
+    let op = Op { f: twice, seed: 21 };
+    println!("{}", applied(op));
+    println!("{}", folded(Fold(add), 2, 3));
+    println!("{}", folded(Keep, 2, 3));
+    println!("{}", lifted(4, twice));
+}

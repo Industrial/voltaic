@@ -112,6 +112,11 @@ compound_assign p =
     TokenKind::StarEq -> BinaryOp::Mul
     TokenKind::SlashEq -> BinaryOp::Div
     TokenKind::PercentEq -> BinaryOp::Rem
+    TokenKind::CaretEq -> BinaryOp::BitXor
+    TokenKind::AmpEq -> BinaryOp::BitAnd
+    TokenKind::OrEq -> BinaryOp::BitOr
+    TokenKind::ShlEq -> BinaryOp::Shl
+    TokenKind::ShrEq -> BinaryOp::Shr
     _ ->
       return None
   .advance p

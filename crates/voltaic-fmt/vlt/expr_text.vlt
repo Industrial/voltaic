@@ -16,7 +16,7 @@ expr_text expr required indent source = case expr of
   Expr::Call { callee, args, is_dollar = true, .. } | .len args == 1 ->
     dollar_text callee (&args[0]) indent source
   Expr::Call { callee, args, .. } ->
-    mut out = argument callee indent source
+    mut out = .unwrap_or_else (\-> argument callee indent source) (field_callee_text callee indent source)
     for arg in args
       .push ' ' out
       .push_str (&argument arg indent source) out
@@ -180,9 +180,20 @@ comprehension_text element qualifiers indent source =
 
 export(crate) dollar_text : &Expr -> &Expr -> usize -> &str -> String
 dollar_text callee arg indent source =
-  left = expr_text callee 0 indent source
+  left = .unwrap_or_else (\-> expr_text callee 0 indent source) (field_callee_text callee indent source)
   right = expr_text arg 0 indent source
   format! \-> "#{left} $ #{right}"
+
+export(crate) field_callee_text : &Expr -> usize -> &str -> Option<String>
+field_callee_text callee indent source = case callee of
+  Expr::Paren { inner, .. } | field_read inner -> Some (format! \-> "(#{(expr_text inner 0 indent source)})")
+  _ -> None
+
+export(crate) field_read : &Expr -> bool
+field_read expr = case expr of
+  Expr::Field { .. } -> true
+  Expr::Paren { inner, .. } -> field_read inner
+  _ -> false
 
 export(crate) lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String
 lambda_text params body is_move indent source =
