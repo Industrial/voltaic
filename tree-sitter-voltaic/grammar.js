@@ -1006,7 +1006,22 @@ module.exports = grammar({
 		// only so the grammar does not report an ERROR on source the lexer
 		// still produces a token for.
 		assignment_operator: (_) =>
-			token(choice(":=", "+=", "-=", "*=", "/=", "%=", "??=")),
+			token(
+				choice(
+					":=",
+					"+=",
+					"-=",
+					"*=",
+					"/=",
+					"%=",
+					"^=",
+					"&=",
+					"|=",
+					"<<=",
+					">>=",
+					"??=",
+				),
+			),
 
 		// `prec.right` for the dangling `else`: once leaf 2 let an indented `if`
 		// stand where a value is read, `x = if c then if d <block> else <block>`
@@ -1638,6 +1653,17 @@ module.exports = grammar({
 				// optional and both precede the type.
 				seq("&", optional($.lifetime), optional("mut"), $.type_expression),
 				seq("*", $.type_expression),
+				// A function pointer, `fn(u8, u8) -> u8`: Rust's own spelling,
+				// written through unchanged. Issue #20 item 1.
+				prec.right(
+					seq(
+						"fn",
+						"(",
+						optional(sep1($.type_expression, ",")),
+						")",
+						optional(seq("->", $.type_expression)),
+					),
+				),
 				// A tuple type, and `()` — the unit type, and the commonest return
 				// type in the corpus.
 				seq("(", optional(sep1($.type_expression, ",")), ")"),

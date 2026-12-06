@@ -206,6 +206,11 @@ token_text kind = case kind of
   TokenKind::StarEq -> .to_string "*="
   TokenKind::SlashEq -> .to_string "/="
   TokenKind::PercentEq -> .to_string "%="
+  TokenKind::CaretEq -> .to_string "^="
+  TokenKind::AmpEq -> .to_string "&="
+  TokenKind::OrEq -> .to_string "|="
+  TokenKind::ShlEq -> .to_string "<<="
+  TokenKind::ShrEq -> .to_string ">>="
   TokenKind::EqEq -> .to_string "=="
   TokenKind::Ne -> .to_string "!="
   TokenKind::Le -> .to_string "<="
@@ -229,7 +234,7 @@ test "respells the tokens a type can contain"
   assert_eq! \-> token_text (&TokenKind::Label (.into "a")) \-> "'a"
 
 test "respells every operator the lexer produces"
-  const SOURCE : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= << >> ( ) [ ] { } @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
+  const SOURCE : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] { } @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
   #[voltaic::allow(unwrap)]
   toks = .expect "the operator source should lex" (voltaic_lexer::lex SOURCE)
   mut checked = 0

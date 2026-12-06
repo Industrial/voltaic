@@ -25,7 +25,7 @@
   "test" "const" "static" "deriving" "from" "as" "where" "given" "pattern" "template"
   "if" "else" "while" "for" "in" "loop" "break" "continue"
   "return" "guard" "is" "with" "case" "of" "async" "try" "catch"
-  "mut" "move" "or"
+  "mut" "move" "or" "fn"
   "infix" "infixl" "infixr"
   "over"
   "rust" "unsafe" "extern" "union"

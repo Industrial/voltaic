@@ -7,6 +7,8 @@ can_drop_paren : &Expr -> u8 -> bool ! none @ inner owned, required shared
 comma_list : &[Expr] -> usize -> &str -> String @ items shared, indent shared, source shared
 comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String @ element shared, qualifiers shared, indent shared, source shared
 dollar_text : &Expr -> &Expr -> usize -> &str -> String @ callee shared, arg shared, indent shared, source shared
+field_callee_text : &Expr -> usize -> &str -> Option<String> ! none @ callee shared, indent shared, source shared
+field_read : &Expr -> bool @ expr shared
 lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String @ params shared, body shared, is_move shared, indent shared, source shared
 param_text : &Param -> String @ param shared
 literal_text : &Expr -> &str -> String @ expr owned, source shared

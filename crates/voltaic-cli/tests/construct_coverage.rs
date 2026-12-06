@@ -151,13 +151,6 @@ const ALLOW: &[(&str, &str)] = &[
      have accepted and this one does not",
   ),
   (
-    "Function pointers and Fn bounds",
-    "the cited `examples/generic.vlt` has three bound clauses and none of them \
-     is an `Fn` bound, and no corpus file writes a `fn(T) -> U` type. Both \
-     halves are verbatim type text, so this is a missing example rather than \
-     a missing feature",
-  ),
-  (
     "move closures",
     "`move` is reserved (`Keyword::Move`) and the row cites \
      `examples/async.vlt`, which has four `async` constructs and no `move`. \
@@ -173,7 +166,7 @@ const ALLOW: &[(&str, &str)] = &[
 /// The list may shrink. Raising this is a deliberate act with a diff, which is
 /// the friction plan 51 §9.3 asks for: an escape hatch with none becomes the
 /// answer to every failure.
-const ALLOW_AT_MERGE: usize = 6;
+const ALLOW_AT_MERGE: usize = 5;
 
 // ---------------------------------------------------------------------------
 // The inventory
@@ -1009,13 +1002,18 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Compound assignment",
-    spelling: "all five of `+=`, `-=`, `*=`, `/=`, `%=`",
+    spelling: "all ten of `+=`, `-=`, `*=`, `/=`, `%=`, `^=`, `&=`, `|=`, `<<=`, `>>=`",
     witness: Witness::All(&[
       Witness::Toks(&["«id»", "+="]),
       Witness::Toks(&["«id»", "-="]),
       Witness::Toks(&["«id»", "*="]),
       Witness::Toks(&["«id»", "/="]),
       Witness::Toks(&["«id»", "%="]),
+      Witness::Toks(&["«id»", "^="]),
+      Witness::Toks(&["«id»", "&="]),
+      Witness::Toks(&["«id»", "|="]),
+      Witness::Toks(&["«id»", "<<="]),
+      Witness::Toks(&["«id»", ">>="]),
     ]),
   },
   Covers {

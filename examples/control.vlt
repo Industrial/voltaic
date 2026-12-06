@@ -243,6 +243,22 @@ compounded =
   n %= 7
   n
 
+-- Rust's five compound bitwise operators, which issue #20 found missing: `b ^= 1`
+-- was `VLT0102`, and the `b := b ^ 1` it forced trips clippy's
+-- `assign_op_pattern` on the emitted Rust. Order-dependent for the same reason
+-- as above: 12, then xor 5, and 13, or 2, shift left 2 and right 1 gives 22.
+-- `|=` sits beside the guard bar without a clash: a guard's `|` is followed by
+-- its condition, never by `=`.
+masked : i32
+masked =
+  mut n = 12
+  n ^= 5
+  n &= 13
+  n |= 2
+  n <<= 2
+  n >>= 1
+  n
+
 -- Shadowing, which is what `=` keeps meaning and what makes `:=` necessary
 -- rather than merely tidy. The inner `n = 2` is a **new binding** in a nested
 -- statement list, not an assignment to the outer one, so the outer `n` is
@@ -314,6 +330,7 @@ main =
   println! \-> "#{(label 1)}"
   println! \-> "#{(places ())}"
   println! \-> "#{(compounded ())}"
+  println! \-> "#{(masked ())}"
   println! \-> "#{(shadowed ())}"
   println! \-> "#{(ordered ())}"
   ()

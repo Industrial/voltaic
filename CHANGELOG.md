@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Compound bitwise assignment: `^=`, `&=`, `|=`, `<<=`, `>>=`**
+  (Industrial/voltaic#20). Rust's five, beside the five arithmetic forms.
+  `b ^= 1` was `VLT0102`, and the `b := b ^ 1` it forced trips clippy's
+  `assign_op_pattern` on the emitted Rust. `|=` does not clash with a guard,
+  whose `|` is followed by its condition and never by `=`. `examples/control.vlt`
+  runs all five; tree-sitter and `docs/GRAMMAR.md` follow.
+
 - **Two more specialised-class bench pairs, and the flat-`?` machine-code
   claim gated** (Industrial/voltaic#84). `benchmarks/pairs/specialised_option`
   specialises `specialised_try`'s template at `Option` in statement form, and
@@ -135,6 +142,23 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   programs with no higher-kinded class are unchanged.
 
 ### Fixed
+
+- **`fn(…)` pointer types, and calling a function held in a field**
+  (Industrial/voltaic#20). Both produced wrong Rust rather than an error:
+  - **`fn` was taken for a type variable.** A field `f (fn(t) -> t)` emitted
+    `struct Op<FN, T> { f: FN(T) -> T }`, and a signature taking
+    `(fn(u8) -> u8)` grew a `<FN>` that rustc refused (`E0214`). `fn`, `unsafe`
+    and `extern` are no longer collected as type variables. In a record field
+    and a constructor's argument, the `->` after `fn(…)` now belongs to the
+    type, so `f fn(t) -> t,` and `| Fold fn(t, t) -> t` need no parentheses.
+    The arrow spelling of a parameter, `(u8 -> u8)`, is unchanged and is
+    #113's decision.
+  - **`(m.f) 1` emitted `m.f(1)`**, a method call (`E0599`). A parenthesised
+    field read applied to arguments now emits `(m.f)(1)`; `m.f 1` is still the
+    method call. `voltaic fmt` keeps the brackets, which it used to drop.
+  - `examples/function_pointer.vlt` covers all three positions and the call,
+    and closes the "Function pointers and `Fn` bounds" gap in
+    `construct_coverage.rs` (its allow-list pin falls from 6 to 5).
 
 - **`voltaic fmt` no longer changes what a program means**
   (Industrial/voltaic#18). Two constructs were rewritten into a different

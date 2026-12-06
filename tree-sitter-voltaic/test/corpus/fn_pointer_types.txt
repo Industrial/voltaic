@@ -1,0 +1,46 @@
+================================================================
+a function pointer as a record field's type
+================================================================
+
+data Op {
+  f fn(t) -> t,
+}
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier)))))))
+
+================================================================
+a function pointer as a constructor's argument
+================================================================
+
+data Strategy
+  = Fold fn(t, t) -> t
+  | Keep
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (constructor
+      (type_identifier)
+      (type_expression
+        (type_expression
+          (identifier))
+        (type_expression
+          (identifier))
+        (type_expression
+          (identifier))))
+    (constructor
+      (type_identifier))))

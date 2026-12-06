@@ -349,6 +349,11 @@ fn token_class(kind: &TokenKind) -> Option<&'static str> {
     | TokenKind::StarEq
     | TokenKind::SlashEq
     | TokenKind::PercentEq
+    | TokenKind::CaretEq
+    | TokenKind::AmpEq
+    | TokenKind::OrEq
+    | TokenKind::ShlEq
+    | TokenKind::ShrEq
     | TokenKind::EqEq
     | TokenKind::Ne
     | TokenKind::Lt
