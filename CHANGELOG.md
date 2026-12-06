@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A consumer builds from an upstream sidecar alone, and the compiler crates
+  are gated by `--require-signatures`** (Industrial/voltaic#169, plan 100 §3
+  demonstration 3 and leaf 5). `cross_crate.rs` deletes the upstream `.vlt`
+  after `voltaic fmt` and still sees `p.depth()`; `require_signatures.rs` runs
+  `voltaic sig --require-signatures` over every crate in `seed/GENERATION`
+  (132 files, none unsigned) beside a positive control that must be refused.
+
 - **`VLT1004` names its fix and states the inferred signature**
   (Industrial/voltaic#166, plan 101 leaf 6, begun). When the conflict comes
   from an ascription, the help names both edits that would remove it, with the

@@ -342,6 +342,7 @@ is a parse error, not an unsigned definition — so the demand cannot fail here.
 form still fails to parse, so when row 99 wave 1 makes signatures optional the
 test goes red and demands a real case. The flag is built now because the
 *measurement* it enables is what wave 1 needs, not because it bites today.
+*(That test was never committed; §10.9 has the gate that replaced it.)*
 
 ### 10.7 The receiver defect: a gate that was true about a third less than it looked
 
@@ -487,3 +488,39 @@ for, and so does wave 3's no-argument half — but **this repository's own crate
 have no committed sidecars yet**. `voltaic fmt` writes them; committing 105 of
 them is a tracked-file addition with its own review, and it is the next step
 rather than a part of this one.
+### 10.9 Demonstration 3, and leaf 5's gate (Industrial/voltaic#169)
+
+**§3 demonstration 3 holds.** `cross_crate.rs` gains
+`the_consumer_needs_only_the_sidecar`: `voltaic fmt` writes `point.vlt.sig`,
+the test **deletes `point.vlt`**, and the consumer still emits `p.depth()` and
+`p.x`. §10.7's two tests both left the upstream source on disk, so neither could
+tell a resolver that reads the sidecar from one that quietly reads the source;
+this one can. That closes leaf 2's member half and acceptance criterion 1's
+*"with no upstream source present"* for members. The type half — the sidecar's
+judgement parsed back into a `Ty` — is still `Ty::Nil` in `upstream`, and stays
+with #45 / #79.
+
+**Leaf 5 has its gate.** `require_signatures.rs` runs
+`voltaic sig --require-signatures` over every `.vlt` of every crate
+`seed/GENERATION` lists — **132 files, 0 unsigned published definitions**,
+measured on `main` at `58c699d` — and fails if one appears. §10.6's claim was a
+hand measurement; this is criterion 5's *"the gate proves it"*. The test §10.6
+cites, `generation_1_cannot_express_an_unsigned_definition`, was never
+committed, and is moot now: generation 2 *can* express an unsigned definition,
+which is what lets the demand fail at all.
+
+§10.7's lesson is why the gate has a **positive control**. A predicate that
+stopped seeing unsigned definitions would pass a sweep of an all-signed corpus,
+so `the_flag_refuses_an_unsigned_published_definition` first shows the flag
+refusing `tests/require_signatures/unsigned.vlt` — one signed and one unsigned
+published method — and naming exactly the unsigned one. The sweep also carries
+a floor of 100 files, so a moved directory cannot pass by checking nothing.
+
+**Found on the way: `voltaic fmt` un-publishes an unsigned definition.**
+`instance Point / export depth self = self.y` formats to `depth self = self.y`,
+and the generated `pub fn depth` becomes `fn depth`. The compiler's own `.vlt`
+cannot show it because every published definition there is signed, and the
+`export` of a signed definition lives on the signature line, which survives.
+Filed as Industrial/voltaic#170; the fixture directory is excluded from
+`vlt-fmt.sh` until it is fixed, because formatting it would turn the positive
+control into a private method the flag rightly ignores.

@@ -47,12 +47,16 @@ cd "$(dirname "$0")"
 # - `crates/voltaic-cli/tests/check/syntax.vlt` — a deliberate parse error. The
 #   other nine files in that directory are canonical and are **not** excluded,
 #   which is why this is a file and not a directory.
+# - `crates/voltaic-cli/tests/require_signatures/` (1) — the positive control
+#   for `--require-signatures`: an unsigned `export` method. `voltaic fmt`
+#   currently drops `export` from an unsigned definition (#170), which would
+#   make the method private and the control vacuous.
 #
 # Three more files were excluded until Industrial/voltaic#18 was fixed, because
 # `voltaic fmt` printed a `data` field's type variable as the Rust generic
 # (`Option<a>` as `Option<A>`): `field_escape_rejected.vlt`, `closure_form.vlt`
 # and `benchmarks/pairs/specialised_closure.vlt`. They are formatted again.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$'
+EXCLUDE='^(crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/require_signatures|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

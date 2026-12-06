@@ -1,0 +1,10 @@
+data Point {
+  x f64,
+  y f64,
+}
+
+instance Point
+  export depth self = self.y
+
+  export across : &self -> f64
+  across self = self.x
