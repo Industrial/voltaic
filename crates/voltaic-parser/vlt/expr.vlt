@@ -9,6 +9,7 @@ import crate::operand::interpolated_string
 import crate::operand::lambda
 import crate::operand::macro_call
 import crate::operand::method_call_syntax
+import crate::operand::opens_an_over
 import crate::operand::optional_chaining
 import crate::operand::record_literal
 import crate::operand::section
@@ -36,6 +37,8 @@ export(crate) const ABOVE_AND_AND : u8 = 10
 
 export(crate) application : &mut Parser -> Result<Expr, ParseError>
 application p =
+  if opens_an_over p
+    return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (.peek_span p)
   mut head = (atom p)?
   while !.just_dedented p && starts_argument (&(.peek p).kind)
     mut args = Vec::new ()

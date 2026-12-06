@@ -191,7 +191,6 @@ signature_from spine bound span =
     .push (Param {
       name,
       ty = Some (.clone ty),
-      is_mut = false,
       span = .span binder,
     }) params
   Ok (Signature {
@@ -269,7 +268,6 @@ signature_unsigned bound span =
     .push (Param {
       name,
       ty = None,
-      is_mut = false,
       span = .span binder,
     }) params
   Signature {
@@ -367,7 +365,6 @@ signature_only spine span =
         span = ty.span,
       },
       ty = Some (.clone ty),
-      is_mut = false,
       span = ty.span,
     })).collect ()
   Signature {

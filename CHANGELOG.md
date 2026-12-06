@@ -143,6 +143,27 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Two formatter and parser defects from the canonical-layout review**
+  (Industrial/voltaic#21):
+  - **`voltaic fmt` broke a typed lambda parameter.** `\x : u32 -> x + n` was
+    printed as `\(x : u32) -> x + n`, which the parser refuses (`VLT0103`), so
+    a formatted file stopped building. The printer now writes the spelling the
+    parser reads. Its `\mut x ->` arm could never be reached, because no
+    parser produces a `mut` parameter: `Param.is_mut` is removed from the
+    AST, with the arms in the printer, the emitter, Lean and the driver that
+    read it. `crates/voltaic-fmt/tests/fmt/lambda_params.vlt` is the fixture.
+  - **`over` in a value position is refused.** `f = over (.addr.city)
+    .to_uppercase u` parsed as a call to a function named `over` and emitted
+    `over((|__vlt_1| __vlt_1.addr.city).to_uppercase, u)`, which rustc
+    rejected far from the cause, and `voltaic fmt` printed it as
+    `(.addr.city).to_uppercase`. `over` assigns through the place and has no
+    value, so it is now `VLT0127` wherever an expression starts with
+    `over (.` (`crates/voltaic-cli/tests/ui/over_value.vlt`). A statement
+    `over` is unchanged.
+
+  The ticket's third defect, a guard's indented body printed ten columns
+  deep, was already fixed by #18.
+
 - **`fn(…)` pointer types, and calling a function held in a field**
   (Industrial/voltaic#20). Both produced wrong Rust rather than an error:
   - **`fn` was taken for a type variable.** A field `f (fn(t) -> t)` emitted

@@ -309,7 +309,6 @@ export data OperatorDecl {
 export data Param {
   export name Ident,
   export ty Option<TypeExpr>,
-  export is_mut bool,
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)

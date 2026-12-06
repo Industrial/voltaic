@@ -1,5 +1,5 @@
-//! Industrial/voltaic#18: two constructs `voltaic fmt` rewrote into a different
-//! program.
+//! Constructs `voltaic fmt` rewrote into a different program, or into one that
+//! no longer parsed: two from Industrial/voltaic#18 and one from #21.
 //!
 //! 1. **A `data` field's type variable.** The parser stores the Rust generic in
 //!    a field's text (`t` becomes `T`, and the declaration gains `<T>`), and the
@@ -11,13 +11,17 @@
 //!    the statement printer, which padded its first line once for the statement
 //!    and again for the block, so the output had an inconsistent dedent and did
 //!    not re-parse.
+//! 3. **A typed lambda parameter** (Industrial/voltaic#21). The printer wrote
+//!    `\x : u32 ->` as `\(x : u32) ->`, which the parser refuses, so the
+//!    formatted file no longer built. It now writes the spelling the parser
+//!    reads.
 //!
 //! Each fixture is checked three ways: it reaches its `.canonical.vlt`, the
 //! output re-parses to the same program, and a second run changes nothing.
 
 use std::path::PathBuf;
 
-const FIXTURES: [&str; 2] = ["generic_fields", "guard_blocks"];
+const FIXTURES: [&str; 3] = ["generic_fields", "guard_blocks", "lambda_params"];
 
 fn fixtures() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fmt")

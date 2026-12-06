@@ -437,7 +437,7 @@ bind_rows m f at =
       pattern = Pattern::Binding (.clone param.name),
       ty = .clone param.ty,
       value = taken,
-      is_mut = param.is_mut,
+      is_mut = false,
       r#otherwise = None,
       span = param.span,
     }))

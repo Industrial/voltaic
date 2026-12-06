@@ -136,7 +136,6 @@ OperatorDecl.span field
 OperatorDecl.leading field
 Param.name field
 Param.ty field
-Param.is_mut field
 Param.span field
 PatternSynonym.name field
 PatternSynonym.params field

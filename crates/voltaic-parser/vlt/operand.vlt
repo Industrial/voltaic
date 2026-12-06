@@ -196,7 +196,6 @@ lambda p =
     .push (Param {
       name,
       ty,
-      is_mut = false,
       span = at,
     }) params
   (.expect (&TokenKind::Arrow) "expected `->` after the lambda's parameters" p)?
@@ -392,7 +391,6 @@ receiver sig =
       span,
     },
     ty = None,
-    is_mut = false,
     span,
   }
   if at > 0

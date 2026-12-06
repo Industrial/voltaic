@@ -1,0 +1,19 @@
+-- A lambda parameter with a type is written `\x : u32 -> body`, which is the
+-- only spelling the parser reads. The printer used to bracket it as
+-- `\(x : u32) ->`, which the parser refuses with VLT0103, so formatting a
+-- typed lambda produced a file that no longer built (Industrial/voltaic#21).
+
+shift : u32 -> u32
+shift n =
+  add = \x : u32 -> x + n
+  add 1
+
+nest : u32 -> u32
+nest n =
+  pick = \x : u32 -> \y : u32 -> x + y
+  pick n n
+
+plain : u32 -> u32
+plain n =
+  twice = \x -> x * 2
+  twice n

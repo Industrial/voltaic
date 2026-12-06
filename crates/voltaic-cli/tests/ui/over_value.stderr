@@ -1,0 +1,7 @@
+error[VLT0127]: `over` is a statement, not a value
+  --> over_value.vlt:18:7
+   |
+18 |   f = over (.addr.city) .to_uppercase u
+   |       ^^^^
+  = help: `over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards
+
