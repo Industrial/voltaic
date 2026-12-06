@@ -1,0 +1,54 @@
+// Doc 103 §10.4, #91: a template with two constructor variables is copied
+// once per pair of constructors, named for both in the order its bounds name
+// them. `paired` at `Option` and `Result` is `__vlt_paired_option_result`; the
+// `do`s and `both` calls inside it resolve each at its own constructor.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    let a = ma?;
+    let b = mb?;
+    Ok((a, b))
+}
+
+fn __vlt_paired_option_result<A, B, C, D, E>(ma: Option<A>, mb: Option<B>, nc: Result<C, E>, nd: Result<D, E>) -> (Option<(A, B)>, Result<(C, D), E>) {
+    (__vlt_both_option(ma, mb), __vlt_both_result(nc, nd))
+}
+
+fn __vlt_paired_result_option<A, B, C, D, E>(ma: Result<A, E>, mb: Result<B, E>, nc: Option<C>, nd: Option<D>) -> (Result<(A, B), E>, Option<(C, D)>) {
+    (__vlt_both_result(ma, mb), __vlt_both_option(nc, nd))
+}
+
+fn __vlt_lifted_option_option<A, B>(ma: Option<A>, nb: Option<B>) -> (Option<A>, Option<B>) {
+    let left = (|| {
+        let a = ma?;
+        Some(a)
+    })();
+    let right = (|| {
+        let b = nb?;
+        Some(b)
+    })();
+    (left, right)
+}
+
+fn mixed() -> (Option<(u8, char)>, Result<(i32, bool), String>) {
+    __vlt_paired_option_result(Some(1), Some('x'), Ok(2), Ok(true))
+}
+
+fn flipped() -> (Result<(u8, u8), String>, Option<(char, char)>) {
+    __vlt_paired_result_option(Ok(3), Err(String::from("no")), Some('a'), None)
+}
+
+fn same() -> (Option<u8>, Option<char>) {
+    __vlt_lifted_option_option(Some(4), Some('y'))
+}
+
+fn main() {
+    println!("{:?}", mixed());
+    println!("{:?}", flipped());
+    println!("{:?}", same());
+}

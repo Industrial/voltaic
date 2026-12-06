@@ -37,32 +37,31 @@ export data Argument {
 
 export data Pair {
   template String,
-  constructor String,
+  constructors Vec<String>,
   span Span,
   root usize,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 data Role
-  = Template String
+  = Template (Vec<String>)
   | Member String
   deriving (Debug, Clone, PartialEq, Eq)
 
 data Template {
   name String,
-  r#class String,
-  variable String,
+  bounds Vec<(String, String)>,
   decl FnDecl,
 }
   deriving (Debug, Clone)
 
 export data Rewrites {
-  templates Vec<(String, String)>,
+  templates Vec<(String, Vec<String>)>,
   members Vec<(String, String)>,
   oracles Vec<Oracle>,
   declared Vec<(String, String)>,
-  sites Vec<(Span, Option<String>)>,
-  inside Option<(String, String, String)>,
+  sites Vec<(Span, Vec<Option<String>>)>,
+  inside Option<(String, Vec<(String, String)>)>,
   shadowed RefCell<Vec<(String, Span)>>,
   pairs RefCell<Vec<Pair>>,
   open RefCell<Vec<Unresolved>>,
@@ -72,7 +71,7 @@ export data Rewrites {
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Rewrites
-  new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Self
+  new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Self
   new templates members oracles declared sites inside = Rewrites {
     templates,
     members,
@@ -115,15 +114,19 @@ instance Rewrites
     for t in .iter self.templates
       if t.0 == name
         return Some (Role::Template (.clone t.1))
-    if .context self is Some own && .any (\m -> m.0 == name && m.1 == own) (.iter self.members)
-      return Some (Role::Member (.to_string own))
+    for own in .classes_inside self
+      if .any (\m -> m.0 == name && m.1 == own) (.iter self.members)
+        return Some (Role::Member (.to_string own))
     for m in .iter self.members
       if m.0 == name
         return Some (Role::Member (.clone m.1))
     None
 
   site : Span -> &self -> Option<Option<String>>
-  site span self =
+  site span self = .map (\found -> .flatten (.cloned (.first found))) (.site_all span self)
+
+  site_all : Span -> &self -> Option<Vec<Option<String>>>
+  site_all span self =
     for s in .iter self.sites
       if s.0 == span
         return Some (.clone s.1)
@@ -145,8 +148,35 @@ instance Rewrites
   owners : &str -> &str -> &self -> Vec<String>
   owners name constructor self = .collect (.map (\m -> .clone m.1) (.filter (\m -> m.0 == name && .is_some (.oracle (Some (&m.1)) constructor self)) (.iter self.members)))
 
-  context : &self -> Option<&str>
-  context self = .map (\i -> .as_str i.1) (.as_ref self.inside)
+  classes_inside : &self -> Vec<&str>
+  classes_inside self =
+    mut found : Vec<&str> = Vec::new ()
+    if &self.inside is Some inside
+      for bound in .iter inside.1
+        if !.any (\c -> *c == bound.0) (.iter found)
+          found.push (.as_str bound.0)
+    found
+
+  context_at : &str -> &self -> Option<&str>
+  context_at constructor self =
+    guard &self.inside is Some inside else
+      return None
+    if .len inside.1 == 1
+      return Some (.as_str inside.1[0].0)
+    mut found : Vec<&str> = Vec::new ()
+    for bound in .iter inside.1
+      if bound.1 == constructor && !.any (\c -> *c == bound.0) (.iter found)
+        found.push (.as_str bound.0)
+    if .len found == 1
+      return .pop found
+    None
+
+  shown_inside : &self -> String
+  shown_inside self =
+    guard &self.inside is Some inside else
+      return String::new ()
+    shown : Vec<&str> = .collect (.map (\b -> .as_str b.1) (.iter inside.1))
+    .join ", " shown
 
   refuse : Code -> String -> Span -> &str -> &self -> ()
   refuse code shown span name self =
@@ -177,30 +207,39 @@ instance Rewrites
       return None
     role = (.role (&id.text) id.span self)?
     .push id.span (.borrow_mut self.called)
-    guard .site id.span self is Some found else
+    wanted = case &role of
+      Role::Template classes -> .len classes
+      Role::Member _ -> 1
+    guard .filter (\f -> .len f >= wanted) (.site_all id.span self) is Some found else
       .refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text) self
       return None
-    guard found is Some constructor else
-      if role is Role::Template _ && &self.inside is Some inside
-        .refuse Code::SpecialisationDiverges (format! \-> "`#{id.text}` is called inside `#{inside.0}`'s copy at `#{inside.2}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text) self
-      else
-        .refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text) self
-      return None
+    mut constructors = Vec::new ()
+    for slot in .take wanted (.iter found)
+      guard slot is Some constructor else
+        if role is Role::Template _ && &self.inside is Some inside
+          .refuse Code::SpecialisationDiverges (format! \-> "`#{id.text}` is called inside `#{inside.0}`'s copy at `#{(.shown_inside self)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text) self
+        else
+          .refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text) self
+        return None
+      constructors.push (.clone constructor)
     case role of
-      Role::Template owner ->
-        if .is_none (.oracle (Some (&owner)) (&constructor) self)
-          if !.declares (Some (&owner)) (&constructor) self
-            .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has no copy to call") id.span (&id.text) self
-          return None
+      Role::Template classes ->
+        for at in 0 .. wanted
+          owner = &classes[at]
+          constructor = &constructors[at]
+          if .is_none (.oracle (Some (.as_str owner)) constructor self)
+            if !.declares (Some (.as_str owner)) constructor self
+              .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has no copy to call") id.span (&id.text) self
+            return None
         .push (Pair {
           template = .clone id.text,
-          constructor = .clone constructor,
+          constructors = .clone constructors,
           span = id.span,
           root = 0,
         }) (.borrow_mut self.pairs)
         Some (Expr::Call {
           callee = Box::new (Expr::Ident (Ident {
-            text = copy_name (&id.text) (&constructor),
+            text = copy_name (&id.text) (.as_slice constructors),
             span = id.span,
           })),
           args = .to_vec args,
@@ -208,7 +247,9 @@ instance Rewrites
           span,
         })
       Role::Member first ->
-        owners = case .context self of
+        constructor = .clone constructors[0]
+        owners = case .context_at (&constructor) self of
+          Some own | .any (\m -> m.0 == id.text && m.1 == own) (.iter self.members) -> vec! \-> .to_string own
           Some _ -> vec! \-> .clone first
           None -> .owners (&id.text) (&constructor) self
         if .len owners > 1
@@ -258,13 +299,13 @@ instance Rewrites
     guard .site span self is Some (Some constructor) else
       .refuse Code::InstanceUnresolved (String::new ()) keyword "do" self
       return None
-    found = .candidates (.context self) (&constructor) self
+    found = .candidates (.context_at (&constructor) self) (&constructor) self
     if .len found > 1
       classes : Vec<&str> = .collect (.map (\o -> .as_str o.r#class) (.iter found))
       .refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could bind this `do`: #{(.join ", " classes)}") keyword "do" self
       return None
     guard .first found is Some oracle else
-      if !.declares (.context self) (&constructor) self
+      if !.declares (.context_at (&constructor) self) (&constructor) self
         .refuse Code::InstanceUnresolved (String::new ()) keyword "do" self
       return None
     case &oracle.lowering of
@@ -287,7 +328,7 @@ instance Rewrites
       return false
     if head != Some (.as_str constructor)
       return false
-    .is_some_and (\o -> o.lowering == Lowering::Statement) (.oracle (.context self) (&constructor) self)
+    .is_some_and (\o -> o.lowering == Lowering::Statement) (.oracle (.context_at (&constructor) self) (&constructor) self)
 
 export specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved>
 specialise program store outcome published oracles =
@@ -308,14 +349,14 @@ specialise program store outcome published oracles =
   for pair in finished.1
     queue.push (rooted pair (.len queue))
   mut grown : Vec<usize> = .collect (std::iter::repeat_n 0 (.len queue))
-  mut made : Vec<(String, String)> = Vec::new ()
+  mut made : Vec<(String, Vec<String>)> = Vec::new ()
   mut copies : Vec<(String, FnDecl)> = Vec::new ()
   mut spelled : Vec<(String, String, String, Span)> = Vec::new ()
   mut at = 0
   while at < .len queue
     pair = .clone queue[at]
     at += 1
-    key = (.clone pair.template, .clone pair.constructor)
+    key = (.clone pair.template, .clone pair.constructors)
     if .contains (&key) made
       continue
     made.push key
@@ -328,20 +369,21 @@ specialise program store outcome published oracles =
         code = Code::SpecialisationDiverges,
       })
       break
-    guard .find (\t -> t.name == pair.template) (.iter templates) is Some template else
+    guard .find (\t -> t.name == pair.template && .len t.bounds == .len pair.constructors) (.iter templates) is Some template else
       continue
-    guard .find (\o -> o.r#class == template.r#class && o.constructor == pair.constructor) (.iter oracles) is Some oracle else
+    guard oracles_for template (.as_slice pair.constructors) oracles is Some chosen else
       continue
-    if .find (\r -> .contains r template.decl.sig.generics) (.iter oracle.rest) is Some shared
+    if instance_clash template (.as_slice chosen) is Some shown
       open.push (Unresolved {
         name = String::new (),
-        shown = format! \-> "the instance of `#{oracle.r#class}` for `#{oracle.constructor}` has an argument `#{(.to_lowercase shared)}`, and `#{template.name}` has a type variable of the same name",
+        shown,
         span = pair.span,
         code = Code::KindShape,
       })
       continue
-    mut copy = copied template oracle
-    inner = Rewrites::new (.clone named) (.clone members) oracles (.clone declared) (copy_sites (&pristine) template (&copy) published) (Some (.clone template.name, .clone template.r#class, .clone oracle.constructor))
+    mut copy = copied template (.as_slice chosen)
+    fixed : Vec<(String, String)> = .collect (.map (\o -> (.clone o.r#class, .clone o.constructor)) (.iter chosen))
+    inner = Rewrites::new (.clone named) (.clone members) oracles (.clone declared) (copy_sites (&pristine) template (&copy) published) (Some (.clone template.name, fixed))
     .shadow (bound_in_fn (&mut copy)) inner
     mark_tail (&mut copy) (&inner)
     crate::visit::rewrite_fn (&mut copy) (Pass::Specialise (&inner))
@@ -349,11 +391,31 @@ specialise program store outcome published oracles =
     open.extend done.0
     for next in done.1
       queue.push (rooted next pair.root)
-    spelled.push (.clone copy.name.text, .clone template.name, .clone oracle.constructor, pair.span)
+    spelled.push (.clone copy.name.text, .clone template.name, .join ", " pair.constructors, pair.span)
     copies.push (.clone template.name, copy)
   open.extend (collisions (.as_slice spelled) program)
   place program copies
   ordered open
+
+oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option<Vec<&'a Oracle>>
+oracles_for template constructors oracles =
+  mut found = Vec::new ()
+  for pair in .zip (.iter constructors) (.iter template.bounds)
+    wanted = &pair.0.1
+    one = (.find (\o -> &o.r#class == wanted && &o.constructor == pair.1) (.iter oracles))?
+    found.push one
+  Some found
+
+instance_clash : &Template -> &[&Oracle] -> Option<String>
+instance_clash template chosen =
+  for at in 0 .. .len chosen
+    oracle = chosen[at]
+    if .find (\r -> .contains r template.decl.sig.generics) (.iter oracle.rest) is Some shared
+      return Some (format! \-> "the instance of `#{oracle.r#class}` for `#{oracle.constructor}` has an argument `#{(.to_lowercase shared)}`, and `#{template.name}` has a type variable of the same name")
+    for earlier in .take at (.iter chosen)
+      if .find (\r -> .contains r earlier.rest) (.iter oracle.rest) is Some shared
+        return Some (format! \-> "`#{template.name}` at `#{earlier.constructor}` and `#{oracle.constructor}` would make one copy whose two instances share the argument `#{(.to_lowercase shared)}`, though each is free to differ")
+  None
 
 collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved>
 collisions spelled program =
@@ -388,7 +450,7 @@ names_a_function program name =
 rooted : Pair -> usize -> Pair
 rooted pair root = Pair {
   template = pair.template,
-  constructor = pair.constructor,
+  constructors = pair.constructors,
   span = pair.span,
   root,
 }
@@ -597,16 +659,13 @@ return_head text = case voltaic_lattice::from_text text of
   Ty::Con { name, .. } -> Some name
   _ -> None
 
-templates_named : &Program -> &[String] -> Vec<(String, String)>
+templates_named : &Program -> &[String] -> Vec<(String, Vec<String>)>
 templates_named program kinded =
   mut found = Vec::new ()
   if .is_empty kinded
     return found
-  for item in .iter program.items
-    if item is Item::Fn f
-      variables = voltaic_lattice::constructor_variables (&f.sig) kinded
-      if .first variables is Some variable && .find (\b -> &b.0 == variable) (.iter f.sig.bounds) is Some bound
-        found.push (.clone f.name.text, .clone bound.1)
+  for template in templates_of program kinded
+    found.push (template.name, .collect (.map (\b -> b.1) (.into_iter template.bounds)))
   found
 
 templates_of : &Program -> &[String] -> Vec<Template>
@@ -614,12 +673,14 @@ templates_of program kinded =
   mut found = Vec::new ()
   for item in .iter program.items
     if item is Item::Fn f
-      variables = voltaic_lattice::constructor_variables (&f.sig) kinded
-      if .len variables == 1 && .find (\b -> b.0 == variables[0]) (.iter f.sig.bounds) is Some bound
+      mut bounds = Vec::new ()
+      for variable in voltaic_lattice::constructor_variables (&f.sig) kinded
+        if .find (\b -> b.0 == variable && .contains (&b.1) kinded) (.iter f.sig.bounds) is Some bound
+          bounds.push (variable, .clone bound.1)
+      if !.is_empty bounds
         found.push (Template {
           name = .clone f.name.text,
-          r#class = .clone bound.1,
-          variable = .clone variables[0],
+          bounds,
           decl = .clone f,
         })
   found
@@ -634,14 +695,14 @@ members_of program kinded =
           found.push (.clone f.name.text, .clone declared.name.text)
   found
 
-sites_of : &Store -> &Outcome -> Vec<(Span, Option<String>)>
+sites_of : &Store -> &Outcome -> Vec<(Span, Vec<Option<String>>)>
 sites_of store outcome =
-  mut found : Vec<(Span, Option<String>)> = Vec::new ()
+  mut found : Vec<(Span, Vec<Option<String>>)> = Vec::new ()
   for site in .sites store
-    if .any (\s -> s.0 == site.span) (.iter found)
-      continue
     resolved = Instantiation::at site.span (.resolved (&site.constructor) outcome)
-    found.push (site.span, ground_name (&resolved))
+    case .position (\s -> s.0 == site.span) (.iter found) of
+      Some at -> found[at].1.push (ground_name (&resolved))
+      None -> found.push (site.span, vec! \-> ground_name (&resolved))
   found
 
 ground_name : &Instantiation -> Option<String>
@@ -649,7 +710,7 @@ ground_name site = case &site.constructor of
   Ty::Con { name, .. } | name != voltaic_lattice::ARROW -> Some (.clone name)
   _ -> None
 
-copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Option<String>)>
+copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)>
 copy_sites pristine template copy published =
   mut scratch = .clone pristine
   for item in .iter_mut scratch.items
@@ -667,23 +728,27 @@ copy_sites pristine template copy published =
 encloses : Span -> Span -> bool
 encloses outer inner = outer.0 <= inner.0 && inner.1 <= outer.1
 
-copied : &Template -> &Oracle -> FnDecl
-copied template oracle =
+copied : &Template -> &[&Oracle] -> FnDecl
+copied template chosen =
   mut copy = .clone template.decl
+  constructors : Vec<String> = .collect (.map (\o -> .clone o.constructor) (.iter chosen))
   copy.name := Ident {
-    text = copy_name (&template.name) (&oracle.constructor),
+    text = copy_name (&template.name) (.as_slice constructors),
     span = template.decl.name.span,
   }
-  for p in .iter_mut copy.sig.params
-    if &mut p.ty is Some written
-      written.text := applied (&written.text) (&template.variable) (&oracle.constructor) (.as_slice oracle.rest)
-  if &mut copy.sig.ret is Some written
-    written.text := applied (&written.text) (&template.variable) (&oracle.constructor) (.as_slice oracle.rest)
-  .retain (\g -> *g != template.variable) copy.sig.generics
-  for r in .iter oracle.rest
-    if !.contains r copy.sig.generics
-      copy.sig.generics.push (.clone r)
-  .retain (\b -> b.0 != template.variable) copy.sig.bounds
+  for pair in .zip (.iter chosen) (.iter template.bounds)
+    variable = &pair.0.0
+    oracle = *pair.1
+    for p in .iter_mut copy.sig.params
+      if &mut p.ty is Some written
+        written.text := applied (&written.text) variable (&oracle.constructor) (.as_slice oracle.rest)
+    if &mut copy.sig.ret is Some written
+      written.text := applied (&written.text) variable (&oracle.constructor) (.as_slice oracle.rest)
+    .retain (\g -> g != variable) copy.sig.generics
+    for r in .iter oracle.rest
+      if !.contains r copy.sig.generics
+        copy.sig.generics.push (.clone r)
+    .retain (\b -> &b.0 != variable) copy.sig.bounds
   .retain (\t -> t.kind == TriviaKind::Attribute) copy.leading
   copy
 
@@ -708,8 +773,13 @@ place program copies =
           program.items.push (Item::Fn copy)
   ()
 
-export(crate) copy_name : &str -> &str -> String
-copy_name name constructor = format! \-> "__vlt_#{name}_#{(snake constructor)}"
+export(crate) copy_name : &str -> &[String] -> String
+copy_name name constructors =
+  mut out = format! \-> "__vlt_#{name}"
+  for constructor in constructors
+    out.push '_'
+    out.push_str (&snake constructor)
+  out
 
 snake : &str -> String
 snake text =
@@ -818,6 +888,10 @@ test "a name that only contains the class parameter is left alone"
   assert_eq! \-> applied "Vec<A>" "M" "Option" (&[]) \-> "Vec<A>"
 
 test "a copy is named for its template and its constructor in snake case"
-  assert_eq! \-> copy_name "both" "Option" \-> "__vlt_both_option"
-  assert_eq! \-> copy_name "both" "ParseResult" \-> "__vlt_both_parse_result"
-  assert_eq! \-> copy_name "both" "std::io::Result" \-> "__vlt_both_std_io_result"
+  assert_eq! \-> copy_name "both" (&[.to_string "Option"]) \-> "__vlt_both_option"
+  assert_eq! \-> copy_name "both" (&[.to_string "ParseResult"]) \-> "__vlt_both_parse_result"
+  assert_eq! \-> copy_name "both" (&[.to_string "std::io::Result"]) \-> "__vlt_both_std_io_result"
+
+test "a copy of a template with two constructor variables is named for both, in order"
+  assert_eq! \-> copy_name "paired" (&[.to_string "Option", .to_string "Result"]) \-> "__vlt_paired_option_result"
+  assert_eq! \-> copy_name "paired" (&[.to_string "Result", .to_string "Option"]) \-> "__vlt_paired_result_option"

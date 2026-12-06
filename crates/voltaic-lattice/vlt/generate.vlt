@@ -102,13 +102,13 @@ published_constants program =
 
 data Scope {
   values Vec<(String, Ty)>,
-  schemes Vec<(String, Scheme, Variable)>,
+  schemes Vec<(String, Scheme, Vec<Variable>)>,
   generic Vec<(String, Scheme)>,
   deep bool,
 }
   deriving (Debug, Clone)
 
-infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>)
+infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>)
 infer_all program globals schematic generic known =
   mut store = Store::new ()
   mut scope = scope_of schematic globals (!.is_empty known.kinded) (&mut store)
@@ -151,32 +151,34 @@ declares_constructor program name = .any (\item -> case item of
   Item::Data d -> .any (\c -> c.name.text == name) (.iter d.constructors)
   _ -> false) (.iter program.items)
 
-templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, String)>
+templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)>
 templates program known =
   mut found = Vec::new ()
   for item in .iter program.items
     case item of
       Item::Fn f ->
         constructors = .constructors_of (&f.sig) known
-        if .len constructors == 1 && .is_some (signature_type (&f.sig) None)
-          found.push (.clone f.name.text, .clone f.sig, .clone constructors[0])
+        if !.is_empty constructors && .is_some (signature_type (&f.sig) None)
+          found.push (.clone f.name.text, .clone f.sig, constructors)
         ()
       Item::Class block ->
         if .is_higher_kinded (&block.name.text) known && .len block.params == 1
           parameter = voltaic_ast::TypeApp::rust_name (&block.params[0].text)
           for member in .iter block.members
             if member is ClassMember::Method f && .is_some (signature_type (&f.sig) None)
-              found.push (.clone f.name.text, .clone f.sig, .clone parameter)
+              found.push (.clone f.name.text, .clone f.sig, vec! \-> .clone parameter)
         ()
       _ -> ()
   found
 
-scope_of : &[(String, Signature, String)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
+scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
 scope_of schematic globals deep store =
   mut schemes = Vec::new ()
   for held in .iter schematic
-    m = .fresh store
-    under = vec! \-> (.clone held.2, m)
+    mut under = Vec::new ()
+    for name in .iter held.2
+      under.push (.clone name, .fresh store)
+    heads : Vec<Variable> = .collect (.map (\u -> u.1) (.iter under))
     mut params = Vec::new ()
     for p in .iter held.1.params
       if .as_ref p.ty is Some written
@@ -187,10 +189,10 @@ scope_of schematic globals deep store =
       Ty::unit ()
     mut variables = Vec::new ()
     for name in .iter held.1.generics
-      if name != &held.2 && !.starts_with '\'' name
+      if !.contains name held.2 && !.starts_with '\'' name
         variables.push (.clone name, .fresh_hole store)
     body = quantified (&arrow_of (.as_slice params) (&ret)) (.as_slice variables) store
-    schemes.push (.clone held.0, crate::scheme::generalise (&body) (&[]), m)
+    schemes.push (.clone held.0, crate::scheme::generalise (&body) (&[]), heads)
   Scope {
     values = .to_vec globals,
     schemes,
@@ -838,6 +840,7 @@ lookup name span store env =
   for held in .iter env.schemes
     if held.0 == name
       made = crate::scheme::instantiate_with (&held.1) store
-      .site span (.resolve (&Ty::hole held.2) made.1) store
+      for m in .iter held.2
+        .site span (.resolve (&Ty::hole (*m)) made.1) store
       return made.0
   .fresh_hole store

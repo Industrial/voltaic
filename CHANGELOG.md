@@ -51,6 +51,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SourceMap::origin` from three to one. The run corpus is built both ways and
   must print the same. `docs/LEAN.md` has the table and what is left alone.
 
+- **A template with two higher-kinded constructor variables is specialised**
+  (Industrial/voltaic#91). `zipped : Monad m, Monad n => m<a> -> n<b> -> …` was
+  refused; it is now copied once per pair of constructors it is called at, named
+  for both in the order its bounds name them (`__vlt_zipped_option_result`), and
+  each `do`, member and template call inside a copy resolves at its own
+  constructor. Lattice records one constructor per variable at each call site.
+  A pair whose two instances would share an argument name — `Result` for both,
+  giving the two error types one `E` — is `VLT0129`, since milestone 1 renames
+  neither. Programs with no higher-kinded class are unchanged.
+
 ### Changed
 
 - **Statement form reaches every clause of a multi-clause function**

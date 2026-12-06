@@ -1,0 +1,4 @@
+(Some((1, 'x')), Ok(2))
+(None, Err("late"))
+(Err("second"), Some(true))
+(Ok((3, 4)), None)
