@@ -9,14 +9,14 @@
 // crate is already built through `compile_dir`. Plan 09 recorded the gap that
 // made the module shape impossible there, and `export` closed it.
 
+use std::collections::BTreeMap as Sorted;
+
 // Doc 03 §13.1's forms. `::` everywhere, so `.` unambiguously means field or
 // method access — doc 01 §22's correction, whose other half shipped with doc
 // 18 §5.2.
 use std::collections::HashMap;
 
 use std::fmt::{self, Write};
-
-use std::collections::BTreeMap as Sorted;
 
 // An inline `module` with a body, which doc 03 §13.5 calls "needed for the
 // near-universal test-module convention". Members need `export` to be

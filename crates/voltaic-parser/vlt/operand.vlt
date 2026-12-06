@@ -1,35 +1,15 @@
 import crate::ParseError
-import crate::block::qualifiers
-import crate::block::reaches_a_draw_arrow
-import crate::expr::atom
-import crate::expr::binary_op
-import crate::expr::parse_expr
+import crate::block::{qualifiers, reaches_a_draw_arrow}
+import crate::expr::{atom, binary_op, parse_expr}
 import crate::item::retired_spelling
 import crate::parser::Parser
 import crate::pattern::pattern_alt
-import crate::signature::TypeStop
-import crate::signature::capture_type
-import crate::signature::rust_generic
+import crate::signature::{TypeStop, capture_type, rust_generic}
 import crate::support::above_bitor
-import crate::token::expr_from_tokens
-import crate::token::member_name
-import crate::token::rust_string_body
-import crate::token::token_text
-import voltaic_ast::BinaryOp
-import voltaic_ast::Block
-import voltaic_ast::Expr
-import voltaic_ast::FieldInit
-import voltaic_ast::Ident
-import voltaic_ast::Param
-import voltaic_ast::Pattern
-import voltaic_ast::Section
-import voltaic_ast::Signature
-import voltaic_ast::StrInterpPart
+import crate::token::{expr_from_tokens, member_name, rust_string_body, token_text}
+import voltaic_ast::{BinaryOp, Block, Expr, FieldInit, Ident, Param, Pattern, Section, Signature, StrInterpPart}
 import voltaic_diag::Code
-import voltaic_lexer::Keyword
-import voltaic_lexer::Span
-import voltaic_lexer::StrPart
-import voltaic_lexer::TokenKind
+import voltaic_lexer::{Keyword, Span, StrPart, TokenKind}
 
 export(crate) assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError>
 assign_tail p target start =

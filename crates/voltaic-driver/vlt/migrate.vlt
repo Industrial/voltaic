@@ -1,6 +1,6 @@
 import crate::check::diagnose
-import voltaic_diag::Diagnostic
 import std::path::Path
+import voltaic_diag::Diagnostic
 
 export transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =

@@ -1,5 +1,4 @@
-import voltaic_diag::Origin
-import voltaic_diag::SourceMap
+import voltaic_diag::{Origin, SourceMap}
 
 const WINDOW : usize = 48
 

@@ -4,15 +4,4 @@ module tools
 
 export import diagnostic::Diagnostic
 export import server::Server
-export import tools::BuildRequest
-export import tools::BuildResponse
-export import tools::CheckRequest
-export import tools::CheckResponse
-export import tools::FormatRequest
-export import tools::FormatResponse
-export import tools::SourceMapRequest
-export import tools::SourceMapResponse
-export import tools::build
-export import tools::check
-export import tools::format
-export import tools::source_map
+export import tools::{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, SourceMapRequest, SourceMapResponse, build, check, format, source_map}

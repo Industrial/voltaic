@@ -1,7 +1,3 @@
 module target
 
-export import target::emit_program
-export import target::lex_source
-export import target::parse_program
-export import target::roundtrip
-export import target::solve_program
+export import target::{emit_program, lex_source, parse_program, roundtrip, solve_program}

@@ -11,6 +11,7 @@ constructor_head : &Constructor -> usize -> &str -> String @ constructor shared,
 written : &TypeExpr -> &str -> String @ ty shared, source shared
 headless_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
+headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
 fn_text : &FnDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 instance_text : &InstanceDecl -> usize -> &str -> String @ decl shared, indent shared, source shared

@@ -1,7 +1,5 @@
 import crate::variable::Variable
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
+import std::fmt::{Display, Formatter, Result}
 
 export const ARROW : &str = "->"
 

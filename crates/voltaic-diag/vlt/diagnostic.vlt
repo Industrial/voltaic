@@ -1,9 +1,7 @@
 import crate::code::DiagnosticCode
 import crate::source::Span
 import std::error::Error
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
+import std::fmt::{Display, Formatter, Result}
 
 export data Severity
   #[default]

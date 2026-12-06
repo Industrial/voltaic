@@ -1,26 +1,11 @@
 import crate::control::emit_stmts
-import crate::expr::emit_expr
-import crate::expr::receiver
-import crate::expr::unparen
+import crate::expr::{emit_expr, receiver, unparen}
 import crate::item::is_shareable
 import crate::pattern::pattern_text
-import crate::sink::Sink
-import crate::sink::emit_trivia
-import voltaic_ast::Binding
-import voltaic_ast::Block
-import voltaic_ast::Clause
-import voltaic_ast::ClauseBody
-import voltaic_ast::DoForm
-import voltaic_ast::Expr
-import voltaic_ast::FnDecl
-import voltaic_ast::Ident
-import voltaic_ast::Item
-import voltaic_ast::Pattern
-import voltaic_ast::Stmt
-import voltaic_ast::where_edges
-import std::cell::Cell
-import std::cell::RefCell
+import crate::sink::{Sink, emit_trivia}
+import std::cell::{Cell, RefCell}
 import std::collections::BTreeMap
+import voltaic_ast::{Binding, Block, Clause, ClauseBody, DoForm, Expr, FnDecl, Ident, Item, Pattern, Stmt, where_edges}
 
 export(crate) annotated_binding : &Binding -> (Option<String>, &Expr)
 annotated_binding b = case (&b.ty, &b.value) of

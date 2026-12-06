@@ -1,29 +1,9 @@
 import crate::expr_text::expr_text
-import crate::pattern_text::pattern_argument
-import crate::pattern_text::pattern_text
-import crate::stmt_text::block_text
-import crate::stmt_text::condition_text
-import crate::stmt_text::indent_text
-import crate::stmt_text::stmt_text
-import crate::stmt_text::stmts_text
-import crate::stmt_text::trivia_text
-import voltaic_ast::Block
-import voltaic_ast::ClassDecl
-import voltaic_ast::ClassMember
-import voltaic_ast::Clause
-import voltaic_ast::ClauseBody
-import voltaic_ast::ConstDecl
-import voltaic_ast::Constructor
-import voltaic_ast::ConstructorFields
-import voltaic_ast::DataDecl
-import voltaic_ast::ErrorsDecl
-import voltaic_ast::Expr
-import voltaic_ast::FnDecl
-import voltaic_ast::InstanceDecl
-import voltaic_ast::Item
-import voltaic_ast::TypeApp
-import voltaic_ast::TypeExpr
-import voltaic_ast::Visibility
+import crate::format::merged_imports
+import crate::pattern_text::{pattern_argument, pattern_text}
+import crate::stmt_text::{block_text, condition_text, indent_text, stmt_text, stmts_text, trivia_text}
+import voltaic_ast::{Block, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FnDecl, InstanceDecl, Item, TypeApp, TypeExpr, Visibility}
+import voltaic_lexer::TriviaKind
 
 export item_text : &Item -> usize -> &str -> String
 item_text item indent source =
@@ -53,7 +33,8 @@ item_text item indent source =
         None ->
           header
         Some items ->
-          printed : Vec<String> = (items.iter ().map (\inner -> item_text inner (indent + 1) source)).collect ()
+          merged = merged_imports items
+          printed : Vec<String> = (merged.iter ().map (\inner -> item_text inner (indent + 1) source)).collect ()
           format! \-> "#{header}\n#{(.join "\n" printed)}"
     Item::Const decl ->
       const_text decl source
@@ -228,7 +209,7 @@ data_text decl indent source =
     ""
   header = format! \-> "#{(visibility_text (&decl.visibility))}#{keyword} #{marker}#{decl.name.text}"
   mut out = case decl.constructors.as_slice () of
-    [only] | same_line source decl.span.0 only.span.0 && only.name.text == decl.name.text && !decl.is_newtype && !decl.is_union && !(only.fields == ConstructorFields::Unit) ->
+    [only] | headless only decl ->
       format! \-> "#{header} #{(headless_text only indent source)}"
     [only] | same_line source decl.span.0 only.span.0 ->
       format! \-> "#{header} = #{(constructor_text only indent source)}"
@@ -250,6 +231,11 @@ data_text decl indent source =
     names : Vec<&str> = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
     out.push_str (&format! \-> "\n#{pad}deriving (#{(.join ", " names)})")
   out
+
+export(crate) headless : &Constructor -> &DataDecl -> bool
+headless only decl =
+  commented = only.leading.iter ().any (\t -> t.kind != TriviaKind::BlankLines)
+  only.name.text == decl.name.text && !decl.is_newtype && !(only.fields == ConstructorFields::Unit) && !commented
 
 export(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =

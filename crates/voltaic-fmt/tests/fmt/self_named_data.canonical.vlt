@@ -1,0 +1,30 @@
+-- D1: a single constructor named after its type is printed headless, however
+-- the source broke the line before `= Point`.
+
+data Point {
+  x i32,
+  y i32,
+}
+
+export data Account {
+  export owner String,
+  balance i64,
+}
+  deriving (Debug, Clone)
+
+data Meters f64
+
+data Marker = Marker
+
+-- A constructor named differently keeps its name, so it keeps its `=`.
+data Wrapper = Inner {
+  value u8,
+}
+
+-- A comment on the constructor row has nowhere to go on a headless line, so
+-- that row keeps its own line.
+data Annotated
+  -- the only row
+  = Annotated {
+    value u8,
+  }

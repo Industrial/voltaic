@@ -1,5 +1,4 @@
-import std::time::Duration
-import std::time::Instant
+import std::time::{Duration, Instant}
 
 export throughput : &str -> u32 -> (Duration, Duration)
 throughput source runs =

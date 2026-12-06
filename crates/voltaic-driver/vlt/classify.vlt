@@ -1,7 +1,5 @@
 import std::collections::BTreeMap
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
+import std::fmt::{Display, Formatter, Result}
 
 export data Class
   = Auto

@@ -1,0 +1,17 @@
+-- D5: one brace group per module path, sorted. This header comment stays at
+-- the top of the run, because a blank line separates it from the imports.
+
+import std::collections::HashMap
+import crate::shapes::Shape
+-- BTreeMap keeps the keys ordered.
+import std::collections::BTreeMap
+export import crate::shapes::Circle
+import std::fmt::{Write, Display}
+import std::fmt as formatting
+import std::io::Write as _
+export import crate::shapes::Square
+import std::collections::HashMap
+import crate::shapes::{self, Area}
+
+main : ()
+main = ()

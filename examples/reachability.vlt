@@ -20,7 +20,7 @@ extern "C"
 -- Leaf 4: a `union`. Doc 18 §2.4's rule reads a *shape* off the
 -- constructors, and a union is not a shape — it is a struct's shape with
 -- overlapping storage — so it takes a keyword, as `newtype` does.
-union Word = Word {
+union Word {
   whole u32,
   halves u16,
 }

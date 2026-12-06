@@ -1,5 +1,4 @@
-import std::path::Path
-import std::path::PathBuf
+import std::path::{Path, PathBuf}
 
 export(crate) cache_key : &str -> &Fingerprint -> blake3::Hash
 cache_key source fingerprint =

@@ -1,48 +1,14 @@
-import crate::binding::BindMode
-import crate::binding::BindScope
-import crate::binding::BindingScope
-import crate::binding::BindingTable
-import crate::binding::bind_block
-import crate::binding::binding_text
-import crate::binding::do_block
-import crate::binding::member_word
-import crate::control::ascribed_list
-import crate::control::assert_call
-import crate::control::catch_fallback
-import crate::control::control_text
-import crate::control::emit_block
-import crate::control::emit_case
-import crate::control::emit_comprehension
-import crate::control::emit_unsafe_block
-import crate::control::try_block
-import crate::control::unlowerable
+import crate::binding::{BindMode, BindScope, BindingScope, BindingTable, bind_block, binding_text, do_block, member_word}
+import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
-import crate::pattern::SynonymScope
-import crate::pattern::SynonymTable
-import crate::sink::RUST_INDENT
-import crate::sink::Sink
-import crate::sink::double_braces
-import crate::sink::emit_trivia
-import crate::sink::format_template
-import crate::sink::holes
-import crate::sink::macro_verbatim
-import crate::sink::pad_to
-import crate::sink::rust_escapes
-import crate::sink::rust_hatch_text
-import crate::template::TemplateScope
-import crate::template::TemplateTable
-import voltaic_ast::BinaryOp
-import voltaic_ast::Expr
-import voltaic_ast::FieldInit
-import voltaic_ast::Guard
-import voltaic_ast::Ident
-import voltaic_ast::Item
-import voltaic_ast::Program
-import voltaic_ast::Section
-import voltaic_diag::SourceMap
+import crate::pattern::{SynonymScope, SynonymTable}
+import crate::sink::{RUST_INDENT, Sink, double_braces, emit_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
+import crate::template::{TemplateScope, TemplateTable}
 import std::cell::RefCell
 import std::collections::BTreeMap
+import voltaic_ast::{BinaryOp, Expr, FieldInit, Guard, Ident, Item, Program, Section}
+import voltaic_diag::SourceMap
 
 export(crate) fill_holes : &[Expr] -> &[String] -> Vec<Expr>
 fill_holes args params =

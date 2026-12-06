@@ -12,10 +12,7 @@
 -- print differently.
 
 import core::future::Future
-
-import core::task::Context
-import core::task::Poll
-import core::task::Waker
+import core::task::{Context, Poll, Waker}
 
 -- **Voltaic provides no executor** (doc 03 §14.3, doc 01 §24): `async` passes
 -- through and the runtime is the user's own dependency. So a corpus that

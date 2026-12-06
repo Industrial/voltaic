@@ -1,34 +1,14 @@
 import crate::ParseError
 import crate::block::return_in_tail
-import crate::expr::digit_precedence
-import crate::expr::parse_expr
-import crate::expr::parse_spine
+import crate::expr::{digit_precedence, parse_expr, parse_spine}
 import crate::parser::Parser
 import crate::pattern::pattern_alt
-import crate::signature::TypeStop
-import crate::signature::capture_type
-import crate::signature::signature_only
-import crate::token::flush_word
-import crate::token::token_text
+import crate::signature::{TypeStop, capture_type, signature_only}
+import crate::token::{flush_word, token_text}
 import crate::type_class::walk_member_for_tails
-import voltaic_ast::Block
-import voltaic_ast::ConstDecl
-import voltaic_ast::ExternBlock
-import voltaic_ast::Fixity
-import voltaic_ast::ForeignFn
-import voltaic_ast::Ident
-import voltaic_ast::ImportDecl
-import voltaic_ast::Item
-import voltaic_ast::ModuleDecl
-import voltaic_ast::OperatorDecl
-import voltaic_ast::PatternSynonym
-import voltaic_ast::TestDecl
-import voltaic_ast::TypeAlias
-import voltaic_ast::Visibility
+import voltaic_ast::{Block, ConstDecl, ExternBlock, Fixity, ForeignFn, Ident, ImportDecl, Item, ModuleDecl, OperatorDecl, PatternSynonym, TestDecl, TypeAlias, Visibility}
 import voltaic_diag::Code
-import voltaic_lexer::Keyword
-import voltaic_lexer::TokenKind
-import voltaic_lexer::Trivia
+import voltaic_lexer::{Keyword, TokenKind, Trivia}
 
 export(crate) alias_target : &mut Parser -> &Ident -> Result<String, ParseError>
 alias_target p spelling =

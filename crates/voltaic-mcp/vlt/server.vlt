@@ -1,16 +1,7 @@
-import crate::tools::BuildRequest
-import crate::tools::CheckRequest
-import crate::tools::FormatRequest
-import crate::tools::SourceMapRequest
-import rmcp::ErrorData
-import rmcp::ServerHandler
+import crate::tools::{BuildRequest, CheckRequest, FormatRequest, SourceMapRequest}
 import rmcp::handler::server::wrapper::Parameters
-import rmcp::model::CallToolResult
-import rmcp::model::ServerCapabilities
-import rmcp::model::ServerConfig
-import rmcp::tool
-import rmcp::tool_handler
-import rmcp::tool_router
+import rmcp::model::{CallToolResult, ServerCapabilities, ServerConfig}
+import rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router}
 import serde::Serialize
 
 export data Server = Server

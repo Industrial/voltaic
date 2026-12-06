@@ -1,9 +1,5 @@
-import crate::predicate::Comparison
-import crate::predicate::Predicate
-import crate::predicate::Term
-import voltaic_ast::BinaryOp
-import voltaic_ast::UnaryOp
-import voltaic_ast::Expr
+import crate::predicate::{Comparison, Predicate, Term}
+import voltaic_ast::{BinaryOp, Expr, UnaryOp}
 
 export data Refusal {
   export subterm String,

@@ -8,6 +8,12 @@
 //! the Rust is the same on a fixture per position; this module lets the tests that
 //! compare trees see through exactly those two differences and nothing else.
 //!
+//! Industrial/voltaic#121's D5 rewrites the item list too: a run of imports is
+//! merged into one brace group per module path and sorted, so the same imports
+//! arrive as different items in a different order. A run is therefore compared
+//! as the sorted multiset of what it imports (visibility, path, alias) and of
+//! the comments and attributes attached to it, which is what reaches Rust.
+//!
 //! It works on the tree's debug form with spans already blanked, the form every
 //! one of those tests compares, so it needs no second copy of the AST: it
 //! parses the debug text into a generic tree, rewrites `Call` and `Dot` nodes
@@ -186,9 +192,82 @@ fn normalise(node: Node) -> Node {
       }
     }
     Node::Tuple(name, items) => Node::Tuple(name, items.into_iter().map(normalise).collect()),
-    Node::List(items) => Node::List(items.into_iter().map(normalise).collect()),
+    Node::List(items) => Node::List(fold_imports(items.into_iter().map(normalise).collect())),
     atom => atom,
   }
+}
+
+/// Each run of consecutive `Item::Import`s as one atom: the sorted leaves it
+/// imports and the non-blank trivia attached to it.
+fn fold_imports(items: Vec<Node>) -> Vec<Node> {
+  let mut out = Vec::new();
+  let mut run: Option<Vec<String>> = None;
+  for item in items {
+    match import_keys(&item) {
+      Some(keys) => run.get_or_insert_with(Vec::new).extend(keys),
+      None => {
+        out.extend(run.take().map(imports_atom));
+        out.push(item);
+      }
+    }
+  }
+  out.extend(run.map(imports_atom));
+  out
+}
+
+fn imports_atom(mut keys: Vec<String>) -> Node {
+  keys.sort();
+  keys.dedup();
+  Node::Atom(format!("Imports[{}]", keys.join("; ")))
+}
+
+fn import_keys(node: &Node) -> Option<Vec<String>> {
+  let Node::Tuple(name, inner) = node else {
+    return None;
+  };
+  let [Node::Struct(head, fields)] = inner.as_slice() else {
+    return None;
+  };
+  if name != "Import" || head != "ImportDecl" {
+    return None;
+  }
+  let text = |wanted: &str| {
+    let mut out = String::new();
+    if let Some((_, value)) = fields.iter().find(|(field, _)| field == wanted) {
+      print(value, &mut out);
+    }
+    out
+  };
+  let path = text("path");
+  let path = path.trim_matches('"');
+  let alias = text("alias");
+  let visibility = text("visibility");
+  let leaves: Vec<String> = match path.strip_suffix('}').and_then(|p| p.split_once("::{")) {
+    Some((prefix, inner)) if alias == "None" && !inner.contains('{') => inner
+      .split(',')
+      .map(str::trim)
+      .filter(|leaf| !leaf.is_empty())
+      .map(|leaf| match leaf {
+        "self" => prefix.to_string(),
+        _ => format!("{prefix}::{leaf}"),
+      })
+      .collect(),
+    _ => vec![path.to_string()],
+  };
+  let mut keys: Vec<String> = leaves
+    .into_iter()
+    .map(|leaf| format!("import {visibility} {leaf} {alias}"))
+    .collect();
+  if let Some((_, Node::List(trivia))) = fields.iter().find(|(field, _)| field == "leading") {
+    for trivium in trivia {
+      let mut printed = String::new();
+      print(trivium, &mut printed);
+      if !printed.contains("BlankLines") {
+        keys.push(format!("trivia {printed}"));
+      }
+    }
+  }
+  Some(keys)
 }
 
 fn call(mut fields: Vec<(String, Node)>) -> Node {

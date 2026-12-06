@@ -1,29 +1,11 @@
 import crate::ParseError
-import crate::item::rewritten
-import crate::item::visibility
+import crate::item::{rewritten, visibility}
 import crate::parser::Parser
-import crate::signature::TypeStop
-import crate::signature::capture_type
-import crate::signature::rust_generic
-import crate::signature::starts_a_field_type
-import crate::signature::type_vars
+import crate::signature::{TypeStop, capture_type, rust_generic, starts_a_field_type, type_vars}
 import crate::type_class::instance_decl
-import voltaic_ast::Constraint
-import voltaic_ast::Constructor
-import voltaic_ast::ConstructorFields
-import voltaic_ast::DataDecl
-import voltaic_ast::DeriveTemplate
-import voltaic_ast::ErrorVariant
-import voltaic_ast::ErrorsDecl
-import voltaic_ast::FieldDecl
-import voltaic_ast::Ident
-import voltaic_ast::Signature
-import voltaic_ast::Visibility
+import voltaic_ast::{Constraint, Constructor, ConstructorFields, DataDecl, DeriveTemplate, ErrorVariant, ErrorsDecl, FieldDecl, Ident, Signature, Visibility}
 import voltaic_diag::Code
-import voltaic_lexer::Keyword
-import voltaic_lexer::Span
-import voltaic_lexer::TokenKind
-import voltaic_lexer::Trivia
+import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
 
 export(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError>
 constructor p leading =

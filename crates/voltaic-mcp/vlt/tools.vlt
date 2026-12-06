@@ -1,5 +1,4 @@
-import crate::diagnostic::Diagnostic
-import crate::diagnostic::diagnostic_from_voltaic
+import crate::diagnostic::{Diagnostic, diagnostic_from_voltaic}
 import voltaic_driver::diagnose
 
 export build : &BuildRequest -> Result<BuildResponse, String>

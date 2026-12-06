@@ -1,11 +1,9 @@
 import crate::remap
 import crate::remap::RustcMessage
-import voltaic_diag::Diagnostic
-import voltaic_diag::DiagnosticCode
-import voltaic_parser::ParseFailure
-import std::path::Path
-import std::path::PathBuf
+import std::path::{Path, PathBuf}
 import std::process::Command
+import voltaic_diag::{Diagnostic, DiagnosticCode}
+import voltaic_parser::ParseFailure
 
 export check : &Path -> &str -> Result<CheckOutcome, String>
 check path source =

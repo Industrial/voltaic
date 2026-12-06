@@ -1,23 +1,8 @@
-import crate::name::applied
-import crate::name::argument
-import crate::name::effectful
-import crate::name::enclosed_action
-import crate::name::lean_name
-import crate::name::lean_path
-import crate::name::returned
-import crate::name::unwrapped
+import crate::name::{applied, argument, effectful, enclosed_action, lean_name, lean_path, returned, unwrapped}
 import crate::pattern::pattern_text
 import crate::scope::Scope
 import crate::ty::lean_type
-import voltaic_ast::BinaryOp
-import voltaic_ast::Binding
-import voltaic_ast::Block
-import voltaic_ast::CaseArm
-import voltaic_ast::Condition
-import voltaic_ast::ConditionOperand
-import voltaic_ast::Expr
-import voltaic_ast::FieldInit
-import voltaic_ast::UnaryOp
+import voltaic_ast::{BinaryOp, Binding, Block, CaseArm, Condition, ConditionOperand, Expr, FieldInit, UnaryOp}
 
 export const TRY_REASON : &str = "uses `?` outside a function that returns `Option`"
 

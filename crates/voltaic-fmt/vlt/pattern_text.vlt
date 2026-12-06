@@ -1,5 +1,4 @@
-import voltaic_ast::Pattern
-import voltaic_ast::RecordPatternField
+import voltaic_ast::{Pattern, RecordPatternField}
 
 export pattern_text : &Pattern -> String
 pattern_text pattern = case pattern of

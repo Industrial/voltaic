@@ -1,16 +1,5 @@
 import crate::annotate::Unresolved
-import voltaic_ast::ClassMember
-import voltaic_ast::Expr
-import voltaic_ast::FnDecl
-import voltaic_ast::Ident
-import voltaic_ast::InstanceDecl
-import voltaic_ast::Item
-import voltaic_ast::Pattern
-import voltaic_ast::Program
-import voltaic_ast::Span
-import voltaic_ast::Trivia
-import voltaic_ast::TriviaKind
-import voltaic_ast::TypeApp
+import voltaic_ast::{ClassMember, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, Trivia, TriviaKind, TypeApp}
 import voltaic_diag::Code
 
 export data Lowering

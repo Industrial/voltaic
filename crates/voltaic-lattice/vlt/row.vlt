@@ -1,8 +1,6 @@
 import crate::effect::Effect
 import std::collections::BTreeSet
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
+import std::fmt::{Display, Formatter, Result}
 
 export data Row {
   effects BTreeSet<Effect>,

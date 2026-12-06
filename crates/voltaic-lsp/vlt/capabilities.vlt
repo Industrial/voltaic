@@ -1,15 +1,4 @@
-import lsp_types::FoldingRangeProviderCapability
-import lsp_types::HoverProviderCapability
-import lsp_types::OneOf
-import lsp_types::SemanticTokenType
-import lsp_types::SemanticTokensFullOptions
-import lsp_types::SemanticTokensLegend
-import lsp_types::SemanticTokensOptions
-import lsp_types::SemanticTokensServerCapabilities
-import lsp_types::ServerCapabilities
-import lsp_types::TextDocumentSyncCapability
-import lsp_types::TextDocumentSyncKind
-import lsp_types::WorkDoneProgressOptions
+import lsp_types::{FoldingRangeProviderCapability, HoverProviderCapability, OneOf, SemanticTokenType, SemanticTokensFullOptions, SemanticTokensLegend, SemanticTokensOptions, SemanticTokensServerCapabilities, ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions}
 
 export capabilities : ServerCapabilities
 capabilities =

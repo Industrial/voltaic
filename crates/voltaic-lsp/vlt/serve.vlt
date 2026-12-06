@@ -1,58 +1,17 @@
 import crate::serve::position_of as to_position
 import crate::serve::range_of as to_range
-import lsp_server::Connection
-import lsp_server::ExtractError
-import lsp_server::Message
-import lsp_server::Notification
-import lsp_server::Request
-import lsp_server::RequestId
-import lsp_server::Response
-import lsp_types::Diagnostic
-import lsp_types::DiagnosticSeverity
-import lsp_types::DocumentFormattingParams
-import lsp_types::DocumentSymbol
-import lsp_types::DocumentSymbolParams
-import lsp_types::DocumentSymbolResponse
-import lsp_types::FoldingRange
-import lsp_types::FoldingRangeKind
-import lsp_types::FoldingRangeParams
-import lsp_types::GotoDefinitionParams
-import lsp_types::GotoDefinitionResponse
-import lsp_types::Hover
-import lsp_types::HoverContents
-import lsp_types::HoverParams
-import lsp_types::Location
-import lsp_types::MarkupContent
-import lsp_types::MarkupKind
-import lsp_types::NumberOrString
-import lsp_types::Position
-import lsp_types::PublishDiagnosticsParams
-import lsp_types::Range
-import lsp_types::SemanticToken
-import lsp_types::SemanticTokens
-import lsp_types::SemanticTokensParams
-import lsp_types::SemanticTokensResult
-import lsp_types::SymbolKind
-import lsp_types::TextEdit
-import lsp_types::Uri
-import lsp_types::notification::DidChangeTextDocument
-import lsp_types::notification::DidCloseTextDocument
-import lsp_types::notification::DidOpenTextDocument
+import lsp_server::{Connection, ExtractError, Message, Notification, Request, RequestId, Response}
 import lsp_types::notification::Notification as NotificationTrait
-import lsp_types::notification::PublishDiagnostics
-import lsp_types::request::DocumentSymbolRequest
-import lsp_types::request::FoldingRangeRequest
-import lsp_types::request::Formatting
-import lsp_types::request::GotoDefinition
-import lsp_types::request::HoverRequest
+import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, PublishDiagnostics}
 import lsp_types::request::Request as RequestTrait
-import lsp_types::request::SemanticTokensFullRequest
-import voltaic_ast::Item
-import voltaic_lexer::TokenKind
+import lsp_types::request::{DocumentSymbolRequest, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, SemanticTokensFullRequest}
+import lsp_types::{Diagnostic, DiagnosticSeverity, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
 import serde::Serialize
 import serde::de::DeserializeOwned
 import std::collections::HashMap
 import std::path::Path
+import voltaic_ast::Item
+import voltaic_lexer::TokenKind
 
 export serve : &Connection -> Result<(), String>
 serve connection =

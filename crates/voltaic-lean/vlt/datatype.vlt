@@ -1,17 +1,8 @@
 import crate::expr::value
-import crate::name::argument
-import crate::name::effectful
-import crate::name::unwrapped
-import crate::name::lean_name
+import crate::name::{argument, effectful, lean_name, unwrapped}
 import crate::scope::Scope
 import crate::ty::lean_type
-import voltaic_ast::ConstDecl
-import voltaic_ast::Constructor
-import voltaic_ast::ConstructorFields
-import voltaic_ast::DataDecl
-import voltaic_ast::FieldDecl
-import voltaic_ast::TypeAlias
-import voltaic_ast::TypeExpr
+import voltaic_ast::{ConstDecl, Constructor, ConstructorFields, DataDecl, FieldDecl, TypeAlias, TypeExpr}
 
 export data_text : &DataDecl -> &Scope -> Result<String, String>
 data_text decl scope =

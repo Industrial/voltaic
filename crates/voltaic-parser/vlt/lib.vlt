@@ -12,7 +12,4 @@ module type_class
 module where_clause
 
 export import parser::parse
-export import support::MAX_NESTING
-export import support::ParseError
-export import support::ParseFailure
-export import support::parse_source
+export import support::{MAX_NESTING, ParseError, ParseFailure, parse_source}
