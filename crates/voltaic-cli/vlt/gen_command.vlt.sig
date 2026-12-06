@@ -7,8 +7,8 @@ workspace_jobs : &Path -> Result<Vec<Job>, String> ! fail String @ root shared
 shown_under : &Path -> Option<&Path> -> String @ source shared, base shared
 write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ target shared, emitted shared, rustfmt shared, check owned, tally owned
 settle : &Path -> &str -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ target shared, content shared, check shared, tally unique
-sweep : &Path -> &Path -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ root shared, stale shared, check shared, tally unique
-formatted : &Path -> &str -> Result<String, String> ! fail String @ target shared, text shared
+sweep : &Path -> &Path -> bool -> &mut Tally -> Result<(), String> ! fail String + io + mut tally @ root shared, stale shared, check shared, tally unique
+formatted : &Path -> &str -> Result<String, String> ! fail String + io @ target shared, text shared
 GenArgs.dirs field
 GenArgs.workspace field
 GenArgs.check field

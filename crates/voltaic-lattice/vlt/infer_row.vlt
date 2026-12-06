@@ -1,9 +1,11 @@
 import crate::effect::Effect
 import crate::row::Row
 import crate::ty::Ty
-import voltaic_ast::{BinaryOp, Block, ClauseBody, Expr}
+import voltaic_ast::{BinaryOp, Block, ClauseBody, Expr, Item, Program}
 
 export const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
+
+export const IO_PATHS : &[&str] = &["std::fs", "std::net", "std::process::Command", "std::process::Child", "std::env::args", "std::env::args_os", "std::env::current_dir", "std::env::current_exe", "std::env::home_dir", "std::env::remove_var", "std::env::set_current_dir", "std::env::set_var", "std::env::temp_dir", "std::env::var", "std::env::var_os", "std::env::vars", "std::env::vars_os", "std::io::stdin", "std::io::stdout", "std::io::stderr", "std::thread::sleep", "std::time::Instant::now", "std::time::SystemTime::now", "tokio::fs", "tokio::net", "tokio::process", "tokio::io::stdin", "tokio::io::stdout", "tokio::io::stderr", "tokio::time::sleep", "tokio::time::Instant::now"]
 
 export const PANICKING : &[&str] = &["unwrap", "expect", "unwrap_err", "must"]
 
@@ -81,7 +83,13 @@ expr_row_with e known = case e of
       return found.join (&Row::single Effect::Panics)
     found.join (&called (&name.text) known)
   Expr::Ident name ->
+    if imported_io (&name.text) known
+      return (called (&name.text) known).join (&Row::single Effect::Performs)
     called (&name.text) known
+  Expr::Path { text, .. } ->
+    if io_path text || imported_io text known
+      return Row::single Effect::Performs
+    Row::empty ()
   Expr::MethodRef { name, .. } ->
     if PANICKING.contains (&name.text.as_str ())
       return Row::single Effect::Panics
@@ -138,6 +146,102 @@ called name known =
     if pair.0 == name
       return pair.1.clone ()
   Row::empty ()
+
+export io_path : &str -> bool
+io_path text =
+  bare = text.trim_start_matches "::"
+  IO_PATHS.iter ().any (\entry -> under bare entry)
+
+under : &str -> &str -> bool
+under text entry =
+  if text.strip_prefix entry is Some rest
+    return rest.is_empty () || rest.starts_with "::"
+  false
+
+imported_io : &str -> &[(String, Row)] -> bool
+imported_io text known =
+  for pair in known.iter ()
+    if pair.0.strip_prefix "::" is Some alias && under text alias && pair.1.holds (&Effect::Performs)
+      return true
+  false
+
+export io_imports : &Program -> Vec<(String, Row)>
+io_imports program =
+  mut found = Vec::new ()
+  for item in program.items.iter ()
+    guard item is Item::Import decl else
+      continue
+    mut leaves = Vec::new ()
+    expand "" (&decl.path) (&mut leaves)
+    if decl.alias.as_ref () is Some renamed && leaves.len () == 1
+      leaves[0].0 := renamed.text.clone ()
+    for named in leaves.iter ()
+      for alias in io_aliases (&named.0) (&named.1)
+        found.push (format! \-> "::#{alias}", Row::single Effect::Performs)
+  found
+
+expand : &str -> &str -> &mut Vec<(String, String)> -> ()
+expand prefix text found =
+  trimmed = text.trim ()
+  guard trimmed.split_once '{' is Some opened else
+    if leaf prefix trimmed is Some named
+      found.push named
+    return ()
+  head = joined prefix (opened.0.trim_end_matches "::")
+  inner = (opened.1.trim_end ().strip_suffix '}').unwrap_or opened.1
+  for part in top_level_parts inner
+    expand (&head) (&part) found
+  ()
+
+top_level_parts : &str -> Vec<String>
+top_level_parts text =
+  mut parts = Vec::new ()
+  mut depth : i32 = 0
+  mut current = String::new ()
+  for c in text.chars ()
+    if c == '{'
+      depth += 1
+    if c == '}'
+      depth -= 1
+    if c == ',' && depth == 0
+      parts.push (current.clone ())
+      current := String::new ()
+    else
+      current.push c
+  parts.push current
+  parts
+
+leaf : &str -> &str -> Option<(String, String)>
+leaf prefix text =
+  if text.is_empty () || text == "*"
+    return None
+  if text.split_once " as " is Some renamed
+    return Some (renamed.1.trim ().to_string (), joined prefix (renamed.0.trim ()))
+  if text == "self"
+    return Some (last_segment prefix, prefix.to_string ())
+  full = joined prefix text
+  Some (last_segment $ &full, full)
+
+joined : &str -> &str -> String
+joined prefix text =
+  if prefix.is_empty ()
+    return text.to_string ()
+  format! \-> "#{prefix}::#{text}"
+
+last_segment : &str -> String
+last_segment path = ((path.rsplit "::").next ().unwrap_or path).to_string ()
+
+io_aliases : &str -> &str -> Vec<String>
+io_aliases local full =
+  mut found = Vec::new ()
+  if io_path full
+    found.push (local.to_string ())
+    return found
+  marker = format! \-> "#{full}::"
+  for entry in IO_PATHS.iter ()
+    if entry.strip_prefix (marker.as_str ()) is Some rest
+      found.push (format! \-> "#{local}::#{rest}")
+  found
 
 root_of : &Expr -> String
 root_of target = case target of

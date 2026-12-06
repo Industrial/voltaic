@@ -441,3 +441,63 @@ Leaf 3 is the one that cannot move yet: `else`, `.must` and `~` are generation 2
 *surface*, and the surface is row 99. What exists today is the discharge *mechanism*
 — `discharge_fallible`, and the `Try`/`catch`/`??` arms of `expr_row` that already
 use it — so the row engine is ready for the spelling before the spelling exists.
+
+### 10.9 `io` for std's IO paths, keyed on path text (Industrial/voltaic#19)
+
+Until 2026-12-06 `io` came from the four printing macros alone, so a function
+that read a file printed an empty row: `reads = std::fs::read_to_string …` was
+`reads : String`. Leaf 2's propagation was right; its *source* of `io` was too
+narrow for a row anyone could rely on as a purity fence.
+
+`IO_PATHS` in `crates/voltaic-lattice/vlt/infer_row.vlt` is a closed table beside
+`IO_MACROS`: `std::fs`, `std::net`, `std::process::{Command, Child}`, the
+environment readers and writers in `std::env`, `std::io::{stdin, stdout, stderr}`,
+`std::time::{SystemTime, Instant}::now`, `std::thread::sleep`, and the `tokio`
+counterparts (`tokio::fs`, `tokio::net`, `tokio::process`, `tokio::io`'s three
+handles, `tokio::time::sleep` and `Instant::now`). An entry matches a path equal to
+it or extending it at a `::` boundary, so `std::fs` covers `std::fs::File::open`
+and `std::env::var` does not cover `std::env::vars_nothing`. It is **path text
+only**: no type is consulted, which keeps doc 03 §2 clause 1's "determined by the
+source text alone", and makes the table a list of names rather than a library —
+the charter's "no standard library" is untouched.
+
+What the walker catches, all through the one walker (§10.7):
+
+- a full path, called or merely mentioned: `std::fs::read_to_string "x"`,
+  `std::process::Command::new "true" |> .status`;
+- a path through an `import`: `import std::fs::read_to_string` then
+  `read_to_string`, `import std::process::Command` then `Command::new`,
+  `import std::io` then `io::stdin ()`, a brace list with `as` renames, `self`,
+  and a top-level `import tokio::fs as tfs` then `tfs::File::open`. `io_imports`
+  turns each such import into an entry of the callee table under a `::`-prefixed
+  key, which no definition name can collide with;
+- every caller of any of these, by the existing fixed point.
+
+**The blind spots, which a purity fence built on this row must state:**
+
+1. **`rust """ … """` hatches** — Lattice does not read Rust.
+2. **Verbatim macro bodies** (`Expr::MacroVerbatim`), including `effect! { … }`
+   written verbatim. A macro whose arguments parse as Voltaic is walked like any
+   call, so `effect!` over parsed arguments is covered.
+3. **Methods on an IO value that arrived from elsewhere.** `.read_line` on a
+   `Stdin` passed in as a parameter is a method name, not a path; the row comes
+   only from the place the handle was *made*. A function that receives a
+   `&mut File` and writes to it is `pure` by this table.
+4. **Glob imports** (`import std::fs::*`): the names they bring in are not known
+   from the text.
+5. **Shadowing.** An imported IO name re-bound locally (`args` after
+   `import std::env::args`) still reads as `io` — an over-report, never an
+   under-report.
+6. **Crates outside the table.** `reqwest`, `nix`, `libc` and every other
+   dependency are invisible until #45 imports real signatures; the table is a
+   hand-written stand-in for exactly this one question.
+
+On the compiler's own corpus the table moved **16 rows in 10 sidecars**, all of
+them functions that touch the filesystem, the clock or a subprocess directly or
+through a callee (`voltaic-driver`'s cache, scratch directories and writers, the
+CLI's `gen`, `sig` and `watch` commands, `voltaic-mcp`'s `build`, `voltaic-bench`'s
+`compiled`). No row lost an effect; only `io` was added.
+
+The **row bound** the same issue asks for — a crate requiring that nothing in it has
+`io` — is a separate CLI decision (`voltaic sig --deny` or a declared row checked by
+`--verify`) and is tracked on its own ticket, Industrial/voltaic#131.

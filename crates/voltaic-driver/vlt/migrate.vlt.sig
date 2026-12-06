@@ -4,7 +4,7 @@ gate : &Path -> &str -> &str -> Gate @ path shared, original shared, migrated sh
 first_difference : &str -> &str -> Option<(usize, String, String)> ! none @ before shared, after shared
 passed : Gate -> bool @ self shared
 explain : Gate -> String @ self shared
-apply : &Path -> &str -> Result<Gate, String> ! fail String @ path shared, migrated shared
+apply : &Path -> &str -> Result<Gate, String> ! fail String + io @ path shared, migrated shared
 Gate.line field
 Gate.was field
 Gate.now field

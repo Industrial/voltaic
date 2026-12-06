@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-check : &Path -> &str -> Result<CheckOutcome, String> ! fail String @ path owned, source owned
-new : &str -> Result<ScratchDir, String> ! fail String @ tag shared
+check : &Path -> &str -> Result<CheckOutcome, String> ! fail String + io @ path owned, source owned
+new : &str -> Result<ScratchDir, String> ! fail String + io @ tag shared
 path : ScratchDir -> &Path @ self shared
 drop : ScratchDir -> () @ self shared
 diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic> @ path shared, source shared, failure shared

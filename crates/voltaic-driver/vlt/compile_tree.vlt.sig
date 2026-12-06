@@ -2,10 +2,10 @@
 emit_file : &Path -> &str -> Result<Emitted, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ source owned, label owned
 emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ source owned, label shared, for_verifier shared
 compile_tree : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ src shared, out shared
-settle : &Path -> &Emitted -> Result<(), Vec<Diagnostic>> ! fail Vec<Diagnostic> @ target shared, emitted shared
+settle : &Path -> &Emitted -> Result<(), Vec<Diagnostic>> ! fail Vec<Diagnostic> + io @ target shared, emitted shared
 map_beside : &Path -> PathBuf @ target shared
 differs : &Path -> &str -> bool @ target shared, content shared
-write_changed : &Path -> &str -> std::io::Result<bool> @ target shared, content shared
+write_changed : &Path -> &str -> std::io::Result<bool> ! io @ target shared, content shared
 vlt_tree : &Path -> Vec<PathBuf> @ root shared
 orphans : &Path -> &Path -> Vec<PathBuf> @ src shared, out shared
 orphan_sidecars : &Path -> Vec<PathBuf> @ src shared

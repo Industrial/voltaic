@@ -329,3 +329,98 @@ fn a_field_read_keeps_its_receivers_effects() {
     );
   }
 }
+
+/// Every row of one fixture under `tests/rows/`, by definition name.
+fn rows_of_fixture(name: &str) -> Vec<(String, String)> {
+  let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/rows")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  walk(&program)
+    .definitions
+    .iter()
+    .map(|d| (d.name.clone(), d.row.to_string()))
+    .collect()
+}
+
+/// The printed row of `name` among a fixture's rows.
+fn row_in(rows: &[(String, String)], name: &str) -> String {
+  rows
+    .iter()
+    .find(|r| r.0 == name)
+    .unwrap_or_else(|| panic!("`{name}` should be inferred"))
+    .1
+    .clone()
+}
+
+/// Issue #19: a call into std's IO surface, spelled as a full path, is `io`.
+///
+/// Before the path table only the four printing macros were `io`, so `reads`,
+/// `shells`, `stamps`, `home` and `rooted` all printed an empty row.
+#[test]
+fn a_full_io_path_is_the_io_effect() {
+  let rows = rows_of_fixture("io_paths");
+  for name in ["reads", "shells", "prints", "stamps", "home", "rooted"] {
+    assert_eq!(row_in(&rows, name), "io", "`{name}` calls an IO path");
+  }
+}
+
+/// The plan 95 fixed point still holds: a caller of an IO function is `io`.
+#[test]
+fn an_io_path_propagates_to_its_caller() {
+  let rows = rows_of_fixture("io_paths");
+  assert_eq!(row_in(&rows, "hostname"), "io");
+}
+
+/// A std path outside the table contributes nothing.
+#[test]
+fn a_std_path_outside_the_table_is_pure() {
+  let rows = rows_of_fixture("io_paths");
+  assert_eq!(row_in(&rows, "twice"), "pure");
+  assert_eq!(row_in(&rows, "larger"), "pure");
+}
+
+/// An IO path reached through an `import` is still `io`: a bare imported
+/// function, a renamed one, an imported type's associated function, and a
+/// path through an imported module or a renamed crate module.
+#[test]
+fn an_io_path_reached_through_an_import_is_the_io_effect() {
+  let rows = rows_of_fixture("io_imports");
+  for name in [
+    "reads", "shells", "asks", "counted", "here", "stamps", "opens",
+  ] {
+    assert_eq!(row_in(&rows, name), "io", "`{name}` reaches an IO path");
+  }
+}
+
+/// An import of a non-IO path, or a non-IO name under an imported module,
+/// contributes nothing: the table is keyed on the whole path, not its crate.
+#[test]
+fn an_import_outside_the_table_is_pure() {
+  let rows = rows_of_fixture("io_imports");
+  for name in ["unrelated", "counts", "lengths"] {
+    assert!(
+      !row_in(&rows, name).contains("io"),
+      "`{name}` reaches no IO path"
+    );
+  }
+}
+
+/// The table is closed and keyed on path text: each entry is a `::` path
+/// rooted at `std` or `tokio`, and a prefix match stops at a segment boundary.
+#[test]
+fn the_io_path_table_is_closed_and_keyed_on_path_text() {
+  for entry in voltaic_lattice::IO_PATHS {
+    assert!(
+      entry.starts_with("std::") || entry.starts_with("tokio::"),
+      "`{entry}` is outside std and tokio"
+    );
+  }
+  assert!(voltaic_lattice::io_path("std::fs::read"));
+  assert!(voltaic_lattice::io_path("::std::fs::read"));
+  assert!(voltaic_lattice::io_path("std::env::var"));
+  assert!(!voltaic_lattice::io_path("std::env::vars_nothing"));
+  assert!(!voltaic_lattice::io_path("std::fsx::read"));
+  assert!(!voltaic_lattice::io_path("std::io::Error::new"));
+}

@@ -33,7 +33,7 @@ export import fragment::read as read_predicate
 export import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
 export import generate::{Inferred, Report, walk}
 export import infer_mode::{Demand, demands_of, mode_of}
-export import infer_row::{block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of}
+export import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path}
 export import instantiation::Instantiation
 export import kind::check as check_kinds
 export import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
