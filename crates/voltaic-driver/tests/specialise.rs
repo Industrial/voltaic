@@ -38,6 +38,7 @@ const FIXTURES: &[&str] = &[
   "section_operand",
   "local_function",
   "over_field",
+  "explicit_bind",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -265,6 +266,33 @@ fn a_statement_do_is_spliced_at_a_tail_and_is_a_try_block_elsewhere() {
   assert!(!summed.contains("(|| {"), "{summed}");
   let present = &text[text.find("fn present").expect("present is emitted")..];
   assert!(present.contains("(|| {"), "{present}");
+}
+
+/// #80: an explicit `bind m f` under a `statement` instance is `f(m?)`,
+/// written bare at a tail whose return is the constructor and inside a `try`
+/// block anywhere else. A lambda `f` binds its parameter to `m?` instead.
+#[test]
+fn an_explicit_statement_bind_is_f_of_m_question() {
+  let text = code("explicit_bind");
+  let body = |name: &str| {
+    let from = &text[text.find(name).expect("the function is emitted")..];
+    from[..from.find("\n}").expect("the function closes")].to_string()
+  };
+  let twice = body("fn twice");
+  assert!(twice.contains("lowered(m?)"), "{twice}");
+  assert!(!twice.contains("(|| {"), "{twice}");
+  let stepped = body("fn stepped");
+  assert!(stepped.contains("let n = m?;"), "{stepped}");
+  assert!(!stepped.contains("(|| {"), "{stepped}");
+  let present = body("fn present");
+  assert!(present.contains("(|| {"), "{present}");
+  assert!(present.contains("lowered(m?)"), "{present}");
+  let larger = body("fn larger");
+  assert!(larger.contains("(|| {"), "{larger}");
+  assert!(larger.contains("let n = m?;"), "{larger}");
+  let copy = body("fn __vlt_again_option");
+  assert!(copy.contains("f(m?)"), "{copy}");
+  assert!(!text.contains("bind("), "{text}");
 }
 
 /// #92: each clause of a multi-clause function is a tail, so each clause's

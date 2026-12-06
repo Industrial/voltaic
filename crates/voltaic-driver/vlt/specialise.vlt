@@ -4,6 +4,7 @@ import crate::lowering::Oracle
 import crate::lowering::Pure
 import crate::visit::Pass
 import std::cell::RefCell
+import voltaic_ast::Binding
 import voltaic_ast::Block
 import voltaic_ast::ClassMember
 import voltaic_ast::Clause
@@ -16,9 +17,11 @@ import voltaic_ast::FnDecl
 import voltaic_ast::Guard
 import voltaic_ast::Ident
 import voltaic_ast::Item
+import voltaic_ast::Pattern
 import voltaic_ast::Program
 import voltaic_ast::Qualifier
 import voltaic_ast::Span
+import voltaic_ast::Stmt
 import voltaic_ast::TriviaKind
 import voltaic_diag::Code
 import voltaic_lattice::Declarations
@@ -67,6 +70,7 @@ export data Rewrites {
   open RefCell<Vec<Unresolved>>,
   named RefCell<Vec<(Span, String)>>,
   called RefCell<Vec<Span>>,
+  tails RefCell<Vec<(Span, String)>>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -84,6 +88,7 @@ instance Rewrites
     open = RefCell::new (Vec::new ()),
     named = RefCell::new (Vec::new ()),
     called = RefCell::new (Vec::new ()),
+    tails = RefCell::new (Vec::new ()),
   }
 
   finish : self -> (Vec<Unresolved>, Vec<Pair>)
@@ -289,8 +294,28 @@ instance Rewrites
       args = vec! \-> .clone args[1],
       span,
     })
+    Lowering::Statement | .len args == 2 ->
+      mut rows = bind_rows (&args[0]) (&args[1]) span
+      if .any (\t -> t.0 == span && t.1 == oracle.constructor) (.iter (.borrow self.tails))
+        if .len rows == 1
+          return .map (\s -> s.expr) (.pop rows)
+        return Some (Expr::Block {
+          label = None,
+          body = Block {
+            stmts = rows,
+            span,
+          },
+          span,
+        })
+      Some (Expr::TryBlock {
+        body = Block {
+          stmts = rows,
+          span,
+        },
+        span,
+      })
     _ ->
-      .refuse Code::LoweringShape (.to_string "an explicit `bind` is lowered only through a `closure` instance and with both arguments: write a `do` instead") id.span (&id.text) self
+      .refuse Code::LoweringShape (.to_string "an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead") id.span (&id.text) self
       None
 
   lowered : &Block -> Span -> &self -> Option<Expr>
@@ -396,6 +421,42 @@ specialise program store outcome published oracles =
   open.extend (collisions (.as_slice spelled) program)
   place program copies
   ordered open
+
+bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt>
+bind_rows m f at =
+  taken = Expr::Try {
+    inner = Box::new (.clone m),
+    span = .span m,
+  }
+  bare = case f of
+    Expr::Paren { inner, .. } -> .as_ref inner
+    _ -> f
+  if bare is Expr::Lambda { params, body, .. } && .len params == 1
+    param = &params[0]
+    bound = Expr::Binding (Box::new (Binding {
+      pattern = Pattern::Binding (.clone param.name),
+      ty = .clone param.ty,
+      value = taken,
+      is_mut = param.is_mut,
+      r#otherwise = None,
+      span = param.span,
+    }))
+    return [row bound at, row (.clone (.as_ref body)) at] : Vec<Stmt>
+  applied = Expr::Call {
+    callee = Box::new (.clone f),
+    args = vec! \-> taken,
+    is_dollar = false,
+    span = at,
+  }
+  vec! \-> row applied at
+
+row : Expr -> Span -> Stmt
+row expr at = Stmt {
+  expr,
+  span = at,
+  leading = Vec::new (),
+  trailing = None,
+}
 
 oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option<Vec<&'a Oracle>>
 oracles_for template constructors oracles =
@@ -648,6 +709,8 @@ mark_clause clause head plan =
   drawn = .any (\s -> case &s.expr of
     Expr::Draw { .. } -> true
     _ -> false) (.iter split.1)
+  if !drawn && &split.0.expr is Expr::Call { callee, span, .. } && .as_ref callee is Expr::Ident id && id.text == "bind" && head is Some written
+    .push (*span, .to_string written) (.borrow_mut plan.tails)
   guard &mut split.0.expr is Expr::Do { form, span, .. } else
     return ()
   if !drawn && .statement_at (*span) head plan

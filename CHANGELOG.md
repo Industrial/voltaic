@@ -72,6 +72,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `.map (\x -> both x x)` or `[ both x x | x in xs ]` — is still `VLT0130`, and
   is Industrial/voltaic#106. Programs with no higher-kinded class are unchanged.
 
+- **An explicit `bind m f` is lowered under a `statement` instance**
+  (Industrial/voltaic#80). It was `VLT0131`, lowered only through a `closure`
+  instance. It is now `f(m?)`, the instance's own `bind m f = f m?`: written
+  bare at the tail of a function whose declared return is the constructor, and
+  inside a `try` block anywhere else, as a `do` is. A lambda `f` binds its
+  parameter instead, `let n = m?;` then its body, since rustc cannot infer a
+  closure's parameter from the call. A `bind` given anything but two arguments
+  is still `VLT0131`. Programs with no higher-kinded class are unchanged.
+
 ### Changed
 
 - **Statement form reaches every clause of a multi-clause function**
