@@ -262,9 +262,10 @@ grown_globals definitions outcome globals skipped =
 raise_receivers : &mut [Inferred] -> &Program -> ()
 raise_receivers definitions program =
   calls = call_edges program
+  bound = calls.len () * 2 + 1
   mut rounds = 0
   mut changed = true
-  while changed && rounds < 4
+  while changed && rounds < bound
     changed := false
     rounds += 1
     for edge in calls.iter ()
