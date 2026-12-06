@@ -1,5 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
 function_ir : &str -> &str -> &Path -> Option<String> ! none @ source shared, name shared, scratch shared
+function_asm : &str -> &str -> &Path -> Option<String> ! none @ source shared, name shared, scratch shared
+compiled : &str -> &str -> &Path -> &str -> &str -> Option<String> ! none @ source shared, name shared, scratch shared, emit shared, extension shared
+listing_of : &str -> &str -> String @ text shared, name shared
+strip_asm_comment : &str -> &str @ line owned
+labels_renamed : &str -> String @ listing shared
 alpha_renamed : &str -> String @ body shared
 body_of : &str -> &str -> String @ text shared, name shared
 mark_target : &str -> &str -> String @ source shared, name shared

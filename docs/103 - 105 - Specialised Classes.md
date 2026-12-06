@@ -397,7 +397,9 @@ and `Expr::Do` is added at the same nine.
   lines and bytes of Rust over the run and law fixtures. It is informational: no
   threshold is gated, and a change in size reaches review as a diff to the table.
 - **Two more bench pairs**: a template at `Option`, and a closure-form instance. Milestone 1
-  gates only `specialised_try`, at `Result` in statement form (§10.2).
+  gates only `specialised_try`, at `Result` in statement form (§10.2). **Done after 0.4.0
+  (#84)**: `benchmarks/pairs/specialised_option` and `specialised_closure`, the second over
+  a user type; §10.2 has the machine-code gate that came with them.
 
 ### 6.2 Generation 3: promotion to `examples/`
 
@@ -503,11 +505,25 @@ template and `do` add nothing over writing that helper by hand. Against a *flat*
 (`let a = x?; let b = y?; Ok((a, b))`) the IR text differs only by inlining residue
 (`noalias.scope.decl`, alias-scope metadata, `.i` labels), and the optimised x86-64 machine
 code of the caller is identical, 47 of 47 lines — but that was **measured once**, by
-`.tmp/bp/asm.sh`, and **is not gated**. The IR comparison was not weakened to admit the flat
+`.tmp/bp/asm.sh`, and was **not gated** at 0.4.0 (it is now; see below). The IR comparison was not weakened to admit the flat
 twin. Only `Result` in statement form has a pair; `Option` and the closure form are deferred
 to milestone 2 (§6.1). Making that pair
 possible meant routing `zero_cost.rs` through the driver: it had called the emitter
 directly and so never ran specialisation.
+
+**The machine-code comparison is gated after 0.4.0 (#84).** `voltaic-bench`'s
+`function_asm` reads one function's optimised listing with its directives, comments and
+local label numbers dropped, and `the_specialised_copies_are_flat_machine_code` asserts
+that a pair with a flat twin under `benchmarks/flat/` compiles to that twin's code. It is
+deterministic for the reason the IR gate is: both halves go through the same rustc and
+flags for the same target in the same run. Two pairs are gated, `specialised_try` and
+`specialised_closure`, whose `.and_then` chain through `__vlt_both_parser` is the same
+machine code as the chain written inline. The third new pair, `specialised_option`, is
+**not identical**: against `let a = x?; let b = y?; Some((a, b))` its x86-64 code has
+`testl %esi, %ecx` where the flat twin has `testl %ecx, %esi`, the same instruction with
+its registers swapped. It therefore has no flat twin; admitting it would mean normalising
+commutative operands, a weaker claim than *identical*. `the_machine_code_comparison_can_fail`
+runs the comparison on `unequal`, as `the_comparison_can_fail` does for the IR.
 
 ### 10.3 Findings
 
