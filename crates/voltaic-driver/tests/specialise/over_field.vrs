@@ -1,0 +1,24 @@
+// Issue #87: a template called in the function `over` applies. Lattice now
+// walks `over`, and gives the lambda's parameter the selected field's type,
+// so `x : Option<u8>` alone fixes the constructor.
+
+#[derive(Debug)]
+struct Slot {
+    held: Option<u8>,
+}
+
+fn __vlt_kept_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<A> {
+    let a = ma?;
+    let _ = mb?;
+    Some(a)
+}
+
+fn refill(s: &mut Slot) {
+    s.held = (|x| __vlt_kept_option(x, x))(s.held);
+}
+
+fn main() {
+    let mut s = Slot { held: Some(1) };
+    refill(&mut s);
+    println!("{s:?}");
+}

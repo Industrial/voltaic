@@ -1,0 +1,4 @@
+[Some((1, 'x')), None]
+true
+None
+Slot { held: Some(3) }

@@ -61,6 +61,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   giving the two error types one `E` — is `VLT0129`, since milestone 1 renames
   neither. Programs with no higher-kinded class are unchanged.
 
+- **A template called in a comprehension, a section, a `where` function or the
+  function `over` applies is specialised** (Industrial/voltaic#87). Lattice did
+  not walk these, so such a call had no site and was `VLT0130` even when a
+  captured value or a typed parameter fixed its constructor. It now walks them:
+  a comprehension's draws are bound, a section's operand is typed, a `where`
+  function is typed from its own signature, and the lambda `over` applies takes
+  the selected field's type, so a template `t` in `over (.held) (\x -> t x x) s`
+  resolves from the field alone. A call fixed only by an iterator's element type —
+  `.map (\x -> both x x)` or `[ both x x | x in xs ]` — is still `VLT0130`, and
+  is Industrial/voltaic#106. Programs with no higher-kinded class are unchanged.
+
 ### Changed
 
 - **Statement form reaches every clause of a multi-clause function**

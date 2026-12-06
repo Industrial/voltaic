@@ -34,11 +34,23 @@ const FIXTURES: &[&str] = &[
   "scoped_member",
   "statement_multi_clause",
   "two_constructors",
+  "comprehension_element",
+  "section_operand",
+  "local_function",
+  "over_field",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
 /// template call or a `do` used to be `VLT0130`.
-const DEEPER: &[&str] = &["binding_value", "macro_argument", "lambda_body", "case_arm"];
+const DEEPER: &[&str] = &[
+  "binding_value",
+  "macro_argument",
+  "lambda_body",
+  "case_arm",
+  "comprehension_element",
+  "section_operand",
+  "local_function",
+];
 
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -204,8 +216,8 @@ fn a_closure_instance_binds_through_its_named_method() {
 }
 
 /// Every call of the template in a binding value, a macro argument, a lambda
-/// body or a `case` arm is rewritten to the copy, so the erased `both` is
-/// called nowhere.
+/// body, a `case` arm, a comprehension, a section or a `where` function is
+/// rewritten to the copy, so the erased `both` is called nowhere.
 #[test]
 fn a_template_call_off_the_old_walk_calls_the_copy() {
   for name in DEEPER {
@@ -217,6 +229,20 @@ fn a_template_call_off_the_old_walk_calls_the_copy() {
       "{name}: the template is still called:\n{text}"
     );
   }
+}
+
+/// Issue #87: in `over (.held) (\x -> kept x x) s`, nothing but the selected
+/// field says what `x` is, so the copy exists only if Lattice typed the
+/// lambda's parameter as that field.
+#[test]
+fn an_over_lambda_takes_the_selected_fields_type() {
+  let text = code("over_field");
+  assert!(text.contains("fn __vlt_kept_option<"), "{text}");
+  let rest = text.replace("__vlt_kept_option(", "");
+  assert!(
+    !rest.contains("kept("),
+    "the template is still called:\n{text}"
+  );
 }
 
 /// A `do` in a `case` arm takes the declared return's constructor through the
