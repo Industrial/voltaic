@@ -24,3 +24,4 @@ SignatureHead.predicates field
 SignatureHead.is_const field
 SignatureHead.is_async field
 SignatureHead.is_unsafe field
+SignatureHead.abi field

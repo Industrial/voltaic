@@ -137,6 +137,18 @@ pub(crate) fn has_unsafe_marker(file: &Source) -> bool {
   has_signature_marker(file, "unsafe")
 }
 
+/// An `extern "C"` export marker: `extern` and its ABI string inside a
+/// signature's type run, alone after the colon or after `unsafe`. An `extern`
+/// block starts a line instead, so no type colon precedes it.
+pub(crate) fn has_extern_marker(file: &Source) -> bool {
+  (1..file.spellings.len().saturating_sub(1)).any(|index| {
+    file.spellings[index] == "extern"
+      && file.spellings[index + 1] == "«str»"
+      && (TYPE_COLON.contains(&file.spellings[index - 1].as_str())
+        || file.spellings[index - 1] == "unsafe")
+  })
+}
+
 /// A module-scope `const` or `static`, which is a keyword, a name and a type
 /// colon.
 fn has_typed_item(file: &Source, keyword: &str) -> bool {

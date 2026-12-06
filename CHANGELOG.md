@@ -13,6 +13,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`unsafe class`, `unsafe instance` and `extern "C"` exports**
+  (Industrial/voltaic#44). `unsafe class Plain` emits `unsafe trait Plain` and
+  `unsafe instance Plain Rgb` emits `unsafe impl Plain for Rgb`; `export` goes
+  first, as for any class. A signature takes `extern "C"` (any ABI string)
+  after `const`, `async` and `unsafe`, so `callme : extern "C" i32 -> i32`
+  emits `extern "C" fn callme(…)`, which is the FFI export direction plan 45
+  left out. Three `UNREACHABLE` rows of `docs/GRAMMAR.md` become `SUGARED`,
+  with `examples/unsafe_class.vlt` and `examples/extern_export.vlt` running
+  them, and `docs/STATUS.md`'s gap table drops from eight to five. Until now
+  all three needed a `rust` block. `as` casts are the one gap of #44's title
+  left: their spelling is asked in #133.
+
 - **`io` is inferred for std's IO paths** (Industrial/voltaic#19). A closed,
   type-free table beside the printing macros, keyed on path text: `std::fs`,
   `std::net`, `std::process::Command`, `std::env`'s readers and writers,

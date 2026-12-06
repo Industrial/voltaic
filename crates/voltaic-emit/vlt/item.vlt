@@ -95,6 +95,8 @@ emit_fn out f indent =
     out.push_str "async "
   if f.sig.is_unsafe
     out.push_str "unsafe "
+  if &f.sig.abi is Some abi
+    out.push_str (&format! \-> "extern #{abi} ")
   out.push_str "fn "
   out.push_str (&f.name.text)
   sig = signature (&f.sig) indent

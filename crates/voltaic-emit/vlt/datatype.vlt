@@ -12,7 +12,11 @@ emit_class out c indent =
   out.mark c.span
   pad out indent
   vis = c.visibility.rust_text ()
-  out.push_str (&format! \-> "#{vis}trait #{c.name.text}")
+  marker = if c.is_unsafe
+    "unsafe "
+  else
+    ""
+  out.push_str (&format! \-> "#{vis}#{marker}trait #{c.name.text}")
   if !c.params.is_empty ()
     params : Vec<String> = (c.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
     joined = params.join ", "
@@ -376,6 +380,8 @@ emit_instance out i indent =
   emit_trivia out (&i.leading) indent
   out.mark i.span
   pad out indent
+  if i.is_unsafe
+    out.push_str "unsafe "
   out.push_str "impl"
   if &i.r#given is Some text
     out.push_str text

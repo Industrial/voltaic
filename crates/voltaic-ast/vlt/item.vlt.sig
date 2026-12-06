@@ -23,6 +23,7 @@ ClassDecl.params field
 ClassDecl.supers field
 ClassDecl.members field
 ClassDecl.visibility field
+ClassDecl.is_unsafe field
 ClassDecl.span field
 ClassDecl.leading field
 ClassMember.name field
@@ -121,6 +122,7 @@ InstanceDecl.target field
 InstanceDecl.constraints field
 InstanceDecl.r#given field
 InstanceDecl.members field
+InstanceDecl.is_unsafe field
 InstanceDecl.span field
 InstanceDecl.leading field
 ModuleDecl.name field
@@ -151,6 +153,7 @@ Signature.predicates field
 Signature.is_const field
 Signature.is_async field
 Signature.is_unsafe field
+Signature.abi field
 Signature.span field
 Signature.returns_unit method
 TestDecl.description field

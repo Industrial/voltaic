@@ -1,0 +1,73 @@
+================================================================
+an unsafe class and an unsafe instance
+================================================================
+
+unsafe class Plain
+  width : &self -> usize
+
+unsafe instance Plain Rgb
+  width self = 3
+
+----------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (type_identifier)
+    (block
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (identifier)))))
+  (instance_declaration
+    (type_identifier)
+    (type_identifier)
+    (block
+      (equation
+        (identifier)
+        (identifier)
+        (number)))))
+
+================================================================
+an exported unsafe class
+================================================================
+
+export unsafe class Plain
+
+----------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    (visibility)
+    (type_identifier)))
+
+================================================================
+an extern "C" marker in a signature
+================================================================
+
+callme : extern "C" i32 -> i32
+callme n = n + 1
+
+halve : unsafe extern "C" u32 -> u32
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (string)
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (operator)
+    (number))
+  (signature
+    (identifier)
+    (signature_type
+      (string)
+      (identifier)
+      (identifier))))

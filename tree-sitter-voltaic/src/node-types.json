@@ -5307,6 +5307,10 @@
           "named": true
         },
         {
+          "type": "string",
+          "named": true
+        },
+        {
           "type": "type_identifier",
           "named": true
         }

@@ -149,12 +149,17 @@ instance (Parser 'a)
       decl = (errors_decl self leading start marker)?
       (self.newline_with_trailing "expected a line break after the declaration")?
       return Ok $ Item::Errors decl
+    is_unsafe = self.check (&TokenKind::Kw Keyword::Unsafe) && (self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Class || t.kind == TokenKind::Kw Keyword::Instance)
+    if is_unsafe
+      self.advance ()
     if self.check (&TokenKind::Kw Keyword::Class)
-      decl = (class_decl self leading start marker)?
+      mut decl = (class_decl self leading start marker)?
+      decl.is_unsafe := is_unsafe
       (self.newline_with_trailing "expected a line break after the class")?
       return Ok $ Item::Class decl
     if self.check (&TokenKind::Kw Keyword::Instance)
-      decl = (instance_decl self leading start)?
+      mut decl = (instance_decl self leading start)?
+      decl.is_unsafe := is_unsafe
       (self.newline_with_trailing "expected a line break after the instance")?
       return Ok $ Item::Instance decl
     mut decl = (self.function (&[]))?
@@ -216,6 +221,7 @@ instance (Parser 'a)
     is_const = self.eat_keyword Keyword::Const
     is_async = self.eat_keyword Keyword::Async
     is_unsafe = self.eat_keyword Keyword::Unsafe
+    abi = self.signature_abi ()?
     spine = (parse_spine self)?
     predicates = (where_predicates self)?
     (self.newline_with_trailing "expected a line break after the signature")?
@@ -227,7 +233,19 @@ instance (Parser 'a)
       is_const,
       is_async,
       is_unsafe,
+      abi,
     })
+  export(crate) signature_abi : &mut self -> Result<Option<String>, ParseError>
+  signature_abi self =
+    if !self.eat_keyword Keyword::Extern
+      return Ok None
+    abi = case &self.peek ().kind of
+      TokenKind::Str { raw, .. } ->
+        raw.clone ()
+      _ ->
+        return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (self.peek_span ())
+    self.advance ()
+    Ok $ Some abi
   export(crate) record_head : &str -> &str -> &SignatureHead -> &mut self -> ()
   record_head class_name member head self =
     key = (class_name.to_string (), member.to_string ())
@@ -286,6 +304,7 @@ instance (Parser 'a)
     settled.is_const := head.is_const
     settled.is_async := head.is_async
     settled.is_unsafe := head.is_unsafe
+    settled.abi := head.abi.clone ()
     end = self.prev_span ().1
     trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {

@@ -8,11 +8,22 @@ What a Voltaic program can express, stated as a map rather than a promise.
 
 That file is the map, it is in CI, and it is the honest answer.
 
-## Eight constructs have no surface
+## Five constructs have no surface
 
-Macro definitions, macro invocation with a non-expression argument, `as` casts,
-`extern "C" fn` export, `ref` and `ref mut`, `unsafe impl`, `unsafe trait`, and
-`|` or-patterns.
+Macro definitions, raw borrows (`&raw const`, `&raw mut`), `as` casts, `ref` and
+`ref mut`, and `|` or-patterns.
+
+`unsafe trait` and `unsafe impl` are `unsafe class` and `unsafe instance`:
+
+```voltaic
+{{#include ../../../examples/unsafe_class.vlt}}
+```
+
+and a function C can call carries `extern "C"` in its signature:
+
+```voltaic
+{{#include ../../../examples/extern_export.vlt}}
+```
 
 Each has a fixture under `tests/unreachable/` that the gate asserts **still
 fails**. So closing a gap breaks the build until both the grammar document and
@@ -25,7 +36,7 @@ see [Calling Rust](../tour/calling-rust.md).
 ## The grading
 
 `docs/GRAMMAR.md` grades every Rust construct and is the authority. Its
-`UNREACHABLE` rows are where the eight above come from — this chapter does not
+`UNREACHABLE` rows are where the five above come from — this chapter does not
 list them a second time, so the two cannot disagree.
 
 ## Minimum Rust version
