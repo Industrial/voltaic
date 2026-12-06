@@ -1,0 +1,7 @@
+grow : Vec<i64> -> usize -> usize
+grow xs i =
+  if i < xs.len
+    i = 7
+    probe xs i
+  else
+    0

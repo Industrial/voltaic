@@ -13,6 +13,7 @@ negated : Comparison -> Comparison @ self shared
 always : Predicate
 never : Predicate
 compare : Term -> Comparison -> Term -> Predicate @ left shared, op shared, right shared
+negated : Predicate -> Predicate @ self shared
 mentions : Predicate -> Vec<String> @ self shared
 collect_mentions : &mut Vec<String> -> Predicate -> () @ out shared, self shared
 fmt : Predicate -> &mut Formatter<'_> -> Result @ self shared, f shared
@@ -37,6 +38,7 @@ Predicate.0 field
 Predicate.always method
 Predicate.never method
 Predicate.compare method
+Predicate.negated method
 Predicate.mentions method
 Predicate.collect_mentions method
 Predicate.fmt method

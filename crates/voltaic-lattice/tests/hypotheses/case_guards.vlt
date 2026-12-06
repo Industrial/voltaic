@@ -1,0 +1,8 @@
+pick : i64 -> i64 -> i64
+pick n k = case k of
+  _ | n > 10 ->
+    0
+  _ | n > 0 ->
+    probe n
+  _ ->
+    other n

@@ -1,0 +1,6 @@
+pick : i64 -> Option<i64> -> i64
+pick n m = case m of
+  Some k | k > n ->
+    0
+  _ ->
+    probe n

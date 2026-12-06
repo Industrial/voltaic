@@ -1,0 +1,30 @@
+# voltaic 2 signature sidecar — generated, do not edit
+hypotheses : &FnDecl -> usize -> Vec<Predicate> @ declaration shared, at shared
+admitted : &Expr -> Option<Predicate> ! none @ e shared
+contains : Span -> usize -> bool @ span shared, at shared
+holds : &Block -> usize -> bool @ block shared, at shared
+source_of : &ConditionOperand -> &Expr @ operand shared
+within : &Condition -> usize -> bool @ condition shared, at shared
+in_block : &Block -> usize -> &mut Vec<Predicate> -> bool @ block shared, at owned, held owned
+in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool @ rows shared, at owned, held owned
+in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool @ condition shared, at owned, held owned
+in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> bool @ arm shared, at owned, held owned
+in_expr : &Expr -> usize -> &mut Vec<Predicate> -> bool @ e shared, at owned, held owned
+assume : &Condition -> &mut Vec<Predicate> -> () @ condition shared, held shared
+assume_operand : &ConditionOperand -> &mut Vec<Predicate> -> () @ operand shared, held shared
+refute : &Condition -> &mut Vec<Predicate> -> () @ condition shared, held shared
+conjuncts : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
+spread : Predicate -> &mut Vec<Predicate> -> () @ p shared, held shared
+root_of : &str -> String @ mention shared
+drop_names : &mut Vec<Predicate> -> &[String] -> () @ held shared, names shared
+settle : &mut Vec<Predicate> -> bool -> &[String] -> () @ held shared, understood shared, names shared
+forget : &mut Vec<Predicate> -> &Expr -> () @ held shared, e shared
+forget_block : &mut Vec<Predicate> -> &Block -> () @ held shared, block shared
+forget_condition : &mut Vec<Predicate> -> &Condition -> () @ held shared, condition shared
+operands : &Expr -> Option<Vec<&Expr>> ! none @ e shared
+name_root : &Expr -> &mut Vec<String> -> () @ e shared, out shared
+passed : &[Expr] -> &mut Vec<String> -> bool @ args shared, out shared
+touch_block : &Block -> &mut Vec<String> -> bool @ block shared, out shared
+touch_condition : &Condition -> &mut Vec<String> -> bool @ condition shared, out shared
+touch_rows : &[Guard] -> &mut Vec<String> -> bool @ rows shared, out shared
+touch : &Expr -> &mut Vec<String> -> bool @ e shared, out owned

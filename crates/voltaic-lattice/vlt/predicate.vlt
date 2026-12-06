@@ -145,6 +145,15 @@ instance Predicate
     right,
   }
 
+  export negated : &self -> Self
+  negated self = case self of
+    Predicate::Compare { left, op, right } ->
+      Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
+    Predicate::All every ->
+      Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
+    Predicate::Any every ->
+      Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
+
   export mentions : &self -> Vec<String>
   mentions self =
     mut found = Vec::new ()

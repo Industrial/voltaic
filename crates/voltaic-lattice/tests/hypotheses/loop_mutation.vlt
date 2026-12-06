@@ -1,0 +1,8 @@
+count : usize -> usize -> usize
+count i n =
+  mut j = i
+  if j < n
+    loop
+      probe j
+      j := j + 1
+  j

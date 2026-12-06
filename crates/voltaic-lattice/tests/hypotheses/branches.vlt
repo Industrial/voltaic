@@ -1,0 +1,6 @@
+get : Vec<i64> -> usize -> i64
+get xs i =
+  if i < xs.len
+    probe xs i
+  else
+    other xs i
