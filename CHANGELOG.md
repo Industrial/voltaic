@@ -380,6 +380,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A mutating use inside a binding's value or an `if` condition makes an
+  unsigned receiver `&mut self`** (Industrial/voltaic#198, found by #189).
+  Lattice's mode inference walked a binding's value only when the binding had
+  an `else` tail, and never walked an `if` or `while` condition or a `break`
+  value, so `first = self.bump ()` raised nothing and an unsigned member was
+  emitted with `&self`, which rustc rejected as E0596. Both of its walks now
+  visit those sub-expressions. Eight compiler sidecars publish stricter modes
+  (never weaker); the compiler's generated Rust is byte-identical, which
+  `across_the_turn` checks. `crates/voltaic-cli/tests/run/statement_receiver_modes.vlt`
+  runs the case, and `voltaic-lattice`'s `modes.rs` pins each statement form.
+
 - **A guard row with an indented block body may be followed by more rows**
   (Industrial/voltaic#194, found by #119). In a function's guard list and in a
   ladder, a block-bodied row parsed only as the last row: the block was read

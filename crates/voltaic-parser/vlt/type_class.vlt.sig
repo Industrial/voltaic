@@ -7,5 +7,5 @@ class_supers : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError @
 constraints : &mut Parser -> Result<Vec<Constraint>, ParseError> ! fail ParseError @ p shared
 given_clause : &mut Parser -> Result<Option<String>, ParseError> ! fail ParseError @ p shared
 angle_group : &mut Parser -> Option<String> ! none @ p shared
-instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError> ! fail ParseError + panic @ p shared, leading shared, start owned
+instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError> ! fail ParseError + panic @ p owned, leading shared, start owned
 walk_member_for_tails : &ClassMember -> &mut Vec<ParseError> -> () @ member shared, problems shared

@@ -1941,6 +1941,15 @@ because `infer_mode` has never walked an ordinary binding, and widening it would
 change inferred modes for programs this deletion has nothing to do with. That gap
 is recorded here rather than fixed in passing.
 
+**Closed by Industrial/voltaic#198.** Measured on `origin/main` after this
+deletion, the gap was a real miscompile and not only a sidecar under-report: an
+unsigned member whose only `&mut self` use was `first = self.bump ()` inferred
+`@ self shared`, was emitted with `&self`, and rustc rejected it as `E0596`. The
+same was true of a use in an `if` condition, which neither walk had ever visited
+either. Both walks now visit a binding's value with or without a tail, `if` and
+`while` conditions, and `break` values. Eight compiler sidecars moved, every one
+to a stricter mode, and the generated Rust of every crate is byte-identical.
+
 **The retired spelling is `VLT0118`**, the shape `otherwise` and `until` set
 (§10.16): `guard … is … else` at the start of a statement, scanned at depth zero,
 names `Some v = e else …`. Requiring both `is` and `else` keeps the check from

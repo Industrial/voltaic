@@ -8,7 +8,7 @@ leaves : &Expr -> bool @ body shared
 bare : &Expr -> &Expr @ expr shared
 real : &[Expr] -> &[Expr] @ args shared
 method_call : &Expr -> Option<(&str, &Expr, &[Expr])> ! none @ expr shared
-looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt> @ chain shared, at shared, binding shared
+looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt> @ chain shared, at owned, binding shared
 stage_block : &[Stage] -> usize -> Expr -> Span -> Block @ stages shared, index shared, current shared, at owned
 bound : &Ident -> Expr -> Span -> Expr @ binder shared, value shared, at owned
 block : Vec<Stmt> -> Span -> Block @ stmts shared, at owned

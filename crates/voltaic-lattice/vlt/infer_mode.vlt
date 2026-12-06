@@ -81,7 +81,9 @@ collect_calls e found =
       collect_calls value found
     Expr::Block { body, .. } ->
       collect_calls_block body found
-    Expr::If { then_block, r#otherwise, .. } ->
+    Expr::If { condition, then_block, r#otherwise, .. } ->
+      for held in condition.sources ()
+        collect_calls held found
       collect_calls_block then_block found
       if (*r#otherwise).as_ref () is Some other
         collect_calls_block other found
@@ -103,8 +105,13 @@ collect_calls e found =
     Expr::List { items, .. } ->
       for item in items.iter ()
         collect_calls item found
-    Expr::While { body, .. } ->
+    Expr::While { condition, body, .. } ->
+      for held in condition.sources ()
+        collect_calls held found
       collect_calls_block body found
+    Expr::Break { value, .. } ->
+      if (*value).as_ref () is Some held
+        collect_calls held found
     Expr::For { source, body, .. } ->
       collect_calls source found
       collect_calls_block body found
@@ -117,8 +124,8 @@ collect_calls e found =
     Expr::Lambda { body, .. } ->
       collect_calls body found
     Expr::Binding b ->
+      collect_calls (&b.value) found
       if &b.r#otherwise is Some fallback
-        collect_calls (&b.value) found
         collect_calls_block fallback found
     _ ->
       ()
@@ -216,7 +223,9 @@ walk_expr e found escaping =
         walk_expr held found true
     Expr::Block { body, .. } ->
       walk_block body found escaping
-    Expr::If { then_block, r#otherwise, .. } ->
+    Expr::If { condition, then_block, r#otherwise, .. } ->
+      for held in condition.sources ()
+        walk_expr held found false
       walk_block then_block found escaping
       if (*r#otherwise).as_ref () is Some other
         walk_block other found escaping
@@ -229,8 +238,13 @@ walk_expr e found escaping =
     Expr::MacroCall { args, .. } ->
       for a in args.iter ()
         walk_expr a found false
-    Expr::While { body, .. } ->
+    Expr::While { condition, body, .. } ->
+      for held in condition.sources ()
+        walk_expr held found false
       walk_block body found false
+    Expr::Break { value, .. } ->
+      if (*value).as_ref () is Some held
+        walk_expr held found false
     Expr::For { source, body, .. } ->
       walk_expr source found false
       walk_block body found false
@@ -243,8 +257,8 @@ walk_expr e found escaping =
     Expr::Lambda { body, .. } ->
       walk_expr body found false
     Expr::Binding b ->
+      walk_expr (&b.value) found false
       if &b.r#otherwise is Some fallback
-        walk_expr (&b.value) found false
         walk_block fallback found escaping
     _ ->
       ()

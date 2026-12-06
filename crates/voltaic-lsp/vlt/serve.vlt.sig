@@ -14,18 +14,18 @@ set : Uri -> String -> Documents -> () ! none @ uri shared, text shared, self sh
 close : &Uri -> Documents -> () @ uri shared, self shared
 text : &Uri -> Documents -> Option<&str> ! none @ uri shared, self shared
 folding : &str -> Vec<FoldingRange> @ source shared
-formatting : &str -> Option<Vec<TextEdit>> ! none @ source shared
+formatting : &str -> Option<Vec<TextEdit>> ! none @ source owned
 hover : &str -> Position -> Option<Hover> ! none @ source owned, at shared
 innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))> ! none @ items shared, offset shared
 offset_of : &str -> Position -> usize @ source shared, at shared
 position_of : &str -> usize -> Position @ source shared, offset shared
 range_of : &str -> (usize, usize) -> Range @ source owned, span shared
-publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri shared, documents shared
+publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri owned, documents shared
 reply : RequestId -> Result<P, ExtractError<Request>> -> (P -> T) -> Response @ id shared, params shared, handle shared
 semantic_tokens : &str -> SemanticTokensResult @ source shared
 token_index : &TokenKind -> Option<u32> ! none @ kind shared
 symbols : &str -> DocumentSymbolResponse @ source shared
-symbol_of : &Item -> &str -> DocumentSymbol @ item shared, source shared
+symbol_of : &Item -> &str -> DocumentSymbol @ item shared, source owned
 Documents.open field
 Documents.new method
 Documents.set method

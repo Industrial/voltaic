@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> @ toks owned, src_len shared
+parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> @ toks owned, src_len unique
 new : &[Token] -> Parser @ toks shared
-run : usize -> Parser -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> @ src_len owned, self shared
+run : usize -> Parser -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> @ src_len owned, self unique
 program : Parser -> Vec<Item> @ self unique
 items_until_dedent : Parser -> Result<Vec<Item>, ParseError> ! fail ParseError + panic @ self unique
 item : Parser -> Result<Item, ParseError> ! fail ParseError + mut decl + mut self @ self unique
@@ -15,7 +15,7 @@ equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool
 unsigned_equations : Ident -> Vec<Trivia> -> usize -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError @ name shared, leading shared, start owned, reserved shared, ends_on_a_new_name shared, self unique
 statements : Parser -> Result<Block, ParseError> ! fail ParseError + panic @ self unique
 indented_block : Code -> &str -> Parser -> Result<Block, ParseError> ! fail ParseError + mut self + panic @ code shared, message shared, self unique
-statement_block : &str -> Parser -> Result<Block, ParseError> ! fail ParseError @ message shared, self shared
+statement_block : &str -> Parser -> Result<Block, ParseError> ! fail ParseError @ message shared, self unique
 at_statement_end : Parser -> bool @ self shared
 if_statement : Parser -> Result<Expr, ParseError> ! fail ParseError + mut self + panic @ self unique
 inline_body : Parser -> Result<Block, ParseError> ! fail ParseError @ self shared
@@ -24,7 +24,7 @@ guards : Parser -> Result<Vec<Guard>, ParseError> ! fail ParseError @ self uniqu
 is_wildcard : Parser -> bool @ self shared
 names_the_retired_catch_all : Parser -> bool @ self shared
 try_draw : Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut self + panic @ self unique
-try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut self + panic @ self unique
+try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut self + panic @ self owned
 else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut self @ self unique
 one_statement : Expr -> usize -> Parser -> Block @ expr shared, start owned, self shared
 value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut self + panic @ self owned
