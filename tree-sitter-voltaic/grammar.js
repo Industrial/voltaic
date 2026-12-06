@@ -1517,7 +1517,14 @@ module.exports = grammar({
 					// first file to write one.
 					field(
 						"parameters",
-						repeat(choice($.identifier, $.parenthesized_pattern, "mut")),
+						repeat(
+							choice(
+								$.identifier,
+								$.parenthesized_pattern,
+								"mut",
+								$.typed_parameter,
+							),
+						),
 					),
 					"->",
 					// A block modifier is a lambda body too: `move \-> async move`
@@ -1531,6 +1538,13 @@ module.exports = grammar({
 					),
 				),
 			),
+
+		// `\x : u32 y : u32 -> x + y`: a lambda parameter with its type. The
+		// type is one `type_expression`, which is what ends it before the next
+		// parameter, the same rule a constructor's juxtaposed arguments use.
+		// Issue #123.
+		typed_parameter: ($) =>
+			seq(field("name", $.identifier), ":", field("type", $.type_expression)),
 
 		comprehension: ($) =>
 			seq(

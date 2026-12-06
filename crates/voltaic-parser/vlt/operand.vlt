@@ -189,7 +189,7 @@ lambda p =
       (.ident "expected a lambda parameter name" p)?
     ty = if .check (&TokenKind::Colon) p
       .advance p
-      Some (capture_type p "expected a type after `:`" TypeStop::Greedy)?
+      Some (capture_type p "expected a type after `:`" TypeStop::Atom)?
     else
       None
     at = name.span
