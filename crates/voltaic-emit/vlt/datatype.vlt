@@ -77,6 +77,25 @@ field_types d =
 export(crate) writes_its_own_derives : &DataDecl -> bool
 writes_its_own_derives d = d.leading.iter ().any (\t -> .starts_with "derive(" (.trim (.as_str t.text)))
 
+export(crate) writes_derive : &DataDecl -> &str -> bool
+writes_derive d name =
+  mut found = false
+  for t in &d.leading
+    if .strip_prefix "derive(" (.trim (.as_str t.text)) is Some list && .any (\n -> .trim (.trim_end_matches ')' n) == name) (.split ',' list)
+      found := true
+  found
+
+export(crate) error_derives : &DataDecl -> Vec<&str>
+error_derives d =
+  mut names : Vec<&str> = Vec::new ()
+  if !writes_derive d "Debug"
+    .push "Debug" names
+  for i in &d.derives
+    name = .as_str i.text
+    if .is_none (TemplateScope::lookup name) && !.contains (&name) names && !writes_derive d name
+      .push name names
+  names
+
 export(crate) computed_derives : &DataDecl -> Vec<&'static str>
 computed_derives d =
   if d.is_union || writes_its_own_derives d
@@ -124,7 +143,9 @@ as_errors d =
 export(crate) emit_data : &mut Sink<'_> -> &DataDecl -> usize -> ()
 emit_data out d indent =
   if is_error_type d
-    emit_errors out (&as_errors d) indent
+    emit_errors out (&as_errors d) (.as_slice (error_derives d)) indent
+    named : Vec<Ident> = (d.derives.iter ().filter (\i -> .is_some (TemplateScope::lookup (.as_str i.text)))).cloned ().collect ()
+    emit_templates out (&named) d indent
     return ()
   .mark d.span out
   emit_trivia out (&d.leading) indent
@@ -209,14 +230,16 @@ error_message raw =
     i += 1
   (template, args)
 
-export(crate) emit_errors : &mut Sink<'_> -> &ErrorsDecl -> usize -> ()
-emit_errors out d indent =
+export(crate) emit_errors : &mut Sink<'_> -> &ErrorsDecl -> &[&str] -> usize -> ()
+emit_errors out d derives indent =
   .unmark out
   emit_trivia out (&d.leading) indent
   .mark d.span out
   name = &d.name.text
-  pad out indent
-  .push_str "#[derive(Debug)]\n" out
+  if !.is_empty derives
+    joined = .join ", " derives
+    pad out indent
+    .push_str (&format! \-> "\#[derive(#{joined})]\n") out
   pad out indent
   vis = .rust_text d.visibility
   .push_str (&format! \-> "#{vis}enum #{name} {\n") out

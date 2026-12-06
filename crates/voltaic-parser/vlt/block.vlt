@@ -36,8 +36,32 @@ names_the_retired_until p = case &(.peek p).kind of
 export(crate) arm_body : &mut Parser -> Result<Expr, ParseError>
 arm_body p =
   start = (.peek_span p).0
+  if (inline_exit p)? is Some exit
+    body = .one_statement exit start p
+    return Ok (Expr::Block {
+      label = None,
+      body,
+      span = (start, (.prev_span p).1),
+    })
   value = (parse_expr p 0)?
   assign_tail p value start
+
+inline_exit : &mut Parser -> Result<Option<Expr>, ParseError>
+inline_exit p =
+  start = (.peek_span p).0
+  if .check (&TokenKind::Kw Keyword::Return) p
+    .advance p
+    value = if .at_statement_end p
+      None
+    else
+      Some $ Box::new (parse_expr p 0)?
+    return Ok (Some (Expr::Return {
+      value,
+      span = (start, (.prev_span p).1),
+    }))
+  if .check (&TokenKind::Kw Keyword::Break) p || .check (&TokenKind::Kw Keyword::Continue) p
+    return control_flow p
+  Ok None
 
 export(crate) bind_block : &mut Parser -> usize -> Result<Expr, ParseError>
 bind_block p start =

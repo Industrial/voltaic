@@ -47,6 +47,33 @@ fn boxed(e: ConfigError) -> Box<dyn std::error::Error> {
     Box::new(e)
 }
 
+// A `deriving` clause on an error type is merged with the `Debug` the `Error`
+// impl needs, not dropped: before #15 this emitted `#[derive(Debug)]` alone, and
+// `.clone` and `==` below were rustc errors far from the clause.
+#[derive(Debug, Clone, PartialEq)]
+enum FetchError {
+    Timeout(u32),
+    Refused,
+}
+
+#[allow(unused_imports)]
+use FetchError::*;
+
+impl std::fmt::Display for FetchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FetchError::Timeout(_0) => write!(f, "timed out after {}s", _0),
+            FetchError::Refused => write!(f, "refused"),
+        }
+    }
+}
+
+impl std::error::Error for FetchError {}
+
+fn retried(e: &FetchError) -> bool {
+    e.clone() == Timeout(5)
+}
+
 // What has **no** `data` form, stated so the parity claim is exact: generation
 // 1's `from std::num::ParseIntError as Parse` variant. §4.4 is explicit that
 // `From` conversions "are derived from the effect row rather than declared", so
@@ -57,4 +84,10 @@ fn main() {
     println!("{}", shown(&Invalid(String::from("x"), 12)));
     println!("{}", shown(&Closed));
     println!("{}", boxed(Closed));
+    println!(
+        "{} {} {}",
+        retried(&Timeout(5)),
+        retried(&Refused),
+        Timeout(5)
+    );
 }

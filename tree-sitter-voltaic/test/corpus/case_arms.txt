@@ -24,3 +24,52 @@ platform n = case n of
         (pattern_run
           (wildcard))
         (identifier)))))
+
+================================================================
+an inline break, continue or return as an arm body (#15)
+================================================================
+
+f xs =
+  for x in xs
+    case x of
+      None -> break
+      Some 0 -> continue
+      Some 9 -> return 9
+      Some v -> ()
+  0
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (for_statement
+      (identifier)
+      (identifier)
+      (statement_block
+        (expression_statement
+          (case_expression
+            (identifier)
+            (case_arm
+              (pattern_run
+                (type_identifier))
+              (break_statement))
+            (case_arm
+              (pattern_run
+                (type_identifier)
+                (number))
+              (continue_statement))
+            (case_arm
+              (pattern_run
+                (type_identifier)
+                (number))
+              (return_statement
+                (number)))
+            (case_arm
+              (pattern_run
+                (type_identifier)
+                (identifier))
+              (parenthesized))))))
+    (expression_statement
+      (number))))

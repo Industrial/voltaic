@@ -573,7 +573,7 @@ instance (Parser 'a)
     if (control_flow self)? is Some diverging
       return Ok (Some (.one_statement diverging start self))
     .map Some (.inline_body self)
-  one_statement : Expr -> usize -> &self -> Block
+  export(crate) one_statement : Expr -> usize -> &self -> Block
   one_statement expr start self =
     end = (.prev_span self).1
     only = Stmt {
