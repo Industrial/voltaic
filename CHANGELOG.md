@@ -13,6 +13,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Path constraints for refinements** (Industrial/voltaic#164, plan 97 leaf 4).
+  `voltaic_lattice::hypotheses` returns the fragment predicates that hold at a
+  program point: an `if` condition in its branch and its negation in the
+  `else`, a `case` or ladder guard in its arm with the failure of the guards
+  above it, a `while` condition in its body. The rules are one-sided: a
+  condition outside the fragment contributes nothing, and anything that may
+  rebind or change a name drops what was known about it. Engine only: there is
+  no `where` surface or solver yet, and no program changes meaning.
+
 - **`unsafe class`, `unsafe instance` and `extern "C"` exports**
   (Industrial/voltaic#44). `unsafe class Plain` emits `unsafe trait Plain` and
   `unsafe instance Plain Rgb` emits `unsafe impl Plain for Rgb`; `export` goes
@@ -156,6 +165,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   changes.
 
 ### Changed
+
+- **`docs/MIGRATION.md` §7 no longer describes refinements as shipped**
+  (Industrial/voltaic#164). `voltaic check --no-refine` and `VLT0802` were
+  written as if they existed; neither does yet, and the section now says they
+  are planned.
 
 - **`voltaic fmt` prints one layout for signatures, one-expression bodies and
   guard rows** (Industrial/voltaic#119, the owner's decisions F1, F2 and F3

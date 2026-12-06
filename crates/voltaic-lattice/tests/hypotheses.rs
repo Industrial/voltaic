@@ -1,0 +1,181 @@
+//! Path constraints: what a branch tells the solver about a program point.
+//!
+//! Plan 97 (`docs/95 - 97 - Refinements.md`) leaf 4. Proof target 3 is
+//! `get xs i` inside `if i < xs.len`, which can only be discharged if the
+//! branch condition reaches the solver as a hypothesis. `hypotheses` gathers
+//! those, outermost first, from `if` conditions and their `else`, `case` guards
+//! and ladder rows, as fragment predicates.
+//!
+//! # A missing hypothesis is safe, a wrong one is not
+//!
+//! Every hypothesis is an assumption the solver will not question, so the rule
+//! is one-sided: a condition outside the fragment contributes **nothing**, and
+//! anything that might change or shadow a name a hypothesis mentions — a
+//! rebinding, an assignment, a method call on it, passing it on, a loop body
+//! that runs again — drops that hypothesis. A construct the walk does not know
+//! drops them all.
+//!
+//! Every fixture is a file under `tests/hypotheses/`, and marks its program
+//! point with a call to `probe` (or `other`, for a second point).
+
+use std::path::PathBuf;
+
+use voltaic_ast::{FnDecl, Item, Program};
+use voltaic_lattice::{Predicate, hypotheses};
+use voltaic_parser::parse_source;
+
+fn fixture(name: &str) -> (String, Program) {
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/hypotheses")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  (source, program)
+}
+
+fn only_function(program: &Program) -> &FnDecl {
+  program
+    .items
+    .iter()
+    .find_map(|item| match item {
+      Item::Fn(f) => Some(f),
+      _ => None,
+    })
+    .expect("the fixture declares a function")
+}
+
+/// The hypotheses at the marker, rendered, outermost first.
+fn at(name: &str, marker: &str) -> Vec<String> {
+  let (source, program) = fixture(name);
+  let point = source
+    .find(&format!("{marker} "))
+    .unwrap_or_else(|| panic!("{name}.vlt has no `{marker}` marker"));
+  assert_eq!(
+    source.matches(&format!("{marker} ")).count(),
+    1,
+    "{name}.vlt marks `{marker}` more than once"
+  );
+  hypotheses(only_function(&program), point)
+    .iter()
+    .map(Predicate::to_string)
+    .collect()
+}
+
+/// Plan 97 §3's third target: the then-branch knows the condition.
+#[test]
+fn a_then_branch_assumes_its_condition() {
+  assert_eq!(at("branches", "probe"), ["i < len xs"]);
+}
+
+#[test]
+fn an_else_branch_assumes_the_negation() {
+  assert_eq!(at("branches", "other"), ["i >= len xs"]);
+}
+
+#[test]
+fn nested_branches_accumulate_outermost_first() {
+  assert_eq!(at("nested", "probe"), ["i >= 0", "i < len xs"]);
+}
+
+#[test]
+fn a_conjunction_is_split_and_its_negation_is_a_disjunction() {
+  assert_eq!(at("conjunction", "probe"), ["i >= 0", "i < len xs"]);
+  assert_eq!(at("conjunction", "other"), ["i < 0 or i >= len xs"]);
+}
+
+#[test]
+fn a_negated_condition_flips_its_comparison() {
+  assert_eq!(at("negation", "probe"), ["i >= len xs"]);
+  assert_eq!(at("negation", "other"), ["i < len xs"]);
+}
+
+/// The one-sided rule: `i * j` is outside the fragment, so neither branch of
+/// it learns anything, while the enclosing `i >= 0` is still known.
+#[test]
+fn a_condition_outside_the_fragment_contributes_nothing() {
+  assert_eq!(at("outside_fragment", "probe"), ["i >= 0"]);
+  assert_eq!(at("outside_fragment", "other"), ["i >= 0"]);
+}
+
+/// `i < n && f k` holds in the then-branch as two facts, one of which the
+/// fragment can state. Its negation needs both, so the else-branch gets none.
+#[test]
+fn a_partly_admitted_condition_keeps_its_admitted_conjunct_and_negates_nothing() {
+  assert_eq!(at("partial_conjunction", "probe"), ["i < n"]);
+  assert!(at("partial_conjunction", "other").is_empty());
+}
+
+/// `f i` may take `i` by mutable reference, which nothing here can rule out
+/// without types, so a name passed on is a name no longer known.
+#[test]
+fn a_name_passed_to_a_call_is_no_longer_known() {
+  assert!(at("passed_on", "probe").is_empty());
+}
+
+#[test]
+fn a_case_arm_assumes_its_guard_and_the_failure_of_earlier_wildcard_guards() {
+  assert_eq!(at("case_guards", "probe"), ["n <= 10", "n > 0"]);
+  assert_eq!(at("case_guards", "other"), ["n <= 10", "n <= 0"]);
+}
+
+/// An earlier arm whose pattern can fail says nothing when it is skipped: its
+/// guard may never have run.
+#[test]
+fn a_refutable_arm_s_guard_is_not_negated() {
+  assert!(at("case_refutable", "probe").is_empty());
+}
+
+#[test]
+fn a_pattern_binding_shadows_what_was_known_about_the_name() {
+  assert!(at("case_binding", "probe").is_empty());
+  assert_eq!(at("case_binding", "other"), ["n > 0"]);
+}
+
+#[test]
+fn a_ladder_row_assumes_its_guard_and_the_failure_of_the_rows_above() {
+  assert_eq!(at("ladder", "probe"), ["spend <= 100", "spend > 10"]);
+  assert_eq!(at("ladder", "other"), ["spend <= 100", "spend <= 10"]);
+}
+
+#[test]
+fn a_method_call_on_a_name_drops_what_was_known_about_it() {
+  assert!(at("mutation", "probe").is_empty());
+}
+
+#[test]
+fn a_rebinding_drops_what_was_known_about_the_name() {
+  assert!(at("rebinding", "probe").is_empty());
+}
+
+#[test]
+fn a_statement_that_touches_other_names_keeps_the_hypothesis() {
+  assert_eq!(at("unrelated_statement", "probe"), ["i < len xs"]);
+}
+
+#[test]
+fn a_while_body_assumes_its_condition_at_the_top_of_each_iteration() {
+  assert_eq!(at("while_loop", "probe"), ["j < n"]);
+}
+
+/// The body of a loop runs again after its own later statements, so a name
+/// the body assigns is not known at any point inside it.
+#[test]
+fn a_loop_body_that_assigns_a_name_drops_what_was_known_about_it() {
+  assert!(at("loop_mutation", "probe").is_empty());
+}
+
+#[test]
+fn a_lambda_body_keeps_what_its_definition_site_knew() {
+  assert_eq!(at("lambda", "probe"), ["n > 0"]);
+}
+
+#[test]
+fn negation_is_its_own_inverse_on_every_predicate() {
+  for (name, marker) in [("conjunction", "other"), ("case_guards", "other")] {
+    let (source, program) = fixture(name);
+    let point = source.find(&format!("{marker} ")).expect("marked");
+    for held in hypotheses(only_function(&program), point) {
+      assert_eq!(held.negated().negated(), held, "{name}: {held}");
+    }
+  }
+}

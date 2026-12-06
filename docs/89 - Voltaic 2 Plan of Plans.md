@@ -164,7 +164,7 @@ Leaves 4 and 5 are blocked on the surface, like row 95's leaf 3: `@clone` cannot
 written until row 99 admits it, and no inferred borrow can be emitted until the
 emitter consumes the judgement. The engine is ahead of the spelling, deliberately —
 measured against the answer key while the answer key still exists.
-| 97 | Refinements | Predicate extraction, the QF_ALIA fragment, the solver interface and pin, the timeout-is-a-diagnostic policy, `tests/refine/`. | `in-progress` — leaf 1 `done` 2026-11-14 | 94 |
+| 97 | Refinements | Predicate extraction, the QF_ALIA fragment, the solver interface and pin, the timeout-is-a-diagnostic policy, `tests/refine/`. | `in-progress` — leaf 1 `done` 2026-11-14; leaf 4's engine (path constraints) `done` 2026-12-06 | 94 |
 
 Leaf 1 shipped, and it makes the refusal **structural** rather than checked (doc 95
 §10.1): a `Term` is a map from names to integer coefficients, so a product of two

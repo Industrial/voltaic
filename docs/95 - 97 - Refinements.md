@@ -241,7 +241,8 @@ else's code.
 ## 10. Result
 
 In progress. Leaf 1 shipped 2026-11-14: the predicate representation and the fragment
-check. 196 tests in the crate. Clippy clean; gate green at 28 tasks.
+check. 196 tests in the crate. Clippy clean; gate green at 28 tasks. Leaf 4's engine
+shipped 2026-12-06 (#164, a child of #30): the path constraints at a program point, §10.4.
 
 ### 10.1 The representation *is* the fragment, which is stronger than checking it
 
@@ -293,7 +294,7 @@ anything the solver could not decide has been refused before it was called.
 | 1 — extraction and the fragment check | `done` |
 | 2 — the solver interface and the pin | outstanding — §10.2; blocked on a measurement §2.1 requires |
 | 3 — the cache | outstanding, with leaf 2 |
-| 4 — path constraints | outstanding, with leaf 2 |
+| 4 — path constraints | engine `done` 2026-12-06 (§10.4); handing them to a solver waits on leaf 2 |
 | 5 — erasure | outstanding — nothing is emitted yet, so there is nothing to assert the absence of; the assertion belongs with row 99's emitter |
 | 6 — `tests/refine/` and `VLT08xx` fixtures | `done` as `tests/fragment.rs`; the `VLT08xx` UI fixtures wait on row 101, which owns the diagnostic ranges |
 
@@ -301,3 +302,42 @@ The `where` *spelling* is generation 2 surface and so row 99's, like rows 95's l
 96's leaves 4–5 and 98's leaves 1, 2, 4, 5. The pattern is now consistent across four
 rows: **the engines are ahead of the surface by design**, each measured against
 generation 1's own source while that source still states the answers.
+
+### 10.4 Leaf 4: path constraints, and why a missing hypothesis is the safe error
+
+`crates/voltaic-lattice/vlt/hypothesis.vlt` exports `hypotheses`, which takes a function
+and a byte offset and returns the predicates that hold there, outermost first, and
+`admitted`, which reads a condition into the fragment (`read` plus `!`, which negates
+through `Comparison` and De Morgan, so there is still no `Not` node). Where they come
+from:
+
+| Construct | Into the branch |
+|---|---|
+| `if c` | `c`, split at `&&` into one hypothesis per conjunct |
+| its `else` | the negation of `c`, only when every conjunct is in the fragment |
+| a `case` arm's guard | the guard; the arm's pattern binders first drop what was known about those names |
+| an earlier `_ \| g` arm that was skipped | the negation of `g`; a refutable arm's guard says nothing, because it may never have run |
+| a ladder row or a guarded clause | its guard, and the negation of every row above it |
+| a `while` body | the condition, at the top of each iteration |
+
+**A hypothesis is an assumption the solver will not question**, so every rule is
+one-sided. A condition outside the fragment contributes nothing — `i * j < n` gives its
+branches no hypothesis, while an enclosing `i >= 0` is kept — and `i < n && f k` gives
+the then-branch `i < n` and the else-branch nothing, because the negation needs both
+halves. The same rule governs change: a hypothesis is dropped by anything before the
+point that might rebind or modify a name it mentions — a binding, `:=`, a method call
+on it, `&mut` of it, passing it to a call, a loop body that runs again, a lambda body
+that may run more than once — and a construct the walk does not know drops all of them.
+
+**Passing a name to a call drops it, and that is deliberately conservative.** Without
+types, `f i` cannot be told apart from `f` taking `&mut i`, so `tests/hypotheses/passed_on.vlt`
+loses `i < n`. Leaf 2 can narrow this by asking the type engine which arguments are
+`Copy` or shared — the facts are already there, the walk just does not consult them
+yet. It is the right order: a refinement that fails to discharge is a diagnostic the
+user can answer; one discharged by a stale hypothesis is the clause-5 failure.
+
+Not yet a hypothesis: `case n of 0 -> … ; _ -> …` gives the second arm nothing about
+`n`, an early `return` gives the statements after it nothing, and a `for` binder over a
+range says nothing about its bounds. Each is additive and none is needed by §3's target
+3. Tests: `crates/voltaic-lattice/tests/hypotheses.rs`, nineteen of them over
+seventeen fixtures under `tests/hypotheses/`.

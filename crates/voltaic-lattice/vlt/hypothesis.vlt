@@ -1,0 +1,419 @@
+import crate::fragment::read
+import crate::predicate::{LEN, Predicate}
+import voltaic_ast::{BinaryOp, Block, CaseArm, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, Pattern, Span, UnaryOp}
+
+export hypotheses : &FnDecl -> usize -> Vec<Predicate>
+hypotheses declaration at =
+  for clause in declaration.clauses.iter ()
+    mut held = Vec::new ()
+    found = case &clause.body of
+      ClauseBody::Plain block ->
+        in_block block at (&mut held)
+      ClauseBody::Guarded rows ->
+        in_rows rows at (&mut held)
+    if found
+      return held
+  Vec::new ()
+
+export admitted : &Expr -> Option<Predicate>
+admitted e = case e of
+  Expr::Paren { inner, .. } ->
+    admitted inner
+  Expr::Unary { op, operand, .. } | *op == UnaryOp::Not ->
+    Some $ (admitted operand)? .negated ()
+  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::And || *op == BinaryOp::Or ->
+    pair = vec! \-> (admitted lhs)? \-> (admitted rhs)?
+    if *op == BinaryOp::And
+      return Some $ Predicate::All pair
+    Some $ Predicate::Any pair
+  _ ->
+    (read e).ok ()
+
+contains : Span -> usize -> bool
+contains span at = span.0 <= at && at < span.1
+
+holds : &Block -> usize -> bool
+holds block at = block.stmts.iter ().any (\s -> contains (s.expr.span ()) at)
+
+source_of : &ConditionOperand -> &Expr
+source_of operand = case operand of
+  ConditionOperand::Expr held ->
+    held
+  ConditionOperand::Pattern { source, .. } ->
+    source
+
+within : &Condition -> usize -> bool
+within condition at = condition.operands.iter ().any (\o -> contains ((source_of o).span ()) at)
+
+in_block : &Block -> usize -> &mut Vec<Predicate> -> bool
+in_block block at held =
+  for stmt in block.stmts.iter ()
+    if contains (stmt.expr.span ()) at
+      return in_expr (&stmt.expr) at held
+    forget held (&stmt.expr)
+  false
+
+in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool
+in_rows rows at held =
+  for row in rows.iter ()
+    inside = holds (&row.body) at
+    if &row.condition is Some condition
+      if within condition at
+        return in_condition condition at held
+      if inside
+        assume condition held
+        return in_block (&row.body) at held
+      refute condition held
+    if inside
+      return in_block (&row.body) at held
+  false
+
+in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool
+in_condition condition at held =
+  for operand in condition.operands.iter ()
+    source = source_of operand
+    if contains (source.span ()) at
+      return in_expr source at held
+    assume_operand operand held
+  true
+
+in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> bool
+in_arm arm at held =
+  drop_names held (&arm.pattern.binders ())
+  if &arm.r#guard is Some condition
+    if within condition at
+      return in_condition condition at held
+    assume condition held
+  in_expr (&arm.body) at held
+
+in_expr : &Expr -> usize -> &mut Vec<Predicate> -> bool
+in_expr e at held =
+  if !contains (e.span ()) at
+    return false
+  case e of
+    Expr::If { condition, then_block, r#otherwise, .. } ->
+      if within condition at
+        return in_condition condition at held
+      if holds then_block at
+        assume condition held
+        return in_block then_block at held
+      if r#otherwise is Some other && holds other at
+        refute condition held
+        return in_block other at held
+      true
+    Expr::Case { scrutinee, arms, .. } ->
+      if contains (scrutinee.span ()) at
+        return in_expr scrutinee at held
+      forget held scrutinee
+      for arm in arms.iter ()
+        if contains arm.span at
+          return in_arm arm at held
+        if &arm.r#guard is Some condition
+          if arm.pattern is Pattern::Wildcard _
+            refute condition held
+          else
+            forget_condition held condition
+      true
+    Expr::Ladder { rows, .. } ->
+      in_rows rows at held
+      true
+    Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } ->
+      in_block body at held
+      true
+    Expr::While { condition, body, .. } ->
+      forget_block held body
+      forget_condition held condition
+      if within condition at
+        return in_condition condition at held
+      if holds body at
+        assume condition held
+        return in_block body at held
+      true
+    Expr::For { binder, source, body, .. } ->
+      if contains (source.span ()) at
+        return in_expr source at held
+      forget held source
+      forget_block held body
+      drop_names held (std::slice::from_ref $ &binder.text)
+      in_block body at held
+      true
+    Expr::Loop { body, .. } ->
+      forget_block held body
+      in_block body at held
+      true
+    Expr::Lambda { params, body, .. } ->
+      forget held body
+      names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec<String>
+      drop_names held (&names)
+      in_expr body at held
+      true
+    Expr::Binding b ->
+      if contains (b.value.span ()) at
+        return in_expr (&b.value) at held
+      forget held (&b.value)
+      if &b.r#otherwise is Some other
+        in_block other at held
+      true
+    _ ->
+      if operands e is Some list
+        for child in list.iter ()
+          if contains (child.span ()) at
+            for other in list.iter ()
+              if other.span () != child.span ()
+                forget held other
+            return in_expr child at held
+        return true
+      held.clear ()
+      true
+
+assume : &Condition -> &mut Vec<Predicate> -> ()
+assume condition held =
+  for operand in condition.operands.iter ()
+    assume_operand operand held
+  ()
+
+assume_operand : &ConditionOperand -> &mut Vec<Predicate> -> ()
+assume_operand operand held =
+  case operand of
+    ConditionOperand::Expr source ->
+      conjuncts source held
+      forget held source
+    ConditionOperand::Pattern { pattern, source } ->
+      forget held source
+      drop_names held (&pattern.binders ())
+  ()
+
+refute : &Condition -> &mut Vec<Predicate> -> ()
+refute condition held =
+  mut parts = Vec::new ()
+  mut whole = true
+  for operand in condition.operands.iter ()
+    case operand of
+      ConditionOperand::Expr source ->
+        if admitted source is Some p
+          parts.push p
+        else
+          whole := false
+      ConditionOperand::Pattern { .. } ->
+        whole := false
+  if whole
+    spread ((Predicate::All parts).negated ()) held
+  forget_condition held condition
+  ()
+
+conjuncts : &Expr -> &mut Vec<Predicate> -> ()
+conjuncts e held =
+  case e of
+    Expr::Paren { inner, .. } ->
+      conjuncts inner held
+    Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::And ->
+      conjuncts lhs held
+      conjuncts rhs held
+    _ ->
+      if admitted e is Some p
+        spread p held
+  ()
+
+spread : Predicate -> &mut Vec<Predicate> -> ()
+spread p held =
+  case p of
+    Predicate::All parts ->
+      for part in parts
+        spread part held
+    Predicate::Any parts | parts.len () == 1 ->
+      for part in parts
+        spread part held
+    other ->
+      held.push other
+  ()
+
+root_of : &str -> String
+root_of mention =
+  bare = (mention.strip_prefix LEN).unwrap_or mention
+  head = (bare.split '.').next ()
+  (head.unwrap_or bare).to_string ()
+
+drop_names : &mut Vec<Predicate> -> &[String] -> ()
+drop_names held names =
+  held.retain (\p -> !p.mentions ().iter ().any (\m -> names.contains (&root_of m)))
+  ()
+
+settle : &mut Vec<Predicate> -> bool -> &[String] -> ()
+settle held understood names =
+  if understood
+    drop_names held names
+  else
+    held.clear ()
+  ()
+
+forget : &mut Vec<Predicate> -> &Expr -> ()
+forget held e =
+  mut names = Vec::new ()
+  understood = touch e (&mut names)
+  settle held understood (&names)
+  ()
+
+forget_block : &mut Vec<Predicate> -> &Block -> ()
+forget_block held block =
+  mut names = Vec::new ()
+  understood = touch_block block (&mut names)
+  settle held understood (&names)
+  ()
+
+forget_condition : &mut Vec<Predicate> -> &Condition -> ()
+forget_condition held condition =
+  mut names = Vec::new ()
+  understood = touch_condition condition (&mut names)
+  settle held understood (&names)
+  ()
+
+operands : &Expr -> Option<Vec<&Expr>>
+operands e = case e of
+  Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } ->
+    Some $ Vec::new ()
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+    Some ([inner.as_ref ()] : Vec<&Expr>)
+  Expr::Field { recv, .. } ->
+    Some ([recv.as_ref ()] : Vec<&Expr>)
+  Expr::Unary { operand, .. } ->
+    Some ([operand.as_ref ()] : Vec<&Expr>)
+  Expr::Binary { lhs, rhs, .. } ->
+    Some ([lhs.as_ref (), rhs.as_ref ()] : Vec<&Expr>)
+  Expr::Index { recv, index, .. } ->
+    Some ([recv.as_ref (), index.as_ref ()] : Vec<&Expr>)
+  Expr::Assign { target, value, .. } ->
+    Some ([target.as_ref (), value.as_ref ()] : Vec<&Expr>)
+  Expr::Call { callee, args, .. } ->
+    mut out = [callee.as_ref ()] : Vec<&Expr>
+    out.extend (args.iter ())
+    Some out
+  Expr::Dot { recv, args, .. } ->
+    mut out = [recv.as_ref ()] : Vec<&Expr>
+    out.extend (args.iter ())
+    Some out
+  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+    Some $ items.iter ().collect ()
+  Expr::MacroCall { args, .. } ->
+    Some $ args.iter ().collect ()
+  Expr::Return { value, .. } or Expr::Break { value, .. } ->
+    Some $ (value.iter ().map (\v -> v.as_ref ())).collect ()
+  _ ->
+    None
+
+name_root : &Expr -> &mut Vec<String> -> ()
+name_root e out =
+  case e of
+    Expr::Ident name ->
+      out.push (name.text.clone ())
+    Expr::Field { recv, .. } or Expr::Index { recv, .. } ->
+      name_root recv out
+    Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } ->
+      name_root inner out
+    Expr::Unary { operand, .. } ->
+      name_root operand out
+    _ ->
+      ()
+  ()
+
+passed : &[Expr] -> &mut Vec<String> -> bool
+passed args out =
+  for arg in args.iter ()
+    name_root arg out
+    if !touch arg out
+      return false
+  true
+
+touch_block : &Block -> &mut Vec<String> -> bool
+touch_block block out =
+  for stmt in block.stmts.iter ()
+    if !touch (&stmt.expr) out
+      return false
+  true
+
+touch_condition : &Condition -> &mut Vec<String> -> bool
+touch_condition condition out =
+  for operand in condition.operands.iter ()
+    if operand is ConditionOperand::Pattern { pattern, .. }
+      out.extend (pattern.binders ())
+    if !touch (source_of operand) out
+      return false
+  true
+
+touch_rows : &[Guard] -> &mut Vec<String> -> bool
+touch_rows rows out =
+  for row in rows.iter ()
+    if &row.condition is Some condition && !touch_condition condition out
+      return false
+    if !touch_block (&row.body) out
+      return false
+  true
+
+touch : &Expr -> &mut Vec<String> -> bool
+touch e out = case e of
+  Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } ->
+    true
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+    touch inner out
+  Expr::Field { recv, .. } ->
+    touch recv out
+  Expr::Unary { op, operand, .. } ->
+    if *op == UnaryOp::RefMut
+      name_root operand out
+    touch operand out
+  Expr::Binary { lhs, rhs, .. } ->
+    touch lhs out && touch rhs out
+  Expr::Index { recv, index, .. } ->
+    touch recv out && touch index out
+  Expr::Call { callee, args, .. } ->
+    name_root callee out
+    touch callee out && passed args out
+  Expr::Dot { recv, args, .. } ->
+    name_root recv out
+    touch recv out && passed args out
+  Expr::MacroCall { args, .. } ->
+    passed args out
+  Expr::Assign { target, value, .. } ->
+    name_root target out
+    touch target out && touch value out
+  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+    passed items out
+  Expr::Return { value, .. } or Expr::Break { value, .. } ->
+    if value is Some inner
+      return touch inner out
+    true
+  Expr::Binding b ->
+    out.extend (b.pattern.binders ())
+    if &b.r#otherwise is Some other && !touch_block other out
+      return false
+    touch (&b.value) out
+  Expr::If { condition, then_block, r#otherwise, .. } ->
+    if !(touch_condition condition out && touch_block then_block out)
+      return false
+    if r#otherwise is Some other
+      return touch_block other out
+    true
+  Expr::Case { scrutinee, arms, .. } ->
+    if !touch scrutinee out
+      return false
+    for arm in arms.iter ()
+      out.extend (arm.pattern.binders ())
+      if &arm.r#guard is Some condition && !touch_condition condition out
+        return false
+      if !touch (&arm.body) out
+        return false
+    true
+  Expr::Ladder { rows, .. } ->
+    touch_rows rows out
+  Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::Loop { body, .. } ->
+    touch_block body out
+  Expr::While { condition, body, .. } ->
+    touch_condition condition out && touch_block body out
+  Expr::For { binder, source, body, .. } ->
+    out.push (binder.text.clone ())
+    touch source out && touch_block body out
+  Expr::Lambda { params, body, .. } ->
+    for p in params.iter ()
+      out.push (p.name.text.clone ())
+    touch body out
+  _ ->
+    false

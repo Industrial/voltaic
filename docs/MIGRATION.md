@@ -330,16 +330,21 @@ Until then: write the impl out per type, or use a proc-macro crate.
 
 Voltaic 2 solves where Voltaic 1 only transcribed. Three of the four stages are bounded
 by construction — effect rows in at most 7 iterations per binding, modes in at most 2,
-types linear in program size. The fourth, refinements, is the one with a policy:
+types linear in program size. The fourth, refinements, is the one with a policy.
 
-- the solver runs **only** on definitions with a refinement in scope, so a crate with
-  no refinements pays nothing;
-- queries are cached;
-- a timeout is a **diagnostic** (`VLT0802`), never a pass;
-- `voltaic check --no-refine` skips the stage for a fast local loop.
+**Refinements are not shipped yet.** Plan 97 (`docs/95 - 97 - Refinements.md`) has built
+the engine half — the fragment check and the path constraints a branch contributes — but
+there is no `where` on a parameter, no solver, no `VLT08xx` diagnostic and no
+`--no-refine` flag today. What follows is the **planned** policy, so you know what to
+expect when the stage lands:
 
-If a build gets slower than you can explain, `voltaic check --no-refine` is the first
-thing to try, and the difference tells you whether refinements are the cause.
+- the solver will run **only** on definitions with a refinement in scope, so a crate
+  with no refinements pays nothing;
+- queries will be cached;
+- a timeout will be a **diagnostic** (planned as `VLT0802`), never a pass;
+- a planned `voltaic check --no-refine` will skip the stage for a fast local loop.
+
+Until then a slow build is not refinements: none of your code reaches a solver.
 
 ---
 

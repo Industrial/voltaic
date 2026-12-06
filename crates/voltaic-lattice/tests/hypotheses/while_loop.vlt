@@ -1,0 +1,7 @@
+count : usize -> usize -> usize
+count i n =
+  mut j = i
+  while j < n
+    probe j
+    j := j + 1
+  j

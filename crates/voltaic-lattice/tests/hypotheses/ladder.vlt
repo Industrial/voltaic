@@ -1,0 +1,5 @@
+tier : i64 -> i64
+tier spend
+  | spend > 100 = 3
+  | spend > 10  = probe spend
+  | _           = other spend
