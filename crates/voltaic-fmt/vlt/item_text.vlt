@@ -72,7 +72,11 @@ class_text decl indent source =
     format! \-> "#{(.join ", " names)} => "
   params : String = (decl.params.iter ().map (\p -> format! \-> " #{p.text}")).collect ()
   vis = visibility_text $ &decl.visibility
-  header = format! \-> "#{vis}class #{supers}#{decl.name.text}#{params}"
+  marker = if decl.is_unsafe
+    "unsafe "
+  else
+    ""
+  header = format! \-> "#{vis}#{marker}class #{supers}#{decl.name.text}#{params}"
   if decl.members.is_empty ()
     return header
   printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
@@ -323,7 +327,11 @@ instance_text decl indent source =
       format! \-> "given #{text} "
     None ->
       String::new ()
-  header = format! \-> "instance #{binder}#{constraints}#{r#class}#{target}"
+  marker = if decl.is_unsafe
+    "unsafe "
+  else
+    ""
+  header = format! \-> "#{marker}instance #{binder}#{constraints}#{r#class}#{target}"
   if decl.members.is_empty ()
     return header
   printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()

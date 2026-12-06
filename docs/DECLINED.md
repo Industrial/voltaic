@@ -358,5 +358,7 @@ Worth stating, because the difference is the whole point of this document being 
 - **Macro definition** is **both**, and is the one construct in that position: doc 03 §23 item
   3 declines it explicitly — *"accept permanently that Voltaic macros require inline Rust"* —
   and it is also unreachable. It appears in both documents, deliberately.
-- **`as` casts, `unsafe trait`, `unsafe impl` and the FFI export direction** are gaps nobody
-  decided on. They are in `docs/GRAMMAR.md`, not here.
+- **`as` casts** are a gap nobody decided on. It is in `docs/GRAMMAR.md`, not here.
+  `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with it until
+  issue #44 made them reachable as `unsafe class`, `unsafe instance` and an `extern "C"`
+  signature marker.

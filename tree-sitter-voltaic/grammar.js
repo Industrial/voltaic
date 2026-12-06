@@ -359,6 +359,8 @@ module.exports = grammar({
 		class_declaration: ($) =>
 			seq(
 				optional($.visibility),
+				// Issue #44: `unsafe class` is Rust's `unsafe trait`.
+				optional("unsafe"),
 				"class",
 				optional($.class_supers),
 				field("name", $.type_identifier),
@@ -456,6 +458,8 @@ module.exports = grammar({
 
 		instance_declaration: ($) =>
 			seq(
+				// Issue #44: `unsafe instance` is Rust's `unsafe impl`.
+				optional("unsafe"),
 				"instance",
 				// Plan 84 leaf 4's verbatim binder, which is what closes
 				// `blanket_impl`. Exclusive with `constraints` in the compiler
@@ -671,6 +675,10 @@ module.exports = grammar({
 				// Plan 45 leaf 2's `unsafe fn` marker, in the signature for
 				// `async`'s reason: it sits inside the type run.
 				"unsafe",
+				// Issue #44's FFI export marker, `extern "C"`, after `unsafe` as
+				// Rust's function qualifiers order it. The ABI is a string.
+				"extern",
+				$.string,
 				// `&mut T`, and plan 67's `&mut self`. A reserved word, so it is not
 				// reached through `$.identifier` — and until plan 67 nothing in the
 				// corpus had a `&mut` in a signature at all, so `increment : &mut

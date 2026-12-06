@@ -43,6 +43,7 @@ class_decl p leading start visibility =
     supers,
     members,
     visibility,
+    is_unsafe = false,
     span = (start, p.prev_span ().1),
     leading,
   })
@@ -270,6 +271,7 @@ instance_decl p leading start =
     constraints = limits,
     r#given = binder,
     members,
+    is_unsafe = false,
     span = (start, p.prev_span ().1),
     leading,
   })

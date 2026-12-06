@@ -74,10 +74,10 @@ use crate::shape::{
   has_a_binding_else_tail, has_a_block_valued_binding, has_a_late_receiver,
   has_a_local_declaration, has_a_parameterised_class, has_an_associated_function,
   has_associated_const, has_async_marker, has_const_item, has_const_marker, has_doc_comment,
-  has_fenced_comment, has_ident, has_inner_attribute, has_interpolation, has_line_comment,
-  has_lowering_attribute, has_outer_attribute, has_raw_ident, has_shadowing, has_signature_line,
-  has_static_item, has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_unit_struct,
-  has_unsafe_marker,
+  has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
+  has_line_comment, has_lowering_attribute, has_outer_attribute, has_raw_ident, has_shadowing,
+  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
+  has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -380,6 +380,14 @@ const WITNESSES: &[Covers] = &[
     ),
   },
   Covers {
+    row: "extern \"C\" fn (export)",
+    spelling: "`voltaic_increment : extern \"C\" i32 -> i32`",
+    witness: Witness::Shape(
+      "an `extern` marker inside a signature's type run",
+      has_extern_marker,
+    ),
+  },
+  Covers {
     row: "Structs (braced)",
     spelling: "`data Point = Point { x : i32 }`",
     witness: Witness::Toks(&["data", "«id»", "=", "«id»", "{"]),
@@ -429,6 +437,11 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["class"]),
   },
   Covers {
+    row: "unsafe trait",
+    spelling: "`unsafe class Plain`",
+    witness: Witness::Toks(&["unsafe", "class"]),
+  },
+  Covers {
     row: "Generic traits",
     spelling: "`class Scale t`, which is `trait Scale<T>`",
     witness: Witness::Shape(
@@ -440,6 +453,11 @@ const WITNESSES: &[Covers] = &[
     row: "Impls, inherent and trait",
     spelling: "`instance Shape Square`",
     witness: Witness::Toks(&["instance"]),
+  },
+  Covers {
+    row: "unsafe impl",
+    spelling: "`unsafe instance Plain Rgb`",
+    witness: Witness::Toks(&["unsafe", "instance"]),
   },
   Covers {
     row: "Two impls of one trait for one type",

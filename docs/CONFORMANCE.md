@@ -36,13 +36,10 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | Blocker | Occurrences |
 |---|---:|
 | `as` cast | 0 |
-| `unsafe trait` | 0 |
-| `unsafe impl` | 0 |
-| `extern "C" fn` | 0 |
 | Macro definition | 0 |
 | `\|` or-pattern | *not counted* |
 
-**All five remaining gaps are zero**, which is the result doc 02 §4.8 did not expect: `as` casts, `unsafe trait`, `unsafe impl`, `extern "C" fn` and `macro_rules!` are real gaps and were never *this* obstacle. Only a count could say so — and the same count is what identified the one that was. This sentence said *four* of five, naming the `as` cast as the exception, which stopped being true when the compiler's own source lost its last cast.
+**Both remaining gaps are zero**, which is the result doc 02 §4.8 did not expect: `as` casts and `macro_rules!` are real gaps and were never *this* obstacle. Only a count could say so — and the same count is what identified the one that was. This sentence said *four* of five, naming the `as` cast as the exception, which stopped being true when the compiler's own source lost its last cast; and *five*, until issue #44 made `unsafe trait`, `unsafe impl` and `extern "C" fn` reachable.
 
 `\|` or-patterns are **not counted** rather than estimated. The counter is line-based, and no line-based pattern separates a pattern alternative from a bitwise or; a wrong number would be worse than an empty cell.
 

@@ -64,22 +64,14 @@ fn is_cast(line: &str) -> bool {
 /// `UNREACHABLE` in `docs/GRAMMAR.md`"* — a `SUGARED` row in this table would
 /// make the document wrong about itself, and plan 46's rule is that the two
 /// cannot be allowed to disagree.
+///
+/// **`unsafe trait`, `unsafe impl` and `extern "C" fn` left it at issue #44**,
+/// for the same reason: `unsafe class`, `unsafe instance` and the `extern "C"`
+/// signature marker made all three `SUGARED`.
 const BLOCKERS: &[Blocker] = &[
   Blocker {
     name: "`as` cast",
     matches: is_cast,
-  },
-  Blocker {
-    name: "`unsafe trait`",
-    matches: |l| l.contains("unsafe trait "),
-  },
-  Blocker {
-    name: "`unsafe impl`",
-    matches: |l| l.contains("unsafe impl "),
-  },
-  Blocker {
-    name: "`extern \"C\" fn`",
-    matches: |l| l.contains("extern \"") && l.contains("\" fn"),
   },
   Blocker {
     name: "Macro definition",
@@ -296,12 +288,13 @@ fn render(root: &Path) -> String {
   }
   let _ = writeln!(out, "| `\\|` or-pattern | *not counted* |");
   out.push_str(
-    "\n**All five remaining gaps are zero**, which is the result doc 02 §4.8 did \
-     not expect: `as` casts, `unsafe trait`, `unsafe impl`, `extern \"C\" fn` and \
-     `macro_rules!` are real gaps and were never *this* obstacle. Only a count could \
-     say so — and the same count is what identified the one that was. This sentence \
-     said *four* of five, naming the `as` cast as the exception, which stopped being \
-     true when the compiler's own source lost its last cast.\n\n\
+    "\n**Both remaining gaps are zero**, which is the result doc 02 §4.8 did \
+     not expect: `as` casts and `macro_rules!` are real gaps and were never *this* \
+     obstacle. Only a count could say so — and the same count is what identified the \
+     one that was. This sentence said *four* of five, naming the `as` cast as the \
+     exception, which stopped being true when the compiler's own source lost its last \
+     cast; and *five*, until issue #44 made `unsafe trait`, `unsafe impl` and \
+     `extern \"C\" fn` reachable.\n\n\
      `\\|` or-patterns are **not counted** rather than estimated. The counter is line-based, \
      and no line-based pattern separates a pattern alternative from a bitwise or; a wrong \
      number would be worse than an empty cell.\n\n---\n\n## By crate\n\n",
