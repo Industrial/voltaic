@@ -237,7 +237,8 @@ store** rather than in this one, for exactly Emerald's reason.
 Partial. The **SOLVE stage reaches diagnostics**, which every leaf below assumes and
 none of them lists: before this, `voltaic-lattice` was a library with no caller in the
 pipeline, and §5's criteria are all unreachable from a solver nothing invokes. Leaves
-1 and 3–6 remain, and §10.4 is why leaf 1 has to come before any of them.
+2, 3 and 4 have shipped (§10.10, §10.7). Leaves 1, 5 and 6 remain — leaf 6 begun for
+`VLT1004` alone, §10.12 — and §10.4 is why leaf 1 has to come before the others.
 
 ### 10.1 What shipped
 
@@ -339,6 +340,14 @@ it is a weaker claim than it looks: the stage is quiet because it is *restricted
 because inference is complete. Widening what Lattice is entitled to say is leaves 1–6
 and rows 95–97, and each widening has to re-measure this.
 
+### 10.6 Registration, again
+
+The driver taking `voltaic-lattice` propagated into the **transitive** closure of four
+other crates — `voltaic-bench`, `voltaic-lsp`, `voltaic-mcp`, `voltaic-seed` — and
+`moon_project_graph.rs` named all four. `dependency_sources` is a transitive list and a
+new edge anywhere above a crate changes it, which is exactly the hole AGENTS.md records
+`deps` not closing.
+
 ### 10.7 Leaves 3 and 4
 
 **Leaf 3 — provenance rendering.** `steps` returns the chain as structured
@@ -432,6 +441,9 @@ warning[VLT1004]: `wrong` cannot be both bool and u64
   = help: pinned by an ascription. Run `voltaic sig --why wrong` for the constraint chain.
 ```
 
+That is the file as leaf 2 blessed it, and its first thirteen lines are unchanged; §10.12
+replaced the help line and put the inferred signature above it.
+
 `enclosing` finds the **innermost** definition containing the constraint's span —
 innermost, not first, which is what makes §1.4's `where`-group rule fall out
 rather than need a special case: a nested definition's span is strictly inside
@@ -479,10 +491,37 @@ EOF-anchored span, including the one above. The guard is a comparison before the
 subtraction. An arithmetic panic inside the *diagnostic renderer* is the worst
 place for one, because the compiler then fails while trying to explain a failure.
 
-### 10.6 Registration, again
+### 10.12 Leaf 6, begun: `VLT1004` names its fix
 
-The driver taking `voltaic-lattice` propagated into the **transitive** closure of four
-other crates — `voltaic-bench`, `voltaic-lsp`, `voltaic-mcp`, `voltaic-seed` — and
-`moon_project_graph.rs` named all four. `dependency_sources` is a transitive list and a
-new edge anywhere above a crate changes it, which is exactly the hole AGENTS.md records
-`deps` not closing.
+The anchor fixture now ends:
+
+```
+19 | wrong = true
+   |       ^^^^^^ inferred bool here, an equation's body returns this
+  = `wrong`'s inferred signature is `bool`
+  = help: pinned by an ascription. Either change `u64` in the ascription to `bool`, or change the expression it pins to a value of type `u64`. Run `voltaic sig --why wrong` for the constraint chain.
+```
+
+**The suggestion names an edit, and only for an ascription.** A contradiction is a `Unify`
+between two names the programmer wrote (§10.2), so when the reason is `Ascribed` there are
+exactly two edits that remove it: the written type, or the expression it pins. Both are
+named with the types filled in. Any other reason keeps the old help, because naming an edit
+for a constraint Lattice derived would be a guess; and nothing suggests `@clone`, `--fix` or
+a cast, which are not surface today (`as` is in `tests/unreachable/`).
+
+**§1.4's signature line is a note, not part of the help.** `Diagnostic` grew `notes`, a
+`Vec<String>` the plain renderer prints as `= …` lines before the help, the graphical one
+folds into miette's help, and the language server appends to the message. A `Vec` for
+§10.10's reason: the next code that needs a second line should not have to choose which to
+drop. The signature is the type `voltaic sig` prints, row included and modes left out.
+
+**The primary caret was never missing.** The triage of #34 read `lattice_conflict.stderr`
+with no caret line under `18 | wrong : u64` and suspected the renderer. The file has the
+caret; the copy that was read came through a shell wrapper whose output compression drops
+lines made only of punctuation. `voltaic build --plain` and `git show` piped to `sed` both
+print it, so the renderer was not changed. A blessed expectation is read with a tool that
+shows bytes, or it is not read.
+
+`ascription_is_not_a_cast.stderr` gained the same two lines, which is the shape where the
+second edit is the useful one: the ascription is inline, and the edit that keeps the signature
+is a value of type `u8`, not a cast.

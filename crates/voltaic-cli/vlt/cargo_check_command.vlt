@@ -117,6 +117,7 @@ compiler_message line here =
     message = rustc.message,
     span = (start, end),
     related = Vec::new (),
+    notes = Vec::new (),
     help = note,
     path = shown (&generated) here,
     source,

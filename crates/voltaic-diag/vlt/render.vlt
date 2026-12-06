@@ -98,9 +98,20 @@ plain_one d =
       pad = " ".repeat (caret - 1)
       carets = "^".repeat (clamped_width (&d.source) where_other caret)
       _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
+  for note in d.notes.iter ()
+    _ = writeln! \-> out \-> "  = #{note}"
   if &d.help is Some help
     _ = writeln! \-> out \-> "  = help: #{help}"
   out
+
+explained : &Diagnostic -> Option<String>
+explained d =
+  mut lines = d.notes.clone ()
+  if &d.help is Some help
+    lines.push (help.clone ())
+  if lines.is_empty ()
+    return None
+  Some $ lines.join "\n"
 
 graphical_one : &Diagnostic -> String
 graphical_one d = format! \-> "#{(miette::Report::new (Reportable::new d)):?}"
@@ -119,7 +130,7 @@ instance Reportable
   new d = Reportable {
     message = d.message.clone (),
     code = d.code.text (),
-    help = d.help.clone (),
+    help = explained d,
     span = anchor_span (&d.source) d.span,
     source = (miette::NamedSource::new (&d.path) (d.source.clone ())).with_language "Rust",
     severity = d.severity,

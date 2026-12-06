@@ -11,4 +11,5 @@ warning[VLT1004]: `narrow_by_ascription` cannot be both i32 and u8
    |
 28 | narrow_by_ascription n = n : u8
    |                      ^ inferred i32 here, pinned by an ascription
-  = help: pinned by an ascription. Run `voltaic sig --why narrow_by_ascription` for the constraint chain.
+  = `narrow_by_ascription`'s inferred signature is `i32 -> u8`
+  = help: pinned by an ascription. Either change `u8` in the ascription to `i32`, or change the expression it pins to a value of type `u8`. Run `voltaic sig --why narrow_by_ascription` for the constraint chain.

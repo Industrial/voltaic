@@ -13,6 +13,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`VLT1004` names its fix and states the inferred signature**
+  (Industrial/voltaic#166, plan 101 leaf 6, begun). When the conflict comes
+  from an ascription, the help names both edits that would remove it, with the
+  types filled in: change the written type, or change the expression it pins.
+  A new note line, `` `wrong`'s inferred signature is `bool` ``, states the
+  judgement the author did not write. `voltaic_diag::Diagnostic` gains a
+  `notes : Vec<String>` field for it (a struct literal must now set it), printed
+  as `= …` lines before the help, folded into miette's help in the graphical
+  renderer and appended to the message by the language server.
+
 - **Path constraints for refinements** (Industrial/voltaic#164, plan 97 leaf 4).
   `voltaic_lattice::hypotheses` returns the fragment predicates that hold at a
   program point: an `if` condition in its branch and its negation in the

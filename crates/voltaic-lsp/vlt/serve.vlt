@@ -214,11 +214,11 @@ diagnostics uri source =
 
 export(crate) convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic
 convert diagnostic source =
-  message = case &diagnostic.help of
-    Some help ->
-      format! \-> "#{diagnostic.message}\nhelp: #{help}"
-    None ->
-      diagnostic.message.clone ()
+  mut message = diagnostic.message.clone ()
+  for note in diagnostic.notes.iter ()
+    message.push_str (&format! \-> "\n#{note}")
+  if &diagnostic.help is Some help
+    message.push_str (&format! \-> "\nhelp: #{help}")
   severity = if diagnostic.severity.is_fatal ()
     DiagnosticSeverity::ERROR
   else

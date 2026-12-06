@@ -9,6 +9,7 @@ Diagnostic.severity field
 Diagnostic.message field
 Diagnostic.span field
 Diagnostic.related field
+Diagnostic.notes field
 Diagnostic.help field
 Diagnostic.path field
 Diagnostic.source field
