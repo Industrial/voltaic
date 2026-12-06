@@ -27,7 +27,7 @@
 //! passes an equality assertion for the worst possible reason.
 
 use std::path::{Path, PathBuf};
-use voltaic_bench::{Pair, function_ir, pairs, rustc_path};
+use voltaic_bench::{Pair, function_asm, function_ir, pairs, rustc_path};
 
 fn root() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -88,15 +88,24 @@ fn hand_written(pair: &Pair) -> String {
 /// A rewrite of the *input to rustc*, not of the emitter's output as a
 /// product: the visibility is irrelevant to the claim and necessary to measure
 /// it.
+///
+/// A struct's fields need `pub` too, or the hand-written half's `inner.x` has
+/// nothing to read. Only the lines between a top-level `struct … {` and its
+/// closing `}` are fields: a struct *literal* inside a function body has the
+/// same `name: value,` shape, and `specialised_closure` writes one in a
+/// `match` arm and in a closure, where a `pub` would not compile.
 fn as_library(rust: &str) -> String {
+  let mut in_struct = false;
   rust
     .lines()
     .map(|line| {
       if line.starts_with("fn ") || line.starts_with("struct ") {
+        in_struct = line.starts_with("struct ") && line.trim_end().ends_with('{');
         format!("pub {line}")
-      } else if line.starts_with("    ") && line.trim_end().ends_with(',') && line.contains(": ") {
-        // A struct's fields need `pub` too, or the hand-written half's
-        // `inner.x` has nothing to read.
+      } else if in_struct && line == "}" {
+        in_struct = false;
+        line.to_string()
+      } else if in_struct && line.starts_with("    ") {
         format!("    pub {}", line.trim_start())
       } else {
         line.to_string()
@@ -231,5 +240,123 @@ fn the_comparison_can_fail() {
     generated_ir, hand_ir,
     "`{NEGATIVE}`'s two sides are deliberately not equivalent, so their IR \
      must differ — if it does not, the comparison is not comparing anything"
+  );
+}
+
+/// A pair's **flat twin**: the same function written as a Rust author would
+/// write it with no helper at all, under `benchmarks/flat/<stem>.rs`.
+///
+/// `the_lowerings_are_free` compares against the hand-written equivalent of
+/// what the specialiser generates, so it gates that the class, instance,
+/// template and `do` add nothing over that helper. Against the flat twin the IR
+/// differs by inlining residue (alias-scope metadata, `.i` labels) that never
+/// reaches the machine, so the claim against the flat twin is made one level
+/// down: the optimised machine code of the function.
+fn flat_twin(pair: &Pair) -> Option<PathBuf> {
+  let path = root()
+    .join("benchmarks/flat")
+    .join(format!("{}.rs", pair.stem));
+  path.is_file().then_some(path)
+}
+
+/// Doc 103 §10.2, measured once by hand at 0.4.0 and gated here since #84:
+/// every pair with a flat twin compiles, under `-O`, to the **same machine
+/// code** as that twin, line for line after directives, comments and local
+/// label numbers are dropped.
+///
+/// Deterministic for the same reason the IR comparison is: both halves go
+/// through the same rustc, with the same flags, for the same target, in the
+/// same run. What it does not claim is that the listing is the same on every
+/// target, only that the two halves agree on the one they were built for.
+///
+/// `specialised_option` has no flat twin, and that is a finding rather than an
+/// omission: against `let a = x?; let b = y?; Some((a, b))` its x86-64 code
+/// differs in one instruction's operand order (`testl %esi, %ecx` against
+/// `testl %ecx, %esi`), which is the same instruction semantically and not
+/// the same bytes. A gate that admitted it would have to normalise commutative
+/// operands, which is a weaker claim than *identical*.
+#[test]
+fn the_specialised_copies_are_flat_machine_code() {
+  assert!(rustc_path().is_some(), "no verified rustc");
+
+  let found = pairs(&root());
+  let flat_dir = root().join("benchmarks/flat");
+  for entry in std::fs::read_dir(&flat_dir).expect("benchmarks/flat should exist") {
+    let path = entry.expect("should list").path();
+    let stem = path
+      .file_stem()
+      .and_then(|s| s.to_str())
+      .unwrap_or_default()
+      .to_string();
+    assert!(
+      found.iter().any(|pair| pair.stem == stem),
+      "{} is a flat twin of no pair under benchmarks/pairs/",
+      path.display()
+    );
+  }
+
+  let mut checked = 0;
+  for pair in &found {
+    let Some(twin) = flat_twin(pair) else {
+      continue;
+    };
+    let flat = std::fs::read_to_string(&twin)
+      .unwrap_or_else(|e| panic!("should read {}: {e}", twin.display()));
+    let generated_asm = function_asm(&as_library(&generated(pair)), &pair.function, &scratch())
+      .unwrap_or_else(|| {
+        panic!(
+          "the Rust generated from {} did not compile under -O",
+          pair.vlt.display()
+        )
+      });
+    let flat_asm = function_asm(&flat, &pair.function, &scratch())
+      .unwrap_or_else(|| panic!("{} did not compile under -O", twin.display()));
+
+    assert!(
+      generated_asm.lines().count() > 3,
+      "`{}`'s listing for `{}` is nearly empty, which would pass equality for \
+       the one reason that means nothing:\n{generated_asm}",
+      pair.stem,
+      pair.function
+    );
+    assert_eq!(
+      generated_asm,
+      flat_asm,
+      "`{}` does not compile to the machine code of its flat twin {}.\n\n--- \
+       generated\n{generated_asm}\n--- flat\n{flat_asm}",
+      pair.stem,
+      twin.display()
+    );
+    checked += 1;
+  }
+  assert!(
+    checked >= 2,
+    "only {checked} pairs have a flat twin; `specialised_try` and \
+     `specialised_closure` should both be gated"
+  );
+}
+
+/// The machine-code comparison can fail too, on the same negative pair.
+#[test]
+fn the_machine_code_comparison_can_fail() {
+  assert!(rustc_path().is_some(), "no verified rustc");
+  let pair = pairs(&root())
+    .into_iter()
+    .find(|pair| pair.stem == NEGATIVE)
+    .expect("the negative pair should exist");
+
+  let generated_asm = function_asm(&as_library(&generated(&pair)), &pair.function, &scratch())
+    .expect("the generated side should compile");
+  let hand_asm = function_asm(&hand_written(&pair), &pair.function, &scratch())
+    .expect("the hand side should compile");
+
+  assert!(
+    !generated_asm.is_empty(),
+    "the comparison reads a function's listing, and this one is empty"
+  );
+  assert_ne!(
+    generated_asm, hand_asm,
+    "`{NEGATIVE}`'s two sides are deliberately not equivalent, so their \
+     machine code must differ"
   );
 }

@@ -53,7 +53,9 @@ cd "$(dirname "$0")"
 # - `crates/voltaic-driver/tests/specialise/closure_form.vlt` — the same
 #   defect: its `data Parser` field `Option<a>` becomes `Option<A>`, and the
 #   struct loses its type parameter (Industrial/voltaic#18).
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-lattice/tests/kinds/field_escape_rejected\.vlt$|^crates/voltaic-driver/tests/specialise/closure_form\.vlt$'
+# - `benchmarks/pairs/specialised_closure.vlt` — the same `data Parser`, as
+#   the bench pair for a closure-form instance over a user type (#84).
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-lattice/tests/kinds/field_escape_rejected\.vlt$|^crates/voltaic-driver/tests/specialise/closure_form\.vlt$|^benchmarks/pairs/specialised_closure\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

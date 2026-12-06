@@ -11,8 +11,9 @@
 --
 -- The IR gate compares against that helper twin, not against `?` written
 -- flat in `pair`, because against the flat twin the IR differs only by the
--- inliner's alias-scope metadata; compiled to x86-64 at -O, the flat twin
--- and this file's output are identical machine code, 47 of 47 lines.
+-- inliner's alias-scope metadata; compiled at -O, the flat twin
+-- (`benchmarks/flat/specialised_try.rs`) and this file's output are
+-- identical machine code, which `zero_cost.rs` gates since #84.
 
 class Monad m
   pure : a -> m<a>
