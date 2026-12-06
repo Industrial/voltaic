@@ -139,6 +139,7 @@ fn collapsing_every_pipeline_changes_no_program() {
   let mut touched = 0;
   let mut stages = 0;
   let mut survived = Vec::new();
+  let mut unquoted = Vec::new();
   let mut unmigrated = Vec::new();
   for path in sources() {
     let text = std::fs::read_to_string(&path).expect("a listed source should be readable");
@@ -164,11 +165,13 @@ fn collapsing_every_pipeline_changes_no_program() {
         .find(|l| l.contains("|>"))
         .unwrap_or_default()
         .trim();
-      survived.push(format!(
-        "{}: {}",
-        path.display(),
-        &line[..line.len().min(90)]
-      ));
+      // Judged on the whole line, not the 90-character excerpt below: a long
+      // line can quote `|>` past the cut (#189's inlined `else` tails do).
+      let survivor = format!("{}: {}", path.display(), &line[..line.len().min(90)]);
+      if !line.contains('"') {
+        unquoted.push(survivor.clone());
+      }
+      survived.push(survivor);
     } else {
       stages += 1;
     }
@@ -218,7 +221,7 @@ fn collapsing_every_pipeline_changes_no_program() {
   // field access, so the rewrite was not a respelling. The count is here
   // because "the gate passes" is equally true of a pass that rewrites nothing.
   println!("collapsed every `|>` in {stages} of {touched} files that hold one");
-  let quoted: Vec<_> = survived.iter().filter(|s| !s.contains('"')).collect();
+  let quoted = unquoted;
   assert!(
     quoted.is_empty(),
     "every `|>` left in a migrated file should be the operator written as data \
