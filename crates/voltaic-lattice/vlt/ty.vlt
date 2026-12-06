@@ -51,15 +51,21 @@ instance Ty
 
   export is_arrow : &self -> bool
   is_arrow self = case self of
-    Ty::Con { name, args, .. } -> name == ARROW && .len args == 2
-    _ -> false
+    Ty::Con { name, args, .. } ->
+      name == ARROW && .len args == 2
+    _ ->
+      false
 
   export is_resolved : &self -> bool
   is_resolved self = case self of
-    Ty::Hole _ -> false
-    Ty::Con { args, .. } -> .all (\a -> .is_resolved a) (.iter args)
-    Ty::Nil -> true
-    Ty::Apply { .. } -> false
+    Ty::Hole _ ->
+      false
+    Ty::Con { args, .. } ->
+      .all (\a -> .is_resolved a) (.iter args)
+    Ty::Nil ->
+      true
+    Ty::Apply { .. } ->
+      false
 
   export holes : &self -> Vec<Variable>
   holes self =
@@ -76,7 +82,8 @@ instance Ty
       Ty::Con { args, .. } ->
         for a in .iter args
           .collect_holes out a
-      Ty::Nil -> ()
+      Ty::Nil ->
+        ()
       Ty::Apply { head, args, .. } ->
         if !.contains head out
           out.push (*head)
@@ -108,8 +115,10 @@ same_name left right =
 instance Display Ty
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f = case self of
-    Ty::Hole v -> write! \-> f \-> "#{v}"
-    Ty::Nil -> write! \-> f \-> "()"
+    Ty::Hole v ->
+      write! \-> f \-> "#{v}"
+    Ty::Nil ->
+      write! \-> f \-> "()"
     Ty::Con { name, args, .. } ->
       if name == ARROW && .len args == 2
         if .is_arrow args[0]

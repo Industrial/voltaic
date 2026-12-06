@@ -40,12 +40,15 @@ instance Substitution
           .resolve found self
       else
         .clone t
-    Ty::Con { name, args, .. } -> Ty::Con {
-      name = .clone name,
-      args = (args.iter ().map (\a -> .resolve a self)).collect (),
-    }
-    Ty::Nil -> Ty::Nil
-    Ty::Apply { head, args, .. } -> flatten (*head) ((args.iter ().map (\a -> .resolve a self)).collect ()) self
+    Ty::Con { name, args, .. } ->
+      Ty::Con {
+        name = .clone name,
+        args = (args.iter ().map (\a -> .resolve a self)).collect (),
+      }
+    Ty::Nil ->
+      Ty::Nil
+    Ty::Apply { head, args, .. } ->
+      flatten (*head) ((args.iter ().map (\a -> .resolve a self)).collect ()) self
 
 flatten : Variable -> Vec<Ty> -> &Substitution -> Ty
 flatten head applied subst = case .resolve (&Ty::hole head) subst of
@@ -56,8 +59,10 @@ flatten head applied subst = case .resolve (&Ty::hole head) subst of
       name,
       args = whole,
     }
-  Ty::Hole v -> Ty::apply v applied
-  _ -> Ty::apply head applied
+  Ty::Hole v ->
+    Ty::apply v applied
+  _ ->
+    Ty::apply head applied
 
 test "a fresh substitution binds nothing"
   s = Substitution::new ()

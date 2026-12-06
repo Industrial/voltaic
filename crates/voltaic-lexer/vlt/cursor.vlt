@@ -60,7 +60,7 @@ instance (Cursor 'a)
     n
 
   export(crate) slice : Span -> &self -> &'a str
-  slice span self = (self.src.get (span.0 .. span.1)).unwrap_or ""
+  slice span self = (self.src.get (span.0..span.1)).unwrap_or ""
 
   export(crate) reset_to : usize -> &mut self -> ()
   reset_to at self =

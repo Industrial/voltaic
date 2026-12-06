@@ -28,15 +28,21 @@ instance Mode
 
   export label : self -> &'static str
   label self = case self of
-    Mode::Shared -> "shared"
-    Mode::Unique -> "unique"
-    Mode::Owned -> "owned"
+    Mode::Shared ->
+      "shared"
+    Mode::Unique ->
+      "unique"
+    Mode::Owned ->
+      "owned"
 
   export emits : self -> &'static str
   emits self = case self of
-    Mode::Shared -> "&"
-    Mode::Unique -> "&mut "
-    Mode::Owned -> ""
+    Mode::Shared ->
+      "&"
+    Mode::Unique ->
+      "&mut "
+    Mode::Owned ->
+      ""
 
   export of_receiver : &str -> Option<Self>
   of_receiver name =
@@ -57,7 +63,8 @@ instance Mode
       if name == "&mut" && .len args == 1
         return Mode::Unique
       Mode::Owned
-    _ -> Mode::Owned
+    _ ->
+      Mode::Owned
 
 instance Display Mode
   fmt : &self -> &mut Formatter<'_> -> Result

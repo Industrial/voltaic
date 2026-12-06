@@ -36,8 +36,10 @@ alias_target p spelling =
   loop
     kind = &(.peek p).kind
     at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof -> true
-      _ -> false
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        true
+      _ ->
+        false
     if at_end
       break
     if (.peek p).ws_before && !.is_empty text
@@ -71,23 +73,30 @@ const_decl p leading start visibility =
 export(crate) declares_an_operator : &Parser -> bool
 declares_an_operator p =
   word_is_fixity = case &(.peek p).kind of
-    TokenKind::Ident text -> .is_some (Fixity::from_keyword (.as_str text))
-    _ -> false
+    TokenKind::Ident text ->
+      .is_some (Fixity::from_keyword (.as_str text))
+    _ ->
+      false
   if !word_is_fixity
     return false
   level_is_an_int = .is_some_and (\t -> case &t.kind of
-    TokenKind::Int _ -> true
-    _ -> false) (.peek_at 1 p)
+    TokenKind::Int _ ->
+      true
+    _ ->
+      false) (.peek_at 1 p)
   names_an_operator = .is_some_and (\t -> case &t.kind of
-    TokenKind::UserOp _ -> true
-    _ -> false) (.peek_at 2 p)
+    TokenKind::UserOp _ ->
+      true
+    _ ->
+      false) (.peek_at 2 p)
   level_is_an_int && names_an_operator
 
 export(crate) extern_block : &mut Parser -> Vec<Trivia> -> usize -> Result<ExternBlock, ParseError>
 extern_block p leading start =
   (.expect (&TokenKind::Kw Keyword::Extern) "expected `extern`" p)?
   abi = case &(.peek p).kind of
-    TokenKind::Str { raw, .. } -> .clone raw
+    TokenKind::Str { raw, .. } ->
+      .clone raw
     _ ->
       return Err (ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (.peek_span p))
   .advance p
@@ -144,27 +153,36 @@ import_path p =
   loop
     kind = &(.peek p).kind
     ends = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof or TokenKind::Kw (Keyword::As) -> true
-      _ -> false
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof or TokenKind::Kw (Keyword::As) ->
+        true
+      _ ->
+        false
     if depth == 0 && ends
       break
     case kind of
-      TokenKind::LBrace -> depth += 1
-      TokenKind::RBrace -> depth -= 1
-      _ -> ()
+      TokenKind::LBrace ->
+        depth += 1
+      TokenKind::RBrace ->
+        depth -= 1
+      _ ->
+        ()
     if kind == &TokenKind::Colon
       return Err (ParseError::with_help Code::ExpectedName "`:` is not a path separator" "an import path is separated by `::` — `import std::iter::once`. A single `:` reaches the generated `use` verbatim and is not Rust" (.peek_span p))
     renames = case kind of
-      TokenKind::Kw (Keyword::As) -> true
-      _ -> false
+      TokenKind::Kw (Keyword::As) ->
+        true
+      _ ->
+        false
     if renames
       .push_str " as " text
       .advance p
       continue
     .push_str (&token_text kind) text
     separates = case kind of
-      TokenKind::Comma -> true
-      _ -> false
+      TokenKind::Comma ->
+        true
+      _ ->
+        false
     if separates
       .push ' ' text
     .advance p
@@ -262,12 +280,18 @@ pattern_synonym p leading start =
 export(crate) retired_spelling : &Ident -> Option<ParseError>
 retired_spelling name =
   replacement = case .as_str name.text of
-    "assert" -> "`assert! \\-> cond`, or `assert! \\-> a == b` for a comparison"
-    "panic" -> "`panic! \\-> \"message\"`"
-    "print" -> "`println! \\-> \"\#{x}\"`, or `eprintln!` to write to stderr"
-    "todo" -> "`todo!`"
-    "unimplemented" -> "`unimplemented!`"
-    "unreachable" -> "`unreachable!`"
+    "assert" ->
+      "`assert! \\-> cond`, or `assert! \\-> a == b` for a comparison"
+    "panic" ->
+      "`panic! \\-> \"message\"`"
+    "print" ->
+      "`println! \\-> \"\#{x}\"`, or `eprintln!` to write to stderr"
+    "todo" ->
+      "`todo!`"
+    "unimplemented" ->
+      "`unimplemented!`"
+    "unreachable" ->
+      "`unreachable!`"
     _ ->
       return None
   message = format! \-> "`#{name.text}` is not a construct any more — macros are callable, so write #{replacement}"
@@ -288,14 +312,17 @@ rewritten text var subject =
 
 export(crate) starts_a_declaration : &Parser -> bool
 starts_a_declaration p = case (.peek p).kind of
-  TokenKind::Kw (Keyword::Data or Keyword::Newtype or Keyword::Union or Keyword::Type or Keyword::Class or Keyword::Instance or Keyword::Errors or Keyword::Import or Keyword::Const or Keyword::Static) -> true
-  _ -> false
+  TokenKind::Kw (Keyword::Data or Keyword::Newtype or Keyword::Union or Keyword::Type or Keyword::Class or Keyword::Instance or Keyword::Errors or Keyword::Import or Keyword::Const or Keyword::Static) ->
+    true
+  _ ->
+    false
 
 export(crate) test_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<TestDecl, ParseError>
 test_decl p leading start =
   (.expect (&TokenKind::Kw Keyword::Test) "expected `test`" p)?
   description = case &(.peek p).kind of
-    TokenKind::Str { raw, .. } -> .clone raw
+    TokenKind::Str { raw, .. } ->
+      .clone raw
     _ ->
       return Err (ParseError::expected "expected the test's description, as a string literal" (.peek_span p))
   .advance p
@@ -343,8 +370,10 @@ visibility p =
     word = token_text $ &(.peek p).kind
     .advance p
     case .as_str word of
-      "crate" -> Visibility::Crate
-      "super" -> Visibility::Super
+      "crate" ->
+        Visibility::Crate
+      "super" ->
+        Visibility::Super
       _ ->
         return Err (ParseError::expected "expected `crate`, `super` or `in` inside `export(…)`" (.prev_span p))
   (.expect (&TokenKind::RParen) "expected `)` to close `export(…)`" p)?
@@ -368,9 +397,11 @@ walk_item_for_tails item problems =
     Item::Instance decl ->
       for member in &decl.members
         walk_member_for_tails member problems
-    Item::Test decl -> .extend (return_in_tail (&decl.body)) problems
+    Item::Test decl ->
+      .extend (return_in_tail (&decl.body)) problems
     Item::Module decl ->
       for inner in .flatten (.iter decl.items)
         walk_item_for_tails inner problems
-    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::DeriveTemplate _ or Item::OperatorDecl _ -> ()
+    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::DeriveTemplate _ or Item::OperatorDecl _ ->
+      ()
   ()

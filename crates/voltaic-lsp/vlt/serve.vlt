@@ -69,8 +69,10 @@ serve connection =
         case absorb (&notification) (&mut documents) of
           Some uri ->
             (publish connection (&uri) (&documents))?
-          None -> ()
-      Message::Response _ -> ()
+          None ->
+            ()
+      Message::Response _ ->
+        ()
   Ok ()
 
 export(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
@@ -144,25 +146,37 @@ cast request method =
 
 export(crate) declared : &Item -> Option<(&'static str, String)>
 declared item = case item of
-  Item::Fn decl -> Some ("fn", .clone decl.name.text)
+  Item::Fn decl ->
+    Some ("fn", .clone decl.name.text)
   Item::Data decl ->
     keyword = if decl.is_newtype
       "newtype"
-    else if decl.is_union
-      "union"
     else
-      "data"
+      if decl.is_union
+        "union"
+      else
+        "data"
     Some (keyword, .clone decl.name.text)
-  Item::Type decl -> Some ("type", .clone decl.name.text)
-  Item::Class decl -> Some ("class", .clone decl.name.text)
-  Item::Errors decl -> Some ("errors", .clone decl.name.text)
-  Item::Const decl -> Some ("const", .clone decl.name.text)
-  Item::Module decl -> Some ("module", .clone decl.name.text)
-  Item::Test decl -> Some ("test", .clone decl.description)
-  Item::PatternSynonym decl -> Some ("pattern", .clone decl.name.text)
-  Item::DeriveTemplate decl -> Some ("deriving template", .clone decl.name.text)
-  Item::OperatorDecl decl -> Some ("infix", .clone decl.spelling.text)
-  Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ -> None
+  Item::Type decl ->
+    Some ("type", .clone decl.name.text)
+  Item::Class decl ->
+    Some ("class", .clone decl.name.text)
+  Item::Errors decl ->
+    Some ("errors", .clone decl.name.text)
+  Item::Const decl ->
+    Some ("const", .clone decl.name.text)
+  Item::Module decl ->
+    Some ("module", .clone decl.name.text)
+  Item::Test decl ->
+    Some ("test", .clone decl.description)
+  Item::PatternSynonym decl ->
+    Some ("pattern", .clone decl.name.text)
+  Item::DeriveTemplate decl ->
+    Some ("deriving template", .clone decl.name.text)
+  Item::OperatorDecl decl ->
+    Some ("infix", .clone decl.spelling.text)
+  Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ ->
+    None
 
 export(crate) definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse>
 definition source uri at =
@@ -203,7 +217,7 @@ word_at source offset =
     return None
   start = chars[lo].0
   end = chars[hi].0 + .len_utf8 chars[hi].1
-  (source.get (start .. end)).map (\text -> .to_string text)
+  (source.get (start..end)).map (\text -> .to_string text)
 
 test "the word boundary matches the lexer"
   source = "a_b1 + c"
@@ -229,7 +243,8 @@ diagnostics uri source =
   mut found : Vec<Diagnostic> = Vec::new ()
 
   parsed = case voltaic_parser::parse_source source of
-    Ok program -> Some program
+    Ok program ->
+      Some program
     Err failure ->
       for diagnostic in voltaic_driver::diagnose (&path) source (&failure)
         found.push (convert (&diagnostic) source)
@@ -241,8 +256,10 @@ diagnostics uri source =
 export(crate) convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic
 convert diagnostic source =
   message = case &diagnostic.help of
-    Some help -> format! \-> "#{diagnostic.message}\nhelp: #{help}"
-    None -> .clone diagnostic.message
+    Some help ->
+      format! \-> "#{diagnostic.message}\nhelp: #{help}"
+    None ->
+      .clone diagnostic.message
   severity = if .is_fatal diagnostic.severity
     DiagnosticSeverity::ERROR
   else
@@ -308,8 +325,10 @@ folding source =
             kind = Some FoldingRangeKind::Region,
             collapsed_text = None,
           }) found
-      TokenKind::Newline or TokenKind::Eof -> ()
-      _ -> last := line
+      TokenKind::Newline or TokenKind::Eof ->
+        ()
+      _ ->
+        last := line
   found
 
 export(crate) formatting : &str -> Option<Vec<TextEdit>>
@@ -389,10 +408,10 @@ offset_of source at =
 export(crate) position_of : &str -> usize -> Position
 position_of source offset =
   at = .min (.len source) offset
-  before = (source.get (0 .. at)).unwrap_or ""
+  before = (source.get (0..at)).unwrap_or ""
   line = (before.matches '\n').count ()
   line_start = .map_or 0 (+ 1) (.rfind '\n' before)
-  character : usize = (((source.get (line_start .. at)).unwrap_or "").chars ().map char::len_utf16).sum ()
+  character : usize = (((source.get (line_start..at)).unwrap_or "").chars ().map char::len_utf16).sum ()
   Position {
     line = .unwrap_or u32::MAX (.ok (u32::try_from line)),
     character = .unwrap_or u32::MAX (.ok (u32::try_from character)),
@@ -421,19 +440,22 @@ publish connection uri documents =
 
 export(crate) reply : Serialize t => RequestId -> Result<p, ExtractError<Request>> -> (impl FnOnce(p) -> t) -> Response
 reply id params handle = case params of
-  Ok got -> Response {
-    id,
-    response_result = Ok (.unwrap_or serde_json::Value::Null (serde_json::to_value (handle got))),
-  }
-  Err _ -> Response {
-    id,
-    response_result = Ok serde_json::Value::Null,
-  }
+  Ok got ->
+    Response {
+      id,
+      response_result = Ok (.unwrap_or serde_json::Value::Null (serde_json::to_value (handle got))),
+    }
+  Err _ ->
+    Response {
+      id,
+      response_result = Ok serde_json::Value::Null,
+    }
 
 export(crate) semantic_tokens : &str -> SemanticTokensResult
 semantic_tokens source =
   tokens = case voltaic_lexer::lex source of
-    Ok lexed -> lexed
+    Ok lexed ->
+      lexed
     Err _ ->
       return SemanticTokensResult::Tokens (SemanticTokens {
         result_id = None,
@@ -445,7 +467,8 @@ semantic_tokens source =
   mut last_start : u32 = 0
   for token in &tokens
     kind = case token_index (&token.kind) of
-      Some index -> index
+      Some index ->
+        index
       None ->
         continue
     start = to_position source token.span.0
@@ -474,18 +497,26 @@ semantic_tokens source =
 
 export(crate) token_index : &TokenKind -> Option<u32>
 token_index kind = case kind of
-  TokenKind::Kw _ -> Some 0
-  TokenKind::Label _ -> Some 1
-  TokenKind::Ident _ -> Some 3
-  TokenKind::Int _ or TokenKind::Float _ or TokenKind::Byte _ -> Some 4
-  TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ -> Some 5
-  TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof -> None
-  _ -> Some 6
+  TokenKind::Kw _ ->
+    Some 0
+  TokenKind::Label _ ->
+    Some 1
+  TokenKind::Ident _ ->
+    Some 3
+  TokenKind::Int _ or TokenKind::Float _ or TokenKind::Byte _ ->
+    Some 4
+  TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ ->
+    Some 5
+  TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    None
+  _ ->
+    Some 6
 
 export(crate) symbols : &str -> DocumentSymbolResponse
 symbols source =
   program = case voltaic_parser::parse_source source of
-    Ok parsed -> parsed
+    Ok parsed ->
+      parsed
     Err _ ->
       return DocumentSymbolResponse::Nested (Vec::new ())
   found : Vec<DocumentSymbol> = (program.items.iter ().map (\item -> symbol_of item source)).collect ()
@@ -496,28 +527,38 @@ export(crate) symbol_of : &Item -> &str -> DocumentSymbol
 symbol_of item source =
   range = to_range source (.span item)
   described = case item of
-    Item::Fn decl -> (.clone decl.name.text, SymbolKind::FUNCTION, None)
+    Item::Fn decl ->
+      (.clone decl.name.text, SymbolKind::FUNCTION, None)
     Item::Data decl ->
       kind = if .len decl.constructors > 1
         SymbolKind::ENUM
       else
         SymbolKind::STRUCT
       (.clone decl.name.text, kind, None)
-    Item::Type decl -> (.clone decl.name.text, SymbolKind::TYPE_PARAMETER, None)
-    Item::Class decl -> (.clone decl.name.text, SymbolKind::INTERFACE, None)
+    Item::Type decl ->
+      (.clone decl.name.text, SymbolKind::TYPE_PARAMETER, None)
+    Item::Class decl ->
+      (.clone decl.name.text, SymbolKind::INTERFACE, None)
     Item::Instance decl ->
       name = case &decl.r#class of
-        Some implemented -> format! \-> "#{implemented.head.text} #{decl.target.head.text}"
-        None -> .clone decl.target.head.text
+        Some implemented ->
+          format! \-> "#{implemented.head.text} #{decl.target.head.text}"
+        None ->
+          .clone decl.target.head.text
       (name, SymbolKind::OBJECT, None)
-    Item::Errors decl -> (.clone decl.name.text, SymbolKind::ENUM, None)
-    Item::Test decl -> (.clone decl.description, SymbolKind::FUNCTION, None)
-    Item::Import decl -> (.clone decl.path, SymbolKind::NAMESPACE, None)
+    Item::Errors decl ->
+      (.clone decl.name.text, SymbolKind::ENUM, None)
+    Item::Test decl ->
+      (.clone decl.description, SymbolKind::FUNCTION, None)
+    Item::Import decl ->
+      (.clone decl.path, SymbolKind::NAMESPACE, None)
     Item::Module decl ->
       nested : Option<Vec<DocumentSymbol>> = .map (\items -> (items.iter ().map (\inner -> symbol_of inner source)).collect ()) (.as_ref decl.items)
       (.clone decl.name.text, SymbolKind::MODULE, nested)
-    Item::Const decl -> (.clone decl.name.text, SymbolKind::CONSTANT, None)
-    Item::InlineRust _ -> (.to_string "rust", SymbolKind::OBJECT, None)
+    Item::Const decl ->
+      (.clone decl.name.text, SymbolKind::CONSTANT, None)
+    Item::InlineRust _ ->
+      (.to_string "rust", SymbolKind::OBJECT, None)
     Item::Extern decl ->
       declared : Vec<DocumentSymbol> = (decl.decls.iter ().map (\d -> DocumentSymbol {
         name = .clone d.name.text,
@@ -530,9 +571,12 @@ symbol_of item source =
         children = None,
       })).collect ()
       (format! \-> "extern #{decl.abi}", SymbolKind::NAMESPACE, Some declared)
-    Item::PatternSynonym decl -> (.clone decl.name.text, SymbolKind::CONSTANT, None)
-    Item::DeriveTemplate decl -> (.clone decl.name.text, SymbolKind::INTERFACE, None)
-    Item::OperatorDecl decl -> (.clone decl.spelling.text, SymbolKind::OPERATOR, None)
+    Item::PatternSynonym decl ->
+      (.clone decl.name.text, SymbolKind::CONSTANT, None)
+    Item::DeriveTemplate decl ->
+      (.clone decl.name.text, SymbolKind::INTERFACE, None)
+    Item::OperatorDecl decl ->
+      (.clone decl.spelling.text, SymbolKind::OPERATOR, None)
   name = described.0
   kind = described.1
   children = described.2

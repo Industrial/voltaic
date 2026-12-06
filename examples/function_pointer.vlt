@@ -32,8 +32,10 @@ applied op = (op.f) op.seed
 
 folded : Strategy -> i32 -> i32 -> i32
 folded s a b = case s of
-  Fold f -> f a b
-  Keep -> a
+  Fold f ->
+    f a b
+  Keep ->
+    a
 
 lifted : i32 -> (fn(i32) -> i32) -> i32
 lifted x g = g x

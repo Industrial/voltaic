@@ -41,9 +41,12 @@ cargo_check_command args =
   mut loose : Vec<String> = Vec::new ()
   for line in .lines stdout
     case compiler_message line (&here) of
-      Some (Reported::Located found) -> diagnostics.push found
-      Some (Reported::Loose text) -> loose.push text
-      None -> ()
+      Some (Reported::Located found) ->
+        diagnostics.push found
+      Some (Reported::Loose text) ->
+        loose.push text
+      None ->
+        ()
 
   if !.is_empty diagnostics
     rendered = voltaic_diag::render (&diagnostics) parsed.plain

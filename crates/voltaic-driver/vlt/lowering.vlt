@@ -59,7 +59,8 @@ oracles program =
             refused.push (shape_refusal (format! \-> "`#{one.constructor}` already has an instance of `#{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
           else
             found.push one
-        Err problem -> refused.push (shape_refusal problem.0 problem.1)
+        Err problem ->
+          refused.push (shape_refusal problem.0 problem.1)
   (found, refused)
 
 export(crate) declared_instances : &Program -> Vec<(String, String)>
@@ -112,23 +113,30 @@ kinded_class block kinded =
 
 export(crate) erased : &Item -> &[String] -> bool
 erased item kinded = case item of
-  Item::Fn f -> !.is_empty (voltaic_lattice::constructor_variables (&f.sig) kinded)
-  Item::Class declared -> .contains (&declared.name.text) kinded
-  Item::Instance block -> .is_some (kinded_class block kinded)
-  _ -> false
+  Item::Fn f ->
+    !.is_empty (voltaic_lattice::constructor_variables (&f.sig) kinded)
+  Item::Class declared ->
+    .contains (&declared.name.text) kinded
+  Item::Instance block ->
+    .is_some (kinded_class block kinded)
+  _ ->
+    false
 
 relocated : &[Trivia] -> Vec<Trivia>
 relocated leading = .collect (.filter_map relocate (.iter leading))
 
 relocate : &Trivia -> Option<Trivia>
 relocate t = case t.kind of
-  TriviaKind::Attribute or TriviaKind::InnerAttribute -> None
-  TriviaKind::DocComment -> Some (Trivia {
-    kind = TriviaKind::LineComment,
-    text = .clone t.text,
-    span = t.span,
-  })
-  _ -> Some (.clone t)
+  TriviaKind::Attribute or TriviaKind::InnerAttribute ->
+    None
+  TriviaKind::DocComment ->
+    Some (Trivia {
+      kind = TriviaKind::LineComment,
+      text = .clone t.text,
+      span = t.span,
+    })
+  _ ->
+    Some (.clone t)
 
 prepend : &mut Item -> Vec<Trivia> -> ()
 prepend item carried =
@@ -140,21 +148,36 @@ prepend item carried =
 
 leading_mut : &mut Item -> &mut Vec<Trivia>
 leading_mut item = case item of
-  Item::Fn f -> &mut f.leading
-  Item::Data d -> &mut d.leading
-  Item::Type a -> &mut a.leading
-  Item::Class c -> &mut c.leading
-  Item::Instance i -> &mut i.leading
-  Item::Errors e -> &mut e.leading
-  Item::Test t -> &mut t.leading
-  Item::Import i -> &mut i.leading
-  Item::Module m -> &mut m.leading
-  Item::Const c -> &mut c.leading
-  Item::InlineRust r -> &mut r.leading
-  Item::Extern e -> &mut e.leading
-  Item::PatternSynonym p -> &mut p.leading
-  Item::DeriveTemplate t -> &mut t.leading
-  Item::OperatorDecl o -> &mut o.leading
+  Item::Fn f ->
+    &mut f.leading
+  Item::Data d ->
+    &mut d.leading
+  Item::Type a ->
+    &mut a.leading
+  Item::Class c ->
+    &mut c.leading
+  Item::Instance i ->
+    &mut i.leading
+  Item::Errors e ->
+    &mut e.leading
+  Item::Test t ->
+    &mut t.leading
+  Item::Import i ->
+    &mut i.leading
+  Item::Module m ->
+    &mut m.leading
+  Item::Const c ->
+    &mut c.leading
+  Item::InlineRust r ->
+    &mut r.leading
+  Item::Extern e ->
+    &mut e.leading
+  Item::PatternSynonym p ->
+    &mut p.leading
+  Item::DeriveTemplate t ->
+    &mut t.leading
+  Item::OperatorDecl o ->
+    &mut o.leading
 
 read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
 read block owner =
@@ -168,8 +191,10 @@ read block owner =
     return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
   lowering = (bind_shape bind (&form))?
   pure = case member block "pure" of
-    Some f -> Some (pure_shape f)?
-    None -> None
+    Some f ->
+      Some (pure_shape f)?
+    None ->
+      None
   Ok (Oracle {
     r#class = .to_string owner,
     constructor = .clone block.target.head.text,
@@ -233,8 +258,10 @@ bind_shape f form =
 
 bind_refused : &str -> String
 bind_refused form = case form of
-  "statement" -> .to_string "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape"
-  _ -> .to_string "`closure` lowering reads exactly `bind m f = .method f m`, and this `bind` is not that shape"
+  "statement" ->
+    .to_string "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape"
+  _ ->
+    .to_string "`closure` lowering reads exactly `bind m f = .method f m`, and this `bind` is not that shape"
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =
@@ -296,32 +323,46 @@ equation f =
     names.push (.as_str name.text)
   block = (.plain clause.body)?
   case .as_slice block.stmts of
-    [one] -> Some (names, &one.expr)
-    _ -> None
+    [one] ->
+      Some (names, &one.expr)
+    _ ->
+      None
 
 uses : &Expr -> &str -> Option<usize>
 uses e name = case e of
-  Expr::Ident id -> Some (usize::from (id.text == name))
-  Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } -> Some 0
-  Expr::Call { callee, args, .. } -> Some ((uses callee name)? + (all_uses (.as_slice args) name)?)
-  Expr::Dot { recv, args, .. } -> Some ((uses recv name)? + (all_uses (.as_slice args) name)?)
-  Expr::Index { recv, index, .. } -> Some ((uses recv name)? + (uses index name)?)
-  Expr::Binary { lhs, rhs, .. } -> Some ((uses lhs name)? + (uses rhs name)?)
-  Expr::Field { recv, .. } -> uses recv name
-  Expr::Unary { operand, .. } -> uses operand name
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } -> uses inner name
-  Expr::Tuple { items, .. } or Expr::List { items, .. } -> all_uses (.as_slice items) name
+  Expr::Ident id ->
+    Some (usize::from (id.text == name))
+  Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } ->
+    Some 0
+  Expr::Call { callee, args, .. } ->
+    Some ((uses callee name)? + (all_uses (.as_slice args) name)?)
+  Expr::Dot { recv, args, .. } ->
+    Some ((uses recv name)? + (all_uses (.as_slice args) name)?)
+  Expr::Index { recv, index, .. } ->
+    Some ((uses recv name)? + (uses index name)?)
+  Expr::Binary { lhs, rhs, .. } ->
+    Some ((uses lhs name)? + (uses rhs name)?)
+  Expr::Field { recv, .. } ->
+    uses recv name
+  Expr::Unary { operand, .. } ->
+    uses operand name
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+    uses inner name
+  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+    all_uses (.as_slice items) name
   Expr::Record { head, fields, base, .. } ->
     mut total = (uses head name)?
     for field in .iter fields
       if &field.value is Some value
         total += (uses value name)?
-      else if field.name.text == name
-        total += 1
+      else
+        if field.name.text == name
+          total += 1
     if base is Some spread
       total += (uses spread name)?
     Some total
-  _ -> None
+  _ ->
+    None
 
 all_uses : &[Expr] -> &str -> Option<usize>
 all_uses items name =

@@ -256,7 +256,7 @@ fn a_call_in_a_method_argument_records_a_site() {
 fn a_call_and_a_do_in_case_arms_record_sites() {
   let (source, found) = table("site_case_arm");
   let call = nth(&source, "both x y", 0);
-  let block = nth(&source, "do\n    a <-", 0);
+  let block = nth(&source, "do\n      a <-", 0);
   assert_eq!(found.len(), 2, "{found:?}");
   assert_eq!(found[0].span, (call, call + 4));
   assert_eq!(found[1].span.0, block);

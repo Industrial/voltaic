@@ -15,16 +15,21 @@ import voltaic_lexer::TokenKind
 export(crate) where_entry_is_a_function : &Parser -> bool
 where_entry_is_a_function p =
   named = case (.peek p).kind of
-    TokenKind::Ident _ -> true
-    _ -> false
+    TokenKind::Ident _ ->
+      true
+    _ ->
+      false
   if !named
     return false
   guard .peek_at 1 p is Some next else
     return .reaches_a_binding_eq p
   case &next.kind of
-    TokenKind::Colon -> !.reaches_a_binding_eq p
-    TokenKind::Eq or TokenKind::LBrace -> false
-    _ -> .reaches_a_binding_eq p
+    TokenKind::Colon ->
+      !.reaches_a_binding_eq p
+    TokenKind::Eq or TokenKind::LBrace ->
+      false
+    _ ->
+      .reaches_a_binding_eq p
 
 export(crate) where_group : &[Stmt] -> &[Pattern] -> Result<(), ParseError>
 where_group entries params =
@@ -98,8 +103,10 @@ where_predicates p =
   loop
     kind = &(.peek p).kind
     at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof -> true
-      _ -> false
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        true
+      _ ->
+        false
     if at_end
       break
     if (.peek p).ws_before && !.is_empty text

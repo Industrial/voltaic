@@ -199,12 +199,14 @@ instance Rewrites
       if .is_some (.role (&id.text) id.span self)
         .push (id.span, .clone id.text) (.borrow_mut self.named)
       None
-    Expr::Call { callee, args, is_dollar, span } -> .called callee (.as_slice args) (*is_dollar) (*span) self
+    Expr::Call { callee, args, is_dollar, span } ->
+      .called callee (.as_slice args) (*is_dollar) (*span) self
     Expr::Do { body, form, span } ->
       if *form == DoForm::Statement
         return None
       .lowered body (*span) self
-    _ -> None
+    _ ->
+      None
 
   called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option<Expr>
   called callee args is_dollar span self =
@@ -213,8 +215,10 @@ instance Rewrites
     role = (.role (&id.text) id.span self)?
     .push id.span (.borrow_mut self.called)
     wanted = case &role of
-      Role::Template classes -> .len classes
-      Role::Member _ -> 1
+      Role::Template classes ->
+        .len classes
+      Role::Member _ ->
+        1
     guard .filter (\f -> .len f >= wanted) (.site_all id.span self) is Some found else
       .refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text) self
       return None
@@ -229,7 +233,7 @@ instance Rewrites
       constructors.push (.clone constructor)
     case role of
       Role::Template classes ->
-        for at in 0 .. wanted
+        for at in 0..wanted
           owner = &classes[at]
           constructor = &constructors[at]
           if .is_none (.oracle (Some (.as_str owner)) constructor self)
@@ -254,9 +258,12 @@ instance Rewrites
       Role::Member first ->
         constructor = .clone constructors[0]
         owners = case .context_at (&constructor) self of
-          Some own | .any (\m -> m.0 == id.text && m.1 == own) (.iter self.members) -> vec! \-> .to_string own
-          Some _ -> vec! \-> .clone first
-          None -> .owners (&id.text) (&constructor) self
+          Some own | .any (\m -> m.0 == id.text && m.1 == own) (.iter self.members) ->
+            vec! \-> .to_string own
+          Some _ ->
+            vec! \-> .clone first
+          None ->
+            .owners (&id.text) (&constructor) self
         if .len owners > 1
           .refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could answer this `#{id.text}`: #{(.join ", " owners)}") id.span (&id.text) self
           return None
@@ -266,8 +273,10 @@ instance Rewrites
             .refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has nothing to lower to") id.span (&id.text) self
           return None
         case .as_str id.text of
-          "pure" -> .pure_call oracle id args self
-          "bind" -> .bind_call oracle id args span self
+          "pure" ->
+            .pure_call oracle id args self
+          "bind" ->
+            .bind_call oracle id args span self
           _ ->
             .refuse Code::LoweringShape (format! \-> "`#{id.text}` is a member of `#{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text) self
             None
@@ -285,15 +294,16 @@ instance Rewrites
 
   bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> &self -> Option<Expr>
   bind_call oracle id args span self = case &oracle.lowering of
-    Lowering::Closure method | .len args == 2 -> Some (Expr::Dot {
-      recv = Box::new (.clone args[0]),
-      name = Ident {
-        text = .clone method.text,
-        span = id.span,
-      },
-      args = vec! \-> .clone args[1],
-      span,
-    })
+    Lowering::Closure method | .len args == 2 ->
+      Some (Expr::Dot {
+        recv = Box::new (.clone args[0]),
+        name = Ident {
+          text = .clone method.text,
+          span = id.span,
+        },
+        args = vec! \-> .clone args[1],
+        span,
+      })
     Lowering::Statement | .len args == 2 ->
       mut rows = bind_rows (&args[0]) (&args[1]) span
       if .any (\t -> t.0 == span && t.1 == oracle.constructor) (.iter (.borrow self.tails))
@@ -334,18 +344,20 @@ instance Rewrites
         .refuse Code::InstanceUnresolved (String::new ()) keyword "do" self
       return None
     case &oracle.lowering of
-      Lowering::Statement -> Some (Expr::TryBlock {
-        body = voltaic_emit::sequenced body,
-        span,
-      })
-      Lowering::Closure method -> Some (Expr::BindBlock {
-        method = Ident {
-          text = .clone method.text,
-          span = keyword,
-        },
-        body = .clone body,
-        span,
-      })
+      Lowering::Statement ->
+        Some (Expr::TryBlock {
+          body = voltaic_emit::sequenced body,
+          span,
+        })
+      Lowering::Closure method ->
+        Some (Expr::BindBlock {
+          method = Ident {
+            text = .clone method.text,
+            span = keyword,
+          },
+          body = .clone body,
+          span,
+        })
 
   statement_at : Span -> Option<&str> -> &self -> bool
   statement_at span head self =
@@ -429,8 +441,10 @@ bind_rows m f at =
     span = .span m,
   }
   bare = case f of
-    Expr::Paren { inner, .. } -> .as_ref inner
-    _ -> f
+    Expr::Paren { inner, .. } ->
+      .as_ref inner
+    _ ->
+      f
   if bare is Expr::Lambda { params, body, .. } && .len params == 1
     param = &params[0]
     bound = Expr::Binding (Box::new (Binding {
@@ -492,13 +506,14 @@ collisions spelled program =
         span = one.3,
         code = Code::KindShape,
       })
-    else if names_a_function program (&one.0)
-      found.push (Unresolved {
-        name = .clone one.0,
-        shown = format! \-> "`#{one.1}` at `#{one.2}` would be copied to `#{one.0}`, which a function here is already named",
-        span = one.3,
-        code = Code::KindShape,
-      })
+    else
+      if names_a_function program (&one.0)
+        found.push (Unresolved {
+          name = .clone one.0,
+          shown = format! \-> "`#{one.1}` at `#{one.2}` would be copied to `#{one.0}`, which a function here is already named",
+          span = one.3,
+          code = Code::KindShape,
+        })
   found
 
 names_a_function : &Program -> &str -> bool
@@ -534,7 +549,8 @@ specialise_item : &mut Item -> &Rewrites -> ()
 specialise_item item plan =
   .shadow (bound_in item) plan
   case item of
-    Item::Fn f -> mark_tail f plan
+    Item::Fn f ->
+      mark_tail f plan
     Item::Instance block ->
       for member in .iter_mut block.members
         if member is ClassMember::Method f
@@ -550,7 +566,8 @@ specialise_item item plan =
         for nested in .iter_mut inner
           specialise_item nested plan
       ()
-    _ -> ()
+    _ ->
+      ()
   crate::visit::rewrite_item item (Pass::Specialise plan)
   ()
 
@@ -560,7 +577,8 @@ bound_in item =
   if item is Item::Test t
     block_scopes (&t.body) (&names)
   case item of
-    Item::Fn f -> bound_fn f (&names)
+    Item::Fn f ->
+      bound_fn f (&names)
     Item::Instance block ->
       for member in .iter_mut block.members
         if member is ClassMember::Method f
@@ -571,7 +589,8 @@ bound_in item =
         if member is ClassMember::Method f
           bound_fn f (&names)
       ()
-    _ -> crate::visit::rewrite_item item (Pass::Binders (&names))
+    _ ->
+      crate::visit::rewrite_item item (Pass::Binders (&names))
   .into_inner names
 
 bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
@@ -593,7 +612,8 @@ clause_scopes f names =
     for stmt in .iter clause.wheres
       end := .max end stmt.span.1
     case &clause.body of
-      ClauseBody::Plain block -> end := .max end (extent block).1
+      ClauseBody::Plain block ->
+        end := .max end (extent block).1
       ClauseBody::Guarded rows ->
         for row in .iter rows
           end := .max end (.max row.span.1 (extent (&row.body)).1)
@@ -604,7 +624,8 @@ clause_scopes f names =
     for stmt in .iter clause.wheres
       scoped (introduced (&stmt.expr)) whole names
     case &clause.body of
-      ClauseBody::Plain block -> block_scopes block names
+      ClauseBody::Plain block ->
+        block_scopes block names
       ClauseBody::Guarded rows ->
         for row in .iter rows
           row_scopes row names
@@ -619,10 +640,14 @@ scoped found within names =
 
 introduced : &Expr -> Vec<String>
 introduced e = case e of
-  Expr::Binding b -> .binders b.pattern
-  Expr::Await { pattern = Some p, .. } or Expr::Guard { pattern = p, .. } -> .binders p
-  Expr::Draw { name, .. } -> vec! \-> .clone name.text
-  _ -> Vec::new ()
+  Expr::Binding b ->
+    .binders b.pattern
+  Expr::Await { pattern = Some p, .. } or Expr::Guard { pattern = p, .. } ->
+    .binders p
+  Expr::Draw { name, .. } ->
+    vec! \-> .clone name.text
+  _ ->
+    Vec::new ()
 
 block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> ()
 block_scopes body names =
@@ -633,8 +658,10 @@ block_scopes body names =
 
 extent : &Block -> Span
 extent body = case .last body.stmts of
-  Some last -> (body.span.0, .max body.span.1 last.span.1)
-  None -> body.span
+  Some last ->
+    (body.span.0, .max body.span.1 last.span.1)
+  None ->
+    body.span
 
 row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> ()
 row_scopes row names =
@@ -652,9 +679,12 @@ condition_scopes condition body names =
 
 owned_blocks : &Expr -> Vec<&Block>
 owned_blocks e = case e of
-  Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } -> [body] : Vec<&Block>
-  Expr::Binding b -> .collect (.iter b.r#otherwise)
-  _ -> .statement_blocks e
+  Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } ->
+    [body] : Vec<&Block>
+  Expr::Binding b ->
+    .collect (.iter b.r#otherwise)
+  _ ->
+    .statement_blocks e
 
 export(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
 bound_site e names =
@@ -672,9 +702,12 @@ bound_site e names =
         if &arm.r#guard is Some condition
           condition_scopes condition covered names
       ()
-    Expr::If { condition, then_block, .. } -> condition_scopes condition (extent then_block) names
-    Expr::While { condition, body, .. } -> condition_scopes condition (extent body) names
-    Expr::For { binder, body, .. } -> .push (.clone binder.text, extent body) (.borrow_mut names)
+    Expr::If { condition, then_block, .. } ->
+      condition_scopes condition (extent then_block) names
+    Expr::While { condition, body, .. } ->
+      condition_scopes condition (extent body) names
+    Expr::For { binder, body, .. } ->
+      .push (.clone binder.text, extent body) (.borrow_mut names)
     Expr::Comprehension { qualifiers, span, .. } ->
       for q in .iter qualifiers
         if q is Qualifier::Draw { name, .. }
@@ -688,7 +721,8 @@ bound_site e names =
       if .as_ref item is Item::Fn f
         clause_scopes f names
       ()
-    _ -> ()
+    _ ->
+      ()
   ()
 
 mark_tail : &mut FnDecl -> &Rewrites -> ()
@@ -707,8 +741,10 @@ mark_clause clause head plan =
   guard .split_last_mut block.stmts is Some split else
     return ()
   drawn = .any (\s -> case &s.expr of
-    Expr::Draw { .. } -> true
-    _ -> false) (.iter split.1)
+    Expr::Draw { .. } ->
+      true
+    _ ->
+      false) (.iter split.1)
   if !drawn && &split.0.expr is Expr::Call { callee, span, .. } && .as_ref callee is Expr::Ident id && id.text == "bind" && head is Some written
     .push (*span, .to_string written) (.borrow_mut plan.tails)
   guard &mut split.0.expr is Expr::Do { form, span, .. } else
@@ -719,8 +755,10 @@ mark_clause clause head plan =
 
 return_head : &str -> Option<String>
 return_head text = case voltaic_lattice::from_text text of
-  Ty::Con { name, .. } -> Some name
-  _ -> None
+  Ty::Con { name, .. } ->
+    Some name
+  _ ->
+    None
 
 templates_named : &Program -> &[String] -> Vec<(String, Vec<String>)>
 templates_named program kinded =
@@ -764,14 +802,18 @@ sites_of store outcome =
   for site in .sites store
     resolved = Instantiation::at site.span (.resolved (&site.constructor) outcome)
     case .position (\s -> s.0 == site.span) (.iter found) of
-      Some at -> found[at].1.push (ground_name (&resolved))
-      None -> found.push (site.span, vec! \-> ground_name (&resolved))
+      Some at ->
+        found[at].1.push (ground_name (&resolved))
+      None ->
+        found.push (site.span, vec! \-> ground_name (&resolved))
   found
 
 ground_name : &Instantiation -> Option<String>
 ground_name site = case &site.constructor of
-  Ty::Con { name, .. } | name != voltaic_lattice::ARROW -> Some (.clone name)
-  _ -> None
+  Ty::Con { name, .. } | name != voltaic_lattice::ARROW ->
+    Some (.clone name)
+  _ ->
+    None
 
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)>
 copy_sites pristine template copy published =
@@ -822,8 +864,10 @@ place program copies =
   items = std::mem::take $ &mut program.items
   for item in items
     name = case &item of
-      Item::Fn f -> Some (.clone f.name.text)
-      _ -> None
+      Item::Fn f ->
+        Some (.clone f.name.text)
+      _ ->
+        None
     program.items.push item
     if name is Some held
       mut first = true
@@ -851,12 +895,13 @@ snake text =
     if ch == ':'
       if !.is_empty out && !.ends_with '_' out
         .push '_' out
-    else if .is_uppercase ch
-      if !.is_empty out && !.ends_with '_' out
-        .push '_' out
-      .extend (.to_lowercase ch) out
     else
-      .push ch out
+      if .is_uppercase ch
+        if !.is_empty out && !.ends_with '_' out
+          .push '_' out
+        .extend (.to_lowercase ch) out
+      else
+        .push ch out
   out
 
 export(crate) applied : &str -> &str -> &str -> &[String] -> String
@@ -869,7 +914,7 @@ applied text variable head rest =
   mut i = 0
   while i < n
     if names_at (.as_slice chars) i (.as_slice wanted) && i + width < n && chars[i + width] == '<' && closing (.as_slice chars) (i + width) is Some end
-      inner : String = .collect (.iter chars[i + width + 1 .. end])
+      inner : String = .collect (.iter chars[i + width + 1..end])
       .push_str head out
       .push '<' out
       .push_str (&applied (&inner) variable head rest) out
@@ -886,7 +931,7 @@ applied text variable head rest =
 names_at : &[char] -> usize -> &[char] -> bool
 names_at chars at wanted =
   width = .len wanted
-  if at + width > .len chars || &chars[at .. at + width] != wanted
+  if at + width > .len chars || &chars[at..at + width] != wanted
     return false
   if at == 0
     return true
@@ -905,10 +950,11 @@ closing chars open =
       continue
     if c == '<' || c == '(' || c == '['
       depth += 1
-    else if c == '>' || c == ')' || c == ']'
-      depth -= 1
-      if depth == 0
-        return Some at
+    else
+      if c == '>' || c == ')' || c == ']'
+        depth -= 1
+        if depth == 0
+          return Some at
     at += 1
   None
 
@@ -932,10 +978,11 @@ export(crate) substitute_site : &mut Expr -> &Argument -> ()
 substitute_site e argument =
   if e is Expr::Ident id && id.text == argument.param
     *e := .clone argument.value
-  else if e is Expr::Record { fields, .. }
-    for field in .iter_mut fields
-      if .is_none field.value && field.name.text == argument.param
-        field.value := Some (.clone argument.value)
+  else
+    if e is Expr::Record { fields, .. }
+      for field in .iter_mut fields
+        if .is_none field.value && field.name.text == argument.param
+          field.value := Some (.clone argument.value)
   ()
 
 test "a constructor applied to the class parameter is replaced, nested generics and arrows included"

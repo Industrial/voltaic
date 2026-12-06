@@ -26,15 +26,21 @@ instance Table
 
   export has : &self -> usize -> bool
   has self line = case .row line self of
-    Some _ -> true
-    None -> false
+    Some _ ->
+      true
+    None ->
+      false
 
   export weight_or : &self -> usize -> u32 -> u32
   weight_or self line fallback = case .weight_of line self of
-    Some weight -> weight
-    None -> fallback
+    Some weight ->
+      weight
+    None ->
+      fallback
 
   export doubled_weight : &self -> usize -> u32 -> u32
   doubled_weight self line fallback = case .weight_of line self of
-    Some weight -> weight + weight
-    None -> fallback
+    Some weight ->
+      weight + weight
+    None ->
+      fallback

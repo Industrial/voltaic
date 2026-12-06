@@ -28,7 +28,7 @@ data Slot {
   deriving (Debug)
 
 paired : Vec<Option<u8>> -> Option<char> -> Vec<Option<(u8, char)>>
-paired xs y = [ both x y | x in xs ] : Vec<Option<(u8, char)>>
+paired xs y = [both x y | x in xs] : Vec<Option<(u8, char)>>
 
 same : Vec<Option<(u8, char)>> -> Option<u8> -> Option<char> -> bool
 same xs a b = .any (== both a b) (.into_iter xs)

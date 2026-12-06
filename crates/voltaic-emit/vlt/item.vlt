@@ -46,11 +46,15 @@ without_unit_tail stmts tail =
     return stmts
   last = split.0
   bare = case &last.expr of
-    Expr::Unit { .. } -> .is_empty last.leading && .is_none last.trailing
-    _ -> false
+    Expr::Unit { .. } ->
+      .is_empty last.leading && .is_none last.trailing
+    _ ->
+      false
   draws = .any (\s -> case &s.expr of
-    Expr::Draw { .. } -> true
-    _ -> false) (.iter stmts)
+    Expr::Draw { .. } ->
+      true
+    _ ->
+      false) (.iter stmts)
   if tail || !bare || draws || .is_empty split.1
     return stmts
   split.1
@@ -63,7 +67,8 @@ emit_body out body indent tail joinable =
         emit_statement_do out found.0 found.1 found.2 indent
       else
         emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
-    ClauseBody::Guarded guards -> emit_guards out guards indent tail joinable
+    ClauseBody::Guarded guards ->
+      emit_guards out guards indent tail joinable
   ()
 
 export(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
@@ -78,15 +83,19 @@ emit_clauses out f base =
     return ()
   names : Vec<&str> = (f.sig.params.iter ().map (\p -> .as_str p.name.text)).collect ()
   scrutinee = case .as_slice names of
-    [one] -> .to_string (*one)
-    many -> format! \-> "(#{.join ", " many})"
+    [one] ->
+      .to_string (*one)
+    many ->
+      format! \-> "(#{.join ", " many})"
   pad out (base + RUST_INDENT)
   .push_str (&format! \-> "match #{scrutinee} {\n") out
   for clause in &f.clauses
     row : Vec<String> = (clause.patterns.iter ().map pattern_text).collect ()
     arm = case .as_slice row of
-      [one] -> .clone one
-      many -> format! \-> "(#{.join ", " many})"
+      [one] ->
+        .clone one
+      many ->
+        format! \-> "(#{.join ", " many})"
     emit_arm out clause (&arm) (base + RUST_INDENT * 2) tail
   pad out (base + RUST_INDENT)
   .push_str "}\n" out
@@ -200,11 +209,16 @@ emit_inline_rust out r indent =
 
 export(crate) is_shareable : &Expr -> bool
 is_shareable body = case body of
-  Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. } -> true
-  Expr::Paren { inner, .. } -> is_shareable inner
-  Expr::Unary { operand, .. } -> is_shareable operand
-  Expr::Tuple { items, .. } or Expr::List { items, .. } -> .all is_shareable (.iter items)
-  _ -> false
+  Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. } ->
+    true
+  Expr::Paren { inner, .. } ->
+    is_shareable inner
+  Expr::Unary { operand, .. } ->
+    is_shareable operand
+  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+    .all is_shareable (.iter items)
+  _ ->
+    false
 
 export(crate) class Emit
   emit : &mut Sink<'_> -> usize -> &self -> ()
@@ -214,19 +228,32 @@ emit_item out item indent =
   case item of
     Item::Fn f | BindingScope::kind_of (&f.name.text) == Some BindingKind::Shared ->
       case shared_const f of
-        Some c -> emit_const out (&c) indent
-        None -> emit_fn out f indent
-    Item::Fn f -> emit_fn out f indent
-    Item::Data d -> .emit out indent d
-    Item::Type a -> .emit out indent a
-    Item::Class c -> .emit out indent c
-    Item::Instance i -> .emit out indent i
-    Item::Errors e -> .emit out indent e
-    Item::Import i -> .emit out indent i
-    Item::Module m -> .emit out indent m
-    Item::Const c -> .emit out indent c
-    Item::InlineRust r -> .emit out indent r
-    Item::Extern e -> .emit out indent e
+        Some c ->
+          emit_const out (&c) indent
+        None ->
+          emit_fn out f indent
+    Item::Fn f ->
+      emit_fn out f indent
+    Item::Data d ->
+      .emit out indent d
+    Item::Type a ->
+      .emit out indent a
+    Item::Class c ->
+      .emit out indent c
+    Item::Instance i ->
+      .emit out indent i
+    Item::Errors e ->
+      .emit out indent e
+    Item::Import i ->
+      .emit out indent i
+    Item::Module m ->
+      .emit out indent m
+    Item::Const c ->
+      .emit out indent c
+    Item::InlineRust r ->
+      .emit out indent r
+    Item::Extern e ->
+      .emit out indent e
     Item::PatternSynonym p ->
       .unmark out
       emit_trivia out (&p.leading) indent
@@ -283,13 +310,17 @@ export(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =
   tests : Vec<&TestDecl> = (items.iter ().filter_map (\item ->
     case item of
-      Item::Test t -> Some t
-      _ -> None)).collect ()
+      Item::Test t ->
+        Some t
+      _ ->
+        None)).collect ()
   mut written : usize = 0
   for item in items
     is_test = case item of
-      Item::Test _ -> true
-      _ -> false
+      Item::Test _ ->
+        true
+      _ ->
+        false
     if is_test
       continue
     if written > 0
@@ -345,11 +376,12 @@ export(crate) signature : &Signature -> usize -> String
 signature sig indent =
   generic_list = if &sig.r#given is Some text
     .clone text
-  else if .is_empty sig.generics
-    String::new ()
   else
-    joined = .join ", " sig.generics
-    format! \-> "<#{joined}>"
+    if .is_empty sig.generics
+      String::new ()
+    else
+      joined = .join ", " sig.generics
+      format! \-> "<#{joined}>"
   mut ordered : Vec<&Param> = .collect (.iter sig.params)
   if .position (\p -> .is_none p.ty) (.iter ordered) is Some at
     marked = .remove at ordered
@@ -383,8 +415,9 @@ test_slug description =
   for ch in .chars text
     if .is_alphanumeric ch
       .extend (.to_lowercase ch) out
-    else if !.ends_with '_' out
-      .push '_' out
+    else
+      if !.ends_with '_' out
+        .push '_' out
   trimmed = (out.trim_matches '_').to_string ()
   if .is_empty trimmed
     return .to_string "_"

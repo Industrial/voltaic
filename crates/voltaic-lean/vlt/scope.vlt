@@ -73,22 +73,29 @@ instance Scope
 
   export hint : &self -> &Expr -> Option<String>
   hint self expr = case expr of
-    Expr::Ident ident | ident.text == "self" -> .clone self.owner
-    Expr::Ident ident -> .param_type (&ident.text) self
+    Expr::Ident ident | ident.text == "self" ->
+      .clone self.owner
+    Expr::Ident ident ->
+      .param_type (&ident.text) self
     Expr::SelfField { name, .. } ->
       owner = (.clone self.owner)?
       .field_type (&owner) (&name.text) self
     Expr::Field { recv, name, .. } ->
       owner = (.hint recv self)?
       .field_type (&owner) (&name.text) self
-    Expr::Paren { inner, .. } -> .hint inner self
-    Expr::Unary { operand, .. } -> .hint operand self
-    _ -> None
+    Expr::Paren { inner, .. } ->
+      .hint inner self
+    Expr::Unary { operand, .. } ->
+      .hint operand self
+    _ ->
+      None
 
   export constructor : &self -> &str -> Option<String>
   constructor self path = case .rsplit_once "::" path of
-    Some pair -> .qualified pair.0 pair.1 self
-    None -> .bare path self
+    Some pair ->
+      .qualified pair.0 pair.1 self
+    None ->
+      .bare path self
 
   bare : &self -> &str -> Option<String>
   bare self name =
@@ -126,8 +133,10 @@ instance Scope
   export function : &self -> &str -> Option<String>
   function self path =
     key = case .rsplit_once "::" path of
-      Some pair -> format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
-      None -> .to_string path
+      Some pair ->
+        format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
+      None ->
+        .to_string path
     if .knows_function (&key) self || .is_current (&key) self
       Some key
     else

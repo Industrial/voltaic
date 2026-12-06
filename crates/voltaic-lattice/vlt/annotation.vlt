@@ -4,9 +4,12 @@ import voltaic_ast::TypeExpr
 
 export write_type : &Ty -> Option<String>
 write_type t = case t of
-  Ty::Nil -> Some (.to_string "()")
-  Ty::Hole _ -> None
-  Ty::Apply { .. } -> None
+  Ty::Nil ->
+    Some (.to_string "()")
+  Ty::Hole _ ->
+    None
+  Ty::Apply { .. } ->
+    None
   Ty::Con { name, args, .. } ->
     if name == crate::ty::ARROW
       return None
@@ -32,8 +35,10 @@ with_owner t owner = case t of
     else
       name
     Ty::applied resolved (.collect (.map (\a -> with_owner a owner) (.iter args)))
-  Ty::Apply { head, args, .. } -> Ty::apply (*head) (.collect (.map (\a -> with_owner a owner) (.iter args)))
-  _ -> .clone t
+  Ty::Apply { head, args, .. } ->
+    Ty::apply (*head) (.collect (.map (\a -> with_owner a owner) (.iter args)))
+  _ ->
+    .clone t
 
 export read : &TypeExpr -> Ty
 read written = from_text (.trim written.text)
@@ -53,12 +58,12 @@ from_text_under text constructors =
     return Ty::unit ()
   if split_arrow trimmed is Some at
     right = from_text_under (.trim trimmed[at + 2 .. .len trimmed]) constructors
-    if closure_arguments (.trim trimmed[0 .. at]) is Some inner
+    if closure_arguments (.trim trimmed[0..at]) is Some inner
       mut built = right
       for a in .rev (.into_iter (split_arguments inner constructors))
         built := Ty::arrow a built
       return built
-    left = from_text_under (.trim trimmed[0 .. at]) constructors
+    left = from_text_under (.trim trimmed[0..at]) constructors
     return Ty::arrow left right
   if .starts_with '(' trimmed && .ends_with ')' trimmed
     inner = .trim trimmed[1 .. .len trimmed - 1]
@@ -70,7 +75,7 @@ from_text_under text constructors =
       return Ty::applied "&mut" (vec! \-> from_text_under (.trim inner[4 .. .len inner]) constructors)
     return Ty::applied "&" (vec! \-> from_text_under inner constructors)
   if .ends_with '>' trimmed && .find '<' trimmed is Some open
-    head = .trim trimmed[0 .. open]
+    head = .trim trimmed[0..open]
     body = .trim trimmed[open + 1 .. .len trimmed - 1]
     args = split_arguments body constructors
     if .find (\c -> c.0 == head) (.iter constructors) is Some found
@@ -140,7 +145,7 @@ split_arguments body constructors =
     if byte == b'>' || byte == b')' || byte == b']'
       depth -= 1
     if depth == 0 && byte == b','
-      parts.push (from_text_under (.trim body[start .. index]) constructors)
+      parts.push (from_text_under (.trim body[start..index]) constructors)
       start := index + 1
     index += 1
   if start < .len bytes

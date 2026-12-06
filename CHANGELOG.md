@@ -131,6 +131,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`voltaic fmt` prints one layout for comprehensions, ranges, `else`-`if`,
+  `case` arms and trailing comments** (Industrial/voltaic#120, the owner's
+  decisions E5, E6, C1, C2 and C4 from #21). A comprehension's brackets are
+  tight, `[x * 2 | x in xs]`. A range is tight, `0..10` and `0..=n`, except
+  before a right operand that starts with `.`: `0 .. .len xs` keeps its spaces,
+  because `0...len xs` lexes as `...`. An `else` holding only an `if` is printed
+  nested and never folded to `else if`. A one-expression `case` arm is always
+  indented under its `->`. The trailing comments of one block, one `where` list
+  or one `case`'s arms share a column, two spaces past the longest code line
+  that carries one. To make the indented arm the same program as the inline
+  one, the parser now reads an indented arm body of one plain expression or
+  assignment as that expression, and moves a trailing comment written on it
+  to the arm. Generated Rust is unchanged except where a source already wrote
+  an assignment arm indented: `_ =>` then `{ x = y; }` is now `x = y,`. The
+  repository's `.vlt` is reformatted, and the g2 seed is refreshed so that it
+  and the tree emit the same Rust for those arms. Every downstream `fmt --check` gate goes
+  red until the consumer runs `voltaic fmt`. E3 (record patterns) is not in
+  this change; it waits on a question to the owner.
+
 - **Statement form reaches every clause of a multi-clause function**
   (Industrial/voltaic#92). A `statement` instance's `do` at a function's tail
   was written as `let p = e?;` statements only when the function had a single

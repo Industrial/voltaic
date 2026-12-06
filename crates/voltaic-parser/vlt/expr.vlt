@@ -49,27 +49,31 @@ application p =
       .push arg args
     span = ((.span head).0, (.prev_span p).1)
     built = case head of
-      Expr::Field { recv, name, .. } -> Expr::Dot {
-        recv,
-        name,
-        args,
-        span,
-      }
-      Expr::MacroCall { name, args = bare, .. } | .is_empty bare -> Expr::MacroCall {
-        name,
-        args,
-        span,
-      }
-      other -> Expr::Call {
-        callee = Box::new other,
-        args,
-        is_dollar = false,
-        span,
-      }
+      Expr::Field { recv, name, .. } ->
+        Expr::Dot {
+          recv,
+          name,
+          args,
+          span,
+        }
+      Expr::MacroCall { name, args = bare, .. } | .is_empty bare ->
+        Expr::MacroCall {
+          name,
+          args,
+          span,
+        }
+      other ->
+        Expr::Call {
+          callee = Box::new other,
+          args,
+          is_dollar = false,
+          span,
+        }
     head := built
     loop
       case (postfix p head)? of
-        Ok grown -> head := grown
+        Ok grown ->
+          head := grown
         Err unchanged ->
           head := unchanged
           break
@@ -77,10 +81,14 @@ application p =
 
 export(crate) has_no_fields : &Expr -> bool
 has_no_fields e = case e of
-  Expr::Lambda { .. } -> true
-  Expr::RawLit { text, .. } -> text == ".."
-  Expr::Paren { inner, .. } -> has_no_fields (.as_ref inner)
-  _ -> false
+  Expr::Lambda { .. } ->
+    true
+  Expr::RawLit { text, .. } ->
+    text == ".."
+  Expr::Paren { inner, .. } ->
+    has_no_fields (.as_ref inner)
+  _ ->
+    false
 
 export(crate) field_of_a_closure : &Expr -> Option<Span>
 field_of_a_closure e = case e of
@@ -89,14 +97,16 @@ field_of_a_closure e = case e of
       Some name.span
     else
       field_of_a_closure (.as_ref recv)
-  _ -> None
+  _ ->
+    None
 
 export(crate) atom : &mut Parser -> Result<Expr, ParseError>
 atom p =
   mut expr = (prefix p)?
   loop
     case (postfix p expr)? of
-      Ok grown -> expr := grown
+      Ok grown ->
+        expr := grown
       Err unchanged ->
         return Ok unchanged
 
@@ -108,22 +118,35 @@ binary_op p =
 
 export(crate) digit_precedence : &str -> Option<u8>
 digit_precedence text = case text of
-  "0" -> Some 0
-  "1" -> Some 1
-  "2" -> Some 2
-  "3" -> Some 3
-  "4" -> Some 4
-  "5" -> Some 5
-  "6" -> Some 6
-  "7" -> Some 7
-  "8" -> Some 8
-  "9" -> Some 9
-  _ -> None
+  "0" ->
+    Some 0
+  "1" ->
+    Some 1
+  "2" ->
+    Some 2
+  "3" ->
+    Some 3
+  "4" ->
+    Some 4
+  "5" ->
+    Some 5
+  "6" ->
+    Some 6
+  "7" ->
+    Some 7
+  "8" ->
+    Some 8
+  "9" ->
+    Some 9
+  _ ->
+    None
 
 export(crate) operator_chains : &Parser -> &Ident -> bool
 operator_chains p spelling = case &(.peek p).kind of
-  TokenKind::UserOp next -> next == &spelling.text
-  _ -> false
+  TokenKind::UserOp next ->
+    next == &spelling.text
+  _ ->
+    false
 
 export(crate) parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError>
 parse_expr p min =
@@ -273,15 +296,18 @@ prefix p =
       mut interpolates = false
       for part in &parts
         case part of
-          StrPart::Interp { .. } -> interpolates := true
-          _ -> ()
+          StrPart::Interp { .. } ->
+            interpolates := true
+          _ ->
+            ()
       if interpolates
         return interpolated_string (&parts) span
       if .starts_with "\"\"\"" raw
         mut joined = String::new ()
         for part in &parts
           case part of
-            StrPart::Text text -> .push_str (.as_str text) joined
+            StrPart::Text text ->
+              .push_str (.as_str text) joined
             StrPart::Interp { .. } ->
               unreachable! \-> "checked above"
         body = rust_string_body (&joined)
@@ -324,9 +350,12 @@ prefix p =
         text = byte_literal value,
         span,
       })
-    TokenKind::Kw (Keyword::Async) -> modified_block p Keyword::Async start
-    TokenKind::Kw (Keyword::Unsafe) -> modified_block p Keyword::Unsafe start
-    TokenKind::Kw (Keyword::Try) -> modified_block p Keyword::Try start
+    TokenKind::Kw (Keyword::Async) ->
+      modified_block p Keyword::Async start
+    TokenKind::Kw (Keyword::Unsafe) ->
+      modified_block p Keyword::Unsafe start
+    TokenKind::Kw (Keyword::Try) ->
+      modified_block p Keyword::Try start
     TokenKind::Char value ->
       span = .peek_span p
       .advance p
@@ -364,7 +393,8 @@ prefix p =
         name,
         span,
       })
-    TokenKind::LBracket -> bracketed p
+    TokenKind::LBracket ->
+      bracketed p
     TokenKind::LParen ->
       .advance p
       .skip_layout p
@@ -417,15 +447,21 @@ prefix p =
         code = hatched.0,
         span = (start, (.prev_span p).1),
       })
-    TokenKind::Backslash -> lambda p
-    TokenKind::Kw (Keyword::Move) -> lambda p
-    TokenKind::Kw (Keyword::If) -> .if_statement p
-    TokenKind::Kw (Keyword::Do) -> bind_block p start
-    TokenKind::Newline -> block_expr p None start
+    TokenKind::Backslash ->
+      lambda p
+    TokenKind::Kw (Keyword::Move) ->
+      lambda p
+    TokenKind::Kw (Keyword::If) ->
+      .if_statement p
+    TokenKind::Kw (Keyword::Do) ->
+      bind_block p start
+    TokenKind::Newline ->
+      block_expr p None start
     TokenKind::Label name ->
       .advance p
       block_expr p (Some name) start
-    TokenKind::Kw (Keyword::Case) -> case_of p
+    TokenKind::Kw (Keyword::Case) ->
+      case_of p
     TokenKind::Kw (Keyword::SelfValue) ->
       span = .peek_span p
       .advance p
@@ -448,22 +484,29 @@ prefix p =
         name,
         span,
       })
-    TokenKind::Ident _ -> macro_call p
+    TokenKind::Ident _ ->
+      macro_call p
     _ ->
       Err $ ParseError::r#with Code::ExpectedExpression "expected an expression" (.peek_span p)
 
 export(crate) starts_argument : &TokenKind -> bool
 starts_argument kind = case kind of
-  TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt -> true
-  TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType) -> true
-  _ -> false
+  TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt ->
+    true
+  TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType) ->
+    true
+  _ ->
+    false
 
 export(crate) unary_op : &mut Parser -> Option<UnaryOp>
 unary_op p =
   op = case (.peek p).kind of
-    TokenKind::Minus -> UnaryOp::Neg
-    TokenKind::Bang -> UnaryOp::Not
-    TokenKind::Star -> UnaryOp::Deref
+    TokenKind::Minus ->
+      UnaryOp::Neg
+    TokenKind::Bang ->
+      UnaryOp::Not
+    TokenKind::Star ->
+      UnaryOp::Deref
     TokenKind::Amp ->
       .advance p
       if .eat_keyword Keyword::Mut p

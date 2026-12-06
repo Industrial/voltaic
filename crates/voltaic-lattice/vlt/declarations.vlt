@@ -114,7 +114,8 @@ expand_within t known seen = case t of
       deeper.push (.clone name)
       return expand_within defined known deeper
     Ty::applied name (.collect (.map (\a -> expand_within a known (.clone seen)) (.iter args)))
-  _ -> .clone t
+  _ ->
+    .clone t
 
 export collect : &Program -> Declarations
 collect program =
@@ -146,7 +147,8 @@ collect program =
                   kind = MemberKind::Field,
                 })
               ()
-            ConstructorFields::Unit -> ()
+            ConstructorFields::Unit ->
+              ()
         ()
       Item::Class c ->
         found.types.push (.clone c.name.text)
@@ -164,7 +166,8 @@ collect program =
                 name = .clone name.text,
               })
               ()
-            ClassMember::AssocType { .. } -> ()
+            ClassMember::AssocType { .. } ->
+              ()
         ()
       Item::Instance block ->
         owner = .clone block.target.head.text
@@ -184,7 +187,8 @@ collect program =
           ty = annotation::read (&a.ty),
         })
         ()
-      _ -> ()
+      _ ->
+        ()
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"

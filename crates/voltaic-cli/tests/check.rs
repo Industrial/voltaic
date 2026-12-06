@@ -153,8 +153,8 @@ fn a_restructured_line_underlines_the_statement() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("^^^^^^^^^^^^^^^^^^^^^^^^^^"),
-    "the whole 26-character statement should be underlined:\n{}",
+    checked.stderr.contains("^^^^^^^^^^^^^^^^^^^^^^^^"),
+    "the whole 24-character statement should be underlined:\n{}",
     checked.stderr
   );
 }

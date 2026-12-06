@@ -33,21 +33,36 @@ export data Item
 instance Item
   export span : &self -> Span
   span self = case self of
-    Item::Fn f -> f.span
-    Item::Data d -> d.span
-    Item::Type a -> a.span
-    Item::Class c -> c.span
-    Item::Instance i -> i.span
-    Item::Errors e -> e.span
-    Item::Test t -> t.span
-    Item::Import i -> i.span
-    Item::Module m -> m.span
-    Item::Const c -> c.span
-    Item::InlineRust r -> r.span
-    Item::Extern e -> e.span
-    Item::PatternSynonym p -> p.span
-    Item::DeriveTemplate t -> t.span
-    Item::OperatorDecl o -> o.span
+    Item::Fn f ->
+      f.span
+    Item::Data d ->
+      d.span
+    Item::Type a ->
+      a.span
+    Item::Class c ->
+      c.span
+    Item::Instance i ->
+      i.span
+    Item::Errors e ->
+      e.span
+    Item::Test t ->
+      t.span
+    Item::Import i ->
+      i.span
+    Item::Module m ->
+      m.span
+    Item::Const c ->
+      c.span
+    Item::InlineRust r ->
+      r.span
+    Item::Extern e ->
+      e.span
+    Item::PatternSynonym p ->
+      p.span
+    Item::DeriveTemplate t ->
+      t.span
+    Item::OperatorDecl o ->
+      o.span
 
 export data ClassDecl {
   export name Ident,
@@ -94,8 +109,10 @@ export data ClauseBody
 instance ClauseBody
   export plain : &self -> Option<&Block>
   plain self = case self of
-    Plain block -> Some block
-    Guarded _ -> None
+    Plain block ->
+      Some block
+    Guarded _ ->
+      None
 
 export data ConstDecl {
   export name Ident,
@@ -200,21 +217,30 @@ instance Fixity
   powers precedence self =
     left = 2 * precedence + 2
     case self of
-      Fixity::LeftAssoc or Fixity::NonAssoc -> (left, left + 1)
-      Fixity::RightAssoc -> (left, left)
+      Fixity::LeftAssoc or Fixity::NonAssoc ->
+        (left, left + 1)
+      Fixity::RightAssoc ->
+        (left, left)
 
   export keyword : self -> &'static str
   keyword self = case self of
-    Fixity::LeftAssoc -> "infixl"
-    Fixity::RightAssoc -> "infixr"
-    Fixity::NonAssoc -> "infix"
+    Fixity::LeftAssoc ->
+      "infixl"
+    Fixity::RightAssoc ->
+      "infixr"
+    Fixity::NonAssoc ->
+      "infix"
 
   export from_keyword : &str -> Option<Self>
   from_keyword word = case word of
-    "infixl" -> Some Fixity::LeftAssoc
-    "infixr" -> Some Fixity::RightAssoc
-    "infix" -> Some Fixity::NonAssoc
-    _ -> None
+    "infixl" ->
+      Some Fixity::LeftAssoc
+    "infixr" ->
+      Some Fixity::RightAssoc
+    "infix" ->
+      Some Fixity::NonAssoc
+    _ ->
+      None
 
 export data FnDecl {
   export name Ident,
@@ -271,21 +297,36 @@ export data InstanceDecl {
 
 export leading : &Item -> &[Trivia]
 leading item = case item of
-  Item::Fn f -> &f.leading
-  Item::Data d -> &d.leading
-  Item::Type a -> &a.leading
-  Item::Class c -> &c.leading
-  Item::Instance i -> &i.leading
-  Item::Errors e -> &e.leading
-  Item::Test t -> &t.leading
-  Item::Import i -> &i.leading
-  Item::Module m -> &m.leading
-  Item::Const c -> &c.leading
-  Item::InlineRust r -> &r.leading
-  Item::Extern e -> &e.leading
-  Item::PatternSynonym p -> &p.leading
-  Item::DeriveTemplate t -> &t.leading
-  Item::OperatorDecl o -> &o.leading
+  Item::Fn f ->
+    &f.leading
+  Item::Data d ->
+    &d.leading
+  Item::Type a ->
+    &a.leading
+  Item::Class c ->
+    &c.leading
+  Item::Instance i ->
+    &i.leading
+  Item::Errors e ->
+    &e.leading
+  Item::Test t ->
+    &t.leading
+  Item::Import i ->
+    &i.leading
+  Item::Module m ->
+    &m.leading
+  Item::Const c ->
+    &c.leading
+  Item::InlineRust r ->
+    &r.leading
+  Item::Extern e ->
+    &e.leading
+  Item::PatternSynonym p ->
+    &p.leading
+  Item::DeriveTemplate t ->
+    &t.leading
+  Item::OperatorDecl o ->
+    &o.leading
 
 export data ModuleDecl {
   export name Ident,
@@ -324,10 +365,14 @@ export data PatternSynonym {
 
 export primitive_type : &str -> bool
 primitive_type name = case name of
-  "i8" or "i16" or "i32" or "i64" or "i128" or "isize" -> true
-  "u8" or "u16" or "u32" or "u64" or "u128" or "usize" -> true
-  "f32" or "f64" or "bool" or "char" or "str" -> true
-  _ -> false
+  "i8" or "i16" or "i32" or "i64" or "i128" or "isize" ->
+    true
+  "u8" or "u16" or "u32" or "u64" or "u128" or "usize" ->
+    true
+  "f32" or "f64" or "bool" or "char" or "str" ->
+    true
+  _ ->
+    false
 
 export data Signature {
   export params Vec<Param>,
@@ -413,8 +458,13 @@ export data Visibility
 instance Visibility
   export rust_text : &self -> String
   rust_text self = case self of
-    Private -> String::new ()
-    Public -> .to_string "pub "
-    Crate -> .to_string "pub(crate) "
-    Super -> .to_string "pub(super) "
-    In path -> format! \-> "pub(in #{path}) "
+    Private ->
+      String::new ()
+    Public ->
+      .to_string "pub "
+    Crate ->
+      .to_string "pub(crate) "
+    Super ->
+      .to_string "pub(super) "
+    In path ->
+      format! \-> "pub(in #{path}) "

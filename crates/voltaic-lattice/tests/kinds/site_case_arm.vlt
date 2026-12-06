@@ -15,12 +15,16 @@ both ma mb = do
 
 chosen : bool -> Option<u8> -> Option<char> -> Option<(u8, char)>
 chosen flag x y = case flag of
-  true -> both x y
-  false -> None
+  true ->
+    both x y
+  false ->
+    None
 
 picked : bool -> Vec<u8> -> Option<u8>
 picked flag xs = case flag of
-  true -> do
-    a <- .copied (.first xs)
-    Some a
-  false -> None
+  true ->
+    do
+      a <- .copied (.first xs)
+      Some a
+  false ->
+    None

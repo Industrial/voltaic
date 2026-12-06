@@ -1,0 +1,31 @@
+-- C2: a one-expression `case` arm is always indented under `->`.
+
+describe : Option<u32> -> u32 -> u32
+describe o n =
+  mut seen = 0
+  label = case o of
+    Some 0 ->
+      1
+    Some v | v > 9 ->
+      v * 2  -- the large ones
+    Some v ->
+      v
+    None ->
+      case n of
+        0 ->
+          0
+        _ ->
+          n
+  case n of
+    0 ->
+      seen := 1
+    1 ->
+      return label
+    _ ->
+      seen := 2
+  apply = \k -> case k of
+    0 ->
+      1
+    _ ->
+      k
+  label + seen + apply n

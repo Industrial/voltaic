@@ -16,28 +16,44 @@ export data Reason
 instance Reason
   export label : self -> &'static str
   label self = case self of
-    ParameterUse -> "a parameter is used here"
-    FieldAccess -> "a field is read here"
-    CallCallee -> "this is called"
-    CallArgument _ -> "passed as an argument here"
-    LiteralKind -> "this literal fixes the type"
-    EquationBody -> "an equation's body returns this"
-    GuardCondition -> "a guard must be a bool"
-    ReturnPosition -> "returned from here"
-    Ascribed -> "pinned by an ascription"
-    ClassRequirement -> "required by a class"
-    Discharged -> "an effect is discharged here"
-    ElementOf -> "an element of this collection"
+    ParameterUse ->
+      "a parameter is used here"
+    FieldAccess ->
+      "a field is read here"
+    CallCallee ->
+      "this is called"
+    CallArgument _ ->
+      "passed as an argument here"
+    LiteralKind ->
+      "this literal fixes the type"
+    EquationBody ->
+      "an equation's body returns this"
+    GuardCondition ->
+      "a guard must be a bool"
+    ReturnPosition ->
+      "returned from here"
+    Ascribed ->
+      "pinned by an ascription"
+    ClassRequirement ->
+      "required by a class"
+    Discharged ->
+      "an effect is discharged here"
+    ElementOf ->
+      "an element of this collection"
 
   export phrasing : self -> String
   phrasing self = case self of
-    CallArgument n -> format! \-> "passed as argument #{n + 1} here"
-    _ -> .to_string (.label self)
+    CallArgument n ->
+      format! \-> "passed as argument #{n + 1} here"
+    _ ->
+      .to_string (.label self)
 
   export argument_index : self -> Option<u32>
   argument_index self = case self of
-    CallArgument n -> Some n
-    _ -> None
+    CallArgument n ->
+      Some n
+    _ ->
+      None
 
 test "every reason has a label"
   reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf]

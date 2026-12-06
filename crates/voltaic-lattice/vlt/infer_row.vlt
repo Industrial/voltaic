@@ -46,10 +46,14 @@ expr_row e = expr_row_with e NO_CALLEES
 
 export expr_row_with : &Expr -> &[(String, Row)] -> Row
 expr_row_with e known = case e of
-  Expr::Try { inner, .. } -> .discharge_fallible (expr_row_with inner known)
-  Expr::TryBlock { body, .. } -> .discharge_fallible (block_row_with body known)
-  Expr::Await { value, .. } -> .join (&Row::single Effect::Suspends) (expr_row_with value known)
-  Expr::AsyncBlock { body, .. } -> .join (&Row::single Effect::Suspends) (block_row_with body known)
+  Expr::Try { inner, .. } ->
+    .discharge_fallible (expr_row_with inner known)
+  Expr::TryBlock { body, .. } ->
+    .discharge_fallible (block_row_with body known)
+  Expr::Await { value, .. } ->
+    .join (&Row::single Effect::Suspends) (expr_row_with value known)
+  Expr::AsyncBlock { body, .. } ->
+    .join (&Row::single Effect::Suspends) (block_row_with body known)
   Expr::MacroCall { name, args, .. } ->
     mut found = Row::empty ()
     for a in .iter args
@@ -57,7 +61,8 @@ expr_row_with e known = case e of
     if .contains (&.as_str name) IO_MACROS
       found := .join (&Row::single Effect::Performs) found
     found
-  Expr::MacroVerbatim { name, .. } | .contains (&.as_str name) IO_MACROS -> Row::single Effect::Performs
+  Expr::MacroVerbatim { name, .. } | .contains (&.as_str name) IO_MACROS ->
+    Row::single Effect::Performs
   Expr::Assign { target, value, .. } ->
     region = root_of target
     .join (&Row::single (Effect::Mutates region)) (.join (&expr_row_with value known) (expr_row_with target known))
@@ -78,20 +83,30 @@ expr_row_with e known = case e of
     if .contains (&.as_str name.text) PANICKING
       return .join (&Row::single Effect::Panics) found
     .join (&called (&name.text) known) found
-  Expr::Ident name -> called (&name.text) known
+  Expr::Ident name ->
+    called (&name.text) known
   Expr::MethodRef { name, .. } ->
     if .contains (&.as_str name.text) PANICKING
       return Row::single Effect::Panics
     called (&name.text) known
-  Expr::Field { recv, .. } -> expr_row_with recv known
-  Expr::Index { recv, index, .. } -> .join (&expr_row_with index known) (expr_row_with recv known)
-  Expr::Paren { inner, .. } -> expr_row_with inner known
-  Expr::Ascribe { inner, .. } -> expr_row_with inner known
-  Expr::Block { body, .. } -> block_row_with body known
-  Expr::UnsafeBlock { body, .. } -> block_row_with body known
-  Expr::BindBlock { body, .. } -> .discharge_fallible (block_row_with body known)
-  Expr::Do { body, .. } -> .discharge_fallible (do_row_with body known)
-  Expr::Draw { value, .. } -> expr_row_with value known
+  Expr::Field { recv, .. } ->
+    expr_row_with recv known
+  Expr::Index { recv, index, .. } ->
+    .join (&expr_row_with index known) (expr_row_with recv known)
+  Expr::Paren { inner, .. } ->
+    expr_row_with inner known
+  Expr::Ascribe { inner, .. } ->
+    expr_row_with inner known
+  Expr::Block { body, .. } ->
+    block_row_with body known
+  Expr::UnsafeBlock { body, .. } ->
+    block_row_with body known
+  Expr::BindBlock { body, .. } ->
+    .discharge_fallible (block_row_with body known)
+  Expr::Do { body, .. } ->
+    .discharge_fallible (do_row_with body known)
+  Expr::Draw { value, .. } ->
+    expr_row_with value known
   Expr::Return { value, .. } ->
     if .as_ref (*value) is Some held
       return expr_row_with held known
@@ -101,17 +116,22 @@ expr_row_with e known = case e of
     if .as_ref (*r#otherwise) is Some other
       found := .join (&block_row_with other known) found
     found
-  Expr::Break { .. } -> Row::single Effect::Diverges
-  Expr::Continue { .. } -> Row::single Effect::Diverges
-  _ -> Row::empty ()
+  Expr::Break { .. } ->
+    Row::single Effect::Diverges
+  Expr::Continue { .. } ->
+    Row::single Effect::Diverges
+  _ ->
+    Row::empty ()
 
 do_row_with : &Block -> &[(String, Row)] -> Row
 do_row_with body known =
   mut found = Row::empty ()
   for stmt in .iter body.stmts
     reached = case &stmt.expr of
-      Expr::Await { value, .. } -> expr_row_with value known
-      other -> expr_row_with other known
+      Expr::Await { value, .. } ->
+        expr_row_with value known
+      other ->
+        expr_row_with other known
     found := .join (&reached) found
   found
 
@@ -124,12 +144,18 @@ called name known =
 
 root_of : &Expr -> String
 root_of target = case target of
-  Expr::Ident name -> .clone name.text
-  Expr::Field { recv, .. } -> root_of recv
-  Expr::Index { recv, .. } -> root_of recv
-  Expr::SelfField { .. } -> .to_string "self"
-  Expr::Paren { inner, .. } -> root_of inner
-  _ -> .to_string "?"
+  Expr::Ident name ->
+    .clone name.text
+  Expr::Field { recv, .. } ->
+    root_of recv
+  Expr::Index { recv, .. } ->
+    root_of recv
+  Expr::SelfField { .. } ->
+    .to_string "self"
+  Expr::Paren { inner, .. } ->
+    root_of inner
+  _ ->
+    .to_string "?"
 
 export fail_of : &Ty -> Option<Effect>
 fail_of declared = case declared of
@@ -139,7 +165,8 @@ fail_of declared = case declared of
     if name == "Option" && .len args == 1
       return Some Effect::Absent
     None
-  _ -> None
+  _ ->
+    None
 
 test "a pure body has a pure row"
   assert! \-> .is_empty (expr_row (&Expr::Unit {

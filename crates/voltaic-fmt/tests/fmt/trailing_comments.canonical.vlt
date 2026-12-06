@@ -1,0 +1,15 @@
+-- C4: trailing comments in one block align to one column, two spaces past the
+-- longest code line that carries one.
+
+tally : Vec<u32> -> u32
+tally xs =
+  mut total = 0    -- the running sum
+  count = .len xs  -- how many
+  for x in xs
+    total += x  -- alone in its block
+  bonus = case count of
+    0 ->
+      0   -- none
+    _ ->
+      10  -- some
+  total + bonus    -- the answer

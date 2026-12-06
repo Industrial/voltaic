@@ -53,22 +53,31 @@ export data Change
 instance Change
   export is_breaking : &self -> bool
   is_breaking self = case self of
-    Change::Added _ -> false
-    Change::Removed _ -> true
-    Change::Altered { .. } -> true
+    Change::Added _ ->
+      false
+    Change::Removed _ ->
+      true
+    Change::Altered { .. } ->
+      true
 
   export name : &self -> &str
   name self = case self of
-    Change::Added n -> n
-    Change::Removed n -> n
-    Change::Altered { name, .. } -> name
+    Change::Added n ->
+      n
+    Change::Removed n ->
+      n
+    Change::Altered { name, .. } ->
+      name
 
 instance Display Change
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f = case self of
-    Change::Added n -> write! \-> f \-> "added    #{n}"
-    Change::Removed n -> write! \-> f \-> "removed  #{n}"
-    Change::Altered { name, before, after, .. } -> write! \-> f \-> "altered  #{name}\n  was #{before}\n  now #{after}"
+    Change::Added n ->
+      write! \-> f \-> "added    #{n}"
+    Change::Removed n ->
+      write! \-> f \-> "removed  #{n}"
+    Change::Altered { name, before, after, .. } ->
+      write! \-> f \-> "altered  #{name}\n  was #{before}\n  now #{after}"
 
 instance Sidecar
   export member : &str -> &str -> &self -> Option<&Member>
@@ -161,7 +170,8 @@ compare before after =
   mut found = Vec::new ()
   for row in .iter before.published
     case .find (&row.name) after of
-      None -> found.push (Change::Removed (.clone row.name))
+      None ->
+        found.push (Change::Removed (.clone row.name))
       Some now ->
         if now.judgement != row.judgement
           found.push (Change::Altered {

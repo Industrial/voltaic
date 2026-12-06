@@ -49,8 +49,10 @@ export data Pattern
 instance Pattern
   export span : &self -> Span
   span self = case self of
-    Binding ident -> ident.span
-    Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } -> *span
+    Binding ident ->
+      ident.span
+    Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } ->
+      *span
     Or alts ->
       lo = alts.first ().map_or 0 (\a -> (.span a).0)
       hi = alts.last ().map_or 0 (\a -> (.span a).1)
@@ -58,14 +60,19 @@ instance Pattern
 
   export is_irrefutable : &self -> bool
   is_irrefutable self = case self of
-    Binding _ or Wildcard _ -> true
-    _ -> false
+    Binding _ or Wildcard _ ->
+      true
+    _ ->
+      false
 
   export rust_text : &self -> String
   rust_text self = case self of
-    Binding ident -> rust_word (&ident.text)
-    Literal { text, .. } -> .clone text
-    Wildcard _ -> .to_string "_"
+    Binding ident ->
+      rust_word (&ident.text)
+    Literal { text, .. } ->
+      .clone text
+    Wildcard _ ->
+      .to_string "_"
     Range { lo, hi, inclusive, .. } ->
       marker = if *inclusive
         "..="
@@ -86,13 +93,17 @@ instance Pattern
       if *rest
         .push (.to_string "..") parts
       format! \-> "#{path} { #{(.join ", " parts)} }"
-    As { name, inner, .. } -> format! \-> "#{name.text} @ #{(.rust_text inner)}"
-    Rest _ -> .to_string ".."
-    NamedRest { name, .. } -> format! \-> "#{name.text} @ .."
+    As { name, inner, .. } ->
+      format! \-> "#{name.text} @ #{(.rust_text inner)}"
+    Rest _ ->
+      .to_string ".."
+    NamedRest { name, .. } ->
+      format! \-> "#{name.text} @ .."
     Apply { path, args, .. } ->
       inner = (((args.iter ().map (\p -> .rust_text p)).collect () : Vec<String>)).join ", "
       format! \-> "#{path}(#{inner})"
-    Or alts -> (((alts.iter ().map (\p -> .rust_text p)).collect () : Vec<String>)).join " | "
+    Or alts ->
+      (((alts.iter ().map (\p -> .rust_text p)).collect () : Vec<String>)).join " | "
 
 instance Pattern
   export binders : &self -> Vec<String>
@@ -104,7 +115,8 @@ instance Pattern
   collect_binders : &self -> &mut Vec<String> -> ()
   collect_binders self into =
     case self of
-      Binding name or NamedRest { name, .. } -> .push (.clone name.text) into
+      Binding name or NamedRest { name, .. } ->
+        .push (.clone name.text) into
       As { name, inner, .. } ->
         .push (.clone name.text) into
         .collect_binders into inner
@@ -120,9 +132,12 @@ instance Pattern
       Record { fields, .. } ->
         for field in fields
           case &field.pattern of
-            Some pattern -> .collect_binders into pattern
-            None -> .push (.clone field.name.text) into
-      Literal { .. } or Wildcard _ or Range { .. } or Rest _ -> ()
+            Some pattern ->
+              .collect_binders into pattern
+            None ->
+              .push (.clone field.name.text) into
+      Literal { .. } or Wildcard _ or Range { .. } or Rest _ ->
+        ()
     ()
 
 export data RecordPatternField {
@@ -133,5 +148,7 @@ export data RecordPatternField {
 instance RecordPatternField
   export rust_text : &self -> String
   rust_text self = case &self.pattern of
-    Some pattern -> format! \-> "#{self.name.text}: #{(.rust_text pattern)}"
-    None -> .clone self.name.text
+    Some pattern ->
+      format! \-> "#{self.name.text}: #{(.rust_text pattern)}"
+    None ->
+      .clone self.name.text

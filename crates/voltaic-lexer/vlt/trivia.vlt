@@ -35,5 +35,7 @@ export data TriviaKind
 instance TriviaKind
   export is_doc : &self -> bool
   is_doc self = case self of
-    DocComment or InnerDocComment -> true
-    _ -> false
+    DocComment or InnerDocComment ->
+      true
+    _ ->
+      false

@@ -31,8 +31,10 @@ mapped xs y = .collect (.map (\x -> both x y) (.into_iter xs))
 
 chosen : bool -> Option<u8> -> Option<char> -> Option<(u8, char)>
 chosen flag x y = case flag of
-  true -> both x y
-  false -> None
+  true ->
+    both x y
+  false ->
+    None
 
 main : ()
 main =

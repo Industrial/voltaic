@@ -34,20 +34,25 @@ format_template parts indent =
   mut args = Vec::new ()
   for part in parts
     case part of
-      StrInterpPart::Text text -> .push_str (&double_braces text) template
+      StrInterpPart::Text text ->
+        .push_str (&double_braces text) template
       StrInterpPart::Interp { expr, spec } ->
         bare = unparen expr
         emitted = emit_expr bare indent
         named = case bare of
-          Expr::Ident _ -> inlinable (&emitted)
-          _ -> false
+          Expr::Ident _ ->
+            inlinable (&emitted)
+          _ ->
+            false
         shown = if named
           .clone emitted
         else
           String::new ()
         case spec of
-          Some s -> .push_str (&format! \-> "{#{shown}:#{s}}") template
-          None -> .push_str (&format! \-> "{#{shown}}") template
+          Some s ->
+            .push_str (&format! \-> "{#{shown}:#{s}}") template
+          None ->
+            .push_str (&format! \-> "{#{shown}}") template
         if !named
           .push emitted args
   (template, args)
@@ -62,8 +67,10 @@ holes args =
   mut found : Vec<usize> = Vec::new ()
   for pair in .enumerate (.iter args)
     is_hole = case pair.1 of
-      Expr::Ident i -> i.text == "_"
-      _ -> false
+      Expr::Ident i ->
+        i.text == "_"
+      _ ->
+        false
     if is_hole
       .push pair.0 found
   found
@@ -113,13 +120,13 @@ nest draws guards item base nested =
 
 export(crate) pad : &mut Sink<'_> -> usize -> ()
 pad out n =
-  for _ in 0 .. n
+  for _ in 0..n
     .push ' ' out
   ()
 
 export(crate) pad_to : &mut String -> usize -> ()
 pad_to out n =
-  for _ in 0 .. n
+  for _ in 0..n
     .push ' ' out
   ()
 
@@ -132,11 +139,13 @@ rust_escapes raw =
       .push ch out
       continue
     case .next chars of
-      Some '#' -> .push '#' out
+      Some '#' ->
+        .push '#' out
       Some other ->
         .push '\\' out
         .push other out
-      None -> .push '\\' out
+      None ->
+        .push '\\' out
   out
 
 test "translates the one escape rust lacks"
@@ -174,9 +183,12 @@ rust_hatch_text code indent =
 export(crate) macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String
 macro_verbatim name open body indented at indent =
   close = case open of
-    '(' -> ')'
-    '[' -> ']'
-    _ -> '}'
+    '(' ->
+      ')'
+    '[' ->
+      ']'
+    _ ->
+      '}'
   mut out = if open == '{'
     format! \-> "#{name}! {"
   else
@@ -329,8 +341,10 @@ instance (Sink 'a)
   close_line : &mut self -> ()
   close_line self =
     origin = case .take self.pinned of
-      Some at -> .origin_of (at, at) self
-      None -> .and_then (\span -> .origin_of span self) self.current
+      Some at ->
+        .origin_of (at, at) self
+      None ->
+        .and_then (\span -> .origin_of span self) self.current
     .push origin self.origins
     ()
 
@@ -338,7 +352,7 @@ instance (Sink 'a)
   origin_of span self =
     if span.0 > .len self.source
       return None
-    before = &self.source[0 .. span.0]
+    before = &self.source[0..span.0]
     src_line = .count (.matches '\n' before) + 1
     src_col = .map_or 1 (\l -> .count (.chars l) + 1) (.next (.rsplit '\n' before))
     Some (Origin {
@@ -352,7 +366,7 @@ instance (Sink 'a)
   gen_col_of_current_line self =
     line_start = .map_or 0 (+ 1) (.rfind '\n' self.out)
     n = .len self.out
-    text = &self.out[line_start .. n]
+    text = &self.out[line_start..n]
     trimmed = .trim_start text
     if .is_empty trimmed
       return .count (.chars text) + 1
@@ -362,10 +376,10 @@ instance (Sink 'a)
   take_origin part self =
     mut rest = part
     while .find LINE_ORIGIN rest is Some open
-      .push_str (&rest[0 .. open]) self.out
+      .push_str (&rest[0..open]) self.out
       after = &rest[open + .len_utf8 LINE_ORIGIN .. .len rest]
       close = .unwrap_or 0 (.find LINE_ORIGIN_END after)
-      self.pinned := resolve_origin self.source (&after[0 .. close])
+      self.pinned := resolve_origin self.source (&after[0..close])
       rest := &after[close + .len_utf8 LINE_ORIGIN_END .. .len after]
     .push_str rest self.out
     ()
@@ -391,7 +405,7 @@ instance Write (Sink '_)
 
 test "attributes a line to the current mark"
   source = "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
-  assert_eq! \-> &source[19 .. 38] \-> r##"println! \-> "#{1}""## \-> "the premise of this test"
+  assert_eq! \-> &source[19..38] \-> r##"println! \-> "#{1}""## \-> "the premise of this test"
   mut sink = Sink::new source
   .mark (0, 16) sink
   .push_str "fn main() {\n" sink
@@ -413,7 +427,7 @@ test "carries a mark across lines"
   .push_str "one\ntwo\nthree\n" sink
   finished = .finish "a.vlt" sink
   assert_eq! \-> .len finished.1 \-> 3
-  for line in 1 ..= 3
+  for line in 1..=3
     assert_eq! \-> .resolve line 1 finished.1 \-> Some (1, 1) \-> "line #{line}"
 
 test "counts a final line without a newline"
@@ -445,17 +459,24 @@ export(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
 emit_trivia out trivia indent =
   for t in trivia
     is_attribute = case t.kind of
-      TriviaKind::Attribute -> true
-      _ -> false
+      TriviaKind::Attribute ->
+        true
+      _ ->
+        false
     if is_attribute && .is_some (Lint::from_allow_attribute (.trim t.text))
       continue
     case t.kind of
-      TriviaKind::BlankLines -> .unmark out
-      _ -> .mark t.span out
+      TriviaKind::BlankLines ->
+        .unmark out
+      _ ->
+        .mark t.span out
     case t.kind of
-      TriviaKind::LineComment -> line out indent "//" (&t.text)
-      TriviaKind::DocComment -> line out indent "///" (&t.text)
-      TriviaKind::InnerDocComment -> line out indent "//!" (&t.text)
+      TriviaKind::LineComment ->
+        line out indent "//" (&t.text)
+      TriviaKind::DocComment ->
+        line out indent "///" (&t.text)
+      TriviaKind::InnerDocComment ->
+        line out indent "//!" (&t.text)
       TriviaKind::FencedComment ->
         pad out indent
         _dropped = writeln! \-> out \-> "/* #{t.text} */"

@@ -22,8 +22,10 @@ export data Obligation
 instance Obligation
   export is_written : &self -> bool
   is_written self = case self of
-    Obligation::Unify { .. } -> true
-    _ -> false
+    Obligation::Unify { .. } ->
+      true
+    _ ->
+      false
 
 export data Constraint {
   export obligation Obligation,
@@ -49,8 +51,10 @@ instance Constraint
 
   export types : &self -> Vec<&Ty>
   types self = case &self.obligation of
-    Obligation::Unify { left, right, .. } -> vec! \-> left \-> right
-    Obligation::Member { recv, result, .. } -> vec! \-> recv \-> result
+    Obligation::Unify { left, right, .. } ->
+      vec! \-> left \-> right
+    Obligation::Member { recv, result, .. } ->
+      vec! \-> recv \-> result
     Obligation::Callable { callee, args, result, .. } ->
       mut all = vec! \-> callee
       for a in .iter args

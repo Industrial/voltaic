@@ -7,16 +7,23 @@ export data Colour
 instance Colour
   export from_text : &str -> Option<Self>
   from_text text = case text of
-    "red" -> Some Red
-    "green" -> Some Green
-    "blue" or "azure" -> Some Blue
-    _ -> None
+    "red" ->
+      Some Red
+    "green" ->
+      Some Green
+    "blue" or "azure" ->
+      Some Blue
+    _ ->
+      None
 
   export text : self -> &'static str
   text self = case self of
-    Red -> "red"
-    Green -> "green"
-    Blue -> "blue"
+    Red ->
+      "red"
+    Green ->
+      "green"
+    Blue ->
+      "blue"
 
   export is_warm : self -> bool
   is_warm self = self == Colour::Red

@@ -42,8 +42,10 @@ type Depth = f64
 -- A constructor is applied by juxtaposition, like any other function.
 describe : Event -> &'static str
 describe e = case e of
-  Close -> "close"
-  _ -> "click"
+  Close ->
+    "close"
+  _ ->
+    "click"
 
 depth : Meters -> Depth
 depth m = m.0

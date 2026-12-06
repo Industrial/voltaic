@@ -95,21 +95,33 @@ export data Comparison
 instance Comparison
   export label : self -> &'static str
   label self = case self of
-    Comparison::Below -> "<"
-    Comparison::AtMost -> "<="
-    Comparison::Same -> "=="
-    Comparison::Different -> "!="
-    Comparison::AtLeast -> ">="
-    Comparison::Above -> ">"
+    Comparison::Below ->
+      "<"
+    Comparison::AtMost ->
+      "<="
+    Comparison::Same ->
+      "=="
+    Comparison::Different ->
+      "!="
+    Comparison::AtLeast ->
+      ">="
+    Comparison::Above ->
+      ">"
 
   export negated : self -> Self
   negated self = case self of
-    Comparison::Below -> Comparison::AtLeast
-    Comparison::AtMost -> Comparison::Above
-    Comparison::Same -> Comparison::Different
-    Comparison::Different -> Comparison::Same
-    Comparison::AtLeast -> Comparison::Below
-    Comparison::Above -> Comparison::AtMost
+    Comparison::Below ->
+      Comparison::AtLeast
+    Comparison::AtMost ->
+      Comparison::Above
+    Comparison::Same ->
+      Comparison::Different
+    Comparison::Different ->
+      Comparison::Same
+    Comparison::AtLeast ->
+      Comparison::Below
+    Comparison::Above ->
+      Comparison::AtMost
 
 export data Predicate
   = Compare {
@@ -162,7 +174,8 @@ instance Predicate
 instance Display Predicate
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f = case self of
-    Predicate::Compare { left, op, right } -> write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
+    Predicate::Compare { left, op, right } ->
+      write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
     Predicate::All every ->
       if .is_empty every
         return write! \-> f \-> "true"

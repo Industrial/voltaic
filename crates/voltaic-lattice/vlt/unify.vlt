@@ -66,14 +66,15 @@ unify_applied head args other subst =
       if .len rest < arity
         return Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
       (bind head (&Ty::applied name (.to_vec rest[arity .. .len rest])) subst)?
-      unify_all args (&rest[0 .. arity]) subst
+      unify_all args (&rest[0..arity]) subst
     Ty::Apply { head = other_head, args = other_args, .. } ->
       if .len other_args != arity
         return Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
       if *other_head != head
         (bind head (&Ty::hole (*other_head)) subst)?
       unify_all args (.as_slice other_args) subst
-    _ -> Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
+    _ ->
+      Err (Mismatch::between (&Ty::apply head (.to_vec args)) other)
 
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify_constructors l r subst =

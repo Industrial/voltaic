@@ -34,22 +34,28 @@ export data Gate
 
 export gate : &Path -> &str -> &str -> Gate
 gate path original migrated = case transpile path original of
-  Err problems -> Gate::Unreadable {
-    side = Side::Original,
-    problems,
-  }
-  Ok before -> case transpile path migrated of
-    Err problems -> Gate::Unreadable {
-      side = Side::Migrated,
+  Err problems ->
+    Gate::Unreadable {
+      side = Side::Original,
       problems,
     }
-    Ok after -> case first_difference (&before) (&after) of
-      Some found -> Gate::Differs {
-        line = found.0,
-        was = found.1,
-        now = found.2,
-      }
-      None -> Gate::Identical
+  Ok before ->
+    case transpile path migrated of
+      Err problems ->
+        Gate::Unreadable {
+          side = Side::Migrated,
+          problems,
+        }
+      Ok after ->
+        case first_difference (&before) (&after) of
+          Some found ->
+            Gate::Differs {
+              line = found.0,
+              was = found.1,
+              now = found.2,
+            }
+          None ->
+            Gate::Identical
 
 export first_difference : &str -> &str -> Option<(usize, String, String)>
 first_difference before after =
@@ -67,18 +73,23 @@ first_difference before after =
 instance Gate
   export passed : &self -> bool
   passed self = case self of
-    Gate::Identical -> true
-    _ -> false
+    Gate::Identical ->
+      true
+    _ ->
+      false
 
   export explain : &self -> String
   explain self = case self of
-    Gate::Identical -> .to_string "the generated Rust is byte-identical"
+    Gate::Identical ->
+      .to_string "the generated Rust is byte-identical"
     Gate::Differs { line, was, now } ->
       format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
     Gate::Unreadable { side, problems } ->
       which = case side of
-        Side::Original -> "the original"
-        Side::Migrated -> "the migrated source"
+        Side::Original ->
+          "the original"
+        Side::Migrated ->
+          "the migrated source"
       format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
 
 export apply : &Path -> &str -> Result<Gate, String>
@@ -99,8 +110,10 @@ test "a changed body fails the gate, and names the line"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
   after = "twice : u64 -> u64\ntwice n = n * 2\n"
   case gate (Path::new "probe.vlt") before after of
-    Gate::Differs { line, .. } -> line > 0
-    _ -> false
+    Gate::Differs { line, .. } ->
+      line > 0
+    _ ->
+      false
 
 test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
@@ -110,5 +123,7 @@ test "a spelling change with the same lowering passes"
 test "source the compiler cannot read is rejected, not compared"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
   case gate (Path::new "probe.vlt") before "twice n = = =\n" of
-    Gate::Unreadable { side, .. } -> side == Side::Migrated
-    _ -> false
+    Gate::Unreadable { side, .. } ->
+      side == Side::Migrated
+    _ ->
+      false

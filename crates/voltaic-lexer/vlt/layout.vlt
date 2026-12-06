@@ -19,7 +19,7 @@ dedent_block body =
       continue
     cut = .min (.len line) common
     end = .len line
-    .push_str (.unwrap_or "" (.get (cut .. end) line)) out
+    .push_str (.unwrap_or "" (.get (cut..end) line)) out
   out
 
 test "strips the common prefix and keeps relative indentation"

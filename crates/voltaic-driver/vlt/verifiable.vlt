@@ -23,13 +23,15 @@ export verifiable : &mut Program -> ()
 verifiable program =
   for item in .iter_mut program.items
     case item of
-      Item::Fn f -> lower_fn f
+      Item::Fn f ->
+        lower_fn f
       Item::Instance block ->
         for member in .iter_mut block.members
           if member is ClassMember::Method f
             lower_fn f
         ()
-      _ -> ()
+      _ ->
+        ()
   ()
 
 lower_fn : &mut FnDecl -> ()
@@ -52,9 +54,12 @@ flavour_of f =
 
 export(crate) is_boundary : &Expr -> bool
 is_boundary e = case e of
-  Expr::Lambda { .. } or Expr::TryBlock { .. } or Expr::AsyncBlock { .. } or Expr::Item { .. } -> true
-  Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Comprehension { .. } or Expr::Section { .. } -> true
-  _ -> false
+  Expr::Lambda { .. } or Expr::TryBlock { .. } or Expr::AsyncBlock { .. } or Expr::Item { .. } ->
+    true
+  Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Comprehension { .. } or Expr::Section { .. } ->
+    true
+  _ ->
+    false
 
 export(crate) lower_try : &mut Expr -> Flavour -> ()
 lower_try e flavour =
@@ -65,8 +70,10 @@ lower_try e flavour =
     span = at,
   })
   *e := case flavour of
-    Flavour::Optional -> option_match held at
-    Flavour::Fallible -> result_match held at
+    Flavour::Optional ->
+      option_match held at
+    Flavour::Fallible ->
+      result_match held at
   ()
 
 option_match : Expr -> Span -> Expr

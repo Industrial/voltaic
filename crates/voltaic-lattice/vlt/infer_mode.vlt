@@ -64,27 +64,35 @@ collect_calls e found =
       collect_calls recv found
       for a in .iter args
         collect_calls a found
-    Expr::Paren { inner, .. } -> collect_calls inner found
-    Expr::Ascribe { inner, .. } -> collect_calls inner found
+    Expr::Paren { inner, .. } ->
+      collect_calls inner found
+    Expr::Ascribe { inner, .. } ->
+      collect_calls inner found
     Expr::Binary { lhs, rhs, .. } ->
       collect_calls lhs found
       collect_calls rhs found
-    Expr::Unary { operand, .. } -> collect_calls operand found
-    Expr::Field { recv, .. } -> collect_calls recv found
+    Expr::Unary { operand, .. } ->
+      collect_calls operand found
+    Expr::Field { recv, .. } ->
+      collect_calls recv found
     Expr::Index { recv, index, .. } ->
       collect_calls recv found
       collect_calls index found
     Expr::Assign { target, value, .. } ->
       collect_calls target found
       collect_calls value found
-    Expr::Block { body, .. } -> collect_calls_block body found
+    Expr::Block { body, .. } ->
+      collect_calls_block body found
     Expr::If { then_block, r#otherwise, .. } ->
       collect_calls_block then_block found
       if .as_ref (*r#otherwise) is Some other
         collect_calls_block other found
-    Expr::Try { inner, .. } -> collect_calls inner found
-    Expr::Await { value, .. } -> collect_calls value found
-    Expr::Draw { value, .. } -> collect_calls value found
+    Expr::Try { inner, .. } ->
+      collect_calls inner found
+    Expr::Await { value, .. } ->
+      collect_calls value found
+    Expr::Draw { value, .. } ->
+      collect_calls value found
     Expr::Return { value, .. } ->
       if .as_ref (*value) is Some held
         collect_calls held found
@@ -97,20 +105,24 @@ collect_calls e found =
     Expr::List { items, .. } ->
       for item in .iter items
         collect_calls item found
-    Expr::While { body, .. } -> collect_calls_block body found
+    Expr::While { body, .. } ->
+      collect_calls_block body found
     Expr::For { source, body, .. } ->
       collect_calls source found
       collect_calls_block body found
-    Expr::Loop { body, .. } -> collect_calls_block body found
+    Expr::Loop { body, .. } ->
+      collect_calls_block body found
     Expr::Case { scrutinee, arms, .. } ->
       collect_calls scrutinee found
       for arm in .iter arms
         collect_calls (&arm.body) found
-    Expr::Lambda { body, .. } -> collect_calls body found
+    Expr::Lambda { body, .. } ->
+      collect_calls body found
     Expr::Guard { source, r#otherwise, .. } ->
       collect_calls source found
       collect_calls_block r#otherwise found
-    _ -> ()
+    _ ->
+      ()
   ()
 
 export demands_of : &[voltaic_ast::Clause] -> Vec<Demand>
@@ -160,16 +172,20 @@ walk_expr e found escaping =
           span = *span,
         })
       walk_expr value found false
-    Expr::Field { recv, .. } -> walk_expr recv found false
+    Expr::Field { recv, .. } ->
+      walk_expr recv found false
     Expr::Index { recv, index, .. } ->
       walk_expr recv found false
       walk_expr index found false
-    Expr::Paren { inner, .. } -> walk_expr inner found escaping
-    Expr::Ascribe { inner, .. } -> walk_expr inner found escaping
+    Expr::Paren { inner, .. } ->
+      walk_expr inner found escaping
+    Expr::Ascribe { inner, .. } ->
+      walk_expr inner found escaping
     Expr::Binary { lhs, rhs, .. } ->
       walk_expr lhs found false
       walk_expr rhs found false
-    Expr::Unary { operand, .. } -> walk_expr operand found false
+    Expr::Unary { operand, .. } ->
+      walk_expr operand found false
     Expr::Call { callee, args, .. } ->
       walk_expr callee found false
       for a in .iter args
@@ -194,40 +210,53 @@ walk_expr e found escaping =
     Expr::Return { value, .. } ->
       if .as_ref (*value) is Some held
         walk_expr held found true
-    Expr::Block { body, .. } -> walk_block body found escaping
+    Expr::Block { body, .. } ->
+      walk_block body found escaping
     Expr::If { then_block, r#otherwise, .. } ->
       walk_block then_block found escaping
       if .as_ref (*r#otherwise) is Some other
         walk_block other found escaping
-    Expr::Try { inner, .. } -> walk_expr inner found escaping
-    Expr::Await { value, .. } -> walk_expr value found escaping
-    Expr::Draw { value, .. } -> walk_expr value found false
+    Expr::Try { inner, .. } ->
+      walk_expr inner found escaping
+    Expr::Await { value, .. } ->
+      walk_expr value found escaping
+    Expr::Draw { value, .. } ->
+      walk_expr value found false
     Expr::MacroCall { args, .. } ->
       for a in .iter args
         walk_expr a found false
-    Expr::While { body, .. } -> walk_block body found false
+    Expr::While { body, .. } ->
+      walk_block body found false
     Expr::For { source, body, .. } ->
       walk_expr source found false
       walk_block body found false
-    Expr::Loop { body, .. } -> walk_block body found false
+    Expr::Loop { body, .. } ->
+      walk_block body found false
     Expr::Case { scrutinee, arms, .. } ->
       walk_expr scrutinee found false
       for arm in .iter arms
         walk_expr (&arm.body) found escaping
-    Expr::Lambda { body, .. } -> walk_expr body found false
+    Expr::Lambda { body, .. } ->
+      walk_expr body found false
     Expr::Guard { source, r#otherwise, .. } ->
       walk_expr source found false
       walk_block r#otherwise found escaping
-    _ -> ()
+    _ ->
+      ()
   ()
 
 root_name : &Expr -> Option<String>
 root_name target = case target of
-  Expr::Ident name -> Some (.clone name.text)
-  Expr::Field { recv, .. } -> root_name recv
-  Expr::Index { recv, .. } -> root_name recv
-  Expr::Paren { inner, .. } -> root_name inner
-  _ -> None
+  Expr::Ident name ->
+    Some (.clone name.text)
+  Expr::Field { recv, .. } ->
+    root_name recv
+  Expr::Index { recv, .. } ->
+    root_name recv
+  Expr::Paren { inner, .. } ->
+    root_name inner
+  _ ->
+    None
 
 test "a name that is only read wants the cheapest mode"
   demands = [Demand {

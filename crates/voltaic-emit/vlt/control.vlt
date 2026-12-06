@@ -63,8 +63,10 @@ ascribed_arm pattern ty =
 
 export(crate) sole_binder : &Pattern -> Option<String>
 sole_binder pattern = case .as_slice (.binders pattern) of
-  [one] -> Some (.clone one)
-  _ -> None
+  [one] ->
+    Some (.clone one)
+  _ ->
+    None
 
 export(crate) ascribed_list : &Expr -> &TypeExpr -> usize -> Option<String>
 ascribed_list inner ty indent =
@@ -78,9 +80,12 @@ export(crate) assert_call : &Expr -> usize -> String
 assert_call e indent =
   if unparen e is Expr::Binary { op, lhs, rhs, .. }
     chosen = case op of
-      BinaryOp::Eq -> Some "assert_eq"
-      BinaryOp::Ne -> Some "assert_ne"
-      _ -> None
+      BinaryOp::Eq ->
+        Some "assert_eq"
+      BinaryOp::Ne ->
+        Some "assert_ne"
+      _ ->
+        None
     if chosen is Some named
       left = emit_expr (unparen lhs) indent
       right = emit_expr (unparen rhs) indent
@@ -99,10 +104,14 @@ emit_ladder rows indent =
     i = pair.0
     row = pair.1
     case (&row.condition, i) of
-      (Some cond, 0) -> .push_str (&format! \-> "if #{(emit_condition cond indent)} {\n") out
-      (Some cond, _) -> .push_str (&format! \-> "#{close_pad}} else if #{(emit_condition cond indent)} {\n") out
-      (None, 0) -> .push_str "if true {\n" out
-      (None, _) -> .push_str (&format! \-> "#{close_pad}} else {\n") out
+      (Some cond, 0) ->
+        .push_str (&format! \-> "if #{(emit_condition cond indent)} {\n") out
+      (Some cond, _) ->
+        .push_str (&format! \-> "#{close_pad}} else if #{(emit_condition cond indent)} {\n") out
+      (None, 0) ->
+        .push_str "if true {\n" out
+      (None, _) ->
+        .push_str (&format! \-> "#{close_pad}} else {\n") out
     .push_str (&arm_pad) out
     arm_text = (sole_expression row (indent + RUST_INDENT)).unwrap_or_else (\-> .to_string "()")
     .push_str (&arm_text) out
@@ -132,7 +141,8 @@ emit_case scrutinee arms indent =
     body = case &arm.body of
       Expr::Block { label = None, body = block, .. } | .is_some_and (\stmt -> .is_empty stmt.leading && .is_none stmt.trailing) (.first block.stmts) ->
         block.sole_expression ().unwrap_or (&arm.body)
-      other -> other
+      other ->
+        other
     ascribed = .and_then (\ty -> ascribed_arm (&arm.pattern) (&ty.text)) (.as_ref arm.ty)
     case ascribed of
       Some binding ->
@@ -146,10 +156,13 @@ emit_case scrutinee arms indent =
         .push '\n' out
         .push_str (&arm_pad) out
         .push '}' out
-      None -> .push_str (&emit_expr (unparen body) (indent + RUST_INDENT)) out
+      None ->
+        .push_str (&emit_expr (unparen body) (indent + RUST_INDENT)) out
     is_block = case body of
-      Expr::Block { .. } -> true
-      _ -> false
+      Expr::Block { .. } ->
+        true
+      _ ->
+        false
     if !is_block && .is_none arm.ty
       .push ',' out
     if &arm.trailing is Some t && t.kind == voltaic_ast::TriviaKind::LineComment
@@ -169,7 +182,8 @@ catch_fallback subject fallback indent =
   parts = case unparen fallback of
     Expr::Lambda { params, body, .. } | .len params == 1 ->
       (.clone params[0].name.text, emit_expr (unparen body) (indent + RUST_INDENT))
-    other -> (.to_string "_", emit_expr other (indent + RUST_INDENT))
+    other ->
+      (.to_string "_", emit_expr other (indent + RUST_INDENT))
   binding = parts.0
   value = parts.1
   scrutinee = emit_expr (unparen subject) indent
@@ -179,12 +193,16 @@ export(crate) emit_comprehension : &Expr -> &[Qualifier] -> usize -> String
 emit_comprehension element qualifiers indent =
   draws : Vec<(&str, &Expr)> = (qualifiers.iter ().filter_map (\q ->
     case q of
-      Qualifier::Draw { name, source } -> Some (.as_str name.text, source)
-      Qualifier::Guard _ -> None)).collect ()
+      Qualifier::Draw { name, source } ->
+        Some (.as_str name.text, source)
+      Qualifier::Guard _ ->
+        None)).collect ()
   guards : Vec<String> = (qualifiers.iter ().filter_map (\q ->
     case q of
-      Qualifier::Guard e -> Some $ emit_expr (unparen e) indent
-      Qualifier::Draw { .. } -> None)).collect ()
+      Qualifier::Guard e ->
+        Some $ emit_expr (unparen e) indent
+      Qualifier::Draw { .. } ->
+        None)).collect ()
   if .is_empty draws
     only = emit_expr (unparen element) indent
     return format! \-> "[#{only}]"
@@ -220,8 +238,10 @@ breaks condition =
   n = .len condition.operands
   has_let = .has_pattern condition
   first_is_let = case .first condition.operands of
-    Some (ConditionOperand::Pattern { .. }) -> true
-    _ -> false
+    Some (ConditionOperand::Pattern { .. }) ->
+      true
+    _ ->
+      false
   has_let && (n > 2 || n == 2 && first_is_let)
 
 export(crate) control_text : &Expr -> usize -> String
@@ -249,7 +269,8 @@ export(crate) emit_condition : &Condition -> usize -> String
 emit_condition condition indent =
   parts : Vec<String> = (condition.operands.iter ().map (\operand ->
     case operand of
-      ConditionOperand::Expr e -> emit_expr (unparen e) indent
+      ConditionOperand::Expr e ->
+        emit_expr (unparen e) indent
       ConditionOperand::Pattern { pattern, source } ->
         lowered = pattern_text pattern
         value = emit_expr (unparen source) indent
@@ -276,10 +297,14 @@ emit_control out expr indent tail =
       .unmark out
       pad out indent
       chained = case .as_slice other.stmts of
-        [only] -> case only.expr of
-          Expr::If { .. } -> Some only
-          _ -> None
-        _ -> None
+        [only] ->
+          case only.expr of
+            Expr::If { .. } ->
+              Some only
+            _ ->
+              None
+        _ ->
+          None
       if chained is Some only
         .push_str "} else " out
         emit_control_inline out (&only.expr) indent tail
@@ -355,10 +380,14 @@ emit_control_inline out expr indent tail =
   .unmark out
   pad out indent
   chained = case .as_slice other.stmts of
-    [only] -> case only.expr of
-      Expr::If { .. } -> Some only
-      _ -> None
-    _ -> None
+    [only] ->
+      case only.expr of
+        Expr::If { .. } ->
+          Some only
+        _ ->
+          None
+    _ ->
+      None
   if chained is Some only
     .push_str "} else " out
     emit_control_inline out (&only.expr) indent tail
@@ -428,8 +457,10 @@ emit_guards out guards indent tail joinable =
 
 export(crate) label_prefix : &Option<String> -> String
 label_prefix label = case label of
-  Some name -> format! \-> "'#{name}: "
-  None -> String::new ()
+  Some name ->
+    format! \-> "'#{name}: "
+  None ->
+    String::new ()
 
 export(crate) one_line_if : &Condition -> &Block -> Option<&Block> -> usize -> Option<String>
 one_line_if condition then_block else_block indent =
@@ -480,7 +511,8 @@ emit_stmt out stmt indent tail =
       .push ';' out
     Expr::Draw { .. } ->
       unreachable! \-> "a draw arrow must be emitted by `emit_stmts`, which has the following statements its callback body needs"
-    Expr::Await { pattern, value, .. } -> .push_str (&emit_bind pattern value indent) out
+    Expr::Await { pattern, value, .. } ->
+      .push_str (&emit_bind pattern value indent) out
     Expr::Assign { target, op, value, .. } ->
       operator = .map_or "" (\o -> .unwrap_or "/* unsupported */" (.rust_text o)) (*op)
       left = emit_expr (unparen target) indent

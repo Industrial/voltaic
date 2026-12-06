@@ -48,8 +48,10 @@ compile_tree src out =
           Ok () ->
             .push source compiled.inputs
             .push target compiled.outputs
-          Err found -> .extend found diagnostics
-      Err reported -> .extend reported diagnostics
+          Err found ->
+            .extend found diagnostics
+      Err reported ->
+        .extend reported diagnostics
   if !.is_empty diagnostics
     return Err diagnostics
   for stale in orphans src out

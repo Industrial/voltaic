@@ -50,8 +50,10 @@ fill_holes args params =
   mut taken = 0
   for arg in args
     is_hole = case arg of
-      Expr::Ident i -> i.text == "_"
-      _ -> false
+      Expr::Ident i ->
+        i.text == "_"
+      _ ->
+        false
     if is_hole
       .push (Expr::Ident (Ident {
         text = .clone params[taken],
@@ -82,8 +84,10 @@ emit_application callee args indent =
     return closure (&params) (&body)
   if unparen callee is Expr::Call { callee = inner, args = inner_args, .. }
     inner_is_method_ref = case unparen inner of
-      Expr::MethodRef { .. } -> true
-      _ -> false
+      Expr::MethodRef { .. } ->
+        true
+      _ ->
+        false
     if .is_some (missing_arity inner inner_args) || inner_is_method_ref
       mut flattened = .clone inner_args
       .extend (.cloned (.iter args)) flattened
@@ -95,15 +99,17 @@ emit_application callee args indent =
   else
     receiver callee indent
   lone_unit = case args of
-    [Expr::Unit { .. }] -> true
-    _ -> false
+    [Expr::Unit { .. }] ->
+      true
+    _ ->
+      false
   unit_argument = lone_unit && .is_some_and (\seg -> .starts_with char::is_uppercase seg) (.next (.rsplit "::" head))
   guard missing_arity callee args is Some missing else
     if unit_argument
       return format! \-> "#{head}(())"
     listed = expr_list args indent
     return format! \-> "#{head}(#{listed})"
-  params : Vec<String> = ((0 .. missing).map closure_param).collect ()
+  params : Vec<String> = ((0..missing).map closure_param).collect ()
   listed = expr_list args indent
   joined = .join ", " params
   body = format! \-> "#{head}(#{listed}, #{joined})"
@@ -169,7 +175,8 @@ instance ArityTable
         Item::Module decl ->
           if &decl.items is Some inner
             .gather inner ambiguous self
-        _ -> ()
+        _ ->
+          ()
     ()
 
   export(crate) arity_of : &str -> &self -> Option<usize>
@@ -227,8 +234,10 @@ compose op lhs rhs param indent =
 export(crate) compose_chain : BinaryOp -> &'a Expr -> &'a Expr -> &mut Vec<&'a Expr> -> ()
 compose_chain op lhs rhs out =
   swap = case op of
-    BinaryOp::ComposeBack -> true
-    _ -> false
+    BinaryOp::ComposeBack ->
+      true
+    _ ->
+      false
   sides = if swap
     (rhs, lhs)
   else
@@ -238,10 +247,13 @@ compose_chain op lhs rhs out =
     composed = case bare of
       Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
         Some (*op, lhs, rhs)
-      _ -> None
+      _ ->
+        None
     case composed of
-      Some parts -> compose_chain parts.0 parts.1 parts.2 out
-      None -> .push bare out
+      Some parts ->
+        compose_chain parts.0 parts.1 parts.2 out
+      None ->
+        .push bare out
   ()
 
 export(crate) emit_expr : &Expr -> usize -> String
@@ -249,8 +261,10 @@ emit_expr e indent = case e of
   Expr::Lambda { params, body, is_move, .. } ->
     binders : Vec<String> = (params.iter ().map (\param ->
       case &param.ty of
-        Some ty -> format! \-> "#{param.name.text}: #{ty.text}"
-        None -> .clone param.name.text)).collect ()
+        Some ty ->
+          format! \-> "#{param.name.text}: #{ty.text}"
+        None ->
+          .clone param.name.text)).collect ()
     marker = if *is_move
       "move "
     else
@@ -264,23 +278,34 @@ emit_expr e indent = case e of
     bare = unparen inner
     value = .unwrap_or_else (\-> emit_expr bare (indent + RUST_INDENT)) (ascribed_list bare ty (indent + RUST_INDENT))
     format! \-> "{\n#{inner_pad}let __vlt_t: #{ty.text} = #{value};\n#{inner_pad}__vlt_t\n#{close_pad}}"
-  Expr::Section { section, .. } -> emit_section section indent
-  Expr::Record { head, fields, base, .. } -> emit_record head fields (.as_deref base) indent
-  Expr::Case { scrutinee, arms, .. } -> emit_case scrutinee arms indent
-  Expr::Ladder { rows, .. } -> crate::control::emit_ladder rows indent
-  Expr::Block { label, body, .. } -> emit_block label body indent
-  Expr::Unit { .. } -> .to_string "()"
-  Expr::Try { inner, .. } -> format! \-> "#{receiver inner indent}?"
-  Expr::List { items, .. } -> format! \-> "[#{expr_list items indent}]"
-  Expr::Comprehension { element, qualifiers, .. } -> emit_comprehension element qualifiers indent
-  Expr::StrLit { value, .. } -> rust_escapes value
+  Expr::Section { section, .. } ->
+    emit_section section indent
+  Expr::Record { head, fields, base, .. } ->
+    emit_record head fields (.as_deref base) indent
+  Expr::Case { scrutinee, arms, .. } ->
+    emit_case scrutinee arms indent
+  Expr::Ladder { rows, .. } ->
+    crate::control::emit_ladder rows indent
+  Expr::Block { label, body, .. } ->
+    emit_block label body indent
+  Expr::Unit { .. } ->
+    .to_string "()"
+  Expr::Try { inner, .. } ->
+    format! \-> "#{receiver inner indent}?"
+  Expr::List { items, .. } ->
+    format! \-> "[#{expr_list items indent}]"
+  Expr::Comprehension { element, qualifiers, .. } ->
+    emit_comprehension element qualifiers indent
+  Expr::StrLit { value, .. } ->
+    rust_escapes value
   Expr::StrInterp { parts, .. } ->
     built = format_template parts indent
     if .is_empty built.1
       return format! \-> "format!(\"#{built.0}\")"
     joined = .join ", " built.1
     format! \-> "format!(\"#{built.0}\", #{joined})"
-  Expr::MethodRef { name, .. } -> method_ref name (&[]) indent
+  Expr::MethodRef { name, .. } ->
+    method_ref name (&[]) indent
   Expr::TryBlock { body, .. } ->
     _bind = BindScope::enter BindMode::Question
     try_block body indent
@@ -291,9 +316,12 @@ emit_expr e indent = case e of
     else
       "async"
     format! \-> "#{marker} #{emit_block (&None) body indent}"
-  Expr::BindBlock { method, body, .. } -> bind_block method (&body.stmts) indent
-  Expr::Do { form, .. } -> do_block (*form)
-  Expr::UnsafeBlock { body, .. } -> emit_unsafe_block body indent
+  Expr::BindBlock { method, body, .. } ->
+    bind_block method (&body.stmts) indent
+  Expr::Do { form, .. } ->
+    do_block (*form)
+  Expr::UnsafeBlock { body, .. } ->
+    emit_unsafe_block body indent
   Expr::Tuple { items, .. } ->
     inner = expr_list items indent
     if .len items == 1
@@ -303,61 +331,87 @@ emit_expr e indent = case e of
     v = emit_expr (unparen value) indent
     n = emit_expr (unparen count) indent
     format! \-> "[#{v}; #{n}]"
-  Expr::RawLit { text, .. } -> .clone text
-  Expr::Num { text, .. } -> .clone text
-  Expr::Bool { value, .. } -> .to_string value
-  Expr::Char { value, .. } -> format! \-> "#{value:?}"
-  Expr::Ident i -> binding_text (&i.text)
-  Expr::Path { text, .. } -> binding_text text
-  Expr::SelfField { name, .. } -> format! \-> "self.#{name.text}"
-  Expr::SelfType { name, .. } -> format! \-> "Self::#{name.text}"
-  Expr::Paren { inner, .. } -> format! \-> "(#{emit_expr inner indent})"
-  Expr::Unary { op, operand, .. } -> format! \-> "#{.rust_text op}#{emit_expr operand indent}"
-  Expr::Over { selector, function, place, .. } -> emit_over selector function place indent
+  Expr::RawLit { text, .. } ->
+    .clone text
+  Expr::Num { text, .. } ->
+    .clone text
+  Expr::Bool { value, .. } ->
+    .to_string value
+  Expr::Char { value, .. } ->
+    format! \-> "#{value:?}"
+  Expr::Ident i ->
+    binding_text (&i.text)
+  Expr::Path { text, .. } ->
+    binding_text text
+  Expr::SelfField { name, .. } ->
+    format! \-> "self.#{name.text}"
+  Expr::SelfType { name, .. } ->
+    format! \-> "Self::#{name.text}"
+  Expr::Paren { inner, .. } ->
+    format! \-> "(#{emit_expr inner indent})"
+  Expr::Unary { op, operand, .. } ->
+    format! \-> "#{.rust_text op}#{emit_expr operand indent}"
+  Expr::Over { selector, function, place, .. } ->
+    emit_over selector function place indent
   Expr::UserBinary { target, lhs, rhs, .. } ->
     left = emit_expr lhs indent
     right = emit_expr rhs indent
     format! \-> "#{target}(#{left}, #{right})"
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Pipeline -> pipeline lhs rhs indent
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Coalesce -> coalesce lhs rhs indent
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Catch -> catch_fallback lhs rhs indent
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack -> compose (*op) lhs rhs 0 indent
-  Expr::Binary { op, lhs, rhs, .. } -> case .rust_text op of
-    Some text | .is_range op ->
-      left = emit_expr lhs indent
-      right = emit_expr rhs indent
-      format! \-> "#{left}#{text}#{right}"
-    Some text ->
-      left = emit_expr lhs indent
-      right = emit_expr rhs indent
-      format! \-> "#{left} #{text} #{right}"
-    None -> format! \-> "compile_error!(\"`#{op:?}` is parsed but not yet lowered\")"
+  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Pipeline ->
+    pipeline lhs rhs indent
+  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Coalesce ->
+    coalesce lhs rhs indent
+  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Catch ->
+    catch_fallback lhs rhs indent
+  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
+    compose (*op) lhs rhs 0 indent
+  Expr::Binary { op, lhs, rhs, .. } ->
+    case .rust_text op of
+      Some text | .is_range op ->
+        left = emit_expr lhs indent
+        right = emit_expr rhs indent
+        format! \-> "#{left}#{text}#{right}"
+      Some text ->
+        left = emit_expr lhs indent
+        right = emit_expr rhs indent
+        format! \-> "#{left} #{text} #{right}"
+      None ->
+        format! \-> "compile_error!(\"`#{op:?}` is parsed but not yet lowered\")"
   Expr::Field { recv, name, span } ->
     head = receiver recv indent
     if crate::method::MethodScope::is_method (*span)
       format! \-> "#{head}.#{(member_word (&name.text))}()"
     else
       format! \-> "#{head}.#{(member_word (&name.text))}"
-  Expr::Dot { recv, name, args, .. } -> emit_dot recv name args indent
+  Expr::Dot { recv, name, args, .. } ->
+    emit_dot recv name args indent
   Expr::Index { recv, index, .. } ->
     head = receiver recv indent
     at = emit_expr index indent
     format! \-> "#{head}[#{at}]"
   Expr::Call { callee, args, .. } ->
     lone_unit = case .as_slice args of
-      [Expr::Unit { .. }] -> true
-      _ -> false
+      [Expr::Unit { .. }] ->
+        true
+      _ ->
+        false
     if .is_empty args || lone_unit
       named = case .as_ref callee of
-        Expr::Ident name -> Some $ .as_str name.text
-        Expr::Path { text, .. } -> Some (.as_str text)
-        _ -> None
+        Expr::Ident name ->
+          Some $ .as_str name.text
+        Expr::Path { text, .. } ->
+          Some (.as_str text)
+        _ ->
+          None
       if named is Some name && .is_some (BindingScope::kind_of name)
         return binding_text name
     emit_application callee args indent
-  Expr::Return { value, .. } -> case value of
-    Some v -> format! \-> "return #{emit_expr v indent}"
-    None -> .to_string "return"
+  Expr::Return { value, .. } ->
+    case value of
+      Some v ->
+        format! \-> "return #{emit_expr v indent}"
+      None ->
+        .to_string "return"
   Expr::Break { label, value, .. } ->
     mut out = .to_string "break"
     if label is Some name
@@ -365,30 +419,45 @@ emit_expr e indent = case e of
     if value is Some v
       .push_str (&format! \-> " #{emit_expr (unparen v) indent}") out
     out
-  Expr::Continue { label, .. } -> case label of
-    Some name -> format! \-> "continue '#{name}"
-    None -> .to_string "continue"
+  Expr::Continue { label, .. } ->
+    case label of
+      Some name ->
+        format! \-> "continue '#{name}"
+      None ->
+        .to_string "continue"
   Expr::Assign { target, op, value, .. } ->
     operator = .map_or "" (\o -> .unwrap_or "/* unsupported */" (.rust_text o)) (*op)
     left = emit_expr (unparen target) indent
     right = emit_expr (unparen value) indent
     format! \-> "#{left} #{operator}= #{right}"
-  Expr::MacroCall { name, args, .. } -> macro_call name args indent
-  Expr::RustHatch { code, .. } -> rust_hatch_text code indent
-  Expr::MacroVerbatim { name, open, body, indented, body_span, .. } -> macro_verbatim name (*open) body (*indented) body_span.0 indent
-  Expr::Await { pattern = None, value, .. } -> format! \-> "#{receiver (unparen value) indent}.await"
-  Expr::If { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } -> control_text e indent
-  Expr::Binding _ -> unlowerable "a binding"
-  Expr::Item { .. } -> unlowerable "a declaration"
-  Expr::Guard { .. } -> unlowerable "a `guard`"
-  Expr::Draw { .. } -> unlowerable "a `with` binder"
-  Expr::Await { pattern = Some _, .. } -> unlowerable "an `await` that binds"
+  Expr::MacroCall { name, args, .. } ->
+    macro_call name args indent
+  Expr::RustHatch { code, .. } ->
+    rust_hatch_text code indent
+  Expr::MacroVerbatim { name, open, body, indented, body_span, .. } ->
+    macro_verbatim name (*open) body (*indented) body_span.0 indent
+  Expr::Await { pattern = None, value, .. } ->
+    format! \-> "#{receiver (unparen value) indent}.await"
+  Expr::If { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } ->
+    control_text e indent
+  Expr::Binding _ ->
+    unlowerable "a binding"
+  Expr::Item { .. } ->
+    unlowerable "a declaration"
+  Expr::Guard { .. } ->
+    unlowerable "a `guard`"
+  Expr::Draw { .. } ->
+    unlowerable "a `with` binder"
+  Expr::Await { pattern = Some _, .. } ->
+    unlowerable "an `await` that binds"
 
 export(crate) expr_list : &[Expr] -> usize -> String
 expr_list args indent =
   lone_unit = case args of
-    [Expr::Unit { .. }] -> true
-    _ -> false
+    [Expr::Unit { .. }] ->
+      true
+    _ ->
+      false
   if lone_unit
     return String::new ()
   parts : Vec<String> = (args.iter ().map (\e -> emit_expr (unparen e) indent)).collect ()
@@ -396,8 +465,10 @@ expr_list args indent =
 
 export(crate) field_value : &FieldInit -> usize -> String
 field_value f indent = case &f.value of
-  Some e -> emit_expr (unparen e) indent
-  None -> .clone f.name.text
+  Some e ->
+    emit_expr (unparen e) indent
+  None ->
+    .clone f.name.text
 
 export(crate) const FN_CALL_WIDTH : usize = 60
 
@@ -423,13 +494,15 @@ macro_call name args indent =
 
 export(crate) macro_argument : &Expr -> usize -> Vec<String>
 macro_argument arg indent = case unparen arg of
-  Expr::StrLit { value, .. } -> vec! \-> double_braces (&rust_escapes value)
+  Expr::StrLit { value, .. } ->
+    vec! \-> double_braces (&rust_escapes value)
   Expr::StrInterp { parts, .. } ->
     built = format_template parts indent
     mut supplied = vec! \-> format! \-> "\"#{built.0}\""
     .extend built.1 supplied
     supplied
-  other -> vec! \-> emit_expr other indent
+  other ->
+    vec! \-> emit_expr other indent
 
 export(crate) method_ref : &Ident -> &[Expr] -> usize -> String
 method_ref name args indent =
@@ -447,8 +520,10 @@ missing_arity callee args =
     return None
   arity = (ArityScope::arity_of (&name.text))?
   lone_unit = case args of
-    [Expr::Unit { .. }] -> true
-    _ -> false
+    [Expr::Unit { .. }] ->
+      true
+    _ ->
+      false
   if .is_empty args || lone_unit
     return None
   .then (\-> arity - .len args) (.len args < arity)
@@ -474,23 +549,28 @@ emit_over selector function place indent =
 
 export(crate) pipeline : &Expr -> &Expr -> usize -> String
 pipeline lhs rhs indent = case unparen rhs of
-  Expr::MethodRef { name, .. } -> format! \-> "#{receiver lhs indent}.#{(member_word (&name.text))}()"
-  Expr::Call { callee, args, .. } -> case unparen callee of
-    Expr::MethodRef { name, .. } ->
-      recv = receiver lhs indent
-      listed = expr_list args indent
-      format! \-> "#{recv}.#{(member_word (&name.text))}(#{listed})"
-    other ->
-      mut supplied : Vec<String> = (args.iter ().map (\a -> emit_expr a indent)).collect ()
-      .push (emit_expr lhs indent) supplied
-      joined = .join ", " supplied
-      format! \-> "#{callable other indent}(#{joined})"
-  other -> format! \-> "#{callable other indent}(#{emit_expr lhs indent})"
+  Expr::MethodRef { name, .. } ->
+    format! \-> "#{receiver lhs indent}.#{(member_word (&name.text))}()"
+  Expr::Call { callee, args, .. } ->
+    case unparen callee of
+      Expr::MethodRef { name, .. } ->
+        recv = receiver lhs indent
+        listed = expr_list args indent
+        format! \-> "#{recv}.#{(member_word (&name.text))}(#{listed})"
+      other ->
+        mut supplied : Vec<String> = (args.iter ().map (\a -> emit_expr a indent)).collect ()
+        .push (emit_expr lhs indent) supplied
+        joined = .join ", " supplied
+        format! \-> "#{callable other indent}(#{joined})"
+  other ->
+    format! \-> "#{callable other indent}(#{emit_expr lhs indent})"
 
 export(crate) callable : &Expr -> usize -> String
 callable callee indent = case callee of
-  Expr::Ident _ or Expr::Path { .. } -> emit_expr callee indent
-  _ -> format! \-> "(#{emit_expr callee indent})"
+  Expr::Ident _ or Expr::Path { .. } ->
+    emit_expr callee indent
+  _ ->
+    format! \-> "(#{emit_expr callee indent})"
 
 export(crate) receiver : &Expr -> usize -> String
 receiver e indent =
@@ -504,9 +584,12 @@ export(crate) emit_section : &Section -> usize -> String
 emit_section section indent =
   param = closure_param 0
   composed = case section of
-    Section::Right { op, operand } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack -> Some (*op, true, operand)
-    Section::Left { op, operand } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack -> Some (*op, false, operand)
-    _ -> None
+    Section::Right { op, operand } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
+      Some (*op, true, operand)
+    Section::Left { op, operand } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
+      Some (*op, false, operand)
+    _ ->
+      None
   if composed is Some parts
     op = parts.0
     hole_on_the_left = parts.1
@@ -530,14 +613,16 @@ emit_section section indent =
     Section::Right { op, operand } ->
       value = emit_expr (unparen operand) indent
       case .compare_method op of
-        Some method -> format! \-> "#{param}.#{method}(&#{value})"
+        Some method ->
+          format! \-> "#{param}.#{method}(&#{value})"
         None ->
           spelling = op.rust_text ().unwrap_or "/* unsupported */"
           format! \-> "#{param} #{spelling} #{value}"
     Section::Left { op, operand } ->
       value = emit_expr (unparen operand) indent
       case .and_then voltaic_ast::BinaryOp::compare_method (.flipped op) of
-        Some method -> format! \-> "#{param}.#{method}(&#{value})"
+        Some method ->
+          format! \-> "#{param}.#{method}(&#{value})"
         None ->
           spelling = op.rust_text ().unwrap_or "/* unsupported */"
           format! \-> "#{value} #{spelling} #{param}"
@@ -549,15 +634,21 @@ sole_expression row indent =
 
 export(crate) parenthesised_field : &Expr -> bool
 parenthesised_field callee = case callee of
-  Expr::Paren { inner, .. } -> case unparen inner of
-    Expr::Field { .. } -> true
-    _ -> false
-  _ -> false
+  Expr::Paren { inner, .. } ->
+    case unparen inner of
+      Expr::Field { .. } ->
+        true
+      _ ->
+        false
+  _ ->
+    false
 
 export(crate) unparen : &Expr -> &Expr
 unparen expr = case expr of
-  Expr::Paren { inner, .. } -> unparen inner
-  other -> other
+  Expr::Paren { inner, .. } ->
+    unparen inner
+  other ->
+    other
 
 #[cfg(test)]
 ident : &str -> Expr
@@ -601,8 +692,10 @@ emit_with_map program source source_path =
 export(crate) wraps_as_receiver : &Expr -> bool
 wraps_as_receiver e =
   is_pipeline = case e of
-    Expr::Binary { op, .. } | *op == voltaic_ast::BinaryOp::Pipeline -> true
-    _ -> false
+    Expr::Binary { op, .. } | *op == voltaic_ast::BinaryOp::Pipeline ->
+      true
+    _ ->
+      false
   if is_pipeline
     return false
   if e is Expr::Try { .. }
@@ -610,5 +703,7 @@ wraps_as_receiver e =
   if e is Expr::Call { callee, args, .. }
     return .is_some (missing_arity callee args)
   case e of
-    Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } -> true
-    _ -> false
+    Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } ->
+      true
+    _ ->
+      false

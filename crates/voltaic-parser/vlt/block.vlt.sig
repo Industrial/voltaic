@@ -5,6 +5,9 @@ inline_exit : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError 
 bind_block : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError @ p owned, start owned
 block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, label shared, start owned
 case_arm : &mut Parser -> Result<CaseArm, ParseError> ! fail ParseError + panic @ p shared
+settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>) @ body shared, trailing owned
+settles : &Block -> &Option<Trivia> -> bool @ block shared, trailing shared
+collapses : &Expr -> bool @ expr shared
 case_of : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
 check_callback_tails : &Program -> Vec<ParseError> @ program shared
 condition : &mut Parser -> Result<Condition, ParseError> ! fail ParseError @ p owned

@@ -18,36 +18,53 @@ export data Effect
 instance Effect
   export label : &self -> &'static str
   label self = case self of
-    Effect::Fails _ -> "fail"
-    Effect::Absent -> "none"
-    Effect::Suspends -> "async"
-    Effect::Performs -> "io"
-    Effect::Mutates _ -> "mut"
-    Effect::Panics -> "panic"
-    Effect::Diverges -> "diverge"
+    Effect::Fails _ ->
+      "fail"
+    Effect::Absent ->
+      "none"
+    Effect::Suspends ->
+      "async"
+    Effect::Performs ->
+      "io"
+    Effect::Mutates _ ->
+      "mut"
+    Effect::Panics ->
+      "panic"
+    Effect::Diverges ->
+      "diverge"
 
   export is_fallible : &self -> bool
   is_fallible self = case self of
-    Effect::Fails _ -> true
-    Effect::Absent -> true
-    _ -> false
+    Effect::Fails _ ->
+      true
+    Effect::Absent ->
+      true
+    _ ->
+      false
 
   export error_type : &self -> Option<&Ty>
   error_type self = case self of
-    Effect::Fails t -> Some t
-    _ -> None
+    Effect::Fails t ->
+      Some t
+    _ ->
+      None
 
   export region : &self -> Option<&str>
   region self = case self of
-    Effect::Mutates r -> Some r
-    _ -> None
+    Effect::Mutates r ->
+      Some r
+    _ ->
+      None
 
 instance Display Effect
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f = case self of
-    Effect::Fails t -> write! \-> f \-> "fail #{t}"
-    Effect::Mutates r -> write! \-> f \-> "mut #{r}"
-    other -> write! \-> f \-> "#{(.label other)}"
+    Effect::Fails t ->
+      write! \-> f \-> "fail #{t}"
+    Effect::Mutates r ->
+      write! \-> f \-> "mut #{r}"
+    other ->
+      write! \-> f \-> "#{(.label other)}"
 
 test "every effect in the alphabet has a label"
   every = [Effect::Fails (Ty::named "String"), Effect::Absent, Effect::Suspends, Effect::Performs, Effect::Mutates (.to_string "self"), Effect::Panics, Effect::Diverges]

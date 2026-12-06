@@ -6,7 +6,7 @@ throughput source runs =
   _warm = transpile source
 
   started = Instant::now ()
-  for _run in 0 .. runs
+  for _run in 0..runs
     _dropped = transpile source
   total = .elapsed started
   mean = total / .max 1 runs

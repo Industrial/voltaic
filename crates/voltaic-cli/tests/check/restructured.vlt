@@ -13,6 +13,6 @@
 main : ()
 main =
   xs = [1, 2, 3]
-  ys = [ x + "a" | x in xs ]
+  ys = [x + "a" | x in xs]
   println! \-> "#{(.len ys)}"
   ()

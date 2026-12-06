@@ -21,7 +21,7 @@ main =
   -- section form at all.
   -- Bound rather than interpolated so the `( «int» - )` run stays visible
   -- to `construct_coverage` — see the note in `examples/expressions.vlt`.
-  flipped = 1 .. 4
+  flipped = 1..4
     |> .map (10 -)
     |> .sum : i32
   println! \-> "#{flipped}"

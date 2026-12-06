@@ -9,19 +9,26 @@ label : u32 -> &'static str
 label age = case age of
   -- A comment and an attribute above an arm, and a comment after one, all
   -- reach the Rust: they are trivia, never discarded.
-  n | n > 65 -> "senior"
+  n | n > 65 ->
+    "senior"
   #[allow(unreachable_patterns)]
-  18..=64 -> "adult"  -- the working years
-  13 or 14 or 15 -> "young"
-  0..13 -> "child"
-  _ -> "teen"
+  18..=64 ->
+    "adult"  -- the working years
+  13 or 14 or 15 ->
+    "young"
+  0..13 ->
+    "child"
+  _ ->
+    "teen"
 
 -- A `case` is an expression, so it is a binding's value with no second form.
 describe : char -> &'static str
 describe c =
   kind = case c of
-    'a' or 'e' or 'i' or 'o' or 'u' -> "vowel"
-    _ -> "consonant"
+    'a' or 'e' or 'i' or 'o' or 'u' ->
+      "vowel"
+    _ ->
+      "consonant"
   kind
 
 -- Plan 55 leaf 3: an arm body is an expression, and an **indented block** is
@@ -35,8 +42,10 @@ grade score = case score of
     -- collapsed arm would have nowhere to put.
     base = "none"
     base
-  1..=59 -> "fail"
-  _ -> "pass"
+  1..=59 ->
+    "fail"
+  _ ->
+    "pass"
 
 -- An arm body is an expression, and plan 54's assignment is one, so a
 -- compound assignment is a legal arm body — `VLT0101` before leaf 3, because
@@ -46,10 +55,12 @@ grade score = case score of
 evens : u32 -> u32
 evens limit =
   mut count = 0
-  for n in 1 .. limit
+  for n in 1..limit
     case n % 2 of
-      0 -> count += 1
-      _ -> ()
+      0 ->
+        count += 1
+      _ ->
+        ()
   count
 
 main : ()
