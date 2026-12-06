@@ -302,6 +302,10 @@ point over the call graph, not a property of one definition — which is exactly
 The loop is bounded at four rounds for the reason doc 86 §6.1 gives: the chain has
 three elements, so a mode can rise at most twice, and a fourth round can only confirm.
 
+**That bound was wrong, and §10.6 replaces it.** The lattice's height bounds how often
+*one* receiver can rise, not how many rounds the loop needs to carry a rise down a
+chain of callers.
+
 ### 10.4 The oracle is sharp for receivers and blunt for everything else
 
 Four parameters disagree, and **inference is not wrong about any of them**:
@@ -337,3 +341,36 @@ Leaves 4 and 5 are blocked on the same thing rows 95 and 94 hit: **the inference
 ahead of the surface.** Nothing can write `@clone` until row 99 admits it, and nothing
 can emit an inferred borrow until the emitter consumes the judgement. What exists is
 the engine, measured against the answer key while the answer key still exists.
+
+### 10.6 Four rounds was not a fixed point (Industrial/voltaic#162)
+
+Each round of `raise_receivers` walks the call edges in source order and raises a
+caller to its callee's receiver mode. Written callees first, one round carries a
+rise all the way up a chain. Written **callers first**, it carries it one level,
+because each caller is visited before the callee below it has risen. So a chain of
+*k* calls needs *k* rounds, and with the cap at four, the fifth call was dropped
+without a word.
+
+Measured rather than argued: `crates/voltaic-cli/tests/run/deep_receiver_chain.vlt`
+has six unsigned members, `first` calling `second` down to `sixth`, and only `sixth`
+mutates. At four rounds the emitter wrote `fn first(&self)` over a body calling the
+`&mut self` `second`, which rustc rejects as E0596. The mode was under-inferred, so
+rustc caught it. Nothing was miscompiled, but a program the compiler should accept
+was rejected.
+
+The bound is now **derived from the call graph**: `2 × edges + 1`. Every round but the
+last raises at least one (caller, binder) mode by at least one step. There are at most
+as many such pairs as edges, and `Mode` has three levels, so each pair can rise at most
+twice. The loop therefore reaches its fixed point before the bound, and the bound only
+guarantees termination. The fixture is the regression test, and `tests/run/` runs it
+through rustc.
+
+Criterion 3 asked for the bound to be "asserted and hold on the fuzz target". It now
+holds by construction rather than by assertion: no input can reach the bound before
+the fixed point.
+
+Criterion 4 is asserted by `crates/voltaic-cli/tests/no_clone.rs` in the form the
+surface allows today: `@clone` does not parse yet (leaf 5), so the test requires the
+generated Rust to contain no more `clone` identifiers than its `.vlt`. It runs over
+`tests/golden/` (so over `examples/`) and every `benchmarks/pairs/` program, and it
+passes: nothing in emit, driver or lattice writes a clone.

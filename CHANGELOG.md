@@ -249,6 +249,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Receiver modes reach the top of a deep call chain** (Industrial/voltaic#162,
+  plan 96). Lattice raises a caller's `self` to its callee's mode in rounds,
+  and stopped after four. Written callers first, a chain carries one level per
+  round, so in a chain five calls deep the top member was emitted with `&self`
+  over a call needing `&mut self`, and rustc rejected it (E0596). The bound is
+  now derived from the call graph (`2 × edges + 1`), which the fixed point
+  cannot reach. `tests/run/deep_receiver_chain.vlt` is the regression test.
+  A new `no_clone` test also checks plan 96's no-clone rule: no generated
+  Rust in `tests/golden/` or `benchmarks/pairs/` has more `clone` calls than
+  its source.
 - **Lattice types tuple expressions** (Industrial/voltaic#139, found by #46).
   A tuple used to give Lattice a fresh hole, so `pair a b = (inc a, inc b)`
   with `inc : u32 -> u32` reached `?3 -> ?4 -> ?6` and `voltaic build`
