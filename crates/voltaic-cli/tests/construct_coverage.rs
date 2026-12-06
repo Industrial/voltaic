@@ -1183,7 +1183,7 @@ fn every_graded_construct_is_exampled() {
 #[test]
 fn every_allowance_names_a_real_row_and_gives_a_reason() {
   assert!(
-    ALLOW.len() <= ALLOW_AT_MERGE,
+    ALLOW.len().saturating_sub(ALLOW_AT_MERGE) == 0,
     "ALLOW holds {} entries against a pin of {ALLOW_AT_MERGE}. The list exists to shrink: a \
      newly uncovered construct wants an example, and raising the pin is a deliberate act that \
      has to be argued for in the diff.",
