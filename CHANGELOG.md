@@ -380,6 +380,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An effect row reaches every caller, however deep the call chain**
+  (Industrial/voltaic#196, found by #162). `raise_rows` stopped after eight
+  rounds, and each round carries an effect one call hop, so in a chain more
+  than eight calls deep the outer callers printed without the effect:
+  `voltaic sig` showed the top three of a twelve-deep chain over
+  `std::fs::read_to_string` as pure. The bound is now the number of
+  definitions plus one, which every shortest propagation path fits inside, and
+  the loop still stops at the first round that changes nothing. Doc 95 §10.10
+  has the argument; `crates/voltaic-lattice/tests/rows/deep_chain.vlt` is the
+  regression test.
 - **A guard row with an indented block body may be followed by more rows**
   (Industrial/voltaic#194, found by #119). In a function's guard list and in a
   ladder, a block-bodied row parsed only as the last row: the block was read

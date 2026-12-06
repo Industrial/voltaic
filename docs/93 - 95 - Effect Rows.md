@@ -356,7 +356,8 @@ case that prompted this.
 `raise_rows` is the sibling of `raise_receivers`, which already solved this shape
 for modes over the same graph. Its bound is the same counting argument §1 makes:
 the alphabet is closed at seven, `join` is a union, so a row can only grow and the
-iteration must terminate. `mutual_recursion_reaches_a_fixed_point` is the case a
+iteration must terminate. (That bounds how often one row rises, not how many rounds
+the loop needs; §10.10 corrects the bound.) `mutual_recursion_reaches_a_fixed_point` is the case a
 non-fixed-point implementation gets wrong, and it is in the corpus.
 
 ### 10.8 Measured on the corpus
@@ -393,6 +394,8 @@ say whether the deletion preserved it.
 Doc 86 §2 clause 5 wants termination on every input. For rows that is arithmetic
 rather than a proof obligation: a row is a subset of a seven-element set, so the
 ascending chain condition holds and the fixed point arrives in at most seven steps.
+**Corrected by §10.10:** seven steps per row is not seven rounds of the loop, because a
+round moves an effect one call hop; the loop's bound is the number of definitions plus one.
 `the_alphabet_is_closed_and_bounds_every_row` asserts the alphabet's size, that the
 full row is the lattice's top, and that every single-effect row is below it.
 
@@ -501,3 +504,43 @@ CLI's `gen`, `sig` and `watch` commands, `voltaic-mcp`'s `build`, `voltaic-bench
 The **row bound** the same issue asks for — a crate requiring that nothing in it has
 `io` — is a separate CLI decision (`voltaic sig --deny` or a declared row checked by
 `--verify`) and is tracked on its own ticket, Industrial/voltaic#131.
+
+### 10.10 The round bound counted the wrong thing (Industrial/voltaic#196)
+
+§10.3 and §10.7 bounded `raise_rows` by the alphabet: a row is a subset of seven
+effects, so it can grow at most seven times, and `ROW_ROUNDS` was 8. That bounds how
+often **one** row can rise. It does not bound how far a rise has to **travel**, and
+the loop's shape makes travel the number that matters: each round reads every row
+once, at its start (`row_table definitions`), so a round carries an effect exactly one
+call hop — in whatever order the functions are written. A chain nine hops deep needed
+nine rounds and got eight.
+
+Measured on `origin/main` at `151cf32`, twelve functions each calling the next and the
+last calling `std::fs::read_to_string`:
+
+```
+level_1 : String
+level_2 : String
+level_3 : String
+level_4 : String ! io
+```
+
+This is plan 96 §10.6's finding again, for the sibling loop: `raise_receivers` had a
+four-round cap drawn from the mode lattice's height, and Industrial/voltaic#162
+replaced it with a bound drawn from the call graph. `raise_rows` kept its constant.
+
+The alphabet argument is also weaker than §10.3 says even for one row: `fail E` and
+`mut region` are parameterised, so a row can hold several of each and seven is not its
+size bound. Nothing relied on that, but it is not the closure §10.3 describes.
+
+**The bound is now `definitions.len () + 1`.** The argument: a definition's row is its
+own effects joined with what each callee's row contributes, passed through
+`discharge_fallible` where a `try`, `catch` or `??` intervenes. Join and discharge
+both distribute over union, so every effect in a fixed-point row arrived along some
+call path from the definition that produces it, and the shortest such path visits no
+definition twice — at most `definitions - 1` hops, one round each. One more round
+changes nothing and ends the loop. Rows only grow (`join_into` joins), so the loop
+cannot oscillate; it still stops at the first unchanged round, so a shallow program
+costs what it did. `crates/voltaic-lattice/tests/rows/deep_chain.vlt` is the twelve-deep
+chain, and `an_io_row_propagates_up_a_chain_deeper_than_eight_calls` asserts `io` on
+every level.
