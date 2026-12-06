@@ -1,4 +1,5 @@
 import crate::constraint::Obligation
+import crate::reason::Reason
 import crate::store::Store
 import crate::substitution::Substitution
 import crate::ty::Ty
@@ -88,15 +89,46 @@ apply at c known subst failures deferred =
         })
     Obligation::Member { recv, name, result, .. } ->
       resolved = subst.resolve recv
-      if owner_of (&resolved) is Some owner && known.member (&owner) name is Some declared
-        if unify result declared subst is Err m
+      bound = c.provenance.reason == Reason::ElementOf
+      if tuple_element (&resolved) name bound is Some element
+        if unify result (&element) subst is Err m
           failures.push (Failure {
             at,
             mismatch = m,
           })
       else
-        deferred.push at
+        if owner_of (&resolved) is Some owner && known.member (&owner) name is Some declared
+          if unify result declared subst is Err m
+            failures.push (Failure {
+              at,
+              mismatch = m,
+            })
+        else
+          if !bound
+            deferred.push at
   ()
+
+tuple_element : &Ty -> &str -> bool -> Option<Ty>
+tuple_element resolved field bound =
+  Ty::Con { name, args, .. } = resolved else return None
+  if (name == "&" || name == "&mut") && args.len () == 1
+    if bound && !is_tuple (&args[0])
+      return None
+    element = (tuple_element (&args[0]) field false)?
+    if bound
+      return Some $ Ty::applied name (vec! \-> element)
+    return Some element
+  if name != crate::ty::TUPLE
+    return None
+  index : usize = field.parse ().ok ()?
+  (args.get index).cloned ()
+
+is_tuple : &Ty -> bool
+is_tuple t = case t of
+  Ty::Con { name, .. } ->
+    name == crate::ty::TUPLE
+  _ ->
+    false
 
 export receiver_owner : &Store -> &Outcome -> Span -> Option<String>
 receiver_owner store outcome at =
