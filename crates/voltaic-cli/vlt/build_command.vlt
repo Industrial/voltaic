@@ -97,7 +97,7 @@ parse_build_args args =
           return Err $ format! \-> "error: unexpected second input `#{path}`"
         input := Some $ PathBuf::from path
         i += 1
-  guard input is Some resolved else
+  Some resolved = input else
     help = usage ()
     return Err $ format! \-> "error: no input file\n\n#{help}"
   out = output.unwrap_or_else (\-> default_output $ &resolved)

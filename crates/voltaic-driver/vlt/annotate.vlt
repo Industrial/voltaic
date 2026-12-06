@@ -103,8 +103,7 @@ settle_items items known =
         known.extend (Requirement::of_class c)
         ()
       Item::Instance block ->
-        guard &block.r#class is Some named else
-          continue
+        Some named = &block.r#class else continue
         for member in block.members.iter_mut ()
           if member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head
             _ = voltaic_parser::sign_member head (&block.target) f

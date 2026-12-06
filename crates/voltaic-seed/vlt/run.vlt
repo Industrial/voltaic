@@ -4,7 +4,7 @@ import voltaic_driver::{Compiled, Silent, compile_dir_with}
 
 export(crate) run : i32
 run =
-  guard arguments () is Some paths else
+  Some paths = arguments () else
     eprintln! \-> "usage: voltaic-seed <src-dir> <out-dir>"
     return 2
   src = paths.0
@@ -66,13 +66,11 @@ walk src out =
     from = pair.0
     into = pair.1
     at += 1
-    guard std::fs::read_dir $ &from is Ok entries else
-      continue
+    Ok entries = std::fs::read_dir $ &from else continue
     mut children : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
     children.sort ()
     for child in children
-      guard child.file_name () is Some name else
-        continue
+      Some name = child.file_name () else continue
       target = into.join name
       pairs.push (child, target)
   pairs

@@ -93,8 +93,7 @@ computed_derives d =
     return Vec::new ()
   mut kept : Vec<&'static str> = ALL_DERIVES.to_vec ()
   for text in field_types d
-    guard supported $ text.as_str () is Some allowed else
-      return Vec::new ()
+    Some allowed = supported $ text.as_str () else return Vec::new ()
     kept.retain (\name -> allowed.contains name)
   if d.no_copy
     kept.retain (\name -> *name != "Copy")
@@ -308,10 +307,8 @@ emit_errors out d derives indent =
 
 export(crate) unparenthesised : &str -> &str
 unparenthesised text =
-  guard text.strip_prefix "(" is Some rest else
-    return text
-  guard rest.strip_suffix ")" is Some inner else
-    return text
+  Some rest = text.strip_prefix "(" else return text
+  Some inner = rest.strip_suffix ")" else return text
   if inner.trim ().is_empty ()
     return text
   mut depth : i32 = 0

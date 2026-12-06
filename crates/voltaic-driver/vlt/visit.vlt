@@ -228,9 +228,6 @@ descend e step = case e of
   Expr::Assign { target, value, .. } ->
     rewrite_expr target step
     rewrite_expr value step
-  Expr::Guard { source, r#otherwise, .. } ->
-    rewrite_expr source step
-    rewrite_block r#otherwise step
   Expr::While { condition, body, .. } ->
     rewrite_condition condition step
     rewrite_block body step
@@ -273,8 +270,7 @@ blank_number e =
 
 export(crate) collapse_pipeline : &mut Expr -> ()
 collapse_pipeline e =
-  guard e is Expr::Binary { op, lhs, rhs, span } else
-    return ()
+  Expr::Binary { op, lhs, rhs, span } = e else return ()
   if *op != BinaryOp::Pipeline
     return ()
   mut named = None
@@ -284,8 +280,7 @@ collapse_pipeline e =
   if rhs.as_ref () is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::MethodRef { name, .. }
     named := Some $ name.clone ()
     found := args.as_slice ().to_vec ()
-  guard named is Some name else
-    return ()
+  Some name = named else return ()
   *e := Expr::Dot {
     recv = lhs.clone (),
     name,

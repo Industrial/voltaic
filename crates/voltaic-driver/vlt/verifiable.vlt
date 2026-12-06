@@ -28,8 +28,7 @@ verifiable program =
 lower_fn : &mut FnDecl -> ()
 lower_fn f =
   crate::unchain::unchain_fn f
-  guard flavour_of f is Some flavour else
-    return ()
+  Some flavour = flavour_of f else return ()
   rewrite_fn f (Pass::Verifiable flavour)
   ()
 
@@ -54,8 +53,7 @@ is_boundary e = case e of
 
 export(crate) lower_try : &mut Expr -> Flavour -> ()
 lower_try e flavour =
-  guard e is Expr::Try { inner, span } else
-    return ()
+  Expr::Try { inner, span } = e else return ()
   at = *span
   held = std::mem::replace (inner.as_mut ()) (Expr::Unit {
     span = at,

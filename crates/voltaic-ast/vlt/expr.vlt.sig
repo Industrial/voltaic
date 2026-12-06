@@ -56,8 +56,8 @@ Expr.rows field
 Expr.0 field
 Expr.item field
 Expr.pattern field
-Expr.source field
 Expr.binder field
+Expr.source field
 Expr.code field
 Expr.open field
 Expr.indented field

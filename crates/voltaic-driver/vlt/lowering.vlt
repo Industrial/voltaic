@@ -176,8 +176,7 @@ read block owner =
     return Err (format! \-> "`#{form}` is not a lowering form: milestone 1 reads `statement` and `closure`", attribute.1)
   if stray_member block is Some extra
     return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
-  guard member block "bind" is Some bind else
-    return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
+  Some bind = member block "bind" else return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
   lowering = (bind_shape bind (&form))?
   pure = case member block "pure" of
     Some f ->
@@ -201,8 +200,7 @@ lowering_of leading at owner =
       found.push (word, t.span)
   if found.len () > 1
     return Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string (), found[1].1)
-  guard found.pop () is Some one else
-    return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
+  Some one = found.pop () else return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
   Ok one
 
 lowering_word : &str -> Option<String>
@@ -234,8 +232,7 @@ member block name =
 
 bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)>
 bind_shape f form =
-  guard equation f is Some shape else
-    return Err (bind_refused form, f.name.span)
+  Some shape = equation f else return Err (bind_refused form, f.name.span)
   names = shape.0
   if names.len () != 2 || names[0] == names[1]
     return Err (bind_refused form, f.name.span)
@@ -254,8 +251,7 @@ bind_refused form = case form of
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =
-  guard body is Expr::Call { callee, args, .. } else
-    return false
+  Expr::Call { callee, args, .. } = body else return false
   if !names_local callee k || args.len () != 1
     return false
   if &args[0] is Expr::Try { inner, .. }
@@ -285,13 +281,11 @@ names_local e name =
 
 pure_shape : &FnDecl -> Result<Pure, (String, Span)>
 pure_shape f =
-  guard equation f is Some shape else
-    return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
+  Some shape = equation f else return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
   if shape.0.len () != 1
     return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
   param = shape.0[0]
-  guard uses shape.1 param is Some count else
-    return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `#{param}` in it is not safe", f.name.span)
+  Some count = uses shape.1 param else return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `#{param}` in it is not safe", f.name.span)
   if count != 1
     return Err (format! \-> "`pure` uses `#{param}` #{count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
   Ok (Pure {
@@ -308,8 +302,7 @@ equation f =
     return None
   mut names = Vec::new ()
   for p in clause.patterns.iter ()
-    guard p is Pattern::Binding name else
-      return None
+    Pattern::Binding name = p else return None
     names.push (name.text.as_str ())
   block = clause.body.plain ()?
   case block.stmts.as_slice () of

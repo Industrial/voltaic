@@ -116,9 +116,10 @@ collect_calls e found =
         collect_calls (&arm.body) found
     Expr::Lambda { body, .. } ->
       collect_calls body found
-    Expr::Guard { source, r#otherwise, .. } ->
-      collect_calls source found
-      collect_calls_block r#otherwise found
+    Expr::Binding b ->
+      if &b.r#otherwise is Some fallback
+        collect_calls (&b.value) found
+        collect_calls_block fallback found
     _ ->
       ()
   ()
@@ -241,9 +242,10 @@ walk_expr e found escaping =
         walk_expr (&arm.body) found escaping
     Expr::Lambda { body, .. } ->
       walk_expr body found false
-    Expr::Guard { source, r#otherwise, .. } ->
-      walk_expr source found false
-      walk_block r#otherwise found escaping
+    Expr::Binding b ->
+      if &b.r#otherwise is Some fallback
+        walk_expr (&b.value) found false
+        walk_block fallback found escaping
     _ ->
       ()
   ()

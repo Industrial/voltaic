@@ -657,11 +657,6 @@ statement_type e store env = case e of
       _ = block_type other store env
     bind_pattern (&b.pattern) bound store env
     store.fresh_hole ()
-  Expr::Guard { pattern, source, r#otherwise, .. } ->
-    seen = expr_type source store env
-    _ = block_type r#otherwise store env
-    bind_pattern pattern seen store env
-    store.fresh_hole ()
   Expr::Draw { name, value, .. } ->
     _ = expr_type value store env
     held = store.fresh_hole ()

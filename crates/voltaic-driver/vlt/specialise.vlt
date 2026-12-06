@@ -140,8 +140,7 @@ instance Rewrites
 
   context_at : &str -> &self -> Option<&str>
   context_at constructor self =
-    guard &self.inside is Some inside else
-      return None
+    Some inside = &self.inside else return None
     if inside.1.len () == 1
       return Some $ inside.1[0].0.as_str ()
     mut found : Vec<&str> = Vec::new ()
@@ -154,8 +153,7 @@ instance Rewrites
 
   shown_inside : &self -> String
   shown_inside self =
-    guard &self.inside is Some inside else
-      return String::new ()
+    Some inside = &self.inside else return String::new ()
     shown : Vec<&str> = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
     shown.join ", "
 
@@ -186,8 +184,7 @@ instance Rewrites
 
   called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option<Expr>
   called callee args is_dollar span self =
-    guard callee is Expr::Ident id else
-      return None
+    Expr::Ident id = callee else return None
     role = (self.role (&id.text) id.span)?
     self.called.borrow_mut ().push id.span
     wanted = case &role of
@@ -195,12 +192,12 @@ instance Rewrites
         classes.len ()
       Role::Member _ ->
         1
-    guard (self.site_all id.span).filter (\f -> f.len () >= wanted) is Some found else
+    Some found = (self.site_all id.span).filter (\f -> f.len () >= wanted) else
       self.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text)
       return None
     mut constructors = Vec::new ()
     for slot in found.iter ().take wanted
-      guard slot is Some constructor else
+      Some constructor = slot else
         if role is Role::Template _ && &self.inside is Some inside
           self.refuse Code::SpecialisationDiverges (format! \-> "`#{id.text}` is called inside `#{inside.0}`'s copy at `#{(.shown_inside self)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
         else
@@ -244,7 +241,7 @@ instance Rewrites
           self.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could answer this `#{id.text}`: #{(.join ", " owners)}") id.span (&id.text)
           return None
         owner = (owners.first ().unwrap_or (&first)).clone ()
-        guard self.oracle (Some $ &owner) (&constructor) is Some oracle else
+        Some oracle = self.oracle (Some $ &owner) (&constructor) else
           if !self.declares (Some $ &owner) (&constructor)
             self.refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has nothing to lower to") id.span (&id.text)
           return None
@@ -259,11 +256,11 @@ instance Rewrites
 
   pure_call : &Oracle -> &Ident -> &[Expr] -> &self -> Option<Expr>
   pure_call oracle id args self =
-    guard &oracle.pure is Some pure else
+    Some pure = &oracle.pure else
       user = (self.inside.as_ref ().map (\i -> i.0.as_str ())).unwrap_or "this call"
       self.refuse Code::LoweringShape (format! \-> "`#{oracle.constructor}`'s instance of `#{oracle.r#class}` writes no `pure`, and `#{user}` needs one here") id.span (&id.text)
       return None
-    guard args is [value] else
+    [value] = args else
       self.refuse Code::LoweringShape ("`pure` is inlined by substitution, so it is called with exactly one argument".to_string ()) id.span (&id.text)
       return None
     Some $ inlined pure value
@@ -307,7 +304,7 @@ instance Rewrites
   lowered : &Block -> Span -> &self -> Option<Expr>
   lowered body span self =
     keyword = (span.0, span.0 + 2)
-    guard self.site span is Some (Some constructor) else
+    Some (Some constructor) = self.site span else
       self.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
       return None
     found = self.candidates (self.context_at (&constructor)) (&constructor)
@@ -315,7 +312,7 @@ instance Rewrites
       classes : Vec<&str> = (found.iter ().map (\o -> o.r#class.as_str ())).collect ()
       self.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could bind this `do`: #{(.join ", " classes)}") keyword "do"
       return None
-    guard found.first () is Some oracle else
+    Some oracle = found.first () else
       if !self.declares (self.context_at (&constructor)) (&constructor)
         self.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
       return None
@@ -337,8 +334,7 @@ instance Rewrites
 
   statement_at : Span -> Option<&str> -> &self -> bool
   statement_at span head self =
-    guard self.site span is Some (Some constructor) else
-      return false
+    Some (Some constructor) = self.site span else return false
     if head != Some (constructor.as_str ())
       return false
     (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Statement)
@@ -382,10 +378,8 @@ specialise program store outcome published oracles =
         code = Code::SpecialisationDiverges,
       })
       break
-    guard templates.iter ().find (\t -> t.name == pair.template && t.bounds.len () == pair.constructors.len ()) is Some template else
-      continue
-    guard oracles_for template (pair.constructors.as_slice ()) oracles is Some chosen else
-      continue
+    Some template = templates.iter ().find (\t -> t.name == pair.template && t.bounds.len () == pair.constructors.len ()) else continue
+    Some chosen = oracles_for template (pair.constructors.as_slice ()) oracles else continue
     if instance_clash template (chosen.as_slice ()) is Some shown
       open.push (Unresolved {
         name = String::new (),
@@ -618,7 +612,7 @@ introduced : &Expr -> Vec<String>
 introduced e = case e of
   Expr::Binding b ->
     b.pattern.binders ()
-  Expr::Await { pattern = Some p, .. } or Expr::Guard { pattern = p, .. } ->
+  Expr::Await { pattern = Some p, .. } ->
     p.binders ()
   Expr::Draw { name, .. } ->
     vec! \-> name.text.clone ()
@@ -712,10 +706,8 @@ mark_tail f plan =
 
 mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> ()
 mark_clause clause head plan =
-  guard &mut clause.body is ClauseBody::Plain block else
-    return ()
-  guard block.stmts.split_last_mut () is Some split else
-    return ()
+  ClauseBody::Plain block = &mut clause.body else return ()
+  Some split = block.stmts.split_last_mut () else return ()
   drawn = split.1.iter ().any (\s -> case &s.expr of
     Expr::Draw { .. } ->
       true
@@ -723,8 +715,7 @@ mark_clause clause head plan =
       false)
   if !drawn && &split.0.expr is Expr::Call { callee, span, .. } && callee.as_ref () is Expr::Ident id && id.text == "bind" && head is Some written
     plan.tails.borrow_mut ().push (*span, written.to_string ())
-  guard &mut split.0.expr is Expr::Do { form, span, .. } else
-    return ()
+  Expr::Do { form, span, .. } = &mut split.0.expr else return ()
   if !drawn && plan.statement_at (*span) head
     *form := DoForm::Statement
   ()

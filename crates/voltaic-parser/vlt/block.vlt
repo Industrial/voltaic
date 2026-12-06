@@ -17,6 +17,35 @@ names_the_retired_until p = case &p.peek ().kind of
   _ ->
     false
 
+names_the_retired_guard : &Parser -> bool
+names_the_retired_guard p =
+  opens = case &p.peek ().kind of
+    TokenKind::Ident text | text == "guard" ->
+      true
+    _ ->
+      false
+  if !opens
+    return false
+  mut depth : i32 = 0
+  mut i = 1
+  mut tested = false
+  while p.peek_at i is Some tok
+    case &tok.kind of
+      TokenKind::Kw (Keyword::Is) | depth == 0 ->
+        tested := true
+      TokenKind::Kw (Keyword::Else) | depth == 0 ->
+        return tested
+      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+        depth += 1
+      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
+        depth -= 1
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        return false
+      _ ->
+        ()
+    i += 1
+  false
+
 export(crate) arm_body : &mut Parser -> Result<Expr, ParseError>
 arm_body p =
   start = p.peek_span ().0
@@ -218,6 +247,8 @@ control_flow p =
       Some owned
     _ ->
       None
+  if names_the_retired_guard p
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
   if names_the_retired_until p
     return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write `while !(…)` with the condition negated, or a `loop` with a `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test, which is the one thing `while` can do and it could not" (p.peek_span ())
   if p.check (&TokenKind::Kw Keyword::While)
@@ -289,19 +320,6 @@ control_flow p =
     })
   if p.check (&TokenKind::Kw Keyword::If)
     return p.if_statement ().map Some
-  if p.check (&TokenKind::Kw Keyword::Guard)
-    p.advance ()
-    source = Box::new (parse_expr p 0)?
-    (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before a `guard` pattern")?
-    pattern = (pattern_alt p)?
-    (p.expect (&TokenKind::Kw Keyword::Else) "expected `else` — a `guard` without one is a binding, and let-else requires it")?
-    fallback = (p.statement_block "expected an indented `else` body after `guard`")?
-    return Ok $ Some (Expr::Guard {
-      pattern,
-      source,
-      r#otherwise = fallback,
-      span = (start, p.prev_span ().1),
-    })
   Ok None
 
 export(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool

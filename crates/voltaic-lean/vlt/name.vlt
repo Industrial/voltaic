@@ -54,8 +54,7 @@ applied head parts =
 
 export(crate) unwrapped : &str -> String
 unwrapped text =
-  guard (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') is Some inner else
-    return text.to_string ()
+  Some inner = (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') else return text.to_string ()
   if inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n'
     return text.to_string ()
   mut depth : usize = 0

@@ -76,8 +76,7 @@ test "an unknown kind is treated as a change"
 
 export(crate) is_relevant : &Path -> bool
 is_relevant path =
-  guard path.file_name ().map (\n -> n.to_string_lossy ().to_string ()) is Some name else
-    return false
+  Some name = path.file_name ().map (\n -> n.to_string_lossy ().to_string ()) else return false
 
   if name == "4913" || name.ends_with '~' || name.starts_with ".#" || name.starts_with '#' && name.ends_with '#'
     return false
@@ -138,8 +137,7 @@ run_build input plain =
 
 export(crate) sources : &Path -> Vec<String>
 sources dir =
-  guard std::fs::read_dir dir is Ok entries else
-    return Vec::new ()
+  Ok entries = std::fs::read_dir dir else return Vec::new ()
   mut found : Vec<String> = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).map (\p -> p.display ().to_string ())).collect ()
   found.sort ()
   found

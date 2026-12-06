@@ -9,7 +9,7 @@ lean_command args =
   if parsed.prelude
     print! \-> "#{voltaic_lean::PRELUDE}"
     return Ok ()
-  guard &parsed.input is Some path else
+  Some path = &parsed.input else
     help = usage ()
     return Err $ format! \-> "error: lean needs a .vlt\n\n#{help}"
   shown = path.display ().to_string ()

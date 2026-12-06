@@ -17,8 +17,7 @@ assign_tail p target start =
     p.advance ()
     None
   else
-    guard compound_assign p is Some chosen else
-      return Ok target
+    Some chosen = compound_assign p else return Ok target
     Some chosen
   value = Box::new (parse_expr p 0)?
   Ok (Expr::Assign {
@@ -118,16 +117,14 @@ compound_assign p =
 
 export(crate) constructor_path : &mut Parser -> Option<String>
 constructor_path p =
-  guard &p.peek ().kind is TokenKind::Ident first else
-    return None
+  TokenKind::Ident first = &p.peek ().kind else return None
   if !first.chars ().next ().is_some_and char::is_uppercase
     return None
   mut text = first.clone ()
   p.advance ()
   while p.check (&TokenKind::ColonColon)
     p.advance ()
-    guard (member_name p "expected a name after `::`").ok () is Some next else
-      break
+    Some next = (member_name p "expected a name after `::`").ok () else break
     text.push_str "::"
     text.push_str (&next.text)
   Some text
@@ -297,10 +294,8 @@ over_update p start =
   p.advance ()
   at_selector = p.peek_span ()
   (p.expect (&TokenKind::LParen) "expected `(` to open the selector")?
-  guard (section p at_selector.0)? is Some selected else
-    return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
-  guard selected is Expr::Section { section = Section::Field path, .. } else
-    return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
+  Some selected = (section p at_selector.0)? else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
+  Expr::Section { section = Section::Field path, .. } = selected else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
   function = (atom p)?
   place = (atom p)?
   Ok (Expr::Over {
@@ -368,16 +363,13 @@ is_receiver param =
 
 export(crate) receiver_name : &Param -> String
 receiver_name param =
-  guard param.ty.as_ref () is Some ty else
-    return "self".to_string ()
-  guard receiver_text $ &ty.text is Some text else
-    return "self".to_string ()
+  Some ty = param.ty.as_ref () else return "self".to_string ()
+  Some text = receiver_text $ &ty.text else return "self".to_string ()
   text
 
 export(crate) receiver : &mut Signature -> ()
 receiver sig =
-  guard sig.params.iter ().position is_receiver is Some at else
-    return ()
+  Some at = sig.params.iter ().position is_receiver else return ()
   text = receiver_name $ &sig.params[at]
   span = sig.params[at].span
   sig.params[at] := Param {
@@ -499,7 +491,7 @@ section p start =
         span = (start, p.prev_span ().1),
       })
     p.rewind mark
-  guard atom p is Ok operand else
+  Ok operand = atom p else
     p.rewind mark
     return Ok None
   if binary_op p is Some trailing_op && p.check (&TokenKind::RParen)
@@ -538,8 +530,7 @@ try_await p =
 
 export(crate) ungrouped : &str -> String
 ungrouped text =
-  guard (text.strip_prefix '(').and_then (\t -> t.strip_suffix ')') is Some inner else
-    return text.to_string ()
+  Some inner = (text.strip_prefix '(').and_then (\t -> t.strip_suffix ')') else return text.to_string ()
   chars : Vec<char> = inner.chars ().collect ()
   mut depth : i32 = 0
   mut top_level_arrow = false
@@ -587,8 +578,7 @@ test "an unparenthesised type is untouched"
 
 export(crate) unit_tail : &Ident -> &Block -> Result<(), ParseError>
 unit_tail name block =
-  guard block.stmts.last () is Some last else
-    return Ok ()
+  Some last = block.stmts.last () else return Ok ()
   spells_unit = case last.expr of
     Expr::Unit { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
       true

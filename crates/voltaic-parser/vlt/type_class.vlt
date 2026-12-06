@@ -65,8 +65,7 @@ class_member p ctx =
     assoc = (p.ident "expected a name after `type`")?
     generics = if p.check (&TokenKind::Lt)
       opened = p.peek_span ()
-      guard angle_group p is Some text else
-        return Err $ ParseError::expected "this associated type's generic parameters are not closed" opened
+      Some text = angle_group p else return Err $ ParseError::expected "this associated type's generic parameters are not closed" opened
       Some text
     else
       None
@@ -101,8 +100,7 @@ class_member p ctx =
       leading,
     }, None)
   reserved = ctx.reserved ()
-  guard &p.peek ().kind is TokenKind::Ident peeked else
-    return Err $ ParseError::r#with Code::ExpectedName ("expected a member's name".to_string ()) (p.peek_span ())
+  TokenKind::Ident peeked = &p.peek ().kind else return Err $ ParseError::r#with Code::ExpectedName ("expected a member's name".to_string ()) (p.peek_span ())
   name = Ident {
     text = peeked.clone (),
     span = p.peek_span (),
@@ -125,8 +123,7 @@ class_member p ctx =
 
 export sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool
 sign_member head target decl =
-  guard head.types.split_last () is Some split else
-    return false
+  Some split = head.types.split_last () else return false
   if split.1.len () != decl.sig.params.len ()
     return false
   var = target.vars ().first ().map (\v -> v.to_string ())
@@ -180,10 +177,8 @@ constraints p =
     p.advance ()
   loop
     start = p.peek_span ().0
-    guard p.try_ident () is Some trait_name else
-      break
-    guard p.try_ident () is Some var else
-      break
+    Some trait_name = p.try_ident () else break
+    Some var = p.try_ident () else break
     found.push (Constraint {
       trait_name,
       var,
@@ -196,8 +191,7 @@ constraints p =
     p.advance ()
   if found.is_empty () || !p.check (&TokenKind::FatArrow)
     p.rewind mark
-    guard reaches_a_fat_arrow p is Some span else
-      return Ok $ Vec::new ()
+    Some span = reaches_a_fat_arrow p else return Ok $ Vec::new ()
     mut scanning = true
     while scanning
       case &p.peek ().kind of
@@ -217,8 +211,7 @@ given_clause p =
   p.advance ()
   if !p.check (&TokenKind::Lt)
     return Err $ ParseError::with_help Code::BoundClauseShape "expected `<` after `given`" "`given` carries Rust's own generic parameter list, verbatim and in angle brackets: `given <const N: usize>`, `given <T: Display, I: IntoIterator<Item = T>>`" (p.peek_span ())
-  guard angle_group p is Some text else
-    return Err $ ParseError::with_help Code::BoundClauseShape "this `given` clause is not closed" "a `given` clause runs from `<` to the `>` that matches it, on one line, and the spine follows it" opened
+  Some text = angle_group p else return Err $ ParseError::with_help Code::BoundClauseShape "this `given` clause is not closed" "a `given` clause runs from `<` to the `>` that matches it, on one line, and the spine follows it" opened
   Ok $ Some text
 
 export(crate) angle_group : &mut Parser -> Option<String>

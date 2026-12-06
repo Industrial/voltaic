@@ -56,8 +56,7 @@ do_block form = case form of
 export(crate) statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)>
 statement_do stmts =
   split = stmts.split_last ()?
-  guard &split.0.expr is Expr::Do { body, form, .. } else
-    return None
+  Expr::Do { body, form, .. } = &split.0.expr else return None
   drawn = split.1.iter ().any (\s -> case &s.expr of
     Expr::Draw { .. } ->
       true
@@ -213,8 +212,7 @@ instance BindingTable
     for item in items
       case item of
         Item::Fn decl ->
-          guard classify decl is Some kind else
-            continue
+          Some kind = classify decl else continue
           bare = decl.name.text.clone ()
           self.insert (bare.clone ()) kind ambiguous
           if !prefix.is_empty ()
@@ -244,12 +242,10 @@ export(crate) classify : &FnDecl -> Option<BindingKind>
 classify decl =
   if !decl.sig.params.is_empty ()
     return None
-  guard decl.clauses.as_slice () is [clause] else
-    return None
+  [clause] = decl.clauses.as_slice () else return None
   if !clause.patterns.is_empty ()
     return None
-  guard &clause.body is ClauseBody::Plain block else
-    return Some BindingKind::Called
+  ClauseBody::Plain block = &clause.body else return Some BindingKind::Called
   attributed = decl.leading.iter ().any (\t -> t.kind == voltaic_ast::TriviaKind::Attribute)
   shared = !attributed && clause.wheres.is_empty () && block.stmts.len () == 1 && is_shareable (&block.stmts[0].expr) && is_upper_case (&decl.name.text)
   if shared

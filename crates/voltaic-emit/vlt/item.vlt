@@ -8,8 +8,7 @@ import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, ConstDecl, Constraint, 
 
 export(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =
-  guard stmts.split_last () is Some split else
-    return stmts
+  Some split = stmts.split_last () else return stmts
   last = split.0
   bare = case &last.expr of
     Expr::Unit { .. } ->
@@ -311,7 +310,7 @@ emit_module out m indent =
   pad out indent
   vis = m.visibility.rust_text ()
   out.push_str (&format! \-> "#{vis}mod #{m.name.text}")
-  guard &m.items is Some items else
+  Some items = &m.items else
     out.push_str ";\n"
     return ()
   out.push_str " {\n"
@@ -324,12 +323,9 @@ emit_module out m indent =
 export(crate) shared_const : &FnDecl -> Option<ConstDecl>
 shared_const decl =
   ty = decl.sig.ret.clone ()?
-  guard decl.clauses.as_slice () is [clause] else
-    return None
-  guard &clause.body is ClauseBody::Plain block else
-    return None
-  guard block.stmts.as_slice () is [stmt] else
-    return None
+  [clause] = decl.clauses.as_slice () else return None
+  ClauseBody::Plain block = &clause.body else return None
+  [stmt] = block.stmts.as_slice () else return None
   Some (ConstDecl {
     name = decl.name.clone (),
     ty,
