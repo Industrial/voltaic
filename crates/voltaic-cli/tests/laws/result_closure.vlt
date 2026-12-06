@@ -46,19 +46,11 @@ doubled n = .ok_or (String::from "overflow") (.checked_mul 2 n)
 lowered : u8 -> Result<u8, String>
 lowered n = .ok_or (String::from "underflow") (.checked_sub 1 n)
 
--- A function passed straight to a template does not fix its constructor, so
--- the left-identity sides are called through a parameter typed at `Result`.
-left : u8 -> (impl Fn(u8) -> Result<u8, String>) -> Result<u8, String>
-left a f = left_bound a f
-
-applied : u8 -> (impl Fn(u8) -> Result<u8, String>) -> Result<u8, String>
-applied a f = left_applied a f
-
 main : ()
 main =
-  println! \-> "left identity | #{(left 3 doubled):?} | #{(applied 3 doubled):?}"
-  println! \-> "left identity | #{(left 200 doubled):?} | #{(applied 200 doubled):?}"
-  println! \-> "left identity | #{(left 0 lowered):?} | #{(applied 0 lowered):?}"
+  println! \-> "left identity | #{(left_bound 3 doubled):?} | #{(left_applied 3 doubled):?}"
+  println! \-> "left identity | #{(left_bound 200 doubled):?} | #{(left_applied 200 doubled):?}"
+  println! \-> "left identity | #{(left_bound 0 lowered):?} | #{(left_applied 0 lowered):?}"
   println! \-> "right identity | #{(right_bound (doubled 1)):?} | #{(doubled 1):?}"
   println! \-> "right identity | #{(right_bound (lowered 0)):?} | #{(lowered 0):?}"
   println! \-> "associativity | #{(assoc_nested (Ok 3) doubled lowered):?} | #{(assoc_flat (Ok 3) doubled lowered):?}"

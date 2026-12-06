@@ -52,9 +52,18 @@ from_text_under text constructors =
   if .is_empty trimmed || trimmed == "()"
     return Ty::unit ()
   if split_arrow trimmed is Some at
-    left = from_text_under (.trim trimmed[0 .. at]) constructors
     right = from_text_under (.trim trimmed[at + 2 .. .len trimmed]) constructors
+    if closure_arguments (.trim trimmed[0 .. at]) is Some inner
+      mut built = right
+      for a in .rev (.into_iter (split_arguments inner constructors))
+        built := Ty::arrow a built
+      return built
+    left = from_text_under (.trim trimmed[0 .. at]) constructors
     return Ty::arrow left right
+  if .starts_with '(' trimmed && .ends_with ')' trimmed
+    inner = .trim trimmed[1 .. .len trimmed - 1]
+    if balanced inner && .is_some (split_arrow inner)
+      return from_text_under inner constructors
   if .starts_with '&' trimmed
     inner = without_lifetime (.trim trimmed[1 .. .len trimmed])
     if .starts_with "mut " inner
@@ -68,6 +77,28 @@ from_text_under text constructors =
       return Ty::apply found.1 args
     return Ty::applied head args
   Ty::named trimmed
+
+closure_arguments : &str -> Option<&str>
+closure_arguments text =
+  for head in ["impl Fn(", "impl FnMut(", "impl FnOnce("]
+    if .starts_with head text && .ends_with ')' text
+      inner = .trim text[.len head .. .len text - 1]
+      if .is_empty inner || !balanced inner
+        return None
+      return Some inner
+  None
+
+balanced : &str -> bool
+balanced text =
+  mut depth = 0
+  for byte in .iter (.as_bytes text)
+    if *byte == b'('
+      depth += 1
+    if *byte == b')'
+      if depth == 0
+        return false
+      depth -= 1
+  depth == 0
 
 without_lifetime : &str -> &str
 without_lifetime text =
@@ -213,6 +244,26 @@ test "a name that is not a constructor variable still reads as a constructor"
 test "an application has no Rust spelling until its head is bound"
   applied = Ty::apply (crate::variable::Variable::new 0) (vec! \-> Ty::named "u8")
   assert_eq! \-> write_type (&applied) \-> None
+
+test "an impl Fn with arguments reads as the arrow it is called as"
+  m = crate::variable::Variable::new 0
+  under = vec! \-> (.to_string "M", m)
+  assert_eq! \-> from_text_under "impl Fn(u8) -> M<u8>" (.as_slice under) \-> Ty::arrow (Ty::named "u8") (Ty::apply m (vec! \-> Ty::named "u8"))
+  assert_eq! \-> .to_string (from_text "impl FnOnce(A) -> Option<B>") \-> "A -> Option<B>"
+  assert_eq! \-> .to_string (from_text "impl FnMut(u8, &str) -> bool") \-> "u8 -> &str -> bool"
+  assert_eq! \-> .to_string (from_text "impl Fn((u8, u8)) -> bool") \-> "(u8, u8) -> bool"
+
+test "a parenthesised arrow reads as the arrow, so a printed type reads back"
+  printed = .to_string (from_text "(impl Fn(char) -> bool) -> Span")
+  assert_eq! \-> printed \-> "(char -> bool) -> Span"
+  assert_eq! \-> from_text "impl Fn(char) -> bool" \-> from_text "(char -> bool)"
+  assert_eq! \-> from_text (.as_str printed) \-> Ty::arrow (from_text "char -> bool") (Ty::named "Span")
+  assert_eq! \-> from_text "(u8, u8)" \-> Ty::named "(u8, u8)"
+
+test "an impl Fn with no arguments, or no return, keeps its old reading"
+  assert_eq! \-> from_text "impl Fn() -> u8" \-> Ty::arrow (Ty::named "impl Fn()") (Ty::named "u8")
+  assert_eq! \-> from_text "impl Fn(u8)" \-> Ty::named "impl Fn(u8)"
+  assert_eq! \-> from_text "&dyn Fn(u8) -> u8" \-> Ty::arrow (Ty::applied "&" (vec! \-> Ty::named "dyn Fn(u8)")) (Ty::named "u8")
 
 test "an arrow is not found inside a generic bound's >"
   assert! \-> .is_arrow (from_text "Vec<u8> -> bool")

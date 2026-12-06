@@ -8,7 +8,7 @@ starts_with : &str -> Cursor -> bool @ s owned, self shared
 rest : Cursor -> &str @ self shared
 bump : Cursor -> Option<char> ! none + mut self @ self unique
 eat : &str -> Cursor -> bool @ s shared, self unique
-eat_while : impl Fn(char) -> bool -> Cursor -> Span @ pred shared, self unique
+eat_while : (char -> bool) -> Cursor -> Span @ pred shared, self unique
 eat_spaces : Cursor -> usize @ self unique
 slice : Span -> Cursor -> &str @ span shared, self shared
 reset_to : usize -> Cursor -> () ! mut self @ at shared, self unique

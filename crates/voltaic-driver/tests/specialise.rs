@@ -39,6 +39,7 @@ const FIXTURES: &[&str] = &[
   "local_function",
   "over_field",
   "explicit_bind",
+  "named_function_argument",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
