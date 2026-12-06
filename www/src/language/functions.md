@@ -85,15 +85,18 @@ the only way to make partial application and pipelines share a spelling
 *without types*, and inference removed that constraint.
 
 A library names its own members, so a member may be named after a Voltaic
-keyword: after `.` and after `::` only a name can stand, and any keyword but
-`await` is read as one there.
+keyword: after `.` and after `::` only a name can stand, and any keyword is
+read as one there.
 
 ```voltaic
 {{#include ../../../examples/keyword_members.vlt}}
 ```
 
 A member or path segment that Rust reserves is written as Rust's raw
-identifier, so `e.type ()` reaches rustc as `e.r#type()`. A keyword as a
+identifier, so `e.type ()` reaches rustc as `e.r#type()`. So is every name a
+program *defines* that Rust reserves and Voltaic does not: a function, a
+parameter, a field, a method or a module called `match`, `ref` or `struct`
+reaches rustc as `r#match`, `r#ref` or `r#struct`. A Voltaic keyword as a
 *bare* name, such as a binder called `of`, is still refused.
 
 ## The receiver in a signature

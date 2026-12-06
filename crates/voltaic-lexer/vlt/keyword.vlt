@@ -3,9 +3,6 @@ export data Keyword
   | Const
   | Static
   | Type
-  | Struct
-  | Enum
-  | Trait
   | Impl
   | Class
   | Instance
@@ -38,7 +35,6 @@ export data Keyword
   | Fn
   | Move
   | Async
-  | Await
   | Import
   | Export
   | SelfValue
@@ -63,12 +59,6 @@ instance Keyword
       Some Static
     "type" ->
       Some Type
-    "struct" ->
-      Some Struct
-    "enum" ->
-      Some Enum
-    "trait" ->
-      Some Trait
     "impl" ->
       Some Impl
     "class" ->
@@ -133,8 +123,6 @@ instance Keyword
       Some Move
     "async" ->
       Some Async
-    "await" ->
-      Some Await
     "import" ->
       Some Import
     "export" ->
@@ -170,12 +158,6 @@ instance Keyword
       "static"
     Type ->
       "type"
-    Struct ->
-      "struct"
-    Enum ->
-      "enum"
-    Trait ->
-      "trait"
     Impl ->
       "impl"
     Class ->
@@ -240,8 +222,6 @@ instance Keyword
       "move"
     Async ->
       "async"
-    Await ->
-      "await"
     Import ->
       "import"
     Export ->
@@ -271,5 +251,5 @@ test "round trips every spelling"
     assert_eq! \-> kw.text () \-> word
 
 test "leaves ordinary identifiers alone"
-  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "guard", "not", "implements", "pure"]
+  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard"]
     assert! \-> (Keyword::from_text word).is_none () \-> "#{word} should not reserve"

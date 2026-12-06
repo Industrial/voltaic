@@ -1,3 +1,4 @@
+import crate::binding::member_word
 import crate::expr::{emit_expr, field_value, unparen}
 import crate::item::{emit_clauses, generics, signature}
 import crate::pattern::emit_templates
@@ -16,7 +17,7 @@ emit_class out c indent =
     "unsafe "
   else
     ""
-  out.push_str (&format! \-> "#{vis}#{marker}trait #{c.name.text}")
+  out.push_str (&format! \-> "#{vis}#{marker}trait #{(voltaic_ast::rust_word (&c.name.text))}")
   if !c.params.is_empty ()
     params : Vec<String> = (c.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
     joined = params.join ", "
@@ -174,7 +175,7 @@ emit_data out d indent =
       "union"
     else
       "struct"
-    out.push_str (&format! \-> "#{vis}#{keyword} #{d.name.text}#{params}")
+    out.push_str (&format! \-> "#{vis}#{keyword} #{(voltaic_ast::rust_word (&d.name.text))}#{params}")
     shown : &[Visibility] = case d.constructors.first () of
       Some c ->
         c.field_visibility.as_slice ()
@@ -185,12 +186,14 @@ emit_data out d indent =
     return ()
   pad out indent
   vis = d.visibility.rust_text ()
-  out.push_str (&format! \-> "#{vis}enum #{d.name.text}#{params} {\n")
+  type_name = voltaic_ast::rust_word $ &d.name.text
+  out.push_str (&format! \-> "#{vis}enum #{type_name}#{params} {\n")
   for c in &d.constructors
     out.mark c.span
     emit_trivia out (&c.leading) (indent + RUST_INDENT)
     pad out (indent + RUST_INDENT)
-    out.push_str (&c.name.text)
+    variant = voltaic_ast::rust_word $ &c.name.text
+    out.push_str (&variant)
     emit_fields out (&c.fields) (c.field_visibility.as_slice ()) (indent + RUST_INDENT) false
   out.unmark ()
   pad out indent
@@ -198,7 +201,7 @@ emit_data out d indent =
   pad out indent
   out.push_str "#[allow(unused_imports)]\n"
   pad out indent
-  out.push_str (&format! \-> "use #{d.name.text}::*;\n")
+  out.push_str (&format! \-> "use #{type_name}::*;\n")
   emit_templates out (&templated) d indent
   ()
 
@@ -232,7 +235,7 @@ emit_errors out d derives indent =
   out.unmark ()
   emit_trivia out (&d.leading) indent
   out.mark d.span
-  name = &d.name.text
+  name = voltaic_ast::rust_word $ &d.name.text
   if !derives.is_empty ()
     joined = derives.join ", "
     pad out indent
@@ -244,7 +247,8 @@ emit_errors out d derives indent =
     out.mark v.span
     emit_trivia out (&v.leading) (indent + RUST_INDENT)
     pad out (indent + RUST_INDENT)
-    out.push_str (&v.name.text)
+    variant = voltaic_ast::rust_word $ &v.name.text
+    out.push_str (&variant)
     if !v.fields.is_empty ()
       texts : Vec<&str> = (v.fields.iter ().map (\t -> t.text.as_str ())).collect ()
       joined = texts.join ", "
@@ -269,7 +273,7 @@ emit_errors out d derives indent =
     count = v.fields.len ()
     binders : Vec<String> = ((0..count).map (\i -> format! \-> "_#{i}")).collect ()
     pad out (indent + RUST_INDENT * 3)
-    out.push_str (&format! \-> "#{name}::#{v.name.text}")
+    out.push_str (&format! \-> "#{name}::#{(voltaic_ast::rust_word (&v.name.text))}")
     if !binders.is_empty ()
       joined = binders.join ", "
       out.push_str (&format! \-> "(#{joined})")
@@ -297,7 +301,7 @@ emit_errors out d derives indent =
     pad out (indent + RUST_INDENT)
     out.push_str (&format! \-> "fn from(e: #{ty}) -> Self {\n")
     pad out (indent + RUST_INDENT * 2)
-    out.push_str (&format! \-> "#{name}::#{v.name.text}(e)\n")
+    out.push_str (&format! \-> "#{name}::#{(voltaic_ast::rust_word (&v.name.text))}(e)\n")
     pad out (indent + RUST_INDENT)
     out.push_str "}\n"
     pad out indent
@@ -349,7 +353,7 @@ emit_fields out fields visibilities indent top =
     ConstructorFields::Record decls ->
       texts : Vec<String> = (decls.iter ().map (\f ->
         vis = f.visibility.rust_text ()
-        format! \-> "#{vis}#{f.name.text}: #{f.ty.text}")).collect ()
+        format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text}")).collect ()
       joined = texts.join ", "
       documented = decls.iter ().any (\f -> !f.leading.is_empty ())
       if !top && !documented && joined.len () <= STRUCT_VARIANT_WIDTH
@@ -361,7 +365,7 @@ emit_fields out fields visibilities indent top =
         emit_trivia out (&f.leading) (indent + RUST_INDENT)
         pad out (indent + RUST_INDENT)
         vis = f.visibility.rust_text ()
-        out.push_str (&format! \-> "#{vis}#{f.name.text}: #{f.ty.text},\n")
+        out.push_str (&format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text},\n")
       out.unmark ()
       pad out indent
       closer = if top
@@ -406,7 +410,7 @@ emit_member out m indent =
       out.mark name.span
       pad out indent
       params = generics.as_ref ().map_or "" String::as_str
-      out.push_str (&format! \-> "type #{name.text}#{params}")
+      out.push_str (&format! \-> "type #{(voltaic_ast::rust_word (&name.text))}#{params}")
       if value is Some ty
         out.push_str (&format! \-> " = #{ty.text}")
       out.push_str ";\n"
@@ -416,7 +420,7 @@ emit_member out m indent =
       out.mark name.span
       pad out indent
       vis = visibility.rust_text ()
-      out.push_str (&format! \-> "#{vis}const #{name.text}: #{ty.text}")
+      out.push_str (&format! \-> "#{vis}const #{(voltaic_ast::rust_word (&name.text))}: #{ty.text}")
       if value is Some v
         out.push_str (&format! \-> " = #{emit_expr v indent}")
       out.push_str ";\n"
@@ -435,7 +439,7 @@ emit_member out m indent =
         "async "
       else
         ""
-      out.push_str (&format! \-> "#{vis}#{const_marker}#{async_marker}fn #{f.name.text}#{sig}")
+      out.push_str (&format! \-> "#{vis}#{const_marker}#{async_marker}fn #{(member_word (&f.name.text))}#{sig}")
       if f.clauses.is_empty ()
         out.push_str ";\n"
         return ()
@@ -465,9 +469,9 @@ names_a_constructor head =
 export(crate) one_field : &FieldInit -> usize -> String
 one_field f indent = case &f.value of
   Some _ ->
-    format! \-> "#{f.name.text}: #{field_value f indent}"
+    format! \-> "#{(member_word (&f.name.text))}: #{field_value f indent}"
   None ->
-    f.name.text.clone ()
+    member_word $ &f.name.text
 
 export(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> String
 emit_record head fields rest indent =
@@ -478,7 +482,7 @@ emit_record head fields rest indent =
     mut updated = format! \-> "{\n#{inner_pad}let mut __vlt_r = #{base};\n"
     for f in fields
       value = field_value f (indent + RUST_INDENT)
-      updated.push_str (&format! \-> "#{inner_pad}__vlt_r.#{f.name.text} = #{value};\n")
+      updated.push_str (&format! \-> "#{inner_pad}__vlt_r.#{(member_word (&f.name.text))} = #{value};\n")
     updated.push_str (&format! \-> "#{inner_pad}__vlt_r\n#{close_pad}}")
     return updated
   head_text = emit_expr (unparen head) indent

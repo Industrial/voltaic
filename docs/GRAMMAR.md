@@ -45,7 +45,7 @@ checked against the host language instead of against this project's history.
 | Char literals | `PASSTHROUGH` | `examples/lexical.vlt` |
 | Multi-line strings `"""…"""` | `SUGARED` | `examples/strings.vlt` — no Rust equivalent; dedented per doc 01 §7.2 and emitted as one literal |
 | Identifiers | `PASSTHROUGH` | `examples/hello.vlt` |
-| Raw identifiers `r#type` | `PASSTHROUGH` | `examples/reachability.vlt` — plan 45 leaf 4; the `r#` spelling was already taken by raw strings |
+| Raw identifiers `r#type` | `PASSTHROUGH` | `examples/reachability.vlt` — plan 45 leaf 4; the `r#` spelling was already taken by raw strings. **The emitter also writes `r#` itself**: any name a program binds, reads or defines that Rust reserves and Voltaic does not — a binder, a member, a path segment, and since Industrial/voltaic#183 a function, parameter, field, method, constructor or type — reaches rustc as a raw identifier (`crates/voltaic-cli/tests/run/keyword_definitions.vlt`, doc 97 §10.47–§10.48). That is what let `struct`, `enum`, `trait` and `await` stop being Voltaic keywords |
 | Line and block comments | `SUGARED` | `examples/comments.vlt` — `--` and `{- -}`, emitted as `//` and `/* */`; comments are trivia and reach the `.vrs` (doc 02 §10.1) |
 | Doc comments | `SUGARED` | `examples/comments.vlt` — `---` becomes `///` |
 

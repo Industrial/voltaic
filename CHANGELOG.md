@@ -13,6 +13,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A definition may be named after a Rust keyword, and `struct`, `enum`,
+  `trait` and `await` are no longer Voltaic keywords** (Industrial/voltaic#183,
+  child of #32, plan 99 wave 4). The emitter now writes a raw identifier
+  (`r#match`) at every name it emits, not only binders, reads, members and
+  paths: functions and their parameters, fields, constructors, types, classes
+  and their members, methods, constants, modules, lambda parameters and loop
+  binders. A function named `ref` or a field named `box` used to emit Rust
+  that rustc rejected. With nothing left for them to shield, the four
+  shield-only keywords were culled: 52 → **48**. `x.await` is now a member
+  named `await` (Voltaic's await is `<-`). Proof:
+  `crates/voltaic-cli/tests/run/keyword_definitions.vlt`; doc 97 §10.48. The
+  seed is unchanged and still agrees with the tree byte for byte.
+
 - **An unsigned instance member now takes its signature from the class's
   requirement, in the driver; the parser's `class_heads` is gone**
   (Industrial/voltaic#187, child of #31, plan 98 leaf 5's same-file half).

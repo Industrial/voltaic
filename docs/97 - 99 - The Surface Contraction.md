@@ -1858,3 +1858,48 @@ definition named `struct` would still emit invalid Rust once `struct` stopped
 being reserved, and the cull of `struct`, `enum`, `trait` and `await` (52 → 48)
 waits on `rust_word` reaching every emitted identifier. That is the next slice of
 wave 4, not part of this record.
+
+### 10.48 `r#` at every definition site, and the cull to 48
+
+Industrial/voltaic#183. §10.47's gap is closed: `rust_word` now reaches every
+name the emitter writes, not only binders, reads, members and paths. The sites
+are a function's name and its parameters (and the `match` scrutinee a
+multi-clause function builds from them), a `const` or `static`, an `extern`
+function, an `import … as` alias, a `module`, a type alias, a `data` type's name,
+its constructors and record fields, an `errors` type and its variants (in the
+enum, its `Display` arms and its `From` impls), a `class` and its associated
+types, constants and methods, an instance's methods, a record literal's and a
+record update's field names, `@field` and `Self::name`, a lambda's parameters,
+a `for` binder, a `catch` handler's binder, a draw's closure parameter, a
+comprehension's generator, a field section's path, and an `as`/named-rest
+pattern's name. Fields, methods and member paths go through `member_word`, so
+`union` stays bare there as it does after `.`; everything else is `rust_word`.
+
+`crates/voltaic-cli/tests/run/keyword_definitions.vlt` is the proof, compiled by
+rustc and run: a record with fields `ref`, `box` and `enum`, a class method
+`yield`, an inherent method `trait`, a function `match` whose parameters are
+`struct` and `await`, a lambda over `gen` and a loop over `let`. Each reaches
+rustc as `r#name` at the definition and at every use.
+
+With nothing left that a reserved word shields, `struct`, `enum`, `trait` and
+`await` were culled from `keyword.vlt`: **52 → 48**. All four were §10.46's
+shield-only set: the lexer finds none of them used as a keyword anywhere in the
+corpus and the parser consumed none of them. `token.vlt`'s `member_name` had
+excluded `await` after `.`; with `await` an identifier, `x.await` is a field
+named `await` and emits `x.r#await`, and the exclusion was deleted. Voltaic's
+await is `<-` (doc 30), so nothing is lost. The tree-sitter grammar and the
+three editor keyword lists never listed the four, because they colour only what
+the grammar spells, so none of them changed.
+
+**The seed was not refreshed**, since #32's Q1 is open. It did not need to be:
+no compiler `.vlt` and no example names anything after a Rust keyword at a site
+this escapes (such a program would have emitted invalid Rust until now), and
+none uses the four culled words at all, so `seed/voltaic-g2.wasm` and the tree
+still agree byte for byte on every ported crate and every example
+(`across_the_turn`). The fixture is under `crates/voltaic-cli/tests/run/` and
+not `examples/` for exactly that reason: the blob, which predates the escaping,
+would emit it unescaped.
+
+What remains of wave 4 is the cull from 48 to the eleven of §1.4, which deletes
+construct-spelling keywords and so is a surface change, and the counting
+question for `crate`, `self`, `Self` and `super` (#32 Q4).
