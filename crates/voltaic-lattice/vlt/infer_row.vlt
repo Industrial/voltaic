@@ -169,8 +169,7 @@ export io_imports : &Program -> Vec<(String, Row)>
 io_imports program =
   mut found = Vec::new ()
   for item in program.items.iter ()
-    guard item is Item::Import decl else
-      continue
+    Item::Import decl = item else continue
     mut leaves = Vec::new ()
     expand "" (&decl.path) (&mut leaves)
     if decl.alias.as_ref () is Some renamed && leaves.len () == 1
@@ -183,7 +182,7 @@ io_imports program =
 expand : &str -> &str -> &mut Vec<(String, String)> -> ()
 expand prefix text found =
   trimmed = text.trim ()
-  guard trimmed.split_once '{' is Some opened else
+  Some opened = trimmed.split_once '{' else
     if leaf prefix trimmed is Some named
       found.push named
     return ()

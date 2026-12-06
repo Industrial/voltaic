@@ -679,10 +679,6 @@
           "named": true
         },
         {
-          "type": "guard_statement",
-          "named": true
-        },
-        {
           "type": "if_statement",
           "named": true
         },
@@ -2294,10 +2290,6 @@
             "named": true
           },
           {
-            "type": "guard_statement",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -3151,134 +3143,6 @@
       "types": [
         {
           "type": "guard",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "guard_statement",
-    "named": true,
-    "fields": {
-      "pattern": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "pattern_run",
-            "named": true
-          }
-        ]
-      },
-      "source": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "as",
-            "named": false
-          },
-          {
-            "type": "ascription",
-            "named": true
-          },
-          {
-            "type": "boolean",
-            "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
-          },
-          {
-            "type": "char",
-            "named": true
-          },
-          {
-            "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
-            "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "lambda",
-            "named": true
-          },
-          {
-            "type": "lifetime",
-            "named": true
-          },
-          {
-            "type": "list",
-            "named": true
-          },
-          {
-            "type": "macro_call",
-            "named": true
-          },
-          {
-            "type": "number",
-            "named": true
-          },
-          {
-            "type": "operator",
-            "named": true
-          },
-          {
-            "type": "parenthesized",
-            "named": true
-          },
-          {
-            "type": "path",
-            "named": true
-          },
-          {
-            "type": "raw_string",
-            "named": true
-          },
-          {
-            "type": "record_literal",
-            "named": true
-          },
-          {
-            "type": "rust_hatch",
-            "named": true
-          },
-          {
-            "type": "section",
-            "named": true
-          },
-          {
-            "type": "self_expression",
-            "named": true
-          },
-          {
-            "type": "string",
-            "named": true
-          },
-          {
-            "type": "type_identifier",
-            "named": true
-          },
-          {
-            "type": "user_operator",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "statement_block",
           "named": true
         }
       ]
@@ -5473,10 +5337,6 @@
           "named": true
         },
         {
-          "type": "guard_statement",
-          "named": true
-        },
-        {
           "type": "if_statement",
           "named": true
         },
@@ -5792,10 +5652,6 @@
           "named": true
         },
         {
-          "type": "guard_statement",
-          "named": true
-        },
-        {
           "type": "if_statement",
           "named": true
         },
@@ -6099,10 +5955,6 @@
   },
   {
     "type": "given",
-    "named": false
-  },
-  {
-    "type": "guard",
     "named": false
   },
   {

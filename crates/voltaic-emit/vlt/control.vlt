@@ -45,8 +45,7 @@ sole_binder pattern = case pattern.binders ().as_slice () of
 
 export(crate) ascribed_list : &Expr -> &TypeExpr -> usize -> Option<String>
 ascribed_list inner ty indent =
-  guard unparen inner is Expr::List { items, .. } else
-    return None
+  Expr::List { items, .. } = unparen inner else return None
   head = ((ty.text.split '<').next ().unwrap_or (&ty.text)).trim ()
   listed = expr_list items indent
   Some $ format! \-> "#{head}::from([#{listed}])"
@@ -264,7 +263,7 @@ emit_control out expr indent tail =
       pad out indent
       out.push_str (&condition_head "if" condition indent)
       emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) (tail && r#otherwise.is_some ())
-      guard r#otherwise is Some other else
+      Some other = r#otherwise else
         out.unmark ()
         pad out indent
         out.push_str "}\n"
@@ -314,15 +313,6 @@ emit_control out expr indent tail =
       out.unmark ()
       pad out indent
       out.push_str "}\n"
-    Expr::Guard { pattern, source, r#otherwise, .. } ->
-      pad out indent
-      lowered = pattern_text pattern
-      value = emit_expr (unparen source) indent
-      out.push_str (&format! \-> "let #{lowered} = #{value} else {\n")
-      emit_stmts out (&r#otherwise.stmts) (indent + RUST_INDENT) false
-      out.unmark ()
-      pad out indent
-      out.push_str "};\n"
     Expr::Break { label, value, .. } ->
       pad out indent
       out.push_str "break"
@@ -343,11 +333,10 @@ emit_control out expr indent tail =
 
 export(crate) emit_control_inline : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control_inline out expr indent tail =
-  guard expr is Expr::If { condition, then_block, r#otherwise, .. } else
-    unreachable! \-> "only an `if` is written inline"
+  Expr::If { condition, then_block, r#otherwise, .. } = expr else unreachable! \-> "only an `if` is written inline"
   out.push_str (&condition_head "if" condition indent)
   emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) (tail && r#otherwise.is_some ())
-  guard r#otherwise is Some other else
+  Some other = r#otherwise else
     out.unmark ()
     pad out indent
     out.push_str "}\n"
@@ -376,11 +365,10 @@ emit_control_inline out expr indent tail =
 
 export(crate) emit_stmts : &mut Sink<'_> -> &[Stmt] -> usize -> bool -> ()
 emit_stmts out stmts indent tail =
-  guard stmts.split_first () is Some split else
-    return ()
+  Some split = stmts.split_first () else return ()
   first = split.0
   rest = split.1
-  guard &first.expr is Expr::Draw { name, value, .. } else
+  Expr::Draw { name, value, .. } = &first.expr else
     last = rest.is_empty ()
     emit_stmt out first indent (tail && last)
     emit_stmts out rest indent tail
@@ -522,8 +510,7 @@ try_block body indent =
 
 export(crate) two_armed : &[Guard] -> usize -> Option<String>
 two_armed guards indent =
-  guard guards is [first, second] else
-    return None
+  [first, second] = guards else return None
   condition = first.condition.as_ref ()?
   if second.condition.is_some ()
     return None

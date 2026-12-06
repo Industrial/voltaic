@@ -1,5 +1,6 @@
 // Doc 18 §3's third and fourth positions for `<-` — a pattern test in a
-// condition and in a guard — plus doc 03 §7.1's `guard`. Plan 22.
+// condition and in a guard — plus doc 03 §7.1's let-else, which `guard` spelled
+// until row 99 wave 2 and a binding's `else` tail spells now. Plan 22.
 //
 // `<-` reads the same way everywhere: *a name drawn out of something*. In a
 // condition it is doc 03 §5.5's `is` with the operands in Haskell's order,
@@ -56,8 +57,8 @@ fn total(xs: Vec<i32>) -> i32 {
     sum
 }
 
-// `guard P <- e else <diverging>` is Rust's let-else, which is what doc 03
-// §7.1 chose it for: the else branch must diverge, and that is `guard`'s own
+// `P = e else <diverging>` is Rust's let-else, which is what doc 03 §7.1
+// chose it for: the else branch must diverge, and that is the tail's own
 // requirement. rustc enforces it — Voltaic does not check divergence, because
 // it is a check rustc can make.
 fn halve(o: Option<i32>) -> i32 {

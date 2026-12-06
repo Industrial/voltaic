@@ -126,8 +126,7 @@ test "each lint gets its own spellings"
 
 export(crate) comment_pragma_sites : &str -> Vec<(Span, Lint)>
 comment_pragma_sites source =
-  guard voltaic_lexer::lex source is Ok tokens else
-    return Vec::new ()
+  Ok tokens = voltaic_lexer::lex source else return Vec::new ()
 
   ((tokens.iter ().flat_map (\t -> t.leading.iter ().chain (t.trailing.as_ref ()))).filter_map (\trivium -> (comment_pragma trivium).map (\lint -> (trivium.span, lint)))).collect ()
 
@@ -192,10 +191,8 @@ instance ProgramWalk ShadowWalk
   stmts self stmts =
     mut bound : Vec<&str> = Vec::new ()
     for stmt in stmts
-      guard &stmt.expr is Expr::Binding binding else
-        continue
-      guard binding_name binding is Some ident else
-        continue
+      Expr::Binding binding = &stmt.expr else continue
+      Some ident = binding_name binding else continue
 
       suppressed = stmt.trailing.as_ref ().is_some_and (\t -> allow_pragma t Lint::Shadow)
 
@@ -215,8 +212,7 @@ suppressed_spans program lint =
 
 export(crate) unwrap_call_sites : &str -> Option<&Program> -> Vec<Span>
 unwrap_call_sites source program =
-  guard voltaic_lexer::lex source is Ok tokens else
-    return Vec::new ()
+  Ok tokens = voltaic_lexer::lex source else return Vec::new ()
 
   suppressed : Vec<usize> = (((tokens.iter ().flat_map (\t -> t.leading.iter ().chain (t.trailing.as_ref ()))).filter (\trivium -> allow_pragma trivium Lint::Unwrap)).map (\trivium -> line_of source trivium.span.0)).collect ()
 

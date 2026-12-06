@@ -46,8 +46,7 @@ merged_imports items =
 
 export(crate) import_run : Vec<ImportDecl> -> Vec<Item>
 import_run run =
-  guard run.first () is Some first else
-    return Vec::new ()
+  Some first = run.first () else return Vec::new ()
   cut = (first.leading.iter ().rposition stays_on_top).map_or 0 (\at -> at + 1)
   head : Vec<Trivia> = first.leading[0..cut].to_vec ()
   mut groups : Vec<ImportDecl> = Vec::new ()

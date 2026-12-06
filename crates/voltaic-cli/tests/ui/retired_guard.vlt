@@ -1,0 +1,17 @@
+-- Row 99 wave 2 deleted `guard`. Its replacement is the binding's `else` tail
+-- (doc 87 §5.6, e4ed1cc): `guard e is Some v else …` is `Some v = e else …`,
+-- which lowers to the same Rust let-else. The two spellings were equal in
+-- everything but word order, so the keyword was a second spelling to carry.
+--
+-- With the keyword gone `guard` is an ordinary name, and the line below would
+-- otherwise fail on whichever token stops the expression — true, and no help
+-- to a program written in the previous spelling. So the retired
+-- shape, `guard … is … else` at the start of a statement, is `VLT0118` and
+-- names the replacement. A binding named `guard` is untouched, which the
+-- first line of the body pins: it reports nothing.
+first_or_zero : &[u64] -> u64
+first_or_zero xs =
+  guard = xs.is_empty ()
+  guard xs.first () is Some head else
+    return 0
+  *head

@@ -139,8 +139,7 @@ declared item = case item of
 
 export(crate) definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse>
 definition source uri at =
-  guard voltaic_parser::parse_source source is Ok program else
-    return None
+  Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
   wanted = (word_at source offset)?
   for item in &program.items
@@ -264,8 +263,7 @@ instance Documents
 
 export(crate) folding : &str -> Vec<FoldingRange>
 folding source =
-  guard voltaic_lexer::lex source is Ok toks else
-    return Vec::new ()
+  Ok toks = voltaic_lexer::lex source else return Vec::new ()
   mut found = Vec::new ()
   mut open : Vec<u32> = Vec::new ()
   mut last = 0 : u32
@@ -310,8 +308,7 @@ formatting source =
 
 export(crate) hover : &str -> Position -> Option<Hover>
 hover source at =
-  guard voltaic_parser::parse_source source is Ok program else
-    return None
+  Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
   found = (innermost (&program.items) offset)?
   heading = found.0

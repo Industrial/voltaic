@@ -11,6 +11,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed
+
+- **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
+  plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
+  binding's `else` tail, which lowers to the same Rust let-else. The old
+  spelling is `VLT0118`, naming the replacement; `guard` is an ordinary name
+  again. All 130 uses in the compiler, the examples and the benchmarks were
+  migrated, and the g2 seed regenerates every crate byte-identically from the
+  migrated source. `Expr::Guard` is gone from `voltaic-ast`; the tree-sitter
+  grammar's `guard_statement` and the editor highlighters followed.
+  47 keywords remain (doc 97 §10.49).
+
 ### Added
 
 - **A definition may be named after a Rust keyword, and `struct`, `enum`,

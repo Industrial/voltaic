@@ -74,7 +74,7 @@ compiler_message line here =
     return None
 
   primary = ((message.get "spans").and_then (\s -> s.as_array ())).and_then (\spans -> spans.iter ().find (\s -> is_primary s))
-  guard primary is Some span else
+  Some span = primary else
     said = (text_at message "message").unwrap_or_default ()
     if said.starts_with "aborting due to" || said.ends_with "emitted"
       return None

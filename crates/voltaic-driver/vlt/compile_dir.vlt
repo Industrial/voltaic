@@ -92,8 +92,7 @@ test "an empty run asks for no reruns"
 
 export(crate) vlt_in : &Path -> Vec<PathBuf>
 vlt_in dir =
-  guard std::fs::read_dir dir is Ok entries else
-    return Vec::new ()
+  Ok entries = std::fs::read_dir dir else return Vec::new ()
   mut found : Vec<PathBuf> = (((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).collect ()
   found.sort ()
   found

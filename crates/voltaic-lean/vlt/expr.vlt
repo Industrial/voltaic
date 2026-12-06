@@ -474,8 +474,6 @@ unsupported expr = case expr of
     String::from "a `do` block has no model"
   Expr::Comprehension { .. } ->
     String::from "a comprehension has no model"
-  Expr::Guard { .. } ->
-    String::from "a `guard` has no model"
   Expr::Ladder { .. } ->
     String::from "a guard ladder has no model"
   Expr::Binding _ or Expr::Item { .. } ->

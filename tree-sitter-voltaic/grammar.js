@@ -903,7 +903,6 @@ module.exports = grammar({
 				$.break_statement,
 				$.continue_statement,
 				$.return_statement,
-				$.guard_statement,
 				$.draw_statement,
 				$.await_statement,
 				$.expression_statement,
@@ -939,10 +938,10 @@ module.exports = grammar({
 				),
 			),
 
-		// Doc 87 §5.6: the binding's `else` tail, which replaces `guard … is p
-		// else …` once §1.4 deletes the keyword. Inline or indented — `guard`'s was
-		// always indented and §5.6's example is inline, so both are admitted and
-		// the new spelling covers every use of the old one.
+		// Doc 87 §5.6: the binding's `else` tail, which replaced `guard … is p
+		// else …` when row 99 wave 2 deleted the keyword. Inline or indented —
+		// `guard`'s was always indented and §5.6's example is inline, so both are
+		// admitted and the new spelling covers every use of the old one.
 		else_tail: ($) =>
 			seq(
 				"else",
@@ -1082,19 +1081,6 @@ module.exports = grammar({
 			seq("break", optional($.label), optional($._expression), $._newline),
 		continue_statement: ($) => seq("continue", optional($.label), $._newline),
 		return_statement: ($) => seq("return", optional($._expression), $._newline),
-		guard_statement: ($) =>
-			seq(
-				"guard",
-				// Plan 60: scrutinee first — `guard o is Some v else`. The pattern
-				// is still a **run**, two patterns juxtaposed, and it now follows
-				// the keyword that ends the scrutinee.
-				field("source", $._expression),
-				"is",
-				field("pattern", $.pattern_run),
-				"else",
-				$.statement_block,
-			),
-
 		draw_statement: ($) =>
 			seq(
 				"with",

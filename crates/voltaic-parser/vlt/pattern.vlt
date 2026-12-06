@@ -97,8 +97,7 @@ pattern_alt p =
 export(crate) pattern_app : &mut Parser -> Result<Pattern, ParseError>
 pattern_app p =
   start = p.peek_span ().0
-  guard constructor_path p is Some path else
-    return pattern p
+  Some path = constructor_path p else return pattern p
   if p.check (&TokenKind::LBrace)
     return record_pattern p path start
   mut args = Vec::new ()

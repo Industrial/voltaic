@@ -1,0 +1,13 @@
+error[VLT0118]: `guard` is no longer a statement keyword
+  --> retired_guard.vlt:15:3
+   |
+15 |   guard xs.first () is Some head else
+   |   ^^^^^
+  = help: write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning
+
+error[VLT0102]: expected an expression
+  --> retired_guard.vlt:16:5
+   |
+16 |     return 0
+   |     ^
+
