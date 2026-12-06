@@ -201,6 +201,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Plan 103's document is reconciled with what shipped**
+  (Industrial/voltaic#177, child of #35). Its header now reads `in-progress`,
+  as the register does; a new §10.15 records leaf 6 — all fourteen crates moved
+  to generation 2 in `321270c` … `eae08fc` — and the five defects that move found
+  while the identity gate stayed green, which until now were recorded only in
+  commit messages; §10.4 no longer says the identity gate is unbuilt, and notes
+  that `docs/MIGRATION.md` §1 documents a `voltaic migrate` command that does not
+  exist yet. Doc 89's row 103 cites §10.15 instead of §10.14.
+
 - **`docs/MIGRATION.md` §7 no longer describes refinements as shipped**
   (Industrial/voltaic#164). `voltaic check --no-refine` and `VLT0802` were
   written as if they existed; neither does yet, and the section now says they
