@@ -81,6 +81,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   closure's parameter from the call. A `bind` given anything but two arguments
   is still `VLT0131`. Programs with no higher-kinded class are unchanged.
 
+- **The monad laws are tested per instance, over the specialised copies**
+  (Industrial/voltaic#82). `crates/voltaic-cli/tests/laws.rs` compiles each
+  fixture under `crates/voltaic-cli/tests/laws/` with rustc and runs it: one
+  instance each, `Option` and `Result e` in `statement` and `closure` form, and
+  each side of left identity, right identity and associativity written as a
+  template, so what runs is the copy the specialiser wrote. Every sample must
+  print equal sides under the default and `--verifiable` lowerings, every law
+  must be sampled on a success and a short circuit, and the Rust must hold a
+  `__vlt_` copy of every side and none of the templates. No compiler code
+  changes.
+
 ### Changed
 
 - **Statement form reaches every clause of a multi-clause function**

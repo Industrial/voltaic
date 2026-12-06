@@ -1,0 +1,68 @@
+-- The three monad laws over `instance Monad (Result e)`, a `statement` instance.
+--
+-- Each side of each law is a template, so what runs is the copy the
+-- specialiser wrote at `Result`, not the template. Every line `main` prints is
+-- one sample: a law, its left side and its right side, which `laws.rs`
+-- requires to be equal. `doubled` overflows and `lowered` underflows, so the
+-- samples reach both `Ok` and `Err`.
+class Monad m
+  pure : a -> m<a>
+  bind : m<a> -> (a -> m<b>) -> m<b>
+
+#[voltaic::lowering(statement)]
+instance Monad (Result e)
+  pure a = Ok a
+  bind m f = f m?
+
+left_bound : Monad m => u8 -> (impl Fn(u8) -> m<u8>) -> m<u8>
+left_bound a f = do
+  x <- pure a
+  f x
+
+left_applied : Monad m => u8 -> (impl Fn(u8) -> m<u8>) -> m<u8>
+left_applied a f = f a
+
+right_bound : Monad m => m<u8> -> m<u8>
+right_bound m = do
+  x <- m
+  pure x
+
+assoc_nested : Monad m => m<u8> -> (impl Fn(u8) -> m<u8>) -> (impl Fn(u8) -> m<u8>) -> m<u8>
+assoc_nested m f g = do
+  y <- do
+    x <- m
+    f x
+  g y
+
+assoc_flat : Monad m => m<u8> -> (impl Fn(u8) -> m<u8>) -> (impl Fn(u8) -> m<u8>) -> m<u8>
+assoc_flat m f g = do
+  x <- m
+  y <- f x
+  g y
+
+doubled : u8 -> Result<u8, String>
+doubled n = .ok_or (String::from "overflow") (.checked_mul 2 n)
+
+lowered : u8 -> Result<u8, String>
+lowered n = .ok_or (String::from "underflow") (.checked_sub 1 n)
+
+-- A function passed straight to a template does not fix its constructor, so
+-- the left-identity sides are called through a parameter typed at `Result`.
+left : u8 -> (impl Fn(u8) -> Result<u8, String>) -> Result<u8, String>
+left a f = left_bound a f
+
+applied : u8 -> (impl Fn(u8) -> Result<u8, String>) -> Result<u8, String>
+applied a f = left_applied a f
+
+main : ()
+main =
+  println! \-> "left identity | #{(left 3 doubled):?} | #{(applied 3 doubled):?}"
+  println! \-> "left identity | #{(left 200 doubled):?} | #{(applied 200 doubled):?}"
+  println! \-> "left identity | #{(left 0 lowered):?} | #{(applied 0 lowered):?}"
+  println! \-> "right identity | #{(right_bound (doubled 1)):?} | #{(doubled 1):?}"
+  println! \-> "right identity | #{(right_bound (lowered 0)):?} | #{(lowered 0):?}"
+  println! \-> "associativity | #{(assoc_nested (Ok 3) doubled lowered):?} | #{(assoc_flat (Ok 3) doubled lowered):?}"
+  println! \-> "associativity | #{(assoc_nested (Ok 200) doubled lowered):?} | #{(assoc_flat (Ok 200) doubled lowered):?}"
+  println! \-> "associativity | #{(assoc_nested (Ok 0) lowered doubled):?} | #{(assoc_flat (Ok 0) lowered doubled):?}"
+  println! \-> "associativity | #{(assoc_nested (Err (String::from "absent")) doubled lowered):?} | #{(assoc_flat (Err (String::from "absent")) doubled lowered):?}"
+  ()

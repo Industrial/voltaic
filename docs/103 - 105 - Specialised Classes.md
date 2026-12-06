@@ -388,7 +388,10 @@ and `Expr::Do` is added at the same nine.
 - **The fate of `do .method`**: kept as sugar beside plain `do`, or retired. Milestone 1
   keeps it, unchanged, by construction (§4.2).
 - Per-instance law tests; a code-size report on copies; and dogfooding against the
-  dotfiles' 176 `.flat_map (move \…)` chains.
+  dotfiles' 176 `.flat_map (move \…)` chains. **Law tests done after 0.4.0 (#82)**:
+  `crates/voltaic-cli/tests/laws.rs` runs left identity, right identity and
+  associativity over the copies of `Option` and `Result e`, in both forms, under both
+  lowerings, with each fixture under `crates/voltaic-cli/tests/laws/`.
 - **Two more bench pairs**: a template at `Option`, and a closure-form instance. Milestone 1
   gates only `specialised_try`, at `Result` in statement form (§10.2).
 
