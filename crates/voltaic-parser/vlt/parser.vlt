@@ -394,8 +394,11 @@ instance (Parser 'a)
     self.statements ()
   export(crate) statement_block : &str -> &mut self -> Result<Block, ParseError>
   statement_block message self =
-    (self.newline_with_trailing "expected a line break before the body")?
-    self.indented_block Code::EmptyBody message
+    opening = (self.newline_with_trailing "expected a line break before the body")?
+    mut block = (self.indented_block Code::EmptyBody message)?
+    if opening is Some comment && !block.stmts.is_empty ()
+      block.stmts[0].leading.insert 0 comment
+    Ok block
   export(crate) at_statement_end : &self -> bool
   at_statement_end self = self.check (&TokenKind::Newline) || self.check (&TokenKind::Dedent) || self.at_eof ()
   export(crate) if_statement : &mut self -> Result<Expr, ParseError>
