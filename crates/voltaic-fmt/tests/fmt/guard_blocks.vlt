@@ -1,0 +1,20 @@
+-- A guard whose body is an indented block keeps the block one level below its
+-- `|`, in an equation's guard list and in a ladder alike. The block used to be
+-- printed twice-indented on its first line and once on the rest, which no
+-- longer parsed (Industrial/voltaic#18).
+
+visit : u32 -> u32
+visit i
+  | i == 2 = 0
+  | _ =
+      j = i + 1
+      j
+
+pick : u32 -> u32
+pick i =
+  r =
+    | i == 2 = 0
+    | _ =
+          j = i + 1
+          j
+  r

@@ -542,7 +542,8 @@ runs the comparison on `unequal`, as `the_comparison_can_fail` does for the IR.
    signatures gained a delimited group (`0ada0f7`).
 4. **`voltaic fmt` cannot round-trip a generic user type in a data field** (#18): two
    fixtures are excluded from `vlt-fmt.sh` for it, and the run corpus's closure case uses
-   `Option` rather than a user type.
+   `Option` rather than a user type. *Fixed by #18's PR: the formatter prints a data
+   field's type as written, and the exclusions are gone.*
 5. **The port's crate order is not dependency order**: an AST variant fails at
    `voltaic-fuzz` before emit and driver are written. Worked around per leaf; not fixed.
 

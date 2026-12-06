@@ -136,6 +136,33 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`voltaic fmt` no longer changes what a program means**
+  (Industrial/voltaic#18). Two constructs were rewritten into a different
+  program:
+  - **A `data` field's type variable was printed as the Rust generic.** The
+    parser stores `T` in a field's text when it generalises `data Def { value t }`
+    to `struct Def<T>`, and the formatter printed that text, so `value t` became
+    `value T` and the formatted file built a struct with no type parameter
+    (`cannot find type T`). The same held for tuple fields (`Fn(t, t) -> t`) and
+    nested types (`Option<t>`). A data field's type is now printed as the source
+    spells it, as a signature already was; a parenthesised function type in a
+    tuple field (`| Keep (t -> t)`) keeps its parentheses too, where it used to
+    lose them and stop parsing.
+  - **A guard whose body is an indented block got an inconsistent dedent.** The
+    block's first line was indented once for the statement and again for the
+    block, so the output did not re-parse (`VLT0002`). Equation guard lists and
+    ladders (`r =` then `| c = …` rows) now both print the block one level below
+    the `|`.
+
+  The fixes are proven on the files that were excluded for them:
+  `vlt-fmt.sh` formats `field_escape_rejected.vlt`, `closure_form.vlt` and
+  `benchmarks/pairs/specialised_closure.vlt` again, and
+  `crates/voltaic-fmt/tests/properties.rs` drops its `MEANING_CHANGES`
+  exemption for `copy_name_collision.vlt` and checks meaning preservation over
+  those three files and two new fixture pairs, `generic_fields` and
+  `guard_blocks`, which `crates/voltaic-fmt/tests/meaning.rs` also pins to
+  their canonical form.
+
 - **A `deriving` clause on an error `data` is no longer dropped**
   (Industrial/voltaic#15). A `data` whose variants carry a message goes
   through the `errors` emitter, which wrote `#[derive(Debug)]` and ignored the
