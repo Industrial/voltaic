@@ -32,9 +32,11 @@ needs an annotation to break the same cycle.
 An **inherent `instance` member** may omit its signature too, receiver mode
 included: `current self = self.value` emits `fn current(&self) -> u32`, and
 `bump self = self.value += 1` emits `fn bump(&mut self)`. A member of a *class*
-instance instead takes its signature from the class declaration, which is why
-**an `instance` must sit in the same file as its `class`** — the parser learns
-the member's shape there, and each file gets a fresh parser.
+instance instead takes its signature from the class declaration — but only
+when **the `instance` sits in the same file as its `class`**, because the parser
+learns the member's shape there and each file gets a fresh parser. In another
+file the member is inferred from its body alone, which fails with `VLT0128` or
+disagrees with the class where the body does not settle the type.
 
 ## Multi-clause definitions
 

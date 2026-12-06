@@ -46,9 +46,9 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lexer` | 2404 | 1312 |
 | `voltaic-lsp` | 790 | 756 |
 | `voltaic-mcp` | 419 | 776 |
-| `voltaic-parser` | 6121 | 933 |
+| `voltaic-parser` | 6121 | 1038 |
 | `voltaic-seed` | 134 | 1130 |
-| **total** | **38432** | **33791** |
+| **total** | **38432** | **33896** |
 
 ---
 

@@ -13,6 +13,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The cross-file instance trap is measured, and the docs that described it
+  are corrected** (Industrial/voltaic#185, child of #31). An `instance Shape
+  Square` with no `class Shape` in its file no longer fails with a `VLT0101`
+  cascade: since doc 97 §10.44 an unsigned member falls through to
+  `unsigned_equations`, under the tree's compiler and the g2 seed alike, and is
+  inferred without the class — `VLT0128` where the body does not settle its
+  type, rustc's signature mismatch where it settles a different one.
+  `crates/voltaic-parser/tests/cross_file_instance.rs` pins it beside the
+  same-file control. AGENTS.md's gotcha, the two `www` language pages, doc 96
+  §10 (new §10.5–§10.7) and register row 98 now say so, and also record that
+  leaf 3 is a predicate with no caller, leaf 6 is done in meaning
+  (`class Debug => Tally`), and §6's question is answered: `examples/template.vlt`
+  uses `FieldNames` and `Fields`, so it moves to `tests/unreachable/`.
+
 - **Plan 99's keyword cull and `r#` escaping are recorded**
   (Industrial/voltaic#179, child of #32). Doc 97 gains §10.46 (55 → 52
   keywords, 2dbd1af, and why `struct`/`enum`/`trait`/`await` stay) and §10.47

@@ -193,7 +193,7 @@ Three rows. This is where the language the author types actually changes.
 
 | # | Plan | Scope | Status | Depends on |
 |---|---|---|---|---|
-| 98 | Structural Classes | `class` as a requirement list; equations attached by receiver pattern; the `instance` header deleted; the one-file trap deleted; `deriving template` deleted. | `in-progress` — leaf 3 `done` 2026-11-14 | 94 |
+| 98 | Structural Classes | `class` as a requirement list; equations attached by receiver pattern; the `instance` header deleted; the one-file trap deleted; `deriving template` deleted. | `in-progress` — leaf 3's predicate `done` 2026-11-14, with no caller yet (§5.5 unmet); leaf 6 `done` in meaning (`class Debug => Tally`); §6 answered: `examples/template.vlt` uses `FieldNames` and `Fields`, so it moves to `tests/unreachable/`. The one-file trap no longer fails to parse (#185, doc 96 §10.5): a cross-file member is inferred without its class, `VLT0128` or rustc's mismatch where it differs | 94 |
 
 Leaf 3 — structural satisfaction — shipped, and with it the declaration environment
 that **three separately-recorded deferrals were waiting on** (doc 96 §10.1): plan 94
