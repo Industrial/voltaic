@@ -158,7 +158,7 @@ export(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "sig",
-  summary = "print the judgement Lattice inferred for every definition; --verify, --emit, --semver and --require-signatures",
+  summary = "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --semver and --require-signatures",
   state = State::Ready,
 }, Command {
   name = "watch",

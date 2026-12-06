@@ -13,6 +13,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`voltaic sig --json`** (Industrial/voltaic#173, plan 100 leaf 3). Prints
+  one JSON document, `"format": "voltaic-sig/1"`, listing per file and per
+  definition its `name`, inferred `type`, `row` (effects, one string each) and
+  `modes` (`{parameter, mode}`). Contradictions still go to stderr and fail the
+  command; `--json` is refused beside `--why`, `--verify`, `--emit`, `--semver`
+  and `--require-signatures`. The shape is documented in doc 98 §10.10 for
+  Industrial/voltaic#38 to adopt or supersede.
+
 - **A consumer builds from an upstream sidecar alone, and the compiler crates
   are gated by `--require-signatures`** (Industrial/voltaic#169, plan 100 §3
   demonstration 3 and leaf 5). `cross_crate.rs` deletes the upstream `.vlt`

@@ -1,4 +1,5 @@
 import crate::run::usage
+import serde_json::{Map, Value}
 import std::path::{Path, PathBuf}
 import voltaic_lattice::walk
 import voltaic_parser::parse_source
@@ -10,6 +11,7 @@ export(crate) data SigArgs {
   export(crate) emit bool,
   export(crate) require bool,
   export(crate) against Option<PathBuf>,
+  export(crate) json bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -44,9 +46,14 @@ parse_sig_args args =
   mut emit = false
   mut require = false
   mut against = None
+  mut json = false
   mut index = 0
   while index < args.len ()
     arg = &args[index]
+    if arg == "--json"
+      json := true
+      index += 1
+      continue
     if arg == "--require-signatures"
       require := true
       index += 1
@@ -76,6 +83,8 @@ parse_sig_args args =
                 return Err $ format! \-> "error: unknown flag `#{arg}`\n\n#{help}"
               inputs.push (PathBuf::from arg)
               index += 1
+  if json && (why.is_some () || verify || emit || require || against.is_some ())
+    return Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string ()
   if inputs.is_empty ()
     help = usage ()
     return Err $ format! \-> "error: sig needs at least one .vlt\n\n#{help}"
@@ -86,6 +95,7 @@ parse_sig_args args =
     emit,
     require,
     against,
+    json,
   })
 
 export(crate) sig_command : &[String] -> Result<(), String>
@@ -116,6 +126,8 @@ sig_command args =
       println! \-> "differs: #{row.0}\n  written  #{row.1}\n  inferred #{row.2}"
     println! \-> "verified #{total.agreed}/#{total.checked} written signatures"
     return Ok ()
+  if parsed.json
+    return listing $ &parsed.inputs
   for input in parsed.inputs.iter ()
     (report input (parsed.why.as_deref ()))?
   Ok ()
@@ -252,6 +264,60 @@ report input why =
   else
     Err $ format! \-> "error: #{shown}: #{(.len conflicting)} contradiction(s)"
 
+listing : &[PathBuf] -> Result<(), String>
+listing inputs =
+  mut files = Vec::new ()
+  mut contradictions = 0
+  for input in inputs.iter ()
+    listed = (listed_one input)?
+    files.push listed.0
+    contradictions += listed.1
+  mut document = Map::new ()
+  document.insert ("format".to_string ()) (Value::String $ "voltaic-sig/1".to_string ())
+  document.insert ("files".to_string ()) (Value::Array files)
+  text = ((serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: #{e}"))?
+  println! \-> "#{text}"
+  if contradictions == 0
+    Ok ()
+  else
+    Err $ format! \-> "error: #{contradictions} contradiction(s)"
+
+listed_one : &PathBuf -> Result<(Value, usize), String>
+listed_one input =
+  shown = input.display ().to_string ()
+  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+  program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  found = walk $ &program
+  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec<Value>
+  conflicting = outcome.contradictions (&found.store)
+  for failure in conflicting.iter ()
+    held = (found.store.at failure.at).unwrap ()
+    eprintln! \-> "error: #{shown}: #{(voltaic_lattice::summarise (&held.obligation))}"
+  mut file = Map::new ()
+  file.insert ("file".to_string ()) (Value::String shown)
+  file.insert ("definitions".to_string ()) (Value::Array definitions)
+  entry = Value::Object file
+  Ok (entry, conflicting.len ())
+
+judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
+judgement definition outcome =
+  row = (definition.row.effects ().iter ().map (\e -> Value::String $ e.to_string ())).collect () : Vec<Value>
+  modes = (definition.modes.iter ().map (\m -> parameter_mode (&m.0) (&m.1))).collect () : Vec<Value>
+  mut entry = Map::new ()
+  entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
+  entry.insert ("type".to_string ()) (Value::String $ (definition.judged outcome).to_string ())
+  entry.insert ("row".to_string ()) (Value::Array row)
+  entry.insert ("modes".to_string ()) (Value::Array modes)
+  Value::Object entry
+
+parameter_mode : &str -> &voltaic_lattice::Mode -> Value
+parameter_mode parameter mode =
+  mut entry = Map::new ()
+  entry.insert ("parameter".to_string ()) (Value::String $ parameter.to_string ())
+  entry.insert ("mode".to_string ()) (Value::String $ mode.to_string ())
+  Value::Object entry
+
 touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize>
 touching definition store =
   wanted = definition.ty.holes ()
@@ -284,6 +350,18 @@ test "why without a name is an error rather than a silent no-op"
   parsed = parse_sig_args $ args.as_slice ()
   assert! \-> parsed.is_err ()
   assert! \-> parsed.unwrap_err ().contains "needs the name"
+
+test "json is a flag on the plain listing"
+  args = vec! \-> "a.vlt".to_string () \-> "--json".to_string ()
+  parsed = (parse_sig_args $ args.as_slice ()).expect "should parse"
+  assert! \-> parsed.json
+  assert_eq! \-> parsed.inputs.len () \-> 1
+
+test "json with another mode is refused rather than ignored"
+  args = vec! \-> "a.vlt".to_string () \-> "--json".to_string () \-> "--why".to_string () \-> "peek".to_string ()
+  parsed = parse_sig_args $ args.as_slice ()
+  assert! \-> parsed.is_err ()
+  assert! \-> parsed.unwrap_err ().contains "does not combine"
 
 test "an unknown flag is refused rather than taken as a path"
   args = vec! \-> "--nope".to_string ()

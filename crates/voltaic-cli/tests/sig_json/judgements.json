@@ -1,0 +1,89 @@
+{
+  "files": [
+    {
+      "definitions": [
+        {
+          "modes": [
+            {
+              "mode": "unique",
+              "parameter": "self"
+            }
+          ],
+          "name": "bump",
+          "row": [
+            "mut self"
+          ],
+          "type": "Counter -> ()"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "factor"
+            },
+            {
+              "mode": "shared",
+              "parameter": "n"
+            }
+          ],
+          "name": "scaled",
+          "row": [],
+          "type": "u64 -> u64 -> u64"
+        },
+        {
+          "modes": [
+            {
+              "mode": "owned",
+              "parameter": "n"
+            }
+          ],
+          "name": "applied",
+          "row": [],
+          "type": "u64 -> u64"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "name"
+            }
+          ],
+          "name": "greet",
+          "row": [
+            "io"
+          ],
+          "type": "&str -> ()"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "text"
+            }
+          ],
+          "name": "parsed",
+          "row": [
+            "fail String"
+          ],
+          "type": "&str -> Result<u64, String>"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "text"
+            }
+          ],
+          "name": "shown",
+          "row": [
+            "fail String",
+            "io"
+          ],
+          "type": "&str -> Result<u64, String>"
+        }
+      ],
+      "file": "judgements.vlt"
+    }
+  ],
+  "format": "voltaic-sig/1"
+}

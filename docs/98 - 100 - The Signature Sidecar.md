@@ -526,3 +526,53 @@ Filed as Industrial/voltaic#170; the fixture directory is excluded from
 control into a private method the flag rightly ignores. Fixed by #170: the
 formatter now writes the visibility before the first equation of an unsigned
 definition, and the exclusion is gone.
+
+### 10.10 Leaf 3's `--json` (Industrial/voltaic#173)
+
+`voltaic sig --json <file>…` prints the plain listing as one JSON document on
+stdout. The shape, versioned by its `format` key so a later one can be told
+apart:
+
+```json
+{
+  "format": "voltaic-sig/1",
+  "files": [
+    {
+      "file": "<the path as given>",
+      "definitions": [
+        {
+          "name": "shown",
+          "type": "&str -> Result<u64, String>",
+          "row": ["fail String", "io"],
+          "modes": [{ "parameter": "text", "mode": "shared" }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`type` is the judgement's text exactly as the plain listing prints it after the
+colon; `row` is the effects the plain listing joins with `+`, one string each,
+empty for a pure definition; `modes` is the `@` list in parameter order. Every
+definition is listed, published or not, as in the plain listing. Keys are
+emitted sorted (serde_json's default map), so the output is byte-stable.
+
+**Contradictions go to stderr and still fail the command**, but the exit
+comes after the document is printed, so stdout is exactly one valid document,
+or empty when an input cannot be read or does not parse — a tool reads the
+judgements it can, and the exit code tells it the file is not well
+typed. `--json` combines with the plain listing only; with `--why`,
+`--verify`, `--emit`, `--semver` or `--require-signatures` it is refused rather
+than silently ignored.
+
+`tests/sig_json.rs` holds it two ways: each `.vlt` under `tests/sig_json/`
+beside its blessable `.json` (the shape), and the JSON rebuilt into the plain
+line and compared with `voltaic sig` on the same file (the content), so the two
+outputs cannot drift apart after an update run.
+
+This is the first `voltaic` command with JSON output. Industrial/voltaic#38
+(JSON on every command) is owner-gated and may adopt this shape or supersede
+it; the `format` key is what makes superseding it cheap. `--why` over modes
+and rows stays with #28/#29 (triage Q3 on #33), so leaf 3 is done for
+judgements and `--json`, and open only for that.
