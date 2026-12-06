@@ -2,6 +2,10 @@
 item_text : &Item -> usize -> &str -> String @ item shared, indent shared, source shared
 class_text : &ClassDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 clause_text : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
+on_the_eq_line : &Block -> &Clause -> bool @ block shared, clause shared
+opens_a_block : &Expr -> bool @ expr shared
+guards_text : &[Guard] -> usize -> &str -> String @ guards shared, indent shared, source shared
+guard_row : &Block -> usize -> &str -> String @ body shared, indent shared, source shared
 guard_arm : &Block -> usize -> &str -> String @ body shared, indent shared, source shared
 bare_block : &Block -> Option<&Block> ! none @ block shared
 inline_body : &Block -> usize -> &str -> String @ block shared, indent shared, source shared
@@ -21,4 +25,5 @@ member_text : &ClassMember -> usize -> &str -> String @ member shared, indent sh
 same_line : &str -> usize -> usize -> bool @ source shared, left shared, right shared
 continues_its_line : &str -> usize -> bool @ source shared, at shared
 signature_line : &FnDecl -> &str -> Option<String> ! none @ decl shared, source shared
+signature_spacing : &str -> String @ line shared
 visibility_text : &Visibility -> String @ visibility shared

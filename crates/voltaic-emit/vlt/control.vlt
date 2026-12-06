@@ -535,8 +535,7 @@ two_armed guards indent =
   Some text
 
 export(crate) unlowerable : &str -> String
-unlowerable what =
-  format! \-> "compile_error!(\"#{what} is a statement in Rust and has no expression spelling; this is a Voltaic defect, not a defect in your program\")"
+unlowerable what = format! \-> "compile_error!(\"#{what} is a statement in Rust and has no expression spelling; this is a Voltaic defect, not a defect in your program\")"
 
 export(crate) emit_unsafe_block : &Block -> usize -> String
 emit_unsafe_block body indent =

@@ -12,8 +12,8 @@
 tier : u64 -> &'static str
 tier spend
   | spend > 10_000 = "gold"
-  | spend > 1_000 = "silver"
-  | _ = "basic"
+  | spend > 1_000  = "silver"
+  | _              = "basic"
 
 -- The same ladder as a **value**, bound to a name. This is §5.7's addition: the
 -- dedent ends it and nothing delimits it, which is why no bracket or keyword

@@ -144,17 +144,16 @@ test "reports every recovered parse error"
   assert! \-> diagnostics.iter ().all (\d -> d.source == source)
 
 export(crate) io_diagnostic : &str -> String -> Diagnostic
-io_diagnostic path message =
-  Diagnostic {
-    code = DiagnosticCode::Foreign $ "io".to_string (),
-    severity = voltaic_diag::Severity::Error,
-    message,
-    span = (0, 0),
-    related = Vec::new (),
-    help = None,
-    path = path.to_string (),
-    source = String::new (),
-  }
+io_diagnostic path message = Diagnostic {
+  code = DiagnosticCode::Foreign $ "io".to_string (),
+  severity = voltaic_diag::Severity::Error,
+  message,
+  span = (0, 0),
+  related = Vec::new (),
+  help = None,
+  path = path.to_string (),
+  source = String::new (),
+}
 
 test "renders without a snippet"
   d = io_diagnostic "a.vlt" ("cannot read a.vlt: missing".to_string ())

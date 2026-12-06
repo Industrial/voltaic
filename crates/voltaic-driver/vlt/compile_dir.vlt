@@ -70,10 +70,9 @@ export data Compiled {
 
 instance Compiled
   export rerun_directives : &self -> Vec<String>
-  rerun_directives self =
-    (self.inputs.iter ().map (\p ->
-      shown = p.display ()
-      format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
+  rerun_directives self = (self.inputs.iter ().map (\p ->
+    shown = p.display ()
+    format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
 
   export is_empty : &self -> bool
   is_empty self = self.inputs.is_empty ()

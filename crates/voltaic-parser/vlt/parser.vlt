@@ -640,8 +640,7 @@ instance (Parser 'a)
   type_expr message self = capture_type self message TypeStop::Greedy
 
   export(crate) peek : &self -> &'a Token
-  peek self =
-    (self.toks.get self.pos).unwrap_or_else (\-> self.toks.last ().expect "the token stream always contains at least Eof")
+  peek self = (self.toks.get self.pos).unwrap_or_else (\-> self.toks.last ().expect "the token stream always contains at least Eof")
   export(crate) peek_at : usize -> &self -> Option<&'a Token>
   peek_at n self = self.toks.get (self.pos + n)
   export(crate) peek_span : &self -> Span
@@ -724,8 +723,7 @@ instance (Parser 'a)
       return Ok None
     Err $ ParseError::expected message (self.peek_span ())
   export(crate) just_dedented : &self -> bool
-  just_dedented self =
-    ((self.pos.checked_sub 1).and_then (\i -> self.toks.get i)).is_some_and (\t -> t.kind == TokenKind::Dedent)
+  just_dedented self = ((self.pos.checked_sub 1).and_then (\i -> self.toks.get i)).is_some_and (\t -> t.kind == TokenKind::Dedent)
   export(crate) skip_separators : &mut self -> ()
   skip_separators self =
     while self.check (&TokenKind::Newline)

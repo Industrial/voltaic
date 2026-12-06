@@ -113,14 +113,15 @@ fn a_resolved_position_agrees_with_the_source_text() {
 /// 1  -- Doc 01 §31 …          1  // Doc 01 §31 …
 /// 2  -- print. Prints 30 …    2  // print. Prints 30 …
 /// 3  add : i32 -> i32 -> i32 3  fn add(a: i32, b: i32) -> i32 {
-/// 4  add a b =                4      a + b
-/// 5    a + b                  5  }
+/// 4  add a b = a + b          4      a + b
+///                             5  }
 /// ```
 ///
-/// Generated line 4 is `    a + b` at column 5; source line **5** is `  a + b`
-/// at column 3. The signature line and the equation head both occupy source
-/// lines that the generated `fn` header collapses into one, which is why the
-/// two numbers differ at all — and why the map exists.
+/// Generated line 4 is `    a + b` at column 5; source line **4** is
+/// `add a b = a + b`, with the `a + b` at column 11. The equation head and its
+/// one-expression body share a source line (Industrial/voltaic#119) that the
+/// generated code splits between the `fn` header and the body, which is why the
+/// columns differ at all — and why the map exists.
 ///
 /// The literal numbers are the point. Plan 08 added two comment lines to
 /// `phase1.vlt` and this test failed; doc 18's two-line declaration form moved
@@ -135,7 +136,7 @@ fn phase1_tail_expression_maps_to_its_source_line() {
     Some("a + b"),
     "the premise of this test is that generated line 4 is the tail expression"
   );
-  assert_eq!(map.resolve(4, 5), Some((5, 3)));
+  assert_eq!(map.resolve(4, 5), Some((4, 11)));
 }
 
 /// A verbatim macro body maps **line by line**, not to the line its head is on.

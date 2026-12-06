@@ -25,12 +25,31 @@
 //!   sorted. Only imports with the same visibility and no `as` alias merge, and
 //!   each attached comment travels with its import. The comparison of programs
 //!   sees through the merge by way of `support`.
+//!
+//! And F1, F2 and F3, functions, signatures and guards
+//! (Industrial/voltaic#119):
+//!
+//! - F1 `signatures`: a signature line is normalised, not copied. Tokens keep
+//!   their spelling and are joined by single spaces, and the name's `:`, every
+//!   `->` and every `=>` have one space each side. A `:` after the first one (a
+//!   bound inside `given <…>` or a `where`) keeps its spacing, since that text
+//!   is Rust's.
+//! - F2 `one_expression_bodies`: a body of one expression sits on the `=`
+//!   line, wherever the author broke it; a body of more statements, or of one
+//!   statement form (`if`, a binding, a loop), stays indented. A trailing
+//!   comment on the lone expression travels to the `=` line, and the parser
+//!   reads both layouts as the same clause.
+//! - F3 `guard_rows`: a guard row's body is on the row, and the `=` signs of
+//!   one guard list share a column. A block body stays indented under its row.
+//!   The parser reads a lone indented expression in a row as that expression.
+//!   Ladders (`x =` then `| c = e` rows) are not changed: whether they follow
+//!   the same rule is a question for the owner on Industrial/voltaic#119.
 
 use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 8] = [
+const DECISIONS: [&str; 11] = [
   "comprehension",
   "ranges",
   "else_if",
@@ -39,6 +58,9 @@ const DECISIONS: [&str; 8] = [
   "self_named_data",
   "union_header",
   "imports",
+  "signatures",
+  "one_expression_bodies",
+  "guard_rows",
 ];
 
 fn fixtures() -> PathBuf {

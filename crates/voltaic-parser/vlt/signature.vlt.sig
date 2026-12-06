@@ -2,6 +2,9 @@
 can_end_a_type : &TokenKind -> bool @ kind shared
 capture_type : &mut Parser -> &str -> TypeStop -> Result<TypeExpr, ParseError> ! fail ParseError @ p shared, message owned, stop shared
 clause : Vec<Pattern> -> &Ident -> bool -> &mut Parser -> Result<Clause, ParseError> ! fail ParseError + panic @ row owned, name shared, returns_unit shared, p shared
+settle_rung : Guard -> Guard @ rung owned
+lone_expression : &Block -> Option<Block> ! none @ block shared
+settle_comment : Block -> Option<Trivia> -> (Block, Option<Trivia>) @ block owned, trailing owned
 rust_generic : &str -> String @ name shared
 signature_from : &[TypeExpr] -> &[Pattern] -> Span -> Result<Signature, ParseError> ! fail ParseError @ spine shared, bound shared, span owned
 lend_names : &mut Signature -> &[Clause] -> &[(usize, usize)] -> &Parser -> () @ sig unique, clauses shared, ranges shared, p shared

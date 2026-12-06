@@ -131,6 +131,26 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`voltaic fmt` prints one layout for signatures, one-expression bodies and
+  guard rows** (Industrial/voltaic#119, the owner's decisions F1, F2 and F3
+  from #21). A signature line is normalised instead of copied: its tokens keep
+  their spelling and are joined by single spaces, with one space each side of
+  the name's `:`, every `->` and every `=>` (`f : u32->u32` prints
+  `f : u32 -> u32`). A `:` inside `given <…>` or a `where` keeps its spacing. A
+  function body of one expression sits on the `=` line wherever the author
+  broke it; a body of several statements, or of one statement form such as
+  `if`, a binding or a loop, stays indented. A guard list keeps each body on
+  its row and aligns the rows' `=` signs to one column (`| _     = 0`); a block
+  body stays indented. The parser reads both layouts as the same program: a
+  lone indented expression in a guard row is that expression, and a trailing
+  comment on a lone indented body moves to the `=` line. The formatter also
+  stops dropping a trailing comment on a function's `=` line. Ladders
+  (`x =` then `| c = e` rows) and type text outside signatures are unchanged:
+  both wait on the owner's confirmation. The repository's `.vlt` is
+  reformatted, and every ported crate regenerates to byte-identical Rust.
+  Every downstream `fmt --check` gate goes red until the consumer runs
+  `voltaic fmt`.
+
 - **`voltaic fmt` prints one layout for single-constructor `data`, `union`
   headers and imports** (Industrial/voltaic#121, the owner's decisions D1, D2
   and D5 from #21). A single constructor named after its type is always

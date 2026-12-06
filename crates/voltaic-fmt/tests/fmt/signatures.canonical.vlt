@@ -1,0 +1,15 @@
+-- F1: signature spacing is normalised. Tokens are joined by single spaces, and
+-- the name's `:`, every `->` and every `=>` have one space each side. A bound
+-- inside `given <…>` keeps its spelling, and so does a type's case.
+
+add : u32 -> u32 -> u32
+add a b = a + b
+
+show_it : Show a => a -> String
+show_it x = x.to_string ()
+
+first_of : given <const N: usize> [u8; N] -> u8
+first_of xs = xs[0]
+
+apply : fn(u32) -> u32 -> Vec<Option<u32>> -> Vec<u32>
+apply f xs = (xs.into_iter ().flatten ().map f).collect ()

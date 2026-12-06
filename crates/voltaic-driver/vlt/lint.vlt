@@ -40,8 +40,7 @@ lint path source program =
   found
 
 export(crate) allow_pragma : &Trivia -> Lint -> bool
-allow_pragma trivium lint =
-  attribute_pragma trivium == Some lint || comment_pragma trivium == Some lint
+allow_pragma trivium lint = attribute_pragma trivium == Some lint || comment_pragma trivium == Some lint
 
 export(crate) attribute_pragma : &Trivia -> Option<Lint>
 attribute_pragma trivium_attribute_pragma = case trivium_attribute_pragma.kind of
@@ -163,8 +162,7 @@ export(crate) class ProgramWalk
 export(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
 
 export(crate) shadow_message : &str -> String
-shadow_message name =
-  format! \-> "`#{name}` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)"
+shadow_message name = format! \-> "`#{name}` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)"
 
 test "it names the shadowed binding"
   assert! \-> (shadow_message "cursor").starts_with "`cursor` is already bound"

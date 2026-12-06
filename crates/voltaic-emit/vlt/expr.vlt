@@ -595,8 +595,7 @@ emit_section section indent =
   closure (&[param]) (&body)
 
 export(crate) sole_expression : &Guard -> usize -> Option<String>
-sole_expression row indent =
-  .map (\e -> emit_expr (unparen e) indent) $ row.body.sole_expression ()
+sole_expression row indent = .map (\e -> emit_expr (unparen e) indent) $ row.body.sole_expression ()
 
 export(crate) parenthesised_field : &Expr -> bool
 parenthesised_field callee = case callee of

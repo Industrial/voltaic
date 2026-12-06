@@ -6,7 +6,7 @@
 visit : u32 -> u32
 visit i
   | i == 2 = 0
-  | _ =
+  | _      =
     j = i + 1
     j
 
