@@ -3,7 +3,7 @@
 Plan ID: `contraction`
 Depends on: 95, 96, 98
 Milestone: 16 — *the surface*
-Status: `planned` — awaiting approval; §4 is nine waves
+Status: `in-progress` — §4 is nine waves; §10 records what has landed
 
 ---
 
@@ -1786,3 +1786,75 @@ was disproved by measurement, one is arithmetic. What binds *"almost no
 signatures"* is not the parser's willingness to accept them missing — that is
 now settled for inherent instances — but mode and type-spelling fidelity, and
 the seed. Neither is a surface question.
+
+### 10.46 Wave 4's first cull: 55 keywords to 52, and a keyword has two jobs
+
+Commit 2dbd1af, 2026-11-14. Wave 4's first question is which keywords are still
+load-bearing, and it has to be answered by the **lexer**, not by a substring
+scan: `struct`, `enum` and `impl` all appear in `crates/voltaic-emit`'s source as
+the Rust it *writes*, so a grep reports every keyword as used. An earlier attempt
+did exactly that and got 54 of 54.
+
+Lexed properly, over 234 `.vlt` files (the examples, every fixture set and the
+compiler's own source), **seven keywords were never used as keywords**, and the
+parser consumes none of them. Three were culled: `not`, `implements` and `pure`.
+55 → **52**. The other four are `struct`, `enum`, `trait` and `await`, and they
+are the finding.
+
+A reserved word does one of two jobs. It **spells a construct**, which the parser
+reads, or it **shields the generated Rust**, by stopping a user from naming a
+binding after one of Rust's own keywords. §1.4's eleven counts the first job only.
+Those four spell nothing and still shield: culling `struct` while the emitter
+writes identifiers verbatim would let a binding named `struct` emit invalid Rust.
+So the cull to eleven needs `r#` escaping in the emitter first, which §4's wave
+list did not schedule. §10.47 is that prerequisite, in part.
+
+The gate is `crates/voltaic-cli/tests/keyword_usage.rs`.
+`every_keyword_spells_a_construct_or_shields_the_output` asserts that every
+keyword is parser-consumed **or** a Rust keyword; it fails on adding a keyword
+that does neither and on culling one that still shields, and it was falsified by
+restoring `pure`. `the_corpus_says_which_keywords_are_live` prints the counts
+wave 4 works from (52 declared, 48 used in the corpus, least-used first) and
+asserts every corpus-unused keyword is one Rust needs shielded.
+
+Wave 4's closing assertion, that the set has exactly eleven members, does not
+exist yet. `crate`, `self`, `Self` and `super` cannot take `r#` at all, so they
+stay reserved whatever the count becomes; how they are counted against §1.4's
+eleven is an open question on Industrial/voltaic#32, not settled here.
+
+### 10.47 `r#` escaping, at the binder and the read
+
+Commit 5ebe420, 2026-11-14. A live defect found while measuring §10.46:
+
+```
+shadowed =
+  ref = 7
+  ref
+```
+
+emitted `let ref = 7;`. `ref` is a Rust keyword Voltaic does not reserve, so
+nothing stopped it, and rustc rejected the output with Voltaic's own help text,
+*"this is on a line Voltaic generated, so it has no place in your source"*. A
+program Voltaic accepts and rustc rejects is what the charter forbids.
+
+`voltaic_ast::rust_word` (`crates/voltaic-ast/vlt/rust_word.vlt`) is the fix: a
+Rust keyword becomes `r#name`, anything else is untouched, and the match is on
+the whole word (`reference` stays `reference`). `crate`, `self`, `Self` and
+`super` are listed apart as `UNESCAPABLE` and returned unchanged, because `r#`
+is not permitted on them. It was applied at **both** places a local name reached
+the output: `Pattern::rust_text` for a binder and `binding_text` for a read.
+Escaping only one gives `let r#ref = 7; ref`, which does not compile either.
+`crates/voltaic-cli/tests/rust_words.rs` pins both halves and the whole-word
+rule.
+
+Later, 11a8832 (2026-11-21) extended the escaping to member names after `.` and
+path segments after `::`, through `member_word` and `path_word` in
+`crates/voltaic-emit/vlt/binding.vlt` (`union` stays bare there, because Rust
+reserves it only contextually).
+
+**What it does not cover.** Definition sites still write the name verbatim: a
+function's name in `item.vlt`, a method's in `datatype.vlt`, a field's. So a
+definition named `struct` would still emit invalid Rust once `struct` stopped
+being reserved, and the cull of `struct`, `enum`, `trait` and `await` (52 → 48)
+waits on `rust_word` reaching every emitted identifier. That is the next slice of
+wave 4, not part of this record.
