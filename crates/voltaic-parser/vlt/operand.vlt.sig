@@ -29,8 +29,6 @@ try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + 
 ungrouped : &str -> String @ text shared
 unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError @ name shared, block shared
 MethodContext.vars field
-MethodContext.recording field
-MethodContext.implementing field
 MethodContext.for_class method
 MethodContext.for_instance method
 MethodContext.reserved method

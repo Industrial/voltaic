@@ -1,0 +1,127 @@
+//! An unsigned instance member takes its signature from its class's
+//! requirement, in the driver rather than the parser.
+//!
+//! Plan 98 leaf 5, same-file part (#187, `docs/96 - 98 - Structural
+//! Classes.md` §10.8). Until #187 the parser carried `class_heads`, filled
+//! while it read a `class` and consulted while it read an `instance`, so a
+//! member's signature depended on what that one `Parser` had already seen.
+//! Now the parser leaves every unsigned member unsigned and keeps each class
+//! member's head, as written, in `ClassDecl::heads`; Lattice's `Requirement`
+//! carries it; and `settle_members` lends it to the instance member. The
+//! lending repeats the parser's steps exactly, which
+//! `voltaic-seed`'s `across_the_turn` checks byte for byte over every crate
+//! and example; these tests pin the rule itself.
+//!
+//! Every source is a file under `tests/settle_members/`, per AGENTS.md.
+
+use std::path::PathBuf;
+
+use voltaic_ast::{ClassMember, FnDecl, InstanceDecl, Item, Program};
+use voltaic_driver::settle_members;
+use voltaic_parser::parse_source;
+
+fn parsed(name: &str) -> Program {
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/settle_members")
+    .join(name);
+  let source = std::fs::read_to_string(&path)
+    .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  parse_source(&source).unwrap_or_else(|e| panic!("{name} should parse, got {e:?}"))
+}
+
+fn settled(name: &str) -> Program {
+  let mut program = parsed(name);
+  settle_members(&mut program);
+  program
+}
+
+fn instance(program: &Program) -> &InstanceDecl {
+  program
+    .items
+    .iter()
+    .find_map(|item| match item {
+      Item::Instance(decl) => Some(decl),
+      _ => None,
+    })
+    .expect("the fixture declares one instance")
+}
+
+fn method<'a>(program: &'a Program, name: &str) -> &'a FnDecl {
+  instance(program)
+    .members
+    .iter()
+    .find_map(|member| match member {
+      ClassMember::Method(f) if f.name.text == name => Some(f),
+      _ => None,
+    })
+    .unwrap_or_else(|| panic!("the instance has a member `{name}`"))
+}
+
+fn returns(f: &FnDecl) -> Option<&str> {
+  f.sig.ret.as_ref().map(|ret| ret.text.as_str())
+}
+
+#[test]
+fn a_class_requirement_carries_the_members_head() {
+  let declared = voltaic_lattice::collect(&parsed("with_its_class.vlt"));
+  let shape = declared.requires("Shape");
+  let heads: Vec<(&str, Option<usize>)> = shape
+    .iter()
+    .map(|r| (r.name.as_str(), r.head.as_ref().map(|h| h.types.len())))
+    .collect();
+  assert_eq!(
+    heads,
+    [("SIDES", None), ("area", Some(2)), ("describe", Some(2))],
+    "a method requirement carries its spine; a constant has no head to lend"
+  );
+}
+
+#[test]
+fn the_parser_leaves_the_member_unsigned_and_settling_signs_it() {
+  let before = parsed("with_its_class.vlt");
+  assert_eq!(returns(method(&before, "area")), None);
+
+  let after = settled("with_its_class.vlt");
+  let area = method(&after, "area");
+  assert_eq!(returns(area), Some("f64"));
+  assert_eq!(
+    area
+      .sig
+      .params
+      .iter()
+      .map(|p| (p.name.text.as_str(), p.ty.is_none()))
+      .collect::<Vec<_>>(),
+    [("&self", true)],
+    "the class's `&self` becomes the receiver, as the parser's borrowed head made it"
+  );
+  assert_eq!(returns(method(&after, "describe")), Some("&'static str"));
+}
+
+#[test]
+fn a_member_with_no_class_in_the_file_stays_unsigned() {
+  let after = settled("instance_only.vlt");
+  assert_eq!(
+    returns(method(&after, "area")),
+    None,
+    "the class is in another file; publishing it through `.vlt.sig` is #33's"
+  );
+}
+
+#[test]
+fn a_class_declared_after_its_instance_lends_nothing() {
+  let after = settled("class_after_instance.vlt");
+  assert_eq!(
+    returns(method(&after, "area")),
+    None,
+    "`class_heads` only knew classes already read; the driver keeps that order \
+     so the generated Rust does not change"
+  );
+}
+
+#[test]
+fn settling_twice_changes_nothing() {
+  let once = settled("with_its_class.vlt");
+  let mut twice = once.clone();
+  settle_members(&mut twice);
+  assert_eq!(once, twice, "a signed member is never signed again");
+}

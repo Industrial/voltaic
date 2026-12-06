@@ -3,7 +3,7 @@
 Plan ID: `classes`
 Depends on: 94
 Milestone: 16 — *the surface*
-Status: `planned`
+Status: `in-progress`
 
 ---
 
@@ -290,15 +290,115 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 |---|---|
 | 1 — `class` as a requirement list | `done`, as far as *reading* one goes; the surface is row 99's |
 | 2 — receiver patterns | outstanding — `(s Square)` is generation 2 surface (row 99) |
-| 3 — satisfaction | `done` |
+| 3 — satisfaction | the **predicate** is `done`; nothing calls it yet — §10.6 |
 | 4 — class constraints as receiver patterns | outstanding — same surface dependency |
-| 5 — remove `class_heads` from the parser | outstanding — needs row 99's parser work |
-| 6 — supertraits | outstanding — defers to row 99's constraint-list spelling, as §9 says |
+| 5 — remove `class_heads` from the parser | same-file half `done` (#187, §10.8): `class_heads` is gone and the driver lends the class requirement's signature; the cross-file half (§5.2, requirements in `.vlt.sig`) outstanding — §10.5 |
+| 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
 
-§6's open question — whether `examples/template.vlt` uses `Fields`/`FieldNames`, and
-so whether declaration reflection becomes a graded `UNREACHABLE` — is **not yet
-answered**, because it only matters once `deriving template` is removed, and that
-removal is row 99's. The question stands exactly as §6 poses it.
+§6's open question is **answered** by the tree, §10.7: `examples/template.vlt` uses
+both `FieldNames` and `Fields`, so criterion §5.6 resolves to "moved to
+`tests/unreachable/`" when `deriving template` is removed.
 
 As with rows 95 and 96: what shipped is the part that does not need the new surface,
 measured against generation 1's own source while that source still states the answers.
+
+### 10.5 The one-file trap no longer fails to parse, and what is left of it
+
+§1.2 quotes AGENTS.md: an instance in another file than its class *"parses as a run
+of top-level declarations and fails with `VLT0101`"*. Measured at #185 (2026-12-06),
+that is no longer true of either compiler. An `instance Shape Square` with no `class
+Shape` in the file parses with no error under the tree's parser and under
+`seed/voltaic-g2.wasm`, and both emit `impl Shape for Square` with `area(&self) -> f64`
+inferred from the body. `crates/voltaic-parser/tests/cross_file_instance.rs` pins it,
+with the same instance beside its class as the control.
+
+The reason is doc 97 §10.44. `borrowed_head` still finds nothing for a class in
+another file, but a member it finds nothing for now falls through to
+`unsigned_equations` instead of raising, so the member comes out unsigned and Lattice
+infers it. `class_heads` is still there, so the trap is not deleted — it changed shape:
+
+- a member whose body reaches no type (`scaled self k = …`, a constructor-only
+  `next Red = Green`) fails with `VLT0128` *"cannot infer a signature"*, where the class
+  would have supplied one;
+- a member whose inferred signature differs from the class's is rustc's refusal, not
+  Voltaic's: `describe self = "a square"` infers `-> &str`, a class's `-> &'static str`
+  is then *"`impl` item signature doesn't match `trait` item signature"*.
+
+Criterion §5.2 and §5.3 therefore stand: a cross-file equation does not *work* until
+the member's signature comes from the class's requirement, which for a class in another
+file means the requirement is published in its `.vlt.sig`. AGENTS.md's gotcha now says
+this.
+
+### 10.6 Leaf 3 is a predicate with no caller, and leaf 6 is done in meaning
+
+Leaf 3's §10.4 row said `done`, which overstated it. `Declarations::satisfies`
+(`crates/voltaic-lattice/vlt/declarations.vlt`) is tested in
+`crates/voltaic-lattice/tests/declarations.rs` and called nowhere else: `impl Shape for
+Square` still comes from the `instance` header, and no diagnostic for a missing member
+exists, so criterion §5.5 is unmet.
+
+Leaf 6 was recorded as deferred to row 99's constraint-list spelling. The meaning
+shipped anyway: `class Debug => Tally` in `examples/receiver.vlt` parses through
+`class_supers` and emits a supertrait bound. Only the spelling is row 99's.
+
+### 10.7 §6's answer: `examples/template.vlt` does not port
+
+§6 asked whether the template example uses `Fields` or `FieldNames` (it names
+`examples/template.sdx`, generation 1's extension). It uses both, in one equation:
+`labelled self = zip_pairs (&[FieldNames]) (&[Fields])`. So the template does not port
+to a class-constraint receiver pattern, and when `deriving template` is removed the
+example moves to `tests/unreachable/`, with the declaration-reflection loss graded in
+`docs/GRAMMAR.md` as §6 says.
+
+### 10.8 Leaf 5, same file: the member's signature comes from the requirement, not the parser
+
+Done at #187 (2026-12-06). `class_heads`, `record_head` and `borrowed_head` are gone
+from `voltaic-parser`, and `MethodContext` lost the `recording` and `implementing`
+fields that drove them. What replaced them, end to end:
+
+- **The class keeps its heads.** `SignatureHead` moved from the parser into
+  `voltaic-ast`, and `ClassDecl` gained `heads`: each signed member's head *as written*
+  — the spine, bounds, `given`, `where` text and flags — before the class's own
+  generalising, receiver and type-variable passes rewrite its `Signature`. The raw head
+  is what the instance needs; the class's processed signature cannot be turned back
+  into it (a bound on a class parameter is dropped from it, for one).
+- **`Requirement` carries it.** `voltaic_lattice::Requirement` gained
+  `head: Option<SignatureHead>` (`None` for an associated constant), built by
+  `Requirement::of_class`, which `collect` now uses.
+- **The driver lends it.** `voltaic_driver::settle_members` walks the program in source
+  order, inline modules included, and signs every unsigned method of an `instance
+  Class …` from the latest requirement of that class read *before* the instance — the
+  order rule `class_heads` had, kept because changing it would change output.
+  `analyse_at` runs it first, so every emitting path has it; `voltaic sig` and
+  `voltaic lean`, which read a parsed program without analysing it, call it too.
+- **The parser still knows how a head becomes a signature.**
+  `voltaic_parser::sign_member` repeats `equations`' steps on the unsigned member:
+  the head's types onto the parameters, the return type, `given` and `where`,
+  `generalise` with the instance's reserved variable, the flags and ABI, `receiver`,
+  the instance-variable substitution, and the first equation's leading trivia, which
+  the signed path attached and the unsigned one does not. Two inversions make it exact:
+  parameter names `__vlt_aN` are put back to their pre-`receiver` positions before
+  `receiver` runs again, and the receiver's `self` gets the head's `&self` back.
+
+**Identity.** `voltaic-seed`'s `across_the_turn` passes: the g2 seed, which still has
+`class_heads`, and the tree agree byte for byte on all fourteen crates and every
+example. It is a live check of this path and not a vacuous one: with `sign_member`
+short-circuited, both of its tests fail — `crates/voltaic-fmt/vlt/format.vlt`'s
+`render` and the turn corpus's `unsafe_class.vlt` `width` go unsigned and raise
+`VLT0128`. `crates/voltaic-driver/tests/settle_members.rs` pins the rule (a requirement
+carries its head; settling signs the member and makes `&self` the receiver; a class in
+another file or after the instance lends nothing; settling twice is a no-op), and
+`cross_file_instance.rs`'s same-file control now asserts the parser leaves the member
+unsigned and the class keeps the head.
+
+**What changed in behaviour, deliberately not much.** Two checks the borrowed path ran
+at parse time no longer run for a lent signature: the arity check (an instance equation
+binding a different number of parameters from the class's spine) and the
+single-equation attribute check. An arity mismatch now leaves the member unsigned for
+Lattice to infer, and rustc's `impl` signature check is what refuses it. No ui
+expectation covered either case.
+
+**What is still outstanding for leaf 5:** the cross-file half — §5.2's fixture, and
+requirements published in `.vlt.sig` so `settle_members` can read a class from another
+file (#31 question 5, #33). `resolve::upstream` is where that lands; `Requirement` now
+has the field to carry it.

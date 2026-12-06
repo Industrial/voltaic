@@ -16,7 +16,7 @@ module unchain
 module verifiable
 module visit
 
-export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals}
+export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals, settle_members}
 export import cache::{CacheReporter, Fingerprint, Silent}
 export import check::{CheckOutcome, check, diagnose, rustc_path}
 export import classify::{Class, Finding, Marker, Tally, Verdict, classify, markers}

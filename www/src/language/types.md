@@ -66,11 +66,14 @@ lowercase atoms are ordinary verbatim Rust types. That is what makes the `N` in
 ```
 
 `class` is `trait` and `instance` is `impl`. The one rule that is not Rust's:
-**an `instance` must be in the same file as its `class`.** The parser records a
+**keep an `instance` in the same file as its `class`.** The parser records a
 class's member signatures when it parses the declaration and reads them back
 when it parses an instance member, and each file gets a fresh parser. An
-instance elsewhere fails with `VLT0101` on every name in the line, which looks
-nothing like the real cause.
+instance elsewhere still parses, but its unsigned members are inferred from
+their bodies without the class: one whose body does not settle its type is
+`VLT0128`, *"cannot infer a signature"*, and one inferred differently from the
+class (`&str` for a `&'static str`) is rustc's signature mismatch. Writing the
+member's signature out works in either file.
 
 It is a constraint rather than a defect: the parser needs a member's *shape*,
 not its types. An **inherent** `instance` has no class to read, so its members

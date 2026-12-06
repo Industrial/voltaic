@@ -65,6 +65,20 @@ rust """
 summed : pair![u8] -> u8
 summed p = p.0 + p.1
 
+-- `impl Trait` on the way out, and the `move` closure that makes it possible:
+-- the closure outlives the call that built it, so it has to own `n` rather
+-- than borrow it. Without `move` this is rustc's E0373 against this line.
+adder : i32 -> impl Fn(i32) -> i32
+adder n = move \x -> x + n
+
+-- `impl Trait` on the way in: one generic parameter, unnamed.
+apply : impl Fn(i32) -> i32 -> i32 -> i32
+apply f x = f x
+
+-- A trait object: the same call through a vtable rather than a generic.
+shown : &dyn std::fmt::Display -> String
+shown d = d.to_string ()
+
 area : f64 -> f64 -> f64
 area w h = scaled
   where
@@ -79,4 +93,6 @@ main =
   println! \-> "#{(area 3.0 4.0)}"
   println! \-> "#{(largest (Some 3))}"
   println! \-> "#{(summed (3, 4))}"
+  println! \-> "#{(apply (adder 2) 40)}"
+  println! \-> "#{(shown (&99))}"
   ()

@@ -1,30 +1,37 @@
 import crate::ParseError
 import crate::block::reaches_a_fat_arrow
+import crate::datatype::generalise
 import crate::expr::parse_expr
 import crate::item::{visibility, walk_item_for_tails}
 import crate::operand::{MethodContext, receiver}
 import crate::parser::Parser
 import crate::signature::{TypeStop, capture_type, type_app}
 import crate::token::{substitute_var, token_text}
-import voltaic_ast::{ClassDecl, ClassMember, Constraint, Ident, InstanceDecl, Item, TypeApp, Visibility}
+import voltaic_ast::{ClassDecl, ClassMember, Constraint, FnDecl, Ident, InstanceDecl, Item, SignatureHead, TypeApp, Visibility}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, TokenKind, Trivia}
 
-export(crate) class_body : &mut Parser -> &MethodContext -> Result<Vec<ClassMember>, ParseError>
+export(crate) type ClassBody = (Vec<ClassMember>, Vec<(String, SignatureHead)>)
+
+export(crate) class_body : &mut Parser -> &MethodContext -> Result<ClassBody, ParseError>
 class_body p ctx =
   mut members = Vec::new ()
+  mut heads = Vec::new ()
   opens = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
   if !opens
-    return Ok members
+    return Ok (members, heads)
   p.advance ()
   p.advance ()
   loop
     p.skip_separators ()
     if p.check (&TokenKind::Dedent) || p.at_eof ()
       break
-    members.push (class_member p ctx)?
+    parsed = (class_member p ctx)?
+    members.push parsed.0
+    if parsed.1 is Some stated
+      heads.push stated
   (p.expect (&TokenKind::Dedent) "expected the body to end")?
-  Ok members
+  Ok (members, heads)
 
 export(crate) class_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ClassDecl, ParseError>
 class_decl p leading start visibility =
@@ -34,21 +41,21 @@ class_decl p leading start visibility =
   mut params = Vec::new ()
   while p.try_ident () is Some param
     params.push param
-  mut ctx = MethodContext::for_class $ &params
-  ctx.recording := Some $ name.text.clone ()
-  members = (class_body p (&ctx))?
+  ctx = MethodContext::for_class $ &params
+  body = (class_body p (&ctx))?
   Ok (ClassDecl {
     name,
     params,
     supers,
-    members,
+    members = body.0,
+    heads = body.1,
     visibility,
     is_unsafe = false,
     span = (start, p.prev_span ().1),
     leading,
   })
 
-export(crate) class_member : &mut Parser -> &MethodContext -> Result<ClassMember, ParseError>
+export(crate) class_member : &mut Parser -> &MethodContext -> Result<(ClassMember, Option<(String, SignatureHead)>), ParseError>
 class_member p ctx =
   leading = p.peek_leading ()
   start = p.peek_span ().0
@@ -74,7 +81,7 @@ class_member p ctx =
       generics,
       value,
       leading,
-    })
+    }, None)
   if p.check (&TokenKind::Kw Keyword::Const)
     p.advance ()
     assoc = (p.ident "expected a name after `const`")?
@@ -92,7 +99,7 @@ class_member p ctx =
       value,
       visibility = member_visibility,
       leading,
-    })
+    }, None)
   reserved = ctx.reserved ()
   guard &p.peek ().kind is TokenKind::Ident peeked else
     return Err $ ParseError::r#with Code::ExpectedName ("expected a member's name".to_string ()) (p.peek_span ())
@@ -101,27 +108,48 @@ class_member p ctx =
     span = p.peek_span (),
   }
   has_signature = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
-  head = if has_signature
-    declared = (p.ident "expected a member's name")?
-    stated = (p.signature_head (&declared))?
-    if &ctx.recording is Some recording_class
-      p.record_head recording_class (&declared.text) (&stated)
-    stated
-  else
-    borrowed = ctx.implementing.as_deref ().and_then (\implemented -> p.borrowed_head implemented (&name.text))
-    guard borrowed is Some found else
-      taken = (p.peeked_name "expected a member's name")?
-      mut inferred = (p.unsigned_equations taken leading start (&reserved) false)?
-      inferred.visibility := member_visibility
-      receiver $ &mut inferred.sig
-      return Ok $ ClassMember::Method inferred
-    found
+  if !has_signature
+    taken = (p.peeked_name "expected a member's name")?
+    mut inferred = (p.unsigned_equations taken leading start (&reserved) false)?
+    inferred.visibility := member_visibility
+    receiver $ &mut inferred.sig
+    return Ok (ClassMember::Method inferred, None)
+  declared = (p.ident "expected a member's name")?
+  head = (p.signature_head (&declared))?
   mut decl = (p.equations name leading start (&head) (&reserved) true)?
   decl.visibility := member_visibility
   receiver $ &mut decl.sig
   for pair in &ctx.vars
     substitute_var (&mut decl.sig) (&pair.0) (&pair.1)
-  Ok $ ClassMember::Method decl
+  Ok (ClassMember::Method decl, Some (declared.text, head))
+
+export sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool
+sign_member head target decl =
+  guard head.types.split_last () is Some split else
+    return false
+  if split.1.len () != decl.sig.params.len ()
+    return false
+  var = target.vars ().first ().map (\v -> v.to_string ())
+  subject = var.as_deref ().map_or_else String::new TypeApp::rust_name
+  ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
+  for at in 0..decl.sig.params.len ()
+    if decl.sig.params[at].name.text.starts_with "__vlt_a"
+      decl.sig.params[at].name.text := format! \-> "__vlt_a#{at}"
+    decl.sig.params[at].ty := Some $ split.1[at].clone ()
+  decl.sig.ret := Some $ split.0.clone ()
+  decl.sig.r#given := head.r#given.clone ()
+  decl.sig.predicates := head.predicates.clone ()
+  generalise (&mut decl.sig) (&head.bounds) (&ctx.reserved ())
+  decl.sig.is_const := head.is_const
+  decl.sig.is_async := head.is_async
+  decl.sig.is_unsafe := head.is_unsafe
+  decl.sig.abi := head.abi.clone ()
+  receiver $ &mut decl.sig
+  for pair in &ctx.vars
+    substitute_var (&mut decl.sig) (&pair.0) (&pair.1)
+  if decl.visibility is Visibility::Private && !decl.clauses.is_empty ()
+    decl.clauses[0].leading := decl.leading.clone ()
+  true
 
 export(crate) class_supers : &mut Parser -> Result<Vec<Ident>, ParseError>
 class_supers p =
@@ -262,9 +290,9 @@ instance_decl p leading start =
   target = split.1
   var = target.vars ().first ().map (\v -> v.to_string ())
   subject = var.as_deref ().map_or_else String::new TypeApp::rust_name
-  mut ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
-  ctx.implementing := implemented.as_ref ().map (\c -> c.head.text.clone ())
-  members = (class_body p (&ctx))?
+  ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
+  body = (class_body p (&ctx))?
+  members = body.0
   Ok (InstanceDecl {
     r#class = implemented,
     target,

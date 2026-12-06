@@ -3,7 +3,7 @@ import crate::operand::{ungrouped, unit_tail}
 import crate::parser::Parser
 import crate::token::{is_word, token_text}
 import crate::where_clause::{where_body, where_locals}
-import voltaic_ast::{Block, Clause, ClauseBody, Constraint, Expr, Guard, Ident, Param, Pattern, Signature, TypeApp, TypeExpr, primitive_type}
+import voltaic_ast::{Block, Clause, ClauseBody, Expr, Guard, Ident, Param, Pattern, Signature, TypeApp, TypeExpr, primitive_type}
 import voltaic_diag::{Code, Span}
 import voltaic_lexer::{Keyword, TokenKind, Trivia, TriviaKind}
 
@@ -406,18 +406,6 @@ test "a zero parameter function can still return something"
   assert! \-> sig.params.is_empty ()
   assert_eq! \-> (sig.ret.as_ref ().expect "a return type").text \-> "u32"
   assert! \-> !sig.returns_unit ()
-
-export(crate) data SignatureHead {
-  export types Vec<TypeExpr>,
-  export bounds Vec<Constraint>,
-  export r#given Option<String>,
-  export predicates Option<String>,
-  export is_const bool,
-  export is_async bool,
-  export is_unsafe bool,
-  export abi Option<String>,
-}
-  deriving (Debug, Clone)
 
 export(crate) signature_only : &[TypeExpr] -> Span -> Signature
 signature_only spine span =

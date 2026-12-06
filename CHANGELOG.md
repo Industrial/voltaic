@@ -26,6 +26,45 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `crates/voltaic-cli/tests/run/keyword_definitions.vlt`; doc 97 §10.48. The
   seed is unchanged and still agrees with the tree byte for byte.
 
+- **An unsigned instance member now takes its signature from the class's
+  requirement, in the driver; the parser's `class_heads` is gone**
+  (Industrial/voltaic#187, child of #31, plan 98 leaf 5's same-file half).
+  `ClassDecl` keeps each signed member's head as written (`SignatureHead`
+  moved into `voltaic-ast`), `voltaic_lattice::Requirement` carries it, and
+  `voltaic_driver::settle_members` lends it to the unsigned members of a
+  later `instance` of that class, through `voltaic_parser::sign_member`.
+  `analyse_at` runs it first; `voltaic sig` and `voltaic lean` call it too.
+  The generated Rust is byte-identical: `across_the_turn` agrees with the g2
+  seed on every crate and example, and fails if the lending is switched off.
+  A class in another file still lends nothing until requirements are
+  published in `.vlt.sig` (#33). Doc 96 §10.8 and register row 98 record it.
+
+- **The cross-file instance trap is measured, and the docs that described it
+  are corrected** (Industrial/voltaic#185, child of #31). An `instance Shape
+  Square` with no `class Shape` in its file no longer fails with a `VLT0101`
+  cascade: since doc 97 §10.44 an unsigned member falls through to
+  `unsigned_equations`, under the tree's compiler and the g2 seed alike, and is
+  inferred without the class — `VLT0128` where the body does not settle its
+  type, rustc's signature mismatch where it settles a different one.
+  `crates/voltaic-parser/tests/cross_file_instance.rs` pins it beside the
+  same-file control. AGENTS.md's gotcha, the two `www` language pages, doc 96
+  §10 (new §10.5–§10.7) and register row 98 now say so, and also record that
+  leaf 3 is a predicate with no caller, leaf 6 is done in meaning
+  (`class Debug => Tally`), and §6's question is answered: `examples/template.vlt`
+  uses `FieldNames` and `Fields`, so it moves to `tests/unreachable/`.
+
+- **Every construct `docs/GRAMMAR.md` grades reachable is now exampled**
+  (Industrial/voltaic#181, child of #32, plan 99 criterion 7).
+  `construct_coverage.rs`'s `ALLOW` list is empty and `ALLOW_AT_MERGE` is 0.
+  The five rows it skipped now have running examples in the files the grammar
+  cites: a unit struct (`data Marker = Marker`) in `examples/data.vlt`, a raw
+  pointer read in an `unsafe` block in `examples/reachability.vlt`, and
+  `impl Trait` (argument and return), `dyn Trait` and a `move` closure in
+  `examples/generic.vlt`. The `move` row's citation moves from
+  `examples/async.vlt`, which never contained one, to `generic.vlt`'s `adder`,
+  and its witness now requires `move` followed by a lambda. All of it is
+  surface the current g2 seed already parses; no seed refresh.
+
 - **Plan 99's keyword cull and `r#` escaping are recorded**
   (Industrial/voltaic#179, child of #32). Doc 97 gains §10.46 (55 → 52
   keywords, 2dbd1af, and why `struct`/`enum`/`trait`/`await` stay) and §10.47
