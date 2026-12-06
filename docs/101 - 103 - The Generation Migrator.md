@@ -3,7 +3,7 @@
 Plan ID: `migrate`
 Depends on: 99, 102
 Milestone: 17 — *the turn*
-Status: `planned` — awaiting approval; §1.3 is the gate and it is the whole plan
+Status: `in-progress` — leaves 1, 3 and 6 and leaf 2's first transform done (§10.1, §10.7, §10.10, §10.15); leaves 2's other transforms, 4, 5, 7 and 8 remain (§10.4). §1.3 is the gate and it is the whole plan
 
 ---
 
@@ -292,7 +292,9 @@ collected — a migrator that walks files reaches every fixture there is.
 
 ## 10. Result
 
-In progress. **Leaf 1 is done**, and §2.1's corpus table is corrected.
+In progress. **Leaves 1, 3 and 6 are done, and leaf 2's first transform** — §10.1,
+§10.7, §10.15 and §10.10 — and §2.1's corpus table is corrected. §10.4 is what
+remains.
 
 ### 10.1 The classifier, and the number leaf 1 exists to produce
 
@@ -937,15 +939,109 @@ Two consequences:
   rather than at file 97, and the shape turns out to be "nearly everything is
   mechanical".
 
+### 10.15 Leaf 6: fourteen crates across the turn, and five defects the gate could not see
+
+All fourteen crates crossed to generation 2 in `321270c` … `eae08fc`, one commit
+per crate in `seed/GENERATION`'s dependency order — `voltaic-diag`, `-lexer`,
+`-ast`, `-lattice`, `-parser`, `-fmt`, `-fuzz`, `-bench`, `-mcp`, `-lsp`, `-emit`,
+`-driver`, `-cli`, `-seed` — each flipping its `GENERATION` line to `g2`, and
+every file gated to byte-identical generated Rust by leaf 3's `apply` before it
+was written. The transform applied is §10.14's `|>` collapse, together with the
+canonical form `voltaic_fmt::format` prints. Roughly 1,150 lines of `.vlt` were
+removed against 560 added, across 73 files; the emitter saved most (210 out, 83
+in), and `voltaic-fuzz` held no pipeline and crossed on the column alone.
+
+`VOLTAIC_MIGRATE_CRATE` scopes the **apply** path to one crate, which is what
+made one commit per crate possible (`321270c`). The gate path always covers the
+whole corpus, because a gate an environment variable can narrow is a weaker gate.
+
+**Doc 97 §2.2's accepted cost did not come due** (`321270c`). A mixed-generation
+corpus was predicted to break the gates that parse the compiler's own source.
+Measured instead, with one crate on `g2` and thirteen on `g1`, all five such gates
+passed with `ACCEPTS` left at `"g1"`, because the generation-2 spelling is
+additive — `x.f ()` and `x |> .f`, `name Type` and `name : Type`, are both live.
+So the migration ran with the full gate armed throughout; `support::mid_turn()`
+is kept as the escape hatch for a later surface change that is not additive.
+
+#### The five defects
+
+**Byte-identical generated Rust is necessary and not sufficient.** Each of these
+changed a *different* artifact — effect rows, modes, the formatter's output, the
+script's verdict — while the generated Rust stayed identical, so the identity
+gate passed every time and was right to. Each now has its own gate.
+
+1. **`infer_row` had no `Expr::Dot` arm** (`b1ae737`). `expr_row_with` fell to
+   `_ -> Row::empty ()` for a receiver-first call, discarding the receiver's
+   effects, the arguments' effects, the callee's row and `PANICKING` detection at
+   once. Found migrating `voltaic-lexer`: its sidecar's `lex`, `run` and `finish`
+   lost `mut last` when `self |> .end_of_line` became `self.end_of_line ()`.
+   Gate: `a_receiver_first_call_propagates_its_callees_row`.
+2. **`Expr::Field` swallowed its receiver's effects too** (`b1ae737`), which was
+   wrong in generation 1 as well and not migration-specific. `voltaic-parser`'s
+   `power` published no row at all because its tuple index ate both `binary_power`'s
+   `none` and `.expect`'s `panic`; it now reads `! none + panic`. `Expr::Index` was
+   fixed alongside. It was the only one of 110 sidecars that changed. The commit
+   also records a larger pre-existing gap it did not attempt: `Case`, `While`,
+   `For`, `Loop`, `Guard`, `Lambda`, `Tuple`, `List`, `Record` and others still
+   fall through to the empty row. Gate: `a_field_read_keeps_its_receivers_effects`.
+3. **`infer_mode` had no `Dot` arm in either of its two walks** (`b1042ca`):
+   `collect_calls` never recorded the `(method, receiver)` pair and `walk_expr`
+   never reached the receiver or the arguments, so every binder a receiver-first
+   call touched fell back to its default. Found when `voltaic-lexer`'s `push_blank`
+   moved from `start owned, end owned` to `shared, shared`. Of the three spellings,
+   receiver-first turned out to be the only one whose inferred modes match the
+   callee's; receiver-last over-claims the receiver and the pipeline under-claims
+   the argument. The receiver is walked as borrowed, not escaping: with that, all
+   110 committed sidecars regenerated unchanged, and `voltaic-lexer`'s changed
+   only once it migrated, each change a correction (`scan_hash` and `push_blank`
+   take `&mut self` and now read `unique`). Gate:
+   `a_receiver_first_call_infers_the_modes_the_callee_declares`.
+4. **`format` was not a fixpoint** (`b31cebf`, found at crate 5, `voltaic-parser`).
+   The pass builds `Dot { args: [] }`, the printer writes it as `recv.name ()`,
+   and that reparses as `Dot { args: [Unit] }`, which `takes_a_postfix` treated
+   differently — so each pass added one parenthesis per link. `no_real_arguments`
+   makes one `Unit` argument mean no arguments, as the emitter always had; a second
+   growth, around an ascribed receiver `(X : T)`, was fixed in the same commit. A
+   bad migration had shipped three commits earlier with the identity gate and
+   `formatting_preserves_meaning` both green, because the meaning *was* preserved.
+   Gate: `formatting_is_a_fixpoint_over_the_whole_corpus`.
+5. **The migration script's guard was inert** (`0da29eb`, crate 8,
+   `voltaic-bench`). It printed *"voltaic-bench holds no pipeline"* and then
+   migrated three files, because it grepped for `|>` after the pass had removed
+   them. It now samples before. Harmless here — it made a true check
+   unfalsifiable rather than letting a bad step through — but it is §2.3's first
+   trap in its non-destructive form.
+
+`eae08fc` states the outcome: every line of `seed/GENERATION` reads `g2`, which
+with `fixpoint` green on g2 from clean clones met row 102 §3.1's preconditions,
+and `voltaic-g1.wasm` was then retired (`5be34a7`, doc 89 row 102). Not unblocked
+by it: doc 97 §1.3's deletion 3 still cannot break a `.` chain across lines
+(§10.14), and `std` receivers still do not classify.
+
+These defects were recorded only in the commit messages above until this section;
+doc 89's row 103 cites it.
+
 ### 10.4 What remains
 
-Leaves 2–8 need row 99's surface: there is nothing to translate *to* until the
-generation-2 spelling exists. Leaf 3's identity gate is the one that could be
-built next without it — the gate is "generate from the migrated source, diff
-against the generation-1 output, byte-identical or reject" — and an identity
-transform is a valid degenerate case to test it against. It is not built here
-because a gate with nothing to gate invites being weakened later to let the first
-real migration through, which is the opposite of §2.3's first trap.
+*This section said, until leaf 6 was recorded, that leaf 3's identity gate was
+not built because a gate with nothing to gate invites being weakened. Leaf 3 is
+built — `gate` and `apply` in `crates/voltaic-driver/vlt/migrate.vlt`,
+`crates/voltaic-driver/tests/identity_gate.rs`, `214699e`, §10.7 — and leaf 6 is
+the migration it gated (§10.15).*
+
+What is left:
+
+- **Leaf 2's other transforms** — waves 2, 3 (the receiver-order half), 4, 6, 7
+  and 8 — have no target surface until row 99's waves land.
+- **Leaf 4** (the review class: translate, mark, report) is not built.
+- **Leaf 5**'s per-construct guidance is in `docs/MIGRATION.md` §6, but *"report
+  and stop"* has no tool until leaf 8.
+- **Leaf 7** (pass 2, simplification) is not built.
+- **Leaf 8**, the user-facing `voltaic migrate`, is not built, and neither is the
+  `.sdx` deprecation note that names it. **`docs/MIGRATION.md` §1 documents
+  `voltaic migrate`, `--dry-run` and `--simplify` as if they shipped; none does** —
+  `crates/voltaic-cli/vlt/run.vlt` dispatches no `migrate` command. §1 is left as
+  written until leaf 8's scope is decided (Industrial/voltaic#35, question 2).
 
 *Still to fill when leaves 2–8 land: the `manual` file list and how each was
 resolved; the load-bearing-annotation percentage per crate from pass 2; the
