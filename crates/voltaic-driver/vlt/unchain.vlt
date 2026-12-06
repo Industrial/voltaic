@@ -91,7 +91,7 @@ chain_of expr =
       return None
     guard .as_slice params is [param] else
       return None
-    if param.is_mut || .is_some param.ty || leaves body
+    if .is_some param.ty || leaves body
       return None
     binder = .clone param.name
     if inner.0 == "filter"

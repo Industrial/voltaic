@@ -92,8 +92,6 @@ parameters : &FnDecl -> &Scope -> Result<String, String>
 parameters decl scope =
   mut out = String::new ()
   for param in &decl.sig.params
-    if param.is_mut
-      return Err (String::from "a `mut` parameter has no model")
     name = &param.name.text
     case &param.ty of
       Some ty ->
