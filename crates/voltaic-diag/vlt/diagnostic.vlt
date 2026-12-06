@@ -30,6 +30,7 @@ export data Diagnostic {
   export message String,
   export span Span,
   export related Vec<(Span, String)>,
+  export notes Vec<String>,
   export help Option<String>,
   export path String,
   export source String,

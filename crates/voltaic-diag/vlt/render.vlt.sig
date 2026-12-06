@@ -6,8 +6,9 @@ caret_width : &str -> Span -> usize @ source shared, span shared
 line_col : &str -> usize -> (usize, usize) @ source shared, offset shared
 snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)> ! none @ source shared, line owned, col owned
 plain_one : &Diagnostic -> String @ d shared
+explained : &Diagnostic -> Option<String> ! none @ d shared
 graphical_one : &Diagnostic -> String @ d shared
-new : &Diagnostic -> Reportable @ d shared
+new : &Diagnostic -> Reportable @ d owned
 fmt : Reportable -> &mut Formatter<'_> -> Result @ self shared, f shared
 fmt : Reportable -> &mut Formatter<'_> -> Result @ self shared, f shared
 code : Reportable -> Option<Box<dyn Display + '_>> ! none @ self shared

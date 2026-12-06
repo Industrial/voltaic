@@ -12,6 +12,7 @@ lint path source program =
     message,
     span,
     related = Vec::new (),
+    notes = Vec::new (),
     help = Some help,
     path = shown.clone (),
     source = source.to_string (),

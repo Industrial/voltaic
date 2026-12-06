@@ -11,4 +11,5 @@ warning[VLT1004]: `wrong` cannot be both bool and u64
    |
 19 | wrong = true
    |       ^^^^^^ inferred bool here, an equation's body returns this
-  = help: pinned by an ascription. Run `voltaic sig --why wrong` for the constraint chain.
+  = `wrong`'s inferred signature is `bool`
+  = help: pinned by an ascription. Either change `u64` in the ascription to `bool`, or change the expression it pins to a value of type `u64`. Run `voltaic sig --why wrong` for the constraint chain.

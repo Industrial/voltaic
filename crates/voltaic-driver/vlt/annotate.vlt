@@ -185,6 +185,7 @@ refusals path source open =
       message = refusal_message one,
       span = one.span,
       related = Vec::new (),
+      notes = Vec::new (),
       help = Some $ refusal_help one,
       path = shown.clone (),
       source = source.to_string (),

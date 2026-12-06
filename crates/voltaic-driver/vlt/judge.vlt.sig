@@ -6,5 +6,7 @@ stated : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Outcome -> String
 sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec<(Span, String)> @ store shared, at_index shared, obligation shared, outcome shared, at owned
 opposing : &voltaic_lattice::Store -> usize -> Option<(Span, String)> ! none @ store shared, at_index shared
 shares : &[voltaic_lattice::Variable] -> &voltaic_lattice::Constraint -> bool @ wanted shared, candidate shared
-advice : Option<&Inferred> -> &voltaic_lattice::Provenance -> String @ owner shared, provenance shared
+signature : &Inferred -> &voltaic_lattice::Outcome -> String @ definition shared, outcome shared
+inferred_signature : Option<&Inferred> -> &voltaic_lattice::Outcome -> Vec<String> @ owner shared, outcome shared
+advice : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String @ owner shared, obligation shared, provenance shared, outcome shared
 judgements : &Program -> Vec<(String, String)> @ program shared

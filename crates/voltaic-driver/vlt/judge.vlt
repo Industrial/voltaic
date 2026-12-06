@@ -1,7 +1,7 @@
 import std::path::Path
 import voltaic_ast::{Program, Span}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
-import voltaic_lattice::{Inferred, Obligation}
+import voltaic_lattice::{Inferred, Obligation, Reason}
 
 export judge : &Path -> &str -> &Program -> Vec<Diagnostic>
 judge path source program =
@@ -19,7 +19,8 @@ judge path source program =
         message = stated owner (&held.obligation) (&outcome),
         span = boundary owner held.provenance.span,
         related = sides (&found.store) failure.at (&held.obligation) (&outcome) held.provenance.span,
-        help = Some $ advice owner (&held.provenance),
+        notes = inferred_signature owner (&outcome),
+        help = Some $ advice owner (&held.obligation) (&held.provenance) (&outcome),
         path = shown.clone (),
         source = source.to_string (),
       })
@@ -82,13 +83,30 @@ shares wanted candidate =
       return true
   false
 
-advice : Option<&Inferred> -> &voltaic_lattice::Provenance -> String
-advice owner provenance =
-  reason = provenance.reason.phrasing ()
+signature : &Inferred -> &voltaic_lattice::Outcome -> String
+signature definition outcome =
+  resolved = definition.judged outcome
+  if definition.row.is_empty ()
+    return resolved.to_string ()
+  format! \-> "#{resolved} ! #{definition.row}"
+
+inferred_signature : Option<&Inferred> -> &voltaic_lattice::Outcome -> Vec<String>
+inferred_signature owner outcome =
+  mut found = Vec::new ()
   if owner is Some definition
-    format! \-> "#{reason}. Run `voltaic sig --why #{definition.name}` for the constraint chain."
+    found.push (format! \-> "`#{definition.name}`'s inferred signature is `#{(signature definition outcome)}`")
+  found
+
+advice : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String
+advice owner obligation provenance outcome =
+  reason = provenance.reason.phrasing ()
+  why = if owner is Some definition
+    format! \-> "Run `voltaic sig --why #{definition.name}` for the constraint chain."
   else
-    format! \-> "#{reason}. Run `voltaic sig --why` for the constraint chain."
+    "Run `voltaic sig --why` for the constraint chain.".to_string ()
+  if provenance.reason == Reason::Ascribed && obligation is Obligation::Unify { left, right, .. }
+    return format! \-> "#{reason}. Either change `#{(.resolved right outcome)}` in the ascription to `#{(.resolved left outcome)}`, or change the expression it pins to a value of type `#{(.resolved right outcome)}`. #{why}"
+  format! \-> "#{reason}. #{why}"
 
 export judgements : &Program -> Vec<(String, String)>
 judgements program =
@@ -96,12 +114,7 @@ judgements program =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut shown = Vec::new ()
   for definition in found.definitions.iter ()
-    resolved = definition.judged (&outcome)
-    row = if definition.row.is_empty ()
-      String::new ()
-    else
-      format! \-> " ! #{definition.row}"
-    shown.push (definition.name.clone (), format! \-> "#{resolved}#{row}")
+    shown.push (definition.name.clone (), signature definition (&outcome))
   shown
 
 test "a program with no contradiction gets no judgement diagnostic"
@@ -155,6 +168,26 @@ test "the help names the definition and the command that explains it"
   found = judge (Path::new "probe.vlt") source (&program)
   help = found[0].help.clone ().expect "a help line"
   assert! \-> help.contains "sig --why wrong" \-> "#{help}"
+
+test "an ascription conflict names both edits that would resolve it"
+  source = "wrong : u64\nwrong = true\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = judge (Path::new "probe.vlt") source (&program)
+  help = found[0].help.clone ().expect "a help line"
+  assert! \-> help.contains "change `u64` in the ascription to `bool`" \-> "#{help}"
+  assert! \-> help.contains "change the expression it pins to a value of type `u64`" \-> "#{help}"
+
+test "a judgement states the inferred signature the author did not write"
+  source = "wrong : u64\nwrong = true\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = judge (Path::new "probe.vlt") source (&program)
+  assert_eq! \-> found[0].notes \-> vec! \-> "`wrong`'s inferred signature is `bool`".to_string ()
+
+test "a function's inferred signature is stated whole"
+  source = "f : u64 -> u64\nf n = true\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = judge (Path::new "probe.vlt") source (&program)
+  assert! \-> found[0].notes[0].starts_with "`f`'s inferred signature is `u64 -> bool" \-> "#{found[0].notes:?}"
 
 test "judgements are reported per definition"
   source = "twice : u64 -> u64\ntwice n = n + n\nthrice : u64 -> u64\nthrice n = n + n + n\n"
