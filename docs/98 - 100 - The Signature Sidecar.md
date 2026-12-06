@@ -523,4 +523,6 @@ cannot show it because every published definition there is signed, and the
 `export` of a signed definition lives on the signature line, which survives.
 Filed as Industrial/voltaic#170; the fixture directory is excluded from
 `vlt-fmt.sh` until it is fixed, because formatting it would turn the positive
-control into a private method the flag rightly ignores.
+control into a private method the flag rightly ignores. Fixed by #170: the
+formatter now writes the visibility before the first equation of an unsigned
+definition, and the exclusion is gone.
