@@ -112,6 +112,8 @@ owner_of resolved = case resolved of
       return owner_of $ &args[0]
     if name == "&mut" && args.len () == 1
       return owner_of $ &args[0]
+    if name == crate::ty::TUPLE
+      return None
     Some $ name.clone ()
   _ ->
     None

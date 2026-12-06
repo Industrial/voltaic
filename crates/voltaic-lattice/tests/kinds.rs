@@ -134,9 +134,12 @@ fn a_template_reads_as_an_application_only_under_its_bound() {
   let written = both.sig.ret.as_ref().expect("both has a written return");
   assert_eq!(
     read_under(written, &under),
-    Ty::apply(m, vec![Ty::named("(A, B)")])
+    Ty::apply(m, vec![Ty::tuple(vec![Ty::named("A"), Ty::named("B")])])
   );
-  assert_eq!(read(written), Ty::applied("M", vec![Ty::named("(A, B)")]));
+  assert_eq!(
+    read(written),
+    Ty::applied("M", vec![Ty::tuple(vec![Ty::named("A"), Ty::named("B")])])
+  );
 }
 
 #[test]

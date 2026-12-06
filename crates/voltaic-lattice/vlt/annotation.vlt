@@ -13,6 +13,13 @@ write_type t = case t of
   Ty::Con { name, args, .. } ->
     if name == crate::ty::ARROW
       return None
+    if name == crate::ty::TUPLE
+      mut parts = Vec::new ()
+      for a in args.iter ()
+        parts.push (write_type a)?
+      if parts.len () == 1
+        return Some $ format! \-> "(#{parts[0]},)"
+      return Some $ format! \-> "(#{(.join ", " (.as_slice parts))})"
     if args.is_empty ()
       return Some $ name.clone ()
     if (name == "&" || name == "&mut") && args.len () == 1
@@ -67,6 +74,8 @@ from_text_under text constructors =
     return Ty::arrow left right
   if trimmed.starts_with '(' && trimmed.ends_with ')'
     inner = trimmed[1..trimmed.len () - 1].trim ()
+    if balanced inner && has_top_comma inner && !inner.contains '\''
+      return Ty::tuple $ split_arguments inner constructors
     if balanced inner && (split_arrow inner).is_some ()
       return from_text_under inner constructors
   if trimmed.starts_with '&'
@@ -142,7 +151,7 @@ split_arguments body constructors =
     byte = bytes[index]
     if byte == b'<' || byte == b'(' || byte == b'['
       depth += 1
-    if byte == b'>' || byte == b')' || byte == b']'
+    if closes bytes index
       depth -= 1
     if depth == 0 && byte == b','
       parts.push (from_text_under (body[start..index].trim ()) constructors)
@@ -151,6 +160,31 @@ split_arguments body constructors =
   if start < bytes.len ()
     parts.push (from_text_under (body[start..bytes.len ()].trim ()) constructors)
   parts
+
+has_top_comma : &str -> bool
+has_top_comma text =
+  mut depth = 0
+  mut index = 0
+  bytes = text.as_bytes ()
+  while index < bytes.len ()
+    byte = bytes[index]
+    if byte == b'<' || byte == b'(' || byte == b'['
+      depth += 1
+    if closes bytes index
+      depth -= 1
+    if depth == 0 && byte == b','
+      return true
+    index += 1
+  false
+
+closes : &[u8] -> usize -> bool
+closes bytes index = case bytes[index] of
+  b')' or b']' ->
+    true
+  b'>' ->
+    index == 0 || bytes[index - 1] != b'-'
+  _ ->
+    false
 
 test "a nullary constructor writes as its name"
   assert_eq! \-> write_type $ &Ty::named "u64" \-> Some $ "u64".to_string ()
@@ -237,7 +271,7 @@ test "a lifetime is dropped, because Lattice does not infer lifetimes"
 test "an application of a named constructor variable reads as an application"
   m = crate::variable::Variable::new 0
   under = vec! \-> ("M".to_string (), m)
-  assert_eq! \-> from_text_under "M<(A, B)>" (under.as_slice ()) \-> Ty::apply m (vec! \-> Ty::named "(A, B)")
+  assert_eq! \-> from_text_under "M<(A, B)>" (under.as_slice ()) \-> Ty::apply m (vec! \-> Ty::tuple $ vec! \-> Ty::named "A" \-> Ty::named "B")
   assert_eq! \-> from_text_under "A -> M<B>" (under.as_slice ()) \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
   assert_eq! \-> from_text_under "Vec<M<u8>>" (under.as_slice ()) \-> Ty::applied "Vec" (vec! \-> Ty::apply m (vec! \-> Ty::named "u8"))
 
@@ -263,7 +297,28 @@ test "a parenthesised arrow reads as the arrow, so a printed type reads back"
   assert_eq! \-> printed \-> "(char -> bool) -> Span"
   assert_eq! \-> from_text "impl Fn(char) -> bool" \-> from_text "(char -> bool)"
   assert_eq! \-> from_text $ printed.as_str () \-> Ty::arrow (from_text "char -> bool") (Ty::named "Span")
-  assert_eq! \-> from_text "(u8, u8)" \-> Ty::named "(u8, u8)"
+  assert_eq! \-> from_text "(u8, u8)" \-> Ty::tuple $ vec! \-> Ty::named "u8" \-> Ty::named "u8"
+
+test "a tuple reads element by element and writes back the way Rust spells it"
+  pair = from_text "(u32, Option<(bool, char)>)"
+  assert_eq! \-> pair \-> Ty::tuple $ vec! \-> Ty::named "u32" \-> Ty::applied "Option" (vec! \-> Ty::tuple $ vec! \-> Ty::named "bool" \-> Ty::named "char")
+  assert_eq! \-> write_type $ &pair \-> Some $ "(u32, Option<(bool, char)>)".to_string ()
+  assert_eq! \-> pair.to_string () \-> "(u32, Option<(bool, char)>)"
+
+test "a one-element tuple keeps its trailing comma"
+  single = from_text "(u8,)"
+  assert_eq! \-> single \-> Ty::tuple $ vec! \-> Ty::named "u8"
+  assert_eq! \-> write_type $ &single \-> Some $ "(u8,)".to_string ()
+
+test "an arrow inside a tuple element does not end the element early"
+  assert_eq! \-> from_text "(impl Fn(u8) -> u8, bool)" \-> Ty::tuple $ vec! \-> Ty::arrow (Ty::named "u8") (Ty::named "u8") \-> Ty::named "bool"
+
+test "a tuple that names a lifetime keeps its written text, which reading a reference would drop"
+  assert_eq! \-> from_text "(&'static str, String)" \-> Ty::named "(&'static str, String)"
+
+test "a tuple with a hole in it has no Rust spelling yet"
+  open = Ty::tuple $ vec! \-> Ty::named "u8" \-> Ty::hole $ crate::variable::Variable::new 0
+  assert_eq! \-> write_type $ &open \-> None
 
 test "an impl Fn with no arguments, or no return, keeps its old reading"
   assert_eq! \-> from_text "impl Fn() -> u8" \-> Ty::arrow (Ty::named "impl Fn()") (Ty::named "u8")

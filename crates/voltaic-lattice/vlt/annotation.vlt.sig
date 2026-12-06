@@ -10,3 +10,5 @@ balanced : &str -> bool @ text shared
 without_lifetime : &str -> &str @ text owned
 split_arrow : &str -> Option<usize> ! none @ text shared
 split_arguments : &str -> &[(String, Variable)] -> Vec<Ty> @ body shared, constructors shared
+has_top_comma : &str -> bool @ text shared
+closes : &[u8] -> usize -> bool @ bytes shared, index shared
