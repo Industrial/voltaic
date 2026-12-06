@@ -1,0 +1,22 @@
+data Counter {
+  value u32,
+}
+
+instance Counter
+  bump self =
+    self.value += 1
+    self.value
+  in_binding self =
+    first = self.bump ()
+    first + self.value
+  in_condition self =
+    if self.bump () > 2
+      true
+    else
+      false
+  in_break self =
+    loop
+      break self.bump ()
+  only_read self =
+    seen = self.value
+    seen + 1
