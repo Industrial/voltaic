@@ -167,6 +167,41 @@ fn a_parameter_that_is_assigned_through_infers_unique() {
   assert_eq!(found.modes, vec![("c".to_string(), Mode::Unique)]);
 }
 
+/// A use inside a statement's own sub-expression demands what it would demand
+/// anywhere else (Industrial/voltaic#198).
+///
+/// `infer_mode` walked a binding's value only when the binding had an `else`
+/// tail, and never walked an `if` condition or a `break` value, so
+/// `first = self.bump ()` raised nothing and the member was emitted with
+/// `&self`, which rustc rejects as E0596. Doc 97 §10.49 recorded the binding
+/// half when #189 deleted `guard`. `only_read` is the control: walking a
+/// binding's value must not raise a binder that is only read there.
+#[test]
+fn a_use_inside_a_statement_raises_the_receiver() {
+  let report = report_of("crates/voltaic-lattice/tests/modes/statement_forms.vlt");
+  let receiver = |name: &str| {
+    report
+      .find(name)
+      .unwrap_or_else(|| panic!("{name} should be inferred"))
+      .modes
+      .iter()
+      .find(|(n, _)| n == "self")
+      .map(|(_, m)| *m)
+  };
+  for name in ["in_binding", "in_condition", "in_break"] {
+    assert_eq!(
+      receiver(name),
+      Some(Mode::Unique),
+      "{name} calls the `&mut self` member `bump` inside a statement, so its receiver is unique"
+    );
+  }
+  assert_eq!(
+    receiver("only_read"),
+    Some(Mode::Shared),
+    "a binding whose value only reads the receiver leaves it shared"
+  );
+}
+
 #[test]
 fn the_lattice_is_a_three_element_chain() {
   assert!(Mode::Shared < Mode::Unique && Mode::Unique < Mode::Owned);
