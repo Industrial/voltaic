@@ -21,7 +21,8 @@ lean_command args =
     Some target ->
       written = target.display ().to_string ()
       (.map_err (\e -> format! \-> "error: cannot write #{written}: #{e}") (std::fs::write target (&result.text)))?
-    None -> print! \-> "#{result.text}"
+    None ->
+      print! \-> "#{result.text}"
   eprintln! \-> "#{(summary (&result))}"
   Ok ()
 
@@ -46,8 +47,10 @@ summary result =
   mut out = format! \-> "lean: #{(.modelled result)} modelled, #{(.skipped result)} not modelled"
   for outcome in &result.outcomes
     case &outcome.reason of
-      Some reason -> .push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}") out
-      None -> ()
+      Some reason ->
+        .push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}") out
+      None ->
+        ()
   out
 
 export(crate) data LeanArgs {
@@ -72,13 +75,17 @@ parse_lean_args args =
       wants_out := false
       continue
     case .as_str arg of
-      "--out" -> wants_out := true
-      "--plain" -> plain := true
-      "--prelude" -> prelude := true
+      "--out" ->
+        wants_out := true
+      "--plain" ->
+        plain := true
+      "--prelude" ->
+        prelude := true
       flag | .starts_with '-' flag ->
         help = usage ()
         return Err (format! \-> "error: unknown flag `#{flag}`\n\n#{help}")
-      path -> input := Some (PathBuf::from path)
+      path ->
+        input := Some (PathBuf::from path)
 
   if wants_out
     return Err (String::from "error: --out needs a path")

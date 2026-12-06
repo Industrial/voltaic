@@ -31,8 +31,10 @@ described ma mb =
     b <- mb
     pure (a + b)
   case total of
-    Some n -> format! \-> "sum #{n}"
-    None -> String::from "nothing"
+    Some n ->
+      format! \-> "sum #{n}"
+    None ->
+      String::from "nothing"
 
 paired : Option<u8> -> Option<char> -> Option<(u8, char)>
 paired x y = both x y

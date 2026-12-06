@@ -29,7 +29,8 @@ scan_byte cur =
       (scan_escape cur)?
     else
       case .bump cur of
-        Some c -> c
+        Some c ->
+          c
         None ->
           return Err (LexError {
             code = Code::UnterminatedByteLiteral,
@@ -45,7 +46,8 @@ scan_byte cur =
         span = (start, .pos cur),
       })
     value = case u8::try_from (u32::from ch) of
-      Ok v -> v
+      Ok v ->
+        v
       Err _ ->
         return Err (LexError {
           code = Code::UnterminatedByteLiteral,
@@ -90,8 +92,10 @@ scan_comment rest =
     return Some (TriviaKind::InnerDocComment, 4)
 
   opens = case .next (.chars after) of
-    None -> true
-    Some c -> .is_whitespace c || c == '-'
+    None ->
+      true
+    Some c ->
+      .is_whitespace c || c == '-'
   opens.then_some (TriviaKind::LineComment, 2)
 
 test "a dash dash space opens a line comment"
@@ -151,7 +155,8 @@ scan_escape cur =
   start = cur.pos ().saturating_sub 1
 
   ch = case .bump cur of
-    Some c -> c
+    Some c ->
+      c
     None ->
       return Err (LexError {
         code = Code::UnknownEscape,
@@ -161,14 +166,22 @@ scan_escape cur =
       })
 
   decoded : Result<char, String> = case ch of
-    'n' -> Ok '\n'
-    'r' -> Ok '\r'
-    't' -> Ok '\t'
-    '0' -> Ok '\0'
-    '\\' -> Ok '\\'
-    '"' -> Ok '"'
-    '\'' -> Ok '\''
-    '#' -> Ok '#'
+    'n' ->
+      Ok '\n'
+    'r' ->
+      Ok '\r'
+    't' ->
+      Ok '\t'
+    '0' ->
+      Ok '\0'
+    '\\' ->
+      Ok '\\'
+    '"' ->
+      Ok '"'
+    '\'' ->
+      Ok '\''
+    '#' ->
+      Ok '#'
     'x' ->
       at = .pos cur
       .bump cur
@@ -178,8 +191,10 @@ scan_escape cur =
         Err $ .to_string "`\\x` takes exactly two hexadecimal digits"
       else
         case u8::from_str_radix text 16 of
-          Ok v -> Ok $ char::from v
-          Err _ -> Err $ format! \-> "`\\x#{text}` is not a valid byte escape"
+          Ok v ->
+            Ok $ char::from v
+          Err _ ->
+            Err $ format! \-> "`\\x#{text}` is not a valid byte escape"
     'u' ->
       if !.eat "{" cur
         Err $ .to_string "`\\u` must be followed by `{`"
@@ -190,21 +205,27 @@ scan_escape cur =
           Err $ .to_string "unterminated `\\u{…}` escape"
         else
           case u32::from_str_radix (&text) 16 of
-            Err _ -> Err $ format! \-> "`\\u{#{text}}` is not valid hexadecimal"
+            Err _ ->
+              Err $ format! \-> "`\\u{#{text}}` is not valid hexadecimal"
             Ok value ->
               case char::from_u32 value of
-                Some c -> Ok c
-                None -> Err $ format! \-> "`\\u{#{text}}` is not a Unicode scalar value"
-    other -> Err $ format! \-> "unknown escape sequence `\\#{other}`"
+                Some c ->
+                  Ok c
+                None ->
+                  Err $ format! \-> "`\\u{#{text}}` is not a Unicode scalar value"
+    other ->
+      Err $ format! \-> "unknown escape sequence `\\#{other}`"
 
   case decoded of
-    Ok c -> Ok c
-    Err message -> Err (LexError {
-      code = Code::UnknownEscape,
-      help = None,
-      message,
-      span = (start, .pos cur),
-    })
+    Ok c ->
+      Ok c
+    Err message ->
+      Err (LexError {
+        code = Code::UnknownEscape,
+        help = None,
+        message,
+        span = (start, .pos cur),
+      })
 
 #[cfg(test)]
 decode : &str -> Result<char, String>
@@ -237,10 +258,14 @@ scan_number cur =
   if .peek cur == Some '0'
     radix = (cur.peek_at 1).unwrap_or '\0'
     pair : (&str, fn(char) -> bool) = case radix of
-      'x' or 'X' -> ("hexadecimal", \c -> .is_ascii_hexdigit c)
-      'o' or 'O' -> ("octal", \c -> .contains (&c) ('0' ..= '7'))
-      'b' or 'B' -> ("binary", \c -> c == '0' || c == '1')
-      _ -> ("", \_c -> false)
+      'x' or 'X' ->
+        ("hexadecimal", \c -> .is_ascii_hexdigit c)
+      'o' or 'O' ->
+        ("octal", \c -> .contains (&c) ('0'..='7'))
+      'b' or 'B' ->
+        ("binary", \c -> c == '0' || c == '1')
+      _ ->
+        ("", \_c -> false)
     name = pair.0
     valid = pair.1
     if !.is_empty name
@@ -269,14 +294,18 @@ scan_number cur =
     .eat_while (\c -> .is_ascii_digit c || c == '_') cur
 
   exponent = case .peek cur of
-    Some 'e' or Some 'E' -> true
-    _ -> false
+    Some 'e' or Some 'E' ->
+      true
+    _ ->
+      false
   if exponent && .is_some_and (\c -> .is_ascii_digit c || c == '+' || c == '-') (.peek_at 1 cur)
     is_float := true
     .bump cur
     signed = case .peek cur of
-      Some '+' or Some '-' -> true
-      _ -> false
+      Some '+' or Some '-' ->
+        true
+      _ ->
+        false
     if signed
       .bump cur
     digits = .eat_while (\c -> .is_ascii_digit c || c == '_') cur
@@ -465,7 +494,8 @@ scan_quote cur =
     Some ch | .peek cur == Some '\'' ->
       .bump cur
       return Ok (TokenKind::Char ch)
-    _ -> ()
+    _ ->
+      ()
 
   cur.reset_to mark
   .bump cur
@@ -557,7 +587,8 @@ scan_token_tree cur =
   loop
     at = .pos cur
     ch = case .bump cur of
-      Some c -> c
+      Some c ->
+        c
       None ->
         return Err (LexError {
           code = Code::UnbalancedDelimiter,
@@ -566,9 +597,12 @@ scan_token_tree cur =
           span = (start, start + 1),
         })
     case ch of
-      '(' -> .push ')' closers
-      '[' -> .push ']' closers
-      '{' -> .push '}' closers
+      '(' ->
+        .push ')' closers
+      '[' ->
+        .push ']' closers
+      '{' ->
+        .push '}' closers
       ')' or ']' or '}' ->
         expected = .pop closers
         if expected != Some ch
@@ -581,14 +615,19 @@ scan_token_tree cur =
           })
         if .is_empty closers
           return Ok ()
-      '"' -> (skip_rust_string cur at)?
-      '\'' -> skip_rust_quote cur
+      '"' ->
+        (skip_rust_string cur at)?
+      '\'' ->
+        skip_rust_quote cur
       '/' | .peek cur == Some '/' ->
         .eat_while (!= '\n') cur
         ()
-      '/' | .peek cur == Some '*' -> (skip_rust_block_comment cur at)?
-      c | is_ident_start c -> (skip_rust_word cur at)?
-      _ -> ()
+      '/' | .peek cur == Some '*' ->
+        (skip_rust_block_comment cur at)?
+      c | is_ident_start c ->
+        (skip_rust_word cur at)?
+      _ ->
+        ()
 
 skip_rust_string : &mut Cursor<'_> -> usize -> Result<(), LexError>
 skip_rust_string cur start =
@@ -599,7 +638,8 @@ skip_rust_string cur start =
         ()
       Some '"' ->
         return Ok ()
-      Some _ -> ()
+      Some _ ->
+        ()
       None ->
         return Err (LexError {
           code = Code::UnterminatedString,
@@ -659,7 +699,7 @@ skip_rust_word cur start =
     hashes += 1
   if .peek_at hashes cur != Some '"'
     return Ok ()
-  for _step in 0 ..= hashes
+  for _step in 0..=hashes
     .bump cur
   pad = .repeat hashes "#"
   closing = format! \-> "\"#{pad}"
@@ -741,7 +781,7 @@ split_parts body base =
       open = bounds.0
       close = bounds.1
 
-      inner = (body.get (open .. close)).unwrap_or ""
+      inner = (body.get (open..close)).unwrap_or ""
       split = split_format_spec inner
       expr = split.0
       spec = split.1
@@ -771,7 +811,8 @@ skip_interpolation cur base =
   mut depth : i32 = 1
   while depth > 0
     ch = case .bump cur of
-      Some c -> c
+      Some c ->
+        c
       None ->
         return Err (LexError {
           code = Code::UnterminatedInterpolation,
@@ -780,8 +821,10 @@ skip_interpolation cur base =
           span = (base + start, base + .pos cur),
         })
     case ch of
-      '{' -> depth += 1
-      '}' -> depth -= 1
+      '{' ->
+        depth += 1
+      '}' ->
+        depth -= 1
       '"' ->
         loop
           case .bump cur of
@@ -797,8 +840,10 @@ skip_interpolation cur base =
               ()
             Some '"' ->
               break
-            Some _ -> ()
-      _ -> ()
+            Some _ ->
+              ()
+      _ ->
+        ()
   Ok (body_start, .pos cur - 1)
 
 export(crate) split_format_spec : &str -> (&str, Option<&str>)
@@ -810,17 +855,20 @@ split_format_spec body =
   while i < .len bytes
     byte = (bytes.get i).copied ().unwrap_or 0
     case byte of
-      b'(' or b'[' or b'{' -> depth += 1
-      b')' or b']' or b'}' -> depth -= 1
+      b'(' or b'[' or b'{' ->
+        depth += 1
+      b')' or b']' or b'}' ->
+        depth -= 1
       b':' | depth == 0 ->
         if .get (i + 1) bytes == Some (&b':')
           i += 2
           continue
         len = .len body
-        head = (body.get (0 .. i)).unwrap_or ""
-        tail = (body.get (i + 1 .. len)).unwrap_or ""
+        head = (body.get (0..i)).unwrap_or ""
+        tail = (body.get (i + 1..len)).unwrap_or ""
         return (head, Some tail)
-      _ -> ()
+      _ ->
+        ()
     i += 1
   (body, None)
 

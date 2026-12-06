@@ -42,14 +42,19 @@ parse_gen_args args =
   mut plain = false
   for arg in args
     case .as_str arg of
-      "--workspace" -> workspace := true
-      "--check" -> check := true
-      "--rustfmt" -> rustfmt := true
-      "--plain" -> plain := true
+      "--workspace" ->
+        workspace := true
+      "--check" ->
+        check := true
+      "--rustfmt" ->
+        rustfmt := true
+      "--plain" ->
+        plain := true
       flag | .starts_with '-' flag ->
         help = usage ()
         return Err (format! \-> "error: unknown flag `#{flag}`\n\n#{help}")
-      path -> paths.push (PathBuf::from path)
+      path ->
+        paths.push (PathBuf::from path)
   if workspace
     if !.is_empty paths
       return Err (.to_string "error: `gen --workspace` takes no paths; it finds the workspace above the current directory")
@@ -97,7 +102,8 @@ gen_command args =
         return Err (format! \-> "error: refusing to overwrite #{shown}: it has no .rs.map beside it, so voltaic did not write it")
       label = shown_under (&source) (.as_deref job.base)
       case voltaic_driver::emit_file (&source) (&label) of
-        Err found -> .extend found diagnostics
+        Err found ->
+          .extend found diagnostics
         Ok emitted ->
           .extend (.clone emitted.warnings) warnings
           (write_pair (&target) (&emitted) parsed.rustfmt parsed.check (&mut tally))?

@@ -47,9 +47,12 @@ rendered index store source =
 
 export summarise : &Obligation -> String
 summarise obligation = case obligation of
-  Obligation::Unify { left, right, .. } -> format! \-> "#{left} must equal #{right}"
-  Obligation::Member { recv, name, result, .. } -> format! \-> "#{recv} must have `#{name}` of type #{result}"
-  Obligation::Callable { callee, args, result, .. } -> format! \-> "#{callee} must be callable with #{(.len args)} argument(s), returning #{result}"
+  Obligation::Unify { left, right, .. } ->
+    format! \-> "#{left} must equal #{right}"
+  Obligation::Member { recv, name, result, .. } ->
+    format! \-> "#{recv} must have `#{name}` of type #{result}"
+  Obligation::Callable { callee, args, result, .. } ->
+    format! \-> "#{callee} must be callable with #{(.len args)} argument(s), returning #{result}"
 
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()

@@ -53,55 +53,104 @@ export data Code
 instance Code
   export number : self -> u16
   number self = case self of
-    Code::TabIndent -> 1
-    Code::InconsistentDedent -> 2
-    Code::UnterminatedString -> 3
-    Code::UnterminatedRawString -> 4
-    Code::UnterminatedInterpolation -> 5
-    Code::UnterminatedFence -> 6
-    Code::UnterminatedAttribute -> 7
-    Code::UnterminatedByteLiteral -> 8
-    Code::UnknownEscape -> 9
-    Code::MalformedNumber -> 10
-    Code::UnexpectedCharacter -> 11
-    Code::UnbalancedDelimiter -> 12
-    Code::BadQuote -> 13
-    Code::ExpectedToken -> 101
-    Code::ExpectedExpression -> 102
-    Code::ExpectedName -> 103
-    Code::ExpectedType -> 104
-    Code::EmptyBody -> 105
-    Code::ModuleScopeBinding -> 106
-    Code::EllipsisRestPattern -> 108
-    Code::NestingTooDeep -> 109
-    Code::SpacedPathSeparator -> 110
-    Code::NewtypeShape -> 111
-    Code::LocalTest -> 112
-    Code::UnitTail -> 113
-    Code::ReservedWord -> 114
-    Code::MethodCallSyntax -> 115
-    Code::PipelineSection -> 116
-    Code::OptionalChaining -> 117
-    Code::RetiredSpelling -> 118
-    Code::WhereGroupShape -> 119
-    Code::BoundClauseShape -> 120
-    Code::PatternSynonymShape -> 121
-    Code::DeriveTemplateShape -> 122
-    Code::UndeclaredOperator -> 123
-    Code::OperatorPrecedence -> 124
-    Code::NonAssociativeOperator -> 125
-    Code::OperatorShape -> 126
-    Code::OverShape -> 127
-    Code::SignatureNotInferred -> 128
-    Code::KindShape -> 129
-    Code::InstanceUnresolved -> 130
-    Code::LoweringShape -> 131
-    Code::SpecialisationDiverges -> 132
-    Code::UnwrapUsed -> 1001
-    Code::CommentAllowPragma -> 1002
-    Code::ShadowedBinding -> 1003
-    Code::LatticeConflict -> 1004
-    Code::ReturnInCallbackTail -> 44
+    Code::TabIndent ->
+      1
+    Code::InconsistentDedent ->
+      2
+    Code::UnterminatedString ->
+      3
+    Code::UnterminatedRawString ->
+      4
+    Code::UnterminatedInterpolation ->
+      5
+    Code::UnterminatedFence ->
+      6
+    Code::UnterminatedAttribute ->
+      7
+    Code::UnterminatedByteLiteral ->
+      8
+    Code::UnknownEscape ->
+      9
+    Code::MalformedNumber ->
+      10
+    Code::UnexpectedCharacter ->
+      11
+    Code::UnbalancedDelimiter ->
+      12
+    Code::BadQuote ->
+      13
+    Code::ExpectedToken ->
+      101
+    Code::ExpectedExpression ->
+      102
+    Code::ExpectedName ->
+      103
+    Code::ExpectedType ->
+      104
+    Code::EmptyBody ->
+      105
+    Code::ModuleScopeBinding ->
+      106
+    Code::EllipsisRestPattern ->
+      108
+    Code::NestingTooDeep ->
+      109
+    Code::SpacedPathSeparator ->
+      110
+    Code::NewtypeShape ->
+      111
+    Code::LocalTest ->
+      112
+    Code::UnitTail ->
+      113
+    Code::ReservedWord ->
+      114
+    Code::MethodCallSyntax ->
+      115
+    Code::PipelineSection ->
+      116
+    Code::OptionalChaining ->
+      117
+    Code::RetiredSpelling ->
+      118
+    Code::WhereGroupShape ->
+      119
+    Code::BoundClauseShape ->
+      120
+    Code::PatternSynonymShape ->
+      121
+    Code::DeriveTemplateShape ->
+      122
+    Code::UndeclaredOperator ->
+      123
+    Code::OperatorPrecedence ->
+      124
+    Code::NonAssociativeOperator ->
+      125
+    Code::OperatorShape ->
+      126
+    Code::OverShape ->
+      127
+    Code::SignatureNotInferred ->
+      128
+    Code::KindShape ->
+      129
+    Code::InstanceUnresolved ->
+      130
+    Code::LoweringShape ->
+      131
+    Code::SpecialisationDiverges ->
+      132
+    Code::UnwrapUsed ->
+      1001
+    Code::CommentAllowPragma ->
+      1002
+    Code::ShadowedBinding ->
+      1003
+    Code::LatticeConflict ->
+      1004
+    Code::ReturnInCallbackTail ->
+      44
 
   export text : self -> String
   text self = format! \-> "VLT#{(.number self):04}"
@@ -121,13 +170,17 @@ export data DiagnosticCode
 instance DiagnosticCode
   export text : &self -> String
   text self = case self of
-    DiagnosticCode::Voltaic code -> .text code
-    DiagnosticCode::Foreign text -> .clone text
+    DiagnosticCode::Voltaic code ->
+      .text code
+    DiagnosticCode::Foreign text ->
+      .clone text
 
   export is_voltaic : &self -> bool
   is_voltaic self = case self of
-    DiagnosticCode::Voltaic _ -> true
-    _ -> false
+    DiagnosticCode::Voltaic _ ->
+      true
+    _ ->
+      false
 
 instance From Code DiagnosticCode
   from : Code -> Self
@@ -144,13 +197,17 @@ instance Lint
 
   export name : self -> &'static str
   name self = case self of
-    Lint::Unwrap -> "unwrap"
-    Lint::Shadow -> "shadow"
+    Lint::Unwrap ->
+      "unwrap"
+    Lint::Shadow ->
+      "shadow"
 
   export code : self -> Code
   code self = case self of
-    Lint::Unwrap -> Code::UnwrapUsed
-    Lint::Shadow -> Code::ShadowedBinding
+    Lint::Unwrap ->
+      Code::UnwrapUsed
+    Lint::Shadow ->
+      Code::ShadowedBinding
 
   export allow_attribute : self -> String
   allow_attribute self = format! \-> "voltaic::allow(#{(.name self)})"
@@ -172,15 +229,15 @@ test "every code is in its declared range"
   for code in Code::all ()
     n = .number code
     if .is_lexical code
-      assert! \-> .contains (&n) (1 ..= 39) \-> "#{code:?} is #{n}, outside VLT0001-0039"
+      assert! \-> .contains (&n) (1..=39) \-> "#{code:?} is #{n}, outside VLT0001-0039"
     else
-      assert! \-> .contains (&n) (40 ..= 99) || .contains (&n) (100 ..= 199) || n >= 1000 \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199 and the VLT1000+ lint band"
+      assert! \-> .contains (&n) (40..=99) || .contains (&n) (100..=199) || n >= 1000 \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199 and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
   for code in Code::all ()
     n = .number code
-    if !.contains (&n) (40 ..= 99)
+    if !.contains (&n) (40..=99)
       continue
     name = format! \-> "#{code:?}"
     assert! \-> .any (\p -> p.0 == n && p.1 == name) (.iter PUBLISHED) \-> "#{code:?} is #{n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"

@@ -109,7 +109,8 @@ instance (Lexer 'a)
       case scan_rust_block (&mut self.cur) base of
         Some code ->
           .push (TokenKind::RustBlock code) (body_start, .pos self.cur) true self
-        None -> ()
+        None ->
+          ()
     Ok ()
 
   scan_macro_body : &mut self -> Result<(), LexError>
@@ -117,10 +118,14 @@ instance (Lexer 'a)
     mark = .mark self.cur
     spaced = .eat_spaces self.cur > 0
     opener = case .peek self.cur of
-      Some '{' -> Some '{'
-      Some '(' -> Some '('
-      Some '[' -> Some '['
-      _ -> None
+      Some '{' ->
+        Some '{'
+      Some '(' ->
+        Some '('
+      Some '[' ->
+        Some '['
+      _ ->
+        None
     if opener is Some open
       at = .pos self.cur
       (scan_token_tree (&mut self.cur))?
@@ -164,8 +169,10 @@ instance (Lexer 'a)
     if ch == 'r' && .peek_at 1 self.cur == Some '"'
       return scan_raw_string (&mut self.cur)
     byte_prefix = case .peek_at 1 self.cur of
-      Some '"' or Some '\'' -> true
-      _ -> false
+      Some '"' or Some '\'' ->
+        true
+      _ ->
+        false
     if ch == 'b' && byte_prefix
       return scan_byte (&mut self.cur)
     if ch == 'c' && .peek_at 1 self.cur == Some '"'
@@ -175,14 +182,17 @@ instance (Lexer 'a)
       span = .eat_while is_ident_continue self.cur
       text = .slice span self.cur
       word = case Keyword::from_text text of
-        Some kw -> TokenKind::Kw kw
-        None -> TokenKind::Ident $ .to_string text
+        Some kw ->
+          TokenKind::Kw kw
+        None ->
+          TokenKind::Ident $ .to_string text
       return Ok word
 
     case scan_operator (&mut self.cur) of
       Some kind ->
         return Ok kind
-      None -> ()
+      None ->
+        ()
 
     start = .pos self.cur
     .bump self.cur
@@ -210,7 +220,8 @@ instance (Lexer 'a)
       mut depth : i32 = 1
       while depth > 0
         ch = case .bump self.cur of
-          Some c -> c
+          Some c ->
+            c
           None ->
             return Err (LexError {
               code = Code::UnterminatedAttribute,
@@ -219,9 +230,12 @@ instance (Lexer 'a)
               span = (start, .pos self.cur),
             })
         case ch of
-          '[' -> depth += 1
-          ']' -> depth -= 1
-          _ -> ()
+          '[' ->
+            depth += 1
+          ']' ->
+            depth -= 1
+          _ ->
+            ()
       text = (self.cur.slice (body_start, .pos self.cur - 1)).to_string ()
       marker = if inner
         TriviaKind::InnerAttribute
@@ -262,12 +276,13 @@ instance (Lexer 'a)
       return Ok true
 
     found = case scan_comment (.rest self.cur) of
-      Some pair -> pair
+      Some pair ->
+        pair
       None ->
         return Ok false
     kind = found.0
     marker = found.1
-    for _step in 0 .. marker
+    for _step in 0..marker
       .bump self.cur
 
     body = .eat_while (!= '\n') self.cur
@@ -287,13 +302,15 @@ instance (Lexer 'a)
         self.open_delims.push (start, .len self.indents)
       TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
         mark = case .pop self.open_delims of
-          Some opened -> opened.1
+          Some opened ->
+            opened.1
           None ->
             return ()
         while .len self.indents > mark
           .pop self.indents
           .push TokenKind::Dedent (start, start) false self
-      _ -> ()
+      _ ->
+        ()
     ()
 
   next_line_continues : &mut self -> bool
@@ -375,8 +392,10 @@ instance (Lexer 'a)
   sync_indent : usize -> usize -> &mut self -> Result<(), LexError>
   sync_indent width line_start self =
     closes = case .peek self.cur of
-      Some ')' or Some ']' or Some '}' -> true
-      _ -> false
+      Some ')' or Some ']' or Some '}' ->
+        true
+      _ ->
+        false
     if !.is_empty self.open_delims && closes
       return Ok ()
 
@@ -411,7 +430,8 @@ instance (Lexer 'a)
           message = .to_string "unbalanced delimiter: this is never closed",
           span = (pos, pos + 1),
         })
-      None -> ()
+      None ->
+        ()
 
     self.end_of_line ()
     end = .pos self.cur

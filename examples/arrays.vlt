@@ -63,6 +63,6 @@ main =
   println! \-> "#{(grid ())[1][0]}"
   println! \-> "#{(.len (lists ()))}"
   println! \-> "#{(total ())}"
-  kept = drained ((1 .. 4).collect ())
+  kept = drained ((1..4).collect ())
   println! \-> "#{(.len kept)}"
   ()

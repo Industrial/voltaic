@@ -26,9 +26,12 @@ data_text decl scope =
   case .as_slice decl.constructors of
     [only] | only.name.text == decl.name.text ->
       lines = case &only.fields of
-        ConstructorFields::Record fields -> (field_lines fields (&local))?
-        ConstructorFields::Tuple types -> (position_lines types (&local))?
-        ConstructorFields::Unit -> String::new ()
+        ConstructorFields::Record fields ->
+          (field_lines fields (&local))?
+        ConstructorFields::Tuple types ->
+          (position_lines types (&local))?
+        ConstructorFields::Unit ->
+          String::new ()
       Ok (format! \-> "structure #{name} where#{lines}#{suffix}#{(ordering (&name) decl)}")
     _ ->
       body = (inductive (&name) decl (&local) (&suffix))?
@@ -75,7 +78,8 @@ constructor_line : &str -> &Constructor -> &Scope -> Result<String, String>
 constructor_line owner constructor scope =
   head = lean_name (&constructor.name.text)
   case &constructor.fields of
-    ConstructorFields::Unit -> Ok (format! \-> "\n  | #{head}")
+    ConstructorFields::Unit ->
+      Ok (format! \-> "\n  | #{head}")
     ConstructorFields::Tuple types ->
       mut arrows = String::new ()
       for ty in types
@@ -111,7 +115,8 @@ mentions_itself decl =
   mut found = false
   for constructor in &decl.constructors
     case &constructor.fields of
-      ConstructorFields::Unit -> ()
+      ConstructorFields::Unit ->
+        ()
       ConstructorFields::Tuple types ->
         if .any (\ty -> .contains (.as_str name) ty.text) (.iter types)
           found := true

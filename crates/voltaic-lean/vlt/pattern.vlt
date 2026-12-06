@@ -4,10 +4,14 @@ import voltaic_ast::Pattern
 
 export pattern_text : &Pattern -> &Scope -> bool -> Result<String, String>
 pattern_text pattern scope top = case pattern of
-  Pattern::Binding ident -> binder (&ident.text) scope
-  Pattern::Literal { text, .. } -> literal text
-  Pattern::Wildcard _ -> Ok (String::from "_")
-  Pattern::Apply { path, args, .. } -> applied_pattern path args scope
+  Pattern::Binding ident ->
+    binder (&ident.text) scope
+  Pattern::Literal { text, .. } ->
+    literal text
+  Pattern::Wildcard _ ->
+    Ok (String::from "_")
+  Pattern::Apply { path, args, .. } ->
+    applied_pattern path args scope
   Pattern::Tuple { items, .. } ->
     parts = (each items scope)?
     Ok (format! \-> "(#{(.join ", " parts)})")
@@ -16,15 +20,19 @@ pattern_text pattern scope top = case pattern of
       return Err (String::from "a nested `or` pattern has no model")
     parts = (each alts scope)?
     Ok (.join " | " parts)
-  Pattern::Range { .. } -> Err (String::from "a range pattern has no model")
-  Pattern::Slice { .. } -> Err (String::from "a slice pattern has no model")
+  Pattern::Range { .. } ->
+    Err (String::from "a range pattern has no model")
+  Pattern::Slice { .. } ->
+    Err (String::from "a slice pattern has no model")
   Pattern::Record { path, fields, rest, .. } ->
     if !.is_empty fields || !*rest
       return Err (String::from "a record pattern that names fields has no model")
     head = (.ok_or (format! \-> "constructor `#{path}` has no model") (.constructor path scope))?
     Ok (format! \-> "(#{head} ..)")
-  Pattern::As { .. } -> Err (String::from "an `@` pattern has no model")
-  Pattern::Rest _ or Pattern::NamedRest { .. } -> Err (String::from "a rest pattern has no model")
+  Pattern::As { .. } ->
+    Err (String::from "an `@` pattern has no model")
+  Pattern::Rest _ or Pattern::NamedRest { .. } ->
+    Err (String::from "a rest pattern has no model")
 
 binder : &str -> &Scope -> Result<String, String>
 binder name scope =

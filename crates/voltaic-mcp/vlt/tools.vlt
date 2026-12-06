@@ -9,7 +9,8 @@ build request =
   source = (.map_err (\e -> format! \-> "cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
 
   mut program = case voltaic_parser::parse_source (&source) of
-    Ok parsed -> parsed
+    Ok parsed ->
+      parsed
     Err failure ->
       return Ok (BuildResponse {
         ok = false,
@@ -97,7 +98,8 @@ format request =
   source = (.map_err (\e -> format! \-> "cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
 
   program = case voltaic_parser::parse_source (&source) of
-    Ok parsed -> parsed
+    Ok parsed ->
+      parsed
     Err failure ->
       return Ok (FormatResponse {
         ok = false,

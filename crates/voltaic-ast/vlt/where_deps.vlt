@@ -8,7 +8,7 @@ where_cycle entries =
   mut state : Vec<u8> = .collect (std::iter::repeat_n 0u8 (.len entries))
   mut path = Vec::new ()
   n = .len entries
-  for start in 0 .. n
+  for start in 0..n
     if state[start] == 0 && walk start (&graph) (&mut state) (&mut path) is Some found
       return Some (.collect (.filter_map (\i -> .where_entry_name entries[*i]) (.iter found)))
   None
@@ -21,7 +21,7 @@ walk at graph state path =
     if state[*next] == 1
       from = (path.iter ().position (\i -> *i == *next)).unwrap_or 0
       end = .len path
-      return Some (.to_vec path[from .. end])
+      return Some (.to_vec path[from..end])
     if state[*next] == 0 && walk (*next) graph state path is Some found
       return Some found
   .pop path
@@ -31,10 +31,14 @@ walk at graph state path =
 export where_edges : &[Stmt] -> Vec<Vec<usize>>
 where_edges entries =
   named : Vec<(usize, String)> = (entries.iter ().enumerate ().filter_map (\pair -> case &pair.1.expr of
-    Expr::Binding b -> case .as_slice (.binders b.pattern) of
-      [one] -> Some (pair.0, .clone one)
-      _ -> None
-    _ -> None)).collect ()
+    Expr::Binding b ->
+      case .as_slice (.binders b.pattern) of
+        [one] ->
+          Some (pair.0, .clone one)
+        _ ->
+          None
+    _ ->
+      None)).collect ()
 
   (entries.iter ().map (\entry ->
     case &entry.expr of
@@ -44,7 +48,8 @@ where_edges entries =
         .sort_unstable found
         .dedup found
         found
-      _ -> Vec::new ())).collect ()
+      _ ->
+        Vec::new ())).collect ()
 
 export(crate) mentions : &Expr -> &[(usize, String)] -> &mut Vec<usize> -> ()
 mentions e named into =
@@ -60,23 +65,34 @@ operands e = case e of
     mut out = [.as_ref callee] : Vec<&Expr>
     .extend (.iter args) out
     out
-  Expr::Binary { lhs, rhs, .. } -> [.as_ref lhs, .as_ref rhs] : Vec<&Expr>
-  Expr::Unary { operand, .. } -> [.as_ref operand] : Vec<&Expr>
+  Expr::Binary { lhs, rhs, .. } ->
+    [.as_ref lhs, .as_ref rhs] : Vec<&Expr>
+  Expr::Unary { operand, .. } ->
+    [.as_ref operand] : Vec<&Expr>
   Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
     [.as_ref inner] : Vec<&Expr>
-  Expr::Field { recv, .. } -> [.as_ref recv] : Vec<&Expr>
-  Expr::Index { recv, index, .. } -> [.as_ref recv, .as_ref index] : Vec<&Expr>
-  Expr::Lambda { body, .. } -> [.as_ref body] : Vec<&Expr>
-  Expr::Tuple { items, .. } or Expr::List { items, .. } -> .collect (.iter items)
-  Expr::ArrayRepeat { value, count, .. } -> [.as_ref value, .as_ref count] : Vec<&Expr>
-  Expr::MacroCall { args, .. } -> .collect (.iter args)
+  Expr::Field { recv, .. } ->
+    [.as_ref recv] : Vec<&Expr>
+  Expr::Index { recv, index, .. } ->
+    [.as_ref recv, .as_ref index] : Vec<&Expr>
+  Expr::Lambda { body, .. } ->
+    [.as_ref body] : Vec<&Expr>
+  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+    .collect (.iter items)
+  Expr::ArrayRepeat { value, count, .. } ->
+    [.as_ref value, .as_ref count] : Vec<&Expr>
+  Expr::MacroCall { args, .. } ->
+    .collect (.iter args)
   Expr::StrInterp { parts, .. } ->
     (parts.iter ().filter_map (\p -> case p of
-      StrInterpPart::Interp { expr, .. } -> Some expr
-      StrInterpPart::Text _ -> None)).collect ()
+      StrInterpPart::Interp { expr, .. } ->
+        Some expr
+      StrInterpPart::Text _ ->
+        None)).collect ()
   Expr::Record { fields, base, .. } ->
     mut found : Vec<&Expr> = (fields.iter ().filter_map (\f -> .as_ref f.value)).collect ()
     if base is Some spread
       .push (.as_ref spread) found
     found
-  _ -> Vec::new ()
+  _ ->
+    Vec::new ()

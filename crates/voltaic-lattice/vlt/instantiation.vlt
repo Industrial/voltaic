@@ -16,5 +16,7 @@ instance Instantiation
 
   export is_ground : &self -> bool
   is_ground self = case &self.constructor of
-    Ty::Con { name, .. } -> name != crate::ty::ARROW && .is_resolved self.constructor
-    _ -> false
+    Ty::Con { name, .. } ->
+      name != crate::ty::ARROW && .is_resolved self.constructor
+    _ ->
+      false

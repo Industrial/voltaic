@@ -42,8 +42,8 @@ grid = pairs
   |> .collect
   where
     pairs = do .flat_map
-      x <- 1u64 .. 3
-      y <- 1u64 .. 3
+      x <- 1u64..3
+      y <- 1u64..3
       once (x, y)
 
 -- A **user type with its own `and_then`**, which is what proves the construct

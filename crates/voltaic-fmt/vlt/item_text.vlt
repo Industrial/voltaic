@@ -5,6 +5,7 @@ import crate::stmt_text::block_text
 import crate::stmt_text::condition_text
 import crate::stmt_text::indent_text
 import crate::stmt_text::stmt_text
+import crate::stmt_text::stmts_text
 import crate::stmt_text::trivia_text
 import voltaic_ast::Block
 import voltaic_ast::ClassDecl
@@ -29,24 +30,33 @@ item_text item indent source =
   mut out = leading_text item indent
   .push_str (&indent_text indent) out
   body = case item of
-    Item::Fn decl -> fn_text decl indent source
-    Item::Data decl -> data_text decl indent source
-    Item::Type decl -> format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text} = #{decl.ty.text}"
-    Item::Class decl -> class_text decl indent source
-    Item::Instance decl -> instance_text decl indent source
-    Item::Errors decl -> errors_text decl indent
-    Item::Test decl -> format! \-> "test #{decl.description}\n#{(block_text (&decl.body) (indent + 1) source)}"
+    Item::Fn decl ->
+      fn_text decl indent source
+    Item::Data decl ->
+      data_text decl indent source
+    Item::Type decl ->
+      format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text} = #{decl.ty.text}"
+    Item::Class decl ->
+      class_text decl indent source
+    Item::Instance decl ->
+      instance_text decl indent source
+    Item::Errors decl ->
+      errors_text decl indent
+    Item::Test decl ->
+      format! \-> "test #{decl.description}\n#{(block_text (&decl.body) (indent + 1) source)}"
     Item::Import decl ->
       alias = decl.alias.as_ref ().map_or (String::new ()) (\name -> format! \-> " as #{name.text}")
       format! \-> "#{(visibility_text (&decl.visibility))}import #{decl.path}#{alias}"
     Item::Module decl ->
       header = format! \-> "#{(visibility_text (&decl.visibility))}module #{decl.name.text}"
       case &decl.items of
-        None -> header
+        None ->
+          header
         Some items ->
           printed : Vec<String> = (items.iter ().map (\inner -> item_text inner (indent + 1) source)).collect ()
           format! \-> "#{header}\n#{(.join "\n" printed)}"
-    Item::Const decl -> const_text decl source
+    Item::Const decl ->
+      const_text decl source
     Item::InlineRust decl ->
       body : String = (decl.code.lines ().map (\line ->
         if .is_empty (.trim line)
@@ -98,8 +108,10 @@ clause_text clause name indent source =
       pad = indent_text $ indent + 1
       printed : Vec<String> = (guards.iter ().map (\r#guard ->
         r#test = case &r#guard.condition of
-          Some condition -> condition_text condition (indent + 1) source
-          None -> String::from "_"
+          Some condition ->
+            condition_text condition (indent + 1) source
+          None ->
+            String::from "_"
         format! \-> "#{pad}| #{r#test}#{(guard_arm (&r#guard.body) (indent + 1) source)}")).collect ()
       format! \-> "\n#{(.join "\n" printed)}"
     ClauseBody::Plain block ->
@@ -110,22 +122,28 @@ clause_text clause name indent source =
   wheres = if .is_empty clause.wheres
     String::new ()
   else
-    printed : Vec<String> = (clause.wheres.iter ().map (\stmt -> stmt_text stmt (indent + 2) source)).collect ()
-    format! \-> "\n#{(indent_text (indent + 1))}where\n#{(.join "\n" printed)}"
+    format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
   format! \-> "#{head}#{body}#{wheres}"
 
 export(crate) guard_arm : &Block -> usize -> &str -> String
 guard_arm body indent source = case bare_block body of
-  Some inner -> format! \-> " =\n#{(block_text inner (indent + 1) source)}"
-  None | continues_its_line source body.span.0 -> format! \-> " = #{(inline_body body indent source)}"
-  None -> format! \-> " =\n#{(block_text body (indent + 1) source)}"
+  Some inner ->
+    format! \-> " =\n#{(block_text inner (indent + 1) source)}"
+  None | continues_its_line source body.span.0 ->
+    format! \-> " = #{(inline_body body indent source)}"
+  None ->
+    format! \-> " =\n#{(block_text body (indent + 1) source)}"
 
 export(crate) bare_block : &Block -> Option<&Block>
 bare_block block = case .as_slice block.stmts of
-  [only] -> case &only.expr of
-    Expr::Block { label = None, body, .. } -> Some body
-    _ -> None
-  _ -> None
+  [only] ->
+    case &only.expr of
+      Expr::Block { label = None, body, .. } ->
+        Some body
+      _ ->
+        None
+  _ ->
+    None
 
 export(crate) inline_body : &Block -> usize -> &str -> String
 inline_body block indent source =
@@ -149,12 +167,15 @@ export(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =
   head = constructor_head constructor indent source
   case &constructor.message of
-    Some shown -> format! \-> "#{head} #{shown}"
-    None -> head
+    Some shown ->
+      format! \-> "#{head} #{shown}"
+    None ->
+      head
 
 export(crate) constructor_head : &Constructor -> usize -> &str -> String
 constructor_head constructor indent source = case &constructor.fields of
-  ConstructorFields::Unit -> .clone constructor.name.text
+  ConstructorFields::Unit ->
+    .clone constructor.name.text
   ConstructorFields::Tuple types ->
     mut out = .clone constructor.name.text
     for pair in .enumerate (.iter types)
@@ -195,10 +216,11 @@ export(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
   keyword = if decl.is_union
     "union"
-  else if decl.is_newtype
-    "newtype"
   else
-    "data"
+    if decl.is_newtype
+      "newtype"
+    else
+      "data"
   pad = indent_text $ indent + 1
   marker = if decl.no_copy
     "!Copy "
@@ -274,15 +296,19 @@ instance_text decl indent source =
     printed : Vec<String> = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
     format! \-> "#{(.join ", " printed)} => "
   r#class = case &decl.r#class of
-    Some r#class -> format! \-> "#{(target_text r#class)} "
-    None -> String::new ()
+    Some r#class ->
+      format! \-> "#{(target_text r#class)} "
+    None ->
+      String::new ()
   target = if .is_empty decl.target.args
     target_text (&decl.target)
   else
     format! \-> "(#{(target_text (&decl.target))})"
   binder = case &decl.r#given of
-    Some text -> format! \-> "given #{text} "
-    None -> String::new ()
+    Some text ->
+      format! \-> "given #{text} "
+    None ->
+      String::new ()
   header = format! \-> "instance #{binder}#{constraints}#{r#class}#{target}"
   if .is_empty decl.members
     return header
@@ -316,8 +342,10 @@ member_text member indent source =
         .push '\n' out
       params = .map_or "" String::as_str (.as_ref generics)
       defined = case value of
-        Some ty -> format! \-> " = #{ty.text}"
-        None -> String::new ()
+        Some ty ->
+          format! \-> " = #{ty.text}"
+        None ->
+          String::new ()
       format! \-> "#{out}#{pad}type #{name.text}#{params}#{defined}"
     ClassMember::AssocConst { name, ty, value, visibility, leading } ->
       mut out = String::new ()
@@ -325,8 +353,10 @@ member_text member indent source =
         .push_str (&trivia_text trivium indent) out
         .push '\n' out
       assigned = case value of
-        Some v -> format! \-> " = #{(expr_text v 0 indent source)}"
-        None -> String::new ()
+        Some v ->
+          format! \-> " = #{(expr_text v 0 indent source)}"
+        None ->
+          String::new ()
       format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{ty.text}#{assigned}"
     ClassMember::Method decl ->
       mut out = String::new ()
@@ -351,8 +381,8 @@ export(crate) signature_line : &FnDecl -> &str -> Option<String>
 signature_line decl source =
   start = decl.span.0
   n = .len source
-  end = (source[start .. n].find '\n').map_or n (\at -> start + at)
-  line = .to_string (.trim_end source[start .. end])
+  end = (source[start..n].find '\n').map_or n (\at -> start + at)
+  line = .to_string (.trim_end source[start..end])
   guard .first decl.clauses is Some clause else
     return Some line
   if clause.span.0 <= end
@@ -361,8 +391,13 @@ signature_line decl source =
 
 export(crate) visibility_text : &Visibility -> String
 visibility_text visibility = case visibility of
-  Visibility::Private -> String::new ()
-  Visibility::Public -> .to_string "export "
-  Visibility::Crate -> .to_string "export(crate) "
-  Visibility::Super -> .to_string "export(super) "
-  Visibility::In path -> format! \-> "export(in #{path}) "
+  Visibility::Private ->
+    String::new ()
+  Visibility::Public ->
+    .to_string "export "
+  Visibility::Crate ->
+    .to_string "export(crate) "
+  Visibility::Super ->
+    .to_string "export(super) "
+  Visibility::In path ->
+    format! \-> "export(in #{path}) "

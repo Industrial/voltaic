@@ -52,18 +52,24 @@ export(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "Partial
 
 export(crate) supported : &str -> Option<&'static [&'static str]>
 supported text = case .trim text of
-  "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" -> Some ALL_DERIVES
-  "&str" or "&'static str" -> Some ALL_DERIVES
-  "f32" or "f64" -> Some (&["Debug", "Clone", "Copy", "PartialEq", "PartialOrd"])
-  "String" -> Some (&["Debug", "Clone", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"])
-  _ -> None
+  "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" ->
+    Some ALL_DERIVES
+  "&str" or "&'static str" ->
+    Some ALL_DERIVES
+  "f32" or "f64" ->
+    Some (&["Debug", "Clone", "Copy", "PartialEq", "PartialOrd"])
+  "String" ->
+    Some (&["Debug", "Clone", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"])
+  _ ->
+    None
 
 export(crate) field_types : &DataDecl -> Vec<String>
 field_types d =
   mut found = Vec::new ()
   for c in .iter d.constructors
     case &c.fields of
-      ConstructorFields::Unit -> ()
+      ConstructorFields::Unit ->
+        ()
       ConstructorFields::Tuple types ->
         for t in types
           found.push (.clone t.text)
@@ -114,8 +120,10 @@ is_error_type d = .any (\c -> .is_some c.message) (.iter d.constructors)
 
 export(crate) payload_types : &ConstructorFields -> Vec<TypeExpr>
 payload_types fields = case fields of
-  ConstructorFields::Tuple types -> .to_vec (.as_slice types)
-  _ -> Vec::new ()
+  ConstructorFields::Tuple types ->
+    .to_vec (.as_slice types)
+  _ ->
+    Vec::new ()
 
 export(crate) as_variant : &Constructor -> voltaic_ast::ErrorVariant
 as_variant c =
@@ -160,9 +168,12 @@ emit_data out d indent =
     pad out indent
     .push_str (&format! \-> "\#[derive(#{joined})]\n") out
   as_struct = case .as_slice d.constructors of
-    [only] -> only.name.text == d.name.text
-    [] -> true
-    _ -> false
+    [only] ->
+      only.name.text == d.name.text
+    [] ->
+      true
+    _ ->
+      false
   params = if .is_empty d.generics
     String::new ()
   else
@@ -181,8 +192,10 @@ emit_data out d indent =
       "struct"
     .push_str (&format! \-> "#{vis}#{keyword} #{d.name.text}#{params}") out
     shown : &[Visibility] = case .first d.constructors of
-      Some c -> .as_slice c.field_visibility
-      None -> &[]
+      Some c ->
+        .as_slice c.field_visibility
+      None ->
+        &[]
     emit_fields out fields shown indent true
     emit_templates out (&templated) d indent
     return ()
@@ -270,7 +283,7 @@ emit_errors out d derives indent =
     .mark v.span out
     built = error_message (&v.message)
     count = .len v.fields
-    binders : Vec<String> = ((0 .. count).map (\i -> format! \-> "_#{i}")).collect ()
+    binders : Vec<String> = ((0..count).map (\i -> format! \-> "_#{i}")).collect ()
     pad out (indent + RUST_INDENT * 3)
     .push_str (&format! \-> "#{name}::#{v.name.text}") out
     if !.is_empty binders
@@ -319,14 +332,16 @@ unparenthesised text =
   mut depth : i32 = 0
   for ch in .chars inner
     case ch of
-      '(' or '<' or '[' -> depth += 1
+      '(' or '<' or '[' ->
+        depth += 1
       ')' or '>' or ']' ->
         depth -= 1
         if depth < 0
           return text
       _ | ch == ',' && depth == 0 ->
         return text
-      _ -> ()
+      _ ->
+        ()
   inner
 
 export(crate) emit_fields : &mut Sink<'_> -> &ConstructorFields -> &[Visibility] -> usize -> bool -> ()
@@ -455,16 +470,20 @@ emit_member out m indent =
 export(crate) names_a_constructor : &Expr -> bool
 names_a_constructor head =
   name = case head of
-    Expr::Ident i -> .as_str i.text
-    Expr::Path { text, .. } -> .unwrap_or text (.next (.rsplit "::" text))
+    Expr::Ident i ->
+      .as_str i.text
+    Expr::Path { text, .. } ->
+      .unwrap_or text (.next (.rsplit "::" text))
     _ ->
       return false
   name.chars ().next ().is_some_and char::is_uppercase
 
 export(crate) one_field : &FieldInit -> usize -> String
 one_field f indent = case &f.value of
-  Some _ -> format! \-> "#{f.name.text}: #{field_value f indent}"
-  None -> .clone f.name.text
+  Some _ ->
+    format! \-> "#{f.name.text}: #{field_value f indent}"
+  None ->
+    .clone f.name.text
 
 export(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> String
 emit_record head fields rest indent =

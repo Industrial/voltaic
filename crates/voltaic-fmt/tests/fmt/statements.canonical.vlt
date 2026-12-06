@@ -11,25 +11,26 @@
   {- a fenced comment -}
   if n > 0 && o is Some v
     println! \-> "both"
-  else if n < 0
-    println! \-> "negative"
   else
-    println! \-> "zero"
+    if n < 0
+      println! \-> "negative"
+    else
+      println! \-> "zero"
   while n < 3
     total += 1
   while !(n > 5 && n % 2 == 0)
     total += 1
   'outer loop
-    for d in 1 .. 9
+    for d in 1..9
       total += 1
       if d > 2
         break 'outer
       continue 'outer
-  for c in 1 .. 4
+  for c in 1..4
     println! \-> "#{c}"
   guard o is Some v else
     return 0
-  for c in 1 .. 5
+  for c in 1..5
     case c of
       1 ->
         continue
@@ -37,16 +38,20 @@
         break
       3 ->
         return c
-      _ -> ()
+      _ ->
+        ()
   assert! \-> total > 0
   kind = case o of
     -- The literals first.
-    Some 1 or Some 2 -> "small"
+    Some 1 or Some 2 ->
+      "small"
     #[allow(unused_variables)]
-    Some v | v > 9 -> "big"  -- a guard
-    _ -> "none"
+    Some v | v > 9 ->
+      "big"  -- a guard
+    _ ->
+      "none"
   nested = 'search
-    for c in 1 .. 20
+    for c in 1..20
       break 'search c
     0
   plain =

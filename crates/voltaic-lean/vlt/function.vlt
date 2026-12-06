@@ -17,8 +17,10 @@ export data Definition {
 
 export function_key : &FnDecl -> Option<&str> -> String
 function_key decl owner = case owner of
-  Some held -> format! \-> "#{held}.#{decl.name.text}"
-  None -> .clone decl.name.text
+  Some held ->
+    format! \-> "#{held}.#{decl.name.text}"
+  None ->
+    .clone decl.name.text
 
 export function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
 function_text decl owner scope =
@@ -34,14 +36,17 @@ function_text decl owner scope =
   local.params := declared decl
   binders = (parameters decl (&local))?
   ret = case &decl.sig.ret of
-    Some ty -> (lean_type (&ty.text) (&local))?
-    None -> String::from "Unit"
+    Some ty ->
+      (lean_type (&ty.text) (&local))?
+    None ->
+      String::from "Unit"
   head = format! \-> "def #{(lean_path (&key))}#{binders}"
   case block_lines body (&local) 1 None of
-    Ok text | !effectful (&text) -> Ok (Definition {
-      text = format! \-> "#{head} : #{ret} :=\n#{text}",
-      fallible = false,
-    })
+    Ok text | !effectful (&text) ->
+      Ok (Definition {
+        text = format! \-> "#{head} : #{ret} :=\n#{text}",
+        fallible = false,
+      })
     Ok _ ->
       lines = (block_lines body (&local) 1 (Some true))?
       Ok (Definition {
@@ -55,7 +60,8 @@ function_text decl owner scope =
         text = format! \-> "#{head} : #{ret} := do\n#{lines}",
         fallible = false,
       })
-    Err reason -> Err reason
+    Err reason ->
+      Err reason
 
 sole_body : &FnDecl -> Result<&Block, String>
 sole_body decl =
@@ -64,8 +70,10 @@ sole_body decl =
   if !.is_empty clause.wheres
     return Err (String::from "a `where` block has no model")
   if !.all (\p -> case p of
-    Pattern::Binding _ -> true
-    _ -> false) (.iter clause.patterns)
+    Pattern::Binding _ ->
+      true
+    _ ->
+      false) (.iter clause.patterns)
     return Err (String::from "a function that matches on its parameters has no model")
   .ok_or (String::from "a guarded clause has no model") (.plain clause.body)
 
@@ -74,8 +82,10 @@ declared decl =
   mut found : Vec<(String, String)> = Vec::new ()
   for param in &decl.sig.params
     case &param.ty of
-      Some ty -> .push (.clone param.name.text, .clone ty.text) found
-      None -> ()
+      Some ty ->
+        .push (.clone param.name.text, .clone ty.text) found
+      None ->
+        ()
   found
 
 receiver_owner : &str -> &Scope -> Result<String, String>
@@ -85,8 +95,10 @@ receiver_owner name scope = case (name, &scope.owner) of
       Ok (.clone owner)
     else
       Err (format! \-> "type `#{owner}` has no model")
-  ("&mut self", _) -> Err (String::from "a `&mut self` method has no model")
-  _ -> Err (format! \-> "parameter `#{name}` has no type")
+  ("&mut self", _) ->
+    Err (String::from "a `&mut self` method has no model")
+  _ ->
+    Err (format! \-> "parameter `#{name}` has no type")
 
 parameters : &FnDecl -> &Scope -> Result<String, String>
 parameters decl scope =

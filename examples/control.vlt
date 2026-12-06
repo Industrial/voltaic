@@ -18,10 +18,11 @@ classify : i32 -> ()
 classify n =
   if n > 0
     println! \-> "positive"
-  else if n < 0
-    println! \-> "negative"
   else
-    println! \-> "zero"
+    if n < 0
+      println! \-> "negative"
+    else
+      println! \-> "zero"
   ()
 
 -- The same `if` as a function's whole body, which is where it carries a
@@ -53,10 +54,11 @@ labelled : i32 -> &'static str
 labelled n =
   out = if n > 9
     "big"
-  else if n > 4
-    "middling"
   else
-    "small"
+    if n > 4
+      "middling"
+    else
+      "small"
   out
 
 -- A conditional reaching a string interpolation, which is the one position
@@ -124,7 +126,7 @@ settle =
 -- would otherwise bind tighter.
 count_up : ()
 count_up =
-  for c in 1 .. 4
+  for c in 1..4
     println! \-> "#{c}"
   ()
 
@@ -135,7 +137,7 @@ nested : i32
 nested =
   mut seen = 0
   'outer loop
-    for d in 1 .. 9
+    for d in 1..9
       seen += 1
       if d > 2
         break 'outer
@@ -153,7 +155,7 @@ nested =
 -- still unclaimed.
 first_square_over : i32 -> i32
 first_square_over limit = 'search
-  for c in 1 .. 20
+  for c in 1..20
     if c * c > limit
       break 'search c
   0
@@ -163,7 +165,7 @@ first_square_over limit = 'search
 -- other. Asserted rather than assumed.
 first_divisor : i32 -> i32
 first_divisor n =
-  for d in 2 .. 20
+  for d in 2..20
     if n % d == 0
       return d
   n
@@ -173,7 +175,7 @@ first_divisor n =
 odd_sum : i32
 odd_sum =
   mut total = 0
-  for c in 1 .. 10
+  for c in 1..10
     if c % 2 == 0
       continue
     total += c

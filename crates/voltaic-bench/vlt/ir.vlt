@@ -46,8 +46,10 @@ listing_of text name =
 
 export(crate) strip_asm_comment : &str -> &str
 strip_asm_comment line = case .find '#' line of
-  Some at -> (line.get (0 .. at)).unwrap_or line
-  None -> line
+  Some at ->
+    (line.get (0..at)).unwrap_or line
+  None ->
+    line
 
 export(crate) labels_renamed : &str -> String
 labels_renamed listing =
@@ -56,16 +58,18 @@ labels_renamed listing =
   mut rest = listing
   loop
     at = case .find ".L" rest of
-      Some a -> a
+      Some a ->
+        a
       None ->
         break
-    out.push_str (.unwrap_or "" (.get (0 .. at) rest))
+    out.push_str (.unwrap_or "" (.get (0..at) rest))
     rest := (rest.get (at + 2 .. .len rest)).unwrap_or ""
     found = (rest.char_indices ().find (\p -> !(.is_alphanumeric p.1 || p.1 == '_'))).map (\p -> p.0)
     end = .unwrap_or (.len rest) found
-    name = (rest.get (0 .. end)).unwrap_or ""
+    name = (rest.get (0..end)).unwrap_or ""
     index = case .position (== name) (.iter names) of
-      Some i -> i
+      Some i ->
+        i
       None ->
         .push (.to_string name) names
         .len names - 1
@@ -81,20 +85,22 @@ alpha_renamed body =
   mut rest = body
   loop
     at = case .find '%' rest of
-      Some a -> a
+      Some a ->
+        a
       None ->
         break
-    out.push_str (.unwrap_or "" (.get (0 .. at) rest))
+    out.push_str (.unwrap_or "" (.get (0..at) rest))
     rest := (rest.get (at + 1 .. .len rest)).unwrap_or ""
     found = (rest.char_indices ().find (\p -> !(.is_alphanumeric p.1 || p.1 == '_' || p.1 == '.' || p.1 == '-'))).map (\p -> p.0)
     end = .unwrap_or (.len rest) found
-    name = (rest.get (0 .. end)).unwrap_or ""
+    name = (rest.get (0..end)).unwrap_or ""
     if .all (\c -> .is_ascii_digit c) (.chars name)
       .push '%' out
       .push_str name out
     else
       index = case .position (== name) (.iter names) of
-        Some i -> i
+        Some i ->
+          i
         None ->
           .push (.to_string name) names
           .len names - 1
@@ -141,5 +147,7 @@ mark_target source name =
 
 export(crate) strip_debug : &str -> &str
 strip_debug line = case .find ", !dbg" line of
-  Some at -> (line.get (0 .. at)).unwrap_or line
-  None -> line
+  Some at ->
+    (line.get (0..at)).unwrap_or line
+  None ->
+    line

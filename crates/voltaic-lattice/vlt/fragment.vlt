@@ -22,7 +22,8 @@ export const RULE_SHAPE : &str = "only integer arithmetic over parameters, their
 
 export read : &Expr -> Result<Predicate, Refusal>
 read e = case e of
-  Expr::Paren { inner, .. } -> read inner
+  Expr::Paren { inner, .. } ->
+    read inner
   Expr::Binary { op, lhs, rhs, span, .. } ->
     if comparison_of (*op) is Some relation
       left = (term_of lhs)?
@@ -41,15 +42,17 @@ read e = case e of
     if *value
       return Ok (Predicate::always ())
     Ok (Predicate::never ())
-  _ -> Err (Refusal {
-    subterm = shown e,
-    rule = RULE_SHAPE,
-    span = .span e,
-  })
+  _ ->
+    Err (Refusal {
+      subterm = shown e,
+      rule = RULE_SHAPE,
+      span = .span e,
+    })
 
 export term_of : &Expr -> Result<Term, Refusal>
 term_of e = case e of
-  Expr::Paren { inner, .. } -> term_of inner
+  Expr::Paren { inner, .. } ->
+    term_of inner
   Expr::Num { text, span, .. } ->
     parsed = .parse text : Result<i64, std::num::ParseIntError>
     if parsed is Ok value
@@ -59,7 +62,8 @@ term_of e = case e of
       rule = RULE_SHAPE,
       span = *span,
     })
-  Expr::Ident name -> Ok (Term::variable (&name.text))
+  Expr::Ident name ->
+    Ok (Term::variable (&name.text))
   Expr::Field { recv, name, .. } ->
     root = (path_of recv)?
     if name.text == "len"
@@ -101,50 +105,66 @@ term_of e = case e of
       rule = RULE_SHAPE,
       span = *span,
     })
-  Expr::Call { span, .. } -> Err (Refusal {
-    subterm = shown e,
-    rule = RULE_CALL,
-    span = *span,
-  })
-  Expr::MethodRef { name, span, .. } -> Err (Refusal {
-    subterm = .clone name.text,
-    rule = RULE_CALL,
-    span = *span,
-  })
-  _ -> Err (Refusal {
-    subterm = shown e,
-    rule = RULE_SHAPE,
-    span = .span e,
-  })
+  Expr::Call { span, .. } ->
+    Err (Refusal {
+      subterm = shown e,
+      rule = RULE_CALL,
+      span = *span,
+    })
+  Expr::MethodRef { name, span, .. } ->
+    Err (Refusal {
+      subterm = .clone name.text,
+      rule = RULE_CALL,
+      span = *span,
+    })
+  _ ->
+    Err (Refusal {
+      subterm = shown e,
+      rule = RULE_SHAPE,
+      span = .span e,
+    })
 
 path_of : &Expr -> Result<String, Refusal>
 path_of e = case e of
-  Expr::Ident name -> Ok (.clone name.text)
-  Expr::Paren { inner, .. } -> path_of inner
+  Expr::Ident name ->
+    Ok (.clone name.text)
+  Expr::Paren { inner, .. } ->
+    path_of inner
   Expr::Field { recv, name, .. } ->
     root = (path_of recv)?
     Ok (format! \-> "#{root}.#{name.text}")
-  _ -> Err (Refusal {
-    subterm = shown e,
-    rule = RULE_SHAPE,
-    span = .span e,
-  })
+  _ ->
+    Err (Refusal {
+      subterm = shown e,
+      rule = RULE_SHAPE,
+      span = .span e,
+    })
 
 comparison_of : BinaryOp -> Option<Comparison>
 comparison_of op = case op of
-  BinaryOp::Lt -> Some Comparison::Below
-  BinaryOp::Le -> Some Comparison::AtMost
-  BinaryOp::Eq -> Some Comparison::Same
-  BinaryOp::Ne -> Some Comparison::Different
-  BinaryOp::Ge -> Some Comparison::AtLeast
-  BinaryOp::Gt -> Some Comparison::Above
-  _ -> None
+  BinaryOp::Lt ->
+    Some Comparison::Below
+  BinaryOp::Le ->
+    Some Comparison::AtMost
+  BinaryOp::Eq ->
+    Some Comparison::Same
+  BinaryOp::Ne ->
+    Some Comparison::Different
+  BinaryOp::Ge ->
+    Some Comparison::AtLeast
+  BinaryOp::Gt ->
+    Some Comparison::Above
+  _ ->
+    None
 
 shown : &Expr -> String
 shown e = format! \-> "#{(.span e).0}..#{(.span e).1}"
 
 divisor_label : BinaryOp -> &'static str
 divisor_label op = case op of
-  BinaryOp::Div -> "/"
-  BinaryOp::Rem -> "%"
-  _ -> "?"
+  BinaryOp::Div ->
+    "/"
+  BinaryOp::Rem ->
+    "%"
+  _ ->
+    "?"

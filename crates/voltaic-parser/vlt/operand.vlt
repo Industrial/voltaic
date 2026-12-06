@@ -99,24 +99,38 @@ bracketed p =
 
 export(crate) byte_literal : u8 -> String
 byte_literal value = case value of
-  b'\\' -> .to_string "b'\\\\'"
-  b'\'' -> .to_string "b'\\''"
-  0x20..=0x7E -> format! \-> "b'#{char::from value}'"
-  _ -> format! \-> "b'\\x#{value:02X}'"
+  b'\\' ->
+    .to_string "b'\\\\'"
+  b'\'' ->
+    .to_string "b'\\''"
+  0x20..=0x7E ->
+    format! \-> "b'#{char::from value}'"
+  _ ->
+    format! \-> "b'\\x#{value:02X}'"
 
 export(crate) compound_assign : &mut Parser -> Option<BinaryOp>
 compound_assign p =
   op = case (.peek p).kind of
-    TokenKind::PlusEq -> BinaryOp::Add
-    TokenKind::MinusEq -> BinaryOp::Sub
-    TokenKind::StarEq -> BinaryOp::Mul
-    TokenKind::SlashEq -> BinaryOp::Div
-    TokenKind::PercentEq -> BinaryOp::Rem
-    TokenKind::CaretEq -> BinaryOp::BitXor
-    TokenKind::AmpEq -> BinaryOp::BitAnd
-    TokenKind::OrEq -> BinaryOp::BitOr
-    TokenKind::ShlEq -> BinaryOp::Shl
-    TokenKind::ShrEq -> BinaryOp::Shr
+    TokenKind::PlusEq ->
+      BinaryOp::Add
+    TokenKind::MinusEq ->
+      BinaryOp::Sub
+    TokenKind::StarEq ->
+      BinaryOp::Mul
+    TokenKind::SlashEq ->
+      BinaryOp::Div
+    TokenKind::PercentEq ->
+      BinaryOp::Rem
+    TokenKind::CaretEq ->
+      BinaryOp::BitXor
+    TokenKind::AmpEq ->
+      BinaryOp::BitAnd
+    TokenKind::OrEq ->
+      BinaryOp::BitOr
+    TokenKind::ShlEq ->
+      BinaryOp::Shl
+    TokenKind::ShrEq ->
+      BinaryOp::Shr
     _ ->
       return None
   .advance p
@@ -158,7 +172,8 @@ interpolated_string parts span =
   mut out = Vec::with_capacity (.len parts)
   for part in parts
     case part of
-      StrPart::Text text -> .push (StrInterpPart::Text (rust_string_body text)) out
+      StrPart::Text text ->
+        .push (StrInterpPart::Text (rust_string_body text)) out
       StrPart::Interp { tokens, spec } ->
         .push (StrInterpPart::Interp {
           expr = (expr_from_tokens tokens span)?,
@@ -217,8 +232,10 @@ macro_call p =
     return Ok head
   .advance p
   name = case &head of
-    Expr::Ident i -> .clone i.text
-    Expr::Path { text, .. } -> .clone text
+    Expr::Ident i ->
+      .clone i.text
+    Expr::Path { text, .. } ->
+      .clone text
     other ->
       unreachable! \-> "a macro head is a name or a path, not #{other:?}"
   start = (.span head).0
@@ -281,14 +298,18 @@ instance MethodContext
 
 export(crate) opens_a_section : &TokenKind -> bool
 opens_a_section kind = case kind of
-  TokenKind::Minus or TokenKind::Amp or TokenKind::Star or TokenKind::Bang -> false
-  _ -> true
+  TokenKind::Minus or TokenKind::Amp or TokenKind::Star or TokenKind::Bang ->
+    false
+  _ ->
+    true
 
 export(crate) opens_an_over : &Parser -> bool
 opens_an_over p =
   word_is_over = case &(.peek p).kind of
-    TokenKind::Ident text -> text == "over"
-    _ -> false
+    TokenKind::Ident text ->
+      text == "over"
+    _ ->
+      false
   if !word_is_over
     return false
   opens = .is_some_and (\t -> t.kind == TokenKind::LParen) (.peek_at 1 p)
@@ -347,8 +368,10 @@ pipeline_section name span =
 export(crate) range_or_literal : &mut Parser -> String -> Span -> Pattern
 range_or_literal p lo span =
   inclusive = case &(.peek p).kind of
-    TokenKind::DotDotEq -> true
-    TokenKind::DotDot -> false
+    TokenKind::DotDotEq ->
+      true
+    TokenKind::DotDot ->
+      false
     _ ->
       return Pattern::Literal {
         text = lo,
@@ -395,7 +418,7 @@ receiver sig =
   }
   if at > 0
     n = .len sig.params
-    mut order : Vec<usize> = .collect (0 .. n)
+    mut order : Vec<usize> = .collect (0..n)
     .remove at order
     .insert 0 at order
     for pair in .enumerate (.into_iter order)
@@ -410,12 +433,14 @@ export(crate) receiver_text : &str -> Option<String>
 receiver_text ty =
   split = if .strip_prefix "&mut " ty is Some rest
     ("&mut ", rest)
-  else if .strip_prefix '&' ty is Some rest
-    ("&", rest)
-  else if .strip_prefix "mut " ty is Some rest
-    ("mut ", rest)
   else
-    ("", ty)
+    if .strip_prefix '&' ty is Some rest
+      ("&", rest)
+    else
+      if .strip_prefix "mut " ty is Some rest
+        ("mut ", rest)
+      else
+        ("", ty)
   if .trim split.1 != "self"
     return None
   prefix = split.0
@@ -460,8 +485,10 @@ section p start =
   mark = .position p
   names_a_field = if .peek_at 1 p is Some next
     case next.kind of
-      TokenKind::Ident _ -> true
-      _ -> false
+      TokenKind::Ident _ ->
+        true
+      _ ->
+        false
   else
     false
   if .check (&TokenKind::Dot) p && names_a_field
@@ -469,8 +496,10 @@ section p start =
     mut path = vec! \-> (.ident "expected a field name after `.`" p)?
     while .check (&TokenKind::Dot) p && (if .peek_at 1 p is Some next
       case next.kind of
-        TokenKind::Ident _ -> true
-        _ -> false
+        TokenKind::Ident _ ->
+          true
+        _ ->
+          false
     else
       false)
       .advance p
@@ -551,10 +580,14 @@ ungrouped text =
       i += 2
       continue
     case chars[i] of
-      '(' or '[' or '<' -> depth += 1
-      ')' or ']' or '>' -> depth -= 1
-      ',' | depth == 0 -> top_level_comma := true
-      _ -> ()
+      '(' or '[' or '<' ->
+        depth += 1
+      ')' or ']' or '>' ->
+        depth -= 1
+      ',' | depth == 0 ->
+        top_level_comma := true
+      _ ->
+        ()
     if depth < 0
       return .to_string text
     i += 1
@@ -585,8 +618,10 @@ unit_tail name block =
   guard .last block.stmts is Some last else
     return Ok ()
   spells_unit = case last.expr of
-    Expr::Unit { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } -> true
-    _ -> false
+    Expr::Unit { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+      true
+    _ ->
+      false
   if spells_unit
     return Ok ()
   message = format! \-> "`#{name.text}` returns `()`, so its body must end with `()`"

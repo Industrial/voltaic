@@ -51,9 +51,11 @@ instance SourceMap
 
 export render_map : &SourceMap -> String
 render_map map =
-  rows : Vec<String> = ((1 ..= .len map).map (\n -> case .origin n map of
-    Some o -> format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
-    None -> format! \-> "#{n} -\n")).collect ()
+  rows : Vec<String> = ((1..=.len map).map (\n -> case .origin n map of
+    Some o ->
+      format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
+    None ->
+      format! \-> "#{n} -\n")).collect ()
   format! \-> "voltaic-map #{VERSION} #{(escape_path (&map.source_path))}\n#{(.concat rows)}"
 
 escape_path : &str -> String
@@ -61,10 +63,14 @@ escape_path path =
   mut out = String::with_capacity (.len path)
   for ch in .chars path
     case ch of
-      '\\' -> .push_str "\\\\" out
-      '\n' -> .push_str "\\n" out
-      '\r' -> .push_str "\\r" out
-      other -> .push other out
+      '\\' ->
+        .push_str "\\\\" out
+      '\n' ->
+        .push_str "\\n" out
+      '\r' ->
+        .push_str "\\r" out
+      other ->
+        .push other out
   out
 
 unescape_path : &str -> Option<String>
@@ -76,9 +82,12 @@ unescape_path written =
       .push ch out
       continue
     case .next chars of
-      Some '\\' -> .push '\\' out
-      Some 'n' -> .push '\n' out
-      Some 'r' -> .push '\r' out
+      Some '\\' ->
+        .push '\\' out
+      Some 'n' ->
+        .push '\n' out
+      Some 'r' ->
+        .push '\r' out
       _ ->
         return None
   Some out
@@ -113,7 +122,8 @@ parse_map text =
     if gen_line != expected
       return Err (format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps")
     case .as_slice fields of
-      [_, "-"] -> .push None origins
+      [_, "-"] ->
+        .push None origins
       [_, src_line, src_col, gen_col] ->
         parsed_src_line : Result<usize, _> = .parse src_line
         parsed_src_col : Result<usize, _> = .parse src_col

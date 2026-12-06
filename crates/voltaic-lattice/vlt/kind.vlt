@@ -39,11 +39,16 @@ instance KindError
 instance Display KindError
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f = case self.fault of
-    KindFault::Arity -> write! \-> f \-> "`#{self.name}` is a type constructor of one argument, and is applied here to more than one"
-    KindFault::Bare -> write! \-> f \-> "`#{self.name}` is a type constructor, not a type, and needs its argument"
-    KindFault::FieldEscape -> write! \-> f \-> "a field cannot hold the type constructor `#{self.name}`"
-    KindFault::ReceiverMember -> write! \-> f \-> "`#{self.name}` takes a receiver, so its class cannot apply its parameter"
-    KindFault::ManyParameters -> write! \-> f \-> "`#{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
+    KindFault::Arity ->
+      write! \-> f \-> "`#{self.name}` is a type constructor of one argument, and is applied here to more than one"
+    KindFault::Bare ->
+      write! \-> f \-> "`#{self.name}` is a type constructor, not a type, and needs its argument"
+    KindFault::FieldEscape ->
+      write! \-> f \-> "a field cannot hold the type constructor `#{self.name}`"
+    KindFault::ReceiverMember ->
+      write! \-> f \-> "`#{self.name}` takes a receiver, so its class cannot apply its parameter"
+    KindFault::ManyParameters ->
+      write! \-> f \-> "`#{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
 
 export is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
@@ -114,7 +119,8 @@ check_fields held =
         for t in .iter every
           written.push t
         ()
-      ConstructorFields::Unit -> ()
+      ConstructorFields::Unit ->
+        ()
   mut found = Vec::new ()
   for generic in .iter held.generics
     for t in .iter written
@@ -129,8 +135,9 @@ check_uses written name =
     for one in uses (&t.text) name
       if .is_none one
         found.push (KindError::new KindFault::Bare name t.span)
-      else if one != Some 1
-        found.push (KindError::new KindFault::Arity name t.span)
+      else
+        if one != Some 1
+          found.push (KindError::new KindFault::Arity name t.span)
   found
 
 applies : &ClassDecl -> &str -> bool
@@ -178,7 +185,7 @@ uses text name =
     start = i
     while i < n && is_word chars[i]
       i += 1
-    word : String = .collect (.iter chars[start .. i])
+    word : String = .collect (.iter chars[start..i])
     after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
     if word != name || after_colons
       continue
@@ -197,14 +204,17 @@ arity_at chars open =
     c = chars[i]
     if c == '<' || c == '(' || c == '['
       depth += 1
-    else if c == '>' && chars[i - 1] != '-'
-      if depth == 0
-        return count
-      depth -= 1
-    else if c == ')' || c == ']'
-      depth -= 1
-    else if c == ',' && depth == 0
-      count += 1
+    else
+      if c == '>' && chars[i - 1] != '-'
+        if depth == 0
+          return count
+        depth -= 1
+      else
+        if c == ')' || c == ']'
+          depth -= 1
+        else
+          if c == ',' && depth == 0
+            count += 1
     i += 1
   count
 

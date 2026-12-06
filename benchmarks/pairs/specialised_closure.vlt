@@ -15,10 +15,12 @@ data Parser {
 instance (Parser a)
   and_then : self -> impl FnOnce(a) -> Parser<b> -> Parser<b>
   and_then self f = case self.value of
-    Some v -> f v
-    None -> Parser {
-      value = None,
-    }
+    Some v ->
+      f v
+    None ->
+      Parser {
+        value = None,
+      }
 
 #[voltaic::lowering(closure)]
 instance Monad Parser

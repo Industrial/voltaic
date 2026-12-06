@@ -27,11 +27,14 @@ import voltaic_diag::Code
 import voltaic_lexer::Keyword
 import voltaic_lexer::Span
 import voltaic_lexer::TokenKind
+import voltaic_lexer::Trivia
 
 names_the_retired_until : &Parser -> bool
 names_the_retired_until p = case &(.peek p).kind of
-  TokenKind::Ident text | text == "until" -> true
-  _ -> false
+  TokenKind::Ident text | text == "until" ->
+    true
+  _ ->
+    false
 
 export(crate) arm_body : &mut Parser -> Result<Expr, ParseError>
 arm_body p =
@@ -112,18 +115,56 @@ case_arm p =
   else
     None
   (.expect (&TokenKind::Arrow) "expected `->` after a `case` pattern" p)?
-  body = (arm_body p)?
+  written = (arm_body p)?
   span = (start, (.prev_span p).1)
-  trailing = (.newline_with_trailing "expected a line break after a `case` arm" p)?
+  after = (.newline_with_trailing "expected a line break after a `case` arm" p)?
+  settled = settle_arm written after
   Ok (CaseArm {
     pattern,
     ty,
     r#guard = arm_guard,
-    body,
+    body = settled.0,
     span,
     leading,
-    trailing,
+    trailing = settled.1,
   })
+
+settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
+settle_arm body trailing = case body of
+  Expr::Block { label = None, body = block, span } | settles (&block) (&trailing) ->
+    only = .clone block.stmts[0]
+    comment = .or trailing only.trailing
+    if collapses (&only.expr)
+      return (only.expr, comment)
+    bare = Stmt {
+      trailing = None,
+      ...only
+    }
+    rebuilt = Block {
+      stmts = vec! \-> bare,
+      span = block.span,
+    }
+    (Expr::Block {
+      label = None,
+      body = rebuilt,
+      span,
+    }, comment)
+  other ->
+    (other, trailing)
+
+settles : &Block -> &Option<Trivia> -> bool
+settles block trailing = case .as_slice block.stmts of
+  [only] ->
+    .is_empty only.leading && (.is_none trailing || .is_none only.trailing)
+  _ ->
+    false
+
+collapses : &Expr -> bool
+collapses expr = case expr of
+  Expr::Assign { .. } ->
+    true
+  other ->
+    !.is_statement_form other
 
 export(crate) case_of : &mut Parser -> Result<Expr, ParseError>
 case_of p =
@@ -194,7 +235,8 @@ control_flow p =
       owned = .clone text
       .advance p
       Some owned
-    _ -> None
+    _ ->
+      None
   if names_the_retired_until p
     return Err (ParseError::with_help Code::RetiredSpelling (.to_string "`until` is no longer a loop keyword") "write `while !(…)` with the condition negated, or a `loop` with a `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test, which is the one thing `while` can do and it could not" (.peek_span p))
   if .check (&TokenKind::Kw Keyword::While) p
@@ -240,7 +282,8 @@ control_flow p =
         owned = .clone text
         .advance p
         Some owned
-      _ -> None
+      _ ->
+        None
     value = if .at_statement_end p
       None
     else
@@ -257,7 +300,8 @@ control_flow p =
         owned = .clone text
         .advance p
         Some owned
-      _ -> None
+      _ ->
+        None
     return Ok (Some (Expr::Continue {
       label = continue_label,
       span = (start, (.prev_span p).1),
@@ -287,7 +331,8 @@ holds_a_pattern_test p one_operand marker =
     case &tok.kind of
       kind | depth == 0 && kind == marker ->
         return true
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace -> depth += 1
+      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+        depth += 1
       TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
         depth -= 1
         if depth < 0
@@ -300,7 +345,8 @@ holds_a_pattern_test p one_operand marker =
         return false
       TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
         return false
-      _ -> ()
+      _ ->
+        ()
     i += 1
   false
 
@@ -308,27 +354,32 @@ export(crate) modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, P
 modified_block p kw start =
   .advance p
   is_move = case kw of
-    Keyword::Async -> .eat_keyword Keyword::Move p
-    _ -> false
+    Keyword::Async ->
+      .eat_keyword Keyword::Move p
+    _ ->
+      false
   if is_move && !.check (&TokenKind::Newline) p
     return Err (ParseError::expected "expected a line break and an indented body after `async move`" (.peek_span p))
   word = .text kw
   body = (.statement_block (&format! \-> "expected an indented `#{word}` body") p)?
   span = (start, (.prev_span p).1)
   case kw of
-    Keyword::Async -> Ok (Expr::AsyncBlock {
-      body,
-      is_move,
-      span,
-    })
-    Keyword::Unsafe -> Ok (Expr::UnsafeBlock {
-      body,
-      span,
-    })
-    Keyword::Try -> Ok (Expr::TryBlock {
-      body,
-      span,
-    })
+    Keyword::Async ->
+      Ok (Expr::AsyncBlock {
+        body,
+        is_move,
+        span,
+      })
+    Keyword::Unsafe ->
+      Ok (Expr::UnsafeBlock {
+        body,
+        span,
+      })
+    Keyword::Try ->
+      Ok (Expr::TryBlock {
+        body,
+        span,
+      })
     _ ->
       unreachable! \-> "only `try`, `async` and `unsafe` modify a block"
 
@@ -337,8 +388,10 @@ qualifiers p =
   mut found = Vec::new ()
   loop
     named = case (.peek p).kind of
-      TokenKind::Ident _ -> true
-      _ -> false
+      TokenKind::Ident _ ->
+        true
+      _ ->
+        false
     is_draw = named && .is_some_and (\t -> t.kind == TokenKind::Kw Keyword::In) (.peek_at 1 p)
     if is_draw
       name = (.ident "expected a name before `in`" p)?
@@ -365,7 +418,8 @@ reaches_a_draw_arrow p =
     case &tok.kind of
       TokenKind::DrawArrow | depth == 0 ->
         return true
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace -> depth += 1
+      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+        depth += 1
       TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
         depth -= 1
         if depth < 0
@@ -374,7 +428,8 @@ reaches_a_draw_arrow p =
         return false
       TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
         return false
-      _ -> ()
+      _ ->
+        ()
     i += 1
   false
 
@@ -386,7 +441,8 @@ reaches_a_fat_arrow p =
     case &tok.kind of
       TokenKind::FatArrow | depth == 0 ->
         return Some tok.span
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace -> depth += 1
+      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+        depth += 1
       TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
         depth -= 1
         if depth < 0
@@ -395,7 +451,8 @@ reaches_a_fat_arrow p =
         return None
       TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
         return None
-      _ -> ()
+      _ ->
+        ()
     i += 1
   None
 
@@ -459,15 +516,18 @@ stmt p =
       value,
       span = (start, (.prev_span p).1),
     }
-  else if (.try_draw p)? is Some drawn
-    drawn
-  else if (try_await p)? is Some awaited
-    awaited
-  else if (.try_binding p)? is Some bound
-    Expr::Binding $ Box::new bound
   else
-    value = (parse_expr p 0)?
-    (assign_tail p value start)?
+    if (.try_draw p)? is Some drawn
+      drawn
+    else
+      if (try_await p)? is Some awaited
+        awaited
+      else
+        if (.try_binding p)? is Some bound
+          Expr::Binding $ Box::new bound
+        else
+          value = (parse_expr p 0)?
+          (assign_tail p value start)?
   end = (.prev_span p).1
   trailing = (.newline_with_trailing "expected a line break after the statement" p)?
   Ok (Stmt {

@@ -42,15 +42,19 @@ describe _ = "elsewhere"
 -- `(Some(l), Some(r))` — and `l` and `r` are bound here, at the use site.
 added : (Option<i32>, Option<i32>) -> i32
 added pair = case pair of
-  Both l r -> l + r
-  _ -> 0
+  Both l r ->
+    l + r
+  _ ->
+    0
 
 -- A synonym **nested inside another pattern**, so the expansion has to be
 -- recursive rather than top-level only.
 holds_origin : Option<(i32, i32)> -> bool
 holds_origin slot = case slot of
-  Some Origin -> true
-  _ -> false
+  Some Origin ->
+    true
+  _ ->
+    false
 
 main : ()
 main =

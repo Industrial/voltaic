@@ -2,7 +2,8 @@ export emit_program : &[u8] -> ()
 emit_program bytes =
   text = String::from_utf8_lossy bytes
   mut program = case voltaic_parser::parse_source (&text) of
-    Ok p -> p
+    Ok p ->
+      p
     Err _ ->
       return ()
   analysis = voltaic_driver::analyse (&mut program)

@@ -47,8 +47,10 @@ unchain_block block returns_vec =
   for pair in old.into_iter ().enumerate ()
     at_tail = returns_vec && pair.0 + 1 == count
     case replacement (&pair.1) at_tail of
-      Some stmts -> .extend stmts fresh
-      None -> .push pair.1 fresh
+      Some stmts ->
+        .extend stmts fresh
+      None ->
+        .push pair.1 fresh
   block.stmts := fresh
   ()
 
@@ -69,8 +71,10 @@ wants_vec : &Binding -> bool
 wants_vec binding =
   typed = .is_some_and (\ty -> .starts_with "Vec<" (.trim ty.text)) (.as_ref binding.ty)
   simple = case &binding.pattern of
-    Pattern::Binding _ -> true
-    _ -> false
+    Pattern::Binding _ ->
+      true
+    _ ->
+      false
   typed && simple && .is_none binding.r#otherwise
 
 chain_of : &Expr -> Option<Chain>
@@ -120,23 +124,29 @@ leaves body =
 
 bare : &Expr -> &Expr
 bare expr = case expr of
-  Expr::Paren { inner, .. } -> bare inner
-  other -> other
+  Expr::Paren { inner, .. } ->
+    bare inner
+  other ->
+    other
 
 real : &[Expr] -> &[Expr]
 real args = case args of
-  [Expr::Unit { .. }] -> (.split_at 0 args).0
-  other -> other
+  [Expr::Unit { .. }] ->
+    (.split_at 0 args).0
+  other ->
+    other
 
 method_call : &Expr -> Option<(&str, &Expr, &[Expr])>
 method_call expr = case expr of
-  Expr::Dot { recv, name, args, .. } -> Some (.as_str name.text, .as_ref recv, .as_slice args)
+  Expr::Dot { recv, name, args, .. } ->
+    Some (.as_str name.text, .as_ref recv, .as_slice args)
   Expr::Call { callee, args, .. } ->
     guard bare callee is Expr::MethodRef { name, .. } else
       return None
     split = (.split_last args)?
     Some (.as_str name.text, split.0, split.1)
-  _ -> None
+  _ ->
+    None
 
 looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt>
 looped chain at binding =
@@ -159,15 +169,17 @@ looped chain at binding =
     span = at,
   }) at
   closing = case binding of
-    Some held -> stmt (Expr::Binding (Box::new (Binding {
-      pattern = .clone held.pattern,
-      ty = .clone held.ty,
-      value = named OUT at,
-      is_mut = held.is_mut,
-      r#otherwise = None,
-      span = at,
-    }))) at
-    None -> stmt (named OUT at) at
+    Some held ->
+      stmt (Expr::Binding (Box::new (Binding {
+        pattern = .clone held.pattern,
+        ty = .clone held.ty,
+        value = named OUT at,
+        is_mut = held.is_mut,
+        r#otherwise = None,
+        span = at,
+      }))) at
+    None ->
+      stmt (named OUT at) at
   vec! \-> opening \-> walk \-> closing
 
 stage_block : &[Stage] -> usize -> Expr -> Span -> Block

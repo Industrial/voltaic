@@ -59,15 +59,23 @@ fn spellings() -> BTreeMap<String, String> {
   let text = std::fs::read_to_string(workspace_root().join("crates/voltaic-lexer/vlt/keyword.vlt"))
     .expect("keyword.vlt should be readable");
   let mut found = BTreeMap::new();
-  for line in text.lines() {
-    let line = line.trim();
+  let mut lines = text.lines().map(str::trim).peekable();
+  while let Some(line) = lines.next() {
     let Some(rest) = line.strip_prefix('"') else {
       continue;
     };
     let Some((word, tail)) = rest.split_once('"') else {
       continue;
     };
-    if let Some(variant) = tail.trim().strip_prefix("-> Some ") {
+    let Some(after) = tail.trim().strip_prefix("->") else {
+      continue;
+    };
+    let body = if after.trim().is_empty() {
+      lines.peek().copied().unwrap_or_default()
+    } else {
+      after.trim()
+    };
+    if let Some(variant) = body.strip_prefix("Some ") {
       found.insert(variant.trim().to_string(), word.to_string());
     }
   }

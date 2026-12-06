@@ -43,11 +43,16 @@ expanded_template template d indent =
 
 export(crate) field_names : &DataDecl -> Vec<String>
 field_names d = case .as_slice d.constructors of
-  [only] -> case &only.fields of
-    ConstructorFields::Tuple types -> ((0 .. .len types).map (\i -> format! \-> "#{i}")).collect ()
-    ConstructorFields::Record fields -> (fields.iter ().map (\f -> .clone f.name.text)).collect ()
-    ConstructorFields::Unit -> Vec::new ()
-  _ -> Vec::new ()
+  [only] ->
+    case &only.fields of
+      ConstructorFields::Tuple types ->
+        ((0 .. .len types).map (\i -> format! \-> "#{i}")).collect ()
+      ConstructorFields::Record fields ->
+        (fields.iter ().map (\f -> .clone f.name.text)).collect ()
+      ConstructorFields::Unit ->
+        Vec::new ()
+  _ ->
+    Vec::new ()
 
 export(crate) pattern_text : &Pattern -> String
 pattern_text pattern = .rust_text (expanded pattern 0)
@@ -72,7 +77,8 @@ expanded pattern depth =
       for pair in .enumerate (.iter decl.params)
         body := substituted (&body) (&pair.1.text) (&args[pair.0])
       expanded (&body) (depth + 1)
-    _ -> rebuilt pattern depth
+    _ ->
+      rebuilt pattern depth
 
 export(crate) rebuilt : &Pattern -> usize -> Pattern
 rebuilt pattern depth = case pattern of
@@ -104,7 +110,8 @@ rebuilt pattern depth = case pattern of
       inner = Box::new (expanded inner (depth + 1)),
       span = *span,
     }
-  _ -> .clone pattern
+  _ ->
+    .clone pattern
 
 export(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
 substituted body param actual = case body of
@@ -141,7 +148,8 @@ substituted body param actual = case body of
       inner = Box::new (substituted inner param actual),
       span = *span,
     }
-  _ -> .clone body
+  _ ->
+    .clone body
 
 rust """
   thread_local! {

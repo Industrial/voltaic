@@ -16,8 +16,10 @@ export(crate) diagnostic_from_voltaic : &voltaic_diag::Diagnostic -> Diagnostic
 diagnostic_from_voltaic diagnostic =
   position = diagnostic_line_and_column (&diagnostic.source) diagnostic.span.0
   severity = case diagnostic.severity of
-    Severity::Error -> "error"
-    Severity::Warning -> "warning"
+    Severity::Error ->
+      "error"
+    Severity::Warning ->
+      "warning"
   Diagnostic {
     code = .text diagnostic.code,
     severity = .to_string severity,
@@ -31,10 +33,10 @@ diagnostic_from_voltaic diagnostic =
 export(crate) diagnostic_line_and_column : &str -> usize -> (usize, usize)
 diagnostic_line_and_column source offset =
   at = .min (.len source) offset
-  prefix = (source.get (0 .. at)).unwrap_or ""
+  prefix = (source.get (0..at)).unwrap_or ""
   line_start = .map_or 0 (\a -> a + .len_utf8 '\n') (.rfind '\n' prefix)
   line = .count (.matches '\n' prefix) + 1
-  column = .count (.chars (.unwrap_or "" (.get (line_start .. at) source))) + 1
+  column = .count (.chars (.unwrap_or "" (.get (line_start..at) source))) + 1
   (line, column)
 
 test "the first byte is one one"

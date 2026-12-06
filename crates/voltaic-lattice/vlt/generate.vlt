@@ -132,7 +132,8 @@ infer_all program globals schematic generic known =
         for member in .iter block.members
           if member is ClassMember::Method f
             definitions.push (one f None (&mut store) (&scope) (&[]))
-      _ -> ()
+      _ ->
+        ()
   (store, definitions)
 
 prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)>
@@ -150,8 +151,10 @@ prelude_constructors program store =
 
 declares_constructor : &Program -> &str -> bool
 declares_constructor program name = .any (\item -> case item of
-  Item::Data d -> .any (\c -> c.name.text == name) (.iter d.constructors)
-  _ -> false) (.iter program.items)
+  Item::Data d ->
+    .any (\c -> c.name.text == name) (.iter d.constructors)
+  _ ->
+    false) (.iter program.items)
 
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)>
 templates program known =
@@ -170,7 +173,8 @@ templates program known =
             if member is ClassMember::Method f && .is_some (signature_type (&f.sig) None)
               found.push (.clone f.name.text, .clone f.sig, vec! \-> .clone parameter)
         ()
-      _ -> ()
+      _ ->
+        ()
   found
 
 scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
@@ -240,7 +244,8 @@ quantified t variables store = case t of
     for a in .iter args
       inner.push (quantified a variables store)
     Ty::apply (*head) inner
-  _ -> .clone t
+  _ ->
+    .clone t
 
 mentions : &str -> &str -> bool
 mentions text word = .any (\piece -> piece == word) (.split separates text)
@@ -335,7 +340,8 @@ methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
 methods_of item =
   mut found = Vec::new ()
   case item of
-    Item::Fn f -> found.push f
+    Item::Fn f ->
+      found.push f
     Item::Instance block ->
       for member in .iter block.members
         if member is ClassMember::Method f
@@ -344,7 +350,8 @@ methods_of item =
       for member in .iter block.members
         if member is ClassMember::Method f
           found.push f
-    _ -> ()
+    _ ->
+      ()
   found
 
 receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode>
@@ -407,8 +414,10 @@ one f owner store scope under =
 
 is_published : &Visibility -> bool
 is_published visibility = case visibility of
-  Visibility::Private -> false
-  _ -> true
+  Visibility::Private ->
+    false
+  _ ->
+    true
 
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)>
 modes_of sig clauses =
@@ -424,8 +433,9 @@ written_modes_of sig =
     binder = .to_string (crate::infer_mode::binder_of (&p.name.text))
     if crate::mode::Mode::of_receiver (&p.name.text) is Some receiver
       found.push (binder, receiver)
-    else if .as_ref p.ty is Some written
-      found.push (binder, crate::mode::Mode::of_written (&annotation::read written))
+    else
+      if .as_ref p.ty is Some written
+        found.push (binder, crate::mode::Mode::of_written (&annotation::read written))
   found
 
 row_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> crate::row::Row
@@ -444,10 +454,11 @@ signature_type sig owner =
   for p in .iter sig.params
     if .as_ref p.ty is Some written
       params.push (annotation::read written)
-    else if crate::infer_mode::binder_of (&p.name.text) == "self" && owner is Some target
-      params.push (Ty::named target)
     else
-      return None
+      if crate::infer_mode::binder_of (&p.name.text) == "self" && owner is Some target
+        params.push (Ty::named target)
+      else
+        return None
   ret = annotation::read declared
   whole = arrow_of (.as_slice params) (&ret)
   if owner is Some target
@@ -503,13 +514,20 @@ block_type block store env =
 
 expr_type : &Expr -> &mut Store -> &Scope -> Ty
 expr_type e store env = case e of
-  _ | env.deep && widened e -> deeper e store env
-  Expr::Num { .. } -> .fresh_hole store
-  Expr::Bool { .. } -> Ty::named "bool"
-  Expr::Char { .. } -> Ty::named "char"
-  Expr::StrLit { .. } -> str_ref ()
-  Expr::StrInterp { .. } -> Ty::named "String"
-  Expr::Unit { .. } -> Ty::unit ()
+  _ | env.deep && widened e ->
+    deeper e store env
+  Expr::Num { .. } ->
+    .fresh_hole store
+  Expr::Bool { .. } ->
+    Ty::named "bool"
+  Expr::Char { .. } ->
+    Ty::named "char"
+  Expr::StrLit { .. } ->
+    str_ref ()
+  Expr::StrInterp { .. } ->
+    Ty::named "String"
+  Expr::Unit { .. } ->
+    Ty::unit ()
   Expr::Field { recv, name, span, .. } ->
     owner = expr_type recv store env
     result = .fresh_hole store
@@ -519,9 +537,12 @@ expr_type e store env = case e of
       result = .clone result,
     }) (*span) Reason::FieldAccess store
     result
-  Expr::Paren { inner, .. } -> expr_type inner store env
-  Expr::Ident name -> lookup (&name.text) name.span store env
-  Expr::Path { text, span, .. } -> lookup text (*span) store env
+  Expr::Paren { inner, .. } ->
+    expr_type inner store env
+  Expr::Ident name ->
+    lookup (&name.text) name.span store env
+  Expr::Path { text, span, .. } ->
+    lookup text (*span) store env
   Expr::Ascribe { inner, ty, span, .. } ->
     declared = annotation::read ty
     seen = expr_type inner store env
@@ -546,7 +567,8 @@ expr_type e store env = case e of
       result = .clone result,
     }) (*span) Reason::CallCallee store
     result
-  Expr::Block { body, .. } -> block_type body store env
+  Expr::Block { body, .. } ->
+    block_type body store env
   Expr::If { then_block, r#otherwise, span, .. } ->
     taken = block_type then_block store env
     if .as_ref (*r#otherwise) is Some other
@@ -556,7 +578,8 @@ expr_type e store env = case e of
         right = skipped,
       }) (*span) Reason::EquationBody store
     taken
-  Expr::Do { body, span, .. } -> do_type body (*span) store env
+  Expr::Do { body, span, .. } ->
+    do_type body (*span) store env
   Expr::Binding b | holds_do (&b.value) ->
     seen = expr_type (&b.value) store env
     if .as_ref b.ty is Some written
@@ -565,12 +588,15 @@ expr_type e store env = case e of
         right = annotation::read written,
       }) b.span Reason::Ascribed store
     .fresh_hole store
-  _ -> .fresh_hole store
+  _ ->
+    .fresh_hole store
 
 holds_do : &Expr -> bool
 holds_do e = case e of
-  Expr::Do { .. } -> true
-  _ -> false
+  Expr::Do { .. } ->
+    true
+  _ ->
+    false
 
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty
 do_type body span store env =
@@ -589,8 +615,9 @@ do_type body span store env =
       }) (*span) Reason::Discharged store
       if pattern is Some (Pattern::Binding name)
         inner.values.push (.clone name.text, element)
-      else if inner.deep && pattern is Some held
-        bind_pattern held element store (&mut inner)
+      else
+        if inner.deep && pattern is Some held
+          bind_pattern held element store (&mut inner)
     else
       seen = if inner.deep
         statement_type (&pair.1.expr) store (&mut inner)
@@ -649,7 +676,8 @@ statement_type e store env = case e of
       local = one f None store env (&[])
       env.values.push (.clone f.name.text, local.ty)
     .fresh_hole store
-  _ -> expr_type e store env
+  _ ->
+    expr_type e store env
 
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> ()
 bind_pattern pattern seen store env =
@@ -680,8 +708,10 @@ condition_scope condition store env =
 
 widened : &Expr -> bool
 widened e = case e of
-  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::While { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. } -> true
-  _ -> false
+  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::While { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. } ->
+    true
+  _ ->
+    false
 
 deeper : &Expr -> &mut Store -> &Scope -> Ty
 deeper e store env = case e of
@@ -740,8 +770,10 @@ deeper e store env = case e of
   Expr::Dot { recv, args, .. } ->
     _ = expr_type recv store env
     each (.as_slice args) store env
-  Expr::MacroCall { args, .. } -> each (.as_slice args) store env
-  Expr::Tuple { items, .. } or Expr::List { items, .. } -> each (.as_slice items) store env
+  Expr::MacroCall { args, .. } ->
+    each (.as_slice args) store env
+  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+    each (.as_slice items) store env
   Expr::Record { fields, base, .. } ->
     for field in .iter fields
       if .as_ref field.value is Some held
@@ -819,13 +851,16 @@ deeper e store env = case e of
       Section::Right { operand, .. } or Section::Left { operand, .. } ->
         _ = expr_type operand store env
         ()
-      Section::Field _ -> ()
+      Section::Field _ ->
+        ()
     .fresh_hole store
-  _ -> .fresh_hole store
+  _ ->
+    .fresh_hole store
 
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> ()
 over_function function field store env = case function of
-  Expr::Paren { inner, .. } -> over_function inner field store env
+  Expr::Paren { inner, .. } ->
+    over_function inner field store env
   Expr::Lambda { params, body, .. } | .len params == 1 ->
     mut inner = .clone env
     if .as_ref params[0].ty is Some written
@@ -877,13 +912,17 @@ binary_type op left right span store =
 
 is_comparison : BinaryOp -> bool
 is_comparison op = case op of
-  BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge -> true
-  _ -> false
+  BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge ->
+    true
+  _ ->
+    false
 
 is_arithmetic : BinaryOp -> bool
 is_arithmetic op = case op of
-  BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem -> true
-  _ -> false
+  BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem ->
+    true
+  _ ->
+    false
 
 lookup : &str -> Span -> &mut Store -> &Scope -> Ty
 lookup name span store env =

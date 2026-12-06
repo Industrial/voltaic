@@ -27,7 +27,8 @@ anchor_span source span =
       i = pair.0
       c = pair.1
       (i, i + .len_utf8 c)
-    None -> span
+    None ->
+      span
 
 clamped_width : &str -> Span -> usize -> usize
 clamped_width source span column =
@@ -43,12 +44,12 @@ clamped_width source span column =
   wanted
 
 caret_width : &str -> Span -> usize
-caret_width source span = (source.get (span.0 .. span.1)).map_or 1 (\text -> .max 1 (.count (.chars text)))
+caret_width source span = (source.get (span.0..span.1)).map_or 1 (\text -> .max 1 (.count (.chars text)))
 
 export line_col : &str -> usize -> (usize, usize)
 line_col source offset =
   clamped = .min (.len source) offset
-  before = &source[0 .. clamped]
+  before = &source[0..clamped]
   line = .count (.matches '\n' before) + 1
   col = (before.rsplit '\n').next ().map_or 1 (\l -> .count (.chars l) + 1)
   (line, col)
@@ -72,8 +73,10 @@ plain_one d =
   line = at.0
   col = at.1
   level = case d.severity of
-    Severity::Error -> "error"
-    Severity::Warning -> "warning"
+    Severity::Error ->
+      "error"
+    Severity::Warning ->
+      "warning"
   mut out = format! \-> "#{level}[#{(.text d.code)}]: #{d.message}\n"
   _ = writeln! \-> out \-> "  --> #{d.path}:#{line}:#{col}"
   if snippet_line (&d.source) line col is Some found
@@ -157,12 +160,12 @@ test "leaves a span inside the text alone"
 test "walks back past a trailing newline"
   src = "ab\n"
   assert_eq! \-> anchor_span src (3, 3) \-> (1, 2)
-  assert_eq! \-> &src[1 .. 2] \-> "b" \-> "the anchored span covers the last character"
+  assert_eq! \-> &src[1..2] \-> "b" \-> "the anchored span covers the last character"
 
 test "respects character boundaries"
   src = "é\n"
   assert_eq! \-> anchor_span src (3, 3) \-> (0, 2)
-  assert_eq! \-> &src[0 .. 2] \-> "é"
+  assert_eq! \-> &src[0..2] \-> "é"
 
 test "anchors nothing in an empty source"
   assert_eq! \-> anchor_span "" (0, 0) \-> (0, 0)
@@ -186,7 +189,7 @@ test "survives a span off a character boundary"
 test "resolves a byte offset"
   src = "main : ()\nmain =\n  println 1\n"
   assert_eq! \-> line_col src 0 \-> (1, 1)
-  assert_eq! \-> &src[19 .. 20] \-> "p"
+  assert_eq! \-> &src[19..20] \-> "p"
   assert_eq! \-> line_col src 19 \-> (3, 3)
 
 test "counts columns in characters not bytes"

@@ -188,7 +188,8 @@ constraints p =
       case &(.peek p).kind of
         TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
           scanning := false
-        _ -> .advance p
+        _ ->
+          .advance p
     return Err $ ParseError::with_help Code::BoundClauseShape "a `=>` here is a bound clause, and this is not one" "doc 18 §2.2 reads a bound as a trait and the variable it bounds, each a bare name: `Ord t =>`, or `Ord t, Clone t =>`. A trait with type arguments (`Into<String> t`), a path on the left (`Clone i::IntoIter`), a `?Sized`, and a bound between two lifetimes are all out of reach — `docs/GRAMMAR.md` grades them, and inline Rust is the hatch" span
   .advance p
   Ok found
@@ -212,16 +213,23 @@ angle_group p =
   loop
     kind = &(.peek p).kind
     at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof -> true
-      _ -> false
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        true
+      _ ->
+        false
     if at_end
       return None
     case kind of
-      TokenKind::Lt -> depth += 1
-      TokenKind::Gt -> depth -= 1
-      TokenKind::Shr -> depth -= 2
-      TokenKind::Compose -> depth -= 3
-      _ -> ()
+      TokenKind::Lt ->
+        depth += 1
+      TokenKind::Gt ->
+        depth -= 1
+      TokenKind::Shr ->
+        depth -= 2
+      TokenKind::Compose ->
+        depth -= 3
+      _ ->
+        ()
     if (.peek p).ws_before && !.is_empty text
       .push ' ' text
     .push_str (&token_text kind) text
@@ -242,25 +250,27 @@ instance_decl p leading start =
   first = (type_app p)?
   split = if grouped
     (None, first)
-  else if .check (&TokenKind::LParen) p
-    (Some first, (type_app p)?)
-  else if .is_empty first.args
-    (None, first)
   else
-    mut args = .clone first.args
-    head = args.pop ().expect "the argument list is not empty"
-    class_end = .map_or first.head.span.1 (\a -> a.span.1) (.last args)
-    class_app = TypeApp {
-      head = .clone first.head,
-      args,
-      span = (first.head.span.0, class_end),
-    }
-    target_app = TypeApp {
-      head = .clone head,
-      args = Vec::new (),
-      span = head.span,
-    }
-    (Some class_app, target_app)
+    if .check (&TokenKind::LParen) p
+      (Some first, (type_app p)?)
+    else
+      if .is_empty first.args
+        (None, first)
+      else
+        mut args = .clone first.args
+        head = args.pop ().expect "the argument list is not empty"
+        class_end = .map_or first.head.span.1 (\a -> a.span.1) (.last args)
+        class_app = TypeApp {
+          head = .clone first.head,
+          args,
+          span = (first.head.span.0, class_end),
+        }
+        target_app = TypeApp {
+          head = .clone head,
+          args = Vec::new (),
+          span = head.span,
+        }
+        (Some class_app, target_app)
   implemented = split.0
   target = split.1
   var = .map (\v -> .to_string v) (.first (.vars target))

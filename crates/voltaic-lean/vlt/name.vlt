@@ -13,17 +13,28 @@ lean_path key =
 
 export(crate) reserved : &str -> bool
 reserved text = case text of
-  "Type" or "Sort" or "Prop" -> true
-  "at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match" -> true
-  "open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for" -> true
-  "theorem" or "structure" or "inductive" or "instance" or "class" or "namespace" -> true
-  "section" or "variable" or "import" or "export" or "deriving" or "extends" -> true
-  "mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax" -> true
-  "notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return" -> true
-  "try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc" -> true
-  "nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque" -> true
-  "noncomputable" or "break" or "continue" or "mut" or "termination_by" -> true
-  _ -> false
+  "Type" or "Sort" or "Prop" ->
+    true
+  "at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match" ->
+    true
+  "open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for" ->
+    true
+  "theorem" or "structure" or "inductive" or "instance" or "class" or "namespace" ->
+    true
+  "section" or "variable" or "import" or "export" or "deriving" or "extends" ->
+    true
+  "mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax" ->
+    true
+  "notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return" ->
+    true
+  "try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc" ->
+    true
+  "nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque" ->
+    true
+  "noncomputable" or "break" or "continue" or "mut" or "termination_by" ->
+    true
+  _ ->
+    false
 
 export(crate) argument : &str -> String
 argument text =
@@ -77,8 +88,10 @@ enclosed_action text =
 
 export(crate) returned : &str -> String
 returned text = case enclosed_action text of
-  Some inner -> inner
-  None -> format! \-> "pure #{(argument text)}"
+  Some inner ->
+    inner
+  None ->
+    format! \-> "pure #{(argument text)}"
 
 test "wraps a reserved word in guillemets"
   assert_eq! \-> lean_name "at" \-> "«at»"

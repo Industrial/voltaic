@@ -114,7 +114,8 @@ owner_of resolved = case resolved of
     if name == "&mut" && .len args == 1
       return owner_of (&args[0])
     Some (.clone name)
-  _ -> None
+  _ ->
+    None
 
 export is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
@@ -345,7 +346,7 @@ test "a genuine ground conflict is reported as a contradiction"
 test "the driver never exceeds its round bound"
   mut s = Store::new ()
   mut previous = .fresh_hole s
-  for _step in 0 .. 64
+  for _step in 0..64
     next = .fresh_hole s
     .require (Obligation::Unify {
       left = .clone previous,

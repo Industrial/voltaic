@@ -29,8 +29,10 @@ outside m =
 
 armed : Option<u8> -> Option<u8>
 armed m = case m of
-  Some pure -> Some (pure + 1)
-  None -> pure 0
+  Some pure ->
+    Some (pure + 1)
+  None ->
+    pure 0
 
 main : ()
 main =
