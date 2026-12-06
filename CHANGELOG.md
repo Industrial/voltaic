@@ -25,6 +25,24 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Lattice takes tuples apart** (Industrial/voltaic#200, follow-up of #139).
+  `p.N` on a tuple is its N-th element, so `first n = (pair n).0` with
+  `pair : u32 -> (u32, bool)` is now `u32 -> u32` instead of `u32 -> ?8` and
+  `VLT0128`; through a reference it is the element itself, as Rust auto-derefs
+  a field. A tuple pattern binds each name to its element — `(a, b) = pair n`,
+  `case p of (a, _) -> …`, nested patterns and `whole@(a, _)` — and a pattern
+  matched through a reference binds a reference to the element, as match
+  ergonomics does. Three cases keep
+  their holes on purpose: an index past the end (rustc reports it, Lattice adds
+  no check), a pattern with `..` in it, and a pattern against a name Lattice
+  cannot see through (`Span`), which is still no mismatch, as #139 ruled.
+  Patterns are typed wherever Lattice binds them, which today is the wider walk
+  a higher-kinded class switches on; the plain walk binds no locals yet. Lambda
+  tuple parameters (`\(a, b) -> …`) do not parse, so they are not covered. No
+  sidecar outside `voltaic-lattice` changed, and the seed still agrees with the
+  tree byte for byte. `crates/voltaic-lattice/tests/tuples.rs` and
+  `crates/voltaic-cli/tests/run/tuple_access.vlt` are the tests.
+
 - **A definition may be named after a Rust keyword, and `struct`, `enum`,
   `trait` and `await` are no longer Voltaic keywords** (Industrial/voltaic#183,
   child of #32, plan 99 wave 4). The emitter now writes a raw identifier
