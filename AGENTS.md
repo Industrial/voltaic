@@ -566,18 +566,33 @@ result, which is why they are written down rather than rediscovered.
   `git status seed/` and `stat` the file; do not read the task's output.** Two clean
   rebuilds outside moon gave the same hash, so the blob itself is deterministic.
 
-- **An `instance` must be in the same file as its `class`.** `Parser` carries
+- **An `instance` in another file than its `class` parses, but its members are inferred
+  from their bodies and never see the class.** `Parser` carries
   `class_heads: BTreeMap<(String, String), SignatureHead>`, filled by `record_head` when a
-  `class` is parsed and read by `borrowed_head` when an instance member is parsed — so the
-  parser learns a member's signature from the class declaration, and **each file gets a
-  fresh `Parser`**. An instance in another file parses as a run of top-level declarations
-  and fails with `VLT0101` *"expected `:` after the name"* on every name in the line, which
-  looks nothing like the actual cause.
+  `class` is parsed and read by `borrowed_head` when an instance member is parsed, and
+  **each file gets a fresh `Parser`** — so an unsigned member borrows the class's signature
+  only when the class is in the same file. Elsewhere it falls through to
+  `unsigned_equations` (doc 97 §10.44) and Lattice infers it alone. Two symptoms follow,
+  neither of which names the cause:
 
-  It is a constraint, not a defect: the parser needs the member's *shape*, not its types,
-  so it does not cross doc 02 §12.4's no-type-checker line. Found at plan 91 wave 5, after
-  the symptom was first misread as the seed lagging the compiler — refreshing the seed
-  changed nothing, which is what pointed at placement.
+  - a member whose body reaches no type — `scaled self k = …`, `next Red = Green` — fails
+    with `VLT0128` *"cannot infer a signature"*, which reads as an inference gap;
+  - an inferred signature can differ from the class's: `describe self = "a square"` infers
+    `fn describe(&self) -> &str` against a class's `&'static str`, and **rustc** rejects the
+    impl (*"`impl` item signature doesn't match `trait` item signature"*).
+
+  So keep an instance beside its class, or restate the member's signature. Measured at #185
+  (2026-12-06) against both the tree's compiler and `seed/voltaic-g2.wasm`, and pinned by
+  `crates/voltaic-parser/tests/cross_file_instance.rs`.
+
+  **This bullet used to say the instance fails to parse**, with `VLT0101` *"expected `:`
+  after the name"* on every name in the line. That was plan 91 wave 5's measurement and it
+  was right then: an unsigned member with no class signature to borrow had nowhere to go.
+  Doc 97 §10.44 gave it `unsigned_equations`, and the g2 seed carries that, so neither
+  compiler raises the cascade any more. What retires the rest is plan 98 leaf 5 (the
+  member's signature from the class's requirement, not from `class_heads`) together with
+  class requirements published in `.vlt.sig`, so another file can read them (#31's
+  triage).
 
 - **`module <keyword>` cannot parse, and the diagnostic cascades past the cause.** `class`,
   `data`, `test`, `type` and `errors` are all keywords, so a module may not be named after

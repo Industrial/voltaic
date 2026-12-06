@@ -3,7 +3,7 @@
 Plan ID: `classes`
 Depends on: 94
 Milestone: 16 — *the surface*
-Status: `planned`
+Status: `in-progress`
 
 ---
 
@@ -290,15 +290,62 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 |---|---|
 | 1 — `class` as a requirement list | `done`, as far as *reading* one goes; the surface is row 99's |
 | 2 — receiver patterns | outstanding — `(s Square)` is generation 2 surface (row 99) |
-| 3 — satisfaction | `done` |
+| 3 — satisfaction | the **predicate** is `done`; nothing calls it yet — §10.6 |
 | 4 — class constraints as receiver patterns | outstanding — same surface dependency |
-| 5 — remove `class_heads` from the parser | outstanding — needs row 99's parser work |
-| 6 — supertraits | outstanding — defers to row 99's constraint-list spelling, as §9 says |
+| 5 — remove `class_heads` from the parser | outstanding — the trap it causes is smaller than §1.2 says, §10.5 |
+| 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
 
-§6's open question — whether `examples/template.vlt` uses `Fields`/`FieldNames`, and
-so whether declaration reflection becomes a graded `UNREACHABLE` — is **not yet
-answered**, because it only matters once `deriving template` is removed, and that
-removal is row 99's. The question stands exactly as §6 poses it.
+§6's open question is **answered** by the tree, §10.7: `examples/template.vlt` uses
+both `FieldNames` and `Fields`, so criterion §5.6 resolves to "moved to
+`tests/unreachable/`" when `deriving template` is removed.
 
 As with rows 95 and 96: what shipped is the part that does not need the new surface,
 measured against generation 1's own source while that source still states the answers.
+
+### 10.5 The one-file trap no longer fails to parse, and what is left of it
+
+§1.2 quotes AGENTS.md: an instance in another file than its class *"parses as a run
+of top-level declarations and fails with `VLT0101`"*. Measured at #185 (2026-12-06),
+that is no longer true of either compiler. An `instance Shape Square` with no `class
+Shape` in the file parses with no error under the tree's parser and under
+`seed/voltaic-g2.wasm`, and both emit `impl Shape for Square` with `area(&self) -> f64`
+inferred from the body. `crates/voltaic-parser/tests/cross_file_instance.rs` pins it,
+with the same instance beside its class as the control.
+
+The reason is doc 97 §10.44. `borrowed_head` still finds nothing for a class in
+another file, but a member it finds nothing for now falls through to
+`unsigned_equations` instead of raising, so the member comes out unsigned and Lattice
+infers it. `class_heads` is still there, so the trap is not deleted — it changed shape:
+
+- a member whose body reaches no type (`scaled self k = …`, a constructor-only
+  `next Red = Green`) fails with `VLT0128` *"cannot infer a signature"*, where the class
+  would have supplied one;
+- a member whose inferred signature differs from the class's is rustc's refusal, not
+  Voltaic's: `describe self = "a square"` infers `-> &str`, a class's `-> &'static str`
+  is then *"`impl` item signature doesn't match `trait` item signature"*.
+
+Criterion §5.2 and §5.3 therefore stand: a cross-file equation does not *work* until
+the member's signature comes from the class's requirement, which for a class in another
+file means the requirement is published in its `.vlt.sig`. AGENTS.md's gotcha now says
+this.
+
+### 10.6 Leaf 3 is a predicate with no caller, and leaf 6 is done in meaning
+
+Leaf 3's §10.4 row said `done`, which overstated it. `Declarations::satisfies`
+(`crates/voltaic-lattice/vlt/declarations.vlt`) is tested in
+`crates/voltaic-lattice/tests/declarations.rs` and called nowhere else: `impl Shape for
+Square` still comes from the `instance` header, and no diagnostic for a missing member
+exists, so criterion §5.5 is unmet.
+
+Leaf 6 was recorded as deferred to row 99's constraint-list spelling. The meaning
+shipped anyway: `class Debug => Tally` in `examples/receiver.vlt` parses through
+`class_supers` and emits a supertrait bound. Only the spelling is row 99's.
+
+### 10.7 §6's answer: `examples/template.vlt` does not port
+
+§6 asked whether the template example uses `Fields` or `FieldNames` (it names
+`examples/template.sdx`, generation 1's extension). It uses both, in one equation:
+`labelled self = zip_pairs (&[FieldNames]) (&[Fields])`. So the template does not port
+to a class-constraint receiver pattern, and when `deriving template` is removed the
+example moves to `tests/unreachable/`, with the declaration-reflection loss graded in
+`docs/GRAMMAR.md` as §6 says.
