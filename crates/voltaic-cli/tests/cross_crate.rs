@@ -146,3 +146,34 @@ fn without_the_sidecar_the_same_method_emits_as_a_field_read() {
      as this test passing when the other one fails:\n{rust}"
   );
 }
+
+/// Doc 98 §3 demonstration 3: the consumer compiles against the sidecar with
+/// the upstream **source gone**. The first test leaves `point.vlt` on disk, so
+/// it cannot tell a resolver that reads the sidecar from one that quietly reads
+/// the source; this one can, and it is what proves doc 86 §8.3 rather than
+/// asserting it.
+#[test]
+fn the_consumer_needs_only_the_sidecar() {
+  let root = workspace("source-deleted");
+  let up = root.join("crates/upcrate/vlt/point.vlt");
+  assert!(
+    run(&["fmt", up.to_str().expect("a utf-8 path")]),
+    "`voltaic fmt` should write the upstream sidecar"
+  );
+  std::fs::remove_file(&up).expect("should delete the upstream source");
+  assert!(
+    !up.exists() && root.join("crates/upcrate/vlt/point.vlt.sig").exists(),
+    "this case is about the sidecar being all that is left of the upstream crate"
+  );
+
+  let rust = consumer_rust(&root);
+  assert!(
+    rust.contains("p.depth()"),
+    "with only the sidecar present, a published method should still emit as a \
+     call:\n{rust}"
+  );
+  assert!(
+    rust.contains("p.x") && !rust.contains("p.x()"),
+    "with only the sidecar present, a published field should stay a field read:\n{rust}"
+  );
+}
