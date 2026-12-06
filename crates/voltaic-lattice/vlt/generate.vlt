@@ -283,10 +283,11 @@ written_globals program skipped =
 
 raise_rows : &mut [Inferred] -> &Program -> ()
 raise_rows definitions program =
+  bound = definitions.len () + 1
   mut rounds = 0
   mut changed = true
   imported = crate::infer_row::io_imports program
-  while changed && rounds < ROW_ROUNDS
+  while changed && rounds < bound
     changed := false
     rounds += 1
     mut known = row_table definitions
@@ -297,8 +298,6 @@ raise_rows definitions program =
         if join_into definitions (&f.name.text) (&reached)
           changed := true
   ()
-
-export const ROW_ROUNDS : u32 = 8
 
 row_table : &[Inferred] -> Vec<(String, crate::row::Row)>
 row_table definitions =
