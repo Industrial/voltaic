@@ -515,3 +515,132 @@ fn the_gap_table_comes_from_the_inventory() {
     );
   }
 }
+
+/// The line of `README.md` that quotes a test count, which the README check
+/// below deliberately does not read.
+///
+/// Whether that number is deleted or gated is #36's owner question Q4, and
+/// `STATUS.md` already declines to print one ("no test count as a quality
+/// measure"). Until Q4 is answered the line is excluded by name, so answering
+/// it is a one-line change here rather than a surprise.
+const README_TEST_COUNT_LINE: &str = " tests across ";
+
+/// A count as the README writes it: digits, or a number word up to twenty.
+fn readme_number(word: &str) -> Option<usize> {
+  const WORDS: [&str; 21] = [
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+  ];
+  let word = word
+    .trim_matches(|c: char| !c.is_ascii_alphanumeric())
+    .to_ascii_lowercase();
+  word
+    .parse()
+    .ok()
+    .or_else(|| WORDS.iter().position(|w| *w == word))
+}
+
+/// Every count the README puts directly before `noun`, with its line number.
+fn readme_counts(text: &str, noun: &str) -> Vec<(usize, usize)> {
+  let mut out = Vec::new();
+  for (index, line) in text.lines().enumerate() {
+    if line.contains(README_TEST_COUNT_LINE) {
+      continue;
+    }
+    let words: Vec<&str> = line.split_whitespace().collect();
+    for pair in words.windows(2) {
+      if pair[1].trim_matches(|c: char| !c.is_ascii_alphanumeric()) != noun {
+        continue;
+      }
+      if let Some(n) = readme_number(pair[0]) {
+        out.push((index + 1, n));
+      }
+    }
+  }
+  out
+}
+
+/// `README.md`'s example count, crate count and seed name match the tree.
+///
+/// #175, the buildable slice of #36. The README is the first thing a reader
+/// sees and it quoted three facts nothing checked: it said 37 programs when
+/// `examples/` held 58, thirteen crates when there were fifteen, and named
+/// `seed/voltaic1.wasm` when the only blob was `seed/voltaic-g2.wasm`. Each is measured
+/// here from the same tree `STATUS.md` is, so the README cannot disagree with
+/// it again without failing the gate.
+#[test]
+fn the_readme_quotes_the_tree() {
+  let root = workspace_root();
+  let text = std::fs::read_to_string(root.join("README.md")).expect("should read README.md");
+
+  let examples = count(&root.join("examples"), ".vlt");
+  let quoted = readme_counts(&text, "programs");
+  assert!(
+    !quoted.is_empty(),
+    "README.md should say how many `examples/*.vlt` programs there are"
+  );
+  for (line, n) in quoted {
+    assert_eq!(
+      n, examples,
+      "README.md:{line} says {n} programs; examples/ holds {examples} `.vlt` files"
+    );
+  }
+
+  let crates = crates(&root);
+  let quoted = readme_counts(&text, "crates");
+  assert!(
+    !quoted.is_empty(),
+    "README.md should say how many crates there are"
+  );
+  for (line, n) in quoted {
+    assert_eq!(
+      n,
+      crates.len(),
+      "README.md:{line} says {n} crates; crates/ holds {}",
+      crates.len()
+    );
+  }
+  for (name, _, _) in &crates {
+    let cited = format!("`{name}`");
+    assert!(
+      text
+        .lines()
+        .any(|line| line.starts_with('|') && line.contains(&cited)),
+      "README.md's Layout table should name {cited}, which is a crate under crates/"
+    );
+  }
+
+  let seeds: Vec<&str> = text
+    .split('`')
+    .filter(|piece| piece.starts_with("seed/") && piece.ends_with(".wasm"))
+    .collect();
+  assert!(
+    !seeds.is_empty(),
+    "README.md should name the seed blob a clean clone bootstraps from"
+  );
+  for seed in seeds {
+    assert!(
+      root.join(seed).is_file(),
+      "README.md names {seed}, which does not exist"
+    );
+  }
+}
