@@ -249,6 +249,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Lattice types tuple expressions** (Industrial/voltaic#139, found by #46).
+  A tuple used to give Lattice a fresh hole, so `pair a b = (inc a, inc b)`
+  with `inc : u32 -> u32` reached `?3 -> ?4 -> ?6` and `voltaic build`
+  stopped at `VLT0128`. It is now `u32 -> u32 -> (u32, u32)`, and the emitter
+  writes `fn pair(a: u32, b: u32) -> (u32, u32)`. `Ty` gained a tuple shape,
+  and a written `(A, B)` reads element by element instead of as one opaque
+  name, so the two meet; `(a,)` keeps its comma. Two cases keep the old
+  answer on purpose: a tuple that meets a name Lattice cannot see through —
+  `Span`, an alias in another crate — keeps the name rather than failing, and
+  a written tuple naming a lifetime (`(&'static str, String)`) stays one name,
+  because reading its reference would drop the `'static`. No sidecar outside
+  `voltaic-lattice` changed. `crates/voltaic-lattice/tests/tuples.rs` covers
+  both of Lattice's walks.
+
 - **A typed lambda parameter that is not the last no longer swallows the
   ones after it** (Industrial/voltaic#123). `\x : u32 y -> x + y` emitted
   `|x: u32 y|`, because the parameter's type ran on to the `->`. It now ends

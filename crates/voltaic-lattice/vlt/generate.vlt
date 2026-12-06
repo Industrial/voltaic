@@ -578,8 +578,19 @@ expr_type e store env = case e of
         right = annotation::read written,
       }) b.span Reason::Ascribed
     store.fresh_hole ()
+  Expr::Tuple { items, .. } ->
+    tuple_type (items.as_slice ()) store env
   _ ->
     store.fresh_hole ()
+
+tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty
+tuple_type items store env =
+  if items.is_empty ()
+    return Ty::unit ()
+  mut parts = Vec::new ()
+  for item in items.iter ()
+    parts.push (expr_type item store env)
+  Ty::tuple parts
 
 holds_do : &Expr -> bool
 holds_do e = case e of
@@ -770,7 +781,9 @@ deeper e store env = case e of
     store.fresh_hole ()
   Expr::MacroCall { args, .. } ->
     each (args.as_slice ()) store env
-  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+  Expr::Tuple { items, .. } ->
+    tuple_type (items.as_slice ()) store env
+  Expr::List { items, .. } ->
     each (items.as_slice ()) store env
   Expr::Record { fields, base, .. } ->
     for field in fields.iter ()

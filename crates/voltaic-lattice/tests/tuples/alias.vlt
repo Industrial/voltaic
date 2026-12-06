@@ -1,0 +1,4 @@
+import voltaic_diag::Span
+
+widen : usize -> usize -> Span
+widen start end = (start, end + 1)

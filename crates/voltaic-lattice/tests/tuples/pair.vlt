@@ -1,0 +1,11 @@
+inc : u32 -> u32
+inc n = n + 1
+
+pair a b = (inc a, inc b)
+
+nested a = ((inc a, true), 'c')
+
+main : ()
+main =
+  println! \-> "#{pair 1 2:?}"
+  ()

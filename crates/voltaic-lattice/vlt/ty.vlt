@@ -3,6 +3,8 @@ import std::fmt::{Display, Formatter, Result}
 
 export const ARROW : &str = "->"
 
+export const TUPLE : &str = "(,)"
+
 export data Ty
   = Hole Variable
   | Con {
@@ -42,6 +44,12 @@ instance Ty
   arrow from to = Ty::Con {
     name = ARROW.to_string (),
     args = vec! \-> from \-> to,
+  }
+
+  export tuple : Vec<Ty> -> Self
+  tuple items = Ty::Con {
+    name = TUPLE.to_string (),
+    args = items,
   }
 
   export unit : Self
@@ -128,9 +136,13 @@ instance Display Ty
         else
           ""
         return write! \-> f \-> "#{name}#{separator}#{args[0]}"
+      if name == TUPLE && args.len () == 1
+        return write! \-> f \-> "(#{args[0]},)"
+      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
+      if name == TUPLE
+        return write! \-> f \-> "(#{(.join ", " (.as_slice shown))})"
       if args.is_empty ()
         return write! \-> f \-> "#{name}"
-      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
     Ty::Apply { head, args, .. } ->
       shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>

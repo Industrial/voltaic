@@ -1,5 +1,5 @@
 import crate::substitution::Substitution
-import crate::ty::Ty
+import crate::ty::{ARROW, TUPLE, Ty}
 import crate::variable::Variable
 
 export data Mismatch {
@@ -45,11 +45,38 @@ unify left right subst =
     return bind v (&r) subst
   if r is Ty::Hole v
     return bind v (&l) subst
+  if may_alias (&l) (&r)
+    return rename left (&r) subst
+  if may_alias (&r) (&l)
+    return rename right (&l) subst
   if &l is Ty::Apply { head, args, .. }
     return unify_applied (*head) (args.as_slice ()) (&r) subst
   if &r is Ty::Apply { head, args, .. }
     return unify_applied (*head) (args.as_slice ()) (&l) subst
   unify_constructors (&l) (&r) subst
+
+may_alias : &Ty -> &Ty -> bool
+may_alias seen named =
+  if seen is Ty::Con { name, args, .. } && named is Ty::Con { name = other, args = rest, .. }
+    if name == TUPLE
+      return other != TUPLE && other != ARROW && other != "&" && other != "&mut"
+    if name == other && args.len () == rest.len ()
+      return (args.iter ().zip (rest.iter ())).all (\p -> p.0 == p.1 || may_alias p.0 p.1)
+  false
+
+rename : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+rename side named subst =
+  if root side subst is Some v && !named.holes ().contains (&v)
+    subst.bind v (named.clone ())
+  Ok ()
+
+root : &Ty -> &Substitution -> Option<Variable>
+root t subst =
+  if t is Ty::Hole v
+    if subst.get v is Some next && next is Ty::Hole _ && next != t
+      return root next subst
+    return Some $ *v
+  None
 
 bind : Variable -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 bind v t subst =
@@ -93,6 +120,31 @@ unify_all left right subst =
   for pair in left.iter ().zip (right.iter ())
     (unify pair.0 pair.1 subst)?
   Ok ()
+
+test "a tuple meets a name it may be an alias of, and the name is kept"
+  mut s = Substitution::new ()
+  h = Ty::hole $ Variable::new 0
+  pair = Ty::tuple $ vec! \-> Ty::hole $ Variable::new 1 \-> Ty::hole $ Variable::new 2
+  assert! \-> (unify (&h) (&pair) (&mut s)).is_ok ()
+  assert! \-> (unify (&h) (&Ty::named "Span") (&mut s)).is_ok ()
+  assert_eq! \-> s.resolve (&h) \-> Ty::named "Span"
+  assert! \-> (unify (&h) (&pair) (&mut s)).is_ok ()
+  assert_eq! \-> s.resolve (&h) \-> Ty::named "Span"
+
+test "a tuple inside a constructor meets the alias the same way"
+  mut s = Substitution::new ()
+  h = Ty::hole $ Variable::new 0
+  wrapped = Ty::applied "Option" (vec! \-> Ty::tuple $ vec! \-> Ty::named "usize" \-> Ty::named "usize")
+  named = Ty::applied "Option" (vec! \-> Ty::named "Span")
+  assert! \-> (unify (&h) (&wrapped) (&mut s)).is_ok ()
+  assert! \-> (unify (&h) (&named) (&mut s)).is_ok ()
+  assert_eq! \-> s.resolve (&h) \-> named
+
+test "a tuple against an arrow, a reference or another tuple is still a mismatch"
+  pair = Ty::tuple $ vec! \-> Ty::named "u8" \-> Ty::named "u8"
+  assert! \-> (unify (&pair) (&Ty::arrow (Ty::named "u8") (Ty::named "u8")) (&mut Substitution::new ())).is_err ()
+  assert! \-> (unify (&pair) (&Ty::applied "&" (vec! \-> Ty::named "u8")) (&mut Substitution::new ())).is_err ()
+  assert! \-> (unify (&pair) (&Ty::tuple (vec! \-> Ty::named "u8" \-> Ty::named "bool")) (&mut Substitution::new ())).is_err ()
 
 test "two distinct ground names are a ground conflict"
   m = Mismatch::between (&Ty::named "bool") (&Ty::named "u64")

@@ -4,6 +4,7 @@ named : &str -> Ty @ name shared
 applied : &str -> Vec<Ty> -> Ty @ name shared, args shared
 apply : Variable -> Vec<Ty> -> Ty @ head shared, args shared
 arrow : Ty -> Ty -> Ty @ from shared, to shared
+tuple : Vec<Ty> -> Ty @ items owned
 unit : Ty
 is_arrow : Ty -> bool @ self shared
 is_resolved : Ty -> bool @ self shared
@@ -13,6 +14,7 @@ congruent : &Ty -> &Ty -> bool @ left shared, right shared
 same_name : &str -> &str -> bool @ left shared, right shared
 fmt : Ty -> &mut Formatter<'_> -> Result @ self shared, f shared
 ARROW : &str
+TUPLE : &str
 Ty.0 field
 Ty.name field
 Ty.args field
@@ -22,6 +24,7 @@ Ty.named method
 Ty.applied method
 Ty.apply method
 Ty.arrow method
+Ty.tuple method
 Ty.unit method
 Ty.is_arrow method
 Ty.is_resolved method
