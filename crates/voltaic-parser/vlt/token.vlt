@@ -49,7 +49,7 @@ is_word ch = ch.is_alphanumeric () || ch == '_'
 
 export(crate) member_name : &mut Parser -> &str -> Result<Ident, ParseError>
 member_name p message =
-  if &p.peek ().kind is TokenKind::Kw kw && kw.text () != "await"
+  if &p.peek ().kind is TokenKind::Kw kw
     found = Ident {
       text = kw.text ().to_string (),
       span = p.peek_span (),

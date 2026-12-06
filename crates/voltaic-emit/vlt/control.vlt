@@ -156,7 +156,7 @@ catch_fallback subject fallback indent =
   close_pad = " ".repeat indent
   parts = case unparen fallback of
     Expr::Lambda { params, body, .. } | params.len () == 1 ->
-      (params[0].name.text.clone (), emit_expr (unparen body) (indent + RUST_INDENT))
+      (voltaic_ast::rust_word $ &params[0].name.text, emit_expr (unparen body) (indent + RUST_INDENT))
     other ->
       ("_".to_string (), emit_expr other (indent + RUST_INDENT))
   binding = parts.0
@@ -301,7 +301,7 @@ emit_control out expr indent tail =
       pad out indent
       prefix = label_prefix label
       over = emit_expr (unparen source) indent
-      out.push_str (&format! \-> "#{prefix}for #{binder.text} in #{over} {\n")
+      out.push_str (&format! \-> "#{prefix}for #{(voltaic_ast::rust_word (&binder.text))} in #{over} {\n")
       emit_stmts out (&body.stmts) (indent + RUST_INDENT) false
       out.unmark ()
       pad out indent
@@ -390,7 +390,8 @@ emit_stmts out stmts indent tail =
   pad out indent
   out.push_str (&emit_expr value indent)
   out.push_str "(|"
-  out.push_str (&name.text)
+  binder = voltaic_ast::rust_word $ &name.text
+  out.push_str (&binder)
   out.push_str "| {\n"
   emit_stmts out rest (indent + crate::sink::RUST_INDENT) tail
   pad out indent
