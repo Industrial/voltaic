@@ -1,0 +1,8 @@
+grow : Vec<i64> -> usize -> i64
+grow xs i =
+  mut ys = xs
+  if i < ys.len
+    ys.clear ()
+    probe ys i
+  else
+    0

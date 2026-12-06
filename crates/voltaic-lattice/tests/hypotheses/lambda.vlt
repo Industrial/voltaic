@@ -1,0 +1,6 @@
+scale : Vec<i64> -> i64 -> Vec<i64>
+scale xs n =
+  if n > 0
+    (xs.iter ().map (\k -> probe k + n)).collect ()
+  else
+    xs

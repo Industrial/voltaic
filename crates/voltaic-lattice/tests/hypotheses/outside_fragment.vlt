@@ -1,0 +1,9 @@
+scan : i64 -> i64 -> i64 -> i64
+scan i j n =
+  if i >= 0
+    if i * j < n
+      probe i j
+    else
+      other i j
+  else
+    0
