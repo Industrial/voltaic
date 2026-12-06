@@ -6,8 +6,11 @@
 //! 5's measurement. Since doc 97 §10.44 an unsigned member with no class
 //! signature to borrow falls through to `unsigned_equations`, so the instance
 //! parses and its members come out unsigned, for Lattice to infer. These tests
-//! pin that, and pin the same-file case beside it so the difference stays
-//! visible: with the class in the file, the parser still borrows.
+//! pin that, and pin the same-file case beside it. Since #187 the parser no
+//! longer borrows in either case: `class_heads` is gone, the class keeps each
+//! signed member's head in `ClassDecl::heads`, and the driver's
+//! `settle_members` fills the instance member from it
+//! (`crates/voltaic-driver/tests/settle_members.rs`).
 //!
 //! An integration test rather than a `#[cfg(test)]` module, per
 //! `docs/06 - Voltaic Code Architecture.md` §7, and every source is a file
@@ -92,14 +95,29 @@ fn its_members_come_out_unsigned_for_inference() {
 }
 
 #[test]
-fn with_its_class_in_the_file_the_member_borrows_the_signature() {
+fn with_its_class_in_the_file_the_member_is_still_unsigned_and_the_class_keeps_the_head() {
   let program = parsed("with_its_class.vlt");
   let decl = instance(&program);
   for name in ["area", "describe"] {
     let sig = &method(decl, name).sig;
     assert!(
-      sig.ret.is_some(),
-      "`{name}` borrows its return type from `class Shape`"
+      sig.ret.is_none(),
+      "`{name}` is left unsigned by the parser since #187: the driver fills it \
+       from the class's requirement"
     );
   }
+  let class = program
+    .items
+    .iter()
+    .find_map(|item| match item {
+      Item::Class(c) => Some(c),
+      _ => None,
+    })
+    .expect("the fixture declares `class Shape`");
+  let named: Vec<&str> = class.heads.iter().map(|(name, _)| name.as_str()).collect();
+  assert_eq!(
+    named,
+    ["area", "describe"],
+    "the class keeps each signed member's head as written, for the driver to lend"
+  );
 }

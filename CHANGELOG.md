@@ -13,6 +13,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **An unsigned instance member now takes its signature from the class's
+  requirement, in the driver; the parser's `class_heads` is gone**
+  (Industrial/voltaic#187, child of #31, plan 98 leaf 5's same-file half).
+  `ClassDecl` keeps each signed member's head as written (`SignatureHead`
+  moved into `voltaic-ast`), `voltaic_lattice::Requirement` carries it, and
+  `voltaic_driver::settle_members` lends it to the unsigned members of a
+  later `instance` of that class, through `voltaic_parser::sign_member`.
+  `analyse_at` runs it first; `voltaic sig` and `voltaic lean` call it too.
+  The generated Rust is byte-identical: `across_the_turn` agrees with the g2
+  seed on every crate and example, and fails if the lending is switched off.
+  A class in another file still lends nothing until requirements are
+  published in `.vlt.sig` (#33). Doc 96 §10.8 and register row 98 record it.
+
 - **The cross-file instance trap is measured, and the docs that described it
   are corrected** (Industrial/voltaic#185, child of #31). An `instance Shape
   Square` with no `class Shape` in its file no longer fails with a `VLT0101`

@@ -11,8 +11,6 @@ signed : Parser -> bool @ self shared
 peeked_name : &str -> Parser -> Result<Ident, ParseError> ! fail ParseError @ message shared, self shared
 signature_head : &Ident -> Parser -> Result<SignatureHead, ParseError> ! fail ParseError + mut self + panic @ name shared, self unique
 signature_abi : Parser -> Result<Option<String>, ParseError> ! fail ParseError + mut self @ self unique
-record_head : &str -> &str -> &SignatureHead -> Parser -> () @ class_name shared, member shared, head shared, self shared
-borrowed_head : &str -> &str -> Parser -> Option<SignatureHead> ! none @ class_name shared, member shared, self shared
 equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + mut settled @ name shared, leading shared, start owned, head shared, reserved shared, ends_on_a_new_name shared, self unique
 unsigned_equations : Ident -> Vec<Trivia> -> usize -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError @ name shared, leading shared, start owned, reserved shared, ends_on_a_new_name shared, self unique
 statements : Parser -> Result<Block, ParseError> ! fail ParseError + panic @ self unique
@@ -60,7 +58,6 @@ recover_to_stmt : Parser -> () @ self unique
 Parser.toks field
 Parser.pos field
 Parser.r#errors field
-Parser.class_heads field
 Parser.fixities field
 Parser.new method
 Parser.run method
@@ -73,8 +70,6 @@ Parser.signed method
 Parser.peeked_name method
 Parser.signature_head method
 Parser.signature_abi method
-Parser.record_head method
-Parser.borrowed_head method
 Parser.equations method
 Parser.unsigned_equations method
 Parser.statements method

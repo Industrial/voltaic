@@ -292,7 +292,7 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | 2 — receiver patterns | outstanding — `(s Square)` is generation 2 surface (row 99) |
 | 3 — satisfaction | the **predicate** is `done`; nothing calls it yet — §10.6 |
 | 4 — class constraints as receiver patterns | outstanding — same surface dependency |
-| 5 — remove `class_heads` from the parser | outstanding — the trap it causes is smaller than §1.2 says, §10.5 |
+| 5 — remove `class_heads` from the parser | same-file half `done` (#187, §10.8): `class_heads` is gone and the driver lends the class requirement's signature; the cross-file half (§5.2, requirements in `.vlt.sig`) outstanding — §10.5 |
 | 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
 
 §6's open question is **answered** by the tree, §10.7: `examples/template.vlt` uses
@@ -349,3 +349,56 @@ shipped anyway: `class Debug => Tally` in `examples/receiver.vlt` parses through
 to a class-constraint receiver pattern, and when `deriving template` is removed the
 example moves to `tests/unreachable/`, with the declaration-reflection loss graded in
 `docs/GRAMMAR.md` as §6 says.
+
+### 10.8 Leaf 5, same file: the member's signature comes from the requirement, not the parser
+
+Done at #187 (2026-12-06). `class_heads`, `record_head` and `borrowed_head` are gone
+from `voltaic-parser`, and `MethodContext` lost the `recording` and `implementing`
+fields that drove them. What replaced them, end to end:
+
+- **The class keeps its heads.** `SignatureHead` moved from the parser into
+  `voltaic-ast`, and `ClassDecl` gained `heads`: each signed member's head *as written*
+  — the spine, bounds, `given`, `where` text and flags — before the class's own
+  generalising, receiver and type-variable passes rewrite its `Signature`. The raw head
+  is what the instance needs; the class's processed signature cannot be turned back
+  into it (a bound on a class parameter is dropped from it, for one).
+- **`Requirement` carries it.** `voltaic_lattice::Requirement` gained
+  `head: Option<SignatureHead>` (`None` for an associated constant), built by
+  `Requirement::of_class`, which `collect` now uses.
+- **The driver lends it.** `voltaic_driver::settle_members` walks the program in source
+  order, inline modules included, and signs every unsigned method of an `instance
+  Class …` from the latest requirement of that class read *before* the instance — the
+  order rule `class_heads` had, kept because changing it would change output.
+  `analyse_at` runs it first, so every emitting path has it; `voltaic sig` and
+  `voltaic lean`, which read a parsed program without analysing it, call it too.
+- **The parser still knows how a head becomes a signature.**
+  `voltaic_parser::sign_member` repeats `equations`' steps on the unsigned member:
+  the head's types onto the parameters, the return type, `given` and `where`,
+  `generalise` with the instance's reserved variable, the flags and ABI, `receiver`,
+  the instance-variable substitution, and the first equation's leading trivia, which
+  the signed path attached and the unsigned one does not. Two inversions make it exact:
+  parameter names `__vlt_aN` are put back to their pre-`receiver` positions before
+  `receiver` runs again, and the receiver's `self` gets the head's `&self` back.
+
+**Identity.** `voltaic-seed`'s `across_the_turn` passes: the g2 seed, which still has
+`class_heads`, and the tree agree byte for byte on all fourteen crates and every
+example. It is a live check of this path and not a vacuous one: with `sign_member`
+short-circuited, both of its tests fail — `crates/voltaic-fmt/vlt/format.vlt`'s
+`render` and the turn corpus's `unsafe_class.vlt` `width` go unsigned and raise
+`VLT0128`. `crates/voltaic-driver/tests/settle_members.rs` pins the rule (a requirement
+carries its head; settling signs the member and makes `&self` the receiver; a class in
+another file or after the instance lends nothing; settling twice is a no-op), and
+`cross_file_instance.rs`'s same-file control now asserts the parser leaves the member
+unsigned and the class keeps the head.
+
+**What changed in behaviour, deliberately not much.** Two checks the borrowed path ran
+at parse time no longer run for a lent signature: the arity check (an instance equation
+binding a different number of parameters from the class's spine) and the
+single-equation attribute check. An arity mismatch now leaves the member unsigned for
+Lattice to infer, and rustc's `impl` signature check is what refuses it. No ui
+expectation covered either case.
+
+**What is still outstanding for leaf 5:** the cross-file half — §5.2's fixture, and
+requirements published in `.vlt.sig` so `settle_members` can read a class from another
+file (#31 question 5, #33). `resolve::upstream` is where that lands; `Requirement` now
+has the field to carry it.

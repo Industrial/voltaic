@@ -1,6 +1,6 @@
 import crate::annotation
 import crate::ty::Ty
-import voltaic_ast::{ClassMember, ConstructorFields, Item, Program}
+import voltaic_ast::{ClassDecl, ClassMember, ConstructorFields, Item, Program, SignatureHead}
 
 export data MemberKind
   = Field
@@ -18,8 +18,34 @@ export data Member {
 export data Requirement {
   export class_name String,
   export name String,
+  export head Option<SignatureHead>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
+
+instance Requirement
+  export of_class : &ClassDecl -> Vec<Self>
+  of_class c =
+    mut found = Vec::new ()
+    for member in c.members.iter ()
+      case member of
+        ClassMember::Method f ->
+          stated = c.heads.iter ().rev ().find (\pair -> pair.0 == f.name.text)
+          found.push (Requirement {
+            class_name = c.name.text.clone (),
+            name = f.name.text.clone (),
+            head = stated.map (\pair -> pair.1.clone ()),
+          })
+          ()
+        ClassMember::AssocConst { name, .. } ->
+          found.push (Requirement {
+            class_name = c.name.text.clone (),
+            name = name.text.clone (),
+            head = None,
+          })
+          ()
+        ClassMember::AssocType { .. } ->
+          ()
+    found
 
 export data Alias {
   export name String,
@@ -149,22 +175,7 @@ collect program =
         ()
       Item::Class c ->
         found.types.push (c.name.text.clone ())
-        for member in c.members.iter ()
-          case member of
-            ClassMember::Method f ->
-              found.requirements.push (Requirement {
-                class_name = c.name.text.clone (),
-                name = f.name.text.clone (),
-              })
-              ()
-            ClassMember::AssocConst { name, .. } ->
-              found.requirements.push (Requirement {
-                class_name = c.name.text.clone (),
-                name = name.text.clone (),
-              })
-              ()
-            ClassMember::AssocType { .. } ->
-              ()
+        found.requirements.extend (Requirement::of_class c)
         ()
       Item::Instance block ->
         owner = block.target.head.text.clone ()

@@ -8,7 +8,7 @@ module where_deps
 
 export import block::{Binding, Block, Condition, ConditionOperand, Stmt}
 export import expr::{BinaryOp, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
-export import item::{ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, DeriveTemplate, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Signature, TestDecl, TypeAlias, TypeApp, Visibility, leading, primitive_type}
+export import item::{ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, DeriveTemplate, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Signature, SignatureHead, TestDecl, TypeAlias, TypeApp, Visibility, leading, primitive_type}
 export import pattern::{Pattern, RecordPatternField}
 export import rust_word::rust_word
 export import section::{Qualifier, Section}

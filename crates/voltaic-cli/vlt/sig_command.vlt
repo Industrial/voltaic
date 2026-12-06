@@ -142,7 +142,8 @@ export(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
 built input =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   Ok $ voltaic_lattice::of_report (&found) (&outcome)
@@ -167,7 +168,8 @@ require_one : &PathBuf -> Result<usize, String>
 require_one input =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   missing = voltaic_lattice::unwritten (&found) (&outcome)
@@ -205,7 +207,8 @@ verify_one : &PathBuf -> Result<Agreement, String>
 verify_one input =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut tally = Agreement::new ()
@@ -224,7 +227,8 @@ report : &PathBuf -> Option<&str> -> Result<(), String>
 report input why =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
@@ -286,7 +290,8 @@ listed_one : &PathBuf -> Result<(Value, usize), String>
 listed_one input =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec<Value>

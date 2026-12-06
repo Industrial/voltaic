@@ -1,7 +1,7 @@
 import std::path::Path
 import voltaic_ast::{ClassMember, FnDecl, Item, Program, Span, TypeExpr}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
-import voltaic_lattice::{Declarations, Mode, Obligation, Outcome, Store, Ty}
+import voltaic_lattice::{Declarations, Mode, Obligation, Outcome, Requirement, Store, Ty}
 
 data Filled {
   name String,
@@ -33,6 +33,7 @@ analyse program = analyse_at program (Path::new "")
 
 export analyse_at : &mut Program -> &Path -> Analysis
 analyse_at program from =
+  settle_members program
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   for m in published.members.iter ()
@@ -87,6 +88,41 @@ analyse_at program from =
     methods,
     instances,
   }
+
+export settle_members : &mut Program -> ()
+settle_members program =
+  mut known = Vec::new ()
+  settle_items (&mut program.items) (&mut known)
+  ()
+
+settle_items : &mut [Item] -> &mut Vec<Requirement> -> ()
+settle_items items known =
+  for item in items.iter_mut ()
+    case item of
+      Item::Class c ->
+        known.extend (Requirement::of_class c)
+        ()
+      Item::Instance block ->
+        guard &block.r#class is Some named else
+          continue
+        for member in block.members.iter_mut ()
+          if member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head
+            _ = voltaic_parser::sign_member head (&block.target) f
+        ()
+      Item::Module m ->
+        if &mut m.items is Some inner
+          settle_items inner known
+        ()
+      _ ->
+        ()
+  ()
+
+latest_head : &'a [Requirement] -> &str -> &str -> Option<&'a voltaic_ast::SignatureHead>
+latest_head known class_name member =
+  for held in known.iter ().rev ()
+    if held.class_name == class_name && held.name == member && &held.head is Some head
+      return Some head
+  None
 
 method_spans : &Store -> &Outcome -> &Declarations -> Vec<Span>
 method_spans store outcome known =

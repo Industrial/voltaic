@@ -1,0 +1,8 @@
+data Square {
+  side f64,
+}
+
+instance Shape Square
+  const SIDES : u32 = 4
+  area self = self.side * self.side
+  describe self = "a square"

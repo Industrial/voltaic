@@ -567,12 +567,11 @@ result, which is why they are written down rather than rediscovered.
   rebuilds outside moon gave the same hash, so the blob itself is deterministic.
 
 - **An `instance` in another file than its `class` parses, but its members are inferred
-  from their bodies and never see the class.** `Parser` carries
-  `class_heads: BTreeMap<(String, String), SignatureHead>`, filled by `record_head` when a
-  `class` is parsed and read by `borrowed_head` when an instance member is parsed, and
-  **each file gets a fresh `Parser`** — so an unsigned member borrows the class's signature
-  only when the class is in the same file. Elsewhere it falls through to
-  `unsigned_equations` (doc 97 §10.44) and Lattice infers it alone. Two symptoms follow,
+  from their bodies and never see the class.** An unsigned instance member is signed by
+  `voltaic_driver::settle_members` from the class's `Requirement` (#187, doc 96 §10.8),
+  which only knows the classes **declared earlier in the same file** — so an unsigned
+  member takes the class's signature only when the class is above it in that file.
+  Elsewhere it stays unsigned (doc 97 §10.44) and Lattice infers it alone. Two symptoms follow,
   neither of which names the cause:
 
   - a member whose body reaches no type — `scaled self k = …`, `next Red = Green` — fails
@@ -589,10 +588,10 @@ result, which is why they are written down rather than rediscovered.
   after the name"* on every name in the line. That was plan 91 wave 5's measurement and it
   was right then: an unsigned member with no class signature to borrow had nowhere to go.
   Doc 97 §10.44 gave it `unsigned_equations`, and the g2 seed carries that, so neither
-  compiler raises the cascade any more. What retires the rest is plan 98 leaf 5 (the
-  member's signature from the class's requirement, not from `class_heads`) together with
+  compiler raises the cascade any more. Plan 98 leaf 5's same-file half (#187) moved the
+  lending out of the parser's `class_heads` and into the driver; what retires the rest is
   class requirements published in `.vlt.sig`, so another file can read them (#31's
-  triage).
+  triage, #33).
 
 - **`module <keyword>` cannot parse, and the diagnostic cascades past the cause.** `class`,
   `data`, `test`, `type` and `errors` are all keywords, so a module may not be named after

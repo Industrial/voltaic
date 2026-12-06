@@ -249,8 +249,6 @@ method_call_syntax name span =
 
 export(crate) data MethodContext {
   export vars Vec<(String, String)>,
-  export recording Option<String>,
-  export implementing Option<String>,
 }
 
 instance MethodContext
@@ -259,8 +257,6 @@ instance MethodContext
     vars = (params.iter ().map (\param -> (param.text.clone (), rust_generic $ &param.text))).collect ()
     MethodContext {
       vars,
-      recording = None,
-      implementing = None,
     }
 
   export(crate) for_instance : Option<&str> -> &str -> Self
@@ -268,8 +264,6 @@ instance MethodContext
     vars = (var.map (\found -> (found.to_string (), subject.to_string ()))).into_iter ().collect ()
     MethodContext {
       vars,
-      recording = None,
-      implementing = None,
     }
 
   export(crate) reserved : &self -> Vec<String>

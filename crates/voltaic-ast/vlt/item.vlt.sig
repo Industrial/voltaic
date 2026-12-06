@@ -22,6 +22,7 @@ ClassDecl.name field
 ClassDecl.params field
 ClassDecl.supers field
 ClassDecl.members field
+ClassDecl.heads field
 ClassDecl.visibility field
 ClassDecl.is_unsafe field
 ClassDecl.span field
@@ -51,6 +52,14 @@ ConstDecl.leading field
 Constraint.trait_name field
 Constraint.var field
 Constraint.span field
+SignatureHead.types field
+SignatureHead.bounds field
+SignatureHead.r#given field
+SignatureHead.predicates field
+SignatureHead.is_const field
+SignatureHead.is_async field
+SignatureHead.is_unsafe field
+SignatureHead.abi field
 Constructor.name field
 Constructor.fields field
 Constructor.field_visibility field

@@ -1,4 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
+of_class : &ClassDecl -> Vec<Requirement> @ c shared
 empty : Declarations
 len : Declarations -> usize @ self shared
 is_empty : Declarations -> bool @ self shared
@@ -22,6 +23,8 @@ Member.ty field
 Member.kind field
 Requirement.class_name field
 Requirement.name field
+Requirement.head field
+Requirement.of_class method
 Alias.name field
 Alias.ty field
 Declarations.members field
