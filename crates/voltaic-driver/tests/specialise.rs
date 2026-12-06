@@ -33,6 +33,7 @@ const FIXTURES: &[&str] = &[
   "shadowed_member",
   "scoped_member",
   "statement_multi_clause",
+  "two_constructors",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -156,6 +157,31 @@ fn a_copy_calls_the_copies_of_the_templates_it_calls() {
   assert_eq!(text.matches("fn __vlt_triple_option<").count(), 1, "{text}");
   assert_eq!(text.matches("fn __vlt_both_option<").count(), 1, "{text}");
   assert!(text.contains("= __vlt_both_option(ma, mb)?;"), "{text}");
+}
+
+/// #91: a template with two constructor variables is copied once per pair of
+/// constructors, named for both in the order its bounds name them, and the
+/// templates it calls are copied at each constructor it reaches them at.
+#[test]
+fn a_template_with_two_constructor_variables_is_copied_per_pair() {
+  let text = code("two_constructors");
+  for copy in [
+    "fn __vlt_paired_option_result<A, B, C, D, E>(",
+    "fn __vlt_paired_result_option<A, B, C, D, E>(",
+    "fn __vlt_lifted_option_option<A, B>(",
+    "fn __vlt_both_option<",
+    "fn __vlt_both_result<",
+  ] {
+    assert_eq!(text.matches(copy).count(), 1, "{copy}:\n{text}");
+  }
+  assert!(
+    text.contains("(__vlt_both_option(ma, mb), __vlt_both_result(nc, nd))"),
+    "{text}"
+  );
+  assert!(
+    !text.contains("fn paired") && !text.contains("fn lifted"),
+    "{text}"
+  );
 }
 
 /// The emitted text is `do .and_then`'s by construction, which is the shape

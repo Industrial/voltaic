@@ -539,6 +539,21 @@ clause whose body is plain (`crates/voltaic-driver/tests/specialise/statement_mu
 `crates/voltaic-cli/tests/run/statement_multi_clause.vlt`). A guarded clause's rows are still
 written as a `try` block, since `emit_guards` has no statement-form path.
 
+**A template with two constructor variables: fixed after 0.4.0 (#91).** `templates_of` took
+a template only when its signature had exactly one higher-kinded variable. A template now
+carries one `(variable, class)` bound per constructor variable, in the order its bounds name
+them, and Lattice's scheme for it records one constructor per variable at each call site. A
+call is a pair of the template and its constructors, the copy is named for all of them in
+order (`__vlt_zipped_option_result`, and `__vlt_zipped_result_option` for the other order),
+and each variable is substituted by its own instance. Inside the copy a `do`, member or
+template call resolves through the class bound at the constructor it is at; when two
+variables are fixed to one constructor under different classes, the use is resolved as
+outside a template. Two instances whose remaining arguments share a name — `Result` for both
+variables makes one copy with a single `E` for two error types — is `VLT0129`, by the same
+no-silent-renaming rule as §3.3 (`crates/voltaic-cli/tests/run/specialised_two_constructors.vlt`,
+`crates/voltaic-cli/tests/ui/shared_instance_argument.vlt`,
+`crates/voltaic-driver/tests/specialise/two_constructors.vlt`).
+
 A local is recognised by name, not by scope: if a function binds a name a class member or
 template has — a `pure = …` binding, a lambda parameter, a pattern — every use of that name
 anywhere in that function is taken to be the local and left alone. A member call written

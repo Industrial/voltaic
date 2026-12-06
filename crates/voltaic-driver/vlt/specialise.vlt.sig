@@ -1,22 +1,27 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : Vec<(String, String)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Option<String>)> -> Option<(String, String, String)> -> Rewrites @ templates shared, members shared, oracles owned, declared shared, sites shared, inside shared
+new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates shared, members shared, oracles owned, declared shared, sites shared, inside shared
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ self shared
 shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
 role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
-site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
+site : Span -> Rewrites -> Option<Option<String>> ! none @ span owned, self owned
+site_all : Span -> Rewrites -> Option<Vec<Option<String>>> ! none @ span shared, self shared
 oracle : Option<&str> -> &str -> Rewrites -> Option<&Oracle> ! none @ wanted shared, constructor shared, self shared
 candidates : Option<&str> -> &str -> Rewrites -> Vec<&Oracle> @ wanted shared, constructor shared, self shared
 declares : Option<&str> -> &str -> Rewrites -> bool @ wanted shared, constructor shared, self shared
 owners : &str -> &str -> Rewrites -> Vec<String> @ name shared, constructor shared, self shared
-context : Rewrites -> Option<&str> ! none @ self shared
+classes_inside : Rewrites -> Vec<&str> @ self shared
+context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, self shared
+shown_inside : Rewrites -> String @ self shared
 refuse : Code -> String -> Span -> &str -> Rewrites -> () @ code shared, shown shared, span shared, name owned, self shared
 replacement : &Expr -> Rewrites -> Option<Expr> ! none @ e shared, self owned
 called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none @ callee shared, args owned, is_dollar shared, span owned, self owned
 pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, self shared
 bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, span shared, self shared
-lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self shared
+lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self owned
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self owned
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> @ program shared, store shared, outcome shared, published shared, oracles shared
+oracles_for : &Template -> &[String] -> &[Oracle] -> Option<Vec<&Oracle>> ! none @ template shared, constructors shared, oracles shared
+instance_clash : &Template -> &[&Oracle] -> Option<String> ! none @ template shared, chosen shared
 collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> @ spelled shared, program shared
 names_a_function : &Program -> &str -> bool @ program shared, name shared
 rooted : Pair -> usize -> Pair @ pair shared, root shared
@@ -38,16 +43,16 @@ bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> () @ e shared, names shar
 mark_tail : &mut FnDecl -> &Rewrites -> () @ f shared, plan shared
 mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! mut ? @ clause shared, head shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
-templates_named : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
+templates_named : &Program -> &[String] -> Vec<(String, Vec<String>)> @ program shared, kinded shared
 templates_of : &Program -> &[String] -> Vec<Template> @ program shared, kinded shared
 members_of : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
-sites_of : &Store -> &Outcome -> Vec<(Span, Option<String>)> @ store shared, outcome shared
+sites_of : &Store -> &Outcome -> Vec<(Span, Vec<Option<String>>)> @ store shared, outcome shared
 ground_name : &Instantiation -> Option<String> ! none @ site shared
-copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Option<String>)> @ pristine shared, template shared, copy shared, published shared
+copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)> @ pristine shared, template shared, copy shared, published shared
 encloses : Span -> Span -> bool @ outer shared, inner shared
-copied : &Template -> &Oracle -> FnDecl ! none + mut copy + mut written @ template shared, oracle shared
+copied : &Template -> &[&Oracle] -> FnDecl ! mut copy @ template shared, chosen shared
 place : &mut Program -> Vec<(String, FnDecl)> -> () @ program shared, copies shared
-copy_name : &str -> &str -> String @ name shared, constructor shared
+copy_name : &str -> &[String] -> String @ name shared, constructors shared
 snake : &str -> String @ text shared
 applied : &str -> &str -> &str -> &[String] -> String @ text shared, variable shared, head shared, rest shared
 names_at : &[char] -> usize -> &[char] -> bool @ chars shared, at shared, wanted shared
@@ -59,13 +64,12 @@ MAX_PAIRS : usize
 Argument.param field
 Argument.value field
 Pair.template field
-Pair.constructor field
+Pair.constructors field
 Pair.span field
 Pair.root field
 Role.0 field
 Template.name field
-Template.r#class field
-Template.variable field
+Template.bounds field
 Template.decl field
 Rewrites.templates field
 Rewrites.members field
@@ -83,11 +87,14 @@ Rewrites.finish method
 Rewrites.shadow method
 Rewrites.role method
 Rewrites.site method
+Rewrites.site_all method
 Rewrites.oracle method
 Rewrites.candidates method
 Rewrites.declares method
 Rewrites.owners method
-Rewrites.context method
+Rewrites.classes_inside method
+Rewrites.context_at method
+Rewrites.shown_inside method
 Rewrites.refuse method
 Rewrites.replacement method
 Rewrites.called method

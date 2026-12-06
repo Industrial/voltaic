@@ -1,0 +1,7 @@
+error[VLT0129]: `zipped` at `Result` and `Result` would make one copy whose two instances share the argument `e`, though each is free to differ
+  --> shared_instance_argument.vlt:17:12
+   |
+17 | both x y = zipped x y
+   |            ^^^^^^
+  = help: a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).
+
