@@ -214,8 +214,8 @@ instance Rewrites
       .refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `#{id.text}` is at") id.span (&id.text) self
       return None
     mut constructors = Vec::new ()
-    for at in 0 .. wanted
-      guard &found[at] is Some constructor else
+    for slot in .take wanted (.iter found)
+      guard slot is Some constructor else
         if role is Role::Template _ && &self.inside is Some inside
           .refuse Code::SpecialisationDiverges (format! \-> "`#{id.text}` is called inside `#{inside.0}`'s copy at `#{(.shown_inside self)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text) self
         else
@@ -400,9 +400,9 @@ specialise program store outcome published oracles =
 oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option<Vec<&'a Oracle>>
 oracles_for template constructors oracles =
   mut found = Vec::new ()
-  for at in 0 .. .len template.bounds
-    wanted = &template.bounds[at].1
-    one = (.find (\o -> &o.r#class == wanted && o.constructor == constructors[at]) (.iter oracles))?
+  for pair in .zip (.iter constructors) (.iter template.bounds)
+    wanted = &pair.0.1
+    one = (.find (\o -> &o.r#class == wanted && &o.constructor == pair.1) (.iter oracles))?
     found.push one
   Some found
 
@@ -736,9 +736,9 @@ copied template chosen =
     text = copy_name (&template.name) (.as_slice constructors),
     span = template.decl.name.span,
   }
-  for at in 0 .. .len chosen
-    variable = &template.bounds[at].0
-    oracle = chosen[at]
+  for pair in .zip (.iter chosen) (.iter template.bounds)
+    variable = &pair.0.0
+    oracle = *pair.1
     for p in .iter_mut copy.sig.params
       if &mut p.ty is Some written
         written.text := applied (&written.text) variable (&oracle.constructor) (.as_slice oracle.rest)

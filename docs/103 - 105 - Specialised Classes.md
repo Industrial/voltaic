@@ -553,6 +553,11 @@ variables makes one copy with a single `E` for two error types — is `VLT0129`,
 no-silent-renaming rule as §3.3 (`crates/voltaic-cli/tests/run/specialised_two_constructors.vlt`,
 `crates/voltaic-cli/tests/ui/shared_instance_argument.vlt`,
 `crates/voltaic-driver/tests/specialise/two_constructors.vlt`).
+One limit is carried: a use inside the copy is matched to a variable by its constructor
+alone, so `Monad m, Seq n` called at `Option` for both has two classes at one constructor,
+and every `do`, `pure` or `bind` in that copy is `VLT0130` naming both, though the signature
+says which class each uses. Telling them apart needs each site to record which variable it
+is at, not only its constructor. That is a refusal, never a different program.
 
 A local is recognised by name, not by scope: if a function binds a name a class member or
 template has — a `pure = …` binding, a lambda parameter, a pattern — every use of that name
