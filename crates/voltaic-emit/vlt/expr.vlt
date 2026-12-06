@@ -228,9 +228,9 @@ emit_expr e indent = case e of
     binders : Vec<String> = (params.iter ().map (\param ->
       case &param.ty of
         Some ty ->
-          format! \-> "#{param.name.text}: #{ty.text}"
+          format! \-> "#{(voltaic_ast::rust_word (&param.name.text))}: #{ty.text}"
         None ->
-          param.name.text.clone ())).collect ()
+          voltaic_ast::rust_word $ &param.name.text)).collect ()
     marker = if *is_move
       "move "
     else
@@ -310,9 +310,9 @@ emit_expr e indent = case e of
   Expr::Path { text, .. } ->
     binding_text text
   Expr::SelfField { name, .. } ->
-    format! \-> "self.#{name.text}"
+    format! \-> "self.#{(member_word (&name.text))}"
   Expr::SelfType { name, .. } ->
-    format! \-> "Self::#{name.text}"
+    format! \-> "Self::#{(member_word (&name.text))}"
   Expr::Paren { inner, .. } ->
     format! \-> "(#{emit_expr inner indent})"
   Expr::Unary { op, operand, .. } ->
@@ -434,7 +434,7 @@ field_value f indent = case &f.value of
   Some e ->
     emit_expr (unparen e) indent
   None ->
-    f.name.text.clone ()
+    voltaic_ast::rust_word $ &f.name.text
 
 export(crate) const FN_CALL_WIDTH : usize = 60
 
@@ -574,7 +574,7 @@ emit_section section indent =
     return closure (&[typed]) (&moved)
   body = case section of
     Section::Field path ->
-      joined : Vec<&str> = (path.iter ().map (\n -> n.text.as_str ())).collect ()
+      joined : Vec<String> = (path.iter ().map (\n -> member_word $ &n.text)).collect ()
       format! \-> "#{param}.#{(.join "." joined)}"
     Section::Right { op, operand } ->
       value = emit_expr (unparen operand) indent

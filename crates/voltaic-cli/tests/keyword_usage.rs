@@ -13,12 +13,15 @@
 //! `let ref = 7;`, which rustc rejected. `voltaic_ast::rust_word` (5ebe420) now
 //! writes a Rust keyword as `r#name` at a binder and a read (`rust_words.rs`),
 //! and 11a8832 added members and `::` paths (`run/keyword_members.vlt`).
-//! Definition sites — a function's, method's or field's name — are still
-//! written verbatim.
+//! Industrial/voltaic#183 reached the definition sites — a function's,
+//! parameter's, method's, field's, constructor's and type's name
+//! (`run/keyword_definitions.vlt`) — and with every emitted identifier escaped,
+//! the four keywords that only shielded the output (`struct`, `enum`, `trait`,
+//! `await`) were culled, 52 → 48.
 //!
-//! So **culling to eleven requires `r#` escaping at every emitted identifier
-//! first**, or the moment `struct` stops being reserved a definition named
-//! `struct` emits invalid Rust. Doc 97 §10.46 and §10.47 record both halves.
+//! So **culling to eleven required `r#` escaping at every emitted identifier
+//! first**, or the moment `struct` stopped being reserved a definition named
+//! `struct` would have emitted invalid Rust. Doc 97 §10.46–§10.48 record it.
 //!
 //! # Why the lexer and not a grep
 //!
@@ -165,7 +168,7 @@ fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
   assert!(
     spellings.len() > 40,
-    "the set is 52 and shrinking toward eleven; parsed only {} spellings, so \
+    "the set is 48 and shrinking toward eleven; parsed only {} spellings, so \
      the textual read has stopped working",
     spellings.len()
   );

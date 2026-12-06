@@ -47,10 +47,10 @@ emit_clauses out f base =
     joinable = f.clauses[0].wheres.is_empty ()
     emit_body out (&f.clauses[0].body) (base + RUST_INDENT) tail joinable
     return ()
-  names : Vec<&str> = (f.sig.params.iter ().map (\p -> p.name.text.as_str ())).collect ()
+  names : Vec<String> = (f.sig.params.iter ().map (\p -> voltaic_ast::rust_word $ &p.name.text)).collect ()
   scrutinee = case names.as_slice () of
     [one] ->
-      (*one).to_string ()
+      one.clone ()
     many ->
       format! \-> "(#{.join ", " many})"
   pad out (base + RUST_INDENT)
@@ -79,7 +79,8 @@ emit_const out c indent =
     "const"
   vis = c.visibility.rust_text ()
   value = emit_expr (&c.value) indent
-  out.push_str (&format! \-> "#{vis}#{keyword} #{c.name.text}: #{c.ty.text} = #{value};\n")
+  name = voltaic_ast::rust_word $ &c.name.text
+  out.push_str (&format! \-> "#{vis}#{keyword} #{name}: #{c.ty.text} = #{value};\n")
   ()
 
 export(crate) emit_fn : &mut Sink<'_> -> &FnDecl -> usize -> ()
@@ -98,7 +99,8 @@ emit_fn out f indent =
   if &f.sig.abi is Some abi
     out.push_str (&format! \-> "extern #{abi} ")
   out.push_str "fn "
-  out.push_str (&f.name.text)
+  name = voltaic_ast::rust_word $ &f.name.text
+  out.push_str (&name)
   sig = signature (&f.sig) indent
   out.push_str (&sig)
   if sig.contains '\n'
@@ -127,7 +129,8 @@ emit_extern_block out e indent =
     emit_trivia out (&decl.leading) inner
     pad out inner
     sig = signature (&decl.sig) inner
-    out.push_str (&format! \-> "fn #{decl.name.text}#{sig};\n")
+    name = voltaic_ast::rust_word $ &decl.name.text
+    out.push_str (&format! \-> "fn #{name}#{sig};\n")
   out.unmark ()
   pad out indent
   out.push_str "}\n"
@@ -158,7 +161,7 @@ emit_import out i indent =
   vis = i.visibility.rust_text ()
   out.push_str (&format! \-> "#{vis}use #{i.path}")
   if &i.alias is Some alias
-    out.push_str (&format! \-> " as #{alias.text}")
+    out.push_str (&format! \-> " as #{(voltaic_ast::rust_word (&alias.text))}")
   out.push_str ";\n"
   ()
 
@@ -310,7 +313,7 @@ emit_module out m indent =
   out.mark m.span
   pad out indent
   vis = m.visibility.rust_text ()
-  out.push_str (&format! \-> "#{vis}mod #{m.name.text}")
+  out.push_str (&format! \-> "#{vis}mod #{(voltaic_ast::rust_word (&m.name.text))}")
   guard &m.items is Some items else
     out.push_str ";\n"
     return ()
@@ -355,8 +358,7 @@ signature sig indent =
     marked = ordered.remove at
     ordered.insert 0 marked
   params : Vec<String> = (ordered.iter ().map (\p ->
-    mut text = String::new ()
-    text.push_str (&p.name.text)
+    mut text = voltaic_ast::rust_word $ &p.name.text
     if &p.ty is Some ty
       text.push_str ": "
       text.push_str (&ty.text)
@@ -420,7 +422,7 @@ emit_tests_module out tests indent =
     pad out (indent + RUST_INDENT)
     out.push_str "#[test]\n"
     pad out (indent + RUST_INDENT)
-    out.push_str (&format! \-> "fn #{name}() {\n")
+    out.push_str (&format! \-> "fn #{(voltaic_ast::rust_word (&name))}() {\n")
     emit_stmts out (&t.body.stmts) (indent + RUST_INDENT * 2) false
     out.unmark ()
     pad out (indent + RUST_INDENT)
@@ -435,5 +437,5 @@ emit_type_alias out a indent =
   emit_trivia out (&a.leading) indent
   pad out indent
   vis = a.visibility.rust_text ()
-  out.push_str (&format! \-> "#{vis}type #{a.name.text} = #{a.ty.text};\n")
+  out.push_str (&format! \-> "#{vis}type #{(voltaic_ast::rust_word (&a.name.text))} = #{a.ty.text};\n")
   ()

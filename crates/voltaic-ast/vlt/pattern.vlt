@@ -94,11 +94,11 @@ instance Pattern
         parts.push ("..".to_string ())
       format! \-> "#{path} { #{(.join ", " parts)} }"
     As { name, inner, .. } ->
-      format! \-> "#{name.text} @ #{(.rust_text inner)}"
+      format! \-> "#{(rust_word (&name.text))} @ #{(.rust_text inner)}"
     Rest _ ->
       "..".to_string ()
     NamedRest { name, .. } ->
-      format! \-> "#{name.text} @ .."
+      format! \-> "#{(rust_word (&name.text))} @ .."
     Apply { path, args, .. } ->
       inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
       format! \-> "#{path}(#{inner})"
