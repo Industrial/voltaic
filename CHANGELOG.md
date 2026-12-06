@@ -13,6 +13,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`README.md`'s example count, crate count and seed name are gated**
+  (Industrial/voltaic#175, child of #36, plan 104). `status.rs` gained
+  `the_readme_quotes_the_tree`, which checks every "N programs" against
+  `examples/*.vlt`, every "N crates" against `crates/`, that the Layout table
+  names every crate, and that every `seed/*.wasm` the README names exists. The
+  README said 37 programs (58), thirteen crates (15), and `seed/voltaic1.wasm`
+  (`seed/voltaic-g2.wasm`), and its Layout table lacked `voltaic-lattice` and
+  `voltaic-lean`; all fixed. The test-count line is excluded by name until #36's
+  Q4 decides whether it is deleted or gated.
+
 - **`voltaic sig --json`** (Industrial/voltaic#173, plan 100 leaf 3). Prints
   one JSON document, `"format": "voltaic-sig/1"`, listing per file and per
   definition its `name`, inferred `type`, `row` (effects, one string each) and
