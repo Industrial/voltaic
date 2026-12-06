@@ -1,0 +1,16 @@
+-- F3: a guard row keeps its body on the row, and the `=` signs of one guard
+-- list are right-aligned to one column. A block body stays indented under its
+-- row.
+
+sign : i32 -> i32
+sign n
+  | n > 0 = 1
+  | n < 0 = -1
+  | _     = 0
+
+clamp : u32 -> u32
+clamp n
+  | n > 1_000 = 1_000
+  | _         =
+    m = n + 1
+    m - 1

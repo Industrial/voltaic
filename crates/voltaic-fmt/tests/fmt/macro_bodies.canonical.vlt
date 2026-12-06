@@ -10,9 +10,8 @@ view : Element
 view = rsx! { div { class: "card", "hello" } }
 
 later : String -> Element
-later name =
-  rsx!
-    div {
-      // a Rust comment, -- not a Voltaic one
-      "hello {name}"
-    }
+later name = rsx!
+  div {
+    // a Rust comment, -- not a Voltaic one
+    "hello {name}"
+  }

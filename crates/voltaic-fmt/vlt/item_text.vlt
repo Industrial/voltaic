@@ -1,9 +1,9 @@
 import crate::expr_text::expr_text
 import crate::format::merged_imports
 import crate::pattern_text::{pattern_argument, pattern_text}
-import crate::stmt_text::{block_text, condition_text, indent_text, stmt_text, stmts_text, trivia_text}
-import voltaic_ast::{Block, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FnDecl, InstanceDecl, Item, TypeApp, TypeExpr, Visibility}
-import voltaic_lexer::TriviaKind
+import crate::stmt_text::{block_text, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
+import voltaic_ast::{Block, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FnDecl, Guard, InstanceDecl, Item, TypeApp, TypeExpr, Visibility}
+import voltaic_lexer::{TokenKind, TriviaKind}
 
 export item_text : &Item -> usize -> &str -> String
 item_text item indent source =
@@ -84,27 +84,55 @@ clause_text clause name indent source =
   for pattern in &clause.patterns
     head.push ' '
     head.push_str (&pattern_argument pattern)
+  comment = (comment_text $ &clause.trailing).map_or (String::new ()) (\c -> format! \-> "  #{c}")
   body = case &clause.body of
     ClauseBody::Guarded guards ->
-      pad = indent_text $ indent + 1
-      printed : Vec<String> = (guards.iter ().map (\r#guard ->
-        r#test = case &r#guard.condition of
-          Some condition ->
-            condition_text condition (indent + 1) source
-          None ->
-            String::from "_"
-        format! \-> "#{pad}| #{r#test}#{(guard_arm (&r#guard.body) (indent + 1) source)}")).collect ()
-      format! \-> "\n#{(.join "\n" printed)}"
+      format! \-> "\n#{(guards_text guards indent source)}"
+    ClauseBody::Plain block | on_the_eq_line block clause ->
+      format! \-> " = #{(inline_body block indent source)}#{comment}"
     ClauseBody::Plain block ->
-      if same_line source clause.span.0 block.span.0
-        format! \-> " = #{(inline_body block indent source)}"
-      else
-        format! \-> " =\n#{(block_text block (indent + 1) source)}"
+      format! \-> " =#{comment}\n#{(block_text block (indent + 1) source)}"
   wheres = if clause.wheres.is_empty ()
     String::new ()
   else
     format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
   format! \-> "#{head}#{body}#{wheres}"
+
+export(crate) on_the_eq_line : &Block -> &Clause -> bool
+on_the_eq_line block clause = case block.stmts.as_slice () of
+  [only] ->
+    commented = only.trailing.is_some () && clause.trailing.is_some ()
+    only.leading.is_empty () && !commented && !only.expr.is_statement_form () && !opens_a_block (&only.expr)
+  _ ->
+    false
+
+export(crate) opens_a_block : &Expr -> bool
+opens_a_block expr = case expr of
+  Expr::Block { label = None, .. } or Expr::Ladder { .. } ->
+    true
+  _ ->
+    false
+
+export(crate) guards_text : &[Guard] -> usize -> &str -> String
+guards_text guards indent source =
+  pad = indent_text $ indent + 1
+  tests : Vec<String> = (guards.iter ().map (\r#guard -> case &r#guard.condition of
+    Some condition ->
+      condition_text condition (indent + 1) source
+    None ->
+      String::from "_")).collect ()
+  width = (tests.iter ().map (\t -> last_width t)).max ().unwrap_or 0
+  printed : Vec<String> = ((tests.iter ().zip guards).map (\row ->
+    gap = " ".repeat (width - last_width row.0)
+    format! \-> "#{pad}| #{row.0}#{gap}#{(guard_row (&row.1.body) (indent + 1) source)}")).collect ()
+  printed.join "\n"
+
+export(crate) guard_row : &Block -> usize -> &str -> String
+guard_row body indent source = case bare_block body of
+  Some inner ->
+    format! \-> " =\n#{(block_text inner (indent + 1) source)}"
+  None ->
+    format! \-> " = #{(inline_body body indent source)}"
 
 export(crate) guard_arm : &Block -> usize -> &str -> String
 guard_arm body indent source = case bare_block body of
@@ -373,7 +401,41 @@ signature_line decl source =
     return Some line
   if clause.span.0 <= end
     return None
-  Some line
+  Some $ signature_spacing $ &line
+
+export(crate) signature_spacing : &str -> String
+signature_spacing line =
+  guard voltaic_lexer::lex line is Ok tokens else
+    return line.to_string ()
+  mut out = String::new ()
+  mut spaced = false
+  mut named = false
+  mut end = 0
+  for token in &tokens
+    case &token.kind of
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        continue
+      _ ->
+        ()
+    pivot = case &token.kind of
+      TokenKind::Colon ->
+        !named
+      TokenKind::Arrow or TokenKind::FatArrow ->
+        true
+      _ ->
+        false
+    if token.kind == TokenKind::Colon
+      named := true
+    if !out.is_empty () && (token.ws_before || pivot || spaced)
+      out.push ' '
+    out.push_str (&line[token.span.0..token.span.1])
+    spaced := pivot
+    end := token.span.1
+  rest = line[end..line.len ()].trim ()
+  if !rest.is_empty ()
+    out.push_str "  "
+    out.push_str rest
+  out
 
 export(crate) visibility_text : &Visibility -> String
 visibility_text visibility = case visibility of

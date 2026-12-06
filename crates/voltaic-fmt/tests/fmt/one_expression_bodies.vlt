@@ -1,0 +1,36 @@
+-- F2: a one-expression function body sits on the `=` line, wherever the author
+-- broke the line. A body of more than one statement stays indented, and so does
+-- a body that is one statement such as `if` or a binding.
+
+double : u32 -> u32
+double n =
+  n * 2
+
+describe : u32 -> &'static str
+describe n =
+  case n of
+    0 ->
+      "none"
+    _ ->
+      "some"
+
+noted : u32 -> u32
+noted n =
+  n + 1  -- the comment travels to the `=` line
+
+sum_to : u32 -> u32
+sum_to n =
+  mut total = 0
+  for i in 0..=n
+    total += i
+  total
+
+pick : bool -> u32
+pick b =
+  if b
+    1
+  else
+    0
+
+inline : u32 -> u32
+inline n = n - 1

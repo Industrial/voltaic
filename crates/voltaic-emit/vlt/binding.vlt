@@ -87,8 +87,7 @@ do_binds e = case e of
     !e.is_statement_form ()
 
 export(crate) breaks_with_value : &Block -> Option<&str> -> bool -> bool
-breaks_with_value body own nested =
-  body.stmts.iter ().any (\s -> break_valued (&s.expr) own nested)
+breaks_with_value body own nested = body.stmts.iter ().any (\s -> break_valued (&s.expr) own nested)
 
 export(crate) break_valued : &Expr -> Option<&str> -> bool -> bool
 break_valued e own nested = case e of
@@ -258,8 +257,7 @@ classify decl =
   Some BindingKind::Called
 
 export(crate) is_upper_case : &str -> bool
-is_upper_case name =
-  name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
+is_upper_case name = name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
 
 export(crate) binding_text : &str -> String
 binding_text name = case BindingScope::kind_of name of

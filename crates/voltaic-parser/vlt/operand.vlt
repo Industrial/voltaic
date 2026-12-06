@@ -273,8 +273,7 @@ instance MethodContext
     }
 
   export(crate) reserved : &self -> Vec<String>
-  reserved self =
-    (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
+  reserved self = (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
 
 export(crate) opens_a_section : &TokenKind -> bool
 opens_a_section kind = case kind of
@@ -297,8 +296,7 @@ opens_an_over p =
   opens && selects
 
 export(crate) optional_chaining : Span -> ParseError
-optional_chaining span =
-  ParseError::with_help Code::OptionalChaining "`?.` is retired" "write the `?` run its own lowering always was — `try` with `Some (&u.as_ref ()? .profile.as_ref ()? .name)` — and keep the `&`, because a field selector moves (plan 57 §11.4). `x? .name`, with a space, is `?` and then a field" span
+optional_chaining span = ParseError::with_help Code::OptionalChaining "`?.` is retired" "write the `?` run its own lowering always was — `try` with `Some (&u.as_ref ()? .profile.as_ref ()? .name)` — and keep the `&`, because a field selector moves (plan 57 §11.4). `x? .name`, with a space, is `?` and then a field" span
 
 export(crate) over_update : &mut Parser -> usize -> Result<Expr, ParseError>
 over_update p start =

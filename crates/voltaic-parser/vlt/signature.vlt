@@ -3,9 +3,9 @@ import crate::operand::{ungrouped, unit_tail}
 import crate::parser::Parser
 import crate::token::{is_word, token_text}
 import crate::where_clause::{where_body, where_locals}
-import voltaic_ast::{Clause, ClauseBody, Constraint, Ident, Param, Pattern, Signature, TypeApp, TypeExpr, primitive_type}
+import voltaic_ast::{Block, Clause, ClauseBody, Constraint, Expr, Guard, Ident, Param, Pattern, Signature, TypeApp, TypeExpr, primitive_type}
 import voltaic_diag::{Code, Span}
-import voltaic_lexer::{Keyword, TokenKind, TriviaKind}
+import voltaic_lexer::{Keyword, TokenKind, Trivia, TriviaKind}
 
 export(crate) can_end_a_type : &TokenKind -> bool
 can_end_a_type kind = case kind of
@@ -116,7 +116,7 @@ clause row name returns_unit p =
   if p.opens_a_guard_list ()
     p.advance ()
     p.advance ()
-    rungs = p.guards ()?
+    rungs : Vec<Guard> = (p.guards ()? .into_iter ().map settle_rung).collect ()
     (p.expect (&TokenKind::Dedent) "expected the guard list to end")?
     wheres = (where_locals (&row) p)?
     return Ok (Clause {
@@ -140,10 +140,12 @@ clause row name returns_unit p =
       trailing,
       leading = Vec::new (),
     })
-  trailing = (p.newline_with_trailing "expected a line break after `=`")?
+  after = (p.newline_with_trailing "expected a line break after `=`")?
   (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body")?
   reported = p.r#errors.len ()
-  block = p.statements ()?
+  settled = settle_comment (p.statements ()?) after
+  block = settled.0
+  trailing = settled.1
   if returns_unit && p.r#errors.len () == reported
     (unit_tail name (&block))?
   wheres = if p.check (&TokenKind::Kw Keyword::Where)
@@ -158,6 +160,45 @@ clause row name returns_unit p =
     trailing,
     leading = Vec::new (),
   })
+
+export(crate) settle_rung : Guard -> Guard
+settle_rung rung =
+  settled = case rung.body.sole_expression () of
+    Some (Expr::Block { label = None, body, .. }) ->
+      lone_expression body
+    _ ->
+      None
+  case settled of
+    Some body ->
+      Guard {
+        body,
+        ...rung
+      }
+    None ->
+      rung
+
+export(crate) lone_expression : &Block -> Option<Block>
+lone_expression block = case block.stmts.as_slice () of
+  [only] | only.leading.is_empty () && only.trailing.is_none () && !only.expr.is_statement_form () ->
+    Some (Block {
+      stmts = vec! \-> only.clone (),
+      span = only.span,
+    })
+  _ ->
+    None
+
+export(crate) settle_comment : Block -> Option<Trivia> -> (Block, Option<Trivia>)
+settle_comment block trailing =
+  moves = case block.stmts.as_slice () of
+    [only] ->
+      trailing.is_none () && only.trailing.is_some () && only.leading.is_empty () && !only.expr.is_statement_form ()
+    _ ->
+      false
+  if !moves
+    return (block, trailing)
+  mut block = block
+  comment = block.stmts[0].trailing.take ()
+  (block, comment)
 
 export(crate) rust_generic : &str -> String
 rust_generic name =

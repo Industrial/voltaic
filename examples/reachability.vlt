@@ -39,15 +39,13 @@ low_half n =
 -- `async` and `extern` in Rust's `FunctionQualifiers`, and emitting them in
 -- that order is what makes two markers together valid.
 unsafe_double : unsafe u32 -> u32
-unsafe_double n =
-  n * 2
+unsafe_double n = n * 2
 
 -- Leaf 4: a raw identifier. `type` is a Rust keyword, and `r#type` is how a
 -- program uses it as a name. The spelling was already claimed by plan 23's
 -- raw strings, which is what made this more than an omission — plan 45 §1.4.
 r#type : &'static str
-r#type =
-  "a name that is a Rust keyword"
+r#type = "a name that is a Rust keyword"
 
 -- And a raw string still lexes as a raw string. Criterion 4 is asserted in
 -- both directions, because fixing one by breaking the other is the failure

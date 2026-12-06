@@ -226,8 +226,7 @@ opens_a_chain expr = case expr of
     false
 
 export(crate) can_drop_paren : &Expr -> u8 -> bool
-can_drop_paren inner required =
-  (power_of inner).is_some_and (>= required)
+can_drop_paren inner required = (power_of inner).is_some_and (>= required)
 
 export(crate) comma_list : &[Expr] -> usize -> &str -> String
 comma_list items indent source =

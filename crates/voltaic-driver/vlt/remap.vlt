@@ -184,8 +184,7 @@ test "counts characters and returns bytes"
   assert_eq! \-> &"é x\n"[2..3] \-> " "
 
 export(crate) generated_offset : &str -> usize -> usize -> usize
-generated_offset source line col =
-  .unwrap_or_else (\-> source.len ().saturating_sub 1) $ char_offset source line col
+generated_offset source line col = .unwrap_or_else (\-> source.len ().saturating_sub 1) $ char_offset source line col
 
 #[cfg(test)]
 const SRC_GENERATED_OFFSET : &str = "fn main() {\n}\n"

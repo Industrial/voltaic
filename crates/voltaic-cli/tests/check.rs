@@ -68,8 +68,8 @@ fn check(name: &str) -> Checked {
 /// Criteria 1 and 2: rustc's message and code, against the `.vlt`, on the
 /// right line.
 ///
-/// `tests/check/verbatim.vlt` has the mistake on **line 6**, at the `+` in
-/// column 5 of `  a + "x"`.
+/// `tests/check/verbatim.vlt` has the mistake on **line 5**, at the `+` in
+/// column 13 of `add a b = a + "x"`.
 #[test]
 fn a_type_error_is_reported_against_the_vlt() {
   if support::skip_without_rustc("a_type_error_is_reported_against_the_vlt") {
@@ -91,8 +91,8 @@ fn a_type_error_is_reported_against_the_vlt() {
   );
 
   assert!(
-    checked.stderr.contains("verbatim.vlt:6:5"),
-    "should point at verbatim.vlt line 6 column 5:\n{}",
+    checked.stderr.contains("verbatim.vlt:5:13"),
+    "should point at verbatim.vlt line 5 column 13:\n{}",
     checked.stderr
   );
   assert!(
@@ -104,9 +104,10 @@ fn a_type_error_is_reported_against_the_vlt() {
 
 /// Criterion 3: on a verbatim line the column is exact.
 ///
-/// Source line 6 is `  a + "x"`; its `+` is at column 5. rustc reported column
-/// 7 of `    a + "x"`, which is the same `+`. The shift is the difference in
-/// indentation and nothing more.
+/// Source line 5 is `add a b = a + "x"`; its `+` is at column 13. rustc
+/// reported column 7 of `    a + "x"`, which is the same `+`. The shift is the
+/// difference in where the expression starts on its line and nothing more: a
+/// one-expression body sits on the `=` line (Industrial/voltaic#119).
 #[test]
 fn the_column_is_exact_on_a_verbatim_line() {
   if support::skip_without_rustc("the_column_is_exact_on_a_verbatim_line") {
@@ -114,13 +115,13 @@ fn the_column_is_exact_on_a_verbatim_line() {
   }
   let checked = check("verbatim");
   assert!(
-    checked.stderr.contains("verbatim.vlt:6:5"),
+    checked.stderr.contains("verbatim.vlt:5:13"),
     "{}",
     checked.stderr
   );
-  // The caret sits under the `+`: the gutter, then the column-5 offset.
+  // The caret sits under the `+`: the gutter, then the column-13 offset.
   assert!(
-    checked.stderr.contains("  |     ^\n"),
+    checked.stderr.contains("  |             ^\n"),
     "the caret should be a single `^` under the `+`:\n{}",
     checked.stderr
   );
