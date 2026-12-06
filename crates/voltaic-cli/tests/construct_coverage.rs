@@ -100,73 +100,29 @@ const MINIMUM_ROWS: usize = 80;
 /// Rows this gate records as uncovered rather than asserting.
 ///
 /// **An entry here is a hole in the gate, and is a finding.** Plan 51 §4 leaf
-/// 3 asks for this list to be *empty at merge*; it is not, and that is the
-/// first result of running the gate rather than a weakening of it. Seven rows
-/// are graded reachable in `docs/GRAMMAR.md` and appear in no corpus file —
-/// which is precisely the `$` failure mode plan 51 §1 was written for, found
-/// seven more times the moment a machine looked.
+/// 3 asked for this list to be *empty at merge*. It was not: the first run of
+/// the gate found seven rows graded reachable in `docs/GRAMMAR.md` that
+/// appeared in no corpus file, which is the `$` failure mode plan 51 §1 was
+/// written for, and four of them cited a file that did not contain the
+/// construct at all. Plan 99 criterion 7 (#181) closed the last five — unit
+/// structs, raw pointers, `dyn`, `impl Trait` and `move` closures — with
+/// running examples in the files `docs/GRAMMAR.md` cites, so the list is
+/// empty now, as plan 51 asked.
 ///
-/// `docs/GRAMMAR.md` §3 already disclaims the property that would have caught
-/// them: *"A claim that every citation exercises its construct … the test
-/// asserts the cited file exists"*. Four of the seven cite a file that does
-/// not contain the construct at all.
-///
-/// Two rules keep the list from becoming policy:
+/// Two rules keep the list from becoming policy if it is ever used again:
 ///
 /// - every entry names the construct, why it is uncovered, and what closing it
 ///   needs — a reason that stops at "not written yet" is not a reason;
 /// - [`ALLOW_AT_MERGE`] pins the length, so the list can shrink and cannot
 ///   grow. A new gap must be fixed or must raise that number deliberately.
-const ALLOW: &[(&str, &str)] = &[
-  (
-    "Unit structs",
-    "doc 18 §2.4 spells this `data Marker = Marker` — one constructor named \
-     for the type, with no fields — and the corpus has thirteen `data`, \
-     `newtype` and `union` declarations, every one of which has fields or \
-     alternatives. The row cites `examples/data.vlt`, which declares an enum \
-     of unit *variants* instead; those are a different Rust shape. Closing it \
-     is a declaration in a running example, and the example has to use the \
-     value or rustc's `dead_code` fires",
-  ),
-  (
-    "Raw pointers",
-    "a type is verbatim text (doc 03 §14.1), so `*const u8` needs no parser \
-     work and is certainly reachable — but no corpus file contains a `*` in a \
-     type. The row cites `examples/reachability.vlt` for being the file where \
-     verbatim types live, not for containing a pointer. Closing it needs an \
-     `unsafe` block to dereference in, which that file already has",
-  ),
-  (
-    "Trait objects dyn Trait",
-    "same shape as the raw-pointer row: verbatim type text, reachable by \
-     construction, and the cited `examples/generic.vlt` contains no `dyn`. A \
-     `dyn` witness also has to be *used*, because this corpus requires rustc \
-     to emit nothing",
-  ),
-  (
-    "impl Trait, argument and return",
-    "the cited `examples/generic.vlt` contains no `impl` token at all — the \
-     only `impl` anywhere in the corpus is the word inside a comment in \
-     `examples/errors.vlt`, which is exactly the match a substring scan would \
-     have accepted and this one does not",
-  ),
-  (
-    "move closures",
-    "`move` is reserved (`Keyword::Move`) and the row cites \
-     `examples/async.vlt`, which has four `async` constructs and no `move`. \
-     Unlike the four rows above, this one is a *marker* on a lambda rather \
-     than verbatim type text, so whether the parser accepts it is unverified \
-     here — plan 51's §6 is explicit that this gate cannot tell a missing \
-     example from a mis-graded row, and the next step is to try writing one",
-  ),
-];
+const ALLOW: &[(&str, &str)] = &[];
 
-/// The length of [`ALLOW`] when this gate was written.
+/// The length of [`ALLOW`] when this gate was last changed.
 ///
 /// The list may shrink. Raising this is a deliberate act with a diff, which is
 /// the friction plan 51 §9.3 asks for: an escape hatch with none becomes the
 /// answer to every failure.
-const ALLOW_AT_MERGE: usize = 5;
+const ALLOW_AT_MERGE: usize = 0;
 
 // ---------------------------------------------------------------------------
 // The inventory
@@ -880,7 +836,7 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "move closures",
     spelling: "`move \\n -> …`",
-    witness: Witness::Toks(&["move"]),
+    witness: Witness::Toks(&["move", "\\"]),
   },
   Covers {
     row: "Blocks as expressions",
@@ -1227,7 +1183,7 @@ fn every_graded_construct_is_exampled() {
 #[test]
 fn every_allowance_names_a_real_row_and_gives_a_reason() {
   assert!(
-    ALLOW.len() <= ALLOW_AT_MERGE,
+    ALLOW.len().saturating_sub(ALLOW_AT_MERGE) == 0,
     "ALLOW holds {} entries against a pin of {ALLOW_AT_MERGE}. The list exists to shrink: a \
      newly uncovered construct wants an example, and raising the pin is a deliberate act that \
      has to be argued for in the diff.",

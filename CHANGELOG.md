@@ -27,6 +27,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`class Debug => Tally`), and §6's question is answered: `examples/template.vlt`
   uses `FieldNames` and `Fields`, so it moves to `tests/unreachable/`.
 
+- **Every construct `docs/GRAMMAR.md` grades reachable is now exampled**
+  (Industrial/voltaic#181, child of #32, plan 99 criterion 7).
+  `construct_coverage.rs`'s `ALLOW` list is empty and `ALLOW_AT_MERGE` is 0.
+  The five rows it skipped now have running examples in the files the grammar
+  cites: a unit struct (`data Marker = Marker`) in `examples/data.vlt`, a raw
+  pointer read in an `unsafe` block in `examples/reachability.vlt`, and
+  `impl Trait` (argument and return), `dyn Trait` and a `move` closure in
+  `examples/generic.vlt`. The `move` row's citation moves from
+  `examples/async.vlt`, which never contained one, to `generic.vlt`'s `adder`,
+  and its witness now requires `move` followed by a lambda. All of it is
+  surface the current g2 seed already parses; no seed refresh.
+
 - **Plan 99's keyword cull and `r#` escaping are recorded**
   (Industrial/voltaic#179, child of #32). Doc 97 gains §10.46 (55 → 52
   keywords, 2dbd1af, and why `struct`/`enum`/`trait`/`await` stay) and §10.47
