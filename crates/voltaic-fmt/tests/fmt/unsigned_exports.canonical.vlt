@@ -1,0 +1,27 @@
+-- A published definition with no written signature keeps its `export`. The
+-- `export` of a signed definition lives on the signature line, which the
+-- printer copies from the source; an unsigned one has no such line, and the
+-- printer used to drop the marker, so `pub fn` became `fn`
+-- (Industrial/voltaic#170).
+
+data Point {
+  x f64,
+  y f64,
+}
+
+instance Point
+  export depth self = self.y
+
+  export(crate) width self = self.x
+
+  export across : &self -> f64
+  across self = self.x
+
+export next n = n + 1
+
+export(crate) twice n = n * 2
+
+export count 0 = 1
+count n = n * count (n - 1)
+
+hidden n = n

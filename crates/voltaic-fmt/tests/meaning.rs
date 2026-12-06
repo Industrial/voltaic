@@ -1,5 +1,6 @@
 //! Constructs `voltaic fmt` rewrote into a different program, or into one that
-//! no longer parsed: two from Industrial/voltaic#18 and one from #21.
+//! no longer parsed: two from Industrial/voltaic#18, one from #21 and one from
+//! #170.
 //!
 //! 1. **A `data` field's type variable.** The parser stores the Rust generic in
 //!    a field's text (`t` becomes `T`, and the declaration gains `<T>`), and the
@@ -15,13 +16,23 @@
 //!    `\x : u32 ->` as `\(x : u32) ->`, which the parser refuses, so the
 //!    formatted file no longer built. It now writes the spelling the parser
 //!    reads.
+//! 4. **An unsigned published definition** (Industrial/voltaic#170). A signed
+//!    definition's `export` lives on its signature line, which the printer
+//!    copies from the source. An unsigned one has no such line, so the marker
+//!    was dropped and `pub fn` became `fn`. The printer now writes the
+//!    visibility before the first equation when there is no signature line.
 //!
 //! Each fixture is checked three ways: it reaches its `.canonical.vlt`, the
 //! output re-parses to the same program, and a second run changes nothing.
 
 use std::path::PathBuf;
 
-const FIXTURES: [&str; 3] = ["generic_fields", "guard_blocks", "lambda_params"];
+const FIXTURES: [&str; 4] = [
+  "generic_fields",
+  "guard_blocks",
+  "lambda_params",
+  "unsigned_exports",
+];
 
 fn fixtures() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fmt")
@@ -135,5 +146,26 @@ fn a_data_fields_type_variable_keeps_its_spelling() {
   assert!(
     code.iter().any(|l| l.contains("export value t,")),
     "the record field `value t` should survive as written:\n{printed}"
+  );
+}
+
+/// Every `export` in the source is still in the output: the fixture's unsigned
+/// definitions have no signature line to carry it, so it must reach the first
+/// equation.
+#[test]
+fn an_unsigned_definition_keeps_its_export() {
+  let (source, printed) = formatted("unsigned_exports");
+  let exports = |text: &str| -> Vec<String> {
+    text
+      .lines()
+      .map(str::trim_start)
+      .filter(|l| l.starts_with("export"))
+      .map(|l| l.split_whitespace().take(2).collect::<Vec<_>>().join(" "))
+      .collect()
+  };
+  assert_eq!(
+    exports(&source),
+    exports(&printed),
+    "formatting dropped or changed an `export`:\n{printed}"
   );
 }

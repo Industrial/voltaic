@@ -298,12 +298,15 @@ export(crate) fn_text : &FnDecl -> usize -> &str -> String
 fn_text decl indent source =
   pad = indent_text indent
   mut lines : Vec<String> = Vec::new ()
+  mut vis = visibility_text $ &decl.visibility
   if signature_line decl source is Some signature
     lines.push signature
+    vis := String::new ()
   for clause in &decl.clauses
     for trivium in &clause.leading
       lines.push (trivia_text trivium 0)
-    lines.push (clause_text clause (&decl.name.text) indent source)
+    lines.push (format! \-> "#{vis}#{(clause_text clause (&decl.name.text) indent source)}")
+    vis := String::new ()
   lines.join (&format! \-> "\n#{pad}")
 
 export(crate) instance_text : &InstanceDecl -> usize -> &str -> String

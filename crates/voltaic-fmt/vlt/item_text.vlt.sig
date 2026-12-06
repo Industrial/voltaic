@@ -17,7 +17,7 @@ headless_text : &Constructor -> usize -> &str -> String @ constructor shared, in
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
-fn_text : &FnDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
+fn_text : &FnDecl -> usize -> &str -> String ! mut vis @ decl shared, indent shared, source shared
 instance_text : &InstanceDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 target_text : &TypeApp -> String @ target shared
 leading_text : &Item -> usize -> String @ item shared, indent shared

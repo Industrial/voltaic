@@ -280,6 +280,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`voltaic fmt` keeps `export` on an unsigned definition**
+  (Industrial/voltaic#170). A signed definition's `export` lives on its
+  signature line, which the formatter copies; an unsigned one has none, so the
+  marker was dropped and `pub fn` became `fn`. The visibility is now written
+  before the first equation. `crates/voltaic-fmt/tests/fmt/unsigned_exports.vlt`
+  covers top-level and instance members, `export(crate)` and a multi-equation
+  definition, and `crates/voltaic-cli/tests/require_signatures/` is formatted
+  by `vlt-fmt.sh` again.
+
 - **Receiver modes reach the top of a deep call chain** (Industrial/voltaic#162,
   plan 96). Lattice raises a caller's `self` to its callee's mode in rounds,
   and stopped after four. Written callers first, a chain carries one level per
