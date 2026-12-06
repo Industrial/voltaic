@@ -262,7 +262,7 @@ instance Emit InstanceDecl
   emit out indent self = emit_instance out self indent
 
 instance Emit ErrorsDecl
-  emit out indent self = emit_errors out self indent
+  emit out indent self = emit_errors out self (&["Debug"]) indent
 
 instance Emit ImportDecl
   emit out indent self = emit_import out self indent

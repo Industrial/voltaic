@@ -1305,6 +1305,12 @@ module.exports = grammar({
 					// the arm — `_expression` holds no `assignment_operator`, so
 					// the two readings cannot compete.
 					field("body", $.assignment),
+					// #15: `None -> break`. The three exits are statements, so an
+					// inline one is admitted here the way `else_tail` admits it, and
+					// each carries the `_newline` that ends the arm.
+					field("body", $.break_statement),
+					field("body", $.continue_statement),
+					field("body", $.return_statement),
 					field("body", $.statement_block),
 				),
 			),

@@ -28,6 +28,17 @@ shown e = format! \-> "#{e}"
 boxed : ConfigError -> Box<dyn std::error::Error>
 boxed e = Box::new e
 
+-- A `deriving` clause on an error type is merged with the `Debug` the `Error`
+-- impl needs, not dropped: before #15 this emitted `#[derive(Debug)]` alone, and
+-- `.clone` and `==` below were rustc errors far from the clause.
+data FetchError
+  = Timeout u32 "timed out after #{0}s"
+  | Refused "refused"
+  deriving (Debug, Clone, PartialEq)
+
+retried : &FetchError -> bool
+retried e = .clone e == Timeout 5
+
 -- What has **no** `data` form, stated so the parity claim is exact: generation
 -- 1's `from std::num::ParseIntError as Parse` variant. §4.4 is explicit that
 -- `From` conversions "are derived from the effect row rather than declared", so
@@ -39,4 +50,5 @@ main =
   println! \-> "#{(shown (&Invalid (String::from "x") 12))}"
   println! \-> "#{(shown (&Closed))}"
   println! \-> "#{(boxed (Closed))}"
+  println! \-> "#{(retried (&Timeout 5))} #{(retried (&Refused))} #{(Timeout 5)}"
   ()

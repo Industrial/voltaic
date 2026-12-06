@@ -136,6 +136,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A `deriving` clause on an error `data` is no longer dropped**
+  (Industrial/voltaic#15). A `data` whose variants carry a message goes
+  through the `errors` emitter, which wrote `#[derive(Debug)]` and ignored the
+  clause, so `deriving (Debug, Clone, PartialEq)` gave an enum with no `Clone`
+  and no `PartialEq` and rustc failed far from the cause. The clause is now
+  merged with the `Debug` the `Error` impl needs, a `deriving template` on an
+  error type is expanded as on any other `data`, and a hand-written
+  `#[derive(..)]` attribute no longer collides with the generated one
+  (`E0119`). `examples/error_data.vlt` clones and compares one.
+- **`break`, `continue` and `return` can be a `case` arm's body on the arm's
+  line** (Industrial/voltaic#15). `None -> break` was `VLT0102`, *"expected an
+  expression"*, and needed the body indented on the next line. Each now parses
+  to the same one-statement block the indented spelling does, so the emitted
+  Rust is unchanged; `voltaic fmt` prints the indented form. The tree-sitter
+  grammar accepts it too.
 - **A named function passed to an `impl Fn(..) -> m<..>` template parameter
   fixes the constructor** (Industrial/voltaic#109). Lattice read
   `impl Fn(u8) -> m<u8>` as an arrow from the opaque name `impl Fn(u8)`, so a

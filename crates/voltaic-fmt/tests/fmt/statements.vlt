@@ -39,6 +39,12 @@ everything o =
     println! \-> "#{c}"
   guard o is Some v else
     return 0
+  for c in 1 .. 5
+    case c of
+      1 -> continue
+      2 -> break
+      3 -> return c
+      _ -> ()
   assert! \-> total > 0
   kind = case o of
     -- The literals first.
