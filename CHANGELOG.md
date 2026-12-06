@@ -380,6 +380,23 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A type flows through a plain binding and a `case` in every file**
+  (Industrial/voltaic#202, found by #198 and #200). Lattice bound locals and
+  walked `case` only in its wider walk, which runs in files declaring a
+  higher-kinded class; everywhere else `moved name = held = name; keep held`
+  inferred `?6 -> usize` and the build refused it with "cannot infer a
+  signature", and a `case` was a fresh hole.
+  The plain walk now binds a binding's pattern to its value's type (with the
+  same binder the wider walk uses) and walks `case`: the scrutinee, each arm's
+  pattern and guard, and each arm unified with the result. Walking binding
+  values exposed a `given <…>` signature being read as rigid names (a false
+  `VLT1004` on `examples/binder.vlt`'s `n : u64 = widen 5u32`), so a `given`
+  clause's type parameters are now a scheme instantiated per use, like a
+  `=>`-generic's. No compiler sidecar lost information (three renumber a hole);
+  the compiler's generated Rust is byte-identical (`across_the_turn`).
+  `crates/voltaic-cli/tests/run/plain_locals.vlt` runs the case and
+  `voltaic-lattice`'s `locals.rs` pins each form.
+
 - **A mutating use inside a binding's value or an `if` condition makes an
   unsigned receiver `&mut self`** (Industrial/voltaic#198, found by #189).
   Lattice's mode inference walked a binding's value only when the binding had

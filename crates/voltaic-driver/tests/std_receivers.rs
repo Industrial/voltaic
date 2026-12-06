@@ -47,16 +47,17 @@ fn a_written_string_receiver_resolves_too() {
   assert_eq!(seen, vec![("len".to_string(), Some("String".to_string()))]);
 }
 
-/// One `let` between the signature and the use loses the type. This is the
-/// first half of why a catalogue's reach is narrow: the written case is not
-/// what the corpus is made of.
+/// One `let` between the signature and the use keeps the type. This used to
+/// lose it — the plain walk gave every binder a fresh hole — and was the first
+/// half of why a catalogue's reach was narrow. #202 made the plain walk bind
+/// locals, so the annotation now flows through the binder.
 #[test]
-fn one_binding_between_the_signature_and_the_use_loses_the_type() {
+fn one_binding_between_the_signature_and_the_use_keeps_the_type() {
   let seen = owners("f : &Vec<u64> -> usize\nf xs =\n  held = xs\n  held.len\n");
   assert_eq!(
     seen,
-    vec![("len".to_string(), None)],
-    "a binder gets a fresh hole and the annotation does not flow into it"
+    vec![("len".to_string(), Some("Vec".to_string()))],
+    "the binder is bound to its value's type, so the written `&Vec<u64>` flows into it"
   );
 }
 

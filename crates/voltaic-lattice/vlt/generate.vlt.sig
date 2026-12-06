@@ -35,12 +35,14 @@ signature_type : &voltaic_ast::Signature -> Option<&str> -> Option<Ty> ! none @ 
 clause_type : &[voltaic_ast::Clause] -> &mut Store -> &Scope -> Ty @ clauses shared, store shared, env shared
 where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope @ wheres shared, store shared, env shared
 block_type : &Block -> &mut Store -> &Scope -> Ty @ block owned, store owned, env owned
+plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
 expr_type : &Expr -> &mut Store -> &Scope -> Ty @ e owned, store owned, env owned
 tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store shared, env shared
 holds_do : &Expr -> bool @ e shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty @ body shared, span shared, store shared, env shared
 deep_block : &Block -> &mut Store -> &Scope -> Ty @ block shared, store shared, env shared
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
+bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty @ b shared, store shared, env shared
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store shared, env shared
 binds : &str -> bool @ name shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () @ condition shared, store shared, env shared

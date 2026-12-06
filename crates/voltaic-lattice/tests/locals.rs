@@ -1,0 +1,109 @@
+//! Locals in the plain walk: a binding binds its name to its value's type, and
+//! a `case` is walked, its arms binding their patterns and meeting the result.
+//!
+//! Issue #202, found by #198 and #200. Only the wider walk a higher-kinded
+//! class switches on used to bind locals, so in every other file
+//! `moved name = held = name; keep held` reached `?6 -> usize` and could not be
+//! written, and a `case` gave a fresh hole without looking at its arms.
+//!
+//! Every fixture is a file under `tests/locals/`.
+
+use std::path::PathBuf;
+
+use voltaic_ast::{Item, Program};
+use voltaic_lattice::{Outcome, Report, solve_with, type_variables, walk};
+use voltaic_parser::parse_source;
+
+fn fixture(name: &str) -> Program {
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/locals")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  parse_source(&source).expect("the fixture should parse")
+}
+
+fn solved(name: &str) -> (Report, Outcome) {
+  let found = walk(&fixture(name));
+  assert!(
+    found.known.kinded.is_empty(),
+    "these fixtures must exercise the plain walk, so none declares a higher-kinded class"
+  );
+  let outcome = solve_with(&found.store, &found.known);
+  (found, outcome)
+}
+
+fn judged(found: &Report, outcome: &Outcome, name: &str) -> String {
+  found
+    .find(name)
+    .expect("the definition")
+    .judged(outcome)
+    .to_string()
+}
+
+#[test]
+fn a_type_flows_through_a_plain_binding() {
+  let (found, outcome) = solved("plain");
+  assert_eq!(judged(&found, &outcome, "moved"), "&str -> usize");
+  assert_eq!(judged(&found, &outcome, "chained"), "&str -> usize");
+}
+
+#[test]
+fn a_shadowing_binding_takes_its_value_type_and_an_ascription_pins_it() {
+  let (found, outcome) = solved("plain");
+  assert_eq!(judged(&found, &outcome, "shadowed"), "&str -> usize");
+  assert_eq!(judged(&found, &outcome, "ascribed"), "&str -> &str");
+}
+
+#[test]
+fn a_case_is_walked_and_its_arms_meet_the_result() {
+  let (found, outcome) = solved("plain");
+  assert_eq!(judged(&found, &outcome, "shorter"), "&str -> usize");
+}
+
+#[test]
+fn a_case_arm_binds_its_pattern_to_the_scrutinee() {
+  let (found, outcome) = solved("plain");
+  assert_eq!(judged(&found, &outcome, "bound"), "&str -> usize");
+}
+
+#[test]
+fn a_binding_inside_a_nested_block_is_in_scope_there() {
+  let (found, outcome) = solved("plain");
+  assert_eq!(judged(&found, &outcome, "scoped"), "&str -> usize");
+  let contradictions = outcome.contradictions(&found.store);
+  assert!(contradictions.is_empty(), "{contradictions:#?}");
+}
+
+/// A `given` clause's type parameters are a scheme too, or a binding's value
+/// now walked meets them as rigid names: `wide : u64 = widen n` was a false
+/// `U` against `u64` in `examples/binder.vlt` once bindings were walked.
+#[test]
+fn a_given_clause_is_instantiated_per_use() {
+  let (found, outcome) = solved("given");
+  let contradictions = outcome.contradictions(&found.store);
+  assert!(contradictions.is_empty(), "{contradictions:#?}");
+  assert_eq!(judged(&found, &outcome, "direct"), "u32 -> u64");
+  assert_eq!(judged(&found, &outcome, "held"), "u32 -> u64");
+}
+
+#[test]
+fn a_given_clause_names_its_type_parameters_and_nothing_else() {
+  let program = fixture("given");
+  let variables = |name: &str| {
+    program
+      .items
+      .iter()
+      .find_map(|item| match item {
+        Item::Fn(f) if f.name.text == name => Some(type_variables(&f.sig)),
+        _ => None,
+      })
+      .expect("the definition")
+  };
+  assert_eq!(variables("widen"), vec!["U", "T"]);
+  assert_eq!(
+    variables("measured"),
+    vec!["F"],
+    "a lifetime, a const parameter, and the commas and `->` inside a bound are not type parameters"
+  );
+  assert!(variables("direct").is_empty());
+}
