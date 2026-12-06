@@ -13,6 +13,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Every construct `docs/GRAMMAR.md` grades reachable is now exampled**
+  (Industrial/voltaic#181, child of #32, plan 99 criterion 7).
+  `construct_coverage.rs`'s `ALLOW` list is empty and `ALLOW_AT_MERGE` is 0.
+  The five rows it skipped now have running examples in the files the grammar
+  cites: a unit struct (`data Marker = Marker`) in `examples/data.vlt`, a raw
+  pointer read in an `unsafe` block in `examples/reachability.vlt`, and
+  `impl Trait` (argument and return), `dyn Trait` and a `move` closure in
+  `examples/generic.vlt`. The `move` row's citation moves from
+  `examples/async.vlt`, which never contained one, to `generic.vlt`'s `adder`,
+  and its witness now requires `move` followed by a lambda. All of it is
+  surface the current g2 seed already parses; no seed refresh.
+
 - **`README.md`'s example count, crate count and seed name are gated**
   (Industrial/voltaic#175, child of #36, plan 104). `status.rs` gained
   `the_readme_quotes_the_tree`, which checks every "N programs" against

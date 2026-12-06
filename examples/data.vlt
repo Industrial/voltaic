@@ -36,6 +36,11 @@ newtype Meters = Meters f64
 
 data Celsius f64
 
+-- A unit struct: one constructor, named for the type, with no fields. That is
+-- a different Rust shape from `Click` above, which is a unit *variant* of an
+-- enum, and the constructor is a value under its own name all the same.
+data Marker = Marker
+
 -- The one declaration form that is already Rust.
 type Depth = f64
 
@@ -56,6 +61,10 @@ depth m = m.0
 warmer : Celsius -> f64
 warmer c = c.0 + 1.0
 
+-- The marker has nothing to read, so it is used by being taken.
+label : Marker -> &'static str
+label _ = "marker"
+
 main : ()
 main =
   println! \-> "#{(describe Close)}"
@@ -63,4 +72,5 @@ main =
   println! \-> "#{(depth (Meters 5.0))}"
   println! \-> "#{(depth (Meters 1.5))}"
   println! \-> "#{(warmer (Celsius 20.0))}"
+  println! \-> "#{(label Marker)}"
   ()

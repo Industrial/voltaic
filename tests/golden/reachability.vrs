@@ -33,6 +33,13 @@ fn low_half(n: u32) -> u16 {
     unsafe { w.halves }
 }
 
+// A raw pointer is a type like any other, so it is verbatim text and needs
+// nothing from the parser. Making one is safe, and a reference coerces to it
+// at the call; reading through it is not, which is the `unsafe` block's job.
+fn read_through(p: *mut u8) -> u8 {
+    unsafe { *p }
+}
+
 // Leaf 2 again: `unsafe` as a function marker. The marker sits between
 // `async` and `extern` in Rust's `FunctionQualifiers`, and emitting them in
 // that order is what makes two markers together valid.
@@ -67,6 +74,7 @@ fn main() {
     println!("{}", low_half(65537));
     let n = unsafe { unsafe_double(21) };
     println!("{n}");
+    println!("{}", read_through(&mut 200));
     println!("{}", r#type());
     println!("{}", raw_pattern());
     // `escaped ().len ()` used to read as `escaped(().len())`: the argument of
