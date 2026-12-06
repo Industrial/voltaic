@@ -55,7 +55,6 @@ is_comparison : BinaryOp -> bool @ op shared
 is_arithmetic : BinaryOp -> bool @ op shared
 lookup : &str -> Span -> &mut Store -> &Scope -> Ty @ name shared, span shared, store owned, env shared
 GLOBAL_ROUNDS : u32
-ROW_ROUNDS : u32
 Inferred.name field
 Inferred.ty field
 Inferred.row field

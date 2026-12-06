@@ -373,6 +373,21 @@ fn an_io_path_propagates_to_its_caller() {
   assert_eq!(row_in(&rows, "hostname"), "io");
 }
 
+/// Issue #196: a row reaches every caller, however deep the call chain.
+///
+/// `raise_rows` reads every row once at the start of a round, so a round
+/// carries an effect one call hop. It stopped after eight rounds, and in this
+/// twelve-deep chain `level_1` to `level_3` printed as pure while reaching
+/// `std::fs` through `level_12`.
+#[test]
+fn an_io_row_propagates_up_a_chain_deeper_than_eight_calls() {
+  let rows = rows_of_fixture("deep_chain");
+  for level in 1..=12 {
+    let name = format!("level_{level}");
+    assert_eq!(row_in(&rows, &name), "io", "`{name}` reaches `std::fs`");
+  }
+}
+
 /// A std path outside the table contributes nothing.
 #[test]
 fn a_std_path_outside_the_table_is_pure() {
