@@ -1,0 +1,116 @@
+# Specialised copies: code size
+
+**What per-constructor specialisation costs in generated Rust.** Doc 103
+§3.3 copies a template once per constructor it is called at, and §3.4 erases
+the template. §10.2 shows a copy costs nothing at run time over the helper
+written by hand; this is what it costs in text, once per constructor.
+
+**Generated.** Measured by `crates/voltaic-cli/tests/copy_size.rs` over every
+fixture under `crates/voltaic-cli/tests/run/` and `tests/laws/` that declares a
+template, and compared in the gate. Rewrite it with:
+
+```bash
+VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test copy_size
+```
+
+**Informational: no threshold is gated.** A change that grows or multiplies
+the copies fails the comparison and reaches review as a diff to these tables,
+which is the decision a size budget would otherwise have to make in advance.
+Machine code is not measured here: `benchmarks/pairs/specialised_try` gates
+that a copy's optimised IR equals its hand-written twin (doc 103 §10.2).
+
+A template's `.vlt` lines are its signature and clauses, without blank or
+comment lines. A copy's `.rs` lines and bytes are its item in `voltaic build`'s
+output, from `fn` to its closing brace. Expansion is the copies' `.rs` lines
+over the template's `.vlt` lines. A closure-form copy is one `.and_then` chain,
+often on one line, where statement form writes one line per row: bytes are
+the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
+
+## Totals
+
+34 templates, 160 lines of Voltaic, produce 39 copies: 190 lines and 5879 bytes of Rust (1.2×)
+
+## Per template
+
+| Fixture | Template | `.vlt` lines | Copies | `.rs` lines | `.rs` bytes | Expansion |
+|---|---|---:|---:|---:|---:|---:|
+| `tests/laws/option_closure.vlt` | `left_bound` | 4 | 1 | 3 | 118 | 0.8× |
+| `tests/laws/option_closure.vlt` | `left_applied` | 2 | 1 | 3 | 93 | 1.5× |
+| `tests/laws/option_closure.vlt` | `right_bound` | 4 | 1 | 3 | 94 | 0.8× |
+| `tests/laws/option_closure.vlt` | `assoc_nested` | 6 | 1 | 3 | 176 | 0.5× |
+| `tests/laws/option_closure.vlt` | `assoc_flat` | 5 | 1 | 3 | 174 | 0.6× |
+| `tests/laws/option_statement.vlt` | `left_bound` | 4 | 1 | 4 | 113 | 1.0× |
+| `tests/laws/option_statement.vlt` | `left_applied` | 2 | 1 | 3 | 93 | 1.5× |
+| `tests/laws/option_statement.vlt` | `right_bound` | 4 | 1 | 4 | 89 | 1.0× |
+| `tests/laws/option_statement.vlt` | `assoc_nested` | 6 | 1 | 7 | 193 | 1.2× |
+| `tests/laws/option_statement.vlt` | `assoc_flat` | 5 | 1 | 5 | 164 | 1.0× |
+| `tests/laws/result_closure.vlt` | `left_bound` | 4 | 1 | 3 | 125 | 0.8× |
+| `tests/laws/result_closure.vlt` | `left_applied` | 2 | 1 | 3 | 102 | 1.5× |
+| `tests/laws/result_closure.vlt` | `right_bound` | 4 | 1 | 3 | 101 | 0.8× |
+| `tests/laws/result_closure.vlt` | `assoc_nested` | 6 | 1 | 3 | 191 | 0.5× |
+| `tests/laws/result_closure.vlt` | `assoc_flat` | 5 | 1 | 3 | 189 | 0.6× |
+| `tests/laws/result_statement.vlt` | `left_bound` | 4 | 1 | 4 | 120 | 1.0× |
+| `tests/laws/result_statement.vlt` | `left_applied` | 2 | 1 | 3 | 102 | 1.5× |
+| `tests/laws/result_statement.vlt` | `right_bound` | 4 | 1 | 4 | 96 | 1.0× |
+| `tests/laws/result_statement.vlt` | `assoc_nested` | 6 | 1 | 7 | 208 | 1.2× |
+| `tests/laws/result_statement.vlt` | `assoc_flat` | 5 | 1 | 5 | 179 | 1.0× |
+| `tests/run/erased_comments.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
+| `tests/run/specialised_closure.vlt` | `both` | 5 | 1 | 3 | 140 | 0.6× |
+| `tests/run/specialised_open_element.vlt` | `both` | 5 | 2 | 10 | 270 | 2.0× |
+| `tests/run/specialised_option.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
+| `tests/run/specialised_result.vlt` | `both` | 5 | 1 | 5 | 140 | 1.0× |
+| `tests/run/specialised_sites.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
+| `tests/run/specialised_sites.vlt` | `kept` | 5 | 1 | 5 | 120 | 1.0× |
+| `tests/run/specialised_two_constructors.vlt` | `zipped` | 10 | 2 | 24 | 617 | 2.4× |
+| `tests/run/specialised_untyped_args.vlt` | `both` | 5 | 1 | 5 | 140 | 1.0× |
+| `tests/run/statement_bare_row.vlt` | `gate` | 5 | 2 | 8 | 248 | 1.6× |
+| `tests/run/statement_explicit_bind.vlt` | `again` | 2 | 1 | 3 | 101 | 1.5× |
+| `tests/run/statement_loop_row.vlt` | `gate` | 6 | 2 | 12 | 306 | 2.0× |
+| `tests/run/statement_multi_clause.vlt` | `paired` | 8 | 2 | 19 | 557 | 2.4× |
+| `tests/run/template_positions.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
+
+## Per copy
+
+In the order the tables above list the templates.
+
+| Fixture | Template | Copy | `.rs` lines | `.rs` bytes |
+|---|---|---|---:|---:|
+| `tests/laws/option_closure.vlt` | `left_bound` | `__vlt_left_bound_option` | 3 | 118 |
+| `tests/laws/option_closure.vlt` | `left_applied` | `__vlt_left_applied_option` | 3 | 93 |
+| `tests/laws/option_closure.vlt` | `right_bound` | `__vlt_right_bound_option` | 3 | 94 |
+| `tests/laws/option_closure.vlt` | `assoc_nested` | `__vlt_assoc_nested_option` | 3 | 176 |
+| `tests/laws/option_closure.vlt` | `assoc_flat` | `__vlt_assoc_flat_option` | 3 | 174 |
+| `tests/laws/option_statement.vlt` | `left_bound` | `__vlt_left_bound_option` | 4 | 113 |
+| `tests/laws/option_statement.vlt` | `left_applied` | `__vlt_left_applied_option` | 3 | 93 |
+| `tests/laws/option_statement.vlt` | `right_bound` | `__vlt_right_bound_option` | 4 | 89 |
+| `tests/laws/option_statement.vlt` | `assoc_nested` | `__vlt_assoc_nested_option` | 7 | 193 |
+| `tests/laws/option_statement.vlt` | `assoc_flat` | `__vlt_assoc_flat_option` | 5 | 164 |
+| `tests/laws/result_closure.vlt` | `left_bound` | `__vlt_left_bound_result` | 3 | 125 |
+| `tests/laws/result_closure.vlt` | `left_applied` | `__vlt_left_applied_result` | 3 | 102 |
+| `tests/laws/result_closure.vlt` | `right_bound` | `__vlt_right_bound_result` | 3 | 101 |
+| `tests/laws/result_closure.vlt` | `assoc_nested` | `__vlt_assoc_nested_result` | 3 | 191 |
+| `tests/laws/result_closure.vlt` | `assoc_flat` | `__vlt_assoc_flat_result` | 3 | 189 |
+| `tests/laws/result_statement.vlt` | `left_bound` | `__vlt_left_bound_result` | 4 | 120 |
+| `tests/laws/result_statement.vlt` | `left_applied` | `__vlt_left_applied_result` | 3 | 102 |
+| `tests/laws/result_statement.vlt` | `right_bound` | `__vlt_right_bound_result` | 4 | 96 |
+| `tests/laws/result_statement.vlt` | `assoc_nested` | `__vlt_assoc_nested_result` | 7 | 208 |
+| `tests/laws/result_statement.vlt` | `assoc_flat` | `__vlt_assoc_flat_result` | 5 | 179 |
+| `tests/run/erased_comments.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
+| `tests/run/specialised_closure.vlt` | `both` | `__vlt_both_option` | 3 | 140 |
+| `tests/run/specialised_open_element.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
+| `tests/run/specialised_open_element.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
+| `tests/run/specialised_option.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
+| `tests/run/specialised_result.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
+| `tests/run/specialised_sites.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
+| `tests/run/specialised_sites.vlt` | `kept` | `__vlt_kept_option` | 5 | 120 |
+| `tests/run/specialised_two_constructors.vlt` | `zipped` | `__vlt_zipped_option_result` | 12 | 307 |
+| `tests/run/specialised_two_constructors.vlt` | `zipped` | `__vlt_zipped_result_option` | 12 | 310 |
+| `tests/run/specialised_untyped_args.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
+| `tests/run/statement_bare_row.vlt` | `gate` | `__vlt_gate_result` | 5 | 120 |
+| `tests/run/statement_bare_row.vlt` | `gate` | `__vlt_gate_option` | 3 | 128 |
+| `tests/run/statement_explicit_bind.vlt` | `again` | `__vlt_again_option` | 3 | 101 |
+| `tests/run/statement_loop_row.vlt` | `gate` | `__vlt_gate_result` | 7 | 150 |
+| `tests/run/statement_loop_row.vlt` | `gate` | `__vlt_gate_option` | 5 | 156 |
+| `tests/run/statement_multi_clause.vlt` | `paired` | `__vlt_paired_result` | 13 | 310 |
+| `tests/run/statement_multi_clause.vlt` | `paired` | `__vlt_paired_option` | 6 | 247 |
+| `tests/run/template_positions.vlt` | `both` | `__vlt_both_option` | 5 | 130 |

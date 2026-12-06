@@ -391,7 +391,11 @@ and `Expr::Do` is added at the same nine.
   dotfiles' 176 `.flat_map (move \…)` chains. **Law tests done after 0.4.0 (#82)**:
   `crates/voltaic-cli/tests/laws.rs` runs left identity, right identity and
   associativity over the copies of `Option` and `Result e`, in both forms, under both
-  lowerings, with each fixture under `crates/voltaic-cli/tests/laws/`.
+  lowerings, with each fixture under `crates/voltaic-cli/tests/laws/`. **Code-size
+  report done after 0.4.0 (#83)**: `docs/COPY_SIZE.md`, generated and compared by
+  `crates/voltaic-cli/tests/copy_size.rs`, counts each template's copies and their
+  lines and bytes of Rust over the run and law fixtures. It is informational: no
+  threshold is gated, and a change in size reaches review as a diff to the table.
 - **Two more bench pairs**: a template at `Option`, and a closure-form instance. Milestone 1
   gates only `specialised_try`, at `Result` in statement form (§10.2).
 
