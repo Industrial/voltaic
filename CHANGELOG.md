@@ -118,6 +118,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A named function passed to an `impl Fn(..) -> m<..>` template parameter
+  fixes the constructor** (Industrial/voltaic#109). Lattice read
+  `impl Fn(u8) -> m<u8>` as an arrow from the opaque name `impl Fn(u8)`, so a
+  function `u8 -> Option<u8>` passed straight to it never unified and the call
+  was `VLT0130`; only a parameter already typed `impl Fn(u8) -> Option<u8>`, or
+  an `m<_>` argument, resolved it. An `impl Fn`, `impl FnMut` or `impl FnOnce`
+  with arguments and a return type now reads as the arrow it is called as, so
+  `left_bound a doubled` is copied at `Option`. The law fixtures drop their
+  `left` / `applied` wrappers and call the templates directly. A function type
+  in argument position now prints in parentheses, `(char -> bool) -> Span`,
+  and reads back the same way, so `.vlt.sig` sidecars no longer flatten a
+  closure parameter into the arrow spine.
+
 - **A local named like a class member hides it only where it is in scope**
   (Industrial/voltaic#90). The specialiser took any name a function bound —
   a `pure = …` binding, a lambda parameter, a pattern — to be that local

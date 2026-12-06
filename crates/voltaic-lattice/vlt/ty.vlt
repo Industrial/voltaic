@@ -112,6 +112,8 @@ instance Display Ty
     Ty::Nil -> write! \-> f \-> "()"
     Ty::Con { name, args, .. } ->
       if name == ARROW && .len args == 2
+        if .is_arrow args[0]
+          return write! \-> f \-> "(#{args[0]}) -> #{args[1]}"
         return write! \-> f \-> "#{args[0]} -> #{args[1]}"
       if (name == "&" || name == "&mut") && .len args == 1
         separator = if name == "&mut"
@@ -176,6 +178,10 @@ test "a function type is a constructor and prints with an arrow"
   t = Ty::arrow (Ty::named "u64") (Ty::named "bool")
   assert! \-> .is_arrow t
   assert_eq! \-> .to_string t \-> "u64 -> bool"
+
+test "a function type in argument position prints in parentheses"
+  t = Ty::arrow (Ty::arrow (Ty::named "char") (Ty::named "bool")) (Ty::named "Span")
+  assert_eq! \-> .to_string t \-> "(char -> bool) -> Span"
 
 test "a constructor named something else is not an arrow"
   assert! \-> !.is_arrow (Ty::applied "Vec" (vec! \-> Ty::named "u8"))

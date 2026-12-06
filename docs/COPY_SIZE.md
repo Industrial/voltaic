@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-34 templates, 160 lines of Voltaic, produce 39 copies: 190 lines and 5879 bytes of Rust (1.2×)
+36 templates, 166 lines of Voltaic, produce 41 copies: 196 lines and 6095 bytes of Rust (1.2×)
 
 ## Per template
 
@@ -56,6 +56,8 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/laws/result_statement.vlt` | `assoc_flat` | 5 | 1 | 5 | 179 | 1.0× |
 | `tests/run/erased_comments.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/specialised_closure.vlt` | `both` | 5 | 1 | 3 | 140 | 0.6× |
+| `tests/run/specialised_named_function.vlt` | `left_bound` | 4 | 1 | 3 | 118 | 0.8× |
+| `tests/run/specialised_named_function.vlt` | `once` | 2 | 1 | 3 | 98 | 1.5× |
 | `tests/run/specialised_open_element.vlt` | `both` | 5 | 2 | 10 | 270 | 2.0× |
 | `tests/run/specialised_option.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/specialised_result.vlt` | `both` | 5 | 1 | 5 | 140 | 1.0× |
@@ -97,6 +99,8 @@ In the order the tables above list the templates.
 | `tests/laws/result_statement.vlt` | `assoc_flat` | `__vlt_assoc_flat_result` | 5 | 179 |
 | `tests/run/erased_comments.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/specialised_closure.vlt` | `both` | `__vlt_both_option` | 3 | 140 |
+| `tests/run/specialised_named_function.vlt` | `left_bound` | `__vlt_left_bound_option` | 3 | 118 |
+| `tests/run/specialised_named_function.vlt` | `once` | `__vlt_once_result` | 3 | 98 |
 | `tests/run/specialised_open_element.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/specialised_open_element.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
 | `tests/run/specialised_option.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
