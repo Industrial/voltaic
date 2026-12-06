@@ -1,0 +1,98 @@
+================================================================
+a guard row with an indented block body, followed by more rows
+================================================================
+
+classify : u32 -> u32
+classify n
+  | n > 100 =
+    m = n - 100
+    m * 2
+  | n > 10  = n + 1
+  | _       = 0
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    (guard_ladder
+      (guard
+        condition: (condition
+          (identifier)
+          (operator)
+          (number))
+        body: (binding
+          pattern: (pattern_run
+            (identifier))
+          value: (identifier)
+          value: (operator)
+          value: (number))
+        body: (expression_statement
+          (identifier)
+          (operator)
+          (number)))
+      (guard
+        condition: (condition
+          (identifier)
+          (operator)
+          (number))
+        body: (identifier)
+        body: (operator)
+        body: (number))
+      (guard
+        body: (number)))))
+
+================================================================
+a ladder row with an indented block body, followed by a row
+================================================================
+
+grade : u32 -> u32
+grade n =
+  r =
+    | n > 100 =
+      m = n - 100
+      m * 2
+    | _ = 0
+  r
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (binding
+      pattern: (pattern_run
+        (identifier))
+      value: (ladder_expression
+        (guard_ladder
+          (guard
+            condition: (condition
+              (identifier)
+              (operator)
+              (number))
+            body: (binding
+              pattern: (pattern_run
+                (identifier))
+              value: (identifier)
+              value: (operator)
+              value: (number))
+            body: (expression_statement
+              (identifier)
+              (operator)
+              (number)))
+          (guard
+            body: (number)))))
+    body: (expression_statement
+      (identifier))))
