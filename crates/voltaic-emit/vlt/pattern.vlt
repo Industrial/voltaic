@@ -7,8 +7,7 @@ import voltaic_ast::{ConstructorFields, DataDecl, DeriveTemplate, Ident, Item, P
 export(crate) emit_templates : &mut Sink<'_> -> &[Ident] -> &DataDecl -> usize -> ()
 emit_templates out named d indent =
   for name in named
-    guard TemplateScope::lookup $ name.text.as_str () is Some template else
-      continue
+    Some template = TemplateScope::lookup $ name.text.as_str () else continue
     out.unmark ()
     out.push_str "\n"
     pad out indent
@@ -56,14 +55,12 @@ expanded pattern depth =
     return pattern.clone ()
   case pattern of
     Pattern::Binding name ->
-      guard SynonymScope::lookup $ &name.text is Some decl else
-        return pattern.clone ()
+      Some decl = SynonymScope::lookup $ &name.text else return pattern.clone ()
       if !decl.params.is_empty ()
         return pattern.clone ()
       expanded (&decl.body) (depth + 1)
     Pattern::Apply { path, args, .. } ->
-      guard SynonymScope::lookup path is Some decl else
-        return rebuilt pattern depth
+      Some decl = SynonymScope::lookup path else return rebuilt pattern depth
       if decl.params.len () != args.len ()
         return rebuilt pattern depth
       mut body = decl.body.clone ()

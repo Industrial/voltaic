@@ -102,8 +102,7 @@ orphans src out =
   maps.sort ()
   mut found = Vec::new ()
   for map in maps
-    guard map.strip_prefix out is Ok rel else
-      continue
+    Ok rel = map.strip_prefix out else continue
     source = src.join ((rel.with_extension "").with_extension "vlt")
     if source.is_file ()
       continue
@@ -132,8 +131,7 @@ prune root removed =
 
 gather : &Path -> &str -> &mut Vec<PathBuf> -> ()
 gather dir suffix into =
-  guard std::fs::read_dir dir is Ok entries else
-    return ()
+  Ok entries = std::fs::read_dir dir else return ()
   for entry in entries.flatten ()
     path = entry.path ()
     if path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.')

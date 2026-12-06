@@ -408,16 +408,14 @@ signature_line decl source =
   n = source.len ()
   end = (source[start..n].find '\n').map_or n (\at -> start + at)
   line = source[start..end].trim_end ().to_string ()
-  guard decl.clauses.first () is Some clause else
-    return Some line
+  Some clause = decl.clauses.first () else return Some line
   if clause.span.0 <= end
     return None
   Some $ signature_spacing $ &line
 
 export(crate) signature_spacing : &str -> String
 signature_spacing line =
-  guard voltaic_lexer::lex line is Ok tokens else
-    return line.to_string ()
+  Ok tokens = voltaic_lexer::lex line else return line.to_string ()
   mut out = String::new ()
   mut spaced = false
   mut named = false

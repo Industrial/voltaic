@@ -1903,3 +1903,60 @@ would emit it unescaped.
 What remains of wave 4 is the cull from 48 to the eleven of §1.4, which deletes
 construct-spelling keywords and so is a surface change, and the counting
 question for `crate`, `self`, `Self` and `super` (#32 Q4).
+
+### 10.49 `guard` deleted: the migration was checked before the keyword went
+
+Industrial/voltaic#189, 2026-12-06. Wave 2's fourth deletion, and the first that
+needed a migration of the compiler's own source: **130 statements**, 128 of them
+in `crates/*/vlt`, one in `examples/draw_condition.vlt` and one in
+`benchmarks/pairs/guard.vlt`. `guard e is p else …` and the binding's `else` tail
+`p = e else …` (doc 87 §5.6, e4ed1cc, §10.31) lower to the same Rust let-else and
+differ only in word order, so the keyword was a second spelling to carry. **48 → 47.**
+
+**The order was the argument.** The rewrite is mechanical — every use had exactly
+one ` is ` and ended in `else` — and it was done and measured *before* the keyword
+was touched: `seed/voltaic-g2.wasm` regenerated every crate from the migrated
+source **byte-identically** to its output from the original. Then the keyword
+went, and then `voltaic fmt` inlined every one-statement tail, which is the
+canonical form (§10.31); the blob regenerated every crate byte-identically again,
+with only the `.rs.map` line tables moving. So the deletion is legal at g2 without
+a seed refresh, which #32's Q1 left open: the blob still accepts `guard`, but
+nothing it is asked to build spells it.
+
+**`Expr::Guard` went with the keyword**, as `Expr::While.negated` went with
+`until` (§10.17): nothing constructs it, and an arm for an unconstructible node is
+a claim no gate checks. Removing it found two places that had handled a guard's
+else block and **not** a binding's, and that would have silently stopped looking
+at code the migration moved into a tail:
+
+| | before | after |
+|---|---|---|
+| `Expr::statement_blocks` | a guard's else block, so the lint walk and the callback-tail `return` check (`VLT0044`) looked inside it | a binding's tail, when it has one |
+| `voltaic-lattice`'s `infer_mode` | a guard's source and else block | a binding's value and tail, **when it has a tail** — exactly the old coverage |
+
+The first was caught by `callback_tails.rs`, whose `return` inside a guard's else
+block stopped being reported the moment the fixture was migrated. The second has
+no test of its own; the restriction to bindings *with* a tail is deliberate,
+because `infer_mode` has never walked an ordinary binding, and widening it would
+change inferred modes for programs this deletion has nothing to do with. That gap
+is recorded here rather than fixed in passing.
+
+**The retired spelling is `VLT0118`**, the shape `otherwise` and `until` set
+(§10.16): `guard … is … else` at the start of a statement, scanned at depth zero,
+names `Some v = e else …`. Requiring both `is` and `else` keeps the check from
+catching a binding or call that is now free to be named `guard`;
+`tests/ui/retired_guard.vlt` pins both halves.
+
+Follow-throughs, for the cost table §10.15 started: the tree-sitter grammar's
+`guard_statement` and its regenerated parser, three highlighters, the lexer's
+round-trip lists, `editors.rs`'s canary of live keywords, two emit test files, the
+formatter's statements fixture, `keyword_usage.rs`'s count and `GRAMMAR.md`'s
+example of a refused bare keyword. One gate was wrong rather than stale:
+`pipeline_pass.rs` decided whether a surviving `|>` was quoted by reading its
+90-character excerpt, and an inlined tail in `item.vlt` put a help string quoting
+`|>` past the cut, so it read as a pipeline the pass had declined. It reads the
+whole line now. `classify.vlt` still recognises `guard`,
+because it classifies **generation-1** sources, which spell it.
+
+Wave 2 still owes `if`, `case`, `while`, `for` and `in` (#32's triage); each
+replacement already parses in the g2 blob, so each can follow this shape.

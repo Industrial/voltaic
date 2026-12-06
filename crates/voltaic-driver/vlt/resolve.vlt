@@ -33,8 +33,7 @@ sidecars_of root named =
 
 gather : &Path -> &mut Vec<PathBuf> -> ()
 gather dir into =
-  guard std::fs::read_dir dir is Ok entries else
-    return ()
+  Ok entries = std::fs::read_dir dir else return ()
   for found in entries.flatten ()
     path = found.path ()
     if path.is_dir ()
@@ -47,20 +46,16 @@ gather dir into =
 export upstream : &Program -> &Path -> Declarations
 upstream program from =
   mut known = Declarations::empty ()
-  guard workspace_above from is Some root else
-    return known
+  Some root = workspace_above from else return known
   mut seen : Vec<String> = Vec::new ()
   for item in program.items.iter ()
-    guard item is Item::Import decl else
-      continue
-    guard crate_of $ decl.path.as_str () is Some named else
-      continue
+    Item::Import decl = item else continue
+    Some named = crate_of $ decl.path.as_str () else continue
     if seen.as_slice ().contains (&named)
       continue
     seen.push (named.clone ())
     for path in sidecars_of (&root) (named.as_str ())
-      guard std::fs::read_to_string $ &path is Ok text else
-        continue
+      Ok text = std::fs::read_to_string $ &path else continue
       published = voltaic_lattice::read_sidecar $ &text
       for m in published.members.iter ()
         kind = if m.is_field

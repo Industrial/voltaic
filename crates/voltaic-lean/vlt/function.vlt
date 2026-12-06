@@ -60,8 +60,7 @@ function_text decl owner scope =
 
 sole_body : &FnDecl -> Result<&Block, String>
 sole_body decl =
-  guard decl.clauses.as_slice () is [clause] else
-    return Err $ String::from "a function with several clauses has no model"
+  [clause] = decl.clauses.as_slice () else return Err $ String::from "a function with several clauses has no model"
   if !clause.wheres.is_empty ()
     return Err $ String::from "a `where` block has no model"
   if !clause.patterns.iter ().all (\p -> case p of

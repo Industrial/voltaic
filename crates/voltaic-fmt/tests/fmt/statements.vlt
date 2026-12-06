@@ -37,7 +37,7 @@ everything o =
       continue 'outer
   for c in 1 .. 4
     println! \-> "#{c}"
-  guard o is Some v else
+  Some v = o else
     return 0
   for c in 1 .. 5
     case c of

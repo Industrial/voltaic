@@ -75,16 +75,12 @@ chain_of expr =
   mut stages : Vec<Stage> = Vec::new ()
   mut current = bare outer.1
   loop
-    guard method_call current is Some inner else
-      break
+    Some inner = method_call current else break
     if inner.0 != "filter" && inner.0 != "map"
       break
-    guard real inner.2 is [function] else
-      return None
-    guard bare function is Expr::Lambda { params, body, .. } else
-      return None
-    guard params.as_slice () is [param] else
-      return None
+    [function] = real inner.2 else return None
+    Expr::Lambda { params, body, .. } = bare function else return None
+    [param] = params.as_slice () else return None
     if param.ty.is_some () || leaves body
       return None
     binder = param.name.clone ()
@@ -131,8 +127,7 @@ method_call expr = case expr of
   Expr::Dot { recv, name, args, .. } ->
     Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
   Expr::Call { callee, args, .. } ->
-    guard bare callee is Expr::MethodRef { name, .. } else
-      return None
+    Expr::MethodRef { name, .. } = bare callee else return None
     split = args.split_last ()?
     Some (name.text.as_str (), split.0, split.1)
   _ ->

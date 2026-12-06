@@ -24,7 +24,7 @@
   "import" "module" "data" "newtype" "type" "class" "instance" "errors"
   "test" "const" "static" "deriving" "from" "as" "where" "given" "pattern" "template"
   "if" "else" "while" "for" "in" "loop" "break" "continue"
-  "return" "guard" "is" "with" "case" "of" "async" "try" "catch"
+  "return" "is" "with" "case" "of" "async" "try" "catch"
   "mut" "move" "or" "fn"
   "infix" "infixl" "infixr"
   "over"

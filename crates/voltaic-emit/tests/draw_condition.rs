@@ -154,15 +154,15 @@ fn until_is_retired_whether_or_not_it_holds_a_pattern() {
   }
 }
 
-// --- §5.5: `guard` ---------------------------------------------------------
+// --- §5.5: let-else, which `guard` spelled until row 99 wave 2 ----------------
 
-/// Doc 03 §7.1's lowering, character for character, with doc 18 §3.1's
-/// operator. The `;` after the closing brace is required: let-else is a `let`
-/// statement.
+/// Doc 03 §7.1's lowering, character for character, now spelled as a binding
+/// with an `else` tail. The `;` after the closing brace is required: let-else
+/// is a `let` statement.
 #[test]
-fn guard_emits_let_else() {
+fn an_else_tail_emits_let_else() {
   assert_eq!(
-    body("  guard read p is Ok raw else\n    return 0\n"),
+    body("  Ok raw = read p else\n    return 0\n"),
     "let Ok(raw) = read(p) else {\n    return 0;\n};"
   );
 }
@@ -170,14 +170,14 @@ fn guard_emits_let_else() {
 /// Any diverging else branch, because the else body is a statement block like
 /// any other and rustc is what insists it diverges.
 #[test]
-fn a_guards_else_takes_any_diverging_form() {
+fn an_else_tail_takes_any_diverging_form() {
   for (vlt, want) in [
     ("return 0", "return 0;"),
     ("break", "break;"),
     ("continue", "continue;"),
     ("panic! \\-> \"no\"", "panic!(\"no\");"),
   ] {
-    let out = body(&format!("  guard o is Some v else\n    {vlt}\n"));
+    let out = body(&format!("  Some v = o else\n    {vlt}\n"));
     assert_eq!(
       out,
       format!("let Some(v) = o else {{\n    {want}\n}};"),
@@ -186,14 +186,8 @@ fn a_guards_else_takes_any_diverging_form() {
   }
 }
 
-/// A `guard` without `else` is not Voltaic: let-else requires one, and a `guard`
-/// that cannot exit is a `let`.
-#[test]
-fn a_guard_without_an_else_is_an_error() {
-  assert!(
-    parse_source("main : ()\nmain =\n  guard o is Some v\n  println! \\-> \"#{v}\"\n").is_err()
-  );
-}
+// Row 99 wave 2 deleted `guard`; `tests/ui/retired_guard.vlt` pins the
+// retired spelling's `VLT0118` and that `guard` is an ordinary name again.
 
 // --- §5.6: an arm guard ----------------------------------------------------
 

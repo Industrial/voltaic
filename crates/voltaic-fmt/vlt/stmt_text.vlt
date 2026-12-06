@@ -14,7 +14,7 @@ stmts_text stmts indent source =
 
 export(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
 stmt_parts stmt indent source =
-  guard &stmt.expr is Expr::Item { item, .. } else
+  Expr::Item { item, .. } = &stmt.expr else
     mut lines : Vec<String> = Vec::new ()
     for trivium in &stmt.leading
       lines.push (trivia_text trivium indent)
@@ -130,8 +130,6 @@ code_text expr indent source =
     Expr::Assign { target, op, value, .. } ->
       sigil = op.map_or ":" (\o -> o.voltaic_text ())
       format! \-> "#{(expr_text target 0 indent source)} #{sigil}= #{(expr_text value 0 indent source)}"
-    Expr::Guard { pattern, source = r#from, r#otherwise, .. } ->
-      format! \-> "guard #{(expr_text r#from 0 indent source)} is #{(pattern_text pattern)} else\n#{(block_text r#otherwise inner source)}"
     Expr::If { condition, then_block, r#otherwise, .. } ->
       format! \-> "if #{(condition_text condition indent source)}\n#{(block_text then_block inner source)}#{(else_text r#otherwise indent source)}"
     Expr::While { condition, body, label, .. } ->
@@ -173,8 +171,7 @@ condition_text condition indent source =
 
 export(crate) else_text : &Option<Block> -> usize -> &str -> String
 else_text r#otherwise indent source =
-  guard r#otherwise is Some block else
-    return String::new ()
+  Some block = r#otherwise else return String::new ()
   format! \-> "\n#{(indent_text indent)}else\n#{(block_text block (indent + 1) source)}"
 
 export(crate) indent_text : usize -> String

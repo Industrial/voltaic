@@ -164,7 +164,7 @@ expr_text expr required indent source = case expr of
     printed.join "\n"
   Expr::If { .. } or Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } ->
     code_text expr indent source
-  Expr::Guard { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+  Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
     code_text expr indent source
 
 export(crate) argument : &Expr -> usize -> &str -> String
@@ -289,10 +289,8 @@ function_text expr required indent source =
 
 export(crate) method_parts : &Expr -> Option<(&Ident, &[Expr])>
 method_parts expr =
-  guard expr is Expr::Call { callee, args, .. } else
-    return None
-  guard callee.as_ref () is Expr::MethodRef { name, .. } else
-    return None
+  Expr::Call { callee, args, .. } = expr else return None
+  Expr::MethodRef { name, .. } = callee.as_ref () else return None
   Some (name, args.as_slice ())
 
 export(crate) receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])>
@@ -305,8 +303,7 @@ receiver_first expr =
 
 export(crate) receiver_first_text : &Expr -> usize -> &str -> String
 receiver_first_text expr indent source =
-  guard receiver_first expr is Some parts else
-    return head_text expr indent source
+  Some parts = receiver_first expr else return head_text expr indent source
   head = receiver parts.1 indent source
   gap = if head.ends_with '?'
     " "
@@ -536,7 +533,7 @@ power_of expr = case expr of
     Some u8::MAX
   Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } or Expr::Over { .. } ->
     None
-  Expr::Guard { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+  Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
     None
 
 export(crate) reaches_right : &Expr -> bool

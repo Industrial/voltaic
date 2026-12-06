@@ -82,8 +82,7 @@ rust_hatch p =
     block_code = code.clone ()
     p.advance ()
     return Ok (block_code, span)
-  guard &p.peek ().kind is TokenKind::Str { raw, .. } else
-    return Err $ ParseError::expected "expected a `\"\"\"` block of Rust after `rust`, or an indented block on the lines under it" span
+  TokenKind::Str { raw, .. } = &p.peek ().kind else return Err $ ParseError::expected "expected a `\"\"\"` block of Rust after `rust`, or an indented block on the lines under it" span
   literal = raw.clone ()
   p.advance ()
   ((verbatim_triple $ &literal).map (\code -> (code, span))).ok_or_else (\-> ParseError::expected "inline Rust needs a `\"\"\"` block or an indented one: a single-quoted string cannot hold Rust's own quotes" span)

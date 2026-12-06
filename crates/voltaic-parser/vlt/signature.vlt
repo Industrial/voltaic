@@ -279,12 +279,10 @@ lend_names sig clauses ranges p =
 
 export(crate) sole_equation_attributes : &[Clause] -> Result<(), ParseError>
 sole_equation_attributes clauses =
-  guard clauses is [only] else
-    return Ok ()
+  [only] = clauses else return Ok ()
   if !only.patterns.iter ().all Pattern::is_irrefutable
     return Ok ()
-  guard only.leading.iter ().find (\t -> t.kind == TriviaKind::Attribute) is Some attribute else
-    return Ok ()
+  Some attribute = only.leading.iter ().find (\t -> t.kind == TriviaKind::Attribute) else return Ok ()
   message = "an attribute above an equation goes on that equation's `match` arm, and a single equation that binds every parameter has no arm: attributes go above the signature".to_string ()
   Err $ ParseError::r#with Code::ExpectedName message attribute.span
 

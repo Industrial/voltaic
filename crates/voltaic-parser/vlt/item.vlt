@@ -205,17 +205,13 @@ module_decl p leading start visibility =
 export(crate) operator_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<OperatorDecl, ParseError>
 operator_decl p leading start =
   word = (p.ident "expected `infix`, `infixl` or `infixr`")?
-  guard Fixity::from_keyword $ word.text.as_str () is Some fixity else
-    return Err $ ParseError::r#with Code::OperatorShape "expected `infix`, `infixl` or `infixr`" word.span
+  Some fixity = Fixity::from_keyword $ word.text.as_str () else return Err $ ParseError::r#with Code::OperatorShape "expected `infix`, `infixl` or `infixr`" word.span
   at_level = p.peek_span ()
-  guard &p.peek ().kind is TokenKind::Int digits else
-    return Err $ ParseError::with_help Code::OperatorShape "expected a precedence after the fixity keyword" "the scale is Haskell's 0 to 9 — `infixl 6 <+> = Set::union`" at_level
-  guard digit_precedence $ digits.as_str () is Some level else
-    return Err $ ParseError::with_help Code::OperatorPrecedence "a declared precedence must be a single digit, 0 to 9" "the scale is Haskell's, and `Fixity::powers` maps it onto the binding powers between `|>` and `+`. Every user operator binds looser than arithmetic, which is what keeps a familiar expression meaning what it looks like. No suffix and no separator — `infixl 6`, not `infixl 6u8`" at_level
+  TokenKind::Int digits = &p.peek ().kind else return Err $ ParseError::with_help Code::OperatorShape "expected a precedence after the fixity keyword" "the scale is Haskell's 0 to 9 — `infixl 6 <+> = Set::union`" at_level
+  Some level = digit_precedence $ digits.as_str () else return Err $ ParseError::with_help Code::OperatorPrecedence "a declared precedence must be a single digit, 0 to 9" "the scale is Haskell's, and `Fixity::powers` maps it onto the binding powers between `|>` and `+`. Every user operator binds looser than arithmetic, which is what keeps a familiar expression meaning what it looks like. No suffix and no separator — `infixl 6`, not `infixl 6u8`" at_level
   p.advance ()
   at_spelling = p.peek_span ()
-  guard &p.peek ().kind is TokenKind::UserOp text else
-    return Err $ ParseError::with_help Code::OperatorShape "expected an assignable operator after the precedence" "the admissible spellings are closed: `<+>`, `<->`, `<*>`, `</>`, `<%>`, `<|>`, `<&>`, `<^>`, `<=>`, `<~>`, `<$>`, `<?>`. `ASSIGNABLE_OPERATORS` records why" at_spelling
+  TokenKind::UserOp text = &p.peek ().kind else return Err $ ParseError::with_help Code::OperatorShape "expected an assignable operator after the precedence" "the admissible spellings are closed: `<+>`, `<->`, `<*>`, `</>`, `<%>`, `<|>`, `<&>`, `<^>`, `<=>`, `<~>`, `<$>`, `<?>`. `ASSIGNABLE_OPERATORS` records why" at_spelling
   spelling = Ident {
     text = text.clone (),
     span = at_spelling,

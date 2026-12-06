@@ -168,7 +168,7 @@ parse_expr p min =
         span,
       }
       continue
-    guard binary_power $ &p.peek ().kind is Some rung else
+    Some rung = binary_power $ &p.peek ().kind else
       if &p.peek ().kind is TokenKind::UserOp spelling
         return Err $ ParseError::with_help Code::UndeclaredOperator (format! \-> "`#{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 #{spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" (p.peek_span ())
       return Ok lhs
@@ -495,8 +495,7 @@ unary_op p =
 
 export(crate) user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)>
 user_rung p =
-  guard &p.peek ().kind is TokenKind::UserOp text else
-    return None
+  TokenKind::UserOp text = &p.peek ().kind else return None
   declared = (p.fixities.get (text.as_str ()))?
   fixity = declared.0
   precedence = declared.1

@@ -204,8 +204,7 @@ test "survives an empty source"
 
 export(crate) narrow : Span -> &str -> usize -> usize -> Span
 narrow span source line col =
-  guard char_offset source line col is Some offset else
-    return span
+  Some offset = char_offset source line col else return span
   if offset < span.0 || offset >= span.1
     return span
   n = source.len ()

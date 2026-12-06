@@ -70,7 +70,7 @@ emit_application callee args indent =
     _ ->
       false
   unit_argument = lone_unit && (head.rsplit "::").next ().is_some_and (\seg -> seg.starts_with char::is_uppercase)
-  guard missing_arity callee args is Some missing else
+  Some missing = missing_arity callee args else
     if unit_argument
       return format! \-> "#{head}(())"
     listed = expr_list args indent
@@ -410,8 +410,6 @@ emit_expr e indent = case e of
     unlowerable "a binding"
   Expr::Item { .. } ->
     unlowerable "a declaration"
-  Expr::Guard { .. } ->
-    unlowerable "a `guard`"
   Expr::Draw { .. } ->
     unlowerable "a `with` binder"
   Expr::Await { pattern = Some _, .. } ->
@@ -472,7 +470,7 @@ macro_argument arg indent = case unparen arg of
 
 export(crate) method_ref : &Ident -> &[Expr] -> usize -> String
 method_ref name args indent =
-  guard args.split_last () is Some split else
+  Some split = args.split_last () else
     param = closure_param 0
     body = format! \-> "#{param}.#{(member_word (&name.text))}()"
     return closure (&[param]) (&body)
@@ -482,8 +480,7 @@ method_ref name args indent =
 
 export(crate) missing_arity : &Expr -> &[Expr] -> Option<usize>
 missing_arity callee args =
-  guard unparen callee is Expr::Ident name else
-    return None
+  Expr::Ident name = unparen callee else return None
   arity = (ArityScope::arity_of $ &name.text)?
   lone_unit = case args of
     [Expr::Unit { .. }] ->
