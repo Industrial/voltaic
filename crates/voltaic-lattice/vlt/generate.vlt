@@ -15,6 +15,8 @@ import voltaic_ast::Expr
 import voltaic_ast::Item
 import voltaic_ast::Pattern
 import voltaic_ast::Program
+import voltaic_ast::Qualifier
+import voltaic_ast::Section
 import voltaic_ast::Signature
 import voltaic_ast::Span
 import voltaic_ast::StrInterpPart
@@ -642,6 +644,11 @@ statement_type e store env = case e of
       fresh = .fresh_hole store
       bind_pattern held fresh store env
     .fresh_hole store
+  Expr::Item { item, .. } ->
+    if .as_ref item is Item::Fn f && .is_empty f.sig.generics
+      local = one f None store env (&[])
+      env.values.push (.clone f.name.text, local.ty)
+    .fresh_hole store
   _ -> expr_type e store env
 
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> ()
@@ -673,7 +680,7 @@ condition_scope condition store env =
 
 widened : &Expr -> bool
 widened e = case e of
-  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::While { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } -> true
+  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::While { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. } -> true
   _ -> false
 
 deeper : &Expr -> &mut Store -> &Scope -> Ty
@@ -782,7 +789,56 @@ deeper e store env = case e of
   Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } ->
     _ = block_type body store env
     .fresh_hole store
+  Expr::Comprehension { element, qualifiers, .. } ->
+    mut inner = .clone env
+    for q in .iter qualifiers
+      case q of
+        Qualifier::Draw { name, source } ->
+          _ = expr_type source store (&inner)
+          held = .fresh_hole store
+          inner.values.push (.clone name.text, held)
+        Qualifier::Guard held ->
+          _ = expr_type held store (&inner)
+          ()
+    _ = expr_type element store (&inner)
+    .fresh_hole store
+  Expr::Over { selector, function, place, .. } ->
+    mut field = expr_type place store env
+    for name in .iter selector
+      result = .fresh_hole store
+      .require (Obligation::Member {
+        recv = field,
+        name = .clone name.text,
+        result = .clone result,
+      }) name.span Reason::FieldAccess store
+      field := result
+    over_function function field store env
+    Ty::unit ()
+  Expr::Section { section, .. } ->
+    case section of
+      Section::Right { operand, .. } or Section::Left { operand, .. } ->
+        _ = expr_type operand store env
+        ()
+      Section::Field _ -> ()
+    .fresh_hole store
   _ -> .fresh_hole store
+
+over_function : &Expr -> Ty -> &mut Store -> &Scope -> ()
+over_function function field store env = case function of
+  Expr::Paren { inner, .. } -> over_function inner field store env
+  Expr::Lambda { params, body, .. } | .len params == 1 ->
+    mut inner = .clone env
+    if .as_ref params[0].ty is Some written
+      .require (Obligation::Unify {
+        left = .clone field,
+        right = annotation::read written,
+      }) params[0].span Reason::Ascribed store
+    inner.values.push (.clone params[0].name.text, field)
+    _ = expr_type body store (&inner)
+    ()
+  _ ->
+    _ = expr_type function store env
+    ()
 
 each : &[Expr] -> &mut Store -> &Scope -> Ty
 each items store env =

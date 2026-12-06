@@ -1,0 +1,16 @@
+// Issue #87: a template called in a section's operand. Lattice now walks
+// the section, so the call has a site, and `a` and `b` fix the constructor.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn same(xs: Vec<Option<(u8, char)>>, a: Option<u8>, b: Option<char>) -> bool {
+    xs.into_iter().any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
+}
+
+fn main() {
+    println!("{}", same(vec!(Some((1, 'x')), None), Some(1), Some('x')));
+}

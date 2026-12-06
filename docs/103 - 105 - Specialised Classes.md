@@ -571,6 +571,21 @@ One over-approximation is kept: a local `fn` item nested in a body is still insi
 enclosing function's binders, though Rust's nested `fn` cannot see them, so a member
 call there that shares a name with an outer local is left alone as before.
 
+**Comprehensions, `over`, sections and local functions: fixed after 0.4.0 (#87).** Lattice's
+deep walk (`deeper` in `crates/voltaic-lattice/vlt/generate.vlt`) had no arm for
+`Expr::Comprehension`, `Expr::Over` or `Expr::Section`, and `statement_type` none for a
+`where` function's `Expr::Item`, so a template call inside one was never looked up and had no
+site. Each is walked now: a comprehension binds its draws and walks its guards and element, a
+section walks its operand, a `where` function with no type parameters is typed from its own
+signature and its name bound for the calls after it, and the lambda `over` applies is walked
+with its parameter bound to the selected field's type, through one `Member` obligation per
+selector name (`crates/voltaic-driver/tests/specialise/comprehension_element.vlt`,
+`section_operand.vlt`, `local_function.vlt`, `over_field.vlt`,
+`crates/voltaic-cli/tests/run/specialised_sites.vlt`). The `.map` case is not: Lattice types
+no `std` method, so `.map (\x -> both x x)` over a `Vec` of `Option`s, and a comprehension
+whose draw alone would fix the constructor, still refuse as `VLT0130`. Typing an iterator's
+element needs a decision on how Lattice learns `std`'s signatures, and is #106.
+
 A template call whose arguments fix the constructor but not the element type was refused:
 `both (Some 1) (Some 2)` was `VLT0130`. **Fixed after 0.4.0 (#61).** The literal was not the
 cause: Lattice gave the prelude constructors no type, so `Some 1` and `Some 1u8` were both an

@@ -45,6 +45,7 @@ binds : &str -> bool @ name owned
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () @ condition shared, store shared, env shared
 widened : &Expr -> bool @ e shared
 deeper : &Expr -> &mut Store -> &Scope -> Ty @ e shared, store owned, env owned
+over_function : &Expr -> Ty -> &mut Store -> &Scope -> () @ function shared, field owned, store owned, env owned
 each : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store owned, env shared
 str_ref : Ty
 binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store owned
