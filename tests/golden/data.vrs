@@ -42,6 +42,12 @@ struct Meters(f64);
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Celsius(f64);
 
+// A unit struct: one constructor, named for the type, with no fields. That is
+// a different Rust shape from `Click` above, which is a unit *variant* of an
+// enum, and the constructor is a value under its own name all the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Marker;
+
 // The one declaration form that is already Rust.
 type Depth = f64;
 
@@ -64,10 +70,16 @@ fn warmer(c: Celsius) -> f64 {
     c.0 + 1.0
 }
 
+// The marker has nothing to read, so it is used by being taken.
+fn label(__vlt_a0: Marker) -> &'static str {
+    "marker"
+}
+
 fn main() {
     println!("{}", describe(Close));
     println!("{}", describe(Click));
     println!("{}", depth(Meters(5.0)));
     println!("{}", depth(Meters(1.5)));
     println!("{}", warmer(Celsius(20.0)));
+    println!("{}", label(Marker));
 }
