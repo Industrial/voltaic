@@ -1,6 +1,6 @@
-import voltaic_bench::throughput
 import std::path::{Path, PathBuf}
 import std::time::Duration
+import voltaic_bench::throughput
 
 const RUNS : u32 = 200
 

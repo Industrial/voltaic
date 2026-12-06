@@ -1,17 +1,5 @@
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
-import voltaic_ast::ClassDecl
-import voltaic_ast::ClassMember
-import voltaic_ast::ConstructorFields
-import voltaic_ast::DataDecl
-import voltaic_ast::FnDecl
-import voltaic_ast::Item
-import voltaic_ast::Program
-import voltaic_ast::Signature
-import voltaic_ast::Span
-import voltaic_ast::TypeApp
-import voltaic_ast::TypeExpr
+import std::fmt::{Display, Formatter, Result}
+import voltaic_ast::{ClassDecl, ClassMember, ConstructorFields, DataDecl, FnDecl, Item, Program, Signature, Span, TypeApp, TypeExpr}
 
 export data KindFault
   = Arity

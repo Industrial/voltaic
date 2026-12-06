@@ -1,28 +1,9 @@
-import crate::expr::emit_expr
-import crate::expr::field_value
-import crate::expr::unparen
-import crate::item::emit_clauses
-import crate::item::generics
-import crate::item::signature
+import crate::expr::{emit_expr, field_value, unparen}
+import crate::item::{emit_clauses, generics, signature}
 import crate::pattern::emit_templates
-import crate::sink::RUST_INDENT
-import crate::sink::Sink
-import crate::sink::emit_trivia
-import crate::sink::pad
+import crate::sink::{RUST_INDENT, Sink, emit_trivia, pad}
 import crate::template::TemplateScope
-import voltaic_ast::ClassDecl
-import voltaic_ast::ClassMember
-import voltaic_ast::Constructor
-import voltaic_ast::ConstructorFields
-import voltaic_ast::DataDecl
-import voltaic_ast::ErrorsDecl
-import voltaic_ast::Expr
-import voltaic_ast::FieldInit
-import voltaic_ast::Ident
-import voltaic_ast::InstanceDecl
-import voltaic_ast::TypeApp
-import voltaic_ast::TypeExpr
-import voltaic_ast::Visibility
+import voltaic_ast::{ClassDecl, ClassMember, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FieldInit, Ident, InstanceDecl, TypeApp, TypeExpr, Visibility}
 
 export(crate) emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> ()
 emit_class out c indent =

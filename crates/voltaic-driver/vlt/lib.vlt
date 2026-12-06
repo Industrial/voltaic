@@ -16,65 +16,19 @@ module unchain
 module verifiable
 module visit
 
-export import cache::CacheReporter
-export import cache::Fingerprint
-export import cache::Silent
-export import annotate::Analysis
-export import annotate::Unresolved
-export import annotate::analyse
-export import annotate::analyse_at
-export import annotate::annotate
-export import annotate::refusals
-export import check::CheckOutcome
-export import check::check
-export import check::diagnose
-export import classify::Class
-export import classify::Finding
-export import classify::Marker
-export import classify::markers
-export import classify::Tally
-export import classify::Verdict
-export import classify::classify
-export import check::rustc_path
-export import compile_dir::Compiled
-export import compile_dir::compile_dir
-export import compile_dir::compile_dir_with
-export import compile_tree::Emitted
-export import compile_tree::compile_tree
-export import compile_tree::differs
-export import compile_tree::emit_file
-export import compile_tree::emit_file_with
-export import compile_tree::map_beside
-export import compile_tree::orphan_sidecars
-export import compile_tree::orphans
-export import compile_tree::prune
-export import compile_tree::vlt_tree
-export import compile_tree::write_changed
-export import judge::judge
-export import judge::judgements
+export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals}
+export import cache::{CacheReporter, Fingerprint, Silent}
+export import check::{CheckOutcome, check, diagnose, rustc_path}
+export import classify::{Class, Finding, Marker, Tally, Verdict, classify, markers}
+export import compile_dir::{Compiled, compile_dir, compile_dir_with}
+export import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
+export import judge::{judge, judgements}
 export import lint::lint
-export import lowering::Lowering
-export import lowering::Oracle
-export import lowering::Pure
-export import lowering::erase
-export import lowering::oracles
-export import migrate::Gate
-export import migrate::Side
-export import migrate::apply
-export import migrate::first_difference
-export import migrate::gate
-export import migrate::transpile
+export import lowering::{Lowering, Oracle, Pure, erase, oracles}
+export import migrate::{Gate, Side, apply, first_difference, gate, transpile}
 export import realign::realign
-export import remap::RustcMessage
-export import remap::remap
-export import remap::remap_file
-export import resolve::upstream
-export import resolve::workspace_above
+export import remap::{RustcMessage, remap, remap_file}
+export import resolve::{upstream, workspace_above}
 export import specialise::specialise
-export import verifiable::Flavour
-export import verifiable::verifiable
-export import visit::Pass
-export import visit::apply_pass
-export import visit::descend
-export import visit::rewrite_expr
-export import visit::rewrite_program
+export import verifiable::{Flavour, verifiable}
+export import visit::{Pass, apply_pass, descend, rewrite_expr, rewrite_program}

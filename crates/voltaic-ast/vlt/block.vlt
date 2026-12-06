@@ -1,9 +1,5 @@
-import crate::Expr
-import crate::Item
-import crate::Pattern
-import crate::TypeExpr
-import voltaic_lexer::Span
-import voltaic_lexer::Trivia
+import crate::{Expr, Item, Pattern, TypeExpr}
+import voltaic_lexer::{Span, Trivia}
 
 export data Block {
   export stmts Vec<Stmt>,

@@ -1,5 +1,4 @@
-import crate::constraint::Constraint
-import crate::constraint::Obligation
+import crate::constraint::{Constraint, Obligation}
 import crate::provenance::Provenance
 import crate::reason::Reason
 import crate::ty::Ty

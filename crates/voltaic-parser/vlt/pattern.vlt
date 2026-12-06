@@ -1,13 +1,9 @@
 import crate::ParseError
-import crate::operand::constructor_path
-import crate::operand::range_or_literal
+import crate::operand::{constructor_path, range_or_literal}
 import crate::parser::Parser
 import crate::token::token_text
-import voltaic_ast::Ident
-import voltaic_ast::Pattern
-import voltaic_ast::RecordPatternField
-import voltaic_lexer::Keyword
-import voltaic_lexer::TokenKind
+import voltaic_ast::{Ident, Pattern, RecordPatternField}
+import voltaic_lexer::{Keyword, TokenKind}
 
 export(crate) pattern : &mut Parser -> Result<Pattern, ParseError>
 pattern p =

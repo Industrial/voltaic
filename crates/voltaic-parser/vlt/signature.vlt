@@ -1,26 +1,11 @@
 import crate::ParseError
-import crate::operand::ungrouped
-import crate::operand::unit_tail
+import crate::operand::{ungrouped, unit_tail}
 import crate::parser::Parser
-import crate::token::is_word
-import crate::token::token_text
-import crate::where_clause::where_body
-import crate::where_clause::where_locals
-import voltaic_ast::Clause
-import voltaic_ast::ClauseBody
-import voltaic_ast::Constraint
-import voltaic_ast::Ident
-import voltaic_ast::Param
-import voltaic_ast::Pattern
-import voltaic_ast::Signature
-import voltaic_ast::TypeApp
-import voltaic_ast::TypeExpr
-import voltaic_ast::primitive_type
-import voltaic_diag::Code
-import voltaic_diag::Span
-import voltaic_lexer::Keyword
-import voltaic_lexer::TokenKind
-import voltaic_lexer::TriviaKind
+import crate::token::{is_word, token_text}
+import crate::where_clause::{where_body, where_locals}
+import voltaic_ast::{Clause, ClauseBody, Constraint, Ident, Param, Pattern, Signature, TypeApp, TypeExpr, primitive_type}
+import voltaic_diag::{Code, Span}
+import voltaic_lexer::{Keyword, TokenKind, TriviaKind}
 
 export(crate) can_end_a_type : &TokenKind -> bool
 can_end_a_type kind = case kind of

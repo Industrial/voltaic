@@ -1,14 +1,7 @@
-import crate::cache::CacheReporter
-import crate::cache::Cached
-import crate::cache::Fingerprint
-import crate::cache::Silent
-import crate::cache::Store
-import crate::cache::cache_key
-import crate::check::diagnose
-import crate::check::io_diagnostic
+import crate::cache::{CacheReporter, Cached, Fingerprint, Silent, Store, cache_key}
+import crate::check::{diagnose, io_diagnostic}
+import std::path::{Path, PathBuf}
 import voltaic_diag::Diagnostic
-import std::path::Path
-import std::path::PathBuf
 
 export compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
 compile_dir src out = compile_dir_with src out (&Silent)

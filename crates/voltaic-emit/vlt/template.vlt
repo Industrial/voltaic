@@ -1,6 +1,5 @@
-import voltaic_ast::DeriveTemplate
-import voltaic_ast::Item
 import std::cell::RefCell
+import voltaic_ast::{DeriveTemplate, Item}
 
 rust """
   thread_local! {

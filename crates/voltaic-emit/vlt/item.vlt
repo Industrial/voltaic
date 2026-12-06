@@ -1,44 +1,10 @@
-import crate::binding::BindingKind
-import crate::binding::BindingScope
-import crate::binding::emit_statement_do
-import crate::binding::emit_where_locals
-import crate::binding::statement_do
-import crate::control::emit_arm
-import crate::control::emit_guards
-import crate::control::emit_stmts
-import crate::datatype::emit_class
-import crate::datatype::emit_data
-import crate::datatype::emit_errors
-import crate::datatype::emit_instance
-import crate::datatype::emit_member
+import crate::binding::{BindingKind, BindingScope, emit_statement_do, emit_where_locals, statement_do}
+import crate::control::{emit_arm, emit_guards, emit_stmts}
+import crate::datatype::{emit_class, emit_data, emit_errors, emit_instance, emit_member}
 import crate::expr::emit_expr
 import crate::pattern::pattern_text
-import crate::sink::RUST_INDENT
-import crate::sink::Sink
-import crate::sink::emit_inline_comment
-import crate::sink::emit_trivia
-import crate::sink::pad
-import voltaic_ast::ClassDecl
-import voltaic_ast::ClassMember
-import voltaic_ast::ClauseBody
-import voltaic_ast::ConstDecl
-import voltaic_ast::Constraint
-import voltaic_ast::DataDecl
-import voltaic_ast::ErrorsDecl
-import voltaic_ast::Expr
-import voltaic_ast::ExternBlock
-import voltaic_ast::FnDecl
-import voltaic_ast::ImportDecl
-import voltaic_ast::InlineRust
-import voltaic_ast::InstanceDecl
-import voltaic_ast::Item
-import voltaic_ast::ModuleDecl
-import voltaic_ast::Param
-import voltaic_ast::Signature
-import voltaic_ast::Stmt
-import voltaic_ast::TestDecl
-import voltaic_ast::TypeAlias
-import voltaic_ast::TypeApp
+import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, pad}
+import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, ConstDecl, Constraint, DataDecl, ErrorsDecl, Expr, ExternBlock, FnDecl, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, Param, Signature, Stmt, TestDecl, TypeAlias, TypeApp}
 
 export(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =

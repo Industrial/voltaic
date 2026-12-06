@@ -1,9 +1,6 @@
-import voltaic_ast::Item
-import voltaic_ast::Program
-import voltaic_lattice::Declarations
-import voltaic_lattice::MemberKind
-import std::path::Path
-import std::path::PathBuf
+import std::path::{Path, PathBuf}
+import voltaic_ast::{Item, Program}
+import voltaic_lattice::{Declarations, MemberKind}
 
 export const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 

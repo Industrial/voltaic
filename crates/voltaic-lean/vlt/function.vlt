@@ -1,13 +1,8 @@
-import crate::expr::TRY_REASON
-import crate::expr::block_lines
-import crate::name::effectful
-import crate::name::lean_name
-import crate::name::lean_path
+import crate::expr::{TRY_REASON, block_lines}
+import crate::name::{effectful, lean_name, lean_path}
 import crate::scope::Scope
 import crate::ty::lean_type
-import voltaic_ast::Block
-import voltaic_ast::FnDecl
-import voltaic_ast::Pattern
+import voltaic_ast::{Block, FnDecl, Pattern}
 
 export data Definition {
   export text String,

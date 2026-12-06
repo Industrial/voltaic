@@ -1,10 +1,5 @@
-import crate::Block
-import crate::Expr
-import crate::Ident
-import crate::Pattern
-import crate::TypeExpr
-import voltaic_lexer::Span
-import voltaic_lexer::Trivia
+import crate::{Block, Expr, Ident, Pattern, TypeExpr}
+import voltaic_lexer::{Span, Trivia}
 
 export data Program {
   export items Vec<Item>,

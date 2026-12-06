@@ -1,9 +1,6 @@
 import crate::annotation
 import crate::ty::Ty
-import voltaic_ast::ClassMember
-import voltaic_ast::ConstructorFields
-import voltaic_ast::Item
-import voltaic_ast::Program
+import voltaic_ast::{ClassMember, ConstructorFields, Item, Program}
 
 export data MemberKind
   = Field

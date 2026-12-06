@@ -1,6 +1,4 @@
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
+import std::fmt::{Display, Formatter, Result}
 
 export data Variable u32
   deriving (Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)

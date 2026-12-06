@@ -1,28 +1,14 @@
 import crate::ParseError
 import crate::block::reaches_a_fat_arrow
 import crate::expr::parse_expr
-import crate::item::visibility
-import crate::item::walk_item_for_tails
-import crate::operand::MethodContext
-import crate::operand::receiver
+import crate::item::{visibility, walk_item_for_tails}
+import crate::operand::{MethodContext, receiver}
 import crate::parser::Parser
-import crate::signature::TypeStop
-import crate::signature::capture_type
-import crate::signature::type_app
-import crate::token::substitute_var
-import crate::token::token_text
-import voltaic_ast::ClassDecl
-import voltaic_ast::ClassMember
-import voltaic_ast::Constraint
-import voltaic_ast::Ident
-import voltaic_ast::InstanceDecl
-import voltaic_ast::Item
-import voltaic_ast::TypeApp
-import voltaic_ast::Visibility
+import crate::signature::{TypeStop, capture_type, type_app}
+import crate::token::{substitute_var, token_text}
+import voltaic_ast::{ClassDecl, ClassMember, Constraint, Ident, InstanceDecl, Item, TypeApp, Visibility}
 import voltaic_diag::Code
-import voltaic_lexer::Keyword
-import voltaic_lexer::TokenKind
-import voltaic_lexer::Trivia
+import voltaic_lexer::{Keyword, TokenKind, Trivia}
 
 export(crate) class_body : &mut Parser -> &MethodContext -> Result<Vec<ClassMember>, ParseError>
 class_body p ctx =

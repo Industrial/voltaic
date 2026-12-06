@@ -1,12 +1,7 @@
-import voltaic_ast::Program
-import voltaic_ast::Span
-import voltaic_lattice::Inferred
-import voltaic_lattice::Obligation
-import voltaic_diag::Code
-import voltaic_diag::Diagnostic
-import voltaic_diag::DiagnosticCode
-import voltaic_diag::Severity
 import std::path::Path
+import voltaic_ast::{Program, Span}
+import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
+import voltaic_lattice::{Inferred, Obligation}
 
 export judge : &Path -> &str -> &Program -> Vec<Diagnostic>
 judge path source program =

@@ -2,9 +2,7 @@ module ir
 module pair
 module throughput
 
-export import voltaic_driver::rustc_path
-export import ir::function_asm
-export import ir::function_ir
-export import pair::Pair
-export import pair::pairs
+export import ir::{function_asm, function_ir}
+export import pair::{Pair, pairs}
 export import throughput::throughput
+export import voltaic_driver::rustc_path

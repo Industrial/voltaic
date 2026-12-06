@@ -1,13 +1,9 @@
 import crate::run::usage
-import crate::sig_command::built
-import crate::sig_command::sidecar_path
-import voltaic_driver::Emitted
-import voltaic_driver::map_beside
+import crate::sig_command::{built, sidecar_path}
 import std::io::Write as _
-import std::path::Path
-import std::path::PathBuf
-import std::process::Command
-import std::process::Stdio
+import std::path::{Path, PathBuf}
+import std::process::{Command, Stdio}
+import voltaic_driver::{Emitted, map_beside}
 
 export(crate) data GenArgs {
   export(crate) dirs Option<(PathBuf, PathBuf)>,

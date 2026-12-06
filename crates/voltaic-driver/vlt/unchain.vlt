@@ -1,14 +1,4 @@
-import voltaic_ast::Binding
-import voltaic_ast::Block
-import voltaic_ast::ClauseBody
-import voltaic_ast::Condition
-import voltaic_ast::Expr
-import voltaic_ast::FnDecl
-import voltaic_ast::Ident
-import voltaic_ast::Pattern
-import voltaic_ast::Span
-import voltaic_ast::Stmt
-import voltaic_ast::UnaryOp
+import voltaic_ast::{Binding, Block, ClauseBody, Condition, Expr, FnDecl, Ident, Pattern, Span, Stmt, UnaryOp}
 
 const OUT : &str = "__vlt_out"
 

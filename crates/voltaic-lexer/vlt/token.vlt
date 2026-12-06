@@ -1,6 +1,5 @@
-import crate::Span
-import crate::Trivia
 import crate::keyword::Keyword
+import crate::{Span, Trivia}
 
 export data Token {
   export kind TokenKind,

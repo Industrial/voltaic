@@ -23,86 +23,29 @@ module ty
 module unify
 module variable
 
-export import annotation::from_text
-export import annotation::from_text_under
-export import annotation::read
-export import annotation::read_under
-export import annotation::with_owner
-export import annotation::write_type
-export import constraint::Constraint
-export import constraint::Obligation
-export import declarations::Declarations
-export import declarations::Member
-export import declarations::MemberKind
-export import declarations::collect
-export import driver::Failure
-export import driver::MAX_ROUNDS
-export import driver::Outcome
-export import driver::arrow_of
-export import driver::solve
-export import driver::owner_of
-export import driver::receiver_owner
-export import driver::solve_with
-export import effect::ALPHABET
-export import effect::Effect
-export import fragment::Refusal
-export import fragment::RULE_CALL
-export import fragment::RULE_DIVISION
-export import fragment::RULE_PRODUCT
-export import fragment::RULE_SHAPE
+export import annotation::{from_text, from_text_under, read, read_under, with_owner, write_type}
+export import constraint::{Constraint, Obligation}
+export import declarations::{Declarations, Member, MemberKind, collect}
+export import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
+export import effect::{ALPHABET, Effect}
+export import explain::{Step, explain, rendered, steps, summarise}
 export import fragment::read as read_predicate
-export import fragment::term_of
-export import explain::Step
-export import explain::explain
-export import explain::rendered
-export import explain::steps
-export import explain::summarise
-export import generate::Inferred
-export import generate::Report
-export import generate::walk
-export import infer_mode::Demand
-export import infer_mode::demands_of
-export import infer_mode::mode_of
-export import infer_row::clause_row
-export import infer_row::expr_row
-export import infer_row::block_row
-export import infer_row::block_row_with
-export import infer_row::clause_row_with
-export import infer_row::expr_row_with
-export import infer_row::fail_of
+export import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
+export import generate::{Inferred, Report, walk}
+export import infer_mode::{Demand, demands_of, mode_of}
+export import infer_row::{block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of}
 export import instantiation::Instantiation
-export import kind::KindError
-export import kind::KindFault
 export import kind::check as check_kinds
-export import kind::constructor_variables
-export import kind::is_higher_kinded
+export import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
 export import mode::Mode
-export import predicate::Comparison
-export import predicate::Predicate
-export import predicate::Term
+export import predicate::{Comparison, Predicate, Term}
 export import provenance::Provenance
 export import reason::Reason
 export import row::Row
-export import scheme::Scheme
-export import scheme::generalise
-export import scheme::instantiate
-export import scheme::instantiate_with
-export import sidecar::Change
-export import sidecar::Published
-export import sidecar::Sidecar
-export import sidecar::Unwritten
-export import sidecar::breaking
-export import sidecar::unwritten
-export import sidecar::compare
-export import sidecar::of_report
-export import sidecar::read_sidecar
-export import sidecar::render_sidecar
+export import scheme::{Scheme, generalise, instantiate, instantiate_with}
+export import sidecar::{Change, Published, Sidecar, Unwritten, breaking, compare, of_report, read_sidecar, render_sidecar, unwritten}
 export import store::Store
 export import substitution::Substitution
-export import ty::ARROW
-export import ty::Ty
-export import ty::congruent
-export import unify::Mismatch
-export import unify::unify
-export import unify::unify_all
+export import ty::{ARROW, Ty, congruent}
+export import unify::{Mismatch, unify, unify_all}
 export import variable::Variable

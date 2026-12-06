@@ -1,8 +1,7 @@
 import crate::run::usage
-import voltaic_driver::diagnose
 import std::ffi::OsString
-import std::path::Path
-import std::path::PathBuf
+import std::path::{Path, PathBuf}
+import voltaic_driver::diagnose
 
 export(crate) build_command : &[String] -> Result<(), String>
 build_command args =

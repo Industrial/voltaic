@@ -1,12 +1,7 @@
 import crate::parse
-import voltaic_ast::BinaryOp
-import voltaic_ast::Program
-import voltaic_diag::Code
-import voltaic_diag::Span
-import voltaic_lexer::Keyword
-import voltaic_lexer::LexError
-import voltaic_lexer::Token
-import voltaic_lexer::TokenKind
+import voltaic_ast::{BinaryOp, Program}
+import voltaic_diag::{Code, Span}
+import voltaic_lexer::{Keyword, LexError, Token, TokenKind}
 
 export data ParseError {
   export code Code,

@@ -12,5 +12,4 @@ module template
 export import binding::sequenced
 export import emit::emit
 export import expr::emit_with_map
-export import method::MethodScope
-export import method::MethodTable
+export import method::{MethodScope, MethodTable}

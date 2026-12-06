@@ -6,21 +6,7 @@ import crate::scheme::Scheme
 import crate::store::Store
 import crate::ty::Ty
 import crate::variable::Variable
-import voltaic_ast::BinaryOp
-import voltaic_ast::Block
-import voltaic_ast::ClassMember
-import voltaic_ast::ClauseBody
-import voltaic_ast::ConditionOperand
-import voltaic_ast::Expr
-import voltaic_ast::Item
-import voltaic_ast::Pattern
-import voltaic_ast::Program
-import voltaic_ast::Qualifier
-import voltaic_ast::Section
-import voltaic_ast::Signature
-import voltaic_ast::Span
-import voltaic_ast::StrInterpPart
-import voltaic_ast::Visibility
+import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 export data Inferred {
   export name String,

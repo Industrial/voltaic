@@ -131,6 +131,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`voltaic fmt` prints one layout for single-constructor `data`, `union`
+  headers and imports** (Industrial/voltaic#121, the owner's decisions D1, D2
+  and D5 from #21). A single constructor named after its type is always
+  headless, `data Point {`, even when the source broke the line before
+  `= Point`; a constructor row that carries a comment keeps its own line,
+  because a headless line has nowhere to put it. A `union` is headless the same
+  way, `union Bits {`. A run of imports becomes one brace group per module
+  path, sorted: `import std::fmt::Display` and `import std::fmt::Write` print
+  as `import std::fmt::{Display, Write}`. Only imports with the same visibility
+  and no `as` alias merge; an import with an attribute, a nested brace group or
+  an inner `as` stays on its own line. A comment attached to an
+  import travels with it into its group, comments and blank lines above the
+  run stay on top, and blank lines inside a run are dropped. The repository's
+  `.vlt` is reformatted. The generated Rust differs only in its `use` lines,
+  which merge and reorder the same paths, and in the blank lines that keep
+  source-map lines aligned. Every downstream `fmt --check` gate goes red until
+  the consumer runs `voltaic fmt`. D6 (blank lines between items) is not in
+  this change; it waits on a question to the owner.
+
 - **`voltaic fmt` prints a final compound argument with `$`, and a method
   call receiver first** (Industrial/voltaic#122, the owner's decisions F5 and
   E4 from #21). `g (h x)` is printed `g $ h x`, and `.len xs` is `xs.len ()`,

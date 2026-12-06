@@ -1,6 +1,4 @@
-import crate::Expr
-import crate::Stmt
-import crate::StrInterpPart
+import crate::{Expr, Stmt, StrInterpPart}
 
 export where_cycle : &[Stmt] -> Option<Vec<String>>
 where_cycle entries =

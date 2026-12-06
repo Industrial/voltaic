@@ -1,24 +1,7 @@
-import crate::Span
-import crate::Token
-import crate::TokenKind
-import crate::Trivia
-import crate::TriviaKind
 import crate::cursor::Cursor
 import crate::keyword::Keyword
-import crate::scan::is_ident_continue
-import crate::scan::is_ident_start
-import crate::scan::scan_byte
-import crate::scan::scan_comment
-import crate::scan::scan_cstring
-import crate::scan::scan_number
-import crate::scan::scan_operator
-import crate::scan::scan_quote
-import crate::scan::scan_raw_ident
-import crate::scan::scan_raw_string
-import crate::scan::scan_rust_block
-import crate::scan::scan_string
-import crate::scan::scan_token_tree
-import crate::scan::trim_comment
+import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
+import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 import voltaic_diag::Code
 
 export lex : &str -> Result<Vec<Token>, LexError>

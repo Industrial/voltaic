@@ -1,8 +1,7 @@
 import crate::run::usage
+import std::path::{Path, PathBuf}
 import voltaic_driver::diagnose
 import voltaic_lean::Model
-import std::path::Path
-import std::path::PathBuf
 
 export(crate) lean_command : &[String] -> Result<(), String>
 lean_command args =

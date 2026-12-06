@@ -1,6 +1,4 @@
-import crate::BinaryOp
-import crate::Expr
-import crate::Ident
+import crate::{BinaryOp, Expr, Ident}
 
 export data Qualifier
   = Draw {

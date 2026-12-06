@@ -1,13 +1,8 @@
-import crate::diagnostic::Diagnostic
-import crate::diagnostic::Severity
+import crate::diagnostic::{Diagnostic, Severity}
 import crate::source::Span
 import miette::Diagnostic as MietteDiagnostic
 import std::error::Error
-import std::fmt::Debug
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
-import std::fmt::Write
+import std::fmt::{Debug, Display, Formatter, Result, Write}
 
 export render : &[Diagnostic] -> bool -> String
 render diagnostics plain =

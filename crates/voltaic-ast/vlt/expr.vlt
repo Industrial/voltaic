@@ -1,6 +1,5 @@
 import crate::Pattern
-import crate::section::Qualifier
-import crate::section::Section
+import crate::section::{Qualifier, Section}
 import voltaic_lexer::Span
 
 export data Expr

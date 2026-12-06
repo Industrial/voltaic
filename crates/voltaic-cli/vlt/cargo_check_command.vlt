@@ -1,11 +1,8 @@
-import voltaic_diag::Diagnostic
-import voltaic_diag::DiagnosticCode
-import voltaic_driver::RustcMessage
-import voltaic_driver::map_beside
 import serde_json::Value
-import std::path::Path
-import std::path::PathBuf
+import std::path::{Path, PathBuf}
 import std::process::Command
+import voltaic_diag::{Diagnostic, DiagnosticCode}
+import voltaic_driver::{RustcMessage, map_beside}
 
 export(crate) data CargoCheckArgs {
   export(crate) forwarded Vec<String>,

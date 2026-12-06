@@ -6,59 +6,11 @@ module rust_word
 module section
 module where_deps
 
-export import voltaic_lexer::{Span, Trivia, TriviaKind}
-export import block::Binding
-export import block::Block
-export import block::Condition
-export import block::ConditionOperand
-export import block::Stmt
-export import expr::BinaryOp
-export import expr::CaseArm
-export import expr::DoForm
-export import expr::Expr
-export import expr::FieldInit
-export import expr::Ident
-export import expr::StrInterpPart
-export import expr::TypeExpr
-export import expr::UnaryOp
+export import block::{Binding, Block, Condition, ConditionOperand, Stmt}
+export import expr::{BinaryOp, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
+export import item::{ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, DeriveTemplate, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Signature, TestDecl, TypeAlias, TypeApp, Visibility, leading, primitive_type}
+export import pattern::{Pattern, RecordPatternField}
 export import rust_word::rust_word
-export import item::ClassDecl
-export import item::ClassMember
-export import item::Clause
-export import item::ClauseBody
-export import item::ConstDecl
-export import item::Constraint
-export import item::Constructor
-export import item::ConstructorFields
-export import item::DataDecl
-export import item::DeriveTemplate
-export import item::ErrorVariant
-export import item::ErrorsDecl
-export import item::ExternBlock
-export import item::FieldDecl
-export import item::Fixity
-export import item::FnDecl
-export import item::ForeignFn
-export import item::Guard
-export import item::ImportDecl
-export import item::InlineRust
-export import item::InstanceDecl
-export import item::Item
-export import item::ModuleDecl
-export import item::OperatorDecl
-export import item::Param
-export import item::PatternSynonym
-export import item::Program
-export import item::Signature
-export import item::TestDecl
-export import item::TypeAlias
-export import item::TypeApp
-export import item::Visibility
-export import item::leading
-export import item::primitive_type
-export import pattern::Pattern
-export import pattern::RecordPatternField
-export import section::Qualifier
-export import section::Section
-export import where_deps::where_cycle
-export import where_deps::where_edges
+export import section::{Qualifier, Section}
+export import voltaic_lexer::{Span, Trivia, TriviaKind}
+export import where_deps::{where_cycle, where_edges}

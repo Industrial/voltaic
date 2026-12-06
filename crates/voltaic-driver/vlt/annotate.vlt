@@ -1,20 +1,7 @@
-import voltaic_ast::ClassMember
-import voltaic_ast::FnDecl
-import voltaic_ast::Item
-import voltaic_ast::Program
-import voltaic_ast::TypeExpr
-import voltaic_lattice::Declarations
-import voltaic_lattice::Mode
-import voltaic_lattice::Obligation
-import voltaic_lattice::Outcome
-import voltaic_lattice::Store
-import voltaic_lattice::Ty
-import voltaic_ast::Span
-import voltaic_diag::Code
-import voltaic_diag::Diagnostic
-import voltaic_diag::DiagnosticCode
-import voltaic_diag::Severity
 import std::path::Path
+import voltaic_ast::{ClassMember, FnDecl, Item, Program, Span, TypeExpr}
+import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
+import voltaic_lattice::{Declarations, Mode, Obligation, Outcome, Store, Ty}
 
 data Filled {
   name String,

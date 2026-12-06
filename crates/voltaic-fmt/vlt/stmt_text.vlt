@@ -1,16 +1,8 @@
 import crate::expr_text::expr_text
-import crate::item_text::inline_body
-import crate::item_text::item_text
+import crate::item_text::{inline_body, item_text}
 import crate::pattern_text::pattern_text
-import voltaic_ast::Binding
-import voltaic_ast::Block
-import voltaic_ast::CaseArm
-import voltaic_ast::Condition
-import voltaic_ast::ConditionOperand
-import voltaic_ast::Expr
-import voltaic_ast::Stmt
-import voltaic_lexer::Trivia
-import voltaic_lexer::TriviaKind
+import voltaic_ast::{Binding, Block, CaseArm, Condition, ConditionOperand, Expr, Stmt}
+import voltaic_lexer::{Trivia, TriviaKind}
 
 export stmt_text : &Stmt -> usize -> &str -> String
 stmt_text stmt indent source = stmts_text (std::slice::from_ref stmt) indent source

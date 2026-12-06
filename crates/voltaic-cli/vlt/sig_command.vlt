@@ -1,8 +1,7 @@
 import crate::run::usage
+import std::path::{Path, PathBuf}
 import voltaic_lattice::walk
 import voltaic_parser::parse_source
-import std::path::Path
-import std::path::PathBuf
 
 export(crate) data SigArgs {
   export(crate) inputs Vec<PathBuf>,

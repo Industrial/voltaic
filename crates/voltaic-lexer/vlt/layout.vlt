@@ -1,7 +1,5 @@
-import crate::LexError
-import crate::Token
-import crate::TokenKind
 import crate::lex::Lexer
+import crate::{LexError, Token, TokenKind}
 
 export(crate) dedent_block : &str -> String
 dedent_block body =

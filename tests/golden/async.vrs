@@ -13,11 +13,7 @@
 
 use core::future::Future;
 
-use core::task::Context;
-
-use core::task::Poll;
-
-use core::task::Waker;
+use core::task::{Context, Poll, Waker};
 
 // **Voltaic provides no executor** (doc 03 §14.3, doc 01 §24): `async` passes
 // through and the runtime is the user's own dependency. So a corpus that

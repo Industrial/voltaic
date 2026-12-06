@@ -9,12 +9,11 @@
 -- a run catches is the middle rest: `[a, .., z]` and `[a, z]` differ only at
 -- run time, and only on an array of more than two elements.
 
-data Point
-  = Point {
-    x i32,
-    y i32,
-    label String,
-  }
+data Point {
+  x i32,
+  y i32,
+  label String,
+}
 
 data Shape
   = Circle {

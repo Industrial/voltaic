@@ -1,7 +1,6 @@
 import crate::build_command::build_command
 import crate::cargo_check_command::cargo_check_command
-import crate::fmt_command::check_command
-import crate::fmt_command::fmt_command
+import crate::fmt_command::{check_command, fmt_command}
 import crate::gen_command::gen_command
 import crate::lean_command::lean_command
 import crate::sig_command::sig_command

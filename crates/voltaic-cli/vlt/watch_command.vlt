@@ -1,10 +1,7 @@
 import crate::build_command::build_command
-import notify::EventKind
-import notify::RecursiveMode
-import notify::Watcher
 import notify::event::ModifyKind
-import std::path::Path
-import std::path::PathBuf
+import notify::{EventKind, RecursiveMode, Watcher}
+import std::path::{Path, PathBuf}
 import std::sync::mpsc
 
 export(crate) watch_command : &[String] -> Result<(), String>

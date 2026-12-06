@@ -1,37 +1,13 @@
 import crate::ParseError
-import crate::block::bind_block
-import crate::block::block_expr
-import crate::block::case_of
-import crate::block::modified_block
-import crate::operand::bracketed
-import crate::operand::byte_literal
-import crate::operand::interpolated_string
-import crate::operand::lambda
-import crate::operand::macro_call
-import crate::operand::method_call_syntax
-import crate::operand::opens_an_over
-import crate::operand::optional_chaining
-import crate::operand::record_literal
-import crate::operand::section
+import crate::block::{bind_block, block_expr, case_of, modified_block}
+import crate::operand::{bracketed, byte_literal, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
 import crate::parser::Parser
-import crate::signature::TypeStop
-import crate::signature::capture_type
-import crate::support::PREFIX_POWER
-import crate::support::binary_power
-import crate::token::member_name
-import crate::token::rust_hatch
-import crate::token::rust_string_body
-import voltaic_ast::BinaryOp
-import voltaic_ast::Expr
-import voltaic_ast::Fixity
-import voltaic_ast::Ident
-import voltaic_ast::TypeExpr
-import voltaic_ast::UnaryOp
+import crate::signature::{TypeStop, capture_type}
+import crate::support::{PREFIX_POWER, binary_power}
+import crate::token::{member_name, rust_hatch, rust_string_body}
+import voltaic_ast::{BinaryOp, Expr, Fixity, Ident, TypeExpr, UnaryOp}
 import voltaic_diag::Code
-import voltaic_lexer::Keyword
-import voltaic_lexer::Span
-import voltaic_lexer::StrPart
-import voltaic_lexer::TokenKind
+import voltaic_lexer::{Keyword, Span, StrPart, TokenKind}
 
 export(crate) const ABOVE_AND_AND : u8 = 10
 

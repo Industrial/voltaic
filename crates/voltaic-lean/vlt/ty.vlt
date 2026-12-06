@@ -1,5 +1,4 @@
-import crate::name::argument
-import crate::name::lean_name
+import crate::name::{argument, lean_name}
 import crate::scope::Scope
 
 export lean_type : &str -> &Scope -> Result<String, String>

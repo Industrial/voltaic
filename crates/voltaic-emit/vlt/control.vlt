@@ -1,34 +1,9 @@
-import crate::binding::annotated_binding
-import crate::binding::emit_bind
-import crate::binding::emit_where_locals
-import crate::binding::one_tail_expression
-import crate::expr::chain
-import crate::expr::emit_expr
-import crate::expr::expr_list
-import crate::expr::sole_expression
-import crate::expr::unparen
-import crate::item::emit_body
-import crate::item::emit_item
+import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
+import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}
+import crate::item::{emit_body, emit_item}
 import crate::pattern::pattern_text
-import crate::sink::RUST_INDENT
-import crate::sink::Sink
-import crate::sink::emit_inline_comment
-import crate::sink::emit_trivia
-import crate::sink::nest
-import crate::sink::pad
-import crate::sink::pad_to
-import voltaic_ast::BinaryOp
-import voltaic_ast::Block
-import voltaic_ast::CaseArm
-import voltaic_ast::Clause
-import voltaic_ast::Condition
-import voltaic_ast::ConditionOperand
-import voltaic_ast::Expr
-import voltaic_ast::Guard
-import voltaic_ast::Pattern
-import voltaic_ast::Qualifier
-import voltaic_ast::Stmt
-import voltaic_ast::TypeExpr
+import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, nest, pad, pad_to}
+import voltaic_ast::{BinaryOp, Block, CaseArm, Clause, Condition, ConditionOperand, Expr, Guard, Pattern, Qualifier, Stmt, TypeExpr}
 
 export(crate) emit_arm : &mut Sink<'_> -> &Clause -> &str -> usize -> bool -> ()
 emit_arm out clause arm indent tail =

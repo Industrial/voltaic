@@ -1,16 +1,7 @@
-import crate::expr::chain
-import crate::expr::emit_expr
-import crate::expr::receiver
-import crate::expr::unparen
-import voltaic_ast::Expr
-import voltaic_ast::StrInterpPart
-import voltaic_ast::Trivia
-import voltaic_ast::TriviaKind
-import voltaic_diag::Lint
-import voltaic_diag::Origin
-import voltaic_diag::SourceMap
-import voltaic_diag::Span
+import crate::expr::{chain, emit_expr, receiver, unparen}
 import std::fmt::Write
+import voltaic_ast::{Expr, StrInterpPart, Trivia, TriviaKind}
+import voltaic_diag::{Lint, Origin, SourceMap, Span}
 
 export(crate) double_braces : &str -> String
 double_braces literal = (literal.replace '{' "{{").replace '}' "}}"

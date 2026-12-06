@@ -1,10 +1,7 @@
 import crate::effect::Effect
 import crate::row::Row
 import crate::ty::Ty
-import voltaic_ast::BinaryOp
-import voltaic_ast::Block
-import voltaic_ast::ClauseBody
-import voltaic_ast::Expr
+import voltaic_ast::{BinaryOp, Block, ClauseBody, Expr}
 
 export const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
 

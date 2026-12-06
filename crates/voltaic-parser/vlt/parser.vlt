@@ -1,62 +1,17 @@
 import crate::ParseError
-import crate::block::check_callback_tails
-import crate::block::condition
-import crate::block::control_flow
-import crate::block::ladder_condition
-import crate::block::stmt
-import crate::datatype::data_decl
-import crate::datatype::derive_template
-import crate::datatype::errors_decl
-import crate::datatype::generalise
-import crate::expr::parse_expr
-import crate::expr::parse_spine
-import crate::item::const_decl
-import crate::item::declares_an_operator
-import crate::item::extern_block
-import crate::item::import_decl
-import crate::item::module_decl
-import crate::item::operator_decl
-import crate::item::pattern_synonym
-import crate::item::test_decl
-import crate::item::type_alias
-import crate::item::visibility
-import crate::pattern::pattern_alt
-import crate::pattern::patterns
-import crate::signature::SignatureHead
-import crate::signature::TypeStop
-import crate::signature::capture_type
-import crate::signature::clause
-import crate::signature::lend_names
-import crate::signature::sole_equation_attributes
-import crate::signature::signature_from
-import crate::signature::signature_only
-import crate::signature::signature_unsigned
-import crate::support::MAX_NESTING
-import crate::support::nesting_depth
+import crate::block::{check_callback_tails, condition, control_flow, ladder_condition, stmt}
+import crate::datatype::{data_decl, derive_template, errors_decl, generalise}
+import crate::expr::{parse_expr, parse_spine}
+import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
+import crate::pattern::{pattern_alt, patterns}
+import crate::signature::{SignatureHead, TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
+import crate::support::{MAX_NESTING, nesting_depth}
 import crate::token::inline_rust
-import crate::type_class::class_decl
-import crate::type_class::constraints
-import crate::type_class::given_clause
-import crate::type_class::instance_decl
+import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
 import crate::where_clause::where_predicates
-import voltaic_ast::Binding
-import voltaic_ast::Block
-import voltaic_ast::Expr
-import voltaic_ast::Fixity
-import voltaic_ast::FnDecl
-import voltaic_ast::Guard
-import voltaic_ast::Ident
-import voltaic_ast::Item
-import voltaic_ast::Program
-import voltaic_ast::Stmt
-import voltaic_ast::TypeExpr
-import voltaic_ast::Visibility
+import voltaic_ast::{Binding, Block, Expr, Fixity, FnDecl, Guard, Ident, Item, Program, Stmt, TypeExpr, Visibility}
 import voltaic_diag::Code
-import voltaic_lexer::Keyword
-import voltaic_lexer::Span
-import voltaic_lexer::Token
-import voltaic_lexer::TokenKind
-import voltaic_lexer::Trivia
+import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia}
 
 export parse : &[Token] -> usize -> Result<Program, Vec<ParseError>>
 parse toks src_len =

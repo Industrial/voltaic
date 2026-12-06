@@ -13,17 +13,32 @@
 //! - C2 `case_arms`: a one-expression arm is indented under `->`.
 //! - C4 `trailing_comments`: the trailing comments of one block share a column,
 //!   two spaces past the longest code line that carries one.
+//!
+//! And D1, D2 and D5, the declarations family (Industrial/voltaic#121):
+//!
+//! - D1 `self_named_data`: a single constructor named after its type is
+//!   headless, `data Point {`, even when the source broke the line before
+//!   `= Point`. A constructor row carrying a comment keeps its own line, since a
+//!   headless line has nowhere to put the comment.
+//! - D2 `union_header`: a `union` is headless the same way, `union Bits {`.
+//! - D5 `imports`: a run of imports becomes one brace group per module path,
+//!   sorted. Only imports with the same visibility and no `as` alias merge, and
+//!   each attached comment travels with its import. The comparison of programs
+//!   sees through the merge by way of `support`.
 
 use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 5] = [
+const DECISIONS: [&str; 8] = [
   "comprehension",
   "ranges",
   "else_if",
   "case_arms",
   "trailing_comments",
+  "self_named_data",
+  "union_header",
+  "imports",
 ];
 
 fn fixtures() -> PathBuf {

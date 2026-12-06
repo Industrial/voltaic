@@ -1,15 +1,8 @@
 import crate::datatype::emit_instance
-import crate::sink::Sink
-import crate::sink::pad
+import crate::sink::{Sink, pad}
 import crate::template::TemplateScope
-import voltaic_ast::ConstructorFields
-import voltaic_ast::DataDecl
-import voltaic_ast::DeriveTemplate
-import voltaic_ast::Ident
-import voltaic_ast::Item
-import voltaic_ast::Pattern
-import voltaic_ast::PatternSynonym
 import std::cell::RefCell
+import voltaic_ast::{ConstructorFields, DataDecl, DeriveTemplate, Ident, Item, Pattern, PatternSynonym}
 
 export(crate) emit_templates : &mut Sink<'_> -> &[Ident] -> &DataDecl -> usize -> ()
 emit_templates out named d indent =

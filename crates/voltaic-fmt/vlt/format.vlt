@@ -1,10 +1,9 @@
-import crate::stmt_text::trivia_text
-import voltaic_ast::Program
-import voltaic_ast::{Expr, Item, Pattern, Stmt}
 import crate::expr_text::expr_text
-import crate::item_text::item_text
-import crate::stmt_text::stmt_text
+import crate::item_text::{item_text, visibility_text}
 import crate::pattern_text::pattern_text
+import crate::stmt_text::{stmt_text, trivia_text}
+import voltaic_ast::{Expr, ImportDecl, Item, Pattern, Program, Stmt}
+import voltaic_lexer::{Trivia, TriviaKind}
 
 export class Render
   render : usize -> &str -> &self -> String
@@ -13,7 +12,7 @@ export format : &Program -> &str -> String
 format program source =
   mut out = String::new ()
   mut first = true
-  for item in &program.items
+  for item in &merged_imports (&program.items)
     mut text = item.render 0 source
     if first
       first := false
@@ -31,6 +30,99 @@ trimmed_tail text =
   while text.ends_with "\n\n"
     text.pop ()
   text
+
+export(crate) merged_imports : &[Item] -> Vec<Item>
+merged_imports items =
+  mut out : Vec<Item> = Vec::new ()
+  mut run : Vec<ImportDecl> = Vec::new ()
+  for item in items
+    if item is Item::Import decl
+      run.push (decl.clone ())
+    else
+      out.extend (import_run $ std::mem::take $ &mut run)
+      out.push (item.clone ())
+  out.extend (import_run run)
+  out
+
+export(crate) import_run : Vec<ImportDecl> -> Vec<Item>
+import_run run =
+  guard run.first () is Some first else
+    return Vec::new ()
+  cut = (first.leading.iter ().rposition stays_on_top).map_or 0 (\at -> at + 1)
+  head : Vec<Trivia> = first.leading[0..cut].to_vec ()
+  mut groups : Vec<ImportDecl> = Vec::new ()
+  mut members : Vec<Vec<String>> = Vec::new ()
+  mut kept : Vec<ImportDecl> = Vec::new ()
+  for pair in run.iter ().enumerate ()
+    mut decl = pair.1.clone ()
+    skip = if pair.0 == 0
+      cut
+    else
+      0
+    decl.leading := ((decl.leading.iter ().skip skip).filter (\t -> t.kind != TriviaKind::BlankLines)).cloned ().collect ()
+    case mergeable $ &decl of
+      Some split ->
+        found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
+        case found of
+          Some at ->
+            groups[at].leading.extend decl.leading
+            members[at].extend split.1
+          None ->
+            decl.path := split.0
+            groups.push decl
+            members.push split.1
+      None ->
+        kept.push decl
+  for pair in groups.iter_mut ().zip members
+    pair.0.path := braced (&pair.0.path) pair.1
+  kept.extend groups
+  kept.sort_by_key (\d -> (d.path.clone (), visibility_text $ &d.visibility))
+  if kept.first_mut () is Some top
+    mut leading = head
+    leading.append (&mut top.leading)
+    top.leading := leading
+  (kept.into_iter ().map Item::Import).collect ()
+
+export(crate) stays_on_top : &Trivia -> bool
+stays_on_top trivium = case trivium.kind of
+  TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment ->
+    true
+  _ ->
+    false
+
+export(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
+mergeable decl =
+  attributed = decl.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
+  if decl.alias.is_some () || attributed || decl.path.contains " as "
+    return None
+  path = decl.path.as_str ()
+  if path.ends_with '}'
+    open = (path.find '{')?
+    prefix = (path[0..open].strip_suffix "::")?
+    inner = &path[open + 1..path.len () - 1]
+    if prefix.is_empty () || inner.contains '{'
+      return None
+    names : Vec<String> = (((inner.split ',').map (\name -> name.trim ().to_string ())).filter (\name -> !name.is_empty ())).collect ()
+    return Some (prefix.to_string (), names)
+  split = (path.rsplit_once "::")?
+  if split.0.is_empty () || split.1 == "*"
+    return None
+  Some (split.0.to_string (), vec! \-> split.1.to_string ())
+
+export(crate) braced : &str -> Vec<String> -> String
+braced prefix names =
+  mut names = names
+  names.sort_by_key (\name -> (name != "self", name.clone ()))
+  names.dedup ()
+  case names.as_slice () of
+    [only] | only != "self" ->
+      format! \-> "#{prefix}::#{only}"
+    _ ->
+      mut out = format! \-> "#{prefix}::"
+      out.push '{'
+      out.push_str (&names.join ", ")
+      out.push '}'
+      out
 
 instance Render Item
   render indent src self = item_text self indent src

@@ -5,8 +5,7 @@ module pattern_text
 module stmt_text
 
 export import expr_text::expr_text
-export import format::Render
-export import format::format
+export import format::{Render, format}
 export import item_text::item_text
 export import pattern_text::pattern_text
 export import stmt_text::stmt_text

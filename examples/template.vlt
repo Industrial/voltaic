@@ -5,9 +5,7 @@
 -- nothing at all for a trait one crate wants forwarded three times. A proc
 -- macro needs its own crate, `syn`, `quote` and a `proc-macro = true`
 -- manifest. This needs four lines, in the file that wants it.
-import std::fmt::Display
-import std::fmt::Formatter
-import std::fmt::Result
+import std::fmt::{Display, Formatter, Result}
 
 -- The template. `Target` stands for the declaration's own type name and
 -- `Field0` for its first field — the whole vocabulary, which is what keeps the
