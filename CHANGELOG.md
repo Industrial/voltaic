@@ -131,6 +131,28 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`voltaic fmt` prints a final compound argument with `$`, and a method
+  call receiver first** (Industrial/voltaic#122, the owner's decisions F5 and
+  E4 from #21). `g (h x)` is printed `g $ h x`, and `.len xs` is `xs.len ()`,
+  `.insert k v m` is `m.insert k v`. Both rewrite the tree rather than the
+  whitespace, so each is applied only where the Rust stays the same. `$` is
+  used for a call's **only** argument, where nothing binds tighter: `a + g (h
+  x)`, the last of several arguments (`add 1 (h x)`), a list's first element,
+  an operand of a condition that holds a pattern test, a pipeline and an
+  argument holding a `_` hole all keep their brackets. A method call stays in
+  head position where its receiver is not written or is supplied later: a
+  pipeline stage (`|> .insert k`), a section (`(.trim _)`), `over`'s function,
+  a method call that is itself called (`(.insert k) m`, `.insert k $ m`), an
+  operand of `>>>` or `<<<`, and a receiver that is a number, `()` or `..`.
+  `crates/voltaic-fmt/tests/tree_rewrites.rs` holds a fixture pair for each
+  rewrite and for each of those positions, each checked to emit the same Rust.
+  The `closure` lowering of a higher-kinded instance now also reads its bind
+  receiver first, `bind m f = m.method f`, which is what the formatter makes of
+  `.method f m`; both spellings are accepted. The repository's `.vlt` is
+  reformatted, and every ported crate regenerates to byte-identical Rust.
+  Every downstream `fmt --check` gate goes red until the consumer runs
+  `voltaic fmt`.
+
 - **`voltaic fmt` prints one layout for comprehensions, ranges, `else`-`if`,
   `case` arms and trailing comments** (Industrial/voltaic#120, the owner's
   decisions E5, E6, C1, C2 and C4 from #21). A comprehension's brackets are

@@ -52,7 +52,7 @@ summed c = c.pos + c.doubled
 -- `Field` — so this line is the form that works today, and `v.len` is the form
 -- that waits on `std` reaching the environment. Doc 101 §10.8 records it.
 counted : &Vec<u64> -> usize
-counted v = .len v
+counted v = v.len ()
 
 main : ()
 main =

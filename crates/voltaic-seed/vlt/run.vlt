@@ -20,28 +20,28 @@ run =
     into = pair.1
     case compile_dir_with (&from) (&into) (&Silent) of
       Ok compiled ->
-        written += .len compiled.outputs
-        report (&compiled)
+        written += compiled.outputs.len ()
+        report $ &compiled
       Err found ->
         failed := true
-        .extend found diagnostics
-    tidy (&into)
+        diagnostics.extend found
+    tidy $ &into
   if failed
     rendered = render (&diagnostics) true
     eprintln! \-> "#{rendered}"
     return 1
   if written == 0
-    shown = .display src
+    shown = src.display ()
     eprintln! \-> "error: no .vlt found under #{shown}, so nothing was written. If this is a WASI run, the path must be relative to the directory preopened with --dir."
     return 1
   0
 
 export(crate) arguments : Option<(PathBuf, PathBuf)>
 arguments =
-  mut args = .skip 1 (std::env::args_os ())
-  src = (.next args)?
-  out = (.next args)?
-  if .is_some (.next args)
+  mut args = (std::env::args_os ()).skip 1
+  src = args.next ()?
+  out = args.next ()?
+  if args.next ().is_some ()
     return None
   Some (PathBuf::from src, PathBuf::from out)
 
@@ -51,44 +51,44 @@ test "it does not panic on the harness arguments"
 export(crate) report : &Compiled -> ()
 report compiled =
   for path in &compiled.outputs
-    shown = .display path
+    shown = path.display ()
     println! \-> "#{shown}"
   ()
 
 export(crate) tidy : &Path -> ()
 tidy dir =
-  _dropped = std::fs::remove_dir_all $ .join ".voltaic-cache" dir
+  _dropped = std::fs::remove_dir_all $ dir.join ".voltaic-cache"
   ()
 
 export(crate) walk : &Path -> &Path -> Vec<(PathBuf, PathBuf)>
 walk src out =
-  mut pairs = vec! \-> (.to_path_buf src, .to_path_buf out)
+  mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
   mut at = 0
-  while at < .len pairs
-    pair = .clone pairs[at]
+  while at < pairs.len ()
+    pair = pairs[at].clone ()
     from = pair.0
     into = pair.1
     at += 1
-    guard std::fs::read_dir (&from) is Ok entries else
+    guard std::fs::read_dir $ &from is Ok entries else
       continue
-    mut children : Vec<PathBuf> = ((entries.flatten ().map (\e -> .path e)).filter (\p -> .is_dir p)).collect ()
-    .sort children
+    mut children : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
+    children.sort ()
     for child in children
-      guard .file_name child is Some name else
+      guard child.file_name () is Some name else
         continue
-      target = .join name into
-      .push (child, target) pairs
+      target = into.join name
+      pairs.push (child, target)
   pairs
 
 test "it mirrors a nested tree"
   pid = std::process::id ()
-  root = .join (format! \-> "voltaic-seed-walk-#{pid}") (std::env::temp_dir ())
-  .expect "should create" $ std::fs::create_dir_all (.join "inner/deeper" root)
+  root = (std::env::temp_dir ()).join (format! \-> "voltaic-seed-walk-#{pid}")
+  .expect "should create" $ std::fs::create_dir_all $ root.join "inner/deeper"
 
   pairs = walk (&root) (std::path::Path::new "/out")
-  _dropped = .ok $ std::fs::remove_dir_all (&root)
+  _dropped = (std::fs::remove_dir_all $ &root).ok ()
 
-  assert_eq! \-> .len pairs \-> 3 \-> "the root plus the two directories beneath it, got #{pairs:?}"
-  shown = .display pairs[1].1
-  assert! \-> .starts_with "/out" pairs[1].1 \-> "every output directory mirrors under the root it was given, got #{shown}"
-  assert! \-> .ends_with "deeper" pairs[2].1 \-> "the deepest directory is reached, got #{pairs:?}"
+  assert_eq! \-> pairs.len () \-> 3 \-> "the root plus the two directories beneath it, got #{pairs:?}"
+  shown = pairs[1].1.display ()
+  assert! \-> pairs[1].1.starts_with "/out" \-> "every output directory mirrors under the root it was given, got #{shown}"
+  assert! \-> pairs[2].1.ends_with "deeper" \-> "the deepest directory is reached, got #{pairs:?}"

@@ -21,7 +21,7 @@
 main : ()
 main =
   #[voltaic::allow(unwrap)]
-  port = .unwrap (Some 7)
+  port = (Some 7).unwrap ()
   println! \-> "#{port}"
   println! \-> "#{(port_of (Some 9))}"
   ()
@@ -29,6 +29,6 @@ main =
 #[voltaic::allow(unwrap)]
 port_of : Option<u64> -> u64
 port_of raw =
-  first = .unwrap raw
-  second = .expect "set by construction" (Some 1)
+  first = raw.unwrap ()
+  second = (Some 1).expect "set by construction"
   first + second

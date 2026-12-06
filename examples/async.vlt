@@ -36,7 +36,7 @@ block_on fut =
   waker = Waker::noop ()
   mut cx = Context::from_waker waker
   loop
-    if .poll (&mut cx) (.as_mut boxed) is Poll::Ready v
+    if boxed.as_mut ().poll (&mut cx) is Poll::Ready v
       break v
 
 -- The marker goes between `::` and the spine, which is plan 16's `const fn`
@@ -103,7 +103,7 @@ main =
   println! \-> "#{(block_on (quadruple 2))}"
   println! \-> "#{(block_on (combined ()))}"
   println! \-> "#{(block_on (deferred ()))}"
-  block_on (announce ())
+  block_on $ announce ()
   name = String::from "voltaic"
   println! \-> "#{(block_on (owned_len name))}"
   ()

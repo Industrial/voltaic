@@ -9,27 +9,27 @@ import std::sync::mpsc
 
 export(crate) watch_command : &[String] -> Result<(), String>
 watch_command args =
-  input = (.ok_or_else (\-> .to_string "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.") (.find (\a -> !.starts_with '-' a) (.iter args)))?
-  target = (Target::resolve (Path::new input))?
-  plain = .any (== "--plain") (.iter args)
+  input = ((args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ()))?
+  target = (Target::resolve $ Path::new input)?
+  plain = args.iter ().any (== "--plain")
 
   report (&target) plain
 
   channel = mpsc::channel ()
   tx = channel.0
   rx = channel.1
-  mut watcher = (.map_err (\e -> format! \-> "error: cannot start the file watcher: #{e}") (notify::recommended_watcher (move \event -> drop (.send event tx))))?
+  mut watcher = ((notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: #{e}"))?
 
   dir_shown = target.dir.display ().to_string ()
   watched = watcher.watch (&target.dir) RecursiveMode::Recursive
-  (.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}") watched)?
+  (watched.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}"))?
 
   eprintln! \-> "watching #{dir_shown} — press ctrl-c to stop"
 
   for received in rx
     case received of
       Ok event ->
-        if is_change (&event.kind) && .any (\p -> is_relevant p) (.iter event.paths)
+        if is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p)
           report (&target) plain
       Err e ->
         eprintln! \-> "error: the file watcher reported: #{e}"
@@ -58,43 +58,43 @@ test "reading a file is not a change"
   assert! \-> !is_change (&EventKind::Access notify::event::AccessKind::Any)
 
 test "writing data is a change"
-  assert! \-> is_change (&EventKind::Modify (ModifyKind::Data notify::event::DataChange::Any))
-  assert! \-> is_change (&EventKind::Modify (ModifyKind::Data notify::event::DataChange::Content))
+  assert! \-> is_change $ &EventKind::Modify (ModifyKind::Data notify::event::DataChange::Any)
+  assert! \-> is_change $ &EventKind::Modify (ModifyKind::Data notify::event::DataChange::Content)
 
 test "renaming is a change"
-  assert! \-> is_change (&EventKind::Modify (ModifyKind::Name notify::event::RenameMode::To))
-  assert! \-> is_change (&EventKind::Modify (ModifyKind::Name notify::event::RenameMode::Both))
+  assert! \-> is_change $ &EventKind::Modify (ModifyKind::Name notify::event::RenameMode::To)
+  assert! \-> is_change $ &EventKind::Modify (ModifyKind::Name notify::event::RenameMode::Both)
 
 test "creating and removing are changes"
-  assert! \-> is_change (&EventKind::Create notify::event::CreateKind::File)
-  assert! \-> is_change (&EventKind::Remove notify::event::RemoveKind::File)
+  assert! \-> is_change $ &EventKind::Create notify::event::CreateKind::File
+  assert! \-> is_change $ &EventKind::Remove notify::event::RemoveKind::File
 
 test "metadata alone is not a change"
   assert! \-> !is_change (&EventKind::Modify (ModifyKind::Metadata notify::event::MetadataKind::Any))
   assert! \-> !is_change (&EventKind::Modify (ModifyKind::Metadata notify::event::MetadataKind::AccessTime))
 
 test "an unknown kind is treated as a change"
-  assert! \-> is_change (&EventKind::Any)
-  assert! \-> is_change (&EventKind::Other)
+  assert! \-> is_change $ &EventKind::Any
+  assert! \-> is_change $ &EventKind::Other
 
 export(crate) is_relevant : &Path -> bool
 is_relevant path =
-  guard .map (\n -> .to_string (.to_string_lossy n)) (.file_name path) is Some name else
+  guard path.file_name ().map (\n -> n.to_string_lossy ().to_string ()) is Some name else
     return false
 
-  if name == "4913" || .ends_with '~' name || .starts_with ".#" name || .starts_with '#' name && .ends_with '#' name
+  if name == "4913" || name.ends_with '~' || name.starts_with ".#" || name.starts_with '#' && name.ends_with '#'
     return false
 
-  extension = .map (\e -> .to_string (.to_string_lossy e)) (.extension path)
-  case .as_deref extension of
+  extension = path.extension ().map (\e -> e.to_string_lossy ().to_string ())
+  case extension.as_deref () of
     Some e ->
-      (e == "vlt" || e == "sdx") && !.starts_with '.' name
+      (e == "vlt" || e == "sdx") && !name.starts_with '.'
     _ ->
       false
 
 test "a vlt file is relevant"
-  assert! \-> is_relevant (Path::new "src/main.vlt")
-  assert! \-> is_relevant (Path::new "main.vlt")
+  assert! \-> is_relevant $ Path::new "src/main.vlt"
+  assert! \-> is_relevant $ Path::new "main.vlt"
 
 test "another extension is not"
   for name in ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"]
@@ -113,7 +113,7 @@ test "a path with no file name is not relevant"
   assert! \-> !is_relevant (Path::new "..")
 
 test "an unfamiliar name still compiles if it is a vlt"
-  assert! \-> is_relevant (Path::new "weird-editor-artifact.vlt")
+  assert! \-> is_relevant $ Path::new "weird-editor-artifact.vlt"
 
 export(crate) report : &Target -> bool -> ()
 report target plain =
@@ -122,17 +122,17 @@ report target plain =
       shown = file.display ().to_string ()
       run_build (&shown) plain
     None ->
-      for source in sources (&target.dir)
+      for source in sources $ &target.dir
         run_build (&source) plain
   ()
 
 export(crate) run_build : &str -> bool -> ()
 run_build input plain =
-  mut args = vec! \-> .to_string input
+  mut args = vec! \-> input.to_string ()
   if plain
-    args.push (.to_string "--plain")
+    args.push ("--plain".to_string ())
 
-  case build_command (&args) of
+  case build_command $ &args of
     Ok _ ->
       eprintln! \-> "built #{input}"
     Err message ->
@@ -143,26 +143,26 @@ export(crate) sources : &Path -> Vec<String>
 sources dir =
   guard std::fs::read_dir dir is Ok entries else
     return Vec::new ()
-  mut found : Vec<String> = ((((entries.filter_map Result::ok).map (\e -> .path e)).filter (\p -> .is_file p && .is_some_and (\x -> x == "vlt" || x == "sdx") (.extension p))).map (\p -> .to_string (.display p))).collect ()
-  .sort found
+  mut found : Vec<String> = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).map (\p -> p.display ().to_string ())).collect ()
+  found.sort ()
   found
 
 test "finds and sorts vlt files"
   pid = std::process::id ()
-  dir = .join (format! \-> "voltaic-watch-src-#{pid}") (std::env::temp_dir ())
-  .expect "should create" $ std::fs::create_dir_all (&dir)
+  dir = (std::env::temp_dir ()).join (format! \-> "voltaic-watch-src-#{pid}")
+  .expect "should create" $ std::fs::create_dir_all $ &dir
   for name in ["b.vlt", "a.vlt", "ignored.rs"]
-    .expect "should write" $ std::fs::write (.join name dir) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
+    .expect "should write" $ std::fs::write (dir.join name) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
 
-  found = sources (&dir)
-  assert_eq! \-> .len found \-> 2 \-> "#{found:?}"
-  assert! \-> .ends_with "a.vlt" found[0] && .ends_with "b.vlt" found[1] \-> "#{found:?}"
+  found = sources $ &dir
+  assert_eq! \-> found.len () \-> 2 \-> "#{found:?}"
+  assert! \-> found[0].ends_with "a.vlt" && found[1].ends_with "b.vlt" \-> "#{found:?}"
 
-  _dropped = .ok $ std::fs::remove_dir_all (&dir)
+  _dropped = (std::fs::remove_dir_all $ &dir).ok ()
 
 test "an unreadable directory yields nothing"
   found = sources $ std::path::Path::new "/nonexistent/voltaic"
-  assert! \-> .is_empty found
+  assert! \-> found.is_empty ()
 
 export(crate) data Target {
   export(crate) dir PathBuf,
@@ -173,21 +173,21 @@ export(crate) data Target {
 instance Target
   export(crate) resolve : &Path -> Result<Self, String>
   resolve arg =
-    if .is_dir arg
+    if arg.is_dir ()
       return Ok (Target {
-        dir = .to_path_buf arg,
+        dir = arg.to_path_buf (),
         file = None,
       })
 
-    if !.exists arg
+    if !arg.exists ()
       shown = arg.display ().to_string ()
-      return Err (format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them.")
+      return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
 
-    parent = .filter (\p -> !.is_empty (.as_os_str p)) (.parent arg)
+    parent = arg.parent ().filter (\p -> !p.as_os_str ().is_empty ())
     dir = (parent.unwrap_or (Path::new ".")).to_path_buf ()
     Ok (Target {
       dir,
-      file = Some (.to_path_buf arg),
+      file = Some $ arg.to_path_buf (),
     })
 
 #[cfg(test)]
@@ -200,46 +200,46 @@ static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 instance Dir
   new : &str -> Self
   new tag =
-    n = .fetch_add 1 std::sync::atomic::Ordering::Relaxed NEXT
+    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
-    dir = .join (format! \-> "voltaic-target-#{tag}-#{pid}-#{n}") (std::env::temp_dir ())
-    .expect "should create" $ std::fs::create_dir_all (&dir)
+    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-target-#{tag}-#{pid}-#{n}")
+    .expect "should create" $ std::fs::create_dir_all $ &dir
     Dir dir
 
 #[cfg(test)]
 instance Drop Dir
   drop : &mut self -> ()
   drop self =
-    _dropped = .ok $ std::fs::remove_dir_all (&self.0)
+    _dropped = (std::fs::remove_dir_all $ &self.0).ok ()
     ()
 
 test "a directory is watched whole"
   dir = Dir::new "whole"
-  target = .expect "should resolve" $ Target::resolve (&dir.0)
+  target = .expect "should resolve" $ Target::resolve $ &dir.0
   assert_eq! \-> target.dir \-> dir.0
   assert_eq! \-> target.file \-> None \-> "a directory compiles all of itself"
 
 test "a file is watched through its parent"
   dir = Dir::new "parent"
-  file = .join "main.vlt" dir.0
+  file = dir.0.join "main.vlt"
   .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
 
-  target = .expect "should resolve" $ Target::resolve (&file)
+  target = .expect "should resolve" $ Target::resolve $ &file
   assert_eq! \-> target.dir \-> dir.0 \-> "the parent directory is what is watched"
   assert_eq! \-> target.file \-> Some file
 
 test "a missing path is an error that says what is accepted"
   err = .expect_err "should fail" $ Target::resolve $ Path::new "/nonexistent/main.vlt"
-  assert! \-> .contains "does not exist" err \-> "#{err}"
-  assert! \-> .contains ".vlt file or a directory" err \-> "#{err}"
+  assert! \-> err.contains "does not exist" \-> "#{err}"
+  assert! \-> err.contains ".vlt file or a directory" \-> "#{err}"
 
 test "a bare filename resolves to the current directory"
   dir = Dir::new "bare"
-  file = .join "main.vlt" dir.0
+  file = dir.0.join "main.vlt"
   .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
 
   previous = .expect "a cwd" $ std::env::current_dir ()
-  .expect "should chdir" $ std::env::set_current_dir (&dir.0)
+  .expect "should chdir" $ std::env::set_current_dir $ &dir.0
   target = .expect "should resolve" $ Target::resolve $ Path::new "main.vlt"
   .expect "should restore" $ std::env::set_current_dir previous
 

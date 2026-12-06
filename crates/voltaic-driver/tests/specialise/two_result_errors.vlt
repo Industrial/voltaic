@@ -20,7 +20,7 @@ named : Result<u8, String> -> Result<char, String> -> Result<(u8, char), String>
 named x y = both x y
 
 parsed : &str -> &str -> Result<(u8, u8), std::num::ParseIntError>
-parsed x y = both (.parse x) (.parse y)
+parsed x y = both (x.parse ()) (y.parse ())
 
 main : ()
 main =

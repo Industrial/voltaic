@@ -1,5 +1,7 @@
 -- E6: a range is tight everywhere. The one exception is a right operand that
--- starts with `.`, which a tight `..` would run into `...`.
+-- starts with `.`, which a tight `..` would run into `...`. E4 prints `.len xs`
+-- receiver first, so the operand that still starts with `.` is a method call
+-- whose receiver is a number, which keeps the head position.
 
 ranges : Vec<u32> -> u32 -> u32
 ranges xs n =
@@ -13,6 +15,8 @@ ranges xs n =
   for i in 0 .. .len xs
     total += i
   for i in 0 ..= .len xs
+    total += i
+  for i in 0 .. .count_ones 255
     total += i
   slice = &xs[1 .. 3]
   total + slice[0]

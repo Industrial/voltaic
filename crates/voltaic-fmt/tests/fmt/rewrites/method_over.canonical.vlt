@@ -1,0 +1,17 @@
+-- E4 does not reach `over`'s function. `over` applies it to the place, so
+-- `(.replace "a" "b")` there is a function still waiting for its receiver.
+
+data Address {
+  city String,
+}
+
+data User {
+  addr Address,
+}
+
+method_over : User -> User
+method_over u =
+  mut v = u
+  over (.addr.city) .to_uppercase v
+  over (.addr.city) (.replace "a" "b") v
+  v

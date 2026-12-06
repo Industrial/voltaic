@@ -11,35 +11,35 @@ export data Table {
 
 instance Table
   export size : &self -> usize
-  size self = .len self.rows
+  size self = self.rows.len ()
 
   export row : &self -> usize -> Option<&Entry>
   row self line =
-    at = (.checked_sub 1 line)?
-    slot = (.get at self.rows)?
-    .as_ref slot
+    at = (line.checked_sub 1)?
+    slot = (self.rows.get at)?
+    slot.as_ref ()
 
   export weight_of : &self -> usize -> Option<u32>
   weight_of self line =
-    found = (.row line self)?
+    found = (self.row line)?
     Some found.weight
 
   export has : &self -> usize -> bool
-  has self line = case .row line self of
+  has self line = case self.row line of
     Some _ ->
       true
     None ->
       false
 
   export weight_or : &self -> usize -> u32 -> u32
-  weight_or self line fallback = case .weight_of line self of
+  weight_or self line fallback = case self.weight_of line of
     Some weight ->
       weight
     None ->
       fallback
 
   export doubled_weight : &self -> usize -> u32 -> u32
-  doubled_weight self line fallback = case .weight_of line self of
+  doubled_weight self line fallback = case self.weight_of line of
     Some weight ->
       weight + weight
     None ->

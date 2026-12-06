@@ -10,7 +10,7 @@ receiver_mode : &[(String, Mode)] -> Mode @ modes shared
 fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool ! mut f @ f unique, whole shared, modes shared
 spine_of : &Ty -> usize -> Option<(Vec<String>, String)> ! none @ whole shared, arity shared
 arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ held shared
-refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source owned, open shared
+refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source shared, open shared
 refusal_message : &Unresolved -> String @ one shared
 refusal_help : &Unresolved -> String @ one shared
 Filled.name field

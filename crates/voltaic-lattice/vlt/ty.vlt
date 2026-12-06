@@ -24,13 +24,13 @@ instance Ty
 
   export named : &str -> Self
   named name = Ty::Con {
-    name = .to_string name,
+    name = name.to_string (),
     args = Vec::new (),
   }
 
   export applied : &str -> Vec<Ty> -> Self
   applied name args = Ty::Con {
-    name = .to_string name,
+    name = name.to_string (),
     args,
   }
 
@@ -42,7 +42,7 @@ instance Ty
 
   export arrow : Ty -> Ty -> Self
   arrow from to = Ty::Con {
-    name = .to_string ARROW,
+    name = ARROW.to_string (),
     args = vec! \-> from \-> to,
   }
 
@@ -52,7 +52,7 @@ instance Ty
   export is_arrow : &self -> bool
   is_arrow self = case self of
     Ty::Con { name, args, .. } ->
-      name == ARROW && .len args == 2
+      name == ARROW && args.len () == 2
     _ ->
       false
 
@@ -61,7 +61,7 @@ instance Ty
     Ty::Hole _ ->
       false
     Ty::Con { args, .. } ->
-      .all (\a -> .is_resolved a) (.iter args)
+      args.iter ().all (\a -> a.is_resolved ())
     Ty::Nil ->
       true
     Ty::Apply { .. } ->
@@ -70,25 +70,25 @@ instance Ty
   export holes : &self -> Vec<Variable>
   holes self =
     mut found = Vec::new ()
-    .collect_holes (&mut found) self
+    self.collect_holes (&mut found)
     found
 
   collect_holes : &mut Vec<Variable> -> &self -> ()
   collect_holes out self =
     case self of
       Ty::Hole v ->
-        if !.contains v out
+        if !out.contains v
           out.push (*v)
       Ty::Con { args, .. } ->
-        for a in .iter args
-          .collect_holes out a
+        for a in args.iter ()
+          a.collect_holes out
       Ty::Nil ->
         ()
       Ty::Apply { head, args, .. } ->
-        if !.contains head out
+        if !out.contains head
           out.push (*head)
-        for a in .iter args
-          .collect_holes out a
+        for a in args.iter ()
+          a.collect_holes out
     ()
 
 export congruent : &Ty -> &Ty -> bool
@@ -96,9 +96,9 @@ congruent left right =
   if left == right
     return true
   if left is Ty::Con { name = left_name, args = left_args, .. } && right is Ty::Con { name = right_name, args = right_args, .. }
-    if !same_name left_name right_name || .len left_args != .len right_args
+    if !same_name left_name right_name || left_args.len () != right_args.len ()
       return false
-    for pair in .zip (.iter left_args) (.iter right_args)
+    for pair in right_args.iter ().zip (left_args.iter ())
       if !congruent pair.0 pair.1
         return false
     return true
@@ -108,9 +108,9 @@ same_name : &str -> &str -> bool
 same_name left right =
   if left == right
     return true
-  if .ends_with (&format! \-> "::#{right}") left
+  if left.ends_with (&format! \-> "::#{right}")
     return true
-  .ends_with (&format! \-> "::#{left}") right
+  right.ends_with (&format! \-> "::#{left}")
 
 instance Display Ty
   fmt : &self -> &mut Formatter<'_> -> Result
@@ -120,37 +120,37 @@ instance Display Ty
     Ty::Nil ->
       write! \-> f \-> "()"
     Ty::Con { name, args, .. } ->
-      if name == ARROW && .len args == 2
-        if .is_arrow args[0]
+      if name == ARROW && args.len () == 2
+        if args[0].is_arrow ()
           return write! \-> f \-> "(#{args[0]}) -> #{args[1]}"
         return write! \-> f \-> "#{args[0]} -> #{args[1]}"
-      if (name == "&" || name == "&mut") && .len args == 1
+      if (name == "&" || name == "&mut") && args.len () == 1
         separator = if name == "&mut"
           " "
         else
           ""
         return write! \-> f \-> "#{name}#{separator}#{args[0]}"
-      if .is_empty args
+      if args.is_empty ()
         return write! \-> f \-> "#{name}"
-      shown = (args.iter ().map (\a -> .to_string a)).collect () : Vec<String>
+      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
     Ty::Apply { head, args, .. } ->
-      shown = (args.iter ().map (\a -> .to_string a)).collect () : Vec<String>
+      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{head}<#{(.join ", " (.as_slice shown))}>"
 
 test "a shared reference prints the way Rust writes it"
-  assert_eq! \-> .to_string (Ty::applied "&" (vec! \-> Ty::named "Point")) \-> "&Point"
-  assert_eq! \-> .to_string (Ty::applied "&" (vec! \-> Ty::named "str")) \-> "&str"
+  assert_eq! \-> (Ty::applied "&" (vec! \-> Ty::named "Point")).to_string () \-> "&Point"
+  assert_eq! \-> (Ty::applied "&" (vec! \-> Ty::named "str")).to_string () \-> "&str"
 
 test "a unique reference prints the way Rust writes it"
-  assert_eq! \-> .to_string (Ty::applied "&mut" (vec! \-> Ty::named "Cursor")) \-> "&mut Cursor"
+  assert_eq! \-> (Ty::applied "&mut" (vec! \-> Ty::named "Cursor")).to_string () \-> "&mut Cursor"
 
 test "a reference to an applied type keeps the inner angle brackets"
   inner = Ty::applied "Vec" (vec! \-> Ty::named "u8")
-  assert_eq! \-> .to_string (Ty::applied "&" (vec! \-> inner)) \-> "&Vec<u8>"
+  assert_eq! \-> (Ty::applied "&" (vec! \-> inner)).to_string () \-> "&Vec<u8>"
 
 test "a constructor merely named `&` with the wrong arity falls back to the generic form"
-  assert_eq! \-> .to_string (Ty::applied "&" (vec! \-> Ty::named "a" \-> Ty::named "b")) \-> "&<a, b>"
+  assert_eq! \-> (Ty::applied "&" (vec! \-> Ty::named "a" \-> Ty::named "b")).to_string () \-> "&<a, b>"
 
 test "a qualified name is congruent with its own final segment"
   assert! \-> congruent (&Ty::named "voltaic_diag::Diagnostic") (&Ty::named "Diagnostic")
@@ -172,42 +172,42 @@ test "congruence still separates genuinely different types"
   assert! \-> !congruent (&Ty::applied "Vec" (vec! \-> Ty::named "u8")) (&Ty::applied "Vec" (vec! \-> Ty::named "u16"))
 
 test "congruence is reflexive on a hole"
-  held = Ty::hole (Variable::new 2)
+  held = Ty::hole $ Variable::new 2
   assert! \-> congruent (&held) (&held)
   assert! \-> !congruent (&held) (&Ty::hole (Variable::new 3))
 
 test "a nullary constructor prints as its name"
-  assert_eq! \-> .to_string (Ty::named "u64") \-> "u64"
+  assert_eq! \-> (Ty::named "u64").to_string () \-> "u64"
 
 test "an applied constructor prints its arguments"
-  shown = .to_string (Ty::applied "Option" (vec! \-> Ty::named "char"))
+  shown = (Ty::applied "Option" (vec! \-> Ty::named "char")).to_string ()
   assert_eq! \-> shown \-> "Option<char>"
 
 test "a function type is a constructor and prints with an arrow"
   t = Ty::arrow (Ty::named "u64") (Ty::named "bool")
-  assert! \-> .is_arrow t
-  assert_eq! \-> .to_string t \-> "u64 -> bool"
+  assert! \-> t.is_arrow ()
+  assert_eq! \-> t.to_string () \-> "u64 -> bool"
 
 test "a function type in argument position prints in parentheses"
   t = Ty::arrow (Ty::arrow (Ty::named "char") (Ty::named "bool")) (Ty::named "Span")
-  assert_eq! \-> .to_string t \-> "(char -> bool) -> Span"
+  assert_eq! \-> t.to_string () \-> "(char -> bool) -> Span"
 
 test "a constructor named something else is not an arrow"
-  assert! \-> !.is_arrow (Ty::applied "Vec" (vec! \-> Ty::named "u8"))
+  assert! \-> !(Ty::applied "Vec" (vec! \-> Ty::named "u8")).is_arrow ()
 
 test "a type with no holes is resolved"
-  assert! \-> .is_resolved (Ty::named "u64")
-  assert! \-> .is_resolved (Ty::unit ())
-  assert! \-> !.is_resolved (Ty::hole (Variable::new 0))
+  assert! \-> (Ty::named "u64").is_resolved ()
+  assert! \-> (Ty::unit ()).is_resolved ()
+  assert! \-> !(Ty::hole $ Variable::new 0).is_resolved ()
 
 test "an application prints its constructor variable and its arguments"
-  assert_eq! \-> .to_string (Ty::apply (Variable::new 4) (vec! \-> Ty::named "u8")) \-> "?4<u8>"
+  assert_eq! \-> (Ty::apply (Variable::new 4) (vec! \-> Ty::named "u8")).to_string () \-> "?4<u8>"
 
 test "an application is never resolved, and its head is one of its holes"
-  t = Ty::apply (Variable::new 2) (vec! \-> Ty::hole (Variable::new 5))
-  assert! \-> !.is_resolved t
-  assert_eq! \-> .holes t \-> vec! \-> Variable::new 2 \-> Variable::new 5
+  t = Ty::apply (Variable::new 2) (vec! \-> Ty::hole $ Variable::new 5)
+  assert! \-> !t.is_resolved ()
+  assert_eq! \-> t.holes () \-> vec! \-> Variable::new 2 \-> Variable::new 5
 
 test "holes are collected once each, in order"
-  t = Ty::arrow (Ty::hole (Variable::new 1)) (Ty::applied "Vec" (vec! \-> Ty::hole (Variable::new 1) \-> Ty::hole (Variable::new 0)))
-  assert_eq! \-> .holes t \-> vec! \-> Variable::new 1 \-> Variable::new 0
+  t = Ty::arrow (Ty::hole $ Variable::new 1) (Ty::applied "Vec" (vec! \-> Ty::hole $ Variable::new 1 \-> Ty::hole $ Variable::new 0))
+  assert_eq! \-> t.holes () \-> vec! \-> Variable::new 1 \-> Variable::new 0

@@ -24,14 +24,14 @@ instance Provenance
   }
 
   export is_root : &self -> bool
-  is_root self = .is_none self.derived_from
+  is_root self = self.derived_from.is_none ()
 
 test "a root provenance has no parent"
   p = Provenance::at (0, 4) Reason::LiteralKind
-  assert! \-> .is_root p
+  assert! \-> p.is_root ()
   assert_eq! \-> p.span \-> (0, 4)
 
 test "a derived provenance names the constraint it came from"
   p = Provenance::from 7 (10, 14) Reason::FieldAccess
-  assert! \-> !.is_root p
+  assert! \-> !p.is_root ()
   assert_eq! \-> p.derived_from \-> Some 7

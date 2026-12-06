@@ -32,10 +32,10 @@ instance Sidecar
   }
 
   export len : &self -> usize
-  len self = .len self.published
+  len self = self.published.len ()
 
   export is_empty : &self -> bool
-  is_empty self = .is_empty self.published
+  is_empty self = self.published.is_empty ()
 
   export find : &str -> &self -> Option<&Published>
   find name self = self.published.iter ().find (\row -> row.name == name)
@@ -84,14 +84,14 @@ instance Sidecar
   member owner name self = self.members.iter ().find (\m -> m.owner == owner && m.name == name)
 
   export declares : &str -> &self -> bool
-  declares owner self = .any (\m -> m.owner == owner) (.iter self.members)
+  declares owner self = self.members.iter ().any (\m -> m.owner == owner)
 
 export judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =
-  mut shown = .to_string (.judged outcome definition)
-  if !.is_empty definition.row
+  mut shown = (definition.judged outcome).to_string ()
+  if !definition.row.is_empty ()
     shown.push_str (&format! \-> " ! #{definition.row}")
-  if !.is_empty definition.modes
+  if !definition.modes.is_empty ()
     every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
     shown.push_str (&format! \-> " @ #{(.join ", " (.as_slice every))}")
   shown
@@ -99,24 +99,24 @@ judgement_of definition outcome =
 export of_report : &Report -> &crate::driver::Outcome -> Sidecar
 of_report found outcome =
   mut rows = Vec::new ()
-  for definition in .iter found.definitions
+  for definition in found.definitions.iter ()
     rows.push (Published {
-      name = .clone definition.name,
+      name = definition.name.clone (),
       judgement = judgement_of definition outcome,
     })
-  for constant in .iter found.constants
+  for constant in found.constants.iter ()
     rows.push (Published {
-      name = .clone constant.0,
-      judgement = .to_string constant.1,
+      name = constant.0.clone (),
+      judgement = constant.1.to_string (),
     })
   mut members : Vec<Member> = Vec::new ()
-  for m in .iter found.known.members
+  for m in found.known.members.iter ()
     row = Member {
-      owner = .clone m.owner,
-      name = .clone m.name,
+      owner = m.owner.clone (),
+      name = m.name.clone (),
       is_field = m.kind == crate::declarations::MemberKind::Field,
     }
-    if !.contains (&row) (.as_slice members)
+    if !members.as_slice ().contains (&row)
       members.push row
   Sidecar {
     published = rows,
@@ -128,9 +128,9 @@ render_sidecar sidecar =
   mut out = String::new ()
   out.push_str HEADER
   out.push '\n'
-  for row in .iter sidecar.published
+  for row in sidecar.published.iter ()
     out.push_str (&format! \-> "#{row.name} : #{row.judgement}\n")
-  for m in .iter sidecar.members
+  for m in sidecar.members.iter ()
     kind = if m.is_field
       "field"
     else
@@ -142,22 +142,22 @@ export read_sidecar : &str -> Sidecar
 read_sidecar text =
   mut rows = Vec::new ()
   mut members = Vec::new ()
-  for line in .lines text
-    trimmed = .trim line
-    if .is_empty trimmed || .starts_with '#' trimmed
+  for line in text.lines ()
+    trimmed = line.trim ()
+    if trimmed.is_empty () || trimmed.starts_with '#'
       continue
-    if .split_once " : " trimmed is Some halves
+    if trimmed.split_once " : " is Some halves
       rows.push (Published {
-        name = .to_string (.trim halves.0),
-        judgement = .to_string (.trim halves.1),
+        name = halves.0.trim ().to_string (),
+        judgement = halves.1.trim ().to_string (),
       })
       continue
-    if .split_once ' ' trimmed is Some halves && .split_once '.' halves.0 is Some path
-      rows_kind = .trim halves.1
+    if trimmed.split_once ' ' is Some halves && halves.0.split_once '.' is Some path
+      rows_kind = halves.1.trim ()
       if rows_kind == "field" || rows_kind == "method"
         members.push (Member {
-          owner = .to_string path.0,
-          name = .to_string path.1,
+          owner = path.0.to_string (),
+          name = path.1.to_string (),
           is_field = rows_kind == "field",
         })
   Sidecar {
@@ -168,21 +168,21 @@ read_sidecar text =
 export compare : &Sidecar -> &Sidecar -> Vec<Change>
 compare before after =
   mut found = Vec::new ()
-  for row in .iter before.published
-    case .find (&row.name) after of
+  for row in before.published.iter ()
+    case after.find (&row.name) of
       None ->
-        found.push (Change::Removed (.clone row.name))
+        found.push (Change::Removed $ row.name.clone ())
       Some now ->
         if now.judgement != row.judgement
           found.push (Change::Altered {
-            name = .clone row.name,
-            before = .clone row.judgement,
-            after = .clone now.judgement,
+            name = row.name.clone (),
+            before = row.judgement.clone (),
+            after = now.judgement.clone (),
           })
         ()
-  for row in .iter after.published
-    if .is_none (.find (&row.name) before)
-      found.push (Change::Added (.clone row.name))
+  for row in after.published.iter ()
+    if (before.find (&row.name)).is_none ()
+      found.push (Change::Added $ row.name.clone ())
   found
 
 export data Unwritten {
@@ -195,205 +195,205 @@ export data Unwritten {
 export unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten>
 unwritten found outcome =
   mut missing = Vec::new ()
-  for definition in .iter found.definitions
-    if definition.published && .is_none definition.written
+  for definition in found.definitions.iter ()
+    if definition.published && definition.written.is_none ()
       missing.push (Unwritten {
-        name = .clone definition.name,
+        name = definition.name.clone (),
         inferred = judgement_of definition outcome,
         span = definition.span,
       })
   missing
 
 export breaking : &[Change] -> usize
-breaking every = (every.iter ().filter (\c -> .is_breaking c)).count ()
+breaking every = (every.iter ().filter (\c -> c.is_breaking ())).count ()
 
 test "a published definition with a written signature satisfies the demand"
-  program = .expect "should parse" (voltaic_parser::parse_source "export loose : u64\nloose = 1\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "export loose : u64\nloose = 1\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> .is_empty (unwritten (&found) (&outcome))
+  assert! \-> (unwritten (&found) (&outcome)).is_empty ()
 
 test "a published definition whose type is only inferred is reported"
-  program = .expect "should parse" (voltaic_parser::parse_source "data Point = Point { x : f64 }\nexport across p = p.x\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nexport across p = p.x\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
-  assert_eq! \-> .len missing \-> 1 \-> "wave 1 made the signature optional, so the demand now bites"
+  assert_eq! \-> missing.len () \-> 1 \-> "wave 1 made the signature optional, so the demand now bites"
   assert_eq! \-> missing[0].name \-> "across"
 
 test "the report names the inferred judgement, so the fix can be pasted"
-  program = .expect "should parse" (voltaic_parser::parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\nexport applied n = scaled n\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\nexport applied n = scaled n\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
-  assert_eq! \-> .len missing \-> 1
+  assert_eq! \-> missing.len () \-> 1
   assert_eq! \-> missing[0].name \-> "applied"
   assert_eq! \-> missing[0].inferred \-> "u64 -> u64 @ n owned" \-> "inferred from the call alone"
 
 test "a field access on an unannotated binder does not determine the receiver"
-  program = .expect "should parse" (voltaic_parser::parse_source "data Point = Point { x : f64 }\nexport across p = p.x\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nexport across p = p.x\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
-  assert! \-> .contains "?" missing[0].inferred \-> "rustc cannot infer this either; the signature is load-bearing"
+  assert! \-> missing[0].inferred.contains "?" \-> "rustc cannot infer this either; the signature is load-bearing"
 
 test "an unsigned private definition is not reported"
-  program = .expect "should parse" (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross p = p.x\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross p = p.x\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> .is_empty (unwritten (&found) (&outcome)) \-> "the demand is on the published surface only"
+  assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "the demand is on the published surface only"
 
 test "a signed private definition is not asked for anything"
-  program = .expect "should parse" (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross : &Point -> f64\nacross p = p.x\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> .is_empty (unwritten (&found) (&outcome)) \-> "the demand is on the published surface only"
+  assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "the demand is on the published surface only"
 
 test "visibility reaches the inferred definition, which is what the demand reads"
-  program = .expect "should parse" (voltaic_parser::parse_source "export shown : u64\nshown = 1\nhidden : u64\nhidden = 2\n")
-  found = crate::generate::walk (&program)
-  assert! \-> (.expect "shown" (.find "shown" found)).published
-  assert! \-> !(.expect "hidden" (.find "hidden" found)).published
+  program = (voltaic_parser::parse_source "export shown : u64\nshown = 1\nhidden : u64\nhidden = 2\n").expect "should parse"
+  found = crate::generate::walk $ &program
+  assert! \-> ((found.find "shown").expect "shown").published
+  assert! \-> !((found.find "hidden").expect "hidden").published
 
 test "the report would name the inferred judgement, so the fix can be pasted"
   shown = Unwritten {
-    name = .to_string "across",
-    inferred = .to_string "&Point -> f64 @ p shared",
+    name = "across".to_string (),
+    inferred = "&Point -> f64 @ p shared".to_string (),
     span = (0, 6),
   }
   assert_eq! \-> shown.inferred \-> "&Point -> f64 @ p shared"
 
 test "a rendered sidecar starts with the header and nothing else when empty"
-  shown = render_sidecar (&Sidecar::new ())
+  shown = render_sidecar $ &Sidecar::new ()
   assert_eq! \-> shown \-> format! \-> "#{HEADER}\n"
 
 test "a sidecar round-trips through render and read"
   mut original = Sidecar::new ()
   original.published.push (Published {
-    name = .to_string "peek",
-    judgement = .to_string "Option<char> @ self shared",
+    name = "peek".to_string (),
+    judgement = "Option<char> @ self shared".to_string (),
   })
   original.published.push (Published {
-    name = .to_string "bump",
-    judgement = .to_string "Option<char> ! mut self @ self unique",
+    name = "bump".to_string (),
+    judgement = "Option<char> ! mut self @ self unique".to_string (),
   })
-  assert_eq! \-> read_sidecar (&render_sidecar (&original)) \-> original
+  assert_eq! \-> read_sidecar $ &render_sidecar (&original) \-> original
 
 test "reading ignores the header and blank lines"
   text = "#{HEADER}\n\nwidth : f64\n\n"
-  found = read_sidecar (&text)
-  assert_eq! \-> .len found \-> 1
+  found = read_sidecar $ &text
+  assert_eq! \-> found.len () \-> 1
   assert_eq! \-> found.published[0].name \-> "width"
 
 test "reading a line with no separator skips it rather than guessing"
   found = read_sidecar "# header\nnot a signature line\n"
-  assert! \-> .is_empty found
+  assert! \-> found.is_empty ()
 
 test "a name appearing only in the newer sidecar is an addition, and additions are not breaking"
   before = Sidecar::new ()
   after = read_sidecar "width : f64\n"
   changes = compare (&before) (&after)
-  assert_eq! \-> .len changes \-> 1
-  assert_eq! \-> changes[0] \-> Change::Added (.to_string "width")
-  assert_eq! \-> breaking (.as_slice changes) \-> 0
+  assert_eq! \-> changes.len () \-> 1
+  assert_eq! \-> changes[0] \-> Change::Added $ "width".to_string ()
+  assert_eq! \-> breaking $ changes.as_slice () \-> 0
 
 test "a name appearing only in the older sidecar is a removal, and removals break"
   before = read_sidecar "width : f64\n"
   after = Sidecar::new ()
   changes = compare (&before) (&after)
-  assert_eq! \-> changes[0] \-> Change::Removed (.to_string "width")
-  assert_eq! \-> breaking (.as_slice changes) \-> 1
+  assert_eq! \-> changes[0] \-> Change::Removed $ "width".to_string ()
+  assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
 test "a changed judgement is an alteration carrying both sides"
   before = read_sidecar "width : f64\n"
   after = read_sidecar "width : f32\n"
   changes = compare (&before) (&after)
-  assert_eq! \-> .len changes \-> 1
+  assert_eq! \-> changes.len () \-> 1
   assert_eq! \-> changes[0] \-> Change::Altered {
-    name = .to_string "width",
-    before = .to_string "f64",
-    after = .to_string "f32",
+    name = "width".to_string (),
+    before = "f64".to_string (),
+    after = "f32".to_string (),
   }
-  assert_eq! \-> breaking (.as_slice changes) \-> 1
+  assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
 test "a mode change alone is an API change, because `shared` to `owned` is one"
   before = read_sidecar "take : u64 @ n shared\n"
   after = read_sidecar "take : u64 @ n owned\n"
   changes = compare (&before) (&after)
-  assert_eq! \-> .len changes \-> 1 \-> "the type is identical and the API is not"
-  assert_eq! \-> breaking (.as_slice changes) \-> 1
+  assert_eq! \-> changes.len () \-> 1 \-> "the type is identical and the API is not"
+  assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
 test "an effect row change alone is an API change"
   before = read_sidecar "run : ()\n"
   after = read_sidecar "run : () ! io\n"
-  assert_eq! \-> breaking (.as_slice (compare (&before) (&after))) \-> 1
+  assert_eq! \-> breaking $ (compare (&before) (&after)).as_slice () \-> 1
 
 test "an unchanged sidecar compares as no changes at all"
   text = "width : f64\nheight : f64\n"
-  assert! \-> .is_empty (compare (&read_sidecar text) (&read_sidecar text))
+  assert! \-> (compare (&read_sidecar text) (&read_sidecar text)).is_empty ()
 
 test "comparison reports removals before additions, so a rename reads as both"
   before = read_sidecar "old : u64\n"
   after = read_sidecar "new : u64\n"
   changes = compare (&before) (&after)
-  assert_eq! \-> .len changes \-> 2
-  assert_eq! \-> .name changes[0] \-> "old"
-  assert_eq! \-> .name changes[1] \-> "new"
+  assert_eq! \-> changes.len () \-> 2
+  assert_eq! \-> changes[0].name () \-> "old"
+  assert_eq! \-> changes[1].name () \-> "new"
 
 test "a sidecar is built from a report in source order"
-  program = .expect "should parse" (voltaic_parser::parse_source "first : u64\nfirst = 1\nsecond : u64\nsecond = 2\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "first : u64\nfirst = 1\nsecond : u64\nsecond = 2\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   built = of_report (&found) (&outcome)
-  assert_eq! \-> .len built \-> 2
+  assert_eq! \-> built.len () \-> 2
   assert_eq! \-> built.published[0].name \-> "first" \-> "source order, not hash order"
   assert_eq! \-> built.published[1].name \-> "second"
   assert_eq! \-> built.published[0].judgement \-> "u64"
 
 test "a judgement carries the modes, not only the type"
-  program = .expect "should parse" (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross : &Point -> f64\nacross p = p.x\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   built = of_report (&found) (&outcome)
   assert_eq! \-> built.published[0].judgement \-> "&Point -> f64 @ p shared" \-> "a mode change is an API change, so the mode is in the sidecar"
 
 test "rendering is byte-identical across two runs of the same report"
-  program = .expect "should parse" (voltaic_parser::parse_source "a : u64\na = 1\n")
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source "a : u64\na = 1\n").expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert_eq! \-> render_sidecar (&of_report (&found) (&outcome)) \-> render_sidecar (&of_report (&found) (&outcome)) \-> "no timestamps, no hashes, no paths"
+  assert_eq! \-> render_sidecar $ &of_report (&found) (&outcome) \-> render_sidecar $ &of_report (&found) (&outcome) \-> "no timestamps, no hashes, no paths"
 
 test "a sidecar publishes a declaration's members, so another crate can read them"
   source = "data Point = Point { x : f64, y : f64 }\n\nacross : &Point -> f64\nacross p = p.x\n"
-  program = .expect "should parse" (voltaic_parser::parse_source source)
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   sidecar = of_report (&found) (&outcome)
-  assert! \-> .declares "Point" sidecar
-  assert! \-> .is_some_and (\m -> m.is_field) (.member "Point" "x" sidecar)
-  assert! \-> .is_none (.member "Point" "z" sidecar)
+  assert! \-> sidecar.declares "Point"
+  assert! \-> (sidecar.member "Point" "x").is_some_and (\m -> m.is_field)
+  assert! \-> (sidecar.member "Point" "z").is_none ()
 
 test "an instance method is published as a method, not a field"
   source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  export depth : &self -> usize\n  depth self = 1\n"
-  program = .expect "should parse" (voltaic_parser::parse_source source)
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   sidecar = of_report (&found) (&outcome)
-  assert! \-> .is_some_and (\m -> m.is_field) (.member "Cursor" "pos" sidecar)
-  assert! \-> .is_some_and (\m -> !m.is_field) (.member "Cursor" "depth" sidecar)
+  assert! \-> (sidecar.member "Cursor" "pos").is_some_and (\m -> m.is_field)
+  assert! \-> (sidecar.member "Cursor" "depth").is_some_and (\m -> !m.is_field)
 
 test "the members survive a round trip through the text"
   source = "data Point = Point { x : f64, y : f64 }\n"
-  program = .expect "should parse" (voltaic_parser::parse_source source)
-  found = crate::generate::walk (&program)
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  written = render_sidecar (&of_report (&found) (&outcome))
-  read = read_sidecar (&written)
-  assert! \-> .declares "Point" read
-  assert! \-> .is_some_and (\m -> m.is_field) (.member "Point" "y" read)
+  written = render_sidecar $ &of_report (&found) (&outcome)
+  read = read_sidecar $ &written
+  assert! \-> read.declares "Point"
+  assert! \-> (read.member "Point" "y").is_some_and (\m -> m.is_field)
 
 test "a sidecar with no declarations declares nothing, rather than everything"
   read = read_sidecar "# voltaic 2 signature sidecar\nf : u64 -> u64\n"
-  assert! \-> !.declares "Point" read
-  assert! \-> .is_none (.member "Point" "x" read)
-  assert_eq! \-> .len read \-> 1
+  assert! \-> !read.declares "Point"
+  assert! \-> (read.member "Point" "x").is_none ()
+  assert_eq! \-> read.len () \-> 1

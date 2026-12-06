@@ -1,0 +1,15 @@
+-- F5 does not reach the last of several arguments. `add 1 $ x` is a call of
+-- the call `add 1`, which becomes one Rust call only for a function whose
+-- arity the file declares, so `add 1 (twice n)` keeps its parentheses.
+
+add : i32 -> i32 -> i32
+add a b = a + b
+
+twice : i32 -> i32
+twice n = n * 2
+
+dollar_several_arguments : i32 -> i32
+dollar_several_arguments n =
+  near = add 1 (twice n)
+  far = i32::max n (twice n)
+  near + far

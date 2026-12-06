@@ -28,46 +28,46 @@ instance Store
     v
 
   export fresh_hole : &mut self -> Ty
-  fresh_hole self = Ty::hole (.fresh self)
+  fresh_hole self = Ty::hole $ self.fresh ()
 
   export push : Obligation -> Provenance -> &mut self -> usize
   push obligation provenance self =
-    at = .len self.constraints
+    at = self.constraints.len ()
     self.constraints.push (Constraint::new obligation provenance)
     at
 
   export require : Obligation -> Span -> Reason -> &mut self -> usize
-  require obligation span reason self = .push obligation (Provenance::at span reason) self
+  require obligation span reason self = self.push obligation (Provenance::at span reason)
 
   export require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
-  require_from parent obligation span reason self = .push obligation (Provenance::from parent span reason) self
+  require_from parent obligation span reason self = self.push obligation (Provenance::from parent span reason)
 
   export len : &self -> usize
-  len self = .len self.constraints
+  len self = self.constraints.len ()
 
   export is_empty : &self -> bool
-  is_empty self = .is_empty self.constraints
+  is_empty self = self.constraints.is_empty ()
 
   export variables : &self -> u32
   variables self = self.next
 
   export at : usize -> &self -> Option<&Constraint>
-  at index self = .get index self.constraints
+  at index self = self.constraints.get index
 
   export all : &self -> &[Constraint]
-  all self = .as_slice self.constraints
+  all self = self.constraints.as_slice ()
 
   export site : Span -> Ty -> &mut self -> ()
   site span constructor self = self.sites.push (crate::instantiation::Instantiation::at span constructor)
 
   export sites : &self -> &[crate::instantiation::Instantiation]
-  sites self = .as_slice self.sites
+  sites self = self.sites.as_slice ()
 
   export chain : usize -> &self -> Vec<Provenance>
   chain index self =
     mut walked = Vec::new ()
-    for i in .chain_indices index self
-      if .get i self.constraints is Some c
+    for i in self.chain_indices index
+      if self.constraints.get i is Some c
         walked.push c.provenance
     walked
 
@@ -76,7 +76,7 @@ instance Store
     mut walked = Vec::new ()
     mut cursor = Some index
     while cursor is Some i
-      if .get i self.constraints is Some c
+      if self.constraints.get i is Some c
         walked.push i
         cursor := c.provenance.derived_from
       else
@@ -85,85 +85,85 @@ instance Store
 
 test "the index walk and the provenance walk are the same length"
   mut s = Store::new ()
-  root = .require (crate::constraint::Obligation::Unify {
+  root = s.require (crate::constraint::Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",
-  }) (0, 3) crate::reason::Reason::LiteralKind s
-  leaf = .require_from root (crate::constraint::Obligation::Unify {
+  }) (0, 3) crate::reason::Reason::LiteralKind
+  leaf = s.require_from root (crate::constraint::Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",
-  }) (9, 12) crate::reason::Reason::ReturnPosition s
-  assert_eq! \-> .len (.chain_indices leaf s) \-> .len (.chain leaf s)
-  assert_eq! \-> .chain_indices leaf s \-> vec! \-> leaf \-> root
+  }) (9, 12) crate::reason::Reason::ReturnPosition
+  assert_eq! \-> (s.chain_indices leaf).len () \-> (s.chain leaf).len ()
+  assert_eq! \-> s.chain_indices leaf \-> vec! \-> leaf \-> root
 
 test "the index walk of an unknown index is empty"
   s = Store::new ()
-  assert! \-> .is_empty (.chain_indices 7 s)
+  assert! \-> (s.chain_indices 7).is_empty ()
 
 test "a fresh store is empty and hands out variables from zero"
   mut s = Store::new ()
-  assert! \-> .is_empty s
-  assert_eq! \-> .fresh s \-> Variable::new 0
-  assert_eq! \-> .fresh s \-> Variable::new 1
-  assert_eq! \-> .variables s \-> 2
+  assert! \-> s.is_empty ()
+  assert_eq! \-> s.fresh () \-> Variable::new 0
+  assert_eq! \-> s.fresh () \-> Variable::new 1
+  assert_eq! \-> s.variables () \-> 2
 
 test "pushing returns the index the constraint landed at"
   mut s = Store::new ()
-  first = .require (Obligation::Unify {
+  first = s.require (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
-  }) (0, 3) Reason::LiteralKind s
-  second = .require (Obligation::Unify {
+  }) (0, 3) Reason::LiteralKind
+  second = s.require (Obligation::Unify {
     left = Ty::named "bool",
     right = Ty::named "bool",
-  }) (4, 8) Reason::GuardCondition s
+  }) (4, 8) Reason::GuardCondition
   assert_eq! \-> first \-> 0
   assert_eq! \-> second \-> 1
-  assert_eq! \-> .len s \-> 2
+  assert_eq! \-> s.len () \-> 2
 
 test "every constraint in the store carries a span and a reason"
   mut s = Store::new ()
-  .require (Obligation::Unify {
+  s.require (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
-  }) (0, 3) Reason::LiteralKind s
-  .require (Obligation::Member {
+  }) (0, 3) Reason::LiteralKind
+  s.require (Obligation::Member {
     recv = Ty::named "Cursor",
-    name = .to_string "pos",
+    name = "pos".to_string (),
     result = Ty::named "usize",
-  }) (7, 10) Reason::FieldAccess s
-  for c in .all s
+  }) (7, 10) Reason::FieldAccess
+  for c in s.all ()
     assert! \-> c.provenance.span.1 >= c.provenance.span.0 \-> "#{c:?} has no span"
-    assert! \-> !.is_empty (.label c.provenance.reason) \-> "#{c:?} has no reason"
+    assert! \-> !c.provenance.reason.label ().is_empty () \-> "#{c:?} has no reason"
 
 test "a derived constraint's chain walks back to the root"
   mut s = Store::new ()
-  root = .require (Obligation::Unify {
+  root = s.require (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
-  }) (0, 3) Reason::LiteralKind s
-  middle = .require_from root (Obligation::Unify {
+  }) (0, 3) Reason::LiteralKind
+  middle = s.require_from root (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
-  }) (4, 7) Reason::EquationBody s
-  leaf = .require_from middle (Obligation::Unify {
+  }) (4, 7) Reason::EquationBody
+  leaf = s.require_from middle (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
-  }) (8, 11) Reason::ReturnPosition s
-  walked = .chain leaf s
-  assert_eq! \-> .len walked \-> 3
+  }) (8, 11) Reason::ReturnPosition
+  walked = s.chain leaf
+  assert_eq! \-> walked.len () \-> 3
   assert_eq! \-> walked[0].reason \-> Reason::ReturnPosition
   assert_eq! \-> walked[2].reason \-> Reason::LiteralKind
 
 test "a root constraint's chain is one long"
   mut s = Store::new ()
-  root = .require (Obligation::Unify {
+  root = s.require (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
-  }) (0, 3) Reason::LiteralKind s
-  assert_eq! \-> .len (.chain root s) \-> 1
+  }) (0, 3) Reason::LiteralKind
+  assert_eq! \-> (s.chain root).len () \-> 1
 
 test "a fresh hole uses the next variable"
   mut s = Store::new ()
-  assert_eq! \-> .fresh_hole s \-> Ty::hole (Variable::new 0)
-  assert_eq! \-> .variables s \-> 1
+  assert_eq! \-> s.fresh_hole () \-> Ty::hole $ Variable::new 0
+  assert_eq! \-> s.variables () \-> 1

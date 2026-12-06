@@ -28,11 +28,11 @@ read e = case e of
     if comparison_of (*op) is Some relation
       left = (term_of lhs)?
       right = (term_of rhs)?
-      return Ok (Predicate::compare left relation right)
+      return Ok $ Predicate::compare left relation right
     if *op == BinaryOp::And
-      return Ok (Predicate::All (vec! \-> (read lhs)? \-> (read rhs)?))
+      return Ok $ Predicate::All $ vec! \-> (read lhs)? \-> (read rhs)?
     if *op == BinaryOp::Or
-      return Ok (Predicate::Any (vec! \-> (read lhs)? \-> (read rhs)?))
+      return Ok $ Predicate::Any $ vec! \-> (read lhs)? \-> (read rhs)?
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -40,13 +40,13 @@ read e = case e of
     })
   Expr::Bool { value, .. } ->
     if *value
-      return Ok (Predicate::always ())
-    Ok (Predicate::never ())
+      return Ok $ Predicate::always ()
+    Ok $ Predicate::never ()
   _ ->
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
-      span = .span e,
+      span = e.span (),
     })
 
 export term_of : &Expr -> Result<Term, Refusal>
@@ -54,41 +54,41 @@ term_of e = case e of
   Expr::Paren { inner, .. } ->
     term_of inner
   Expr::Num { text, span, .. } ->
-    parsed = .parse text : Result<i64, std::num::ParseIntError>
+    parsed = text.parse () : Result<i64, std::num::ParseIntError>
     if parsed is Ok value
-      return Ok (Term::literal value)
+      return Ok $ Term::literal value
     Err (Refusal {
-      subterm = .clone text,
+      subterm = text.clone (),
       rule = RULE_SHAPE,
       span = *span,
     })
   Expr::Ident name ->
-    Ok (Term::variable (&name.text))
+    Ok $ Term::variable $ &name.text
   Expr::Field { recv, name, .. } ->
     root = (path_of recv)?
     if name.text == "len"
-      return Ok (Term::length_of (&root))
-    Ok (Term::variable (&format! \-> "#{root}.#{name.text}"))
+      return Ok $ Term::length_of $ &root
+    Ok $ Term::variable $ &format! \-> "#{root}.#{name.text}"
   Expr::Unary { op, operand, .. } ->
     if *op == UnaryOp::Neg
-      return Ok (.scaled (-1) (term_of operand)?)
+      return Ok $ (term_of operand)? .scaled (-1)
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
-      span = .span e,
+      span = e.span (),
     })
   Expr::Binary { op, lhs, rhs, span, .. } ->
     left = (term_of lhs)?
     right = (term_of rhs)?
     if *op == BinaryOp::Add
-      return Ok (.plus (&right) left)
+      return Ok $ left.plus (&right)
     if *op == BinaryOp::Sub
-      return Ok (.minus (&right) left)
+      return Ok $ left.minus (&right)
     if *op == BinaryOp::Mul
-      if .is_constant left
-        return Ok (.scaled left.constant right)
-      if .is_constant right
-        return Ok (.scaled right.constant left)
+      if left.is_constant ()
+        return Ok $ right.scaled left.constant
+      if right.is_constant ()
+        return Ok $ left.scaled right.constant
       return Err (Refusal {
         subterm = format! \-> "#{left} * #{right}",
         rule = RULE_PRODUCT,
@@ -113,7 +113,7 @@ term_of e = case e of
     })
   Expr::MethodRef { name, span, .. } ->
     Err (Refusal {
-      subterm = .clone name.text,
+      subterm = name.text.clone (),
       rule = RULE_CALL,
       span = *span,
     })
@@ -121,23 +121,23 @@ term_of e = case e of
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
-      span = .span e,
+      span = e.span (),
     })
 
 path_of : &Expr -> Result<String, Refusal>
 path_of e = case e of
   Expr::Ident name ->
-    Ok (.clone name.text)
+    Ok $ name.text.clone ()
   Expr::Paren { inner, .. } ->
     path_of inner
   Expr::Field { recv, name, .. } ->
     root = (path_of recv)?
-    Ok (format! \-> "#{root}.#{name.text}")
+    Ok $ format! \-> "#{root}.#{name.text}"
   _ ->
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
-      span = .span e,
+      span = e.span (),
     })
 
 comparison_of : BinaryOp -> Option<Comparison>

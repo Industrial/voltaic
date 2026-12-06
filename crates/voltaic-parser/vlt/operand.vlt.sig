@@ -23,10 +23,10 @@ is_receiver : &Param -> bool @ param shared
 receiver_name : &Param -> String @ param shared
 receiver : &mut Signature -> () ! mut sig @ sig unique
 receiver_text : &str -> Option<String> ! none @ ty shared
-record_literal : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + panic @ p owned, head owned
+record_literal : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared, head owned
 section : &mut Parser -> usize -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared, start owned
 try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared
-ungrouped : &str -> String @ text owned
+ungrouped : &str -> String @ text shared
 unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError @ name shared, block shared
 MethodContext.vars field
 MethodContext.recording field

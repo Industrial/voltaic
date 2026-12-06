@@ -1,0 +1,9 @@
+-- E4 under operators. A method call binds tighter than every operator in
+-- either position, so the receiver-first form needs no brackets around it.
+
+method_operators : Vec<u32> -> String -> bool
+method_operators xs s =
+  longer = .len xs + 1 > .len s
+  empty = !.is_empty xs && .is_empty (.trim s)
+  sliced = &s[0 .. .len s]
+  longer || empty || .is_some (.first xs)

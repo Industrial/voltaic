@@ -4,10 +4,10 @@ export const UNESCAPABLE : &[&str] = &["crate", "self", "Self", "super"]
 
 export rust_word : &str -> String
 rust_word text =
-  if .contains (&text) UNESCAPABLE
-    return .to_string text
-  if !.contains (&text) RUST_KEYWORDS
-    return .to_string text
+  if UNESCAPABLE.contains (&text)
+    return text.to_string ()
+  if !RUST_KEYWORDS.contains (&text)
+    return text.to_string ()
   prefix = "r#"
   format! \-> "#{prefix}#{text}"
 
@@ -23,14 +23,14 @@ test "a rust keyword is escaped, because the generated line is rustc's to read"
 
 test "the four raw-identifier refusals are left alone"
   for word in UNESCAPABLE
-    assert_eq! \-> rust_word word \-> .to_string word
+    assert_eq! \-> rust_word word \-> word.to_string ()
 
 test "every unescapable word is a rust keyword, or the list is wrong"
   for word in UNESCAPABLE
-    assert! \-> !.contains word RUST_KEYWORDS
+    assert! \-> !RUST_KEYWORDS.contains word
 
 test "the list holds no duplicate"
   mut seen : Vec<&str> = Vec::new ()
   for word in RUST_KEYWORDS
-    assert! \-> !.contains word (.as_slice seen) \-> "#{word} is listed twice"
+    assert! \-> !seen.as_slice ().contains word \-> "#{word} is listed twice"
     seen.push word

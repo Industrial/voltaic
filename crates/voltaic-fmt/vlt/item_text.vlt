@@ -28,7 +28,7 @@ import voltaic_ast::Visibility
 export item_text : &Item -> usize -> &str -> String
 item_text item indent source =
   mut out = leading_text item indent
-  .push_str (&indent_text indent) out
+  out.push_str (&indent_text indent)
   body = case item of
     Item::Fn decl ->
       fn_text decl indent source
@@ -59,7 +59,7 @@ item_text item indent source =
       const_text decl source
     Item::InlineRust decl ->
       body : String = (decl.code.lines ().map (\line ->
-        if .is_empty (.trim line)
+        if line.trim ().is_empty ()
           String::from "\n"
         else
           format! \-> "#{(indent_text (indent + 1))}#{line}\n")).collect ()
@@ -68,9 +68,9 @@ item_text item indent source =
       body : String = (decl.decls.iter ().map (\d -> format! \-> "#{(indent_text (indent + 1))}#{(.trim source[d.span.0..d.span.1])}\n")).collect ()
       format! \-> "extern #{decl.abi}\n#{(.trim_end body)}"
     Item::PatternSynonym decl ->
-      params : Vec<String> = (decl.params.iter ().map (\i -> .clone i.text)).collect ()
-      spelled = if .is_empty params
-        .clone decl.name.text
+      params : Vec<String> = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
+      spelled = if params.is_empty ()
+        decl.name.text.clone ()
       else
         format! \-> "#{decl.name.text} #{(.join " " params)}"
       format! \-> "pattern #{spelled} = #{(pattern_text (&decl.body))}"
@@ -84,25 +84,25 @@ item_text item indent source =
 
 export(crate) class_text : &ClassDecl -> usize -> &str -> String
 class_text decl indent source =
-  supers = if .is_empty decl.supers
+  supers = if decl.supers.is_empty ()
     String::new ()
   else
-    names : Vec<&str> = (decl.supers.iter ().map (\s -> .as_str s.text)).collect ()
+    names : Vec<&str> = (decl.supers.iter ().map (\s -> s.text.as_str ())).collect ()
     format! \-> "#{(.join ", " names)} => "
   params : String = (decl.params.iter ().map (\p -> format! \-> " #{p.text}")).collect ()
-  vis = visibility_text (&decl.visibility)
+  vis = visibility_text $ &decl.visibility
   header = format! \-> "#{vis}class #{supers}#{decl.name.text}#{params}"
-  if .is_empty decl.members
+  if decl.members.is_empty ()
     return header
   printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
   format! \-> "#{header}\n#{(.join "\n" printed)}"
 
 export(crate) clause_text : &Clause -> &str -> usize -> &str -> String
 clause_text clause name indent source =
-  mut head = .to_string name
+  mut head = name.to_string ()
   for pattern in &clause.patterns
-    .push ' ' head
-    .push_str (&pattern_argument pattern) head
+    head.push ' '
+    head.push_str (&pattern_argument pattern)
   body = case &clause.body of
     ClauseBody::Guarded guards ->
       pad = indent_text $ indent + 1
@@ -119,7 +119,7 @@ clause_text clause name indent source =
         format! \-> " = #{(inline_body block indent source)}"
       else
         format! \-> " =\n#{(block_text block (indent + 1) source)}"
-  wheres = if .is_empty clause.wheres
+  wheres = if clause.wheres.is_empty ()
     String::new ()
   else
     format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
@@ -135,7 +135,7 @@ guard_arm body indent source = case bare_block body of
     format! \-> " =\n#{(block_text body (indent + 1) source)}"
 
 export(crate) bare_block : &Block -> Option<&Block>
-bare_block block = case .as_slice block.stmts of
+bare_block block = case block.stmts.as_slice () of
   [only] ->
     case &only.expr of
       Expr::Block { label = None, body, .. } ->
@@ -150,8 +150,8 @@ inline_body block indent source =
   pad = indent_text indent
   parts : Vec<String> = (block.stmts.iter ().map (\stmt ->
     text = stmt_text stmt indent source
-    .to_string (.unwrap_or (&text) (.strip_prefix (&pad) text)))).collect ()
-  .join "\n" parts
+    ((text.strip_prefix (&pad)).unwrap_or (&text)).to_string ())).collect ()
+  parts.join "\n"
 
 export(crate) const_text : &ConstDecl -> &str -> String
 const_text decl source =
@@ -160,7 +160,7 @@ const_text decl source =
   else
     "const"
   value = expr_text (&decl.value) 0 0 source
-  vis = visibility_text (&decl.visibility)
+  vis = visibility_text $ &decl.visibility
   format! \-> "#{vis}#{keyword} #{decl.name.text} : #{decl.ty.text} = #{value}"
 
 export(crate) constructor_text : &Constructor -> usize -> &str -> String
@@ -175,42 +175,42 @@ constructor_text constructor indent source =
 export(crate) constructor_head : &Constructor -> usize -> &str -> String
 constructor_head constructor indent source = case &constructor.fields of
   ConstructorFields::Unit ->
-    .clone constructor.name.text
+    constructor.name.text.clone ()
   ConstructorFields::Tuple types ->
-    mut out = .clone constructor.name.text
-    for pair in .enumerate (.iter types)
-      .push ' ' out
-      vis = .map_or (String::new ()) visibility_text (.get pair.0 constructor.field_visibility)
+    mut out = constructor.name.text.clone ()
+    for pair in types.iter ().enumerate ()
+      out.push ' '
+      vis = (constructor.field_visibility.get pair.0).map_or (String::new ()) visibility_text
       ty = written pair.1 source
-      if .is_empty vis
-        .push_str (&ty) out
+      if vis.is_empty ()
+        out.push_str (&ty)
       else
-        .push_str (&format! \-> "(#{vis}#{ty})") out
+        out.push_str (&format! \-> "(#{vis}#{ty})")
     out
   ConstructorFields::Record fields ->
-    if .is_empty fields
+    if fields.is_empty ()
       return format! \-> "#{constructor.name.text} {}"
     pad = indent_text $ indent + 1
     mut lines : Vec<String> = Vec::new ()
     for field in fields
       for trivium in &field.leading
-        .push (trivia_text trivium (indent + 1)) lines
-      vis = visibility_text (&field.visibility)
-      .push (format! \-> "#{pad}#{vis}#{field.name.text} #{(written (&field.ty) source)},") lines
+        lines.push (trivia_text trivium (indent + 1))
+      vis = visibility_text $ &field.visibility
+      lines.push (format! \-> "#{pad}#{vis}#{field.name.text} #{(written (&field.ty) source)},")
     format! \-> "#{constructor.name.text} {\n#{(.join "\n" lines)}\n#{(indent_text indent)}}"
 
 export(crate) written : &TypeExpr -> &str -> String
 written ty source =
-  n = .len source
-  words : Vec<&str> = source[.min ty.span.0 n .. .min ty.span.1 n].split_whitespace ().collect ()
-  if .is_empty words
-    return .clone ty.text
-  .join " " words
+  n = source.len ()
+  words : Vec<&str> = source[n.min ty.span.0..n.min ty.span.1].split_whitespace ().collect ()
+  if words.is_empty ()
+    return ty.text.clone ()
+  words.join " "
 
 export(crate) headless_text : &Constructor -> usize -> &str -> String
 headless_text constructor indent source =
   whole = constructor_text constructor indent source
-  .to_string (.trim_start (.unwrap_or (&whole) (.strip_prefix (.as_str constructor.name.text) whole)))
+  ((whole.strip_prefix (constructor.name.text.as_str ())).unwrap_or (&whole)).trim_start ().to_string ()
 
 export(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
@@ -227,7 +227,7 @@ data_text decl indent source =
   else
     ""
   header = format! \-> "#{(visibility_text (&decl.visibility))}#{keyword} #{marker}#{decl.name.text}"
-  mut out = case .as_slice decl.constructors of
+  mut out = case decl.constructors.as_slice () of
     [only] | same_line source decl.span.0 only.span.0 && only.name.text == decl.name.text && !decl.is_newtype && !decl.is_union && !(only.fields == ConstructorFields::Unit) ->
       format! \-> "#{header} #{(headless_text only indent source)}"
     [only] | same_line source decl.span.0 only.span.0 ->
@@ -246,8 +246,8 @@ data_text decl indent source =
           head.push '\n'
         format! \-> "#{head}#{pad}#{lead} #{(constructor_text constructor (indent + 1) source)}")).collect ()
       format! \-> "#{header}\n#{(.join "\n" printed)}"
-  if !.is_empty decl.derives
-    names : Vec<&str> = (decl.derives.iter ().map (\d -> .as_str d.text)).collect ()
+  if !decl.derives.is_empty ()
+    names : Vec<&str> = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
     out.push_str (&format! \-> "\n#{pad}deriving (#{(.join ", " names)})")
   out
 
@@ -255,24 +255,24 @@ export(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =
   pad = indent_text $ indent + 1
   header = format! \-> "#{(visibility_text (&decl.visibility))}errors #{decl.name.text}"
-  if .is_empty decl.variants
+  if decl.variants.is_empty ()
     return header
   heads : Vec<String> = (decl.variants.iter ().map (\variant ->
     mut head = if variant.from
-      path = variant.fields.first ().map_or (String::new ()) (\ty -> .clone ty.text)
+      path = variant.fields.first ().map_or (String::new ()) (\ty -> ty.text.clone ())
       format! \-> "from #{path} as #{variant.name.text}"
     else
-      .clone variant.name.text
+      variant.name.text.clone ()
     if !variant.from
       for ty in &variant.fields
-        .push ' ' head
-        .push_str (&ty.text) head
+        head.push ' '
+        head.push_str (&ty.text)
     head)).collect ()
   width = (heads.iter ().map String::len).max ().unwrap_or 0
   rows : Vec<String> = ((heads.iter ().zip (&decl.variants)).map (\row ->
     head = row.0
     variant = row.1
-    gap = .repeat (width - .len head) " "
+    gap = " ".repeat (width - head.len ())
     format! \-> "#{pad}#{head}#{gap}  #{variant.message}")).collect ()
   format! \-> "#{header}\n#{(.join "\n" rows)}"
 
@@ -281,16 +281,16 @@ fn_text decl indent source =
   pad = indent_text indent
   mut lines : Vec<String> = Vec::new ()
   if signature_line decl source is Some signature
-    .push signature lines
+    lines.push signature
   for clause in &decl.clauses
     for trivium in &clause.leading
-      .push (trivia_text trivium 0) lines
-    .push (clause_text clause (&decl.name.text) indent source) lines
-  .join (&format! \-> "\n#{pad}") lines
+      lines.push (trivia_text trivium 0)
+    lines.push (clause_text clause (&decl.name.text) indent source)
+  lines.join (&format! \-> "\n#{pad}")
 
 export(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =
-  constraints = if .is_empty decl.constraints
+  constraints = if decl.constraints.is_empty ()
     String::new ()
   else
     printed : Vec<String> = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
@@ -300,8 +300,8 @@ instance_text decl indent source =
       format! \-> "#{(target_text r#class)} "
     None ->
       String::new ()
-  target = if .is_empty decl.target.args
-    target_text (&decl.target)
+  target = if decl.target.args.is_empty ()
+    target_text $ &decl.target
   else
     format! \-> "(#{(target_text (&decl.target))})"
   binder = case &decl.r#given of
@@ -310,25 +310,25 @@ instance_text decl indent source =
     None ->
       String::new ()
   header = format! \-> "instance #{binder}#{constraints}#{r#class}#{target}"
-  if .is_empty decl.members
+  if decl.members.is_empty ()
     return header
   printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
   format! \-> "#{header}\n#{(.join "\n" printed)}"
 
 export(crate) target_text : &TypeApp -> String
 target_text target =
-  mut out = .clone target.head.text
+  mut out = target.head.text.clone ()
   for arg in &target.args
-    .push ' ' out
-    .push_str (&arg.text) out
+    out.push ' '
+    out.push_str (&arg.text)
   out
 
 export(crate) leading_text : &Item -> usize -> String
 leading_text item indent =
   mut out = String::new ()
   for trivium in voltaic_ast::leading item
-    .push_str (&trivia_text trivium indent) out
-    .push '\n' out
+    out.push_str (&trivia_text trivium indent)
+    out.push '\n'
   out
 
 export(crate) member_text : &ClassMember -> usize -> &str -> String
@@ -338,9 +338,9 @@ member_text member indent source =
     ClassMember::AssocType { name, generics, value, leading } ->
       mut out = String::new ()
       for trivium in leading
-        .push_str (&trivia_text trivium indent) out
-        .push '\n' out
-      params = .map_or "" String::as_str (.as_ref generics)
+        out.push_str (&trivia_text trivium indent)
+        out.push '\n'
+      params = generics.as_ref ().map_or "" String::as_str
       defined = case value of
         Some ty ->
           format! \-> " = #{ty.text}"
@@ -350,8 +350,8 @@ member_text member indent source =
     ClassMember::AssocConst { name, ty, value, visibility, leading } ->
       mut out = String::new ()
       for trivium in leading
-        .push_str (&trivia_text trivium indent) out
-        .push '\n' out
+        out.push_str (&trivia_text trivium indent)
+        out.push '\n'
       assigned = case value of
         Some v ->
           format! \-> " = #{(expr_text v 0 indent source)}"
@@ -361,29 +361,29 @@ member_text member indent source =
     ClassMember::Method decl ->
       mut out = String::new ()
       for trivium in &decl.leading
-        .push_str (&trivia_text trivium indent) out
-        .push '\n' out
+        out.push_str (&trivia_text trivium indent)
+        out.push '\n'
       format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
 
 export(crate) same_line : &str -> usize -> usize -> bool
 same_line source left right =
-  lo = .min left right
-  hi = .max left right
-  n = .len source
-  !.contains '\n' source[.min lo n .. .min hi n]
+  lo = right.min left
+  hi = right.max left
+  n = source.len ()
+  !source[n.min lo..n.min hi].contains '\n'
 
 export(crate) continues_its_line : &str -> usize -> bool
 continues_its_line source at =
-  before = source[0 .. .min at (.len source)].trim_end_matches ' '
-  !.is_empty before && !.ends_with '\n' before
+  before = source[0..source.len ().min at].trim_end_matches ' '
+  !before.is_empty () && !before.ends_with '\n'
 
 export(crate) signature_line : &FnDecl -> &str -> Option<String>
 signature_line decl source =
   start = decl.span.0
-  n = .len source
+  n = source.len ()
   end = (source[start..n].find '\n').map_or n (\at -> start + at)
-  line = .to_string (.trim_end source[start..end])
-  guard .first decl.clauses is Some clause else
+  line = source[start..end].trim_end ().to_string ()
+  guard decl.clauses.first () is Some clause else
     return Some line
   if clause.span.0 <= end
     return None
@@ -394,10 +394,10 @@ visibility_text visibility = case visibility of
   Visibility::Private ->
     String::new ()
   Visibility::Public ->
-    .to_string "export "
+    "export ".to_string ()
   Visibility::Crate ->
-    .to_string "export(crate) "
+    "export(crate) ".to_string ()
   Visibility::Super ->
-    .to_string "export(super) "
+    "export(super) ".to_string ()
   Visibility::In path ->
     format! \-> "export(in #{path}) "

@@ -10,12 +10,12 @@ real : &[Expr] -> &[Expr] @ args shared
 method_call : &Expr -> Option<(&str, &Expr, &[Expr])> ! none @ expr shared
 looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt> @ chain shared, at shared, binding shared
 stage_block : &[Stage] -> usize -> Expr -> Span -> Block @ stages shared, index shared, current shared, at owned
-bound : &Ident -> Expr -> Span -> Expr @ binder owned, value shared, at owned
+bound : &Ident -> Expr -> Span -> Expr @ binder shared, value shared, at owned
 block : Vec<Stmt> -> Span -> Block @ stmts shared, at owned
 stmt : Expr -> Span -> Stmt @ expr shared, at owned
-ident : &str -> Span -> Ident @ text owned, at owned
+ident : &str -> Span -> Ident @ text shared, at owned
 named : &str -> Span -> Expr @ text owned, at owned
-path : &str -> Span -> Expr @ text owned, at owned
+path : &str -> Span -> Expr @ text shared, at owned
 call : Expr -> Expr -> Span -> Expr @ callee owned, argument shared, at owned
 Stage.binder field
 Stage.check field

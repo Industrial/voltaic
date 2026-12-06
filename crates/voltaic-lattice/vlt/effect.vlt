@@ -67,29 +67,29 @@ instance Display Effect
       write! \-> f \-> "#{(.label other)}"
 
 test "every effect in the alphabet has a label"
-  every = [Effect::Fails (Ty::named "String"), Effect::Absent, Effect::Suspends, Effect::Performs, Effect::Mutates (.to_string "self"), Effect::Panics, Effect::Diverges]
-  assert_eq! \-> .len every \-> ALPHABET \-> "the alphabet is closed at #{ALPHABET} by doc 86 §5.1"
-  for e in .iter every
-    assert! \-> !.is_empty (.label e) \-> "#{e:?} has no label"
+  every = [Effect::Fails (Ty::named "String"), Effect::Absent, Effect::Suspends, Effect::Performs, Effect::Mutates $ "self".to_string (), Effect::Panics, Effect::Diverges]
+  assert_eq! \-> every.len () \-> ALPHABET \-> "the alphabet is closed at #{ALPHABET} by doc 86 §5.1"
+  for e in every.iter ()
+    assert! \-> !e.label ().is_empty () \-> "#{e:?} has no label"
 
 test "only fail and none are fallible"
-  assert! \-> .is_fallible (Effect::Fails (Ty::named "String"))
-  assert! \-> .is_fallible Effect::Absent
-  assert! \-> !.is_fallible Effect::Suspends
-  assert! \-> !.is_fallible Effect::Performs
+  assert! \-> (Effect::Fails $ Ty::named "String").is_fallible ()
+  assert! \-> Effect::Absent.is_fallible ()
+  assert! \-> !Effect::Suspends.is_fallible ()
+  assert! \-> !Effect::Performs.is_fallible ()
 
 test "fail carries its error type and nothing else does"
-  assert_eq! \-> .error_type (Effect::Fails (Ty::named "String")) \-> Some (&Ty::named "String")
-  assert_eq! \-> .error_type Effect::Absent \-> None
+  assert_eq! \-> (Effect::Fails $ Ty::named "String").error_type () \-> Some $ &Ty::named "String"
+  assert_eq! \-> Effect::Absent.error_type () \-> None
 
 test "mut names the region it mutates"
-  assert_eq! \-> .region (Effect::Mutates (.to_string "self")) \-> Some "self"
-  assert_eq! \-> .region Effect::Panics \-> None
+  assert_eq! \-> (Effect::Mutates $ "self".to_string ()).region () \-> Some "self"
+  assert_eq! \-> Effect::Panics.region () \-> None
 
 test "fail prints with its error type"
-  assert_eq! \-> .to_string (Effect::Fails (Ty::named "String")) \-> "fail String"
-  assert_eq! \-> .to_string Effect::Suspends \-> "async"
-  assert_eq! \-> .to_string (Effect::Mutates (.to_string "self")) \-> "mut self"
+  assert_eq! \-> (Effect::Fails $ Ty::named "String").to_string () \-> "fail String"
+  assert_eq! \-> Effect::Suspends.to_string () \-> "async"
+  assert_eq! \-> (Effect::Mutates $ "self".to_string ()).to_string () \-> "mut self"
 
 test "two fails with different error types are different effects"
   assert! \-> Effect::Fails (Ty::named "String") != Effect::Fails (Ty::named "ParseIntError")

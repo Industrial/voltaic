@@ -43,9 +43,9 @@ instance Constraint
   export holes : &self -> Vec<Variable>
   holes self =
     mut found = Vec::new ()
-    for t in .types self
-      for v in .holes t
-        if !.contains (&v) found
+    for t in self.types ()
+      for v in t.holes ()
+        if !found.contains (&v)
           found.push v
     found
 
@@ -57,7 +57,7 @@ instance Constraint
       vec! \-> recv \-> result
     Obligation::Callable { callee, args, result, .. } ->
       mut all = vec! \-> callee
-      for a in .iter args
+      for a in args.iter ()
         all.push a
       all.push result
       all
@@ -72,30 +72,30 @@ test "a constraint always carries its provenance"
 
 test "a unify constraint reports the holes on both sides"
   c = Constraint::new (Obligation::Unify {
-    left = Ty::hole (Variable::new 0),
-    right = Ty::hole (Variable::new 1),
+    left = Ty::hole $ Variable::new 0,
+    right = Ty::hole $ Variable::new 1,
   }) (Provenance::at (0, 1) crate::reason::Reason::EquationBody)
-  assert_eq! \-> .holes c \-> vec! \-> Variable::new 0 \-> Variable::new 1
+  assert_eq! \-> c.holes () \-> vec! \-> Variable::new 0 \-> Variable::new 1
 
 test "a callable constraint reports holes from the callee, the arguments and the result"
   c = Constraint::new (Obligation::Callable {
-    callee = Ty::hole (Variable::new 0),
-    args = vec! \-> Ty::hole (Variable::new 1),
-    result = Ty::hole (Variable::new 2),
+    callee = Ty::hole $ Variable::new 0,
+    args = vec! \-> Ty::hole $ Variable::new 1,
+    result = Ty::hole $ Variable::new 2,
   }) (Provenance::at (0, 1) crate::reason::Reason::CallCallee)
-  assert_eq! \-> .holes c \-> vec! \-> Variable::new 0 \-> Variable::new 1 \-> Variable::new 2
+  assert_eq! \-> c.holes () \-> vec! \-> Variable::new 0 \-> Variable::new 1 \-> Variable::new 2
 
 test "a member constraint reports the receiver's and the result's holes"
   c = Constraint::new (Obligation::Member {
-    recv = Ty::hole (Variable::new 4),
-    name = .to_string "pos",
-    result = Ty::hole (Variable::new 5),
+    recv = Ty::hole $ Variable::new 4,
+    name = "pos".to_string (),
+    result = Ty::hole $ Variable::new 5,
   }) (Provenance::at (2, 6) crate::reason::Reason::FieldAccess)
-  assert_eq! \-> .holes c \-> vec! \-> Variable::new 4 \-> Variable::new 5
+  assert_eq! \-> c.holes () \-> vec! \-> Variable::new 4 \-> Variable::new 5
 
 test "a resolved constraint reports no holes"
   c = Constraint::new (Obligation::Unify {
     left = Ty::named "u64",
     right = Ty::named "u64",
   }) (Provenance::at (0, 3) crate::reason::Reason::LiteralKind)
-  assert! \-> .is_empty (.holes c)
+  assert! \-> c.holes ().is_empty ()

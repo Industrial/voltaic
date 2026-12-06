@@ -15,15 +15,15 @@ summed : Option<u8> -> Option<u8> -> Option<u8>
 summed ma mb = do
   a <- ma
   b <- mb
-  pure (a + b)
+  pure $ a + b
 
 present : Option<u8> -> Option<u8> -> bool
 present ma mb =
   found = do
     a <- ma
     b <- mb
-    pure (a + b)
-  .is_some found
+    pure $ a + b
+  found.is_some ()
 
 main : ()
 main =

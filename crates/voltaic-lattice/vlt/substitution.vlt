@@ -14,17 +14,17 @@ instance Substitution
   }
 
   export len : &self -> usize
-  len self = .len self.bound
+  len self = self.bound.len ()
 
   export is_empty : &self -> bool
-  is_empty self = .is_empty self.bound
+  is_empty self = self.bound.is_empty ()
 
   export get : &Variable -> &self -> Option<&Ty>
-  get v self = .get v self.bound
+  get v self = self.bound.get v
 
   export bind : Variable -> Ty -> &mut self -> ()
   bind v t self =
-    .insert v t self.bound
+    self.bound.insert v t
     ()
 
   export bound_variables : &self -> Vec<Variable>
@@ -33,28 +33,28 @@ instance Substitution
   export resolve : &Ty -> &self -> Ty
   resolve t self = case t of
     Ty::Hole v ->
-      if .get v self is Some found
+      if self.get v is Some found
         if found == t
-          .clone t
+          t.clone ()
         else
-          .resolve found self
+          self.resolve found
       else
-        .clone t
+        t.clone ()
     Ty::Con { name, args, .. } ->
       Ty::Con {
-        name = .clone name,
-        args = (args.iter ().map (\a -> .resolve a self)).collect (),
+        name = name.clone (),
+        args = (args.iter ().map (\a -> self.resolve a)).collect (),
       }
     Ty::Nil ->
       Ty::Nil
     Ty::Apply { head, args, .. } ->
-      flatten (*head) ((args.iter ().map (\a -> .resolve a self)).collect ()) self
+      flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
 
 flatten : Variable -> Vec<Ty> -> &Substitution -> Ty
-flatten head applied subst = case .resolve (&Ty::hole head) subst of
+flatten head applied subst = case subst.resolve (&Ty::hole head) of
   Ty::Con { name, args, .. } ->
     mut whole = applied
-    .extend args whole
+    whole.extend args
     Ty::Con {
       name,
       args = whole,
@@ -66,50 +66,50 @@ flatten head applied subst = case .resolve (&Ty::hole head) subst of
 
 test "a fresh substitution binds nothing"
   s = Substitution::new ()
-  assert! \-> .is_empty s
-  assert_eq! \-> .get (&Variable::new 0) s \-> None
+  assert! \-> s.is_empty ()
+  assert_eq! \-> s.get (&Variable::new 0) \-> None
 
 test "a bound variable resolves to its type"
   mut s = Substitution::new ()
-  .bind (Variable::new 0) (Ty::named "u64") s
-  assert_eq! \-> .resolve (&Ty::hole (Variable::new 0)) s \-> Ty::named "u64"
+  s.bind (Variable::new 0) (Ty::named "u64")
+  assert_eq! \-> s.resolve (&Ty::hole (Variable::new 0)) \-> Ty::named "u64"
 
 test "resolution follows a chain of bindings"
   mut s = Substitution::new ()
-  .bind (Variable::new 0) (Ty::hole (Variable::new 1)) s
-  .bind (Variable::new 1) (Ty::named "bool") s
-  assert_eq! \-> .resolve (&Ty::hole (Variable::new 0)) s \-> Ty::named "bool"
+  s.bind (Variable::new 0) (Ty::hole $ Variable::new 1)
+  s.bind (Variable::new 1) (Ty::named "bool")
+  assert_eq! \-> s.resolve (&Ty::hole (Variable::new 0)) \-> Ty::named "bool"
 
 test "resolution reaches inside a constructor's arguments"
   mut s = Substitution::new ()
-  .bind (Variable::new 0) (Ty::named "char") s
-  wrapped = Ty::applied "Option" (vec! \-> Ty::hole (Variable::new 0))
-  assert_eq! \-> .resolve (&wrapped) s \-> Ty::applied "Option" (vec! \-> Ty::named "char")
+  s.bind (Variable::new 0) (Ty::named "char")
+  wrapped = Ty::applied "Option" (vec! \-> Ty::hole $ Variable::new 0)
+  assert_eq! \-> s.resolve (&wrapped) \-> Ty::applied "Option" (vec! \-> Ty::named "char")
 
 test "an application whose head is bound flattens, its argument first"
   mut s = Substitution::new ()
-  .bind (Variable::new 0) (Ty::applied "Result" (vec! \-> Ty::named "E")) s
-  .bind (Variable::new 1) (Ty::named "u8") s
-  applied = Ty::apply (Variable::new 0) (vec! \-> Ty::hole (Variable::new 1))
-  assert_eq! \-> .resolve (&applied) s \-> Ty::applied "Result" (vec! \-> Ty::named "u8" \-> Ty::named "E")
+  s.bind (Variable::new 0) (Ty::applied "Result" (vec! \-> Ty::named "E"))
+  s.bind (Variable::new 1) (Ty::named "u8")
+  applied = Ty::apply (Variable::new 0) (vec! \-> Ty::hole $ Variable::new 1)
+  assert_eq! \-> s.resolve (&applied) \-> Ty::applied "Result" (vec! \-> Ty::named "u8" \-> Ty::named "E")
 
 test "an application whose head is another variable is renamed, not flattened"
   mut s = Substitution::new ()
-  .bind (Variable::new 0) (Ty::hole (Variable::new 3)) s
+  s.bind (Variable::new 0) (Ty::hole $ Variable::new 3)
   applied = Ty::apply (Variable::new 0) (vec! \-> Ty::named "u8")
-  assert_eq! \-> .resolve (&applied) s \-> Ty::apply (Variable::new 3) (vec! \-> Ty::named "u8")
+  assert_eq! \-> s.resolve (&applied) \-> Ty::apply (Variable::new 3) (vec! \-> Ty::named "u8")
 
 test "an application whose head is unbound stays an application"
   s = Substitution::new ()
   applied = Ty::apply (Variable::new 0) (vec! \-> Ty::named "u8")
-  assert_eq! \-> .resolve (&applied) s \-> applied
+  assert_eq! \-> s.resolve (&applied) \-> applied
 
 test "an unbound hole resolves to itself"
   s = Substitution::new ()
-  assert_eq! \-> .resolve (&Ty::hole (Variable::new 7)) s \-> Ty::hole (Variable::new 7)
+  assert_eq! \-> s.resolve (&Ty::hole (Variable::new 7)) \-> Ty::hole $ Variable::new 7
 
 test "bound variables come back in index order"
   mut s = Substitution::new ()
-  .bind (Variable::new 2) (Ty::named "u8") s
-  .bind (Variable::new 0) (Ty::named "u8") s
-  assert_eq! \-> .bound_variables s \-> vec! \-> Variable::new 0 \-> Variable::new 2
+  s.bind (Variable::new 2) (Ty::named "u8")
+  s.bind (Variable::new 0) (Ty::named "u8")
+  assert_eq! \-> s.bound_variables () \-> vec! \-> Variable::new 0 \-> Variable::new 2

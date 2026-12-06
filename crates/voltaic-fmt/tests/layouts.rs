@@ -6,13 +6,17 @@
 //!
 //! - E5 `comprehension`: tight brackets, `[x * 2 | x in xs]`.
 //! - E6 `ranges`: `0..10` and `0..=n`, except a right operand that starts with
-//!   `.`, which keeps its spaces so `0 .. .len xs` never becomes `0...len xs`.
+//!   `.`, which keeps its spaces so `0 .. .count_ones 255` never becomes
+//!   `0...count_ones 255`. Since E4, `.len xs` is printed `xs.len ()`, so the
+//!   operand that still starts with `.` is one whose receiver is a number.
 //! - C1 `else_if`: an `else` holding only an `if` is nested, never `else if`.
 //! - C2 `case_arms`: a one-expression arm is indented under `->`.
 //! - C4 `trailing_comments`: the trailing comments of one block share a column,
 //!   two spaces past the longest code line that carries one.
 
 use std::path::PathBuf;
+
+mod support;
 
 const DECISIONS: [&str; 5] = [
   "comprehension",
@@ -124,8 +128,8 @@ fn each_layout_change_preserves_the_program() {
     let before = voltaic_parser::parse_source(&source).expect("the fixture should parse");
     let after = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
     assert_eq!(
-      without_spans(&before),
-      without_spans(&after),
+      support::without_rewrites(&without_spans(&before)),
+      support::without_rewrites(&without_spans(&after)),
       "formatting {input} changed the program"
     );
   }
@@ -142,6 +146,7 @@ fn a_range_never_runs_into_a_dot_led_operand() {
   for line in code {
     assert!(!line.contains("..."), "a range ran into `...`: {line}");
   }
-  assert!(printed.contains("0 .. .len xs"), "{printed}");
+  assert!(printed.contains("0 .. .count_ones 255"), "{printed}");
+  assert!(printed.contains("0..xs.len ()"), "{printed}");
   assert!(printed.contains("0..10"), "{printed}");
 }

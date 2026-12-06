@@ -1,15 +1,15 @@
 export lean_name : &str -> String
 lean_name text =
-  plain = .unwrap_or text (.strip_prefix "r#" text)
+  plain = (text.strip_prefix "r#").unwrap_or text
   if reserved plain
     format! \-> "«#{plain}»"
   else
-    .to_string plain
+    plain.to_string ()
 
 export lean_path : &str -> String
 lean_path key =
-  parts : Vec<String> = ((.split '.' key).map lean_name).collect ()
-  .join "." parts
+  parts : Vec<String> = ((key.split '.').map lean_name).collect ()
+  parts.join "."
 
 export(crate) reserved : &str -> bool
 reserved text = case text of
@@ -38,53 +38,53 @@ reserved text = case text of
 
 export(crate) argument : &str -> String
 argument text =
-  bare = !.contains ' ' text
-  closed = .starts_with '(' text || .starts_with '"' text || .starts_with '{' text || .starts_with '[' text
+  bare = !text.contains ' '
+  closed = text.starts_with '(' || text.starts_with '"' || text.starts_with '{' || text.starts_with '['
   if bare || closed
-    .to_string text
+    text.to_string ()
   else
     format! \-> "(#{text})"
 
 export(crate) applied : &str -> &[String] -> String
 applied head parts =
-  if .is_empty parts
-    return .to_string head
+  if parts.is_empty ()
+    return head.to_string ()
   spaced : Vec<String> = (parts.iter ().map (\part -> argument part)).collect ()
   format! \-> "(#{head} #{(.join " " spaced)})"
 
 export(crate) unwrapped : &str -> String
 unwrapped text =
-  guard .and_then (\rest -> .strip_suffix ')' rest) (.strip_prefix '(' text) is Some inner else
-    return .to_string text
-  if .is_empty inner || .starts_with "← " inner || .starts_with '\n' inner
-    return .to_string text
+  guard (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') is Some inner else
+    return text.to_string ()
+  if inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n'
+    return text.to_string ()
   mut depth : usize = 0
-  for c in .chars inner
+  for c in inner.chars ()
     if c == '(' || c == '[' || c == '{'
       depth += 1
     if c == ')' || c == ']' || c == '}'
       if depth == 0
-        return .to_string text
+        return text.to_string ()
       depth -= 1
     if c == ',' && depth == 0
-      return .to_string text
-  .to_string inner
+      return text.to_string ()
+  inner.to_string ()
 
 export(crate) effectful : &str -> bool
-effectful text = .contains "← " text
+effectful text = text.contains "← "
 
 export(crate) enclosed_action : &str -> Option<String>
 enclosed_action text =
-  inner = (.strip_suffix ')' (.strip_prefix "(← " text)?)?
+  inner = ((text.strip_prefix "(← ")? .strip_suffix ')')?
   mut depth : usize = 0
-  for c in .chars inner
+  for c in inner.chars ()
     if c == '('
       depth += 1
     if c == ')'
       if depth == 0
         return None
       depth -= 1
-  Some (.to_string inner)
+  Some $ inner.to_string ()
 
 export(crate) returned : &str -> String
 returned text = case enclosed_action text of
@@ -117,7 +117,7 @@ test "escapes each segment of a path"
   assert_eq! \-> lean_path "Keyword.Type" \-> "Keyword.«Type»"
 
 test "recognises one enclosed action"
-  assert_eq! \-> enclosed_action "(← Voltaic.add a b)" \-> Some (String::from "Voltaic.add a b")
+  assert_eq! \-> enclosed_action "(← Voltaic.add a b)" \-> Some $ String::from "Voltaic.add a b"
 
 test "declines two actions side by side"
   assert_eq! \-> enclosed_action "(← a) + (← b)" \-> None

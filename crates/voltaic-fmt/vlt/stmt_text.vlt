@@ -18,39 +18,39 @@ stmt_text stmt indent source = stmts_text (std::slice::from_ref stmt) indent sou
 export(crate) stmts_text : &[Stmt] -> usize -> &str -> String
 stmts_text stmts indent source =
   lines : Vec<(String, Option<String>)> = (stmts.iter ().map (\stmt -> stmt_parts stmt indent source)).collect ()
-  aligned_text (&lines)
+  aligned_text $ &lines
 
 export(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
 stmt_parts stmt indent source =
   guard &stmt.expr is Expr::Item { item, .. } else
     mut lines : Vec<String> = Vec::new ()
     for trivium in &stmt.leading
-      .push (trivia_text trivium indent) lines
-    .push (format! \-> "#{(indent_text indent)}#{(code_text (&stmt.expr) indent source)}") lines
-    return (.join "\n" lines, comment_text (&stmt.trailing))
+      lines.push (trivia_text trivium indent)
+    lines.push (format! \-> "#{(indent_text indent)}#{(code_text (&stmt.expr) indent source)}")
+    return (lines.join "\n", comment_text $ &stmt.trailing)
   (item_text item indent source, None)
 
 export(crate) comment_text : &Option<Trivia> -> Option<String>
-comment_text trailing = .map (\t -> .to_string (.trim_start (trivia_text t 0))) (.as_ref trailing)
+comment_text trailing = trailing.as_ref ().map (\t -> (trivia_text t 0).trim_start ().to_string ())
 
 export(crate) aligned_text : &[(String, Option<String>)] -> String
 aligned_text lines =
   mut widest = 0
   for line in lines
-    if .is_some line.1
-      widest := .max widest (last_width (&line.0))
+    if line.1.is_some ()
+      widest := (last_width $ &line.0).max widest
   parts : Vec<String> = (lines.iter ().map (\line -> case &line.1 of
     Some comment ->
-      gap = .repeat (widest + 2 - last_width (&line.0)) " "
+      gap = " ".repeat (widest + 2 - last_width (&line.0))
       format! \-> "#{line.0}#{gap}#{comment}"
     None ->
-      .clone line.0)).collect ()
-  .join "\n" parts
+      line.0.clone ())).collect ()
+  parts.join "\n"
 
 export(crate) last_width : &str -> usize
 last_width text =
-  last = .unwrap_or "" (.next (.rsplit '\n' text))
-  .count (.chars last)
+  last = (text.rsplit '\n').next ().unwrap_or ""
+  last.chars ().count ()
 
 export(crate) binding_text : &Binding -> usize -> &str -> String
 binding_text binding indent source =
@@ -70,10 +70,10 @@ binding_text binding indent source =
       "=\n"
     _ ->
       "= "
-  pattern = pattern_text (&binding.pattern)
+  pattern = pattern_text $ &binding.pattern
   value = expr_text (&binding.value) 0 indent source
   fallback = case &binding.r#otherwise of
-    Some block | .len block.stmts == 1 ->
+    Some block | block.stmts.len () == 1 ->
       format! \-> " else #{(inline_body block indent source)}"
     Some block ->
       format! \-> " else\n#{(block_text block (indent + 1) source)}"
@@ -87,7 +87,7 @@ block_text block indent source = stmts_text (&block.stmts) indent source
 export(crate) case_arms_text : &[CaseArm] -> usize -> &str -> String
 case_arms_text arms indent source =
   lines : Vec<(String, Option<String>)> = (arms.iter ().map (\arm -> case_arm_parts arm indent source)).collect ()
-  aligned_text (&lines)
+  aligned_text $ &lines
 
 export(crate) case_arm_parts : &CaseArm -> usize -> &str -> (String, Option<String>)
 case_arm_parts arm indent source =
@@ -102,18 +102,18 @@ case_arm_parts arm indent source =
     None ->
       String::new ()
   pad = indent_text indent
-  pattern = pattern_text (&arm.pattern)
+  pattern = pattern_text $ &arm.pattern
   mut lines : Vec<String> = Vec::new ()
   for trivium in &arm.leading
-    .push (trivia_text trivium indent) lines
+    lines.push (trivia_text trivium indent)
   head = format! \-> "#{pad}#{pattern}#{ty}#{r#guard} ->"
   arm_text = case &arm.body of
     Expr::Block { label = None, body, .. } ->
       format! \-> "#{head}\n#{(block_text body (indent + 1) source)}"
     body ->
       format! \-> "#{head}\n#{(indent_text (indent + 1))}#{(expr_text body 0 (indent + 1) source)}"
-  .push arm_text lines
-  (.join "\n" lines, comment_text (&arm.trailing))
+  lines.push arm_text
+  (lines.join "\n", comment_text $ &arm.trailing)
 
 export(crate) code_text : &Expr -> usize -> &str -> String
 code_text expr indent source =
@@ -136,7 +136,7 @@ code_text expr indent source =
         None ->
           format! \-> "<- #{(expr_text value 0 indent source)}"
     Expr::Assign { target, op, value, .. } ->
-      sigil = op.map_or ":" (\o -> .voltaic_text o)
+      sigil = op.map_or ":" (\o -> o.voltaic_text ())
       format! \-> "#{(expr_text target 0 indent source)} #{sigil}= #{(expr_text value 0 indent source)}"
     Expr::Guard { pattern, source = r#from, r#otherwise, .. } ->
       format! \-> "guard #{(expr_text r#from 0 indent source)} is #{(pattern_text pattern)} else\n#{(block_text r#otherwise inner source)}"
@@ -151,10 +151,10 @@ code_text expr indent source =
     Expr::Break { label, value, .. } ->
       mut out = String::from "break"
       if label is Some name
-        .push_str (&format! \-> " '#{name}") out
+        out.push_str (&format! \-> " '#{name}")
       if value is Some value
-        .push ' ' out
-        .push_str (&expr_text value 0 indent source) out
+        out.push ' '
+        out.push_str (&expr_text value 0 indent source)
       out
     Expr::Continue { label, .. } ->
       case label of
@@ -167,16 +167,17 @@ code_text expr indent source =
 
 export(crate) condition_text : &Condition -> usize -> &str -> String
 condition_text condition indent source =
-  required = if .len condition.operands == 1
-    0
-  else
-    10
+  required = case condition.operands.as_slice () of
+    [ConditionOperand::Expr _] ->
+      0
+    _ ->
+      10
   parts : Vec<String> = (condition.operands.iter ().map (\operand -> case operand of
     ConditionOperand::Expr expr ->
       expr_text expr required indent source
     ConditionOperand::Pattern { pattern, source = from } ->
       format! \-> "#{(expr_text from required indent source)} is #{(pattern_text pattern)}")).collect ()
-  .join " && " parts
+  parts.join " && "
 
 export(crate) else_text : &Option<Block> -> usize -> &str -> String
 else_text r#otherwise indent source =
@@ -185,7 +186,7 @@ else_text r#otherwise indent source =
   format! \-> "\n#{(indent_text indent)}else\n#{(block_text block (indent + 1) source)}"
 
 export(crate) indent_text : usize -> String
-indent_text indent = .repeat indent "  "
+indent_text indent = "  ".repeat indent
 
 export(crate) label_text : &Option<String> -> String
 label_text label = case label of
@@ -200,7 +201,7 @@ trivia_text trivium indent =
   case trivium.kind of
     TriviaKind::BlankLines ->
       String::new ()
-    TriviaKind::LineComment | trivium.span.1 - trivium.span.0 == 2 + .len trivium.text ->
+    TriviaKind::LineComment | trivium.span.1 - trivium.span.0 == 2 + trivium.text.len () ->
       format! \-> "#{pad}--#{trivium.text}"
     TriviaKind::LineComment ->
       with_marker (&pad) "--" (&trivium.text)
@@ -217,7 +218,7 @@ trivia_text trivium indent =
 
 export(crate) with_marker : &str -> &str -> &str -> String
 with_marker pad marker text =
-  if .is_empty text
+  if text.is_empty ()
     format! \-> "#{pad}#{marker}"
   else
     format! \-> "#{pad}#{marker} #{text}"

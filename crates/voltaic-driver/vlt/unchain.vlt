@@ -33,8 +33,8 @@ data Chain {
 
 export(crate) unchain_fn : &mut FnDecl -> ()
 unchain_fn f =
-  returns_vec = .is_some_and (\ret -> .starts_with "Vec<" (.trim ret.text)) (.as_ref f.sig.ret)
-  for clause in .iter_mut f.clauses
+  returns_vec = f.sig.ret.as_ref ().is_some_and (\ret -> ret.text.trim ().starts_with "Vec<")
+  for clause in f.clauses.iter_mut ()
     if &mut clause.body is ClauseBody::Plain block
       unchain_block block returns_vec
   ()
@@ -42,15 +42,15 @@ unchain_fn f =
 unchain_block : &mut Block -> bool -> ()
 unchain_block block returns_vec =
   old = std::mem::take $ &mut block.stmts
-  count = .len old
+  count = old.len ()
   mut fresh : Vec<Stmt> = Vec::new ()
   for pair in old.into_iter ().enumerate ()
     at_tail = returns_vec && pair.0 + 1 == count
     case replacement (&pair.1) at_tail of
       Some stmts ->
-        .extend stmts fresh
+        fresh.extend stmts
       None ->
-        .push pair.1 fresh
+        fresh.push pair.1
   block.stmts := fresh
   ()
 
@@ -59,28 +59,28 @@ replacement stmt at_tail = case &stmt.expr of
   Expr::Binding binding ->
     if !wants_vec binding
       return None
-    chain = (chain_of (&binding.value))?
-    Some (looped chain stmt.span (Some binding))
+    chain = (chain_of $ &binding.value)?
+    Some $ looped chain stmt.span (Some binding)
   other ->
     if !at_tail
       return None
     chain = (chain_of other)?
-    Some (looped chain stmt.span None)
+    Some $ looped chain stmt.span None
 
 wants_vec : &Binding -> bool
 wants_vec binding =
-  typed = .is_some_and (\ty -> .starts_with "Vec<" (.trim ty.text)) (.as_ref binding.ty)
+  typed = binding.ty.as_ref ().is_some_and (\ty -> ty.text.trim ().starts_with "Vec<")
   simple = case &binding.pattern of
     Pattern::Binding _ ->
       true
     _ ->
       false
-  typed && simple && .is_none binding.r#otherwise
+  typed && simple && binding.r#otherwise.is_none ()
 
 chain_of : &Expr -> Option<Chain>
 chain_of expr =
-  outer = (method_call (bare expr))?
-  if outer.0 != "collect" || !.is_empty (real outer.2)
+  outer = (method_call $ bare expr)?
+  if outer.0 != "collect" || !(real outer.2).is_empty ()
     return None
   mut stages : Vec<Stage> = Vec::new ()
   mut current = bare outer.1
@@ -93,34 +93,34 @@ chain_of expr =
       return None
     guard bare function is Expr::Lambda { params, body, .. } else
       return None
-    guard .as_slice params is [param] else
+    guard params.as_slice () is [param] else
       return None
-    if .is_some param.ty || leaves body
+    if param.ty.is_some () || leaves body
       return None
-    binder = .clone param.name
+    binder = param.name.clone ()
     if inner.0 == "filter"
-      .push (Stage::Keep {
+      stages.push (Stage::Keep {
         binder,
-        check = .clone (.as_ref body),
-      }) stages
+        check = body.as_ref ().clone (),
+      })
     else
-      .push (Stage::Turn {
+      stages.push (Stage::Turn {
         binder,
-        value = .clone (.as_ref body),
-      }) stages
+        value = body.as_ref ().clone (),
+      })
     current := bare inner.1
-  if .is_empty stages
+  if stages.is_empty ()
     return None
-  .reverse stages
+  stages.reverse ()
   Some (Chain {
-    source = .clone current,
+    source = current.clone (),
     stages,
   })
 
 leaves : &Expr -> bool
 leaves body =
   shown = format! \-> "#{body:?}"
-  .contains "Try {" shown || .contains "Return {" shown || .contains "Await {" shown || .contains "Break {" shown || .contains "Continue {" shown
+  shown.contains "Try {" || shown.contains "Return {" || shown.contains "Await {" || shown.contains "Break {" || shown.contains "Continue {"
 
 bare : &Expr -> &Expr
 bare expr = case expr of
@@ -132,27 +132,27 @@ bare expr = case expr of
 real : &[Expr] -> &[Expr]
 real args = case args of
   [Expr::Unit { .. }] ->
-    (.split_at 0 args).0
+    (args.split_at 0).0
   other ->
     other
 
 method_call : &Expr -> Option<(&str, &Expr, &[Expr])>
 method_call expr = case expr of
   Expr::Dot { recv, name, args, .. } ->
-    Some (.as_str name.text, .as_ref recv, .as_slice args)
+    Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
   Expr::Call { callee, args, .. } ->
     guard bare callee is Expr::MethodRef { name, .. } else
       return None
-    split = (.split_last args)?
-    Some (.as_str name.text, split.0, split.1)
+    split = args.split_last ()?
+    Some (name.text.as_str (), split.0, split.1)
   _ ->
     None
 
 looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt>
 looped chain at binding =
   body = stage_block (&chain.stages) 0 (named ITEM at) at
-  opening = stmt (Expr::Binding (Box::new (Binding {
-    pattern = Pattern::Binding (ident OUT at),
+  opening = stmt (Expr::Binding $ Box::new (Binding {
+    pattern = Pattern::Binding $ ident OUT at,
     ty = None,
     value = call (path "Vec::new" at) (Expr::Unit {
       span = at,
@@ -160,7 +160,7 @@ looped chain at binding =
     is_mut = true,
     r#otherwise = None,
     span = at,
-  }))) at
+  })) at
   walk = stmt (Expr::For {
     binder = ident ITEM at,
     source = Box::new chain.source,
@@ -170,23 +170,23 @@ looped chain at binding =
   }) at
   closing = case binding of
     Some held ->
-      stmt (Expr::Binding (Box::new (Binding {
-        pattern = .clone held.pattern,
-        ty = .clone held.ty,
+      stmt (Expr::Binding $ Box::new (Binding {
+        pattern = held.pattern.clone (),
+        ty = held.ty.clone (),
         value = named OUT at,
         is_mut = held.is_mut,
         r#otherwise = None,
         span = at,
-      }))) at
+      })) at
     None ->
       stmt (named OUT at) at
   vec! \-> opening \-> walk \-> closing
 
 stage_block : &[Stage] -> usize -> Expr -> Span -> Block
-stage_block stages index current at = case .get index stages of
+stage_block stages index current at = case stages.get index of
   None ->
     pushed = Expr::Dot {
-      recv = Box::new (named OUT at),
+      recv = Box::new $ named OUT at,
       name = ident "push" at,
       args = vec! \-> current,
       span = at,
@@ -195,12 +195,12 @@ stage_block stages index current at = case .get index stages of
   Some (Stage::Keep { binder, check }) ->
     borrowed = Expr::Unary {
       op = UnaryOp::Ref,
-      operand = Box::new (.clone current),
+      operand = Box::new $ current.clone (),
       span = at,
     }
     inner = stage_block stages (index + 1) current at
     guarded = Expr::If {
-      condition = Condition::plain (.clone check),
+      condition = Condition::plain $ check.clone (),
       then_block = inner,
       r#otherwise = None,
       span = at,
@@ -209,19 +209,19 @@ stage_block stages index current at = case .get index stages of
   Some (Stage::Turn { binder, value }) ->
     step = format! \-> "__vlt_step_#{index}"
     inner = stage_block stages (index + 1) (named (&step) at) at
-    mut stmts : Vec<Stmt> = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (.clone value) at) at
-    .extend inner.stmts stmts
+    mut stmts : Vec<Stmt> = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (value.clone ()) at) at
+    stmts.extend inner.stmts
     block stmts at
 
 bound : &Ident -> Expr -> Span -> Expr
-bound binder value at = Expr::Binding (Box::new (Binding {
-  pattern = Pattern::Binding (.clone binder),
+bound binder value at = Expr::Binding $ Box::new (Binding {
+  pattern = Pattern::Binding $ binder.clone (),
   ty = None,
   value,
   is_mut = false,
   r#otherwise = None,
   span = at,
-}))
+})
 
 block : Vec<Stmt> -> Span -> Block
 block stmts at = Block {
@@ -239,16 +239,16 @@ stmt expr at = Stmt {
 
 ident : &str -> Span -> Ident
 ident text at = Ident {
-  text = .to_string text,
+  text = text.to_string (),
   span = at,
 }
 
 named : &str -> Span -> Expr
-named text at = Expr::Ident (ident text at)
+named text at = Expr::Ident $ ident text at
 
 path : &str -> Span -> Expr
 path text at = Expr::Path {
-  text = .to_string text,
+  text = text.to_string (),
   span = at,
 }
 

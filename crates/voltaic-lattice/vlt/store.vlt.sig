@@ -1,10 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
 new : Store
 fresh : Store -> Variable ! mut self @ self unique
-fresh_hole : Store -> Ty ! mut self @ self owned
+fresh_hole : Store -> Ty ! mut self @ self unique
 push : Obligation -> Provenance -> Store -> usize ! none @ obligation shared, provenance shared, self shared
-require : Obligation -> Span -> Reason -> Store -> usize ! none @ obligation owned, span owned, reason owned, self owned
-require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ parent owned, obligation owned, span owned, reason owned, self owned
+require : Obligation -> Span -> Reason -> Store -> usize ! none @ obligation owned, span owned, reason owned, self shared
+require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ parent owned, obligation owned, span owned, reason owned, self shared
 len : Store -> usize @ self shared
 is_empty : Store -> bool @ self shared
 variables : Store -> u32 @ self shared

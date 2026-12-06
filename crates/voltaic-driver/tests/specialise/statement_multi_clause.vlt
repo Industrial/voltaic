@@ -19,7 +19,7 @@ added 0 ma _ = do
 added n ma mb = do
   a <- ma
   b <- mb
-  pure (n + a + b)
+  pure $ n + a + b
 
 paired : Monad m => u8 -> m<u8> -> m<u8> -> m<u8>
 paired 0 ma _ = do
@@ -28,7 +28,7 @@ paired 0 ma _ = do
 paired n ma mb = do
   a <- ma
   b <- mb
-  pure (n + a + b)
+  pure $ n + a + b
 
 main : ()
 main =

@@ -1,0 +1,8 @@
+-- F5 inside a macro's arguments. A `$` whose argument reaches right, such as
+-- another macro, is bracketed when an argument follows it.
+
+dollar_macro_argument : i32 -> Vec<Option<String>>
+dollar_macro_argument n =
+  last = vec! \-> None \-> Some (format! \-> "#{n}")
+  first = vec! \-> Some (format! \-> "#{n}") \-> None
+  vec! \-> Some (n.to_string ()) \-> None

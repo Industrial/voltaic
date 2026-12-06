@@ -8,11 +8,11 @@ throughput source runs =
   started = Instant::now ()
   for _run in 0..runs
     _dropped = transpile source
-  total = .elapsed started
-  mean = total / .max 1 runs
+  total = started.elapsed ()
+  mean = total / runs.max 1
   (total, mean)
 
 export(crate) transpile : &str -> Option<String>
 transpile source =
-  program = (.ok (voltaic_parser::parse_source source))?
-  Some $ voltaic_emit::emit (&program)
+  program = (voltaic_parser::parse_source source).ok ()?
+  Some $ voltaic_emit::emit $ &program

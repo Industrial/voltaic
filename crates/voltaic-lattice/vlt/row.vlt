@@ -18,7 +18,7 @@ instance Row
   export single : Effect -> Self
   single effect =
     mut effects = BTreeSet::new ()
-    .insert effect effects
+    effects.insert effect
     Row {
       effects,
     }
@@ -27,39 +27,39 @@ instance Row
   from_effects every =
     mut effects = BTreeSet::new ()
     for e in every
-      .insert e effects
+      effects.insert e
     Row {
       effects,
     }
 
   export is_empty : &self -> bool
-  is_empty self = .is_empty self.effects
+  is_empty self = self.effects.is_empty ()
 
   export len : &self -> usize
-  len self = .len self.effects
+  len self = self.effects.len ()
 
   export holds : &Effect -> &self -> bool
-  holds effect self = .contains effect self.effects
+  holds effect self = self.effects.contains effect
 
   export effects : &self -> Vec<&Effect>
   effects self = self.effects.iter ().collect ()
 
   export join : &Row -> &self -> Row
   join other self =
-    mut effects = .clone self.effects
-    for e in .iter other.effects
-      .insert (.clone e) effects
+    mut effects = self.effects.clone ()
+    for e in other.effects.iter ()
+      effects.insert (e.clone ())
     Row {
       effects,
     }
 
   export is_subrow_of : &Row -> &self -> bool
-  is_subrow_of other self = .is_subset (&other.effects) self.effects
+  is_subrow_of other self = self.effects.is_subset (&other.effects)
 
   export without : &Effect -> &self -> Row
   without effect self =
-    mut effects = .clone self.effects
-    .remove effect effects
+    mut effects = self.effects.clone ()
+    effects.remove effect
     Row {
       effects,
     }
@@ -67,87 +67,87 @@ instance Row
   export discharge_fallible : &self -> Row
   discharge_fallible self =
     mut effects = BTreeSet::new ()
-    for e in .iter self.effects
-      if !.is_fallible e
-        .insert (.clone e) effects
+    for e in self.effects.iter ()
+      if !e.is_fallible ()
+        effects.insert (e.clone ())
     Row {
       effects,
     }
 
   export fallible : &self -> Vec<&Effect>
-  fallible self = (self.effects.iter ().filter (\e -> .is_fallible e)).collect ()
+  fallible self = (self.effects.iter ().filter (\e -> e.is_fallible ())).collect ()
 
 instance Display Row
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
-    if .is_empty self
+    if self.is_empty ()
       return write! \-> f \-> "pure"
-    shown = (self.effects.iter ().map (\e -> .to_string e)).collect () : Vec<String>
+    shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec<String>
     write! \-> f \-> "#{(.join " + " (.as_slice shown))}"
 
 test "the pure row holds nothing"
   r = Row::empty ()
-  assert! \-> .is_empty r
-  assert_eq! \-> .len r \-> 0
-  assert_eq! \-> .to_string r \-> "pure"
+  assert! \-> r.is_empty ()
+  assert_eq! \-> r.len () \-> 0
+  assert_eq! \-> r.to_string () \-> "pure"
 
 test "a single-effect row holds exactly that effect"
   r = Row::single Effect::Performs
-  assert! \-> .holds (&Effect::Performs) r
-  assert! \-> !.holds (&Effect::Suspends) r
-  assert_eq! \-> .to_string r \-> "io"
+  assert! \-> r.holds (&Effect::Performs)
+  assert! \-> !r.holds (&Effect::Suspends)
+  assert_eq! \-> r.to_string () \-> "io"
 
 test "join is union and is idempotent"
   a = Row::single Effect::Performs
   b = Row::single Effect::Suspends
-  joined = .join (&b) a
-  assert_eq! \-> .len joined \-> 2
-  assert_eq! \-> .join (&joined) joined \-> joined
+  joined = a.join (&b)
+  assert_eq! \-> joined.len () \-> 2
+  assert_eq! \-> joined.join (&joined) \-> joined
 
 test "join is commutative"
   a = Row::single Effect::Performs
   b = Row::single Effect::Suspends
-  assert_eq! \-> .join (&b) a \-> .join (&a) b
+  assert_eq! \-> a.join (&b) \-> b.join (&a)
 
 test "the pure row is the identity for join"
   a = Row::single Effect::Panics
-  assert_eq! \-> .join (&Row::empty ()) a \-> a
-  assert_eq! \-> .join (&a) (Row::empty ()) \-> a
+  assert_eq! \-> a.join (&Row::empty ()) \-> a
+  assert_eq! \-> (Row::empty ()).join (&a) \-> a
 
 test "a row is a subrow of its join with anything"
   a = Row::single Effect::Performs
-  joined = .join (&Row::single Effect::Suspends) a
-  assert! \-> .is_subrow_of (&joined) a
-  assert! \-> !.is_subrow_of (&a) joined
+  joined = a.join (&Row::single Effect::Suspends)
+  assert! \-> a.is_subrow_of (&joined)
+  assert! \-> !joined.is_subrow_of (&a)
 
 test "the pure row is a subrow of every row"
-  assert! \-> .is_subrow_of (&Row::single Effect::Panics) (Row::empty ())
-  assert! \-> .is_subrow_of (&Row::empty ()) (Row::empty ())
+  assert! \-> (Row::empty ()).is_subrow_of (&Row::single Effect::Panics)
+  assert! \-> (Row::empty ()).is_subrow_of (&Row::empty ())
 
 test "a duplicate effect does not grow the row"
-  r = Row::from_effects (vec! \-> Effect::Performs \-> Effect::Performs \-> Effect::Suspends)
-  assert_eq! \-> .len r \-> 2
+  r = Row::from_effects $ vec! \-> Effect::Performs \-> Effect::Performs \-> Effect::Suspends
+  assert_eq! \-> r.len () \-> 2
 
 test "discharging the fallible effects leaves the rest"
-  r = Row::from_effects (vec! \-> Effect::Fails (crate::ty::Ty::named "String") \-> Effect::Absent \-> Effect::Performs)
-  left = .discharge_fallible r
-  assert_eq! \-> .len left \-> 1
-  assert! \-> .holds (&Effect::Performs) left
+  r = Row::from_effects $ vec! \-> Effect::Fails $ crate::ty::Ty::named "String" \-> Effect::Absent \-> Effect::Performs
+  left = r.discharge_fallible ()
+  assert_eq! \-> left.len () \-> 1
+  assert! \-> left.holds (&Effect::Performs)
 
 test "removing an effect it does not hold changes nothing"
   r = Row::single Effect::Performs
-  assert_eq! \-> .without (&Effect::Suspends) r \-> r
+  assert_eq! \-> r.without (&Effect::Suspends) \-> r
 
 test "the fallible effects are reported separately"
-  r = Row::from_effects (vec! \-> Effect::Fails (crate::ty::Ty::named "String") \-> Effect::Performs)
-  assert_eq! \-> .len (.fallible r) \-> 1
+  r = Row::from_effects $ vec! \-> Effect::Fails $ crate::ty::Ty::named "String" \-> Effect::Performs
+  assert_eq! \-> r.fallible ().len () \-> 1
 
 test "a row cannot exceed the alphabet, which is the clause-5 bound"
-  every = Row::from_effects (vec! \-> Effect::Fails (crate::ty::Ty::named "String") \-> Effect::Absent \-> Effect::Suspends \-> Effect::Performs \-> Effect::Mutates (.to_string "self") \-> Effect::Panics \-> Effect::Diverges)
-  assert_eq! \-> .len every \-> crate::effect::ALPHABET
-  assert! \-> .is_subrow_of (&every) (Row::single Effect::Performs) \-> "every row is a subrow of the full one"
-  assert_eq! \-> .join (&every) every \-> every \-> "the full row is the top of the lattice"
+  every = Row::from_effects $ vec! \-> Effect::Fails $ crate::ty::Ty::named "String" \-> Effect::Absent \-> Effect::Suspends \-> Effect::Performs \-> Effect::Mutates $ "self".to_string () \-> Effect::Panics \-> Effect::Diverges
+  assert_eq! \-> every.len () \-> crate::effect::ALPHABET
+  assert! \-> (Row::single Effect::Performs).is_subrow_of (&every) \-> "every row is a subrow of the full one"
+  assert_eq! \-> every.join (&every) \-> every \-> "the full row is the top of the lattice"
 
 test "a row prints its effects in a stable order"
-  r = Row::from_effects (vec! \-> Effect::Performs \-> Effect::Suspends)
-  assert_eq! \-> .to_string r \-> .to_string (Row::from_effects (vec! \-> Effect::Suspends \-> Effect::Performs))
+  r = Row::from_effects $ vec! \-> Effect::Performs \-> Effect::Suspends
+  assert_eq! \-> r.to_string () \-> (Row::from_effects $ vec! \-> Effect::Suspends \-> Effect::Performs).to_string ()

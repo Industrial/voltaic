@@ -8,16 +8,16 @@ export(crate) check_command : &[String] -> Result<(), String>
 check_command args =
   parsed = (parse_build_args args)?
   if parsed.verifiable
-    return Err (String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering")
+    return Err $ String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
   shown = parsed.input.display ().to_string ()
-  source = (.map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}") (std::fs::read_to_string (&parsed.input)))?
+  source = ((std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
 
   outcome = (voltaic_driver::check (&parsed.input) (&source))?
   report (&outcome) parsed.plain
 
 export(crate) report : &CheckOutcome -> bool -> Result<(), String>
 report outcome plain =
-  if .is_empty outcome.diagnostics
+  if outcome.diagnostics.is_empty ()
     return Ok ()
   rendered = voltaic_diag::render (&outcome.diagnostics) plain
   if outcome.failed
@@ -32,9 +32,9 @@ fmt_command args =
 
   for path in &parsed.inputs
     shown = path.display ().to_string ()
-    source = (.map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
+    source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
 
-    program = (.map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain) (voltaic_parser::parse_source (&source)))?
+    program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain))?
 
     formatted = voltaic_fmt::format (&program) (&source)
     if !parsed.check
@@ -45,12 +45,12 @@ fmt_command args =
     if parsed.check
       unformatted.push shown
     else
-      (.map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}") (std::fs::write path (&formatted)))?
+      ((std::fs::write path (&formatted)).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}"))?
 
-  if .is_empty unformatted
+  if unformatted.is_empty ()
     return Ok ()
   indented : Vec<String> = (unformatted.iter ().map (\p -> format! \-> "  #{p}")).collect ()
-  listed = .join "\n" indented
+  listed = indented.join "\n"
   Err $ format! \-> "error: not formatted:\n#{listed}\nrun `voltaic fmt` on them\n"
 
 export(crate) data FmtArgs {
@@ -67,20 +67,20 @@ parse_fmt_args args =
   mut plain = false
 
   for arg in args
-    case .as_str arg of
+    case arg.as_str () of
       "--check" ->
         check := true
       "--plain" ->
         plain := true
-      flag | .starts_with '-' flag ->
+      flag | flag.starts_with '-' ->
         help = usage ()
-        return Err (format! \-> "error: unknown flag `#{flag}`\n\n#{help}")
+        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
       path ->
         inputs.push (PathBuf::from path)
 
-  if .is_empty inputs
+  if inputs.is_empty ()
     help = usage ()
-    return Err (format! \-> "error: fmt needs at least one .vlt\n\n#{help}")
+    return Err $ format! \-> "error: fmt needs at least one .vlt\n\n#{help}"
 
   Ok (FmtArgs {
     inputs,

@@ -2,7 +2,7 @@
 enter : MethodTable -> MethodScope @ table shared
 is_method : Span -> bool @ at shared
 drop : MethodScope -> () @ self shared
-from_spans : &[Span] -> MethodTable @ every owned
+from_spans : &[Span] -> MethodTable @ every shared
 holds : Span -> MethodTable -> bool @ at shared, self shared
 len : MethodTable -> usize @ self shared
 is_empty : MethodTable -> bool @ self shared

@@ -1,0 +1,13 @@
+-- F5 does not reach the first element of a list, a comprehension or an array
+-- repeat. The parser reads that element above `|`, where `$` is not an
+-- operator, so `[twice $ n, 1]` would not parse.
+
+twice : i32 -> i32
+twice n = n * 2
+
+dollar_list_head : Vec<i32> -> i32 -> usize
+dollar_list_head xs n =
+  listed = [twice (twice n), twice $ twice n]
+  made = [twice (twice x) | x in xs]
+  repeated = [twice (twice n); 3]
+  listed.len () + made.len () + repeated.len ()

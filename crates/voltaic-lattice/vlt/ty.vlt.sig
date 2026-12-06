@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 hole : Variable -> Ty @ v owned
-named : &str -> Ty @ name owned
-applied : &str -> Vec<Ty> -> Ty @ name owned, args shared
+named : &str -> Ty @ name shared
+applied : &str -> Vec<Ty> -> Ty @ name shared, args shared
 apply : Variable -> Vec<Ty> -> Ty @ head shared, args shared
 arrow : Ty -> Ty -> Ty @ from shared, to shared
 unit : Ty
@@ -10,7 +10,7 @@ is_resolved : Ty -> bool @ self shared
 holes : Ty -> Vec<Variable> @ self shared
 collect_holes : &mut Vec<Variable> -> Ty -> () @ out shared, self shared
 congruent : &Ty -> &Ty -> bool @ left shared, right shared
-same_name : &str -> &str -> bool @ left shared, right owned
+same_name : &str -> &str -> bool @ left shared, right shared
 fmt : Ty -> &mut Formatter<'_> -> Result @ self shared, f shared
 ARROW : &str
 Ty.0 field

@@ -21,7 +21,7 @@ instance ParseError
   expected message span =
     ParseError {
       code = Code::ExpectedToken,
-      message = .into message,
+      message = message.into (),
       span,
       help = None,
     }
@@ -30,7 +30,7 @@ instance ParseError
   r#with code message span =
     ParseError {
       code,
-      message = .into message,
+      message = message.into (),
       span,
       help = None,
     }
@@ -39,9 +39,9 @@ instance ParseError
   with_help code message help span =
     ParseError {
       code,
-      message = .into message,
+      message = message.into (),
       span,
-      help = Some (.into help),
+      help = Some $ help.into (),
     }
 
 export data ParseFailure
@@ -59,16 +59,16 @@ nesting_depth toks =
     case token.kind of
       TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
         depth += 1
-        deepest := .max depth deepest
+        deepest := deepest.max depth
       TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth := .saturating_sub 1 depth
+        depth := depth.saturating_sub 1
       _ ->
         ()
   deepest
 
 export(crate) above_bitor : u8
 above_bitor =
-  found = .expect "`|` is in the precedence table" $ binary_power (&TokenKind::Or)
+  found = .expect "`|` is in the precedence table" $ binary_power $ &TokenKind::Or
   found.1 + 1
 
 export(crate) binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)>
@@ -126,12 +126,12 @@ binary_power kind =
       BinaryOp::ComposeBack
     _ ->
       return None
-  left = .power op
+  left = op.power ()
   Some (op, left, left + 1)
 
 #[cfg(test)]
 power : TokenKind -> u8
-power kind = (.expect "should have a precedence" (binary_power (&kind))).1
+power kind = ((binary_power $ &kind).expect "should have a precedence").1
 
 test "precedence follows rust"
   assert! \-> power TokenKind::Star > power TokenKind::Plus
@@ -152,26 +152,26 @@ test "unary and postfix bind tighter than any binary"
 
 test "binary operators are left associative"
   for kind in [TokenKind::Plus, TokenKind::Star, TokenKind::Pipe]
-    rung = .expect "should have a precedence" $ binary_power (&kind)
+    rung = .expect "should have a precedence" $ binary_power $ &kind
     assert_eq! \-> rung.2 \-> rung.1 + 1 \-> "#{kind:?} should be left-associative"
 
 test "a non operator has no precedence"
-  assert! \-> .is_none (binary_power (&TokenKind::Ident (.into "x")))
-  assert! \-> .is_none (binary_power (&TokenKind::Newline))
+  assert! \-> (binary_power $ &TokenKind::Ident ("x".into ())).is_none ()
+  assert! \-> (binary_power $ &TokenKind::Newline).is_none ()
 
 test "the powers come from the operator"
   for kind in [TokenKind::Pipe, TokenKind::Coalesce, TokenKind::OrOr, TokenKind::EqEq, TokenKind::Plus, TokenKind::Percent]
-    rung = .expect "should have a precedence" $ binary_power (&kind)
-    assert_eq! \-> rung.1 \-> .power rung.0 \-> "#{kind:?} reports a power of its own"
-    assert_eq! \-> rung.2 \-> .power rung.0 + 1
+    rung = .expect "should have a precedence" $ binary_power $ &kind
+    assert_eq! \-> rung.1 \-> rung.0.power () \-> "#{kind:?} reports a power of its own"
+    assert_eq! \-> rung.2 \-> rung.0.power () + 1
 
 test "maps tokens to their operators"
-  assert_eq! \-> .map (\pair -> pair.0) (binary_power (&TokenKind::Plus)) \-> Some BinaryOp::Add
-  assert_eq! \-> .map (\pair -> pair.0) (binary_power (&TokenKind::DotDot)) \-> Some BinaryOp::Range \-> "`..` is exclusive (doc 03 §4.2)"
+  assert_eq! \-> (binary_power $ &TokenKind::Plus).map (\pair -> pair.0) \-> Some BinaryOp::Add
+  assert_eq! \-> (binary_power $ &TokenKind::DotDot).map (\pair -> pair.0) \-> Some BinaryOp::Range \-> "`..` is exclusive (doc 03 §4.2)"
 
 export(crate) const PREFIX_POWER : u8 = 25
 
 export parse_source : &str -> Result<Program, ParseFailure>
 parse_source src =
-  toks = (.map_err ParseFailure::Lex (voltaic_lexer::lex src))?
-  .map_err ParseFailure::Parse $ parse (&toks) (.len src)
+  toks = ((voltaic_lexer::lex src).map_err ParseFailure::Lex)?
+  .map_err ParseFailure::Parse $ parse (&toks) (src.len ())

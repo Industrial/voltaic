@@ -21,22 +21,22 @@ diagnostic_from_voltaic diagnostic =
     Severity::Warning ->
       "warning"
   Diagnostic {
-    code = .text diagnostic.code,
-    severity = .to_string severity,
-    message = .clone diagnostic.message,
-    path = .clone diagnostic.path,
+    code = diagnostic.code.text (),
+    severity = severity.to_string (),
+    message = diagnostic.message.clone (),
+    path = diagnostic.path.clone (),
     line = position.0,
     column = position.1,
-    help = .clone diagnostic.help,
+    help = diagnostic.help.clone (),
   }
 
 export(crate) diagnostic_line_and_column : &str -> usize -> (usize, usize)
 diagnostic_line_and_column source offset =
-  at = .min (.len source) offset
+  at = offset.min (source.len ())
   prefix = (source.get (0..at)).unwrap_or ""
-  line_start = .map_or 0 (\a -> a + .len_utf8 '\n') (.rfind '\n' prefix)
-  line = .count (.matches '\n' prefix) + 1
-  column = .count (.chars (.unwrap_or "" (.get (line_start..at) source))) + 1
+  line_start = (prefix.rfind '\n').map_or 0 (\a -> a + '\n'.len_utf8 ())
+  line = (prefix.matches '\n').count () + 1
+  column = ((source.get (line_start..at)).unwrap_or "").chars ().count () + 1
   (line, column)
 
 test "the first byte is one one"

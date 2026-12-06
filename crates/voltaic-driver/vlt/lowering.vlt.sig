@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table owned
+lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
 oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) @ program shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared
@@ -7,12 +7,12 @@ erase : &mut Program -> () ! mut program @ program shared
 erase_from : &mut Program -> &[String] -> () ! mut program @ program unique, kinded shared
 kinded_classes : &Program -> Vec<String> @ program shared
 kinded_class : &InstanceDecl -> &[String] -> Option<String> ! none @ block shared, kinded shared
-erased : &Item -> &[String] -> bool @ item shared, kinded owned
-relocated : &[Trivia] -> Vec<Trivia> ! none @ leading owned
-relocate : &Trivia -> Option<Trivia> ! none @ t owned
+erased : &Item -> &[String] -> bool @ item shared, kinded shared
+relocated : &[Trivia] -> Vec<Trivia> ! none @ leading shared
+relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
-read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) @ block shared, owner owned
+read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) @ block shared, owner shared
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
 lowering_word : &str -> Option<String> ! none @ text shared
 stray_member : &InstanceDecl -> Option<Ident> ! none @ block shared

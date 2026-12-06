@@ -1,0 +1,14 @@
+-- E4: a method call is printed receiver first. `.len xs` is `xs.len ()`, and
+-- the receiver is the call's last argument wherever it was written.
+
+receiver_first : Vec<String> -> String -> Option<u32> -> usize
+receiver_first xs s o =
+  mut m = std::collections::HashMap::new ()
+  .insert 1 2 m
+  counted = .len xs
+  trimmed = .len (.trim s)
+  applied = .len (String::from s)
+  unwrapped = .unwrap_or 0 o
+  checked = .is_empty xs || .is_empty s
+  .push_str "x" (&mut String::new ())
+  counted + trimmed + applied + .len m + .count_ones unwrapped + .len (.to_string checked)

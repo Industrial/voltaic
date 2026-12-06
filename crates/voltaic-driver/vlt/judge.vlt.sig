@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-judge : &Path -> &str -> &Program -> Vec<Diagnostic> @ path shared, source owned, program shared
+judge : &Path -> &str -> &Program -> Vec<Diagnostic> @ path shared, source shared, program shared
 enclosing : &[Inferred] -> Span -> Option<&Inferred> ! none @ definitions shared, at shared
 boundary : Option<&Inferred> -> Span -> Span @ owner shared, at owned
 stated : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Outcome -> String @ owner shared, obligation shared, outcome shared

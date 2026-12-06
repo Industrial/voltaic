@@ -13,8 +13,8 @@ export data Origin {
 instance Origin
   export map_col : &self -> usize -> usize
   map_col self gen_col =
-    shift = .saturating_sub self.gen_col gen_col
-    .saturating_add shift self.src_col
+    shift = gen_col.saturating_sub self.gen_col
+    self.src_col.saturating_add shift
 
 export data SourceMap {
   export source_path String,
@@ -25,33 +25,33 @@ export data SourceMap {
 instance SourceMap
   export new : impl Into<String> -> Vec<Option<Origin>> -> Self
   new source_path origins = SourceMap {
-    source_path = .into source_path,
+    source_path = source_path.into (),
     origins,
   }
 
   export len : &self -> usize
-  len self = .len self.origins
+  len self = self.origins.len ()
 
   export is_empty : &self -> bool
-  is_empty self = .is_empty self.origins
+  is_empty self = self.origins.is_empty ()
 
   export origin : &self -> usize -> Option<&Origin>
   origin self gen_line =
-    at = (.checked_sub 1 gen_line)?
-    slot = (.get at self.origins)?
-    .as_ref slot
+    at = (gen_line.checked_sub 1)?
+    slot = (self.origins.get at)?
+    slot.as_ref ()
 
   export resolve : &self -> usize -> usize -> Option<(usize, usize)>
   resolve self gen_line gen_col = do .map
-    found <- .origin gen_line self
-    (found.src_line, .map_col gen_col found)
+    found <- self.origin gen_line
+    (found.src_line, found.map_col gen_col)
 
   export synthetic_lines : &self -> Vec<usize>
-  synthetic_lines self = ((self.origins.iter ().enumerate ().filter (\pair -> .is_none pair.1)).map (\pair -> pair.0 + 1)).collect ()
+  synthetic_lines self = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
 export render_map : &SourceMap -> String
 render_map map =
-  rows : Vec<String> = ((1..=.len map).map (\n -> case .origin n map of
+  rows : Vec<String> = ((1..=map.len ()).map (\n -> case map.origin n of
     Some o ->
       format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
     None ->
@@ -60,85 +60,85 @@ render_map map =
 
 escape_path : &str -> String
 escape_path path =
-  mut out = String::with_capacity (.len path)
-  for ch in .chars path
+  mut out = String::with_capacity $ path.len ()
+  for ch in path.chars ()
     case ch of
       '\\' ->
-        .push_str "\\\\" out
+        out.push_str "\\\\"
       '\n' ->
-        .push_str "\\n" out
+        out.push_str "\\n"
       '\r' ->
-        .push_str "\\r" out
+        out.push_str "\\r"
       other ->
-        .push other out
+        out.push other
   out
 
 unescape_path : &str -> Option<String>
 unescape_path written =
-  mut out = String::with_capacity (.len written)
-  mut chars = .chars written
-  while .next chars is Some ch
+  mut out = String::with_capacity $ written.len ()
+  mut chars = written.chars ()
+  while chars.next () is Some ch
     if ch != '\\'
-      .push ch out
+      out.push ch
       continue
-    case .next chars of
+    case chars.next () of
       Some '\\' ->
-        .push '\\' out
+        out.push '\\'
       Some 'n' ->
-        .push '\n' out
+        out.push '\n'
       Some 'r' ->
-        .push '\r' out
+        out.push '\r'
       _ ->
         return None
   Some out
 
 export parse_map : &str -> Result<SourceMap, String>
 parse_map text =
-  mut lines = .lines text
-  header = (.ok_or "the map is empty" (.next lines))?
-  mut parts = .split ' ' header
-  if .next parts != Some "voltaic-map"
-    return Err (.to_string "not a Voltaic source map: the header does not begin `voltaic-map`")
-  raw = (.ok_or "the map header has no version" (.next parts))?
-  parsed_version : Result<u32, _> = .parse raw
-  version = (.map_err (\_ -> .to_string "the map header's version is not a number") parsed_version)?
+  mut lines = text.lines ()
+  header = (lines.next ().ok_or "the map is empty")?
+  mut parts = header.split ' '
+  if parts.next () != Some "voltaic-map"
+    return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
+  raw = (parts.next ().ok_or "the map header has no version")?
+  parsed_version : Result<u32, _> = raw.parse ()
+  version = (parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ()))?
   if version != 1 && version != VERSION
-    return Err (format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}")
-  collected : Vec<&str> = .collect parts
-  written = .join " " collected
-  if .is_empty written
-    return Err (.to_string "the map header names no source file")
+    return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
+  collected : Vec<&str> = parts.collect ()
+  written = collected.join " "
+  if written.is_empty ()
+    return Err $ "the map header names no source file".to_string ()
   source_path = if version == 1
     written
   else
-    (.ok_or "the map header's source file has a malformed escape" (unescape_path (&written)))?
+    ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
   mut origins : Vec<Option<Origin>> = Vec::new ()
   for line in lines
-    if .is_empty line
+    if line.is_empty ()
       continue
     fields : Vec<&str> = (line.split ' ').collect ()
-    expected = .len origins + 1
-    gen_line : usize = ((fields.first ().and_then (\f -> .ok (.parse f))).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
+    expected = origins.len () + 1
+    gen_line : usize = ((fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
     if gen_line != expected
-      return Err (format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps")
-    case .as_slice fields of
+      return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
+    case fields.as_slice () of
       [_, "-"] ->
-        .push None origins
+        origins.push None
       [_, src_line, src_col, gen_col] ->
-        parsed_src_line : Result<usize, _> = .parse src_line
-        parsed_src_col : Result<usize, _> = .parse src_col
-        parsed_gen_col : Result<usize, _> = .parse gen_col
+        parsed_src_line : Result<usize, _> = src_line.parse ()
+        parsed_src_col : Result<usize, _> = src_col.parse ()
+        parsed_gen_col : Result<usize, _> = gen_col.parse ()
         origin = Origin {
           span = (0, 0),
-          src_line = (.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number") parsed_src_line)?,
-          src_col = (.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number") parsed_src_col)?,
-          gen_col = (.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number") parsed_gen_col)?,
+          src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,
+          src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
+          gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
         }
         if origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0
-          return Err (format! \-> "record #{expected} has a zero line or column; both are 1-based")
-        .push (Some origin) origins
+          return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
+        origins.push (Some origin)
       _ ->
-        return Err (format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)")
+        return Err $ format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
   Ok $ SourceMap::new source_path origins
 
 #[cfg(test)]
@@ -179,12 +179,12 @@ sample = SourceMap::new "examples/phase1.vlt" (vec! \-> Some (Origin {
 }))
 
 test "shifts a column by the indentation difference"
-  assert_eq! \-> .map_col 5 (sample_origin ()) \-> 3 \-> "the first character"
-  assert_eq! \-> .map_col 9 (sample_origin ()) \-> 7 \-> "four characters in"
+  assert_eq! \-> (sample_origin ()).map_col 5 \-> 3 \-> "the first character"
+  assert_eq! \-> (sample_origin ()).map_col 9 \-> 7 \-> "four characters in"
 
 test "floors at the construct's first column"
-  assert_eq! \-> .map_col 1 (sample_origin ()) \-> 3
-  assert_eq! \-> .map_col 4 (sample_origin ()) \-> 3
+  assert_eq! \-> (sample_origin ()).map_col 1 \-> 3
+  assert_eq! \-> (sample_origin ()).map_col 4 \-> 3
 
 test "saturates a column that would overflow"
   origin = Origin {
@@ -193,53 +193,53 @@ test "saturates a column that would overflow"
     src_col = usize::MAX,
     gen_col = 1,
   }
-  assert_eq! \-> .map_col 2 origin \-> usize::MAX
+  assert_eq! \-> origin.map_col 2 \-> usize::MAX
 
 test "resolves a mapped line"
-  assert_eq! \-> .resolve 3 7 (sample_map ()) \-> Some (2, 5)
+  assert_eq! \-> (sample_map ()).resolve 3 7 \-> Some (2, 5)
 
 test "declines a synthetic line"
-  assert_eq! \-> .resolve 2 1 (sample_map ()) \-> None
+  assert_eq! \-> (sample_map ()).resolve 2 1 \-> None
 
 test "declines a line past the end"
-  assert_eq! \-> .resolve 99 1 (sample_map ()) \-> None
+  assert_eq! \-> (sample_map ()).resolve 99 1 \-> None
 
 test "declines line zero"
-  assert_eq! \-> .resolve 0 1 (sample_map ()) \-> None
+  assert_eq! \-> (sample_map ()).resolve 0 1 \-> None
 
 test "reports its synthetic lines"
-  assert_eq! \-> .synthetic_lines (sample_map ()) \-> vec! \-> 2
-  assert_eq! \-> .len (sample_map ()) \-> 3
+  assert_eq! \-> (sample_map ()).synthetic_lines () \-> vec! \-> 2
+  assert_eq! \-> (sample_map ()).len () \-> 3
 
 test "round trips"
   text = render_map $ &sample ()
-  assert_eq! \-> .expect "should parse" (parse_map (&text)) \-> sample ()
+  assert_eq! \-> (parse_map $ &text).expect "should parse" \-> sample ()
 
 test "rejects a foreign file"
   err = .expect_err "should fail" $ parse_map "{\"version\":3}\n"
-  assert! \-> .contains "does not begin" err \-> "#{err}"
+  assert! \-> err.contains "does not begin" \-> "#{err}"
 
 test "rejects a future version"
   err = .expect_err "should fail" $ parse_map "voltaic-map 99 a.vlt\n"
-  assert! \-> .contains "version 99" err \-> "#{err}"
+  assert! \-> err.contains "version 99" \-> "#{err}"
 
 test "rejects a header with no source"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1\n"
-  assert! \-> .contains "names no source" err \-> "#{err}"
+  assert! \-> err.contains "names no source" \-> "#{err}"
 
 test "rejects records out of order"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1 a.vlt\n1 1 1 1\n3 2 1 1\n"
-  assert! \-> .contains "must be in order" err \-> "#{err}"
+  assert! \-> err.contains "must be in order" \-> "#{err}"
 
 test "rejects a malformed record"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1 a.vlt\n1 2 3\n"
-  assert! \-> .contains "3 fields" err \-> "#{err}"
+  assert! \-> err.contains "3 fields" \-> "#{err}"
 
 test "rejects a zero column"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1 a.vlt\n1 1 0 1\n"
-  assert! \-> .contains "1-based" err \-> "#{err}"
+  assert! \-> err.contains "1-based" \-> "#{err}"
 
 test "parses a map with no records"
   map = .expect "should parse" $ parse_map "voltaic-map 1 a.vlt\n"
-  assert! \-> .is_empty map
+  assert! \-> map.is_empty ()
   assert_eq! \-> map.source_path \-> "a.vlt"

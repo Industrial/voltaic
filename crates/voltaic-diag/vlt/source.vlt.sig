@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 map_col : Origin -> usize -> usize @ self shared, gen_col shared
-new : impl Into<String> -> Vec<Option<Origin>> -> SourceMap @ source_path owned, origins shared
+new : impl Into<String> -> Vec<Option<Origin>> -> SourceMap @ source_path shared, origins shared
 len : SourceMap -> usize @ self shared
 is_empty : SourceMap -> bool @ self shared
 origin : SourceMap -> usize -> Option<&Origin> ! none @ self shared, gen_line shared

@@ -3,7 +3,7 @@ export const ACCEPTS : &str = "g2"
 export const GENERATIONS : &[&str] = &["g1", "g2"]
 
 export is_generation : &str -> bool
-is_generation named = .contains (&named) GENERATIONS
+is_generation named = GENERATIONS.contains (&named)
 
 test "the accepted generation is one of the two"
   assert! \-> is_generation ACCEPTS
@@ -14,7 +14,7 @@ test "nothing else is a generation"
   assert! \-> !is_generation "G1"
 
 test "there are exactly two generations, because a third is a decision"
-  assert_eq! \-> .len GENERATIONS \-> 2
+  assert_eq! \-> GENERATIONS.len () \-> 2
 
 test "the accepted generation is the one the tree is written in"
   assert_eq! \-> ACCEPTS \-> "g2"

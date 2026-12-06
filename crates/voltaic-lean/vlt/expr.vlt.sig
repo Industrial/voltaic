@@ -13,8 +13,8 @@ arm_lines : &[CaseArm] -> &Scope -> usize -> Option<bool> -> Result<String, Stri
 values : &[Expr] -> &Scope -> usize -> Result<Vec<String>, String> ! fail String @ items shared, scope shared, indent shared
 identifier : &str -> &Scope -> Result<String, String> ! fail String @ name owned, scope shared
 path_value : &str -> &Scope -> Result<String, String> ! fail String @ text shared, scope shared
-number : &str -> Result<String, String> ! fail String @ text owned
-string_literal : &str -> Result<String, String> ! fail String @ text owned
+number : &str -> Result<String, String> ! fail String @ text shared
+string_literal : &str -> Result<String, String> ! fail String @ text shared
 character : char -> Result<String, String> ! fail String @ c shared
 member : &str -> String @ name owned
 index_value : &Expr -> &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ recv shared, index shared, scope shared, indent shared
@@ -26,7 +26,7 @@ method_value : &str -> &Expr -> &[Expr] -> &Scope -> usize -> Result<String, Str
 unhinted : &str -> &[String] -> bool -> &str -> &[String] -> &Scope -> Result<String, String> ! fail String @ name owned, owners shared, known shared, subject owned, rest owned, scope owned
 user_method : &str -> &str -> &str -> &[String] -> &Scope -> Result<String, String> ! fail String @ owner shared, name shared, subject shared, rest shared, scope owned
 standard : &str -> usize -> bool @ name owned, count owned
-standard_text : &str -> &str -> &[String] -> String @ name shared, subject owned, rest shared
+standard_text : &str -> &str -> &[String] -> String @ name shared, subject shared, rest shared
 binary_value : BinaryOp -> &Expr -> &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ op shared, lhs shared, rhs shared, scope owned, indent shared
 arithmetic : &str -> &str -> &str -> &Scope -> Result<String, String> ! fail String @ name shared, left shared, right shared, scope shared
 lazy : &str -> &str -> &str -> Result<String, String> ! fail String @ symbol shared, left shared, right shared

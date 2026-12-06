@@ -14,7 +14,7 @@ is_method : &str -> &str -> Declarations -> bool ! none @ owner shared, name sha
 members_of : &str -> Declarations -> Vec<&Member> @ owner shared, self shared
 requires : &str -> Declarations -> Vec<&Requirement> @ class_name shared, self shared
 satisfies : &str -> &str -> Declarations -> bool @ owner shared, class_name shared, self shared
-expand_within : &Ty -> &Declarations -> Vec<String> -> Ty @ t owned, known owned, seen shared
+expand_within : &Ty -> &Declarations -> Vec<String> -> Ty @ t shared, known owned, seen shared
 collect : &Program -> Declarations @ program shared
 Member.owner field
 Member.name field

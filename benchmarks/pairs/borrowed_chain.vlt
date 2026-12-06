@@ -21,4 +21,4 @@ data Point {
 
 borrowed_chain : &Option<Point> -> Option<&i32>
 borrowed_chain p = try
-  Some (&(.as_ref p)? .x)
+  Some $ &p.as_ref ()? .x

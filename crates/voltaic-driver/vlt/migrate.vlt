@@ -4,12 +4,12 @@ import std::path::Path
 
 export transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =
-  mut program = (.map_err (\failure -> diagnose path text (&failure)) (voltaic_parser::parse_source text))?
+  mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) path
-  if !.is_empty analysis.open
-    return Err (crate::annotate::refusals path text (.as_slice analysis.open))
+  if !analysis.open.is_empty ()
+    return Err $ crate::annotate::refusals path text (analysis.open.as_slice ())
   shown = path.display ().to_string ()
-  scope = voltaic_emit::MethodScope::enter (voltaic_emit::MethodTable::from_spans (.as_slice analysis.methods))
+  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) text (&shown)
   drop scope
   Ok emitted.0
@@ -59,14 +59,14 @@ gate path original migrated = case transpile path original of
 
 export first_difference : &str -> &str -> Option<(usize, String, String)>
 first_difference before after =
-  mine : Vec<&str> = .collect (.lines before)
-  theirs : Vec<&str> = .collect (.lines after)
+  mine : Vec<&str> = before.lines ().collect ()
+  theirs : Vec<&str> = after.lines ().collect ()
   mut i = 0
-  while i < .len mine || i < .len theirs
-    left = (.copied (.get i mine)).unwrap_or ""
-    right = (.copied (.get i theirs)).unwrap_or ""
+  while i < mine.len () || i < theirs.len ()
+    left = (mine.get i).copied ().unwrap_or ""
+    right = (theirs.get i).copied ().unwrap_or ""
     if left != right
-      return Some (i + 1, .to_string left, .to_string right)
+      return Some (i + 1, left.to_string (), right.to_string ())
     i += 1
   None
 
@@ -81,7 +81,7 @@ instance Gate
   export explain : &self -> String
   explain self = case self of
     Gate::Identical ->
-      .to_string "the generated Rust is byte-identical"
+      "the generated Rust is byte-identical".to_string ()
     Gate::Differs { line, was, now } ->
       format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
     Gate::Unreadable { side, problems } ->
@@ -95,16 +95,16 @@ instance Gate
 export apply : &Path -> &str -> Result<Gate, String>
 apply path migrated =
   shown = path.display ().to_string ()
-  original = (.map_err (\e -> format! \-> "cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
+  original = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
   verdict = gate path (&original) migrated
-  if !.passed verdict
+  if !verdict.passed ()
     return Ok verdict
-  (.map_err (\e -> format! \-> "cannot write #{shown}: #{e}") (std::fs::write path migrated))?
+  ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
   Ok verdict
 
 test "an unchanged file passes the gate"
   source = "twice : u64 -> u64\ntwice n = n + n\n"
-  .passed (gate (Path::new "probe.vlt") source source)
+  (gate (Path::new "probe.vlt") source source).passed ()
 
 test "a changed body fails the gate, and names the line"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
@@ -118,7 +118,7 @@ test "a changed body fails the gate, and names the line"
 test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
   after = "pick : u64 -> u64\npick n = .max 3 n\n"
-  .passed (gate (Path::new "probe.vlt") before after)
+  (gate (Path::new "probe.vlt") before after).passed ()
 
 test "source the compiler cannot read is rejected, not compared"
   before = "twice : u64 -> u64\ntwice n = n + n\n"

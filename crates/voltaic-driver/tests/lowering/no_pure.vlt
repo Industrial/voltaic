@@ -4,4 +4,4 @@ class Monad m
 
 #[voltaic::lowering(closure)]
 instance Monad Option
-  bind m f = .and_then f m
+  bind m f = m.and_then f

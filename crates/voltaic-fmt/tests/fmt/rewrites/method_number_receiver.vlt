@@ -1,0 +1,7 @@
+-- E4 does not reach a call whose receiver is a number literal, a unit or a
+-- `..`. `255.count_ones ()` would start with a float literal.
+
+method_number_receiver : u32
+method_number_receiver =
+  ones = .count_ones 255
+  ones + .pow 2 3

@@ -17,19 +17,19 @@ export data MethodScope {
 instance MethodScope
   export enter : MethodTable -> Self
   enter table =
-    previous = .with_borrow_mut (\slot -> std::mem::replace slot table) IN_SCOPE
+    previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
     MethodScope {
       previous,
     }
 
   export(crate) is_method : Span -> bool
-  is_method at = .with_borrow (\table -> .holds at table) IN_SCOPE
+  is_method at = IN_SCOPE.with_borrow (\table -> table.holds at)
 
 instance Drop MethodScope
   drop : &mut self -> ()
   drop self =
     restored = std::mem::take $ &mut self.previous
-    _dropped = .with_borrow_mut (\slot -> std::mem::replace slot restored) IN_SCOPE
+    _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
 export data MethodTable {
@@ -40,36 +40,36 @@ export data MethodTable {
 instance MethodTable
   export from_spans : &[Span] -> Self
   from_spans every = MethodTable {
-    spans = .collect (.copied (.iter every)),
+    spans = every.iter ().copied ().collect (),
   }
 
   export(crate) holds : Span -> &self -> bool
-  holds at self = .contains (&at) self.spans
+  holds at self = self.spans.contains (&at)
 
   export len : &self -> usize
-  len self = .len self.spans
+  len self = self.spans.len ()
 
   export is_empty : &self -> bool
-  is_empty self = .is_empty self.spans
+  is_empty self = self.spans.is_empty ()
 
 test "an empty table holds nothing, so a dot stays a field access"
   table = MethodTable::default ()
-  assert! \-> .is_empty table
-  assert! \-> !.holds (4, 11) table
+  assert! \-> table.is_empty ()
+  assert! \-> !table.holds (4, 11)
 
 test "a table holds exactly the spans it was given"
-  table = MethodTable::from_spans (&[(4, 11), (20, 24)])
-  assert! \-> .holds (4, 11) table
-  assert! \-> .holds (20, 24) table
-  assert! \-> !.holds (4, 12) table
-  assert_eq! \-> .len table \-> 2
+  table = MethodTable::from_spans $ &[(4, 11), (20, 24)]
+  assert! \-> table.holds (4, 11)
+  assert! \-> table.holds (20, 24)
+  assert! \-> !table.holds (4, 12)
+  assert_eq! \-> table.len () \-> 2
 
 test "outside a scope nothing is a method, which is generation 1's behaviour"
   assert! \-> !MethodScope::is_method (4, 11)
 
 test "a scope is visible while it lives and gone after it drops"
   assert! \-> !MethodScope::is_method (4, 11)
-  scope = MethodScope::enter (MethodTable::from_spans (&[(4, 11)]))
+  scope = MethodScope::enter $ MethodTable::from_spans $ &[(4, 11)]
   assert! \-> MethodScope::is_method (4, 11)
   drop scope
   assert! \-> !MethodScope::is_method (4, 11)

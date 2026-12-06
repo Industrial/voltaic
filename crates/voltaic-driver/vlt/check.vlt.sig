@@ -3,8 +3,8 @@ check : &Path -> &str -> Result<CheckOutcome, String> ! fail String @ path owned
 new : &str -> Result<ScratchDir, String> ! fail String @ tag shared
 path : ScratchDir -> &Path @ self shared
 drop : ScratchDir -> () @ self shared
-diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic> @ path shared, source owned, failure shared
-io_diagnostic : &str -> String -> Diagnostic @ path owned, message shared
+diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic> @ path shared, source shared, failure shared
+io_diagnostic : &str -> String -> Diagnostic @ path shared, message shared
 rustc_path : Option<PathBuf> ! none
 is_real_rustc : &Path -> bool @ candidate shared
 NEXT : std::sync::atomic::AtomicUsize

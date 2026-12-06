@@ -4,35 +4,35 @@ import crate::scope::Scope
 
 export lean_type : &str -> &Scope -> Result<String, String>
 lean_type text scope =
-  trimmed = .trim text
-  case .strip_prefix '&' trimmed of
+  trimmed = text.trim ()
+  case trimmed.strip_prefix '&' of
     Some rest ->
-      referent (.trim rest) scope
+      referent (rest.trim ()) scope
     None ->
       owned trimmed scope
 
 referent : &str -> &Scope -> Result<String, String>
 referent text scope =
-  if .starts_with "mut " text
-    return Err (String::from "a `&mut` reference has no model")
-  if .starts_with '\'' text
-    after = .map_or "" (\pair -> pair.1) (.split_once ' ' text)
+  if text.starts_with "mut "
+    return Err $ String::from "a `&mut` reference has no model"
+  if text.starts_with '\''
+    after = (text.split_once ' ').map_or "" (\pair -> pair.1)
     return lean_type after scope
   lean_type text scope
 
 owned : &str -> &Scope -> Result<String, String>
 owned text scope =
   if text == "()"
-    return Ok (String::from "Unit")
-  if .contains "->" text || .starts_with "impl " text || .starts_with "dyn " text
-    return Err (format! \-> "type `#{text}` has no model")
-  if .and_then (\rest -> .strip_suffix ')' rest) (.strip_prefix '(' text) is Some inner
+    return Ok $ String::from "Unit"
+  if text.contains "->" || text.starts_with "impl " || text.starts_with "dyn "
+    return Err $ format! \-> "type `#{text}` has no model"
+  if (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') is Some inner
     return product inner scope
-  if .and_then (\rest -> .strip_suffix ']' rest) (.strip_prefix '[' text) is Some inner
+  if (text.strip_prefix '[').and_then (\rest -> rest.strip_suffix ']') is Some inner
     return sequence inner scope
-  case .split_once '<' text of
+  case text.split_once '<' of
     Some pair ->
-      generic (.trim pair.0) (.strip_suffix '>' pair.1) scope
+      generic (pair.0.trim ()) (pair.1.strip_suffix '>') scope
     None ->
       atom text scope
 
@@ -41,86 +41,86 @@ product inner scope =
   mut parts : Vec<String> = Vec::new ()
   for piece in split_top inner
     part = (lean_type (&piece) scope)?
-    .push (argument (&part)) parts
-  if .len parts < 2
-    return Err (String::from "a tuple of fewer than two types has no model")
-  Ok (format! \-> "(#{(.join " × " parts)})")
+    parts.push (argument $ &part)
+  if parts.len () < 2
+    return Err $ String::from "a tuple of fewer than two types has no model"
+  Ok $ format! \-> "(#{(.join " × " parts)})"
 
 sequence : &str -> &Scope -> Result<String, String>
 sequence inner scope =
-  if .contains ';' inner
-    return Err (String::from "a fixed-size array has no model")
+  if inner.contains ';'
+    return Err $ String::from "a fixed-size array has no model"
   element = (lean_type inner scope)?
-  Ok (format! \-> "List #{(argument (&element))}")
+  Ok $ format! \-> "List #{(argument (&element))}"
 
 generic : &str -> Option<&str> -> &Scope -> Result<String, String>
 generic head inside scope =
-  held = (.ok_or (format! \-> "type `#{head}` is not closed") inside)?
+  held = (inside.ok_or (format! \-> "type `#{head}` is not closed"))?
   parts = split_top held
-  if .len parts != 1
-    return Err (format! \-> "type `#{head}` with #{(.len parts)} arguments has no model")
+  if parts.len () != 1
+    return Err $ format! \-> "type `#{head}` with #{(.len parts)} arguments has no model"
   inner = (lean_type (&parts[0]) scope)?
   case head of
     "Option" ->
-      Ok (format! \-> "Option #{(argument (&inner))}")
+      Ok $ format! \-> "Option #{(argument (&inner))}"
     "Vec" ->
-      Ok (format! \-> "List #{(argument (&inner))}")
+      Ok $ format! \-> "List #{(argument (&inner))}"
     "Box" ->
       Ok inner
     _ ->
-      Err (format! \-> "generic type `#{head}` has no model")
+      Err $ format! \-> "generic type `#{head}` has no model"
 
 atom : &str -> &Scope -> Result<String, String>
 atom text scope = case text of
   "usize" ->
-    Ok (String::from "Voltaic.Usize")
+    Ok $ String::from "Voltaic.Usize"
   "u8" ->
-    Ok (String::from "Voltaic.U8")
+    Ok $ String::from "Voltaic.U8"
   "u16" ->
-    Ok (String::from "Voltaic.U16")
+    Ok $ String::from "Voltaic.U16"
   "u32" ->
-    Ok (String::from "Voltaic.U32")
+    Ok $ String::from "Voltaic.U32"
   "u64" ->
-    Ok (String::from "Voltaic.U64")
+    Ok $ String::from "Voltaic.U64"
   "bool" ->
-    Ok (String::from "Bool")
+    Ok $ String::from "Bool"
   "String" or "str" ->
-    Ok (String::from "String")
+    Ok $ String::from "String"
   "char" ->
-    Ok (String::from "Char")
+    Ok $ String::from "Char"
   "Self" ->
     case &scope.owner of
-      Some owner | .knows_type owner scope ->
-        Ok (lean_name owner)
+      Some owner | scope.knows_type owner ->
+        Ok $ lean_name owner
       Some owner ->
-        Err (format! \-> "type `#{owner}` has no model")
+        Err $ format! \-> "type `#{owner}` has no model"
       None ->
-        Err (String::from "`Self` outside an instance has no model")
-  name | .knows_type name scope ->
-    Ok (lean_name name)
+        Err $ String::from "`Self` outside an instance has no model"
+  name | scope.knows_type name ->
+    Ok $ lean_name name
   name ->
-    Err (format! \-> "type `#{name}` has no model")
+    Err $ format! \-> "type `#{name}` has no model"
 
 export(crate) split_top : &str -> Vec<String>
 split_top text =
   mut parts : Vec<String> = Vec::new ()
   mut current = String::new ()
   mut depth : usize = 0
-  for c in .chars text
+  for c in text.chars ()
     case c of
       '<' or '(' or '[' ->
         depth += 1
-        .push c current
+        current.push c
       '>' or ')' or ']' ->
-        depth := .saturating_sub 1 depth
-        .push c current
+        depth := depth.saturating_sub 1
+        current.push c
       ',' | depth == 0 ->
-        .push (String::from (.trim current)) parts
+        parts.push (String::from $ current.trim ())
         current := String::new ()
       other ->
-        .push other current
-  if !.is_empty (.trim current)
-    .push (String::from (.trim current)) parts
+        current.push other
+  if !current.trim ().is_empty ()
+    parts.push (String::from $ current.trim ())
   parts
 
 test "splits at commas outside brackets only"

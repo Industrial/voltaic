@@ -21,12 +21,12 @@ export data Flavour
 
 export verifiable : &mut Program -> ()
 verifiable program =
-  for item in .iter_mut program.items
+  for item in program.items.iter_mut ()
     case item of
       Item::Fn f ->
         lower_fn f
       Item::Instance block ->
-        for member in .iter_mut block.members
+        for member in block.members.iter_mut ()
           if member is ClassMember::Method f
             lower_fn f
         ()
@@ -44,11 +44,11 @@ lower_fn f =
 
 export(crate) flavour_of : &FnDecl -> Option<Flavour>
 flavour_of f =
-  ret = (.as_ref f.sig.ret)?
-  text = .trim ret.text
-  if .starts_with "Option<" text
+  ret = f.sig.ret.as_ref ()?
+  text = ret.text.trim ()
+  if text.starts_with "Option<"
     return Some Flavour::Optional
-  if .starts_with "Result<" text
+  if text.starts_with "Result<"
     return Some Flavour::Fallible
   None
 
@@ -66,7 +66,7 @@ lower_try e flavour =
   guard e is Expr::Try { inner, span } else
     return ()
   at = *span
-  held = std::mem::replace (.as_mut inner) (Expr::Unit {
+  held = std::mem::replace (inner.as_mut ()) (Expr::Unit {
     span = at,
   })
   *e := case flavour of
@@ -79,7 +79,7 @@ lower_try e flavour =
 option_match : Expr -> Span -> Expr
 option_match held at =
   kept = arm (applied "Some" HELD at) (named HELD at) at
-  left = arm (Pattern::Binding (ident "None" at)) (returned (named "None" at) at) at
+  left = arm (Pattern::Binding $ ident "None" at) (returned (named "None" at) at) at
   arms : Vec<CaseArm> = vec! \-> kept \-> left
   Expr::Case {
     scrutinee = Box::new held,
@@ -90,7 +90,7 @@ option_match held at =
 result_match : Expr -> Span -> Expr
 result_match held at =
   converted = call (Expr::Path {
-    text = .to_string "From::from",
+    text = "From::from".to_string (),
     span = at,
   }) (named FAILED at) at
   kept = arm (applied "Ok" HELD at) (named HELD at) at
@@ -104,12 +104,12 @@ result_match held at =
 
 ident : &str -> Span -> Ident
 ident text at = Ident {
-  text = .to_string text,
+  text = text.to_string (),
   span = at,
 }
 
 named : &str -> Span -> Expr
-named text at = Expr::Ident (ident text at)
+named text at = Expr::Ident $ ident text at
 
 call : Expr -> Expr -> Span -> Expr
 call callee argument at =
@@ -123,15 +123,15 @@ call callee argument at =
 
 returned : Expr -> Span -> Expr
 returned value at = Expr::Return {
-  value = Some (Box::new value),
+  value = Some $ Box::new value,
   span = at,
 }
 
 applied : &str -> &str -> Span -> Pattern
 applied constructor binder at =
-  args : Vec<Pattern> = vec! \-> Pattern::Binding (ident binder at)
+  args : Vec<Pattern> = vec! \-> Pattern::Binding $ ident binder at
   Pattern::Apply {
-    path = .to_string constructor,
+    path = constructor.to_string (),
     args,
     span = at,
   }

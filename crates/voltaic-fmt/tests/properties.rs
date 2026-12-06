@@ -26,6 +26,8 @@
 
 use std::path::{Path, PathBuf};
 
+mod support;
+
 /// Plan 02's lexer fixture, which deliberately does not parse. The same
 /// exemption `examples.rs` declares, named here rather than silently skipped.
 const NOT_PARSEABLE: [&str; 1] = ["lexical.vlt"];
@@ -127,9 +129,11 @@ fn formatting_preserves_meaning() {
     // Spans move when whitespace does, so the comparison is of the printed
     // debug form with spans stripped. Crude, and it compares *everything
     // else* — which is what "the same program" has to mean for a formatter.
+    // Where F5 or E4 rewrote the tree (Industrial/voltaic#122), the two trees
+    // differ by design in exactly the places `support` folds together.
     assert_eq!(
-      without_spans(&before),
-      without_spans(&after),
+      support::without_rewrites(&without_spans(&before)),
+      support::without_rewrites(&without_spans(&after)),
       "formatting {} changed the program",
       path.display()
     );

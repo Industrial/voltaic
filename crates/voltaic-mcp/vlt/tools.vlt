@@ -4,11 +4,11 @@ import voltaic_driver::diagnose
 
 export build : &BuildRequest -> Result<BuildResponse, String>
 build request =
-  path = std::path::Path::new (&request.path)
-  shown = .clone request.path
-  source = (.map_err (\e -> format! \-> "cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
+  path = std::path::Path::new $ &request.path
+  shown = request.path.clone ()
+  source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
 
-  mut program = case voltaic_parser::parse_source (&source) of
+  mut program = case voltaic_parser::parse_source $ &source of
     Ok parsed ->
       parsed
     Err failure ->
@@ -19,32 +19,32 @@ build request =
         diagnostics = ((diagnose path (&source) (&failure)).iter ().map diagnostic_from_voltaic).collect (),
       })
 
-  analysis = voltaic_driver::analyse_at (&mut program) (std::path::Path::new (&request.path))
+  analysis = voltaic_driver::analyse_at (&mut program) (std::path::Path::new $ &request.path)
   open = analysis.open
-  if !.is_empty open
+  if !open.is_empty ()
     return Ok (BuildResponse {
       ok = false,
       output = None,
       map = None,
-      diagnostics = ((voltaic_driver::refusals path (&source) (.as_slice open)).iter ().map diagnostic_from_voltaic).collect (),
+      diagnostics = ((voltaic_driver::refusals path (&source) (open.as_slice ())).iter ().map diagnostic_from_voltaic).collect (),
     })
 
-  diagnostics = voltaic_driver::lint path (&source) (Some (&program))
-  scope = voltaic_emit::MethodScope::enter (voltaic_emit::MethodTable::from_spans (.as_slice analysis.methods))
+  diagnostics = voltaic_driver::lint path (&source) (Some $ &program)
+  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&source) (&request.path)
   drop scope
   generated = emitted.0
   map = emitted.1
 
-  output = .with_extension "vrs" path
+  output = path.with_extension "vrs"
   out_shown = output.display ().to_string ()
-  (.map_err (\e -> format! \-> "cannot write #{out_shown}: #{e}") (std::fs::write (&output) (&generated)))?
+  ((std::fs::write (&output) (&generated)).map_err (\e -> format! \-> "cannot write #{out_shown}: #{e}"))?
 
-  mut map_name = .to_os_string (.expect "a name" (.file_name output))
-  .push ".map" map_name
-  map_path = .with_file_name map_name output
+  mut map_name = (output.file_name ().expect "a name").to_os_string ()
+  map_name.push ".map"
+  map_path = output.with_file_name map_name
   map_shown = map_path.display ().to_string ()
-  (.map_err (\e -> format! \-> "cannot write #{map_shown}: #{e}") (std::fs::write (&map_path) (voltaic_diag::render_map (&map))))?
+  ((std::fs::write (&map_path) (voltaic_diag::render_map $ &map)).map_err (\e -> format! \-> "cannot write #{map_shown}: #{e}"))?
 
   Ok (BuildResponse {
     ok = true,
@@ -70,9 +70,9 @@ export data BuildResponse {
 
 export check : &CheckRequest -> Result<CheckResponse, String>
 check request =
-  path = std::path::Path::new (&request.path)
-  shown = .clone request.path
-  source = (.map_err (\e -> format! \-> "cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
+  path = std::path::Path::new $ &request.path
+  shown = request.path.clone ()
+  source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
 
   outcome = (voltaic_driver::check path (&source))?
   Ok (CheckResponse {
@@ -93,11 +93,11 @@ export data CheckResponse {
 
 export format : &FormatRequest -> Result<FormatResponse, String>
 format request =
-  path = std::path::Path::new (&request.path)
-  shown = .clone request.path
-  source = (.map_err (\e -> format! \-> "cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
+  path = std::path::Path::new $ &request.path
+  shown = request.path.clone ()
+  source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
 
-  program = case voltaic_parser::parse_source (&source) of
+  program = case voltaic_parser::parse_source $ &source of
     Ok parsed ->
       parsed
     Err failure ->
@@ -132,40 +132,40 @@ export data FormatResponse {
 
 export source_map : &SourceMapRequest -> Result<SourceMapResponse, String>
 source_map request =
-  vrs = std::path::Path::new (&request.path)
-  shown = .clone request.path
-  is_map = .is_some_and (\e -> e == "map") (.extension vrs)
+  vrs = std::path::Path::new $ &request.path
+  shown = request.path.clone ()
+  is_map = vrs.extension ().is_some_and (\e -> e == "map")
   map_path = if is_map
-    .to_path_buf vrs
+    vrs.to_path_buf ()
   else
-    named = .ok_or_else (\-> format! \-> "#{shown} names no file") (.file_name vrs)
-    mut name = .to_os_string named?
-    .push ".map" name
-    .with_file_name name vrs
+    named = vrs.file_name ().ok_or_else (\-> format! \-> "#{shown} names no file")
+    mut name = named? .to_os_string ()
+    name.push ".map"
+    vrs.with_file_name name
 
   map_shown = map_path.display ().to_string ()
-  source_text = .map_err (\e -> format! \-> "cannot read #{map_shown}: #{e}. `voltaic_build` writes it beside the .vrs") (std::fs::read_to_string (&map_path))
-  map = (.map_err (\e -> format! \-> "#{map_shown} is not a source map: #{e}") (voltaic_diag::parse_map (&source_text?)))?
+  source_text = (std::fs::read_to_string $ &map_path).map_err (\e -> format! \-> "cannot read #{map_shown}: #{e}. `voltaic_build` writes it beside the .vrs")
+  map = ((voltaic_diag::parse_map $ &source_text?).map_err (\e -> format! \-> "#{map_shown} is not a source map: #{e}"))?
 
-  column = .unwrap_or 1 request.column
-  case .resolve request.line column map of
+  column = request.column.unwrap_or 1
+  case map.resolve request.line column of
     Some at ->
       Ok (SourceMapResponse {
-        source = Some (.clone map.source_path),
+        source = Some $ map.source_path.clone (),
         line = Some at.0,
         column = Some at.1,
         reason = None,
       })
     None ->
-      reason = if request.line == 0 || request.line > .len map
+      reason = if request.line == 0 || request.line > map.len ()
         "out-of-range: the .vrs has no such line"
       else
         "synthetic: Voltaic emitted this line and no .vlt line is behind it"
       Ok (SourceMapResponse {
-        source = Some (.clone map.source_path),
+        source = Some $ map.source_path.clone (),
         line = None,
         column = None,
-        reason = Some (.to_string reason),
+        reason = Some $ reason.to_string (),
       })
 
 export data SourceMapRequest {

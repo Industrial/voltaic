@@ -37,6 +37,6 @@ main =
   mut s = Slot {
     held = Some 1,
   }
-  refill (&mut s)
+  refill $ &mut s
   println! \-> "#{s:?}"
   ()

@@ -18,17 +18,17 @@ clause_row clauses = clause_row_with clauses NO_CALLEES
 export clause_row_with : &[voltaic_ast::Clause] -> &[(String, Row)] -> Row
 clause_row_with clauses known =
   mut found = Row::empty ()
-  for clause in .iter clauses
+  for clause in clauses.iter ()
     case &clause.body of
       ClauseBody::Plain block ->
-        found := .join (&block_row_with block known) found
+        found := found.join (&block_row_with block known)
         ()
       ClauseBody::Guarded arms ->
-        for arm in .iter arms
-          if .as_ref arm.condition is Some condition
-            for held in .sources condition
-              found := .join (&expr_row_with held known) found
-          found := .join (&block_row_with (&arm.body) known) found
+        for arm in arms.iter ()
+          if arm.condition.as_ref () is Some condition
+            for held in condition.sources ()
+              found := found.join (&expr_row_with held known)
+          found := found.join (&block_row_with (&arm.body) known)
   found
 
 export block_row : &Block -> Row
@@ -37,8 +37,8 @@ block_row block = block_row_with block NO_CALLEES
 export block_row_with : &Block -> &[(String, Row)] -> Row
 block_row_with block known =
   mut found = Row::empty ()
-  for stmt in .iter block.stmts
-    found := .join (&expr_row_with (&stmt.expr) known) found
+  for stmt in block.stmts.iter ()
+    found := found.join (&expr_row_with (&stmt.expr) known)
   found
 
 export expr_row : &Expr -> Row
@@ -47,52 +47,52 @@ expr_row e = expr_row_with e NO_CALLEES
 export expr_row_with : &Expr -> &[(String, Row)] -> Row
 expr_row_with e known = case e of
   Expr::Try { inner, .. } ->
-    .discharge_fallible (expr_row_with inner known)
+    (expr_row_with inner known).discharge_fallible ()
   Expr::TryBlock { body, .. } ->
-    .discharge_fallible (block_row_with body known)
+    (block_row_with body known).discharge_fallible ()
   Expr::Await { value, .. } ->
-    .join (&Row::single Effect::Suspends) (expr_row_with value known)
+    (expr_row_with value known).join (&Row::single Effect::Suspends)
   Expr::AsyncBlock { body, .. } ->
-    .join (&Row::single Effect::Suspends) (block_row_with body known)
+    (block_row_with body known).join (&Row::single Effect::Suspends)
   Expr::MacroCall { name, args, .. } ->
     mut found = Row::empty ()
-    for a in .iter args
-      found := .join (&expr_row_with a known) found
-    if .contains (&.as_str name) IO_MACROS
-      found := .join (&Row::single Effect::Performs) found
+    for a in args.iter ()
+      found := found.join (&expr_row_with a known)
+    if IO_MACROS.contains (&name.as_str ())
+      found := found.join (&Row::single Effect::Performs)
     found
-  Expr::MacroVerbatim { name, .. } | .contains (&.as_str name) IO_MACROS ->
+  Expr::MacroVerbatim { name, .. } | IO_MACROS.contains (&name.as_str ()) ->
     Row::single Effect::Performs
   Expr::Assign { target, value, .. } ->
     region = root_of target
-    .join (&Row::single (Effect::Mutates region)) (.join (&expr_row_with value known) (expr_row_with target known))
+    ((expr_row_with target known).join (&expr_row_with value known)).join (&Row::single (Effect::Mutates region))
   Expr::Binary { op, lhs, rhs, .. } ->
-    both = .join (&expr_row_with rhs known) (expr_row_with lhs known)
+    both = (expr_row_with lhs known).join (&expr_row_with rhs known)
     if *op == BinaryOp::Catch || *op == BinaryOp::Coalesce
-      return .discharge_fallible both
+      return both.discharge_fallible ()
     both
   Expr::Call { callee, args, .. } ->
     mut found = expr_row_with callee known
-    for a in .iter args
-      found := .join (&expr_row_with a known) found
+    for a in args.iter ()
+      found := found.join (&expr_row_with a known)
     found
   Expr::Dot { recv, name, args, .. } ->
     mut found = expr_row_with recv known
-    for a in .iter args
-      found := .join (&expr_row_with a known) found
-    if .contains (&.as_str name.text) PANICKING
-      return .join (&Row::single Effect::Panics) found
-    .join (&called (&name.text) known) found
+    for a in args.iter ()
+      found := found.join (&expr_row_with a known)
+    if PANICKING.contains (&name.text.as_str ())
+      return found.join (&Row::single Effect::Panics)
+    found.join (&called (&name.text) known)
   Expr::Ident name ->
     called (&name.text) known
   Expr::MethodRef { name, .. } ->
-    if .contains (&.as_str name.text) PANICKING
+    if PANICKING.contains (&name.text.as_str ())
       return Row::single Effect::Panics
     called (&name.text) known
   Expr::Field { recv, .. } ->
     expr_row_with recv known
   Expr::Index { recv, index, .. } ->
-    .join (&expr_row_with index known) (expr_row_with recv known)
+    (expr_row_with recv known).join (&expr_row_with index known)
   Expr::Paren { inner, .. } ->
     expr_row_with inner known
   Expr::Ascribe { inner, .. } ->
@@ -102,19 +102,19 @@ expr_row_with e known = case e of
   Expr::UnsafeBlock { body, .. } ->
     block_row_with body known
   Expr::BindBlock { body, .. } ->
-    .discharge_fallible (block_row_with body known)
+    (block_row_with body known).discharge_fallible ()
   Expr::Do { body, .. } ->
-    .discharge_fallible (do_row_with body known)
+    (do_row_with body known).discharge_fallible ()
   Expr::Draw { value, .. } ->
     expr_row_with value known
   Expr::Return { value, .. } ->
-    if .as_ref (*value) is Some held
+    if (*value).as_ref () is Some held
       return expr_row_with held known
     Row::empty ()
   Expr::If { then_block, r#otherwise, .. } ->
     mut found = block_row_with then_block known
-    if .as_ref (*r#otherwise) is Some other
-      found := .join (&block_row_with other known) found
+    if (*r#otherwise).as_ref () is Some other
+      found := found.join (&block_row_with other known)
     found
   Expr::Break { .. } ->
     Row::single Effect::Diverges
@@ -126,95 +126,95 @@ expr_row_with e known = case e of
 do_row_with : &Block -> &[(String, Row)] -> Row
 do_row_with body known =
   mut found = Row::empty ()
-  for stmt in .iter body.stmts
+  for stmt in body.stmts.iter ()
     reached = case &stmt.expr of
       Expr::Await { value, .. } ->
         expr_row_with value known
       other ->
         expr_row_with other known
-    found := .join (&reached) found
+    found := found.join (&reached)
   found
 
 called : &str -> &[(String, Row)] -> Row
 called name known =
-  for pair in .iter known
+  for pair in known.iter ()
     if pair.0 == name
-      return .clone pair.1
+      return pair.1.clone ()
   Row::empty ()
 
 root_of : &Expr -> String
 root_of target = case target of
   Expr::Ident name ->
-    .clone name.text
+    name.text.clone ()
   Expr::Field { recv, .. } ->
     root_of recv
   Expr::Index { recv, .. } ->
     root_of recv
   Expr::SelfField { .. } ->
-    .to_string "self"
+    "self".to_string ()
   Expr::Paren { inner, .. } ->
     root_of inner
   _ ->
-    .to_string "?"
+    "?".to_string ()
 
 export fail_of : &Ty -> Option<Effect>
 fail_of declared = case declared of
   Ty::Con { name, args, .. } ->
-    if name == "Result" && .len args == 2
-      return Some (Effect::Fails (.clone args[1]))
-    if name == "Option" && .len args == 1
+    if name == "Result" && args.len () == 2
+      return Some $ Effect::Fails $ args[1].clone ()
+    if name == "Option" && args.len () == 1
       return Some Effect::Absent
     None
   _ ->
     None
 
 test "a pure body has a pure row"
-  assert! \-> .is_empty (expr_row (&Expr::Unit {
+  assert! \-> (expr_row $ &Expr::Unit {
     span = (0, 2),
-  }))
+  }).is_empty ()
 
 test "break and continue diverge"
-  assert! \-> .holds (&Effect::Diverges) (expr_row (&Expr::Continue {
+  assert! \-> (expr_row $ &Expr::Continue {
     label = None,
     span = (0, 8),
-  }))
+  }).holds (&Effect::Diverges)
 
 test "a Result return type reads as a fail effect carrying its error"
   declared = Ty::applied "Result" (vec! \-> Ty::named "i32" \-> Ty::named "String")
-  assert_eq! \-> fail_of (&declared) \-> Some (Effect::Fails (Ty::named "String"))
+  assert_eq! \-> fail_of $ &declared \-> Some $ Effect::Fails $ Ty::named "String"
 
 test "an Option return type reads as the absence effect"
   declared = Ty::applied "Option" (vec! \-> Ty::named "char")
-  assert_eq! \-> fail_of (&declared) \-> Some Effect::Absent
+  assert_eq! \-> fail_of $ &declared \-> Some Effect::Absent
 
 test "an ordinary type carries no effect"
-  assert_eq! \-> fail_of (&Ty::named "u64") \-> None
-  assert_eq! \-> fail_of (&Ty::applied "Vec" (vec! \-> Ty::named "u8")) \-> None
+  assert_eq! \-> fail_of $ &Ty::named "u64" \-> None
+  assert_eq! \-> fail_of $ &Ty::applied "Vec" (vec! \-> Ty::named "u8") \-> None
 
 test "the io macros are the four printing ones"
-  assert_eq! \-> .len IO_MACROS \-> 4
-  assert! \-> .contains (&"println") IO_MACROS
-  assert! \-> !.contains (&"format") IO_MACROS \-> "format! performs no io"
+  assert_eq! \-> IO_MACROS.len () \-> 4
+  assert! \-> IO_MACROS.contains (&"println")
+  assert! \-> !IO_MACROS.contains (&"format") \-> "format! performs no io"
 
 test "a mention of a name with no known row contributes nothing"
   mentioned = Expr::Ident (voltaic_ast::Ident {
-    text = .to_string "announce",
+    text = "announce".to_string (),
     span = (0, 8),
   })
-  assert! \-> .is_empty (expr_row (&mentioned))
+  assert! \-> (expr_row $ &mentioned).is_empty ()
 
 test "a mention of a name with a known row carries that row to the caller"
   mentioned = Expr::Ident (voltaic_ast::Ident {
-    text = .to_string "announce",
+    text = "announce".to_string (),
     span = (0, 8),
   })
-  known = vec! \-> (.to_string "announce", Row::single Effect::Performs)
-  assert! \-> .holds (&Effect::Performs) (expr_row_with (&mentioned) (.as_slice known))
+  known = vec! \-> ("announce".to_string (), Row::single Effect::Performs)
+  assert! \-> (expr_row_with (&mentioned) (known.as_slice ())).holds (&Effect::Performs)
 
 test "an unrelated name in the table is not picked up"
   mentioned = Expr::Ident (voltaic_ast::Ident {
-    text = .to_string "quiet",
+    text = "quiet".to_string (),
     span = (0, 5),
   })
-  known = vec! \-> (.to_string "announce", Row::single Effect::Performs)
-  assert! \-> .is_empty (expr_row_with (&mentioned) (.as_slice known))
+  known = vec! \-> ("announce".to_string (), Row::single Effect::Performs)
+  assert! \-> (expr_row_with (&mentioned) (known.as_slice ())).is_empty ()

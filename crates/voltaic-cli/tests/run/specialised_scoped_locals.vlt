@@ -12,25 +12,25 @@ class Monad m
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 before : u8 -> Option<u8>
 before x =
   lifted : Option<u8> = pure x
   pure = \v -> v + 1
-  .map pure lifted
+  lifted.map pure
 
 outside : Option<u8> -> Option<(u8, u8)>
 outside m =
   twice = \pure bind -> (pure, bind)
-  doubled : Option<(u8, u8)> = bind m (\v -> Some (twice v v))
+  doubled : Option<(u8, u8)> = bind m (\v -> Some $ twice v v)
   fallback : Option<(u8, u8)> = pure (0, 0)
-  .or fallback doubled
+  doubled.or fallback
 
 armed : Option<u8> -> Option<u8>
 armed m = case m of
   Some pure ->
-    Some (pure + 1)
+    Some $ pure + 1
   None ->
     pure 0
 

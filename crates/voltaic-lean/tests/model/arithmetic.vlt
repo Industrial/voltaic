@@ -9,7 +9,7 @@ instance Counter
   next self = self.count + self.step
 
   export behind : &self -> u32 -> u32
-  behind self target = .saturating_sub self.count target
+  behind self target = target.saturating_sub self.count
 
   export advance : &self -> u32 -> u32
   advance self times =
@@ -18,7 +18,7 @@ instance Counter
 
   export capped : &self -> u32 -> u32
   capped self limit =
-    reached = .next self
+    reached = self.next ()
     if reached > limit
       limit
     else

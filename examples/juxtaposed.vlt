@@ -51,7 +51,7 @@ area s = case s of
     w * w
 
 labelled : &Tag -> usize
-labelled t = .len (&t.0)
+labelled t = (&t.0).len ()
 
 main : ()
 main =
@@ -59,8 +59,8 @@ main =
     x = 1.5,
     y = 2.5,
   }
-  c = opened (String::from "ab")
-  t = Tag (String::from "xyz")
+  c = opened $ String::from "ab"
+  t = Tag $ String::from "xyz"
   println! \-> "#{p.x} #{p.y}"
   println! \-> "#{c.src} #{c.pos}"
   println! \-> "#{(labelled (&t))}"

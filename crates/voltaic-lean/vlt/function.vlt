@@ -20,19 +20,19 @@ function_key decl owner = case owner of
   Some held ->
     format! \-> "#{held}.#{decl.name.text}"
   None ->
-    .clone decl.name.text
+    decl.name.text.clone ()
 
 export function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
 function_text decl owner scope =
-  if !.is_empty decl.sig.generics
-    return Err (String::from "a generic function has no model")
+  if !decl.sig.generics.is_empty ()
+    return Err $ String::from "a generic function has no model"
   if decl.sig.is_async || decl.sig.is_unsafe
-    return Err (String::from "an `async` or `unsafe` function has no model")
+    return Err $ String::from "an `async` or `unsafe` function has no model"
   body = (sole_body decl)?
   key = function_key decl owner
-  mut local = .clone scope
-  local.owner := .map String::from owner
-  local.current := Some (.clone key)
+  mut local = scope.clone ()
+  local.owner := owner.map String::from
+  local.current := Some $ key.clone ()
   local.params := declared decl
   binders = (parameters decl (&local))?
   ret = case &decl.sig.ret of
@@ -53,7 +53,7 @@ function_text decl owner scope =
         text = format! \-> "#{head} : Voltaic.Run #{(crate::name::argument (&ret))} := do\n#{lines}",
         fallible = true,
       })
-    Err reason | reason == TRY_REASON && .starts_with "Option " ret ->
+    Err reason | reason == TRY_REASON && ret.starts_with "Option " ->
       local.short := true
       lines = (block_lines body (&local) 1 (Some false))?
       Ok (Definition {
@@ -65,17 +65,17 @@ function_text decl owner scope =
 
 sole_body : &FnDecl -> Result<&Block, String>
 sole_body decl =
-  guard .as_slice decl.clauses is [clause] else
-    return Err (String::from "a function with several clauses has no model")
-  if !.is_empty clause.wheres
-    return Err (String::from "a `where` block has no model")
-  if !.all (\p -> case p of
+  guard decl.clauses.as_slice () is [clause] else
+    return Err $ String::from "a function with several clauses has no model"
+  if !clause.wheres.is_empty ()
+    return Err $ String::from "a `where` block has no model"
+  if !clause.patterns.iter ().all (\p -> case p of
     Pattern::Binding _ ->
       true
     _ ->
-      false) (.iter clause.patterns)
-    return Err (String::from "a function that matches on its parameters has no model")
-  .ok_or (String::from "a guarded clause has no model") (.plain clause.body)
+      false)
+    return Err $ String::from "a function that matches on its parameters has no model"
+  clause.body.plain ().ok_or (String::from "a guarded clause has no model")
 
 declared : &FnDecl -> Vec<(String, String)>
 declared decl =
@@ -83,7 +83,7 @@ declared decl =
   for param in &decl.sig.params
     case &param.ty of
       Some ty ->
-        .push (.clone param.name.text, .clone ty.text) found
+        found.push (param.name.text.clone (), ty.text.clone ())
       None ->
         ()
   found
@@ -91,14 +91,14 @@ declared decl =
 receiver_owner : &str -> &Scope -> Result<String, String>
 receiver_owner name scope = case (name, &scope.owner) of
   ("self", Some owner) or ("&self", Some owner) ->
-    if .knows_type owner scope
-      Ok (.clone owner)
+    if scope.knows_type owner
+      Ok $ owner.clone ()
     else
-      Err (format! \-> "type `#{owner}` has no model")
+      Err $ format! \-> "type `#{owner}` has no model"
   ("&mut self", _) ->
-    Err (String::from "a `&mut self` method has no model")
+    Err $ String::from "a `&mut self` method has no model"
   _ ->
-    Err (format! \-> "parameter `#{name}` has no type")
+    Err $ format! \-> "parameter `#{name}` has no type"
 
 parameters : &FnDecl -> &Scope -> Result<String, String>
 parameters decl scope =
@@ -108,8 +108,8 @@ parameters decl scope =
     case &param.ty of
       Some ty ->
         shown = (lean_type (&ty.text) scope)?
-        .push_str (&format! \-> " (#{(lean_name name)} : #{shown})") out
+        out.push_str (&format! \-> " (#{(lean_name name)} : #{shown})")
       None ->
         owner = (receiver_owner name scope)?
-        .push_str (&format! \-> " (self : #{(lean_name (&owner))})") out
+        out.push_str (&format! \-> " (self : #{(lean_name (&owner))})")
   Ok out

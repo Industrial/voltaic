@@ -27,29 +27,29 @@ import voltaic_lexer::Trivia
 export(crate) class_body : &mut Parser -> &MethodContext -> Result<Vec<ClassMember>, ParseError>
 class_body p ctx =
   mut members = Vec::new ()
-  opens = .check (&TokenKind::Newline) p && .is_some_and (\t -> t.kind == TokenKind::Indent) (.peek_at 1 p)
+  opens = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
   if !opens
     return Ok members
-  .advance p
-  .advance p
+  p.advance ()
+  p.advance ()
   loop
-    .skip_separators p
-    if .check (&TokenKind::Dedent) p || .at_eof p
+    p.skip_separators ()
+    if p.check (&TokenKind::Dedent) || p.at_eof ()
       break
-    .push (class_member p ctx)? members
-  (.expect (&TokenKind::Dedent) "expected the body to end" p)?
+    members.push (class_member p ctx)?
+  (p.expect (&TokenKind::Dedent) "expected the body to end")?
   Ok members
 
 export(crate) class_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ClassDecl, ParseError>
 class_decl p leading start visibility =
-  (.expect (&TokenKind::Kw Keyword::Class) "expected `class`" p)?
+  (p.expect (&TokenKind::Kw Keyword::Class) "expected `class`")?
   supers = (class_supers p)?
-  name = (.ident "expected the class's name" p)?
+  name = (p.ident "expected the class's name")?
   mut params = Vec::new ()
-  while .try_ident p is Some param
-    .push param params
-  mut ctx = MethodContext::for_class (&params)
-  ctx.recording := Some $ .clone name.text
+  while p.try_ident () is Some param
+    params.push param
+  mut ctx = MethodContext::for_class $ &params
+  ctx.recording := Some $ name.text.clone ()
   members = (class_body p (&ctx))?
   Ok (ClassDecl {
     name,
@@ -57,48 +57,48 @@ class_decl p leading start visibility =
     supers,
     members,
     visibility,
-    span = (start, (.prev_span p).1),
+    span = (start, p.prev_span ().1),
     leading,
   })
 
 export(crate) class_member : &mut Parser -> &MethodContext -> Result<ClassMember, ParseError>
 class_member p ctx =
-  leading = .peek_leading p
-  start = (.peek_span p).0
+  leading = p.peek_leading ()
+  start = p.peek_span ().0
   member_visibility = (visibility p)?
-  if .check (&TokenKind::Kw Keyword::Type) p
-    .advance p
-    assoc = (.ident "expected a name after `type`" p)?
-    generics = if .check (&TokenKind::Lt) p
-      opened = .peek_span p
+  if p.check (&TokenKind::Kw Keyword::Type)
+    p.advance ()
+    assoc = (p.ident "expected a name after `type`")?
+    generics = if p.check (&TokenKind::Lt)
+      opened = p.peek_span ()
       guard angle_group p is Some text else
-        return Err (ParseError::expected "this associated type's generic parameters are not closed" opened)
+        return Err $ ParseError::expected "this associated type's generic parameters are not closed" opened
       Some text
     else
       None
-    value = if .check (&TokenKind::Eq) p
-      .advance p
+    value = if p.check (&TokenKind::Eq)
+      p.advance ()
       Some (capture_type p "expected the associated type's definition" TypeStop::Greedy)?
     else
       None
-    (.newline_with_trailing "expected a line break after the associated type" p)?
+    (p.newline_with_trailing "expected a line break after the associated type")?
     return Ok (ClassMember::AssocType {
       name = assoc,
       generics,
       value,
       leading,
     })
-  if .check (&TokenKind::Kw Keyword::Const) p
-    .advance p
-    assoc = (.ident "expected a name after `const`" p)?
-    (.expect (&TokenKind::Colon) "expected `:` after the constant's name" p)?
+  if p.check (&TokenKind::Kw Keyword::Const)
+    p.advance ()
+    assoc = (p.ident "expected a name after `const`")?
+    (p.expect (&TokenKind::Colon) "expected `:` after the constant's name")?
     ty = (capture_type p "expected the constant's type" TypeStop::Greedy)?
-    value = if .check (&TokenKind::Eq) p
-      .advance p
+    value = if p.check (&TokenKind::Eq)
+      p.advance ()
       Some (parse_expr p 0)?
     else
       None
-    (.newline_with_trailing "expected a line break after the associated constant" p)?
+    (p.newline_with_trailing "expected a line break after the associated constant")?
     return Ok (ClassMember::AssocConst {
       name = assoc,
       ty,
@@ -106,30 +106,30 @@ class_member p ctx =
       visibility = member_visibility,
       leading,
     })
-  reserved = .reserved ctx
-  guard &(.peek p).kind is TokenKind::Ident peeked else
-    return Err (ParseError::r#with Code::ExpectedName (.to_string "expected a member's name") (.peek_span p))
+  reserved = ctx.reserved ()
+  guard &p.peek ().kind is TokenKind::Ident peeked else
+    return Err $ ParseError::r#with Code::ExpectedName ("expected a member's name".to_string ()) (p.peek_span ())
   name = Ident {
-    text = .clone peeked,
-    span = .peek_span p,
+    text = peeked.clone (),
+    span = p.peek_span (),
   }
-  has_signature = .is_some_and (\t -> t.kind == TokenKind::Colon) (.peek_at 1 p)
+  has_signature = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
   head = if has_signature
-    declared = (.ident "expected a member's name" p)?
-    stated = (.signature_head (&declared) p)?
+    declared = (p.ident "expected a member's name")?
+    stated = (p.signature_head (&declared))?
     if &ctx.recording is Some recording_class
-      .record_head recording_class (&declared.text) (&stated) p
+      p.record_head recording_class (&declared.text) (&stated)
     stated
   else
-    borrowed = ctx.implementing.as_deref ().and_then (\implemented -> .borrowed_head implemented (&name.text) p)
+    borrowed = ctx.implementing.as_deref ().and_then (\implemented -> p.borrowed_head implemented (&name.text))
     guard borrowed is Some found else
-      taken = (.peeked_name "expected a member's name" p)?
-      mut inferred = (.unsigned_equations taken leading start (&reserved) false p)?
+      taken = (p.peeked_name "expected a member's name")?
+      mut inferred = (p.unsigned_equations taken leading start (&reserved) false)?
       inferred.visibility := member_visibility
       receiver $ &mut inferred.sig
-      return Ok (ClassMember::Method inferred)
+      return Ok $ ClassMember::Method inferred
     found
-  mut decl = (.equations name leading start (&head) (&reserved) true p)?
+  mut decl = (p.equations name leading start (&head) (&reserved) true)?
   decl.visibility := member_visibility
   receiver $ &mut decl.sig
   for pair in &ctx.vars
@@ -138,80 +138,80 @@ class_member p ctx =
 
 export(crate) class_supers : &mut Parser -> Result<Vec<Ident>, ParseError>
 class_supers p =
-  mark = .position p
+  mark = p.position ()
   mut found = Vec::new ()
-  parenthesised = .check (&TokenKind::LParen) p
+  parenthesised = p.check (&TokenKind::LParen)
   if parenthesised
-    .advance p
-  while .try_ident p is Some name
-    .push name found
-    if !.check (&TokenKind::Comma) p
+    p.advance ()
+  while p.try_ident () is Some name
+    found.push name
+    if !p.check (&TokenKind::Comma)
       break
-    .advance p
-  if parenthesised && .check (&TokenKind::RParen) p
-    .advance p
-  if .is_empty found || !.check (&TokenKind::FatArrow) p
-    .rewind mark p
-    return Ok (Vec::new ())
-  .advance p
+    p.advance ()
+  if parenthesised && p.check (&TokenKind::RParen)
+    p.advance ()
+  if found.is_empty () || !p.check (&TokenKind::FatArrow)
+    p.rewind mark
+    return Ok $ Vec::new ()
+  p.advance ()
   Ok found
 
 export(crate) constraints : &mut Parser -> Result<Vec<Constraint>, ParseError>
 constraints p =
-  mark = .position p
+  mark = p.position ()
   mut found = Vec::new ()
-  parenthesised = .check (&TokenKind::LParen) p
+  parenthesised = p.check (&TokenKind::LParen)
   if parenthesised
-    .advance p
+    p.advance ()
   loop
-    start = (.peek_span p).0
-    guard .try_ident p is Some trait_name else
+    start = p.peek_span ().0
+    guard p.try_ident () is Some trait_name else
       break
-    guard .try_ident p is Some var else
+    guard p.try_ident () is Some var else
       break
-    .push (Constraint {
+    found.push (Constraint {
       trait_name,
       var,
-      span = (start, (.prev_span p).1),
-    }) found
-    if !.check (&TokenKind::Comma) p
+      span = (start, p.prev_span ().1),
+    })
+    if !p.check (&TokenKind::Comma)
       break
-    .advance p
-  if parenthesised && .check (&TokenKind::RParen) p
-    .advance p
-  if .is_empty found || !.check (&TokenKind::FatArrow) p
-    .rewind mark p
+    p.advance ()
+  if parenthesised && p.check (&TokenKind::RParen)
+    p.advance ()
+  if found.is_empty () || !p.check (&TokenKind::FatArrow)
+    p.rewind mark
     guard reaches_a_fat_arrow p is Some span else
-      return Ok (Vec::new ())
+      return Ok $ Vec::new ()
     mut scanning = true
     while scanning
-      case &(.peek p).kind of
+      case &p.peek ().kind of
         TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
           scanning := false
         _ ->
-          .advance p
+          p.advance ()
     return Err $ ParseError::with_help Code::BoundClauseShape "a `=>` here is a bound clause, and this is not one" "doc 18 §2.2 reads a bound as a trait and the variable it bounds, each a bare name: `Ord t =>`, or `Ord t, Clone t =>`. A trait with type arguments (`Into<String> t`), a path on the left (`Clone i::IntoIter`), a `?Sized`, and a bound between two lifetimes are all out of reach — `docs/GRAMMAR.md` grades them, and inline Rust is the hatch" span
-  .advance p
+  p.advance ()
   Ok found
 
 export(crate) given_clause : &mut Parser -> Result<Option<String>, ParseError>
 given_clause p =
-  if !.check (&TokenKind::Kw Keyword::Given) p
+  if !p.check (&TokenKind::Kw Keyword::Given)
     return Ok None
-  opened = .peek_span p
-  .advance p
-  if !.check (&TokenKind::Lt) p
-    return Err $ ParseError::with_help Code::BoundClauseShape "expected `<` after `given`" "`given` carries Rust's own generic parameter list, verbatim and in angle brackets: `given <const N: usize>`, `given <T: Display, I: IntoIterator<Item = T>>`" (.peek_span p)
+  opened = p.peek_span ()
+  p.advance ()
+  if !p.check (&TokenKind::Lt)
+    return Err $ ParseError::with_help Code::BoundClauseShape "expected `<` after `given`" "`given` carries Rust's own generic parameter list, verbatim and in angle brackets: `given <const N: usize>`, `given <T: Display, I: IntoIterator<Item = T>>`" (p.peek_span ())
   guard angle_group p is Some text else
     return Err $ ParseError::with_help Code::BoundClauseShape "this `given` clause is not closed" "a `given` clause runs from `<` to the `>` that matches it, on one line, and the spine follows it" opened
-  Ok (Some text)
+  Ok $ Some text
 
 export(crate) angle_group : &mut Parser -> Option<String>
 angle_group p =
   mut depth : i32 = 0
   mut text = String::new ()
   loop
-    kind = &(.peek p).kind
+    kind = &p.peek ().kind
     at_end = case kind of
       TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
         true
@@ -230,53 +230,53 @@ angle_group p =
         depth -= 3
       _ ->
         ()
-    if (.peek p).ws_before && !.is_empty text
-      .push ' ' text
-    .push_str (&token_text kind) text
-    .advance p
+    if p.peek ().ws_before && !text.is_empty ()
+      text.push ' '
+    text.push_str (&token_text kind)
+    p.advance ()
     if depth <= 0
       break
   Some text
 
 export(crate) instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError>
 instance_decl p leading start =
-  (.expect (&TokenKind::Kw Keyword::Instance) "expected `instance`" p)?
+  (p.expect (&TokenKind::Kw Keyword::Instance) "expected `instance`")?
   binder = (given_clause p)?
-  limits = if .is_some binder
+  limits = if binder.is_some ()
     Vec::new ()
   else
     (constraints p)?
-  grouped = .check (&TokenKind::LParen) p
+  grouped = p.check (&TokenKind::LParen)
   first = (type_app p)?
   split = if grouped
     (None, first)
   else
-    if .check (&TokenKind::LParen) p
+    if p.check (&TokenKind::LParen)
       (Some first, (type_app p)?)
     else
-      if .is_empty first.args
+      if first.args.is_empty ()
         (None, first)
       else
-        mut args = .clone first.args
+        mut args = first.args.clone ()
         head = args.pop ().expect "the argument list is not empty"
-        class_end = .map_or first.head.span.1 (\a -> a.span.1) (.last args)
+        class_end = args.last ().map_or first.head.span.1 (\a -> a.span.1)
         class_app = TypeApp {
-          head = .clone first.head,
+          head = first.head.clone (),
           args,
           span = (first.head.span.0, class_end),
         }
         target_app = TypeApp {
-          head = .clone head,
+          head = head.clone (),
           args = Vec::new (),
           span = head.span,
         }
         (Some class_app, target_app)
   implemented = split.0
   target = split.1
-  var = .map (\v -> .to_string v) (.first (.vars target))
+  var = target.vars ().first ().map (\v -> v.to_string ())
   subject = var.as_deref ().map_or_else String::new TypeApp::rust_name
-  mut ctx = MethodContext::for_instance (.as_deref var) (&subject)
-  ctx.implementing := .map (\c -> .clone c.head.text) (.as_ref implemented)
+  mut ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
+  ctx.implementing := implemented.as_ref ().map (\c -> c.head.text.clone ())
   members = (class_body p (&ctx))?
   Ok (InstanceDecl {
     r#class = implemented,
@@ -284,12 +284,12 @@ instance_decl p leading start =
     constraints = limits,
     r#given = binder,
     members,
-    span = (start, (.prev_span p).1),
+    span = (start, p.prev_span ().1),
     leading,
   })
 
 export(crate) walk_member_for_tails : &ClassMember -> &mut Vec<ParseError> -> ()
 walk_member_for_tails member problems =
   if member is ClassMember::Method decl
-    walk_item_for_tails (&Item::Fn (.clone decl)) problems
+    walk_item_for_tails (&Item::Fn (decl.clone ())) problems
   ()

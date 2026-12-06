@@ -14,38 +14,38 @@ function_asm source name scratch =
 export(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option<String>
 compiled source name scratch emit extension =
   rustc = (rustc_path ())?
-  (.ok (std::fs::create_dir_all scratch))?
-  input = .join (format! \-> "#{name}_#{extension}_probe.rs") scratch
-  output = .join (format! \-> "#{name}_#{extension}_probe.#{extension}") scratch
-  (.ok (std::fs::write (&input) (mark_target source name)))?
+  (std::fs::create_dir_all scratch).ok ()?
+  input = scratch.join (format! \-> "#{name}_#{extension}_probe.rs")
+  output = scratch.join (format! \-> "#{name}_#{extension}_probe.#{extension}")
+  (std::fs::write (&input) (mark_target source name)).ok ()?
 
-  result = ((((((((((std::process::Command::new (&rustc)).arg "-O").arg "-Ccodegen-units=1").arg (format! \-> "--emit=#{emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output ().ok ()?
-  if !.success result.status
+  result = ((((((((((std::process::Command::new $ &rustc).arg "-O").arg "-Ccodegen-units=1").arg (format! \-> "--emit=#{emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output ().ok ()?
+  if !result.status.success ()
     return None
 
-  .ok (std::fs::read_to_string (&output))
+  (std::fs::read_to_string $ &output).ok ()
 
 export(crate) listing_of : &str -> &str -> String
 listing_of text name =
   label = format! \-> "#{name}:"
   mut out = String::new ()
   mut inside = false
-  for line in .lines text
+  for line in text.lines ()
     if !inside
       if line == label
         inside := true
       continue
-    trimmed = .trim $ strip_asm_comment line
+    trimmed = (strip_asm_comment line).trim ()
     if trimmed == ".cfi_endproc"
       break
-    if .is_empty trimmed || .starts_with ".cfi_" trimmed || .starts_with ".p2align" trimmed || .starts_with ".loc" trimmed || .starts_with ".file" trimmed
+    if trimmed.is_empty () || trimmed.starts_with ".cfi_" || trimmed.starts_with ".p2align" || trimmed.starts_with ".loc" || trimmed.starts_with ".file"
       continue
-    .push_str trimmed out
-    .push '\n' out
+    out.push_str trimmed
+    out.push '\n'
   out
 
 export(crate) strip_asm_comment : &str -> &str
-strip_asm_comment line = case .find '#' line of
+strip_asm_comment line = case line.find '#' of
   Some at ->
     (line.get (0..at)).unwrap_or line
   None ->
@@ -54,58 +54,58 @@ strip_asm_comment line = case .find '#' line of
 export(crate) labels_renamed : &str -> String
 labels_renamed listing =
   mut names : Vec<String> = Vec::new ()
-  mut out = String::with_capacity (.len listing)
+  mut out = String::with_capacity $ listing.len ()
   mut rest = listing
   loop
-    at = case .find ".L" rest of
+    at = case rest.find ".L" of
       Some a ->
         a
       None ->
         break
-    out.push_str (.unwrap_or "" (.get (0..at) rest))
-    rest := (rest.get (at + 2 .. .len rest)).unwrap_or ""
-    found = (rest.char_indices ().find (\p -> !(.is_alphanumeric p.1 || p.1 == '_'))).map (\p -> p.0)
-    end = .unwrap_or (.len rest) found
+    out.push_str ((rest.get (0..at)).unwrap_or "")
+    rest := (rest.get (at + 2..rest.len ())).unwrap_or ""
+    found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_'))).map (\p -> p.0)
+    end = found.unwrap_or (rest.len ())
     name = (rest.get (0..end)).unwrap_or ""
-    index = case .position (== name) (.iter names) of
+    index = case names.iter ().position (== name) of
       Some i ->
         i
       None ->
-        .push (.to_string name) names
-        .len names - 1
+        names.push (name.to_string ())
+        names.len () - 1
     out.push_str (&format! \-> ".L#{index}")
-    rest := (rest.get (end .. .len rest)).unwrap_or ""
+    rest := (rest.get (end..rest.len ())).unwrap_or ""
   out.push_str rest
   out
 
 export(crate) alpha_renamed : &str -> String
 alpha_renamed body =
   mut names : Vec<String> = Vec::new ()
-  mut out = String::with_capacity (.len body)
+  mut out = String::with_capacity $ body.len ()
   mut rest = body
   loop
-    at = case .find '%' rest of
+    at = case rest.find '%' of
       Some a ->
         a
       None ->
         break
-    out.push_str (.unwrap_or "" (.get (0..at) rest))
-    rest := (rest.get (at + 1 .. .len rest)).unwrap_or ""
-    found = (rest.char_indices ().find (\p -> !(.is_alphanumeric p.1 || p.1 == '_' || p.1 == '.' || p.1 == '-'))).map (\p -> p.0)
-    end = .unwrap_or (.len rest) found
+    out.push_str ((rest.get (0..at)).unwrap_or "")
+    rest := (rest.get (at + 1..rest.len ())).unwrap_or ""
+    found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_' || p.1 == '.' || p.1 == '-'))).map (\p -> p.0)
+    end = found.unwrap_or (rest.len ())
     name = (rest.get (0..end)).unwrap_or ""
-    if .all (\c -> .is_ascii_digit c) (.chars name)
-      .push '%' out
-      .push_str name out
+    if name.chars ().all (\c -> c.is_ascii_digit ())
+      out.push '%'
+      out.push_str name
     else
-      index = case .position (== name) (.iter names) of
+      index = case names.iter ().position (== name) of
         Some i ->
           i
         None ->
-          .push (.to_string name) names
-          .len names - 1
+          names.push (name.to_string ())
+          names.len () - 1
       out.push_str (&format! \-> "%v#{index}")
-    rest := (rest.get (end .. .len rest)).unwrap_or ""
+    rest := (rest.get (end..rest.len ())).unwrap_or ""
   out.push_str rest
   out
 
@@ -113,19 +113,19 @@ export(crate) body_of : &str -> &str -> String
 body_of text name =
   mut out = String::new ()
   mut inside = false
-  for line in .lines text
-    if .starts_with "define" line && .contains name line
+  for line in text.lines ()
+    if line.starts_with "define" && line.contains name
       inside := true
-      .push_str "define <symbol>\n" out
+      out.push_str "define <symbol>\n"
       continue
     if inside
       if line == "}"
         break
-      trimmed = .trim line
-      if .starts_with '!' trimmed
+      trimmed = line.trim ()
+      if trimmed.starts_with '!'
         continue
-      .push_str (strip_debug trimmed) out
-      .push '\n' out
+      out.push_str (strip_debug trimmed)
+      out.push '\n'
   out
 
 export(crate) mark_target : &str -> &str -> String
@@ -133,20 +133,20 @@ mark_target source name =
   signature = format! \-> "fn #{name}("
   pub_signature = format! \-> "pub #{signature}"
   mut parts : Vec<String> = Vec::new ()
-  for line in .lines source
-    trimmed = .trim_start line
-    if .starts_with (&signature) trimmed || .starts_with (&pub_signature) trimmed
-      body = if .starts_with "pub " trimmed
-        .to_string line
+  for line in source.lines ()
+    trimmed = line.trim_start ()
+    if trimmed.starts_with (&signature) || trimmed.starts_with (&pub_signature)
+      body = if trimmed.starts_with "pub "
+        line.to_string ()
       else
         format! \-> "pub #{line}"
       parts.push (format! \-> "#[no_mangle]\n#[inline(never)]\n#{body}")
     else
-      .push (.to_string line) parts
-  .join "\n" parts
+      parts.push (line.to_string ())
+  parts.join "\n"
 
 export(crate) strip_debug : &str -> &str
-strip_debug line = case .find ", !dbg" line of
+strip_debug line = case line.find ", !dbg" of
   Some at ->
     (line.get (0..at)).unwrap_or line
   None ->

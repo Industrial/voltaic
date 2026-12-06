@@ -3,5 +3,5 @@ error[VLT0131]: an explicit `bind` is lowered only when it is given both its arg
    |
 19 |   step = bind m
    |          ^^^^
-  = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `#[voltaic::lowering(closure)]` with `bind m f = .method f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
+  = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `#[voltaic::lowering(closure)]` with `bind m f = m.method f`, and a `pure a` that uses `a` exactly once (doc 103 §4).
 

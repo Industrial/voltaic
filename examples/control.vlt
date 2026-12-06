@@ -218,7 +218,7 @@ label n =
 -- row half-way in exactly the manner plan 20 §10.1 describes.
 places : i32
 places =
-  mut v = .to_vec ([1, 2, 3])
+  mut v = [1, 2, 3].to_vec ()
   v[0] := 9
   mut n = 0
   r = &mut n
@@ -311,7 +311,7 @@ ordered =
 main : ()
 main =
   classify 3
-  classify (0 - 3)
+  classify $ 0 - 3
   classify 0
   println! \-> "#{(tier 4)}"
   println! \-> "#{(tier 40)}"

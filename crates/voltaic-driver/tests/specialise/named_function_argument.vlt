@@ -8,7 +8,7 @@ class Monad m
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
@@ -24,10 +24,10 @@ once : Monad m => u8 -> impl FnOnce(u8) -> m<u8> -> m<u8>
 once a f = f a
 
 doubled : u8 -> Option<u8>
-doubled n = .checked_mul 2 n
+doubled n = n.checked_mul 2
 
 checked : u8 -> Result<u8, String>
-checked n = .ok_or (.to_string "overflow") (.checked_add 100 n)
+checked n = (n.checked_add 100).ok_or ("overflow".to_string ())
 
 left : u8 -> Option<u8>
 left a = left_bound a doubled

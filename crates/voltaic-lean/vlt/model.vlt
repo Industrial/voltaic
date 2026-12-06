@@ -29,10 +29,10 @@ export data Model {
 
 instance Model
   export modelled : &self -> usize
-  modelled self = .count (.filter (\o -> .is_none o.reason) (.iter self.outcomes))
+  modelled self = (self.outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
 
   export skipped : &self -> usize
-  skipped self = .count (.filter (\o -> .is_some o.reason) (.iter self.outcomes))
+  skipped self = (self.outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
 
 data Candidate {
   name String,
@@ -45,7 +45,7 @@ data Candidate {
 
 export model : &Program -> &str -> Model
 model program namespace =
-  mut scope = Scope::over (every_method program)
+  mut scope = Scope::over $ every_method program
   mut pending = candidates program
   mut emitted : Vec<String> = Vec::new ()
   mut outcomes : Vec<Outcome> = Vec::new ()
@@ -56,26 +56,26 @@ model program namespace =
       case attempt program (&candidate) (&scope) of
         Ok definition ->
           register (&mut scope) program (&candidate) definition.fallible
-          .push definition.text emitted
-          .push (Outcome {
-            name = .clone candidate.name,
+          emitted.push definition.text
+          outcomes.push (Outcome {
+            name = candidate.name.clone (),
             kind = candidate.kind,
             reason = None,
-          }) outcomes
+          })
           progressed := true
         Err reason ->
           mut held = candidate
           held.reason := reason
-          .push held waiting
+          waiting.push held
     pending := waiting
-    if !progressed || .is_empty pending
+    if !progressed || pending.is_empty ()
       break
   for candidate in pending
-    .push (Outcome {
+    outcomes.push (Outcome {
       name = candidate.name,
       kind = candidate.kind,
       reason = Some candidate.reason,
-    }) outcomes
+    })
   Model {
     text = assembled namespace (&emitted) (&outcomes),
     outcomes,
@@ -85,16 +85,16 @@ assembled : &str -> &[String] -> &[Outcome] -> String
 assembled namespace emitted outcomes =
   mut out = format! \-> "import Voltaic\n\nnamespace #{namespace}\n"
   for piece in emitted
-    .push_str (&format! \-> "\n#{piece}\n") out
-  .push_str (&format! \-> "\nend #{namespace}\n") out
+    out.push_str (&format! \-> "\n#{piece}\n")
+  out.push_str (&format! \-> "\nend #{namespace}\n")
   for outcome in outcomes
     case &outcome.reason of
       Some reason ->
-        .push_str (&format! \-> "\n-- not modelled: #{outcome.kind} #{outcome.name}: #{reason}") out
+        out.push_str (&format! \-> "\n-- not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
       None ->
         ()
-  if .any (\o -> .is_some o.reason) (.iter outcomes)
-    .push '\n' out
+  if outcomes.iter ().any (\o -> o.reason.is_some ())
+    out.push '\n'
   out
 
 candidates : &Program -> Vec<Candidate>
@@ -103,27 +103,27 @@ candidates program =
   for pair in program.items.iter ().enumerate ()
     case pair.1 of
       Item::Data decl ->
-        .push (candidate (&decl.name.text) "data" pair.0 None) found
+        found.push (candidate (&decl.name.text) "data" pair.0 None)
       Item::Type decl ->
-        .push (candidate (&decl.name.text) "type" pair.0 None) found
+        found.push (candidate (&decl.name.text) "type" pair.0 None)
       Item::Const decl ->
-        .push (candidate (&decl.name.text) "const" pair.0 None) found
+        found.push (candidate (&decl.name.text) "const" pair.0 None)
       Item::Fn decl ->
-        .push (candidate (&decl.name.text) "fn" pair.0 None) found
+        found.push (candidate (&decl.name.text) "fn" pair.0 None)
       Item::Class decl ->
-        .push (candidate (&decl.name.text) "class" pair.0 None) found
+        found.push (candidate (&decl.name.text) "class" pair.0 None)
       Item::Errors decl ->
-        .push (candidate (&decl.name.text) "errors" pair.0 None) found
+        found.push (candidate (&decl.name.text) "errors" pair.0 None)
       Item::Instance decl ->
         for inner in decl.members.iter ().enumerate ()
-          .push (candidate (&member_name decl inner.1) "fn" pair.0 (Some inner.0)) found
+          found.push (candidate (&member_name decl inner.1) "fn" pair.0 (Some inner.0))
       _ ->
         ()
   found
 
 candidate : &str -> &'static str -> usize -> Option<usize> -> Candidate
 candidate name kind item member = Candidate {
-  name = .to_string name,
+  name = name.to_string (),
   kind,
   item,
   member,
@@ -134,11 +134,11 @@ member_name : &InstanceDecl -> &ClassMember -> String
 member_name decl member =
   inner = case member of
     ClassMember::Method held ->
-      .clone held.name.text
+      held.name.text.clone ()
     ClassMember::AssocType { name, .. } ->
-      .clone name.text
+      name.text.clone ()
     ClassMember::AssocConst { name, .. } ->
-      .clone name.text
+      name.text.clone ()
   format! \-> "#{decl.target.head.text}.#{inner}"
 
 every_method : &Program -> Vec<(String, String)>
@@ -150,7 +150,7 @@ every_method program =
         for member in &decl.members
           case member of
             ClassMember::Method held ->
-              .push (.clone held.name.text, .clone decl.target.head.text) found
+              found.push (held.name.text.clone (), decl.target.head.text.clone ())
             _ ->
               ()
       _ ->
@@ -160,40 +160,40 @@ every_method program =
 attempt : &Program -> &Candidate -> &Scope -> Result<Definition, String>
 attempt program candidate scope = case &program.items[candidate.item] of
   Item::Data decl ->
-    plain (data_text decl scope)
+    plain $ data_text decl scope
   Item::Type decl ->
-    plain (alias_text decl scope)
+    plain $ alias_text decl scope
   Item::Const decl ->
-    plain (const_text decl scope)
+    plain $ const_text decl scope
   Item::Fn decl ->
     function_text decl None scope
   Item::Instance decl ->
     member_attempt decl candidate scope
   Item::Class _ ->
-    Err (String::from "a class has no model")
+    Err $ String::from "a class has no model"
   Item::Errors _ ->
-    Err (String::from "an `errors` declaration has no model")
+    Err $ String::from "an `errors` declaration has no model"
   _ ->
-    Err (String::from "this declaration has no model")
+    Err $ String::from "this declaration has no model"
 
 plain : Result<String, String> -> Result<Definition, String>
-plain text = .map (\held -> Definition {
+plain text = text.map (\held -> Definition {
   text = held,
   fallible = false,
-}) text
+})
 
 member_attempt : &InstanceDecl -> &Candidate -> &Scope -> Result<Definition, String>
 member_attempt decl candidate scope =
-  if .is_some decl.r#class
-    return Err (String::from "a member of a class instance has no model")
-  if !.is_empty decl.target.args
-    return Err (String::from "a member of a generic type has no model")
-  at = (.ok_or (String::from "this member has no model") candidate.member)?
+  if decl.r#class.is_some ()
+    return Err $ String::from "a member of a class instance has no model"
+  if !decl.target.args.is_empty ()
+    return Err $ String::from "a member of a generic type has no model"
+  at = (candidate.member.ok_or (String::from "this member has no model"))?
   case &decl.members[at] of
     ClassMember::Method held ->
-      function_text held (Some (.as_str decl.target.head.text)) scope
+      function_text held (Some $ decl.target.head.text.as_str ()) scope
     _ ->
-      Err (String::from "an associated type or constant has no model")
+      Err $ String::from "an associated type or constant has no model"
 
 register : &mut Scope -> &Program -> &Candidate -> bool -> ()
 register scope program candidate fallible =
@@ -201,13 +201,13 @@ register scope program candidate fallible =
     Item::Data decl ->
       register_data scope decl
     Item::Type decl ->
-      .push (.clone decl.name.text) scope.types
+      scope.types.push (decl.name.text.clone ())
     Item::Const decl ->
-      .push (.clone decl.name.text) scope.functions
+      scope.functions.push (decl.name.text.clone ())
     Item::Fn decl ->
       register_function scope (function_key decl None) fallible
     Item::Instance _ ->
-      register_function scope (.clone candidate.name) fallible
+      register_function scope (candidate.name.clone ()) fallible
     _ ->
       ()
   ()
@@ -215,23 +215,23 @@ register scope program candidate fallible =
 register_function : &mut Scope -> String -> bool -> ()
 register_function scope key fallible =
   if fallible
-    .push (.clone key) scope.fallible
-  .push key scope.functions
+    scope.fallible.push (key.clone ())
+  scope.functions.push key
   ()
 
 register_data : &mut Scope -> &DataDecl -> ()
 register_data scope decl =
   owner = &decl.name.text
-  .push (.clone owner) scope.types
+  scope.types.push (owner.clone ())
   for constructor in &decl.constructors
-    sole = constructor.name.text == *owner && .len decl.constructors == 1
+    sole = constructor.name.text == *owner && decl.constructors.len () == 1
     case &constructor.fields of
       ConstructorFields::Record fields | sole ->
-        .push (.clone owner) scope.records
+        scope.records.push (owner.clone ())
         for field in fields
-          .push (.clone owner, .clone field.name.text, .clone field.ty.text) scope.fields
+          scope.fields.push (owner.clone (), field.name.text.clone (), field.ty.text.clone ())
       _ | sole ->
-        .push (.clone owner) scope.newtypes
+        scope.newtypes.push (owner.clone ())
       _ ->
-        .push (.clone constructor.name.text, .clone owner) scope.constructors
+        scope.constructors.push (constructor.name.text.clone (), owner.clone ())
   ()

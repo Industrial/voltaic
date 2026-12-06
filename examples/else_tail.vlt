@@ -14,7 +14,7 @@ summed xs =
   mut rest = xs
   mut total = 0
   loop
-    Some v = .pop (&mut rest) else break
+    Some v = (&mut rest).pop () else break
     total := total + v
   total
 
@@ -23,9 +23,9 @@ summed xs =
 -- that keyword was to bind or leave.
 head_if_even : &[u64] -> Option<u64>
 head_if_even xs =
-  Some head = .first xs else return None
+  Some head = xs.first () else return None
   if *head % 2 == 0
-    return Some (*head)
+    return Some $ *head
   None
 
 -- An indented block, which is the shape `guard … else` always had. Both forms
@@ -50,7 +50,7 @@ labelled held =
 -- and not specific to this construct.
 parsed : &str -> u64
 parsed text =
-  Ok n = (.parse text : Result<u64, _>) else return 0
+  Ok n = (text.parse () : Result<u64, _>) else return 0
   n
 
 main : ()

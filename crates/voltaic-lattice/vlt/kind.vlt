@@ -32,7 +32,7 @@ instance KindError
   new : KindFault -> &str -> Span -> Self
   new fault name span = KindError {
     fault,
-    name = .to_string name,
+    name = name.to_string (),
     span,
   }
 
@@ -52,50 +52,50 @@ instance Display KindError
 
 export is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
-  if .len declared.params != 1
+  if declared.params.len () != 1
     return false
-  parameter = TypeApp::rust_name (&declared.params[0].text)
-  applies declared (&parameter) && !.any (\f -> takes_receiver f) (.iter (methods_of declared))
+  parameter = TypeApp::rust_name $ &declared.params[0].text
+  applies declared (&parameter) && !(methods_of declared).iter ().any (\f -> takes_receiver f)
 
 export constructor_variables : &Signature -> &[String] -> Vec<String>
 constructor_variables sig kinded =
   mut found = Vec::new ()
-  for bound in .iter sig.bounds
-    if .contains (&bound.1) kinded && !.contains (&bound.0) found
-      found.push (.clone bound.0)
+  for bound in sig.bounds.iter ()
+    if kinded.contains (&bound.1) && !found.contains (&bound.0)
+      found.push (bound.0.clone ())
   found
 
 export check : &Program -> Vec<KindError>
 check program =
   mut found = Vec::new ()
   mut kinded = Vec::new ()
-  for item in .iter program.items
+  for item in program.items.iter ()
     if item is Item::Class declared
       found.extend (check_class declared)
       if is_higher_kinded declared
-        kinded.push (.clone declared.name.text)
-  for item in .iter program.items
+        kinded.push (declared.name.text.clone ())
+  for item in program.items.iter ()
     if item is Item::Fn f
-      found.extend (check_signature (&f.sig) (.as_slice kinded))
+      found.extend (check_signature (&f.sig) (kinded.as_slice ()))
     if item is Item::Data held
       found.extend (check_fields held)
   found
 
 check_class : &ClassDecl -> Vec<KindError>
 check_class declared =
-  parameters : Vec<String> = (declared.params.iter ().map (\p -> TypeApp::rust_name (&p.text))).collect ()
-  if !.any (\p -> applies declared p) (.iter parameters)
+  parameters : Vec<String> = (declared.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
+  if !parameters.iter ().any (\p -> applies declared p)
     return Vec::new ()
-  if .len parameters != 1
+  if parameters.len () != 1
     return vec! \-> KindError::new KindFault::ManyParameters (&declared.name.text) declared.name.span
   mut found = Vec::new ()
   for f in methods_of declared
     if takes_receiver f
       found.push (KindError::new KindFault::ReceiverMember (&f.name.text) f.name.span)
-  if !.is_empty found
+  if !found.is_empty ()
     return found
   for f in methods_of declared
-    found.extend (check_uses (.as_slice (written_types (&f.sig))) (&parameters[0]))
+    found.extend (check_uses ((written_types $ &f.sig).as_slice ()) (&parameters[0]))
   found
 
 check_signature : &Signature -> &[String] -> Vec<KindError>
@@ -103,27 +103,27 @@ check_signature sig kinded =
   written = written_types sig
   mut found = Vec::new ()
   for name in constructor_variables sig kinded
-    found.extend (check_uses (.as_slice written) (&name))
+    found.extend (check_uses (written.as_slice ()) (&name))
   found
 
 check_fields : &DataDecl -> Vec<KindError>
 check_fields held =
   mut written = Vec::new ()
-  for constructor in .iter held.constructors
+  for constructor in held.constructors.iter ()
     case &constructor.fields of
       ConstructorFields::Record fields ->
-        for field in .iter fields
+        for field in fields.iter ()
           written.push (&field.ty)
         ()
       ConstructorFields::Tuple every ->
-        for t in .iter every
+        for t in every.iter ()
           written.push t
         ()
       ConstructorFields::Unit ->
         ()
   mut found = Vec::new ()
-  for generic in .iter held.generics
-    for t in .iter written
+  for generic in held.generics.iter ()
+    for t in written.iter ()
       if is_applied (&t.text) generic
         found.push (KindError::new KindFault::FieldEscape generic t.span)
   found
@@ -131,9 +131,9 @@ check_fields held =
 check_uses : &[&TypeExpr] -> &str -> Vec<KindError>
 check_uses written name =
   mut found = Vec::new ()
-  for t in .iter written
+  for t in written.iter ()
     for one in uses (&t.text) name
-      if .is_none one
+      if one.is_none ()
         found.push (KindError::new KindFault::Bare name t.span)
       else
         if one != Some 1
@@ -143,7 +143,7 @@ check_uses written name =
 applies : &ClassDecl -> &str -> bool
 applies declared parameter =
   for f in methods_of declared
-    for t in written_types (&f.sig)
+    for t in written_types $ &f.sig
       if is_applied (&t.text) parameter
         return true
   false
@@ -151,31 +151,31 @@ applies declared parameter =
 methods_of : &ClassDecl -> Vec<&FnDecl>
 methods_of declared =
   mut found = Vec::new ()
-  for member in .iter declared.members
+  for member in declared.members.iter ()
     if member is ClassMember::Method f
       found.push f
   found
 
 takes_receiver : &FnDecl -> bool
-takes_receiver f = .any (\p -> .is_some (crate::mode::Mode::of_receiver (&p.name.text))) (.iter f.sig.params)
+takes_receiver f = f.sig.params.iter ().any (\p -> (crate::mode::Mode::of_receiver $ &p.name.text).is_some ())
 
 written_types : &Signature -> Vec<&TypeExpr>
 written_types sig =
   mut found = Vec::new ()
-  for p in .iter sig.params
-    if .as_ref p.ty is Some written
+  for p in sig.params.iter ()
+    if p.ty.as_ref () is Some written
       found.push written
-  if .as_ref sig.ret is Some written
+  if sig.ret.as_ref () is Some written
     found.push written
   found
 
 is_applied : &str -> &str -> bool
-is_applied text name = .any (\one -> .is_some one) (.iter (uses text name))
+is_applied text name = (uses text name).iter ().any (\one -> one.is_some ())
 
 uses : &str -> &str -> Vec<Option<usize>>
 uses text name =
   chars : Vec<char> = text.chars ().collect ()
-  n = .len chars
+  n = chars.len ()
   mut found = Vec::new ()
   mut i = 0
   while i < n
@@ -185,12 +185,12 @@ uses text name =
     start = i
     while i < n && is_word chars[i]
       i += 1
-    word : String = .collect (.iter chars[start..i])
+    word : String = chars[start..i].iter ().collect ()
     after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
     if word != name || after_colons
       continue
     if i < n && chars[i] == '<'
-      found.push (Some (arity_at (.as_slice chars) i))
+      found.push (Some $ arity_at (chars.as_slice ()) i)
     else
       found.push None
   found
@@ -200,7 +200,7 @@ arity_at chars open =
   mut depth = 0
   mut count = 1
   mut i = open + 1
-  while i < .len chars
+  while i < chars.len ()
     c = chars[i]
     if c == '<' || c == '(' || c == '['
       depth += 1
@@ -219,7 +219,7 @@ arity_at chars open =
   count
 
 is_word : char -> bool
-is_word c = .is_alphanumeric c || c == '_'
+is_word c = c.is_alphanumeric () || c == '_'
 
 test "a use followed by angle brackets counts its top-level arguments"
   assert_eq! \-> uses "M<A>" "M" \-> vec! \-> Some 1
@@ -231,8 +231,8 @@ test "a use with no angle brackets is bare"
   assert_eq! \-> uses "Option<M>" "M" \-> vec! \-> None
 
 test "a longer name or a path segment is not a use"
-  assert! \-> .is_empty (uses "MM<A>" "M")
-  assert! \-> .is_empty (uses "std::M<A>" "M")
+  assert! \-> (uses "MM<A>" "M").is_empty ()
+  assert! \-> (uses "std::M<A>" "M").is_empty ()
 
 test "an arrow inside the brackets does not close them"
   assert_eq! \-> uses "M<impl Fn(A) -> B>" "M" \-> vec! \-> Some 1

@@ -13,9 +13,9 @@ export data Block {
 
 instance Block
   export sole_expression : &self -> Option<&Expr>
-  sole_expression self = case .as_slice self.stmts of
-    [stmt] | !.is_statement_form stmt.expr ->
-      Some (&stmt.expr)
+  sole_expression self = case self.stmts.as_slice () of
+    [stmt] | !stmt.expr.is_statement_form () ->
+      Some $ &stmt.expr
     _ ->
       None
 
@@ -30,15 +30,15 @@ instance Stmt
   export where_entry_name : &self -> Option<String>
   where_entry_name self = case &self.expr of
     Expr::Binding b ->
-      case .as_slice (.binders b.pattern) of
+      case b.pattern.binders ().as_slice () of
         [one] ->
-          Some (.clone one)
+          Some $ one.clone ()
         _ ->
           None
     Expr::Item { item, .. } ->
-      case .as_ref item of
+      case item.as_ref () of
         Item::Fn decl ->
-          Some $ .clone decl.name.text
+          Some $ decl.name.text.clone ()
         _ ->
           None
     _ ->
@@ -67,7 +67,7 @@ instance Condition
   export sources : &self -> Vec<&Expr>
   sources self =
     mut found = Vec::new ()
-    for operand in .iter self.operands
+    for operand in self.operands.iter ()
       case operand of
         ConditionOperand::Expr held ->
           found.push held
@@ -76,11 +76,11 @@ instance Condition
     found
 
   export has_pattern : &self -> bool
-  has_pattern self = .any (\o -> case o of
+  has_pattern self = self.operands.iter ().any (\o -> case o of
     ConditionOperand::Pattern { .. } ->
       true
     _ ->
-      false) (.iter self.operands)
+      false)
 
 export data ConditionOperand
   = Expr crate::Expr

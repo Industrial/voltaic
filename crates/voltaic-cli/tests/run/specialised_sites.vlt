@@ -31,7 +31,7 @@ paired : Vec<Option<u8>> -> Option<char> -> Vec<Option<(u8, char)>>
 paired xs y = [both x y | x in xs] : Vec<Option<(u8, char)>>
 
 same : Vec<Option<(u8, char)>> -> Option<u8> -> Option<char> -> bool
-same xs a b = .any (== both a b) (.into_iter xs)
+same xs a b = xs.into_iter ().any (== both a b)
 
 joined : Option<u8> -> Option<char> -> Option<(u8, char)>
 joined x y = inner x y
@@ -52,6 +52,6 @@ main =
   mut s = Slot {
     held = Some 3,
   }
-  refill (&mut s)
+  refill $ &mut s
   println! \-> "#{s:?}"
   ()

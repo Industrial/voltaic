@@ -21,28 +21,28 @@ instance Term
   export variable : &str -> Self
   variable name =
     mut weights = BTreeMap::new ()
-    .insert (.to_string name) 1 weights
+    weights.insert (name.to_string ()) 1
     Term {
       weights,
       constant = 0,
     }
 
   export length_of : &str -> Self
-  length_of name = Term::variable (&format! \-> "#{LEN}#{name}")
+  length_of name = Term::variable $ &format! \-> "#{LEN}#{name}"
 
   export is_constant : &self -> bool
-  is_constant self = .is_empty self.weights
+  is_constant self = self.weights.is_empty ()
 
   export plus : &Term -> &self -> Self
   plus other self =
-    mut weights = .clone self.weights
-    for pair in .iter other.weights
-      running = .unwrap_or 0 (.copied (.get pair.0 weights))
+    mut weights = self.weights.clone ()
+    for pair in other.weights.iter ()
+      running = (weights.get pair.0).copied ().unwrap_or 0
       total = running + *pair.1
       if total == 0
-        .remove pair.0 weights
+        weights.remove pair.0
       else
-        .insert (.clone pair.0) total weights
+        weights.insert (pair.0.clone ()) total
       ()
     Term {
       weights,
@@ -54,8 +54,8 @@ instance Term
     if factor == 0
       return Term::literal 0
     mut weights = BTreeMap::new ()
-    for pair in .iter self.weights
-      .insert (.clone pair.0) (*pair.1 * factor) weights
+    for pair in self.weights.iter ()
+      weights.insert (pair.0.clone ()) (*pair.1 * factor)
       ()
     Term {
       weights,
@@ -63,7 +63,7 @@ instance Term
     }
 
   export minus : &Term -> &self -> Self
-  minus other self = .plus (&.scaled (-1) other) self
+  minus other self = self.plus (&other.scaled (-1))
 
   export mentions : &self -> Vec<&String>
   mentions self = self.weights.keys ().collect ()
@@ -71,12 +71,12 @@ instance Term
 instance Display Term
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
-    if .is_constant self
+    if self.is_constant ()
       return write! \-> f \-> "#{self.constant}"
     mut parts = Vec::new ()
-    for pair in .iter self.weights
+    for pair in self.weights.iter ()
       if *pair.1 == 1
-        parts.push (.clone pair.0)
+        parts.push (pair.0.clone ())
       else
         parts.push (format! \-> "#{pair.1}*#{pair.0}")
     if self.constant != 0
@@ -135,10 +135,10 @@ export data Predicate
 
 instance Predicate
   export always : Self
-  always = Predicate::All (Vec::new ())
+  always = Predicate::All $ Vec::new ()
 
   export never : Self
-  never = Predicate::Any (Vec::new ())
+  never = Predicate::Any $ Vec::new ()
 
   export compare : Term -> Comparison -> Term -> Self
   compare left op right = Predicate::Compare {
@@ -150,25 +150,25 @@ instance Predicate
   export mentions : &self -> Vec<String>
   mentions self =
     mut found = Vec::new ()
-    .collect_mentions (&mut found) self
+    self.collect_mentions (&mut found)
     found
 
   collect_mentions : &mut Vec<String> -> &self -> ()
   collect_mentions out self =
     case self of
       Predicate::Compare { left, right, .. } ->
-        for name in .mentions left
-          if !.contains name out
-            out.push (.clone name)
-        for name in .mentions right
-          if !.contains name out
-            out.push (.clone name)
+        for name in left.mentions ()
+          if !out.contains name
+            out.push (name.clone ())
+        for name in right.mentions ()
+          if !out.contains name
+            out.push (name.clone ())
       Predicate::All every ->
-        for p in .iter every
-          .collect_mentions out p
+        for p in every.iter ()
+          p.collect_mentions out
       Predicate::Any every ->
-        for p in .iter every
-          .collect_mentions out p
+        for p in every.iter ()
+          p.collect_mentions out
     ()
 
 instance Display Predicate
@@ -177,76 +177,76 @@ instance Display Predicate
     Predicate::Compare { left, op, right } ->
       write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
     Predicate::All every ->
-      if .is_empty every
+      if every.is_empty ()
         return write! \-> f \-> "true"
-      shown = (every.iter ().map (\p -> .to_string p)).collect () : Vec<String>
+      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " and " (.as_slice shown))}"
     Predicate::Any every ->
-      if .is_empty every
+      if every.is_empty ()
         return write! \-> f \-> "false"
-      shown = (every.iter ().map (\p -> .to_string p)).collect () : Vec<String>
+      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " or " (.as_slice shown))}"
 
 test "a literal term is constant and prints as itself"
   t = Term::literal 7
-  assert! \-> .is_constant t
-  assert_eq! \-> .to_string t \-> "7"
+  assert! \-> t.is_constant ()
+  assert_eq! \-> t.to_string () \-> "7"
 
 test "a variable term mentions exactly its name"
   t = Term::variable "i"
-  assert! \-> !.is_constant t
-  assert_eq! \-> .len (.mentions t) \-> 1
-  assert_eq! \-> .to_string t \-> "i"
+  assert! \-> !t.is_constant ()
+  assert_eq! \-> t.mentions ().len () \-> 1
+  assert_eq! \-> t.to_string () \-> "i"
 
 test "a length term is a variable under a reserved prefix"
   t = Term::length_of "xs"
-  assert_eq! \-> .to_string t \-> "len xs"
+  assert_eq! \-> t.to_string () \-> "len xs"
   assert! \-> t != Term::variable "xs" \-> "a sequence and its length are different unknowns"
 
 test "addition combines weights and constants"
-  t = .plus (&Term::literal 3) (Term::variable "i")
-  assert_eq! \-> .to_string t \-> "i + 3"
+  t = (Term::variable "i").plus (&Term::literal 3)
+  assert_eq! \-> t.to_string () \-> "i + 3"
 
 test "adding a variable to itself doubles its weight"
-  t = .plus (&Term::variable "i") (Term::variable "i")
-  assert_eq! \-> .to_string t \-> "2*i"
+  t = (Term::variable "i").plus (&Term::variable "i")
+  assert_eq! \-> t.to_string () \-> "2*i"
 
 test "subtracting a variable from itself cancels it out"
-  t = .minus (&Term::variable "i") (Term::variable "i")
-  assert! \-> .is_constant t
+  t = (Term::variable "i").minus (&Term::variable "i")
+  assert! \-> t.is_constant ()
   assert_eq! \-> t.constant \-> 0
 
 test "scaling by zero collapses to zero"
-  t = .scaled 0 (Term::variable "i")
+  t = (Term::variable "i").scaled 0
   assert_eq! \-> t \-> Term::literal 0
 
 test "scaling distributes over a sum"
-  sum = .plus (&Term::literal 1) (Term::variable "i")
-  assert_eq! \-> .scaled 2 sum \-> .plus (&Term::literal 2) ((Term::variable "i").scaled 2)
+  sum = (Term::variable "i").plus (&Term::literal 1)
+  assert_eq! \-> sum.scaled 2 \-> ((Term::variable "i").scaled 2).plus (&Term::literal 2)
 
 test "every comparison has a label and a negation that is its own inverse"
   every = [Comparison::Below, Comparison::AtMost, Comparison::Same, Comparison::Different, Comparison::AtLeast, Comparison::Above]
   for op in every
-    assert! \-> !.is_empty (.label op)
-    assert_eq! \-> .negated (.negated op) \-> op
+    assert! \-> !op.label ().is_empty ()
+    assert_eq! \-> op.negated ().negated () \-> op
 
 test "a comparison prints as its operands and its operator"
   p = Predicate::compare (Term::variable "i") Comparison::Below (Term::length_of "xs")
-  assert_eq! \-> .to_string p \-> "i < len xs"
+  assert_eq! \-> p.to_string () \-> "i < len xs"
 
 test "an empty conjunction is true and an empty disjunction is false"
-  assert_eq! \-> .to_string (Predicate::always ()) \-> "true"
-  assert_eq! \-> .to_string (Predicate::never ()) \-> "false"
+  assert_eq! \-> (Predicate::always ()).to_string () \-> "true"
+  assert_eq! \-> (Predicate::never ()).to_string () \-> "false"
 
 test "a predicate reports every name it mentions, once each"
-  p = Predicate::All (vec! \-> Predicate::compare (Term::variable "i") Comparison::Below (Term::length_of "xs") \-> Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 0))
-  named = .mentions p
-  assert_eq! \-> .len named \-> 2
-  assert! \-> .contains (&.to_string "i") named
-  assert! \-> .contains (&.to_string "len xs") named
+  p = Predicate::All $ vec! \-> Predicate::compare (Term::variable "i") Comparison::Below (Term::length_of "xs") \-> Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 0)
+  named = p.mentions ()
+  assert_eq! \-> named.len () \-> 2
+  assert! \-> named.contains (&"i".to_string ())
+  assert! \-> named.contains (&"len xs".to_string ())
 
 test "there is no negation constructor, because comparisons are closed under it"
   p = Predicate::compare (Term::variable "i") Comparison::Below (Term::literal 3)
   flipped = Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 3)
-  assert_eq! \-> .to_string flipped \-> "i >= 3"
+  assert_eq! \-> flipped.to_string () \-> "i >= 3"
   assert! \-> p != flipped

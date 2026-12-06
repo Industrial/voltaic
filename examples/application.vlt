@@ -32,7 +32,7 @@ nested = twice $ show 7
 -- the whole application. Plan 57 made the receiver the **last** argument, so
 -- the grouping that used to be the receiver's is now an argument's.
 chained : usize
-chained = .len (show 3)
+chained = (show 3).len ()
 
 -- The multi-line pipeline. The receiver sits on the `=` line and every
 -- continuation indents beneath it — which is the one layout that parses, and
