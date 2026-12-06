@@ -3,10 +3,9 @@
 -- of `both` below is the same `.and_then(move |a| …)` chain `do .and_then`
 -- writes in `tests/golden/bind.vrs`. `run.rs` asserts the two texts agree.
 --
--- The instance is over `Option` rather than a user `data Parser`, because a
--- type variable in a `data` field is rewritten by `voltaic fmt` into a
--- different program (Industrial/voltaic#18), and this corpus is formatted.
--- `crates/voltaic-driver/tests/specialise/closure_form.vlt` is the user type.
+-- The instance is over `Option`; the same instance over a user `data Parser` is
+-- `crates/voltaic-driver/tests/specialise/closure_form.vlt` and the bench pair
+-- `benchmarks/pairs/specialised_closure.vlt`.
 class Monad m
   pure : a -> m<a>
   bind : m<a> -> (a -> m<b>) -> m<b>

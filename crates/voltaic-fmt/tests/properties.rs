@@ -30,12 +30,19 @@ use std::path::{Path, PathBuf};
 /// exemption `examples.rs` declares, named here rather than silently skipped.
 const NOT_PARSEABLE: [&str; 1] = ["lexical.vlt"];
 
-/// Programs `voltaic fmt` is known to change the meaning of, each tied to its
-/// open issue. `copy_name_collision.vlt` needs two generic user types to make
-/// two copy names collide, and Industrial/voltaic#18 rewrites a data field's
-/// `Option<a>` to `Option<A>`. Skipped by `formatting_preserves_meaning` only;
-/// idempotence is still checked. Remove an entry when its issue closes.
-const MEANING_CHANGES: [&str; 1] = ["copy_name_collision.vlt"];
+/// Programs outside the three corpus directories that `voltaic fmt` used to
+/// change the meaning of (Industrial/voltaic#18): a `data` field's type variable
+/// printed as the Rust generic the parser stores (`Option<a>` as `Option<A>`,
+/// dropping the struct's type parameter), and a guard's block body printed with
+/// an inconsistent dedent. Each of the last three was excluded from
+/// `vlt-fmt.sh` for it, so they are named here and the fix is held on them.
+const FORMERLY_CHANGED: [&str; 5] = [
+  "crates/voltaic-fmt/tests/fmt/generic_fields.vlt",
+  "crates/voltaic-fmt/tests/fmt/guard_blocks.vlt",
+  "crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt",
+  "crates/voltaic-driver/tests/specialise/closure_form.vlt",
+  "benchmarks/pairs/specialised_closure.vlt",
+];
 
 fn root() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -70,6 +77,7 @@ fn sources() -> Vec<PathBuf> {
     }
   }
   found.push(root().join("crates/voltaic-fmt/tests/fmt/comment_markers.vlt"));
+  found.extend(FORMERLY_CHANGED.iter().map(|path| root().join(path)));
   found.sort();
   assert!(found.len() > 20, "expected the corpora, found {found:?}");
   found
@@ -109,9 +117,6 @@ fn formatting_is_idempotent() {
 #[test]
 fn formatting_preserves_meaning() {
   for path in sources() {
-    if MEANING_CHANGES.contains(&path.file_name().unwrap().to_str().unwrap()) {
-      continue;
-    }
     let Some((source, once)) = formatted(&path) else {
       continue;
     };

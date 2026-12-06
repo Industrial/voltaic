@@ -2,11 +2,14 @@
 item_text : &Item -> usize -> &str -> String @ item shared, indent shared, source shared
 class_text : &ClassDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 clause_text : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
+guard_arm : &Block -> usize -> &str -> String @ body shared, indent shared, source shared
+bare_block : &Block -> Option<&Block> ! none @ block shared
 inline_body : &Block -> usize -> &str -> String @ block shared, indent shared, source shared
 const_text : &ConstDecl -> &str -> String @ decl shared, source shared
-constructor_text : &Constructor -> usize -> String @ constructor shared, indent shared
-constructor_head : &Constructor -> usize -> String @ constructor shared, indent shared
-headless_text : &Constructor -> usize -> String @ constructor shared, indent shared
+constructor_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
+constructor_head : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
+written : &TypeExpr -> &str -> String @ ty shared, source shared
+headless_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
 fn_text : &FnDecl -> usize -> &str -> String @ decl shared, indent shared, source shared

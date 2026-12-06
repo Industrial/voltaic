@@ -1,0 +1,19 @@
+-- A `data` field's type variable is printed as written. The parser stores the
+-- Rust generic `T` in the field's text, so a formatter printing that text
+-- uppercased the variable, and the struct lost its type parameter
+-- (Industrial/voltaic#18). Records, tuple fields and nested types alike.
+
+export data Def {
+  export value t,
+}
+
+data Store {
+  slot Option<t>,
+  marker PhantomData<Box<t>>,
+  table BTreeMap<&'static str, t>,
+}
+
+data Op
+  = Fold Box<dyn Fn(t, t) -> t>
+  | Keep (t -> t)
+  | Leaf

@@ -1,4 +1,4 @@
-import crate::item_text::inline_body
+import crate::item_text::guard_arm
 import crate::stmt_text::block_text
 import crate::stmt_text::case_arm_text
 import crate::stmt_text::code_text
@@ -130,7 +130,7 @@ expr_text expr required indent source = case expr of
       r#test = case &row.condition of
         Some condition -> condition_text condition (indent + 1) source
         None -> String::from "_"
-      format! \-> "#{pad}| #{r#test} = #{(inline_body (&row.body) (indent + 1) source)}")).collect ()
+      format! \-> "#{pad}| #{r#test}#{(guard_arm (&row.body) (indent + 1) source)}")).collect ()
     .join "\n" printed
   Expr::If { .. } or Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } -> code_text expr indent source
   Expr::Guard { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } -> code_text expr indent source

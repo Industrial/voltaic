@@ -47,15 +47,12 @@ cd "$(dirname "$0")"
 # - `crates/voltaic-cli/tests/check/syntax.vlt` — a deliberate parse error. The
 #   other nine files in that directory are canonical and are **not** excluded,
 #   which is why this is a file and not a directory.
-# - `crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt` — a program
-#   Lattice must reject (a constructor variable in a data field). `voltaic fmt`
-#   rewrites its `m<a>` to `M<A>`, a different program (Industrial/voltaic#18).
-# - `crates/voltaic-driver/tests/specialise/closure_form.vlt` — the same
-#   defect: its `data Parser` field `Option<a>` becomes `Option<A>`, and the
-#   struct loses its type parameter (Industrial/voltaic#18).
-# - `benchmarks/pairs/specialised_closure.vlt` — the same `data Parser`, as
-#   the bench pair for a closure-form instance over a user type (#84).
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-lattice/tests/kinds/field_escape_rejected\.vlt$|^crates/voltaic-driver/tests/specialise/closure_form\.vlt$|^benchmarks/pairs/specialised_closure\.vlt$'
+#
+# Three more files were excluded until Industrial/voltaic#18 was fixed, because
+# `voltaic fmt` printed a `data` field's type variable as the Rust generic
+# (`Option<a>` as `Option<A>`): `field_escape_rejected.vlt`, `closure_form.vlt`
+# and `benchmarks/pairs/specialised_closure.vlt`. They are formatted again.
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 
