@@ -143,6 +143,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A typed lambda parameter that is not the last no longer swallows the
+  ones after it** (Industrial/voltaic#123). `\x : u32 y -> x + y` emitted
+  `|x: u32 y|`, because the parameter's type ran on to the `->`. It now ends
+  where a constructor's juxtaposed argument type ends — after one complete
+  type, at the next space — so `Vec<u32>` and `&mut T` stay whole and the
+  closure is `|x: u32, y|`. tree-sitter reads typed lambda parameters for the
+  first time, as `typed_parameter`. `crates/voltaic-cli/tests/run/typed_lambda_params.vlt`
+  runs it; `tree-sitter-voltaic/test/corpus/typed_lambda.txt` and the
+  formatter's `lambda_params.vlt` hold it too.
+
 - **Two formatter and parser defects from the canonical-layout review**
   (Industrial/voltaic#21):
   - **`voltaic fmt` broke a typed lambda parameter.** `\x : u32 -> x + n` was

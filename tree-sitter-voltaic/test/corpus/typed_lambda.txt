@@ -1,0 +1,45 @@
+================================================================
+a typed lambda parameter ends before the next parameter
+================================================================
+
+h = \x : u32 y -> x + y
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (lambda
+      (typed_parameter
+        (identifier)
+        (type_expression
+          (identifier)))
+      (identifier)
+      (identifier))
+    (operator)
+    (identifier)))
+
+================================================================
+every lambda parameter typed, with a multi-token type
+================================================================
+
+h = \x : &mut Vec<u32> y : u32 -> y
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (lambda
+      (typed_parameter
+        (identifier)
+        (type_expression
+          (type_expression
+            (type_identifier)
+            (type_expression
+              (identifier)))))
+      (typed_parameter
+        (identifier)
+        (type_expression
+          (identifier)))
+      (identifier))))

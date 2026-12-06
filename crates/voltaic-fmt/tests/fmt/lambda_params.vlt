@@ -17,3 +17,8 @@ plain : u32 -> u32
 plain n =
   twice = \x -> x * 2
   twice n
+
+pair : u32 -> u32
+pair n =
+  both = \x : u32 y : u32 -> x + y
+  both n n

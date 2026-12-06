@@ -4522,6 +4522,10 @@
                   {
                     "type": "STRING",
                     "value": "mut"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "typed_parameter"
                   }
                 ]
               }
@@ -4554,6 +4558,31 @@
           }
         ]
       }
+    },
+    "typed_parameter": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": ":"
+        },
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "SYMBOL",
+            "name": "type_expression"
+          }
+        }
+      ]
     },
     "comprehension": {
       "type": "SEQ",
