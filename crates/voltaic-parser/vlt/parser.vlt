@@ -4,12 +4,12 @@ import crate::datatype::{data_decl, derive_template, errors_decl, generalise}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
 import crate::pattern::{pattern_alt, patterns}
-import crate::signature::{SignatureHead, TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
+import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
 import crate::support::{MAX_NESTING, nesting_depth}
 import crate::token::inline_rust
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
 import crate::where_clause::where_predicates
-import voltaic_ast::{Binding, Block, Expr, Fixity, FnDecl, Guard, Ident, Item, Program, Stmt, TypeExpr, Visibility}
+import voltaic_ast::{Binding, Block, Expr, Fixity, FnDecl, Guard, Ident, Item, Program, SignatureHead, Stmt, TypeExpr, Visibility}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia}
 
@@ -30,7 +30,6 @@ export(crate) data Parser {
   toks &'a [Token],
   pos usize,
   export(crate) r#errors Vec<ParseError>,
-  class_heads std::collections::BTreeMap<(String, String), SignatureHead>,
   export(crate) fixities std::collections::BTreeMap<String, (Fixity, u8, String)>,
 }
 
@@ -40,7 +39,6 @@ instance (Parser 'a)
     toks,
     pos = 0,
     r#errors = Vec::new (),
-    class_heads = std::collections::BTreeMap::new (),
     fixities = std::collections::BTreeMap::new (),
   }
   export(crate) run : usize -> mut self -> Result<Program, Vec<ParseError>>
@@ -246,15 +244,6 @@ instance (Parser 'a)
         return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (self.peek_span ())
     self.advance ()
     Ok $ Some abi
-  export(crate) record_head : &str -> &str -> &SignatureHead -> &mut self -> ()
-  record_head class_name member head self =
-    key = (class_name.to_string (), member.to_string ())
-    self.class_heads.insert key (head.clone ())
-    ()
-  export(crate) borrowed_head : &str -> &str -> &self -> Option<SignatureHead>
-  borrowed_head class_name member self =
-    key = (class_name.to_string (), member.to_string ())
-    (self.class_heads.get (&key)).cloned ()
   export(crate) equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> &mut self -> Result<FnDecl, ParseError>
   equations name leading start head reserved ends_on_a_new_name self =
     spine = &head.types

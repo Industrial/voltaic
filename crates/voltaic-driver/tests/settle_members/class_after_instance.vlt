@@ -1,0 +1,9 @@
+data Square {
+  side f64,
+}
+
+instance Shape Square
+  area self = self.side * self.side
+
+class Shape
+  area : &self -> f64

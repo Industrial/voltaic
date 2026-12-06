@@ -17,11 +17,3 @@ signature_only : &[TypeExpr] -> Span -> Signature @ spine shared, span shared
 starts_a_field_type : &TokenKind -> bool @ kind shared
 type_app : &mut Parser -> Result<TypeApp, ParseError> ! fail ParseError + panic @ p shared
 type_vars : &[&str] -> Vec<String> @ types shared
-SignatureHead.types field
-SignatureHead.bounds field
-SignatureHead.r#given field
-SignatureHead.predicates field
-SignatureHead.is_const field
-SignatureHead.is_async field
-SignatureHead.is_unsafe field
-SignatureHead.abi field
