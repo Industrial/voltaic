@@ -104,7 +104,16 @@ includes = ["*.{js,jsx,ts,tsx,json}"]
 # `helix/themes/voltaic.toml` is **not** excluded from taplo, because taplo's
 # output already matches what the generator emits. Excluding it would be
 # guarding against a conflict that does not exist.
-excludes = ["tree-sitter-voltaic/src/*", "editors/*/themes/*.json"]
+#
+# `crates/voltaic-cli/tests/sig_json/*.json` are **captured output**: the exact
+# bytes `voltaic sig --json` prints, compared as text by `sig_json.rs` and
+# rewritten by `VOLTAIC_UPDATE=1`. Biome collapses short arrays onto one line,
+# the update writes them back, and the comparison then fails on layout alone.
+excludes = [
+  "tree-sitter-voltaic/src/*",
+  "editors/*/themes/*.json",
+  "crates/voltaic-cli/tests/sig_json/*.json",
+]
 priority = 4
 
 [formatter.yaml]

@@ -12,6 +12,10 @@ semver : &PathBuf -> &PathBuf -> Result<(), String> ! fail String + io @ input s
 self_free : &voltaic_lattice::Ty -> &voltaic_lattice::Inferred -> voltaic_lattice::Ty @ written owned, definition shared
 verify_one : &PathBuf -> Result<Agreement, String> ! fail String @ input shared
 report : &PathBuf -> Option<&str> -> Result<(), String> ! fail String + io @ input shared, why shared
+listing : &[PathBuf] -> Result<(), String> ! fail String + io @ inputs shared
+listed_one : &PathBuf -> Result<(Value, usize), String> ! fail String @ input shared
+judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value @ definition shared, outcome shared
+parameter_mode : &str -> &voltaic_lattice::Mode -> Value @ parameter shared, mode shared
 touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize> @ definition shared, store shared
 SigArgs.inputs field
 SigArgs.why field
@@ -19,6 +23,7 @@ SigArgs.verify field
 SigArgs.emit field
 SigArgs.require field
 SigArgs.against field
+SigArgs.json field
 Agreement.checked field
 Agreement.agreed field
 Agreement.differed field
