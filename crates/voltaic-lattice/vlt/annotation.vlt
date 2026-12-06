@@ -5,7 +5,7 @@ import voltaic_ast::TypeExpr
 export write_type : &Ty -> Option<String>
 write_type t = case t of
   Ty::Nil ->
-    Some (.to_string "()")
+    Some $ "()".to_string ()
   Ty::Hole _ ->
     None
   Ty::Apply { .. } ->
@@ -13,19 +13,19 @@ write_type t = case t of
   Ty::Con { name, args, .. } ->
     if name == crate::ty::ARROW
       return None
-    if .is_empty args
-      return Some (.clone name)
-    if (name == "&" || name == "&mut") && .len args == 1
-      inner = (write_type (&args[0]))?
+    if args.is_empty ()
+      return Some $ name.clone ()
+    if (name == "&" || name == "&mut") && args.len () == 1
+      inner = (write_type $ &args[0])?
       separator = if name == "&mut"
         " "
       else
         ""
-      return Some (format! \-> "#{name}#{separator}#{inner}")
+      return Some $ format! \-> "#{name}#{separator}#{inner}"
     mut shown = Vec::new ()
-    for a in .iter args
+    for a in args.iter ()
       shown.push (write_type a)?
-    Some (format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>")
+    Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
 
 export with_owner : &Ty -> &str -> Ty
 with_owner t owner = case t of
@@ -34,51 +34,51 @@ with_owner t owner = case t of
       owner
     else
       name
-    Ty::applied resolved (.collect (.map (\a -> with_owner a owner) (.iter args)))
+    Ty::applied resolved ((args.iter ().map (\a -> with_owner a owner)).collect ())
   Ty::Apply { head, args, .. } ->
-    Ty::apply (*head) (.collect (.map (\a -> with_owner a owner) (.iter args)))
+    Ty::apply (*head) ((args.iter ().map (\a -> with_owner a owner)).collect ())
   _ ->
-    .clone t
+    t.clone ()
 
 export read : &TypeExpr -> Ty
-read written = from_text (.trim written.text)
+read written = from_text $ written.text.trim ()
 
 export read_under : &TypeExpr -> &[(String, Variable)] -> Ty
-read_under written constructors = from_text_under (.trim written.text) constructors
+read_under written constructors = from_text_under (written.text.trim ()) constructors
 
 export from_text : &str -> Ty
 from_text text =
-  trimmed = .trim text
+  trimmed = text.trim ()
   from_text_under trimmed (&[])
 
 export from_text_under : &str -> &[(String, Variable)] -> Ty
 from_text_under text constructors =
-  trimmed = .trim text
-  if .is_empty trimmed || trimmed == "()"
+  trimmed = text.trim ()
+  if trimmed.is_empty () || trimmed == "()"
     return Ty::unit ()
   if split_arrow trimmed is Some at
-    right = from_text_under (.trim trimmed[at + 2 .. .len trimmed]) constructors
-    if closure_arguments (.trim trimmed[0..at]) is Some inner
+    right = from_text_under (trimmed[at + 2..trimmed.len ()].trim ()) constructors
+    if closure_arguments (trimmed[0..at].trim ()) is Some inner
       mut built = right
-      for a in .rev (.into_iter (split_arguments inner constructors))
+      for a in (split_arguments inner constructors).into_iter ().rev ()
         built := Ty::arrow a built
       return built
-    left = from_text_under (.trim trimmed[0..at]) constructors
+    left = from_text_under (trimmed[0..at].trim ()) constructors
     return Ty::arrow left right
-  if .starts_with '(' trimmed && .ends_with ')' trimmed
-    inner = .trim trimmed[1 .. .len trimmed - 1]
-    if balanced inner && .is_some (split_arrow inner)
+  if trimmed.starts_with '(' && trimmed.ends_with ')'
+    inner = trimmed[1..trimmed.len () - 1].trim ()
+    if balanced inner && (split_arrow inner).is_some ()
       return from_text_under inner constructors
-  if .starts_with '&' trimmed
-    inner = without_lifetime (.trim trimmed[1 .. .len trimmed])
-    if .starts_with "mut " inner
-      return Ty::applied "&mut" (vec! \-> from_text_under (.trim inner[4 .. .len inner]) constructors)
+  if trimmed.starts_with '&'
+    inner = without_lifetime $ trimmed[1..trimmed.len ()].trim ()
+    if inner.starts_with "mut "
+      return Ty::applied "&mut" (vec! \-> from_text_under (inner[4..inner.len ()].trim ()) constructors)
     return Ty::applied "&" (vec! \-> from_text_under inner constructors)
-  if .ends_with '>' trimmed && .find '<' trimmed is Some open
-    head = .trim trimmed[0..open]
-    body = .trim trimmed[open + 1 .. .len trimmed - 1]
+  if trimmed.ends_with '>' && trimmed.find '<' is Some open
+    head = trimmed[0..open].trim ()
+    body = trimmed[open + 1..trimmed.len () - 1].trim ()
     args = split_arguments body constructors
-    if .find (\c -> c.0 == head) (.iter constructors) is Some found
+    if constructors.iter ().find (\c -> c.0 == head) is Some found
       return Ty::apply found.1 args
     return Ty::applied head args
   Ty::named trimmed
@@ -86,9 +86,9 @@ from_text_under text constructors =
 closure_arguments : &str -> Option<&str>
 closure_arguments text =
   for head in ["impl Fn(", "impl FnMut(", "impl FnOnce("]
-    if .starts_with head text && .ends_with ')' text
-      inner = .trim text[.len head .. .len text - 1]
-      if .is_empty inner || !balanced inner
+    if text.starts_with head && text.ends_with ')'
+      inner = text[head.len ()..text.len () - 1].trim ()
+      if inner.is_empty () || !balanced inner
         return None
       return Some inner
   None
@@ -96,7 +96,7 @@ closure_arguments text =
 balanced : &str -> bool
 balanced text =
   mut depth = 0
-  for byte in .iter (.as_bytes text)
+  for byte in text.as_bytes ().iter ()
     if *byte == b'('
       depth += 1
     if *byte == b')'
@@ -107,18 +107,18 @@ balanced text =
 
 without_lifetime : &str -> &str
 without_lifetime text =
-  if !.starts_with '\'' text
+  if !text.starts_with '\''
     return text
-  if .find ' ' text is Some at
-    return .trim text[at + 1 .. .len text]
+  if text.find ' ' is Some at
+    return text[at + 1..text.len ()].trim ()
   text
 
 split_arrow : &str -> Option<usize>
 split_arrow text =
   mut depth = 0
   mut index = 0
-  bytes = .as_bytes text
-  while index + 1 < .len bytes
+  bytes = text.as_bytes ()
+  while index + 1 < bytes.len ()
     byte = bytes[index]
     if byte == b'<' || byte == b'(' || byte == b'['
       depth += 1
@@ -137,56 +137,56 @@ split_arguments body constructors =
   mut depth = 0
   mut start = 0
   mut index = 0
-  bytes = .as_bytes body
-  while index < .len bytes
+  bytes = body.as_bytes ()
+  while index < bytes.len ()
     byte = bytes[index]
     if byte == b'<' || byte == b'(' || byte == b'['
       depth += 1
     if byte == b'>' || byte == b')' || byte == b']'
       depth -= 1
     if depth == 0 && byte == b','
-      parts.push (from_text_under (.trim body[start..index]) constructors)
+      parts.push (from_text_under (body[start..index].trim ()) constructors)
       start := index + 1
     index += 1
-  if start < .len bytes
-    parts.push (from_text_under (.trim body[start .. .len bytes]) constructors)
+  if start < bytes.len ()
+    parts.push (from_text_under (body[start..bytes.len ()].trim ()) constructors)
   parts
 
 test "a nullary constructor writes as its name"
-  assert_eq! \-> write_type (&Ty::named "u64") \-> Some (.to_string "u64")
+  assert_eq! \-> write_type $ &Ty::named "u64" \-> Some $ "u64".to_string ()
 
 test "unit writes as unit"
-  assert_eq! \-> write_type (&Ty::unit ()) \-> Some (.to_string "()")
+  assert_eq! \-> write_type $ &Ty::unit () \-> Some $ "()".to_string ()
 
 test "a hole has no Rust spelling, so writing it refuses"
-  assert_eq! \-> write_type (&Ty::hole (crate::variable::Variable::new 0)) \-> None
+  assert_eq! \-> write_type $ &Ty::hole (crate::variable::Variable::new 0) \-> None
 
 test "an arrow refuses, because Rust has three spellings and Lattice picks none"
   arrow = Ty::arrow (Ty::named "u64") (Ty::named "bool")
-  assert_eq! \-> write_type (&arrow) \-> None \-> "`impl Fn`, `fn` and `&dyn Fn` are not interchangeable"
+  assert_eq! \-> write_type $ &arrow \-> None \-> "`impl Fn`, `fn` and `&dyn Fn` are not interchangeable"
 
 test "a reference writes the way Rust writes it"
-  assert_eq! \-> write_type (&Ty::applied "&" (vec! \-> Ty::named "Point")) \-> Some (.to_string "&Point")
-  assert_eq! \-> write_type (&Ty::applied "&mut" (vec! \-> Ty::named "Cursor")) \-> Some (.to_string "&mut Cursor")
+  assert_eq! \-> write_type $ &Ty::applied "&" (vec! \-> Ty::named "Point") \-> Some $ "&Point".to_string ()
+  assert_eq! \-> write_type $ &Ty::applied "&mut" (vec! \-> Ty::named "Cursor") \-> Some $ "&mut Cursor".to_string ()
 
 test "an applied type writes with angle brackets"
   held = Ty::applied "Vec" (vec! \-> Ty::named "u8")
-  assert_eq! \-> write_type (&held) \-> Some (.to_string "Vec<u8>")
+  assert_eq! \-> write_type $ &held \-> Some $ "Vec<u8>".to_string ()
 
 test "a refusal anywhere inside refuses the whole type"
-  nested = Ty::applied "Vec" (vec! \-> Ty::hole (crate::variable::Variable::new 1))
-  assert_eq! \-> write_type (&nested) \-> None \-> "a partly written type would not compile"
+  nested = Ty::applied "Vec" (vec! \-> Ty::hole $ crate::variable::Variable::new 1)
+  assert_eq! \-> write_type $ &nested \-> None \-> "a partly written type would not compile"
 
 test "Self resolves to the owner, at the top level and nested"
   assert_eq! \-> with_owner (&Ty::named "Self") "Mode" \-> Ty::named "Mode"
   nested = Ty::applied "Result" (vec! \-> Ty::named "Self" \-> Ty::named "String")
-  assert_eq! \-> .to_string (with_owner (&nested) "Lexer") \-> "Result<Lexer, String>"
+  assert_eq! \-> (with_owner (&nested) "Lexer").to_string () \-> "Result<Lexer, String>"
 
 test "a name that merely contains Self is left alone"
   assert_eq! \-> with_owner (&Ty::named "SelfRef") "Mode" \-> Ty::named "SelfRef"
 
 test "with_owner leaves a hole untouched"
-  held = Ty::hole (crate::variable::Variable::new 3)
+  held = Ty::hole $ crate::variable::Variable::new 3
   assert_eq! \-> with_owner (&held) "Mode" \-> held
 
 test "a bare name reads as a nullary constructor"
@@ -201,68 +201,68 @@ test "an applied type reads its arguments"
 
 test "an applied type with two arguments splits at the comma"
   read_back = from_text "Result<i32, String>"
-  assert_eq! \-> .to_string read_back \-> "Result<i32, String>"
+  assert_eq! \-> read_back.to_string () \-> "Result<i32, String>"
 
 test "a nested application does not split on the inner comma"
   read_back = from_text "Result<Vec<u8, A>, String>"
-  assert_eq! \-> .to_string read_back \-> "Result<Vec<u8, A>, String>"
+  assert_eq! \-> read_back.to_string () \-> "Result<Vec<u8, A>, String>"
 
 test "an arrow reads right-associated"
-  assert_eq! \-> .to_string (from_text "u64 -> bool -> char") \-> "u64 -> bool -> char"
+  assert_eq! \-> (from_text "u64 -> bool -> char").to_string () \-> "u64 -> bool -> char"
 
 test "an arrow inside an application is not a top-level arrow"
   read_back = from_text "Option<u64 -> bool>"
-  assert_eq! \-> .to_string read_back \-> "Option<u64 -> bool>"
+  assert_eq! \-> read_back.to_string () \-> "Option<u64 -> bool>"
 
 test "a shared reference reads as an application of &"
-  assert_eq! \-> .to_string (from_text "&str") \-> "&str"
+  assert_eq! \-> (from_text "&str").to_string () \-> "&str"
 
 test "a unique reference reads as an application of &mut"
-  assert_eq! \-> .to_string (from_text "&mut Cursor") \-> "&mut Cursor"
+  assert_eq! \-> (from_text "&mut Cursor").to_string () \-> "&mut Cursor"
 
 test "a reference to an applied type keeps both layers"
-  assert_eq! \-> .to_string (from_text "&Vec<u8>") \-> "&Vec<u8>"
+  assert_eq! \-> (from_text "&Vec<u8>").to_string () \-> "&Vec<u8>"
 
 test "reading a written annotation goes through the same path"
   written = TypeExpr {
-    text = .to_string "Option<char>",
+    text = "Option<char>".to_string (),
     span = (0, 12),
   }
-  assert_eq! \-> read (&written) \-> from_text "Option<char>"
+  assert_eq! \-> read $ &written \-> from_text "Option<char>"
 
 test "a lifetime is dropped, because Lattice does not infer lifetimes"
-  assert_eq! \-> .to_string (from_text "&'static str") \-> "&str"
+  assert_eq! \-> (from_text "&'static str").to_string () \-> "&str"
   assert_eq! \-> from_text "&'a str" \-> from_text "&str"
 
 test "an application of a named constructor variable reads as an application"
   m = crate::variable::Variable::new 0
-  under = vec! \-> (.to_string "M", m)
-  assert_eq! \-> from_text_under "M<(A, B)>" (.as_slice under) \-> Ty::apply m (vec! \-> Ty::named "(A, B)")
-  assert_eq! \-> from_text_under "A -> M<B>" (.as_slice under) \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
-  assert_eq! \-> from_text_under "Vec<M<u8>>" (.as_slice under) \-> Ty::applied "Vec" (vec! \-> Ty::apply m (vec! \-> Ty::named "u8"))
+  under = vec! \-> ("M".to_string (), m)
+  assert_eq! \-> from_text_under "M<(A, B)>" (under.as_slice ()) \-> Ty::apply m (vec! \-> Ty::named "(A, B)")
+  assert_eq! \-> from_text_under "A -> M<B>" (under.as_slice ()) \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
+  assert_eq! \-> from_text_under "Vec<M<u8>>" (under.as_slice ()) \-> Ty::applied "Vec" (vec! \-> Ty::apply m (vec! \-> Ty::named "u8"))
 
 test "a name that is not a constructor variable still reads as a constructor"
-  under = vec! \-> (.to_string "M", crate::variable::Variable::new 0)
-  assert_eq! \-> from_text_under "Option<M>" (.as_slice under) \-> Ty::applied "Option" (vec! \-> Ty::named "M")
-  assert_eq! \-> from_text_under "Option<u8>" (.as_slice under) \-> from_text "Option<u8>"
+  under = vec! \-> ("M".to_string (), crate::variable::Variable::new 0)
+  assert_eq! \-> from_text_under "Option<M>" (under.as_slice ()) \-> Ty::applied "Option" (vec! \-> Ty::named "M")
+  assert_eq! \-> from_text_under "Option<u8>" (under.as_slice ()) \-> from_text "Option<u8>"
 
 test "an application has no Rust spelling until its head is bound"
   applied = Ty::apply (crate::variable::Variable::new 0) (vec! \-> Ty::named "u8")
-  assert_eq! \-> write_type (&applied) \-> None
+  assert_eq! \-> write_type $ &applied \-> None
 
 test "an impl Fn with arguments reads as the arrow it is called as"
   m = crate::variable::Variable::new 0
-  under = vec! \-> (.to_string "M", m)
-  assert_eq! \-> from_text_under "impl Fn(u8) -> M<u8>" (.as_slice under) \-> Ty::arrow (Ty::named "u8") (Ty::apply m (vec! \-> Ty::named "u8"))
-  assert_eq! \-> .to_string (from_text "impl FnOnce(A) -> Option<B>") \-> "A -> Option<B>"
-  assert_eq! \-> .to_string (from_text "impl FnMut(u8, &str) -> bool") \-> "u8 -> &str -> bool"
-  assert_eq! \-> .to_string (from_text "impl Fn((u8, u8)) -> bool") \-> "(u8, u8) -> bool"
+  under = vec! \-> ("M".to_string (), m)
+  assert_eq! \-> from_text_under "impl Fn(u8) -> M<u8>" (under.as_slice ()) \-> Ty::arrow (Ty::named "u8") (Ty::apply m (vec! \-> Ty::named "u8"))
+  assert_eq! \-> (from_text "impl FnOnce(A) -> Option<B>").to_string () \-> "A -> Option<B>"
+  assert_eq! \-> (from_text "impl FnMut(u8, &str) -> bool").to_string () \-> "u8 -> &str -> bool"
+  assert_eq! \-> (from_text "impl Fn((u8, u8)) -> bool").to_string () \-> "(u8, u8) -> bool"
 
 test "a parenthesised arrow reads as the arrow, so a printed type reads back"
-  printed = .to_string (from_text "(impl Fn(char) -> bool) -> Span")
+  printed = (from_text "(impl Fn(char) -> bool) -> Span").to_string ()
   assert_eq! \-> printed \-> "(char -> bool) -> Span"
   assert_eq! \-> from_text "impl Fn(char) -> bool" \-> from_text "(char -> bool)"
-  assert_eq! \-> from_text (.as_str printed) \-> Ty::arrow (from_text "char -> bool") (Ty::named "Span")
+  assert_eq! \-> from_text $ printed.as_str () \-> Ty::arrow (from_text "char -> bool") (Ty::named "Span")
   assert_eq! \-> from_text "(u8, u8)" \-> Ty::named "(u8, u8)"
 
 test "an impl Fn with no arguments, or no return, keeps its old reading"
@@ -271,4 +271,4 @@ test "an impl Fn with no arguments, or no return, keeps its old reading"
   assert_eq! \-> from_text "&dyn Fn(u8) -> u8" \-> Ty::arrow (Ty::applied "&" (vec! \-> Ty::named "dyn Fn(u8)")) (Ty::named "u8")
 
 test "an arrow is not found inside a generic bound's >"
-  assert! \-> .is_arrow (from_text "Vec<u8> -> bool")
+  assert! \-> (from_text "Vec<u8> -> bool").is_arrow ()

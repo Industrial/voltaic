@@ -23,10 +23,10 @@ sum numbers =
   total
 
 export parse : &str -> Result<u32, String>
-parse text = .map_err (\_ -> String::from "not a number") (.parse text)
+parse text = text.parse ().map_err (\_ -> String::from "not a number")
 
 export twice_doubled : &Tally -> u32
-twice_doubled tally = .doubled tally + .doubled tally
+twice_doubled tally = tally.doubled () + tally.doubled ()
 
 export through_sum : &[u32] -> u32
 through_sum numbers = sum numbers + 1

@@ -14,7 +14,7 @@ instance Monad Option
 #[voltaic::lowering(closure)]
 instance Monad (Result e)
   pure a = Ok a
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 doubled : u32 -> u32
 doubled n = n * 2

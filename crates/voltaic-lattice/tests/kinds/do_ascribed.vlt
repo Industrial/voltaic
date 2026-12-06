@@ -1,6 +1,6 @@
 has_first : Vec<u8> -> bool
 has_first xs =
   found : Option<u8> = do
-    a <- .first xs
+    a <- xs.first ()
     Some a
-  .is_some found
+  found.is_some ()

@@ -52,7 +52,7 @@ ends row =
 tail_len : [i32; 5] -> usize
 tail_len row =
   [_head, rest @ ..] = row
-  .len rest
+  rest.len ()
 
 -- §6.3's record pattern, with `=` rather than §6.3's published `:` — doc 18
 -- §2.4 made the literal `=` and §5.2 left `:` no job inside braces. The
@@ -120,7 +120,7 @@ main =
   p = Point {
     x = 0,
     y = 7,
-    label = .to_string "o",
+    label = "o".to_string (),
   }
   println! \-> "#{(origin_label (&p))}"
   println! \-> "#{(label_of (&p))}"

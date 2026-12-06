@@ -273,8 +273,8 @@ instance Keyword
 test "round trips every spelling"
   for word in ["mut", "if", "do", "case", "of", "data", "newtype", "deriving", "instance", "module", "or", "guard", "catch", "loop", "Self", "self", "true", "errors"]
     kw = .expect "should be reserved" $ Keyword::from_text word
-    assert_eq! \-> .text kw \-> word
+    assert_eq! \-> kw.text () \-> word
 
 test "leaves ordinary identifiers alone"
   for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure"]
-    assert! \-> .is_none (Keyword::from_text word) \-> "#{word} should not reserve"
+    assert! \-> (Keyword::from_text word).is_none () \-> "#{word} should not reserve"

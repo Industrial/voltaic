@@ -1041,13 +1041,19 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "while, while let",
-    spelling: "`while c` and `while .pop stack is Some v`",
+    spelling: "`while c` and `while stack.pop () is Some v`",
     witness: Witness::All(&[
       Witness::Toks(&["while"]),
-      // `while .pop stack is Some v` — the scrutinee is a method call, so it
-      // is three tokens rather than one. Counted rather than wildcarded,
-      // because a lone `is` would match the keyword anywhere.
-      Witness::Toks(&["while", "«any»", "«any»", "«any»", "is"]),
+      // `while stack.pop () is Some v` — the scrutinee is a method call, so it
+      // is several tokens rather than one. Counted rather than wildcarded,
+      // because a lone `is` would match the keyword anywhere. `voltaic fmt`
+      // prints it receiver first since Industrial/voltaic#122, so the head
+      // form `.pop stack` is the three-token spelling.
+      Witness::Any(&[
+        Witness::Toks(&["while", "«any»", "«any»", "«any»", "is"]),
+        Witness::Toks(&["while", "«any»", "«any»", "«any»", "«any»", "is"]),
+        Witness::Toks(&["while", "«any»", "«any»", "«any»", "«any»", "«any»", "is"]),
+      ]),
     ]),
   },
   Covers {

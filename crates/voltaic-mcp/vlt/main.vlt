@@ -10,8 +10,8 @@ main =
     println! \-> "voltaic-mcp #{version}"
     return Ok ()
 
-  started <- .serve (rmcp::transport::stdio ()) (voltaic_mcp::Server::new ())
-  service = (.inspect_err (\e -> eprintln! \-> "voltaic-mcp: cannot start: #{e}") started)?
-  closed <- .waiting service
+  started <- (voltaic_mcp::Server::new ()).serve (rmcp::transport::stdio ())
+  service = (started.inspect_err (\e -> eprintln! \-> "voltaic-mcp: cannot start: #{e}"))?
+  closed <- service.waiting ()
   closed?
   Ok ()

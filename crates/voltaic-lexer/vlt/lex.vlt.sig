@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
-lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut last + mut self @ src owned
+lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut last + mut self @ src shared
 offset_by : usize -> LexError -> LexError ! mut self @ base shared, self owned
 new : &str -> Lexer @ src owned
-run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut last + mut self @ self owned
-step : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self @ self owned
+run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut last + mut self @ self unique
+step : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self @ self unique
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut self @ self unique
 scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError @ self shared
 scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut self @ self unique
@@ -11,7 +11,7 @@ scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut self @ self 
 track_delims : &TokenKind -> usize -> Lexer -> () @ kind shared, start owned, self unique
 next_line_continues : Lexer -> bool @ self shared
 end_of_line : Lexer -> () ! mut last + mut self @ self unique
-start_of_line : Lexer -> Result<(), LexError> ! fail LexError @ self owned
+start_of_line : Lexer -> Result<(), LexError> ! fail LexError @ self unique
 measure_indent : Lexer -> Result<usize, LexError> ! fail LexError @ self shared
 sync_indent : usize -> usize -> Lexer -> Result<(), LexError> ! fail LexError + mut self @ width shared, line_start shared, self unique
 finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self @ self unique

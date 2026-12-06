@@ -7,19 +7,19 @@ export(crate) dedent_block : &str -> String
 dedent_block body =
   lines : Vec<&str> = body.lines ().collect ()
 
-  common = ((lines.iter ().filter (\l -> !.is_empty (.trim l))).map (\l -> .len l - .len (.trim_start_matches ' ' l))).min ().unwrap_or 0
+  common = ((lines.iter ().filter (\l -> !l.trim ().is_empty ())).map (\l -> l.len () - (l.trim_start_matches ' ').len ())).min ().unwrap_or 0
 
   mut out = String::new ()
-  for pair in .enumerate (.iter lines)
+  for pair in lines.iter ().enumerate ()
     i = pair.0
     line = pair.1
     if i > 0
-      .push '\n' out
-    if .is_empty (.trim line)
+      out.push '\n'
+    if line.trim ().is_empty ()
       continue
-    cut = .min (.len line) common
-    end = .len line
-    .push_str (.unwrap_or "" (.get (cut..end) line)) out
+    cut = common.min (line.len ())
+    end = line.len ()
+    out.push_str ((line.get (cut..end)).unwrap_or "")
   out
 
 test "strips the common prefix and keeps relative indentation"
@@ -41,10 +41,10 @@ test "strips trailing spaces from a whitespace only line"
 
 export(crate) lex_fragment : &str -> usize -> Result<Vec<Token>, LexError>
 lex_fragment src base =
-  mut toks = (.map_err (\e -> .offset_by base e) (.run (Lexer::new src)))?
-  .retain (\t -> !.is_structural t.kind && t.kind != TokenKind::Eof) toks
-  for t in .iter_mut toks
+  mut toks = ((Lexer::new src).run ().map_err (\e -> e.offset_by base))?
+  toks.retain (\t -> !t.kind.is_structural () && t.kind != TokenKind::Eof)
+  for t in toks.iter_mut ()
     t.span := (t.span.0 + base, t.span.1 + base)
-    for trivium in .iter_mut t.leading
+    for trivium in t.leading.iter_mut ()
       trivium.span := (trivium.span.0 + base, trivium.span.1 + base)
   Ok toks

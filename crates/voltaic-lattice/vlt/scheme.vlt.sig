@@ -2,7 +2,7 @@
 monomorphic : Ty -> Scheme @ body shared
 is_polymorphic : Scheme -> bool @ self shared
 arity : Scheme -> usize @ self shared
-generalise : &Ty -> &[Variable] -> Scheme @ t owned, bound_outside shared
+generalise : &Ty -> &[Variable] -> Scheme @ t shared, bound_outside shared
 instantiate : &Scheme -> &mut Store -> Ty @ scheme shared, store shared
 instantiate_with : &Scheme -> &mut Store -> (Ty, Substitution) @ scheme shared, store shared
 Scheme.quantified field

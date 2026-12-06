@@ -12,5 +12,5 @@ summed y xs =
   add = \x -> do
     a <- x
     b <- y
-    Some (a + b)
-  .collect (.map add (.into_iter xs))
+    Some $ a + b
+  (xs.into_iter ().map add).collect ()

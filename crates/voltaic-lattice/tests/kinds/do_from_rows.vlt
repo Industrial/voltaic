@@ -4,4 +4,4 @@ present ma mb =
     a <- ma
     b <- mb
     Some (a, b)
-  .is_some found
+  found.is_some ()

@@ -63,12 +63,12 @@ parse toks src_len =
   deepest = nesting_depth toks
   if deepest > MAX_NESTING
     message = format! \-> "this input nests brackets #{deepest} deep, and the limit is #{MAX_NESTING}: deeper than that overflows the parser's stack"
-    return Err (vec! \-> ParseError {
+    return Err $ vec! \-> ParseError {
       code = Code::NestingTooDeep,
       message,
       span = (0, 0),
       help = None,
-    })
+    }
   .run src_len $ Parser::new toks
 
 export(crate) data Parser {
@@ -90,16 +90,16 @@ instance (Parser 'a)
   }
   export(crate) run : usize -> mut self -> Result<Program, Vec<ParseError>>
   run src_len self =
-    items = .program self
-    if .is_empty self.r#errors
+    items = self.program ()
+    if self.r#errors.is_empty ()
       probe = Program {
-        items = .clone items,
+        items = items.clone (),
         span = (0, src_len),
         trailing = Vec::new (),
       }
-      .extend (check_callback_tails (&probe)) self.r#errors
-    if .is_empty self.r#errors
-      trailing = .eof_trivia self
+      self.r#errors.extend (check_callback_tails $ &probe)
+    if self.r#errors.is_empty ()
+      trailing = self.eof_trivia ()
       return Ok (Program {
         items,
         span = (0, src_len),
@@ -109,161 +109,161 @@ instance (Parser 'a)
   program : &mut self -> Vec<Item>
   program self =
     mut items = Vec::new ()
-    .skip_separators self
-    while !.at_eof self
-      case .item self of
+    self.skip_separators ()
+    while !self.at_eof ()
+      case self.item () of
         Ok found ->
-          .push found items
+          items.push found
         Err e ->
-          .push e self.r#errors
-          .recover_to_item self
-      .skip_separators self
+          self.r#errors.push e
+          self.recover_to_item ()
+      self.skip_separators ()
     items
   export(crate) items_until_dedent : &mut self -> Result<Vec<Item>, ParseError>
   items_until_dedent self =
     mut items = Vec::new ()
     loop
-      .skip_separators self
-      if .check (&TokenKind::Dedent) self || .at_eof self
+      self.skip_separators ()
+      if self.check (&TokenKind::Dedent) || self.at_eof ()
         break
-      case .item self of
+      case self.item () of
         Ok found ->
-          .push found items
+          items.push found
         Err e ->
-          .push e self.r#errors
-          .recover_to_item self
-    (.expect (&TokenKind::Dedent) "expected the module body to end" self)?
+          self.r#errors.push e
+          self.recover_to_item ()
+    (self.expect (&TokenKind::Dedent) "expected the module body to end")?
     Ok items
   export(crate) item : &mut self -> Result<Item, ParseError>
   item self =
-    leading = .peek_leading self
-    start = (.peek_span self).0
+    leading = self.peek_leading ()
+    start = self.peek_span ().0
     marker = (visibility self)?
-    if .check (&TokenKind::Kw Keyword::Data) self || .check (&TokenKind::Kw Keyword::Newtype) self || .check (&TokenKind::Kw Keyword::Union) self
+    if self.check (&TokenKind::Kw Keyword::Data) || self.check (&TokenKind::Kw Keyword::Newtype) || self.check (&TokenKind::Kw Keyword::Union)
       decl = (data_decl self leading start marker)?
-      (.newline_with_trailing "expected a line break after the declaration" self)?
-      return Ok (Item::Data decl)
-    if .check (&TokenKind::Kw Keyword::Type) self
+      (self.newline_with_trailing "expected a line break after the declaration")?
+      return Ok $ Item::Data decl
+    if self.check (&TokenKind::Kw Keyword::Type)
       alias = (type_alias self leading start marker)?
-      (.newline_with_trailing "expected a line break after the alias" self)?
-      return Ok (Item::Type alias)
-    if .check (&TokenKind::Kw Keyword::Const) self || .check (&TokenKind::Kw Keyword::Static) self
+      (self.newline_with_trailing "expected a line break after the alias")?
+      return Ok $ Item::Type alias
+    if self.check (&TokenKind::Kw Keyword::Const) || self.check (&TokenKind::Kw Keyword::Static)
       decl = (const_decl self leading start marker)?
-      (.newline_with_trailing "expected a line break after the binding" self)?
-      return Ok (Item::Const decl)
-    if .check (&TokenKind::Kw Keyword::Import) self
+      (self.newline_with_trailing "expected a line break after the binding")?
+      return Ok $ Item::Const decl
+    if self.check (&TokenKind::Kw Keyword::Import)
       decl = (import_decl self leading start marker)?
-      (.newline_with_trailing "expected a line break after the import" self)?
-      return Ok (Item::Import decl)
-    if .check (&TokenKind::Kw Keyword::Module) self
+      (self.newline_with_trailing "expected a line break after the import")?
+      return Ok $ Item::Import decl
+    if self.check (&TokenKind::Kw Keyword::Module)
       decl = (module_decl self leading start marker)?
-      (.newline_with_trailing "expected a line break after the module" self)?
-      return Ok (Item::Module decl)
-    if .check (&TokenKind::Kw Keyword::Test) self
+      (self.newline_with_trailing "expected a line break after the module")?
+      return Ok $ Item::Module decl
+    if self.check (&TokenKind::Kw Keyword::Test)
       decl = (test_decl self leading start)?
-      (.newline_with_trailing "expected a line break after the test" self)?
-      return Ok (Item::Test decl)
-    if .check (&TokenKind::Kw Keyword::Rust) self
+      (self.newline_with_trailing "expected a line break after the test")?
+      return Ok $ Item::Test decl
+    if self.check (&TokenKind::Kw Keyword::Rust)
       block = (inline_rust self leading start)?
-      (.newline_with_trailing "expected a line break after the inline Rust" self)?
-      return Ok (Item::InlineRust block)
-    word_is_pattern = case &(.peek self).kind of
+      (self.newline_with_trailing "expected a line break after the inline Rust")?
+      return Ok $ Item::InlineRust block
+    word_is_pattern = case &self.peek ().kind of
       TokenKind::Ident text ->
         text == "pattern"
       _ ->
         false
-    names_a_constructor = .is_some_and (\t -> case &t.kind of
+    names_a_constructor = (self.peek_at 1).is_some_and (\t -> case &t.kind of
       TokenKind::Ident next ->
-        .is_some_and char::is_uppercase (.next (.chars next))
+        next.chars ().next ().is_some_and char::is_uppercase
       _ ->
-        false) (.peek_at 1 self)
+        false)
     if word_is_pattern && names_a_constructor
       decl = (pattern_synonym self leading start)?
-      return Ok (Item::PatternSynonym decl)
+      return Ok $ Item::PatternSynonym decl
     if declares_an_operator self
       decl = (operator_decl self leading start)?
-      return Ok (Item::OperatorDecl decl)
-    if .check (&TokenKind::Kw Keyword::Deriving) self
+      return Ok $ Item::OperatorDecl decl
+    if self.check (&TokenKind::Kw Keyword::Deriving)
       decl = (derive_template self leading start)?
-      (.newline_with_trailing "expected a line break after the deriving template" self)?
-      return Ok (Item::DeriveTemplate decl)
-    if .check (&TokenKind::Kw Keyword::Extern) self
+      (self.newline_with_trailing "expected a line break after the deriving template")?
+      return Ok $ Item::DeriveTemplate decl
+    if self.check (&TokenKind::Kw Keyword::Extern)
       block = (extern_block self leading start)?
-      return Ok (Item::Extern block)
-    if .check (&TokenKind::Kw Keyword::Errors) self
+      return Ok $ Item::Extern block
+    if self.check (&TokenKind::Kw Keyword::Errors)
       decl = (errors_decl self leading start marker)?
-      (.newline_with_trailing "expected a line break after the declaration" self)?
-      return Ok (Item::Errors decl)
-    if .check (&TokenKind::Kw Keyword::Class) self
+      (self.newline_with_trailing "expected a line break after the declaration")?
+      return Ok $ Item::Errors decl
+    if self.check (&TokenKind::Kw Keyword::Class)
       decl = (class_decl self leading start marker)?
-      (.newline_with_trailing "expected a line break after the class" self)?
-      return Ok (Item::Class decl)
-    if .check (&TokenKind::Kw Keyword::Instance) self
+      (self.newline_with_trailing "expected a line break after the class")?
+      return Ok $ Item::Class decl
+    if self.check (&TokenKind::Kw Keyword::Instance)
       decl = (instance_decl self leading start)?
-      (.newline_with_trailing "expected a line break after the instance" self)?
-      return Ok (Item::Instance decl)
-    mut decl = (.function (&[]) self)?
+      (self.newline_with_trailing "expected a line break after the instance")?
+      return Ok $ Item::Instance decl
+    mut decl = (self.function (&[]))?
     decl.leading := leading
     decl.visibility := marker
     decl.span := (start, decl.span.1)
     Ok $ Item::Fn decl
   export(crate) function : &[String] -> &mut self -> Result<FnDecl, ParseError>
   function reserved self =
-    leading = .peek_leading self
-    start = (.peek_span self).0
-    if !.signed self
-      name = (.peeked_name "expected a name to begin a declaration" self)?
-      return .unsigned_equations name leading start reserved false self
-    name = (.ident "expected a name to begin a declaration" self)?
-    head = (.signature_head (&name) self)?
-    decl = (.equations (.clone name) leading start (&head) reserved true self)?
-    if .is_empty decl.clauses
+    leading = self.peek_leading ()
+    start = self.peek_span ().0
+    if !self.signed ()
+      name = (self.peeked_name "expected a name to begin a declaration")?
+      return self.unsigned_equations name leading start reserved false
+    name = (self.ident "expected a name to begin a declaration")?
+    head = (self.signature_head (&name))?
+    decl = (self.equations (name.clone ()) leading start (&head) reserved true)?
+    if decl.clauses.is_empty ()
       message = format! \-> "`#{name.text}` has a signature and no equations; write its body, or delete the signature and let it be inferred"
-      return Err (ParseError::r#with Code::EmptyBody message name.span)
+      return Err $ ParseError::r#with Code::EmptyBody message name.span
     Ok decl
   export(crate) where_function : &mut self -> Result<FnDecl, ParseError>
   where_function self =
-    leading = .peek_leading self
-    start = (.peek_span self).0
-    if !.signed self
-      name = (.peeked_name "expected a name to begin a declaration" self)?
-      return .unsigned_equations name leading start (&[]) true self
-    name = (.ident "expected a name to begin a declaration" self)?
-    head = (.signature_head (&name) self)?
-    .equations name leading start (&head) (&[]) true self
+    leading = self.peek_leading ()
+    start = self.peek_span ().0
+    if !self.signed ()
+      name = (self.peeked_name "expected a name to begin a declaration")?
+      return self.unsigned_equations name leading start (&[]) true
+    name = (self.ident "expected a name to begin a declaration")?
+    head = (self.signature_head (&name))?
+    self.equations name leading start (&head) (&[]) true
   export(crate) signed : &self -> bool
-  signed self = case &(.peek self).kind of
+  signed self = case &self.peek ().kind of
     TokenKind::Ident _ ->
-      .is_some_and (\t -> t.kind == TokenKind::Colon) (.peek_at 1 self)
+      (self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
     _ ->
       true
   export(crate) peeked_name : &str -> &self -> Result<Ident, ParseError>
-  peeked_name message self = case &(.peek self).kind of
+  peeked_name message self = case &self.peek ().kind of
     TokenKind::Ident text ->
       Ok (Ident {
-        text = .clone text,
-        span = .peek_span self,
+        text = text.clone (),
+        span = self.peek_span (),
       })
     _ ->
-      Err (ParseError::r#with Code::ExpectedName (.to_string message) (.peek_span self))
+      Err $ ParseError::r#with Code::ExpectedName (message.to_string ()) (self.peek_span ())
   export(crate) signature_head : &Ident -> &mut self -> Result<SignatureHead, ParseError>
   signature_head name self =
-    binds_on_this_line = .check (&TokenKind::Eq) self && .is_some_and (\t -> t.kind != TokenKind::Newline) (.peek_at 1 self)
+    binds_on_this_line = self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline)
     if binds_on_this_line
       message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
-      return Err (ParseError::r#with Code::ModuleScopeBinding message name.span)
-    (.expect (&TokenKind::Colon) "expected `:` after the name, to begin the signature" self)?
+      return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
+    (self.expect (&TokenKind::Colon) "expected `:` after the name, to begin the signature")?
     binder = (given_clause self)?
-    bounds = if .is_some binder
+    bounds = if binder.is_some ()
       Vec::new ()
     else
       (constraints self)?
-    is_const = .eat_keyword Keyword::Const self
-    is_async = .eat_keyword Keyword::Async self
-    is_unsafe = .eat_keyword Keyword::Unsafe self
+    is_const = self.eat_keyword Keyword::Const
+    is_async = self.eat_keyword Keyword::Async
+    is_unsafe = self.eat_keyword Keyword::Unsafe
     spine = (parse_spine self)?
     predicates = (where_predicates self)?
-    (.newline_with_trailing "expected a line break after the signature" self)?
+    (self.newline_with_trailing "expected a line break after the signature")?
     Ok (SignatureHead {
       types = spine,
       bounds,
@@ -275,12 +275,12 @@ instance (Parser 'a)
     })
   export(crate) record_head : &str -> &str -> &SignatureHead -> &mut self -> ()
   record_head class_name member head self =
-    key = (.to_string class_name, .to_string member)
-    .insert key (.clone head) self.class_heads
+    key = (class_name.to_string (), member.to_string ())
+    self.class_heads.insert key (head.clone ())
     ()
   export(crate) borrowed_head : &str -> &str -> &self -> Option<SignatureHead>
   borrowed_head class_name member self =
-    key = (.to_string class_name, .to_string member)
+    key = (class_name.to_string (), member.to_string ())
     (self.class_heads.get (&key)).cloned ()
   export(crate) equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> &mut self -> Result<FnDecl, ParseError>
   equations name leading start head reserved ends_on_a_new_name self =
@@ -290,49 +290,49 @@ instance (Parser 'a)
     mut ranges = Vec::new ()
     mut sig = None
     loop
-      is_equation = case &(.peek self).kind of
+      is_equation = case &self.peek ().kind of
         TokenKind::Ident _ ->
-          !.is_some_and (\t -> t.kind == TokenKind::Colon) (.peek_at 1 self)
+          !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
         _ ->
           false
       if !is_equation
         break
       if declares_an_operator self
         break
-      same_name = case &(.peek self).kind of
+      same_name = case &self.peek ().kind of
         TokenKind::Ident text | text == &name.text ->
           true
         _ ->
           false
       if ends_on_a_new_name && !same_name
         break
-      equation_leading = .peek_leading self
-      again = (.ident "expected the equation to repeat the name" self)?
+      equation_leading = self.peek_leading ()
+      again = (self.ident "expected the equation to repeat the name")?
       if again.text != name.text
         message = format! \-> "this equation defines `#{again.text}`, but the signature above it is for `#{name.text}`"
-        return Err (ParseError::r#with Code::ExpectedName message again.span)
-      from = .position self
+        return Err $ ParseError::r#with Code::ExpectedName message again.span
+      from = self.position ()
       row = (patterns self)?
-      built = (signature_from spine (&row) (again.span.0, (.prev_span self).1))?
-      returns_unit = .returns_unit built
-      if .is_none sig
+      built = (signature_from spine (&row) (again.span.0, self.prev_span ().1))?
+      returns_unit = built.returns_unit ()
+      if sig.is_none ()
         sig := Some built
       mut equation = (clause row (&name) returns_unit self)?
       equation.leading := equation_leading
-      .push equation clauses
-      .push (from, .position self) ranges
-      .skip_separators self
-    (sole_equation_attributes (&clauses))?
-    mut settled = .unwrap_or_else (\-> signature_only spine (name.span.0, (.prev_span self).1)) sig
+      clauses.push equation
+      ranges.push (from, self.position ())
+      self.skip_separators ()
+    (sole_equation_attributes $ &clauses)?
+    mut settled = sig.unwrap_or_else (\-> signature_only spine (name.span.0, self.prev_span ().1))
     lend_names (&mut settled) (&clauses) (&ranges) self
-    settled.r#given := .clone head.r#given
-    settled.predicates := .clone head.predicates
+    settled.r#given := head.r#given.clone ()
+    settled.predicates := head.predicates.clone ()
     generalise (&mut settled) bounds reserved
     settled.is_const := head.is_const
     settled.is_async := head.is_async
     settled.is_unsafe := head.is_unsafe
-    end = (.prev_span self).1
-    trailing = .and_then (\c -> .clone c.trailing) (.last clauses)
+    end = self.prev_span ().1
+    trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {
       name,
       sig = settled,
@@ -344,55 +344,55 @@ instance (Parser 'a)
     })
   export(crate) unsigned_equations : Ident -> Vec<Trivia> -> usize -> &[String] -> bool -> &mut self -> Result<FnDecl, ParseError>
   unsigned_equations name leading start reserved ends_on_a_new_name self =
-    if .check (&TokenKind::Eq) self && .is_some_and (\t -> t.kind != TokenKind::Newline) (.peek_at 1 self)
+    if self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline)
       message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
-      return Err (ParseError::r#with Code::ModuleScopeBinding message name.span)
+      return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
     mut clauses = Vec::new ()
     mut ranges = Vec::new ()
     mut sig = None
     loop
-      is_equation = case &(.peek self).kind of
+      is_equation = case &self.peek ().kind of
         TokenKind::Ident _ ->
-          !.is_some_and (\t -> t.kind == TokenKind::Colon) (.peek_at 1 self)
+          !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
         _ ->
           false
       if !is_equation
         break
       if declares_an_operator self
         break
-      same_name = case &(.peek self).kind of
+      same_name = case &self.peek ().kind of
         TokenKind::Ident text | text == &name.text ->
           true
         _ ->
           false
-      if !same_name && (ends_on_a_new_name || !.is_empty clauses)
+      if !same_name && (ends_on_a_new_name || !clauses.is_empty ())
         break
-      equation_leading = if .is_empty clauses
+      equation_leading = if clauses.is_empty ()
         Vec::new ()
       else
-        .peek_leading self
-      again = (.ident "expected the equation to repeat the name" self)?
+        self.peek_leading ()
+      again = (self.ident "expected the equation to repeat the name")?
       if again.text != name.text
         message = format! \-> "this equation defines `#{again.text}`, but the one above it defines `#{name.text}`"
-        return Err (ParseError::r#with Code::ExpectedName message again.span)
-      from = .position self
+        return Err $ ParseError::r#with Code::ExpectedName message again.span
+      from = self.position ()
       row = (patterns self)?
-      if .check (&TokenKind::Eq) self && .is_some_and (\t -> t.kind != TokenKind::Newline) (.peek_at 1 self) && .is_empty row
+      if self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty ()
         message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
-        return Err (ParseError::r#with Code::ModuleScopeBinding message again.span)
-      built = signature_unsigned (&row) (again.span.0, (.prev_span self).1)
-      if .is_none sig
+        return Err $ ParseError::r#with Code::ModuleScopeBinding message again.span
+      built = signature_unsigned (&row) (again.span.0, self.prev_span ().1)
+      if sig.is_none ()
         sig := Some built
       mut equation = (clause row (&name) false self)?
       equation.leading := equation_leading
-      .push equation clauses
-      .push (from, .position self) ranges
-      .skip_separators self
-    mut settled = .unwrap_or_else (\-> signature_unsigned (&[]) (name.span.0, (.prev_span self).1)) sig
+      clauses.push equation
+      ranges.push (from, self.position ())
+      self.skip_separators ()
+    mut settled = sig.unwrap_or_else (\-> signature_unsigned (&[]) (name.span.0, self.prev_span ().1))
     lend_names (&mut settled) (&clauses) (&ranges) self
     generalise (&mut settled) (&[]) reserved
-    end = (.prev_span self).1
-    trailing = .and_then (\c -> .clone c.trailing) (.last clauses)
+    end = self.prev_span ().1
+    trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {
       name,
       sig = settled,
@@ -404,56 +404,56 @@ instance (Parser 'a)
     })
   export(crate) statements : &mut self -> Result<Block, ParseError>
   statements self =
-    start = (.peek_span self).0
+    start = self.peek_span ().0
     mut stmts = Vec::new ()
     loop
-      .skip_separators self
-      if .check (&TokenKind::Dedent) self || .at_eof self || .check (&TokenKind::Kw Keyword::Where) self
+      self.skip_separators ()
+      if self.check (&TokenKind::Dedent) || self.at_eof () || self.check (&TokenKind::Kw Keyword::Where)
         break
       case stmt self of
         Ok found ->
-          .push found stmts
+          stmts.push found
         Err e ->
-          .push e self.r#errors
-          .recover_to_stmt self
-    end = (.prev_span self).1
-    if !.check (&TokenKind::Kw Keyword::Where) self
-      (.expect (&TokenKind::Dedent) "expected the body to end" self)?
-    if .is_empty stmts && .is_empty self.r#errors
-      return Err (ParseError::r#with Code::EmptyBody "a declaration body must contain at least one statement" (start, start))
+          self.r#errors.push e
+          self.recover_to_stmt ()
+    end = self.prev_span ().1
+    if !self.check (&TokenKind::Kw Keyword::Where)
+      (self.expect (&TokenKind::Dedent) "expected the body to end")?
+    if stmts.is_empty () && self.r#errors.is_empty ()
+      return Err $ ParseError::r#with Code::EmptyBody "a declaration body must contain at least one statement" (start, start)
     Ok (Block {
       stmts,
       span = (start, end),
     })
   export(crate) indented_block : Code -> &str -> &mut self -> Result<Block, ParseError>
   indented_block code message self =
-    (.expect_with code (&TokenKind::Indent) message self)?
-    .statements self
+    (self.expect_with code (&TokenKind::Indent) message)?
+    self.statements ()
   export(crate) statement_block : &str -> &mut self -> Result<Block, ParseError>
   statement_block message self =
-    (.newline_with_trailing "expected a line break before the body" self)?
-    .indented_block Code::EmptyBody message self
+    (self.newline_with_trailing "expected a line break before the body")?
+    self.indented_block Code::EmptyBody message
   export(crate) at_statement_end : &self -> bool
-  at_statement_end self = .check (&TokenKind::Newline) self || .check (&TokenKind::Dedent) self || .at_eof self
+  at_statement_end self = self.check (&TokenKind::Newline) || self.check (&TokenKind::Dedent) || self.at_eof ()
   export(crate) if_statement : &mut self -> Result<Expr, ParseError>
   if_statement self =
-    open = (.peek_span self).0
-    (.expect (&TokenKind::Kw Keyword::If) "expected `if`" self)?
+    open = self.peek_span ().0
+    (self.expect (&TokenKind::Kw Keyword::If) "expected `if`")?
     cond = (condition self)?
-    then_block = (.statement_block "expected an indented `if` body" self)?
-    .skip_separators self
-    if !.check (&TokenKind::Kw Keyword::Else) self
+    then_block = (self.statement_block "expected an indented `if` body")?
+    self.skip_separators ()
+    if !self.check (&TokenKind::Kw Keyword::Else)
       return Ok (Expr::If {
         condition = cond,
         then_block,
         r#otherwise = None,
-        span = (open, (.prev_span self).1),
+        span = (open, self.prev_span ().1),
       })
-    .advance self
-    if .check (&TokenKind::Kw Keyword::If) self
-      start = (.peek_span self).0
-      nested = (.if_statement self)?
-      end = (.prev_span self).1
+    self.advance ()
+    if self.check (&TokenKind::Kw Keyword::If)
+      start = self.peek_span ().0
+      nested = self.if_statement ()?
+      end = self.prev_span ().1
       only = Stmt {
         expr = nested,
         span = (start, end),
@@ -470,18 +470,18 @@ instance (Parser 'a)
         r#otherwise = Some chained,
         span = (open, end),
       })
-    fallback = (.statement_block "expected an indented `else` body" self)?
+    fallback = (self.statement_block "expected an indented `else` body")?
     Ok (Expr::If {
       condition = cond,
       then_block,
       r#otherwise = Some fallback,
-      span = (open, (.prev_span self).1),
+      span = (open, self.prev_span ().1),
     })
   export(crate) inline_body : &mut self -> Result<Block, ParseError>
   inline_body self =
-    start = (.peek_span self).0
+    start = self.peek_span ().0
     value = (parse_expr self 0)?
-    end = (.prev_span self).1
+    end = self.prev_span ().1
     only = Stmt {
       expr = value,
       span = (start, end),
@@ -493,112 +493,112 @@ instance (Parser 'a)
       span = (start, end),
     })
   export(crate) opens_a_guard_list : &self -> bool
-  opens_a_guard_list self = .check (&TokenKind::Newline) self && .is_some_and (\t -> t.kind == TokenKind::Indent) (.peek_at 1 self) && .is_some_and (\t -> t.kind == TokenKind::Or) (.peek_at 2 self)
+  opens_a_guard_list self = self.check (&TokenKind::Newline) && (self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent) && (self.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Or)
   export(crate) guards : &mut self -> Result<Vec<Guard>, ParseError>
   guards self =
     mut rows = Vec::new ()
     loop
-      .skip_separators self
-      if !.check (&TokenKind::Or) self
+      self.skip_separators ()
+      if !self.check (&TokenKind::Or)
         break
-      start = (.peek_span self).0
-      .advance self
-      if .names_the_retired_catch_all self
-        message = .to_string "`otherwise` is no longer the catch-all arm of a guard ladder"
-        return Err (ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a `case` arm and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (.peek_span self))
-      cond = if .is_wildcard self
-        .advance self
+      start = self.peek_span ().0
+      self.advance ()
+      if self.names_the_retired_catch_all ()
+        message = "`otherwise` is no longer the catch-all arm of a guard ladder".to_string ()
+        return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a `case` arm and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())
+      cond = if self.is_wildcard ()
+        self.advance ()
         None
       else
         Some (ladder_condition self)?
-      (.expect (&TokenKind::Eq) "expected `=` after a guard's condition" self)?
-      body = (.inline_body self)?
-      (.newline_with_trailing "expected a line break after a guard's body" self)?
-      .push (Guard {
+      (self.expect (&TokenKind::Eq) "expected `=` after a guard's condition")?
+      body = self.inline_body ()?
+      (self.newline_with_trailing "expected a line break after a guard's body")?
+      rows.push (Guard {
         condition = cond,
         body,
-        span = (start, (.prev_span self).1),
-      }) rows
-    debug_assert! \-> !.is_empty rows \-> "`opens_a_guard_list` guarantees a first `|`"
+        span = (start, self.prev_span ().1),
+      })
+    debug_assert! \-> !rows.is_empty () \-> "`opens_a_guard_list` guarantees a first `|`"
     Ok rows
   export(crate) is_wildcard : &self -> bool
-  is_wildcard self = case &(.peek self).kind of
+  is_wildcard self = case &self.peek ().kind of
     TokenKind::Ident text | text == "_" ->
       true
     _ ->
       false
   export(crate) names_the_retired_catch_all : &self -> bool
   names_the_retired_catch_all self =
-    if !.is_some_and (\t -> t.kind == TokenKind::Eq) (.peek_at 1 self)
+    if !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Eq)
       return false
-    case &(.peek self).kind of
+    case &self.peek ().kind of
       TokenKind::Ident text | text == "otherwise" ->
         true
       _ ->
         false
   export(crate) try_draw : &mut self -> Result<Option<Expr>, ParseError>
   try_draw self =
-    if !.check (&TokenKind::Kw Keyword::With) self
+    if !self.check (&TokenKind::Kw Keyword::With)
       return Ok None
-    start = (.peek_span self).0
-    .advance self
-    name = (.ident "expected a name after `with`" self)?
-    (.expect (&TokenKind::Eq) "expected `=` after a `with` binder — doc 30 §3.3" self)?
+    start = self.peek_span ().0
+    self.advance ()
+    name = (self.ident "expected a name after `with`")?
+    (self.expect (&TokenKind::Eq) "expected `=` after a `with` binder — doc 30 §3.3")?
     value = Box::new (parse_expr self 0)?
     Ok $ Some $ Expr::Draw {
       name,
       value,
-      span = (start, (.prev_span self).1),
+      span = (start, self.prev_span ().1),
     }
   export(crate) try_binding : &mut self -> Result<Option<Binding>, ParseError>
   try_binding self =
-    is_mut = .check (&TokenKind::Kw Keyword::Mut) self
-    if !is_mut && !.looks_like_a_binding self
+    is_mut = self.check (&TokenKind::Kw Keyword::Mut)
+    if !is_mut && !self.looks_like_a_binding ()
       return Ok None
-    start = (.peek_span self).0
+    start = self.peek_span ().0
     if is_mut
-      .advance self
+      self.advance ()
     bound = (pattern_alt self)?
-    ty = if .check (&TokenKind::Colon) self
-      .advance self
-      Some (.type_expr "expected a type after `:`" self)?
+    ty = if self.check (&TokenKind::Colon)
+      self.advance ()
+      Some (self.type_expr "expected a type after `:`")?
     else
       None
-    (.expect (&TokenKind::Eq) "expected `=` in a binding" self)?
-    value = (.value_or_ladder self)?
-    fallback = (.else_tail self)?
+    (self.expect (&TokenKind::Eq) "expected `=` in a binding")?
+    value = self.value_or_ladder ()?
+    fallback = self.else_tail ()?
     Ok $ Some $ Binding {
       pattern = bound,
       ty,
       value,
       is_mut,
       r#otherwise = fallback,
-      span = (start, (.prev_span self).1),
+      span = (start, self.prev_span ().1),
     }
   export(crate) else_tail : &mut self -> Result<Option<Block>, ParseError>
   else_tail self =
-    if !.check (&TokenKind::Kw Keyword::Else) self
+    if !self.check (&TokenKind::Kw Keyword::Else)
       return Ok None
-    .advance self
-    if .check (&TokenKind::Newline) self
-      return .map Some (.statement_block "expected an indented `else` body after the binding" self)
-    start = (.peek_span self).0
-    if .check (&TokenKind::Kw Keyword::Return) self
-      .advance self
-      value = if .at_statement_end self
+    self.advance ()
+    if self.check (&TokenKind::Newline)
+      return (self.statement_block "expected an indented `else` body after the binding").map Some
+    start = self.peek_span ().0
+    if self.check (&TokenKind::Kw Keyword::Return)
+      self.advance ()
+      value = if self.at_statement_end ()
         None
       else
         Some $ Box::new (parse_expr self 0)?
-      return Ok (Some (.one_statement (Expr::Return {
+      return Ok $ Some $ self.one_statement (Expr::Return {
         value,
-        span = (start, (.prev_span self).1),
-      }) start self))
+        span = (start, self.prev_span ().1),
+      }) start
     if (control_flow self)? is Some diverging
-      return Ok (Some (.one_statement diverging start self))
-    .map Some (.inline_body self)
+      return Ok $ Some $ self.one_statement diverging start
+    self.inline_body ().map Some
   export(crate) one_statement : Expr -> usize -> &self -> Block
   one_statement expr start self =
-    end = (.prev_span self).1
+    end = self.prev_span ().1
     only = Stmt {
       expr,
       span = (start, end),
@@ -611,21 +611,21 @@ instance (Parser 'a)
     }
   export(crate) value_or_ladder : &mut self -> Result<Expr, ParseError>
   value_or_ladder self =
-    if !.opens_a_guard_list self
+    if !self.opens_a_guard_list ()
       return parse_expr self 0
-    start = (.peek_span self).0
-    .advance self
-    .advance self
-    rows = (.guards self)?
-    (.expect (&TokenKind::Dedent) "expected the ladder to end" self)?
+    start = self.peek_span ().0
+    self.advance ()
+    self.advance ()
+    rows = self.guards ()?
+    (self.expect (&TokenKind::Dedent) "expected the ladder to end")?
     Ok (Expr::Ladder {
       rows,
-      span = (start, (.prev_span self).1),
+      span = (start, self.prev_span ().1),
     })
   looks_like_a_binding : &self -> bool
-  looks_like_a_binding self = case &(.peek self).kind of
+  looks_like_a_binding self = case &self.peek ().kind of
     TokenKind::Ident _ ->
-      opener = if .peek_at 1 self is Some next
+      opener = if self.peek_at 1 is Some next
         case next.kind of
           TokenKind::Eq or TokenKind::Colon or TokenKind::LBrace ->
             true
@@ -633,9 +633,9 @@ instance (Parser 'a)
             false
       else
         false
-      (opener || .reaches_an_else_tail self) && .reaches_a_binding_eq self
+      (opener || self.reaches_an_else_tail ()) && self.reaches_a_binding_eq ()
     TokenKind::LParen or TokenKind::LBracket ->
-      .reaches_a_binding_eq self
+      self.reaches_a_binding_eq ()
     _ ->
       false
   export(crate) reaches_an_else_tail : &self -> bool
@@ -643,7 +643,7 @@ instance (Parser 'a)
     mut depth : i32 = 0
     mut i = 0
     mut past_eq = false
-    while .peek_at i self is Some tok
+    while self.peek_at i is Some tok
       case &tok.kind of
         TokenKind::Eq | depth == 0 ->
           past_eq := true
@@ -665,7 +665,7 @@ instance (Parser 'a)
   reaches_a_binding_eq self =
     mut depth : i32 = 0
     mut i = 0
-    while .peek_at i self is Some tok
+    while self.peek_at i is Some tok
       case &tok.kind of
         TokenKind::Eq | depth == 0 ->
           return true
@@ -686,49 +686,49 @@ instance (Parser 'a)
 
   export(crate) peek : &self -> &'a Token
   peek self =
-    .unwrap_or_else (\-> .expect "the token stream always contains at least Eof" (.last self.toks)) (.get self.pos self.toks)
+    (self.toks.get self.pos).unwrap_or_else (\-> self.toks.last ().expect "the token stream always contains at least Eof")
   export(crate) peek_at : usize -> &self -> Option<&'a Token>
-  peek_at n self = .get (self.pos + n) self.toks
+  peek_at n self = self.toks.get (self.pos + n)
   export(crate) peek_span : &self -> Span
-  peek_span self = (.peek self).span
+  peek_span self = self.peek ().span
   export(crate) peek_leading : &self -> Vec<Trivia>
-  peek_leading self = .clone (.peek self).leading
+  peek_leading self = self.peek ().leading.clone ()
   export(crate) prev_span : &self -> Span
   prev_span self =
     if self.pos == 0
       return (0, 0)
     self.toks[self.pos - 1].span
   export(crate) at_eof : &self -> bool
-  at_eof self = case (.peek self).kind of
+  at_eof self = case self.peek ().kind of
     TokenKind::Eof ->
       true
     _ ->
       false
   export(crate) check : &TokenKind -> &self -> bool
-  check kind self = &(.peek self).kind == kind
+  check kind self = &self.peek ().kind == kind
   export(crate) advance : &mut self -> ()
   advance self =
-    if !.at_eof self
+    if !self.at_eof ()
       self.pos += 1
     ()
   export(crate) expect : &TokenKind -> &str -> &mut self -> Result<(), ParseError>
-  expect kind message self = .expect_with Code::ExpectedToken kind message self
+  expect kind message self = self.expect_with Code::ExpectedToken kind message
   export(crate) expect_with : Code -> &TokenKind -> &str -> &mut self -> Result<(), ParseError>
   expect_with code kind message self =
-    if .check kind self
-      .advance self
+    if self.check kind
+      self.advance ()
       return Ok ()
-    Err $ ParseError::r#with code message (.peek_span self)
+    Err $ ParseError::r#with code message (self.peek_span ())
   export(crate) eat_keyword : Keyword -> &mut self -> bool
   eat_keyword kw self =
-    if .check (&TokenKind::Kw kw) self
-      .advance self
+    if self.check (&TokenKind::Kw kw)
+      self.advance ()
       return true
     false
   export(crate) mentions : &str -> (usize, usize) -> &self -> bool
   mentions name range self =
     mut i = range.0
-    while i < range.1 && i < .len self.toks
+    while i < range.1 && i < self.toks.len ()
       if &self.toks[i].kind is TokenKind::Ident text && text == name
         return true
       i += 1
@@ -741,49 +741,49 @@ instance (Parser 'a)
     ()
   export(crate) try_ident : &mut self -> Option<Ident>
   try_ident self =
-    if &(.peek self).kind is TokenKind::Ident text
+    if &self.peek ().kind is TokenKind::Ident text
       found = Ident {
-        text = .clone text,
-        span = .peek_span self,
+        text = text.clone (),
+        span = self.peek_span (),
       }
-      .advance self
+      self.advance ()
       return Some found
     None
   export(crate) ident : &str -> &mut self -> Result<Ident, ParseError>
   ident message self =
-    if &(.peek self).kind is TokenKind::Ident text
+    if &self.peek ().kind is TokenKind::Ident text
       found = Ident {
-        text = .clone text,
-        span = .peek_span self,
+        text = text.clone (),
+        span = self.peek_span (),
       }
-      .advance self
+      self.advance ()
       return Ok found
-    Err $ ParseError::r#with Code::ExpectedName message (.peek_span self)
+    Err $ ParseError::r#with Code::ExpectedName message (self.peek_span ())
   export(crate) newline_with_trailing : &str -> &mut self -> Result<Option<Trivia>, ParseError>
   newline_with_trailing message self =
-    if .check (&TokenKind::Newline) self
-      trailing = .clone (.peek self).trailing
-      .advance self
+    if self.check (&TokenKind::Newline)
+      trailing = self.peek ().trailing.clone ()
+      self.advance ()
       return Ok trailing
-    if .at_eof self || .check (&TokenKind::Dedent) self || .just_dedented self
+    if self.at_eof () || self.check (&TokenKind::Dedent) || self.just_dedented ()
       return Ok None
-    Err $ ParseError::expected message (.peek_span self)
+    Err $ ParseError::expected message (self.peek_span ())
   export(crate) just_dedented : &self -> bool
   just_dedented self =
-    ((self.pos.checked_sub 1).and_then (\i -> .get i self.toks)).is_some_and (\t -> t.kind == TokenKind::Dedent)
+    ((self.pos.checked_sub 1).and_then (\i -> self.toks.get i)).is_some_and (\t -> t.kind == TokenKind::Dedent)
   export(crate) skip_separators : &mut self -> ()
   skip_separators self =
-    while .check (&TokenKind::Newline) self
-      .advance self
+    while self.check (&TokenKind::Newline)
+      self.advance ()
     ()
   export(crate) skip_layout : &mut self -> ()
   skip_layout self =
-    while .check (&TokenKind::Newline) self || .check (&TokenKind::Indent) self || .check (&TokenKind::Dedent) self
-      .advance self
+    while self.check (&TokenKind::Newline) || self.check (&TokenKind::Indent) || self.check (&TokenKind::Dedent)
+      self.advance ()
     ()
   eof_trivia : &self -> Vec<Trivia>
   eof_trivia self =
-    guard .last self.toks is Some last else
+    guard self.toks.last () is Some last else
       return Vec::new ()
     ends = case last.kind of
       TokenKind::Eof ->
@@ -792,45 +792,45 @@ instance (Parser 'a)
         false
     if !ends
       return Vec::new ()
-    .clone last.leading
+    last.leading.clone ()
   recover_to_item : &mut self -> ()
   recover_to_item self =
     mut depth : usize = 0
     mut running = true
     while running
-      case &(.peek self).kind of
+      case &self.peek ().kind of
         TokenKind::Eof ->
           running := false
         TokenKind::Indent ->
           depth += 1
-          .advance self
+          self.advance ()
         TokenKind::Dedent ->
-          depth := .saturating_sub 1 depth
-          .advance self
+          depth := depth.saturating_sub 1
+          self.advance ()
         TokenKind::Ident _ | depth == 0 ->
           running := false
         _ ->
-          .advance self
+          self.advance ()
     ()
   recover_to_stmt : &mut self -> ()
   recover_to_stmt self =
     mut depth : usize = 0
     mut running = true
     while running
-      case &(.peek self).kind of
+      case &self.peek ().kind of
         TokenKind::Eof ->
           running := false
         TokenKind::Newline | depth == 0 ->
-          .advance self
+          self.advance ()
           running := false
         TokenKind::Dedent | depth == 0 ->
           running := false
         TokenKind::Indent ->
           depth += 1
-          .advance self
+          self.advance ()
         TokenKind::Dedent ->
-          depth := .saturating_sub 1 depth
-          .advance self
+          depth := depth.saturating_sub 1
+          self.advance ()
         _ ->
-          .advance self
+          self.advance ()
     ()

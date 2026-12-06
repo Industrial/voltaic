@@ -11,15 +11,15 @@ export data Step {
 
 export steps : usize -> &Store -> Vec<Step>
 steps index store =
-  walked = .chain_indices index store
+  walked = store.chain_indices index
   mut found = Vec::new ()
-  total = .len walked
-  for pair in .enumerate (.copied (.iter walked))
-    if .at pair.1 store is Some held
+  total = walked.len ()
+  for pair in walked.iter ().copied ().enumerate ()
+    if store.at pair.1 is Some held
       found.push (Step {
         depth = total - pair.0,
-        phrasing = .phrasing held.provenance.reason,
-        summary = summarise (&held.obligation),
+        phrasing = held.provenance.reason.phrasing (),
+        summary = summarise $ &held.obligation,
         span = held.provenance.span,
       })
   found
@@ -27,20 +27,20 @@ steps index store =
 export explain : usize -> &Store -> String
 explain index store =
   walked = steps index store
-  if .is_empty walked
-    return .to_string "no constraint at that index"
+  if walked.is_empty ()
+    return "no constraint at that index".to_string ()
   mut out = String::new ()
-  for step in .iter walked
+  for step in walked.iter ()
     out.push_str (&format! \-> "#{step.phrasing} at #{step.span.0}..#{step.span.1}\n")
   out
 
 export rendered : usize -> &Store -> &str -> String
 rendered index store source =
   walked = steps index store
-  if .is_empty walked
-    return .to_string "no constraint at that index\n"
+  if walked.is_empty ()
+    return "no constraint at that index\n".to_string ()
   mut out = String::new ()
-  for step in .iter walked
+  for step in walked.iter ()
     at = voltaic_diag::line_col source step.span.0
     out.push_str (&format! \-> "#{step.depth}. #{step.phrasing}\n   #{at.0}:#{at.1}  #{step.summary}\n")
   out
@@ -56,77 +56,77 @@ summarise obligation = case obligation of
 
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()
-  assert! \-> .contains "no constraint" (explain 0 (&s))
+  assert! \-> (explain 0 (&s)).contains "no constraint"
 
 test "rendering an unknown index says so rather than panicking"
   s = Store::new ()
-  assert! \-> .contains "no constraint" (rendered 0 (&s) "")
+  assert! \-> (rendered 0 (&s) "").contains "no constraint"
 
 test "an explanation names one line per step, newest first"
   mut s = Store::new ()
-  root = .require (Obligation::Unify {
+  root = s.require (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",
-  }) (0, 3) crate::reason::Reason::LiteralKind s
-  leaf = .require_from root (Obligation::Unify {
+  }) (0, 3) crate::reason::Reason::LiteralKind
+  leaf = s.require_from root (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",
-  }) (9, 12) crate::reason::Reason::ReturnPosition s
+  }) (9, 12) crate::reason::Reason::ReturnPosition
   shown = explain leaf (&s)
   lines = shown.lines ().collect () : Vec<&str>
-  assert_eq! \-> .len lines \-> 2
-  assert! \-> .contains "returned from here" lines[0] \-> "#{shown}"
-  assert! \-> .contains "literal" lines[1] \-> "#{shown}"
+  assert_eq! \-> lines.len () \-> 2
+  assert! \-> lines[0].contains "returned from here" \-> "#{shown}"
+  assert! \-> lines[1].contains "literal" \-> "#{shown}"
 
 test "a step's depth counts down to the root, so the root is one"
   mut s = Store::new ()
-  root = .require (Obligation::Unify {
+  root = s.require (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",
-  }) (0, 3) crate::reason::Reason::LiteralKind s
-  leaf = .require_from root (Obligation::Unify {
+  }) (0, 3) crate::reason::Reason::LiteralKind
+  leaf = s.require_from root (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "bool",
-  }) (9, 12) crate::reason::Reason::ReturnPosition s
+  }) (9, 12) crate::reason::Reason::ReturnPosition
   walked = steps leaf (&s)
-  assert_eq! \-> .len walked \-> 2
+  assert_eq! \-> walked.len () \-> 2
   assert_eq! \-> walked[0].depth \-> 2
   assert_eq! \-> walked[1].depth \-> 1 \-> "the root is step one however deep the chain is"
 
 test "a rendered chain gives line and column rather than byte offsets"
   source = "a : u64\na = 1\nb = a\n"
   mut s = Store::new ()
-  root = .require (Obligation::Unify {
+  root = s.require (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",
-  }) (8, 9) crate::reason::Reason::LiteralKind s
-  leaf = .require_from root (Obligation::Unify {
+  }) (8, 9) crate::reason::Reason::LiteralKind
+  leaf = s.require_from root (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "bool",
-  }) (14, 15) crate::reason::Reason::ReturnPosition s
+  }) (14, 15) crate::reason::Reason::ReturnPosition
   shown = rendered leaf (&s) source
-  assert! \-> .contains "3:1" shown \-> "#{shown}"
-  assert! \-> .contains "2:1" shown \-> "#{shown}"
-  assert! \-> .contains "u64 must equal bool" shown \-> "#{shown}"
+  assert! \-> shown.contains "3:1" \-> "#{shown}"
+  assert! \-> shown.contains "2:1" \-> "#{shown}"
+  assert! \-> shown.contains "u64 must equal bool" \-> "#{shown}"
 
 test "a rendered step carries its phrasing and its obligation on separate lines"
   mut s = Store::new ()
-  at = .require (Obligation::Unify {
+  at = s.require (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "bool",
-  }) (0, 3) crate::reason::Reason::Ascribed s
+  }) (0, 3) crate::reason::Reason::Ascribed
   shown = rendered at (&s) "ab\n"
   lines = shown.lines ().collect () : Vec<&str>
-  assert_eq! \-> .len lines \-> 2
+  assert_eq! \-> lines.len () \-> 2
   assert_eq! \-> lines[0] \-> "1. pinned by an ascription"
-  assert! \-> .contains "must equal" lines[1] \-> "#{shown}"
+  assert! \-> lines[1].contains "must equal" \-> "#{shown}"
 
 test "a call argument's step says which argument"
   mut s = Store::new ()
-  at = .require (Obligation::Unify {
+  at = s.require (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "bool",
-  }) (0, 3) (crate::reason::Reason::CallArgument 1) s
+  }) (0, 3) (crate::reason::Reason::CallArgument 1)
   walked = steps at (&s)
   assert_eq! \-> walked[0].phrasing \-> "passed as argument 2 here"
 
@@ -135,15 +135,15 @@ test "a unify obligation summarises as an equality"
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "bool",
   }
-  assert_eq! \-> summarise (&o) \-> "u64 must equal bool"
+  assert_eq! \-> summarise $ &o \-> "u64 must equal bool"
 
 test "a member obligation names the member"
   o = Obligation::Member {
     recv = crate::ty::Ty::named "Cursor",
-    name = .to_string "pos",
+    name = "pos".to_string (),
     result = crate::ty::Ty::named "usize",
   }
-  assert! \-> .contains "`pos`" (summarise (&o)) \-> "#{(summarise (&o))}"
+  assert! \-> (summarise $ &o).contains "`pos`" \-> "#{(summarise (&o))}"
 
 test "a callable obligation counts its arguments"
   o = Obligation::Callable {
@@ -151,4 +151,4 @@ test "a callable obligation counts its arguments"
     args = vec! \-> crate::ty::Ty::named "u64",
     result = crate::ty::Ty::named "u64",
   }
-  assert! \-> .contains "1 argument" (summarise (&o)) \-> "#{(summarise (&o))}"
+  assert! \-> (summarise $ &o).contains "1 argument" \-> "#{(summarise (&o))}"

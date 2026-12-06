@@ -9,20 +9,20 @@ export const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "se
 
 export crate_of : &str -> Option<String>
 crate_of path =
-  pair = .unwrap_or (path, "") (.split_once "::" path)
+  pair = (path.split_once "::").unwrap_or (path, "")
   head = pair.0
-  if .is_empty head || .contains (&head) FOREIGN
+  if head.is_empty () || FOREIGN.contains (&head)
     return None
-  Some (.replace "_" "-" head)
+  Some $ head.replace "_" "-"
 
 export workspace_above : &Path -> Option<PathBuf>
 workspace_above from =
-  mut here = .unwrap_or_else (\_ -> .to_path_buf from) (.canonicalize from)
+  mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
   while climbed < 8
-    if .is_dir (.join "crates" here) && .is_file (.join "Cargo.toml" here)
+    if (here.join "crates").is_dir () && (here.join "Cargo.toml").is_file ()
       return Some here
-    here := .to_path_buf (.parent here)?
+    here := here.parent ()? .to_path_buf ()
     climbed += 1
   None
 
@@ -31,19 +31,19 @@ sidecars_of root named =
   mut found = Vec::new ()
   dir = ((root.join "crates").join named).join "vlt"
   gather (&dir) (&mut found)
-  .sort found
+  found.sort ()
   found
 
 gather : &Path -> &mut Vec<PathBuf> -> ()
 gather dir into =
   guard std::fs::read_dir dir is Ok entries else
     return ()
-  for found in .flatten entries
-    path = .path found
-    if .is_dir path
+  for found in entries.flatten ()
+    path = found.path ()
+    if path.is_dir ()
       gather (&path) into
       continue
-    if .ends_with ".vlt.sig" (.to_string_lossy path)
+    if path.to_string_lossy ().ends_with ".vlt.sig"
       into.push path
   ()
 
@@ -53,52 +53,52 @@ upstream program from =
   guard workspace_above from is Some root else
     return known
   mut seen : Vec<String> = Vec::new ()
-  for item in .iter program.items
+  for item in program.items.iter ()
     guard item is Item::Import decl else
       continue
-    guard crate_of (.as_str decl.path) is Some named else
+    guard crate_of $ decl.path.as_str () is Some named else
       continue
-    if .contains (&named) (.as_slice seen)
+    if seen.as_slice ().contains (&named)
       continue
-    seen.push (.clone named)
-    for path in sidecars_of (&root) (.as_str named)
-      guard std::fs::read_to_string (&path) is Ok text else
+    seen.push (named.clone ())
+    for path in sidecars_of (&root) (named.as_str ())
+      guard std::fs::read_to_string $ &path is Ok text else
         continue
-      published = voltaic_lattice::read_sidecar (&text)
-      for m in .iter published.members
+      published = voltaic_lattice::read_sidecar $ &text
+      for m in published.members.iter ()
         kind = if m.is_field
           MemberKind::Field
         else
           MemberKind::Method
         known.members.push (voltaic_lattice::Member {
-          owner = .clone m.owner,
-          name = .clone m.name,
+          owner = m.owner.clone (),
+          name = m.name.clone (),
           ty = voltaic_lattice::Ty::Nil,
           kind,
         })
-        if !.contains (&.clone m.owner) (.as_slice known.types)
-          known.types.push (.clone m.owner)
+        if !known.types.as_slice ().contains (&m.owner.clone ())
+          known.types.push (m.owner.clone ())
   known
 
 test "an import names a candidate crate unless its head is one of Rust's own roots"
-  assert_eq! \-> crate_of "voltaic_ast::TypeExpr" \-> Some (.to_string "voltaic-ast")
-  assert_eq! \-> crate_of "voltaic_lattice::Ty" \-> Some (.to_string "voltaic-lattice")
-  assert_eq! \-> crate_of "anything_else::Thing" \-> Some (.to_string "anything-else")
+  assert_eq! \-> crate_of "voltaic_ast::TypeExpr" \-> Some $ "voltaic-ast".to_string ()
+  assert_eq! \-> crate_of "voltaic_lattice::Ty" \-> Some $ "voltaic-lattice".to_string ()
+  assert_eq! \-> crate_of "anything_else::Thing" \-> Some $ "anything-else".to_string ()
   for root in FOREIGN
-    assert_eq! \-> crate_of (&format! \-> "#{root}::Thing") \-> None
+    assert_eq! \-> (crate_of $ &format! \-> "#{root}::Thing") \-> None
 
 test "the workspace is found by climbing to the directory holding crates/"
-  here = .expect "a test runs somewhere" (std::env::current_dir ())
-  assert! \-> .is_some (workspace_above (&here))
+  here = (std::env::current_dir ()).expect "a test runs somewhere"
+  assert! \-> (workspace_above $ &here).is_some ()
 
 test "a relative path that does not exist cannot climb, and says so"
-  assert_eq! \-> workspace_above (Path::new "no/such/place") \-> None
+  assert_eq! \-> workspace_above $ Path::new "no/such/place" \-> None
 
 test "a path outside any workspace finds none rather than climbing forever"
-  assert_eq! \-> workspace_above (Path::new "/") \-> None
+  assert_eq! \-> workspace_above $ Path::new "/" \-> None
 
 test "a program with no crate-qualified import resolves nothing"
   source = "import std::path::Path\n\nf : u64 -> u64\nf n = n\n"
-  program = .expect "should parse" (voltaic_parser::parse_source source)
+  program = (voltaic_parser::parse_source source).expect "should parse"
   known = upstream (&program) (Path::new "crates/voltaic-driver/vlt/resolve.vlt")
-  assert! \-> .is_empty known
+  assert! \-> known.is_empty ()

@@ -10,6 +10,6 @@
 main : ()
 main =
   raw = Some 7
-  port = .unwrap raw
+  port = raw.unwrap ()
   println! \-> "#{port}"
   ()

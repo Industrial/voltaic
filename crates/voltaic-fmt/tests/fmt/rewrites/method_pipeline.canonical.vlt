@@ -1,0 +1,12 @@
+-- E4 does not reach a pipeline stage. The stage's receiver is the value piped
+-- into it and is not written, so `.insert k` there is not a call of `k`.
+
+method_pipeline : Vec<u32> -> std::collections::HashSet<u32> -> usize
+method_pipeline xs seen =
+  kept = xs
+    |> .into_iter
+    |> .filter (\x -> *x > 1)
+    |> .count
+  seen
+    |> .union (&seen)
+    |> .count

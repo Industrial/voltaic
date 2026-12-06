@@ -116,11 +116,13 @@ fn no_dollar_is_deleted() {
   );
 }
 
-/// A parenthesised application never *acquires* a `$`.
+/// A parenthesised application that is already canonical keeps its brackets.
 ///
-/// The two spellings have to stay distinguishable in both directions, and the
-/// cheap direction to get wrong is this one: a printer that spelled every
-/// one-argument call with `$` would pass the count above.
+/// Since F5 (Industrial/voltaic#122) a call's one compound argument *does*
+/// take `$`, so the fixture writes those with `$` already, and the brackets it
+/// still holds are the ones a `$` would change the meaning of: the last of
+/// several arguments, and an operand. A printer that spelled every bracketed
+/// argument with `$` would pass the count above and fail here.
 ///
 /// Counted on the **tree** — the fixture's own text is the fixture's, and an
 /// assertion quoting a line of it would be the embedded fixture AGENTS.md

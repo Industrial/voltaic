@@ -29,7 +29,7 @@ main =
   println! \-> "#{total}"
   typed = e.type ()
   println! \-> "#{typed}"
-  received = .with e
+  received = e.with ()
   println! \-> "#{received}"
   made = Effect::of 5
   println! \-> "#{made}"

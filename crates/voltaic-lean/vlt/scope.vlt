@@ -35,109 +35,109 @@ instance Scope
   }
 
   export knows_type : &self -> &str -> bool
-  knows_type self name = .any (\held -> held == name) (.iter self.types)
+  knows_type self name = self.types.iter ().any (\held -> held == name)
 
   export is_record : &self -> &str -> bool
-  is_record self name = .any (\held -> held == name) (.iter self.records)
+  is_record self name = self.records.iter ().any (\held -> held == name)
 
   export knows_function : &self -> &str -> bool
-  knows_function self key = .any (\held -> held == key) (.iter self.functions)
+  knows_function self key = self.functions.iter ().any (\held -> held == key)
 
   export is_fallible : &self -> &str -> bool
-  is_fallible self key = .any (\held -> held == key) (.iter self.fallible)
+  is_fallible self key = self.fallible.iter ().any (\held -> held == key)
 
   export is_current : &self -> &str -> bool
-  is_current self key = .is_some_and (\held -> held == key) (.as_ref self.current)
+  is_current self key = self.current.as_ref ().is_some_and (\held -> held == key)
 
   export method_owners : &self -> &str -> Vec<String>
   method_owners self name =
     mut owners : Vec<String> = Vec::new ()
     for pair in &self.every_method
       if pair.0 == name
-        .push (.clone pair.1) owners
+        owners.push (pair.1.clone ())
     owners
 
   export field_type : &self -> &str -> &str -> Option<String>
   field_type self owner field =
     for entry in &self.fields
       if entry.0 == owner && entry.1 == field
-        return Some (type_head (&entry.2) self)
+        return Some $ type_head (&entry.2) self
     None
 
   export param_type : &self -> &str -> Option<String>
   param_type self name =
     for pair in &self.params
       if pair.0 == name
-        return Some (type_head (&pair.1) self)
+        return Some $ type_head (&pair.1) self
     None
 
   export hint : &self -> &Expr -> Option<String>
   hint self expr = case expr of
     Expr::Ident ident | ident.text == "self" ->
-      .clone self.owner
+      self.owner.clone ()
     Expr::Ident ident ->
-      .param_type (&ident.text) self
+      self.param_type (&ident.text)
     Expr::SelfField { name, .. } ->
-      owner = (.clone self.owner)?
-      .field_type (&owner) (&name.text) self
+      owner = self.owner.clone ()?
+      self.field_type (&owner) (&name.text)
     Expr::Field { recv, name, .. } ->
-      owner = (.hint recv self)?
-      .field_type (&owner) (&name.text) self
+      owner = (self.hint recv)?
+      self.field_type (&owner) (&name.text)
     Expr::Paren { inner, .. } ->
-      .hint inner self
+      self.hint inner
     Expr::Unary { operand, .. } ->
-      .hint operand self
+      self.hint operand
     _ ->
       None
 
   export constructor : &self -> &str -> Option<String>
-  constructor self path = case .rsplit_once "::" path of
+  constructor self path = case path.rsplit_once "::" of
     Some pair ->
-      .qualified pair.0 pair.1 self
+      self.qualified pair.0 pair.1
     None ->
-      .bare path self
+      self.bare path
 
   bare : &self -> &str -> Option<String>
   bare self name =
     if name == "None"
-      return Some (String::from "none")
+      return Some $ String::from "none"
     if name == "Some"
-      return Some (String::from "some")
-    if .any (\held -> held == name) (.iter self.newtypes)
-      return Some (format! \-> "#{(lean_name name)}.mk")
+      return Some $ String::from "some"
+    if self.newtypes.iter ().any (\held -> held == name)
+      return Some $ format! \-> "#{(lean_name name)}.mk"
     mut found : Vec<String> = Vec::new ()
     for pair in &self.constructors
       if pair.0 == name
-        .push (joined (&pair.1) (&pair.0)) found
-    if .len found == 1
-      .pop found
+        found.push (joined (&pair.1) (&pair.0))
+    if found.len () == 1
+      found.pop ()
     else
       None
 
   qualified : &self -> &str -> &str -> Option<String>
   qualified self head name =
-    wanted = .resolved head self
+    wanted = self.resolved head
     for pair in &self.constructors
       if pair.0 == name && pair.1 == wanted
-        return Some (joined (&pair.1) (&pair.0))
+        return Some $ joined (&pair.1) (&pair.0)
     None
 
   export resolved : &self -> &str -> String
   resolved self head =
-    last = .unwrap_or head (.next (.rsplit "::" head))
+    last = (head.rsplit "::").next ().unwrap_or head
     if last == "Self"
-      .unwrap_or_default (.clone self.owner)
+      self.owner.clone ().unwrap_or_default ()
     else
-      .to_string last
+      last.to_string ()
 
   export function : &self -> &str -> Option<String>
   function self path =
-    key = case .rsplit_once "::" path of
+    key = case path.rsplit_once "::" of
       Some pair ->
         format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
       None ->
-        .to_string path
-    if .knows_function (&key) self || .is_current (&key) self
+        path.to_string ()
+    if self.knows_function (&key) || self.is_current (&key)
       Some key
     else
       None
@@ -147,9 +147,9 @@ joined owner name = format! \-> "#{(lean_name owner)}.#{(lean_name name)}"
 
 export(crate) type_head : &str -> &Scope -> String
 type_head text scope =
-  bare = .trim (.trim_start_matches "mut " (.trim (.trim_start_matches '&' (.trim text))))
-  head = .trim (.unwrap_or bare (.next (.split '<' bare)))
+  bare = ((text.trim ().trim_start_matches '&').trim ().trim_start_matches "mut ").trim ()
+  head = ((bare.split '<').next ().unwrap_or bare).trim ()
   if head == "Self"
-    .unwrap_or_default (.clone scope.owner)
+    scope.owner.clone ().unwrap_or_default ()
   else
-    .to_string head
+    head.to_string ()

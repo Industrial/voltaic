@@ -20,19 +20,19 @@ export(crate) data TemplateScope {
 instance TemplateScope
   export(crate) enter : TemplateTable -> Self
   enter table =
-    previous = .with_borrow_mut (\slot -> std::mem::replace slot table) IN_SCOPE
+    previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
     TemplateScope {
       previous,
     }
 
   export(crate) lookup : &str -> Option<voltaic_ast::DeriveTemplate>
-  lookup name = .with_borrow (\table -> .get name table) IN_SCOPE
+  lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
 
 instance Drop TemplateScope
   drop : &mut self -> ()
   drop self =
     restored = std::mem::take $ &mut self.previous
-    _dropped = .with_borrow_mut (\slot -> std::mem::replace slot restored) IN_SCOPE
+    _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
 export(crate) data TemplateTable {
@@ -46,7 +46,7 @@ instance TemplateTable
     mut by_name = std::collections::BTreeMap::new ()
     for item in items
       if item is Item::DeriveTemplate decl
-        .insert (.clone decl.name.text) (.clone decl) by_name
+        by_name.insert (decl.name.text.clone ()) (decl.clone ())
     TemplateTable {
       by_name,
     }

@@ -16,7 +16,7 @@ both ma mb = do
   pure (a, b)
 
 same : Vec<Option<(u8, char)>> -> Option<u8> -> Option<char> -> bool
-same xs a b = .any (== both a b) (.into_iter xs)
+same xs a b = xs.into_iter ().any (== both a b)
 
 main : ()
 main =

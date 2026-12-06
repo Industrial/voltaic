@@ -24,7 +24,7 @@ instance Convert f64 Meters
 
 instance Convert u32 Meters
   wrap : u32 -> Self
-  wrap n = Meters (f64::from n)
+  wrap n = Meters $ f64::from n
 
 -- An inherent `instance` beside the trait ones, so the result can be read
 -- without a destructuring `let` the surface does not have.

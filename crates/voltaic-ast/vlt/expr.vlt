@@ -280,7 +280,7 @@ instance Expr
         true
       _ ->
         false
-    own || .is_control_flow self
+    own || self.is_control_flow ()
 
   export is_control_flow : &self -> bool
   is_control_flow self = case self of
@@ -390,7 +390,7 @@ instance BinaryOp
     ComposeBack ->
       "<<<"
     other ->
-      case .rust_text other of
+      case other.rust_text () of
         Some text ->
           text
         None ->

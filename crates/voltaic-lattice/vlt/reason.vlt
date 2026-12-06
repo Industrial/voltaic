@@ -46,7 +46,7 @@ instance Reason
     CallArgument n ->
       format! \-> "passed as argument #{n + 1} here"
     _ ->
-      .to_string (.label self)
+      self.label ().to_string ()
 
   export argument_index : self -> Option<u32>
   argument_index self = case self of
@@ -58,16 +58,16 @@ instance Reason
 test "every reason has a label"
   reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf]
   for r in reasons
-    assert! \-> !.is_empty (.label r) \-> "#{r:?} has no label"
+    assert! \-> !r.label ().is_empty () \-> "#{r:?} has no label"
 
 test "a call argument's phrasing names which argument, counting from one"
-  assert_eq! \-> .phrasing (CallArgument 0) \-> "passed as argument 1 here"
-  assert_eq! \-> .phrasing (CallArgument 2) \-> "passed as argument 3 here"
+  assert_eq! \-> (CallArgument 0).phrasing () \-> "passed as argument 1 here"
+  assert_eq! \-> (CallArgument 2).phrasing () \-> "passed as argument 3 here"
 
 test "every other reason's phrasing is its label"
   for r in [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf]
-    assert_eq! \-> .phrasing r \-> .label r \-> "#{r:?}"
+    assert_eq! \-> r.phrasing () \-> r.label () \-> "#{r:?}"
 
 test "only a call argument carries an index"
-  assert_eq! \-> .argument_index (CallArgument 2) \-> Some 2
-  assert_eq! \-> .argument_index ParameterUse \-> None
+  assert_eq! \-> (CallArgument 2).argument_index () \-> Some 2
+  assert_eq! \-> ParameterUse.argument_index () \-> None

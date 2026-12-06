@@ -14,67 +14,67 @@ import std::cell::RefCell
 export(crate) emit_templates : &mut Sink<'_> -> &[Ident] -> &DataDecl -> usize -> ()
 emit_templates out named d indent =
   for name in named
-    guard TemplateScope::lookup (.as_str name.text) is Some template else
+    guard TemplateScope::lookup $ name.text.as_str () is Some template else
       continue
-    .unmark out
-    .push_str "\n" out
+    out.unmark ()
+    out.push_str "\n"
     pad out indent
-    .push_str (&format! \-> "// Derived by `deriving template #{name.text}`.\n") out
-    .push_str (&expanded_template (&template) d indent) out
+    out.push_str (&format! \-> "// Derived by `deriving template #{name.text}`.\n")
+    out.push_str (&expanded_template (&template) d indent)
   ()
 
 export(crate) expanded_template : &DeriveTemplate -> &DataDecl -> usize -> String
 expanded_template template d indent =
   mut inner = Sink::nested ""
   emit_instance (&mut inner) (&template.body) indent
-  finished = .finish "" inner
-  mut out = .replace "Target" (.as_str d.name.text) (.as_str finished.0)
+  finished = inner.finish ""
+  mut out = finished.0.as_str ().replace "Target" (d.name.text.as_str ())
   names = field_names d
   accesses : Vec<String> = (names.iter ().map (\name -> format! \-> "self.#{name}")).collect ()
   quoted : Vec<String> = (names.iter ().map (\name -> format! \-> "\"#{name}\"")).collect ()
-  out := .replace "FieldNames" (.as_str (.join ", " quoted)) (.as_str out)
-  out := .replace "Fields" (.as_str (.join ", " accesses)) (.as_str out)
-  mut i = .len names
+  out := out.as_str ().replace "FieldNames" ((quoted.join ", ").as_str ())
+  out := out.as_str ().replace "Fields" ((accesses.join ", ").as_str ())
+  mut i = names.len ()
   while i > 0
     i -= 1
     placeholder = format! \-> "Field#{i}"
-    out := .replace (.as_str placeholder) (.as_str names[i]) (.as_str out)
+    out := out.as_str ().replace (placeholder.as_str ()) (names[i].as_str ())
   out
 
 export(crate) field_names : &DataDecl -> Vec<String>
-field_names d = case .as_slice d.constructors of
+field_names d = case d.constructors.as_slice () of
   [only] ->
     case &only.fields of
       ConstructorFields::Tuple types ->
-        ((0 .. .len types).map (\i -> format! \-> "#{i}")).collect ()
+        ((0..types.len ()).map (\i -> format! \-> "#{i}")).collect ()
       ConstructorFields::Record fields ->
-        (fields.iter ().map (\f -> .clone f.name.text)).collect ()
+        (fields.iter ().map (\f -> f.name.text.clone ())).collect ()
       ConstructorFields::Unit ->
         Vec::new ()
   _ ->
     Vec::new ()
 
 export(crate) pattern_text : &Pattern -> String
-pattern_text pattern = .rust_text (expanded pattern 0)
+pattern_text pattern = (expanded pattern 0).rust_text ()
 
 export(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
   if depth >= 16
-    return .clone pattern
+    return pattern.clone ()
   case pattern of
     Pattern::Binding name ->
-      guard SynonymScope::lookup (&name.text) is Some decl else
-        return .clone pattern
-      if !.is_empty decl.params
-        return .clone pattern
+      guard SynonymScope::lookup $ &name.text is Some decl else
+        return pattern.clone ()
+      if !decl.params.is_empty ()
+        return pattern.clone ()
       expanded (&decl.body) (depth + 1)
     Pattern::Apply { path, args, .. } ->
       guard SynonymScope::lookup path is Some decl else
         return rebuilt pattern depth
-      if .len decl.params != .len args
+      if decl.params.len () != args.len ()
         return rebuilt pattern depth
-      mut body = .clone decl.body
-      for pair in .enumerate (.iter decl.params)
+      mut body = decl.body.clone ()
+      for pair in decl.params.iter ().enumerate ()
         body := substituted (&body) (&pair.1.text) (&args[pair.0])
       expanded (&body) (depth + 1)
     _ ->
@@ -85,7 +85,7 @@ rebuilt pattern depth = case pattern of
   Pattern::Apply { path, args, span } ->
     grown : Vec<Pattern> = (args.iter ().map (\a -> expanded a (depth + 1))).collect ()
     Pattern::Apply {
-      path = .clone path,
+      path = path.clone (),
       args = grown,
       span = *span,
     }
@@ -106,24 +106,24 @@ rebuilt pattern depth = case pattern of
     Pattern::Or grown
   Pattern::As { name, inner, span } ->
     Pattern::As {
-      name = .clone name,
-      inner = Box::new (expanded inner (depth + 1)),
+      name = name.clone (),
+      inner = Box::new $ expanded inner (depth + 1),
       span = *span,
     }
   _ ->
-    .clone pattern
+    pattern.clone ()
 
 export(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
 substituted body param actual = case body of
   Pattern::Binding name ->
     if name.text == param
-      .clone actual
+      actual.clone ()
     else
-      .clone body
+      body.clone ()
   Pattern::Apply { path, args, span } ->
     grown : Vec<Pattern> = (args.iter ().map (\a -> substituted a param actual)).collect ()
     Pattern::Apply {
-      path = .clone path,
+      path = path.clone (),
       args = grown,
       span = *span,
     }
@@ -144,12 +144,12 @@ substituted body param actual = case body of
     Pattern::Or grown
   Pattern::As { name, inner, span } ->
     Pattern::As {
-      name = .clone name,
-      inner = Box::new (substituted inner param actual),
+      name = name.clone (),
+      inner = Box::new $ substituted inner param actual,
       span = *span,
     }
   _ ->
-    .clone body
+    body.clone ()
 
 rust """
   thread_local! {
@@ -169,19 +169,19 @@ export(crate) data SynonymScope {
 instance SynonymScope
   export(crate) enter : SynonymTable -> Self
   enter table =
-    previous = .with_borrow_mut (\slot -> std::mem::replace slot table) IN_SCOPE
+    previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
     SynonymScope {
       previous,
     }
 
   export(crate) lookup : &str -> Option<voltaic_ast::PatternSynonym>
-  lookup name = .with_borrow (\table -> .get name table) IN_SCOPE
+  lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
 
 instance Drop SynonymScope
   drop : &mut self -> ()
   drop self =
     restored = std::mem::take $ &mut self.previous
-    _dropped = .with_borrow_mut (\slot -> std::mem::replace slot restored) IN_SCOPE
+    _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
 export(crate) data SynonymTable {
@@ -195,7 +195,7 @@ instance SynonymTable
     mut by_name = std::collections::BTreeMap::new ()
     for item in items
       if item is Item::PatternSynonym decl
-        .insert (.clone decl.name.text) (.clone decl) by_name
+        by_name.insert (decl.name.text.clone ()) (decl.clone ())
     SynonymTable {
       by_name,
     }

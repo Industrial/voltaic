@@ -21,7 +21,7 @@ macro_call : &str -> &[Expr] -> usize -> String @ name shared, args shared, inde
 macro_argument : &Expr -> usize -> Vec<String> @ arg shared, indent shared
 method_ref : &Ident -> &[Expr] -> usize -> String @ name shared, args shared, indent shared
 missing_arity : &Expr -> &[Expr] -> Option<usize> ! none @ callee shared, args shared
-emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String @ selector shared, function shared, place owned, indent shared
+emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String @ selector shared, function shared, place shared, indent shared
 pipeline : &Expr -> &Expr -> usize -> String @ lhs shared, rhs shared, indent shared
 callable : &Expr -> usize -> String @ callee owned, indent owned
 receiver : &Expr -> usize -> String @ e shared, indent shared
@@ -29,7 +29,7 @@ emit_section : &Section -> usize -> String @ section shared, indent shared
 sole_expression : &Guard -> usize -> Option<String> ! none @ row shared, indent shared
 parenthesised_field : &Expr -> bool @ callee shared
 unparen : &Expr -> &Expr @ expr shared
-ident : &str -> Expr @ text owned
+ident : &str -> Expr @ text shared
 paren : Expr -> Expr @ inner owned
 emit_with_map : &Program -> &str -> &str -> (String, SourceMap) @ program shared, source shared, source_path owned
 wraps_as_receiver : &Expr -> bool ! none @ e shared

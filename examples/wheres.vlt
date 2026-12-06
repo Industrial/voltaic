@@ -50,10 +50,10 @@ parity n = even n
   where
     even : u64 -> bool
     even 0 = true
-    even k = odd (k - 1)
+    even k = odd $ k - 1
     odd : u64 -> bool
     odd 0 = false
-    odd k = even (k - 1)
+    odd k = even $ k - 1
 
 -- Mutual recursion needs no ordering at all, which is what made leaf 3 free:
 -- `even` calls `odd` and `odd` calls `even`, and Rust accepts nested `fn`

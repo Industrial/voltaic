@@ -1,0 +1,282 @@
+//! What "the same program" means once `voltaic fmt` rewrites the tree.
+//!
+//! Industrial/voltaic#122's F5 and E4 print `g (h x)` as `g $ h x` and
+//! `.len xs` as `xs.len ()`. Each re-parses to a different tree that lowers to
+//! the same Rust: F5 drops the argument's `Paren` and sets `is_dollar`, and E4
+//! turns an `Expr::Call` of a method reference into an `Expr::Dot` whose
+//! receiver was the call's last argument. `voltaic-cli`'s `fmt_rewrites.rs` proves
+//! the Rust is the same on a fixture per position; this module lets the tests that
+//! compare trees see through exactly those two differences and nothing else.
+//!
+//! It works on the tree's debug form with spans already blanked, the form every
+//! one of those tests compares, so it needs no second copy of the AST: it
+//! parses the debug text into a generic tree, rewrites `Call` and `Dot` nodes
+//! into one spelling, and prints it back.
+
+/// The debug form of a span-blanked tree, with both rewrites folded into one
+/// spelling: `is_dollar` cleared, the arguments and receiver of a call or a
+/// method call without their brackets, a call of a method reference as the method
+/// call it lowers to, and a lone `()` argument as none.
+pub fn without_rewrites(debug: &str) -> String {
+  let mut parser = Parser {
+    bytes: debug.as_bytes(),
+    at: 0,
+  };
+  let mut out = String::new();
+  while parser.at < parser.bytes.len() {
+    let node = normalise(parser.value());
+    print(&node, &mut out);
+    parser.skip_space();
+    if parser.at < parser.bytes.len() {
+      out.push(parser.bytes[parser.at] as char);
+      parser.at += 1;
+    }
+  }
+  out
+}
+
+enum Node {
+  Atom(String),
+  Struct(String, Vec<(String, Node)>),
+  Tuple(String, Vec<Node>),
+  List(Vec<Node>),
+}
+
+struct Parser<'a> {
+  bytes: &'a [u8],
+  at: usize,
+}
+
+impl Parser<'_> {
+  fn skip_space(&mut self) {
+    while self.at < self.bytes.len() && self.bytes[self.at] == b' ' {
+      self.at += 1;
+    }
+  }
+
+  fn peek(&self) -> Option<u8> {
+    self.bytes.get(self.at).copied()
+  }
+
+  fn quoted(&mut self, quote: u8) -> String {
+    let start = self.at;
+    self.at += 1;
+    while let Some(b) = self.peek() {
+      self.at += 1;
+      if b == b'\\' {
+        self.at += 1;
+      } else if b == quote {
+        break;
+      }
+    }
+    String::from_utf8_lossy(&self.bytes[start..self.at.min(self.bytes.len())]).into_owned()
+  }
+
+  fn word(&mut self) -> String {
+    let start = self.at;
+    while let Some(b) = self.peek() {
+      if b" ,:{}()[]\"".contains(&b) {
+        break;
+      }
+      self.at += 1;
+    }
+    if self.at == start && self.at < self.bytes.len() {
+      self.at += 1;
+    }
+    String::from_utf8_lossy(&self.bytes[start..self.at]).into_owned()
+  }
+
+  fn items(&mut self, close: u8) -> Vec<Node> {
+    let mut found = Vec::new();
+    loop {
+      self.skip_space();
+      match self.peek() {
+        Some(b) if b == close => {
+          self.at += 1;
+          return found;
+        }
+        Some(b',') => self.at += 1,
+        None => return found,
+        _ => found.push(self.value()),
+      }
+    }
+  }
+
+  fn fields(&mut self) -> Vec<(String, Node)> {
+    let mut found = Vec::new();
+    loop {
+      self.skip_space();
+      match self.peek() {
+        Some(b'}') => {
+          self.at += 1;
+          return found;
+        }
+        Some(b',') => self.at += 1,
+        None => return found,
+        _ => {
+          let name = self.word();
+          self.skip_space();
+          if self.peek() == Some(b':') {
+            self.at += 1;
+          }
+          found.push((name, self.value()));
+        }
+      }
+    }
+  }
+
+  fn value(&mut self) -> Node {
+    self.skip_space();
+    match self.peek() {
+      Some(b'"') => Node::Atom(self.quoted(b'"')),
+      Some(b'\'') => Node::Atom(self.quoted(b'\'')),
+      Some(b'[') => {
+        self.at += 1;
+        Node::List(self.items(b']'))
+      }
+      Some(b'(') => {
+        self.at += 1;
+        Node::Tuple(String::new(), self.items(b')'))
+      }
+      _ => {
+        let name = self.word();
+        self.skip_space();
+        match self.peek() {
+          Some(b'{') => {
+            self.at += 1;
+            Node::Struct(name, self.fields())
+          }
+          Some(b'(') => {
+            self.at += 1;
+            Node::Tuple(name, self.items(b')'))
+          }
+          _ => Node::Atom(name),
+        }
+      }
+    }
+  }
+}
+
+fn unparen(node: Node) -> Node {
+  match node {
+    Node::Struct(name, mut fields) if name == "Paren" => match take(&mut fields, "inner") {
+      Some(inner) => unparen(inner),
+      None => Node::Struct(name, fields),
+    },
+    other => other,
+  }
+}
+
+fn take(fields: &mut Vec<(String, Node)>, name: &str) -> Option<Node> {
+  let at = fields.iter().position(|(field, _)| field == name)?;
+  Some(fields.remove(at).1)
+}
+
+fn normalise(node: Node) -> Node {
+  match node {
+    Node::Struct(name, fields) => {
+      let fields: Vec<(String, Node)> = fields
+        .into_iter()
+        .map(|(field, value)| (field, normalise(value)))
+        .collect();
+      match name.as_str() {
+        "Call" => call(fields),
+        "Dot" => dot(fields),
+        _ => Node::Struct(name, fields),
+      }
+    }
+    Node::Tuple(name, items) => Node::Tuple(name, items.into_iter().map(normalise).collect()),
+    Node::List(items) => Node::List(items.into_iter().map(normalise).collect()),
+    atom => atom,
+  }
+}
+
+fn call(mut fields: Vec<(String, Node)>) -> Node {
+  let callee = take(&mut fields, "callee").unwrap_or(Node::Atom(String::new()));
+  let mut args: Vec<Node> = match take(&mut fields, "args") {
+    Some(Node::List(items)) => items.into_iter().map(unparen).collect(),
+    _ => Vec::new(),
+  };
+  let span = take(&mut fields, "span").unwrap_or(Node::Atom("_".into()));
+  match (callee, args.pop()) {
+    (Node::Struct(head, mut method), Some(recv)) if head == "MethodRef" => {
+      let name = take(&mut method, "name").unwrap_or(Node::Atom(String::new()));
+      dot(vec![
+        ("recv".into(), recv),
+        ("name".into(), name),
+        ("args".into(), Node::List(args)),
+        ("span".into(), span),
+      ])
+    }
+    (callee, last) => {
+      args.extend(last);
+      Node::Struct(
+        "Call".into(),
+        vec![
+          ("callee".into(), callee),
+          ("args".into(), Node::List(args)),
+          ("is_dollar".into(), Node::Atom("false".into())),
+          ("span".into(), span),
+        ],
+      )
+    }
+  }
+}
+
+fn dot(mut fields: Vec<(String, Node)>) -> Node {
+  let recv = take(&mut fields, "recv").map_or(Node::Atom(String::new()), unparen);
+  let args = match take(&mut fields, "args") {
+    Some(Node::List(items)) => {
+      let items: Vec<Node> = items.into_iter().map(unparen).collect();
+      let lone_unit = matches!(items.as_slice(), [Node::Struct(head, _)] if head == "Unit");
+      if lone_unit { Vec::new() } else { items }
+    }
+    _ => Vec::new(),
+  };
+  let mut rebuilt = vec![("recv".to_string(), recv)];
+  if let Some(name) = take(&mut fields, "name") {
+    rebuilt.push(("name".into(), name));
+  }
+  rebuilt.push(("args".into(), Node::List(args)));
+  rebuilt.extend(fields);
+  Node::Struct("Dot".into(), rebuilt)
+}
+
+fn print(node: &Node, out: &mut String) {
+  match node {
+    Node::Atom(text) => out.push_str(text),
+    Node::Struct(name, fields) => {
+      out.push_str(name);
+      out.push_str(" { ");
+      for (i, (field, value)) in fields.iter().enumerate() {
+        if i > 0 {
+          out.push_str(", ");
+        }
+        out.push_str(field);
+        out.push_str(": ");
+        print(value, out);
+      }
+      out.push_str(" }");
+    }
+    Node::Tuple(name, items) => {
+      out.push_str(name);
+      out.push('(');
+      print_list(items, out);
+      out.push(')');
+    }
+    Node::List(items) => {
+      out.push('[');
+      print_list(items, out);
+      out.push(']');
+    }
+  }
+}
+
+fn print_list(items: &[Node], out: &mut String) {
+  for (i, item) in items.iter().enumerate() {
+    if i > 0 {
+      out.push_str(", ");
+    }
+    print(item, out);
+  }
+}

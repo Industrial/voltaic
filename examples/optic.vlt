@@ -103,7 +103,7 @@ main =
   -- one — `(.addr.zip.code) p` — is `E0282` instead, because a bare closure
   -- call has nothing to infer its parameter from; that is pre-existing and
   -- true of `(.name)` too.
-  .sort_by_key (.addr.zip.code) (&mut all)
+  (&mut all).sort_by_key (.addr.zip.code)
   println! \-> "#{(codes (&all)):?}"
   -- `over` — plan 88 leaf 3. The path is said **once**, where `:=` says it
   -- twice: `one.addr.zip.code := doubled one.addr.zip.code` is the same

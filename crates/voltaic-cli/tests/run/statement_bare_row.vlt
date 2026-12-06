@@ -15,7 +15,7 @@ instance Monad (Result e)
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 gate : Monad m => m<b> -> m<a> -> m<a>
 gate g ma = do
@@ -29,10 +29,10 @@ checked g ma =
     g
     a <- ma
     pure a
-  .is_ok found
+  found.is_ok ()
 
 shut : Result<u8, String>
-shut = Err (String::from "shut")
+shut = Err $ String::from "shut"
 
 open : Result<u8, String>
 open = Ok 0

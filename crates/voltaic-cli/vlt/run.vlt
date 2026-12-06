@@ -10,19 +10,19 @@ import std::fmt::Write as _
 
 export(crate) run : &[String] -> Result<(), String>
 run args =
-  guard .map String::as_str (.first args) is Some first else
+  guard args.first ().map String::as_str is Some first else
     help = usage ()
     print! \-> "#{help}"
     return Ok ()
 
   guard lookup first is Some command else
     help = usage ()
-    return Err (format! \-> "error: unknown command `#{first}`\n\n#{help}")
+    return Err $ format! \-> "error: unknown command `#{first}`\n\n#{help}"
 
-  if .not_yet command is Some message
+  if command.not_yet () is Some message
     return Err message
 
-  n = .len args
+  n = args.len ()
   rest = &args[1..n]
 
   case command.name of
@@ -94,13 +94,13 @@ const BUILD : Command = Command {
 }
 
 test "a ready command has nothing to announce"
-  assert_eq! \-> .not_yet BUILD \-> None
+  assert_eq! \-> BUILD.not_yet () \-> None
 
 test "a planned command names its plan"
   message = FMT.not_yet ().expect "fmt is planned"
-  assert! \-> .contains "not implemented yet" message \-> "#{message}"
-  assert! \-> .contains "plan 34" message \-> "#{message}"
-  assert! \-> .contains "formatter" message \-> "#{message}"
+  assert! \-> message.contains "not implemented yet" \-> "#{message}"
+  assert! \-> message.contains "plan 34" \-> "#{message}"
+  assert! \-> message.contains "formatter" \-> "#{message}"
 
 test "the help and version aliases are accepted"
   help = Command {
@@ -109,20 +109,20 @@ test "the help and version aliases are accepted"
     state = State::Ready,
   }
   for arg in ["--help", "-h", "help"]
-    assert! \-> .matches arg help \-> "#{arg}"
-  assert! \-> !.matches "--helpful" help
+    assert! \-> help.matches arg \-> "#{arg}"
+  assert! \-> !help.matches "--helpful"
 
   version = Command {
     name = "--version",
     summary = "",
     state = State::Ready,
   }
-  assert! \-> .matches "--version" version && .matches "-V" version
-  assert! \-> !.matches "-v" version \-> "lowercase -v is not a version flag"
+  assert! \-> version.matches "--version" && version.matches "-V"
+  assert! \-> !version.matches "-v" \-> "lowercase -v is not a version flag"
 
 test "an ordinary command matches only itself"
-  assert! \-> .matches "build" BUILD
-  assert! \-> !.matches "builds" BUILD && !.matches "--build" BUILD
+  assert! \-> BUILD.matches "build"
+  assert! \-> !BUILD.matches "builds" && !BUILD.matches "--build"
 
 export(crate) data State
   = Ready
@@ -177,33 +177,33 @@ export(crate) const COMMANDS : &[Command] = &[Command {
 
 test "every command has a summary"
   for command in COMMANDS
-    assert! \-> !.is_empty command.summary \-> "#{command.name} has no summary"
+    assert! \-> !command.summary.is_empty () \-> "#{command.name} has no summary"
 
 test "the surface has ten entries"
-  assert_eq! \-> .len COMMANDS \-> 10 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check` and Industrial/voltaic#65 adds `lean`; adding an eleventh is a decision, not a patch"
+  assert_eq! \-> COMMANDS.len () \-> 10 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check` and Industrial/voltaic#65 adds `lean`; adding an eleventh is a decision, not a patch"
 
 export(crate) lookup : &str -> Option<&'static Command>
-lookup arg = .find (\c -> .matches arg c) (.iter COMMANDS)
+lookup arg = COMMANDS.iter ().find (\c -> c.matches arg)
 
 test "every declared command is reachable by its own name"
   for command in COMMANDS
-    found = .unwrap_or_else (\-> panic! \-> "#{command.name} not found") (lookup command.name)
+    found = (lookup command.name).unwrap_or_else (\-> panic! \-> "#{command.name} not found")
     assert_eq! \-> found.name \-> command.name
 
 test "an unknown argument selects nothing"
-  assert! \-> .is_none (lookup "frobnicate")
-  assert! \-> .is_none (lookup "")
+  assert! \-> (lookup "frobnicate").is_none ()
+  assert! \-> (lookup "").is_none ()
 
 test "no two commands claim the same argument"
   for arg in ["build", "cargo-check", "check", "fmt", "gen", "lean", "sig", "watch", "--version", "-V", "--help", "-h", "help"]
-    claimants = .count (.filter (\c -> .matches arg c) (.iter COMMANDS))
+    claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()
     assert_eq! \-> claimants \-> 1 \-> "#{arg} is claimed #{claimants} times"
 
 export(crate) usage : String
 usage =
   mut out = String::from "voltaic — a MoonScript-inspired surface for Rust\n\nusage:\n"
 
-  width = (COMMANDS.iter ().map (\c -> .len c.name)).max ().unwrap_or 0
+  width = (COMMANDS.iter ().map (\c -> c.name.len ())).max ().unwrap_or 0
   for command in COMMANDS
     name = command.name
     _dropped = write! \-> out \-> "  voltaic #{name:<width$}  #{command.summary}"
@@ -220,12 +220,12 @@ usage =
 test "every command appears"
   text = usage ()
   for command in COMMANDS
-    assert! \-> .contains command.name text \-> "#{command.name} is missing from the usage text:\n#{text}"
-    assert! \-> .contains command.summary text \-> "#{command.name} summary missing"
+    assert! \-> text.contains command.name \-> "#{command.name} is missing from the usage text:\n#{text}"
+    assert! \-> text.contains command.summary \-> "#{command.name} summary missing"
 
 test "no command advertises a plan"
   text = usage ()
-  assert! \-> !.contains "plan " text \-> "every command is implemented, so none should name a plan:\n#{text}"
+  assert! \-> !text.contains "plan " \-> "every command is implemented, so none should name a plan:\n#{text}"
 
 test "fits on one screen"
   text = usage ()
@@ -234,4 +234,4 @@ test "fits on one screen"
 
 test "names cargo as the owner of everything else"
   text = usage ()
-  assert! \-> .contains "Cargo owns" text
+  assert! \-> text.contains "Cargo owns"

@@ -80,6 +80,6 @@ main =
   -- the spelling to be ambiguous about.
   println! \-> "#{(.len (escaped ()))}"
   d = unsafe
-    abs (-7)
+    abs $ -7
   println! \-> "#{d}"
   ()

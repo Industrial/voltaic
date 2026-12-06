@@ -36,12 +36,12 @@ export data Oracle {
 
 instance Oracle
   export lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
-  lookup constructor table = .find (\o -> o.constructor == constructor) (.iter table)
+  lookup constructor table = table.iter ().find (\o -> o.constructor == constructor)
 
 export kind_refusals : &Program -> Vec<Unresolved>
 kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e -> Unresolved {
-  name = .clone e.name,
-  shown = .to_string e,
+  name = e.name.clone (),
+  shown = e.to_string (),
   span = e.span,
   code = Code::KindShape,
 })).collect ()
@@ -51,11 +51,11 @@ oracles program =
   kinded = kinded_classes program
   mut found : Vec<Oracle> = Vec::new ()
   mut refused = Vec::new ()
-  for item in .iter program.items
-    if item is Item::Instance block && kinded_class block (.as_slice kinded) is Some owner
+  for item in program.items.iter ()
+    if item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner
       case read block (&owner) of
         Ok one ->
-          if .any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) (.iter found)
+          if found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor)
             refused.push (shape_refusal (format! \-> "`#{one.constructor}` already has an instance of `#{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
           else
             found.push one
@@ -67,16 +67,16 @@ export(crate) declared_instances : &Program -> Vec<(String, String)>
 declared_instances program =
   kinded = kinded_classes program
   mut found = Vec::new ()
-  for item in .iter program.items
-    if item is Item::Instance block && kinded_class block (.as_slice kinded) is Some owner
-      found.push (owner, .clone block.target.head.text)
+  for item in program.items.iter ()
+    if item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner
+      found.push (owner, block.target.head.text.clone ())
   found
 
 export erase : &mut Program -> ()
 erase program =
   kinded = kinded_classes program
-  if !.is_empty kinded
-    erase_from program (.as_slice kinded)
+  if !kinded.is_empty ()
+    erase_from program (kinded.as_slice ())
   ()
 
 erase_from : &mut Program -> &[String] -> ()
@@ -85,45 +85,45 @@ erase_from program kinded =
   mut carried = Vec::new ()
   for item in items
     if erased (&item) kinded
-      carried.extend (relocated (voltaic_ast::leading (&item)))
+      carried.extend (relocated $ voltaic_ast::leading $ &item)
     else
       mut kept = item
-      if !.is_empty carried
+      if !carried.is_empty ()
         prepend (&mut kept) (std::mem::take $ &mut carried)
       program.items.push kept
-  if !.is_empty carried
-    .append (&mut program.trailing) carried
+  if !carried.is_empty ()
+    carried.append (&mut program.trailing)
     program.trailing := carried
   ()
 
 export(crate) kinded_classes : &Program -> Vec<String>
 kinded_classes program =
   mut found = Vec::new ()
-  for item in .iter program.items
+  for item in program.items.iter ()
     if item is Item::Class declared && voltaic_lattice::is_higher_kinded declared
-      found.push (.clone declared.name.text)
+      found.push (declared.name.text.clone ())
   found
 
 kinded_class : &InstanceDecl -> &[String] -> Option<String>
 kinded_class block kinded =
-  named = (.as_ref block.r#class)?
-  if .contains (&named.head.text) kinded
-    return Some (.clone named.head.text)
+  named = block.r#class.as_ref ()?
+  if kinded.contains (&named.head.text)
+    return Some $ named.head.text.clone ()
   None
 
 export(crate) erased : &Item -> &[String] -> bool
 erased item kinded = case item of
   Item::Fn f ->
-    !.is_empty (voltaic_lattice::constructor_variables (&f.sig) kinded)
+    !(voltaic_lattice::constructor_variables (&f.sig) kinded).is_empty ()
   Item::Class declared ->
-    .contains (&declared.name.text) kinded
+    kinded.contains (&declared.name.text)
   Item::Instance block ->
-    .is_some (kinded_class block kinded)
+    (kinded_class block kinded).is_some ()
   _ ->
     false
 
 relocated : &[Trivia] -> Vec<Trivia>
-relocated leading = .collect (.filter_map relocate (.iter leading))
+relocated leading = (leading.iter ().filter_map relocate).collect ()
 
 relocate : &Trivia -> Option<Trivia>
 relocate t = case t.kind of
@@ -132,17 +132,17 @@ relocate t = case t.kind of
   TriviaKind::DocComment ->
     Some (Trivia {
       kind = TriviaKind::LineComment,
-      text = .clone t.text,
+      text = t.text.clone (),
       span = t.span,
     })
   _ ->
-    Some (.clone t)
+    Some $ t.clone ()
 
 prepend : &mut Item -> Vec<Trivia> -> ()
 prepend item carried =
   slot = leading_mut item
   mut joined = carried
-  .append slot joined
+  joined.append slot
   std::mem::swap slot (&mut joined)
   ()
 
@@ -196,9 +196,9 @@ read block owner =
     None ->
       None
   Ok (Oracle {
-    r#class = .to_string owner,
-    constructor = .clone block.target.head.text,
-    rest = (block.target.args.iter ().map (\a -> TypeApp::rust_name (&a.text))).collect (),
+    r#class = owner.to_string (),
+    constructor = block.target.head.text.clone (),
+    rest = (block.target.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect (),
     lowering,
     pure,
     span = block.span,
@@ -208,37 +208,37 @@ lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)
 lowering_of leading at owner =
   mut found = Vec::new ()
   for t in leading
-    if t.kind == TriviaKind::Attribute && lowering_word (.trim t.text) is Some word
+    if t.kind == TriviaKind::Attribute && lowering_word (t.text.trim ()) is Some word
       found.push (word, t.span)
-  if .len found > 1
-    return Err (.to_string "an instance takes one `voltaic::lowering` attribute, and this is a second", found[1].1)
-  guard .pop found is Some one else
+  if found.len () > 1
+    return Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string (), found[1].1)
+  guard found.pop () is Some one else
     return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
   Ok one
 
 lowering_word : &str -> Option<String>
 lowering_word text =
-  rest = (.strip_prefix "voltaic::lowering" text)?
-  if .is_some_and (\c -> .is_alphanumeric c || c == '_') (.next (.chars rest))
+  rest = (text.strip_prefix "voltaic::lowering")?
+  if rest.chars ().next ().is_some_and (\c -> c.is_alphanumeric () || c == '_')
     return None
-  trimmed = .trim rest
-  inner = .unwrap_or trimmed (.and_then (\r -> .strip_suffix ')' r) (.strip_prefix '(' trimmed))
-  Some (.to_string (.trim inner))
+  trimmed = rest.trim ()
+  inner = ((trimmed.strip_prefix '(').and_then (\r -> r.strip_suffix ')')).unwrap_or trimmed
+  Some $ inner.trim ().to_string ()
 
 stray_member : &InstanceDecl -> Option<Ident>
 stray_member block =
-  for m in .iter block.members
+  for m in block.members.iter ()
     case m of
       ClassMember::Method f ->
         if f.name.text != "bind" && f.name.text != "pure"
-          return Some (.clone f.name)
+          return Some $ f.name.clone ()
       ClassMember::AssocType { name, .. } or ClassMember::AssocConst { name, .. } ->
-        return Some (.clone name)
+        return Some $ name.clone ()
   None
 
 member : &'a InstanceDecl -> &str -> Option<&'a FnDecl>
 member block name =
-  for m in .iter block.members
+  for m in block.members.iter ()
     if m is ClassMember::Method f && f.name.text == name
       return Some f
   None
@@ -248,43 +248,44 @@ bind_shape f form =
   guard equation f is Some shape else
     return Err (bind_refused form, f.name.span)
   names = shape.0
-  if .len names != 2 || names[0] == names[1]
+  if names.len () != 2 || names[0] == names[1]
     return Err (bind_refused form, f.name.span)
   if form == "statement" && is_statement_bind shape.1 names[0] names[1]
     return Ok Lowering::Statement
   if form == "closure" && closure_method shape.1 names[0] names[1] is Some method
-    return Ok (Lowering::Closure method)
+    return Ok $ Lowering::Closure method
   Err (bind_refused form, f.name.span)
 
 bind_refused : &str -> String
 bind_refused form = case form of
   "statement" ->
-    .to_string "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape"
+    "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
   _ ->
-    .to_string "`closure` lowering reads exactly `bind m f = .method f m`, and this `bind` is not that shape"
+    "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =
   guard body is Expr::Call { callee, args, .. } else
     return false
-  if !names_local callee k || .len args != 1
+  if !names_local callee k || args.len () != 1
     return false
   if &args[0] is Expr::Try { inner, .. }
     return names_local inner m
   false
 
 closure_method : &Expr -> &str -> &str -> Option<Ident>
-closure_method body m k =
-  guard body is Expr::Call { callee, args, .. } else
-    return None
-  if .len args != 2 || !names_local (&args[0]) k || !names_local (&args[1]) m
-    return None
-  method_ref callee
+closure_method body m k = case body of
+  Expr::Dot { recv, name, args, .. } | args.len () == 1 && names_local (&args[0]) k && names_local recv m ->
+    Some $ name.clone ()
+  Expr::Call { callee, args, .. } | args.len () == 2 && names_local (&args[0]) k && names_local (&args[1]) m ->
+    method_ref callee
+  _ ->
+    None
 
 method_ref : &Expr -> Option<Ident>
 method_ref e =
   if e is Expr::MethodRef { name, .. }
-    return Some (.clone name)
+    return Some $ name.clone ()
   None
 
 names_local : &Expr -> &str -> bool
@@ -296,33 +297,33 @@ names_local e name =
 pure_shape : &FnDecl -> Result<Pure, (String, Span)>
 pure_shape f =
   guard equation f is Some shape else
-    return Err (.to_string "`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`", f.name.span)
-  if .len shape.0 != 1
-    return Err (.to_string "`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`", f.name.span)
+    return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
+  if shape.0.len () != 1
+    return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
   param = shape.0[0]
   guard uses shape.1 param is Some count else
     return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `#{param}` in it is not safe", f.name.span)
   if count != 1
     return Err (format! \-> "`pure` uses `#{param}` #{count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
   Ok (Pure {
-    param = .to_string param,
-    body = .clone shape.1,
+    param = param.to_string (),
+    body = shape.1.clone (),
   })
 
 equation : &FnDecl -> Option<(Vec<&str>, &Expr)>
 equation f =
-  if .len f.clauses != 1
+  if f.clauses.len () != 1
     return None
   clause = &f.clauses[0]
-  if !.is_empty clause.wheres
+  if !clause.wheres.is_empty ()
     return None
   mut names = Vec::new ()
-  for p in .iter clause.patterns
+  for p in clause.patterns.iter ()
     guard p is Pattern::Binding name else
       return None
-    names.push (.as_str name.text)
-  block = (.plain clause.body)?
-  case .as_slice block.stmts of
+    names.push (name.text.as_str ())
+  block = clause.body.plain ()?
+  case block.stmts.as_slice () of
     [one] ->
       Some (names, &one.expr)
     _ ->
@@ -331,17 +332,17 @@ equation f =
 uses : &Expr -> &str -> Option<usize>
 uses e name = case e of
   Expr::Ident id ->
-    Some (usize::from (id.text == name))
+    Some $ usize::from $ id.text == name
   Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } ->
     Some 0
   Expr::Call { callee, args, .. } ->
-    Some ((uses callee name)? + (all_uses (.as_slice args) name)?)
+    Some $ (uses callee name)? + (all_uses (args.as_slice ()) name)?
   Expr::Dot { recv, args, .. } ->
-    Some ((uses recv name)? + (all_uses (.as_slice args) name)?)
+    Some $ (uses recv name)? + (all_uses (args.as_slice ()) name)?
   Expr::Index { recv, index, .. } ->
-    Some ((uses recv name)? + (uses index name)?)
+    Some $ (uses recv name)? + (uses index name)?
   Expr::Binary { lhs, rhs, .. } ->
-    Some ((uses lhs name)? + (uses rhs name)?)
+    Some $ (uses lhs name)? + (uses rhs name)?
   Expr::Field { recv, .. } ->
     uses recv name
   Expr::Unary { operand, .. } ->
@@ -349,10 +350,10 @@ uses e name = case e of
   Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
     uses inner name
   Expr::Tuple { items, .. } or Expr::List { items, .. } ->
-    all_uses (.as_slice items) name
+    all_uses (items.as_slice ()) name
   Expr::Record { head, fields, base, .. } ->
     mut total = (uses head name)?
-    for field in .iter fields
+    for field in fields.iter ()
       if &field.value is Some value
         total += (uses value name)?
       else

@@ -15,14 +15,14 @@ instance Monad Option
 
 first_doubled : Vec<u8> -> Option<u8>
 first_doubled xs = do
-  a <- .copied (.first xs)
-  pure (a * 2)
+  a <- xs.first ().copied ()
+  pure $ a * 2
 
 halved : u8 -> u8 -> String
 halved n d =
   half : Option<u8> = do
-    q <- .checked_div d n
-    pure (q / 2)
+    q <- n.checked_div d
+    pure $ q / 2
   format! \-> "#{half:?}"
 
 main : ()

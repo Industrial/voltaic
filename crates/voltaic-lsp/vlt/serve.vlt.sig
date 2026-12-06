@@ -4,7 +4,7 @@ absorb : &Notification -> &mut Documents -> Option<Uri> ! none @ notification sh
 answer : &Request -> &Documents -> Response @ request shared, documents shared
 cast : &Request -> &str -> Result<P, ExtractError<Request>> ! fail ExtractError<Request> @ request shared, method shared
 declared : &Item -> Option<(&'static str, String)> ! none @ item shared
-definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse> ! none @ source owned, uri owned, at shared
+definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse> ! none @ source owned, uri shared, at shared
 word_at : &str -> usize -> Option<String> ! none + mut index @ source shared, offset shared
 diagnostics : &Uri -> &str -> Vec<Diagnostic> @ uri shared, source shared
 convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic @ diagnostic shared, source owned
@@ -17,7 +17,7 @@ folding : &str -> Vec<FoldingRange> @ source shared
 formatting : &str -> Option<Vec<TextEdit>> ! none @ source shared
 hover : &str -> Position -> Option<Hover> ! none @ source owned, at shared
 innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))> ! none @ items shared, offset shared
-offset_of : &str -> Position -> usize @ source owned, at shared
+offset_of : &str -> Position -> usize @ source shared, at shared
 position_of : &str -> usize -> Position @ source shared, offset shared
 range_of : &str -> (usize, usize) -> Range @ source owned, span shared
 publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri shared, documents shared

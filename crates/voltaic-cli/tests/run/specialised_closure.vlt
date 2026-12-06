@@ -13,7 +13,7 @@ class Monad m
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 both : Monad m => m<a> -> m<b> -> m<(a, b)>
 both ma mb = do

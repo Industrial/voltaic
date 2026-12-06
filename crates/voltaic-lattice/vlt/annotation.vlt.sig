@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 write_type : &Ty -> Option<String> ! none @ t shared
-with_owner : &Ty -> &str -> Ty @ t owned, owner shared
+with_owner : &Ty -> &str -> Ty @ t shared, owner shared
 read : &TypeExpr -> Ty @ written shared
 read_under : &TypeExpr -> &[(String, Variable)] -> Ty @ written shared, constructors owned
 from_text : &str -> Ty @ text shared

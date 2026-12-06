@@ -4,19 +4,19 @@ markers : Vec<Marker>
 add : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
-at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle owned, construct owned, kind shared, position shared
+at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind shared, position shared
 of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
 classify : &str -> Verdict @ source shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
 opens_a_statement : &str -> &str -> bool @ text shared, raw shared
-mentions : &str -> &str -> bool @ text owned, raw owned
-is_word : &str -> bool @ needle owned
-is_word_byte : &str -> bool @ held owned
-is_comment : &str -> bool @ text owned
+mentions : &str -> &str -> bool @ text shared, raw owned
+is_word : &str -> bool @ needle shared
+is_word_byte : &str -> bool @ held shared
+is_comment : &str -> bool @ text shared
 new : Tally
 record : Class -> Tally -> () ! mut ? + mut self @ kind shared, self unique
 count : Class -> Tally -> usize @ kind shared, self shared
-blocking : Tally -> usize @ self owned
+blocking : Tally -> usize @ self shared
 Class.fmt method
 Marker.needle field
 Marker.construct field

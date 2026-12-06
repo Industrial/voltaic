@@ -10,4 +10,4 @@ sum ma mb =
     <- check a
     total = a + base
     b <- mb
-    Some (total + b)
+    Some $ total + b

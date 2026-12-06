@@ -29,7 +29,7 @@ explain parsed = case parsed of
     "error: #{e}"
 
 parse_one : &str -> Result<usize, Oops>
-parse_one raw = Ok (.len raw)
+parse_one raw = Ok $ raw.len ()
 
 -- Plan 62 leaf 4. A `try` whose `?`s widen through `From` has an ambiguous
 -- error type and rustc says so — `E0282: type annotations needed`. The
@@ -40,11 +40,11 @@ parse_one raw = Ok (.len raw)
 -- takes a signature and an equation, so `name : T = value` is not a thing an
 -- item can be.
 widened : bool
-widened = .is_ok (&outcome)
+widened = (&outcome).is_ok ()
   where
     outcome : Result<usize, Oops> = try
       n = (parse_one "ok")?
-      Ok (n + 1)
+      Ok $ n + 1
 
 main : ()
 main =

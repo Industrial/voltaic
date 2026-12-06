@@ -30,7 +30,7 @@ first_of xs = xs[0]
 -- bound in Rust, and the one the `=>` clause cannot read at all. `Ord t` works
 -- there; anything with a `<` in the trait does not.
 shout : given <T: Into<String>> T -> String
-shout x = .into x
+shout x = x.into ()
 
 -- A **projection predicate**. The `=>` clause pairs a trait with a *variable*,
 -- so a path has no position in it. This is doc 03 §14.2's signature-position
@@ -52,19 +52,19 @@ width _ = 4
 -- cannot be asked for and a `T` the spine never mentions is not declared at
 -- all.
 widen : given <U: From<T>, T> T -> U
-widen x = .into x
+widen x = x.into ()
 
 -- A **bound between two lifetimes**. The `=>` clause has one trait slot and
 -- this has a lifetime on both sides, so it has no spelling there at all.
 -- Verbatim, it is just Rust.
 longer : given <'a, 'b: 'a> &'a str -> &'b str -> usize
-longer a b = .len a + .len b
+longer a b = a.len () + b.len ()
 
 -- A **higher-ranked bound**. Synthesis excludes only `dyn`, `impl`, `mut` and
 -- `as` from its lowercase scan, so `for` and `fn` both became type parameters:
 -- `fn calls<'a, FOR, FN>(f: FOR<'a> FN(&'a str) -> &'a str)`.
 trimmed : given <F> F -> String where for<'a> F: Fn(&'a str) -> &'a str
-trimmed f = .to_string (f "  x  ")
+trimmed f = (f "  x  ").to_string ()
 
 -- The binder on an **`instance` head**, which is what closes `blanket_impl` —
 -- a gap `docs/STATUS.md` carried until plan 84 leaf 4.

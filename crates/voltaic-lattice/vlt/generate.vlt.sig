@@ -9,13 +9,13 @@ infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -
 prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)> @ program shared, store shared
 declares_constructor : &Program -> &str -> bool @ program shared, name shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> @ program shared, known shared
-scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals owned, deep shared, store owned
+scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals shared, deep shared, store shared
 generic_functions : &Program -> &[String] -> Vec<(String, Signature)> @ program shared, skipped shared
-generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme)> @ generic shared, store owned
-quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty @ t owned, variables shared, store owned
-mentions : &str -> &str -> bool @ text owned, word shared
+generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme)> @ generic shared, store shared
+quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty @ t shared, variables shared, store shared
+mentions : &str -> &str -> bool @ text shared, word shared
 separates : char -> bool @ c shared
-constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store owned
+constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
 raise_receivers : &mut [Inferred] -> &Program -> () @ definitions shared, program shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
@@ -26,7 +26,7 @@ call_edges : &Program -> Vec<(String, String, String)> @ program shared
 methods_of : &Item -> Vec<&voltaic_ast::FnDecl> @ item shared
 receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode> ! none @ definitions shared, name shared
 raise_in : &mut [Inferred] -> &str -> &str -> crate::mode::Mode -> bool @ definitions shared, caller shared, binder shared, needed shared
-one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred @ f shared, owner owned, store shared, scope shared, under owned
+one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred @ f shared, owner shared, store shared, scope shared, under owned
 is_published : &Visibility -> bool @ visibility shared
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)> @ sig shared, clauses owned
 written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @ sig shared
@@ -41,14 +41,15 @@ do_type : &Block -> Span -> &mut Store -> &Scope -> Ty @ body shared, span share
 deep_block : &Block -> &mut Store -> &Scope -> Ty @ block shared, store shared, env shared
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store shared, env shared
-binds : &str -> bool @ name owned
+binds : &str -> bool @ name shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () @ condition shared, store shared, env shared
 widened : &Expr -> bool @ e shared
 deeper : &Expr -> &mut Store -> &Scope -> Ty @ e shared, store owned, env owned
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> () @ function shared, field owned, store owned, env owned
-each : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store owned, env shared
+is_method_ref : &Expr -> bool @ e shared
+each : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store shared, env shared
 str_ref : Ty
-binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store owned
+binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
 is_comparison : BinaryOp -> bool @ op shared
 is_arithmetic : BinaryOp -> bool @ op shared
 lookup : &str -> Span -> &mut Store -> &Scope -> Ty @ name shared, span shared, store owned, env shared

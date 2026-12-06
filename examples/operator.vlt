@@ -19,7 +19,7 @@ merge a b =
   -- Written out rather than piped through `.union`, because `union` is a Voltaic
   -- keyword (plan 45 gave it the `data` slot) and so has no method spelling.
   mut out = a
-  .extend b out
+  out.extend b
   out
 
 diff : u32 -> u32 -> u32
@@ -46,9 +46,9 @@ infix 4 <=> = u32::max
 
 export main : ()
 main =
-  a = set (&[1, 2])
-  b = set (&[2, 3])
-  c = set (&[9])
+  a = set $ &[1, 2]
+  b = set $ &[2, 3]
+  c = set $ &[9]
   joined = a <+> b <+> c
   println! \-> "#{joined:?}"
   -- `9 <-> 4 <-> 2` right-associates to `diff 9 (diff 4 2)` = 7. The

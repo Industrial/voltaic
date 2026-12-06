@@ -30,7 +30,7 @@ import voltaic_lexer::TokenKind
 import voltaic_lexer::Trivia
 
 names_the_retired_until : &Parser -> bool
-names_the_retired_until p = case &(.peek p).kind of
+names_the_retired_until p = case &p.peek ().kind of
   TokenKind::Ident text | text == "until" ->
     true
   _ ->
@@ -38,86 +38,86 @@ names_the_retired_until p = case &(.peek p).kind of
 
 export(crate) arm_body : &mut Parser -> Result<Expr, ParseError>
 arm_body p =
-  start = (.peek_span p).0
+  start = p.peek_span ().0
   if (inline_exit p)? is Some exit
-    body = .one_statement exit start p
+    body = p.one_statement exit start
     return Ok (Expr::Block {
       label = None,
       body,
-      span = (start, (.prev_span p).1),
+      span = (start, p.prev_span ().1),
     })
   value = (parse_expr p 0)?
   assign_tail p value start
 
 inline_exit : &mut Parser -> Result<Option<Expr>, ParseError>
 inline_exit p =
-  start = (.peek_span p).0
-  if .check (&TokenKind::Kw Keyword::Return) p
-    .advance p
-    value = if .at_statement_end p
+  start = p.peek_span ().0
+  if p.check (&TokenKind::Kw Keyword::Return)
+    p.advance ()
+    value = if p.at_statement_end ()
       None
     else
       Some $ Box::new (parse_expr p 0)?
-    return Ok (Some (Expr::Return {
+    return Ok $ Some (Expr::Return {
       value,
-      span = (start, (.prev_span p).1),
-    }))
-  if .check (&TokenKind::Kw Keyword::Break) p || .check (&TokenKind::Kw Keyword::Continue) p
+      span = (start, p.prev_span ().1),
+    })
+  if p.check (&TokenKind::Kw Keyword::Break) || p.check (&TokenKind::Kw Keyword::Continue)
     return control_flow p
   Ok None
 
 export(crate) bind_block : &mut Parser -> usize -> Result<Expr, ParseError>
 bind_block p start =
-  opens_a_block = .is_some_and (\t -> t.kind == TokenKind::Newline) (.peek_at 1 p)
+  opens_a_block = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Newline)
   if opens_a_block
-    .advance p
-    body = (.statement_block "expected an indented `do` body" p)?
+    p.advance ()
+    body = (p.statement_block "expected an indented `do` body")?
     return Ok (Expr::Do {
       body,
       form = DoForm::Unresolved,
-      span = (start, (.prev_span p).1),
+      span = (start, p.prev_span ().1),
     })
-  names_a_method = .is_some_and (\t -> t.kind == TokenKind::Dot) (.peek_at 1 p)
+  names_a_method = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Dot)
   if !names_a_method
     return Err $ reserved_word p
-  .advance p
-  .advance p
-  method = (.ident "expected a method name after `do .`" p)?
-  body = (.statement_block "expected an indented `do` body" p)?
+  p.advance ()
+  p.advance ()
+  method = (p.ident "expected a method name after `do .`")?
+  body = (p.statement_block "expected an indented `do` body")?
   Ok (Expr::BindBlock {
     method,
     body,
-    span = (start, (.prev_span p).1),
+    span = (start, p.prev_span ().1),
   })
 
 export(crate) block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError>
 block_expr p label start =
-  body = (.statement_block "expected an indented block" p)?
+  body = (p.statement_block "expected an indented block")?
   Ok (Expr::Block {
     label,
     body,
-    span = (start, (.prev_span p).1),
+    span = (start, p.prev_span ().1),
   })
 
 export(crate) case_arm : &mut Parser -> Result<CaseArm, ParseError>
 case_arm p =
-  leading = .peek_leading p
-  start = (.peek_span p).0
+  leading = p.peek_leading ()
+  start = p.peek_span ().0
   pattern = (pattern_alt p)?
-  ty = if .check (&TokenKind::Colon) p
-    .advance p
+  ty = if p.check (&TokenKind::Colon)
+    p.advance ()
     Some (capture_type p "expected a type after `:` in a `case` pattern" TypeStop::Greedy)?
   else
     None
-  arm_guard = if .check (&TokenKind::Or) p
-    .advance p
+  arm_guard = if p.check (&TokenKind::Or)
+    p.advance ()
     Some (condition p)?
   else
     None
-  (.expect (&TokenKind::Arrow) "expected `->` after a `case` pattern" p)?
+  (p.expect (&TokenKind::Arrow) "expected `->` after a `case` pattern")?
   written = (arm_body p)?
-  span = (start, (.prev_span p).1)
-  after = (.newline_with_trailing "expected a line break after a `case` arm" p)?
+  span = (start, p.prev_span ().1)
+  after = (p.newline_with_trailing "expected a line break after a `case` arm")?
   settled = settle_arm written after
   Ok (CaseArm {
     pattern,
@@ -132,9 +132,9 @@ case_arm p =
 settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
 settle_arm body trailing = case body of
   Expr::Block { label = None, body = block, span } | settles (&block) (&trailing) ->
-    only = .clone block.stmts[0]
-    comment = .or trailing only.trailing
-    if collapses (&only.expr)
+    only = block.stmts[0].clone ()
+    comment = only.trailing.or trailing
+    if collapses $ &only.expr
       return (only.expr, comment)
     bare = Stmt {
       trailing = None,
@@ -153,9 +153,9 @@ settle_arm body trailing = case body of
     (other, trailing)
 
 settles : &Block -> &Option<Trivia> -> bool
-settles block trailing = case .as_slice block.stmts of
+settles block trailing = case block.stmts.as_slice () of
   [only] ->
-    .is_empty only.leading && (.is_none trailing || .is_none only.trailing)
+    only.leading.is_empty () && (trailing.is_none () || only.trailing.is_none ())
   _ ->
     false
 
@@ -164,29 +164,29 @@ collapses expr = case expr of
   Expr::Assign { .. } ->
     true
   other ->
-    !.is_statement_form other
+    !other.is_statement_form ()
 
 export(crate) case_of : &mut Parser -> Result<Expr, ParseError>
 case_of p =
-  start = (.peek_span p).0
-  (.expect (&TokenKind::Kw Keyword::Case) "expected `case`" p)?
+  start = p.peek_span ().0
+  (p.expect (&TokenKind::Kw Keyword::Case) "expected `case`")?
   scrutinee = (parse_expr p 0)?
-  (.expect (&TokenKind::Kw Keyword::Of) "expected `of` after the scrutinee" p)?
-  (.expect (&TokenKind::Newline) "expected a line break after `of`" p)?
-  (.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented `case` arms" p)?
+  (p.expect (&TokenKind::Kw Keyword::Of) "expected `of` after the scrutinee")?
+  (p.expect (&TokenKind::Newline) "expected a line break after `of`")?
+  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented `case` arms")?
   mut arms = Vec::new ()
   loop
-    .skip_separators p
-    if .check (&TokenKind::Dedent) p || .at_eof p
+    p.skip_separators ()
+    if p.check (&TokenKind::Dedent) || p.at_eof ()
       break
-    .push (case_arm p)? arms
-  (.expect (&TokenKind::Dedent) "expected the `case` arms to end" p)?
-  if .is_empty arms
-    return Err (ParseError::r#with Code::EmptyBody "a `case` must have at least one arm" (start, (.prev_span p).1))
+    arms.push (case_arm p)?
+  (p.expect (&TokenKind::Dedent) "expected the `case` arms to end")?
+  if arms.is_empty ()
+    return Err $ ParseError::r#with Code::EmptyBody "a `case` must have at least one arm" (start, p.prev_span ().1)
   Ok (Expr::Case {
     scrutinee = Box::new scrutinee,
     arms,
-    span = (start, (.prev_span p).1),
+    span = (start, p.prev_span ().1),
   })
 
 export(crate) check_callback_tails : &Program -> Vec<ParseError>
@@ -199,19 +199,19 @@ check_callback_tails program =
 export(crate) condition : &mut Parser -> Result<Condition, ParseError>
 condition p =
   if !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is) && holds_a_pattern_test p false (&TokenKind::Eq)
-    return Err (ParseError::r#with Code::ExpectedToken (.to_string "a pattern test is written `scrutinee is pattern` — plan 60 moved it off `=`, which now means definition and nothing else") (.peek_span p))
+    return Err $ ParseError::r#with Code::ExpectedToken ("a pattern test is written `scrutinee is pattern` — plan 60 moved it off `=`, which now means definition and nothing else".to_string ()) (p.peek_span ())
   ladder_condition p
 
 export(crate) ladder_condition : &mut Parser -> Result<Condition, ParseError>
 ladder_condition p =
   if !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is)
-    return Ok (Condition::plain (parse_expr p 0)?)
+    return Ok $ Condition::plain (parse_expr p 0)?
   mut operands = vec! \-> (condition_operand p)?
-  while .check (&TokenKind::AndAnd) p
-    .advance p
-    .push (condition_operand p)? operands
-  if .check (&TokenKind::OrOr) p
-    return Err (ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition, or use a `case`" (.peek_span p))
+  while p.check (&TokenKind::AndAnd)
+    p.advance ()
+    operands.push (condition_operand p)?
+  if p.check (&TokenKind::OrOr)
+    return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition, or use a `case`" (p.peek_span ())
   Ok $ Condition {
     operands,
   }
@@ -219,9 +219,9 @@ ladder_condition p =
 export(crate) condition_operand : &mut Parser -> Result<ConditionOperand, ParseError>
 condition_operand p =
   if !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is)
-    return Ok (ConditionOperand::Expr (parse_expr p ABOVE_AND_AND)?)
+    return Ok $ ConditionOperand::Expr (parse_expr p ABOVE_AND_AND)?
   source = (parse_expr p ABOVE_AND_AND)?
-  (.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern" p)?
+  (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
   Ok (ConditionOperand::Pattern {
     pattern = (pattern_alt p)?,
     source,
@@ -229,105 +229,105 @@ condition_operand p =
 
 export(crate) control_flow : &mut Parser -> Result<Option<Expr>, ParseError>
 control_flow p =
-  start = (.peek_span p).0
-  label = case &(.peek p).kind of
+  start = p.peek_span ().0
+  label = case &p.peek ().kind of
     TokenKind::Label text ->
-      owned = .clone text
-      .advance p
+      owned = text.clone ()
+      p.advance ()
       Some owned
     _ ->
       None
   if names_the_retired_until p
-    return Err (ParseError::with_help Code::RetiredSpelling (.to_string "`until` is no longer a loop keyword") "write `while !(…)` with the condition negated, or a `loop` with a `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test, which is the one thing `while` can do and it could not" (.peek_span p))
-  if .check (&TokenKind::Kw Keyword::While) p
-    .advance p
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write `while !(…)` with the condition negated, or a `loop` with a `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test, which is the one thing `while` can do and it could not" (p.peek_span ())
+  if p.check (&TokenKind::Kw Keyword::While)
+    p.advance ()
     cond = (condition p)?
-    body = (.statement_block "expected an indented loop body" p)?
-    return Ok (Some (Expr::While {
+    body = (p.statement_block "expected an indented loop body")?
+    return Ok $ Some (Expr::While {
       condition = cond,
       body,
       label,
-      span = (start, (.prev_span p).1),
-    }))
-  if .check (&TokenKind::Kw Keyword::For) p
-    .advance p
-    binder = (.ident "expected a name after `for`" p)?
-    (.expect (&TokenKind::Kw Keyword::In) "expected `in` after the binder — doc 30 §3.2 writes a `for` with Rust's own word" p)?
+      span = (start, p.prev_span ().1),
+    })
+  if p.check (&TokenKind::Kw Keyword::For)
+    p.advance ()
+    binder = (p.ident "expected a name after `for`")?
+    (p.expect (&TokenKind::Kw Keyword::In) "expected `in` after the binder — doc 30 §3.2 writes a `for` with Rust's own word")?
     source = Box::new (parse_expr p 0)?
-    body = (.statement_block "expected an indented loop body" p)?
-    return Ok (Some (Expr::For {
+    body = (p.statement_block "expected an indented loop body")?
+    return Ok $ Some (Expr::For {
       binder,
       source,
       body,
       label,
-      span = (start, (.prev_span p).1),
-    }))
-  if .check (&TokenKind::Kw Keyword::Loop) p
-    .advance p
-    body = (.statement_block "expected an indented loop body" p)?
-    return Ok (Some (Expr::Loop {
+      span = (start, p.prev_span ().1),
+    })
+  if p.check (&TokenKind::Kw Keyword::Loop)
+    p.advance ()
+    body = (p.statement_block "expected an indented loop body")?
+    return Ok $ Some (Expr::Loop {
       body,
       label,
-      span = (start, (.prev_span p).1),
-    }))
-  if .is_some label && .check (&TokenKind::Newline) p
-    return .map Some (block_expr p label start)
+      span = (start, p.prev_span ().1),
+    })
+  if label.is_some () && p.check (&TokenKind::Newline)
+    return (block_expr p label start).map Some
   if label is Some named
     message = format! \-> "expected `while`, `until`, `for`, `loop` or an indented block after the label `'#{named}`"
-    return Err (ParseError::r#with Code::ExpectedToken message (.peek_span p))
-  if .check (&TokenKind::Kw Keyword::Break) p
-    .advance p
-    break_label = case &(.peek p).kind of
+    return Err $ ParseError::r#with Code::ExpectedToken message (p.peek_span ())
+  if p.check (&TokenKind::Kw Keyword::Break)
+    p.advance ()
+    break_label = case &p.peek ().kind of
       TokenKind::Label text ->
-        owned = .clone text
-        .advance p
+        owned = text.clone ()
+        p.advance ()
         Some owned
       _ ->
         None
-    value = if .at_statement_end p
+    value = if p.at_statement_end ()
       None
     else
       Some $ Box::new (parse_expr p 0)?
-    return Ok (Some (Expr::Break {
+    return Ok $ Some (Expr::Break {
       label = break_label,
       value,
-      span = (start, (.prev_span p).1),
-    }))
-  if .check (&TokenKind::Kw Keyword::Continue) p
-    .advance p
-    continue_label = case &(.peek p).kind of
+      span = (start, p.prev_span ().1),
+    })
+  if p.check (&TokenKind::Kw Keyword::Continue)
+    p.advance ()
+    continue_label = case &p.peek ().kind of
       TokenKind::Label text ->
-        owned = .clone text
-        .advance p
+        owned = text.clone ()
+        p.advance ()
         Some owned
       _ ->
         None
-    return Ok (Some (Expr::Continue {
+    return Ok $ Some (Expr::Continue {
       label = continue_label,
-      span = (start, (.prev_span p).1),
-    }))
-  if .check (&TokenKind::Kw Keyword::If) p
-    return .map Some (.if_statement p)
-  if .check (&TokenKind::Kw Keyword::Guard) p
-    .advance p
+      span = (start, p.prev_span ().1),
+    })
+  if p.check (&TokenKind::Kw Keyword::If)
+    return p.if_statement ().map Some
+  if p.check (&TokenKind::Kw Keyword::Guard)
+    p.advance ()
     source = Box::new (parse_expr p 0)?
-    (.expect (&TokenKind::Kw Keyword::Is) "expected `is` before a `guard` pattern" p)?
+    (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before a `guard` pattern")?
     pattern = (pattern_alt p)?
-    (.expect (&TokenKind::Kw Keyword::Else) "expected `else` — a `guard` without one is a binding, and let-else requires it" p)?
-    fallback = (.statement_block "expected an indented `else` body after `guard`" p)?
-    return Ok (Some (Expr::Guard {
+    (p.expect (&TokenKind::Kw Keyword::Else) "expected `else` — a `guard` without one is a binding, and let-else requires it")?
+    fallback = (p.statement_block "expected an indented `else` body after `guard`")?
+    return Ok $ Some (Expr::Guard {
       pattern,
       source,
       r#otherwise = fallback,
-      span = (start, (.prev_span p).1),
-    }))
+      span = (start, p.prev_span ().1),
+    })
   Ok None
 
 export(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool
 holds_a_pattern_test p one_operand marker =
   mut depth : i32 = 0
   mut i = 0
-  while .peek_at i p is Some tok
+  while p.peek_at i is Some tok
     case &tok.kind of
       kind | depth == 0 && kind == marker ->
         return true
@@ -352,17 +352,17 @@ holds_a_pattern_test p one_operand marker =
 
 export(crate) modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, ParseError>
 modified_block p kw start =
-  .advance p
+  p.advance ()
   is_move = case kw of
     Keyword::Async ->
-      .eat_keyword Keyword::Move p
+      p.eat_keyword Keyword::Move
     _ ->
       false
-  if is_move && !.check (&TokenKind::Newline) p
-    return Err (ParseError::expected "expected a line break and an indented body after `async move`" (.peek_span p))
-  word = .text kw
-  body = (.statement_block (&format! \-> "expected an indented `#{word}` body") p)?
-  span = (start, (.prev_span p).1)
+  if is_move && !p.check (&TokenKind::Newline)
+    return Err $ ParseError::expected "expected a line break and an indented body after `async move`" (p.peek_span ())
+  word = kw.text ()
+  body = (p.statement_block (&format! \-> "expected an indented `#{word}` body"))?
+  span = (start, p.prev_span ().1)
   case kw of
     Keyword::Async ->
       Ok (Expr::AsyncBlock {
@@ -387,34 +387,34 @@ export(crate) qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError>
 qualifiers p =
   mut found = Vec::new ()
   loop
-    named = case (.peek p).kind of
+    named = case p.peek ().kind of
       TokenKind::Ident _ ->
         true
       _ ->
         false
-    is_draw = named && .is_some_and (\t -> t.kind == TokenKind::Kw Keyword::In) (.peek_at 1 p)
+    is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::In)
     if is_draw
-      name = (.ident "expected a name before `in`" p)?
-      .advance p
+      name = (p.ident "expected a name before `in`")?
+      p.advance ()
       source = (parse_expr p 0)?
-      .push (Qualifier::Draw {
+      found.push (Qualifier::Draw {
         name,
         source,
-      }) found
+      })
     else
-      .push (Qualifier::Guard (parse_expr p 0)?) found
-    .skip_layout p
-    if !.check (&TokenKind::Comma) p
+      found.push (Qualifier::Guard (parse_expr p 0)?)
+    p.skip_layout ()
+    if !p.check (&TokenKind::Comma)
       break
-    .advance p
-    .skip_layout p
+    p.advance ()
+    p.skip_layout ()
   Ok found
 
 export(crate) reaches_a_draw_arrow : &Parser -> bool
 reaches_a_draw_arrow p =
   mut depth : i32 = 0
   mut i = 0
-  while .peek_at i p is Some tok
+  while p.peek_at i is Some tok
     case &tok.kind of
       TokenKind::DrawArrow | depth == 0 ->
         return true
@@ -437,7 +437,7 @@ export(crate) reaches_a_fat_arrow : &Parser -> Option<Span>
 reaches_a_fat_arrow p =
   mut depth : i32 = 0
   mut i = 0
-  while .peek_at i p is Some tok
+  while p.peek_at i is Some tok
     case &tok.kind of
       TokenKind::FatArrow | depth == 0 ->
         return Some tok.span
@@ -464,15 +464,15 @@ return_in_tail block =
 
 export(super) stmt : &mut Parser -> Result<Stmt, ParseError>
 stmt p =
-  leading = .peek_leading p
-  start = (.peek_span p).0
+  leading = p.peek_leading ()
+  start = p.peek_span ().0
   (local_test p)?
   if starts_a_declaration p
-    declared = (.item p)?
-    end = (.prev_span p).1
-    trailing = if .check (&TokenKind::Newline) p
-      taken = .clone (.peek p).trailing
-      .advance p
+    declared = p.item ()?
+    end = p.prev_span ().1
+    trailing = if p.check (&TokenKind::Newline)
+      taken = p.peek ().trailing.clone ()
+      p.advance ()
       taken
     else
       None
@@ -488,8 +488,8 @@ stmt p =
     })
   if opens_an_over p
     found = (over_update p start)?
-    end = (.prev_span p).1
-    trailing = (.newline_with_trailing "expected a line break after the statement" p)?
+    end = p.prev_span ().1
+    trailing = (p.newline_with_trailing "expected a line break after the statement")?
     return Ok (Stmt {
       expr = found,
       span = (start, end),
@@ -498,38 +498,38 @@ stmt p =
     })
   flow = (control_flow p)?
   if flow is Some found
-    end = (.prev_span p).1
-    trailing = (.newline_with_trailing "expected a line break after the statement" p)?
+    end = p.prev_span ().1
+    trailing = (p.newline_with_trailing "expected a line break after the statement")?
     return Ok (Stmt {
       expr = found,
       span = (start, end),
       leading,
       trailing,
     })
-  expr = if .check (&TokenKind::Kw Keyword::Return) p
-    .advance p
-    value = if .at_statement_end p
+  expr = if p.check (&TokenKind::Kw Keyword::Return)
+    p.advance ()
+    value = if p.at_statement_end ()
       None
     else
       Some $ Box::new (parse_expr p 0)?
     Expr::Return {
       value,
-      span = (start, (.prev_span p).1),
+      span = (start, p.prev_span ().1),
     }
   else
-    if (.try_draw p)? is Some drawn
+    if p.try_draw ()? is Some drawn
       drawn
     else
       if (try_await p)? is Some awaited
         awaited
       else
-        if (.try_binding p)? is Some bound
+        if p.try_binding ()? is Some bound
           Expr::Binding $ Box::new bound
         else
           value = (parse_expr p 0)?
           (assign_tail p value start)?
-  end = (.prev_span p).1
-  trailing = (.newline_with_trailing "expected a line break after the statement" p)?
+  end = p.prev_span ().1
+  trailing = (p.newline_with_trailing "expected a line break after the statement")?
   Ok (Stmt {
     expr,
     span = (start, end),

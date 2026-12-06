@@ -5,7 +5,7 @@ length_of : &str -> Term @ name shared
 is_constant : Term -> bool @ self shared
 plus : &Term -> Term -> Term @ other shared, self shared
 scaled : i64 -> Term -> Term @ factor shared, self shared
-minus : &Term -> Term -> Term @ other shared, self owned
+minus : &Term -> Term -> Term @ other shared, self shared
 mentions : Term -> Vec<&String> @ self shared
 fmt : Term -> &mut Formatter<'_> -> Result @ self shared, f shared
 label : Comparison -> &str @ self shared

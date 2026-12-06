@@ -41,10 +41,10 @@ assoc_flat m f g = do
   g y
 
 doubled : u8 -> Result<u8, String>
-doubled n = .ok_or (String::from "overflow") (.checked_mul 2 n)
+doubled n = (n.checked_mul 2).ok_or (String::from "overflow")
 
 lowered : u8 -> Result<u8, String>
-lowered n = .ok_or (String::from "underflow") (.checked_sub 1 n)
+lowered n = (n.checked_sub 1).ok_or (String::from "underflow")
 
 main : ()
 main =

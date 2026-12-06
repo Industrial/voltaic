@@ -22,14 +22,14 @@ summed : Option<u8> -> Option<u8> -> Option<u8>
 summed ma mb = do
   a <- ma
   b <- mb
-  pure (a + b)
+  pure $ a + b
 
 described : Option<u8> -> Option<u8> -> String
 described ma mb =
   total = do
     a <- ma
     b <- mb
-    pure (a + b)
+    pure $ a + b
   case total of
     Some n ->
       format! \-> "sum #{n}"

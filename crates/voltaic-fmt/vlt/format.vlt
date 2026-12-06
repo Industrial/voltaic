@@ -14,22 +14,22 @@ format program source =
   mut out = String::new ()
   mut first = true
   for item in &program.items
-    mut text = .render 0 source item
+    mut text = item.render 0 source
     if first
       first := false
-      text := String::from $ .trim_start_matches '\n' text
+      text := String::from $ text.trim_start_matches '\n'
     out.push_str (&text)
     out.push '\n'
   for trivium in &program.trailing
-    .push_str (&trivia_text trivium 0) out
-    .push '\n' out
+    out.push_str (&trivia_text trivium 0)
+    out.push '\n'
   trimmed_tail out
 
 export(crate) trimmed_tail : String -> String
 trimmed_tail text =
   mut text = text
-  while .ends_with "\n\n" text
-    .pop text
+  while text.ends_with "\n\n"
+    text.pop ()
   text
 
 instance Render Item

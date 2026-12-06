@@ -28,7 +28,7 @@ picked : bool -> Vec<u8> -> Option<u8>
 picked flag xs = case flag of
   true ->
     do
-      a <- .copied (.first xs)
+      a <- xs.first ().copied ()
       Some a
   false ->
     None

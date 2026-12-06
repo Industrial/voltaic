@@ -21,38 +21,38 @@ check path source =
       })
 
   analysis = crate::annotate::analyse_at (&mut program) path
-  if !.is_empty analysis.open
+  if !analysis.open.is_empty ()
     return Ok (CheckOutcome {
-      diagnostics = crate::annotate::refusals path source (.as_slice analysis.open),
+      diagnostics = crate::annotate::refusals path source (analysis.open.as_slice ()),
       failed = true,
     })
 
-  mut diagnostics = crate::lint path source (Some (&program))
+  mut diagnostics = crate::lint path source (Some $ &program)
 
-  scope = voltaic_emit::MethodScope::enter (voltaic_emit::MethodTable::from_spans (.as_slice analysis.methods))
+  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) source (&vlt_path)
   drop scope
 
-  rustc = (.ok_or_else (\-> .to_string "error: no rustc found. `voltaic check` compiles the generated Rust, so it needs the Rust toolchain on PATH.") (rustc_path ()))?
+  rustc = ((rustc_path ()).ok_or_else (\-> "error: no rustc found. `voltaic check` compiles the generated Rust, so it needs the Rust toolchain on PATH.".to_string ()))?
 
   dir = (ScratchDir::new "check")?
   vrs = dir.path ().join "check.vrs"
   vrs_path = vrs.display ().to_string ()
-  (.map_err (\e -> format! \-> "error: cannot write #{vrs_path}: #{e}") (std::fs::write (&vrs) (&emitted.0)))?
+  ((std::fs::write (&vrs) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write #{vrs_path}: #{e}"))?
 
   rustc_shown = rustc.display ().to_string ()
-  invoked = (((((Command::new (&rustc)).args (["--edition", "2024", "--error-format=short", "--emit=metadata"])).arg "-o").arg (.join "check.rmeta" (.path dir))).arg (&vrs)).output ()
-  out = (.map_err (\e -> format! \-> "error: cannot run #{rustc_shown}: #{e}") invoked)?
+  invoked = (((((Command::new $ &rustc).args (["--edition", "2024", "--error-format=short", "--emit=metadata"])).arg "-o").arg (dir.path ().join "check.rmeta")).arg (&vrs)).output ()
+  out = (invoked.map_err (\e -> format! \-> "error: cannot run #{rustc_shown}: #{e}"))?
 
-  stderr = String::from_utf8_lossy (&out.stderr)
+  stderr = String::from_utf8_lossy $ &out.stderr
   messages : Vec<RustcMessage> = (stderr.lines ().filter_map RustcMessage::parse).collect ()
   failed = messages.iter ().any RustcMessage::is_error
-  remapped = .map (\m -> remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0)) (.iter messages)
-  .extend remapped diagnostics
+  remapped = messages.iter ().map (\m -> remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0))
+  diagnostics.extend remapped
 
-  if .is_empty messages && !.success out.status
-    trimmed = .trim_end stderr
-    return Err (format! \-> "error: rustc failed:\n#{trimmed}")
+  if messages.is_empty () && !out.status.success ()
+    trimmed = stderr.trim_end ()
+    return Err $ format! \-> "error: rustc failed:\n#{trimmed}"
 
   Ok (CheckOutcome {
     diagnostics,
@@ -70,11 +70,11 @@ export(crate) data ScratchDir PathBuf
 instance ScratchDir
   export(crate) new : &str -> Result<Self, String>
   new tag =
-    n = .fetch_add 1 std::sync::atomic::Ordering::Relaxed NEXT
+    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
-    dir = .join (format! \-> "voltaic-#{tag}-#{pid}-#{n}") (std::env::temp_dir ())
+    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
     shown = dir.display ().to_string ()
-    (.map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}") (std::fs::create_dir_all (&dir)))?
+    ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
     Ok $ ScratchDir dir
 
   export(crate) path : &self -> &Path
@@ -83,21 +83,21 @@ instance ScratchDir
 instance Drop ScratchDir
   drop : &mut self -> ()
   drop self =
-    _dropped = .ok $ std::fs::remove_dir_all (&self.0)
+    _dropped = (std::fs::remove_dir_all $ &self.0).ok ()
     ()
 
 test "creates and removes itself"
   gone =
     dir = .expect "should create" $ ScratchDir::new "test"
     live = dir.path ().to_path_buf ()
-    assert! \-> .is_dir live
+    assert! \-> live.is_dir ()
     live
-  assert! \-> !.exists gone \-> "the directory should be gone after the drop"
+  assert! \-> !gone.exists () \-> "the directory should be gone after the drop"
 
 test "two directories do not collide"
   a = .expect "should create" $ ScratchDir::new "test"
   b = .expect "should create" $ ScratchDir::new "test"
-  assert_ne! \-> .path a \-> .path b
+  assert_ne! \-> a.path () \-> b.path ()
 
 export(crate) static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
 
@@ -107,69 +107,69 @@ diagnose path source failure =
   case failure of
     ParseFailure::Lex e ->
       vec! \-> Diagnostic {
-        code = .into e.code,
+        code = e.code.into (),
         severity = voltaic_diag::Severity::Error,
-        message = .clone e.message,
+        message = e.message.clone (),
         span = e.span,
         related = Vec::new (),
-        help = .clone e.help,
+        help = e.help.clone (),
         path = shown,
-        source = .to_string source,
+        source = source.to_string (),
       }
     ParseFailure::Parse problems ->
       (problems.iter ().map (\e -> Diagnostic {
-        code = .into e.code,
+        code = e.code.into (),
         severity = voltaic_diag::Severity::Error,
-        message = .clone e.message,
+        message = e.message.clone (),
         span = e.span,
         related = Vec::new (),
-        help = .clone e.help,
-        path = .clone shown,
-        source = .to_string source,
+        help = e.help.clone (),
+        path = shown.clone (),
+        source = source.to_string (),
       })).collect ()
 
 test "carries a lex errors code and help across"
   source = "main : ()\nmain =\n\tprint 1\n"
   failure = .expect_err "a tab is an error" $ voltaic_parser::parse_source source
   diagnostics = diagnose (Path::new "a.vlt") source (&failure)
-  assert_eq! \-> .len diagnostics \-> 1
-  assert_eq! \-> .text diagnostics[0].code \-> "VLT0001"
+  assert_eq! \-> diagnostics.len () \-> 1
+  assert_eq! \-> diagnostics[0].code.text () \-> "VLT0001"
   assert_eq! \-> diagnostics[0].path \-> "a.vlt"
-  assert! \-> .is_some diagnostics[0].help \-> "the lexer's help survives"
+  assert! \-> diagnostics[0].help.is_some () \-> "the lexer's help survives"
 
 test "reports every recovered parse error"
   source = "a : ()\na =\n  + 1\n\nb : ()\nb =\n  * \n"
   failure = .expect_err "should fail" $ voltaic_parser::parse_source source
   diagnostics = diagnose (Path::new "a.vlt") source (&failure)
-  count = .len diagnostics
+  count = diagnostics.len ()
   assert! \-> count >= 2 \-> "expected a diagnostic per error, got #{count}"
-  assert! \-> .all (\d -> d.source == source) (.iter diagnostics)
+  assert! \-> diagnostics.iter ().all (\d -> d.source == source)
 
 export(crate) io_diagnostic : &str -> String -> Diagnostic
 io_diagnostic path message =
   Diagnostic {
-    code = DiagnosticCode::Foreign (.to_string "io"),
+    code = DiagnosticCode::Foreign $ "io".to_string (),
     severity = voltaic_diag::Severity::Error,
     message,
     span = (0, 0),
     related = Vec::new (),
     help = None,
-    path = .to_string path,
+    path = path.to_string (),
     source = String::new (),
   }
 
 test "renders without a snippet"
-  d = io_diagnostic "a.vlt" (.to_string "cannot read a.vlt: missing")
-  assert_eq! \-> .text d.code \-> "io"
+  d = io_diagnostic "a.vlt" ("cannot read a.vlt: missing".to_string ())
+  assert_eq! \-> d.code.text () \-> "io"
   assert_eq! \-> d.path \-> "a.vlt"
-  out = voltaic_diag::render (std::slice::from_ref (&d)) true
-  assert! \-> .contains "cannot read" out \-> "#{out}"
-  assert! \-> !.contains "  |" out \-> "no snippet should be drawn:\n#{out}"
+  out = voltaic_diag::render (std::slice::from_ref $ &d) true
+  assert! \-> out.contains "cannot read" \-> "#{out}"
+  assert! \-> !out.contains "  |" \-> "no snippet should be drawn:\n#{out}"
 
 export rustc_path : Option<PathBuf>
 rustc_path =
   from_path = (std::env::var_os "PATH").into_iter ().flat_map (\paths ->
-    dirs : Vec<PathBuf> = ((std::env::split_paths (&paths)).map (\dir -> .join "rustc" dir)).collect ()
+    dirs : Vec<PathBuf> = ((std::env::split_paths $ &paths).map (\dir -> dir.join "rustc")).collect ()
     dirs)
   baked = std::iter::once $ PathBuf::from $ env! \-> "VOLTAIC_RUSTC"
   from_env = ((std::env::var_os "RUSTC").map PathBuf::from).into_iter ()
@@ -178,15 +178,15 @@ rustc_path =
 
 test "finds a rustc"
   found = .expect "the toolchain should provide a rustc" $ rustc_path ()
-  shown = .display found
-  assert! \-> is_real_rustc (&found) \-> "#{shown} is not rustc"
+  shown = found.display ()
+  assert! \-> is_real_rustc $ &found \-> "#{shown} is not rustc"
 
 export(crate) is_real_rustc : &Path -> bool
 is_real_rustc candidate =
-  if !.is_file candidate
+  if !candidate.is_file ()
     return false
   probed = ((Command::new candidate).arg "--version").output ()
-  .is_ok_and (\o -> .success o.status && .starts_with "rustc " (String::from_utf8_lossy (&o.stdout))) probed
+  probed.is_ok_and (\o -> o.status.success () && (String::from_utf8_lossy $ &o.stdout).starts_with "rustc ")
 
 test "rejects a program that is not rustc"
   assert! \-> !is_real_rustc (Path::new "/bin/sh")

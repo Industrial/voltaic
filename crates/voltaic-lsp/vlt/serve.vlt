@@ -60,11 +60,11 @@ serve connection =
   for message in &connection.receiver
     case message of
       Message::Request request ->
-        stopping = (.map_err (\e -> .to_string e) (.handle_shutdown (&request) connection))?
+        stopping = ((connection.handle_shutdown (&request)).map_err (\e -> e.to_string ()))?
         if stopping
           return Ok ()
         response = answer (&request) (&documents)
-        (.map_err (\e -> .to_string e) (.send (Message::Response response) connection.sender))?
+        ((connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ()))?
       Message::Notification notification ->
         case absorb (&notification) (&mut documents) of
           Some uri ->
@@ -77,61 +77,61 @@ serve connection =
 
 export(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
 absorb notification documents =
-  method = .as_str notification.method
+  method = notification.method.as_str ()
   if method == DidOpenTextDocument::METHOD
-    params : lsp_types::DidOpenTextDocumentParams = (.ok (serde_json::from_value (.clone notification.params)))?
-    uri = .clone params.text_document.uri
-    .set (.clone uri) params.text_document.text documents
+    params : lsp_types::DidOpenTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
+    uri = params.text_document.uri.clone ()
+    documents.set (uri.clone ()) params.text_document.text
     return Some uri
 
   if method == DidChangeTextDocument::METHOD
-    params : lsp_types::DidChangeTextDocumentParams = (.ok (serde_json::from_value (.clone notification.params)))?
-    last_change = (.last (.into_iter params.content_changes))?
-    uri = .clone params.text_document.uri
-    .set (.clone uri) last_change.text documents
+    params : lsp_types::DidChangeTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
+    last_change = params.content_changes.into_iter ().last ()?
+    uri = params.text_document.uri.clone ()
+    documents.set (uri.clone ()) last_change.text
     return Some uri
 
   if method == DidCloseTextDocument::METHOD
-    params : lsp_types::DidCloseTextDocumentParams = (.ok (serde_json::from_value (.clone notification.params)))?
-    .close (&params.text_document.uri) documents
+    params : lsp_types::DidCloseTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
+    documents.close (&params.text_document.uri)
     return None
 
   None
 
 export(crate) answer : &Request -> &Documents -> Response
 answer request documents =
-  id = .clone request.id
-  method = .as_str request.method
+  id = request.id.clone ()
+  method = request.method.as_str ()
 
   if method == DocumentSymbolRequest::METHOD
     got : Result<DocumentSymbolParams, ExtractError<Request>> = cast request DocumentSymbolRequest::METHOD
-    return reply id got (\params -> symbols (.unwrap_or_default (.text (&params.text_document.uri) documents)))
+    return reply id got (\params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
   if method == Formatting::METHOD
     got : Result<DocumentFormattingParams, ExtractError<Request>> = cast request Formatting::METHOD
-    return reply id got (\params -> formatting (.unwrap_or_default (.text (&params.text_document.uri) documents)))
+    return reply id got (\params -> formatting $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
   if method == SemanticTokensFullRequest::METHOD
     got : Result<SemanticTokensParams, ExtractError<Request>> = cast request SemanticTokensFullRequest::METHOD
-    return reply id got (\params -> semantic_tokens (.unwrap_or_default (.text (&params.text_document.uri) documents)))
+    return reply id got (\params -> semantic_tokens $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
   if method == HoverRequest::METHOD
     got : Result<HoverParams, ExtractError<Request>> = cast request HoverRequest::METHOD
     return reply id got (\params ->
-      text = .unwrap_or_default (.text (&params.text_document_position_params.text_document.uri) documents)
+      text = (documents.text (&params.text_document_position_params.text_document.uri)).unwrap_or_default ()
       hover text params.text_document_position_params.position)
 
   if method == GotoDefinition::METHOD
     got : Result<GotoDefinitionParams, ExtractError<Request>> = cast request GotoDefinition::METHOD
     return reply id got (\params ->
-      uri = .clone params.text_document_position_params.text_document.uri
-      text = .unwrap_or_default (.text (&uri) documents)
+      uri = params.text_document_position_params.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
       definition text (&uri) params.text_document_position_params.position)
 
   if method == FoldingRangeRequest::METHOD
     got : Result<FoldingRangeParams, ExtractError<Request>> = cast request FoldingRangeRequest::METHOD
     return reply id got (\params ->
-      text = .unwrap_or_default (.text (&params.text_document.uri) documents)
+      text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       folding text)
 
   Response {
@@ -142,12 +142,12 @@ answer request documents =
 export(crate) cast : DeserializeOwned p => &Request -> &str -> Result<p, ExtractError<Request>>
 cast request method =
   extracted = request.clone ().extract method
-  .map (\pair -> pair.1) extracted
+  extracted.map (\pair -> pair.1)
 
 export(crate) declared : &Item -> Option<(&'static str, String)>
 declared item = case item of
   Item::Fn decl ->
-    Some ("fn", .clone decl.name.text)
+    Some ("fn", decl.name.text.clone ())
   Item::Data decl ->
     keyword = if decl.is_newtype
       "newtype"
@@ -156,25 +156,25 @@ declared item = case item of
         "union"
       else
         "data"
-    Some (keyword, .clone decl.name.text)
+    Some (keyword, decl.name.text.clone ())
   Item::Type decl ->
-    Some ("type", .clone decl.name.text)
+    Some ("type", decl.name.text.clone ())
   Item::Class decl ->
-    Some ("class", .clone decl.name.text)
+    Some ("class", decl.name.text.clone ())
   Item::Errors decl ->
-    Some ("errors", .clone decl.name.text)
+    Some ("errors", decl.name.text.clone ())
   Item::Const decl ->
-    Some ("const", .clone decl.name.text)
+    Some ("const", decl.name.text.clone ())
   Item::Module decl ->
-    Some ("module", .clone decl.name.text)
+    Some ("module", decl.name.text.clone ())
   Item::Test decl ->
-    Some ("test", .clone decl.description)
+    Some ("test", decl.description.clone ())
   Item::PatternSynonym decl ->
-    Some ("pattern", .clone decl.name.text)
+    Some ("pattern", decl.name.text.clone ())
   Item::DeriveTemplate decl ->
-    Some ("deriving template", .clone decl.name.text)
+    Some ("deriving template", decl.name.text.clone ())
   Item::OperatorDecl decl ->
-    Some ("infix", .clone decl.spelling.text)
+    Some ("infix", decl.spelling.text.clone ())
   Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ ->
     None
 
@@ -186,56 +186,56 @@ definition source uri at =
   wanted = (word_at source offset)?
   for item in &program.items
     if declared item is Some pair && pair.1 == wanted
-      at_item = .span item
-      return Some (GotoDefinitionResponse::Scalar (Location {
-        uri = .clone uri,
+      at_item = item.span ()
+      return Some $ GotoDefinitionResponse::Scalar (Location {
+        uri = uri.clone (),
         range = to_range source at_item,
-      }))
+      })
   None
 
 export(crate) word_at : &str -> usize -> Option<String>
 word_at source offset =
   chars : Vec<(usize, char)> = source.char_indices ().collect ()
-  is_word : fn(char) -> bool = \ch -> .is_ascii_alphanumeric ch || ch == '_'
-  mut index = .len chars
-  for pair in .enumerate (.iter chars)
+  is_word : fn(char) -> bool = \ch -> ch.is_ascii_alphanumeric () || ch == '_'
+  mut index = chars.len ()
+  for pair in chars.iter ().enumerate ()
     entry = pair.1
     if entry.0 >= offset
       index := pair.0
       break
-  if index >= .len chars || !is_word chars[index].1
-    index := (.checked_sub 1 index)?
-  if index >= .len chars || !is_word chars[index].1
+  if index >= chars.len () || !is_word chars[index].1
+    index := (index.checked_sub 1)?
+  if index >= chars.len () || !is_word chars[index].1
     return None
   mut lo = index
   while lo > 0 && is_word chars[lo - 1].1
     lo -= 1
   mut hi = index
-  while hi + 1 < .len chars && is_word chars[hi + 1].1
+  while hi + 1 < chars.len () && is_word chars[hi + 1].1
     hi += 1
-  if .is_ascii_digit chars[lo].1
+  if chars[lo].1.is_ascii_digit ()
     return None
   start = chars[lo].0
-  end = chars[hi].0 + .len_utf8 chars[hi].1
-  (source.get (start..end)).map (\text -> .to_string text)
+  end = chars[hi].0 + chars[hi].1.len_utf8 ()
+  (source.get (start..end)).map (\text -> text.to_string ())
 
 test "the word boundary matches the lexer"
   source = "a_b1 + c"
-  assert_eq! \-> word_at source 2 \-> Some (.to_string "a_b1")
+  assert_eq! \-> word_at source 2 \-> Some $ "a_b1".to_string ()
   #[voltaic::allow(unwrap)]
-  toks = .expect "the probe should lex" (voltaic_lexer::lex source)
+  toks = (voltaic_lexer::lex source).expect "the probe should lex"
   first = &toks[0]
   assert_eq! \-> first.span \-> (0, 4) \-> "`a_b1` should be one Ident token"
   assert_eq! \-> word_at source 5 \-> None
 
 test "a cursor just past a word still reads it"
-  assert_eq! \-> word_at "merge a" 5 \-> Some (.to_string "merge")
+  assert_eq! \-> word_at "merge a" 5 \-> Some $ "merge".to_string ()
 
 test "a number is not an identifier"
   assert_eq! \-> word_at "x = 42" 5 \-> None
 
 test "a path reads its last segment"
-  assert_eq! \-> word_at "BTreeSet::union" 12 \-> Some (.to_string "union")
+  assert_eq! \-> word_at "BTreeSet::union" 12 \-> Some $ "union".to_string ()
 
 export(crate) diagnostics : &Uri -> &str -> Vec<Diagnostic>
 diagnostics uri source =
@@ -249,7 +249,7 @@ diagnostics uri source =
       for diagnostic in voltaic_driver::diagnose (&path) source (&failure)
         found.push (convert (&diagnostic) source)
       None
-  for diagnostic in voltaic_driver::lint (&path) source (.as_ref parsed)
+  for diagnostic in voltaic_driver::lint (&path) source (parsed.as_ref ())
     found.push (convert (&diagnostic) source)
   found
 
@@ -259,17 +259,17 @@ convert diagnostic source =
     Some help ->
       format! \-> "#{diagnostic.message}\nhelp: #{help}"
     None ->
-      .clone diagnostic.message
-  severity = if .is_fatal diagnostic.severity
+      diagnostic.message.clone ()
+  severity = if diagnostic.severity.is_fatal ()
     DiagnosticSeverity::ERROR
   else
     DiagnosticSeverity::WARNING
   Diagnostic {
     range = range_of source diagnostic.span,
     severity = Some severity,
-    code = Some (NumberOrString::String (.text diagnostic.code)),
+    code = Some $ NumberOrString::String $ diagnostic.code.text (),
     code_description = None,
-    source = Some (.to_string "voltaic"),
+    source = Some $ "voltaic".to_string (),
     message,
     related_information = None,
     tags = None,
@@ -278,8 +278,8 @@ convert diagnostic source =
 
 export(crate) path_of : &Uri -> std::path::PathBuf
 path_of uri =
-  text = .as_str uri
-  .to_path_buf $ Path::new $ .unwrap_or text $ .strip_prefix "file://" text
+  text = uri.as_str ()
+  (Path::new $ .unwrap_or text $ text.strip_prefix "file://").to_path_buf ()
 
 export(crate) data Documents {
   open HashMap<Uri, String>,
@@ -292,12 +292,12 @@ instance Documents
 
   export(crate) set : Uri -> String -> &mut self -> ()
   set uri text self =
-    .insert uri text self.open
+    self.open.insert uri text
     ()
 
   export(crate) close : &Uri -> &mut self -> ()
   close uri self =
-    .remove uri self.open
+    self.open.remove uri
     ()
 
   export(crate) text : &Uri -> &self -> Option<&str>
@@ -314,17 +314,17 @@ folding source =
     line = (position_of source tok.span.0).line
     case &tok.kind of
       TokenKind::Indent ->
-        .push last open
+        open.push last
       TokenKind::Dedent ->
-        if .pop open is Some start && last > start
-          .push (FoldingRange {
+        if open.pop () is Some start && last > start
+          found.push (FoldingRange {
             start_line = start,
             start_character = None,
             end_line = last,
             end_character = None,
             kind = Some FoldingRangeKind::Region,
             collapsed_text = None,
-          }) found
+          })
       TokenKind::Newline or TokenKind::Eof ->
         ()
       _ ->
@@ -333,17 +333,17 @@ folding source =
 
 export(crate) formatting : &str -> Option<Vec<TextEdit>>
 formatting source =
-  program = (.ok (voltaic_parser::parse_source source))?
+  program = (voltaic_parser::parse_source source).ok ()?
   formatted = voltaic_fmt::format (&program) source
   if formatted == source
-    return Some (Vec::new ())
+    return Some $ Vec::new ()
   edit = TextEdit {
     range = Range {
       start = Position {
         line = 0,
         character = 0,
       },
-      end = to_position source (.len source),
+      end = to_position source (source.len ()),
     },
     new_text = formatted,
   }
@@ -358,8 +358,8 @@ hover source at =
   heading = found.0
   name = found.1
   span = found.2
-  first = (((source.get (span.0 .. .len source)).unwrap_or "").lines ().next ().unwrap_or "").trim ()
-  body = if .is_empty first
+  first = (((source.get (span.0..source.len ())).unwrap_or "").lines ().next ().unwrap_or "").trim ()
+  body = if first.is_empty ()
     format! \-> "```voltaic\n#{heading} #{name}\n```"
   else
     format! \-> "```voltaic\n#{heading} #{name}\n```\n\n```voltaic\n#{first}\n```"
@@ -368,17 +368,17 @@ hover source at =
       kind = MarkupKind::Markdown,
       value = body,
     }),
-    range = Some (to_range source span),
+    range = Some $ to_range source span,
   })
 
 export(crate) innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))>
 innermost items offset =
   mut best : Option<(&'static str, String, (usize, usize))> = None
   for item in items
-    span = .span item
+    span = item.span ()
     if offset < span.0 || offset > span.1
       continue
-    if item is Item::Module decl && .as_ref decl.items is Some inner && innermost inner offset is Some deeper
+    if item is Item::Module decl && decl.items.as_ref () is Some inner && innermost inner offset is Some deeper
       return Some deeper
     if declared item is Some pair
       best := Some (pair.0, pair.1, span)
@@ -388,33 +388,33 @@ export(crate) offset_of : &str -> Position -> usize
 offset_of source at =
   wanted_line = at.line : u32
   mut offset = 0 : usize
-  for pair in .enumerate (.split_inclusive '\n' source)
-    line : u32 = .unwrap_or u32::MAX (.ok (u32::try_from pair.0))
+  for pair in (source.split_inclusive '\n').enumerate ()
+    line : u32 = (u32::try_from pair.0).ok ().unwrap_or u32::MAX
     text = pair.1
     if line == wanted_line
       mut units = 0 : u32
       mut within = 0 : usize
-      for ch in .chars text
+      for ch in text.chars ()
         if units >= at.character
           break
         if ch == '\n'
           break
-        units += .unwrap_or u32::MAX (.ok (u32::try_from (char::len_utf16 ch)))
-        within += .len_utf8 ch
+        units += (u32::try_from $ char::len_utf16 ch).ok ().unwrap_or u32::MAX
+        within += ch.len_utf8 ()
       return offset + within
-    offset += .len text
-  .len source
+    offset += text.len ()
+  source.len ()
 
 export(crate) position_of : &str -> usize -> Position
 position_of source offset =
-  at = .min (.len source) offset
+  at = offset.min (source.len ())
   before = (source.get (0..at)).unwrap_or ""
   line = (before.matches '\n').count ()
-  line_start = .map_or 0 (+ 1) (.rfind '\n' before)
+  line_start = (before.rfind '\n').map_or 0 (+ 1)
   character : usize = (((source.get (line_start..at)).unwrap_or "").chars ().map char::len_utf16).sum ()
   Position {
-    line = .unwrap_or u32::MAX (.ok (u32::try_from line)),
-    character = .unwrap_or u32::MAX (.ok (u32::try_from character)),
+    line = (u32::try_from line).ok ().unwrap_or u32::MAX,
+    character = (u32::try_from character).ok ().unwrap_or u32::MAX,
   }
 
 export(crate) range_of : &str -> (usize, usize) -> Range
@@ -427,23 +427,23 @@ export(crate) publish : &Connection -> &Uri -> &Documents -> Result<(), String>
 publish connection uri documents =
   source = (documents.text uri).unwrap_or_default ()
   params = PublishDiagnosticsParams {
-    uri = .clone uri,
+    uri = uri.clone (),
     diagnostics = diagnostics uri source,
     version = None,
   }
-  encoded = (.map_err (\e -> .to_string e) (serde_json::to_value params))?
+  encoded = ((serde_json::to_value params).map_err (\e -> e.to_string ()))?
   message = Message::Notification (Notification {
-    method = .to_string PublishDiagnostics::METHOD,
+    method = PublishDiagnostics::METHOD.to_string (),
     params = encoded,
   })
-  .map_err (\e -> .to_string e) (.send message connection.sender)
+  (connection.sender.send message).map_err (\e -> e.to_string ())
 
 export(crate) reply : Serialize t => RequestId -> Result<p, ExtractError<Request>> -> (impl FnOnce(p) -> t) -> Response
 reply id params handle = case params of
   Ok got ->
     Response {
       id,
-      response_result = Ok (.unwrap_or serde_json::Value::Null (serde_json::to_value (handle got))),
+      response_result = Ok $ (serde_json::to_value $ handle got).unwrap_or serde_json::Value::Null,
     }
   Err _ ->
     Response {
@@ -466,7 +466,7 @@ semantic_tokens source =
   mut last_line : u32 = 0
   mut last_start : u32 = 0
   for token in &tokens
-    kind = case token_index (&token.kind) of
+    kind = case token_index $ &token.kind of
       Some index ->
         index
       None ->
@@ -518,50 +518,50 @@ symbols source =
     Ok parsed ->
       parsed
     Err _ ->
-      return DocumentSymbolResponse::Nested (Vec::new ())
+      return DocumentSymbolResponse::Nested $ Vec::new ()
   found : Vec<DocumentSymbol> = (program.items.iter ().map (\item -> symbol_of item source)).collect ()
   DocumentSymbolResponse::Nested found
 
 #[allow(deprecated, reason = "the field is required by the struct literal")]
 export(crate) symbol_of : &Item -> &str -> DocumentSymbol
 symbol_of item source =
-  range = to_range source (.span item)
+  range = to_range source (item.span ())
   described = case item of
     Item::Fn decl ->
-      (.clone decl.name.text, SymbolKind::FUNCTION, None)
+      (decl.name.text.clone (), SymbolKind::FUNCTION, None)
     Item::Data decl ->
-      kind = if .len decl.constructors > 1
+      kind = if decl.constructors.len () > 1
         SymbolKind::ENUM
       else
         SymbolKind::STRUCT
-      (.clone decl.name.text, kind, None)
+      (decl.name.text.clone (), kind, None)
     Item::Type decl ->
-      (.clone decl.name.text, SymbolKind::TYPE_PARAMETER, None)
+      (decl.name.text.clone (), SymbolKind::TYPE_PARAMETER, None)
     Item::Class decl ->
-      (.clone decl.name.text, SymbolKind::INTERFACE, None)
+      (decl.name.text.clone (), SymbolKind::INTERFACE, None)
     Item::Instance decl ->
       name = case &decl.r#class of
         Some implemented ->
           format! \-> "#{implemented.head.text} #{decl.target.head.text}"
         None ->
-          .clone decl.target.head.text
+          decl.target.head.text.clone ()
       (name, SymbolKind::OBJECT, None)
     Item::Errors decl ->
-      (.clone decl.name.text, SymbolKind::ENUM, None)
+      (decl.name.text.clone (), SymbolKind::ENUM, None)
     Item::Test decl ->
-      (.clone decl.description, SymbolKind::FUNCTION, None)
+      (decl.description.clone (), SymbolKind::FUNCTION, None)
     Item::Import decl ->
-      (.clone decl.path, SymbolKind::NAMESPACE, None)
+      (decl.path.clone (), SymbolKind::NAMESPACE, None)
     Item::Module decl ->
-      nested : Option<Vec<DocumentSymbol>> = .map (\items -> (items.iter ().map (\inner -> symbol_of inner source)).collect ()) (.as_ref decl.items)
-      (.clone decl.name.text, SymbolKind::MODULE, nested)
+      nested : Option<Vec<DocumentSymbol>> = decl.items.as_ref ().map (\items -> (items.iter ().map (\inner -> symbol_of inner source)).collect ())
+      (decl.name.text.clone (), SymbolKind::MODULE, nested)
     Item::Const decl ->
-      (.clone decl.name.text, SymbolKind::CONSTANT, None)
+      (decl.name.text.clone (), SymbolKind::CONSTANT, None)
     Item::InlineRust _ ->
-      (.to_string "rust", SymbolKind::OBJECT, None)
+      ("rust".to_string (), SymbolKind::OBJECT, None)
     Item::Extern decl ->
       declared : Vec<DocumentSymbol> = (decl.decls.iter ().map (\d -> DocumentSymbol {
-        name = .clone d.name.text,
+        name = d.name.text.clone (),
         detail = None,
         kind = SymbolKind::FUNCTION,
         tags = None,
@@ -572,11 +572,11 @@ symbol_of item source =
       })).collect ()
       (format! \-> "extern #{decl.abi}", SymbolKind::NAMESPACE, Some declared)
     Item::PatternSynonym decl ->
-      (.clone decl.name.text, SymbolKind::CONSTANT, None)
+      (decl.name.text.clone (), SymbolKind::CONSTANT, None)
     Item::DeriveTemplate decl ->
-      (.clone decl.name.text, SymbolKind::INTERFACE, None)
+      (decl.name.text.clone (), SymbolKind::INTERFACE, None)
     Item::OperatorDecl decl ->
-      (.clone decl.spelling.text, SymbolKind::OPERATOR, None)
+      (decl.spelling.text.clone (), SymbolKind::OPERATOR, None)
   name = described.0
   kind = described.1
   children = described.2

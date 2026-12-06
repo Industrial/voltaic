@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates shared, members shared, oracles owned, declared shared, sites shared, inside shared
+new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates shared, members shared, oracles shared, declared shared, sites shared, inside shared
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ self shared
 shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
 role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
-site : Span -> Rewrites -> Option<Option<String>> ! none @ span owned, self owned
+site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
 site_all : Span -> Rewrites -> Option<Vec<Option<String>>> ! none @ span shared, self shared
 oracle : Option<&str> -> &str -> Rewrites -> Option<&Oracle> ! none @ wanted shared, constructor shared, self shared
 candidates : Option<&str> -> &str -> Rewrites -> Vec<&Oracle> @ wanted shared, constructor shared, self shared
@@ -12,13 +12,13 @@ owners : &str -> &str -> Rewrites -> Vec<String> @ name shared, constructor shar
 classes_inside : Rewrites -> Vec<&str> @ self shared
 context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, self shared
 shown_inside : Rewrites -> String @ self shared
-refuse : Code -> String -> Span -> &str -> Rewrites -> () @ code shared, shown shared, span shared, name owned, self shared
-replacement : &Expr -> Rewrites -> Option<Expr> ! none @ e shared, self owned
-called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none @ callee shared, args owned, is_dollar shared, span owned, self owned
+refuse : Code -> String -> Span -> &str -> Rewrites -> () @ code shared, shown shared, span shared, name shared, self shared
+replacement : &Expr -> Rewrites -> Option<Expr> ! none @ e shared, self shared
+called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none @ callee shared, args owned, is_dollar shared, span owned, self shared
 pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, self shared
 bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, span shared, self shared
-lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self owned
-statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self owned
+lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self shared
+statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> @ program shared, store shared, outcome shared, published shared, oracles shared
 bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt> @ m shared, f shared, at owned
 row : Expr -> Span -> Stmt @ expr shared, at owned
@@ -40,7 +40,7 @@ block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> () @ body shared, name
 extent : &Block -> Span @ body shared
 row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> () @ row shared, names shared
 condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> () @ condition shared, body shared, names shared
-owned_blocks : &Expr -> Vec<&Block> @ e owned
+owned_blocks : &Expr -> Vec<&Block> @ e shared
 bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> () @ e shared, names shared
 mark_tail : &mut FnDecl -> &Rewrites -> () @ f shared, plan shared
 mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! mut ? @ clause shared, head shared, plan shared

@@ -14,13 +14,13 @@ main =
   sizes = vec![1, 2, 3]
   ready = matches!(Some(3), Some(n) if n > 2)
   braced = format! { "{}{}", 4, 5 }
-  n = .len sizes
-  m = .len braced
+  n = sizes.len ()
+  m = braced.len ()
   println! \-> "#{n} #{ready} #{m}"
 
   -- An item, which `\->` cannot carry because an argument is an expression.
   thread_local! { static MODE: std::cell::Cell<u8> = const { std::cell::Cell::new(7) }; }
-  mode = .get MODE
+  mode = MODE.get ()
   println! \-> "#{mode}"
 
   -- The indented form becomes `format! { … }`, its comment kept.
@@ -29,6 +29,6 @@ main =
     "{}-{}",
     6,
     7
-  k = .len indented
+  k = indented.len ()
   println! \-> "#{k}"
   ()

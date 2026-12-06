@@ -16,46 +16,46 @@ instance (Cursor 'a)
   pos self = self.pos
 
   export(crate) is_eof : &self -> bool
-  is_eof self = self.pos >= .len self.src
+  is_eof self = self.pos >= self.src.len ()
 
   export(crate) peek : &self -> Option<char>
-  peek self = ((self.src.get (self.pos .. .len self.src)).unwrap_or "").chars ().next ()
+  peek self = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
 
   export(crate) peek_at : usize -> &self -> Option<char>
-  peek_at n self = ((self.src.get (self.pos .. .len self.src)).unwrap_or "").chars ().nth n
+  peek_at n self = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n
 
   export(crate) starts_with : &str -> &self -> bool
-  starts_with s self = ((self.src.get (self.pos .. .len self.src)).unwrap_or "").starts_with s
+  starts_with s self = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").starts_with s
 
   export(crate) rest : &self -> &'a str
-  rest self = (self.src.get (self.pos .. .len self.src)).unwrap_or ""
+  rest self = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
 
   export(crate) bump : &mut self -> Option<char>
   bump self =
-    ch = (.peek self)?
-    self.pos += .len_utf8 ch
+    ch = self.peek ()?
+    self.pos += ch.len_utf8 ()
     Some ch
 
   export(crate) eat : &str -> &mut self -> bool
   eat s self =
-    if !.starts_with s self
+    if !self.starts_with s
       return false
-    for _step in 0 .. .count (.chars s)
-      .bump self
+    for _step in 0..s.chars ().count ()
+      self.bump ()
     true
 
   export(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
   eat_while pred self =
     start = self.pos
-    while .is_some_and (&pred) (.peek self)
-      .bump self
+    while self.peek ().is_some_and (&pred)
+      self.bump ()
     (start, self.pos)
 
   export(crate) eat_spaces : &mut self -> usize
   eat_spaces self =
     mut n = 0
-    while .peek self == Some ' '
-      .bump self
+    while self.peek () == Some ' '
+      self.bump ()
       n += 1
     n
 
@@ -72,26 +72,26 @@ instance (Cursor 'a)
 
 test "eat matches only an exact prefix"
   mut c = Cursor::new "...x"
-  assert! \-> !.eat "..=" c
-  assert! \-> .eat "..." c
-  assert_eq! \-> .peek c \-> Some 'x'
+  assert! \-> !c.eat "..="
+  assert! \-> c.eat "..."
+  assert_eq! \-> c.peek () \-> Some 'x'
 
 test "eat while returns the consumed span"
   mut c = Cursor::new "abc123"
-  span = .eat_while (\ch -> .is_ascii_alphabetic ch) c
+  span = c.eat_while (\ch -> ch.is_ascii_alphabetic ())
   assert_eq! \-> span \-> (0, 3)
-  assert_eq! \-> .slice span c \-> "abc"
+  assert_eq! \-> c.slice span \-> "abc"
 
 test "mark and reset restore the position"
   mut c = Cursor::new "a\nb"
-  mark = .mark c
+  mark = c.mark ()
   c.bump ()
   c.bump ()
-  assert_eq! \-> .pos c \-> 2
+  assert_eq! \-> c.pos () \-> 2
   c.reset_to mark
-  assert_eq! \-> .pos c \-> 0
+  assert_eq! \-> c.pos () \-> 0
 
 test "bump advances by the encoded width"
   mut c = Cursor::new "é x"
-  assert_eq! \-> .bump c \-> Some 'é'
-  assert_eq! \-> .pos c \-> 2
+  assert_eq! \-> c.bump () \-> Some 'é'
+  assert_eq! \-> c.pos () \-> 2

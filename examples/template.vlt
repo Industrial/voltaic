@@ -22,7 +22,7 @@ deriving template Forward
 deriving template Zeroed
   instance Target
     export zero : Self
-    zero = Target (Default::default ())
+    zero = Target $ Default::default ()
 
 newtype Meters = Meters f64
   deriving (Debug, Clone, Copy, PartialEq, Forward, Zeroed)
@@ -68,16 +68,16 @@ one_pair pair = format! \-> "#{pair.0}=#{pair.1}"
 
 zip_pairs : &[&str] -> &[u32] -> String
 zip_pairs names values =
-  paired = .zip (.iter values) (.iter names)
+  paired = names.iter ().zip (values.iter ())
   pairs : Vec<String> = paired
     |> .map one_pair
     |> .collect
-  .join ", " pairs
+  pairs.join ", "
 
 export main : ()
 main =
   width = Meters 2.5
-  name = Label (.to_string "hallway")
+  name = Label $ "hallway".to_string ()
   -- `Display` from the template and `Debug` from Rust's own derive, out of the
   -- same `deriving` list — which is the property §1.3 asked for: a template is
   -- a name in that list and nothing else.

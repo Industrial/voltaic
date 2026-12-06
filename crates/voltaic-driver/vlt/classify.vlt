@@ -74,8 +74,8 @@ at_start into needle construct kind = at into needle construct kind Position::At
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> ()
 at into needle construct kind position =
   into.push (Marker {
-    needle = .to_string needle,
-    construct = .to_string construct,
+    needle = needle.to_string (),
+    construct = construct.to_string (),
     kind,
     position,
   })
@@ -103,17 +103,17 @@ classify source =
   table = markers ()
   mut findings = Vec::new ()
   mut worst = Class::Auto
-  for pair in .enumerate (.lines source)
+  for pair in source.lines ().enumerate ()
     text = pair.1
     if is_comment text
       continue
-    for marker in .iter table
+    for marker in table.iter ()
       if hits text marker
         if marker.kind > worst
           worst := marker.kind
         findings.push (Finding {
           line = pair.0 + 1,
-          construct = .clone marker.construct,
+          construct = marker.construct.clone (),
           kind = marker.kind,
         })
   Verdict {
@@ -123,10 +123,10 @@ classify source =
 
 export hits : &str -> &Marker -> bool
 hits text marker =
-  needle = .as_str marker.needle
+  needle = marker.needle.as_str ()
   case marker.position of
     Position::AtEnd ->
-      .ends_with needle (.trim_end text) && mentions text needle
+      text.trim_end ().ends_with needle && mentions text needle
     Position::AtStart ->
       opens_a_statement text needle
     Position::Anywhere ->
@@ -134,36 +134,36 @@ hits text marker =
 
 export opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =
-  needle = .trim raw
-  body = .trim_start text
-  if !.starts_with needle body
+  needle = raw.trim ()
+  body = text.trim_start ()
+  if !body.starts_with needle
     return false
-  start = .len needle
-  end = .len body
+  start = needle.len ()
+  end = body.len ()
   start >= end || !is_word_byte (&body[start..start + 1])
 
 export mentions : &str -> &str -> bool
 mentions text raw =
   if !is_word raw
-    return .contains raw text
-  needle = .trim raw
-  for hit in .match_indices needle text
+    return text.contains raw
+  needle = raw.trim ()
+  for hit in text.match_indices needle
     start = hit.0
-    end = start + .len needle
+    end = start + needle.len ()
     before_ok = start == 0 || !is_word_byte (&text[start - 1..start])
-    after_ok = end >= .len text || !is_word_byte (&text[end..end + 1])
+    after_ok = end >= text.len () || !is_word_byte (&text[end..end + 1])
     if before_ok && after_ok
       return true
   false
 
 is_word : &str -> bool
-is_word needle = .all (\c -> c == '_' || char::is_alphanumeric c || c == ' ') (.chars (.trim needle))
+is_word needle = needle.trim ().chars ().all (\c -> c == '_' || char::is_alphanumeric c || c == ' ')
 
 is_word_byte : &str -> bool
-is_word_byte held = .any (\c -> c == '_' || char::is_alphanumeric c) (.chars held)
+is_word_byte held = held.chars ().any (\c -> c == '_' || char::is_alphanumeric c)
 
 is_comment : &str -> bool
-is_comment text = .starts_with "--" (.trim_start text)
+is_comment text = text.trim_start ().starts_with "--"
 
 export data Tally {
   export files usize,
@@ -181,15 +181,15 @@ instance Tally
   export record : Class -> &mut self -> ()
   record kind self =
     self.files += 1
-    counter = .or_insert 0 (.entry kind self.by_class)
+    counter = (self.by_class.entry kind).or_insert 0
     *counter += 1
     ()
 
   export count : Class -> &self -> usize
-  count kind self = (.copied (.get (&kind) self.by_class)).unwrap_or 0
+  count kind self = (self.by_class.get (&kind)).copied ().unwrap_or 0
 
   export blocking : &self -> usize
-  blocking self = .count Class::Manual self
+  blocking self = self.count Class::Manual
 
 test "a tail needle must end the line, because `do` introduces a block"
   assert_eq! \-> (classify "held = do\n").kind \-> Class::Manual
@@ -223,7 +223,7 @@ test "a file with nothing notable is auto"
 test "a pipeline is auto, because the rewrite is mechanical"
   found = classify "shown = value |> .to_string\n"
   assert_eq! \-> found.kind \-> Class::Auto
-  assert_eq! \-> .len (.of_class Class::Auto found) \-> 1
+  assert_eq! \-> (found.of_class Class::Auto).len () \-> 1
 
 test "a nested optional is manual, and doc 86 §5.6 is why"
   found = classify "held : Option<Option<u64>>\n"
@@ -232,7 +232,7 @@ test "a nested optional is manual, and doc 86 §5.6 is why"
 test "the worst class in a file is the file's class"
   found = classify "shown = value |> .to_string\nheld : Option<Option<u64>>\n"
   assert_eq! \-> found.kind \-> Class::Manual \-> "one manual construct makes the file manual"
-  assert_eq! \-> .len (.of_class Class::Auto found) \-> 1 \-> "the auto finding is still reported"
+  assert_eq! \-> (found.of_class Class::Auto).len () \-> 1 \-> "the auto finding is still reported"
 
 test "review sits between auto and manual"
   assert! \-> Class::Auto < Class::Review
@@ -241,7 +241,7 @@ test "review sits between auto and manual"
 test "a construct inside a comment is not a finding"
   found = classify "-- this names |> and Option<Option<u64>> and neither counts\ntwice : u64 -> u64\ntwice n = n + n\n"
   assert_eq! \-> found.kind \-> Class::Auto \-> "a comment is prose, not code"
-  assert! \-> .is_empty found.findings
+  assert! \-> found.findings.is_empty ()
 
 test "a finding carries its line, counting from one"
   found = classify "twice : u64 -> u64\ntwice n = n |> .count\n"
@@ -249,22 +249,22 @@ test "a finding carries its line, counting from one"
 
 test "a tally counts files per class and names the blocking number"
   mut tally = Tally::new ()
-  .record Class::Auto tally
-  .record Class::Auto tally
-  .record Class::Manual tally
+  tally.record Class::Auto
+  tally.record Class::Auto
+  tally.record Class::Manual
   assert_eq! \-> tally.files \-> 3
-  assert_eq! \-> .count Class::Auto tally \-> 2
-  assert_eq! \-> .count Class::Review tally \-> 0
-  assert_eq! \-> .blocking tally \-> 1 \-> "doc 89 milestone 17 asks this to reach zero"
+  assert_eq! \-> tally.count Class::Auto \-> 2
+  assert_eq! \-> tally.count Class::Review \-> 0
+  assert_eq! \-> tally.blocking () \-> 1 \-> "doc 89 milestone 17 asks this to reach zero"
 
 test "every marker names a construct, so a report can be read"
-  for marker in .iter (markers ())
-    assert! \-> !.is_empty marker.needle
-    assert! \-> !.is_empty marker.construct
+  for marker in (markers ()).iter ()
+    assert! \-> !marker.needle.is_empty ()
+    assert! \-> !marker.construct.is_empty ()
 
 test "the marker table covers all three classes"
   mut seen = Vec::new ()
-  for marker in .iter (markers ())
-    if !.contains (&marker.kind) seen
+  for marker in (markers ()).iter ()
+    if !seen.contains (&marker.kind)
       seen.push marker.kind
-  assert_eq! \-> .len seen \-> 3 \-> "a table missing a class would report that class as absent"
+  assert_eq! \-> seen.len () \-> 3 \-> "a table missing a class would report that class as absent"

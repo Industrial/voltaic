@@ -1,0 +1,12 @@
+-- F5 does not reach an operand: `a + g (h x)` keeps its parentheses, since
+-- `a + g $ h x` would apply `a + g` to `h x`.
+
+twice : i32 -> i32
+twice n = n * 2
+
+dollar_operand : i32 -> bool
+dollar_operand n =
+  added = n + twice (twice n)
+  compared = twice (n + 1) == 4
+  negated = -twice (twice n)
+  added > 0 && compared && negated < 0

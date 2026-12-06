@@ -30,6 +30,6 @@ main =
   println! \-> "#{pair:?}"
   println! \-> "#{(both (Some 3) (Some 'x')):?}"
   println! \-> "#{(both (Some 1u8) (Some 2u8)):?}"
-  done = .map_err errored (both (Ok 5) (Ok 6))
+  done = (both (Ok 5) (Ok 6)).map_err errored
   println! \-> "#{done:?}"
   ()

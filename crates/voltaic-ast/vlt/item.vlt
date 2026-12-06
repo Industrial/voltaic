@@ -389,7 +389,7 @@ export data Signature {
   deriving (Debug, Clone, PartialEq, Eq, Default)
 instance Signature
   export returns_unit : &self -> bool
-  returns_unit self = .is_none_or (\ret -> ret.text == "()") (.as_ref self.ret)
+  returns_unit self = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
 export data TestDecl {
   export description String,
@@ -417,35 +417,35 @@ export data TypeApp {
 instance TypeApp
   export rust_text : &self -> String
   rust_text self =
-    if .is_empty self.args
-      return .clone self.head.text
-    args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name (&a.text))).collect ()
+    if self.args.is_empty ()
+      return self.head.text.clone ()
+    args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
     format! \-> "#{self.head.text}<#{(.join ", " args)}>"
 
   export vars : &self -> Vec<&str>
   vars self =
     mut seen : Vec<&str> = Vec::new ()
     for a in &self.args
-      if TypeApp::is_var (&a.text) && !.contains (&.as_str a.text) seen
-        .push (&a.text) seen
+      if TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ())
+        seen.push (&a.text)
     seen
 
   export is_lifetime : &str -> bool
-  is_lifetime text = .starts_with '\'' text && text != "'static" && text != "'_"
+  is_lifetime text = text.starts_with '\'' && text != "'static" && text != "'_"
 
   export is_var : &str -> bool
   is_var text =
     if TypeApp::is_lifetime text
       return true
-    .is_some_and char::is_lowercase (.next (.chars text)) && !primitive_type text
+    text.chars ().next ().is_some_and char::is_lowercase && !primitive_type text
 
   export rust_name : &str -> String
   rust_name text =
-    if .starts_with '\'' text
-      return .to_string text
+    if text.starts_with '\''
+      return text.to_string ()
     if TypeApp::is_var text
-      return .to_uppercase text
-    .to_string text
+      return text.to_uppercase ()
+    text.to_string ()
 
 export data Visibility
   #[default]
@@ -461,10 +461,10 @@ instance Visibility
     Private ->
       String::new ()
     Public ->
-      .to_string "pub "
+      "pub ".to_string ()
     Crate ->
-      .to_string "pub(crate) "
+      "pub(crate) ".to_string ()
     Super ->
-      .to_string "pub(super) "
+      "pub(super) ".to_string ()
     In path ->
       format! \-> "pub(in #{path}) "

@@ -1,15 +1,15 @@
 f x
 f x
-f (g x)
+f $ g x
 x + 1
 x
 1 * 2 + 3
 (1 + 2) * 3
 1 - (2 - 3)
 1 - 2 - 3
-.len xs
-.len xs
-.fold 0 add xs
+xs.len ()
+xs.len ()
+xs.fold 0 add
 count : u64
 [1, 2, 3]
 (1, 2)
@@ -36,27 +36,27 @@ risky?
 [0; 4]
 f ()
 1 + 2 : u64
-f (\q -> q + 1)
+f $ \q -> q + 1
 f x
 move \x -> x + 1
-f (move \-> 1)
+f $ move \-> 1
 async move
   n + 1
 f (move \-> async move
   1)
 f (())
-.push (()) xs
+xs.push (())
 x? .len ()
 (x?)? .len ()
 (risky?)?
 t.0.0
 t.1.0
-.map (\() -> 1) xs
+xs.map (\() -> 1)
 assert_eq! \-> (env! \-> "CARGO_PKG_NAME") \-> "x"
 assert_eq! \-> (env! \-> "CARGO_PKG_NAME") \-> "x"
 (format! \-> "{}" \-> 1) + s
 s + (format! \-> "{}" \-> 1)
-.push_str (&format! \-> "{}" \-> 1) out
+out.push_str (&format! \-> "{}" \-> 1)
 (&format! \-> "{}" \-> 1) == s
-assert_eq! \-> f (&format! \-> "{}" \-> 1) \-> "\\-> 1"
+assert_eq! \-> (f $ &format! \-> "{}" \-> 1) \-> "\\-> 1"
 assert_eq! \-> (f $ vec! \-> 1) \-> 2

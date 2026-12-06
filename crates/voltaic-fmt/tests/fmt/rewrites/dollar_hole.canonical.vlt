@@ -1,0 +1,9 @@
+-- F5 does not reach an argument holding a `_` hole. The hole makes that
+-- argument a closure, and it stays bracketed so the closure's extent is the
+-- one the author wrote.
+
+add : i32 -> i32 -> i32
+add a b = a + b
+
+dollar_hole : Vec<i32> -> Option<fn(i32) -> i32>
+dollar_hole xs = Some (add 1 _)

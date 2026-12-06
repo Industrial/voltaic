@@ -14,23 +14,23 @@ instance Monad Option
   bind m f = f m?
 
 lowered : u8 -> Option<u8>
-lowered n = .checked_sub 1 n
+lowered n = n.checked_sub 1
 
 twice : Option<u8> -> Option<u8>
 twice m = bind m lowered
 
 stepped : Option<u8> -> Option<u8>
-stepped m = bind m (\n -> .checked_add 1 n)
+stepped m = bind m (\n -> n.checked_add 1)
 
 present : Option<u8> -> bool
 present m =
   found = bind m lowered
-  .is_some found
+  found.is_some ()
 
 larger : Option<u8> -> Option<u8> -> bool
 larger m limit =
-  kept = bind m (\n -> .filter (\l -> n > *l) limit)
-  .is_some kept
+  kept = bind m (\n -> limit.filter (\l -> n > *l))
+  kept.is_some ()
 
 again : Monad m => m<a> -> impl FnOnce(a) -> m<b> -> m<b>
 again m f = bind m f

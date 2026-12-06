@@ -37,13 +37,13 @@ module inner
 -- bound by a `where` local first: `.len` over an ascription block would put a
 -- brace in a method chain's receiver, which rustfmt reformats.
 sizes : usize
-sizes = .len a + .len b
+sizes = a.len () + b.len ()
   where
     a = HashMap::new () : HashMap<String, u32>
     b = Sorted::new () : Sorted<String, u32>
 
 write_ok : &mut String -> fmt::Result
-write_ok s = .write_str "ok" s
+write_ok s = s.write_str "ok"
 
 main : ()
 main =

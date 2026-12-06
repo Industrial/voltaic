@@ -60,7 +60,7 @@ instance Tally Counter
     value = n,
   }
   label : &self -> String
-  label self = .to_string self.value
+  label self = self.value.to_string ()
 
 -- A class with a parameter of its own, which is `trait From<T>`'s shape and
 -- was unreachable until plan 67: the one slot a class head had was spent on
@@ -87,7 +87,7 @@ main =
   -- The associated function, through the type.
   mut c = Counter::start 3
   println! \-> "#{(.current c)}"
-  .bump c
+  c.bump ()
   println! \-> "#{(.current c)}"
   println! \-> "#{(.plus 10 c)}"
   println! \-> "#{(.minus 1 c)}"

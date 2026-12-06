@@ -19,7 +19,7 @@ both ma mb = do
 
 apply : u8 -> Option<u8>
 apply x =
-  pure = \v -> Some (v + 100)
+  pure = \v -> Some $ v + 100
   pure x
 
 paired : Option<(u8, u8)>

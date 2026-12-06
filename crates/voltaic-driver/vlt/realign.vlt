@@ -15,10 +15,10 @@ data Mark {
 marks : &str -> Vec<Mark>
 marks text =
   mut found = Vec::new ()
-  for numbered in .enumerate (.lines text)
+  for numbered in text.lines ().enumerate ()
     line = numbered.0 + 1
-    for indexed in .enumerate (.chars numbered.1)
-      if !.is_whitespace indexed.1
+    for indexed in numbered.1.chars ().enumerate ()
+      if !indexed.1.is_whitespace ()
         found.push (Mark {
           ch = indexed.1,
           line,
@@ -30,8 +30,8 @@ agree : &[Mark] -> usize -> &[Mark] -> usize -> bool
 agree old i new j =
   mut k = 0
   while k < AGREE
-    if i + k >= .len old || j + k >= .len new
-      return i + k >= .len old && j + k >= .len new
+    if i + k >= old.len () || j + k >= new.len ()
+      return i + k >= old.len () && j + k >= new.len ()
     if old[i + k].ch != new[j + k].ch
       return false
     k += 1
@@ -53,7 +53,7 @@ resync old i new j =
 shifted : &SourceMap -> Option<(usize, usize, usize)> -> Option<Origin>
 shifted map entry =
   aligned = entry?
-  found = (.origin aligned.0 map)?
+  found = (map.origin aligned.0)?
   gen_col = if aligned.2 + found.gen_col > aligned.1
     aligned.2 + found.gen_col - aligned.1
   else
@@ -67,17 +67,17 @@ shifted map entry =
 
 export realign : &str -> &str -> &str -> Option<String>
 realign before after map =
-  parsed = (.ok (voltaic_diag::parse_map map))?
+  parsed = (voltaic_diag::parse_map map).ok ()?
   old = marks before
   new = marks after
   mut first : Vec<Option<(usize, usize, usize)>> = Vec::new ()
   mut i = 0
   mut j = 0
-  while i < .len old && j < .len new
+  while i < old.len () && j < new.len ()
     if old[i].ch == new[j].ch
       line = new[j].line
-      if line > .len first
-        while .len first + 1 < line
+      if line > first.len ()
+        while first.len () + 1 < line
           first.push None
         first.push (Some (old[i].line, old[i].col, new[j].col))
       i += 1
@@ -90,11 +90,11 @@ realign before after map =
         None ->
           i += 1
           j += 1
-  lines = .count (.lines after)
-  while .len first < lines
+  lines = after.lines ().count ()
+  while first.len () < lines
     first.push None
   origins : Vec<Option<Origin>> = (first.into_iter ().map (\entry -> shifted (&parsed) entry)).collect ()
-  Some (voltaic_diag::render_map (&SourceMap::new (.clone parsed.source_path) origins))
+  Some $ voltaic_diag::render_map $ &SourceMap::new (parsed.source_path.clone ()) origins
 
 #[cfg(test)]
 sample_before : &'static str
@@ -110,11 +110,11 @@ sample_map = "voltaic-map 2 a.vlt\n1 1 1 1\n2 4 1 1\n"
 
 test "a line split by the formatter keeps its source line"
   found = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) (sample_map ())
-  parsed = .expect "the result parses" $ voltaic_diag::parse_map (&found)
-  assert_eq! \-> .len parsed \-> 4
-  assert_eq! \-> .resolve 1 1 parsed \-> Some (1, 1)
-  assert_eq! \-> .map (\o -> o.src_line) (.origin 2 parsed) \-> Some 1
-  assert_eq! \-> .resolve 4 1 parsed \-> Some (4, 1)
+  parsed = .expect "the result parses" $ voltaic_diag::parse_map $ &found
+  assert_eq! \-> parsed.len () \-> 4
+  assert_eq! \-> parsed.resolve 1 1 \-> Some (1, 1)
+  assert_eq! \-> (parsed.origin 2).map (\o -> o.src_line) \-> Some 1
+  assert_eq! \-> parsed.resolve 4 1 \-> Some (4, 1)
 
 test "an unformatted text keeps its map"
   found = .expect "the map parses" $ realign (sample_before ()) (sample_before ()) (sample_map ())
@@ -123,8 +123,8 @@ test "an unformatted text keeps its map"
 test "a synthetic line stays synthetic"
   synthetic = "voltaic-map 1 a.vlt\n1 -\n2 4 1 1\n"
   found = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) synthetic
-  parsed = .expect "the result parses" $ voltaic_diag::parse_map (&found)
-  assert_eq! \-> .synthetic_lines parsed \-> vec! \-> 1 \-> 2 \-> 3
+  parsed = .expect "the result parses" $ voltaic_diag::parse_map $ &found
+  assert_eq! \-> parsed.synthetic_lines () \-> vec! \-> 1 \-> 2 \-> 3
 
 test "an inserted comma does not lose the alignment"
   old = "f(a,\n  b)\ng()\n"

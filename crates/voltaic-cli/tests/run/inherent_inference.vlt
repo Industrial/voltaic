@@ -48,7 +48,7 @@ main =
   mut c = Counter {
     value = 1,
   }
-  .bump (&mut c)
+  (&mut c).bump ()
   println! \-> "#{.current (&c)}"
   println! \-> "#{.plus 10 (&c)}"
   ()

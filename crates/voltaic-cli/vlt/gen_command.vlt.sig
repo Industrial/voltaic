@@ -3,7 +3,7 @@ parse_gen_args : &[String] -> Result<GenArgs, String> ! fail String @ args share
 gen_command : &[String] -> Result<(), String> ! fail String + io @ args shared
 summary : Tally -> bool -> Result<(), String> ! fail String + io @ tally shared, check shared
 jobs : &GenArgs -> Result<Vec<Job>, String> ! fail String @ parsed shared
-workspace_jobs : &Path -> Result<Vec<Job>, String> ! fail String @ root owned
+workspace_jobs : &Path -> Result<Vec<Job>, String> ! fail String @ root shared
 shown_under : &Path -> Option<&Path> -> String @ source shared, base shared
 write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ target shared, emitted shared, rustfmt shared, check owned, tally owned
 settle : &Path -> &str -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ target shared, content shared, check shared, tally unique

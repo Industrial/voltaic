@@ -3,10 +3,25 @@ expr_text : &Expr -> u8 -> usize -> &str -> String @ expr owned, required owned,
 argument : &Expr -> usize -> &str -> String @ expr owned, indent owned, source owned
 is_unit : &Expr -> bool @ expr shared
 stands_alone : &Expr -> bool @ expr shared
-can_drop_paren : &Expr -> u8 -> bool ! none @ inner owned, required shared
+opens_a_chain : &Expr -> bool @ expr shared
+can_drop_paren : &Expr -> u8 -> bool ! none @ inner shared, required shared
 comma_list : &[Expr] -> usize -> &str -> String @ items shared, indent shared, source shared
 comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String @ element shared, qualifiers shared, indent shared, source shared
+above_bitor : u8
+list_text : &[Expr] -> usize -> &str -> String @ items shared, indent shared, source shared
 dollar_text : &Expr -> &Expr -> usize -> &str -> String @ callee shared, arg shared, indent shared, source shared
+head_text : &Expr -> usize -> &str -> String @ expr owned, indent owned, source owned
+function_text : &Expr -> u8 -> usize -> &str -> Option<String> ! none @ expr shared, required shared, indent shared, source shared
+method_parts : &Expr -> Option<(&Ident, &[Expr])> ! none @ expr shared
+receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])> ! none @ expr shared
+receiver_first_text : &Expr -> usize -> &str -> String @ expr owned, indent owned, source owned
+is_hole : &Expr -> bool @ expr shared
+leads_a_chain : &Expr -> bool @ expr shared
+takes_a_dollar : &Expr -> &[Expr] -> bool @ callee shared, args shared
+is_compound : &Expr -> bool @ expr shared
+section_operand : BinaryOp -> &Expr -> usize -> &str -> String ! none @ op shared, operand owned, indent owned, source owned
+is_compose : BinaryOp -> bool @ op shared
+unparen : &Expr -> &Expr @ expr shared
 field_callee_text : &Expr -> usize -> &str -> Option<String> ! none @ callee shared, indent shared, source shared
 field_read : &Expr -> bool @ expr shared
 lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String @ params shared, body shared, is_move shared, indent shared, source shared
@@ -16,6 +31,7 @@ stored : &Expr -> String @ expr shared
 macro_call_text : &str -> &[Expr] -> usize -> &str -> String @ name shared, args shared, indent shared, source shared
 operand : &Expr -> u8 -> usize -> &str -> String @ expr owned, required owned, indent owned, source owned
 pipeline_text : &Expr -> &Expr -> usize -> &str -> String @ lhs shared, rhs shared, indent shared, source shared
+stage_text : &Expr -> u8 -> usize -> &str -> String ! none @ stage shared, required shared, indent shared, source shared
 power_of : &Expr -> Option<u8> ! none @ expr shared
 reaches_right : &Expr -> bool @ expr shared
 open_on_the_right : &Expr -> bool @ expr owned

@@ -11,7 +11,7 @@ rust_text : TypeApp -> String @ self shared
 vars : TypeApp -> Vec<&str> @ self shared
 is_lifetime : &str -> bool @ text shared
 is_var : &str -> bool @ text shared
-rust_name : &str -> String @ text owned
+rust_name : &str -> String @ text shared
 rust_text : Visibility -> String @ self shared
 Program.items field
 Program.span field

@@ -34,24 +34,24 @@ value expr scope indent = case expr of
   Expr::StrLit { value = held, .. } ->
     string_literal held
   Expr::Bool { value = held, .. } ->
-    Ok (.to_string held)
+    Ok $ held.to_string ()
   Expr::Char { value = held, .. } ->
-    character (*held)
+    character $ *held
   Expr::Unit { .. } ->
-    Ok (String::from "()")
+    Ok $ String::from "()"
   Expr::Paren { inner, .. } ->
     value inner scope indent
   Expr::Tuple { items, .. } ->
     parts = (values items scope indent)?
-    Ok (format! \-> "(#{(.join ", " parts)})")
+    Ok $ format! \-> "(#{(.join ", " parts)})"
   Expr::List { items, .. } ->
     parts = (values items scope indent)?
-    Ok (format! \-> "[#{(.join ", " parts)}]")
+    Ok $ format! \-> "[#{(.join ", " parts)}]"
   Expr::Field { recv, name, .. } ->
     base = (value recv scope indent)?
-    Ok (format! \-> "#{(argument (&base))}.#{(member (&name.text))}")
+    Ok $ format! \-> "#{(argument (&base))}.#{(member (&name.text))}"
   Expr::SelfField { name, .. } ->
-    Ok (format! \-> "self.#{(member (&name.text))}")
+    Ok $ format! \-> "self.#{(member (&name.text))}"
   Expr::Index { recv, index, .. } ->
     index_value recv index scope indent
   Expr::Call { callee, args, .. } ->
@@ -63,7 +63,7 @@ value expr scope indent = case expr of
   Expr::Unary { op, operand, .. } ->
     unary_value (*op) operand scope indent
   Expr::If { condition, then_block, r#otherwise, .. } ->
-    if_text condition then_block (.as_ref r#otherwise) scope indent false
+    if_text condition then_block (r#otherwise.as_ref ()) scope indent false
   Expr::Case { scrutinee, arms, .. } ->
     case_text scrutinee arms scope indent false
   Expr::Block { body, .. } ->
@@ -73,36 +73,36 @@ value expr scope indent = case expr of
   Expr::Ascribe { inner, ty, .. } ->
     held = (value inner scope indent)?
     shown = (lean_type (&ty.text) scope)?
-    Ok (format! \-> "(#{held} : #{shown})")
+    Ok $ format! \-> "(#{held} : #{shown})"
   Expr::Record { head, fields, base, .. } ->
-    record_value head fields (.is_some base) scope indent
+    record_value head fields (base.is_some ()) scope indent
   other ->
-    Err (unsupported other)
+    Err $ unsupported other
 
 export tail : &Expr -> &Scope -> usize -> bool -> Result<String, String>
 tail expr scope indent wrap = case expr of
   Expr::Paren { inner, .. } ->
     tail inner scope indent wrap
   Expr::If { condition, then_block, r#otherwise, .. } ->
-    if_text condition then_block (.as_ref r#otherwise) scope indent true
+    if_text condition then_block (r#otherwise.as_ref ()) scope indent true
   Expr::Case { scrutinee, arms, .. } ->
     case_text scrutinee arms scope indent true
   Expr::Block { body, .. } ->
     lines = (block_lines body scope indent (Some wrap))?
-    Ok (String::from (.trim_start lines))
+    Ok $ String::from $ lines.trim_start ()
   other ->
     text = (value other scope indent)?
     if wrap
-      Ok (returned (&text))
+      Ok $ returned $ &text
     else
       Ok text
 
 export block_lines : &Block -> &Scope -> usize -> Option<bool> -> Result<String, String>
 block_lines block scope indent ending =
-  pad = .repeat indent "  "
-  count = .len block.stmts
+  pad = "  ".repeat indent
+  count = block.stmts.len ()
   if count == 0
-    return Err (String::from "an empty block has no model")
+    return Err $ String::from "an empty block has no model"
   mut lines : Vec<String> = Vec::new ()
   for pair in block.stmts.iter ().enumerate ()
     held = &pair.1.expr
@@ -110,8 +110,8 @@ block_lines block scope indent ending =
       (statement held scope indent)?
     else
       (closing held scope indent ending)?
-    .push (format! \-> "#{pad}#{(unwrapped (&line))}") lines
-  Ok (.join "\n" lines)
+    lines.push (format! \-> "#{pad}#{(unwrapped (&line))}")
+  Ok $ lines.join "\n"
 
 closing : &Expr -> &Scope -> usize -> Option<bool> -> Result<String, String>
 closing expr scope indent ending = case ending of
@@ -125,14 +125,14 @@ statement expr scope indent = case expr of
   Expr::Binding binding ->
     binding_line binding scope indent
   _ ->
-    Err (String::from "a statement that is not a binding has no model")
+    Err $ String::from "a statement that is not a binding has no model"
 
 binding_line : &Binding -> &Scope -> usize -> Result<String, String>
 binding_line binding scope indent =
   if binding.is_mut
-    return Err (String::from "a `mut` binding has no model")
-  if .is_some binding.r#otherwise
-    return Err (String::from "a binding with an `else` has no model")
+    return Err $ String::from "a `mut` binding has no model"
+  if binding.r#otherwise.is_some ()
+    return Err $ String::from "a binding with an `else` has no model"
   name = (pattern_text (&binding.pattern) scope false)?
   held = (value (&binding.value) scope indent)?
   typed = case &binding.ty of
@@ -141,29 +141,29 @@ binding_line binding scope indent =
       format! \-> " : #{shown}"
     None ->
       String::new ()
-  case enclosed_action (&held) of
+  case enclosed_action $ &held of
     Some action ->
-      Ok (format! \-> "let #{name}#{typed} ← #{(unwrapped (&action))}")
+      Ok $ format! \-> "let #{name}#{typed} ← #{(unwrapped (&action))}"
     None ->
-      Ok (format! \-> "let #{name}#{typed} := #{(unwrapped (&held))}")
+      Ok $ format! \-> "let #{name}#{typed} := #{(unwrapped (&held))}"
 
 block_value : &Block -> &Scope -> usize -> Result<String, String>
 block_value block scope indent =
   plain = (block_lines block scope (indent + 1) None)?
   if !effectful (&plain)
-    return Ok (format! \-> "(\n#{plain})")
+    return Ok $ format! \-> "(\n#{plain})"
   lines = (block_lines block scope (indent + 1) (Some true))?
-  Ok (format! \-> "(← (do\n#{lines}))")
+  Ok $ format! \-> "(← (do\n#{lines}))"
 
 if_text : &Condition -> &Block -> Option<&Block> -> &Scope -> usize -> bool -> Result<String, String>
 if_text condition then_block otherwise scope indent ending =
   check = (condition_value condition scope indent)?
-  other = (.ok_or (String::from "an `if` with no `else` has no model") otherwise)?
-  pad = .repeat indent "  "
+  other = (otherwise.ok_or (String::from "an `if` with no `else` has no model"))?
+  pad = "  ".repeat indent
   yes = (block_lines then_block scope (indent + 1) None)?
   no = (block_lines other scope (indent + 1) None)?
   if !ending && !effectful (&yes) && !effectful (&no)
-    return Ok (format! \-> "(if #{check} then\n#{yes}\n#{pad}else\n#{no})")
+    return Ok $ format! \-> "(if #{check} then\n#{yes}\n#{pad}else\n#{no})"
   wrap = !ending || !scope.short
   yes_run = (block_lines then_block scope (indent + 1) (Some wrap))?
   no_run = (block_lines other scope (indent + 1) (Some wrap))?
@@ -171,45 +171,45 @@ if_text condition then_block otherwise scope indent ending =
   if ending
     Ok body
   else
-    Ok (format! \-> "(← (#{body}))")
+    Ok $ format! \-> "(← (#{body}))"
 
 condition_value : &Condition -> &Scope -> usize -> Result<String, String>
-condition_value condition scope indent = case .as_slice condition.operands of
+condition_value condition scope indent = case condition.operands.as_slice () of
   [ConditionOperand::Expr held] ->
     value held scope indent
   _ ->
-    Err (String::from "a condition that matches a pattern has no model")
+    Err $ String::from "a condition that matches a pattern has no model"
 
 case_text : &Expr -> &[CaseArm] -> &Scope -> usize -> bool -> Result<String, String>
 case_text scrutinee arms scope indent ending =
   subject = (value scrutinee scope indent)?
   plain = (arm_lines arms scope indent None)?
   if !ending && !effectful (&plain)
-    return Ok (format! \-> "(match #{subject} with#{plain})")
+    return Ok $ format! \-> "(match #{subject} with#{plain})"
   wrap = !ending || !scope.short
   run = (arm_lines arms scope indent (Some wrap))?
   body = format! \-> "match #{subject} with#{run}"
   if ending
     Ok body
   else
-    Ok (format! \-> "(← (#{body}))")
+    Ok $ format! \-> "(← (#{body}))"
 
 arm_lines : &[CaseArm] -> &Scope -> usize -> Option<bool> -> Result<String, String>
 arm_lines arms scope indent ending =
-  pad = .repeat (indent + 1) "  "
-  deep = .repeat (indent + 2) "  "
+  pad = "  ".repeat (indent + 1)
+  deep = "  ".repeat (indent + 2)
   mut out = String::new ()
   for arm in arms
-    if .is_some arm.r#guard
-      return Err (String::from "a guarded arm has no model")
+    if arm.r#guard.is_some ()
+      return Err $ String::from "a guarded arm has no model"
     shape = (pattern_text (&arm.pattern) scope true)?
     case ending of
       Some wrap ->
         body = (tail (&arm.body) scope (indent + 2) wrap)?
-        .push_str (&format! \-> "\n#{pad}| #{shape} => do\n#{deep}#{(unwrapped (&body))}") out
+        out.push_str (&format! \-> "\n#{pad}| #{shape} => do\n#{deep}#{(unwrapped (&body))}")
       None ->
         body = (value (&arm.body) scope (indent + 2))?
-        .push_str (&format! \-> "\n#{pad}| #{shape} => #{(unwrapped (&body))}") out
+        out.push_str (&format! \-> "\n#{pad}| #{shape} => #{(unwrapped (&body))}")
   Ok out
 
 values : &[Expr] -> &Scope -> usize -> Result<Vec<String>, String>
@@ -217,50 +217,50 @@ values items scope indent =
   mut parts : Vec<String> = Vec::new ()
   for item in items
     part = (value item scope indent)?
-    .push part parts
+    parts.push part
   Ok parts
 
 identifier : &str -> &Scope -> Result<String, String>
 identifier name scope =
-  if .constructor name scope is Some found
+  if scope.constructor name is Some found
     return Ok found
-  if .is_some_and char::is_uppercase (.next (.chars name)) && !.knows_function name scope
-    return Err (format! \-> "name `#{name}` has no model")
-  Ok (lean_name name)
+  if name.chars ().next ().is_some_and char::is_uppercase && !scope.knows_function name
+    return Err $ format! \-> "name `#{name}` has no model"
+  Ok $ lean_name name
 
 path_value : &str -> &Scope -> Result<String, String>
-path_value text scope = case .constructor text scope of
+path_value text scope = case scope.constructor text of
   Some found ->
     Ok found
   None ->
-    Err (format! \-> "path `#{text}` has no model")
+    Err $ format! \-> "path `#{text}` has no model"
 
 number : &str -> Result<String, String>
 number text =
-  if !.is_empty text && .all (\c -> .is_ascii_digit c) (.chars text)
-    Ok (.to_string text)
+  if !text.is_empty () && text.chars ().all (\c -> c.is_ascii_digit ())
+    Ok $ text.to_string ()
   else
-    Err (format! \-> "number `#{text}` has no model")
+    Err $ format! \-> "number `#{text}` has no model"
 
 string_literal : &str -> Result<String, String>
 string_literal text =
-  if !.starts_with '"' text
-    return Err (String::from "a raw string has no model")
-  if .contains "\\u" text || .contains "\\0" text
-    return Err (String::from "a string escape Lean does not share has no model")
-  Ok (.to_string text)
+  if !text.starts_with '"'
+    return Err $ String::from "a raw string has no model"
+  if text.contains "\\u" || text.contains "\\0"
+    return Err $ String::from "a string escape Lean does not share has no model"
+  Ok $ text.to_string ()
 
 character : char -> Result<String, String>
 character c =
   if c == '\n'
-    return Ok (String::from "'\\n'")
-  if .is_ascii_alphanumeric c || c == ' ' || c == '_' || c == '-' || c == '.' || c == ',' || c == ':'
-    return Ok (format! \-> "'#{c}'")
-  Err (format! \-> "character `#{c}` has no model")
+    return Ok $ String::from "'\\n'"
+  if c.is_ascii_alphanumeric () || c == ' ' || c == '_' || c == '-' || c == '.' || c == ',' || c == ':'
+    return Ok $ format! \-> "'#{c}'"
+  Err $ format! \-> "character `#{c}` has no model"
 
 member : &str -> String
 member name =
-  parsed : Result<usize, _> = .parse name
+  parsed : Result<usize, _> = name.parse ()
   case parsed of
     Ok position ->
       (position + 1).to_string ()
@@ -270,19 +270,19 @@ member name =
 index_value : &Expr -> &Expr -> &Scope -> usize -> Result<String, String>
 index_value recv index scope indent =
   if scope.short
-    return Err (String::from "mixes `?` with indexing that can panic")
+    return Err $ String::from "mixes `?` with indexing that can panic"
   base = (value recv scope indent)?
   at = (value index scope indent)?
-  Ok (format! \-> "(← Voltaic.index #{(argument (&base))} #{(argument (&at))})")
+  Ok $ format! \-> "(← Voltaic.index #{(argument (&base))} #{(argument (&at))})"
 
 call_value : &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String>
 call_value callee args scope indent = case callee of
   Expr::MethodRef { name, .. } ->
-    case .split_last args of
+    case args.split_last () of
       Some pair ->
         method_value (&name.text) pair.0 pair.1 scope indent
       None ->
-        Err (String::from "a method called with no receiver has no model")
+        Err $ String::from "a method called with no receiver has no model"
   Expr::Ident ident ->
     named_call (&ident.text) args scope indent
   Expr::Path { text, .. } ->
@@ -290,32 +290,32 @@ call_value callee args scope indent = case callee of
   Expr::SelfType { name, .. } ->
     named_call (&format! \-> "Self::#{name.text}") args scope indent
   _ ->
-    Err (String::from "a call to a computed function has no model")
+    Err $ String::from "a call to a computed function has no model"
 
 named_call : &str -> &[Expr] -> &Scope -> usize -> Result<String, String>
 named_call name args scope indent =
   parts = (values (real_arguments args) scope indent)?
-  if .constructor name scope is Some found
-    return Ok (applied (&found) (&parts))
-  target = (.ok_or (format! \-> "calls `#{name}`, which has no model") (.function name scope))?
+  if scope.constructor name is Some found
+    return Ok $ applied (&found) (&parts)
+  target = ((scope.function name).ok_or (format! \-> "calls `#{name}`, which has no model"))?
   invoke (&target) (&parts) scope
 
 invoke : &str -> &[String] -> &Scope -> Result<String, String>
 invoke target parts scope =
-  if .is_current target scope
-    return Err (String::from "a recursive function has no model")
+  if scope.is_current target
+    return Err $ String::from "a recursive function has no model"
   text = applied (&lean_path target) parts
-  if !.is_fallible target scope
+  if !scope.is_fallible target
     return Ok text
   if scope.short
-    return Err (String::from "mixes `?` with a call that can panic")
-  bare = .unwrap_or (.as_str text) (.and_then (\rest -> .strip_suffix ')' rest) (.strip_prefix '(' text))
-  Ok (format! \-> "(← #{bare})")
+    return Err $ String::from "mixes `?` with a call that can panic"
+  bare = ((text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')')).unwrap_or (text.as_str ())
+  Ok $ format! \-> "(← #{bare})"
 
 real_arguments : &[Expr] -> &[Expr]
 real_arguments args = case args of
   [Expr::Unit { .. }] ->
-    (.split_at 0 args).0
+    (args.split_at 0).0
   other ->
     other
 
@@ -323,42 +323,42 @@ method_value : &str -> &Expr -> &[Expr] -> &Scope -> usize -> Result<String, Str
 method_value name recv args scope indent =
   subject = (value recv scope indent)?
   rest = (values (real_arguments args) scope indent)?
-  owners = .method_owners name scope
-  known = standard name (.len rest)
-  case .hint recv scope of
-    Some owner | .contains (&owner) owners ->
+  owners = scope.method_owners name
+  known = standard name (rest.len ())
+  case scope.hint recv of
+    Some owner | owners.contains (&owner) ->
       user_method (&owner) name (&subject) (&rest) scope
-    Some owner | .knows_type (&owner) scope ->
-      Err (format! \-> "calls `#{owner}.#{name}`, which has no model")
+    Some owner | scope.knows_type (&owner) ->
+      Err $ format! \-> "calls `#{owner}.#{name}`, which has no model"
     Some _ | known ->
-      Ok (standard_text name (&subject) (&rest))
+      Ok $ standard_text name (&subject) (&rest)
     Some _ ->
-      Err (format! \-> "calls method `.#{name}`, which has no model")
+      Err $ format! \-> "calls method `.#{name}`, which has no model"
     None ->
       unhinted name (&owners) known (&subject) (&rest) scope
 
 unhinted : &str -> &[String] -> bool -> &str -> &[String] -> &Scope -> Result<String, String>
 unhinted name owners known subject rest scope =
-  if known && .is_empty owners
-    return Ok (standard_text name subject rest)
+  if known && owners.is_empty ()
+    return Ok $ standard_text name subject rest
   if known
-    return Err (format! \-> "`.#{name}` is a method of this file and of the standard library, and the receiver's type is not written")
+    return Err $ format! \-> "`.#{name}` is a method of this file and of the standard library, and the receiver's type is not written"
   case owners of
     [only] ->
       user_method only name subject rest scope
     [] ->
-      Err (format! \-> "calls method `.#{name}`, which has no model")
+      Err $ format! \-> "calls method `.#{name}`, which has no model"
     _ ->
-      Err (format! \-> "`.#{name}` is a method of several types, and the receiver's type is not written")
+      Err $ format! \-> "`.#{name}` is a method of several types, and the receiver's type is not written"
 
 user_method : &str -> &str -> &str -> &[String] -> &Scope -> Result<String, String>
 user_method owner name subject rest scope =
   key = format! \-> "#{owner}.#{name}"
-  if !.knows_function (&key) scope && !.is_current (&key) scope
-    return Err (format! \-> "calls `#{key}`, which has no model")
+  if !scope.knows_function (&key) && !scope.is_current (&key)
+    return Err $ format! \-> "calls `#{key}`, which has no model"
   mut parts : Vec<String> = Vec::new ()
-  .push (.to_string subject) parts
-  .extend (rest.iter ().cloned ()) parts
+  parts.push (subject.to_string ())
+  parts.extend (rest.iter ().cloned ())
   invoke (&key) (&parts) scope
 
 standard : &str -> usize -> bool
@@ -373,10 +373,10 @@ standard name count = case (name, count) of
 standard_text : &str -> &str -> &[String] -> String
 standard_text name subject rest =
   if name == "clone"
-    return .to_string subject
+    return subject.to_string ()
   mut parts : Vec<String> = Vec::new ()
-  .push (.to_string subject) parts
-  .extend (rest.iter ().cloned ()) parts
+  parts.push (subject.to_string ())
+  parts.extend (rest.iter ().cloned ())
   applied (&format! \-> "Voltaic.#{name}") (&parts)
 
 binary_value : BinaryOp -> &Expr -> &Expr -> &Scope -> usize -> Result<String, String>
@@ -395,79 +395,79 @@ binary_value op lhs rhs scope indent =
     BinaryOp::Rem ->
       arithmetic "rem" (&left) (&right) scope
     BinaryOp::Eq ->
-      Ok (format! \-> "(#{left} == #{right})")
+      Ok $ format! \-> "(#{left} == #{right})"
     BinaryOp::Ne ->
-      Ok (format! \-> "(#{left} != #{right})")
+      Ok $ format! \-> "(#{left} != #{right})"
     BinaryOp::Lt ->
-      Ok (format! \-> "(#{left} < #{right})")
+      Ok $ format! \-> "(#{left} < #{right})"
     BinaryOp::Gt ->
-      Ok (format! \-> "(#{left} > #{right})")
+      Ok $ format! \-> "(#{left} > #{right})"
     BinaryOp::Le ->
-      Ok (format! \-> "(#{left} <= #{right})")
+      Ok $ format! \-> "(#{left} <= #{right})"
     BinaryOp::Ge ->
-      Ok (format! \-> "(#{left} >= #{right})")
+      Ok $ format! \-> "(#{left} >= #{right})"
     BinaryOp::And ->
       lazy "&&" (&left) (&right)
     BinaryOp::Or ->
       lazy "||" (&left) (&right)
     other ->
-      Err (format! \-> "operator `#{(.voltaic_text other)}` has no model")
+      Err $ format! \-> "operator `#{(.voltaic_text other)}` has no model"
 
 arithmetic : &str -> &str -> &str -> &Scope -> Result<String, String>
 arithmetic name left right scope =
   if scope.short
-    return Err (String::from "mixes `?` with arithmetic that can panic")
-  Ok (format! \-> "(← Voltaic.#{name} #{(argument left)} #{(argument right)})")
+    return Err $ String::from "mixes `?` with arithmetic that can panic"
+  Ok $ format! \-> "(← Voltaic.#{name} #{(argument left)} #{(argument right)})"
 
 lazy : &str -> &str -> &str -> Result<String, String>
 lazy symbol left right =
   if effectful right
-    return Err (format! \-> "`#{symbol}` with a right side that can panic has no model")
-  Ok (format! \-> "(#{left} #{symbol} #{right})")
+    return Err $ format! \-> "`#{symbol}` with a right side that can panic has no model"
+  Ok $ format! \-> "(#{left} #{symbol} #{right})"
 
 unary_value : UnaryOp -> &Expr -> &Scope -> usize -> Result<String, String>
 unary_value op operand scope indent = case op of
   UnaryOp::Not ->
     held = (value operand scope indent)?
-    Ok (format! \-> "(!#{(argument (&held))})")
+    Ok $ format! \-> "(!#{(argument (&held))})"
   UnaryOp::Ref or UnaryOp::Deref ->
     value operand scope indent
   UnaryOp::RefMut ->
-    Err (String::from "a `&mut` borrow has no model")
+    Err $ String::from "a `&mut` borrow has no model"
   UnaryOp::Neg ->
-    Err (String::from "negation has no model")
+    Err $ String::from "negation has no model"
 
 try_value : &Expr -> &Scope -> usize -> Result<String, String>
 try_value inner scope indent =
   if !scope.short
-    return Err (String::from TRY_REASON)
+    return Err $ String::from TRY_REASON
   held = (value inner scope indent)?
-  Ok (format! \-> "(← #{held})")
+  Ok $ format! \-> "(← #{held})"
 
 record_value : &Expr -> &[FieldInit] -> bool -> &Scope -> usize -> Result<String, String>
 record_value head fields has_base scope indent =
   if has_base
-    return Err (String::from "a record update has no model")
+    return Err $ String::from "a record update has no model"
   named = case head of
     Expr::Ident ident ->
-      Some (.clone ident.text)
+      Some $ ident.text.clone ()
     Expr::Path { text, .. } ->
-      Some (.resolved text scope)
+      Some $ scope.resolved text
     _ ->
       None
-  name = (.ok_or (String::from "a record with a computed head has no model") named)?
-  if !.is_record (&name) scope
-    return Err (format! \-> "record `#{name}` has no model")
+  name = (named.ok_or (String::from "a record with a computed head has no model"))?
+  if !scope.is_record (&name)
+    return Err $ format! \-> "record `#{name}` has no model"
   mut parts : Vec<String> = Vec::new ()
   for field in fields
-    label = lean_name (&field.name.text)
+    label = lean_name $ &field.name.text
     held = case &field.value of
       Some supplied ->
         (value supplied scope indent)?
       None ->
-        .clone label
-    .push (format! \-> "#{label} := #{held}") parts
-  Ok (format! \-> "{ #{(.join ", " parts)} : #{(lean_name (&name))} }")
+        label.clone ()
+    parts.push (format! \-> "#{label} := #{held}")
+  Ok $ format! \-> "{ #{(.join ", " parts)} : #{(lean_name (&name))} }"
 
 unsupported : &Expr -> String
 unsupported expr = case expr of

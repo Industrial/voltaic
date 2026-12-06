@@ -10,7 +10,7 @@ add a b = a + b
 
 halve : i32 -> Option<i32>
 halve n
-  | n % 2 == 0 = Some (n / 2)
+  | n % 2 == 0 = Some $ n / 2
   | _ = None
 
 main : ()
@@ -26,7 +26,7 @@ test "adds two numbers"
   assert! \-> add 1 2 == 3
 
 test "rejects an odd input"
-  assert! \-> .is_none (halve 3)
+  assert! \-> (halve 3).is_none ()
 
 -- Two descriptions that differ only in punctuation slug to the same name, so
 -- the second takes an index — doc 03 §15's collision rule.

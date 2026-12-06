@@ -7,4 +7,4 @@ class Monad m
 instance Monad Option
   pure a = Some a
   bind m f = f m?
-  fmap f m = .map f m
+  fmap f m = m.map f

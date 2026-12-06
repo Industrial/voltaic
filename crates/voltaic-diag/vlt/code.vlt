@@ -160,7 +160,7 @@ instance Code
 
   #[cfg(test)]
   is_lexical : self -> bool
-  is_lexical self = .number self <= 39
+  is_lexical self = self.number () <= 39
 
 export data DiagnosticCode
   = Voltaic Code
@@ -171,9 +171,9 @@ instance DiagnosticCode
   export text : &self -> String
   text self = case self of
     DiagnosticCode::Voltaic code ->
-      .text code
+      code.text ()
     DiagnosticCode::Foreign text ->
-      .clone text
+      text.clone ()
 
   export is_voltaic : &self -> bool
   is_voltaic self = case self of
@@ -216,70 +216,70 @@ instance Lint
   allow_comment self = format! \-> "voltaic: allow #{(.name self)}"
 
   export from_allow_attribute : &str -> Option<Self>
-  from_allow_attribute text = (Lint::all ()).iter ().copied ().find (\lint -> text == .allow_attribute lint)
+  from_allow_attribute text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
 
   export from_allow_comment : &str -> Option<Self>
-  from_allow_comment text = (Lint::all ()).iter ().copied ().find (\lint -> text == .allow_comment lint)
+  from_allow_comment text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
 
 test "every code is unique"
-  numbers : std::collections::BTreeSet<u16> = ((Code::all ()).iter ().map (\c -> .number c)).collect ()
-  assert_eq! \-> .len numbers \-> .len (Code::all ()) \-> "two codes share a number; a code must never have two meanings"
+  numbers : std::collections::BTreeSet<u16> = ((Code::all ()).iter ().map (\c -> c.number ())).collect ()
+  assert_eq! \-> numbers.len () \-> (Code::all ()).len () \-> "two codes share a number; a code must never have two meanings"
 
 test "every code is in its declared range"
   for code in Code::all ()
-    n = .number code
-    if .is_lexical code
-      assert! \-> .contains (&n) (1..=39) \-> "#{code:?} is #{n}, outside VLT0001-0039"
+    n = code.number ()
+    if code.is_lexical ()
+      assert! \-> (1..=39).contains (&n) \-> "#{code:?} is #{n}, outside VLT0001-0039"
     else
-      assert! \-> .contains (&n) (40..=99) || .contains (&n) (100..=199) || n >= 1000 \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199 and the VLT1000+ lint band"
+      assert! \-> (40..=99).contains (&n) || (100..=199).contains (&n) || n >= 1000 \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199 and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
   for code in Code::all ()
-    n = .number code
-    if !.contains (&n) (40..=99)
+    n = code.number ()
+    if !(40..=99).contains (&n)
       continue
     name = format! \-> "#{code:?}"
-    assert! \-> .any (\p -> p.0 == n && p.1 == name) (.iter PUBLISHED) \-> "#{code:?} is #{n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"
+    assert! \-> PUBLISHED.iter ().any (\p -> p.0 == n && p.1 == name) \-> "#{code:?} is #{n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"
 
 test "renders as a four digit code"
-  assert_eq! \-> .text Code::TabIndent \-> "VLT0001"
-  assert_eq! \-> .text Code::ExpectedToken \-> "VLT0101"
+  assert_eq! \-> Code::TabIndent.text () \-> "VLT0001"
+  assert_eq! \-> Code::ExpectedToken.text () \-> "VLT0101"
 
 test "renders a voltaic code from the catalogue"
-  code : DiagnosticCode = .into Code::ExpectedToken
-  assert_eq! \-> .text code \-> "VLT0101"
-  assert! \-> .is_voltaic code
+  code : DiagnosticCode = Code::ExpectedToken.into ()
+  assert_eq! \-> code.text () \-> "VLT0101"
+  assert! \-> code.is_voltaic ()
 
 test "renders a foreign code untouched"
-  code = DiagnosticCode::Foreign $ .to_string "E0308"
-  assert_eq! \-> .text code \-> "E0308"
-  assert! \-> !.is_voltaic code
+  code = DiagnosticCode::Foreign $ "E0308".to_string ()
+  assert_eq! \-> code.text () \-> "E0308"
+  assert! \-> !code.is_voltaic ()
 
 test "carries a foreign code that is not a number"
-  code = DiagnosticCode::Foreign $ .to_string "unused_variables"
-  assert_eq! \-> .text code \-> "unused_variables"
+  code = DiagnosticCode::Foreign $ "unused_variables".to_string ()
+  assert_eq! \-> code.text () \-> "unused_variables"
 
 test "the published spellings are unchanged"
-  assert_eq! \-> .allow_attribute Lint::Unwrap \-> "voltaic::allow(unwrap)"
-  assert_eq! \-> .allow_comment Lint::Unwrap \-> "voltaic: allow unwrap"
+  assert_eq! \-> Lint::Unwrap.allow_attribute () \-> "voltaic::allow(unwrap)"
+  assert_eq! \-> Lint::Unwrap.allow_comment () \-> "voltaic: allow unwrap"
 
 test "every lint round trips through both spellings"
   for lint in Lint::all ()
-    assert_eq! \-> Lint::from_allow_attribute (&.allow_attribute lint) \-> Some (*lint)
-    assert_eq! \-> Lint::from_allow_comment (&.allow_comment lint) \-> Some (*lint)
+    assert_eq! \-> Lint::from_allow_attribute $ &lint.allow_attribute () \-> Some $ *lint
+    assert_eq! \-> Lint::from_allow_comment $ &lint.allow_comment () \-> Some $ *lint
 
 test "every name is unique"
-  mut names : Vec<&str> = ((Lint::all ()).iter ().map (\l -> .name l)).collect ()
-  .sort_unstable names
-  before = .len names
-  .dedup names
-  assert_eq! \-> before \-> .len names \-> "two lints share a pragma name"
+  mut names : Vec<&str> = ((Lint::all ()).iter ().map (\l -> l.name ())).collect ()
+  names.sort_unstable ()
+  before = names.len ()
+  names.dedup ()
+  assert_eq! \-> before \-> names.len () \-> "two lints share a pragma name"
 
 test "every name is one lowercase word"
   for lint in Lint::all ()
-    name = .name lint
-    assert! \-> .all (\c -> .is_ascii_lowercase c || c == '_') (.chars name) \-> "#{name} is not a lowercase word"
+    name = lint.name ()
+    assert! \-> name.chars ().all (\c -> c.is_ascii_lowercase () || c == '_') \-> "#{name} is not a lowercase word"
 
 test "the two spellings do not cross"
   assert_eq! \-> Lint::from_allow_attribute "voltaic: allow unwrap" \-> None

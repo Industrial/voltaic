@@ -11,13 +11,13 @@
 -- differently — which is the only check that catches a swapped lowering.
 
 trimmed : &str -> &str
-trimmed s = .trim s
+trimmed s = s.trim ()
 
 wrap : &str -> String
 wrap s = "[#{s}]"
 
 shout : String -> String
-shout s = .to_uppercase s
+shout s = s.to_uppercase ()
 
 -- A type ending in a **triple** closer, which no corpus file had before.
 -- `>>>` is one token, so `capture_type` decrements its angle depth by three
@@ -28,11 +28,11 @@ shout s = .to_uppercase s
 wide : Vec<Vec<Vec<i32>>> -> usize
 wide rows = rows
   |> .iter
-  |> .map (\r -> .len r)
+  |> .map (\r -> r.len ())
   |> .sum
 
 deep : Vec<Vec<Vec<i32>>>
-deep = .to_vec ([.to_vec ([.to_vec ([1, 2])])])
+deep = [[[1, 2].to_vec ()].to_vec ()].to_vec ()
 
 -- Two **method references** composed, which plan 57 is what makes possible.
 -- The lowering is one method chain rather than two closures called in place:

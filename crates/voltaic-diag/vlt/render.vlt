@@ -15,18 +15,18 @@ render diagnostics plain =
     (diagnostics.iter ().map plain_one).collect ()
   else
     (diagnostics.iter ().map graphical_one).collect ()
-  .join "\n" parts
+  parts.join "\n"
 
 anchor_span : &str -> Span -> Span
 anchor_span source span =
-  if span.0 < .len source
+  if span.0 < source.len ()
     return span
-  trimmed = .trim_end_matches (['\n', '\r']) source
-  case .next_back (.char_indices trimmed) of
+  trimmed = source.trim_end_matches (['\n', '\r'])
+  case trimmed.char_indices ().next_back () of
     Some pair ->
       i = pair.0
       c = pair.1
-      (i, i + .len_utf8 c)
+      (i, i + c.len_utf8 ())
     None ->
       span
 
@@ -34,8 +34,8 @@ clamped_width : &str -> Span -> usize -> usize
 clamped_width source span column =
   wanted = caret_width source span
   at = line_col source span.0
-  if .nth (at.0 - 1) (.lines source) is Some text
-    width = .count (.chars text) + 1
+  if source.lines ().nth (at.0 - 1) is Some text
+    width = text.chars ().count () + 1
     if column >= width
       return 1
     remaining = width - column
@@ -44,27 +44,27 @@ clamped_width source span column =
   wanted
 
 caret_width : &str -> Span -> usize
-caret_width source span = (source.get (span.0..span.1)).map_or 1 (\text -> .max 1 (.count (.chars text)))
+caret_width source span = (source.get (span.0..span.1)).map_or 1 (\text -> text.chars ().count ().max 1)
 
 export line_col : &str -> usize -> (usize, usize)
 line_col source offset =
-  clamped = .min (.len source) offset
+  clamped = offset.min (source.len ())
   before = &source[0..clamped]
-  line = .count (.matches '\n' before) + 1
-  col = (before.rsplit '\n').next ().map_or 1 (\l -> .count (.chars l) + 1)
+  line = (before.matches '\n').count () + 1
+  col = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
   (line, col)
 
 snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)>
 snippet_line source line col =
   text = (source.lines ().nth (line - 1)).unwrap_or ""
-  if !.is_empty text
+  if !text.is_empty ()
     return Some (line, text, col)
   mut n = line
   while n > 1
     n -= 1
     above = (source.lines ().nth (n - 1))?
-    if !.is_empty above
-      return Some (n, above, .count (.chars above) + 1)
+    if !above.is_empty ()
+      return Some (n, above, above.chars ().count () + 1)
   None
 
 plain_one : &Diagnostic -> String
@@ -83,13 +83,13 @@ plain_one d =
     shown = found.0
     text = found.1
     caret = found.2
-    gutter = .repeat (.len (.to_string shown)) " "
+    gutter = " ".repeat (shown.to_string ().len ())
     _ = writeln! \-> out \-> "#{gutter} |"
     _ = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
-    pad = .repeat (caret - 1) " "
-    carets = .repeat (clamped_width (&d.source) d.span caret) "^"
+    pad = " ".repeat (caret - 1)
+    carets = "^".repeat (clamped_width (&d.source) d.span caret)
     _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets}"
-  for other in .iter d.related
+  for other in d.related.iter ()
     where_other = other.0
     at_other = line_col (&d.source) where_other.0
     _ = writeln! \-> out \-> "  --> #{d.path}:#{at_other.0}:#{at_other.1}"
@@ -97,11 +97,11 @@ plain_one d =
       shown = found.0
       text = found.1
       caret = found.2
-      gutter = .repeat (.len (.to_string shown)) " "
+      gutter = " ".repeat (shown.to_string ().len ())
       _ = writeln! \-> out \-> "#{gutter} |"
       _ = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
-      pad = .repeat (caret - 1) " "
-      carets = .repeat (clamped_width (&d.source) where_other caret) "^"
+      pad = " ".repeat (caret - 1)
+      carets = "^".repeat (clamped_width (&d.source) where_other caret)
       _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
   if &d.help is Some help
     _ = writeln! \-> out \-> "  = help: #{help}"
@@ -122,11 +122,11 @@ data Reportable {
 instance Reportable
   new : &Diagnostic -> Self
   new d = Reportable {
-    message = .clone d.message,
-    code = .text d.code,
-    help = .clone d.help,
+    message = d.message.clone (),
+    code = d.code.text (),
+    help = d.help.clone (),
     span = anchor_span (&d.source) d.span,
-    source = .with_language "Rust" (miette::NamedSource::new (&d.path) (.clone d.source)),
+    source = (miette::NamedSource::new (&d.path) (d.source.clone ())).with_language "Rust",
     severity = d.severity,
   }
 
@@ -142,17 +142,17 @@ instance Error Reportable
 
 instance MietteDiagnostic Reportable
   code : &self -> Option<Box<dyn Display + '_>>
-  code self = Some $ Box::new (&self.code)
+  code self = Some $ Box::new $ &self.code
   severity : &self -> Option<miette::Severity>
-  severity self = Some $ .to_miette self.severity
+  severity self = Some $ self.severity.to_miette ()
   help : &self -> Option<Box<dyn Display + '_>>
   help self = self.help.as_ref ().map (\h -> Box::new h : Box<dyn Display>)
   source_code : &self -> Option<&dyn miette::SourceCode>
-  source_code self = Some (&self.source)
+  source_code self = Some $ &self.source
   labels : &self -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>>
   labels self =
     len = (self.span.1.saturating_sub self.span.0).max 1
-    Some $ Box::new $ std::iter::once $ miette::LabeledSpan::new (Some (.to_string "here")) self.span.0 len
+    Some $ Box::new $ std::iter::once $ miette::LabeledSpan::new (Some $ "here".to_string ()) self.span.0 len
 
 test "leaves a span inside the text alone"
   assert_eq! \-> anchor_span "abc\n" (1, 2) \-> (1, 2)

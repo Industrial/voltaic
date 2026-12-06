@@ -12,7 +12,7 @@ class Monad m
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 left_bound : Monad m => u8 -> (impl Fn(u8) -> m<u8>) -> m<u8>
 left_bound a f = do
@@ -41,10 +41,10 @@ assoc_flat m f g = do
   g y
 
 doubled : u8 -> Option<u8>
-doubled n = .checked_mul 2 n
+doubled n = n.checked_mul 2
 
 lowered : u8 -> Option<u8>
-lowered n = .checked_sub 1 n
+lowered n = n.checked_sub 1
 
 main : ()
 main =

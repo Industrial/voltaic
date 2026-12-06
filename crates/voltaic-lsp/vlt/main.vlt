@@ -13,9 +13,9 @@ main =
   connection = stdio.0
   threads = stdio.1
 
-  advertised = (.map_err (\e -> .to_string e) (serde_json::to_value (voltaic_lsp::capabilities ())))?
-  params = (.map_err (\e -> .to_string e) (.initialize advertised connection))?
-  _settings : InitializeParams = (.map_err (\e -> .to_string e) (serde_json::from_value params))?
+  advertised = ((serde_json::to_value $ voltaic_lsp::capabilities ()).map_err (\e -> e.to_string ()))?
+  params = ((connection.initialize advertised).map_err (\e -> e.to_string ()))?
+  _settings : InitializeParams = ((serde_json::from_value params).map_err (\e -> e.to_string ()))?
 
-  (voltaic_lsp::serve (&connection))?
-  .map_err (\e -> .to_string e) (.join threads)
+  (voltaic_lsp::serve $ &connection)?
+  threads.join ().map_err (\e -> e.to_string ())

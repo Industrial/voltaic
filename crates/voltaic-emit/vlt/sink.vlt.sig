@@ -23,7 +23,7 @@ ends_with : &str -> Sink -> bool @ s owned, self shared
 is_empty : Sink -> bool @ self shared
 finish : &str -> Sink -> (String, SourceMap) @ source_path owned, self unique
 close_line : Sink -> () @ self unique
-origin_of : Span -> Sink -> Option<Origin> ! none @ span shared, self owned
+origin_of : Span -> Sink -> Option<Origin> ! none @ span shared, self shared
 gen_col_of_current_line : Sink -> usize @ self shared
 take_origin : &str -> Sink -> () @ part shared, self unique
 write_text : &str -> Sink -> () @ s shared, self unique

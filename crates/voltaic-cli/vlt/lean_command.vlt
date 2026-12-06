@@ -12,15 +12,15 @@ lean_command args =
     return Ok ()
   guard &parsed.input is Some path else
     help = usage ()
-    return Err (format! \-> "error: lean needs a .vlt\n\n#{help}")
+    return Err $ format! \-> "error: lean needs a .vlt\n\n#{help}"
   shown = path.display ().to_string ()
-  source = (.map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}") (std::fs::read_to_string path))?
-  program = (.map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain) (voltaic_parser::parse_source (&source)))?
+  source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+  program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain))?
   result = voltaic_lean::model (&program) (&namespace_of path)
   case &parsed.out of
     Some target ->
       written = target.display ().to_string ()
-      (.map_err (\e -> format! \-> "error: cannot write #{written}: #{e}") (std::fs::write target (&result.text)))?
+      ((std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write #{written}: #{e}"))?
     None ->
       print! \-> "#{result.text}"
   eprintln! \-> "#{(summary (&result))}"
@@ -28,19 +28,19 @@ lean_command args =
 
 export(crate) namespace_of : &Path -> String
 namespace_of path =
-  stem = .unwrap_or "Model" (.and_then (\s -> .to_str s) (.file_stem path))
+  stem = (path.file_stem ().and_then (\s -> s.to_str ())).unwrap_or "Model"
   mut out = String::new ()
   separators = ['_', '-']
-  for part in .split separators stem
-    mut chars = .chars part
-    if .next chars is Some first
-      .extend (.to_uppercase first) out
-      .push_str (.as_str chars) out
+  for part in stem.split separators
+    mut chars = part.chars ()
+    if chars.next () is Some first
+      out.extend (first.to_uppercase ())
+      out.push_str (chars.as_str ())
   out
 
 test "names the namespace after the file"
-  assert_eq! \-> namespace_of (Path::new "crates/x/vlt/source.vlt") \-> "Source"
-  assert_eq! \-> namespace_of (Path::new "scan_number.vlt") \-> "ScanNumber"
+  assert_eq! \-> namespace_of $ Path::new "crates/x/vlt/source.vlt" \-> "Source"
+  assert_eq! \-> namespace_of $ Path::new "scan_number.vlt" \-> "ScanNumber"
 
 export(crate) summary : &Model -> String
 summary result =
@@ -48,7 +48,7 @@ summary result =
   for outcome in &result.outcomes
     case &outcome.reason of
       Some reason ->
-        .push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}") out
+        out.push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
       None ->
         ()
   out
@@ -71,24 +71,24 @@ parse_lean_args args =
 
   for arg in args
     if wants_out
-      out := Some (PathBuf::from arg)
+      out := Some $ PathBuf::from arg
       wants_out := false
       continue
-    case .as_str arg of
+    case arg.as_str () of
       "--out" ->
         wants_out := true
       "--plain" ->
         plain := true
       "--prelude" ->
         prelude := true
-      flag | .starts_with '-' flag ->
+      flag | flag.starts_with '-' ->
         help = usage ()
-        return Err (format! \-> "error: unknown flag `#{flag}`\n\n#{help}")
+        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
       path ->
-        input := Some (PathBuf::from path)
+        input := Some $ PathBuf::from path
 
   if wants_out
-    return Err (String::from "error: --out needs a path")
+    return Err $ String::from "error: --out needs a path"
 
   Ok (LeanArgs {
     input,
@@ -98,10 +98,10 @@ parse_lean_args args =
   })
 
 test "reads an input and an output"
-  parsed = .expect "should parse" $ parse_lean_args (&[String::from "a.vlt", String::from "--out", String::from "A.lean"])
-  assert_eq! \-> parsed.input \-> Some (PathBuf::from "a.vlt")
-  assert_eq! \-> parsed.out \-> Some (PathBuf::from "A.lean")
+  parsed = .expect "should parse" $ parse_lean_args $ &[String::from "a.vlt", String::from "--out", String::from "A.lean"]
+  assert_eq! \-> parsed.input \-> Some $ PathBuf::from "a.vlt"
+  assert_eq! \-> parsed.out \-> Some $ PathBuf::from "A.lean"
 
 test "refuses an output flag with no path"
-  err = .expect_err "should fail" $ parse_lean_args (&[String::from "a.vlt", String::from "--out"])
-  assert! \-> .contains "--out needs a path" err \-> "#{err}"
+  err = .expect_err "should fail" $ parse_lean_args $ &[String::from "a.vlt", String::from "--out"]
+  assert! \-> err.contains "--out needs a path" \-> "#{err}"

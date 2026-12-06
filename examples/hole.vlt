@@ -27,7 +27,7 @@ add a b = a + b
 -- A function whose first parameter is a function, so the nesting case below has
 -- somewhere to put the closure a hole makes.
 twice : impl Fn(i32) -> i32 -> i32 -> i32
-twice f x = f (f x)
+twice f x = f $ f x
 
 -- The wildcard **parameter**, unchanged by this row: a `_` in a pattern row is
 -- a binder that discards, and its generated name begins with an underscore so
@@ -48,7 +48,7 @@ main =
   made = borrowed
     |> .into_iter
     |> .map (String::from _)
-  owned : Vec<String> = .collect made
+  owned : Vec<String> = made.collect ()
 
   -- 2. **A method awaiting its receiver**, which was unwritable before this row
   -- and is the case worth the most. `(.trim)` is *not* it: a `.name` followed by

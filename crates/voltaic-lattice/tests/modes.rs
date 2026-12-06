@@ -192,7 +192,8 @@ fn each_mode_lowers_to_the_rust_form_doc_86_names() {
   assert_eq!(Mode::Owned.emits(), "");
 }
 
-/// A receiver-first call is the **only** spelling whose modes match the callee's.
+/// A method call's two spellings infer the modes the callee declares; the
+/// pipeline does not.
 ///
 /// `infer_mode` has two walks and both were missing an `Expr::Dot` arm, so a
 /// receiver-first call contributed nothing to either: `collect_calls` never
@@ -214,15 +215,26 @@ fn each_mode_lowers_to_the_rust_form_doc_86_names() {
 /// | `self \|> .take at` (pipeline) | `at` **`shared`**`, self shared` |
 /// | `self.take at` (receiver-first) | `at owned, self shared` |
 ///
-/// Receiver-first agrees with the callee; the other two each get one binder
-/// wrong. Receiver-last makes `self` owned because `walk_expr`'s `Call` arm
-/// passes the caller's `escaping` to every argument and the receiver *is* the
+/// Receiver-first agrees with the callee; the other two each got one binder
+/// wrong. Receiver-last made `self` owned because `walk_expr`'s `Call` arm
+/// passed the caller's `escaping` to every argument and the receiver *is* the
 /// last argument; the pipeline makes `at` shared because `Binary` resets
 /// `escaping` to `false` for both sides.
 ///
 /// So this is asserted against the **callee's** modes rather than against
 /// another spelling: two spellings agreeing would be satisfied by both being
-/// wrong, and here two of the three are.
+/// wrong, and here two of the three were.
+///
+/// # Receiver-last now agrees (Industrial/voltaic#122)
+///
+/// `voltaic fmt` rewrites `.take at self` to `self.take at`, so the two
+/// spellings must infer the same modes or formatting a file would rewrite its
+/// published ones. `walk_expr` and constraint generation now read a call of a
+/// method reference as the method call it lowers to, receiver first, and the
+/// receiver-last row above reads `at owned, self shared`. The callee's own
+/// body is a receiver-first call with `at` its argument in tail position, so
+/// its modes read the same in either spelling too; it used to nest receiver-last
+/// calls, whose modes were the formatting-dependent ones this fixes.
 ///
 /// # The receiver is borrowed, not consumed
 ///
@@ -235,7 +247,7 @@ fn each_mode_lowers_to_the_rust_form_doc_86_names() {
 /// `@ source owned`; with `false`, **all 110 sidecars regenerate unchanged**.
 #[test]
 fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
-  let source = "data H = H { export items : Vec<u64> }\n\ninstance H\n  take : usize -> &self -> u64\n  take at self = .unwrap_or 0 (.copied (.get at self.items))\n\n  export via_last : usize -> &self -> u64\n  via_last at self = .take at self\n\n  export via_pipe : usize -> &self -> u64\n  via_pipe at self = self |> .take at\n\n  export via_dot : usize -> &self -> u64\n  via_dot at self = self.take at\n";
+  let source = "data H = H { export items : Vec<u64> }\n\ninstance H\n  take : usize -> &self -> usize\n  take at self = self.items.len ().min at\n\n  export via_last : usize -> &self -> usize\n  via_last at self = .take at self\n\n  export via_pipe : usize -> &self -> usize\n  via_pipe at self = self |> .take at\n\n  export via_dot : usize -> &self -> usize\n  via_dot at self = self.take at\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
   let modes = |name: &str| {
@@ -254,14 +266,15 @@ fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
     "a receiver-first call must demand of its binders exactly what the callee \
      declares; if it does not, migrating `|>` to `.` rewrites published modes"
   );
-  // The other two, pinned as the known-wrong baselines. They are not bugs this
-  // test is fixing — they are why the assertion above compares against the
-  // callee and not against a sibling spelling.
   assert_eq!(
     modes("via_last"),
-    "at owned, self owned",
-    "receiver-last over-claims the receiver, because it *is* the last argument"
+    modes("take"),
+    "receiver-last must infer what receiver-first does, or `voltaic fmt` \
+     rewrites published modes when it moves the receiver"
   );
+  // The pipeline, pinned as the known-wrong baseline. It is not a bug this
+  // test is fixing — it is why the assertions above compare against the
+  // callee and not against a sibling spelling.
   assert_eq!(
     modes("via_pipe"),
     "at shared, self shared",

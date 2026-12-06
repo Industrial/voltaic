@@ -15,7 +15,7 @@ scaled n = n * 2
 
 doubled n = scaled n
 
-quadrupled n = doubled (doubled n)
+quadrupled n = doubled $ doubled n
 
 main : ()
 main =

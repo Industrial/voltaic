@@ -23,7 +23,7 @@ present g ma =
     g
     a <- ma
     pure a
-  .is_some found
+  found.is_some ()
 
 closed : Option<u8>
 closed = None

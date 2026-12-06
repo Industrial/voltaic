@@ -37,7 +37,7 @@ data FetchError
   deriving (Debug, Clone, PartialEq)
 
 retried : &FetchError -> bool
-retried e = .clone e == Timeout 5
+retried e = e.clone () == Timeout 5
 
 -- What has **no** `data` form, stated so the parity claim is exact: generation
 -- 1's `from std::num::ParseIntError as Parse` variant. §4.4 is explicit that

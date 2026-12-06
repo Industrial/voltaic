@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : KindFault -> &str -> Span -> KindError @ fault shared, name owned, span shared
+new : KindFault -> &str -> Span -> KindError @ fault shared, name shared, span shared
 fmt : KindError -> &mut Formatter<'_> -> Result @ self shared, f shared
 is_higher_kinded : &ClassDecl -> bool @ declared shared
 constructor_variables : &Signature -> &[String] -> Vec<String> @ sig shared, kinded shared
@@ -12,7 +12,7 @@ applies : &ClassDecl -> &str -> bool @ declared shared, parameter shared
 methods_of : &ClassDecl -> Vec<&FnDecl> @ declared shared
 takes_receiver : &FnDecl -> bool @ f shared
 written_types : &Signature -> Vec<&TypeExpr> @ sig shared
-is_applied : &str -> &str -> bool @ text owned, name owned
+is_applied : &str -> &str -> bool @ text shared, name shared
 uses : &str -> &str -> Vec<Option<usize>> @ text shared, name shared
 arity_at : &[char] -> usize -> usize @ chars shared, open shared
 is_word : char -> bool @ c shared

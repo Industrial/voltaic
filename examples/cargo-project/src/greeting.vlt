@@ -10,7 +10,7 @@
 -- something to declare.
 export greet : &str -> String
 greet name =
-  .to_string "hello, " + name
+  "hello, ".to_string () + name
 
 export twice : i32 -> i32
 twice n =

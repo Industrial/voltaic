@@ -41,10 +41,10 @@ assoc_flat m f g = do
   g y
 
 doubled : u8 -> Option<u8>
-doubled n = .checked_mul 2 n
+doubled n = n.checked_mul 2
 
 lowered : u8 -> Option<u8>
-lowered n = .checked_sub 1 n
+lowered n = n.checked_sub 1
 
 main : ()
 main =

@@ -4,7 +4,7 @@ const_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDe
 declares_an_operator : &Parser -> bool @ p shared
 extern_block : &mut Parser -> Vec<Trivia> -> usize -> Result<ExternBlock, ParseError> ! fail ParseError + panic @ p shared, leading shared, start owned
 import_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ImportDecl, ParseError> ! fail ParseError + panic @ p shared, leading shared, start owned, visibility shared
-import_path : &mut Parser -> Result<String, ParseError> ! fail ParseError @ p owned
+import_path : &mut Parser -> Result<String, ParseError> ! fail ParseError @ p shared
 local_test : &mut Parser -> Result<(), ParseError> ! fail ParseError @ p shared
 module_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ModuleDecl, ParseError> ! fail ParseError + panic @ p shared, leading shared, start owned, visibility shared
 operator_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<OperatorDecl, ParseError> ! fail ParseError + panic @ p shared, leading shared, start owned

@@ -8,18 +8,18 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
   code = code_of message
   severity = severity_of message
 
-  case .origin message.line map of
+  case map.origin message.line of
     Some origin ->
-      shifted = .map_col message.col origin
+      shifted = origin.map_col message.col
       Diagnostic {
         code,
         severity,
-        message = .clone message.message,
+        message = message.message.clone (),
         span = narrow origin.span vlt_source origin.src_line shifted,
         related = Vec::new (),
         help = None,
-        path = .to_string vlt_path,
-        source = .to_string vlt_source,
+        path = vlt_path.to_string (),
+        source = vlt_source.to_string (),
       }
     None ->
       offset = generated_offset vrs_source message.line message.col
@@ -27,16 +27,16 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
       Diagnostic {
         code,
         severity,
-        message = .clone message.message,
+        message = message.message.clone (),
         span = (offset, offset + 1),
         related = Vec::new (),
         help = Some note,
-        path = .to_string vrs_path,
-        source = .to_string vrs_source,
+        path = vrs_path.to_string (),
+        source = vrs_source.to_string (),
       }
 
 code_of : &RustcMessage -> DiagnosticCode
-code_of message = DiagnosticCode::Foreign $ .unwrap_or_else (\-> .clone message.level) $ .clone message.code
+code_of message = DiagnosticCode::Foreign $ .unwrap_or_else (\-> message.level.clone ()) $ message.code.clone ()
 
 severity_of : &RustcMessage -> voltaic_diag::Severity
 severity_of message =
@@ -46,20 +46,20 @@ severity_of message =
 
 export remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic>
 remap_file message map vlt_path vlt_source =
-  origin = (.origin message.line map)?
-  shifted = .map_col message.col origin
-  offset = .unwrap_or_else (\-> .unwrap_or 0 (char_offset vlt_source origin.src_line 1)) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ char_offset vlt_source origin.src_line shifted
-  n = .len vlt_source
-  width = .map_or 0 char::len_utf8 (.next (.chars vlt_source[offset..n]))
+  origin = (map.origin message.line)?
+  shifted = origin.map_col message.col
+  offset = .unwrap_or_else (\-> (char_offset vlt_source origin.src_line 1).unwrap_or 0) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ char_offset vlt_source origin.src_line shifted
+  n = vlt_source.len ()
+  width = vlt_source[offset..n].chars ().next ().map_or 0 char::len_utf8
   Some (Diagnostic {
     code = code_of message,
     severity = severity_of message,
-    message = .clone message.message,
+    message = message.message.clone (),
     span = (offset, offset + width),
     related = Vec::new (),
     help = None,
-    path = .to_string vlt_path,
-    source = .to_string vlt_source,
+    path = vlt_path.to_string (),
+    source = vlt_source.to_string (),
   })
 
 #[cfg(test)]
@@ -70,14 +70,14 @@ test "a parsed map narrows by line and column alone"
   d = .expect "line 2 is mapped" $ remap_file (&message_at 2 7) (&parsed_map ()) "p.vlt" VLT
   assert_eq! \-> d.path \-> "p.vlt"
   assert_eq! \-> &VLT[d.span.0..d.span.1] \-> "+"
-  assert_eq! \-> .text d.code \-> "E0277"
+  assert_eq! \-> d.code.text () \-> "E0277"
 
 test "a parsed map clamps a column past the line"
   d = .expect "line 2 is mapped" $ remap_file (&message_at 2 99) (&parsed_map ()) "p.vlt" VLT
   assert_eq! \-> voltaic_diag::line_col VLT d.span.0 \-> (2, 3)
 
 test "a parsed map declines a synthetic line"
-  assert! \-> .is_none (remap_file (&message_at 3 1) (&parsed_map ()) "p.vlt" VLT)
+  assert! \-> (remap_file (&message_at 3 1) (&parsed_map ()) "p.vlt" VLT).is_none ()
 
 #[cfg(test)]
 const VLT : &str = "add = (a: i32, b: i32): i32 ->\n  a + \"x\"\n"
@@ -102,12 +102,12 @@ map_of = SourceMap::new "p.vlt" (vec! \-> Some (voltaic_diag::Origin {
 #[cfg(test)]
 message_at : usize -> usize -> RustcMessage
 message_at line col = RustcMessage {
-  path = .to_string "p.vrs",
+  path = "p.vrs".to_string (),
   line,
   col,
-  level = .to_string "error",
-  code = Some (.to_string "E0277"),
-  message = .to_string "cannot add `&str` to `i32`",
+  level = "error".to_string (),
+  code = Some $ "E0277".to_string (),
+  message = "cannot add `&str` to `i32`".to_string (),
 }
 
 #[cfg(test)]
@@ -118,9 +118,9 @@ test "narrows to the exact character on a verbatim line"
   d = run $ &message_at 2 7
   assert_eq! \-> d.path \-> "p.vlt"
   assert_eq! \-> &VLT[d.span.0..d.span.1] \-> "+"
-  assert_eq! \-> .text d.code \-> "E0277"
+  assert_eq! \-> d.code.text () \-> "E0277"
   assert_eq! \-> d.message \-> "cannot add `&str` to `i32`" \-> "rustc's message passes through"
-  assert! \-> .is_none d.help
+  assert! \-> d.help.is_none ()
 
 test "underlines the whole span when the column misses"
   d = run $ &message_at 2 99
@@ -131,9 +131,9 @@ test "reports a synthetic line against the generated file"
   d = run $ &message_at 3 1
   assert_eq! \-> d.path \-> "p.vrs"
   assert_eq! \-> d.source \-> VRS
-  help = .expect "a synthetic line should explain itself" d.help
-  assert! \-> .contains "Voltaic generated" help \-> "#{help}"
-  assert! \-> .contains "p.vrs:3:1" help \-> "#{help}"
+  help = d.help.expect "a synthetic line should explain itself"
+  assert! \-> help.contains "Voltaic generated" \-> "#{help}"
+  assert! \-> help.contains "p.vrs:3:1" \-> "#{help}"
 
 test "reports an unmapped line against the generated file"
   d = run $ &message_at 99 1
@@ -142,23 +142,23 @@ test "reports an unmapped line against the generated file"
 test "falls back to the level when rustc gave no code"
   mut m = message_at 2 7
   m.code := None
-  m.level := .to_string "warning"
-  assert_eq! \-> .text (run (&m)).code \-> "warning"
+  m.level := "warning".to_string ()
+  assert_eq! \-> (run $ &m).code.text () \-> "warning"
 
 export(crate) char_offset : &str -> usize -> usize -> Option<usize>
 char_offset source line col =
   if line == 0 || col == 0
     return None
   mut offset = 0
-  for pair in .enumerate (.lines source)
+  for pair in source.lines ().enumerate ()
     n = pair.0
     text = pair.1
     if n + 1 == line
-      if .count (.chars text) < col - 1
+      if text.chars ().count () < col - 1
         return None
       within : usize = ((text.chars ().take (col - 1)).map char::len_utf8).sum ()
-      return Some (offset + within)
-    offset += .len text + 1
+      return Some $ offset + within
+    offset += text.len () + 1
   None
 
 #[cfg(test)]
@@ -188,17 +188,17 @@ test "counts characters and returns bytes"
 
 export(crate) generated_offset : &str -> usize -> usize -> usize
 generated_offset source line col =
-  .unwrap_or_else (\-> .saturating_sub 1 (.len source)) $ char_offset source line col
+  .unwrap_or_else (\-> source.len ().saturating_sub 1) $ char_offset source line col
 
 #[cfg(test)]
 const SRC_GENERATED_OFFSET : &str = "fn main() {\n}\n"
 
 test "resolves a real position"
   assert_eq! \-> generated_offset SRC_GENERATED_OFFSET 2 1 \-> 12
-  assert_eq! \-> .next (.chars SRC_GENERATED_OFFSET[12..13]) \-> Some '}'
+  assert_eq! \-> SRC_GENERATED_OFFSET[12..13].chars ().next () \-> Some '}'
 
 test "clamps a position past the end"
-  assert_eq! \-> generated_offset SRC_GENERATED_OFFSET 99 99 \-> .len SRC_GENERATED_OFFSET - 1
+  assert_eq! \-> generated_offset SRC_GENERATED_OFFSET 99 99 \-> SRC_GENERATED_OFFSET.len () - 1
 
 test "survives an empty source"
   assert_eq! \-> generated_offset "" 1 1 \-> 0
@@ -209,8 +209,8 @@ narrow span source line col =
     return span
   if offset < span.0 || offset >= span.1
     return span
-  n = .len source
-  width = .map_or 1 char::len_utf8 (.next (.chars source[offset..n]))
+  n = source.len ()
+  width = source[offset..n].chars ().next ().map_or 1 char::len_utf8
   (offset, offset + width)
 
 #[cfg(test)]
@@ -252,31 +252,31 @@ export data RustcMessage {
 instance RustcMessage
   export parse : &str -> Option<Self>
   parse line =
-    head = (.split_once ": " line)?
+    head = (line.split_once ": ")?
     position = head.0
     rest = head.1
 
-    tail = (.rsplit_once ':' position)?
-    col : usize = (.ok (.parse tail.1))?
-    stem = (.rsplit_once ':' tail.0)?
-    line_no : usize = (.ok (.parse stem.1))?
+    tail = (position.rsplit_once ':')?
+    col : usize = tail.1.parse ().ok ()?
+    stem = (tail.0.rsplit_once ':')?
+    line_no : usize = stem.1.parse ().ok ()?
 
-    labelled = (.split_once ": " rest)?
+    labelled = (rest.split_once ": ")?
     label = labelled.0
     message = labelled.1
-    bracketed = .split_once '[' label
-    level = .map_or label (\parts -> parts.0) (.as_ref bracketed)
-    code = .map (\parts -> .to_string (.trim_end_matches ']' parts.1)) (.as_ref bracketed)
+    bracketed = label.split_once '['
+    level = bracketed.as_ref ().map_or label (\parts -> parts.0)
+    code = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
     if level != "error" && level != "warning"
       return None
 
     Some (RustcMessage {
-      path = .to_string stem.0,
+      path = stem.0.to_string (),
       line = line_no,
       col,
-      level = .to_string level,
+      level = level.to_string (),
       code,
-      message = .to_string message,
+      message = message.to_string (),
     })
 
   export is_error : &self -> bool
@@ -287,9 +287,9 @@ test "parses a coded error"
   assert_eq! \-> m.path \-> ".tmp/typeerr.vrs"
   assert_eq! \-> (m.line, m.col) \-> (6, 24)
   assert_eq! \-> m.level \-> "error"
-  assert_eq! \-> .as_deref m.code \-> Some "E0308"
+  assert_eq! \-> m.code.as_deref () \-> Some "E0308"
   assert_eq! \-> m.message \-> "mismatched types: expected `i32`, found `&str`" \-> "the message keeps rustc's own colons"
-  assert! \-> .is_error m
+  assert! \-> m.is_error ()
 
 test "keeps a message containing a colon"
   m = .expect "should parse" $ RustcMessage::parse ".tmp/tail.vrs:2:7: error[E0277]: cannot add `&str` to `i32`: no implementation for `i32 + &str`"
@@ -300,7 +300,7 @@ test "parses an uncoded warning"
   assert_eq! \-> m.level \-> "warning"
   assert_eq! \-> m.code \-> None
   assert_eq! \-> m.message \-> "unused variable: `x`"
-  assert! \-> !.is_error m
+  assert! \-> !m.is_error ()
 
 test "declines the summary line"
   assert_eq! \-> RustcMessage::parse "error: aborting due to 1 previous error" \-> None

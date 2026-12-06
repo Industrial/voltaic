@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic @ message shared, map shared, vlt_path owned, vlt_source owned, vrs_path owned, vrs_source owned
+remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic @ message shared, map shared, vlt_path shared, vlt_source owned, vrs_path shared, vrs_source shared
 code_of : &RustcMessage -> DiagnosticCode @ message shared
 severity_of : &RustcMessage -> voltaic_diag::Severity @ message shared
-remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic> ! none @ message owned, map shared, vlt_path owned, vlt_source owned
+remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic> ! none @ message owned, map shared, vlt_path shared, vlt_source shared
 parsed_map : SourceMap ! panic
 map_of : SourceMap
 message_at : usize -> usize -> RustcMessage @ line shared, col shared

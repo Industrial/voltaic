@@ -28,10 +28,10 @@ errors ConfigError
 retries : &str -> Result<u32, ConfigError>
 retries raw = Ok n
   where
-    n = (.parse raw)?
+    n = raw.parse ()?
 
 describe : &ConfigError -> String
-describe e = .to_string e
+describe e = e.to_string ()
 
 main : ()
 main =

@@ -28,7 +28,7 @@ export data Pass
 
 export rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
-  for item in .iter_mut program.items
+  for item in program.items.iter_mut ()
     rewrite_item item step
   ()
 
@@ -37,7 +37,7 @@ rewrite_item item step = case item of
   Item::Fn f ->
     rewrite_fn f step
   Item::Instance block ->
-    for member in .iter_mut block.members
+    for member in block.members.iter_mut ()
       if member is ClassMember::Method f
         rewrite_fn f step
     ()
@@ -50,21 +50,21 @@ rewrite_item item step = case item of
 
 export rewrite_fn : &mut FnDecl -> Pass -> ()
 rewrite_fn f step =
-  for clause in .iter_mut f.clauses
+  for clause in f.clauses.iter_mut ()
     case &mut clause.body of
       ClauseBody::Plain block ->
         rewrite_block block step
       ClauseBody::Guarded rows ->
-        for row in .iter_mut rows
+        for row in rows.iter_mut ()
           rewrite_guard row step
         ()
-    for stmt in .iter_mut clause.wheres
+    for stmt in clause.wheres.iter_mut ()
       rewrite_stmt stmt step
   ()
 
 export rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
-  for stmt in .iter_mut block.stmts
+  for stmt in block.stmts.iter_mut ()
     rewrite_stmt stmt step
   ()
 
@@ -82,7 +82,7 @@ rewrite_guard row step =
 
 export rewrite_condition : &mut Condition -> Pass -> ()
 rewrite_condition cond step =
-  for operand in .iter_mut cond.operands
+  for operand in cond.operands.iter_mut ()
     case operand of
       ConditionOperand::Expr e ->
         rewrite_expr e step
@@ -138,14 +138,14 @@ export descend : &mut Expr -> Pass -> ()
 descend e step = case e of
   Expr::Call { callee, args, .. } ->
     rewrite_expr callee step
-    for a in .iter_mut args
+    for a in args.iter_mut ()
       rewrite_expr a step
     ()
   Expr::Field { recv, .. } ->
     rewrite_expr recv step
   Expr::Dot { recv, args, .. } ->
     rewrite_expr recv step
-    for a in .iter_mut args
+    for a in args.iter_mut ()
       rewrite_expr a step
     ()
   Expr::Index { recv, index, .. } ->
@@ -179,11 +179,11 @@ descend e step = case e of
   Expr::Ascribe { inner, .. } ->
     rewrite_expr inner step
   Expr::StrInterp { parts, .. } ->
-    for p in .iter_mut parts
+    for p in parts.iter_mut ()
       rewrite_part p step
     ()
   Expr::Tuple { items, .. } ->
-    for i in .iter_mut items
+    for i in items.iter_mut ()
       rewrite_expr i step
     ()
   Expr::ArrayRepeat { value, count, .. } ->
@@ -191,18 +191,18 @@ descend e step = case e of
     rewrite_expr count step
   Expr::Record { head, fields, base, .. } ->
     rewrite_expr head step
-    for f in .iter_mut fields
+    for f in fields.iter_mut ()
       rewrite_field f step
     if base is Some spread
       rewrite_expr spread step
     ()
   Expr::List { items, .. } ->
-    for i in .iter_mut items
+    for i in items.iter_mut ()
       rewrite_expr i step
     ()
   Expr::Comprehension { element, qualifiers, .. } ->
     rewrite_expr element step
-    for q in .iter_mut qualifiers
+    for q in qualifiers.iter_mut ()
       rewrite_qualifier q step
     ()
   Expr::If { condition, then_block, r#otherwise, .. } ->
@@ -219,11 +219,11 @@ descend e step = case e of
     rewrite_section section step
   Expr::Case { scrutinee, arms, .. } ->
     rewrite_expr scrutinee step
-    for a in .iter_mut arms
+    for a in arms.iter_mut ()
       rewrite_arm a step
     ()
   Expr::Ladder { rows, .. } ->
-    for row in .iter_mut rows
+    for row in rows.iter_mut ()
       rewrite_guard row step
     ()
   Expr::Binding b ->
@@ -260,7 +260,7 @@ descend e step = case e of
       rewrite_expr v step
     ()
   Expr::MacroCall { args, .. } ->
-    for a in .iter_mut args
+    for a in args.iter_mut ()
       rewrite_expr a step
     ()
   Expr::Path { .. } or Expr::MethodRef { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } or Expr::Ident _ or Expr::Continue { .. } or Expr::RustHatch { .. } or Expr::MacroVerbatim { .. } ->
@@ -284,7 +284,7 @@ apply_pass e pass = case pass of
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =
   if e is Expr::Num { text, .. }
-    *text := .to_string "9"
+    *text := "9".to_string ()
   ()
 
 export(crate) collapse_pipeline : &mut Expr -> ()
@@ -295,15 +295,15 @@ collapse_pipeline e =
     return ()
   mut named = None
   mut found : Vec<Expr> = Vec::new ()
-  if .as_ref rhs is Expr::MethodRef { name, .. }
-    named := Some (.clone name)
-  if .as_ref rhs is Expr::Call { callee, args, .. } && .as_ref callee is Expr::MethodRef { name, .. }
-    named := Some (.clone name)
-    found := .to_vec (.as_slice args)
+  if rhs.as_ref () is Expr::MethodRef { name, .. }
+    named := Some $ name.clone ()
+  if rhs.as_ref () is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::MethodRef { name, .. }
+    named := Some $ name.clone ()
+    found := args.as_slice ().to_vec ()
   guard named is Some name else
     return ()
   *e := Expr::Dot {
-    recv = .clone lhs,
+    recv = lhs.clone (),
     name,
     args = found,
     span = *span,
@@ -315,71 +315,71 @@ test "a leaf has no children, so descending it is a no-op"
     value = true,
     span = (0, 1),
   }
-  before = .clone e
+  before = e.clone ()
   rewrite_expr (&mut e) Pass::BlankNumbers
   assert_eq! \-> e \-> before
 
 test "the traversal reaches a numeral in every expression position"
   source = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec<u64>\n  case m of\n    4 -> 5\n    _ -> m * 6\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"
   for digit in &["\"1\"", "\"2\"", "\"3\"", "\"5\"", "\"6\""]
-    assert! \-> !.contains (*digit) (.as_str shown)
+    assert! \-> !shown.as_str ().contains (*digit)
 
 test "a numeral in a pattern is left alone, because a pass must not change what matches"
   source = "f : u64 -> u64\nf n = case n of\n  4 -> 5\n  _ -> 6\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"
-  assert! \-> .contains "\"4\"" (.as_str shown)
-  assert! \-> !.contains "\"5\"" (.as_str shown)
-  assert! \-> !.contains "\"6\"" (.as_str shown)
+  assert! \-> shown.as_str ().contains "\"4\""
+  assert! \-> !shown.as_str ().contains "\"5\""
+  assert! \-> !shown.as_str ().contains "\"6\""
 
 test "a numeral the traversal cannot reach would survive, which is what this pins"
   source = "f : u64 -> u64\nf n = n + 7\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   before = format! \-> "#{program:?}"
-  assert! \-> .contains "\"7\"" (.as_str before)
+  assert! \-> before.as_str ().contains "\"7\""
   rewrite_program (&mut program) Pass::BlankNumbers
   after = format! \-> "#{program:?}"
-  assert! \-> !.contains "\"7\"" (.as_str after)
+  assert! \-> !after.as_str ().contains "\"7\""
 
 test "a pipeline with no arguments collapses, now that the printer writes the parentheses"
   source = "f : &str -> usize\nf s = s |> .len\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::Pipelines
   shown = format! \-> "#{program:?}"
-  assert! \-> !.contains "Pipeline" (.as_str shown)
-  assert! \-> .contains "Dot" (.as_str shown)
+  assert! \-> !shown.as_str ().contains "Pipeline"
+  assert! \-> shown.as_str ().contains "Dot"
 
 test "a pipeline with arguments keeps them, receiver first"
   source = "f : u64 -> u64\nf n = n |> .max 3\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::Pipelines
   shown = format! \-> "#{program:?}"
-  assert! \-> .contains "Dot" (.as_str shown)
-  assert! \-> .contains "\"max\"" (.as_str shown)
-  assert! \-> .contains "\"3\"" (.as_str shown)
+  assert! \-> shown.as_str ().contains "Dot"
+  assert! \-> shown.as_str ().contains "\"max\""
+  assert! \-> shown.as_str ().contains "\"3\""
 
 test "a chain collapses every stage, arguments or not"
   source = "f : u64 -> u64\nf n = n |> .max 3 |> .min 8\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::Pipelines
   shown = format! \-> "#{program:?}"
-  assert! \-> !.contains "Pipeline" (.as_str shown)
+  assert! \-> !shown.as_str ().contains "Pipeline"
 
 test "a mixed chain collapses both stages, the one with arguments and the one without"
   source = "f : &str -> usize\nf s = s |> .replacen \"a\" \"b\" 1 |> .len\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::Pipelines
   shown = format! \-> "#{program:?}"
-  assert! \-> .contains "Dot" (.as_str shown)
-  assert! \-> !.contains "Pipeline" (.as_str shown)
+  assert! \-> shown.as_str ().contains "Dot"
+  assert! \-> !shown.as_str ().contains "Pipeline"
 
 test "a binary that is not a pipeline is left alone"
   source = "f : u64 -> u64\nf n = n + 1\n"
-  mut program = .expect "should parse" (voltaic_parser::parse_source source)
+  mut program = (voltaic_parser::parse_source source).expect "should parse"
   before = format! \-> "#{program:?}"
   rewrite_program (&mut program) Pass::Pipelines
   after = format! \-> "#{program:?}"
