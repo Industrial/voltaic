@@ -383,7 +383,8 @@ and `Expr::Do` is added at the same nine.
   them, so a call from another file would name a function that is never emitted — rustc's
   `E0425`. Fixing it means publishing templates in the `.vlt.sig` sidecar. Milestone 1 also
   inherits `AGENTS.md`'s rule that an `instance` must sit in its `class`'s file.
-- **Explicit `bind` calls** under statement form.
+- **Explicit `bind` calls** under statement form. **Done after 0.4.0 (#80)**; §10.4 has
+  what is lowered and what is still refused.
 - **The fate of `do .method`**: kept as sugar beside plain `do`, or retired. Milestone 1
   keeps it, unchanged, by construction (§4.2).
 - Per-instance law tests; a code-size report on copies; and dogfooding against the
@@ -596,6 +597,19 @@ that name), and `ground_name` grounds on the constructor's name alone, since tha
 copy is named and lowered by: `Ok 5` resolves to `Result` with its error type open, and the
 copy keeps `E` generic as §3.3 already does
 (`crates/voltaic-cli/tests/run/specialised_open_element.vlt`).
+
+An explicit `bind m f` was lowered only through a `closure` instance, as `.method f m`;
+under a `statement` instance it was `VLT0131`. **Fixed after 0.4.0 (#80).** It is now
+§4.1's contract written out, `f(m?)`, in the same two positions a `do` takes: bare at the
+tail of a clause whose declared return head is the constructor (`mark_clause` records the
+call), and inside a `try` block anywhere else. A lambda `f` is applied by binding its
+parameter, `let n = m?;` followed by its body, which is what `do { n <- m; … }` writes,
+because rustc cannot infer a closure literal's parameter from the call it is applied in
+(`E0282`); at a tail that is a block expression. A `bind` given one argument, or three, is
+still `VLT0131`: `bind m` is a function waiting for its `f`, and `?` has nothing to apply to
+until it gets one (`crates/voltaic-driver/tests/specialise/explicit_bind.vlt`,
+`crates/voltaic-cli/tests/run/statement_explicit_bind.vlt`,
+`crates/voltaic-cli/tests/ui/explicit_bind_arity.vlt`).
 
 A `do` row must be monadic in both forms. A unit-valued row — `println!`, an `if` whose
 branches are unit — is written `…?;` under statement form and rustc rejects it (`E0277`),

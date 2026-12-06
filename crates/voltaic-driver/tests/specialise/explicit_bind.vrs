@@ -1,0 +1,51 @@
+// Doc 103 §4.1: under a `statement` instance an explicit `bind m f` is
+// `f m?`. At a function body's tail, where the declared return is the
+// constructor, it is written there as `f(m?)`. Anywhere else it is a `try`
+// block around the same call, as a non-tail `do` is. A lambda `f` is
+// applied by binding its parameter, `let n = m?;`, as `do { n <- m; … }`
+// would be, since rustc cannot infer a closure's parameter from a call.
+
+fn lowered(n: u8) -> Option<u8> {
+    n.checked_sub(1)
+}
+
+fn twice(m: Option<u8>) -> Option<u8> {
+    lowered(m?)
+}
+
+fn stepped(m: Option<u8>) -> Option<u8> {
+    {
+        let n = m?;
+        n.checked_add(1)
+    }
+}
+
+fn present(m: Option<u8>) -> bool {
+    let found = (|| {
+        lowered(m?)
+    })();
+    found.is_some()
+}
+
+fn larger(m: Option<u8>, limit: Option<u8>) -> bool {
+    let kept = (|| {
+        let n = m?;
+        limit.filter(|l| n > *l)
+    })();
+    kept.is_some()
+}
+
+fn __vlt_again_option<A, B>(m: Option<A>, f: impl FnOnce(A) -> Option<B>) -> Option<B> {
+    f(m?)
+}
+
+fn main() {
+    println!(
+        "{:?} {:?} {} {} {:?}",
+        twice(Some(3)),
+        stepped(None),
+        present(Some(0)),
+        larger(Some(5), Some(2)),
+        __vlt_again_option(Some(3), lowered)
+    );
+}

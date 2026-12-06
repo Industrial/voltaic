@@ -20,6 +20,8 @@ bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! n
 lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span shared, self owned
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self owned
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> @ program shared, store shared, outcome shared, published shared, oracles shared
+bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt> @ m shared, f shared, at owned
+row : Expr -> Span -> Stmt @ expr shared, at owned
 oracles_for : &Template -> &[String] -> &[Oracle] -> Option<Vec<&Oracle>> ! none @ template shared, constructors shared, oracles shared
 instance_clash : &Template -> &[&Oracle] -> Option<String> ! none @ template shared, chosen shared
 collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> @ spelled shared, program shared
@@ -82,6 +84,7 @@ Rewrites.pairs field
 Rewrites.open field
 Rewrites.named field
 Rewrites.called field
+Rewrites.tails field
 Rewrites.new method
 Rewrites.finish method
 Rewrites.shadow method
