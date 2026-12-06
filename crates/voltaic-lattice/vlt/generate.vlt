@@ -284,10 +284,12 @@ raise_rows : &mut [Inferred] -> &Program -> ()
 raise_rows definitions program =
   mut rounds = 0
   mut changed = true
+  imported = crate::infer_row::io_imports program
   while changed && rounds < ROW_ROUNDS
     changed := false
     rounds += 1
-    known = row_table definitions
+    mut known = row_table definitions
+    known.extend (imported.iter ().cloned ())
     for item in program.items.iter ()
       for f in methods_of item
         reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (known.as_slice ())

@@ -13,6 +13,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`io` is inferred for std's IO paths** (Industrial/voltaic#19). A closed,
+  type-free table beside the printing macros, keyed on path text: `std::fs`,
+  `std::net`, `std::process::Command`, `std::env`'s readers and writers,
+  `std::io::{stdin, stdout, stderr}`, `SystemTime::now` / `Instant::now`,
+  `std::thread::sleep`, and their `tokio` counterparts. A full path, or one
+  reached through an `import` (renames and brace lists included), now puts
+  `io` in the row, and callers inherit it: `reads = std::fs::read_to_string …`
+  was `reads : String` and is `reads : String ! io`. Sixteen rows in ten of the
+  compiler's own sidecars gained `io`. The blind spots — `rust """ … """`
+  hatches, verbatim macro bodies, methods on an IO value received from
+  elsewhere, glob imports, crates outside the table — are listed in
+  `docs/93 - 95 - Effect Rows.md` §10.9. The row bound the same issue asks
+  for is #131.
+
 - **Compound bitwise assignment: `^=`, `&=`, `|=`, `<<=`, `>>=`**
   (Industrial/voltaic#20). Rust's five, beside the five arithmetic forms.
   `b ^= 1` was `VLT0102`, and the `b := b ^ 1` it forced trips clippy's
