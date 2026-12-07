@@ -9,6 +9,8 @@ of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
 classify : &str -> Verdict ! mut worst @ source shared
 classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ source shared
 composed : &str -> Vec<Finding> @ source shared
+refused : &str -> Vec<Finding> @ source shared
+manual_finding : (usize, String) -> Finding @ refusal shared
 is_composition : &TokenKind -> bool @ kind shared
 opens_an_operand : &TokenKind -> bool @ kind shared
 code_only : &str -> String ! mut bytes + mut i @ source shared

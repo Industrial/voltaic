@@ -139,7 +139,7 @@ classify_code source =
     | kept.kind > worst =
       worst := kept.kind
     findings.push kept
-  for finding in composed source
+  for finding in (composed source).into_iter ().chain (refused source)
     | finding.kind > worst =
       worst := finding.kind
     findings.push finding
@@ -168,6 +168,16 @@ composed source =
         kind = Class::Manual,
       })
   found
+
+refused : &str -> Vec<Finding>
+refused source = ((crate::ladder::refusals source).into_iter ().map manual_finding).collect ()
+
+manual_finding : (usize, String) -> Finding
+manual_finding refusal = Finding {
+  line = refusal.0,
+  construct = refusal.1,
+  kind = Class::Manual,
+}
 
 is_composition : &TokenKind -> bool
 is_composition kind =
@@ -360,6 +370,11 @@ test "the code pass refuses a composition and not a run of closing generics"
   assert_eq! \-> found.findings[0].construct.as_str () \-> COMPOSITION
   assert_eq! \-> (classify_code "shout = (.to_uppercase) <<< wrap\n").kind \-> Class::Manual
   assert_eq! \-> (classify_code "widths : Vec<Vec<Vec<i32>>> -> usize\n").kind \-> Class::Auto
+
+test "the code pass refuses an if the migration has no spelling for"
+  found = classify_code "f n =\n  say (if n > 0\n    1\n  else\n    2)\n"
+  assert_eq! \-> found.kind \-> Class::Manual
+  assert! \-> found.findings.iter ().any (\f -> f.line == 2 && f.construct == crate::ladder::IN_EXPRESSION)
 
 test "the code pass still refuses a do block"
   assert_eq! \-> (classify_code "held = do\n").kind \-> Class::Manual

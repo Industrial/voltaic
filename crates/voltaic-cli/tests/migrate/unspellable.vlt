@@ -1,0 +1,22 @@
+-- Three spellings row 99 wave 2 deleted that have no mechanical replacement, so
+-- `voltaic migrate` refuses the file with each one's line and reason and leaves it as
+-- it was: an `if` inside an argument, an `if` whose condition spans lines, and a `case`
+-- with one arm, whose binding would turn a one-arm `match` into a `let`.
+shown : i64 -> String
+shown n =
+  format! \-> "{}" \-> (if n > 0
+    "up"
+  else
+    "down")
+
+long : i64 -> i64
+long n =
+  if (n > 0 &&
+      n < 9)
+    return 1
+  0
+
+pair_sum : (u64, u64) -> u64
+pair_sum p =
+  case p of
+    (a, b) -> a + b
