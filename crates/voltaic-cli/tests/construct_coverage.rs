@@ -603,6 +603,14 @@ const WITNESSES: &[Covers] = &[
     spelling: "`over (.addr.zip.code) doubled target`",
     witness: Witness::Toks(&["over", "(", "."]),
   },
+  // Plan 96 leaf 5: a mode glued to its operand. `@clone` alone could be a
+  // `self.clone` field read after an application, so the witness wants the
+  // `unique` form, which `tests/run/mode_ascription.vlt` writes as a receiver.
+  Covers {
+    row: "Borrow, mutable borrow and clone at a use",
+    spelling: "`t@unique.bump ()`",
+    witness: Witness::Toks(&["«id»", "@", "unique", "."]),
+  },
   // --- plan 89's deriving templates ---
   Covers {
     row: "deriving templates",

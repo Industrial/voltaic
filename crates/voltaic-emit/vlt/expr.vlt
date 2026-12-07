@@ -200,6 +200,8 @@ emit_expr e indent = case e of
     bare = unparen inner
     value = (ascribed_list bare ty (indent + RUST_INDENT)).unwrap_or_else (\-> emit_expr bare (indent + RUST_INDENT))
     format! \-> "{\n#{inner_pad}let __vlt_t: #{ty.text} = #{value};\n#{inner_pad}__vlt_t\n#{close_pad}}"
+  Expr::ModeAscribe { inner, mode, .. } ->
+    emit_mode inner (&mode.text) indent
   Expr::Section { section, .. } ->
     emit_section section indent
   Expr::Record { head, fields, base, .. } ->
@@ -582,6 +584,22 @@ emit_with_map program source source_path =
     out.push '\n'
   out.finish source_path
 
+emit_mode : &Expr -> &str -> usize -> String
+emit_mode inner mode indent =
+  held = if wraps_as_receiver inner
+    format! \-> "(#{emit_expr inner indent})"
+  else
+    emit_expr inner indent
+  case mode of
+    "clone" ->
+      format! \-> "#{held}.clone()"
+    "shared" ->
+      format! \-> "&#{held}"
+    "unique" ->
+      format! \-> "&mut #{held}"
+    _ ->
+      held
+
 export(crate) wraps_as_receiver : &Expr -> bool
 wraps_as_receiver e =
   is_pipeline = case e of
@@ -596,7 +614,7 @@ wraps_as_receiver e =
   if e is Expr::Call { callee, args, .. }
     return (missing_arity callee args).is_some ()
   case e of
-    Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } ->
+    Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::ModeAscribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } ->
       true
     _ ->
       false

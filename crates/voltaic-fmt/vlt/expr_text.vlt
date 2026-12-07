@@ -92,6 +92,8 @@ expr_text expr required indent source = case expr of
     macro_verbatim_text name (*open) body (*indented) indent
   Expr::Ascribe { inner, ty, .. } ->
     format! \-> "#{(operand inner 0 indent source)} : #{ty.text}"
+  Expr::ModeAscribe { inner, mode, .. } ->
+    format! \-> "#{(operand inner u8::MAX indent source)}@#{mode.text}"
   Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. } ->
     literal_text expr source
   Expr::Tuple { items, .. } ->
@@ -499,7 +501,7 @@ power_of expr = case expr of
     Some 0
   Expr::MacroCall { .. } or Expr::MacroVerbatim { .. } or Expr::RustHatch { .. } ->
     Some u8::MAX
-  Expr::Field { .. } or Expr::Index { .. } or Expr::Unary { .. } or Expr::Try { .. } or Expr::MethodRef { .. } ->
+  Expr::Field { .. } or Expr::Index { .. } or Expr::Unary { .. } or Expr::Try { .. } or Expr::MethodRef { .. } or Expr::ModeAscribe { .. } ->
     Some u8::MAX
   Expr::Path { .. } or Expr::Ident _ or Expr::SelfField { .. } or Expr::SelfType { .. } ->
     Some u8::MAX
@@ -580,7 +582,7 @@ no_real_arguments args =
 
 export(crate) takes_a_postfix : &Expr -> bool
 takes_a_postfix expr = case expr of
-  Expr::Ident _ or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::Comprehension { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } ->
+  Expr::Ident _ or Expr::ModeAscribe { .. } or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::Comprehension { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } ->
     true
   Expr::Dot { args, .. } | !no_real_arguments args ->
     false

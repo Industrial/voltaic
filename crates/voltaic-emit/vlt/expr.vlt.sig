@@ -30,6 +30,7 @@ unparen : &Expr -> &Expr @ expr shared
 ident : &str -> Expr @ text shared
 paren : Expr -> Expr @ inner owned
 emit_with_map : &Program -> &str -> &str -> (String, SourceMap) @ program shared, source shared, source_path owned
+emit_mode : &Expr -> &str -> usize -> String @ inner shared, mode shared, indent shared
 wraps_as_receiver : &Expr -> bool ! none @ e shared
 CHAIN_WIDTH : usize
 FN_CALL_WIDTH : usize

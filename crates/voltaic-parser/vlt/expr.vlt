@@ -254,7 +254,30 @@ postfix p lhs =
       name,
       span = (start, p.prev_span ().1),
     })
+  if p.check (&TokenKind::At) && !p.peek ().ws_before && glued_mode p is Some mode
+    p.advance ()
+    p.advance ()
+    span = (start, mode.span.1)
+    return Ok $ Ok (Expr::ModeAscribe {
+      inner = Box::new lhs,
+      mode,
+      span,
+    })
   Ok $ Err lhs
+
+export(crate) const MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
+
+glued_mode : &Parser -> Option<Ident>
+glued_mode p =
+  next = (p.peek_at 1)?
+  if next.ws_before
+    return None
+  if &next.kind is TokenKind::Ident text && MODE_NAMES.contains (&text.as_str ())
+    return Some (Ident {
+      text = text.clone (),
+      span = next.span,
+    })
+  None
 
 export(crate) prefix : &mut Parser -> Result<Expr, ParseError>
 prefix p =
