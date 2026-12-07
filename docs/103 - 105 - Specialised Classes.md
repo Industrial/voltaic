@@ -418,6 +418,21 @@ example and no golden. Promotion to `examples/` with goldens is a generation-3 a
 the first moment a seed exists that can parse the surface, so it is the first moment the
 example corpus may use it.
 
+**Corrected 2026-12-07: done at generation 2 (#86).** The owner's answer to #32 Q1 made a
+refresh of the g2 seed from the g2 tree legal, as a chain (`seed/SEED.md`), so promotion no
+longer waits for a generation 3. Once every other milestone-2 child had merged, #86 made one
+refresh in its own PR: the previous blob bootstrapped the tree at `ae344cf`, that tree built
+the new blob, and the new blob regenerated all 149 generated files byte-identically and
+rebuilt itself to the same bytes. The next PR added `examples/specialised.vlt`, with
+`tests/golden/specialised.vrs` and `examples/specialised.stdout`: an `Option` instance in
+statement form, a `Result` instance in closure form, an `Iterator` instance (`repeated`), a
+`parameter` instance threading a counter, the `both` template copied at `Option` and
+`Result`, and a comprehension draw (#106) that picks the `Option` copy. The previous blob
+refuses that draw with `VLT0130`, so the refresh was required, not just allowed. §1.1's
+table said `examples/`, `tests/golden/` and `seed/` were never touched by this plan. That
+held for milestone 1 and for every milestone-2 child except #86, the one that promotes the
+surface.
+
 ### 6.3 The parameter form (#75)
 
 Decided by the owner on 2026-12-07 (#75, the triage's recommendations 1(a), 2(a), 3(b), 4
