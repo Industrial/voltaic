@@ -37,6 +37,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
+  (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
+  generated Rust; only its published judgement is withheld, so a Voltaic
+  consumer cannot rely on its inferred type, and `--require-signatures` does
+  not ask for one. The emitter consumes the attribute, which never reaches
+  rustc.
+
 - **`voltaic sig --deny <effects> <paths>`, a row bound for CI**
   (Industrial/voltaic#131, plan 95). It fails when any definition's inferred
   row holds a denied effect, and reports the file, the line, the definition and
