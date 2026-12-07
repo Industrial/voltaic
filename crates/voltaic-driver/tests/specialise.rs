@@ -548,5 +548,8 @@ fn a_parameter_instance_appends_the_state_and_threads_it_through_the_rows() {
   ] {
     assert!(text.contains(line), "{line}:\n{text}");
   }
-  assert!(!text.contains("State"), "no `State` reaches the Rust:\n{text}");
+  assert!(
+    !text.contains("State"),
+    "no `State` reaches the Rust:\n{text}"
+  );
 }
