@@ -53,6 +53,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `VLT0133 ParameterPosition`; a `parameter` attribute without `mut` or `ref` is
   `VLT0131`. Transformer stacks follow in a second PR.
 
+- **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
+  (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
+  `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
+  and the Rust lowering the form picks: `unwrap_or`, `unwrap_or_else`, a `match`,
+  `unwrap`, or nothing for `~`. The choice is made from the subject's and the
+  fallback's rows (doc 93 §10.13). No surface reaches it yet; row 99 wave 7
+  wires the spelling.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature
