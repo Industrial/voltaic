@@ -360,7 +360,7 @@ visibility p =
     return Ok Visibility::Public
   p.advance ()
   scope =
-    | p.check (&TokenKind::Kw Keyword::In) =
+    | p.peek ().kind == TokenKind::Ident ("in".to_string ()) =
       p.advance ()
       mut path = String::new ()
       loop

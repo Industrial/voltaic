@@ -16,6 +16,20 @@ names_the_retired_until p =
   | _ =
     false
 
+names_the_retired_for : &Parser -> bool
+names_the_retired_for p =
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "for" =
+      true
+    | _ =
+      false
+  named =
+    | p.peek_at 1 is Some tok && &tok.kind is TokenKind::Ident _ =
+      true
+    | _ =
+      false
+  opens && named && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
+
 names_the_retired_while : &Parser -> bool
 names_the_retired_while p =
   opens =
@@ -270,21 +284,8 @@ control_flow p =
   | names_the_retired_while p =
     return Err $ ParseError::with_help Code::RetiredSpelling ("`while` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" (p.peek_span ())
 
-  | p.check (&TokenKind::Kw Keyword::For) =
-    p.advance ()
-    binder = (p.ident "expected a name after `for`")?
-    (p.expect (&TokenKind::Kw Keyword::In) "expected `in` after the binder — doc 30 §3.2 writes a `for` with Rust's own word")?
-    source = Box::new (parse_expr p 0)?
-    body = (p.statement_block "expected an indented loop body")?
-    return Ok $ Some (Expr::For {
-      binder,
-      source,
-      body,
-      label,
-      cursor = None,
-      into_iter = false,
-      span = (start, p.prev_span ().1),
-    })
+  | names_the_retired_for p =
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`for` is no longer a loop keyword".to_string ()) "write a `loop` over a cursor: `for x in e` is `mut it = e.into_iter ()`, then `loop` whose first statement is `Some x = it.next () else break`, with the body indented under it as before. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `for`, and one construct is one spelling" (p.peek_span ())
 
   | p.check (&TokenKind::Kw Keyword::Loop) =
     p.advance ()
@@ -299,7 +300,7 @@ control_flow p =
     return (block_expr p label start).map Some
 
   | label is Some named =
-    message = format! \-> "expected `while`, `until`, `for`, `loop` or an indented block after the label `'#{named}`"
+    message = format! \-> "expected `loop` or an indented block after the label `'#{named}`"
     return Err $ ParseError::r#with Code::ExpectedToken message (p.peek_span ())
 
   | p.check (&TokenKind::Kw Keyword::Break) =
@@ -408,7 +409,7 @@ qualifiers p =
         true
       | _ =
         false
-    is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::In)
+    is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
     | is_draw =
       name = (p.ident "expected a name before `in`")?
       p.advance ()

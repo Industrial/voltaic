@@ -185,8 +185,20 @@ code_text expr indent source =
       head
     | _ =
       format! \-> "#{head}\n#{(block_text body inner source)}"
-  | expr is Expr::For { binder, source = r#from, body, label, .. } =
-    format! \-> "#{(label_text label)}for #{binder.text} in #{(expr_text r#from 0 indent source)}\n#{(block_text body inner source)}"
+  | expr is Expr::For { binder, source = r#from, body, label, span, .. } =
+    named = Expr::For {
+      binder = binder.clone (),
+      source = r#from.clone (),
+      body = body.clone (),
+      label = label.clone (),
+      cursor = Some $ Ident {
+        text = "it".to_string (),
+        span = *span,
+      },
+      into_iter = true,
+      span = *span,
+    }
+    code_text (&named) indent source
   | expr is Expr::Loop { body, label, .. } =
     format! \-> "#{(label_text label)}loop\n#{(block_text body inner source)}"
   | expr is Expr::Break { label, value, .. } =
