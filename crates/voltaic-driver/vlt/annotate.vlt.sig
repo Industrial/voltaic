@@ -2,6 +2,7 @@
 annotate : &mut Program -> Vec<Unresolved> @ program shared
 analyse : &mut Program -> Analysis @ program owned
 analyse_at : &mut Program -> &Path -> Analysis @ program shared, from shared
+pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared
 settle_members : &mut Program -> () @ program shared
 settle_members_at : &mut Program -> &Path -> () @ program shared, from shared
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> () @ items shared, known shared
@@ -28,6 +29,7 @@ Unresolved.name field
 Unresolved.shown field
 Unresolved.span field
 Unresolved.code field
+Unresolved.related field
 Analysis.open field
 Analysis.methods field
 Analysis.instances field

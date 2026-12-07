@@ -1,0 +1,24 @@
+-- Doc 96 §1.4: a written mode is a pin, and a use that needs more than the
+-- pin allows has no mode assignment that satisfies both. `bump` writes
+-- `&self` and then writes through it. `VLT0601` names the pin and the write,
+-- rather than emitting Rust that rustc rejects as `E0594`, and it never
+-- copies the counter to make the pin hold.
+
+data Counter {
+  value u32,
+}
+
+instance Counter
+  bump : &self -> ()
+  bump self =
+    self.value += 1
+    ()
+
+main : ()
+main =
+  mut c = Counter {
+    value = 1,
+  }
+  (&c).bump ()
+  println! \-> "#{c.value}"
+  ()

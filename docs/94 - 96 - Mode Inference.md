@@ -401,3 +401,31 @@ missing at `cb14603`:
 
 Row 99 wave 8 (#32) deletes `&`, `&mut`, lifetimes and `.clone()` from the surface and
 is gated on this row.
+
+### 10.8 `VLT0601`: a written pin below a `unique` demand (leaf 5, first half)
+
+`crates/voltaic-lattice/vlt/conflict.vlt` compares each written mode with what the
+body needs. A written mode is `&self` / `&mut self` on a receiver, or `&T` /
+`&mut T` as a parameter's type. When the pin is `shared` and the body needs
+`unique`, `crates/voltaic-driver/vlt/annotate.vlt` refuses the file with
+`VLT0601`. The primary span is the use and the related span is the signature.
+The body needs `unique` when it assigns through the binder, or calls a member
+whose inferred receiver is `&mut self`. In the second case the call's span is
+used, which is why `calls_on` now carries the span of each call.
+`tests/ui/mode_pin_write.vlt` and `tests/ui/mode_pin_call.vlt` are the two
+shapes. Before this, both emitted Rust that rustc rejected (`E0594`, `E0596`).
+
+**Only a `unique` demand fires it, and that is a measured limit, not caution.**
+An `owned` demand comes from leaf 3's escape walk, which treats every name in
+tail position as escaping. `f x = x` with `x : &str` returns a borrow and is
+correct Rust, yet the walk says `owned`. Firing on `owned` would refuse
+programs rustc accepts. Rustc is the authority, so a refusal rustc would not
+make is the worse failure. An `owned` pin is never below anything, and a
+`unique` pin can only be exceeded by `owned`, so in practice only a `shared`
+pin can fire. Every corpus was run to check this. The compiler's fourteen
+crates still compile themselves (the `port` gate). `examples/`, `tests/run/`,
+`tests/check/`, `tests/lint/` and `tests/explain/` pass unchanged. It fires only
+on the two new fixtures.
+
+`VLT0601` opens the `06xx` band in `crates/voltaic-diag/vlt/code.vlt`, owner
+decision 4 on #29. Row 101 leaf 1 (#34) owns the band layout as a whole.
