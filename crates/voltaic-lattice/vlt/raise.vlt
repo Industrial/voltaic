@@ -58,7 +58,7 @@ call_edges program =
         found.push (call.0, f.name.text.clone (), call.1)
   found
 
-methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
+export(crate) methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
 methods_of item =
   mut found = Vec::new ()
   case item of

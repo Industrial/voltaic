@@ -1,4 +1,5 @@
 module annotation
+module conflict
 module constraint
 module declarations
 module driver
@@ -27,6 +28,7 @@ module variable
 module variant
 
 export import annotation::{from_text, from_text_under, read, read_under, type_variables, with_owner, write_type}
+export import conflict::{ModeConflict, mode_conflicts}
 export import constraint::{Constraint, Obligation}
 export import declarations::{Declarations, Member, MemberKind, Requirement, collect}
 export import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}

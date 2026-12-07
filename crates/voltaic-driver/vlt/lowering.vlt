@@ -33,6 +33,7 @@ kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e 
   shown = e.to_string (),
   span = e.span,
   code = Code::KindShape,
+  related = Vec::new (),
 })).collect ()
 
 export oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>)
@@ -360,4 +361,5 @@ shape_refusal message span = Unresolved {
   shown = message,
   span,
   code = Code::LoweringShape,
+  related = Vec::new (),
 }
