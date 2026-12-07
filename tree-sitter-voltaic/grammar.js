@@ -1174,7 +1174,10 @@ module.exports = grammar({
 					field(
 						"type",
 						choice(
-							seq(choice($.type_identifier, $.identifier), optional($._angle_group)),
+							seq(
+								choice($.type_identifier, $.identifier),
+								optional($._angle_group),
+							),
 							seq("impl", $.type_identifier),
 						),
 					),
