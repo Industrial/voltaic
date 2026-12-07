@@ -45,6 +45,10 @@ copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec
 encloses : Span -> Span -> bool @ outer shared, inner shared
 copied : &Template -> &[&Oracle] -> FnDecl ! none + mut at + mut copy + mut depth + mut i + mut written @ template shared, chosen shared
 spelled : &str -> &str -> &Oracle -> String ! none + mut at + mut depth + mut i @ text owned, variable owned, oracle shared
+spelled_at : &str -> &str -> &str -> &[String] -> String ! mut at + mut depth + mut i @ text owned, variable owned, constructor owned, rest owned
+at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> () ! mut at + mut constructor + mut depth + mut i + mut rest + mut written @ f shared, variable shared, target shared, lowering shared
+spelled_for : &str -> &str -> &str -> &[String] -> bool -> String ! mut at + mut depth + mut i @ text owned, variable owned, constructor owned, rest owned, element shared
+unwrapped : &str -> &str -> String ! mut at + mut depth + mut i @ text shared, variable shared
 applied_trait : &str -> &str -> &str -> String ! mut at + mut depth + mut i @ text shared, variable shared, opening shared
 place : &mut Program -> Vec<(String, FnDecl)> -> () ! mut copy + mut first @ program shared, copies shared
 copy_name : &str -> &[String] -> String @ name shared, constructors shared

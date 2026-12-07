@@ -118,6 +118,59 @@ fn a_class_declared_after_its_instance_lends_nothing() {
   );
 }
 
+/// Every instance member's lent signature, as one line each:
+/// `name : params -> return <generics>`.
+fn lent(program: &Program) -> Vec<String> {
+  let mut found = Vec::new();
+  for item in &program.items {
+    let Item::Instance(decl) = item else {
+      continue;
+    };
+    for member in &decl.members {
+      if let ClassMember::Method(f) = member {
+        let params: Vec<&str> = f
+          .sig
+          .params
+          .iter()
+          .map(|p| p.ty.as_ref().map_or("?", |t| t.text.as_str()))
+          .collect();
+        found.push(format!(
+          "{} : {} -> {} <{}>",
+          f.name.text,
+          params.join(" , "),
+          returns(f).unwrap_or("?"),
+          f.sig.generics.join(", ")
+        ));
+      }
+    }
+  }
+  found
+}
+
+/// #282: an instance of a higher-kinded class is lent its class's requirement
+/// at the instance's constructor, spelled the way a template's copy is, rather
+/// than with the class's constructor variable left open as a generic `M`.
+#[test]
+fn a_higher_kinded_instance_is_lent_the_requirement_at_its_constructor() {
+  assert_eq!(
+    lent(&settled("higher_kinded.vlt")),
+    [
+      "pure : A -> Option<A> <A>",
+      "bind : Option<A> , A -> Option<B> -> Option<B> <A, B>",
+      "pure : A -> Result<A, E> <A, E>",
+      "bind : Result<A, E> , A -> Result<B, E> -> Result<B, E> <A, B, E>",
+      "pure : A -> impl Iterator<Item = A> <A>",
+      "bind : impl Iterator<Item = A> , A -> impl Iterator<Item = B> -> impl Iterator<Item = B> <A, B>",
+      "pure : A -> A <A>",
+      "bind : A , A -> B -> B <A, B>",
+      "pure : A -> Result<A, E> <A, E>",
+      "bind : Result<A, E> , A -> Result<B, E> -> Result<B, E> <A, B, E>",
+    ],
+    "a `parameter` instance's type is never a Rust value (doc 103 §6.3): its \
+     members are spelled at the element, or at the base a stacked one names"
+  );
+}
+
 #[test]
 fn settling_twice_changes_nothing() {
   let once = settled("with_its_class.vlt");
