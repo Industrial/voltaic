@@ -189,8 +189,49 @@ fill f whole modes =
       text = rows.1.clone (),
       span = f.sig.span,
     })
+    name_lifetimes f modes
     return true
   false
+
+name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> ()
+name_lifetimes f modes =
+  Some ret = &f.sig.ret else return ()
+  if !ret.text.contains '&' || ret.text.contains '\''
+    return ()
+  mut borrowed = Vec::new ()
+  mut positions = 0
+  for pair in f.sig.params.iter ().enumerate ()
+    if Mode::of_receiver (&pair.1.name.text) is Some receiver && receiver != Mode::Owned
+      return ()
+    if &pair.1.ty is Some written
+      held = (written.text.matches '&').count ()
+      positions += held
+      if held > 0
+        borrowed.push pair.0
+  if positions == 1
+    return ()
+  mut reaching : Vec<usize> = (borrowed.iter ().copied ().filter (\at -> escapes (&f.sig.params[*at].name.text) modes)).collect ()
+  if reaching.is_empty ()
+    reaching := borrowed
+  for at in reaching
+    if &mut f.sig.params[at].ty is Some written
+      written.text := lifetime_named $ &written.text
+  if &mut f.sig.ret is Some written
+    written.text := lifetime_named $ &written.text
+  f.sig.generics.insert 0 ("'__vlt_a".to_string ())
+  ()
+
+escapes : &str -> &[(String, Mode)] -> bool
+escapes binder modes = modes.iter ().any (\row -> row.0 == binder && row.1 == Mode::Owned)
+
+lifetime_named : &str -> String
+lifetime_named text =
+  mut out = String::new ()
+  for c in text.chars ()
+    out.push c
+    if c == '&'
+      out.push_str "'__vlt_a "
+  out
 
 spine_of : &Ty -> usize -> Option<(Vec<String>, String)>
 spine_of whole arity =
