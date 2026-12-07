@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: a unit row in a `do` is a Voltaic error** (Industrial/voltaic#89,
+  doc 103 §10.4). A row before the last that certainly has no value (`println!` and the
+  other printing and asserting macros, `()`, an `if` whose branches end in one) is
+  `VLT0131` at the row in both lowering forms, instead of rustc's `E0277` / `E0599`
+  against generated code. Unit rows stay rejected, as decided.
+
 - **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
   can name its receiver's type in a parameter, `area (s Square) = s.side *
   s.side`, instead of sitting inside an `instance` block. It attaches to the

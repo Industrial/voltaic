@@ -16,6 +16,7 @@ module resolve
 module respell
 module specialise
 module unchain
+module unit_row
 module verifiable
 module visit
 
