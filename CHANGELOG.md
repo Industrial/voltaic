@@ -23,7 +23,33 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grammar's `guard_statement` and the editor highlighters followed.
   47 keywords remain (doc 97 §10.49).
 
+### Changed
+
+- **`voltaic sig --semver` reports *widened* and *narrowed* instead of
+  *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
+  judgement is a narrowing, and breaking, when its type text changed, its row
+  gained an effect, a parameter's mode asks for more (`shared` < `unique` <
+  `owned`) or its parameters changed; otherwise it is a widening, reported and
+  not breaking. A script matching `altered` in the output must match the two
+  new words; the exit status still means "a breaking change was found".
+
 ### Added
+
+- **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
+  (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
+  generated Rust; only its published judgement is withheld, so a Voltaic
+  consumer cannot rely on its inferred type, and `--require-signatures` does
+  not ask for one. The emitter consumes the attribute, which never reaches
+  rustc.
+
+- **`voltaic sig --deny <effects> <paths>`, a row bound for CI**
+  (Industrial/voltaic#131, plan 95). It fails when any definition's inferred
+  row holds a denied effect, and reports the file, the line, the definition and
+  its row. A configuration crate can say "nothing here has `io`" this way. Any
+  of the seven effects can be denied, comma-separated (`--deny io,panic`).
+  A directory is walked for every `.vlt` below it. Doc 93 §10.12 lists the
+  blind spots the gate inherits from the row, such as `rust` hatches and
+  crates outside the IO table.
 
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
@@ -319,6 +345,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   changes.
 
 ### Changed
+
+- **Diagnostic codes `VLT0300`–`VLT0999` are open, as doc 87 §17's named
+  bands** (Industrial/voltaic#34, plan 101 leaf 1). The shipped codes keep their
+  numbers (owner decision on #34 Q1): no existing code changes. New codes for
+  name resolution (`03xx`), type inference (`04xx`), ambiguity and visibility
+  (`05xx`), modes (`06xx`), effect rows (`07xx`), refinements (`08xx`) and the
+  sidecar (`09xx`) now pass `code.vlt`'s range test; `02xx` stays unassigned.
 
 - **The language server's *Write the inferred signature* action now writes
   exactly what `voltaic sig --require-signatures` suggests, and works on

@@ -240,6 +240,36 @@ Partial. Leaf 1's **format, generation and gate** and leaf 4's **`--semver`** ar
 done. Leaves 2, 3 (beyond `--why`, which row 101 shipped), 5, 6 and 7 are open,
 and §10.4 is the honest account of what leaf 1 still owes.
 
+**Corrected 2026-12-07 (Industrial/voltaic#33).** The paragraph above is the
+state when §10 was opened, and the sections below overtook it:
+
+| Leaf / criterion | State | Where |
+|---|---|---|
+| leaf 1, `voltaic fmt` writes the sidecar | done (`fmt_command.vlt`; `sidecars_current.rs` gates the committed ones) | §10.6, §10.9 |
+| leaf 2, member half; §3 demonstration 3 | done | §10.7, §10.9 |
+| leaf 2, type half (`upstream` imports `Ty::Nil`) | moved to #45 by owner decision (Q2) | §10.9 |
+| leaf 3, `voltaic sig`, type `--why`, `--json` | done | §10.10 |
+| leaf 3, `--why` over modes and rows | moved to #28 / #29 by owner decision (Q3) | §10.10 |
+| leaf 4, `--semver` added / removed / altered | done | §10.2, §10.3 |
+| criterion 4, *altered* split into widening and narrowing | done (Q1) | §10.15 |
+| leaf 5, `--require-signatures` and its gate | done | §10.4.1, §10.9 |
+| leaf 6, `#[voltaic::opaque]` | done (Q4) | §10.13 |
+| leaf 7, inlay hint and write-signature action, on functions and methods | done (#220, #226) | §10.11, §10.12 |
+| leaf 7, hover showing `--why` | moved to #28 / #29 with leaf 3's (Q3) | §10.11 |
+| criterion 3, `VLT0901` | open, decided (#168: missing or stale; codes kept, #34 widens the bands) | §10.4 |
+| class requirements published in the sidecar | open, taken from #31 Q5 by owner decision | — |
+
+The owner answered the #33 and #168 triage questions on 2026-12-07, accepting
+each recommendation; the rows marked *decided* are the work that follows.
+
+**§10's numbering is corrected in the same change.** It held two runs of
+10.5–10.7, and citations used both: `require_signatures.rs` and doc 97 meant the
+first (leaf 5, the receiver defect), `cross_crate.rs`, `sidecars_current.rs`,
+`moon_project_graph.rs` and doc 101 the second. The first run is now
+§10.4.1–§10.4.3, its citations re-pointed, and every later number is unchanged,
+so a citation of §10.5 or above still lands where it did, and now on one
+section only.
+
 ### 10.1 The format has no column alignment, and §1.3 is wrong about that
 
 §1.3 draws the format with padded columns, then states as the second of three
@@ -322,7 +352,7 @@ So the mechanism and its gate ship now, and the tree-wide emission ships with
 the committed-sidecar decision is sound only with the regenerating gate beside
 it, and committing the files first is the order that breaks.
 
-### 10.6 Leaf 5 — `--require-signatures`, and what it found
+### 10.4.1 Leaf 5 — `--require-signatures`, and what it found
 
 `voltaic sig --require-signatures` refuses a published definition whose type is
 only inferred, printing the inferred type so the fix can be pasted in. *(Until
@@ -347,7 +377,7 @@ test goes red and demands a real case. The flag is built now because the
 *measurement* it enables is what wave 1 needs, not because it bites today.
 *(That test was never committed; §10.9 has the gate that replaced it.)*
 
-### 10.7 The receiver defect: a gate that was true about a third less than it looked
+### 10.4.2 The receiver defect: a gate that was true about a third less than it looked
 
 The flag's first run reported **204 published definitions with no written
 signature**, and every one of them was signed. `skip_layout : &mut self -> ()`
@@ -381,12 +411,12 @@ Two smaller defects fell out of the same measurement:
   declaration's member has no owner and keeps `Self`, which is correct: there,
   `Self` means the implementing type and no concrete type exists yet.
 
-The shape is the same one §10.5 and row 101 §10.9 record: **a gate keyed on a
+The shape is the same one §10.4.3 and row 101 §10.9 record: **a gate keyed on a
 predicate narrows silently when the predicate gets it wrong.** `report` already
 refused a corpus with *no* written signatures, and that was not enough, because
 the failure was never zero.
 
-### 10.5 Measured: `main` calling an `io` function has an empty row
+### 10.4.3 Measured: `main` calling an `io` function has an empty row
 
 The `effects.vlt` corpus case records this:
 
@@ -506,13 +536,13 @@ with #45 / #79.
 **Leaf 5 has its gate.** `require_signatures.rs` runs
 `voltaic sig --require-signatures` over every `.vlt` of every crate
 `seed/GENERATION` lists — **132 files, 0 unsigned published definitions**,
-measured on `main` at `58c699d` — and fails if one appears. §10.6's claim was a
-hand measurement; this is criterion 5's *"the gate proves it"*. The test §10.6
+measured on `main` at `58c699d` — and fails if one appears. §10.4.1's claim was a
+hand measurement; this is criterion 5's *"the gate proves it"*. The test §10.4.1
 cites, `generation_1_cannot_express_an_unsigned_definition`, was never
 committed, and is moot now: generation 2 *can* express an unsigned definition,
 which is what lets the demand fail at all.
 
-§10.7's lesson is why the gate has a **positive control**. A predicate that
+§10.4.2's lesson is why the gate has a **positive control**. A predicate that
 stopped seeing unsigned definitions would pass a sweep of an all-signed corpus,
 so `the_flag_refuses_an_unsigned_published_definition` first shows the flag
 refusing `tests/require_signatures/unsigned.vlt` — one signed and one unsigned
@@ -662,3 +692,61 @@ instance members as well.
   action inserts that line exactly, and that the document with every action
   applied satisfies `--require-signatures`, emits byte-identical Rust to the
   unsigned one, and passes rustc.
+
+### 10.13 Leaf 6: `#[voltaic::opaque]` (Industrial/voltaic#33)
+
+Owner decision 2026-12-07 (#33 triage Q4), which is doc 87 §11 read
+literally: an opaque definition is **left out of the sidecar** and **stays
+`pub` in the Rust**. It is opaque to a Voltaic consumer, which resolves against
+the sidecar (§10.7), and not to a Rust one, which never reads it.
+
+- **The attribute is consumed.** `Trivia::is_opaque` (`voltaic-lexer`) is the
+  one test of the spelling; `emit_trivia` drops the trivium as it already drops
+  `#[voltaic::allow(…)]`, because rustc refuses an attribute in a tool namespace
+  it does not know. `examples/attributes.vlt` carries one, so the examples
+  sweep's *"rustc emits nothing"* is the check that it never reaches rustc.
+- **The judgement is withheld.** `Inferred.opaque` is read from the
+  definition's leading trivia, and `of_report` skips it. Every other
+  definition's line is unchanged, which `a_rust_attribute_is_not_opacity` and
+  the neighbour in `an_opaque_definition_is_left_out_of_the_sidecar_…` pin.
+- **`--require-signatures` does not demand one.** The flag's demand is on the
+  published set, and an opaque definition is outside it by construction.
+- **Members are untouched.** A member line carries a kind, not a type (§10.5),
+  so an opaque method still publishes `Point.depth method`; withholding it would
+  make a consumer read `p.depth` as a field, which is a wrong program rather
+  than an uncallable one.
+
+Not used in `crates/*/vlt`: the g2 seed's emitter predates the attribute and
+would pass it to rustc.
+
+### 10.15 Criterion 4: `--semver` tells a widening from a narrowing (Industrial/voltaic#33)
+
+Owner decision 2026-12-07 (#33 triage Q1). §10.2's `altered` is split, so
+`--semver` now reports leaf 4's four kinds: **added**, **removed**,
+**widened** and **narrowed**. Removals and narrowings are breaking and set the
+exit status; additions and widenings are reported and are not.
+
+`Judgement::read` splits a sidecar line into its type, its row and its modes,
+and `narrows` decides, part by part:
+
+| Part | Narrowing (breaking) | Widening |
+|---|---|---|
+| type text | any change | — |
+| row | an effect the old row did not have | effects only removed |
+| a parameter's mode | asks for more: `shared` < `unique` < `owned` | asks for less, e.g. `unique` → `shared` |
+| the parameter list | a parameter added, removed or renamed | — |
+
+One narrowing part makes the change a narrowing, so a row that shrank beside a
+mode that grew is breaking. Any change of type text is a narrowing because a
+textual comparison cannot tell a more general type from a different one; that
+errs toward calling a change breaking, which is the safe direction for a report
+whose job is to stop a careless release.
+
+`tests/semver/` holds one fixture per kind (`<kind>.vlt`, the `.before`
+sidecar of the previous version, and the blessable `<kind>.semver` verdict),
+run by `every_change_kind_has_a_fixture_and_its_verdict`. §10.2's demonstration
+reads the other way round now: `eat` going from `self shared` to `self unique`
+prints `narrowed  eat`, and the reverse edit prints `widened  eat` and exits 0.
+
+The flag stays on `voltaic sig`, where the sidecar it reads is produced; doc 86
+§8.3, which wrote `voltaic check --semver`, carries the correction.

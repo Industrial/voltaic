@@ -22,6 +22,9 @@ instance Trivia
     span,
   }
 
+  export is_opaque : &self -> bool
+  is_opaque self = self.kind == TriviaKind::Attribute && self.text.trim () == "voltaic::opaque"
+
 export data TriviaKind
   = LineComment
   | DocComment
