@@ -214,7 +214,7 @@ leading_mut item =
   | item is Item::OperatorDecl o =
     &mut o.leading
 
-read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
+export(crate) read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
 read block owner =
   attribute = (lowering_of (&block.leading) block.target.span owner)?
   words : Vec<&str> = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()

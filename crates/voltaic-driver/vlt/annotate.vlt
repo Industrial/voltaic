@@ -1,5 +1,5 @@
 import std::path::Path
-import voltaic_ast::{ClassMember, FnDecl, Item, Program, Span, TypeExpr}
+import voltaic_ast::{ClassMember, FnDecl, Item, Program, Span, TypeApp, TypeExpr}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
 import voltaic_lattice::{Declarations, Mode, Obligation, Outcome, Requirement, Store, Ty}
 
@@ -133,7 +133,7 @@ settle program from =
   mut known = crate::resolve::upstream_requirements program from
   retired = retired_headers program (known.as_slice ())
   attached = crate::attach::attach program (known.as_slice ())
-  settle_items (&mut program.items) (&mut known)
+  settle_items (&mut program.items) (&mut known) (&mut Vec::new ())
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
     return retired
   declared = voltaic_lattice::collect program
@@ -155,21 +155,27 @@ settle program from =
     })
   unmet
 
-settle_items : &mut [Item] -> &mut Vec<Requirement> -> ()
-settle_items items known =
+settle_items : &mut [Item] -> &mut Vec<Requirement> -> &mut Vec<(String, String)> -> ()
+settle_items items known kinded =
   for item in items.iter_mut ()
     | item is Item::Class c =
       known.extend (Requirement::of_class c)
+      | voltaic_lattice::is_higher_kinded c =
+        kinded.push (c.name.text.clone (), TypeApp::rust_name $ &c.params[0].text)
       ()
     | item is Item::Instance block =
       Some named = &block.r#class else continue
+      variable = (kinded.iter ().rev ().find (\k -> k.0 == named.head.text)).map (\k -> k.1.clone ())
+      lowering = (variable.as_ref ().and_then (\_ -> (crate::lowering::read block (&named.head.text)).ok ())).map (\o -> o.lowering)
       for member in block.members.iter_mut ()
         | member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head =
-          _ = voltaic_parser::sign_member head (&block.target) f
+          signed = voltaic_parser::sign_member head (&block.target) f
+          | signed && &variable is Some held =
+            crate::specialise::at_instance f held (&block.target) (lowering.as_ref ())
       ()
     | item is Item::Module m =
       | &mut m.items is Some inner =
-        settle_items inner known
+        settle_items inner known kinded
       ()
     | _ =
       ()
