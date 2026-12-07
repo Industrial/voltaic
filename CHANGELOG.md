@@ -64,6 +64,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   narrows to QF_LIA plus `.len`**: indexing moves to #134 (doc 86 §7.3).
   Nothing of Z3 is linked into the compiler or named by generated Rust.
 
+- **A class's requirements are published in its `.vlt.sig`, and an instance in
+  another file or crate is signed from them** (Industrial/voltaic#33, from
+  #31's triage Q5). Each requirement adds a `Class.member requires <signature>`
+  line; `voltaic build` and friends read the lines of every sidecar an `import`
+  reaches, so `describe self = "a square"` in another file now emits the class's
+  `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
+  skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
+
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
   with its source fails the check wherever it sits, and a missing one fails it

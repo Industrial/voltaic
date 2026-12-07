@@ -14,8 +14,10 @@ declares : &str -> Sidecar -> bool @ owner shared, self shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String @ definition shared, outcome shared
 signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String> ! none @ definition shared, outcome shared
 of_report : &Report -> &crate::driver::Outcome -> Sidecar @ found shared, outcome owned
+head_text : &voltaic_ast::SignatureHead -> Option<String> ! none @ head shared
 render_sidecar : &Sidecar -> String @ sidecar shared
 read_sidecar : &str -> Sidecar @ text shared
+required_line : &str -> Option<Required> ! none @ line shared
 compare : &Sidecar -> &Sidecar -> Vec<Change> @ before shared, after shared
 unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> @ found shared, outcome owned
 breaking : &[Change] -> usize @ every shared
@@ -25,8 +27,12 @@ Published.judgement field
 Member.owner field
 Member.name field
 Member.is_field field
+Required.class_name field
+Required.name field
+Required.signature field
 Sidecar.published field
 Sidecar.members field
+Sidecar.requirements field
 Sidecar.new method
 Sidecar.len method
 Sidecar.is_empty method
