@@ -3,7 +3,7 @@
 Plan ID: `modes`
 Depends on: 94, 95
 Milestone: 15 — *the solver*
-Status: `planned`
+Status: `in-progress` — leaves 1, 2, 3 and 6 `done`; leaves 4, 5 and 7's remainder wait on the owner's four questions on Industrial/voltaic#29 (§10.7)
 
 ---
 
@@ -374,3 +374,22 @@ surface allows today: `@clone` does not parse yet (leaf 5), so the test requires
 generated Rust to contain no more `clone` identifiers than its `.vlt`. It runs over
 `tests/golden/` (so over `examples/`) and every `benchmarks/pairs/` program, and it
 passes: nothing in emit, driver or lattice writes a clone.
+
+### 10.7 Where the row stands, 2026-12-07 (Industrial/voltaic#29)
+
+Re-measured against `origin/main` at `cb14603`. Criteria 3 and 4 are met by §10.6.
+Everything else outstanding is blocked on a decision the plan does not make, and
+each one is a numbered owner question in #29's triage comment rather than a guess
+built here:
+
+| Leaf / criterion | What is missing | Blocked on |
+|---|---|---|
+| 4 — inferred parameter borrows | Only an unsigned member's **receiver** takes its inferred mode (`crates/voltaic-driver/vlt/annotate.vlt` `fill`); every other parameter gets its type and drops its mode. Borrowing a parameter needs `Copy` knowledge (§10.4: a `Copy` parameter infers `shared`, and `&usize` fails the zero-cost gate) and a `&` at every call site, and any changed `examples/` output breaks `the_g2_blob_and_the_tree_agree_on_the_examples` with no legal seed refresh | #29 question 1, and with it row 99 wave 8 (#32) |
+| 4 — `'__vlt_a` where elision fails | Nothing writes a lifetime: `'__vlt` appears only in docs. Distinct `'__vlt_a`, `'__vlt_b` per parameter (§1.3) needs to know which input the return borrows from, which §6 puts out of scope | #29 question 2 |
+| 5 — `@` ascription | `a@clone` does not parse: a bare `@name` is already `Expr::SelfField`, and a spaced `x @ p` is a binding pattern. Adding it is an **additive** surface change, which row 99 wave 9's note shows has no legal seed refresh at generation 2 if the compiler's own `.vlt` ever uses it | #29 question 3 |
+| 5 — `VLT0601` | No `06xx` code exists; `crates/voltaic-diag/vlt/code.vlt`'s range test admits only 1–39, 40–199 and 1000+, and row 101 leaf 1 (#34) owns the bands. A least fixed point with no upper bound satisfies every program, so the diagnostic only means something once a written pin exists | #29 question 4 (and #34's ranges) |
+| 7 — `benchmarks/pairs/` with modes inferred, `VLT06xx` fixtures | All 13 pairs are signed; nothing emits an inferred non-receiver borrow to compare, and no program can raise a `06xx` code | leaves 4 and 5 |
+| 1 — `cursor.vlt` with its annotations deleted | Inference agrees 14/14 (§10.1), but deleting the compiler's own signatures hits the seed wall of doc 97 §10.44 | generation 3 (#86, #160) |
+
+Row 99 wave 8 (#32) deletes `&`, `&mut`, lifetimes and `.clone()` from the surface and
+is gated on this row; it inherits questions 1 to 3.
