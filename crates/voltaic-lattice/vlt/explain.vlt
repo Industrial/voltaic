@@ -55,6 +55,8 @@ summarise obligation = case obligation of
     format! \-> "#{callee} must be callable with #{(.len args)} argument(s), returning #{result}"
   Obligation::Payload { recv, shape, field, result, .. } ->
     format! \-> "#{recv}, if it is #{shape}, must hold #{field} as #{result}"
+  Obligation::Arithmetic { lhs, rhs, result, .. } ->
+    format! \-> "#{lhs} and #{rhs} must be one type, read through a reference for a primitive number, giving #{result}"
 
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()

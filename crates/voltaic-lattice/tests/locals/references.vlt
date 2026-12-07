@@ -1,0 +1,47 @@
+data Shape
+  = Circle f64
+  | Rect f64 u32
+
+data Meters f64
+
+held : u32 -> &f64
+held n = &1.5
+
+counted : u32 -> &usize
+counted n = &3
+
+measured : u32 -> &Meters
+measured n = &Meters 1.0
+
+pick : &Shape -> &Shape
+pick s = s
+
+scaled n = 2.0 * held n
+
+squared n = held n * held n
+
+shifted n = held n + 1.0
+
+bumped n = counted n + 1
+
+owned n = n * 2 + 1
+
+combined n = measured n + measured n
+
+area s = case pick s of
+  Circle r ->
+    3.0 * r * r
+  Rect w _ ->
+    w * w
+
+width s =
+  if pick s is Rect w _
+    w
+  else
+    &0.0
+
+sides s = case pick s of
+  Rect _ count ->
+    count + 1
+  Circle _ ->
+    0

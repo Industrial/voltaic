@@ -43,16 +43,22 @@ solve_with store known =
   mut deferred = Vec::new ()
   mut rounds = 0
   mut changed = true
+  mut settle = false
   while changed && rounds < MAX_ROUNDS
     changed := false
     rounds += 1
+    settle := settle || rounds == MAX_ROUNDS
     before = subst.len ()
     failures := Vec::new ()
     deferred := Vec::new ()
     for pair in store.all ().iter ().enumerate ()
-      apply pair.0 pair.1 known (&mut subst) (&mut failures) (&mut deferred)
+      apply pair.0 pair.1 known settle (&mut subst) (&mut failures) (&mut deferred)
     if subst.len () != before
       changed := true
+    else
+      if !settle && deferred.iter ().any (\at -> is_arithmetic store (*at))
+        settle := true
+        changed := true
   instantiations = grounded store (&subst)
   Outcome {
     substitution = subst,
@@ -71,8 +77,14 @@ grounded store subst =
       found.push resolved
   found
 
-apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> ()
-apply at c known subst failures deferred =
+is_arithmetic : &Store -> usize -> bool
+is_arithmetic store at =
+  if store.at at is Some held && &held.obligation is Obligation::Arithmetic { .. }
+    return true
+  false
+
+apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> ()
+apply at c known settle subst failures deferred =
   case &c.obligation of
     Obligation::Unify { left, right, .. } ->
       if unify (&known.expand left) (&known.expand right) subst is Err m
@@ -108,19 +120,74 @@ apply at c known subst failures deferred =
             deferred.push at
     Obligation::Payload { recv, shape, field, result, .. } ->
       resolved = known.expand (&subst.resolve recv)
-      if holds_shape (&resolved) shape
-        if unify (&resolved) shape subst is Err m
+      under = beneath $ &resolved
+      target = under.clone ().unwrap_or resolved
+      if holds_shape (&target) shape
+        if unify (&target) shape subst is Err m
           failures.push (Failure {
             at,
             mismatch = m,
           })
         else
-          if unify result field subst is Err m
+          bound = if under.is_some ()
+            Ty::applied "&" (vec! \-> field.clone ())
+          else
+            field.clone ()
+          if unify result (&bound) subst is Err m
             failures.push (Failure {
               at,
               mismatch = m,
             })
+    Obligation::Arithmetic { lhs, rhs, result, .. } ->
+      l = known.expand (&subst.resolve lhs)
+      r = known.expand (&subst.resolve rhs)
+      numeric = borrowed_numeric (&l) || borrowed_numeric (&r)
+      if !numeric && !settle && (pending (&l) || pending (&r))
+        deferred.push at
+        return ()
+      operand = if numeric
+        (beneath $ &l).unwrap_or l
+      else
+        l
+      other = if numeric
+        (beneath $ &r).unwrap_or r
+      else
+        r
+      if unify (&operand) (&other) subst is Err m
+        failures.push (Failure {
+          at,
+          mismatch = m,
+        })
+      else
+        if unify result (&operand) subst is Err m
+          failures.push (Failure {
+            at,
+            mismatch = m,
+          })
   ()
+
+beneath : &Ty -> Option<Ty>
+beneath t =
+  Ty::Con { name, args, .. } = t else return None
+  if name == "&" && args.len () == 1
+    return Some $ args[0].clone ()
+  None
+
+export(crate) borrowed_numeric : &Ty -> bool
+borrowed_numeric t =
+  if beneath t is Some (Ty::Con { name, args, .. }) && args.is_empty () && NUMERIC.contains (&name.as_str ())
+    return true
+  false
+
+pending : &Ty -> bool
+pending t =
+  if t is Ty::Hole _
+    return true
+  if beneath t is Some (Ty::Hole _)
+    return true
+  false
+
+const NUMERIC : [&str; 14] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"]
 
 holds_shape : &Ty -> &Ty -> bool
 holds_shape resolved shape =

@@ -12,6 +12,8 @@ Obligation.callee field
 Obligation.args field
 Obligation.shape field
 Obligation.field field
+Obligation.lhs field
+Obligation.rhs field
 Obligation.is_written method
 Constraint.obligation field
 Constraint.provenance field
