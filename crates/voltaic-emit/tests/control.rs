@@ -134,7 +134,10 @@ fn while_is_refused_with_its_replacement_named() {
   };
   assert_eq!(errors[0].code, voltaic_diag::Code::RetiredSpelling);
   let help = errors[0].help.as_deref().expect("a help line");
-  assert!(help.contains("`loop`") && help.contains("if !(c)"), "{help}");
+  assert!(
+    help.contains("`loop`") && help.contains("if !(c)"),
+    "{help}"
+  );
 }
 
 /// Row 99 wave 2 deleted `until`, and this is what its two assertions became.

@@ -119,7 +119,9 @@ fn a_loop_that_opens_with_an_else_break_binding_emits_while_let() {
 /// program, and the Rust says so in two statements rather than one condition.
 #[test]
 fn a_let_chain_becomes_a_binding_and_an_exit() {
-  let out = body("  loop\n    Some v = q else break\n    if !(v > 0)\n      break\n    println! \\-> \"#{v}\"\n");
+  let out = body(
+    "  loop\n    Some v = q else break\n    if !(v > 0)\n      break\n    println! \\-> \"#{v}\"\n",
+  );
   assert!(
     out.starts_with("while let Some(v) = q {\n    if !(v > 0) {\n        break;\n    }"),
     "{out}"
@@ -242,7 +244,10 @@ fn a_pattern_free_condition_is_unchanged() {
     ("if a && b", "if a && b {"),
     ("if a && b || c", "if a && b || c {"),
     ("if a || b && c", "if a || b && c {"),
-    ("loop\n    if !(a && b || c)\n      break", "while a && b || c {"),
+    (
+      "loop\n    if !(a && b || c)\n      break",
+      "while a && b || c {",
+    ),
   ] {
     // A literal rather than an interpolation: this is a `format!` string, and
     // `#{1}` inside one is Rust's positional argument. What the body prints
