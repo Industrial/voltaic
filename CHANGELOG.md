@@ -25,6 +25,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: one transformer stack, parameter over statement**
+  (Industrial/voltaic#75, doc 103 §6.3). `#[voltaic::lowering(parameter, mut, Result)]`
+  names a statement-form base after the access: the instance's `bind` is `f m?`, its type
+  carries the element, the state and the base's other arguments, and
+  `Parse<char, Input, String>` lowers to `fn(…, &mut Input) -> Result<char, String>` with
+  rows `let a = next(__vlt_state)?;`. Any other stack is `VLT0131`.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic

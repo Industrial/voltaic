@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 access : Lowering -> Option<Access> ! none @ self shared
+base : Lowering -> Option<&str> ! none @ self shared
 reference : Access -> &str @ self shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
@@ -15,7 +16,10 @@ relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
 read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) @ block shared, owner shared
-access_of : &str -> &[&str] -> Span -> Result<Option<Access>, (String, Span)> ! fail (String, Span) @ form owned, modifiers owned, at owned
+stacked_refusal : &str -> &str -> String -> String @ form shared, read_as shared, message owned
+access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)> ! fail (String, Span) @ form owned, modifiers owned, at owned
+stacked : Access -> &str -> Lowering @ access owned, base shared
+is_name : &str -> bool @ word shared
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
 lowering_word : &str -> Option<String> ! none @ text shared
 stray_member : &InstanceDecl -> Option<Ident> ! none @ block shared
@@ -33,7 +37,10 @@ uses : &Expr -> &str -> Option<usize> ! none @ e shared, name owned
 all_uses : &[Expr] -> &str -> Option<usize> ! none @ items shared, name shared
 shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 Lowering.0 field
+Lowering.access field
+Lowering.base field
 Lowering.access method
+Lowering.base method
 Access.reference method
 Pure.param field
 Pure.body field

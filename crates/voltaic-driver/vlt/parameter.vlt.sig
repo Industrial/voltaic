@@ -8,9 +8,10 @@ thread : &mut Program -> &[Oracle] -> Vec<Unresolved> @ program shared, oracles 
 carrier : &FnDecl -> &[&'a Oracle] -> Option<&Oracle> ! none @ f shared, carriers shared
 head_of : &str -> Option<String> ! none @ text shared
 lower : &mut FnDecl -> &Oracle -> &Threads -> () ! mut f @ f unique, oracle shared, threads shared
-body_of : &mut Clause -> &Threads -> Option<String> ! none @ clause shared, threads shared
+body_of : &mut Clause -> &Threads -> bool -> Option<String> ! none @ clause shared, threads shared, stacked shared
 kept : Expr -> &Stmt -> Stmt @ expr owned, was shared
-rows_of : &Block -> &Threads -> Vec<Stmt> @ body shared, threads shared
+rows_of : &Block -> &Threads -> bool -> Vec<Stmt> @ written shared, threads shared, stacked owned
+taken : Expr -> bool -> Expr @ value owned, stacked shared
 state_at : Span -> Expr @ at owned
 stray : &str -> Span -> Unresolved @ name shared, at owned
 stray_site : &mut Expr -> &Threads -> () @ e shared, threads shared

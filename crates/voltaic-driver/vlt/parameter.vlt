@@ -89,6 +89,14 @@ thread program oracles =
     called = RefCell::new $ Vec::new (),
     open = RefCell::new $ Vec::new (),
   }
+  for oracle in carriers.iter ()
+    if oracle.lowering.base () is Some base && carriers.iter ().any (\o -> o.constructor == base)
+      threads.open.borrow_mut ().push (Unresolved {
+        name = oracle.constructor.clone (),
+        shown = format! \-> "`#{oracle.constructor}` stacks over `#{base}`, which is itself a `parameter` instance's type, and only a statement-form base is admitted",
+        span = oracle.span,
+        code = Code::LoweringShape,
+      })
   for item in program.items.iter_mut ()
     if item is Item::Fn f && carrier f (carriers.as_slice ()) is Some oracle
       lower f oracle (&threads)
@@ -116,9 +124,17 @@ lower f oracle threads =
   Some written = f.sig.ret.clone () else return ()
   Some access = oracle.lowering.access () else return ()
   parts = arguments $ &written.text
-  if parts.len () != 2
-    threads.refuse (format! \-> "`#{f.name.text}` returns `#{written.text}`, and a `parameter` instance's type carries exactly its element and its state") written.span (&f.name.text)
+  if parts.len () != oracle.rest.len () + 1
+    threads.refuse (format! \-> "`#{f.name.text}` returns `#{written.text}`, and `#{oracle.constructor}`'s instance gives it its element and #{oracle.rest.len ()} more") written.span (&f.name.text)
     return ()
+  base = oracle.lowering.base ()
+  element = case base of
+    Some head ->
+      mut carried = vec! \-> parts[0].clone ()
+      carried.extend (parts[2..parts.len ()].iter ().cloned ())
+      format! \-> "#{head}<#{(.join ", " carried)}>"
+    None ->
+      parts[0].clone ()
   for p in f.sig.params.iter ()
     if &p.ty is Some ty && mentions (&ty.text) (&oracle.constructor)
       threads.refuse (format! \-> "`#{p.name.text}` is a `#{oracle.constructor}` value, which `parameter` lowering writes as a function of the state, so it is never passed as an argument: call the function that makes it in a `do` row") p.span (&p.name.text)
@@ -126,7 +142,7 @@ lower f oracle threads =
   if f.clauses.len () != 1
     threads.refuse (format! \-> "`#{f.name.text}` returns `#{oracle.constructor}`, so it gains a state parameter, and only a function of one equation takes one") f.name.span (&f.name.text)
     return ()
-  Some name = body_of (&mut f.clauses[0]) threads else
+  Some name = body_of (&mut f.clauses[0]) threads (base.is_some ()) else
     threads.refuse (format! \-> "`#{f.name.text}` returns `#{oracle.constructor}`, so it gains a state parameter, and a guarded equation has no one body to take it") f.name.span (&f.name.text)
     return ()
   at = f.name.span
@@ -146,13 +162,13 @@ lower f oracle threads =
     span = at,
   }))
   f.sig.ret := Some (TypeExpr {
-    text = parts[0].clone (),
+    text = element,
     span = written.span,
   })
   ()
 
-body_of : &mut Clause -> &Threads -> Option<String>
-body_of clause threads =
+body_of : &mut Clause -> &Threads -> bool -> Option<String>
+body_of clause threads stacked =
   ClauseBody::Plain block = &mut clause.body else return None
   Some last = block.stmts.pop () else return Some $ STATE.to_string ()
   case &last.expr of
@@ -164,7 +180,7 @@ body_of clause threads =
           block.stmts.push (kept (other.clone ()) (&last))
       Some $ params[0].name.text.clone ()
     Expr::Do { body, .. } ->
-      mut rows = rows_of body threads
+      mut rows = rows_of body threads stacked
       if !rows.is_empty ()
         rows[0].leading := last.leading.clone ()
       block.stmts.extend rows
@@ -181,8 +197,12 @@ kept expr was = Stmt {
   trailing = was.trailing.clone (),
 }
 
-rows_of : &Block -> &Threads -> Vec<Stmt>
-rows_of body threads =
+rows_of : &Block -> &Threads -> bool -> Vec<Stmt>
+rows_of written threads stacked =
+  body = if stacked
+    voltaic_emit::sequenced written
+  else
+    written.clone ()
   mut out = Vec::new ()
   for stmt in body.stmts.iter ()
     expr = case &stmt.expr of
@@ -190,13 +210,13 @@ rows_of body threads =
         Expr::Binding $ Box::new (Binding {
           pattern = bound.clone (),
           ty = None,
-          value = threads.threaded value,
+          value = taken (threads.threaded value) stacked,
           is_mut = false,
           r#otherwise = None,
           span = *span,
         })
       Expr::Await { pattern = None, value, .. } ->
-        threads.threaded value
+        taken (threads.threaded value) stacked
       Expr::Draw { name, value, span } ->
         Expr::Binding $ Box::new (Binding {
           pattern = Pattern::Binding $ name.clone (),
@@ -210,6 +230,16 @@ rows_of body threads =
         threads.threaded other
     out.push (kept expr stmt)
   out
+
+taken : Expr -> bool -> Expr
+taken value stacked =
+  if !stacked
+    return value
+  span = value.span ()
+  Expr::Try {
+    inner = Box::new value,
+    span,
+  }
 
 state_at : Span -> Expr
 state_at at = Expr::Ident (Ident {
