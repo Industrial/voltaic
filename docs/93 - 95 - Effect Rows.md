@@ -683,9 +683,9 @@ Every one of those forms now has an arm. Three of the arms needed a decision:
   Its effects belong to whatever calls it, which is §1.6's effect variables
   (leaf 5). `in_lambda` in the fixture asserts `pure`.
 
-**Measured on the compiler's own sidecars:** 80 files changed. Every changed line
+**Measured on the compiler's own sidecars:** 81 files changed (plus `infer_row.vlt.sig`, whose own source changed). Every changed line
 keeps its name, its type and its modes, and every row grew; none lost an effect.
-The added effects: `io` 70, `panic` 55, `none` 94, and `mut` 978. `voltaic sig --deny io`
+The added effects: `io` 70, `panic` 55, `none` 95, and `mut` 985. `voltaic sig --deny io`
 on `voltaic-cli` and `voltaic-lexer` now names 47 definitions where it named 18.
 
 Two over-reports are now visible, and both were already in the engine:
@@ -698,7 +698,7 @@ Two over-reports are now visible, and both were already in the engine:
 - **A method on a fallible receiver keeps the receiver's `none`.**
   `(kinded_class block kinded).is_some ()` gives `none`, because the `Dot` arm
   joins the receiver's row, and only the `PANICKING` names change it. Most of the
-  94 `none`s are this pattern. The same arm already did it outside a `case`.
+  95 `none`s are this pattern. The same arm already did it outside a `case`.
 
 `crates/voltaic-lattice/tests/rows/inside_bodies.vlt` has one definition per
 form. Every one of them read `pure` on `origin/main`. Three tests in `rows.rs`

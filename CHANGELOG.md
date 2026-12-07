@@ -11,6 +11,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
+  can name its receiver's type in a parameter, `area (s Square) = s.side *
+  s.side`, instead of sitting inside an `instance` block. It attaches to the
+  class declared above it that requires the name, or to the type's inherent
+  impl, and emits exactly what the `instance` block would. Associated
+  constants and types, applied or borrowed receiver types (`VLT0104`) and
+  foreign traits still need the block (doc 96 §10.9). A type that gets some
+  of a class's members this way and not all of them is `VLT0310`, naming the
+  missing ones (doc 96 §10.10). A class in another file attaches the same
+  way once its sidecar publishes its requirements (doc 96 §10.11).
+
 ### Removed
 
 - **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
@@ -603,7 +616,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   bindings, tuples, lists, records, string interpolation, unary operators, user
   operators or `over`, and the `if` arm skipped its condition. All of them fell
   through to an empty row, so IO inside a loop body passed
-  `voltaic sig --deny io` unseen. 80 sidecars gained effects and none lost one.
+  `voltaic sig --deny io` unseen. 81 sidecars gained effects and none lost one.
   A loop catches its own `break` and `continue`. A `case` scrutinee, a pattern
   condition and a binding consume a `Result` or `Option` as a value, so they
   discharge `fail` and `none` the way `try` and `catch` already did. A lambda's

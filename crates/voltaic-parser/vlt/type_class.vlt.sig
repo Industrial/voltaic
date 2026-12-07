@@ -2,6 +2,7 @@
 class_body : &mut Parser -> &MethodContext -> Result<(Vec<ClassMember>, Vec<(String, SignatureHead)>), ParseError> ! fail ParseError + mut decl + mut depth + mut inferred + panic @ p shared, ctx shared
 class_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ClassDecl, ParseError> ! fail ParseError + mut decl + mut depth + mut inferred + panic @ p shared, leading owned, start owned, visibility owned
 class_member : &mut Parser -> &MethodContext -> Result<(ClassMember, Option<(String, SignatureHead)>), ParseError> ! fail ParseError + mut decl + mut depth + mut inferred + panic @ p shared, ctx shared
+as_method : &mut voltaic_ast::Signature -> () @ sig shared
 sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool ! mut decl @ head shared, target shared, decl unique
 class_supers : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError @ p shared
 constraints : &mut Parser -> Result<Vec<Constraint>, ParseError> ! fail ParseError + mut scanning @ p shared
