@@ -71,21 +71,33 @@ expr_row_with e known = case e of
       return both.discharge_fallible ()
     both
   Expr::Call { callee, args, .. } ->
-    mut found = expr_row_with callee known
+    mut found = Row::empty ()
+    mut passed = Vec::new ()
     for a in args.iter ()
       found := found.join (&expr_row_with a known)
+      passed.push (argument_row a known)
+    case callee.as_ref () of
+      Expr::Ident name ->
+        found := found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
+        if imported_io (&name.text) known
+          found := found.join (&Row::single Effect::Performs)
+      other ->
+        found := found.join (&expr_row_with other known)
     found
   Expr::Dot { recv, name, args, .. } ->
     mut found = expr_row_with recv known
+    mut passed = vec! \-> found.clone ()
     for a in args.iter ()
       found := found.join (&expr_row_with a known)
+      passed.push (argument_row a known)
     if PANICKING.contains (&name.text.as_str ())
       return found.join (&Row::single Effect::Panics)
-    found.join (&called (&name.text) known)
+    found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
   Expr::Ident name ->
+    mentioned = (called (&name.text) known).instantiated (&name.text) (&[])
     if imported_io (&name.text) known
-      return (called (&name.text) known).join (&Row::single Effect::Performs)
-    called (&name.text) known
+      return mentioned.join (&Row::single Effect::Performs)
+    mentioned
   Expr::Path { text, .. } ->
     if io_path text || imported_io text known
       return Row::single Effect::Performs
@@ -193,6 +205,15 @@ expr_row_with e known = case e of
     Row::single Effect::Diverges
   _ ->
     Row::empty ()
+
+argument_row : &Expr -> &[(String, Row)] -> Row
+argument_row argument known = case argument of
+  Expr::Lambda { body, .. } ->
+    expr_row_with body known
+  Expr::Paren { inner, .. } ->
+    argument_row inner known
+  other ->
+    expr_row_with other known
 
 condition_row_with : &Condition -> &[(String, Row)] -> Row
 condition_row_with condition known =

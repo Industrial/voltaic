@@ -1,0 +1,32 @@
+// Doc 103 §6.3: a `parameter, mut` instance never reaches the Rust as a type.
+// Each function whose declared return type is `State<…>` takes the state as
+// its last parameter and returns the element; a `do` that is such a
+// function's whole body becomes `let` rows passing the state on; and a body
+// that is a lambda over one name takes that name as the state parameter.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u32,
+}
+
+fn tick(c: &mut Counter) -> u32 {
+    c.count += 1;
+    c.count
+}
+
+fn add(n: u32, c: &mut Counter) {
+    c.count += n;
+}
+
+fn twice(__vlt_state: &mut Counter) -> (u32, u32) {
+    let a = tick(__vlt_state);
+    add(10, __vlt_state);
+    let b = tick(__vlt_state);
+    (a, b)
+}
+
+fn main() {
+    let mut c = Counter { count: 0 };
+    println!("{:?}", twice(&mut c));
+    println!("{}", c.count);
+}

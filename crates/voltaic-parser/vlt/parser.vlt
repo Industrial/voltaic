@@ -1,6 +1,6 @@
 import crate::ParseError
 import crate::block::{block_expr, check_callback_tails, condition, control_flow, ladder_condition, stmt}
-import crate::datatype::{data_decl, derive_template, errors_decl, generalise}
+import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
 import crate::pattern::{head_patterns, pattern_alt}
@@ -142,9 +142,12 @@ instance (Parser 'a)
       decl = (operator_decl self leading start)?
       return Ok $ Item::OperatorDecl decl
     if self.check (&TokenKind::Kw Keyword::Deriving)
-      decl = (derive_template self leading start)?
-      (self.newline_with_trailing "expected a line break after the deriving template")?
-      return Ok $ Item::DeriveTemplate decl
+      retired = retired_template self
+      self.skip_separators ()
+      if self.at_eof ()
+        return Err retired
+      self.r#errors.push retired
+      return self.item ()
     if self.check (&TokenKind::Kw Keyword::Extern)
       block = (extern_block self leading start)?
       return Ok $ Item::Extern block
@@ -194,6 +197,12 @@ instance (Parser 'a)
     name = (self.ident "expected a name to begin a declaration")?
     head = (self.signature_head (&name))?
     self.equations name leading start (&head) (&[]) true
+  export(crate) check_type_name : &self -> bool
+  check_type_name self = case &self.peek ().kind of
+    TokenKind::Ident text ->
+      text.chars ().next ().is_some_and char::is_uppercase
+    _ ->
+      false
   export(crate) signed : &self -> bool
   signed self = case &self.peek ().kind of
     TokenKind::Ident _ ->

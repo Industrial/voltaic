@@ -143,8 +143,6 @@ declared item = case item of
     Some ("test", decl.description.clone ())
   Item::PatternSynonym decl ->
     Some ("pattern", decl.name.text.clone ())
-  Item::DeriveTemplate decl ->
-    Some ("deriving template", decl.name.text.clone ())
   Item::OperatorDecl decl ->
     Some ("infix", decl.spelling.text.clone ())
   Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ ->
@@ -546,8 +544,6 @@ symbol_of item source =
       (format! \-> "extern #{decl.abi}", SymbolKind::NAMESPACE, Some declared)
     Item::PatternSynonym decl ->
       (decl.name.text.clone (), SymbolKind::CONSTANT, None)
-    Item::DeriveTemplate decl ->
-      (decl.name.text.clone (), SymbolKind::INTERFACE, None)
     Item::OperatorDecl decl ->
       (decl.spelling.text.clone (), SymbolKind::OPERATOR, None)
   name = described.0

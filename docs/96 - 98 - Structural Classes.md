@@ -305,9 +305,9 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | Leaf | Status |
 |---|---|
 | 1 — `class` as a requirement list | `done`, as far as *reading* one goes; the surface is row 99's |
-| 2 — receiver patterns | **in progress** — `(s Square)` on a method's equation, class and inherent, byte-identical to the header (§10.9); the missing-member diagnostic `VLT0310` (§10.10); associated constants and types, applied and borrowed receiver types and the corpus migration remain (#31 Q6–Q8) |
+| 2 — receiver patterns | **in progress** — methods (§10.9), `VLT0310` (§10.10), across files (§10.11), constants, associated types and receivers with lifetimes or type variables (§10.12); what remains is the migration that deletes the header for ordinary classes and inherent blocks, waiting on #31 Q10 (members with no receiver) |
 | 3 — satisfaction | `done` 2026-12-07: the predicate's caller is leaf 2's `VLT0310`, which closes §5.5 for a receiver-attached implementation (§10.10) |
-| 4 — class constraints as receiver patterns | outstanding; built in generation 2 (#31 Q1 superseded), with `deriving template`'s removal (Q3) |
+| 4 — class constraints as receiver patterns | `done` 2026-12-07 (§10.12): `(s impl Display)` is the blanket `impl<S: Display> K for S` (#31 Q9); `deriving template` deleted with it (§10.13) |
 | 5 — remove `class_heads` from the parser | `done` 2026-12-07: same-file half #187 (§10.8); cross-file half #33 (doc 98 §10.16) for the header and #31 for receiver patterns (§10.11) |
 | 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
 
@@ -520,3 +520,69 @@ than hidden:
 - a published class's parameters are not in the sidecar either, so a receiver equation can
   attach to a class like `Convert t` from another file. A class declared in the same file
   is never attached to when it has parameters.
+
+### 10.12 Constants, associated types, applied receivers and leaf 4
+
+Done at #31 (2026-12-07), from the owner's decisions Q7–Q9:
+
+- **A class's constant**: `SIDES Square = 4`. An equation whose name is all capitals, with
+  one capitalised pattern and a one-expression body, is the constant `SIDES` of `Square`
+  when a class above it requires that constant. The constant's type comes from the
+  requirement (`const SIDES : u32`). With no such class it stays the function it always
+  parsed as.
+- **An associated type**: `type Item Square = f64`, and with parameters `type Pair<T>
+  Square = (T, T)`. `TypeAlias` gained `generics` and `owner`. A generic alias with no owner
+  is refused, because Rust has no free generic type alias of that shape.
+- **An inherent constant**: `export const CORNERS Square : u32 = 4`, keeping its `export`,
+  attributes and doc comment. `ConstDecl` gained `owner`.
+- **Lifetimes and type variables on the receiver** (Q8): `(r Reader<'a>)`, `(w Wrapper<t>)`.
+  Voltaic's type variables are lowercase, as everywhere else, so the owner's `Wrapper<T>`
+  is spelled `Wrapper<t>`; an uppercase argument is a concrete type. A type argument that
+  is itself a type expression (`Box<dyn Shape>`) is still `VLT0104`. A receiver's borrow
+  is inferred, so a `&` type is not a receiver either.
+- **Leaf 4, a class constraint as the receiver** (Q9): `describe (s impl Display) = …`
+  attaches to the class requiring `describe` as `impl<S: Display> Describe for S`. The type
+  parameter is the binder, capitalised (`s` gives `S`), which is the owner's own spelling
+  and keeps rustc's `non_camel_case_types` lint quiet; a `__vlt_` name would trip it. It is
+  the same impl `instance given <T: Display> Describe T` writes
+  (`crates/voltaic-cli/tests/run/receiver_blanket.vlt`). A blanket block is not checked by
+  `VLT0310`; rustc's E0046 reports a missing member there.
+
+`crates/voltaic-driver/tests/attach.rs`'s `constants_types_and_lifetimes_emit_what_the_headers_emit`
+holds `members_receivers.vlt` and `members_instances.vlt` byte-identical.
+
+Bounds on an applied receiver (Q8's "bounds via `given`") have no form in this part: the
+corpus has one constrained instance, `instance given <T: Display> Describe T`, and it is
+exactly leaf 4's blanket form. A receiver bound like `(w Wrapper<t>)` with `T: Show` waits
+for a use.
+
+### 10.13 `deriving template` is deleted, and criterion §5.6 is met
+
+Done at #31 (2026-12-07), owner decision Q9: `deriving template` goes, **accepting** the
+loss of per-type forwarding, which §6 had not counted.
+
+§6 named one loss, reflection (`Fields`, `FieldNames`). Building leaf 4 found a second.
+A class-constraint receiver writes **one** blanket impl, the same for every type
+satisfying the constraint. A template written against `Field0` (`Forward`'s `Display`
+through the first field) or against the type itself (`Zeroed`'s `Target $ Default::default
+()`) stamps a **different** impl onto each declaration that names it. That is substitution
+over a declaration's shape, the same thing reflection is, so nothing in generation 2
+replaces it. Doc 87 §3.4's example, `fmt (s impl Display) f = Display::fmt (s.Field0) f`,
+mixes the two and cannot be lowered: a blanket `Display` for every `T` overlaps every other
+`Display` impl and is E0210. The owner took the deletion with that loss stated, and
+`docs/DECLINED.md` records it.
+
+What went:
+
+- the AST's `Item::DeriveTemplate` and `DeriveTemplate`; the parser's `derive_template`;
+  the emitter's `TemplateTable`, its `thread_local!` and the textual substitution; the
+  formatter's and the LSP's arms; `VLT0122` (`DeriveTemplateShape`), whose only trigger was
+  the construct;
+- `template` from `grammar.js`, every highlighter and `COLOURED_BUT_NOT_A_KEYWORD`;
+- `examples/template.vlt`, its golden and its `.stdout`. The example is now
+  `tests/unreachable/template.vlt`, asserted to keep failing, as §6 said it would be.
+
+An item-position `deriving` is `VLT0118` now, the retired-spelling code, and the
+diagnostic names both replacements (`crates/voltaic-cli/tests/ui/deriving_template_retired.vlt`).
+`docs/GRAMMAR.md` regrades the row `UNREACHABLE` and adds *Receiver patterns*, which no row
+graded until now.

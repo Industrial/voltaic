@@ -13,6 +13,22 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Receiver forms for constants, associated types and constraints**
+  (Industrial/voltaic#31, plan 98 leaves 2 and 4). `SIDES Square = 4` gives a
+  class's constant, `type Item Square = f64` an associated type, and
+  `const CORNERS Square : u32 = 4` an inherent constant. A receiver may carry
+  lifetimes and type variables, as in `(r Reader<'a>)`. `describe (s impl
+  Display) = …` is the blanket `impl<S: Display> Describe for S` (doc 96
+  §10.12).
+- **Effect variables on higher-order parameters** (Industrial/voltaic#28,
+  plan 95 leaf 5). A parameter whose type is an arrow carries a variable,
+  printed `e`, then `e2` and so on, on the parameter and in the row:
+  `map_all : (u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e`. Each call site
+  replaces it with the argument's row, including a lambda's body. This is
+  analysis-only: nothing reaches the emitter. `Judgement::read` splits a
+  sidecar line at the top-level ` ! `. Leaf 4 (`From` on join) moved to #45
+  (doc 93 §10.15).
+
 - **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
   can name its receiver's type in a parameter, `area (s Square) = s.side *
   s.side`, instead of sitting inside an `instance` block. It attaches to the
@@ -36,6 +52,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Expr::While` is gone from `voltaic-ast`. A `loop` written by hand that opens
   this way now also emits as `while` / `while let`. 46 keywords remain
   (doc 97 §10.52).
+
+- **`deriving template` is deleted** (Industrial/voltaic#31, plan 98, owner
+  decision Q9). Breaking change. A class-constraint receiver,
+  `describe (s impl Display) = …`, writes one blanket impl for every type
+  satisfying a constraint. Forwarding to each declaration's own fields
+  (`Field0`, `Fields`, `FieldNames`) has no replacement and is recorded in
+  `docs/DECLINED.md`: write the impl per type. An item-position `deriving` is
+  `VLT0118`, naming both. `VLT0122` is retired with the construct, and
+  `examples/template.vlt` is now `tests/unreachable/template.vlt` (doc 96
+  §10.13).
 
 - **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
   wave 3). Forward and backward composition are written as a lambda that
@@ -155,6 +181,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **Specialised classes: the parameter form** (Industrial/voltaic#75, child of #60,
+  doc 103 §6.3). `#[voltaic::lowering(parameter, mut)]` and `(parameter, ref)` lower a
+  state or reader instance by passing the state as a parameter: every function whose
+  declared return type is the instance's (`State<u32, Counter>`) gains the state as its
+  last parameter (`&mut Counter`, or `&R` for `ref`) and returns the element, a `do`
+  that is its body becomes `let` rows passing the state on, and a body that is a lambda
+  over one name is a primitive whose parameter is the state, so `get`, `ask` and `tell`
+  are the author's own functions. The instance's type is never declared or emitted, and
+  nothing is cloned. A stateful value anywhere it has no state is the new
+  `VLT0133 ParameterPosition`; a `parameter` attribute without `mut` or `ref` is
+  `VLT0131`. Transformer stacks follow in a second PR.
+
 - **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
   Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
   whose generated Rust would change. Each file is classified `auto`, `review`
@@ -166,6 +204,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   review rather than refused, because the Rust is already proven identical.
   `--simplify` (pass 2) is registered and answers that it is not built yet.
   `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`voltaic migrate` refuses composition as `manual`** (Industrial/voltaic#35,
+  after #235 deleted `>>>` and `<<<`): no lambda reproduces Voltaic 1's
+  `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
+  left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
+  generics is not counted.
 - **`voltaic migrate` respells `otherwise`, `guard` and `until`**
   (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
   `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,

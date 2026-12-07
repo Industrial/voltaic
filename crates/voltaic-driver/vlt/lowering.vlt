@@ -5,7 +5,29 @@ import voltaic_diag::Code
 export data Lowering
   = Statement
   | Closure Ident
+  | Parameter Access
   deriving (Debug, Clone, PartialEq, Eq)
+
+instance Lowering
+  export access : &self -> Option<Access>
+  access self = case self of
+    Lowering::Parameter held ->
+      Some $ *held
+    _ ->
+      None
+
+export data Access
+  = Exclusive
+  | Borrowed
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+instance Access
+  export reference : self -> &'static str
+  reference self = case self of
+    Access::Exclusive ->
+      "&mut "
+    Access::Borrowed ->
+      "&"
 
 export data Pure {
   export param String,
@@ -173,8 +195,6 @@ leading_mut item = case item of
     &mut e.leading
   Item::PatternSynonym p ->
     &mut p.leading
-  Item::DeriveTemplate t ->
-    &mut t.leading
   Item::OperatorDecl o ->
     &mut o.leading
 
@@ -183,15 +203,26 @@ read block owner =
   attribute = (lowering_of (&block.leading) block.target.span owner)?
   words : Vec<&str> = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
   form = words[0].to_string ()
-  if form != "statement" && form != "closure"
-    return Err (format! \-> "`#{form}` is not a lowering form: milestone 1 reads `statement` and `closure`", attribute.1)
-  modifiers = (modifiers_of (&form) (&words[1..words.len ()]) attribute.1)?
+  if form != "statement" && form != "closure" && form != "parameter"
+    return Err (format! \-> "`#{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
+  access = (access_of (&form) (&words[1..words.len ()]) attribute.1)?
+  if access.is_some () && block.target.args.len () != 1
+    return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance #{owner} (State s)`", block.target.span)
+  modifiers = if form == "closure"
+    (modifiers_of (&form) (&words[1..words.len ()]) attribute.1)?
+  else
+    Vec::new ()
   if trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty ()
     return Err (format! \-> "`#{block.target.head.text}` is a trait, written as `impl #{block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
   if stray_member block is Some extra
     return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
   Some bind = member block "bind" else return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
-  lowering = (bind_shape bind (&form))?
+  shape = (bind_shape bind (&form))?
+  lowering = case access of
+    Some held ->
+      Lowering::Parameter held
+    None ->
+      shape
   pure = case member block "pure" of
     Some f ->
       Some (pure_shape f)?
@@ -206,6 +237,19 @@ read block owner =
     modifiers,
     span = block.span,
   })
+
+access_of : &str -> &[&str] -> Span -> Result<Option<Access>, (String, Span)>
+access_of form modifiers at = case (form, modifiers) of
+  ("parameter", ["mut"]) ->
+    Ok $ Some Access::Exclusive
+  ("parameter", ["ref"]) ->
+    Ok $ Some Access::Borrowed
+  ("parameter", _) ->
+    Err ("`parameter` lowering names how the state is passed: `parameter, mut` for `&mut`, or `parameter, ref` for `&`".to_string (), at)
+  ("closure", _) or (_, []) ->
+    Ok None
+  _ ->
+    Err (format! \-> "`#{form}` lowering takes no modifier", at)
 
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
 modifiers_of form words at =
@@ -264,12 +308,16 @@ bind_shape f form =
     return Ok Lowering::Statement
   if form == "closure" && closure_method shape.1 names[0] names[1] is Some method
     return Ok $ Lowering::Closure method
+  if form == "parameter" && is_applied_bind shape.1 names[0] names[1]
+    return Ok Lowering::Statement
   Err (bind_refused form, f.name.span)
 
 bind_refused : &str -> String
 bind_refused form = case form of
   "statement" ->
     "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
+  "parameter" ->
+    "`parameter` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
   _ ->
     "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
 
@@ -281,6 +329,11 @@ is_statement_bind body m k =
   if &args[0] is Expr::Try { inner, .. }
     return names_local inner m
   false
+
+is_applied_bind : &Expr -> &str -> &str -> bool
+is_applied_bind body m k =
+  Expr::Call { callee, args, .. } = body else return false
+  names_local callee k && args.len () == 1 && names_local (&args[0]) m
 
 closure_method : &Expr -> &str -> &str -> Option<Ident>
 closure_method body m k = case body of

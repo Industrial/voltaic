@@ -1,52 +1,5 @@
-import crate::datatype::emit_instance
-import crate::sink::{Sink, pad}
-import crate::template::TemplateScope
 import std::cell::RefCell
-import voltaic_ast::{ConstructorFields, DataDecl, DeriveTemplate, Ident, Item, Pattern, PatternSynonym}
-
-export(crate) emit_templates : &mut Sink<'_> -> &[Ident] -> &DataDecl -> usize -> ()
-emit_templates out named d indent =
-  for name in named
-    Some template = TemplateScope::lookup $ name.text.as_str () else continue
-    out.unmark ()
-    out.push_str "\n"
-    pad out indent
-    out.push_str (&format! \-> "// Derived by `deriving template #{name.text}`.\n")
-    out.push_str (&expanded_template (&template) d indent)
-  ()
-
-export(crate) expanded_template : &DeriveTemplate -> &DataDecl -> usize -> String
-expanded_template template d indent =
-  mut inner = Sink::nested ""
-  emit_instance (&mut inner) (&template.body) indent
-  finished = inner.finish ""
-  mut out = finished.0.as_str ().replace "Target" (d.name.text.as_str ())
-  names = field_names d
-  accesses : Vec<String> = (names.iter ().map (\name -> format! \-> "self.#{name}")).collect ()
-  quoted : Vec<String> = (names.iter ().map (\name -> format! \-> "\"#{name}\"")).collect ()
-  out := out.as_str ().replace "FieldNames" ((quoted.join ", ").as_str ())
-  out := out.as_str ().replace "Fields" ((accesses.join ", ").as_str ())
-  mut i = names.len ()
-  loop
-    if !(i > 0)
-      break
-    i -= 1
-    placeholder = format! \-> "Field#{i}"
-    out := out.as_str ().replace (placeholder.as_str ()) (names[i].as_str ())
-  out
-
-export(crate) field_names : &DataDecl -> Vec<String>
-field_names d = case d.constructors.as_slice () of
-  [only] ->
-    case &only.fields of
-      ConstructorFields::Tuple types ->
-        ((0..types.len ()).map (\i -> format! \-> "#{i}")).collect ()
-      ConstructorFields::Record fields ->
-        (fields.iter ().map (\f -> f.name.text.clone ())).collect ()
-      ConstructorFields::Unit ->
-        Vec::new ()
-  _ ->
-    Vec::new ()
+import voltaic_ast::{Item, Pattern, PatternSynonym}
 
 export(crate) pattern_text : &Pattern -> String
 pattern_text pattern = (expanded pattern 0).rust_text ()

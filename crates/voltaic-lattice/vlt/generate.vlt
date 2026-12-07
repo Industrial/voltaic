@@ -79,7 +79,8 @@ walk program =
   store = built.0
   mut definitions = built.1
   raise_receivers (definitions.as_mut_slice ()) program
-  raise_rows (definitions.as_mut_slice ()) program
+  solved = crate::driver::solve_with (&store) (&known)
+  raise_rows (definitions.as_mut_slice ()) program (&solved)
   constants = published_constants program
   Report {
     store,

@@ -227,9 +227,6 @@ emit_item out item indent =
     Item::PatternSynonym p ->
       out.unmark ()
       emit_trivia out (&p.leading) indent
-    Item::DeriveTemplate t ->
-      out.unmark ()
-      emit_trivia out (&t.leading) indent
     Item::OperatorDecl o ->
       out.unmark ()
       emit_trivia out (&o.leading) indent
@@ -331,6 +328,7 @@ shared_const decl =
   [stmt] = block.stmts.as_slice () else return None
   Some (ConstDecl {
     name = decl.name.clone (),
+    owner = None,
     ty,
     value = stmt.expr.clone (),
     is_static = false,

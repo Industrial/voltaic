@@ -651,10 +651,6 @@
           "named": true
         },
         {
-          "type": "derive_template",
-          "named": true
-        },
-        {
           "type": "draw_statement",
           "named": true
         },
@@ -1883,32 +1879,6 @@
           "named": true
         }
       ]
-    }
-  },
-  {
-    "type": "derive_template",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "instance_declaration",
-            "named": true
-          }
-        ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "type_identifier",
-            "named": true
-          }
-        ]
-      }
     }
   },
   {
@@ -5294,10 +5264,6 @@
           "named": true
         },
         {
-          "type": "derive_template",
-          "named": true
-        },
-        {
           "type": "equation",
           "named": true
         },
@@ -6122,10 +6088,6 @@
   {
     "type": "string",
     "named": true
-  },
-  {
-    "type": "template",
-    "named": false
   },
   {
     "type": "test",
