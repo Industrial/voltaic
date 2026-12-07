@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 hole : Variable -> Ty @ v owned
 named : &str -> Ty @ name shared
-applied : &str -> Vec<Ty> -> Ty @ name shared, args shared
-apply : Variable -> Vec<Ty> -> Ty @ head shared, args shared
+applied : &str -> Vec<Ty> -> Ty @ name shared, args owned
+apply : Variable -> Vec<Ty> -> Ty @ head owned, args owned
 arrow : Ty -> Ty -> Ty @ from shared, to shared
 tuple : Vec<Ty> -> Ty @ items owned
 unit : Ty

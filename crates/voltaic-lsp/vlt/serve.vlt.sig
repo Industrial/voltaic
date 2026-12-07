@@ -21,7 +21,7 @@ offset_of : &str -> Position -> usize @ source shared, at shared
 position_of : &str -> usize -> Position @ source shared, offset shared
 range_of : &str -> (usize, usize) -> Range @ source owned, span shared
 publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri owned, documents shared
-reply : RequestId -> Result<P, ExtractError<Request>> -> (P -> T) -> Response @ id shared, params shared, handle shared
+reply : RequestId -> Result<P, ExtractError<Request>> -> (P -> T) -> Response @ id owned, params shared, handle shared
 semantic_tokens : &str -> SemanticTokensResult @ source shared
 token_index : &TokenKind -> Option<u32> ! none @ kind shared
 symbols : &str -> DocumentSymbolResponse @ source shared

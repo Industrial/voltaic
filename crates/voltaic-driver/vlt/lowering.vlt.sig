@@ -27,7 +27,7 @@ pure_shape : &FnDecl -> Result<Pure, (String, Span)> ! fail (String, Span) @ f s
 equation : &FnDecl -> Option<(Vec<&str>, &Expr)> ! none @ f shared
 uses : &Expr -> &str -> Option<usize> ! none @ e shared, name owned
 all_uses : &[Expr] -> &str -> Option<usize> ! none @ items shared, name shared
-shape_refusal : String -> Span -> Unresolved @ message owned, span shared
+shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 Lowering.0 field
 Pure.param field
 Pure.body field

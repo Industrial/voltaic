@@ -15,7 +15,7 @@ start_of_line : Lexer -> Result<(), LexError> ! fail LexError @ self unique
 measure_indent : Lexer -> Result<usize, LexError> ! fail LexError @ self shared
 sync_indent : usize -> usize -> Lexer -> Result<(), LexError> ! fail LexError + mut self @ width shared, line_start shared, self unique
 finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self @ self unique
-push : TokenKind -> Span -> bool -> Lexer -> () ! mut self @ kind shared, span shared, ws_before shared, self unique
+push : TokenKind -> Span -> bool -> Lexer -> () ! mut self @ kind owned, span owned, ws_before owned, self unique
 push_blank : usize -> usize -> Lexer -> () @ start owned, end owned, self unique
 LexError.code field
 LexError.message field

@@ -105,6 +105,13 @@ collect_calls e found =
     Expr::List { items, .. } ->
       for item in items.iter ()
         collect_calls item found
+    Expr::Record { head, fields, base, .. } ->
+      collect_calls head found
+      for f in fields.iter ()
+        if f.value.as_ref () is Some held
+          collect_calls held found
+      if base is Some spread
+        collect_calls spread found
     Expr::While { condition, body, .. } ->
       for held in condition.sources ()
         collect_calls held found
@@ -210,6 +217,12 @@ walk_expr e found escaping =
       for f in fields.iter ()
         if f.value.as_ref () is Some held
           walk_expr held found true
+        else
+          found.push (Demand {
+            name = f.name.text.clone (),
+            mode = Mode::Owned,
+            span = f.name.span,
+          })
       if base is Some spread
         walk_expr spread found true
     Expr::Tuple { items, .. } ->

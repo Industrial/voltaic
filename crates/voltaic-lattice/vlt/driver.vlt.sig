@@ -5,7 +5,7 @@ contradictions : &Store -> Outcome -> Vec<&Failure> @ store shared, self shared
 solve : &Store -> Outcome @ store owned
 solve_with : &Store -> &crate::declarations::Declarations -> Outcome @ store shared, known shared
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
-apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () @ at shared, c shared, known shared, subst shared, failures shared, deferred shared
+apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () @ at owned, c shared, known shared, subst shared, failures shared, deferred shared
 holds_shape : &Ty -> &Ty -> bool @ resolved shared, shape shared
 tuple_element : &Ty -> &str -> bool -> Option<Ty> ! none @ resolved shared, field shared, bound shared
 is_tuple : &Ty -> bool @ t shared
