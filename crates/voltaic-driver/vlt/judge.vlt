@@ -53,6 +53,8 @@ stated owner obligation outcome =
   case obligation of
     Obligation::Unify { left, right, .. } ->
       format! \-> "#{named}cannot be both #{(.resolved left outcome)} and #{(.resolved right outcome)}"
+    Obligation::Arithmetic { lhs, rhs, .. } ->
+      format! \-> "#{named}cannot be both #{(.resolved lhs outcome)} and #{(.resolved rhs outcome)}"
     _ ->
       format! \-> "#{named}#{(voltaic_lattice::summarise obligation)}"
 

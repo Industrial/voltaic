@@ -193,12 +193,40 @@ fn a_constructor_pattern_does_not_type_an_unknown_scrutinee() {
   assert!(unknown.starts_with('?'), "{unknown}");
 }
 
-/// #207: a payload matched through a reference is left a hole. Binding it as
-/// `&f64` is what rustc does, but Lattice's arithmetic rule gives `3.0 * r` the
-/// type of `r`, so `examples/juxtaposed.vlt`'s `area` would infer `&f64`.
+/// #212: a payload matched through a single reference is bound by reference,
+/// as rustc's match ergonomics bind it. #207 left it a hole, because the
+/// arithmetic rule would then have typed `3.0 * r` as `&f64`.
 #[test]
-fn a_payload_through_a_reference_is_left_a_hole() {
+fn a_payload_through_a_reference_binds_by_reference() {
   let (found, outcome) = solved("patterns");
-  let borrowed = judged(&found, &outcome, "borrowed");
-  assert!(borrowed.starts_with("&Shape -> ?"), "{borrowed}");
+  assert_eq!(judged(&found, &outcome, "borrowed"), "&Shape -> &f64");
+  let (found, outcome) = solved("references");
+  assert_eq!(judged(&found, &outcome, "width"), "&Shape -> &f64");
+  assert_eq!(judged(&found, &outcome, "sides"), "&Shape -> u32");
+  let contradictions = outcome.contradictions(&found.store);
+  assert!(contradictions.is_empty(), "{contradictions:#?}");
+}
+
+/// #212: arithmetic on a primitive number reads a reference operand through,
+/// and gives the owned number, as std's `T op &T`, `&T op T` and `&T op &T`
+/// impls do. On `main` each of these took the left operand's type, `&f64`.
+#[test]
+fn arithmetic_on_a_referenced_number_gives_the_owned_number() {
+  let (found, outcome) = solved("references");
+  assert_eq!(judged(&found, &outcome, "scaled"), "u32 -> f64");
+  assert_eq!(judged(&found, &outcome, "squared"), "u32 -> f64");
+  assert_eq!(judged(&found, &outcome, "shifted"), "u32 -> f64");
+  assert_eq!(judged(&found, &outcome, "bumped"), "u32 -> usize");
+  assert_eq!(judged(&found, &outcome, "area"), "&Shape -> f64");
+}
+
+/// #212: a type that is not a primitive number keeps the old rule, and two
+/// unknown operands still meet, so nothing inferred before is lost.
+#[test]
+fn arithmetic_on_anything_else_keeps_the_shared_type() {
+  let (found, outcome) = solved("references");
+  assert_eq!(judged(&found, &outcome, "combined"), "u32 -> &Meters");
+  let owned = judged(&found, &outcome, "owned");
+  let (from, to) = owned.split_once(" -> ").expect("an arrow");
+  assert!(from.starts_with('?') && from == to, "{owned}");
 }
