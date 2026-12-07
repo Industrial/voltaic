@@ -24,7 +24,7 @@ module ty
 module unify
 module variable
 
-export import annotation::{from_text, from_text_under, read, read_under, with_owner, write_type}
+export import annotation::{from_text, from_text_under, read, read_under, type_variables, with_owner, write_type}
 export import constraint::{Constraint, Obligation}
 export import declarations::{Declarations, Member, MemberKind, Requirement, collect}
 export import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}

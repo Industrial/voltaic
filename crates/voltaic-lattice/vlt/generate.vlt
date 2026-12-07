@@ -196,7 +196,7 @@ generic_functions : &Program -> &[String] -> Vec<(String, Signature)>
 generic_functions program skipped =
   mut found = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Fn f && !skipped.contains (&f.name.text) && f.sig.generics.iter ().any (\g -> !g.starts_with '\'') && (signature_type (&f.sig) None).is_some ()
+    if item is Item::Fn f && !skipped.contains (&f.name.text) && !(annotation::type_variables $ &f.sig).is_empty () && (signature_type (&f.sig) None).is_some ()
       found.push (f.name.text.clone (), f.sig.clone ())
   found
 
@@ -206,9 +206,8 @@ generic_schemes generic store =
   for held in generic.iter ()
     if signature_type (&held.1) None is Some written
       mut variables = Vec::new ()
-      for name in held.1.generics.iter ()
-        if !name.starts_with '\''
-          variables.push (name.clone (), store.fresh_hole ())
+      for name in annotation::type_variables $ &held.1
+        variables.push (name, store.fresh_hole ())
       body = quantified (&written) (variables.as_slice ()) store
       found.push (held.0.clone (), crate::scheme::generalise (&body) (&[]))
   found
@@ -495,10 +494,18 @@ block_type : &Block -> &mut Store -> &Scope -> Ty
 block_type block store env =
   if env.deep
     return deep_block block store env
+  mut inner = env.clone ()
   mut last = Ty::unit ()
   for stmt in block.stmts.iter ()
-    last := expr_type (&stmt.expr) store env
+    last := plain_statement (&stmt.expr) store (&mut inner)
   last
+
+plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty
+plain_statement e store env = case e of
+  Expr::Binding b ->
+    bind_statement b store env
+  _ ->
+    expr_type e store env
 
 expr_type : &Expr -> &mut Store -> &Scope -> Ty
 expr_type e store env = case e of
@@ -580,6 +587,8 @@ expr_type e store env = case e of
     store.fresh_hole ()
   Expr::Tuple { items, .. } ->
     tuple_type (items.as_slice ()) store env
+  Expr::Case { .. } ->
+    deeper e store env
   _ ->
     store.fresh_hole ()
 
@@ -623,7 +632,7 @@ do_type body span store env =
       seen = if inner.deep
         statement_type (&pair.1.expr) store (&mut inner)
       else
-        expr_type (&pair.1.expr) store (&inner)
+        plain_statement (&pair.1.expr) store (&mut inner)
       if pair.0 + 1 == count
         store.require (Obligation::Unify {
           left = seen,
@@ -642,20 +651,7 @@ deep_block block store env =
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty
 statement_type e store env = case e of
   Expr::Binding b ->
-    seen = expr_type (&b.value) store env
-    bound = if b.ty.as_ref () is Some written
-      declared = annotation::read written
-      store.require (Obligation::Unify {
-        left = seen,
-        right = declared.clone (),
-      }) b.span Reason::Ascribed
-      declared
-    else
-      seen
-    if b.r#otherwise.as_ref () is Some other
-      _ = block_type other store env
-    bind_pattern (&b.pattern) bound store env
-    store.fresh_hole ()
+    bind_statement b store env
   Expr::Draw { name, value, .. } ->
     _ = expr_type value store env
     held = store.fresh_hole ()
@@ -674,6 +670,23 @@ statement_type e store env = case e of
     store.fresh_hole ()
   _ ->
     expr_type e store env
+
+bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty
+bind_statement b store env =
+  seen = expr_type (&b.value) store env
+  bound = if b.ty.as_ref () is Some written
+    declared = annotation::read written
+    store.require (Obligation::Unify {
+      left = seen,
+      right = declared.clone (),
+    }) b.span Reason::Ascribed
+    declared
+  else
+    seen
+  if b.r#otherwise.as_ref () is Some other
+    _ = block_type other store env
+  bind_pattern (&b.pattern) bound store env
+  store.fresh_hole ()
 
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> ()
 bind_pattern pattern seen store env =

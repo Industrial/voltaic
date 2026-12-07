@@ -1,0 +1,51 @@
+keep : &str -> usize
+keep name = name.len ()
+
+moved name =
+  held = name
+  keep held
+
+chained name =
+  first = name
+  second = first
+  keep second
+
+shadowed name =
+  name = keep name
+  name
+
+ascribed name =
+  held : &str = name
+  held
+
+shorter name = case keep name > 3 of
+  true ->
+    keep name
+  false ->
+    0
+
+bound name = case name of
+  held ->
+    keep held
+
+scoped name =
+  if keep name > 3
+    inner = name
+    keep inner
+  else
+    0
+
+pair : u32 -> (u32, bool)
+pair n = (n, n > 2)
+
+through n =
+  p = pair n
+  p.0
+
+split n =
+  (a, b) = pair n
+  b
+
+cased n = case pair n of
+  (a, flag) ->
+    flag
