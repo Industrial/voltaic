@@ -1,0 +1,46 @@
+keep : &str -> usize
+keep name = name.len ()
+
+pair : u32 -> (u32, bool)
+pair n = (n, n > 2)
+
+whered name = held
+  where
+    held = keep name
+
+whered_chain name = second
+  where
+    first = name
+    second = keep first
+
+whered_tuple n = flag
+  where
+    (a, flag) = pair n
+
+tested name =
+  if keep name is held
+    held
+  else
+    0
+
+tested_literal n =
+  if pair n is (m, true)
+    m
+  else
+    0
+
+tested_tuple n =
+  if pair n is (a, flag)
+    flag
+  else
+    false
+
+lambda_shared name =
+  check = \s -> s == name && keep s > 2
+  name
+
+lambda_bound name =
+  check = \u ->
+    held = name
+    keep held
+  name

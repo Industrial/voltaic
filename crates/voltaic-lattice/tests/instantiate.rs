@@ -287,14 +287,18 @@ fn a_do_in_a_lambda_records_a_site() {
 }
 
 /// The safety gate: the wider walk runs only in a program that declares a
-/// higher-kinded class. The same `do` with no class records nothing, so a
-/// program without one is walked exactly as it was before leaf-sites.
+/// higher-kinded class. Since #204 the plain walk also walks a lambda's body,
+/// so the same `do` with no class records its site the way a plain `do` at an
+/// equation's top already did; with no class there is no instance to bind it
+/// through, and the driver refuses it with `VLT0130` as it did before.
 #[test]
 fn the_wider_walk_is_off_without_a_higher_kinded_class() {
-  let (_, program) = fixture("do_in_lambda_unkinded");
+  let (source, program) = fixture("do_in_lambda_unkinded");
   let found = walk(&program);
   assert!(found.known.kinded.is_empty());
-  assert!(found.store.sites().is_empty(), "{:?}", found.store.sites());
+  let sites = found.store.sites();
+  assert_eq!(sites.len(), 1, "{sites:?}");
+  assert_eq!(sites[0].span.0, nth(&source, "do", 0));
 }
 
 fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {

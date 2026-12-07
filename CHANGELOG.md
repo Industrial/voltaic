@@ -398,6 +398,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A type flows through a `where` binding, an `if … is` pattern and a lambda
+  body in every file** (Industrial/voltaic#204, follow-up of #202). #202 left
+  these three binding sites to the wider walk, so outside a file declaring a
+  higher-kinded class `whered name = held where held = keep name` inferred
+  `?6 -> ?8`, `if pair n is (m, true)` gave `m` a fresh hole, and a lambda's
+  body was not walked at all. The plain walk now binds a `where` clause's
+  bindings for the body, binds an `if` condition's pattern to the tested value
+  inside the `then` block (walking the condition as the wider walk does), and
+  walks a lambda's body with its parameters bound. A lambda itself is still a
+  fresh hole, as in the wider walk. No sidecar lost information or weakened a
+  mode (two renumber a hole); the compiler's generated Rust is byte-identical
+  (`across_the_turn`). `crates/voltaic-cli/tests/run/plain_sites.vlt` runs the
+  case and `voltaic-lattice`'s `locals.rs` pins each form.
+
 - **A type flows through a plain binding and a `case` in every file**
   (Industrial/voltaic#202, found by #198 and #200). Lattice bound locals and
   walked `case` only in its wider walk, which runs in files declaring a

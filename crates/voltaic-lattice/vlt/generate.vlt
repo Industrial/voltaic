@@ -485,9 +485,11 @@ clause_type clauses store env =
 where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope
 where_scope wheres store env =
   mut local = env.clone ()
-  if local.deep
-    for stmt in wheres.iter ()
-      _ = statement_type (&stmt.expr) store (&mut local)
+  for stmt in wheres.iter ()
+    _ = if local.deep
+      statement_type (&stmt.expr) store (&mut local)
+    else
+      plain_statement (&stmt.expr) store (&mut local)
   local
 
 block_type : &Block -> &mut Store -> &Scope -> Ty
@@ -566,15 +568,6 @@ expr_type e store env = case e of
     result
   Expr::Block { body, .. } ->
     block_type body store env
-  Expr::If { then_block, r#otherwise, span, .. } ->
-    taken = block_type then_block store env
-    if (*r#otherwise).as_ref () is Some other
-      skipped = block_type other store env
-      store.require (Obligation::Unify {
-        left = taken.clone (),
-        right = skipped,
-      }) (*span) Reason::EquationBody
-    taken
   Expr::Do { body, span, .. } ->
     do_type body (*span) store env
   Expr::Binding b | holds_do $ &b.value ->
@@ -587,7 +580,7 @@ expr_type e store env = case e of
     store.fresh_hole ()
   Expr::Tuple { items, .. } ->
     tuple_type (items.as_slice ()) store env
-  Expr::Case { .. } ->
+  Expr::Case { .. } or Expr::If { .. } or Expr::Lambda { .. } ->
     deeper e store env
   _ ->
     store.fresh_hole ()
