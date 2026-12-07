@@ -34,6 +34,22 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `a..b` or `a..=b` (`a <= i`, `i < b`) when the body assigns neither bound.
   A guarded literal arm that is skipped still says nothing (doc 95 §10.4).
 
+- **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
+  (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
+  generated Rust; only its published judgement is withheld, so a Voltaic
+  consumer cannot rely on its inferred type, and `--require-signatures` does
+  not ask for one. The emitter consumes the attribute, which never reaches
+  rustc.
+
+- **`voltaic sig --deny <effects> <paths>`, a row bound for CI**
+  (Industrial/voltaic#131, plan 95). It fails when any definition's inferred
+  row holds a denied effect, and reports the file, the line, the definition and
+  its row. A configuration crate can say "nothing here has `io`" this way. Any
+  of the seven effects can be denied, comma-separated (`--deny io,panic`).
+  A directory is walked for every `.vlt` below it. Doc 93 §10.12 lists the
+  blind spots the gate inherits from the row, such as `rust` hatches and
+  crates outside the IO table.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature

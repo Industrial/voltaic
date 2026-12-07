@@ -1,0 +1,99 @@
+//! `voltaic sig --deny` — the row bound (Industrial/voltaic#131).
+//!
+//! A crate can require that no definition in it carries an effect: a
+//! configuration crate says "nothing here has `io`", and CI fails when the
+//! inferred row exceeds that. The owner chose the CLI gate over a declared row
+//! in a written signature (2026-12-07), so this needs no surface change.
+//!
+//! The report names the file, the line, the definition and its row. It does not
+//! name the call that introduced the effect, because the row walker carries no
+//! provenance. The blind spots are doc 93 §10.9's, restated in §10.12.
+//!
+//! The impure fixture holds the positive control: `greeting` performs no IO of
+//! its own and has `io` only through `hostname`. A gate that read a body's own
+//! effects and skipped its callees' would pass `greeting` and fail here.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+fn fixtures() -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/deny")
+}
+
+fn deny(effects: &str, inputs: &[PathBuf]) -> Output {
+  Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .args(["sig", "--deny", effects])
+    .args(inputs)
+    .output()
+    .expect("should run voltaic sig")
+}
+
+#[test]
+fn an_io_definition_fails_the_gate_naming_file_definition_and_row() {
+  let impure = fixtures().join("impure.vlt");
+  let run = deny("io", std::slice::from_ref(&impure));
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  assert!(
+    !run.status.success(),
+    "an io definition should fail:\n{stderr}"
+  );
+  let shown = impure.display().to_string();
+  assert!(
+    stderr.contains(&format!(
+      "{shown}:1:1: `hostname` has io, which `--deny` refuses"
+    )),
+    "the refusal names the file, the line and the definition:\n{stderr}"
+  );
+  assert!(
+    stderr.contains("  row  hostname ! io\n"),
+    "the refusal prints the row:\n{stderr}"
+  );
+  assert!(
+    stderr.contains("`greeting` has io"),
+    "a caller of an io definition carries io too:\n{stderr}"
+  );
+  assert!(
+    !stderr.contains("`twice`"),
+    "a pure definition is not named:\n{stderr}"
+  );
+  assert!(
+    stderr.contains("2 definition(s) carry an effect `--deny io` refuses"),
+    "exactly two definitions offend:\n{stderr}"
+  );
+}
+
+#[test]
+fn a_pure_fixture_passes() {
+  let run = deny("io", &[fixtures().join("pure.vlt")]);
+  assert!(
+    run.status.success(),
+    "a pure file should pass:\n{}",
+    String::from_utf8_lossy(&run.stderr)
+  );
+  assert!(String::from_utf8_lossy(&run.stdout).contains("no definition carries io"));
+}
+
+#[test]
+fn an_effect_not_denied_does_not_fail_the_gate() {
+  let run = deny("panic,async", &[fixtures().join("impure.vlt")]);
+  assert!(
+    run.status.success(),
+    "io is present but only panic and async are denied:\n{}",
+    String::from_utf8_lossy(&run.stderr)
+  );
+}
+
+#[test]
+fn a_directory_is_walked_for_every_vlt_below_it() {
+  let run = deny("io", &[fixtures()]);
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  assert!(
+    !run.status.success(),
+    "the directory holds impure.vlt:\n{stderr}"
+  );
+  assert!(stderr.contains("impure.vlt:1:1: `hostname`"), "{stderr}");
+  assert!(
+    !stderr.contains("/pure.vlt:"),
+    "a pure file below it is not named:\n{stderr}"
+  );
+}
