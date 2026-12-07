@@ -1,0 +1,5 @@
+exit: failure
+narrowed bump
+  was &mut Counter -> () ! mut c @ c shared
+  now &mut Counter -> () ! mut c @ c unique
+error: 1 breaking change(s) of 1
