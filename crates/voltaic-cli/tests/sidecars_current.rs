@@ -20,6 +20,18 @@
 //! answering from a stale index is worse than no rule, because the answers still
 //! look authoritative."*
 //!
+//! # Every committed sidecar, not only the compiler's
+//!
+//! The agreement check walks the whole repository for `*.vlt.sig`, so a test
+//! fixture's sidecar is held to the same rule as a published crate's.
+//! Industrial/voltaic#218: it used to walk only the `seed/GENERATION` crates'
+//! `vlt/`, and `crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.sig`
+//! sat on `main` predating #109's parenthesised arrow — rewritten by every
+//! `voltaic sig --emit` over the tree and reverted by hand each time, with no
+//! gate to say which side was right. No fixture sidecar is meant to be frozen;
+//! one that ever is belongs in an allow-list here with its reason, not outside
+//! the walk.
+//!
 //! # What this cannot check
 //!
 //! That the sidecar is *complete* — it compares what `voltaic sig` produces now
@@ -73,6 +85,41 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
   }
 }
 
+/// Every `.vlt.sig` in the repository, sorted.
+///
+/// A walk rather than `git ls-files`, so the test needs no git. It skips
+/// `target/`, `node_modules/` and every hidden directory — `.git`, and `.tmp`,
+/// which holds scratch probes and ticket worktrees with sidecars of their own.
+fn committed_sidecars() -> Vec<PathBuf> {
+  let mut found = Vec::new();
+  walk_sidecars(&repo_root(), &mut found);
+  found.sort();
+  found
+}
+
+fn walk_sidecars(dir: &Path, into: &mut Vec<PathBuf>) {
+  let Ok(entries) = std::fs::read_dir(dir) else {
+    return;
+  };
+  for entry in entries.flatten() {
+    let path = entry.path();
+    let name = entry.file_name();
+    let name = name.to_string_lossy();
+    if path.is_dir() {
+      if name.starts_with('.') || name == "target" || name == "node_modules" {
+        continue;
+      }
+      walk_sidecars(&path, into);
+    } else if name.ends_with(".vlt.sig") {
+      into.push(path);
+    }
+  }
+}
+
+fn source_of(sidecar: &Path) -> PathBuf {
+  sidecar.with_extension("")
+}
+
 fn sidecar_of(source: &Path) -> PathBuf {
   let mut shown = source.as_os_str().to_os_string();
   shown.push(".sig");
@@ -98,25 +145,31 @@ fn every_source_has_a_committed_sidecar() {
 #[test]
 fn every_committed_sidecar_agrees_with_its_source() {
   let root = repo_root();
-  let voltaic = root.join("target/debug/voltaic");
-  if !voltaic.exists() {
-    eprintln!("skipped: target/debug/voltaic is not built");
-    return;
-  }
+  let voltaic = Path::new(env!("CARGO_BIN_EXE_voltaic"));
+  let sidecars = committed_sidecars();
+  assert!(
+    sidecars.len() > sources().len(),
+    "the walk should find the compiler's sidecars and the fixtures' besides"
+  );
 
   let mut stale = Vec::new();
-  for source in sources() {
-    let sidecar = sidecar_of(&source);
-    let Ok(committed) = std::fs::read_to_string(&sidecar) else {
+  for sidecar in sidecars {
+    let source = source_of(&sidecar);
+    if !source.is_file() {
+      stale.push(format!(
+        "{}: no `.vlt` beside it, so nothing can regenerate it",
+        sidecar.display()
+      ));
       continue;
-    };
+    }
+    let committed = std::fs::read_to_string(&sidecar).expect("should read the sidecar");
     // Regenerate into a scratch copy rather than over the committed file, so a
     // failing run leaves the tree exactly as it found it.
     let scratch = root.join("target/sidecar-check");
     std::fs::create_dir_all(&scratch).expect("should create the scratch directory");
     let probe = scratch.join(source.file_name().expect("a source has a file name"));
     std::fs::copy(&source, &probe).expect("should copy the source");
-    let run = Command::new(&voltaic)
+    let run = Command::new(voltaic)
       .args(["sig", "--emit"])
       .arg(&probe)
       .current_dir(&root)
@@ -142,7 +195,7 @@ fn every_committed_sidecar_agrees_with_its_source() {
     "these sidecars no longer agree with their source — doc 98 §1.3's `VLT0901`. \
      A stale sidecar is worse than a missing one: cross-crate resolution reads it \
      instead of the source, so it answers confidently about a program that no \
-     longer exists. Regenerate with:\n  \
-     for f in crates/*/vlt/**/*.vlt; do voltaic sig --emit \"$f\"; done\n{stale:#?}"
+     longer exists. Regenerate each with `voltaic sig --emit <file>.vlt`, or all with:\n  \
+     git ls-files '*.vlt.sig' | sed 's/[.]sig$//' | xargs -n1 voltaic sig --emit\n{stale:#?}"
   );
 }

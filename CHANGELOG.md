@@ -414,6 +414,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Every committed `.vlt.sig` is gated, not only the compiler crates'**
+  (Industrial/voltaic#218). `sidecars_current.rs` walked only the
+  `seed/GENERATION` crates' `vlt/`, so the five fixture sidecars under
+  `crates/*/tests/` had no currency check, and
+  `crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.sig` had sat
+  stale since #109's parenthesised arrow (`A -> M<B> -> M<B>` for
+  `(A -> M<B>) -> M<B>`) — rewritten by every `voltaic sig --emit` over the tree
+  and reverted by hand. It is regenerated, and the gate now walks the whole
+  repository for `*.vlt.sig`, reports a sidecar with no `.vlt` beside it, and
+  runs the binary cargo built for the test instead of skipping when
+  `target/debug/voltaic` is absent. The other 137 committed sidecars already
+  agreed with their source. The user-facing half, `fmt --check` reporting a
+  stale sidecar as `VLT0901`, stays #168's.
+
 - **Mode inference walks every field of a record literal** (Industrial/voltaic#214,
   found by #212). A punned field (`Named { label }`) was skipped, because the
   walk read a field only when it had a written value, so the punned variable
