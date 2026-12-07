@@ -1,17 +1,17 @@
 # voltaic 2 signature sidecar — generated, do not edit
-application : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
+application : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + panic @ p shared
 has_no_fields : &Expr -> bool @ e shared
 field_of_a_closure : &Expr -> Option<Span> ! none @ e shared
-atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
+atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + panic @ p shared
 binary_op : &mut Parser -> Option<BinaryOp> ! none @ p shared
 digit_precedence : &str -> Option<u8> ! none @ text shared
 operator_chains : &Parser -> &Ident -> bool @ p shared, spelling shared
 retired_composition : &Parser -> Option<ParseError> ! none @ p shared
-parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError @ p shared, min shared
+parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + panic @ p shared, min shared
 parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError @ p shared
-postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + panic @ p owned, lhs owned
+postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + panic @ p owned, lhs owned
 glued_mode : &Parser -> Option<Ident> ! none @ p shared
-prefix : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p owned
+prefix : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + panic @ p owned
 starts_argument : &TokenKind -> bool @ kind shared
 unary_op : &mut Parser -> Option<UnaryOp> ! none @ p shared
 user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)> ! none @ p shared

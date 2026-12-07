@@ -169,6 +169,7 @@ That narrowness is what keeps every existing `.vlt.sig` sidecar and every existi
 | A template named outside call position (passed as a value) | `VLT0130` | the only reachable form of higher rank; it needs a `forall` Voltaic does not have |
 | A higher-kinded instance with no `voltaic::lowering` attribute, an unknown form, or a `bind`/`pure` body outside §4's shapes | `VLT0131 LoweringShape` | §4 |
 | A worklist pair whose constructor is not ground, or more than 64 pairs from one root | `VLT0132 SpecialisationDiverges` | polymorphic recursion over `m` has no finite specialisation |
+| A `parameter` instance's value anywhere but a `do` row, a tail or a call given the state (§6.3, after 0.4.0) | `VLT0133 ParameterPosition` | the value is a function of a state that is in scope only there |
 | Under `closure, repeated`, a row whose source is a name bound outside the closure that runs it (§6.4, after 0.4.0) | `VLT0134 ContinuationCapture` | the closure runs once per element and would move the name out each time |
 | Under `closure, static`, a name whose written type is a non-`'static` reference used after the first row (§6.5) | `VLT0134` | the continuation must be `'static` |
 | A template call at a `closure, static` instance (§6.5) | `VLT0131` | its copy would need bounds nothing writes |
@@ -374,7 +375,8 @@ and `Expr::Do` is added at the same nine.
 ### 6.1 Milestone 2 — named, not leafed
 
 - **The parameter form.** `StateT s n` lowered as a `&mut S` parameter, `ReaderT` as `&R`,
-  `WriterT` likewise; transformer stacks and how two forms compose.
+  `WriterT` likewise; transformer stacks and how two forms compose. **Single layers done
+  after 0.4.0 (#75)**: §6.3.
 - **`Future`.** Not a Rust type constructor — an `impl Future<Output = T>` has no name to
   apply — so a `.await` statement instance needs a design of its own.
 - **`Iterator`.** **Done after 0.4.0 (#77)**: §6.4. `flat_map` takes an `FnMut`, and a bind row that uses a captured value
@@ -411,6 +413,70 @@ example and no golden. Promotion to `examples/` with goldens is a generation-3 a
 the first moment a seed exists that can parse the surface, so it is the first moment the
 example corpus may use it.
 
+### 6.3 The parameter form (#75)
+
+Decided by the owner on 2026-12-07 (#75, the triage's recommendations 1(a), 2(a), 3(b), 4
+and 5(a)). A `parameter` instance's type is **never a Rust value**: `State<a, s>` is
+written as a function of the state, so the lowering rewrites signatures and calls as well
+as `do` blocks, which statement and closure form never had to.
+
+```
+#[voltaic::lowering(parameter, mut)]
+instance Monad (State s)
+  pure a = a
+  bind m f = f m
+
+tick : State<u32, Counter>
+tick = \c ->
+  c.count += 1
+  c.count
+
+twice : State<(u32, u32), Counter>
+twice = do
+  a <- tick
+  b <- tick
+  pure (a, b)
+```
+
+becomes `fn tick(c: &mut Counter) -> u32`, and `fn twice(__vlt_state: &mut Counter) ->
+(u32, u32) { let a = tick(__vlt_state); let b = tick(__vlt_state); (a, b) }`.
+
+- **The attribute carries the access** (1(a)): `parameter, mut` passes the state as
+  `&mut S`, `parameter, ref` as `&R`. `bind` must be `bind m f = f m` — once the state is a
+  parameter, a stateful value is a call, and binding it is applying the rest to its result —
+  and `pure a = a`, inlined as for the other forms (§4.3). The instance's type has exactly
+  one argument after the element, the state; it is **not declared**: `State` is a name the
+  instance gives, and no `data State` is needed or emitted.
+- **Which functions take the state** (3(b)): every top-level function whose declared return
+  type's head is the instance's constructor, template copies at it included. It gains the
+  state as its last parameter and returns the element. Its body is one of three things:
+  a `do`, whose rows are spliced in as `let` statements passing `__vlt_state` to every call
+  of a stateful function (a bare zero-argument name becomes a call); a lambda over one name,
+  which is a **primitive** (2(a)): its parameter becomes the state parameter, so `get`,
+  `put`, `modify`, `ask` and `tell` are ordinary functions the author writes —
+  `ask = \r -> r`, `tell w = \log -> log.push w` — and Voltaic catalogues none of them;
+  or any other expression, which is the element itself, with a stateful call at its tail
+  given the state. There is no `run`: the caller passes the state, `twice (&mut c)`.
+- **Writer is author-named** (4): it is `parameter, mut` over the author's log type, and
+  its `tell` is whatever the author's primitive does with the log (`push`, `extend`, …).
+- **What is refused, as `VLT0133 ParameterPosition`**: a stateful function used anywhere
+  but a row of such a `do`, the tail of a stateful function, or a call given the state as
+  its last argument (stored in a binding, passed as an argument, returned through a lambda);
+  a `do` at the instance that is not a stateful function's whole body (nothing passes it
+  the state); a parameter whose type is the instance's (so a template that takes stateful
+  values, like `both`, has no copy at it); a stateful function of more than one equation, or
+  a guarded one. A `parameter` attribute without `mut` or `ref`, or with any other word, and
+  an explicit `bind` call at the instance are `VLT0131`.
+- **Limits, each a refusal or rustc's**: only top-level functions are stateful (a function
+  in a `module` block is not seen); a local named like a stateful function is taken to be
+  it. Borrowing the state across rows (`a <- get` then `put …` while `a` is live) is
+  rustc's borrow error, never a clone.
+
+Fixtures: `crates/voltaic-cli/tests/run/parameter_state.vlt`,
+`parameter_reader_writer.vlt`, `crates/voltaic-driver/tests/specialise/parameter_form.vlt`,
+and `tests/ui/parameter_position.vlt`, `parameter_do_position.vlt`, `parameter_access.vlt`.
+Transformer stacks (5(a): one parameter layer over one statement-form base,
+`fn f(state: &mut S) -> Result<A, E>`) are the ticket's second PR.
 ### 6.4 `Iterator`, in closure form (#77)
 
 Decided by the owner on 2026-12-07 (#77, the triage's recommendations 1(a), 2(a), 3(c)).
