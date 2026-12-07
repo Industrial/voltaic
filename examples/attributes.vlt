@@ -76,6 +76,14 @@ counted n = "#{Tally n == Tally 7} #{.clone (Tally n):?}"
 scaled : &Point -> f64
 scaled p = magnitude p * threshold
 
+-- `#[voltaic::opaque]` is doc 87 §11's sidecar valve: the definition stays
+-- `pub` in the Rust and only its `.vlt.sig` line is withheld (plan 100 leaf 6).
+-- The emitter consumes it, because rustc refuses an attribute in a tool
+-- namespace it does not know, so this example compiling at all is the check.
+#[voltaic::opaque]
+export across : f64 -> f64 -> f64
+across x y = x + y
+
 main : ()
 main =
   p = Point {
@@ -86,4 +94,5 @@ main =
   println! \-> "#{(scaled (&p))}"
   println! \-> "#{(counted 7)}"
   println! \-> "#{(counted 3)}"
+  println! \-> "#{(across p.x p.y)}"
   ()

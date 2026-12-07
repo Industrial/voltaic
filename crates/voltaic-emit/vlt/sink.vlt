@@ -456,6 +456,8 @@ emit_trivia out trivia indent =
         false
     if is_attribute && (Lint::from_allow_attribute $ t.text.trim ()).is_some ()
       continue
+    if t.is_opaque ()
+      continue
     case t.kind of
       TriviaKind::BlankLines ->
         out.unmark ()
