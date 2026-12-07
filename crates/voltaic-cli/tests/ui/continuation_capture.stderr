@@ -3,5 +3,5 @@ error[VLT0134]: `ys` is bound outside the continuation that runs this row, and `
    |
 18 |   b <- ys
    |        ^^
-  = help: a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4).
+  = help: a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move: under `repeated` it runs once per element, and under `static` it must own them. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4, §6.5).
 
