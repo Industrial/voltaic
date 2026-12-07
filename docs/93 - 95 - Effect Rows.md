@@ -545,26 +545,26 @@ costs what it did. `crates/voltaic-lattice/tests/rows/deep_chain.vlt` is the twe
 chain, and `an_io_row_propagates_up_a_chain_deeper_than_eight_calls` asserts `io` on
 every level.
 
-### 10.11 What remains is five owner decisions, not five builds (2026-12-07)
+### 10.11 The remaining leaves, as the owner decided them (2026-12-07)
 
 Re-measured against `origin/main` at `cb14603` for Industrial/voltaic#28. Leaves 1 and
-2 are `done`, with §10.9 and §10.10 on top of them. Each remaining leaf turns on a
-question only the owner can answer, so this section records which leaf waits on which.
-The numbers are #28's triage comment.
+2 are `done`, with §10.9 and §10.10 on top of them. The triage on #28 asked five
+questions and #131 asked three. The owner answered on 2026-12-07: every written
+recommendation was accepted, and a refresh of the g2 seed from the g2 tree is legal
+when the previous blob builds the tree that builds the new blob and `fixpoint` is green
+on a clean clone (#32 Q1 = #36 Q1). That second answer is what puts `else`, `.must` and
+`~` in generation 2. Before it, an additive construct had no legal seed refresh (doc 97
+wave 9's note).
 
-| Leaf | Waits on | Why it cannot be built ahead of the answer |
+| Leaf | Decision | Where it lands |
 |---|---|---|
-| 3 — discharge | Q1, Q2 | `else`, `.must` and `~` are additive surface, and doc 97 wave 7 is "wired to row 95's engine". While `?` is explicit, `~e` lowers to nothing, because a call already returns the `Result`. Whether the engine lands before wave 7 or *as* wave 7 decides where the lowering choice lives. Whether the surface is staged in test corpora (doc 103 §1.1) or waits for a generation 3 is #32 Q1's question as well. |
-| 4 — `From` on join | Q3 | `crates/voltaic-lexer/vlt/scan.vlt.sig` already prints `decode : … ! fail LexError + fail String`, which is correct code (`decode` converts with `.map_err`, and no `From<LexError> for String` exists). A join diagnostic before wave 7 deletes `.map_err` would report it. What counts as "a `From` exists" for types the file does not declare (before #45) is a policy choice, and #140's generated error unions may replace the diagnostic outright. |
-| 5 — effect variables | Q4 | Neither this plan nor doc 86 §2 spells an effect variable in a `.vlt.sig`. Rust cannot be generic over "returns `Result`" or "is `async`", so lowering means one specialised copy per row, which is #152's mechanism. Whether the leaf is analysis-only is open. |
-| 6 — `async` without an executor | Q5 | §10.6 records it satisfied for the *marked* `async`. Implicit await would turn `examples/async.vlt`'s `block_on (double 21)`, which holds a future as a value, into a different program, and doc 86 §5.3's `~` reifies only `fail` and `none`. How generation 2 holds a future is unstated. |
-| 7 — corpora | leaves 3 and 4 | `tests/rows.rs` is `done`. There is no `VLT07xx` diagnostic to give a fixture until leaves 3 and 4 exist. |
+| 3 — discharge | in generation 2, delivered with row 99 wave 7 | the row operations for the four forms and the choice of lowering live in `voltaic-lattice` (this row). The spelling, and deleting `try`/`catch`/`?`/`??`, are wave 7's (#32) |
+| 4 — `From` on join | with wave 7, because a join diagnostic before `.map_err` is deleted would flag correct code (`crates/voltaic-lexer/vlt/scan.vlt.sig`'s `decode : … ! fail LexError + fail String`) | Q3's policy for types the file does not declare had no written recommendation, so it goes back to the owner |
+| 5 — effect variables | analysis-only: Lattice instantiates the variable at each call site, and lowering is left to #152 and #140 | Q4's printed spelling had no written recommendation, so it goes back to the owner |
+| 6 — `async` without an executor | closed as satisfied by §10.6 and §10.8: `async` is inferred across the call graph, and the emitted Rust names no executor | no implicit await. `examples/async.vlt`'s `block_on (double 21)` holds a future as a value, and `~` reifies only `fail` and `none` |
+| 7 — corpora | follows leaves 3 and 4 | a `VLT07xx` fixture for each diagnostic those leaves add |
 
-The row bound (§10.9's last paragraph, Industrial/voltaic#131) waits on three questions
-of its own: `voltaic sig --deny` against a declared row checked by `--verify`, which
-effects are deniable, and whether the report must name the call that introduced the
-effect. The third needs the walker to carry a provenance it does not carry today.
-
-All of these are labelled `needs-human`. Nothing was built on a guess: doc 97 wave 7
-is itself gated on #32 Q1, and an engine shaped before that answer could need
-reshaping after it.
+**The row bound (#131)** is `voltaic sig --deny <effect>… <paths>`: a CI gate with no
+surface change. Any of the seven effects can be denied. It reports the file, the
+definition and its row. It does not name the call that introduced the effect, because
+that needs a provenance the walker does not carry. It inherits §10.9's blind spots.
