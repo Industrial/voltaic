@@ -299,6 +299,9 @@ instance Rewrites
         },
         span,
       })
+    Lowering::Parameter _ ->
+      self.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
+      None
     _ ->
       self.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
       None
@@ -336,6 +339,10 @@ instance Rewrites
           body = body.clone (),
           span,
         })
+      Lowering::Parameter _ ->
+        if !self.tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == constructor)
+          self.refuse Code::ParameterPosition (format! \-> "this `do` is at `#{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `#{constructor}<…>` has it") keyword "do"
+        None
 
   statement_at : Span -> Option<&str> -> &self -> bool
   statement_at span head self =
@@ -343,6 +350,15 @@ instance Rewrites
     if head != Some (constructor.as_str ())
       return false
     (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Statement)
+
+  parameter_at : Span -> Option<&str> -> &self -> Option<String>
+  parameter_at span head self =
+    Some (Some constructor) = self.site span else return None
+    if head != Some (constructor.as_str ())
+      return None
+    if (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering.access ().is_some ())
+      return Some constructor
+    None
 
 export specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved>
 specialise program store outcome published oracles =
@@ -573,6 +589,8 @@ mark_clause clause head plan =
   Expr::Do { form, span, .. } = &mut split.0.expr else return ()
   if !drawn && plan.statement_at (*span) head
     *form := DoForm::Statement
+  if !drawn && plan.parameter_at (*span) head is Some constructor
+    plan.tails.borrow_mut ().push (*span, constructor)
   ()
 
 return_head : &str -> Option<String>
