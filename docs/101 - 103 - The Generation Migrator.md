@@ -1212,11 +1212,12 @@ information inference does not reproduce byte for byte.** It agrees in direction
 doc 97 §10.44 (943 of 1,001 needed to compile), on a larger count because the corpus
 has grown and instance members are now included.
 
-**Not yet done: applying it to the compiler.** The tool deletes only what the gate
-proves, but §4 leaf 7's "crate by crate" over `crates/*/vlt` overlaps row 99 wave 1's
-*"then rejected"* half, and `docs/MIGRATION.md` §5 says Voltaic's own crates keep
-their published signatures written (`--require-signatures`). That is a question for
-the owner on Industrial/voltaic#35, not a call this section makes.
+**Not applied to the compiler, by the owner's decision.** §4 leaf 7's "crate by
+crate" over `crates/*/vlt` overlaps row 99 wave 1's *"then rejected"* half, and
+`docs/MIGRATION.md` §5 keeps Voltaic's own published signatures written
+(`--require-signatures`). Asked on Industrial/voltaic#35, the owner chose (c) on
+2026-12-07: row 103 ships the tool and the measured per-crate table above, and the
+compiler's own signatures are left to row 99 wave 1. Criterion 5 is met that way.
 
 **Leaf 4's mark** is `--review <file>`: a checklist with one `- [ ] path:line: class:
 construct` line per non-`auto` finding. A mark *inside* the file was ruled out by the
@@ -1239,8 +1240,8 @@ What is left:
   wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
   `voltaic migrate` reports and stops (§10.16).
-- **Leaf 7** is built and measured (§10.20); applying it to the compiler's own
-  crates waits on the owner's answer on #35.
+- **Leaf 7** is done: built and measured (§10.20); by the owner's decision on #35 it
+  is not applied to the compiler's own crates.
 - **Leaf 8** shipped partially on 2026-12-07 (§10.16): the command, the three
   classes, `--dry-run`, the `.sdx` rename and note, and the three-part gate.
   Each of row 99's deletions adds its transform as it merges.
