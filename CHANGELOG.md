@@ -36,6 +36,47 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Three more path constraints for refinements** (Industrial/voltaic#30,
+  plan 97 leaf 4). `voltaic_lattice::hypotheses` now also learns from a `case`
+  arm whose pattern is an integer literal or range (`n == 0` inside it,
+  `n != 0` after skipping it, the bounds or their negation for a range), from
+  an `if` with no `else` whose body ends in `return`, `break` or `continue`
+  (the statements after it hold the negation), and from a `for` binder over
+  `a..b` or `a..=b` (`a <= i`, `i < b`) when the body assigns neither bound.
+  A guarded literal arm that is skipped still says nothing (doc 95 §10.4).
+
+- **`VLT0301`: a name that begins with `__vlt_` is an error** (Industrial/voltaic#34,
+  plan 101; owner decision on #34 Q5). The prefix is reserved for the names the
+  compiler generates (`AGENTS.md`), and nothing checked it: a hand-written
+  `__vlt_1` could collide with a closure parameter in the emitted Rust. Every
+  identifier and label is checked before parsing, each use reported at its own
+  span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
+  `tests/ui/reserved_identifier.vlt`.
+
+- **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
+  (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
+  generated Rust; only its published judgement is withheld, so a Voltaic
+  consumer cannot rely on its inferred type, and `--require-signatures` does
+  not ask for one. The emitter consumes the attribute, which never reaches
+  rustc.
+
+- **`voltaic sig --deny <effects> <paths>`, a row bound for CI**
+  (Industrial/voltaic#131, plan 95). It fails when any definition's inferred
+  row holds a denied effect, and reports the file, the line, the definition and
+  its row. A configuration crate can say "nothing here has `io`" this way. Any
+  of the seven effects can be denied, comma-separated (`--deny io,panic`).
+  A directory is walked for every `.vlt` below it. Doc 93 §10.12 lists the
+  blind spots the gate inherits from the row, such as `rust` hatches and
+  crates outside the IO table.
+
+- **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
+  (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
+  `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
+  and the Rust lowering the form picks: `unwrap_or`, `unwrap_or_else`, a `match`,
+  `unwrap`, or nothing for `~`. The choice is made from the subject's and the
+  fallback's rows (doc 93 §10.13). No surface reaches it yet; row 99 wave 7
+  wires the spelling.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature

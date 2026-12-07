@@ -97,12 +97,12 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
-| previous blob | `88803aea05764619e77dec4724b5584ecd298936c88e9fc387ea492ceb48c12f` |
-| size | 1467606 bytes |
-| blake3 | `19b6cc30a68ed2bc57a833c77501bd6307d4c1b3f2a4c372f67622149865cc67` |
+| previous blob | `38246793856e6e0627fc8d0e53e29c1aa7eac20e164475e8d5daef33cf42f92b` |
+| size | 1468171 bytes |
+| blake3 | `71777ac43ba60e4fc9b64075c7bbbbd308b1c69be9e78fa9df38f39ec6fcf358` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -170,6 +170,13 @@ generation. Plan 99's #191 is the first refresh recorded this way: it added the
 `while` fold to the emitter and deleted `while`. The blob built from that tree
 regenerates every crate from the migrated source byte-identically to its output
 from the unmigrated source (doc 97 §10.52).
+
+When the emitter changes, a refresh takes two builds. The previous blob
+bootstraps the tree, which builds an intermediate blob that already carries
+the change. That blob bootstraps the tree again, and the blob built from that
+tree is the one committed. A third build from the tree it bootstraps produces
+the same bytes, and that is the fixpoint. `previous blob` names the blob the
+chain started from.
 
 Consequence for the plans: an addition the seed cannot parse no longer needs a
 generation 3 (doc 97 wave 9's dated correction).

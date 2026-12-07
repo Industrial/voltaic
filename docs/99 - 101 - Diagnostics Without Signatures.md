@@ -3,7 +3,7 @@
 Plan ID: `diagnostics-2`
 Depends on: 94, 95, 96, 97
 Milestone: 17 — *the turn*
-Status: `planned` — **approved jointly with row 92**, per that row's §2.3
+Status: `done` 2026-12-07 — **approved jointly with row 92**, per that row's §2.3
 
 ---
 
@@ -237,11 +237,13 @@ store** rather than in this one, for exactly Emerald's reason.
 
 ## 10. Result
 
-Partial. The **SOLVE stage reaches diagnostics**, which every leaf below assumes and
-none of them lists: before this, `voltaic-lattice` was a library with no caller in the
-pipeline, and §5's criteria are all unreachable from a solver nothing invokes. Leaves
-2, 3 and 4 have shipped (§10.10, §10.7). Leaves 1, 5 and 6 remain — leaf 6 begun for
-`VLT1004` alone, §10.12 — and §10.4 is why leaf 1 has to come before the others.
+Done 2026-12-07, on the owner's answers to #34 (§10.13). The **SOLVE stage reaches
+diagnostics**, which every leaf below assumes and none of them lists: before this,
+`voltaic-lattice` was a library with no caller in the pipeline, and §5's criteria are all
+unreachable from a solver nothing invokes. Leaves 2, 3 and 4 shipped first (§10.10,
+§10.7); leaf 6 for `VLT1004` (§10.12); leaf 1 as bands rather than a renumbering (§10.14);
+`VLT0301` (§10.15); and §10.16 closes leaves 5 and 6 for every code a program can reach,
+handing the `06xx`–`09xx` codes and their suggestions to the rows that wire their engines.
 
 ### 10.1 What shipped
 
@@ -546,6 +548,9 @@ numbered questions on Industrial/voltaic#34, not by work:
 None of these is a guess this row can make for its owner: Q1 and Q2 change codes a release
 has shipped or a build's verdict, Q3 assigns work to other rows, Q4 changes §5's criteria.
 
+**Answered 2026-12-07: all five as recommended.** §10.14 is Q1 and Q2, §10.15 is Q5, and
+§10.16 is Q3 and Q4.
+
 ### 10.14 Leaf 1 — the bands, without renumbering
 
 The owner answered #34 on 2026-12-07: **keep the shipped codes** (Q1) and **keep `VLT1004` a
@@ -560,3 +565,40 @@ Before this, the test refused anything between `0200` and `0999`, so the first c
 95–100 tried to declare (#168's `VLT0901`, for one) would have failed it. Doc 87 §17 carries the
 amendment under its table. A Lattice judgement stays `VLT1004` in the lint band, for §10.4's
 reason: rustc is the authority, so Lattice advises until a measurement says it can block.
+
+### 10.15 `VLT0301`: the reserved prefix is checked
+
+Row 93 reassigned the `__vlt_` hygiene check to this row (doc 89, row 93's notes): `AGENTS.md`
+said user identifiers may not use the prefix and nothing enforced it. The owner's answer to #34
+Q5 made it `VLT0301`, an error, which is also the first code in a doc 87 `03xx` band.
+
+`reserved_prefix_uses` in `voltaic-parser`'s `support.vlt` scans the token stream before parsing,
+beside the nesting-depth check, and reports **every** identifier or label that begins with
+`__vlt_`, each at its own span. A token scan rather than a check at binding sites, because the
+rule is about any name the author writes: a hand-written *use* of `__vlt_1` collides with a
+generated closure parameter just as a binding does. Comments, strings and Rust hatches are not
+identifier tokens, so the compiler's own `.vlt`, where the prefix appears only inside the strings
+that generate names, raises nothing.
+
+`tests/ui/reserved_identifier.vlt` pins it: one binding and one use, two diagnostics.
+
+### 10.16 Leaves 5 and 6 close for every reachable code; the rest moves with its engine
+
+Q3's answer is that each `06xx`–`09xx` code lands with the row that wires its engine: `0601`
+with row 96 (#29), `07xx` with row 95 (#28), `08xx` with row 97 (#30), `0901` with row 100
+(#33, #168). Today no program raises any of them, because nothing outside `voltaic-lattice` calls
+the mode, row or refinement engines, and `code_coverage.rs` refuses a declared code nothing
+reaches. So this row cannot ship them early, and it does not need to.
+
+What stays this row's is the rule, and the rule is already a gate. §5 criterion 2, *a fixture for
+every code*, is `every_code_is_reached_by_the_corpus`: whichever row declares `VLT0601` or a
+`07xx` must add the `tests/ui` case that raises it, or the build fails. Leaf 5 therefore holds for
+every code Lattice or the parser can raise today: `VLT1004` (`tests/lint/lattice_conflict.vlt`,
+`ascription_is_not_a_cast.vlt`) and `VLT0301` (`tests/ui/reserved_identifier.vlt`).
+
+Leaf 6 under Q4: a suggestion names only surface that exists. `VLT1004` names both edits
+(§10.12). The missing-`From` criterion is dropped, because that diagnostic is rustc's `E0277` and
+Voltaic does not raise it. The two suggestions §4 leaf 6 still lists travel with their codes and
+are recorded on those tickets: a mode conflict (`VLT0601`, #29) suggests the restructure or an
+explicit `.clone ()`, never `@clone`, which is not surface; a missing discharge (`07xx`, #28)
+suggests `else`. §3's programs 2 and 3 go with them as those rows' anchor fixtures.

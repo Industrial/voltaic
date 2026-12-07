@@ -286,7 +286,7 @@ negated condition = case condition.operands.as_slice () of
 
 export(crate) loop_head : &Block -> Option<(Condition, &[Stmt])>
 loop_head body =
-  Some split = body.stmts.split_first () else return None
+  split = (body.stmts.split_first ())?
   first = split.0
   if !first.leading.is_empty () || first.trailing.is_some ()
     return None
@@ -299,7 +299,7 @@ loop_head body =
         },
       }
     Expr::If { condition, then_block, r#otherwise = None, .. } | bare_break then_block ->
-      Some inner = negated condition else return None
+      inner = (negated condition)?
       Condition::plain inner
     _ ->
       return None

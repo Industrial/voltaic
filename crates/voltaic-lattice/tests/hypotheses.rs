@@ -179,3 +179,48 @@ fn negation_is_its_own_inverse_on_every_predicate() {
     }
   }
 }
+
+/// A skipped arm whose pattern is an integer literal, with no guard, means the
+/// scrutinee is not that integer; the arm it matches knows it is.
+#[test]
+fn a_literal_arm_states_its_value_and_its_skipping_states_the_opposite() {
+  assert_eq!(at("case_literal", "other"), ["n == 0"]);
+  assert_eq!(at("case_literal", "probe"), ["n != 0"]);
+}
+
+#[test]
+fn a_range_arm_states_its_bounds_and_its_skipping_their_negation() {
+  assert_eq!(at("case_range", "probe"), ["n >= 1", "n <= 9"]);
+  assert_eq!(at("case_range", "other"), ["n < 1 or n > 9"]);
+}
+
+/// `0 | k > 1` may have matched `0` and then failed its guard, so skipping it
+/// says nothing about `n`.
+#[test]
+fn a_skipped_literal_arm_with_a_guard_says_nothing() {
+  assert!(at("case_literal_guarded", "probe").is_empty());
+}
+
+/// `if i >= n` whose body returns: the statements after it run only when the
+/// condition was false.
+#[test]
+fn an_early_exit_gives_the_rest_of_the_block_the_negation() {
+  assert_eq!(at("early_exit", "probe"), ["i < n"]);
+}
+
+#[test]
+fn a_branch_that_falls_through_gives_the_rest_of_the_block_nothing() {
+  assert!(at("fall_through", "probe").is_empty());
+}
+
+#[test]
+fn a_for_binder_over_a_range_is_within_its_bounds() {
+  assert_eq!(at("for_range", "probe"), ["0 <= i", "i < n"]);
+}
+
+/// The bound is read once, before the first iteration, so a body that assigns
+/// it leaves the binder's relation to the name unknown.
+#[test]
+fn a_range_bound_the_body_assigns_gives_no_bounds() {
+  assert!(at("for_range_mutated", "probe").is_empty());
+}
