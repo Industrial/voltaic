@@ -33,6 +33,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`deriving template` is deleted** (Industrial/voltaic#31, plan 98, owner
+  decision Q9). Breaking change. A class-constraint receiver,
+  `describe (s impl Display) = …`, writes one blanket impl for every type
+  satisfying a constraint. Forwarding to each declaration's own fields
+  (`Field0`, `Fields`, `FieldNames`) has no replacement and is recorded in
+  `docs/DECLINED.md`: write the impl per type. An item-position `deriving` is
+  `VLT0118`, naming both. `VLT0122` is retired with the construct, and
+  `examples/template.vlt` is now `tests/unreachable/template.vlt` (doc 96
+  §10.13).
 - **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
   wave 3). Forward and backward composition are written as a lambda that
   applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators

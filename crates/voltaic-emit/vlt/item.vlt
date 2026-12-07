@@ -227,9 +227,6 @@ emit_item out item indent =
     Item::PatternSynonym p ->
       out.unmark ()
       emit_trivia out (&p.leading) indent
-    Item::DeriveTemplate t ->
-      out.unmark ()
-      emit_trivia out (&t.leading) indent
     Item::OperatorDecl o ->
       out.unmark ()
       emit_trivia out (&o.leading) indent

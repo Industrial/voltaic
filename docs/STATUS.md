@@ -33,22 +33,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 1678 | 0 |
+| `voltaic-ast` | 1667 | 0 |
 | `voltaic-bench` | 543 | 362 |
-| `voltaic-cli` | 2970 | 17745 |
-| `voltaic-diag` | 1120 | 125 |
-| `voltaic-driver` | 7966 | 1638 |
-| `voltaic-emit` | 4140 | 4818 |
-| `voltaic-fmt` | 2142 | 2743 |
+| `voltaic-cli` | 2970 | 17759 |
+| `voltaic-diag` | 1117 | 125 |
+| `voltaic-driver` | 7964 | 1638 |
+| `voltaic-emit` | 3995 | 4818 |
+| `voltaic-fmt` | 2134 | 2743 |
 | `voltaic-fuzz` | 73 | 409 |
 | `voltaic-lattice` | 9946 | 3442 |
 | `voltaic-lean` | 1820 | 142 |
 | `voltaic-lexer` | 2398 | 1312 |
-| `voltaic-lsp` | 967 | 1224 |
+| `voltaic-lsp` | 965 | 1224 |
 | `voltaic-mcp` | 419 | 776 |
-| `voltaic-parser` | 6391 | 1056 |
+| `voltaic-parser` | 6383 | 1056 |
 | `voltaic-seed` | 134 | 1130 |
-| **total** | **42707** | **36922** |
+| **total** | **42528** | **36936** |
 
 ---
 
@@ -69,23 +69,23 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt` | 58 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 57 | the generated Rust, as exact text |
+| `examples/*.vlt` | 57 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 56 | the generated Rust, as exact text |
 | `crates/voltaic-cli/tests/ui/*.vlt` | 84 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 37 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 3 | the published signature, as exact text |
-| `tests/unreachable/*.vlt` | 5 | the gaps below, asserted to **still fail** |
+| `tests/unreachable/*.vlt` | 6 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 13 | generated and hand-written Rust, as identical IR |
 
-**58 examples and 57 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "58 examples, all green" would be rounding up by exactly one file.
+**57 examples and 56 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "57 examples, all green" would be rounding up by exactly one file.
 
 ---
 
 ## Gaps
 
-5 Rust constructs a Voltaic program cannot express. Read out of `docs/GRAMMAR.md`'s `UNREACHABLE` rows rather than listed again here, so the two cannot disagree; each has a fixture that the gate asserts **still fails**, so closing a gap breaks the build until both documents are updated.
+6 Rust constructs a Voltaic program cannot express. Read out of `docs/GRAMMAR.md`'s `UNREACHABLE` rows rather than listed again here, so the two cannot disagree; each has a fixture that the gate asserts **still fails**, so closing a gap breaks the build until both documents are updated.
 
 | Construct | Fixture |
 |---|---|
@@ -94,6 +94,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `as` casts | `tests/unreachable/as_cast.vlt` |
 | `ref` and `ref mut` | `tests/unreachable/ref_pattern.vlt` |
 | `|` or-patterns | `tests/unreachable/or_pattern.vlt` |
+| deriving templates | `tests/unreachable/template.vlt` |
 
 Full grading, with the nearest working alternative for each: `docs/GRAMMAR.md`. Deliberate refusals are a different thing and live in `docs/DECLINED.md`.
 

@@ -83,10 +83,6 @@ DataDecl.is_union field
 DataDecl.visibility field
 DataDecl.span field
 DataDecl.leading field
-DeriveTemplate.name field
-DeriveTemplate.body field
-DeriveTemplate.span field
-DeriveTemplate.leading field
 ErrorVariant.name field
 ErrorVariant.fields field
 ErrorVariant.from field

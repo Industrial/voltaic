@@ -22,7 +22,6 @@ export data Item
   | InlineRust InlineRust
   | Extern ExternBlock
   | PatternSynonym PatternSynonym
-  | DeriveTemplate DeriveTemplate
   | OperatorDecl OperatorDecl
   deriving (Debug, Clone, PartialEq, Eq)
 instance Item
@@ -54,8 +53,6 @@ instance Item
       e.span
     Item::PatternSynonym p ->
       p.span
-    Item::DeriveTemplate t ->
-      t.span
     Item::OperatorDecl o ->
       o.span
 
@@ -176,14 +173,6 @@ export data DataDecl {
   export is_newtype bool,
   export is_union bool,
   export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
-
-export data DeriveTemplate {
-  export name Ident,
-  export body InstanceDecl,
   export span Span,
   export leading Vec<Trivia>,
 }
@@ -343,8 +332,6 @@ leading item = case item of
     &e.leading
   Item::PatternSynonym p ->
     &p.leading
-  Item::DeriveTemplate t ->
-    &t.leading
   Item::OperatorDecl o ->
     &o.leading
 
