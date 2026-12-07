@@ -130,6 +130,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
   `tests/ui/reserved_identifier.vlt`.
 
+- **Specialised classes: an `Iterator` instance in closure form** (Industrial/voltaic#77,
+  child of #60, doc 103 §6.4). `instance Monad Iterator` with `bind m f = m.flat_map f`
+  lowers a `do` to a `.flat_map(move |a| …)` chain, and a template copied at it writes
+  `m<x>` as `impl Iterator<Item = X>`. The new `closure, repeated` modifier says the
+  continuation runs once per element, and under it a row whose source is a name bound
+  outside the closure that runs it is the new `VLT0134 ContinuationCapture` instead of
+  rustc's `E0507` (never a clone). Lattice now reads `impl Trait<Assoc = X>` as the trait
+  applied to `X`, printing it back as written.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic
@@ -621,6 +630,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   programs with no higher-kinded class are unchanged.
 
 ### Fixed
+
+- **Effect rows see inside loops, `case`, comprehensions, bindings and
+  conditions** (Industrial/voltaic#238, plan 95 leaf 2). `expr_row_with` had no
+  arm for `for`, `while`, `loop`, `case`, guard ladders, comprehensions,
+  bindings, tuples, lists, records, string interpolation, unary operators, user
+  operators or `over`, and the `if` arm skipped its condition. All of them fell
+  through to an empty row, so IO inside a loop body passed
+  `voltaic sig --deny io` unseen. 81 sidecars gained effects and none lost one.
+  A loop catches its own `break` and `continue`. A `case` scrutinee, a pattern
+  condition and a binding consume a `Result` or `Option` as a value, so they
+  discharge `fail` and `none` the way `try` and `catch` already did. A lambda's
+  body stays out of the enclosing row (doc 93 §10.14).
 
 - **`voltaic sig --require-signatures` suggests a signature that builds**
   (Industrial/voltaic#222, found by #220). The `write  name : …` line printed

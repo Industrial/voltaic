@@ -128,7 +128,7 @@ as_member decl at =
 
 rename_receivers : &mut FnDecl -> &[String] -> ()
 rename_receivers decl binders =
-  shadows = crate::specialise::bound_in_fn decl
+  shadows = crate::scope::bound_in_fn decl
   for binder in binders
     rename = Rename {
       binder = binder.clone (),

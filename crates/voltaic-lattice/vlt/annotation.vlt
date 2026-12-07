@@ -32,6 +32,8 @@ write_type t = case t of
     mut shown = Vec::new ()
     for a in args.iter ()
       shown.push (write_type a)?
+    if args.len () == 1 && impl_bound name is Some bound
+      return Some $ format! \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
     Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
 
 export type_variables : &voltaic_ast::Signature -> Vec<String>
@@ -109,11 +111,30 @@ from_text_under text constructors =
   if trimmed.ends_with '>' && trimmed.find '<' is Some open
     head = trimmed[0..open].trim ()
     body = trimmed[open + 1..trimmed.len () - 1].trim ()
+    if head.starts_with "impl " && associated body is Some bound
+      return Ty::applied (&format! \-> "#{head}<#{bound.0}>") (vec! \-> from_text_under bound.1 constructors)
     args = split_arguments body constructors
     if constructors.iter ().find (\c -> c.0 == head) is Some found
       return Ty::apply found.1 args
     return Ty::applied head args
   Ty::named trimmed
+
+associated : &str -> Option<(&str, &str)>
+associated body =
+  if has_top_comma body
+    return None
+  pair = (body.split_once '=')?
+  name = pair.0.trim ()
+  if name.is_empty () || !name.chars ().all (\c -> c.is_alphanumeric () || c == '_') || pair.1.starts_with '>'
+    return None
+  Some (name, pair.1.trim ())
+
+export impl_bound : &str -> Option<(&str, &str)>
+impl_bound name =
+  if !name.starts_with "impl " || !name.ends_with '>'
+    return None
+  open = (name.find '<')?
+  Some (name[0..open].trim (), name[open + 1..name.len () - 1].trim ())
 
 closure_arguments : &str -> Option<&str>
 closure_arguments text =
@@ -348,6 +369,13 @@ test "a tuple that names a lifetime keeps its written text, which reading a refe
 test "a tuple with a hole in it has no Rust spelling yet"
   open = Ty::tuple $ vec! \-> Ty::named "u8" \-> Ty::hole $ crate::variable::Variable::new 0
   assert_eq! \-> write_type $ &open \-> None
+
+test "an impl trait with one associated type reads as that trait applied to it, and prints back as written"
+  read = from_text "impl Iterator<Item = (u8, char)>"
+  assert_eq! \-> read \-> Ty::applied "impl Iterator<Item>" (vec! \-> Ty::tuple $ vec! \-> Ty::named "u8" \-> Ty::named "char")
+  assert_eq! \-> read.to_string () \-> "impl Iterator<Item = (u8, char)>"
+  assert_eq! \-> write_type $ &read \-> Some $ "impl Iterator<Item = (u8, char)>".to_string ()
+  assert_eq! \-> from_text "impl Into<String>" \-> Ty::applied "impl Into" (vec! \-> Ty::named "String")
 
 test "an impl Fn with no arguments, or no return, keeps its old reading"
   assert_eq! \-> from_text "impl Fn() -> u8" \-> Ty::arrow (Ty::named "impl Fn()") (Ty::named "u8")

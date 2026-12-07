@@ -2,11 +2,11 @@
 is_solved : Outcome -> bool @ self shared
 resolved : &Ty -> Outcome -> Ty @ t owned, self shared
 contradictions : &Store -> Outcome -> Vec<&Failure> @ store shared, self shared
-solve : &Store -> Outcome @ store owned
-solve_with : &Store -> &crate::declarations::Declarations -> Outcome @ store shared, known shared
+solve : &Store -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store owned
+solve_with : &Store -> &crate::declarations::Declarations -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store shared, known shared
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
 is_arithmetic : &Store -> usize -> bool @ store shared, at shared
-apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () @ at owned, c shared, known shared, settle shared, subst shared, failures shared, deferred shared
+apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () ! mut built @ at owned, c shared, known shared, settle shared, subst shared, failures shared, deferred shared
 beneath : &Ty -> Option<Ty> ! none @ t shared
 borrowed_numeric : &Ty -> bool @ t shared
 pending : &Ty -> bool @ t shared
@@ -16,7 +16,7 @@ is_tuple : &Ty -> bool @ t shared
 receiver_owner : &Store -> &Outcome -> Span -> Option<String> ! none @ store shared, outcome shared, at shared
 owner_of : &Ty -> Option<String> ! none @ resolved shared
 is_contradiction : &Store -> &Failure -> bool @ store shared, failure shared
-arrow_of : &[Ty] -> &Ty -> Ty @ args shared, result shared
+arrow_of : &[Ty] -> &Ty -> Ty ! mut built @ args shared, result shared
 MAX_ROUNDS : u32
 Failure.at field
 Failure.mismatch field
