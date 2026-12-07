@@ -2,8 +2,7 @@ import crate::ParseError
 import crate::item::{rewritten, visibility}
 import crate::parser::Parser
 import crate::signature::{TypeStop, capture_type, rust_generic, starts_a_field_type, type_vars}
-import crate::type_class::instance_decl
-import voltaic_ast::{Constraint, Constructor, ConstructorFields, DataDecl, DeriveTemplate, ErrorVariant, ErrorsDecl, FieldDecl, Ident, Signature, Visibility}
+import voltaic_ast::{Constraint, Constructor, ConstructorFields, DataDecl, ErrorVariant, ErrorsDecl, FieldDecl, Ident, Signature, Visibility}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
 
@@ -137,27 +136,6 @@ data_decl p leading start visibility =
   generalise_data $ &mut decl
   (newtype_shape $ &decl)?
   Ok decl
-
-export(crate) derive_template : &mut Parser -> Vec<Trivia> -> usize -> Result<DeriveTemplate, ParseError>
-derive_template p leading start =
-  (p.expect (&TokenKind::Kw Keyword::Deriving) "expected `deriving`")?
-  word = (p.ident "expected `template` after `deriving`")?
-  if word.text != "template"
-    return Err $ ParseError::with_help Code::DeriveTemplateShape "expected `template` after `deriving`" "a `deriving` clause belongs indented under its declaration — `newtype Meters = Meters f64` then `deriving (Debug)`. At item position `deriving` begins a template: `deriving template Forward`" word.span
-  name = (p.ident "expected a name for the deriving template")?
-  (p.newline_with_trailing "expected a line break after the template's name")?
-  (p.expect (&TokenKind::Indent) "expected an indented `instance` as the template's body")?
-  body = (instance_decl p (Vec::new ()) (p.peek_span ().0))?
-  p.skip_separators ()
-  (p.expect (&TokenKind::Dedent) "expected the template's body to end")?
-  if body.target.head.text != "Target"
-    return Err $ ParseError::with_help Code::DeriveTemplateShape "a deriving template's `instance` must be for `Target`" "`Target` is the placeholder the declaration's own type name is substituted for — `instance Display Target`. An `instance` for a concrete type is not a template and belongs at module scope" body.target.head.span
-  Ok (DeriveTemplate {
-    name,
-    body,
-    span = (start, p.prev_span ().1),
-    leading,
-  })
 
 export(crate) r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError>
 r#deriving p =
@@ -352,3 +330,25 @@ newtype_shape decl =
     _ ->
       message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps #{n} — write `data` for a constructor with more than one field"
       Err $ ParseError::r#with Code::NewtypeShape message fields[1]
+
+export(crate) retired_template : &mut Parser -> ParseError
+retired_template p =
+  at = p.peek_span ()
+  mut depth : i32 = 0
+  loop
+    if p.at_eof ()
+      break
+    kind = p.peek ().kind.clone ()
+    p.advance ()
+    case kind of
+      TokenKind::Indent ->
+        depth += 1
+      TokenKind::Dedent ->
+        depth -= 1
+        if depth <= 0
+          break
+      TokenKind::Newline | depth == 0 && !p.check (&TokenKind::Indent) ->
+        break
+      _ ->
+        ()
+  ParseError::with_help Code::RetiredSpelling ("`deriving template` was deleted by plan 98".to_string ()) "write the `impl` per type with receiver equations, as in `fmt (m Meters) f = Display::fmt (&m.0) f`, or name a class constraint as the receiver, `describe (s impl Display) = …`, for one impl over every type that satisfies it. Forwarding to each declaration's own fields has no replacement (docs/DECLINED.md)" at

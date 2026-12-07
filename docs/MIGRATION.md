@@ -215,8 +215,8 @@ receiver order moves it. The migrator gets it right; you want to look.
 | `instance T` (inherent) | an equation with a receiver pattern: `area (s T) = …` | auto |
 | `class Debug => C` | a constraint list on the class | auto |
 | an instance in a different file from its class | **now legal.** Voltaic 1 failed with `RDX0101` on every name in the line | auto |
-| `deriving template` using `Field0` only | an equation with a class-constraint receiver | review |
-| `deriving template` using `Fields` / `FieldNames` | **no mechanical answer.** §6.3 | **manual** |
+| `deriving template` whose body is the same for every type | a class-constraint receiver, `describe (s impl Display) = …`, when one blanket impl serves every type | review |
+| `deriving template` forwarding to a field (`Field0`, `Fields`, `FieldNames`) | **no mechanical answer.** §6.3 | **manual** |
 
 ### 3.8 Modules
 
@@ -337,14 +337,18 @@ whether you relied on the nesting, so it refuses. **Read every one of these**; t
 terser spelling is the lossy one here, which is the wrong way round and is why this is
 `manual` rather than `review`.
 
-### 6.3 `deriving template` using `Fields` or `FieldNames`
+### 6.3 `deriving template` forwarding to a field
 
-A template using only `Field0` ports to a class-constraint receiver pattern. One using
-`Fields` or `FieldNames` — every field as an access and as a string — needs reflection
-over a declaration's shape, and Voltaic 2 declines it (doc 87 §22.4), naming a future
-`macro` construct as the venue.
+`deriving template` is deleted (plan 98, owner decision Q9 on Industrial/voltaic#31,
+2026-12-07). A class-constraint receiver replaces a template whose body is the same for
+every type: `describe (s impl Display) = …` is one blanket impl. A template that reaches
+a declaration's own fields — `Field0`, `Fields` or `FieldNames` — stamps a *different*
+impl onto each type, which is substitution over the declaration's shape. Voltaic 2
+declines that (`docs/DECLINED.md`, doc 87 §22.4) and names a future `macro` construct as
+the venue.
 
-Until then: write the impl out per type, or use a proc-macro crate.
+Until then: write the impl out per type with receiver equations, as in
+`fmt (m Meters) f = Display::fmt (&m.0) f`, or use a proc-macro crate.
 
 ### 6.4 Composition, `>>>` and `<<<`
 

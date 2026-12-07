@@ -5,7 +5,7 @@ import crate::parser::Parser
 import crate::pattern::pattern_alt
 import crate::signature::{TypeStop, capture_type, signature_only}
 import crate::token::{flush_word, token_text}
-import crate::type_class::walk_member_for_tails
+import crate::type_class::{angle_group, walk_member_for_tails}
 import voltaic_ast::{Block, ConstDecl, ExternBlock, Fixity, ForeignFn, Ident, ImportDecl, Item, ModuleDecl, OperatorDecl, PatternSynonym, TestDecl, TypeAlias, Visibility}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, TokenKind, Trivia}
@@ -36,12 +36,17 @@ const_decl p leading start visibility =
   is_static = p.check (&TokenKind::Kw Keyword::Static)
   p.advance ()
   name = (p.ident "expected a name after `const`")?
+  owner = if !is_static && p.check_type_name ()
+    Some (p.ident "expected the type the constant belongs to")?
+  else
+    None
   (p.expect (&TokenKind::Colon) "expected `:` and a type — doc 03 §13.4 requires one on a module-scope binding")?
   ty = (capture_type p "expected the binding's type" TypeStop::Greedy)?
   (p.expect (&TokenKind::Eq) "expected `=` and a value — a module-scope binding must be initialised")?
   value = (parse_expr p 0)?
   Ok (ConstDecl {
     name,
+    owner,
     ty,
     value,
     is_static,
@@ -315,10 +320,24 @@ export(crate) type_alias : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> 
 type_alias p leading start visibility =
   (p.expect (&TokenKind::Kw Keyword::Type) "expected `type`")?
   name = (p.ident "expected a name after `type`")?
+  generics = if p.check (&TokenKind::Lt)
+    opened = p.peek_span ()
+    Some text = angle_group p else return Err $ ParseError::expected "this associated type's generic parameters are not closed" opened
+    Some text
+  else
+    None
+  owner = if p.check_type_name ()
+    Some (p.ident "expected the type the associated type belongs to")?
+  else
+    None
+  if generics.is_some () && owner.is_none ()
+    return Err $ ParseError::expected "a type alias with generic parameters names the type it belongs to, as in `type Pair<T> Square = (T, T)`" (p.peek_span ())
   (p.expect (&TokenKind::Eq) "expected `=` after the alias's name")?
   ty = (capture_type p "expected a type" TypeStop::Greedy)?
   Ok (TypeAlias {
     name,
+    generics,
+    owner,
     ty,
     visibility,
     span = (start, p.prev_span ().1),
@@ -378,6 +397,6 @@ walk_item_for_tails item problems =
     Item::Module decl ->
       for inner in decl.items.iter ().flatten ()
         walk_item_for_tails inner problems
-    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::DeriveTemplate _ or Item::OperatorDecl _ ->
+    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ ->
       ()
   ()

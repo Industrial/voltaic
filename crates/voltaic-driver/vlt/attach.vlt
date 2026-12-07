@@ -1,5 +1,5 @@
 import crate::visit::Pass
-import voltaic_ast::{ClassDecl, ClassMember, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr}
+import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr, Visibility}
 import voltaic_lattice::Requirement
 
 export data Rename {
@@ -12,24 +12,45 @@ export data Attached {
   at usize,
   export class_name Option<String>,
   export target String,
+  export owner String,
+  export blanket bool,
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export attach : &mut Program -> &[Requirement] -> Vec<Attached>
-attach program upstream = attach_items (&mut program.items) (published_names upstream)
+data Known {
+  class_name String,
+  names Vec<String>,
+  constants Vec<(String, TypeExpr)>,
+}
+  deriving (Debug, Clone)
 
-published_names : &[Requirement] -> Vec<(String, Vec<String>)>
-published_names upstream =
-  mut classes : Vec<(String, Vec<String>)> = Vec::new ()
+data Placed {
+  member ClassMember,
+  name String,
+  target TypeApp,
+  r#given Option<String>,
+  span Span,
+}
+
+export attach : &mut Program -> &[Requirement] -> Vec<Attached>
+attach program upstream = attach_items (&mut program.items) (published upstream)
+
+published : &[Requirement] -> Vec<Known>
+published upstream =
+  mut classes : Vec<Known> = Vec::new ()
   for r in upstream
-    if classes.iter_mut ().find (\held -> held.0 == r.class_name) is Some held
-      held.1.push (r.name.clone ())
+    if classes.iter_mut ().find (\held -> held.class_name == r.class_name) is Some held
+      held.names.push (r.name.clone ())
       continue
-    classes.push (r.class_name.clone (), vec! \-> r.name.clone ())
+    classes.push (Known {
+      class_name = r.class_name.clone (),
+      names = vec! \-> r.name.clone (),
+      constants = Vec::new (),
+    })
   classes
 
-attach_items : &mut Vec<Item> -> Vec<(String, Vec<String>)> -> Vec<Attached>
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached>
 attach_items items known =
   taken = std::mem::take items
   mut classes = known
@@ -37,27 +58,39 @@ attach_items items known =
   for item in taken
     case item of
       Item::Fn f ->
-        mut decl = f
-        Some found = receiver_of $ &decl else
-          items.push (Item::Fn decl)
-          continue
-        as_member (&mut decl) found.0
-        class_name = attaching_class (classes.as_slice ()) (&decl.name.text)
-        target = found.1
-        held = blocks.iter ().find (\b -> b.class_name == class_name && b.target == target.text)
-        if held is Some block && &mut items[block.at] is Item::Instance existing
-          existing.span := (existing.span.0, decl.span.1)
-          existing.members.push (ClassMember::Method decl)
-          continue
-        blocks.push (Attached {
-          at = items.len (),
-          class_name = class_name.clone (),
-          target = target.text.clone (),
-          span = decl.span,
+        Some placed = member_of f (classes.as_slice ()) items else continue
+        place items (&mut blocks) (classes.as_slice ()) placed
+      Item::Const c | c.owner.is_some () ->
+        owner = c.owner.clone ().expect "the guard checked the owner"
+        place items (&mut blocks) (classes.as_slice ()) (Placed {
+          name = c.name.text.clone (),
+          target = target_of (&owner.text) owner.span,
+          r#given = None,
+          span = c.span,
+          member = ClassMember::AssocConst {
+            name = c.name,
+            ty = c.ty,
+            value = Some c.value,
+            visibility = c.visibility,
+            leading = c.leading,
+          },
         })
-        items.push (Item::Instance $ instance_of class_name target decl)
+      Item::Type a | a.owner.is_some () ->
+        owner = a.owner.clone ().expect "the guard checked the owner"
+        place items (&mut blocks) (classes.as_slice ()) (Placed {
+          name = a.name.text.clone (),
+          target = target_of (&owner.text) owner.span,
+          r#given = None,
+          span = a.span,
+          member = ClassMember::AssocType {
+            name = a.name,
+            generics = a.generics,
+            value = Some a.ty,
+            leading = a.leading,
+          },
+        })
       Item::Class c ->
-        classes.push (requirement_names $ &c)
+        classes.push (requirements_of $ &c)
         items.push (Item::Class c)
       Item::Module m ->
         mut inner = m
@@ -68,35 +101,150 @@ attach_items items known =
         items.push other
   blocks
 
-export receiver_of : &FnDecl -> Option<(usize, TypeExpr)>
+member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed>
+member_of f classes items =
+  mut decl = f
+  if receiver_of (&decl) is Some found
+    as_member (&mut decl) found.0
+    bound = found.1.text.strip_prefix "impl "
+    param = type_parameter $ &found.2
+    target = if bound.is_some ()
+      target_of (&param) found.1.span
+    else
+      target_of (&found.1.text) found.1.span
+    return Some (Placed {
+      name = decl.name.text.clone (),
+      target,
+      r#given = bound.map (\b -> format! \-> "<#{param}: #{(.trim b)}>"),
+      span = decl.span,
+      member = ClassMember::Method decl,
+    })
+  if constant_of (&decl) classes is Some placed
+    return Some placed
+  items.push (Item::Fn decl)
+  None
+
+place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> ()
+place items blocks classes placed =
+  class_name = attaching_class classes (&placed.name)
+  bound = placed.r#given.clone ().unwrap_or_default ()
+  shown = placed.target.rust_text ()
+  key = format! \-> "#{bound}#{shown}"
+  held = blocks.iter ().find (\b -> b.class_name == class_name && b.target == key)
+  if held is Some block && &mut items[block.at] is Item::Instance existing
+    existing.span := (existing.span.0, placed.span.1)
+    existing.members.push placed.member
+    return ()
+  blocks.push (Attached {
+    at = items.len (),
+    class_name = class_name.clone (),
+    target = key,
+    owner = placed.target.head.text.clone (),
+    blanket = placed.r#given.is_some (),
+    span = placed.span,
+  })
+  mut block = instance_of class_name placed.target placed.span placed.member
+  block.r#given := placed.r#given
+  items.push (Item::Instance block)
+  ()
+
+export receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
 receiver_of f =
   first = f.clauses.first ()?
   for entry in first.patterns.iter ().enumerate ()
-    if entry.1 is Pattern::Receiver { ty, .. }
-      return Some (entry.0, ty.clone ())
+    if entry.1 is Pattern::Receiver { binder, ty, .. }
+      return Some (entry.0, ty.clone (), binder.text.clone ())
   None
 
-requirement_names : &ClassDecl -> (String, Vec<String>)
-requirement_names c =
-  mut names = Vec::new ()
-  if !c.params.is_empty ()
-    return (c.name.text.clone (), names)
-  for member in c.members.iter ()
-    case member of
-      ClassMember::Method f ->
-        names.push (f.name.text.clone ())
-      ClassMember::AssocConst { name, .. } ->
-        names.push (name.text.clone ())
-      ClassMember::AssocType { name, .. } ->
-        names.push (name.text.clone ())
-  (c.name.text.clone (), names)
+type_parameter : &str -> String
+type_parameter binder =
+  if binder == "self"
+    return "S".to_string ()
+  mut chars = binder.chars ()
+  Some first = chars.next () else return "S".to_string ()
+  format! \-> "#{(.to_uppercase first)}#{(.as_str chars)}"
 
-attaching_class : &[(String, Vec<String>)] -> &str -> Option<String>
+constant_of : &FnDecl -> &[Known] -> Option<Placed>
+constant_of decl classes =
+  if !is_constant_name (&decl.name.text)
+    return None
+  [clause] = decl.clauses.as_slice () else return None
+  [Pattern::Binding owner] = clause.patterns.as_slice () else return None
+  if !owner.text.chars ().next ().is_some_and char::is_uppercase
+    return None
+  ClauseBody::Plain block = &clause.body else return None
+  [stmt] = block.stmts.as_slice () else return None
+  ty = (constant_type classes (&decl.name.text))?
+  Some (Placed {
+    name = decl.name.text.clone (),
+    target = target_of (&owner.text) owner.span,
+    r#given = None,
+    span = decl.span,
+    member = ClassMember::AssocConst {
+      name = decl.name.clone (),
+      ty,
+      value = Some $ stmt.expr.clone (),
+      visibility = Visibility::Private,
+      leading = decl.leading.clone (),
+    },
+  })
+
+is_constant_name : &str -> bool
+is_constant_name name = name.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ()) && name.chars ().all (\c -> c.is_ascii_uppercase () || c.is_ascii_digit () || c == '_')
+
+constant_type : &[Known] -> &str -> Option<TypeExpr>
+constant_type classes name =
+  for held in classes.iter ().rev ()
+    if held.constants.iter ().find (\pair -> pair.0 == name) is Some pair
+      return Some $ pair.1.clone ()
+  None
+
+requirements_of : &ClassDecl -> Known
+requirements_of c =
+  mut names = Vec::new ()
+  mut constants = Vec::new ()
+  if c.params.is_empty ()
+    for member in c.members.iter ()
+      case member of
+        ClassMember::Method f ->
+          names.push (f.name.text.clone ())
+        ClassMember::AssocConst { name, ty, .. } ->
+          names.push (name.text.clone ())
+          constants.push (name.text.clone (), ty.clone ())
+        ClassMember::AssocType { name, .. } ->
+          names.push (name.text.clone ())
+  Known {
+    class_name = c.name.text.clone (),
+    names,
+    constants,
+  }
+
+attaching_class : &[Known] -> &str -> Option<String>
 attaching_class classes member =
   for held in classes.iter ().rev ()
-    if held.1.iter ().any (\n -> n == member)
-      return Some $ held.0.clone ()
+    if held.names.iter ().any (\n -> n == member)
+      return Some $ held.class_name.clone ()
   None
+
+target_of : &str -> Span -> TypeApp
+target_of text span =
+  mut args = Vec::new ()
+  mut head = text
+  if text.split_once '<' is Some pair
+    head := pair.0
+    for arg in (pair.1.trim_end_matches '>').split ','
+      args.push (Ident {
+        text = arg.trim ().to_string (),
+        span,
+      })
+  TypeApp {
+    head = Ident {
+      text = head.to_string (),
+      span,
+    },
+    args,
+    span,
+  }
 
 as_member : &mut FnDecl -> usize -> ()
 as_member decl at =
@@ -143,30 +291,22 @@ rename_site e rename =
     id.text := "self".to_string ()
   ()
 
-instance_of : Option<String> -> TypeExpr -> FnDecl -> InstanceDecl
-instance_of class_name target decl =
-  span = decl.span
-  head = Ident {
-    text = target.text.clone (),
-    span = target.span,
-  }
+instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl
+instance_of class_name target span member =
+  at = target.span
   InstanceDecl {
     r#class = class_name.map (\named -> TypeApp {
       head = Ident {
         text = named,
-        span = target.span,
+        span = at,
       },
       args = Vec::new (),
-      span = target.span,
+      span = at,
     }),
-    target = TypeApp {
-      head,
-      args = Vec::new (),
-      span = target.span,
-    },
+    target,
     constraints = Vec::new (),
     r#given = None,
-    members = vec! \-> ClassMember::Method decl,
+    members = vec! \-> member,
     is_unsafe = false,
     span,
     leading = Vec::new (),

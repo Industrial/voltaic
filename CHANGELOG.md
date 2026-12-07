@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Receiver forms for constants, associated types and constraints**
+  (Industrial/voltaic#31, plan 98 leaves 2 and 4). `SIDES Square = 4` gives a
+  class's constant, `type Item Square = f64` an associated type, and
+  `const CORNERS Square : u32 = 4` an inherent constant. A receiver may carry
+  lifetimes and type variables, as in `(r Reader<'a>)`. `describe (s impl
+  Display) = …` is the blanket `impl<S: Display> Describe for S` (doc 96
+  §10.12).
 - **Effect variables on higher-order parameters** (Industrial/voltaic#28,
   plan 95 leaf 5). A parameter whose type is an arrow carries a variable,
   printed `e`, then `e2` and so on, on the parameter and in the row:
@@ -35,6 +42,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`deriving template` is deleted** (Industrial/voltaic#31, plan 98, owner
+  decision Q9). Breaking change. A class-constraint receiver,
+  `describe (s impl Display) = …`, writes one blanket impl for every type
+  satisfying a constraint. Forwarding to each declaration's own fields
+  (`Field0`, `Fields`, `FieldNames`) has no replacement and is recorded in
+  `docs/DECLINED.md`: write the impl per type. An item-position `deriving` is
+  `VLT0118`, naming both. `VLT0122` is retired with the construct, and
+  `examples/template.vlt` is now `tests/unreachable/template.vlt` (doc 96
+  §10.13).
 - **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
   wave 3). Forward and backward composition are written as a lambda that
   applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators

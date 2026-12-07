@@ -72,10 +72,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "derive_template"
-        },
-        {
-          "type": "SYMBOL",
           "name": "operator_declaration"
         },
         {
@@ -1188,47 +1184,6 @@
         {
           "type": "STRING",
           "value": "<?>"
-        }
-      ]
-    },
-    "derive_template": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "deriving"
-        },
-        {
-          "type": "STRING",
-          "value": "template"
-        },
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "type_identifier"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_newline"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_indent"
-        },
-        {
-          "type": "FIELD",
-          "name": "body",
-          "content": {
-            "type": "SYMBOL",
-            "name": "instance_declaration"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_dedent"
         }
       ]
     },
