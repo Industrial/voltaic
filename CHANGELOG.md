@@ -84,6 +84,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
+  Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
+  whose generated Rust would change. Each file is classified `auto`, `review`
+  or `manual` from its code with string literals blanked; a `manual` file is
+  named with its construct and line and left untouched. `--dry-run` classifies
+  and writes nothing. A `.sdx` is renamed to `.vlt`. The rewrite is the `|>`
+  collapse plus the canonical form `voltaic fmt` prints; each later deletion of
+  plan 99 adds its own transform. A changed inferred signature is reported for
+  review rather than refused, because the Rust is already proven identical.
+  `--simplify` (pass 2) is registered and answers that it is not built yet.
+  `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
+  and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
   (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
   `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
