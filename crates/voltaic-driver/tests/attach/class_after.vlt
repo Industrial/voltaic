@@ -1,0 +1,8 @@
+data Square {
+  side f64,
+}
+
+area (s Square) = s.side * s.side
+
+class Shape
+  area : &self -> f64

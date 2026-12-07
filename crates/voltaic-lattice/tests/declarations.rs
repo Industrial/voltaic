@@ -81,6 +81,39 @@ fn satisfaction_of_a_class_nobody_declared_is_false_rather_than_vacuously_true()
   assert!(!found.satisfies("Square", "Mispelled"));
 }
 
+/// Leaf 3's caller (#31 Q4): a member the class gives a default for is not
+/// missing, so `missing` names only what an implementation must write.
+#[test]
+fn a_defaulted_requirement_is_never_missing() {
+  let path =
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/declarations/defaults.vlt");
+  let source = std::fs::read_to_string(&path).expect("should read the fixture");
+  let found = known(&source);
+  let defaulted: Vec<(&str, bool)> = found
+    .requires("Shape")
+    .iter()
+    .map(|r| (r.name.as_str(), r.defaulted))
+    .collect();
+  assert_eq!(
+    defaulted,
+    [
+      ("SIDES", false),
+      ("CORNERS", true),
+      ("area", false),
+      ("describe", true)
+    ]
+  );
+  assert!(
+    found.missing("Square", "Shape").is_empty(),
+    "`SIDES` and `area` are members; `CORNERS` and `describe` have defaults"
+  );
+  assert_eq!(
+    found.missing("Blob", "Shape"),
+    ["SIDES", "area"],
+    "the requirements with no default, in the order the class declares them"
+  );
+}
+
 /// What plan 94 §10.9 deferred, now discharged.
 #[test]
 fn a_field_access_resolves_once_the_declarations_are_known() {

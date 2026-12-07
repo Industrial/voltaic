@@ -80,7 +80,7 @@ export(crate) binding_name : &Binding -> Option<&Ident>
 binding_name binding = case &binding.pattern of
   Pattern::Binding ident ->
     Some ident
-  Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Or _ ->
+  Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Or _ or Pattern::Receiver { .. } ->
     None
 
 export(crate) comment_pragma : &Trivia -> Option<Lint>
