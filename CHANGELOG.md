@@ -25,6 +25,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
+  (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
+  with its source fails the check wherever it sits, and a missing one fails it
+  for a file under a crate's `vlt/` directory, which is the published API;
+  examples and fixtures elsewhere need none. The diagnostic names the fix,
+  re-running `voltaic fmt`. The three fixture workspaces under
+  `crates/voltaic-cli/tests/` with `vlt/` directories gained their sidecars.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature

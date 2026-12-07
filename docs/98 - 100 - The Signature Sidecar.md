@@ -662,3 +662,35 @@ instance members as well.
   action inserts that line exactly, and that the document with every action
   applied satisfies `--require-signatures`, emits byte-identical Rust to the
   unsigned one, and passes rustc.
+
+### 10.15 Criterion 3: `VLT0901` (Industrial/voltaic#168)
+
+`voltaic fmt --check` now builds each input's sidecar in memory and compares it
+with the `.vlt.sig` on disk. A sidecar that disagrees is `VLT0901`, *"… disagrees
+with its source"*, with the help *"run `voltaic fmt` on this file to regenerate
+its sidecar"*. `voltaic fmt` without `--check` still writes it. The code sits in
+doc 87 §17's `09xx` sidecar band, which #34 admitted to the range test (#231).
+
+**Where a missing sidecar counts.** The owner's decision on #168 Q3 was that a
+missing sidecar is `VLT0901` as well as a stale one. Taken literally over CI's
+`vlt-fmt.sh --check`, which passes every tracked `.vlt` but a short exclusion
+list, that would demand a sidecar beside about 270 examples and fixtures, each
+regenerated on every Lattice change. So, decided by the orchestrator under the
+owner's delegation on 2026-12-07 and reversible: **a missing sidecar is
+`VLT0901` only for a file under a crate's `vlt/` directory**, the published API
+and the same convention §10.7's resolver uses to find one; **a stale sidecar is
+`VLT0901` wherever one exists.** `publishes` in `sig_command.vlt` is the rule;
+the compiler's `.vlt` carries no comments, so its reason is here and in
+`crates/voltaic-cli/tests/fmt_check.rs`'s header.
+
+The three fixture workspaces with `vlt/` directories
+(`tests/cargo_check/crates/{alpha,beta}`, `tests/gen_tree/…/downcrate`) gained
+their sidecars, which `sidecars_current.rs` now gates with the rest.
+
+`fmt_check.rs` builds its cases in a scratch directory, because a stale sidecar
+cannot be committed — `sidecars_current.rs` refuses one. Four tests: a stale
+sidecar and a missing one under `vlt/` each fail with their recorded
+`tests/fmt_check/*.stderr`, and two controls pass — the same program outside
+`vlt/` with no sidecar, and a sidecar `voltaic fmt` has just written.
+`code_coverage.rs` reads `tests/fmt_check/` as its third corpus, since a stale
+sidecar is a format-check finding and not a build failure.
