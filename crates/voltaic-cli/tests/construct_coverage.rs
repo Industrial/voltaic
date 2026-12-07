@@ -75,9 +75,9 @@ use crate::shape::{
   has_a_local_declaration, has_a_parameterised_class, has_an_associated_function,
   has_associated_const, has_async_marker, has_const_item, has_const_marker, has_doc_comment,
   has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
-  has_line_comment, has_lowering_attribute, has_outer_attribute, has_raw_ident, has_shadowing,
-  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
-  has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
+  has_line_comment, has_lowering_attribute, has_outer_attribute, has_raw_ident,
+  has_receiver_pattern, has_shadowing, has_signature_line, has_static_item, has_tight_path,
+  has_triple_quoted, has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -611,11 +611,14 @@ const WITNESSES: &[Covers] = &[
     spelling: "`t@unique.bump ()`",
     witness: Witness::Toks(&["«id»", "@", "unique", "."]),
   },
-  // --- plan 89's deriving templates ---
+  // --- plan 98's receiver patterns ---
   Covers {
-    row: "deriving templates",
-    spelling: "`deriving template Forward` and its indented `instance Display Target`",
-    witness: Witness::Toks(&["deriving", "«id»", "«id»"]),
+    row: "Receiver patterns",
+    spelling: "`area (s Square) = …`, `SIDES Square = 4` and `describe (s impl Display) = …`",
+    witness: Witness::Shape(
+      "a parenthesised lowercase binder followed by a type",
+      has_receiver_pattern,
+    ),
   },
   // --- plan 90's operator declarations ---
   //
@@ -1022,19 +1025,14 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "while, while let",
-    spelling: "`while c` and `while stack.pop () is Some v`",
+    // Row 99 wave 2 deleted the keyword (Industrial/voltaic#191): Rust's `while`
+    // is a `loop` whose first statement leaves, which the emitter folds back.
+    // Both folds are witnessed by what opens the loop: `if !(c)` then `break`,
+    // and a binding's `else break` tail.
+    spelling: "`loop` / `if !(n > 0)` / `break` and `loop` / `Some v = stack.pop () else break`",
     witness: Witness::All(&[
-      Witness::Toks(&["while"]),
-      // `while stack.pop () is Some v` — the scrutinee is a method call, so it
-      // is several tokens rather than one. Counted rather than wildcarded,
-      // because a lone `is` would match the keyword anywhere. `voltaic fmt`
-      // prints it receiver first since Industrial/voltaic#122, so the head
-      // form `.pop stack` is the three-token spelling.
-      Witness::Any(&[
-        Witness::Toks(&["while", "«any»", "«any»", "«any»", "is"]),
-        Witness::Toks(&["while", "«any»", "«any»", "«any»", "«any»", "is"]),
-        Witness::Toks(&["while", "«any»", "«any»", "«any»", "«any»", "«any»", "is"]),
-      ]),
+      Witness::Toks(&["if", "!", "("]),
+      Witness::Toks(&["else", "break"]),
     ]),
   },
   Covers {

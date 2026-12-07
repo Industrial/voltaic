@@ -479,3 +479,81 @@ fn a_lambda_body_is_not_the_enclosing_row() {
   let rows = rows_of_fixture("inside_bodies");
   assert_eq!(row_in(&rows, "in_lambda"), "pure");
 }
+
+/// The printed judgement of every definition in a fixture, as `voltaic sig`
+/// and the sidecar write it.
+fn judgements_of_fixture(name: &str) -> Vec<(String, String)> {
+  let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/rows")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  let report = walk(&program);
+  let outcome = voltaic_lattice::solve_with(&report.store, &report.known);
+  report
+    .definitions
+    .iter()
+    .map(|d| (d.name.clone(), voltaic_lattice::judgement_of(d, &outcome)))
+    .collect()
+}
+
+/// Plan 95 leaf 5 (doc 93 §1.6, §10.15): a higher-order parameter carries an
+/// effect variable, and each call site instantiates it with the argument's row.
+#[test]
+fn a_higher_order_parameter_carries_an_effect_variable() {
+  let rows = rows_of_fixture("effect_variables");
+  assert_eq!(row_in(&rows, "map_all"), "e", "`map_all`'s row is `f`'s");
+  assert_eq!(
+    row_in(&rows, "both"),
+    "e + e2",
+    "two parameters, two variables"
+  );
+  assert_eq!(row_in(&rows, "checked"), "io + e", "its own io, plus `f`'s");
+}
+
+#[test]
+fn a_call_site_instantiates_the_variable_with_the_argument_row() {
+  let rows = rows_of_fixture("effect_variables");
+  assert_eq!(row_in(&rows, "loud_all"), "io", "`shout` prints");
+  assert_eq!(row_in(&rows, "quiet_all"), "pure", "`quiet` does not");
+  assert_eq!(
+    row_in(&rows, "lambda_all"),
+    "io",
+    "a lambda argument instantiates with its body's row"
+  );
+  assert_eq!(
+    row_in(&rows, "passes_on"),
+    "e",
+    "passing a parameter on keeps the caller's own variable"
+  );
+}
+
+/// The owner's spelling (2026-12-07, #28 Q4): a lowercase name, on the
+/// parameter's arrow and on the row.
+#[test]
+fn sig_prints_the_variable_on_the_parameter_and_the_row() {
+  let judgements = judgements_of_fixture("effect_variables");
+  let map_all = row_in(&judgements, "map_all");
+  assert!(
+    map_all.starts_with("(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e"),
+    "{map_all}"
+  );
+  let both = row_in(&judgements, "both");
+  assert!(
+    both.starts_with("(u64 -> u64 ! e) -> (u64 -> u64 ! e2) -> u64 -> u64 ! e + e2"),
+    "{both}"
+  );
+  let loud = row_in(&judgements, "loud_all");
+  assert!(loud.starts_with("Vec<u64> -> Vec<u64> ! io"), "{loud}");
+}
+
+/// A sidecar line with a variable on a parameter still splits into its type
+/// and its row at the top level, not inside the parameter's parentheses.
+#[test]
+fn a_sidecar_judgement_with_a_variable_reads_back() {
+  let read = voltaic_lattice::Judgement::read(
+    "(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! io + e @ f shared, xs owned",
+  );
+  assert_eq!(read.ty, "(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64>");
+  assert_eq!(read.row, vec!["io".to_string(), "e".to_string()]);
+}

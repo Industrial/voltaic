@@ -49,7 +49,8 @@ total : Vec<i32> -> i32
 total xs =
   mut stack = xs
   mut sum = 0
-  while stack.pop () is Some v
+  loop
+    Some v = stack.pop () else break
     sum += v
   sum
 

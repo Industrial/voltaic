@@ -399,7 +399,9 @@ specialise program store outcome published oracles =
   mut copies : Vec<(String, FnDecl)> = Vec::new ()
   mut spelled : Vec<(String, String, String, Span)> = Vec::new ()
   mut at = 0
-  while at < queue.len ()
+  loop
+    if !(at < queue.len ())
+      break
     pair = queue[at].clone ()
     at += 1
     key = (pair.template.clone (), pair.constructors.clone ())
@@ -505,7 +507,9 @@ collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved>
 collisions spelled program =
   mut found = Vec::new ()
   mut at = 0
-  while at < spelled.len ()
+  loop
+    if !(at < spelled.len ())
+      break
     one = &spelled[at]
     at += 1
     if (spelled.iter ().take (at - 1)).find (\other -> other.0 == one.0) is Some earlier
@@ -731,7 +735,9 @@ applied_trait text variable opening =
   n = chars.len ()
   mut out = String::new ()
   mut i = 0
-  while i < n
+  loop
+    if !(i < n)
+      break
     if names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end
       inner : String = chars[i + width + 1..end].iter ().collect ()
       out.push_str opening
@@ -798,7 +804,9 @@ applied text variable head rest =
   n = chars.len ()
   mut out = String::new ()
   mut i = 0
-  while i < n
+  loop
+    if !(i < n)
+      break
     if names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end
       inner : String = chars[i + width + 1..end].iter ().collect ()
       out.push_str head
@@ -829,7 +837,9 @@ closing chars open =
   mut depth = 0
   mut at = open
   n = chars.len ()
-  while at < n
+  loop
+    if !(at < n)
+      break
     c = chars[at]
     if c == '-' && at + 1 < n && chars[at + 1] == '>'
       at += 2

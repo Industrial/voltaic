@@ -56,12 +56,13 @@ cd "$(dirname "$0")"
 # `crates/voltaic-cli/tests/migrate/unformatted.vlt` is excluded because
 # `voltaic migrate` must refuse it for not being canonical (Industrial/voltaic#35);
 # formatting it would delete the test. `retired.vlt` beside it is written in
-# spellings row 99 deleted, so it does not parse, which is its point.
+# spellings row 99 deleted, so it does not parse, which is its point, and so is
+# `composition.vlt`.
 #
 # `crates/voltaic-cli/tests/require_signatures/` was excluded until #170 was
 # fixed, because `voltaic fmt` dropped `export` from an unsigned definition and
 # would have turned that positive control into a private method.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|retired)\.vlt$'
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|retired|composition)\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

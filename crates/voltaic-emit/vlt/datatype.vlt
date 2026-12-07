@@ -1,10 +1,8 @@
 import crate::binding::member_word
 import crate::expr::{emit_expr, field_value, unparen}
 import crate::item::{emit_clauses, generics, signature}
-import crate::pattern::emit_templates
 import crate::sink::{RUST_INDENT, Sink, emit_trivia, pad}
-import crate::template::TemplateScope
-import voltaic_ast::{ClassDecl, ClassMember, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FieldInit, Ident, InstanceDecl, TypeApp, TypeExpr, Visibility}
+import voltaic_ast::{ClassDecl, ClassMember, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FieldInit, InstanceDecl, TypeApp, TypeExpr, Visibility}
 
 export(crate) emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> ()
 emit_class out c indent =
@@ -84,7 +82,7 @@ error_derives d =
     names.push "Debug"
   for i in &d.derives
     name = i.text.as_str ()
-    if (TemplateScope::lookup name).is_none () && !names.contains (&name) && !writes_derive d name
+    if !names.contains (&name) && !writes_derive d name
       names.push name
   names
 
@@ -137,17 +135,14 @@ export(crate) emit_data : &mut Sink<'_> -> &DataDecl -> usize -> ()
 emit_data out d indent =
   if is_error_type d
     emit_errors out (&as_errors d) ((error_derives d).as_slice ()) indent
-    named : Vec<Ident> = (d.derives.iter ().filter (\i -> (TemplateScope::lookup $ i.text.as_str ()).is_some ())).cloned ().collect ()
-    emit_templates out (&named) d indent
     return ()
   out.mark d.span
   emit_trivia out (&d.leading) indent
-  templated : Vec<Ident> = (d.derives.iter ().filter (\i -> (TemplateScope::lookup $ i.text.as_str ()).is_some ())).cloned ().collect ()
   computed = computed_derives d
   builtin : Vec<&str> = if d.derives.is_empty ()
     computed.as_slice ().to_vec ()
   else
-    ((d.derives.iter ().filter (\i -> (TemplateScope::lookup $ i.text.as_str ()).is_none ())).map (\i -> i.text.as_str ())).collect ()
+    (d.derives.iter ().map (\i -> i.text.as_str ())).collect ()
   if !builtin.is_empty ()
     joined = builtin.join ", "
     pad out indent
@@ -182,7 +177,6 @@ emit_data out d indent =
       None ->
         &[]
     emit_fields out fields shown indent true
-    emit_templates out (&templated) d indent
     return ()
   pad out indent
   vis = d.visibility.rust_text ()
@@ -202,7 +196,6 @@ emit_data out d indent =
   out.push_str "#[allow(unused_imports)]\n"
   pad out indent
   out.push_str (&format! \-> "use #{type_name}::*;\n")
-  emit_templates out (&templated) d indent
   ()
 
 export(crate) error_message : &str -> (String, Vec<String>)
@@ -212,11 +205,15 @@ error_message raw =
   mut args = Vec::new ()
   chars : Vec<char> = text.chars ().collect ()
   mut i = 0
-  while i < chars.len ()
+  loop
+    if !(i < chars.len ())
+      break
     if chars[i] == '#' && chars.get (i + 1) == Some (&'{')
       mut j = i + 2
       mut digits = String::new ()
-      while j < chars.len () && chars[j].is_ascii_digit ()
+      loop
+        if !(j < chars.len () && chars[j].is_ascii_digit ())
+          break
         digits.push chars[j]
         j += 1
       if !digits.is_empty () && chars.get j == Some (&'}')

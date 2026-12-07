@@ -136,43 +136,6 @@ pattern Both a b = (Some a, Some b)
         (identifier)))))
 
 ================================================================
-a deriving template, whose body is an ordinary instance
-================================================================
-
-deriving template Forward
-  instance Display Target
-    fmt : &self -> &mut Formatter<'_> -> Result
-    fmt self f = Display::fmt (&self.Field0) f
-
-----------------------------------------------------------------
-
-(source_file
-  (derive_template
-    (type_identifier)
-    (instance_declaration
-      (type_identifier)
-      (type_identifier)
-      (block
-        (signature
-          (identifier)
-          (signature_type
-            (identifier)
-            (type_identifier)
-            (lifetime)
-            (type_identifier)))
-        (equation
-          (identifier)
-          (identifier)
-          (identifier)
-          (path)
-          (parenthesized
-            (operator)
-            (identifier)
-            (operator)
-            (type_identifier))
-          (identifier))))))
-
-================================================================
 an operator declaration, and two uses of it in one run
 ================================================================
 

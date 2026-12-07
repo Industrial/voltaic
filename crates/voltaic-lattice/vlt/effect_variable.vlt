@@ -1,0 +1,36 @@
+import std::fmt::{Display, Formatter, Result}
+
+export data EffectVariable {
+  export owner String,
+  export index usize,
+  export name String,
+}
+  deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
+
+instance EffectVariable
+  export of_parameter : &str -> usize -> usize -> Self
+  of_parameter owner index rank = EffectVariable {
+    owner = owner.to_string (),
+    index,
+    name = spelled rank,
+  }
+
+export spelled : usize -> String
+spelled rank =
+  if rank == 0
+    return "e".to_string ()
+  format! \-> "e#{rank + 1}"
+
+instance Display EffectVariable
+  fmt : &self -> &mut Formatter<'_> -> Result
+  fmt self f = write! \-> f \-> "#{self.name}"
+
+test "the first variable is e and the next are numbered from two"
+  assert_eq! \-> spelled 0 \-> "e"
+  assert_eq! \-> spelled 1 \-> "e2"
+  assert_eq! \-> spelled 2 \-> "e3"
+
+test "a variable prints as its name alone"
+  v = EffectVariable::of_parameter "map" 0 0
+  assert_eq! \-> v.to_string () \-> "e"
+  assert_eq! \-> v.index \-> 0

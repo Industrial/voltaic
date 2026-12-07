@@ -72,10 +72,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "derive_template"
-        },
-        {
-          "type": "SYMBOL",
           "name": "operator_declaration"
         },
         {
@@ -1188,47 +1184,6 @@
         {
           "type": "STRING",
           "value": "<?>"
-        }
-      ]
-    },
-    "derive_template": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "deriving"
-        },
-        {
-          "type": "STRING",
-          "value": "template"
-        },
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "type_identifier"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_newline"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_indent"
-        },
-        {
-          "type": "FIELD",
-          "name": "body",
-          "content": {
-            "type": "SYMBOL",
-            "name": "instance_declaration"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_dedent"
         }
       ]
     },
@@ -2533,10 +2488,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "while_statement"
-        },
-        {
-          "type": "SYMBOL",
           "name": "for_statement"
         },
         {
@@ -2948,39 +2899,6 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    "while_statement": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "label"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
-        },
-        {
-          "type": "STRING",
-          "value": "while"
-        },
-        {
-          "type": "FIELD",
-          "name": "condition",
-          "content": {
-            "type": "SYMBOL",
-            "name": "condition"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "statement_block"
         }
       ]
     },

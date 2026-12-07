@@ -4,7 +4,6 @@ import crate::datatype::emit_record
 import crate::item::emit_items
 import crate::pattern::{SynonymScope, SynonymTable}
 import crate::sink::{RUST_INDENT, Sink, double_braces, emit_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
-import crate::template::{TemplateScope, TemplateTable}
 import std::cell::RefCell
 import std::collections::BTreeMap
 import voltaic_ast::{BinaryOp, Expr, FieldInit, Guard, Ident, Item, Program, Section}
@@ -360,7 +359,7 @@ emit_expr e indent = case e of
     macro_verbatim name (*open) body (*indented) body_span.0 indent
   Expr::Await { pattern = None, value, .. } ->
     format! \-> "#{receiver (unparen value) indent}.await"
-  Expr::If { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } ->
+  Expr::If { .. } or Expr::For { .. } or Expr::Loop { .. } ->
     control_text e indent
   Expr::Binding _ ->
     unlowerable "a binding"
@@ -573,12 +572,13 @@ emit_with_map program source source_path =
   _arity = ArityScope::enter $ ArityTable::from_items $ &program.items
   _bindings = BindingScope::enter $ BindingTable::from_items $ &program.items
   _synonyms = SynonymScope::enter $ SynonymTable::from_items $ &program.items
-  _templates = TemplateScope::enter $ TemplateTable::from_items $ &program.items
   mut out = Sink::new source
   emit_items (&mut out) (&program.items) 0
   out.unmark ()
   emit_trivia (&mut out) (&program.trailing) 0
-  while out.ends_with "\n\n"
+  loop
+    if !out.ends_with "\n\n"
+      break
     out.pop ()
   if !out.is_empty () && !out.ends_with "\n"
     out.push '\n'

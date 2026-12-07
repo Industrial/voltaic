@@ -97,11 +97,12 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
-| built by | the generation-1-written front end in the tree, which is what doc 100 §1.2 requires |
-| size | 1472421 bytes |
-| blake3 | `38246793856e6e0627fc8d0e53e29c1aa7eac20e164475e8d5daef33cf42f92b` |
+| built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
+| previous blob | `38246793856e6e0627fc8d0e53e29c1aa7eac20e164475e8d5daef33cf42f92b` |
+| size | 1708271 bytes |
+| blake3 | `2f8fafc8720906fa3ace2f048c14c504b36eeebd5612159850030a8396b5e8e7` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -109,8 +110,9 @@ ladder expression are the last two pieces, added by row 99 wave 2 — and is its
 written in generation 1. So it can produce generation 2's seed *before* generation
 1's source is replaced, which is the ordering the invariant is about.
 
-`blob.rs` asserts the pair: `built by` names `g1` and `compiles` names `g2`, and a
-blob whose `built by` named its own generation is refused.
+`blob.rs` asserts the pair: a blob whose `built by` names its own generation is
+refused **unless** the table also records the `previous blob` it was bootstrapped
+from, which is the refresh rule below.
 
 It is **109,331 bytes larger** than `voltaic-g1.wasm`, which is the surface
 additions and their tree-sitter-free plumbing rather than anything surprising;
@@ -149,6 +151,35 @@ it is **deterministic**, by building it twice and comparing sha256 — identical
 stop and think about, not a command to run.** It would mean generation 2's seed
 being built by generation 2, which is the one ordering this directory exists to
 prevent.
+
+### Corrected 2026-12-07: a refresh from the g2 tree is legal, as a chain
+
+The paragraph above was overtaken twice. In practice, main refreshed the g2 blob
+from the generation-2 tree at least five times after the migration (bcd931c,
+70f0764, 5626044, fbb2a50, eeebc77), while this table went on saying `built by:
+g1`. Then the owner settled it on Industrial/voltaic#32 Q1. **Refreshing
+`voltaic-g2.wasm` from the g2 tree is legal** when the previous blob builds the
+tree that builds the new blob, and `fixpoint` is green on a clean clone.
+
+That keeps §1.2's property, *at no point is the only compiler for a language
+written in that language*, in the form that matters. Every blob is reachable from
+its predecessor by a build that predecessor can run, back to the g1-built blob
+and the deleted Rust compiler before it. The table records the link, so the
+`previous blob` row is required whenever `built by` names the blob's own
+generation. Plan 99's #191 is the first refresh recorded this way: it added the
+`while` fold to the emitter and deleted `while`. The blob built from that tree
+regenerates every crate from the migrated source byte-identically to its output
+from the unmigrated source (doc 97 §10.52).
+
+When the emitter changes, a refresh takes two builds. The previous blob
+bootstraps the tree, which builds an intermediate blob that already carries
+the change. That blob bootstraps the tree again, and the blob built from that
+tree is the one committed. A third build from the tree it bootstraps produces
+the same bytes, and that is the fixpoint. `previous blob` names the blob the
+chain started from.
+
+Consequence for the plans: an addition the seed cannot parse no longer needs a
+generation 3 (doc 97 wave 9's dated correction).
 
 ## How to rebuild them
 

@@ -5,6 +5,7 @@ block_row : &Block -> Row ! mut found @ block owned
 block_row_with : &Block -> &[(String, Row)] -> Row ! mut found @ block shared, known shared
 expr_row : &Expr -> Row ! mut found @ e owned
 expr_row_with : &Expr -> &[(String, Row)] -> Row ! mut found @ e shared, known owned
+argument_row : &Expr -> &[(String, Row)] -> Row ! mut found @ argument shared, known owned
 condition_row_with : &Condition -> &[(String, Row)] -> Row ! mut found @ condition shared, known shared
 all_rows_with : &[Expr] -> &[(String, Row)] -> Row ! mut found @ items shared, known shared
 do_row_with : &Block -> &[(String, Row)] -> Row ! mut found @ body shared, known shared

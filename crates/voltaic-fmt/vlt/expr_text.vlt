@@ -161,7 +161,7 @@ expr_text expr required indent source = case expr of
     printed.join "\n"
   Expr::If { .. } or Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } ->
     code_text expr indent source
-  Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+  Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
     code_text expr indent source
 
 export(crate) argument : &Expr -> usize -> &str -> String
@@ -467,7 +467,8 @@ pipeline_text lhs rhs indent source =
   power = BinaryOp::Pipeline.power ()
   mut stages = vec! \-> stage_text rhs (power + 1) (indent + 1) source
   mut head = lhs
-  while head is Expr::Binary { op = BinaryOp::Pipeline, lhs = left, rhs = right, .. }
+  loop
+    Expr::Binary { op = BinaryOp::Pipeline, lhs = left, rhs = right, .. } = head else break
     stages.push (stage_text right (power + 1) (indent + 1) source)
     head := left
   stages.reverse ()
@@ -521,7 +522,7 @@ power_of expr = case expr of
     Some u8::MAX
   Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } or Expr::Over { .. } ->
     None
-  Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+  Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
     None
 
 export(crate) reaches_right : &Expr -> bool

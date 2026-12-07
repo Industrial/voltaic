@@ -1,0 +1,7 @@
+error[VLT0118]: `deriving template` was deleted by plan 98
+  --> deriving_template_retired.vlt:6:1
+  |
+6 | deriving template Forward
+  | ^^^^^^^^
+  = help: write the `impl` per type with receiver equations, as in `fmt (m Meters) f = Display::fmt (&m.0) f`, or name a class constraint as the receiver, `describe (s impl Display) = …`, for one impl over every type that satisfies it. Forwarding to each declaration's own fields has no replacement (docs/DECLINED.md)
+
