@@ -28,6 +28,7 @@ export(crate) fmt_command : &[String] -> Result<(), String>
 fmt_command args =
   parsed = (parse_fmt_args args)?
   mut unformatted : Vec<String> = Vec::new ()
+  mut stale : Vec<voltaic_diag::Diagnostic> = Vec::new ()
 
   for path in &parsed.inputs
     shown = path.display ().to_string ()
@@ -36,7 +37,10 @@ fmt_command args =
     program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain))?
 
     formatted = voltaic_fmt::format (&program) (&source)
-    if !parsed.check
+    if parsed.check
+      if (crate::sig_command::sidecar_disagreement path (&source))? is Some found
+        stale.push found
+    else
       (crate::sig_command::write_sidecar path)?
     if formatted == source
       continue
@@ -46,8 +50,12 @@ fmt_command args =
     else
       ((std::fs::write path (&formatted)).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}"))?
 
-  if unformatted.is_empty ()
+  if unformatted.is_empty () && stale.is_empty ()
     return Ok ()
+  if unformatted.is_empty ()
+    return Err $ voltaic_diag::render (&stale) parsed.plain
+  if !stale.is_empty ()
+    eprintln! \-> "#{(voltaic_diag::render (&stale) parsed.plain)}"
   indented : Vec<String> = (unformatted.iter ().map (\p -> format! \-> "  #{p}")).collect ()
   listed = indented.join "\n"
   Err $ format! \-> "error: not formatted:\n#{listed}\nrun `voltaic fmt` on them\n"

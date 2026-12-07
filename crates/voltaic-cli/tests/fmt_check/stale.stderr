@@ -1,0 +1,7 @@
+error[VLT0901]: stale.vlt.sig disagrees with its source
+  --> stale.vlt:1:1
+  |
+1 | export scaled : u64 -> u64
+  | ^
+  = help: run `voltaic fmt` on this file to regenerate its sidecar
+
