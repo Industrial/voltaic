@@ -35,6 +35,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an `owned` demand comes from escape analysis, which is conservative by design
   (plan 96 leaf 3), so it would refuse correct programs.
 
+- **Three more path constraints for refinements** (Industrial/voltaic#30,
+  plan 97 leaf 4). `voltaic_lattice::hypotheses` now also learns from a `case`
+  arm whose pattern is an integer literal or range (`n == 0` inside it,
+  `n != 0` after skipping it, the bounds or their negation for a range), from
+  an `if` with no `else` whose body ends in `return`, `break` or `continue`
+  (the statements after it hold the negation), and from a `for` binder over
+  `a..b` or `a..=b` (`a <= i`, `i < b`) when the body assigns neither bound.
+  A guarded literal arm that is skipped still says nothing (doc 95 §10.4).
+
 - **`VLT0301`: a name that begins with `__vlt_` is an error** (Industrial/voltaic#34,
   plan 101; owner decision on #34 Q5). The prefix is reserved for the names the
   compiler generates (`AGENTS.md`), and nothing checked it: a hand-written
