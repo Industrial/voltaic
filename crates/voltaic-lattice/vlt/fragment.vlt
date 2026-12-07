@@ -101,6 +101,9 @@ term_of e = case e of
       rule = RULE_SHAPE,
       span = *span,
     })
+  Expr::Dot { recv, name, args, .. } | name.text == "len" && no_arguments args ->
+    root = (path_of recv)?
+    Ok $ Term::length_of $ &root
   Expr::Call { span, .. } ->
     Err (Refusal {
       subterm = shown e,
@@ -135,6 +138,15 @@ path_of e = case e of
       rule = RULE_SHAPE,
       span = e.span (),
     })
+
+export no_arguments : &[Expr] -> bool
+no_arguments args = case args of
+  [] ->
+    true
+  [Expr::Unit { .. }] ->
+    true
+  _ ->
+    false
 
 comparison_of : BinaryOp -> Option<Comparison>
 comparison_of op = case op of

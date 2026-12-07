@@ -354,19 +354,23 @@ Voltaic 2 solves where Voltaic 1 only transcribed. Three of the four stages are 
 by construction — effect rows in at most 7 iterations per binding, modes in at most 2,
 types linear in program size. The fourth, refinements, is the one with a policy.
 
-**Refinements are not shipped yet.** Plan 97 (`docs/95 - 97 - Refinements.md`) has built
-the engine half — the fragment check and the path constraints a branch contributes — but
-there is no `where` on a parameter, no solver, no `VLT08xx` diagnostic and no
-`--no-refine` flag today. What follows is the **planned** policy, so you know what to
-expect when the stage lands:
+**Refinements ship in Voltaic 2** (plan 97, `docs/95 - 97 - Refinements.md`). A
+parameter may carry a predicate, `head (xs where xs.len > 0) = xs[0]`, which every call
+site must establish at compile time and which leaves no trace in the generated Rust. The
+stage needs **Z3** (`z3` on `PATH`, or `VOLTAIC_SOLVER`; `docs/COMPILER.md` §6 has the
+pinned version). Its policy:
 
-- the solver will run **only** on definitions with a refinement in scope, so a crate
-  with no refinements pays nothing;
-- queries will be cached;
-- a timeout will be a **diagnostic** (planned as `VLT0802`), never a pass;
-- a planned `voltaic check --no-refine` will skip the stage for a fast local loop.
+- the solver runs **only** where a refined function is called, so a crate with no
+  refinements pays nothing and needs no Z3;
+- every answered query is cached by its whole SMT-LIB2 script (`VOLTAIC_REFINE_CACHE`,
+  else `~/.cache/voltaic/refine`), so a rebuild asks again only where something changed;
+- a predicate outside the fragment is `VLT0801`, a query the solver cannot answer in
+  time (or a missing solver) is **`VLT0802`, never a pass**, and a call that does not
+  establish the predicate is `VLT0803`;
+- `voltaic build --no-refine` skips the stage for a fast local loop.
 
-Until then a slow build is not refinements: none of your code reaches a solver.
+*Corrected 2026-12-07 (#30): this section said refinements were not shipped and named the
+flag `voltaic check --no-refine`. The flag landed on `voltaic build`.*
 
 ---
 

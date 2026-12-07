@@ -200,6 +200,7 @@ jobs:
           install-moon: "true"
           install-tree-sitter: "true"
           install-nextest: "true"
+          install-solver: "true"
       - name: Pre-fetch rust-src (the nested build races on downloading it)
         run: rustup component add rust-src --toolchain ${{ env.RUST_TOOLCHAIN }}
       - name: moon sync
