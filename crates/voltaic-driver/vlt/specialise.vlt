@@ -312,7 +312,7 @@ instance Rewrites
     Lowering::Awaited ->
       self.refuse Code::LoweringShape ("an explicit `bind` at a `Future` instance is not lowered: write a `do`, which becomes an `async` function or block".to_string ()) id.span (&id.text)
       None
-    Lowering::Parameter _ ->
+    Lowering::Parameter _ or Lowering::Stacked { .. } ->
       self.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
       None
     _ ->
@@ -361,7 +361,7 @@ instance Rewrites
           body = body.clone (),
           span,
         })
-      Lowering::Parameter _ ->
+      Lowering::Parameter _ or Lowering::Stacked { .. } ->
         if !self.tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == constructor)
           self.refuse Code::ParameterPosition (format! \-> "this `do` is at `#{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `#{constructor}<…>` has it") keyword "do"
         None
