@@ -543,3 +543,19 @@ Before this, the test refused anything between `0200` and `0999`, so the first c
 95–100 tried to declare (#168's `VLT0901`, for one) would have failed it. Doc 87 §17 carries the
 amendment under its table. A Lattice judgement stays `VLT1004` in the lint band, for §10.4's
 reason: rustc is the authority, so Lattice advises until a measurement says it can block.
+
+### 10.15 `VLT0301`: the reserved prefix is checked
+
+Row 93 reassigned the `__vlt_` hygiene check to this row (doc 89, row 93's notes): `AGENTS.md`
+said user identifiers may not use the prefix and nothing enforced it. The owner's answer to #34
+Q5 made it `VLT0301`, an error, which is also the first code in a doc 87 `03xx` band.
+
+`reserved_prefix_uses` in `voltaic-parser`'s `support.vlt` scans the token stream before parsing,
+beside the nesting-depth check, and reports **every** identifier or label that begins with
+`__vlt_`, each at its own span. A token scan rather than a check at binding sites, because the
+rule is about any name the author writes: a hand-written *use* of `__vlt_1` collides with a
+generated closure parameter just as a binding does. Comments, strings and Rust hatches are not
+identifier tokens, so the compiler's own `.vlt`, where the prefix appears only inside the strings
+that generate names, raises nothing.
+
+`tests/ui/reserved_identifier.vlt` pins it: one binding and one use, two diagnostics.

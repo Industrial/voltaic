@@ -3,6 +3,7 @@ expected : impl Into<String> -> Span -> ParseError @ message shared, span owned
 r#with : Code -> impl Into<String> -> Span -> ParseError @ code owned, message shared, span owned
 with_help : Code -> impl Into<String> -> impl Into<String> -> Span -> ParseError @ code owned, message shared, help shared, span owned
 nesting_depth : &[Token] -> usize @ toks shared
+reserved_prefix_uses : &[Token] -> Vec<ParseError> @ toks shared
 above_bitor : u8
 binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)> ! none @ kind shared
 power : TokenKind -> u8 ! none + panic @ kind shared

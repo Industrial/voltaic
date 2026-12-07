@@ -25,6 +25,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`VLT0301`: a name that begins with `__vlt_` is an error** (Industrial/voltaic#34,
+  plan 101; owner decision on #34 Q5). The prefix is reserved for the names the
+  compiler generates (`AGENTS.md`), and nothing checked it: a hand-written
+  `__vlt_1` could collide with a closure parameter in the emitted Rust. Every
+  identifier and label is checked before parsing, each use reported at its own
+  span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
+  `tests/ui/reserved_identifier.vlt`.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature
