@@ -1248,12 +1248,7 @@ module.exports = grammar({
 		// reached only where a **value** is wanted. `binding` is that position
 		// here.
 		_block_expression: ($) =>
-			choice(
-				$.async_block,
-				$.unsafe_block,
-				$.try_block,
-				$.bind_block,
-			),
+			choice($.async_block, $.unsafe_block, $.try_block, $.bind_block),
 
 		// Doc 87 §5.7: §2.2's ladder, admissible wherever a value is. The shape is
 		// the equation's own — `_indent`, the ladder, `_dedent` — minus the
