@@ -763,6 +763,13 @@ Codes move from `RDX####` to `VLT####`. The ranges:
 | `VLT08xx` | refinements |
 | `VLT09xx` | the sidecar |
 
+**Amended 2026-12-07 (owner decision on Industrial/voltaic#34 Q1): the shipped codes keep
+their numbers.** Lexical codes stay `VLT0001`–`0039`, parse codes `VLT0101`–`0199`, doc 03's
+published `VLT0044` stays, and lints stay `VLT1000`+; 0.4.0 shipped them and the UI corpus cites
+them. The table above applies to **new** codes from `VLT0300` up, which `code.vlt`'s range test
+admits as these named bands. `VLT01xx` and `VLT02xx` above are therefore not used as the table
+reads: lexical is `00xx`, parse is `01xx`, and `02xx` is unassigned.
+
 Every diagnostic is reported against the `.vlt` the author wrote, with 1-based line
 and column in characters. `docs/99 - 101 - Diagnostics Without Signatures.md` is the
 design for the four ranges that are new, and it is the plan this generation's risk
