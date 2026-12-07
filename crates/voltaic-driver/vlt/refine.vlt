@@ -1,0 +1,305 @@
+import crate::annotate::Unresolved
+import crate::visit::{Pass, rewrite_item}
+import std::cell::RefCell
+import std::collections::BTreeMap
+import std::path::{Path, PathBuf}
+import voltaic_ast::{ClassMember, Clause, Expr, FnDecl, Item, Pattern, Program, Span, UnaryOp}
+import voltaic_diag::Code
+import voltaic_lattice::{LEN, Predicate, Solver, Term, Verdict, encode, hypotheses, read_predicate, term_of}
+
+export data Use {
+  export name String,
+  export span Span,
+  export args Option<Vec<Expr>>,
+  export at usize,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Refined {
+  export name String,
+  export arity usize,
+  export goals Vec<Predicate>,
+  export written Vec<String>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export const RULE_PARAMETER : &str = "a predicate may mention only the parameters of the function it refines"
+
+export const RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
+
+export const CACHE_VARIABLE : &str = "VOLTAIC_REFINE_CACHE"
+
+export data Queries {
+  export asked usize,
+  export remembered usize,
+}
+  deriving (Debug, Clone, Copy, Default, PartialEq, Eq)
+
+export cache_dir : Option<PathBuf>
+cache_dir =
+  if std::env::var_os CACHE_VARIABLE is Some dir
+    return Some $ PathBuf::from dir
+  if std::env::var_os "XDG_CACHE_HOME" is Some dir
+    return Some $ (PathBuf::from dir).join "voltaic/refine"
+  (std::env::var_os "HOME").map (\home -> (PathBuf::from home).join ".cache/voltaic/refine")
+
+export refine : &Program -> &Solver -> Vec<Unresolved>
+refine program solver = (refine_in program solver (cache_dir ())).0
+
+export refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries)
+refine_in program solver cache =
+  mut queries = Queries::default ()
+  mut open = Vec::new ()
+  mut table : BTreeMap<String, Refined> = BTreeMap::new ()
+  for item in program.items.iter ()
+    case item of
+      Item::Fn f ->
+        if declared f (&mut open) is Some refined
+          table.insert (f.name.text.clone ()) refined
+        ()
+      Item::Instance block ->
+        for member in block.members.iter ()
+          if member is ClassMember::Method f
+            for clause in f.clauses.iter ()
+              for refinement in clause.refinements.iter ()
+                open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
+        ()
+      _ ->
+        ()
+  if table.is_empty ()
+    return (open, queries)
+  mut fresh = 0
+  for item in program.items.iter ()
+    mut copy = item.clone ()
+    found = RefCell::new $ Vec::new ()
+    rewrite_item (&mut copy) (Pass::Uses $ &found)
+    uses = found.into_inner ()
+    owner = case item of
+      Item::Fn f ->
+        Some f
+      _ ->
+        None
+    called : Vec<Span> = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
+    for one in uses.iter ()
+      Some refined = table.get (&one.name) else continue
+      if one.args.is_none () && called.contains (&one.span)
+        continue
+      fresh += 1
+      if checked one refined owner solver fresh (cache.as_deref ()) (&mut queries) is Some problem
+        open.push problem
+  (open, queries)
+
+remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option<&Path> -> &mut Queries -> Verdict
+remembered_verdict solver held goal cache queries =
+  script = encode held goal
+  key = (blake3::hash $ script.as_bytes ()).to_string ()
+  if cache is Some dir && (std::fs::read_to_string $ dir.join (&key)).ok () is Some text
+    if text == PROVED
+      queries.remembered += 1
+      return Verdict::Proved
+    if text == REFUTED
+      queries.remembered += 1
+      return Verdict::Refuted
+  queries.asked += 1
+  verdict = solver.ask (&script)
+  if cache is Some dir
+    word = case &verdict of
+      Verdict::Proved ->
+        Some PROVED
+      Verdict::Refuted ->
+        Some REFUTED
+      _ ->
+        None
+    if word is Some text && (std::fs::create_dir_all dir).is_ok ()
+      _ = std::fs::write (dir.join (&key)) text
+  verdict
+
+const PROVED : &str = "proved"
+
+const REFUTED : &str = "refuted"
+
+export(crate) record : &mut Expr -> &RefCell<Vec<Use>> -> ()
+record e found =
+  case e of
+    Expr::Call { callee, args, span, .. } ->
+      if callee.as_ref () is Expr::Ident name
+        found.borrow_mut ().push (Use {
+          name = name.text.clone (),
+          span = name.span,
+          args = Some $ args.clone (),
+          at = span.0,
+        })
+      ()
+    Expr::Ident name ->
+      found.borrow_mut ().push (Use {
+        name = name.text.clone (),
+        span = name.span,
+        args = None,
+        at = name.span.0,
+      })
+      ()
+    _ ->
+      ()
+  ()
+
+declared : &FnDecl -> &mut Vec<Unresolved> -> Option<Refined>
+declared f open =
+  mut goals = Vec::new ()
+  mut written = Vec::new ()
+  mut arity = 0
+  for clause in f.clauses.iter ()
+    arity := clause.patterns.len ()
+    for refinement in clause.refinements.iter ()
+      case read_predicate $ &refinement.predicate of
+        Err refusal ->
+          open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
+        Ok predicate ->
+          if placed clause (&predicate) is Some goal
+            written.push (predicate.to_string ())
+            goals.push goal
+          else
+            open.push (outside (&f.name.text) (&predicate.to_string ()) RULE_PARAMETER refinement.span)
+  if goals.is_empty ()
+    return None
+  Some (Refined {
+    name = f.name.text.clone (),
+    arity,
+    goals,
+    written,
+  })
+
+outside : &str -> &str -> &str -> Span -> Unresolved
+outside function subterm rule span = Unresolved {
+  name = function.to_string (),
+  shown = format! \-> "the refinement on `#{function}` is outside the decidable fragment at `#{subterm}`: #{rule}",
+  span,
+  code = Code::RefinementOutsideFragment,
+}
+
+placeholder : usize -> String
+placeholder index = format! \-> "__vlt_p#{index}"
+
+root_of : &str -> &str
+root_of mention =
+  bare = (mention.strip_prefix LEN).unwrap_or mention
+  (bare.split '.').next ().unwrap_or bare
+
+reroot : &str -> &str -> String
+reroot mention to =
+  is_length = mention.starts_with LEN
+  bare = (mention.strip_prefix LEN).unwrap_or mention
+  rest = (bare.strip_prefix (root_of mention)).unwrap_or ""
+  if is_length
+    return format! \-> "#{LEN}#{to}#{rest}"
+  format! \-> "#{to}#{rest}"
+
+placed : &Clause -> &Predicate -> Option<Predicate>
+placed clause predicate =
+  mut map = BTreeMap::new ()
+  for mention in predicate.mentions ()
+    root = root_of $ &mention
+    mut found = None
+    for pair in clause.patterns.iter ().enumerate ()
+      if pair.1 is Pattern::Binding name && name.text == root
+        found := Some pair.0
+    index = found?
+    map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&placeholder index))
+  Some $ substituted predicate (&map)
+
+substituted : &Predicate -> &BTreeMap<String, Term> -> Predicate
+substituted predicate map = case predicate of
+  Predicate::Compare { left, op, right } ->
+    Predicate::compare (rewritten left map) (*op) (rewritten right map)
+  Predicate::All every ->
+    Predicate::All $ (every.iter ().map (\p -> substituted p map)).collect ()
+  Predicate::Any every ->
+    Predicate::Any $ (every.iter ().map (\p -> substituted p map)).collect ()
+
+rewritten : &Term -> &BTreeMap<String, Term> -> Term
+rewritten term map =
+  mut out = Term::literal term.constant
+  for pair in term.weights.iter ()
+    replacement = (map.get pair.0).cloned ().unwrap_or_else (\-> Term::variable pair.0)
+    out := out.plus (&replacement.scaled (*pair.1))
+  out
+
+path_of : &Expr -> Option<String>
+path_of e = case e of
+  Expr::Ident name ->
+    Some $ name.text.clone ()
+  Expr::Paren { inner, .. } ->
+    path_of inner
+  Expr::Unary { op, operand, .. } | *op == UnaryOp::Ref || *op == UnaryOp::RefMut ->
+    path_of operand
+  Expr::Field { recv, name, .. } ->
+    root = (path_of recv)?
+    Some $ format! \-> "#{root}.#{name.text}"
+  _ ->
+    None
+
+length_of : &Expr -> Option<i64>
+length_of e = case e of
+  Expr::Paren { inner, .. } ->
+    length_of inner
+  Expr::Unary { op, operand, .. } | *op == UnaryOp::Ref ->
+    length_of operand
+  Expr::List { items, .. } ->
+    (i64::try_from $ items.len ()).ok ()
+  _ ->
+    None
+
+argument : &str -> &Expr -> usize -> usize -> Term
+argument mention arg index fresh =
+  if path_of arg is Some path
+    return Term::variable $ &reroot mention (&path)
+  is_length = mention.starts_with LEN
+  if is_length && length_of arg is Some n
+    return Term::literal n
+  if !is_length && mention == placeholder index && term_of arg is Ok term
+    return term
+  Term::variable $ &reroot mention (&format! \-> "__vlt_c#{fresh}_#{index}")
+
+checked : &Use -> &Refined -> Option<&FnDecl> -> &Solver -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved>
+checked one refined owner solver fresh cache queries =
+  Some args = &one.args else return Some $ unchecked one refined
+  if args.len () < refined.arity
+    return Some $ unchecked one refined
+  mut held = Vec::new ()
+  if owner is Some f
+    held := hypotheses f one.at
+  for pair in refined.goals.iter ().enumerate ()
+    goal = pair.1
+    mut map = BTreeMap::new ()
+    for mention in goal.mentions ()
+      index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse () : Result<usize, std::num::ParseIntError>
+      Ok at = index else continue
+      Some arg = args.get at else continue
+      map.insert (mention.clone ()) (argument (&mention) arg at fresh)
+    wanted = substituted goal (&map)
+    written = &refined.written[pair.0]
+    case remembered_verdict solver (held.as_slice ()) (&wanted) cache queries of
+      Verdict::Proved ->
+        ()
+      Verdict::Refuted ->
+        return Some (Unresolved {
+          name = refined.name.clone (),
+          shown = format! \-> "this call does not establish `#{written}`, which `#{refined.name}` requires: what is known here does not rule out `#{(wanted.negated ())}`",
+          span = one.span,
+          code = Code::RefinementUnproved,
+        })
+      Verdict::Unanswered reason or Verdict::Missing reason ->
+        return Some (Unresolved {
+          name = refined.name.clone (),
+          shown = format! \-> "the refinement `#{written}` of `#{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: #{reason}",
+          span = one.span,
+          code = Code::RefinementUnanswered,
+        })
+  None
+
+unchecked : &Use -> &Refined -> Unresolved
+unchecked one refined = Unresolved {
+  name = refined.name.clone (),
+  shown = format! \-> "`#{refined.name}` refines a parameter, so it must be called directly with all #{refined.arity} of its arguments: used any other way its refinement could not be checked",
+  span = one.span,
+  code = Code::RefinementUnproved,
+}

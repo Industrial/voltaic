@@ -7,3 +7,4 @@ BuildArgs.input field
 BuildArgs.output field
 BuildArgs.plain field
 BuildArgs.verifiable field
+BuildArgs.refine field

@@ -1,7 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 annotate : &mut Program -> Vec<Unresolved> @ program shared
 analyse : &mut Program -> Analysis @ program owned
-analyse_at : &mut Program -> &Path -> Analysis @ program shared, from shared
+analyse_at : &mut Program -> &Path -> Analysis @ program owned, from owned
+analyse_with : &mut Program -> &Path -> bool -> Analysis @ program shared, from shared, refining shared
 settle_members : &mut Program -> () @ program shared
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> () @ items shared, known shared
 latest_head : &[Requirement] -> &str -> &str -> Option<&voltaic_ast::SignatureHead> ! none @ known shared, class_name shared, member shared

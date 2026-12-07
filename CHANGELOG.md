@@ -25,6 +25,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Refinements: `(name where predicate)` is checked at every call and erased**
+  (Industrial/voltaic#30, plan 97 leaves 3, 5, 6 and the surface). An equation
+  head may refine a parameter, `head (xs where xs.len > 0) = xs[0]`, and every
+  call must establish the predicate from what is known there (branch
+  conditions, early exits, `case` arms, ranges, list literals, the caller's own
+  refinements). Three new codes: `VLT0801` (outside the QF_LIA-plus-`.len`
+  fragment, naming the subterm), `VLT0802` (the solver could not answer, or is
+  missing: never a pass) and `VLT0803` (not established, or the function used
+  as a value). The generated Rust is byte-identical to the unrefined program's.
+  Verdicts are cached by the query's hash (`VOLTAIC_REFINE_CACHE`, else
+  `~/.cache/voltaic/refine`); `voltaic build --no-refine` skips the stage.
+  `voltaic-bench` reports doc 88 §4.2's thresholds: an 83% warm-edit hit rate,
+  and a cold solve at 78× transpile, recorded as a design finding (#247).
+  Staged in `tests/refine/` and the UI corpus, not yet in `examples/`.
+
 - **The refinement solver: Z3, pinned, and a timeout that is an answer**
   (Industrial/voltaic#30, plan 97 leaf 2). `voltaic_lattice::Solver` runs Z3
   4.16.0 (MIT) as a separate process speaking SMT-LIB2: `encode` writes the

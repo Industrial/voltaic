@@ -1,3 +1,3 @@
 module target
 
-export import target::{emit_program, lex_source, parse_program, roundtrip, solve_program}
+export import target::{FUZZ_TIMEOUT_MS, emit_program, lex_source, parse_program, refine_program, roundtrip, solve_program}
