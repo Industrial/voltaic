@@ -1009,3 +1009,216 @@ fn no_code_action_on_a_signed_or_unfinished_definition() {
     assert!(found.is_empty(), "no action at `{equation}`, got {found:?}");
   }
 }
+
+/// #226's fixture: unsigned published methods beside unsigned free functions.
+const METHODS: &str = "crates/voltaic-lsp/tests/inferred/methods.vlt";
+
+/// What `voltaic sig --require-signatures` prints for [`METHODS`], committed
+/// beside it. `crates/voltaic-cli/tests/require_signatures.rs` keeps it equal to
+/// the command's real output, so the action is compared with the command and
+/// not with a copy that could go stale.
+const SUGGESTED: &str = "crates/voltaic-lsp/tests/inferred/methods.suggested";
+
+/// Each `(position, name, type)` the command suggests: the position is where
+/// its refusal points, the start of the definition.
+fn suggestions() -> Vec<(Position, String, String)> {
+  let listing = fixture(SUGGESTED);
+  let mut found = Vec::new();
+  let mut lines = listing.lines();
+  while let Some(line) = lines.next() {
+    if !line.ends_with("is published with no written signature") {
+      continue;
+    }
+    let mut at = line.split(':').skip(1).take(2).map(|n| {
+      n.parse::<u32>()
+        .expect("the refusal names a line and a column")
+    });
+    let (row, column) = (at.next().expect("a line"), at.next().expect("a column"));
+    let next = lines.next().expect("a suggestion follows the refusal");
+    let (name, ty) = next
+      .trim_start()
+      .strip_prefix("write  ")
+      .and_then(|rest| rest.split_once(" : "))
+      .unwrap_or_else(|| panic!("expected a `write` line, found {next:?}"));
+    found.push((
+      Position {
+        line: row - 1,
+        character: column - 1,
+      },
+      name.to_string(),
+      ty.to_string(),
+    ));
+  }
+  found
+}
+
+/// The one edit an action carries.
+fn inserted(action: &lsp_types::CodeActionOrCommand) -> lsp_types::TextEdit {
+  let lsp_types::CodeActionOrCommand::CodeAction(action) = action else {
+    panic!("the server answers with code actions, not commands");
+  };
+  let edits = action
+    .edit
+    .as_ref()
+    .and_then(|edit| edit.changes.as_ref())
+    .and_then(|changes| changes.get(&uri()))
+    .expect("the action carries an edit to this document");
+  assert_eq!(edits.len(), 1, "one insertion per action");
+  edits[0].clone()
+}
+
+/// The indentation of the line `at` is on.
+fn indent_at(source: &str, at: Position) -> String {
+  source
+    .lines()
+    .nth(at.line as usize)
+    .expect("the position is on a line of the document")
+    .chars()
+    .take_while(|c| c.is_whitespace())
+    .collect()
+}
+
+/// #226: on an instance member the action writes the signature `voltaic sig
+/// --require-signatures` suggests, receiver borrowed as inferred, at the
+/// member's own indentation — so the equation below it stays in the block.
+#[test]
+fn the_code_action_writes_a_methods_signature_with_its_receiver() {
+  let source = fixture(METHODS);
+  let session = Session::start();
+  session.open(&uri(), &source);
+  let (at, name, ty) = suggestions()
+    .into_iter()
+    .find(|s| s.1 == "depth")
+    .expect("the command suggests a signature for `depth`");
+  assert!(
+    ty.contains("self"),
+    "the suggestion spells the receiver: {ty}"
+  );
+  let found = actions_at(&session, 1, at);
+  assert_eq!(found.len(), 1, "one action on `depth`, got {found:?}");
+  let edited = applied(&source, &found[0]);
+  let indent = indent_at(&source, at);
+  let expected = format!("{indent}export {name} : {ty}\n{indent}{name} self =");
+  assert!(
+    edited.contains(&expected),
+    "the action should write `{name} : {ty}` above the member:\n{edited}"
+  );
+  assert!(
+    voltaic_parser::parse_source(&edited).is_ok(),
+    "the edited document should parse:\n{edited}"
+  );
+
+  let signed = Uri::from_str("file:///signed.vlt").expect("a literal URI should parse");
+  session.open(&signed, &edited);
+  let after = hints_of(&session, 2, &signed, &edited);
+  assert!(
+    after
+      .iter()
+      .all(|hint| name_before(&edited, hint.position) != name),
+    "`{name}` is signed now, so it gets no hint"
+  );
+}
+
+/// #226: the editor and the command suggest the same line. Every action over
+/// the fixture inserts exactly `name : τ` from the command's `write` line,
+/// followed by the definition's indentation so its equation keeps its column.
+/// That there is no action beyond these is the next test's count.
+#[test]
+fn every_code_action_inserts_what_sig_suggests() {
+  let source = fixture(METHODS);
+  let session = Session::start();
+  session.open(&uri(), &source);
+  let suggested = suggestions();
+  assert_eq!(
+    suggested.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(),
+    ["depth", "across", "shown", "applied"],
+    "the expectation covers two methods and two free functions"
+  );
+  for (id, (at, name, ty)) in (1..).zip(&suggested) {
+    let found = actions_at(&session, id, *at);
+    assert_eq!(found.len(), 1, "one action on `{name}`, got {found:?}");
+    let edit = inserted(&found[0]);
+    assert_eq!(
+      edit.new_text,
+      format!("{name} : {ty}\n{}", indent_at(&source, *at)),
+      "the action on `{name}` should insert the command's suggestion"
+    );
+  }
+}
+
+/// #226, after #223's paste test: every action applied at once gives a
+/// document that satisfies `--require-signatures` and emits byte-identical
+/// Rust to the unsigned one — and, where a rustc answers, that rustc accepts.
+#[test]
+fn the_written_signatures_build_to_the_same_rust() {
+  let source = fixture(METHODS);
+  let session = Session::start();
+  session.open(&uri(), &source);
+  let value = session.request(
+    1,
+    lsp_types::request::CodeActionRequest::METHOD,
+    &lsp_types::CodeActionParams {
+      text_document: TextDocumentIdentifier { uri: uri() },
+      range: everything(&source),
+      context: lsp_types::CodeActionContext::default(),
+      work_done_progress_params: WorkDoneProgressParams::default(),
+      partial_result_params: PartialResultParams::default(),
+    },
+  );
+  let found: Option<Vec<lsp_types::CodeActionOrCommand>> =
+    serde_json::from_value(value).expect("a code action response");
+  let found = found.unwrap_or_default();
+  assert_eq!(
+    found.len(),
+    suggestions().len(),
+    "one action per suggestion"
+  );
+  let mut edits: Vec<lsp_types::TextEdit> = found.iter().map(inserted).collect();
+  edits.sort_by_key(|edit| std::cmp::Reverse(offset_in(&source, edit.range.start)));
+  let mut edited = source.clone();
+  for edit in edits {
+    let start = offset_in(&source, edit.range.start);
+    let end = offset_in(&source, edit.range.end);
+    edited.replace_range(start..end, &edit.new_text);
+  }
+
+  let mut program = voltaic_parser::parse_source(&edited)
+    .unwrap_or_else(|e| panic!("the edited document should parse: {e:?}\n{edited}"));
+  voltaic_driver::settle_members(&mut program);
+  let walked = voltaic_lattice::walk(&program);
+  let outcome = voltaic_lattice::solve_with(&walked.store, &walked.known);
+  let missing = voltaic_lattice::unwritten(&walked, &outcome);
+  assert!(
+    missing.is_empty(),
+    "every published definition is signed now, but {missing:?} are not:\n{edited}"
+  );
+
+  let scratch = std::env::temp_dir().join(format!("voltaic-lsp-written-{}", std::process::id()));
+  std::fs::create_dir_all(&scratch).expect("should make a scratch directory");
+  let before = scratch.join("before.vlt");
+  let after = scratch.join("after.vlt");
+  std::fs::write(&before, &source).expect("should copy the fixture");
+  std::fs::write(&after, &edited).expect("should write the edited document");
+  let rust_before = voltaic_driver::emit_file(&before, "methods.vlt").map(|e| e.rust);
+  let rust_after = voltaic_driver::emit_file(&after, "methods.vlt").map(|e| e.rust);
+  let checked = voltaic_driver::rustc_path().map(|_| voltaic_driver::check(&after, &edited));
+  std::fs::remove_dir_all(&scratch).ok();
+
+  assert_eq!(
+    rust_before.expect("the unsigned fixture emits"),
+    rust_after.expect("the signed document emits"),
+    "writing the suggested signatures down should not change the generated Rust:\n{edited}"
+  );
+  if let Some(checked) = checked {
+    let outcome = checked.expect("rustc should run");
+    assert!(
+      !outcome.failed,
+      "rustc should accept the signed document: {:?}\n{edited}",
+      outcome.diagnostics
+    );
+  } else {
+    eprintln!(
+      "the_written_signatures_build_to_the_same_rust: no rustc, so rustc's half was skipped"
+    );
+  }
+}

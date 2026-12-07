@@ -525,3 +525,20 @@ shows bytes, or it is not read.
 `ascription_is_not_a_cast.stderr` gained the same two lines, which is the shape where the
 second edit is the useful one: the ascription is inline, and the edit that keeps the signature
 is a value of type `u8`, not a cast.
+
+### 10.13 What is left waits on five owner decisions
+
+Measured against `main` at `cb14603` (2026-12-07). Everything that could be built without a
+decision has shipped: §10.12 was the last of it. The rest of leaves 1, 5 and 6 is held by the
+numbered questions on Industrial/voltaic#34, not by work:
+
+| Question | Holds |
+|---|---|
+| Q1: renumber the shipped codes into doc 87 §17, or keep them and admit 03xx–09xx as bands | leaf 1; every new code outside 1–39, 100–199 and 1000+ (40–99 is doc 03's, published codes only), including #168's `VLT0901`, because `code.vlt`'s range test refuses it |
+| Q2: does a Lattice judgement stay the `VLT1004` lint or become a `04xx` error | leaf 1's type band, §10.4 |
+| Q3: does each `06xx`–`09xx` code land with the row that wires its engine | leaf 5: no program raises a mode, row or refinement code yet, and `code_coverage.rs` refuses a declared code nothing reaches |
+| Q4: do suggestions name only surface that exists, dropping `@clone` and the missing-`From` criterion | the rest of leaf 6 |
+| Q5: is the `__vlt_` hygiene check `VLT0301`, an error with a UI fixture | the check reassigned here by row 93 |
+
+None of these is a guess this row can make for its owner: Q1 and Q2 change codes a release
+has shipped or a build's verdict, Q3 assigns work to other rows, Q4 changes §5's criteria.
