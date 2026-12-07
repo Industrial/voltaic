@@ -325,7 +325,10 @@ it, and committing the files first is the order that breaks.
 ### 10.6 Leaf 5 — `--require-signatures`, and what it found
 
 `voltaic sig --require-signatures` refuses a published definition whose type is
-only inferred, printing the inferred judgement so the fix can be pasted in.
+only inferred, printing the inferred type so the fix can be pasted in. *(Until
+#222 it printed the whole judgement, `τ ! ε @ μ`, and a written `@ …` does not
+build as a signature. It now prints `τ`, with the receiver spelled `&self` /
+`&mut self` / `self`, and nothing while `τ` has a hole.)*
 `unwritten` is the check and it reads `Inferred.published`, which is
 `FnDecl.visibility` — already in the AST and simply dropped on the way through
 `one`.

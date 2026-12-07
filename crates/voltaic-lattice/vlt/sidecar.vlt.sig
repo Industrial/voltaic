@@ -9,6 +9,7 @@ fmt : Change -> &mut Formatter<'_> -> Result @ self shared, f shared
 member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
 declares : &str -> Sidecar -> bool @ owner shared, self shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String @ definition shared, outcome shared
+signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String> ! none @ definition shared, outcome shared
 of_report : &Report -> &crate::driver::Outcome -> Sidecar @ found shared, outcome owned
 render_sidecar : &Sidecar -> String @ sidecar shared
 read_sidecar : &str -> Sidecar @ text shared
@@ -38,4 +39,5 @@ Sidecar.member method
 Sidecar.declares method
 Unwritten.name field
 Unwritten.inferred field
+Unwritten.signature field
 Unwritten.span field
