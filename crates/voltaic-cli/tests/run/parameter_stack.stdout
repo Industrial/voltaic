@@ -1,0 +1,2 @@
+Ok(('a', 'b'))
+Err("end of input")

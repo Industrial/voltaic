@@ -473,8 +473,18 @@ becomes `fn tick(c: &mut Counter) -> u32`, and `fn twice(__vlt_state: &mut Count
 Fixtures: `crates/voltaic-cli/tests/run/parameter_state.vlt`,
 `parameter_reader_writer.vlt`, `crates/voltaic-driver/tests/specialise/parameter_form.vlt`,
 and `tests/ui/parameter_position.vlt`, `parameter_do_position.vlt`, `parameter_access.vlt`.
-Transformer stacks (5(a): one parameter layer over one statement-form base,
-`fn f(state: &mut S) -> Result<A, E>`) are the ticket's second PR.
+
+**The one admitted stack** (5(a), the ticket's second PR): a parameter layer over a
+statement-form base. `#[voltaic::lowering(parameter, mut, Result)]` names the base after the
+access, the instance's `bind` is the base's statement shape `bind m f = f m?`, and its
+`pure` the base's (`pure a = Ok a`). The instance's type carries the element, the state, and
+then the base's other arguments, so `Parse<char, Input, String>` is
+`fn(…, &mut Input) -> Result<char, String>`, and each row is `let a = next(__vlt_state)?;`
+(`crates/voltaic-cli/tests/run/parameter_stack.vlt`). Every other stack is `VLT0131`: a base
+in closure form (a closure-shaped `bind` under a named base,
+`tests/ui/parameter_stack_shape.vlt`) and a base that is itself a `parameter` instance's type; a
+statement layer over anything has no spelling at all.
+
 ### 6.4 `Iterator`, in closure form (#77)
 
 Decided by the owner on 2026-12-07 (#77, the triage's recommendations 1(a), 2(a), 3(c)).
