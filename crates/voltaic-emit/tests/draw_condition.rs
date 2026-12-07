@@ -101,21 +101,29 @@ fn a_two_operand_chain_with_the_let_last_stays_on_one_line() {
   );
 }
 
-// --- §5.3 and §5.4: `while` -----------------------------------------------
+// --- §5.3 and §5.4: `while let`, folded from `loop` -------------------------
 
+/// Row 99 wave 2 deleted `while` (#191). A `loop` whose first statement is a
+/// binding with a bare `else break` tail is Rust's `while let`, and the emitter
+/// writes it that way.
 #[test]
-fn a_pattern_test_in_a_while_emits_while_let() {
+fn a_loop_that_opens_with_an_else_break_binding_emits_while_let() {
   assert_eq!(
-    body("  while .pop stack is Some v\n    println! \\-> \"#{v}\"\n"),
+    body("  loop\n    Some v = .pop stack else break\n    println! \\-> \"#{v}\"\n"),
     "while let Some(v) = stack.pop() {\n    println!(\"{v}\");\n}"
   );
 }
 
+/// `while q is Some v && v > 0` was a let chain. The fold reads one binding, so
+/// the chain's second operand becomes the loop's second exit. That is the same
+/// program, and the Rust says so in two statements rather than one condition.
 #[test]
-fn a_while_let_chain_emits_as_rusts() {
-  let out = body("  while q is Some v && v > 0\n    println! \\-> \"#{v}\"\n");
+fn a_let_chain_becomes_a_binding_and_an_exit() {
+  let out = body(
+    "  loop\n    Some v = q else break\n    if !(v > 0)\n      break\n    println! \\-> \"#{v}\"\n",
+  );
   assert!(
-    out.starts_with("while let Some(v) = q\n    && v > 0\n{"),
+    out.starts_with("while let Some(v) = q {\n    if !(v > 0) {\n        break;\n    }"),
     "{out}"
   );
 }
@@ -236,7 +244,10 @@ fn a_pattern_free_condition_is_unchanged() {
     ("if a && b", "if a && b {"),
     ("if a && b || c", "if a && b || c {"),
     ("if a || b && c", "if a || b && c {"),
-    ("while a && b || c", "while a && b || c {"),
+    (
+      "loop\n    if !(a && b || c)\n      break",
+      "while a && b || c {",
+    ),
   ] {
     // A literal rather than an interpolation: this is a `format!` string, and
     // `#{1}` inside one is Rust's positional argument. What the body prints

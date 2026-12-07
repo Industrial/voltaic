@@ -1,0 +1,9 @@
+-- VLT0118: `deriving template` was deleted by plan 98 (#31, owner decision Q9).
+--
+-- The diagnostic names both replacements: an impl written per type with
+-- receiver equations, and a class-constraint receiver for one impl over every
+-- type that satisfies the constraint.
+deriving template Forward
+  instance Display Target
+    fmt : &self -> &mut Formatter<'_> -> Result
+    fmt self f = Display::fmt (&self.Field0) f

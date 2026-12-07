@@ -617,14 +617,11 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
   /// prevent that. The alternative — leaving a declaration keyword uncoloured —
   /// is worse.
   ///
-  /// `template` is the **third**, and plan 89 made it contextual by choice
-  /// rather than after a revert — `pattern`'s cost was already measured, and a
-  /// word recognised in exactly one position does not need to be unusable in
-  /// every other. It reaches the grammar as a literal for the same reason
-  /// `pattern` does: a reader wants `deriving template Forward` coloured as the
-  /// declaration it is.
+  /// `template` was the **third**, from plan 89 until plan 98 deleted
+  /// `deriving template` (Industrial/voltaic#31), and the grammar and every
+  /// highlighter dropped it with the construct.
   const COLOURED_BUT_NOT_A_KEYWORD: &[&str] = &[
-    "export", "Self", "from", "pattern", "template",
+    "export", "Self", "from", "pattern",
     // Plan 90's three fixity words, the fourth through sixth of this kind. The
     // dispatch that reads them is a **three**-token lookahead — the word, an
     // integer literal, then an assignable operator — which is what makes

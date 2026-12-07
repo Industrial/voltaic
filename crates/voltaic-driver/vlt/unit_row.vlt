@@ -10,7 +10,9 @@ unit_rows body =
   rows = voltaic_emit::sequenced body
   n = rows.stmts.len ()
   mut at = 0
-  while at + 1 < n
+  loop
+    if !(at + 1 < n)
+      break
     if &rows.stmts[at].expr is Expr::Await { pattern = None, value, .. } && unit_name value is Some shown
       found.push (Unresolved {
         name = shown.clone (),

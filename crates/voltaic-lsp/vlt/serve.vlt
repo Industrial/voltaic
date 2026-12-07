@@ -143,8 +143,6 @@ declared item = case item of
     Some ("test", decl.description.clone ())
   Item::PatternSynonym decl ->
     Some ("pattern", decl.name.text.clone ())
-  Item::DeriveTemplate decl ->
-    Some ("deriving template", decl.name.text.clone ())
   Item::OperatorDecl decl ->
     Some ("infix", decl.spelling.text.clone ())
   Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ ->
@@ -179,10 +177,14 @@ word_at source offset =
   if index >= chars.len () || !is_word chars[index].1
     return None
   mut lo = index
-  while lo > 0 && is_word chars[lo - 1].1
+  loop
+    if !(lo > 0 && is_word chars[lo - 1].1)
+      break
     lo -= 1
   mut hi = index
-  while hi + 1 < chars.len () && is_word chars[hi + 1].1
+  loop
+    if !(hi + 1 < chars.len () && is_word chars[hi + 1].1)
+      break
     hi += 1
   if chars[lo].1.is_ascii_digit ()
     return None
@@ -542,8 +544,6 @@ symbol_of item source =
       (format! \-> "extern #{decl.abi}", SymbolKind::NAMESPACE, Some declared)
     Item::PatternSynonym decl ->
       (decl.name.text.clone (), SymbolKind::CONSTANT, None)
-    Item::DeriveTemplate decl ->
-      (decl.name.text.clone (), SymbolKind::INTERFACE, None)
     Item::OperatorDecl decl ->
       (decl.spelling.text.clone (), SymbolKind::OPERATOR, None)
   name = described.0

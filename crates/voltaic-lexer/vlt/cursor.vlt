@@ -47,14 +47,18 @@ instance (Cursor 'a)
   export(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
   eat_while pred self =
     start = self.pos
-    while self.peek ().is_some_and (&pred)
+    loop
+      if !self.peek ().is_some_and (&pred)
+        break
       self.bump ()
     (start, self.pos)
 
   export(crate) eat_spaces : &mut self -> usize
   eat_spaces self =
     mut n = 0
-    while self.peek () == Some ' '
+    loop
+      if !(self.peek () == Some ' ')
+        break
       self.bump ()
       n += 1
     n

@@ -43,8 +43,8 @@ markers =
   add (&mut found) ".and_then" "`.and_then` over a std shape" Class::Review
   add (&mut found) "where" "a `where` group" Class::Review
   add (&mut found) "|>" "the `|>` pipeline" Class::Auto
-  add (&mut found) ">>>" "forward composition" Class::Auto
-  add (&mut found) "<<<" "reverse composition" Class::Auto
+  add (&mut found) ">>>" "forward composition" Class::Manual
+  add (&mut found) "<<<" "reverse composition" Class::Manual
   add (&mut found) "otherwise" "`otherwise`" Class::Auto
   add (&mut found) "newtype " "`newtype`" Class::Auto
   add (&mut found) "errors " "`errors`" Class::Auto
@@ -130,6 +130,8 @@ classify_code source =
   mut findings = Vec::new ()
   mut worst = Class::Auto
   for finding in found.findings.iter ()
+    if finding.construct == "forward composition" || finding.construct == "reverse composition"
+      continue
     mut kept = finding.clone ()
     if kept.construct == "a nested optional"
       kept.kind := Class::Review
@@ -137,10 +139,48 @@ classify_code source =
     if kept.kind > worst
       worst := kept.kind
     findings.push kept
+  for finding in composed source
+    if finding.kind > worst
+      worst := finding.kind
+    findings.push finding
+  findings.sort_by_key (\f -> f.line)
   Verdict {
     kind = worst,
     findings,
   }
+
+export const COMPOSITION : &str = "composition, which row 99 wave 3 deleted: write it as a lambda (docs/MIGRATION.md §6.4)"
+
+composed : &str -> Vec<Finding>
+composed source =
+  Ok tokens = voltaic_lexer::lex source else return Vec::new ()
+  mut found = Vec::new ()
+  for pair in tokens.iter ().enumerate ()
+    if !is_composition (&pair.1.kind)
+      continue
+    if tokens.get (pair.0 + 1) is Some next && opens_an_operand (&next.kind)
+      at = pair.1.span.0
+      line = (source[0..at].matches '\n').count () + 1
+      found.push (Finding {
+        line,
+        construct = COMPOSITION.to_string (),
+        kind = Class::Manual,
+      })
+  found
+
+is_composition : &TokenKind -> bool
+is_composition kind = case kind of
+  TokenKind::Compose or TokenKind::ComposeBack ->
+    true
+  _ ->
+    false
+
+opens_an_operand : &TokenKind -> bool
+opens_an_operand kind = case kind of
+  TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash ->
+    true
+  _ ->
+    false
 
 export code_only : &str -> String
 code_only source =
@@ -152,7 +192,9 @@ code_only source =
     last = token.span.1
     end = last.min (bytes.len ())
     mut i = token.span.0
-    while i < end
+    loop
+      if !(i < end)
+        break
       if bytes[i] != b'\n'
         bytes[i] := b' '
       i += 1
@@ -311,6 +353,13 @@ test "the code pass keeps a nested optional as written and flags it for review"
   found = classify_code "held : Option<Option<u64>>\n"
   assert_eq! \-> found.kind \-> Class::Review
   assert_eq! \-> found.findings[0].construct.as_str () \-> KEPT_AS_WRITTEN
+
+test "the code pass refuses a composition and not a run of closing generics"
+  found = classify_code "loud = wrap >>> .to_uppercase\n"
+  assert_eq! \-> found.kind \-> Class::Manual
+  assert_eq! \-> found.findings[0].construct.as_str () \-> COMPOSITION
+  assert_eq! \-> (classify_code "shout = (.to_uppercase) <<< wrap\n").kind \-> Class::Manual
+  assert_eq! \-> (classify_code "widths : Vec<Vec<Vec<i32>>> -> usize\n").kind \-> Class::Auto
 
 test "the code pass still refuses a do block"
   assert_eq! \-> (classify_code "held = do\n").kind \-> Class::Manual

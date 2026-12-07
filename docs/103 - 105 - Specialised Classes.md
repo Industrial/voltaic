@@ -389,7 +389,11 @@ and `Expr::Do` is added at the same nine.
 - **Explicit `bind` calls** under statement form. **Done after 0.4.0 (#80)**; §10.4 has
   what is lowered and what is still refused.
 - **The fate of `do .method`**: kept as sugar beside plain `do`, or retired. Milestone 1
-  keeps it, unchanged, by construction (§4.2).
+  keeps it, unchanged, by construction (§4.2). **Decided 2026-12-07 (#81): kept as sugar,
+  permanently.** It is the shortest way to write one chain (no class, no instance), a
+  `closure` instance emits exactly its text, so the two cannot drift, and retiring it would
+  break every program using it for no gain in what can be expressed. No deprecation lint,
+  no migrator rewrite.
 - Per-instance law tests; a code-size report on copies; and dogfooding against the
   dotfiles' 176 `.flat_map (move \…)` chains. **Law tests done after 0.4.0 (#82)**:
   `crates/voltaic-cli/tests/laws.rs` runs left identity, right identity and

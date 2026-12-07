@@ -132,8 +132,6 @@ code_text expr indent source =
       format! \-> "#{(expr_text target 0 indent source)} #{sigil}= #{(expr_text value 0 indent source)}"
     Expr::If { condition, then_block, r#otherwise, .. } ->
       format! \-> "if #{(condition_text condition indent source)}\n#{(block_text then_block inner source)}#{(else_text r#otherwise indent source)}"
-    Expr::While { condition, body, label, .. } ->
-      format! \-> "#{(label_text label)}while #{(condition_text condition indent source)}\n#{(block_text body inner source)}"
     Expr::For { binder, source = r#from, body, label, .. } ->
       format! \-> "#{(label_text label)}for #{binder.text} in #{(expr_text r#from 0 indent source)}\n#{(block_text body inner source)}"
     Expr::Loop { body, label, .. } ->

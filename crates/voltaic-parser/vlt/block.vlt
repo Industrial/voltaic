@@ -17,6 +17,25 @@ names_the_retired_until p = case &p.peek ().kind of
   _ ->
     false
 
+names_the_retired_while : &Parser -> bool
+names_the_retired_while p =
+  opens = case &p.peek ().kind of
+    TokenKind::Ident text | text == "while" ->
+      true
+    _ ->
+      false
+  if !opens
+    return false
+  case p.peek_at 1 of
+    Some tok ->
+      case &tok.kind of
+        TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline ->
+          false
+        _ ->
+          true
+    None ->
+      false
+
 names_the_retired_guard : &Parser -> bool
 names_the_retired_guard p =
   opens = case &p.peek ().kind of
@@ -29,7 +48,8 @@ names_the_retired_guard p =
   mut depth : i32 = 0
   mut i = 1
   mut tested = false
-  while p.peek_at i is Some tok
+  loop
+    Some tok = p.peek_at i else break
     case &tok.kind of
       TokenKind::Kw (Keyword::Is) | depth == 0 ->
         tested := true
@@ -217,7 +237,9 @@ ladder_condition p =
   if !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is)
     return Ok $ Condition::plain (parse_expr p 0)?
   mut operands = vec! \-> (condition_operand p)?
-  while p.check (&TokenKind::AndAnd)
+  loop
+    if !p.check (&TokenKind::AndAnd)
+      break
     p.advance ()
     operands.push (condition_operand p)?
   if p.check (&TokenKind::OrOr)
@@ -250,17 +272,9 @@ control_flow p =
   if names_the_retired_guard p
     return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
   if names_the_retired_until p
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write `while !(…)` with the condition negated, or a `loop` with a `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test, which is the one thing `while` can do and it could not" (p.peek_span ())
-  if p.check (&TokenKind::Kw Keyword::While)
-    p.advance ()
-    cond = (condition p)?
-    body = (p.statement_block "expected an indented loop body")?
-    return Ok $ Some (Expr::While {
-      condition = cond,
-      body,
-      label,
-      span = (start, p.prev_span ().1),
-    })
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then `if c` and `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" (p.peek_span ())
+  if names_the_retired_while p
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`while` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves: `while c` is `loop`, then `if !(c)` and `break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" (p.peek_span ())
   if p.check (&TokenKind::Kw Keyword::For)
     p.advance ()
     binder = (p.ident "expected a name after `for`")?
@@ -326,7 +340,8 @@ export(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool
 holds_a_pattern_test p one_operand marker =
   mut depth : i32 = 0
   mut i = 0
-  while p.peek_at i is Some tok
+  loop
+    Some tok = p.peek_at i else break
     case &tok.kind of
       kind | depth == 0 && kind == marker ->
         return true
@@ -413,7 +428,8 @@ export(crate) reaches_a_draw_arrow : &Parser -> bool
 reaches_a_draw_arrow p =
   mut depth : i32 = 0
   mut i = 0
-  while p.peek_at i is Some tok
+  loop
+    Some tok = p.peek_at i else break
     case &tok.kind of
       TokenKind::DrawArrow | depth == 0 ->
         return true
@@ -436,7 +452,8 @@ export(crate) reaches_a_fat_arrow : &Parser -> Option<Span>
 reaches_a_fat_arrow p =
   mut depth : i32 = 0
   mut i = 0
-  while p.peek_at i is Some tok
+  loop
+    Some tok = p.peek_at i else break
     case &tok.kind of
       TokenKind::FatArrow | depth == 0 ->
         return Some tok.span

@@ -231,9 +231,6 @@ descend e step = case e of
   Expr::Assign { target, value, .. } ->
     rewrite_expr target step
     rewrite_expr value step
-  Expr::While { condition, body, .. } ->
-    rewrite_condition condition step
-    rewrite_block body step
   Expr::For { source, body, .. } ->
     rewrite_expr source step
     rewrite_block body step

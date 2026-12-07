@@ -197,7 +197,9 @@ annotated typed row owner =
   mut parts : Vec<String> = Vec::new ()
   mut rest = typed.clone ()
   mut index = 0
-  while rest.is_arrow ()
+  loop
+    if !rest.is_arrow ()
+      break
     Ty::Con { args, .. } = rest.clone () else break
     parts.push (parameter_text (&args[0]) (marked row owner index))
     rest := args[1].clone ()
