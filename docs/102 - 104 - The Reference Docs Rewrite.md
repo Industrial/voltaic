@@ -590,6 +590,13 @@ rows that generation 2 has not yet touched.
 
 #### Leaf 1's gap rows need a generation, not just a wave
 
+> **Retired 2026-12-07 (#36 Q1, §10.12).** This subsection's conclusion, that
+> the surface is *frozen against additions* and the gap rows need a generation 3,
+> rested on reading doc 100 §1.2 as forbidding a g2 refresh from the g2 tree. The
+> owner ruled that refresh legal (Industrial/voltaic#32 Q1, #36 Q1), so wave 9 is
+> in Voltaic 2 and the rows are pending on it, not stable. The measurement below
+> stands: the `as` cast was built end to end and only the seed gate stopped it.
+
 §10.9's table has each gap row waiting on a wave. That is right and incomplete:
 **wave 9 itself is now blocked**, because it is the only additive wave and row
 103's migration ran first.
@@ -665,10 +672,40 @@ property doing its job in the direction it was built for.
 
 - **The three gap rows** — or-patterns, `as`, `ref` — need generation 3, per
   §10.9 and doc 97 wave 9's note. Stable, not pending.
+
+  > **Retired 2026-12-07 (#36 Q1/Q2, §10.12).** They are pending on row 99
+  > wave 9 (Industrial/voltaic#32), with `as` also tracked by #133. The fourth
+  > gap row this section added, raw borrows, is not in wave 9's list and moved to
+  > #284, #44's successor.
 - **Prose churn.** Rows quoting a generation-1 spelling will want updating as
   waves 4, 6, 7 and 8 delete it. That is maintenance on a correct document
   rather than a regrade: the *grades* are derived from fixtures and complete
   against the host language, which is what the leaf asked for.
+
+### 10.12 The owner's answers to #36, and what each one changed (2026-12-07)
+
+The triage on Industrial/voltaic#36 asked four questions. The owner accepted
+every recommendation on 2026-12-07.
+
+| Q | Decision | Where it landed |
+|---|---|---|
+| 1 | Refreshing the g2 seed from the g2 tree is legal (same as #32 Q1) | doc 100 §1.2 carries a dated correction of its application; `seed/SEED.md` already carried one from #32; §10.10 and §10.11 above and register row 104 retire the *frozen against additions* claim; `STATUS.md`'s Generations paragraph no longer says g2 is `built by: g1` |
+| 2 | `as` → #133; `ref`, or-patterns, `&raw` → #44's successor | checked against row 99 wave 9 first, which #32 Q1 put back in scope: wave 9 names or-patterns, `as` and `ref`, so those three stay with #32 (and `as` with #133 too). Raw borrows are not in wave 9's list and moved to **#284**, filed as #44's successor |
+| 3 | Doc 35–40's stale *no hover, no definition* is corrected in `STATUS.md`, not in place | `STATUS.md` gained a *Corrections to frozen documents* section; its doc 35–40 row lists the providers `capabilities.vlt` sets, **measured**, so the correction drifts and fails like every other number there |
+| 4 | Delete the README's test count; keep the crate/example counts and seed name gated | the line is gone and `status.rs` now fails on any count before the word `tests` |
+
+**Q3's correction is measured rather than typed** for the reason the
+correction was needed at all: doc 35–40 was right when written and went stale
+because nothing read the code it described. A dated sentence in `STATUS.md`
+saying *"hover and definition exist"* would go stale the same way as soon as a
+capability is added. `status.rs` reads the `*_provider` fields out of
+`crates/voltaic-lsp/vlt/capabilities.vlt` instead, so adding or removing one
+changes the generated document.
+
+**What is left of this row** is leaf 1's final regrade, which waits on row 99's
+remaining waves (§1.1: a gated document cannot be written ahead of its code).
+Everything that does not depend on them is the subject of the Phase A pull
+requests under #36.
 
 ### 10.13 Leaf 1: the rows the merged waves had left behind (2026-12-07)
 

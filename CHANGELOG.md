@@ -171,6 +171,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for or-patterns, `as` and `ref`, #133 for `as`'s spelling, #284 for raw borrows.
   `DECLINED.md` gained the raw-borrow row and stopped calling macro invocation
   unreachable.
+- **The README quotes no test count** (Industrial/voltaic#36, owner decision Q4). Its
+  `moon run :test` line said *"884 tests across 13 crates"*, which nothing checked and
+  `STATUS.md` declines as a quality measure, so it is deleted rather than gated.
+  `status.rs`'s README check no longer skips that line by name: any count before the
+  word `tests` now fails it, beside the example count, crate count and seed name it
+  already checked.
+- **`STATUS.md` corrects frozen documents, measured** (Industrial/voltaic#36, owner
+  decisions Q1 and Q3). A new *Corrections to frozen documents* section carries doc
+  35–40's stale *no hover, no go-to-definition*, with the language server's providers
+  read from `crates/voltaic-lsp/vlt/capabilities.vlt`, so adding one changes the
+  generated document. The Generations paragraph no longer says g2 is `built by: g1`.
+  Doc 100 §1.2's application, plan 104 §10.10–§10.12 and register row 104 record that
+  refreshing the g2 seed from the g2 tree is legal, retiring the *frozen against
+  additions* claim; raw borrows moved to #284, and the or-pattern, `as` and `ref` gap
+  rows stay with row 99 wave 9 (#32).
 - **`voltaic sig --semver` reports *widened* and *narrowed* instead of
   *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
   judgement is a narrowing, and breaking, when its type text changed, its row
@@ -310,6 +325,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
   left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
   generics is not counted.
+- **`voltaic migrate --simplify`, pass 2** (Industrial/voltaic#35, plan 103
+  leaf 7): deletes each signature line whose absence leaves the generated Rust
+  byte-identical, moves its `export` to the first equation, and reports how many
+  were load-bearing. Over the compiler: 125 of 1,732 deletable, 93%
+  load-bearing. **`--review <file>`** writes a `- [ ]` checklist of every
+  construct a person still has to read (leaf 4).
 - **`voltaic migrate` respells `while`** (Industrial/voltaic#35, after #253):
   `while c` becomes a `loop` whose first statement is `if !(c)` and `break`,
   and `while e is p` becomes `loop` then `p = e else break`; the emitter's fold

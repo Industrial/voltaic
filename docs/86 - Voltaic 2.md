@@ -727,9 +727,11 @@ not `auto` is printed with its line.
 - A `.sdx` is written as the `.vlt` beside it and then removed.
 
 `--dry-run` classifies and writes nothing, and exits 0. Otherwise the exit is 1
-when any file was refused. `--simplify` is pass 2 (plan 103 leaf 7), which
-deletes the ascriptions the solver infers identically; it is registered and
-answers that it is not built yet.
+when any file was refused. `--simplify` is pass 2 (plan 103 leaf 7): it tries each
+signature line on its own and keeps it deleted only when the file's generated Rust
+is byte-identical and a formatter fixpoint without it, moving an `export` to the
+first equation, and it reports how many were load-bearing. `--review <file>` writes
+a checklist of every non-`auto` finding, one `- [ ]` line each.
 
 Until the release that removes it, `build` and `check` print a deprecation note
 for a `.sdx` input naming `voltaic migrate` and that release, **2.1.0**.

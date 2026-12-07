@@ -661,7 +661,9 @@ Three things are left, each for a stated reason:
   about hover and definition (#36). It now also omits these two capabilities.
   #36's Q3 recommends a dated correction in `docs/STATUS.md` rather than an
   in-place edit; STATUS has no section for corrections yet, so this waits on
-  that answer and is recorded here instead.
+  that answer and is recorded here instead. *Answered 2026-12-07 (#36 Q3):
+  `STATUS.md`'s Corrections to frozen documents section carries it, with the
+  providers listed from `capabilities.vlt`, so these two are included.*
 
 Editors: VS Code's language client asks for both with no configuration. The
 Neovim `setup` gains `inlay_hints` (default on), which calls

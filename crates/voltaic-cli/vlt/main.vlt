@@ -8,6 +8,7 @@ module lean_command
 module migrate_command
 module run
 module sig_command
+module simplify_command
 module watch_command
 
 main : ExitCode
