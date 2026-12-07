@@ -40,6 +40,7 @@ const FIXTURES: &[&str] = &[
   "over_field",
   "explicit_bind",
   "named_function_argument",
+  "parameter_form",
   "iterator_form",
 ];
 
@@ -528,4 +529,28 @@ fn the_source_map_points_a_copy_at_its_template() {
     }
   }
   assert!(mapped >= 3, "only {mapped} lines of the copy are mapped");
+}
+
+/// Doc 103 §6.3: a `parameter` instance's type is never a Rust value. Each
+/// function returning it takes the state as its last parameter and returns the
+/// element, and a `do` that is such a function's body passes the state to
+/// every stateful row.
+#[test]
+fn a_parameter_instance_appends_the_state_and_threads_it_through_the_rows() {
+  let text = code("parameter_form");
+  for line in [
+    "fn tick(c: &mut Counter) -> u32 {",
+    "fn add(n: u32, c: &mut Counter) {",
+    "fn twice(__vlt_state: &mut Counter) -> (u32, u32) {",
+    "    let a = tick(__vlt_state);",
+    "    add(10, __vlt_state);",
+    "    let b = tick(__vlt_state);",
+    "twice(&mut c)",
+  ] {
+    assert!(text.contains(line), "{line}:\n{text}");
+  }
+  assert!(
+    !text.contains("State"),
+    "no `State` reaches the Rust:\n{text}"
+  );
 }
