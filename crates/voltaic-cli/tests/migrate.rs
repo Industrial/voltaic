@@ -1,0 +1,222 @@
+//! `voltaic migrate`, plan 103 leaf 8 (Industrial/voltaic#35).
+//!
+//! The subcommand is what a user runs over their own tree, so these tests run
+//! the binary over scratch copies of the fixtures in `tests/migrate/` and look
+//! at the files afterwards. A pure test cannot observe a write that did not
+//! happen, which is the property that matters most here: a refused file is left
+//! exactly as it was.
+//!
+//! - `pipeline.vlt` is a Voltaic 1 file whose only change is `|>`; its expected
+//!   migration is `pipeline.migrated.vlt`, byte for byte.
+//! - `manual.vlt` holds a `do` block, which docs/MIGRATION.md §6.1 says has no
+//!   mechanical answer.
+//! - `unformatted.vlt` is not in `voltaic fmt`'s canonical form: formatting
+//!   sorts its imports, which reorders the generated `use` lines. It is the one
+//!   fixture here `vlt-fmt.sh` excludes, because being unformatted is its point.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+fn fixture(name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/migrate")
+    .join(name)
+}
+
+fn read(path: &Path) -> String {
+  std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+/// A fresh scratch directory holding copies of the named fixtures, each under
+/// the name given beside it.
+fn scratch(tag: &str, files: &[(&str, &str)]) -> PathBuf {
+  let dir = std::env::temp_dir().join(format!("voltaic-migrate-{tag}-{}", std::process::id()));
+  std::fs::remove_dir_all(&dir).ok();
+  std::fs::create_dir_all(&dir).expect("should create a scratch directory");
+  for (from, to) in files {
+    std::fs::copy(fixture(from), dir.join(to)).expect("should copy the fixture");
+  }
+  dir
+}
+
+fn voltaic(args: &[&str], dir: &Path) -> Output {
+  Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .args(args)
+    .current_dir(dir)
+    .output()
+    .expect("should run the voltaic binary")
+}
+
+fn stdout(out: &Output) -> String {
+  String::from_utf8_lossy(&out.stdout).to_string()
+}
+
+#[test]
+fn an_auto_file_is_rewritten_to_the_expected_migration() {
+  let dir = scratch("auto", &[("pipeline.vlt", "pipeline.vlt")]);
+  let out = voltaic(&["migrate", "pipeline.vlt"], &dir);
+  assert!(
+    out.status.success(),
+    "{}{}",
+    stdout(&out),
+    String::from_utf8_lossy(&out.stderr)
+  );
+  assert_eq!(
+    read(&dir.join("pipeline.vlt")),
+    read(&fixture("pipeline.migrated.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("1 written, 0 refused"),
+    "{}",
+    stdout(&out)
+  );
+}
+
+/// The sidecar is the second gate (doc 101 §10.15: five defects changed a
+/// published artifact while the Rust stayed identical). A change is reported
+/// for a human rather than refused, because the Rust identity already proves
+/// the program is unchanged and the difference is one spelling's inference
+/// being wrong — which is exactly what a reviewer must see.
+#[test]
+fn a_changed_inferred_signature_is_reported_for_review() {
+  let dir = scratch("sidecar", &[("pipeline.vlt", "pipeline.vlt")]);
+  let out = voltaic(&["migrate", "pipeline.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(
+    shown.contains("review: the Rust is identical, but the inferred signature changes"),
+    "{shown}"
+  );
+  assert!(
+    shown.contains("widest"),
+    "the note names the definition:\n{shown}"
+  );
+}
+
+#[test]
+fn a_migrated_file_migrates_to_itself() {
+  let dir = scratch("again", &[("pipeline.migrated.vlt", "pipeline.vlt")]);
+  let out = voltaic(&["migrate", "pipeline.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("pipeline.vlt")),
+    read(&fixture("pipeline.migrated.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("0 written, 0 refused"),
+    "{}",
+    stdout(&out)
+  );
+}
+
+#[test]
+fn a_manual_file_is_refused_with_its_construct_and_line_and_left_untouched() {
+  let dir = scratch("manual", &[("manual.vlt", "manual.vlt")]);
+  let out = voltaic(&["migrate", "manual.vlt"], &dir);
+  assert!(!out.status.success(), "a refused file fails the run");
+  let shown = stdout(&out);
+  assert!(
+    shown.contains("manual.vlt:3: manual: a `do` block"),
+    "{shown}"
+  );
+  assert!(shown.contains("refused"), "{shown}");
+  assert_eq!(read(&dir.join("manual.vlt")), read(&fixture("manual.vlt")));
+}
+
+#[test]
+fn a_dry_run_classifies_a_tree_and_writes_nothing() {
+  let dir = scratch(
+    "dry",
+    &[
+      ("pipeline.vlt", "pipeline.vlt"),
+      ("manual.vlt", "manual.vlt"),
+    ],
+  );
+  let out = voltaic(&["migrate", "--dry-run", "."], &dir);
+  assert!(
+    out.status.success(),
+    "a dry run is a report: {}",
+    stdout(&out)
+  );
+  let shown = stdout(&out);
+  assert!(
+    shown.contains("2 files: 1 auto, 0 review, 1 manual"),
+    "{shown}"
+  );
+  assert!(shown.contains("nothing was written"), "{shown}");
+  assert_eq!(
+    read(&dir.join("pipeline.vlt")),
+    read(&fixture("pipeline.vlt"))
+  );
+  assert_eq!(read(&dir.join("manual.vlt")), read(&fixture("manual.vlt")));
+}
+
+/// The rewrite prints the canonical form, so a file `voltaic fmt` would change in
+/// a way that reaches the Rust cannot pass the gate. Measured on the
+/// nixos-dotfiles tools (doc 101 §10.16): 228 of 256 files. The refusal says
+/// that formatting is the cause and what to do, rather than quoting a `use` line.
+#[test]
+fn an_unformatted_file_is_refused_with_the_fix() {
+  let dir = scratch("unformatted", &[("unformatted.vlt", "unformatted.vlt")]);
+  let out = voltaic(&["migrate", "unformatted.vlt"], &dir);
+  assert!(!out.status.success());
+  let shown = stdout(&out);
+  assert!(
+    shown.contains("not in `voltaic fmt`'s canonical form"),
+    "{shown}"
+  );
+  assert!(shown.contains("run `voltaic fmt` on it"), "{shown}");
+  assert_eq!(
+    read(&dir.join("unformatted.vlt")),
+    read(&fixture("unformatted.vlt"))
+  );
+}
+
+/// `.sdx` is generation 1's extension (doc 91 §3.4). Migrating renames it, and
+/// until then every command that reads one says how to stop using it.
+#[test]
+fn a_sdx_file_is_renamed_and_migrated() {
+  let dir = scratch("sdx", &[("pipeline.vlt", "legacy.sdx")]);
+  let out = voltaic(&["migrate", "legacy.sdx"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert!(!dir.join("legacy.sdx").exists(), "the .sdx is replaced");
+  assert_eq!(
+    read(&dir.join("legacy.vlt")),
+    read(&fixture("pipeline.migrated.vlt"))
+  );
+}
+
+#[test]
+fn building_a_sdx_file_prints_the_deprecation_note() {
+  let dir = scratch("note", &[("pipeline.vlt", "legacy.sdx")]);
+  let out = voltaic(&["build", "legacy.sdx"], &dir);
+  assert!(out.status.success());
+  let stderr = String::from_utf8_lossy(&out.stderr);
+  assert!(stderr.contains("`.sdx` is deprecated"), "{stderr}");
+  assert!(stderr.contains("voltaic migrate legacy.sdx"), "{stderr}");
+  assert!(
+    stderr.contains("2.1.0"),
+    "the note names the release that removes it:\n{stderr}"
+  );
+
+  let dir = scratch("quiet", &[("pipeline.vlt", "current.vlt")]);
+  let out = voltaic(&["build", "current.vlt"], &dir);
+  assert!(!String::from_utf8_lossy(&out.stderr).contains("deprecated"));
+}
+
+/// Pass 2 is registered, not built (doc 101 §4 leaf 7): the flag says so
+/// rather than being an unknown flag or silently running pass 1.
+#[test]
+fn simplify_is_registered_as_planned() {
+  let dir = scratch("simplify", &[("pipeline.vlt", "pipeline.vlt")]);
+  let out = voltaic(&["migrate", "--simplify", "pipeline.vlt"], &dir);
+  assert!(!out.status.success());
+  let stderr = String::from_utf8_lossy(&out.stderr);
+  assert!(
+    stderr.contains("not implemented yet") && stderr.contains("leaf 7"),
+    "{stderr}"
+  );
+  assert_eq!(
+    read(&dir.join("pipeline.vlt")),
+    read(&fixture("pipeline.vlt"))
+  );
+}

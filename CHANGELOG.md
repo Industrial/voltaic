@@ -34,6 +34,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
+  Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
+  whose generated Rust would change. Each file is classified `auto`, `review`
+  or `manual` from its code with string literals blanked; a `manual` file is
+  named with its construct and line and left untouched. `--dry-run` classifies
+  and writes nothing. A `.sdx` is renamed to `.vlt`. The rewrite is the `|>`
+  collapse plus the canonical form `voltaic fmt` prints; each later deletion of
+  plan 99 adds its own transform. A changed inferred signature is reported for
+  review rather than refused, because the Rust is already proven identical.
+  `--simplify` (pass 2) is registered and answers that it is not built yet.
+  `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
+  and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature

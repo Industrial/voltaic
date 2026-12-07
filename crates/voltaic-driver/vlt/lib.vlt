@@ -19,13 +19,13 @@ module visit
 export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals, settle_members}
 export import cache::{CacheReporter, Fingerprint, Silent}
 export import check::{CheckOutcome, check, diagnose, rustc_path}
-export import classify::{Class, Finding, Marker, Tally, Verdict, classify, markers}
+export import classify::{Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
 export import compile_dir::{Compiled, compile_dir, compile_dir_with}
 export import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
 export import judge::{judge, judgements}
 export import lint::lint
 export import lowering::{Lowering, Oracle, Pure, erase, oracles}
-export import migrate::{Gate, Side, apply, first_difference, gate, transpile}
+export import migrate::{Gate, Side, apply, compare, first_difference, gate, gate_recorded, transpile}
 export import realign::realign
 export import remap::{RustcMessage, remap, remap_file}
 export import resolve::{upstream, workspace_above}

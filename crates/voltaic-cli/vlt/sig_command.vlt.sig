@@ -5,6 +5,7 @@ parse_sig_args : &[String] -> Result<SigArgs, String> ! fail String @ args share
 sig_command : &[String] -> Result<(), String> ! fail String + io @ args shared
 sidecar_path : &Path -> PathBuf @ input shared
 built : &PathBuf -> Result<voltaic_lattice::Sidecar, String> ! fail String @ input shared
+built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String @ shown shared, source shared
 write_sidecar : &PathBuf -> Result<(), String> ! fail String + io @ input shared
 emit_one : &PathBuf -> Result<(), String> ! fail String + io @ input shared
 require_one : &PathBuf -> Result<usize, String> ! fail String @ input shared
