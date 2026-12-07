@@ -20,6 +20,7 @@ module respell
 module scope
 module specialise
 module unchain
+module unheader
 module verifiable
 module visit
 
@@ -36,8 +37,9 @@ export import migrate::{Gate, Side, apply, compare, first_difference, gate, gate
 export import realign::realign
 export import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
 export import remap::{RustcMessage, remap, remap_file}
-export import resolve::{upstream, workspace_above}
+export import resolve::{upstream, upstream_requirements, workspace_above}
 export import respell::respell
 export import specialise::specialise
+export import unheader::{Header, Kept, Spread, headers, unheader}
 export import verifiable::{Flavour, verifiable}
 export import visit::{Pass, apply_pass, descend, rewrite_expr, rewrite_program}

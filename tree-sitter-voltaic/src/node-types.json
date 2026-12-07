@@ -287,6 +287,10 @@
             "named": true
           },
           {
+            "type": "receiver_pattern",
+            "named": true
+          },
+          {
             "type": "record_pattern",
             "named": true
           },
@@ -1538,6 +1542,16 @@
           }
         ]
       },
+      "owner": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
       "type": {
         "multiple": false,
         "required": true,
@@ -2375,6 +2389,16 @@
           }
         ]
       },
+      "owner": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
       "parameters": {
         "multiple": true,
         "required": false,
@@ -2397,6 +2421,10 @@
           },
           {
             "type": "path",
+            "named": true
+          },
+          {
+            "type": "receiver_pattern",
             "named": true
           },
           {
@@ -4339,6 +4367,10 @@
           "named": true
         },
         {
+          "type": "receiver_pattern",
+          "named": true
+        },
+        {
           "type": "record_pattern",
           "named": true
         },
@@ -4391,6 +4423,10 @@
           },
           {
             "type": "path",
+            "named": true
+          },
+          {
+            "type": "receiver_pattern",
             "named": true
           },
           {
@@ -4553,6 +4589,120 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "receiver_pattern",
+    "named": true,
+    "fields": {
+      "binder": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "self_expression",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "&",
+            "named": false
+          },
+          {
+            "type": "(",
+            "named": false
+          },
+          {
+            "type": ")",
+            "named": false
+          },
+          {
+            "type": "*",
+            "named": false
+          },
+          {
+            "type": "+",
+            "named": false
+          },
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": ":",
+            "named": false
+          },
+          {
+            "type": "::",
+            "named": false
+          },
+          {
+            "type": ";",
+            "named": false
+          },
+          {
+            "type": "<",
+            "named": false
+          },
+          {
+            "type": "=",
+            "named": false
+          },
+          {
+            "type": ">",
+            "named": false
+          },
+          {
+            "type": "?",
+            "named": false
+          },
+          {
+            "type": "[",
+            "named": false
+          },
+          {
+            "type": "]",
+            "named": false
+          },
+          {
+            "type": "const",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "impl",
+            "named": false
+          },
+          {
+            "type": "lifetime",
+            "named": true
+          },
+          {
+            "type": "mut",
+            "named": false
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
             "named": true
           }
         ]
@@ -4796,6 +4946,10 @@
           },
           {
             "type": "path",
+            "named": true
+          },
+          {
+            "type": "receiver_pattern",
             "named": true
           },
           {
@@ -5170,6 +5324,16 @@
           }
         ]
       },
+      "owner": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
       "type": {
         "multiple": false,
         "required": true,
@@ -5453,6 +5617,16 @@
       "name": {
         "multiple": false,
         "required": true,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
+      "owner": {
+        "multiple": false,
+        "required": false,
         "types": [
           {
             "type": "type_identifier",
@@ -5963,6 +6137,10 @@
   },
   {
     "type": "if",
+    "named": false
+  },
+  {
+    "type": "impl",
     "named": false
   },
   {

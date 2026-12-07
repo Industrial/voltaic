@@ -1,0 +1,66 @@
+==================================================================
+plan 98: receiver patterns, Type::name members and owned constants and types
+==================================================================
+
+type Item Square = f64
+const SLOTS Square : usize = 1
+
+Reader::over : &'a str -> Self
+Reader::over src = Reader {
+  src,
+}
+
+rest (r Reader<'a>) = r.pos
+describe (s impl Display) = s
+describe (self u8) = self
+
+------------------------------------------------------------------
+
+(source_file
+  (type_alias
+    name: (type_identifier)
+    owner: (type_identifier)
+    type: (type_expression
+      (identifier)))
+  (const_declaration
+    name: (type_identifier)
+    owner: (type_identifier)
+    type: (type_expression
+      (identifier))
+    value: (number))
+  (signature
+    owner: (type_identifier)
+    name: (identifier)
+    type: (signature_type
+      (lifetime)
+      (identifier)
+      (type_identifier)))
+  (equation
+    owner: (type_identifier)
+    name: (identifier)
+    parameters: (identifier)
+    body: (record_literal
+      path: (type_identifier)
+      (record_literal_field
+        name: (identifier))))
+  (equation
+    name: (identifier)
+    parameters: (receiver_pattern
+      binder: (identifier)
+      type: (type_identifier)
+      type: (lifetime))
+    body: (identifier)
+    body: (operator)
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (receiver_pattern
+      binder: (identifier)
+      type: (type_identifier))
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (receiver_pattern
+      binder: (identifier)
+      type: (identifier))
+    body: (identifier)))

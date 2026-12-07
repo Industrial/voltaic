@@ -18,6 +18,7 @@ data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, s
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
 fn_text : &FnDecl -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ decl shared, indent shared, source shared
+owned_signature : &FnDecl -> String -> String @ decl shared, signature owned
 instance_text : &InstanceDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 target_text : &TypeApp -> String @ target shared
 leading_text : &Item -> usize -> String @ item shared, indent shared

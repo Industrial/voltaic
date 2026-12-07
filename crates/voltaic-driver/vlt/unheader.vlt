@@ -1,0 +1,215 @@
+import crate::attach::{Known, attaching_class, published, requirements_of}
+import voltaic_ast::{ClassMember, ConstDecl, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TriviaKind, TypeAlias, TypeApp, TypeExpr, Visibility}
+import voltaic_lattice::Requirement
+
+export data Header
+  = Goes
+  | Keeps
+  | Stuck String
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Kept {
+  export span Span,
+  export target String,
+  export reason String,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Spread {
+  export span Span,
+  export items Vec<Item>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export unheader : &Program -> &[Requirement] -> (Vec<Spread>, Vec<Kept>)
+unheader program upstream =
+  mut spreads = Vec::new ()
+  mut kept = Vec::new ()
+  unheader_items (&program.items) (published upstream) (&mut spreads) (&mut kept)
+  (spreads, kept)
+
+export headers : &Program -> &[Requirement] -> Vec<(Span, Header)>
+headers program upstream =
+  mut found = Vec::new ()
+  headers_in (&program.items) (published upstream) (&mut found)
+  found
+
+headers_in : &[Item] -> Vec<Known> -> &mut Vec<(Span, Header)> -> ()
+headers_in items known found =
+  mut classes = known
+  for item in items
+    case item of
+      Item::Class c ->
+        classes.push (requirements_of c)
+      Item::Module m ->
+        if &m.items is Some nested
+          headers_in nested (classes.clone ()) found
+      Item::Instance block ->
+        found.push (block.span, header_of block (classes.as_slice ()))
+      _ ->
+        ()
+  ()
+
+unheader_items : &[Item] -> Vec<Known> -> &mut Vec<Spread> -> &mut Vec<Kept> -> ()
+unheader_items items known spreads kept =
+  mut classes = known
+  for item in items
+    case item of
+      Item::Class c ->
+        classes.push (requirements_of c)
+      Item::Module m ->
+        if &m.items is Some nested
+          unheader_items nested (classes.clone ()) spreads kept
+      Item::Instance block ->
+        case header_of block (classes.as_slice ()) of
+          Header::Goes ->
+            spreads.push (Spread {
+              span = block.span,
+              items = spread (block.clone ()),
+            })
+          Header::Keeps ->
+            ()
+          Header::Stuck reason ->
+            kept.push (Kept {
+              span = block.span,
+              target = block.target.rust_text (),
+              reason,
+            })
+      _ ->
+        ()
+  ()
+
+export(crate) header_of : &InstanceDecl -> &[Known] -> Header
+header_of block classes =
+  if block.is_unsafe || !block.constraints.is_empty () || block.r#given.is_some () || block.members.is_empty ()
+    return Header::Keeps
+  if block.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
+    return Header::Keeps
+  if TypeApp::is_var $ &block.target.head.text
+    return Header::Keeps
+  wanted = case &block.r#class of
+    None ->
+      None
+    Some named ->
+      if !named.args.is_empty ()
+        return Header::Keeps
+      Some held = classes.iter ().rev ().find (\k -> k.class_name == named.head.text) else return Header::Keeps
+      if held.names.is_empty ()
+        return Header::Keeps
+      Some $ named.head.text.clone ()
+  received = block.members.iter ().any takes_self
+  if !block.target.args.is_empty () && !received
+    return Header::Stuck $ String::from "no member takes `self`, so no receiver can carry the target's arguments"
+  owned = block.target.head.text.chars ().next ().is_some_and char::is_uppercase
+  for member in block.members.iter ()
+    name = member_name member
+    if attaching_class classes (&name) != wanted
+      return Header::Stuck $ format! \-> "`#{name}` would attach to a different impl without the header"
+    if !owned && !takes_self member
+      return Header::Stuck $ format! \-> "`#{name}` takes no `self`, and `#{block.target.head.text}` cannot be written as its owner"
+    case member of
+      ClassMember::AssocConst { value = None, .. } or ClassMember::AssocType { value = None, .. } ->
+        return Header::Stuck $ format! \-> "`#{name}` has no value"
+      _ ->
+        ()
+  Header::Goes
+
+member_name : &ClassMember -> String
+member_name member = case member of
+  ClassMember::Method f ->
+    f.name.text.clone ()
+  ClassMember::AssocConst { name, .. } or ClassMember::AssocType { name, .. } ->
+    name.text.clone ()
+
+takes_self : &ClassMember -> bool
+takes_self member = case member of
+  ClassMember::Method f ->
+    (self_at f).is_some ()
+  _ ->
+    false
+
+self_at : &FnDecl -> Option<usize>
+self_at f =
+  first = f.clauses.first ()?
+  first.patterns.iter ().position is_self
+
+is_self : &Pattern -> bool
+is_self pattern = case pattern of
+  Pattern::Binding binder ->
+    binder.text == "self"
+  _ ->
+    false
+
+receiver_type : &TypeApp -> String
+receiver_type target =
+  if target.args.is_empty ()
+    return target.head.text.clone ()
+  args : Vec<&str> = (target.args.iter ().map (\a -> a.text.as_str ())).collect ()
+  format! \-> "#{target.head.text}<#{(.join ", " args)}>"
+
+spread : InstanceDecl -> Vec<Item>
+spread block =
+  head = block.target.head.clone ()
+  shown = receiver_type $ &block.target
+  mut out = Vec::new ()
+  for member in block.members
+    out.extend (item_of member (&head) (&shown))
+  out
+
+item_of : ClassMember -> &Ident -> &str -> Option<Item>
+item_of member head shown = case member of
+  ClassMember::Method f ->
+    Some $ Item::Fn $ unheaded f head shown
+  ClassMember::AssocConst { name, ty, value = Some value, visibility, leading } ->
+    Some $ Item::Const (ConstDecl {
+      span = name.span,
+      name,
+      owner = Some $ head.clone (),
+      ty,
+      value,
+      is_static = false,
+      visibility,
+      leading,
+    })
+  ClassMember::AssocType { name, generics, value = Some value, leading } ->
+    Some $ Item::Type (TypeAlias {
+      span = name.span,
+      name,
+      generics,
+      owner = Some $ head.clone (),
+      ty = value,
+      visibility = Visibility::Private,
+      leading,
+    })
+  _ ->
+    None
+
+unheaded : FnDecl -> &Ident -> &str -> FnDecl
+unheaded f head shown =
+  mut decl = f
+  Some at = self_at (&decl) else return owned_by decl head
+  for clause in decl.clauses.iter_mut ()
+    Some slot = clause.patterns.get_mut at else continue
+    Some binder = bound_self slot else continue
+    *slot := Pattern::Receiver {
+      ty = TypeExpr {
+        text = shown.to_string (),
+        span = binder.span,
+      },
+      span = binder.span,
+      binder,
+    }
+  decl
+
+owned_by : FnDecl -> &Ident -> FnDecl
+owned_by f head =
+  mut decl = f
+  decl.owner := Some $ head.clone ()
+  decl
+
+bound_self : &Pattern -> Option<Ident>
+bound_self pattern = case pattern of
+  Pattern::Binding binder | binder.text == "self" ->
+    Some $ binder.clone ()
+  _ ->
+    None

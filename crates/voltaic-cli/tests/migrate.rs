@@ -310,3 +310,44 @@ fn simplify_is_registered_as_planned() {
     read(&fixture("pipeline.vlt"))
   );
 }
+
+/// `migrate --headers` (plan 98, #31): every `instance` block for a class
+/// declared in Voltaic, and every inherent block, loses its header. A member
+/// taking `self` becomes a receiver equation, one taking none is written
+/// `Type::name`, and constants and types name their owner. A foreign trait and
+/// a block carrying an attribute keep the header, and so the rewrite of
+/// `headers.vlt` is `headers.migrated.vlt` byte for byte. The comment above
+/// the first header moves inside the impl, which is the one change in the
+/// generated Rust the gate accepts, and it says so.
+#[test]
+fn headers_are_removed_where_a_receiver_can_say_the_same() {
+  let dir = scratch("headers", &[("headers.vlt", "headers.vlt")]);
+  let out = voltaic(&["migrate", "--headers", "headers.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("headers.vlt")),
+    read(&fixture("headers.migrated.vlt"))
+  );
+  assert!(shown.contains("1 rewritten, 0 refused"), "{shown}");
+  assert!(
+    shown.contains("review: the generated Rust differs only in where a comment sits"),
+    "{shown}"
+  );
+}
+
+#[test]
+fn a_file_with_no_header_left_to_remove_is_left_alone() {
+  let dir = scratch("headers-again", &[("headers.migrated.vlt", "headers.vlt")]);
+  let out = voltaic(&["migrate", "--headers", "headers.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("headers.vlt")),
+    read(&fixture("headers.migrated.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("0 rewritten, 0 refused"),
+    "{}",
+    stdout(&out)
+  );
+}
