@@ -568,3 +568,48 @@ wave 9's note).
 surface change. Any of the seven effects can be denied. It reports the file, the
 definition and its row. It does not name the call that introduced the effect, because
 that needs a provenance the walker does not carry. It inherits §10.9's blind spots.
+
+### 10.12 The row bound is a CLI gate: `voltaic sig --deny` (Industrial/voltaic#131)
+
+The owner chose the gate over a declared row (2026-12-07). The gate needs no
+surface change and no seed refresh. A declared row would have needed both.
+
+```
+$ voltaic sig --deny io crates/voltaic-cli/tests/deny/impure.vlt
+crates/voltaic-cli/tests/deny/impure.vlt:1:1: `hostname` has io, which `--deny` refuses
+  row  hostname ! io
+crates/voltaic-cli/tests/deny/impure.vlt:5:1: `greeting` has io, which `--deny` refuses
+  row  greeting ! io
+error: 2 definition(s) carry an effect `--deny io` refuses
+```
+
+- **Any of the seven effects can be denied**, comma-separated. A `fail` or `mut`
+  matches whatever it carries, so `--deny fail` refuses every error type.
+- **A path may be a directory**, walked for every `.vlt` below it, so a crate is
+  fenced with `voltaic sig --deny io crates/<crate>/vlt`.
+- **The report names the definition and its row, not the call.** The walker joins
+  rows and keeps no record of where an effect came from. `greeting` above has `io`
+  only through `hostname`, and the report does not say so. That is a known gap and
+  not a rejected feature: naming the call needs a provenance on the row.
+
+The row is the gate's only input, so the gate inherits every blind spot in
+§10.9. Restated, because a fence that hides its holes is worse than none:
+**`rust """ … """` hatches**, **verbatim macro bodies**, **methods on an IO value
+received from elsewhere**, **glob imports**, and **crates outside the table** all
+pass the gate unseen. Shadowing errs the other way, as an over-report.
+
+**One more hole, found 2026-12-07 and being fixed separately:** `expr_row_with` has
+no arm for `for`, `while`, `loop`, `case`, lambdas or comprehensions, so it drops
+the effects inside them. `io` performed only inside a loop body or a `case` arm
+reads as pure today. Until that fix lands, the fence under-reports. The fix only
+adds effects, so the gate can only get stricter. The measurement below predates it.
+
+Measured on
+the compiler itself: `voltaic sig --deny io crates/voltaic-cli/vlt
+crates/voltaic-lexer/vlt` names 18 definitions, all in `voltaic-cli`, and none in
+the lexer.
+
+`crates/voltaic-cli/tests/deny.rs` asserts the refusal's text, the pass on a pure
+file, an effect present but not denied, and the directory walk. The impure fixture's
+`greeting` is the positive control for propagation: a gate that read only a body's
+own effects would let it through.
