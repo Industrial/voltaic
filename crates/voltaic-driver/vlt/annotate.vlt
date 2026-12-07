@@ -131,12 +131,13 @@ settle_members_at program from =
 settle : &mut Program -> &Path -> Vec<Unresolved>
 settle program from =
   mut known = crate::resolve::upstream_requirements program from
+  retired = retired_headers program (known.as_slice ())
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known)
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
-    return Vec::new ()
+    return retired
   declared = voltaic_lattice::collect program
-  mut unmet = Vec::new ()
+  mut unmet = retired
   for block in attached.iter ()
     Some class_name = &block.class_name else continue
     | block.blanket =
@@ -334,13 +335,15 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape ->
+  Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
 
 refusal_help : &Unresolved -> String
 refusal_help one = case one.code of
+  Code::RetiredSpelling ->
+    "write each member with its receiver, `area (self Square) = …`, a member that takes no `self` as `Square::unit = …`, and a constant or a type with its owner, `const SIDES Square : u32 = 4`. `voltaic migrate --headers` rewrites a whole tree. A foreign trait, a `* -> *` class, `unsafe`, a constrained instance and a block with an attribute keep the header (doc 96 §10).".to_string ()
   Code::InstanceUnresolved | one.shown.starts_with "more than one instance" ->
     "outside a template, a plain `do`, `pure` or `bind` finds its instance by its constructor alone, and this constructor has an instance of more than one higher-kinded class, so which one answers would be declaration order. Name the bind method instead, as in `do .and_then`, or move the code into a template whose class fixes it (doc 103 §5).".to_string ()
   Code::InstanceUnresolved | one.name == "do" ->
@@ -393,13 +396,13 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert! \-> named.contains (&"Cursor.pos".to_string ())
 
 test "a self receiver is not resolved, so a method call on self stays a field read"
-  source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  export depth : &self -> usize\n  depth self = self.pos\n\n  export twice : &self -> usize\n  twice self = self.depth\n"
+  source = "data Cursor = Cursor { pos : usize }\n\nexport depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nexport twice : &self -> usize\ntwice (self Cursor) = self.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   analysis = analyse $ &mut program
   assert! \-> analysis.methods.is_empty ()
 
 test "analyse reports the method call's span, which is what the emitter asks about"
-  source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  export depth : &self -> usize\n  depth self = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
+  source = "data Cursor = Cursor { pos : usize }\n\nexport depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   analysis = analyse $ &mut program
   assert! \-> analysis.open.is_empty ()
@@ -460,3 +463,19 @@ test "annotating twice is the same as annotating once"
   _ = annotate $ &mut twice
   _ = annotate $ &mut twice
   assert_eq! \-> once \-> twice \-> "a second pass sees signed definitions and must not re-decide"
+
+export(crate) retired_headers : &Program -> &[Requirement] -> Vec<Unresolved>
+retired_headers program known =
+  mut found = Vec::new ()
+  for pair in crate::unheader::headers program known
+    | pair.1 == crate::unheader::Header::Goes =
+      found.push (Unresolved {
+        name = RETIRED_HEADER.to_string (),
+        shown = "the `instance` header was deleted by plan 98: each member names its type itself".to_string (),
+        span = pair.0,
+        code = Code::RetiredSpelling,
+        related = Vec::new (),
+      })
+  found
+
+export(crate) const RETIRED_HEADER : &str = "instance"

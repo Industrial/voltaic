@@ -6,8 +6,12 @@ export transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =
   mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) path
-  | !analysis.open.is_empty () =
-    return Err $ crate::annotate::refusals path text (analysis.open.as_slice ())
+  mut open : Vec<crate::annotate::Unresolved> = Vec::new ()
+  for one in analysis.open.iter ()
+    | one.name != crate::annotate::RETIRED_HEADER || one.code != voltaic_diag::Code::RetiredSpelling =
+      open.push (one.clone ())
+  | !open.is_empty () =
+    return Err $ crate::annotate::refusals path text (open.as_slice ())
   shown = path.display ().to_string ()
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) text (&shown)

@@ -4,6 +4,5 @@ data Circle {
   radius f64,
 }
 
-instance Shape Circle
-  area self = 3.0 * self.radius * self.radius
-  describe self = "a circle"
+area (self Circle) = 3.0 * self.radius * self.radius
+describe (self Circle) = "a circle"

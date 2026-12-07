@@ -45,7 +45,7 @@ headers_in items known found =
         | &m.items is Some nested =
           headers_in nested (classes.clone ()) found
       Item::Instance block ->
-        found.push (block.span, header_of block (classes.as_slice ()))
+        found.push ((block.span.0, block.span.0 + 8), header_of block (classes.as_slice ()))
       _ ->
         ()
   ()
