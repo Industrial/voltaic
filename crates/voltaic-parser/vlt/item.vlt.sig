@@ -3,9 +3,9 @@ alias_target : &mut Parser -> &Ident -> Result<String, ParseError> ! fail ParseE
 const_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
 declares_an_operator : &Parser -> bool @ p shared
 extern_block : &mut Parser -> Vec<Trivia> -> usize -> Result<ExternBlock, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned
-import_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ImportDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
-import_path : &mut Parser -> Result<String, ParseError> ! fail ParseError @ p shared
-local_test : &mut Parser -> Result<(), ParseError> ! fail ParseError @ p shared
+import_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ImportDecl, ParseError> ! fail ParseError + mut depth + panic @ p shared, leading owned, start owned, visibility owned
+import_path : &mut Parser -> Result<String, ParseError> ! fail ParseError + mut depth @ p shared
+local_test : &mut Parser -> Result<(), ParseError> ! fail ParseError + panic @ p shared
 module_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ModuleDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
 operator_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<OperatorDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned
 pattern_synonym : &mut Parser -> Vec<Trivia> -> usize -> Result<PatternSynonym, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned
