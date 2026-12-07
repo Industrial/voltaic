@@ -57,6 +57,8 @@ summarise obligation = case obligation of
     format! \-> "#{recv}, if it is #{shape}, must hold #{field} as #{result}"
   Obligation::Arithmetic { lhs, rhs, result, .. } ->
     format! \-> "#{lhs} and #{rhs} must be one type, read through a reference for a primitive number, giving #{result}"
+  Obligation::Element { collection, element, .. } ->
+    format! \-> "a draw from #{collection} must be #{element}"
 
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()

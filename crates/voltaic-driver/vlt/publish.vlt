@@ -1,0 +1,243 @@
+import crate::annotate::Unresolved
+import std::path::{Path, PathBuf}
+import voltaic_ast::{ImportDecl, Item, Program, Span, TriviaKind, Visibility}
+import voltaic_diag::Code
+
+export data Imported {
+  export items Vec<Item>,
+  export erased Vec<String>,
+  export refused Vec<Unresolved>,
+  export text String,
+}
+  deriving (Debug, Clone)
+
+export published_source : &Program -> &str -> String
+published_source program source =
+  kinded = crate::lowering::kinded_classes program
+  if kinded.is_empty ()
+    return String::new ()
+  mut out = String::new ()
+  for item in program.items.iter ()
+    if published item (kinded.as_slice ())
+      for t in voltaic_ast::leading item
+        if t.kind == TriviaKind::Attribute && t.span.1 <= item.span ().0
+          out.push_str (slice source t.span)
+          out.push '\n'
+      out.push_str (slice source (item.span ()))
+      out.push_str "\n\n"
+  out
+
+export sidecar_text : String -> &Path -> String
+sidecar_text rendered input =
+  Ok source = std::fs::read_to_string input else return rendered
+  Ok program = voltaic_parser::parse_source $ &source else return rendered
+  text = published_source (&program) (&source)
+  if text.is_empty ()
+    return rendered
+  mut out = rendered
+  for line in text.trim_end ().lines ()
+    out.push '|'
+    if !line.is_empty ()
+      out.push ' '
+      out.push_str line
+    out.push '\n'
+  out
+
+published : &Item -> &[String] -> bool
+published item kinded = case item of
+  Item::Fn f ->
+    f.visibility != Visibility::Private && crate::lowering::erased item kinded
+  Item::Class _ or Item::Instance _ ->
+    crate::lowering::erased item kinded
+  _ ->
+    false
+
+slice : &str -> Span -> &str
+slice source at =
+  end = at.1.min (source.len ())
+  start = at.0.min end
+  text = source[start..end].trim_end ()
+  case text.find "\n#[" of
+    Some cut ->
+      text[0..cut].trim_end ()
+    None ->
+      text
+
+export import_templates : &Program -> &Path -> Imported
+import_templates program from =
+  mut found = Imported {
+    items = Vec::new (),
+    erased = Vec::new (),
+    refused = Vec::new (),
+    text = String::new (),
+  }
+  Some root = crate_root from else return found
+  mut offset = end_of program
+  own_kinded = crate::lowering::kinded_classes program
+  own_instances = crate::lowering::declared_instances program
+  for item in program.items.iter ()
+    Item::Import decl = item else continue
+    Some target = sibling (&root) (&decl.path) else continue
+    Ok source = std::fs::read_to_string $ &target.0 else continue
+    Ok home = voltaic_parser::parse_source $ &source else continue
+    kinded = crate::lowering::kinded_classes $ &home
+    if kinded.is_empty ()
+      continue
+    templates = templates_of (&home) (kinded.as_slice ())
+    wanted : Vec<String> = (target.1.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
+    if wanted.is_empty ()
+      continue
+    escaped = escapes (&home) (kinded.as_slice ()) (templates.as_slice ())
+    if escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad
+      found.refused.push (Unresolved {
+        name = bad.0.clone (),
+        shown = format! \-> "`#{bad.0}` is a template in `#{(home_path $ &decl.path)}`, and it names `#{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `#{bad.1}` or none",
+        span = decl.span,
+        code = Code::TemplateEscape,
+        related = Vec::new (),
+      })
+      continue
+    mut text = String::new ()
+    for one in home.items.iter ()
+      if !published one (kinded.as_slice ())
+        continue
+      if one is Item::Class c && own_kinded.contains (&c.name.text)
+        continue
+      if one is Item::Instance i && i.r#class.as_ref ().is_some_and (\named -> own_instances.iter ().any (\d -> d.0 == named.head.text && d.1 == i.target.head.text))
+        continue
+      for t in voltaic_ast::leading one
+        if t.kind == TriviaKind::Attribute && t.span.1 <= one.span ().0
+          text.push_str (slice (&source) t.span)
+          text.push '\n'
+      whole = one.span ()
+      text.push_str (slice (&source) whole)
+      text.push_str "\n\n"
+    blank = "\n".repeat offset
+    padded = format! \-> "#{blank}#{text}"
+    Ok parsed = voltaic_parser::parse_source $ &padded else continue
+    offset := padded.len () + 1
+    found.text.push_str (&text)
+    found.erased.extend (wanted.iter ().cloned ())
+    found.items.extend parsed.items
+  found
+
+export inject : &mut Program -> &Path -> Vec<Unresolved>
+inject program from =
+  imported = import_templates program from
+  if imported.items.is_empty ()
+    return imported.refused
+  items = std::mem::take $ &mut program.items
+  for item in items
+    case item of
+      Item::Import decl ->
+        if pruned decl (imported.erased.as_slice ()) is Some kept
+          program.items.push (Item::Import kept)
+      other ->
+        program.items.push other
+  program.items.extend imported.items
+  imported.refused
+
+pruned : ImportDecl -> &[String] -> Option<ImportDecl>
+pruned decl erased =
+  path = decl.path.clone ()
+  Some split = path.rsplit_once "::" else return Some decl
+  names = names_in split.1
+  kept : Vec<String> = (names.iter ().filter (\n -> !erased.contains n)).cloned ().collect ()
+  if kept.len () == names.len ()
+    return Some decl
+  if kept.is_empty ()
+    return None
+  mut changed = decl
+  changed.path := if kept.len () == 1
+    format! \-> "#{split.0}::#{kept[0]}"
+  else
+    format! \-> "#{split.0}::{#{(.join ", " kept)}}"
+  Some changed
+
+names_in : &str -> Vec<String>
+names_in tail =
+  trimmed = tail.trim ()
+  inner = ((trimmed.strip_prefix '{').and_then (\t -> t.strip_suffix '}')).unwrap_or trimmed
+  (((inner.split ',').map (\n -> n.trim ().to_string ())).filter (\n -> !n.is_empty ())).collect ()
+
+sibling : &Path -> &str -> Option<(PathBuf, Vec<String>)>
+sibling root path =
+  rest = (path.strip_prefix "crate::")?
+  split = (rest.rsplit_once "::")?
+  mut file = root.to_path_buf ()
+  for segment in split.0.split "::"
+    file := file.join segment
+  file.set_extension "vlt"
+  if !file.is_file ()
+    return None
+  Some (file, names_in split.1)
+
+crate_root : &Path -> Option<PathBuf>
+crate_root from =
+  canonical = from.canonicalize ().ok ()?
+  mut here = canonical.parent ()? .to_path_buf ()
+  start = here.clone ()
+  mut climbed = 0
+  loop
+    if !(climbed < 8)
+      break
+    if (here.join "lib.vlt").is_file () || (here.join "main.vlt").is_file ()
+      return Some here
+    Some up = here.parent () else return Some start
+    here := up.to_path_buf ()
+    climbed += 1
+  Some start
+
+end_of : &Program -> usize
+end_of program =
+  mut end = 0
+  for item in program.items.iter ()
+    end := end.max (item.span ().1)
+  for t in program.trailing.iter ()
+    end := end.max t.span.1
+  end + 1
+
+templates_of : &Program -> &[String] -> Vec<String>
+templates_of program kinded =
+  mut found = Vec::new ()
+  for item in program.items.iter ()
+    if item is Item::Fn f && published item kinded
+      found.push (f.name.text.clone ())
+  found
+
+escapes : &Program -> &[String] -> &[String] -> Vec<(String, String)>
+escapes program kinded templates =
+  mut local : Vec<String> = Vec::new ()
+  for item in program.items.iter ()
+    if !published item kinded && top_name item is Some name
+      local.push name
+  mut found = Vec::new ()
+  for item in program.items.iter ()
+    Item::Fn f = item else continue
+    if !templates.contains (&f.name.text)
+      continue
+    text = format! \-> "#{f:?}"
+    for name in local.iter ()
+      if text.contains (&format! \-> "text: #{name:?}")
+        found.push (f.name.text.clone (), name.clone ())
+  found
+
+top_name : &Item -> Option<String>
+top_name item = case item of
+  Item::Fn f ->
+    Some $ f.name.text.clone ()
+  Item::Data d ->
+    Some $ d.name.text.clone ()
+  Item::Const c ->
+    Some $ c.name.text.clone ()
+  Item::Type a ->
+    Some $ a.name.text.clone ()
+  _ ->
+    None
+
+test "an import's last segment names one item or a braced group"
+  assert_eq! \-> (names_in "both").join "|" \-> "both"
+  assert_eq! \-> (names_in "{both, Monad}").join "|" \-> "both|Monad"
+
+home_path : &str -> &str
+home_path path = ((path.rsplit_once "::").map (\pair -> pair.0)).unwrap_or path
