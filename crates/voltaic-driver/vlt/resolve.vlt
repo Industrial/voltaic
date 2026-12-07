@@ -37,7 +37,9 @@ sidecars_of root named =
 gather : &Path -> &mut Vec<PathBuf> -> ()
 gather dir into =
   Ok entries = std::fs::read_dir dir else return ()
-  for found in entries.flatten ()
+  mut it = entries.flatten ()
+  loop
+    Some found = it.next () else break
     path = found.path ()
     | path.is_dir () =
       gather (&path) into
@@ -52,16 +54,22 @@ upstream program from =
   mut known = Declarations::empty ()
   Some root = workspace_above from else return known
   mut seen : Vec<String> = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     Item::Import decl = item else continue
     Some named = crate_of $ decl.path.as_str () else continue
     | seen.as_slice ().contains (&named) =
       continue
     seen.push (named.clone ())
-    for path in sidecars_of (&root) (named.as_str ())
+    mut it1 = (sidecars_of (&root) (named.as_str ())).into_iter ()
+    loop
+      Some path = it1.next () else break
       Ok text = std::fs::read_to_string $ &path else continue
       published = voltaic_lattice::read_sidecar $ &text
-      for m in published.members.iter ()
+      mut it2 = published.members.iter ()
+      loop
+        Some m = it2.next () else break
         kind =
           | m.is_field =
             MemberKind::Field
@@ -80,10 +88,14 @@ upstream program from =
 export upstream_requirements : &Program -> &Path -> Vec<Requirement>
 upstream_requirements program from =
   mut found = Vec::new ()
-  for path in requirement_sidecars program from
+  mut it = (requirement_sidecars program from).into_iter ()
+  loop
+    Some path = it.next () else break
     Ok text = std::fs::read_to_string $ &path else continue
     published = voltaic_lattice::read_sidecar $ &text
-    for r in published.requirements.iter ()
+    mut it1 = published.requirements.iter ()
+    loop
+      Some r = it1.next () else break
       head = r.signature.as_deref ().and_then (\written -> head_of (&r.class_name) (&r.name) written)
       found.push (Requirement {
         class_name = r.class_name.clone (),
@@ -97,9 +109,13 @@ head_of : &str -> &str -> &str -> Option<voltaic_ast::SignatureHead>
 head_of class_name name written =
   source = format! \-> "class #{class_name}\n  #{name} : #{written}\n"
   Ok program = voltaic_parser::parse_source $ &source else return None
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     Item::Class c = item else continue
-    for r in Requirement::of_class c
+    mut it1 = (Requirement::of_class c).into_iter ()
+    loop
+      Some r = it1.next () else break
       | r.name == name =
         return r.head
   None
@@ -110,7 +126,9 @@ requirement_sidecars program from =
   mut seen : Vec<String> = Vec::new ()
   own = own_sidecar from
   root = workspace_above from
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     Item::Import decl = item else continue
     head = (decl.path.split_once "::").map_or (decl.path.as_str ()) (\pair -> pair.0)
     | head == "crate" =
@@ -153,7 +171,9 @@ test "an import names a candidate crate unless its head is one of Rust's own roo
   assert_eq! \-> crate_of "voltaic_ast::TypeExpr" \-> Some $ "voltaic-ast".to_string ()
   assert_eq! \-> crate_of "voltaic_lattice::Ty" \-> Some $ "voltaic-lattice".to_string ()
   assert_eq! \-> crate_of "anything_else::Thing" \-> Some $ "anything-else".to_string ()
-  for root in FOREIGN
+  mut it = FOREIGN.into_iter ()
+  loop
+    Some root = it.next () else break
     assert_eq! \-> (crate_of $ &format! \-> "#{root}::Thing") \-> None
 
 test "the workspace is found by climbing to the directory holding crates/"

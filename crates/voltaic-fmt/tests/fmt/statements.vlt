@@ -34,16 +34,22 @@ everything o =
       break
     total += 1
   'outer loop
-    for d in 1 .. 9
+    mut it = (1 .. 9).into_iter ()
+    loop
+      Some d = it.next () else break
       total += 1
       | d > 2 =
         break 'outer
       continue 'outer
-  for c in 1 .. 4
+  mut it = (1 .. 4).into_iter ()
+  loop
+    Some c = it.next () else break
     println! \-> "#{c}"
   Some v = o else
     return 0
-  for c in 1 .. 5
+  mut it = (1 .. 5).into_iter ()
+  loop
+    Some c = it.next () else break
     | c is 1 = continue
     | c is 2 = break
     | c is 3 = return c
@@ -56,7 +62,9 @@ everything o =
     | o is Some v && v > 9 = "big"   -- a guard
     | _ = "none"
   nested = 'search
-    for c in 1 .. 20
+    mut it = (1 .. 20).into_iter ()
+    loop
+      Some c = it.next () else break
       break 'search c
     0
   plain =

@@ -13,7 +13,9 @@ export(crate) fill_holes : &[Expr] -> &[String] -> Vec<Expr>
 fill_holes args params =
   mut filled : Vec<Expr> = Vec::new ()
   mut taken = 0
-  for arg in args
+  mut it = args.into_iter ()
+  loop
+    Some arg = it.next () else break
     is_hole =
       | arg is Expr::Ident i =
         i.text == "_"
@@ -125,13 +127,17 @@ ArityTable::from_items items =
   mut table = ArityTable::default ()
   mut ambiguous = Vec::new ()
   table.gather items (&mut ambiguous)
-  for name in ambiguous
+  mut it = ambiguous.into_iter ()
+  loop
+    Some name = it.next () else break
     table.arities.remove (&name)
   table
 
 gather : &[Item] -> &mut Vec<String> -> &mut self -> ()
 gather items ambiguous (self ArityTable) =
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn decl =
       arity = decl.sig.params.len ()
       clash = (self.arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
@@ -153,7 +159,9 @@ chain receiver segments base =
   | joined.len () <= CHAIN_WIDTH && !joined.contains '\n' =
     return format! \-> "#{receiver}#{joined}"
   mut out = receiver.to_string ()
-  for segment in segments
+  mut it = segments.into_iter ()
+  loop
+    Some segment = it.next () else break
     out.push '\n'
     pad_to (&mut out) (base + RUST_INDENT)
     out.push_str segment
@@ -449,7 +457,9 @@ missing_arity callee args =
 export(crate) emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String
 emit_over selector function place indent =
   mut chain = place.clone ()
-  for name in selector
+  mut it = selector.into_iter ()
+  loop
+    Some name = it.next () else break
     chain := Expr::Field {
       recv = Box::new chain,
       name = name.clone (),

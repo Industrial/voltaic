@@ -51,21 +51,27 @@ is_current (self Scope) key = self.current.as_ref ().is_some_and (\held -> held 
 export method_owners : &self -> &str -> Vec<String>
 method_owners (self Scope) name =
   mut owners : Vec<String> = Vec::new ()
-  for pair in &self.every_method
+  mut it = (&self.every_method).into_iter ()
+  loop
+    Some pair = it.next () else break
     | pair.0 == name =
       owners.push (pair.1.clone ())
   owners
 
 export field_type : &self -> &str -> &str -> Option<String>
 field_type (self Scope) owner field =
-  for entry in &self.fields
+  mut it = (&self.fields).into_iter ()
+  loop
+    Some entry = it.next () else break
     | entry.0 == owner && entry.1 == field =
       return Some $ type_head (&entry.2) self
   None
 
 export param_type : &self -> &str -> Option<String>
 param_type (self Scope) name =
-  for pair in &self.params
+  mut it = (&self.params).into_iter ()
+  loop
+    Some pair = it.next () else break
     | pair.0 == name =
       return Some $ type_head (&pair.1) self
   None
@@ -107,7 +113,9 @@ bare (self Scope) name =
   | self.newtypes.iter ().any (\held -> held == name) =
     return Some $ format! \-> "#{(lean_name name)}.mk"
   mut found : Vec<String> = Vec::new ()
-  for pair in &self.constructors
+  mut it = (&self.constructors).into_iter ()
+  loop
+    Some pair = it.next () else break
     | pair.0 == name =
       found.push (joined (&pair.1) (&pair.0))
   | found.len () == 1 =
@@ -118,7 +126,9 @@ bare (self Scope) name =
 qualified : &self -> &str -> &str -> Option<String>
 qualified (self Scope) head name =
   wanted = self.resolved head
-  for pair in &self.constructors
+  mut it = (&self.constructors).into_iter ()
+  loop
+    Some pair = it.next () else break
     | pair.0 == name && pair.1 == wanted =
       return Some $ joined (&pair.1) (&pair.0)
   None

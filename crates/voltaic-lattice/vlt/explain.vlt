@@ -14,7 +14,9 @@ steps index store =
   walked = store.chain_indices index
   mut found = Vec::new ()
   total = walked.len ()
-  for pair in walked.iter ().copied ().enumerate ()
+  mut it = walked.iter ().copied ().enumerate ()
+  loop
+    Some pair = it.next () else break
     | store.at pair.1 is Some held =
       found.push (Step {
         depth = total - pair.0,
@@ -30,7 +32,9 @@ explain index store =
   | walked.is_empty () =
     return "no constraint at that index".to_string ()
   mut out = String::new ()
-  for step in walked.iter ()
+  mut it = walked.iter ()
+  loop
+    Some step = it.next () else break
     out.push_str (&format! \-> "#{step.phrasing} at #{step.span.0}..#{step.span.1}\n")
   out
 
@@ -40,7 +44,9 @@ rendered index store source =
   | walked.is_empty () =
     return "no constraint at that index\n".to_string ()
   mut out = String::new ()
-  for step in walked.iter ()
+  mut it = walked.iter ()
+  loop
+    Some step = it.next () else break
     at = voltaic_diag::line_col source step.span.0
     out.push_str (&format! \-> "#{step.depth}. #{step.phrasing}\n   #{at.0}:#{at.1}  #{step.summary}\n")
   out

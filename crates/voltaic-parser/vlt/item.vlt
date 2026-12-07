@@ -251,7 +251,9 @@ pattern_synonym p leading start =
   body = (pattern_alt p)?
   (p.newline_with_trailing "expected a line break after the pattern synonym")?
   declared : Vec<String> = (params.iter ().map (\i -> i.text.clone ())).collect ()
-  for bound in body.binders ()
+  mut it = body.binders ().into_iter ()
+  loop
+    Some bound = it.next () else break
     | !declared.contains (&bound) =
       message = format! \-> "`#{bound}` is not a parameter of this pattern synonym, so it would introduce a name the use site never wrote"
       return Err $ ParseError::with_help Code::PatternSynonymShape message "a synonym's body may bind only its own parameters — `pattern Both a b = (Some a, Some b)` declares `a` and `b` and binds exactly those. A name from nowhere is what `docs/DECLINED.md` refuses `RecordWildCards` for" name.span
@@ -287,7 +289,9 @@ export(crate) rewritten : &str -> &str -> &str -> String
 rewritten text var subject =
   mut out = String::with_capacity $ text.len ()
   mut word = String::new ()
-  for ch in text.chars ()
+  mut it = text.chars ()
+  loop
+    Some ch = it.next () else break
     | ch.is_alphanumeric () || ch == '_' =
       word.push ch
       continue
@@ -360,7 +364,7 @@ visibility p =
     return Ok Visibility::Public
   p.advance ()
   scope =
-    | p.check (&TokenKind::Kw Keyword::In) =
+    | p.peek ().kind == TokenKind::Ident ("in".to_string ()) =
       p.advance ()
       mut path = String::new ()
       loop
@@ -386,7 +390,9 @@ visibility p =
 export(crate) walk_item_for_tails : &Item -> &mut Vec<ParseError> -> ()
 walk_item_for_tails item problems =
   | item is Item::Fn decl =
-    for clause in &decl.clauses
+    mut it = (&decl.clauses).into_iter ()
+    loop
+      Some clause = it.next () else break
       | clause.body.plain () is Some block =
         problems.extend (return_in_tail block)
 
@@ -396,15 +402,21 @@ walk_item_for_tails item problems =
           span = clause.span,
         })
   | item is Item::Class decl =
-    for member in &decl.members
+    mut it = (&decl.members).into_iter ()
+    loop
+      Some member = it.next () else break
       walk_member_for_tails member problems
   | item is Item::Instance decl =
-    for member in &decl.members
+    mut it = (&decl.members).into_iter ()
+    loop
+      Some member = it.next () else break
       walk_member_for_tails member problems
   | item is Item::Test decl =
     problems.extend (return_in_tail $ &decl.body)
   | item is Item::Module decl =
-    for inner in decl.items.iter ().flatten ()
+    mut it = decl.items.iter ().flatten ()
+    loop
+      Some inner = it.next () else break
       walk_item_for_tails inner problems
   | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ =
     ()

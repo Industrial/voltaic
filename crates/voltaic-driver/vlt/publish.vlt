@@ -17,9 +17,13 @@ published_source program source =
   | kinded.is_empty () =
     return String::new ()
   mut out = String::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | published item (kinded.as_slice ()) =
-      for t in voltaic_ast::leading item
+      mut it1 = (voltaic_ast::leading item).into_iter ()
+      loop
+        Some t = it1.next () else break
         | t.kind == TriviaKind::Attribute && t.span.1 <= item.span ().0 =
           out.push_str (slice source t.span)
           out.push '\n'
@@ -35,7 +39,9 @@ sidecar_text rendered input =
   | text.is_empty () =
     return rendered
   mut out = rendered
-  for line in text.trim_end ().lines ()
+  mut it = text.trim_end ().lines ()
+  loop
+    Some line = it.next () else break
     out.push '|'
     | !line.is_empty () =
       out.push ' '
@@ -74,7 +80,9 @@ import_templates program from =
   mut offset = end_of program
   own_kinded = crate::lowering::kinded_classes program
   own_instances = crate::lowering::declared_instances program
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     Item::Import decl = item else continue
     Some target = sibling (&root) (&decl.path) else continue
     Ok source = std::fs::read_to_string $ &target.0 else continue
@@ -97,7 +105,9 @@ import_templates program from =
       })
       continue
     mut text = String::new ()
-    for one in home.items.iter ()
+    mut it1 = home.items.iter ()
+    loop
+      Some one = it1.next () else break
       | !published one (kinded.as_slice ()) =
         continue
 
@@ -106,7 +116,9 @@ import_templates program from =
 
       | one is Item::Instance i && i.r#class.as_ref ().is_some_and (\named -> own_instances.iter ().any (\d -> d.0 == named.head.text && d.1 == i.target.head.text)) =
         continue
-      for t in voltaic_ast::leading one
+      mut it2 = (voltaic_ast::leading one).into_iter ()
+      loop
+        Some t = it2.next () else break
         | t.kind == TriviaKind::Attribute && t.span.1 <= one.span ().0 =
           text.push_str (slice (&source) t.span)
           text.push '\n'
@@ -128,7 +140,9 @@ inject program from =
   | imported.items.is_empty () =
     return imported.refused
   items = std::mem::take $ &mut program.items
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Import decl =
       | pruned decl (imported.erased.as_slice ()) is Some kept =
         program.items.push (Item::Import kept)
@@ -167,7 +181,9 @@ sibling root path =
   rest = (path.strip_prefix "crate::")?
   split = (rest.rsplit_once "::")?
   mut file = root.to_path_buf ()
-  for segment in split.0.split "::"
+  mut it = split.0.split "::"
+  loop
+    Some segment = it.next () else break
     file := file.join segment
   file.set_extension "vlt"
   | !file.is_file () =
@@ -194,16 +210,22 @@ crate_root from =
 end_of : &Program -> usize
 end_of program =
   mut end = 0
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     end := end.max (item.span ().1)
-  for t in program.trailing.iter ()
+  mut it = program.trailing.iter ()
+  loop
+    Some t = it.next () else break
     end := end.max t.span.1
   end + 1
 
 templates_of : &Program -> &[String] -> Vec<String>
 templates_of program kinded =
   mut found = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f && published item kinded =
       found.push (f.name.text.clone ())
   found
@@ -211,16 +233,22 @@ templates_of program kinded =
 escapes : &Program -> &[String] -> &[String] -> Vec<(String, String)>
 escapes program kinded templates =
   mut local : Vec<String> = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | !published item kinded && top_name item is Some name =
       local.push name
   mut found = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     Item::Fn f = item else continue
     | !templates.contains (&f.name.text) =
       continue
     text = format! \-> "#{f:?}"
-    for name in local.iter ()
+    mut it1 = local.iter ()
+    loop
+      Some name = it1.next () else break
       | text.contains (&format! \-> "text: #{name:?}") =
         found.push (f.name.text.clone (), name.clone ())
   found

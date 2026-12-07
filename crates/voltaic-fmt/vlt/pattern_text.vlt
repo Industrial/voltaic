@@ -17,7 +17,9 @@ pattern_text pattern =
     format! \-> "#{lo}#{dots}#{hi}"
   | pattern is Pattern::Apply { path, args, .. } =
     mut out = path.clone ()
-    for arg in args
+    mut it = args.into_iter ()
+    loop
+      Some arg = it.next () else break
       out.push ' '
       out.push_str (&pattern_argument arg)
     out

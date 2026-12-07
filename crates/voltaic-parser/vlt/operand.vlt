@@ -154,7 +154,9 @@ field_init p =
 export(crate) interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError>
 interpolated_string parts span =
   mut out = Vec::with_capacity $ parts.len ()
-  for part in parts
+  mut it = parts.into_iter ()
+  loop
+    Some part = it.next () else break
     | part is StrPart::Text text =
       out.push (StrInterpPart::Text $ rust_string_body text)
     | part is StrPart::Interp { tokens, spec } =
@@ -405,7 +407,9 @@ receiver sig =
     mut order : Vec<usize> = (0..n).collect ()
     order.remove at
     order.insert 0 at
-    for pair in order.into_iter ().enumerate ()
+    mut it = order.into_iter ().enumerate ()
+    loop
+      Some pair = it.next () else break
       rust_at = pair.0
       from = pair.1
       name = &mut sig.params[from].name.text

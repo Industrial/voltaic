@@ -7,7 +7,9 @@ captured_sources body =
   mut found = Vec::new ()
   mut previous : Vec<String> = Vec::new ()
   mut at = 0
-  for stmt in body.stmts.iter ()
+  mut it = body.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
     at += 1
     source =
       | &stmt.expr is Expr::Await { value, .. } =
@@ -35,7 +37,9 @@ borrowed_in item =
   mut found = Vec::new ()
   Item::Fn f = item else return found
   [clause] = f.clauses.as_slice () else return found
-  for pair in f.sig.params.iter ().zip (clause.patterns.iter ())
+  mut it = f.sig.params.iter ().zip (clause.patterns.iter ())
+  loop
+    Some pair = it.next () else break
     | &pair.0.ty is Some written && is_short_borrow (&written.text) && pair.1 is Pattern::Binding name =
       found.push (name.text.clone (), written.text.clone ())
   found
@@ -50,7 +54,9 @@ borrowed_captures body borrowed =
   mut live : Vec<(String, String)> = borrowed.to_vec ()
   mut found = Vec::new ()
   mut at = 0
-  for stmt in body.stmts.iter ()
+  mut it = body.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
     at += 1
     | at > 1 =
       mentions = RefCell::new $ Vec::new ()
@@ -58,7 +64,9 @@ borrowed_captures body borrowed =
       crate::visit::rewrite_expr (&mut row) (Pass::Binders $ &mentions)
       named = RefCell::new $ Vec::new ()
       crate::visit::rewrite_expr (&mut row) (Pass::Mentions $ &named)
-      for use_of in named.into_inner ()
+      mut it1 = named.into_inner ().into_iter ()
+      loop
+        Some use_of = it1.next () else break
         | live.iter ().find (\b -> b.0 == use_of.0) is Some held && !mentions.borrow ().iter ().any (\m -> m.0 == use_of.0 && m.1.0 <= use_of.1.0 && use_of.1.1 <= m.1.1) =
           found.push (use_of.0.clone (), use_of.1, held.1.clone ())
 

@@ -11,12 +11,16 @@ bound_in item =
   | item is Item::Fn f =
     bound_fn f (&names)
   | item is Item::Instance block =
-    for member in block.members.iter_mut ()
+    mut it = block.members.iter_mut ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         bound_fn f (&names)
     ()
   | item is Item::Class block =
-    for member in block.members.iter_mut ()
+    mut it = block.members.iter_mut ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         bound_fn f (&names)
     ()
@@ -38,32 +42,46 @@ bound_fn f names =
 
 clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
 clause_scopes f names =
-  for clause in f.clauses.iter ()
+  mut it = f.clauses.iter ()
+  loop
+    Some clause = it.next () else break
     mut end = clause.span.1
-    for stmt in clause.wheres.iter ()
+    mut it1 = clause.wheres.iter ()
+    loop
+      Some stmt = it1.next () else break
       end := stmt.span.1.max end
     | &clause.body is ClauseBody::Plain block =
       end := (extent block).1.max end
     | &clause.body is ClauseBody::Guarded rows =
-      for row in rows.iter ()
+      mut it1 = rows.iter ()
+      loop
+        Some row = it1.next () else break
         end := ((extent $ &row.body).1.max row.span.1).max end
       ()
     whole = (clause.span.0, end)
-    for p in clause.patterns.iter ()
+    mut it1 = clause.patterns.iter ()
+    loop
+      Some p = it1.next () else break
       scoped (p.binders ()) whole names
-    for stmt in clause.wheres.iter ()
+    mut it1 = clause.wheres.iter ()
+    loop
+      Some stmt = it1.next () else break
       scoped (introduced $ &stmt.expr) whole names
     | &clause.body is ClauseBody::Plain block =
       block_scopes block names
     | &clause.body is ClauseBody::Guarded rows =
-      for row in rows.iter ()
+      mut it1 = rows.iter ()
+      loop
+        Some row = it1.next () else break
         row_scopes row names
       ()
   ()
 
 scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> ()
 scoped found within names =
-  for name in found
+  mut it = found.into_iter ()
+  loop
+    Some name = it.next () else break
     names.borrow_mut ().push (name, within)
   ()
 
@@ -81,7 +99,9 @@ introduced e =
 block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> ()
 block_scopes body names =
   end = (extent body).1
-  for stmt in body.stmts.iter ()
+  mut it = body.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
     scoped (introduced $ &stmt.expr) (stmt.span.1, end) names
   ()
 
@@ -101,7 +121,9 @@ row_scopes row names =
 
 condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> ()
 condition_scopes condition body names =
-  for operand in condition.operands.iter ()
+  mut it = condition.operands.iter ()
+  loop
+    Some operand = it.next () else break
     | operand is ConditionOperand::Pattern { pattern, source } =
       scoped (pattern.binders ()) (source.span ().1, body.1) names
   ()
@@ -117,14 +139,20 @@ owned_blocks e =
 
 export(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
 bound_site e names =
-  for body in owned_blocks e
+  mut it = (owned_blocks e).into_iter ()
+  loop
+    Some body = it.next () else break
     block_scopes body names
   | e is Expr::Lambda { params, body, .. } =
-    for p in params.iter ()
+    mut it = params.iter ()
+    loop
+      Some p = it.next () else break
       names.borrow_mut ().push (p.name.text.clone (), body.span ())
     ()
   | e is Expr::Case { arms, .. } =
-    for arm in arms.iter ()
+    mut it = arms.iter ()
+    loop
+      Some arm = it.next () else break
       covered = (arm.span.0, arm.body.span ().1.max arm.span.1)
       scoped (arm.pattern.binders ()) covered names
       | &arm.r#guard is Some condition =
@@ -135,12 +163,16 @@ bound_site e names =
   | e is Expr::For { binder, body, .. } =
     names.borrow_mut ().push (binder.text.clone (), extent body)
   | e is Expr::Comprehension { qualifiers, span, .. } =
-    for q in qualifiers.iter ()
+    mut it = qualifiers.iter ()
+    loop
+      Some q = it.next () else break
       | q is Qualifier::Draw { name, .. } =
         names.borrow_mut ().push (name.text.clone (), *span)
     ()
   | e is Expr::Ladder { rows, .. } =
-    for row in rows.iter ()
+    mut it = rows.iter ()
+    loop
+      Some row = it.next () else break
       row_scopes row names
     ()
   | e is Expr::Item { item, .. } =

@@ -36,7 +36,9 @@ cargo_check_command args =
   stdout = String::from_utf8_lossy $ &out.stdout
   mut diagnostics : Vec<Diagnostic> = Vec::new ()
   mut loose : Vec<String> = Vec::new ()
-  for line in stdout.lines ()
+  mut it = stdout.lines ()
+  loop
+    Some line = it.next () else break
     | compiler_message line (&here) is Some (Reported::Located found) =
       diagnostics.push found
     | compiler_message line (&here) is Some (Reported::Loose text) =
@@ -47,14 +49,18 @@ cargo_check_command args =
   | !diagnostics.is_empty () =
     rendered = voltaic_diag::render (&diagnostics) parsed.plain
     eprintln! \-> "#{rendered}"
-  for text in &loose
+  mut it = (&loose).into_iter ()
+  loop
+    Some text = it.next () else break
     eprint! \-> "#{text}"
 
   stderr = String::from_utf8_lossy $ &out.stderr
   | diagnostics.is_empty () && loose.is_empty () =
     eprint! \-> "#{stderr}"
   | _ =
-    for line in stderr.lines ()
+    mut it = stderr.lines ()
+    loop
+      Some line = it.next () else break
       | !line.starts_with ' ' =
         eprintln! \-> "#{line}"
 
@@ -146,7 +152,9 @@ resolve_rust file manifest here =
     return named.to_path_buf ()
 
   | manifest is Some at =
-    for dir in at.ancestors ()
+    mut it = at.ancestors ().into_iter ()
+    loop
+      Some dir = it.next () else break
       candidate = dir.join named
       | candidate.is_file () =
         return candidate
@@ -163,7 +171,9 @@ mapped message generated here =
 export(crate) source_of : &str -> &Path -> &Path -> Option<PathBuf>
 source_of recorded generated here =
   named = Path::new recorded
-  for dir in generated.ancestors ().skip 1
+  mut it = generated.ancestors ().skip 1
+  loop
+    Some dir = it.next () else break
     candidate = dir.join named
     | candidate.is_file () =
       return Some candidate

@@ -16,7 +16,9 @@ export data Pass
 
 export rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
-  for item in program.items.iter_mut ()
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
     rewrite_item item step
   ()
 
@@ -25,7 +27,9 @@ rewrite_item item step =
   | item is Item::Fn f =
     rewrite_fn f step
   | item is Item::Instance block =
-    for member in block.members.iter_mut ()
+    mut it = block.members.iter_mut ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         rewrite_fn f step
     ()
@@ -38,20 +42,28 @@ rewrite_item item step =
 
 export rewrite_fn : &mut FnDecl -> Pass -> ()
 rewrite_fn f step =
-  for clause in f.clauses.iter_mut ()
+  mut it = f.clauses.iter_mut ()
+  loop
+    Some clause = it.next () else break
     | &mut clause.body is ClauseBody::Plain block =
       rewrite_block block step
     | &mut clause.body is ClauseBody::Guarded rows =
-      for row in rows.iter_mut ()
+      mut it1 = rows.iter_mut ()
+      loop
+        Some row = it1.next () else break
         rewrite_guard row step
       ()
-    for stmt in clause.wheres.iter_mut ()
+    mut it1 = clause.wheres.iter_mut ()
+    loop
+      Some stmt = it1.next () else break
       rewrite_stmt stmt step
   ()
 
 export rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
-  for stmt in block.stmts.iter_mut ()
+  mut it = block.stmts.iter_mut ()
+  loop
+    Some stmt = it.next () else break
     rewrite_stmt stmt step
   ()
 
@@ -69,7 +81,9 @@ rewrite_guard row step =
 
 export rewrite_condition : &mut Condition -> Pass -> ()
 rewrite_condition cond step =
-  for operand in cond.operands.iter_mut ()
+  mut it = cond.operands.iter_mut ()
+  loop
+    Some operand = it.next () else break
     | operand is ConditionOperand::Expr e =
       rewrite_expr e step
     | operand is ConditionOperand::Pattern { source, .. } =
@@ -124,14 +138,18 @@ export descend : &mut Expr -> Pass -> ()
 descend e step =
   | e is Expr::Call { callee, args, .. } =
     rewrite_expr callee step
-    for a in args.iter_mut ()
+    mut it = args.iter_mut ()
+    loop
+      Some a = it.next () else break
       rewrite_expr a step
     ()
   | e is Expr::Field { recv, .. } =
     rewrite_expr recv step
   | e is Expr::Dot { recv, args, .. } =
     rewrite_expr recv step
-    for a in args.iter_mut ()
+    mut it = args.iter_mut ()
+    loop
+      Some a = it.next () else break
       rewrite_expr a step
     ()
   | e is Expr::Index { recv, index, .. } =
@@ -165,11 +183,15 @@ descend e step =
   | e is Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } =
     rewrite_expr inner step
   | e is Expr::StrInterp { parts, .. } =
-    for p in parts.iter_mut ()
+    mut it = parts.iter_mut ()
+    loop
+      Some p = it.next () else break
       rewrite_part p step
     ()
   | e is Expr::Tuple { items, .. } =
-    for i in items.iter_mut ()
+    mut it = items.iter_mut ()
+    loop
+      Some i = it.next () else break
       rewrite_expr i step
     ()
   | e is Expr::ArrayRepeat { value, count, .. } =
@@ -177,18 +199,24 @@ descend e step =
     rewrite_expr count step
   | e is Expr::Record { head, fields, base, .. } =
     rewrite_expr head step
-    for f in fields.iter_mut ()
+    mut it = fields.iter_mut ()
+    loop
+      Some f = it.next () else break
       rewrite_field f step
     | base is Some spread =
       rewrite_expr spread step
     ()
   | e is Expr::List { items, .. } =
-    for i in items.iter_mut ()
+    mut it = items.iter_mut ()
+    loop
+      Some i = it.next () else break
       rewrite_expr i step
     ()
   | e is Expr::Comprehension { element, qualifiers, .. } =
     rewrite_expr element step
-    for q in qualifiers.iter_mut ()
+    mut it = qualifiers.iter_mut ()
+    loop
+      Some q = it.next () else break
       rewrite_qualifier q step
     ()
   | e is Expr::If { condition, then_block, r#otherwise, .. } =
@@ -205,11 +233,15 @@ descend e step =
     rewrite_section section step
   | e is Expr::Case { scrutinee, arms, .. } =
     rewrite_expr scrutinee step
-    for a in arms.iter_mut ()
+    mut it = arms.iter_mut ()
+    loop
+      Some a = it.next () else break
       rewrite_arm a step
     ()
   | e is Expr::Ladder { rows, .. } =
-    for row in rows.iter_mut ()
+    mut it = rows.iter_mut ()
+    loop
+      Some row = it.next () else break
       rewrite_guard row step
     ()
   | e is Expr::Binding b =
@@ -240,7 +272,9 @@ descend e step =
       rewrite_expr v step
     ()
   | e is Expr::MacroCall { args, .. } =
-    for a in args.iter_mut ()
+    mut it = args.iter_mut ()
+    loop
+      Some a = it.next () else break
       rewrite_expr a step
     ()
   | e is Expr::Path { .. } or Expr::MethodRef { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } or Expr::Ident _ or Expr::Continue { .. } or Expr::RustHatch { .. } or Expr::MacroVerbatim { .. } =
@@ -311,7 +345,9 @@ test "the traversal reaches a numeral in every expression position"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"
-  for digit in &["\"1\"", "\"2\"", "\"3\"", "\"5\"", "\"6\""]
+  mut it = (&["\"1\"", "\"2\"", "\"3\"", "\"5\"", "\"6\""]).into_iter ()
+  loop
+    Some digit = it.next () else break
     assert! \-> !shown.as_str ().contains (*digit)
 
 test "a numeral in a pattern is left alone, because a pass must not change what matches"

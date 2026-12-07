@@ -1,0 +1,13 @@
+error[VLT0118]: `for` is no longer a loop keyword
+  --> retired_for.vlt:15:3
+   |
+15 |   for x in xs
+   |   ^^^
+  = help: write a `loop` over a cursor: `for x in e` is `mut it = e.into_iter ()`, then `loop` whose first statement is `Some x = it.next () else break`, with the body indented under it as before. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `for`, and one construct is one spelling
+
+error[VLT0102]: expected an expression
+  --> retired_for.vlt:16:5
+   |
+16 |     println! \-> "#{x}"
+   |     ^
+

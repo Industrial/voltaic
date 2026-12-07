@@ -39,7 +39,9 @@ attach program upstream = attach_items (&mut program.items) (published upstream)
 export(crate) published : &[Requirement] -> Vec<Known>
 published upstream =
   mut classes : Vec<Known> = Vec::new ()
-  for r in upstream
+  mut it = upstream.into_iter ()
+  loop
+    Some r = it.next () else break
     | classes.iter_mut ().find (\held -> held.class_name == r.class_name) is Some held =
       held.names.push (r.name.clone ())
       continue
@@ -55,9 +57,13 @@ attach_items items known =
   taken = std::mem::take items
   mut classes = known
   mut blocks : Vec<Attached> = Vec::new ()
-  for item in taken
+  mut it = taken.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f =
-      for group in split_receivers f
+      mut it1 = (split_receivers f).into_iter ()
+      loop
+        Some group = it1.next () else break
         Some placed = member_of group (classes.as_slice ()) items else continue
         place items (&mut blocks) (classes.as_slice ()) placed
     | item is Item::Const c && c.owner.is_some () =
@@ -99,7 +105,9 @@ attach_items items known =
       items.push (Item::Module inner)
     | item is other =
       items.push other
-  for block in blocks.iter ()
+  mut it = blocks.iter ()
+  loop
+    Some block = it.next () else break
     | &mut items[block.at] is Item::Instance held =
       unbind_target_vars held
   blocks
@@ -109,7 +117,9 @@ unbind_target_vars block =
   vars : Vec<String> = (block.target.vars ().iter ().map (\v -> TypeApp::rust_name v)).collect ()
   | vars.is_empty () =
     return ()
-  for member in block.members.iter_mut ()
+  mut it = block.members.iter_mut ()
+  loop
+    Some member = it.next () else break
     | member is ClassMember::Method f =
       f.sig.generics.retain (\g -> !vars.contains g)
   ()
@@ -182,7 +192,9 @@ place items blocks classes placed =
 export receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
 receiver_of f =
   first = f.clauses.first ()?
-  for entry in first.patterns.iter ().enumerate ()
+  mut it = first.patterns.iter ().enumerate ()
+  loop
+    Some entry = it.next () else break
     | entry.1 is Pattern::Receiver { binder, ty, .. } =
       return Some (entry.0, ty.clone (), binder.text.clone ())
   None
@@ -225,7 +237,9 @@ is_constant_name name = name.chars ().next ().is_some_and (\c -> c.is_ascii_uppe
 
 constant_type : &[Known] -> &str -> Option<TypeExpr>
 constant_type classes name =
-  for held in classes.iter ().rev ()
+  mut it = classes.iter ().rev ()
+  loop
+    Some held = it.next () else break
     | held.constants.iter ().find (\pair -> pair.0 == name) is Some pair =
       return Some $ pair.1.clone ()
   None
@@ -235,7 +249,9 @@ requirements_of c =
   mut names = Vec::new ()
   mut constants = Vec::new ()
   | c.params.is_empty () =
-    for member in c.members.iter ()
+    mut it = c.members.iter ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         names.push (f.name.text.clone ())
       | member is ClassMember::AssocConst { name, ty, .. } =
@@ -251,7 +267,9 @@ requirements_of c =
 
 export(crate) attaching_class : &[Known] -> &str -> Option<String>
 attaching_class classes member =
-  for held in classes.iter ().rev ()
+  mut it = classes.iter ().rev ()
+  loop
+    Some held = it.next () else break
     | held.names.iter ().any (\n -> n == member) =
       return Some $ held.class_name.clone ()
   None
@@ -262,7 +280,9 @@ target_of text span =
   mut head = text
   | text.split_once '<' is Some pair =
     head := pair.0
-    for arg in (pair.1.trim_end_matches '>').split ','
+    mut it = (pair.1.trim_end_matches '>').split ','
+    loop
+      Some arg = it.next () else break
       args.push (Ident {
         text = arg.trim ().to_string (),
         span,
@@ -279,7 +299,9 @@ target_of text span =
 as_member : &mut FnDecl -> usize -> ()
 as_member decl at =
   mut binders : Vec<String> = Vec::new ()
-  for clause in decl.clauses.iter_mut ()
+  mut it = decl.clauses.iter_mut ()
+  loop
+    Some clause = it.next () else break
     Some slot = clause.patterns.get_mut at else continue
     named =
       | slot is Pattern::Receiver { binder, .. } =
@@ -307,7 +329,9 @@ as_member decl at =
 rename_receivers : &mut FnDecl -> &[String] -> ()
 rename_receivers decl binders =
   shadows = crate::scope::bound_in_fn decl
-  for binder in binders
+  mut it = binders.into_iter ()
+  loop
+    Some binder = it.next () else break
     rename = Rename {
       binder = binder.clone (),
       shadowed = ((shadows.iter ().filter (\pair -> &pair.0 == binder)).map (\pair -> pair.1)).collect (),
@@ -350,7 +374,9 @@ split_receivers f =
   mut shell = f
   clauses = std::mem::take $ &mut shell.clauses
   mut groups : Vec<FnDecl> = Vec::new ()
-  for pair in clauses.into_iter ().enumerate ()
+  mut it = clauses.into_iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     clause = pair.1
     | starts.contains (&pair.0) =
       mut group = shell.clone ()
@@ -371,7 +397,9 @@ group_starts : &FnDecl -> Vec<usize>
 group_starts f =
   mut starts : Vec<usize> = Vec::new ()
   mut held : Option<String> = None
-  for pair in f.clauses.iter ().enumerate ()
+  mut it = f.clauses.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     key = receiver_key pair.1
     | pair.0 == 0 =
       starts.push 0
@@ -391,14 +419,18 @@ unled clause =
 
 receiver_key : &Clause -> Option<String>
 receiver_key clause =
-  for pattern in clause.patterns.iter ()
+  mut it = clause.patterns.iter ()
+  loop
+    Some pattern = it.next () else break
     | pattern is Pattern::Receiver { ty, .. } =
       return Some $ ty.text.clone ()
   None
 
 rename_params : &mut FnDecl -> &Clause -> ()
 rename_params decl clause =
-  for pair in clause.patterns.iter ().enumerate ()
+  mut it = clause.patterns.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     Some param = decl.sig.params.get_mut pair.0 else continue
     param.name.text :=
       | pair.1 is Pattern::Binding binder or Pattern::Receiver { binder, .. } =

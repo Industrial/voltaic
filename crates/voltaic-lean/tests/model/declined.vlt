@@ -18,7 +18,9 @@ instance Tally
 export sum : &[u32] -> u32
 sum numbers =
   mut total = 0
-  for n in numbers
+  mut it = numbers.into_iter ()
+  loop
+    Some n = it.next () else break
     total := total + n
   total
 

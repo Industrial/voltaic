@@ -115,7 +115,9 @@ unify_constructors l r subst =
   | l is Ty::Con { name = left_name, args = left_args, .. } && r is Ty::Con { name = right_name, args = right_args, .. } =
     | left_name != right_name || left_args.len () != right_args.len () =
       return Err $ Mismatch::between l r
-    for pair in left_args.iter ().zip (right_args.iter ())
+    mut it = left_args.iter ().zip (right_args.iter ())
+    loop
+      Some pair = it.next () else break
       (unify pair.0 pair.1 subst)?
     return Ok ()
   Err $ Mismatch::between l r
@@ -124,7 +126,9 @@ export unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result<(), Mismatch>
 unify_all left right subst =
   | left.len () != right.len () =
     return Err $ Mismatch::between (&Ty::applied "..." (left.to_vec ())) (&Ty::applied "..." (right.to_vec ()))
-  for pair in left.iter ().zip (right.iter ())
+  mut it = left.iter ().zip (right.iter ())
+  loop
+    Some pair = it.next () else break
     (unify pair.0 pair.1 subst)?
   Ok ()
 

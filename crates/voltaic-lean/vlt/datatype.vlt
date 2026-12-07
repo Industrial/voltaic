@@ -31,7 +31,9 @@ data_text decl scope =
 field_lines : &[FieldDecl] -> &Scope -> Result<String, String>
 field_lines fields scope =
   mut out = String::new ()
-  for field in fields
+  mut it = fields.into_iter ()
+  loop
+    Some field = it.next () else break
     ty = (lean_type (&field.ty.text) scope)?
     out.push_str (&format! \-> "\n  #{(lean_name (&field.name.text))} : #{ty}")
   Ok out
@@ -39,7 +41,9 @@ field_lines fields scope =
 position_lines : &[TypeExpr] -> &Scope -> Result<String, String>
 position_lines types scope =
   mut out = String::new ()
-  for pair in types.iter ().enumerate ()
+  mut it = types.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     ty = (lean_type (&pair.1.text) scope)?
     out.push_str (&format! \-> "\n  field#{pair.0} : #{ty}")
   Ok out
@@ -59,7 +63,9 @@ inductive name decl scope suffix =
   | decl.constructors.is_empty () =
     return Err $ String::from "a type with no constructors has no model"
   mut out = format! \-> "inductive #{name} where"
-  for constructor in &decl.constructors
+  mut it = (&decl.constructors).into_iter ()
+  loop
+    Some constructor = it.next () else break
     line = (constructor_line name constructor scope)?
     out.push_str (&line)
   out.push_str suffix
@@ -72,13 +78,17 @@ constructor_line owner constructor scope =
     Ok $ format! \-> "\n  | #{head}"
   | &constructor.fields is ConstructorFields::Tuple types =
     mut arrows = String::new ()
-    for ty in types
+    mut it = types.into_iter ()
+    loop
+      Some ty = it.next () else break
       held = (lean_type (&ty.text) scope)?
       arrows.push_str (&format! \-> "#{(argument (&held))} → ")
     Ok $ format! \-> "\n  | #{head} : #{arrows}#{owner}"
   | &constructor.fields is ConstructorFields::Record fields =
     mut binders = String::new ()
-    for field in fields
+    mut it = fields.into_iter ()
+    loop
+      Some field = it.next () else break
       held = (lean_type (&field.ty.text) scope)?
       binders.push_str (&format! \-> " (#{(lean_name (&field.name.text))} : #{held})")
     Ok $ format! \-> "\n  | #{head}#{binders}"
@@ -106,7 +116,9 @@ mentions_itself : &DataDecl -> bool
 mentions_itself decl =
   name = &decl.name.text
   mut found = false
-  for constructor in &decl.constructors
+  mut it = (&decl.constructors).into_iter ()
+  loop
+    Some constructor = it.next () else break
     | &constructor.fields is ConstructorFields::Unit =
       ()
     | &constructor.fields is ConstructorFields::Tuple types =

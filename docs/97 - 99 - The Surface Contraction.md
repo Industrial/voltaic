@@ -2302,3 +2302,85 @@ both `locals.scm`; `construct_coverage`, `keyword_usage.rs` (which reads
 `is_uppercase ||`), `GRAMMAR.md`'s rows, and the Rust tests that embed source.
 **45 → 43 keywords.** `classify.vlt` keeps recognising `case`, because it classifies
 generation-1 sources.
+
+### 10.55 `for` deleted: a loop over a cursor is the `for`
+
+Industrial/voltaic#32, 2026-12-07. Wave 2's eighth deletion. §10.51 measured that
+`for`'s replacement could not be the iterator method alone: a closure is not a
+loop, so `break`, `continue` and `return` do not cross it. Doc 87 §5.6 names `loop`
+as the only imperative iteration construct, so the replacement is a `loop` over a
+cursor, and it follows `case`'s order (§10.54): **fold, refresh, migrate**, with the
+fold in the parser.
+
+**The surface.**
+
+```
+mut it = xs.into_iter ()
+loop
+  Some x = it.next () else break
+  total += x
+```
+
+**The fold.** In any statement list, a binding `mut c = e` (a plain name, no type, no
+`else` tail, no trailing comment) followed by a `loop` whose first statement is
+`Some x = c.next () else break` (or `Some _`) becomes the node `for x in e` built,
+with the rest of the loop as its body and the loop's label as its label. Every
+analysis that read `Expr::For` (emit, Lattice's generation, hypotheses, modes and
+rows, the driver, the specialiser, the Lean printer) reads it unchanged. A trailing
+`.into_iter ()` on `e` is the `for`'s own conversion, so it is dropped with the
+brackets it needed, and `(0 .. n).into_iter ()` is the range again. The node keeps
+the cursor's name and whether `.into_iter ()` was written, which is all the
+formatter needs to print the loop back.
+
+The fold removes the cursor's binding, so it requires that nothing else reads the
+cursor: its name appears exactly once in the loop (the `.next ()`), and its first
+appearance after the loop in the same block, if any, is a new binding of the same
+name (`mut it = …`, or `it = …`). Otherwise the loop stays a `loop`, which the
+`while` fold (§10.52) emits as `while let Some(x) = it.next()` after the
+`let mut it`. That is the program as written, not a refusal.
+
+**The migration.** Every `for x in e` statement became the three lines above: **793
+in 130 files, 753 of them in the compiler**, all by script. `e` kept its text when
+its last link already yields an iterator (`.iter ()`, `.chars ()`, `.enumerate ()`
+and the like, 443 sites) and gained `.into_iter ()` otherwise (350), bracketed unless
+`e` was a path or a field chain. A loop inside another loop's body names its cursor
+`it1`, `it2` and so on by depth, so the fold sees each cursor once in its own loop;
+sibling loops reuse `it`, which the rule above admits. A comment on the `for` line
+moved to the `loop` line. The 4 Rust tests that embed a `for` and the one
+tree-sitter corpus case went through the same rewrite, and `voltaic fmt` then ran
+over the migrated files.
+
+**Measured, not argued.** The intermediate blob (the fold alone, bootstrapped by the
+previous blob, sha256 `0e7d8bda02bc4b2d823afd61c02d9808d7eed263a4bc2aeefb602275412058b5`) regenerates every crate from the migrated tree
+**byte for byte** as it did from the unmigrated tree, blank lines included. The
+committed blob does the same, and rebuilt itself byte for byte. Unlike `if` and
+`case`, no file needed a hand edit and no generated line moved. The first attempt
+found 8 loops that did not fold, all for one reason: a later sibling statement held
+a nested loop that rebound the same cursor name in an inner block, which the first
+version of the rule counted as a use. The rule now reads only the first appearance
+after the loop, as stated above.
+
+**The cost, stated.** The cursor form is two lines longer than `for` at each site,
+1,586 lines over the corpus, and it states the iterator protocol Rust's `for` hides.
+That is doc 87 §5.6's choice (one imperative loop) and not one this row re-opens;
+bounded iteration that needs no early exit can still be a comprehension or an
+iterator method, which the migration did not attempt because neither folds back to
+`for` and the byte identity above was the gate.
+
+**`in` is contextual.** It is no longer a keyword: a comprehension's draw reads it
+by its text after a name, and so does `export(in path)`. A binding named `in` is
+legal and escapes to `r#in`, because `RUST_KEYWORDS` keeps it. The highlighters keep
+colouring it, which `editors.rs` now lists among the coloured words that are not
+keywords.
+
+Follow-throughs: `Keyword::For` and `Keyword::In`; `for`, a name and `in` at the
+start of a statement is `VLT0118` (`tests/ui/retired_for.vlt`, which also pins a
+binding named `for`); the label message no longer offers `while`, `until` or `for`;
+`Expr::For` gains `cursor` and `into_iter`; the tree-sitter grammar loses
+`for_statement` (a cursor loop is a binding and a `loop_statement`), and the
+highlighters and both `locals.scm` follow; `construct_coverage`'s `for` row
+witnesses the step, `keyword_usage.rs`, `editors.rs`, `GRAMMAR.md`'s row, the emit
+tests (rewritten as fold tests, with one that a cursor read after the loop is not
+folded), and `examples/control.vlt`'s comments. **43 → 41 keywords.**
+`classify.vlt` keeps recognising `for`, because it classifies generation-1 sources,
+and `RUST_KEYWORDS` keeps `for` and `in`, because they are Rust keywords.

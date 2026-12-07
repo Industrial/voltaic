@@ -14,9 +14,13 @@ data Mark {
 marks : &str -> Vec<Mark>
 marks text =
   mut found = Vec::new ()
-  for numbered in text.lines ().enumerate ()
+  mut it = text.lines ().enumerate ()
+  loop
+    Some numbered = it.next () else break
     line = numbered.0 + 1
-    for indexed in numbered.1.chars ().enumerate ()
+    mut it1 = numbered.1.chars ().enumerate ()
+    loop
+      Some indexed = it1.next () else break
       | !indexed.1.is_whitespace () =
         found.push (Mark {
           ch = indexed.1,

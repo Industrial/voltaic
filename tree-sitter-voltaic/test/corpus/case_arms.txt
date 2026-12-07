@@ -30,7 +30,9 @@ an inline break, continue or return as a row body (#15)
 ================================================================
 
 f xs =
-  for x in xs
+  mut it = xs.into_iter ()
+  loop
+    Some x = it.next () else break
     | x is None = break
     | x is Some 0 = continue
     | x is Some 9 = return 9
@@ -43,10 +45,25 @@ f xs =
   (equation
     (identifier)
     (identifier)
-    (for_statement
+    (binding
+      (pattern_run
+        (identifier))
       (identifier)
+      (operator)
       (identifier)
+      (parenthesized))
+    (loop_statement
       (statement_block
+        (binding
+          (pattern_run
+            (type_identifier)
+            (identifier))
+          (identifier)
+          (operator)
+          (identifier)
+          (parenthesized)
+          (else_tail
+            (break_statement)))
         (ladder_statement
           (guard
             (condition

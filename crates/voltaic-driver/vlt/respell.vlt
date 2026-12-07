@@ -31,7 +31,9 @@ spliced : &str -> &[(usize, usize, String)] -> String
 spliced source edits =
   mut out = String::new ()
   mut at = 0
-  for edit in edits
+  mut it = edits.into_iter ()
+  loop
+    Some edit = it.next () else break
     | edit.0 < at =
       continue
     out.push_str (&source[at..edit.0])
@@ -178,7 +180,9 @@ follows_a_ladder source start pad =
   line_start = start - pad.len ()
   before = &source[0..line_start]
   lines : Vec<&str> = before.lines ().collect ()
-  for line in lines.iter ().rev ()
+  mut it = lines.iter ().rev ()
+  loop
+    Some line = it.next () else break
     | line.trim ().is_empty () =
       return false
     body = line.trim_start ()

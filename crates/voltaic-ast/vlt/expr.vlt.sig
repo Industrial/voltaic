@@ -59,6 +59,8 @@ Expr.item field
 Expr.pattern field
 Expr.binder field
 Expr.source field
+Expr.cursor field
+Expr.into_iter field
 Expr.code field
 Expr.open field
 Expr.indented field

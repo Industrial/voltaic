@@ -275,7 +275,9 @@ scan_dashes (self Lexer<'a>) =
       return Ok false
   kind = found.0
   marker = found.1
-  for _step in 0..marker
+  mut it = (0..marker).into_iter ()
+  loop
+    Some _step = it.next () else break
     self.cur.bump ()
 
   body = self.cur.eat_while (!= '\n')

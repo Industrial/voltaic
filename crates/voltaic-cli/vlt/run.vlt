@@ -109,7 +109,9 @@ test "the help and version aliases are accepted"
     summary = "",
     state = State::Ready,
   }
-  for arg in ["--help", "-h", "help"]
+  mut it = ["--help", "-h", "help"].into_iter ()
+  loop
+    Some arg = it.next () else break
     assert! \-> help.matches arg \-> "#{arg}"
   assert! \-> !help.matches "--helpful"
 
@@ -181,7 +183,9 @@ export(crate) const COMMANDS : &[Command] = &[Command {
 }]
 
 test "every command has a summary"
-  for command in COMMANDS
+  mut it = COMMANDS.into_iter ()
+  loop
+    Some command = it.next () else break
     assert! \-> !command.summary.is_empty () \-> "#{command.name} has no summary"
 
 test "the surface has eleven entries"
@@ -191,7 +195,9 @@ export(crate) lookup : &str -> Option<&'static Command>
 lookup arg = COMMANDS.iter ().find (\c -> c.matches arg)
 
 test "every declared command is reachable by its own name"
-  for command in COMMANDS
+  mut it = COMMANDS.into_iter ()
+  loop
+    Some command = it.next () else break
     found = (lookup command.name).unwrap_or_else (\-> panic! \-> "#{command.name} not found")
     assert_eq! \-> found.name \-> command.name
 
@@ -200,7 +206,9 @@ test "an unknown argument selects nothing"
   assert! \-> (lookup "").is_none ()
 
 test "no two commands claim the same argument"
-  for arg in ["build", "cargo-check", "check", "fmt", "gen", "lean", "migrate", "sig", "watch", "--version", "-V", "--help", "-h", "help"]
+  mut it = ["build", "cargo-check", "check", "fmt", "gen", "lean", "migrate", "sig", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
+  loop
+    Some arg = it.next () else break
     claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()
     assert_eq! \-> claimants \-> 1 \-> "#{arg} is claimed #{claimants} times"
 
@@ -209,7 +217,9 @@ usage =
   mut out = String::from "voltaic — a MoonScript-inspired surface for Rust\n\nusage:\n"
 
   width = (COMMANDS.iter ().map (\c -> c.name.len ())).max ().unwrap_or 0
-  for command in COMMANDS
+  mut it = COMMANDS.into_iter ()
+  loop
+    Some command = it.next () else break
     name = command.name
     _dropped = write! \-> out \-> "  voltaic #{name:<width$}  #{command.summary}"
     | command.state is State::Planned { plan, id } =
@@ -223,7 +233,9 @@ usage =
 
 test "every command appears"
   text = usage ()
-  for command in COMMANDS
+  mut it = COMMANDS.into_iter ()
+  loop
+    Some command = it.next () else break
     assert! \-> text.contains command.name \-> "#{command.name} is missing from the usage text:\n#{text}"
     assert! \-> text.contains command.summary \-> "#{command.name} summary missing"
 

@@ -1,9 +1,9 @@
 //! Doc 01 §8's control flow, as doc 18 §1.1 leaves it — plan 20.
 //!
 //! Doc 18 deletes `cond`, `unless` and every postfix form, and row 99 wave 2
-//! deleted `until` and `while`, so what remains is `if`, `for`, `loop`, `break`
-//! and `continue`. Each lowers to the Rust construct of the same name, and a
-//! `loop` whose first statement leaves is folded into Rust's `while`.
+//! deleted `until`, `while` and `for`, so what remains is the ladder, `loop`,
+//! `break` and `continue`. A `loop` whose first statement leaves is folded into
+//! Rust's `while`, and a `loop` over a cursor's `.next ()` into Rust's `for`.
 //!
 //! `until` was the one rewrite and the parentheses it added were the whole point
 //! of asserting it. Row 99 wave 2 deleted it, and then `while` (#191): an author
@@ -171,23 +171,54 @@ fn until_is_refused_with_its_replacement_named() {
   assert!(help.contains("`loop`"), "{help}");
 }
 
-// --- §5.4 and §5.5: `for` and `loop` --------------------------------------
+// --- §5.4 and §5.5: the cursor loop and `loop` ----------------------------
 
+/// Row 99 wave 2 deleted `for` (#32): a `mut` cursor, then a `loop` whose first
+/// statement is `Some x = it.next () else break`, is folded by the parser into
+/// the node `for` built, and the `.into_iter ()` is the `for`'s own conversion.
 #[test]
-fn for_draws_from_its_source_with_in() {
+fn a_cursor_loop_folds_into_for() {
   assert_eq!(
-    body("  for x in xs\n    println! \\-> \"#{x}\"\n"),
+    body(
+      "  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"#{x}\"\n"
+    ),
     "for x in xs {\n    println!(\"{x}\");\n}"
   );
 }
 
-/// A range needs no special case: `1 .. 4` is an ordinary expression, and the
-/// receiver rule is what parenthesises it where `.` would bind tighter.
+/// A range needs no special case: `(1 .. 4).into_iter ()` drops its brackets
+/// with the conversion, and the source is the range again.
 #[test]
-fn for_over_a_range_needs_no_special_case() {
+fn a_cursor_loop_over_a_range_folds_into_for() {
   assert_eq!(
-    body("  for c in 1 .. 4\n    println! \\-> \"#{c}\"\n"),
+    body(
+      "  mut it = (1 .. 4).into_iter ()\n  loop\n    Some c = it.next () else break\n    println! \\-> \"#{c}\"\n"
+    ),
     "for c in 1..4 {\n    println!(\"{c}\");\n}"
+  );
+}
+
+/// A source that is already an iterator is the `for`'s source as written.
+#[test]
+fn a_cursor_over_an_iterator_keeps_its_source() {
+  assert_eq!(
+    body(
+      "  mut it = xs.iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"#{x}\"\n"
+    ),
+    "for x in xs.iter() {\n    println!(\"{x}\");\n}"
+  );
+}
+
+/// The fold removes the cursor's binding, so a cursor read anywhere else is
+/// not folded: the loop stays a `while let` over the binding, which is the
+/// program as written.
+#[test]
+fn a_cursor_read_after_the_loop_is_not_folded() {
+  assert_eq!(
+    body(
+      "  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"#{x}\"\n  it.count ()\n"
+    ),
+    "let mut it = xs.into_iter();\nwhile let Some(x) = it.next() {\n    println!(\"{x}\");\n}\nit.count();"
   );
 }
 
@@ -249,7 +280,10 @@ fn break_and_continue_emit_their_rust() {
 fn a_label_prefixes_any_loop() {
   for (vlt, want) in [
     ("'a loop\n    | !(c) =\n      break", "'a: while c {"),
-    ("'a for x in xs", "'a: for x in xs {"),
+    (
+      "mut it = xs.into_iter ()\n  'a loop\n    Some x = it.next () else break",
+      "'a: for x in xs {",
+    ),
     ("'a loop", "'a: loop {"),
   ] {
     let out = body(&format!("  {vlt}\n    break 'a\n"));
@@ -272,7 +306,9 @@ fn a_label_with_no_loop_is_an_error() {
 #[test]
 fn return_works_inside_a_loop() {
   assert_eq!(
-    body("  for d in 2 .. 20\n    | n % d == 0 =\n      return d\n"),
+    body(
+      "  mut it = (2 .. 20).into_iter ()\n  loop\n    Some d = it.next () else break\n    | n % d == 0 =\n      return d\n"
+    ),
     "for d in 2..20 {\n    if n % d == 0 {\n        return d;\n    }\n}"
   );
 }

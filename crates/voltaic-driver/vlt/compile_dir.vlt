@@ -115,7 +115,9 @@ instance Dir
     pid = std::process::id ()
     dir = (std::env::temp_dir ()).join (format! \-> "voltaic-vlt-in-#{tag}-#{pid}-#{n}")
     .expect "should create" $ std::fs::create_dir_all $ &dir
-    for name in names
+    mut it = names.into_iter ()
+    loop
+      Some name = it.next () else break
       .expect "should write" $ std::fs::write (dir.join name) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
     Dir dir
 
@@ -152,7 +154,9 @@ compile_dir_with src out reporter =
   mut compiled = Compiled::default ()
   mut diagnostics = Vec::new ()
 
-  for source in vlt_in src
+  mut it = (vlt_in src).into_iter ()
+  loop
+    Some source = it.next () else break
     label = source.file_name ().map_or_else String::new (\n -> n.to_string_lossy ().to_string ())
 
     | compile_file (&source) out (&store) (&fingerprint) is Ok outcome =

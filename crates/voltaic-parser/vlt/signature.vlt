@@ -226,7 +226,9 @@ signature_from spine bound span =
     message = format! \-> "the signature and the equation disagree about arity: #{detail}"
     return Err $ ParseError::r#with Code::ExpectedName message span
   mut params = Vec::new ()
-  for entry in (bound.iter ().zip arrow_types).enumerate ()
+  mut it = (bound.iter ().zip arrow_types).enumerate ()
+  loop
+    Some entry = it.next () else break
     i = entry.0
     row = entry.1
     binder = row.0
@@ -272,9 +274,13 @@ signature_from spine bound span =
 export(crate) lend_names : &mut Signature -> &[Clause] -> &[(usize, usize)] -> &Parser -> ()
 lend_names sig clauses ranges p =
   mut taken : Vec<String> = Vec::new ()
-  for i in 0..sig.params.len ()
+  mut it = (0..sig.params.len ()).into_iter ()
+  loop
+    Some i = it.next () else break
     mut chosen = format! \-> "__vlt_a#{i}"
-    for clause in clauses
+    mut it1 = clauses.into_iter ()
+    loop
+      Some clause = it1.next () else break
       | clause.patterns.get i is Some (Pattern::Binding ident) && lendable (&ident.text) i clauses ranges p && !taken.contains (&ident.text) =
         chosen := ident.text.clone ()
         break
@@ -295,7 +301,9 @@ export(crate) lendable : &str -> usize -> &[Clause] -> &[(usize, usize)] -> &Par
 lendable name i clauses ranges p =
   | name.chars ().next ().is_some_and char::is_uppercase =
     return false
-  for pair in clauses.iter ().zip (ranges.iter ())
+  mut it = clauses.iter ().zip (ranges.iter ())
+  loop
+    Some pair = it.next () else break
     clause = pair.0
     range = pair.1
     binds =
@@ -310,7 +318,9 @@ lendable name i clauses ranges p =
 export(crate) signature_unsigned : &[Pattern] -> Span -> Signature
 signature_unsigned bound span =
   mut params = Vec::new ()
-  for entry in bound.iter ().enumerate ()
+  mut it = bound.iter ().enumerate ()
+  loop
+    Some entry = it.next () else break
     i = entry.0
     binder = entry.1
     lends_its_name =
@@ -494,7 +504,9 @@ export(crate) type_vars : &[&str] -> Vec<String>
 type_vars types =
   mut lifetimes : Vec<String> = Vec::new ()
   mut vars : Vec<String> = Vec::new ()
-  for text in types
+  mut it = types.into_iter ()
+  loop
+    Some text = it.next () else break
     chars : Vec<char> = text.chars ().collect ()
     mut i = 0
     n = chars.len ()

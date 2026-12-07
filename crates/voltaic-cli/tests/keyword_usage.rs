@@ -170,7 +170,7 @@ fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
   assert!(
     spellings.len() > 40,
-    "the set is 43 and shrinking toward eleven; parsed only {} spellings, so \
+    "the set is 41 and shrinking toward eleven; parsed only {} spellings, so \
      the textual read has stopped working",
     spellings.len()
   );

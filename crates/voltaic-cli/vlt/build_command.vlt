@@ -142,7 +142,9 @@ test "rejects a dangling output flag"
 test "accepts the plain flag before or after the input"
   before = ["--plain".to_string (), "a.vlt".to_string ()]
   after = ["a.vlt".to_string (), "--plain".to_string ()]
-  for args in [before, after]
+  mut it = [before, after].into_iter ()
+  loop
+    Some args = it.next () else break
     parsed = .expect "should parse" $ parse_build_args $ &args
     assert! \-> parsed.plain
     assert_eq! \-> parsed.input.to_str () \-> Some "a.vlt"

@@ -71,7 +71,9 @@ sole_body decl =
 declared : &FnDecl -> Vec<(String, String)>
 declared decl =
   mut found : Vec<(String, String)> = Vec::new ()
-  for param in &decl.sig.params
+  mut it = (&decl.sig.params).into_iter ()
+  loop
+    Some param = it.next () else break
     | &param.ty is Some ty =
       found.push (param.name.text.clone (), ty.text.clone ())
     | &param.ty is None =
@@ -93,7 +95,9 @@ receiver_owner name scope =
 parameters : &FnDecl -> &Scope -> Result<String, String>
 parameters decl scope =
   mut out = String::new ()
-  for param in &decl.sig.params
+  mut it = (&decl.sig.params).into_iter ()
+  loop
+    Some param = it.next () else break
     name = &param.name.text
     | &param.ty is Some ty =
       shown = (lean_type (&ty.text) scope)?

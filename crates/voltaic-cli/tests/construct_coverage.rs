@@ -1047,8 +1047,13 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "for",
-    spelling: "`for c in 1 .. 4`",
-    witness: Witness::Toks(&["for", "«id»", "in"]),
+    // Row 99 wave 2 deleted the keyword (Industrial/voltaic#32): Rust's `for`
+    // is a `loop` over a cursor, which the parser folds back. The witness is
+    // the loop's first statement, the step that leaves.
+    spelling: "`mut it = (1 .. 4).into_iter ()` / `loop` / `Some c = it.next () else break`",
+    witness: Witness::Toks(&[
+      "Some", "«id»", "=", "«id»", ".", "next", "(", ")", "else", "break",
+    ]),
   },
   Covers {
     row: "break, continue, with value",

@@ -59,7 +59,9 @@ render_map map =
 escape_path : &str -> String
 escape_path path =
   mut out = String::with_capacity $ path.len ()
-  for ch in path.chars ()
+  mut it = path.chars ()
+  loop
+    Some ch = it.next () else break
     | ch is '\\' =
       out.push_str "\\\\"
     | ch is '\n' =
@@ -112,7 +114,9 @@ parse_map text =
     | _ =
       ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
   mut origins : Vec<Option<Origin>> = Vec::new ()
-  for line in lines
+  mut it = lines.into_iter ()
+  loop
+    Some line = it.next () else break
     | line.is_empty () =
       continue
     fields : Vec<&str> = (line.split ' ').collect ()

@@ -1,6 +1,8 @@
 in_for : Vec<String> -> ()
 in_for paths =
-  for path in paths.iter ()
+  mut it = paths.iter ()
+  loop
+    Some path = it.next () else break
     println! \-> "#{path}"
   ()
 
@@ -50,7 +52,9 @@ in_lambda names = (names.iter ().filter (\n -> (std::fs::read_to_string n).is_ok
 
 breaks_out : Vec<u64> -> u64
 breaks_out xs =
-  for x in xs.iter ()
+  mut it = xs.iter ()
+  loop
+    Some x = it.next () else break
     | *x == 3 =
       break
   0

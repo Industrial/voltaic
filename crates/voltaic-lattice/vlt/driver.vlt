@@ -52,7 +52,9 @@ solve_with store known =
     before = subst.len ()
     failures := Vec::new ()
     deferred := Vec::new ()
-    for pair in store.all ().iter ().enumerate ()
+    mut it = store.all ().iter ().enumerate ()
+    loop
+      Some pair = it.next () else break
       apply pair.0 pair.1 known settle (&mut subst) (&mut failures) (&mut deferred)
     | subst.len () != before =
       changed := true
@@ -71,7 +73,9 @@ solve_with store known =
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation>
 grounded store subst =
   mut found = Vec::new ()
-  for site in store.sites ()
+  mut it = store.sites ().into_iter ()
+  loop
+    Some site = it.next () else break
     resolved = crate::instantiation::Instantiation::at site.span (subst.resolve (&site.constructor))
     | resolved.is_ground () =
       found.push resolved
@@ -231,7 +235,9 @@ is_tuple t =
 
 export receiver_owner : &Store -> &Outcome -> Span -> Option<String>
 receiver_owner store outcome at =
-  for c in store.all ()
+  mut it = store.all ().into_iter ()
+  loop
+    Some c = it.next () else break
     | &c.obligation is Obligation::Member { recv, .. } && c.provenance.span == at =
       return owner_of $ &outcome.resolved recv
   None
@@ -263,7 +269,9 @@ is_contradiction store failure =
 export arrow_of : &[Ty] -> &Ty -> Ty
 arrow_of args result =
   mut built = result.clone ()
-  for a in args.iter ().rev ()
+  mut it = args.iter ().rev ()
+  loop
+    Some a = it.next () else break
     built := Ty::arrow (a.clone ()) built
   built
 
@@ -481,7 +489,9 @@ test "a genuine ground conflict is reported as a contradiction"
 test "the driver never exceeds its round bound"
   mut s = Store::new ()
   mut previous = s.fresh_hole ()
-  for _step in 0..64
+  mut it = (0..64).into_iter ()
+  loop
+    Some _step = it.next () else break
     next = s.fresh_hole ()
     s.require (Obligation::Unify {
       left = previous.clone (),

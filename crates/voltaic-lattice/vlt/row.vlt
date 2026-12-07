@@ -36,7 +36,9 @@ Row::variable held =
 export Row::from_effects : Vec<Effect> -> Self
 Row::from_effects every =
   mut effects = BTreeSet::new ()
-  for e in every
+  mut it = every.into_iter ()
+  loop
+    Some e = it.next () else break
     effects.insert e
   Row {
     effects,
@@ -61,17 +63,23 @@ variables (self Row) = self.variables.iter ().collect ()
 export labels : &self -> Vec<String>
 labels (self Row) =
   mut shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec<String>
-  for v in self.variables.iter ()
+  mut it = self.variables.iter ()
+  loop
+    Some v = it.next () else break
     shown.push (v.to_string ())
   shown
 
 export join : &Row -> &self -> Row
 join other (self Row) =
   mut effects = self.effects.clone ()
-  for e in other.effects.iter ()
+  mut it = other.effects.iter ()
+  loop
+    Some e = it.next () else break
     effects.insert (e.clone ())
   mut variables = self.variables.clone ()
-  for v in other.variables.iter ()
+  mut it = other.variables.iter ()
+  loop
+    Some v = it.next () else break
     variables.insert (v.clone ())
   Row {
     effects,
@@ -93,7 +101,9 @@ without effect (self Row) =
 export discharge_fallible : &self -> Row
 discharge_fallible (self Row) =
   mut effects = BTreeSet::new ()
-  for e in self.effects.iter ()
+  mut it = self.effects.iter ()
+  loop
+    Some e = it.next () else break
     | !e.is_fallible () =
       effects.insert (e.clone ())
   Row {
@@ -107,7 +117,9 @@ instantiated owner arguments (self Row) =
     effects = self.effects.clone (),
     variables = BTreeSet::new (),
   }
-  for v in self.variables.iter ()
+  mut it = self.variables.iter ()
+  loop
+    Some v = it.next () else break
     | v.owner != owner =
       found.variables.insert (v.clone ())
       continue

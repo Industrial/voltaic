@@ -15,15 +15,21 @@ export data ModeConflict {
 export mode_conflicts : &Program -> &[Inferred] -> Vec<ModeConflict>
 mode_conflicts program definitions =
   mut found = Vec::new ()
-  for item in program.items.iter ()
-    for f in crate::raise::methods_of item
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    mut it1 = (crate::raise::methods_of item).into_iter ()
+    loop
+      Some f = it1.next () else break
       found.extend (conflicts_in f definitions)
   found
 
 conflicts_in : &FnDecl -> &[Inferred] -> Vec<ModeConflict>
 conflicts_in f definitions =
   mut found = Vec::new ()
-  for p in f.sig.params.iter ()
+  mut it = f.sig.params.iter ()
+  loop
+    Some p = it.next () else break
     Some written = written_pin p else continue
     | written != Mode::Shared =
       continue
@@ -54,19 +60,27 @@ pin_span f p =
 
 mutated_at : &FnDecl -> &str -> &[Inferred] -> Option<Span>
 mutated_at f binder definitions =
-  for demand in crate::infer_mode::demands_of $ f.clauses.as_slice ()
+  mut it = (crate::infer_mode::demands_of $ f.clauses.as_slice ()).into_iter ()
+  loop
+    Some demand = it.next () else break
     | demand.name == binder && demand.mode == Mode::Unique =
       return Some demand.span
-  for call in crate::infer_mode::calls_on $ f.clauses.as_slice ()
+  mut it = (crate::infer_mode::calls_on $ f.clauses.as_slice ()).into_iter ()
+  loop
+    Some call = it.next () else break
     | call.1 == binder && receiver_of definitions (&call.0) == Some Mode::Unique =
       return Some call.2
   None
 
 receiver_of : &[Inferred] -> &str -> Option<Mode>
 receiver_of definitions name =
-  for definition in definitions.iter ()
+  mut it = definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.name == name =
-      for pair in definition.modes.iter ()
+      mut it1 = definition.modes.iter ()
+      loop
+        Some pair = it1.next () else break
         | pair.0 == "self" =
           return Some pair.1
   None

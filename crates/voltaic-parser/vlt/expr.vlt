@@ -318,7 +318,9 @@ prefix p =
     span = p.peek_span ()
     p.advance ()
     mut interpolates = false
-    for part in &parts
+    mut it = (&parts).into_iter ()
+    loop
+      Some part = it.next () else break
       | part is StrPart::Interp { .. } =
         interpolates := true
       | _ =
@@ -328,7 +330,9 @@ prefix p =
 
     | raw.starts_with "\"\"\"" =
       mut joined = String::new ()
-      for part in &parts
+      mut it = (&parts).into_iter ()
+      loop
+        Some part = it.next () else break
         | part is StrPart::Text text =
           joined.push_str (text.as_str ())
         | part is StrPart::Interp { .. } =

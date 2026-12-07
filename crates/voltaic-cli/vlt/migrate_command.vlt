@@ -31,7 +31,9 @@ migrate_command args =
   mut written = 0
   mut refused : Vec<String> = Vec::new ()
   mut checklist = String::new ()
-  for path in files.iter ()
+  mut it = files.iter ()
+  loop
+    Some path = it.next () else break
     shown = path.display ().to_string ()
     source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
     verdict = classify_code $ &source
@@ -71,7 +73,9 @@ export(crate) checked : &Path -> &Verdict -> String
 checked path verdict =
   shown = path.display ().to_string ()
   mut out = String::new ()
-  for finding in verdict.findings.iter ()
+  mut it = verdict.findings.iter ()
+  loop
+    Some finding = it.next () else break
     | finding.kind == Class::Auto =
       continue
     line = finding.line
@@ -86,7 +90,9 @@ report path verdict =
   shown = path.display ().to_string ()
   kind = verdict.kind
   println! \-> "#{shown}: #{kind}"
-  for finding in verdict.findings.iter ()
+  mut it = verdict.findings.iter ()
+  loop
+    Some finding = it.next () else break
     | finding.kind == Class::Auto =
       continue
     line = finding.line
@@ -131,7 +137,9 @@ unheader_files : &[PathBuf] -> bool -> Result<(), String>
 unheader_files files dry_run =
   mut written = 0
   mut refused : Vec<String> = Vec::new ()
-  for path in files
+  mut it = files.into_iter ()
+  loop
+    Some path = it.next () else break
     shown = path.display ().to_string ()
     | unheader_one path dry_run is Ok changed =
       | changed =
@@ -155,7 +163,9 @@ unheader_one path dry_run =
   program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> unreadable path (&source) (&failure)))?
   upstream = voltaic_driver::upstream_requirements (&program) path
   found = voltaic_driver::unheader (&program) (&upstream)
-  for held in found.1.iter ()
+  mut it = found.1.iter ()
+  loop
+    Some held = it.next () else break
     line = 1 + (source[0..held.span.0].matches '\n').count ()
     println! \-> "#{shown}:#{line}: kept the `#{held.target}` header: #{held.reason}"
   | found.0.is_empty () =
@@ -183,7 +193,9 @@ export(crate) spliced : &str -> &[voltaic_driver::Spread] -> String
 spliced source spreads =
   mut out = String::new ()
   mut from = 0
-  for spread in spreads
+  mut it = spreads.into_iter ()
+  loop
+    Some spread = it.next () else break
     start = spread.span.0
     column = start - (source[0..start].rfind '\n').map_or 0 (\at -> at + 1)
     end = block_end source start spread.span.1 column
@@ -243,7 +255,9 @@ compared path original migrated =
 regrouped : &str -> Vec<String>
 regrouped text =
   mut kept : Vec<String> = Vec::new ()
-  for line in text.lines ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
     | line.trim ().is_empty () || line.trim_start ().starts_with "//" || line == "}" || line.starts_with "impl " && line.ends_with '{' =
       continue
     kept.push (line.to_string ())
@@ -318,7 +332,9 @@ recorded_gate path migrated =
 
 export(crate) recorded_beside : &Path -> Option<PathBuf>
 recorded_beside path =
-  for extension in ["xrs", "vrs"]
+  mut it = ["xrs", "vrs"].into_iter ()
+  loop
+    Some extension = it.next () else break
     candidate = path.with_extension extension
     | candidate.is_file () =
       return Some candidate
@@ -337,7 +353,9 @@ replace target text =
 export(crate) sources : &[PathBuf] -> Result<Vec<PathBuf>, String>
 sources inputs =
   mut found = Vec::new ()
-  for input in inputs
+  mut it = inputs.into_iter ()
+  loop
+    Some input = it.next () else break
     | input.is_dir () =
       (walk_into input (&mut found))?
       continue
@@ -350,7 +368,9 @@ walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String>
 walk_into dir found =
   shown = dir.display ().to_string ()
   entries = ((std::fs::read_dir dir).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  for entry in entries.filter_map Result::ok
+  mut it = entries.filter_map Result::ok
+  loop
+    Some entry = it.next () else break
     path = entry.path ()
     hidden = path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.')
     | hidden =
@@ -383,7 +403,9 @@ parse_migrate_args args =
   mut wants_review = false
   mut headers = false
 
-  for arg in args
+  mut it = args.into_iter ()
+  loop
+    Some arg = it.next () else break
     | wants_review =
       review := Some $ PathBuf::from arg
       wants_review := false

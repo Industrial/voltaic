@@ -37,7 +37,9 @@ headers program upstream =
 headers_in : &[Item] -> Vec<Known> -> &mut Vec<(Span, Header)> -> ()
 headers_in items known found =
   mut classes = known
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Class c =
       classes.push (requirements_of c)
     | item is Item::Module m =
@@ -52,7 +54,9 @@ headers_in items known found =
 unheader_items : &[Item] -> Vec<Known> -> &mut Vec<Spread> -> &mut Vec<Kept> -> ()
 unheader_items items known spreads kept =
   mut classes = known
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Class c =
       classes.push (requirements_of c)
     | item is Item::Module m =
@@ -100,7 +104,9 @@ header_of block classes =
   | !block.target.args.is_empty () && !received =
     return Header::Stuck $ String::from "no member takes `self`, so no receiver can carry the target's arguments"
   owned = block.target.head.text.chars ().next ().is_some_and char::is_uppercase
-  for member in block.members.iter ()
+  mut it = block.members.iter ()
+  loop
+    Some member = it.next () else break
     name = member_name member
     | attaching_class classes (&name) != wanted =
       return Header::Stuck $ format! \-> "`#{name}` would attach to a different impl without the header"
@@ -152,7 +158,9 @@ spread block =
   head = block.target.head.clone ()
   shown = receiver_type $ &block.target
   mut out = Vec::new ()
-  for member in block.members
+  mut it = block.members.into_iter ()
+  loop
+    Some member = it.next () else break
     out.extend (item_of member (&head) (&shown))
   out
 
@@ -188,7 +196,9 @@ unheaded : FnDecl -> &Ident -> &str -> FnDecl
 unheaded f head shown =
   mut decl = f
   Some at = self_at $ &decl else return owned_by decl head
-  for clause in decl.clauses.iter_mut ()
+  mut it = decl.clauses.iter_mut ()
+  loop
+    Some clause = it.next () else break
     Some slot = clause.patterns.get_mut at else continue
     Some binder = bound_self slot else continue
     *slot := Pattern::Receiver {

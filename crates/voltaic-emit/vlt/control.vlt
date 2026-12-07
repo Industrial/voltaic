@@ -74,7 +74,9 @@ emit_ladder rows indent =
   arm_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
   mut out = String::new ()
-  for pair in rows.iter ().enumerate ()
+  mut it = rows.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     i = pair.0
     row = pair.1
     | (&row.condition, i) is (Some cond, 0) =
@@ -99,7 +101,9 @@ emit_case scrutinee arms indent =
   close_pad = " ".repeat indent
   head = emit_expr (unparen scrutinee) indent
   mut out = format! \-> "match #{head} {\n"
-  for arm in arms
+  mut it = arms.into_iter ()
+  loop
+    Some arm = it.next () else break
     | !arm.leading.is_empty () =
       mut inner = Sink::new ""
       emit_trivia (&mut inner) (&arm.leading) (indent + RUST_INDENT)
@@ -191,7 +195,9 @@ condition_head keyword condition indent =
     return format! \-> "#{keyword} #{joined} {\n"
   inner = " ".repeat (indent + RUST_INDENT)
   mut out = format! \-> "#{keyword} "
-  for pair in condition.operands.iter ().enumerate ()
+  mut it = condition.operands.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     i = pair.0
     operand = pair.1
     | i > 0 =
@@ -450,7 +456,9 @@ emit_guards out guards indent tail joinable =
     out.push_str (&one_line)
     out.push '\n'
     return ()
-  for pair in guards.iter ().enumerate ()
+  mut it = guards.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     i = pair.0
     row = pair.1
     | (&row.condition, i) is (Some cond, 0) =

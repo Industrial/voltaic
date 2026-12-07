@@ -894,7 +894,6 @@ module.exports = grammar({
 				$.binding,
 				$.assignment,
 				$.ladder_statement,
-				$.for_statement,
 				$.loop_statement,
 				$.break_statement,
 				$.continue_statement,
@@ -1032,16 +1031,6 @@ module.exports = grammar({
 		// compiler; blank lines are layout here, so two ladders separated by
 		// one read as one node, which only a highlighter sees.
 		ladder_statement: ($) => repeat1($.guard),
-
-		for_statement: ($) =>
-			seq(
-				optional($.label),
-				"for",
-				field("binder", $.identifier),
-				"in",
-				field("source", $._expression),
-				$.statement_block,
-			),
 
 		loop_statement: ($) => seq(optional($.label), "loop", $.statement_block),
 

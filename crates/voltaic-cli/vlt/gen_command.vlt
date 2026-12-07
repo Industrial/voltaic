@@ -36,7 +36,9 @@ parse_gen_args args =
   mut check = false
   mut rustfmt = false
   mut plain = false
-  for arg in args
+  mut it = args.into_iter ()
+  loop
+    Some arg = it.next () else break
     | arg.as_str () is "--workspace" =
       workspace := true
     | arg.as_str () is "--check" =
@@ -78,19 +80,29 @@ gen_command args =
   planned = (jobs $ &parsed)?
   mut tally = Tally::default ()
 
-  for job in &planned
-    for rel in voltaic_driver::vlt_tree $ &job.src
+  mut it = (&planned).into_iter ()
+  loop
+    Some job = it.next () else break
+    mut it1 = (voltaic_driver::vlt_tree $ &job.src).into_iter ()
+    loop
+      Some rel = it1.next () else break
       source = job.src.join rel
       sidecar = (built $ &source)?
       text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) (&source)
       (settle (&sidecar_path (&source)) (&text) parsed.check (&mut tally))?
-    for stale in voltaic_driver::orphan_sidecars $ &job.src
+    mut it1 = (voltaic_driver::orphan_sidecars $ &job.src).into_iter ()
+    loop
+      Some stale = it1.next () else break
       (sweep (&job.src) (&stale) parsed.check (&mut tally))?
 
   mut diagnostics = Vec::new ()
   mut warnings = Vec::new ()
-  for job in &planned
-    for rel in voltaic_driver::vlt_tree $ &job.src
+  mut it = (&planned).into_iter ()
+  loop
+    Some job = it.next () else break
+    mut it1 = (voltaic_driver::vlt_tree $ &job.src).into_iter ()
+    loop
+      Some rel = it1.next () else break
       source = job.src.join (&rel)
       target = job.out.join (rel.with_extension "rs")
       | job.src == job.out && target.is_file () && !(map_beside $ &target).is_file () =
@@ -110,8 +122,12 @@ gen_command args =
   | !diagnostics.is_empty () =
     return Err $ voltaic_diag::render (&diagnostics) parsed.plain
 
-  for job in &planned
-    for stale in voltaic_driver::orphans (&job.src) (&job.out)
+  mut it = (&planned).into_iter ()
+  loop
+    Some job = it.next () else break
+    mut it1 = (voltaic_driver::orphans (&job.src) (&job.out)).into_iter ()
+    loop
+      Some stale = it1.next () else break
       (sweep (&job.out) (&stale) parsed.check (&mut tally))?
 
   summary tally parsed.check
@@ -150,7 +166,9 @@ workspace_jobs root =
   mut crates : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
   crates.sort ()
   mut planned = Vec::new ()
-  for dir in crates
+  mut it = crates.into_iter ()
+  loop
+    Some dir = it.next () else break
     vlt = dir.join "vlt"
     | vlt.is_dir () =
       planned.push (Job {
