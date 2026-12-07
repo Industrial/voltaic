@@ -426,6 +426,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`voltaic sig --require-signatures` suggests a signature that builds**
+  (Industrial/voltaic#222, found by #220). The `write  name : …` line printed
+  the full judgement, `τ ! ε @ μ`. There is no surface for a written mode or
+  row, so pasting it emitted `@ N OWNED` into the Rust signature. It now
+  prints the type alone, and a method's receiver is spelled the way it is
+  borrowed (`&self -> f64`, not `Point -> f64`, which would emit
+  `self: Point`). The type comes from `voltaic_lattice::signature_of`, which
+  the language server's write-signature action can share. A type that still
+  has a hole (`?N`) gets no suggestion, and the refusal explains why.
+  `require_signatures.rs` pastes each suggested line into
+  `tests/require_signatures/suggested.vlt`, then checks that the result passes
+  `voltaic check` and the demand and emits byte-identical `.vrs`. How a
+  written `@ mode` should behave is still #29 Q3.
+
 - **Every committed `.vlt.sig` is gated, not only the compiler crates'**
   (Industrial/voltaic#218). `sidecars_current.rs` walked only the
   `seed/GENERATION` crates' `vlt/`, so the five fixture sidecars under

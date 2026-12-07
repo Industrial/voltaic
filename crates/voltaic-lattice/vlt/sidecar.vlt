@@ -1,4 +1,5 @@
 import crate::generate::Report
+import crate::ty::Ty
 import std::fmt::{Display, Formatter, Result}
 
 export const HEADER : &str = "# voltaic 2 signature sidecar — generated, do not edit"
@@ -94,6 +95,16 @@ judgement_of definition outcome =
     shown.push_str (&format! \-> " @ #{(.join ", " (.as_slice every))}")
   shown
 
+export signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String>
+signature_of definition outcome =
+  typed = definition.judged outcome
+  if !typed.holes ().is_empty ()
+    return None
+  receiver = definition.modes.iter ().find (\m -> m.0 == "self")
+  if definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. }
+    return Some $ format! \-> "#{held.1.emits ()}self -> #{args[1]}"
+  Some $ typed.to_string ()
+
 export of_report : &Report -> &crate::driver::Outcome -> Sidecar
 of_report found outcome =
   mut rows = Vec::new ()
@@ -186,6 +197,7 @@ compare before after =
 export data Unwritten {
   export name String,
   export inferred String,
+  export signature Option<String>,
   export span voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -198,6 +210,7 @@ unwritten found outcome =
       missing.push (Unwritten {
         name = definition.name.clone (),
         inferred = judgement_of definition outcome,
+        signature = signature_of definition outcome,
         span = definition.span,
       })
   missing
@@ -227,6 +240,7 @@ test "the report names the inferred judgement, so the fix can be pasted"
   assert_eq! \-> missing.len () \-> 1
   assert_eq! \-> missing[0].name \-> "applied"
   assert_eq! \-> missing[0].inferred \-> "u64 -> u64 @ n owned" \-> "inferred from the call alone"
+  assert_eq! \-> missing[0].signature \-> Some $ "u64 -> u64".to_string () \-> "a written mode has no surface, so the pasted fix is the type alone"
 
 test "a field access on an unannotated binder does not determine the receiver"
   program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nexport across p = p.x\n").expect "should parse"
@@ -234,6 +248,15 @@ test "a field access on an unannotated binder does not determine the receiver"
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
   assert! \-> missing[0].inferred.contains "?" \-> "rustc cannot infer this either; the signature is load-bearing"
+  assert_eq! \-> missing[0].signature \-> None \-> "a hole has no Rust spelling, so there is no line to paste"
+
+test "a method's suggested signature spells its receiver the way it is borrowed"
+  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\n\ninstance Point\n  export depth self = self.x\n").expect "should parse"
+  found = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  missing = unwritten (&found) (&outcome)
+  assert_eq! \-> missing.len () \-> 1
+  assert_eq! \-> missing[0].signature \-> Some $ "&self -> f64".to_string () \-> "the owner by value would emit `self: Point`, which consumes the receiver"
 
 test "an unsigned private definition is not reported"
   program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross p = p.x\n").expect "should parse"
@@ -257,9 +280,11 @@ test "the report would name the inferred judgement, so the fix can be pasted"
   shown = Unwritten {
     name = "across".to_string (),
     inferred = "&Point -> f64 @ p shared".to_string (),
+    signature = Some $ "&Point -> f64".to_string (),
     span = (0, 6),
   }
   assert_eq! \-> shown.inferred \-> "&Point -> f64 @ p shared"
+  assert_eq! \-> shown.signature \-> Some $ "&Point -> f64".to_string ()
 
 test "a rendered sidecar starts with the header and nothing else when empty"
   shown = render_sidecar $ &Sidecar::new ()

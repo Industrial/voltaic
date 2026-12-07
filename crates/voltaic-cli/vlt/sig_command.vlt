@@ -176,7 +176,11 @@ require_one input =
   for one in missing.iter ()
     at = voltaic_diag::line_col (&source) one.span.0
     eprintln! \-> "#{shown}:#{at.0}:#{at.1}: `#{one.name}` is published with no written signature"
-    eprintln! \-> "  write  #{one.name} : #{one.inferred}"
+    if &one.signature is Some written
+      eprintln! \-> "  write  #{one.name} : #{written}"
+    else
+      eprintln! \-> "  inferred  #{one.name} : #{one.inferred}"
+      eprintln! \-> "  no signature to suggest: the type still has holes, which have no Rust spelling"
   Ok $ missing.len ()
 
 semver : &PathBuf -> &PathBuf -> Result<(), String>
