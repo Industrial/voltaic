@@ -228,9 +228,9 @@ fn reparse(text: &str, context: &str) -> Option<(Stmt, String)> {
   // The trailing `()` is plan 55 §1.6's unit tail: the probe's return type is
   // `()`, so an indented body needs one and the statement under test stays
   // first either way. The tail form needs none — §1.6's rule is about a block.
-  let indented = format!("{prelude}__vlt_probe : ()\n__vlt_probe =\n{text}\n  ()\n");
+  let indented = format!("{prelude}fmt_probe : ()\nfmt_probe =\n{text}\n  ()\n");
   let tail = format!(
-    "{prelude}__vlt_probe : ()\n__vlt_probe = {}\n",
+    "{prelude}fmt_probe : ()\nfmt_probe = {}\n",
     text.trim_start()
   );
   for whole in [indented, tail] {
