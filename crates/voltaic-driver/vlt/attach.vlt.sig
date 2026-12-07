@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut block + mut blocks + mut decl + mut existing + mut head + mut param + panic @ program shared, upstream owned
+attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + panic @ program shared, upstream owned
 published : &[Requirement] -> Vec<Known> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut block + mut blocks + mut decl + mut existing + mut head + mut param + panic @ items shared, known shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + panic @ items shared, known shared
 unbind_target_vars : &mut InstanceDecl -> () @ block shared
 member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param @ f shared, classes shared, items shared
 place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> () ! mut block + mut blocks + mut existing @ items shared, blocks unique, classes shared, placed shared
@@ -17,6 +17,11 @@ as_member : &mut FnDecl -> usize -> () ! mut ? + mut param @ decl shared, at sha
 rename_receivers : &mut FnDecl -> &[String] -> () @ decl shared, binders shared
 rename_site : &mut Expr -> &Rename -> () ! mut id @ e shared, rename shared
 instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl @ class_name shared, target owned, span owned, member shared
+split_receivers : FnDecl -> Vec<FnDecl> ! mut bare + mut group + mut groups + mut held + mut last + mut param @ f shared
+group_starts : &FnDecl -> Vec<usize> ! mut held @ f shared
+unled : Clause -> Clause ! mut bare @ clause shared
+receiver_key : &Clause -> Option<String> ! none @ clause shared
+rename_params : &mut FnDecl -> &Clause -> () ! mut param @ decl shared, clause shared
 Rename.binder field
 Rename.shadowed field
 Attached.at field

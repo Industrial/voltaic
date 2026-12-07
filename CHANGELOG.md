@@ -37,6 +37,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `async fn … -> X` (from `impl Future<Output = X>`), a template copy at `Future` is an
   `async fn` over `impl Future` parameters, and a `do` anywhere else is an `async move`
   block. `Future` is the second trait special case beside `Iterator`.
+- **`voltaic migrate --headers` removes the `instance` header** (Industrial/voltaic#31,
+  plan 98). Every block for a class declared in Voltaic, and every inherent block,
+  becomes receiver equations, `Type::name` members and owned constants and types;
+  foreign traits, `* -> *` and multi-parameter classes, `unsafe`, constrained and
+  attributed blocks keep their header. The rest of the file is left byte for byte
+  (docs/MIGRATION.md §1.2).
+- **Adjacent equations for different receivers split** (Industrial/voltaic#31).
+  `area (self Square) = …` directly above `area (self Circle) = …` used to parse as one
+  two-clause function in the first impl; each now goes to its own.
+- **A receiver of a primitive type**, `describe (self u8) = …` (Industrial/voltaic#31).
+- **tree-sitter reads the plan 98 forms** (Industrial/voltaic#31): receiver patterns
+  with type arguments or `impl`, `Type::name` signatures and equations, and the owner of
+  a `const` or `type`.
 - **Associated functions spelled the way they are called** (Industrial/voltaic#31,
   plan 98, owner decision Q10). A member that takes no `self` is defined as
   `Type::name args = …`, for example `Sidecar::new : Self` then

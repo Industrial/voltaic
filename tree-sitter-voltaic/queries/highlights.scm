@@ -28,7 +28,7 @@
   "mut" "move" "or" "fn"
   "infix" "infixl" "infixr"
   "over"
-  "rust" "unsafe" "extern" "union"
+  "rust" "unsafe" "extern" "union" "impl"
 ] @keyword
 
 ; `do` — reserved, and the production of no rule, so it is a node of its own.

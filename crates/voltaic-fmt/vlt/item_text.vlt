@@ -303,7 +303,7 @@ fn_text decl indent source =
   mut lines : Vec<String> = Vec::new ()
   mut vis = visibility_text $ &decl.visibility
   if signature_line decl source is Some signature
-    lines.push signature
+    lines.push (owned_signature decl signature)
     vis := String::new ()
   named = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
   for clause in &decl.clauses
@@ -312,6 +312,18 @@ fn_text decl indent source =
     lines.push (format! \-> "#{vis}#{(clause_text clause (&named) indent source)}")
     vis := String::new ()
   lines.join (&format! \-> "\n#{pad}")
+
+export(crate) owned_signature : &FnDecl -> String -> String
+owned_signature decl signature =
+  Some owner = &decl.owner else return signature
+  named = format! \-> "#{owner.text}::#{decl.name.text}"
+  if signature.contains (&named)
+    return signature
+  bare = format! \-> "#{decl.name.text} :"
+  Some at = signature.find (&bare) else return signature
+  before = &signature[0..at]
+  after = &signature[at..signature.len ()]
+  format! \-> "#{before}#{owner.text}::#{after}"
 
 export(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =

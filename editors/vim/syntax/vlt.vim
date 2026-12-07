@@ -58,7 +58,7 @@ syn keyword vltKeyword      errors test const static deriving from as where give
 syn keyword vltKeyword      if else for in loop
 syn keyword vltKeyword      break continue return is with case of
 syn keyword vltKeyword      do async try catch mut move or fn
-syn keyword vltKeyword      rust unsafe extern union
+syn keyword vltKeyword      rust unsafe extern union impl
 syn keyword vltKeyword      export
 
 " A type is any `UpperCamel` name; a syntax file carries no type information, so it
