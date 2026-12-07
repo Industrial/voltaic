@@ -42,7 +42,12 @@ instance Sidecar
 export data Change
   = Added String
   | Removed String
-  | Altered {
+  | Widened {
+    name String,
+    before String,
+    after String,
+  }
+  | Narrowed {
     name String,
     before String,
     after String,
@@ -56,7 +61,9 @@ instance Change
       false
     Change::Removed _ ->
       true
-    Change::Altered { .. } ->
+    Change::Widened { .. } ->
+      false
+    Change::Narrowed { .. } ->
       true
 
   export name : &self -> &str
@@ -65,7 +72,9 @@ instance Change
       n
     Change::Removed n ->
       n
-    Change::Altered { name, .. } ->
+    Change::Widened { name, .. } ->
+      name
+    Change::Narrowed { name, .. } ->
       name
 
 instance Display Change
@@ -75,8 +84,69 @@ instance Display Change
       write! \-> f \-> "added    #{n}"
     Change::Removed n ->
       write! \-> f \-> "removed  #{n}"
-    Change::Altered { name, before, after, .. } ->
-      write! \-> f \-> "altered  #{name}\n  was #{before}\n  now #{after}"
+    Change::Widened { name, before, after, .. } ->
+      write! \-> f \-> "widened  #{name}\n  was #{before}\n  now #{after}"
+    Change::Narrowed { name, before, after, .. } ->
+      write! \-> f \-> "narrowed #{name}\n  was #{before}\n  now #{after}"
+
+export data Judgement {
+  export ty String,
+  export row Vec<String>,
+  export modes Vec<(String, String)>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+instance Judgement
+  export read : &str -> Self
+  read text =
+    mut head = text.trim ()
+    mut modes : Vec<(String, String)> = Vec::new ()
+    if head.split_once " @ " is Some halves
+      head := halves.0
+      for part in halves.1.split ", "
+        if part.trim ().rsplit_once ' ' is Some pair
+          modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
+    mut ty = head.trim ().to_string ()
+    mut row : Vec<String> = Vec::new ()
+    if head.split_once " ! " is Some halves
+      ty := halves.0.trim ().to_string ()
+      effects = halves.1.split " + "
+      row := (effects.map (\e -> e.trim ().to_string ())).collect ()
+    Judgement {
+      ty,
+      row,
+      modes,
+    }
+
+mode_rank : &str -> u8
+mode_rank label = case label of
+  "shared" ->
+    0
+  "unique" ->
+    1
+  "owned" ->
+    2
+  _ ->
+    3
+
+export narrows : &str -> &str -> bool
+narrows before after =
+  was = Judgement::read before
+  now = Judgement::read after
+  if was.ty != now.ty
+    return true
+  if now.row.iter ().any (\e -> !was.row.contains e)
+    return true
+  if was.modes.len () != now.modes.len ()
+    return true
+  for entry in now.modes.iter ()
+    case was.modes.iter ().find (\m -> m.0 == entry.0) of
+      None ->
+        return true
+      Some held ->
+        if mode_rank (&entry.1) > mode_rank (&held.1)
+          return true
+  false
 
 instance Sidecar
   export member : &str -> &str -> &self -> Option<&Member>
@@ -183,11 +253,18 @@ compare before after =
         found.push (Change::Removed $ row.name.clone ())
       Some now ->
         if now.judgement != row.judgement
-          found.push (Change::Altered {
-            name = row.name.clone (),
-            before = row.judgement.clone (),
-            after = now.judgement.clone (),
-          })
+          if narrows (&row.judgement) (&now.judgement)
+            found.push (Change::Narrowed {
+              name = row.name.clone (),
+              before = row.judgement.clone (),
+              after = now.judgement.clone (),
+            })
+          else
+            found.push (Change::Widened {
+              name = row.name.clone (),
+              before = row.judgement.clone (),
+              after = now.judgement.clone (),
+            })
         ()
   for row in after.published.iter ()
     if (before.find (&row.name)).is_none ()
@@ -327,12 +404,12 @@ test "a name appearing only in the older sidecar is a removal, and removals brea
   assert_eq! \-> changes[0] \-> Change::Removed $ "width".to_string ()
   assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
-test "a changed judgement is an alteration carrying both sides"
+test "a changed type is a narrowing carrying both sides"
   before = read_sidecar "width : f64\n"
   after = read_sidecar "width : f32\n"
   changes = compare (&before) (&after)
   assert_eq! \-> changes.len () \-> 1
-  assert_eq! \-> changes[0] \-> Change::Altered {
+  assert_eq! \-> changes[0] \-> Change::Narrowed {
     name = "width".to_string (),
     before = "f64".to_string (),
     after = "f32".to_string (),
@@ -350,6 +427,41 @@ test "an effect row change alone is an API change"
   before = read_sidecar "run : ()\n"
   after = read_sidecar "run : () ! io\n"
   assert_eq! \-> breaking $ (compare (&before) (&after)).as_slice () \-> 1
+
+test "a parameter that asks for less is a widening, and widenings are not breaking"
+  before = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self unique\n"
+  after = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self shared\n"
+  changes = compare (&before) (&after)
+  assert_eq! \-> changes.len () \-> 1
+  assert_eq! \-> changes[0].name () \-> "eat"
+  assert! \-> changes[0].to_string ().starts_with "widened  eat" \-> "unique to shared asks the caller for less"
+  assert_eq! \-> breaking $ changes.as_slice () \-> 0
+
+test "the same parameter asking for more is a narrowing"
+  before = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self shared\n"
+  after = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self unique\n"
+  changes = compare (&before) (&after)
+  assert! \-> changes[0].to_string ().starts_with "narrowed eat"
+  assert_eq! \-> breaking $ changes.as_slice () \-> 1
+
+test "a shrinking row is a widening, a growing one a narrowing"
+  wide = read_sidecar "run : () ! io + fail String\n"
+  narrow = read_sidecar "run : () ! io\n"
+  assert! \-> !(compare (&wide) (&narrow))[0].is_breaking () \-> "the caller now handles fewer effects"
+  assert! \-> (compare (&narrow) (&wide))[0].is_breaking ()
+
+test "a widened row with a narrowed mode is a narrowing"
+  before = read_sidecar "run : u64 -> () ! io @ n shared\n"
+  after = read_sidecar "run : u64 -> () @ n owned\n"
+  assert! \-> (compare (&before) (&after))[0].is_breaking () \-> "one narrowing part makes the change breaking"
+
+test "a judgement reads into its type, row and modes"
+  read = Judgement::read "&str -> Cursor -> bool ! none + mut self @ s shared, self unique"
+  assert_eq! \-> read.ty \-> "&str -> Cursor -> bool"
+  assert_eq! \-> read.row.join "|" \-> "none|mut self"
+  assert_eq! \-> read.modes.len () \-> 2
+  assert_eq! \-> read.modes[1].0 \-> "self"
+  assert_eq! \-> read.modes[1].1 \-> "unique"
 
 test "an unchanged sidecar compares as no changes at all"
   text = "width : f64\nheight : f64\n"
