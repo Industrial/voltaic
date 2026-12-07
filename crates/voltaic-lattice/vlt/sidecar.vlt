@@ -31,22 +31,21 @@ export data Sidecar {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance Sidecar
-  export new : Self
-  new = Sidecar {
-    published = Vec::new (),
-    members = Vec::new (),
-    requirements = Vec::new (),
-  }
+export Sidecar::new : Self
+Sidecar::new = Sidecar {
+  published = Vec::new (),
+  members = Vec::new (),
+  requirements = Vec::new (),
+}
 
-  export len : &self -> usize
-  len self = self.published.len ()
+export len : &self -> usize
+len (self Sidecar) = self.published.len ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.published.is_empty ()
+export is_empty : &self -> bool
+is_empty (self Sidecar) = self.published.is_empty ()
 
-  export find : &str -> &self -> Option<&Published>
-  find name self = self.published.iter ().find (\row -> row.name == name)
+export find : &str -> &self -> Option<&Published>
+find name (self Sidecar) = self.published.iter ().find (\row -> row.name == name)
 
 export data Change
   = Added String
@@ -63,28 +62,27 @@ export data Change
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Change
-  export is_breaking : &self -> bool
-  is_breaking self =
-    | self is Change::Added _ =
-      false
-    | self is Change::Removed _ =
-      true
-    | self is Change::Widened { .. } =
-      false
-    | self is Change::Narrowed { .. } =
-      true
+export is_breaking : &self -> bool
+is_breaking (self Change) =
+  | self is Change::Added _ =
+    false
+  | self is Change::Removed _ =
+    true
+  | self is Change::Widened { .. } =
+    false
+  | self is Change::Narrowed { .. } =
+    true
 
-  export name : &self -> &str
-  name self =
-    | self is Change::Added n =
-      n
-    | self is Change::Removed n =
-      n
-    | self is Change::Widened { name, .. } =
-      name
-    | self is Change::Narrowed { name, .. } =
-      name
+export name : &self -> &str
+name (self Change) =
+  | self is Change::Added n =
+    n
+  | self is Change::Removed n =
+    n
+  | self is Change::Widened { name, .. } =
+    name
+  | self is Change::Narrowed { name, .. } =
+    name
 
 instance Display Change
   fmt : &self -> &mut Formatter<'_> -> Result
@@ -105,27 +103,26 @@ export data Judgement {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Judgement
-  export read : &str -> Self
-  read text =
-    mut head = text.trim ()
-    mut modes : Vec<(String, String)> = Vec::new ()
-    | head.split_once " @ " is Some halves =
-      head := halves.0
-      for part in halves.1.split ", "
-        | part.trim ().rsplit_once ' ' is Some pair =
-          modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
-    mut ty = head.trim ().to_string ()
-    mut row : Vec<String> = Vec::new ()
-    | top_level_split head " ! " is Some halves =
-      ty := halves.0.trim ().to_string ()
-      effects = halves.1.split " + "
-      row := (effects.map (\e -> e.trim ().to_string ())).collect ()
-    Judgement {
-      ty,
-      row,
-      modes,
-    }
+export Judgement::read : &str -> Self
+Judgement::read text =
+  mut head = text.trim ()
+  mut modes : Vec<(String, String)> = Vec::new ()
+  | head.split_once " @ " is Some halves =
+    head := halves.0
+    for part in halves.1.split ", "
+      | part.trim ().rsplit_once ' ' is Some pair =
+        modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
+  mut ty = head.trim ().to_string ()
+  mut row : Vec<String> = Vec::new ()
+  | top_level_split head " ! " is Some halves =
+    ty := halves.0.trim ().to_string ()
+    effects = halves.1.split " + "
+    row := (effects.map (\e -> e.trim ().to_string ())).collect ()
+  Judgement {
+    ty,
+    row,
+    modes,
+  }
 
 export top_level_split : &str -> &str -> Option<(String, String)>
 top_level_split text separator =
@@ -175,12 +172,11 @@ narrows before after =
         return true
   false
 
-instance Sidecar
-  export member : &str -> &str -> &self -> Option<&Member>
-  member owner name self = self.members.iter ().find (\m -> m.owner == owner && m.name == name)
+export member : &str -> &str -> &self -> Option<&Member>
+member owner name (self Sidecar) = self.members.iter ().find (\m -> m.owner == owner && m.name == name)
 
-  export declares : &str -> &self -> bool
-  declares owner self = self.members.iter ().any (\m -> m.owner == owner)
+export declares : &str -> &self -> bool
+declares owner (self Sidecar) = self.members.iter ().any (\m -> m.owner == owner)
 
 export judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =

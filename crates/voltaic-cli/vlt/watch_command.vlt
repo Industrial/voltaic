@@ -160,25 +160,24 @@ export(crate) data Target {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Target
-  export(crate) resolve : &Path -> Result<Self, String>
-  resolve arg =
-    | arg.is_dir () =
-      return Ok (Target {
-        dir = arg.to_path_buf (),
-        file = None,
-      })
-
-    | !arg.exists () =
-      shown = arg.display ().to_string ()
-      return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
-
-    parent = arg.parent ().filter (\p -> !p.as_os_str ().is_empty ())
-    dir = (parent.unwrap_or (Path::new ".")).to_path_buf ()
-    Ok (Target {
-      dir,
-      file = Some $ arg.to_path_buf (),
+export(crate) Target::resolve : &Path -> Result<Self, String>
+Target::resolve arg =
+  | arg.is_dir () =
+    return Ok (Target {
+      dir = arg.to_path_buf (),
+      file = None,
     })
+
+  | !arg.exists () =
+    shown = arg.display ().to_string ()
+    return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
+
+  parent = arg.parent ().filter (\p -> !p.as_os_str ().is_empty ())
+  dir = (parent.unwrap_or (Path::new ".")).to_path_buf ()
+  Ok (Target {
+    dir,
+    file = Some $ arg.to_path_buf (),
+  })
 
 #[cfg(test)]
 newtype Dir = Dir PathBuf

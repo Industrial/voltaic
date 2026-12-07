@@ -25,21 +25,20 @@ export(crate) data Agreement {
 }
   deriving (Debug, Clone, Default)
 
-instance Agreement
-  export(crate) new : Self
-  new = Agreement {
-    checked = 0,
-    agreed = 0,
-    differed = Vec::new (),
-  }
+export(crate) Agreement::new : Self
+Agreement::new = Agreement {
+  checked = 0,
+  agreed = 0,
+  differed = Vec::new (),
+}
 
-  export(crate) absorb : &Agreement -> &mut self -> ()
-  absorb other self =
-    self.checked += other.checked
-    self.agreed += other.agreed
-    for row in other.differed.iter ()
-      self.differed.push (row.clone ())
-    ()
+export(crate) absorb : &Agreement -> &mut self -> ()
+absorb other (self Agreement) =
+  self.checked += other.checked
+  self.agreed += other.agreed
+  for row in other.differed.iter ()
+    self.differed.push (row.clone ())
+  ()
 
 export(crate) parse_sig_args : &[String] -> Result<SigArgs, String>
 parse_sig_args args =

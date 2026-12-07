@@ -2263,7 +2263,7 @@ exhaustive `case` with no `_` becomes rows with no `_` row, which only a `match`
 types), so the chain gained a second link (`seed/SEED.md`):
 
 1. The fold alone, with the tree still written with `case`, bootstrapped by the
-   previous blob, built an intermediate blob (sha256 `78174506f9682d178bd269a2e18b70b83345fe018b97e05e52d50f0548b24bc2`).
+   previous blob, built an intermediate blob (sha256 `900ee715a8af545b801b1bd1a3d136aecfb1a2d050aa70eed491de490c359f04`).
 2. Every `case` was migrated by a script: **852 in 173 files, 761 of them in the
    compiler**. 837 were mechanical. A `case` at the start of a statement became a
    statement ladder; any other `case` (a binding's value, an assignment, a clause body,

@@ -16,64 +16,63 @@ export data Threads {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Threads
-  arity : &str -> &self -> Option<usize>
-  arity name self =
-    for s in self.stateful.iter ()
-      | s.0 == name =
-        return Some s.1
-    None
+arity : &str -> &self -> Option<usize>
+arity name (self Threads) =
+  for s in self.stateful.iter ()
+    | s.0 == name =
+      return Some s.1
+  None
 
-  refuse : String -> Span -> &str -> &self -> ()
-  refuse shown span name self =
-    self.open.borrow_mut ().push (Unresolved {
-      name = name.to_string (),
-      shown,
-      span,
-      code = Code::ParameterPosition,
-      related = Vec::new (),
-    })
-    ()
+refuse : String -> Span -> &str -> &self -> ()
+refuse shown span name (self Threads) =
+  self.open.borrow_mut ().push (Unresolved {
+    name = name.to_string (),
+    shown,
+    span,
+    code = Code::ParameterPosition,
+    related = Vec::new (),
+  })
+  ()
 
-  threaded : &Expr -> &self -> Expr
-  threaded e self =
-    | e is Expr::Paren { inner, span } =
-      Expr::Paren {
-        inner = Box::new $ self.threaded inner,
-        span = *span,
-      }
-    | e is Expr::Ident id && self.arity (&id.text) == Some 0 =
-      Expr::Call {
-        callee = Box::new $ e.clone (),
-        args = vec! \-> state_at id.span,
-        is_dollar = false,
-        span = id.span,
-      }
-    | e is Expr::Call { callee, args, is_dollar, span } && self.callee_arity callee == Some (args.len ()) =
-      mut more = args.clone ()
-      more.push (state_at $ *span)
-      Expr::Call {
-        callee = callee.clone (),
-        args = more,
-        is_dollar = *is_dollar,
-        span = *span,
-      }
-    | _ =
-      e.clone ()
+threaded : &Expr -> &self -> Expr
+threaded e (self Threads) =
+  | e is Expr::Paren { inner, span } =
+    Expr::Paren {
+      inner = Box::new $ self.threaded inner,
+      span = *span,
+    }
+  | e is Expr::Ident id && self.arity (&id.text) == Some 0 =
+    Expr::Call {
+      callee = Box::new $ e.clone (),
+      args = vec! \-> state_at id.span,
+      is_dollar = false,
+      span = id.span,
+    }
+  | e is Expr::Call { callee, args, is_dollar, span } && self.callee_arity callee == Some (args.len ()) =
+    mut more = args.clone ()
+    more.push (state_at $ *span)
+    Expr::Call {
+      callee = callee.clone (),
+      args = more,
+      is_dollar = *is_dollar,
+      span = *span,
+    }
+  | _ =
+    e.clone ()
 
-  callee_arity : &Expr -> &self -> Option<usize>
-  callee_arity callee self =
-    Expr::Ident id = callee else return None
-    self.arity (&id.text)
+callee_arity : &Expr -> &self -> Option<usize>
+callee_arity callee (self Threads) =
+  Expr::Ident id = callee else return None
+  self.arity (&id.text)
 
-  finish : self -> Vec<Unresolved>
-  finish self =
-    called = self.called.into_inner ()
-    mut open = self.open.into_inner ()
-    for named in self.named.into_inner ()
-      | !called.contains (&named.0) =
-        open.push (stray (&named.1) named.0)
-    open
+finish : self -> Vec<Unresolved>
+finish (self Threads) =
+  called = self.called.into_inner ()
+  mut open = self.open.into_inner ()
+  for named in self.named.into_inner ()
+    | !called.contains (&named.0) =
+      open.push (stray (&named.1) named.0)
+  open
 
 export thread : &mut Program -> &[Oracle] -> Vec<Unresolved>
 thread program oracles =

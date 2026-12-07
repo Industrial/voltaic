@@ -259,22 +259,21 @@ export(crate) data Documents {
 }
   deriving (Debug, Default)
 
-instance Documents
-  export(crate) new : Self
-  new = Documents::default ()
+export(crate) Documents::new : Self
+Documents::new = Documents::default ()
 
-  export(crate) set : Uri -> String -> &mut self -> ()
-  set uri text self =
-    self.open.insert uri text
-    ()
+export(crate) set : Uri -> String -> &mut self -> ()
+set uri text (self Documents) =
+  self.open.insert uri text
+  ()
 
-  export(crate) close : &Uri -> &mut self -> ()
-  close uri self =
-    self.open.remove uri
-    ()
+export(crate) close : &Uri -> &mut self -> ()
+close uri (self Documents) =
+  self.open.remove uri
+  ()
 
-  export(crate) text : &Uri -> &self -> Option<&str>
-  text uri self = (self.open.get uri).map String::as_str
+export(crate) text : &Uri -> &self -> Option<&str>
+text uri (self Documents) = (self.open.get uri).map String::as_str
 
 export(crate) folding : &str -> Vec<FoldingRange>
 folding source =

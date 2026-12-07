@@ -111,8 +111,11 @@ fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
     .unwrap_or(path)
     .display()
     .to_string();
-  let program = parse_source(&source)
+  let mut program = parse_source(&source)
     .unwrap_or_else(|e| panic!("{shown} should parse, since it is a program: {e:?}"));
+  // Plan 98 (#31): a receiver equation is a member only once `attach` has
+  // placed it, which is what the compiler does before Lattice walks.
+  voltaic_driver::settle_members(&mut program);
   let found = walk(&program);
   let outcome = voltaic_lattice::solve_with(&found.store, &found.known);
 

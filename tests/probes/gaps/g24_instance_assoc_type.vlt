@@ -7,6 +7,5 @@ class HasSchema
 
 data User { id u32 }
 
-instance HasSchema User
-  type Schema = Self
-  schema self = self.id
+type Schema User = Self
+schema (self User) = self.id

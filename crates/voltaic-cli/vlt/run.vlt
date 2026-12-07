@@ -61,22 +61,21 @@ export(crate) data Command {
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Command
-  export(crate) matches : &str -> &self -> bool
-  matches arg self =
-    | self.name == "--help" =
-      return arg == "--help" || arg == "-h" || arg == "help"
+export(crate) matches : &str -> &self -> bool
+matches arg (self Command) =
+  | self.name == "--help" =
+    return arg == "--help" || arg == "-h" || arg == "help"
 
-    | self.name == "--version" =
-      return arg == "--version" || arg == "-V"
-    arg == self.name
+  | self.name == "--version" =
+    return arg == "--version" || arg == "-V"
+  arg == self.name
 
-  export(crate) not_yet : &self -> Option<String>
-  not_yet self =
-    | self.state is State::Ready =
-      None
-    | self.state is State::Planned { plan, id } =
-      Some $ format! \-> "error: `#{self.name}` is not implemented yet — it is plan #{plan:02} (`#{id}`)"
+export(crate) not_yet : &self -> Option<String>
+not_yet (self Command) =
+  | self.state is State::Ready =
+    None
+  | self.state is State::Planned { plan, id } =
+    Some $ format! \-> "error: `#{self.name}` is not implemented yet — it is plan #{plan:02} (`#{id}`)"
 
 #[cfg(test)]
 const FMT : Command = Command {

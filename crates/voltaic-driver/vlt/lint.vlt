@@ -183,23 +183,22 @@ export(crate) data ShadowWalk {
   export(crate) found Vec<(Span, String)>,
 }
 
-instance ProgramWalk ShadowWalk
-  item : &mut self -> &Item -> ()
-  item self _item = ()
+item : &mut self -> &Item -> ()
+item (self ShadowWalk) _item = ()
 
-  stmts : &mut self -> &[Stmt] -> ()
-  stmts self stmts =
-    mut bound : Vec<&str> = Vec::new ()
-    for stmt in stmts
-      Expr::Binding binding = &stmt.expr else continue
-      Some ident = binding_name binding else continue
+stmts : &mut self -> &[Stmt] -> ()
+stmts (self ShadowWalk) stmts =
+  mut bound : Vec<&str> = Vec::new ()
+  for stmt in stmts
+    Expr::Binding binding = &stmt.expr else continue
+    Some ident = binding_name binding else continue
 
-      suppressed = stmt.trailing.as_ref ().is_some_and (\t -> allow_pragma t Lint::Shadow)
+    suppressed = stmt.trailing.as_ref ().is_some_and (\t -> allow_pragma t Lint::Shadow)
 
-      | bound.contains (&ident.text.as_str ()) && !suppressed =
-        self.found.push (ident.span, ident.text.clone ())
-      bound.push (&ident.text)
-    ()
+    | bound.contains (&ident.text.as_str ()) && !suppressed =
+      self.found.push (ident.span, ident.text.clone ())
+    bound.push (&ident.text)
+  ()
 
 export(crate) suppressed_spans : &Program -> Lint -> Vec<Span>
 suppressed_spans program lint =

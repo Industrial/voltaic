@@ -11,14 +11,13 @@ export(crate) data Variant {
 }
   deriving (Debug, Clone)
 
-instance Variant
-  export(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>)
-  instantiate self store =
-    mut variables = Vec::new ()
-    for name in self.generics.iter ()
-      variables.push (name.clone (), store.fresh_hole ())
-    shape = Ty::applied (&self.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
-    (shape, variables)
+export(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>)
+instantiate (self Variant) store =
+  mut variables = Vec::new ()
+  for name in self.generics.iter ()
+    variables.push (name.clone (), store.fresh_hole ())
+  shape = Ty::applied (&self.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
+  (shape, variables)
 
 export(crate) variants_of : &Program -> Vec<Variant>
 variants_of program =

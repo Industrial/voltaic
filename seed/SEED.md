@@ -101,8 +101,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `0d94b0c96c640f131d2422b82a37721c1972d9d7932b45f9e76e3b4f360f75ae` |
-| size | 1814252 bytes |
-| blake3 | `6301988397d61039495721940bfd28191a5d5c5365e5daee18fd4270bba213ed` |
+| size | 1822660 bytes |
+| blake3 | `ff9fd37bc634ce47dba8118e0c10298b2177a3121e665b9156c57c50c824f73c` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -191,7 +191,7 @@ from blank lines (doc 97 §10.53).
 #32's deletion of `case`/`of` was the second. The previous blob bootstrapped the
 tree with only the parser's fold (rows on one scrutinee become a `match`, still
 written with `case`; #32's first commit applied to main), which built an
-intermediate blob (sha256 `78174506f9682d178bd269a2e18b70b83345fe018b97e05e52d50f0548b24bc2`). That blob bootstrapped the migrated tree,
+intermediate blob (sha256 `900ee715a8af545b801b1bd1a3d136aecfb1a2d050aa70eed491de490c359f04`). That blob bootstrapped the migrated tree,
 which built the committed blob, and that blob rebuilt itself byte for byte. The
 committed blob regenerates every crate identically to the intermediate blob's
 output from the unmigrated tree, apart from blank lines and one `_ => ()` arm

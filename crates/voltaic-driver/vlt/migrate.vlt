@@ -6,8 +6,12 @@ export transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =
   mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) path
-  | !analysis.open.is_empty () =
-    return Err $ crate::annotate::refusals path text (analysis.open.as_slice ())
+  mut open : Vec<crate::annotate::Unresolved> = Vec::new ()
+  for one in analysis.open.iter ()
+    | one.name != crate::annotate::RETIRED_HEADER || one.code != voltaic_diag::Code::RetiredSpelling =
+      open.push (one.clone ())
+  | !open.is_empty () =
+    return Err $ crate::annotate::refusals path text (open.as_slice ())
   shown = path.display ().to_string ()
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) text (&shown)
@@ -84,34 +88,33 @@ first_difference before after =
     i += 1
   None
 
-instance Gate
-  export passed : &self -> bool
-  passed self =
-    | self is Gate::Identical =
-      true
-    | _ =
-      false
+export passed : &self -> bool
+passed (self Gate) =
+  | self is Gate::Identical =
+    true
+  | _ =
+    false
 
-  export original_unreadable : &self -> bool
-  original_unreadable self =
-    | self is Gate::Unreadable { side, .. } =
-      *side == Side::Original
-    | _ =
-      false
+export original_unreadable : &self -> bool
+original_unreadable (self Gate) =
+  | self is Gate::Unreadable { side, .. } =
+    *side == Side::Original
+  | _ =
+    false
 
-  export explain : &self -> String
-  explain self =
-    | self is Gate::Identical =
-      "the generated Rust is byte-identical".to_string ()
-    | self is Gate::Differs { line, was, now } =
-      format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
-    | self is Gate::Unreadable { side, problems } =
-      which =
-        | side is Side::Original =
-          "the original"
-        | side is Side::Migrated =
-          "the migrated source"
-      format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
+export explain : &self -> String
+explain (self Gate) =
+  | self is Gate::Identical =
+    "the generated Rust is byte-identical".to_string ()
+  | self is Gate::Differs { line, was, now } =
+    format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
+  | self is Gate::Unreadable { side, problems } =
+    which =
+      | side is Side::Original =
+        "the original"
+      | side is Side::Migrated =
+        "the migrated source"
+    format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
 
 export apply : &Path -> &str -> Result<Gate, String>
 apply path migrated =

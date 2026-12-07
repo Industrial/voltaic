@@ -7,13 +7,12 @@ export data Block {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Block
-  export sole_expression : &self -> Option<&Expr>
-  sole_expression self =
-    | self.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
-      Some $ &stmt.expr
-    | _ =
-      None
+export sole_expression : &self -> Option<&Expr>
+sole_expression (self Block) =
+  | self.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
+    Some $ &stmt.expr
+  | _ =
+    None
 
 export data Stmt {
   export expr Expr,
@@ -22,21 +21,20 @@ export data Stmt {
   export trailing Option<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
-instance Stmt
-  export where_entry_name : &self -> Option<String>
-  where_entry_name self =
-    | &self.expr is Expr::Binding b =
-      | b.pattern.binders ().as_slice () is [one] =
-        Some $ one.clone ()
-      | _ =
-        None
-    | &self.expr is Expr::Item { item, .. } =
-      | item.as_ref () is Item::Fn decl =
-        Some $ decl.name.text.clone ()
-      | _ =
-        None
+export where_entry_name : &self -> Option<String>
+where_entry_name (self Stmt) =
+  | &self.expr is Expr::Binding b =
+    | b.pattern.binders ().as_slice () is [one] =
+      Some $ one.clone ()
     | _ =
       None
+  | &self.expr is Expr::Item { item, .. } =
+    | item.as_ref () is Item::Fn decl =
+      Some $ decl.name.text.clone ()
+    | _ =
+      None
+  | _ =
+    None
 
 export data Binding {
   export pattern Pattern,
@@ -52,28 +50,27 @@ export data Condition {
   export operands Vec<crate::ConditionOperand>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
-instance Condition
-  export plain : Expr -> Self
-  plain expr = Condition {
-    operands = [ConditionOperand::Expr expr] : Vec<ConditionOperand>,
-  }
+export Condition::plain : Expr -> Self
+Condition::plain expr = Condition {
+  operands = [ConditionOperand::Expr expr] : Vec<ConditionOperand>,
+}
 
-  export sources : &self -> Vec<&Expr>
-  sources self =
-    mut found = Vec::new ()
-    for operand in self.operands.iter ()
-      | operand is ConditionOperand::Expr held =
-        found.push held
-      | operand is ConditionOperand::Pattern { source, .. } =
-        found.push source
-    found
+export sources : &self -> Vec<&Expr>
+sources (self Condition) =
+  mut found = Vec::new ()
+  for operand in self.operands.iter ()
+    | operand is ConditionOperand::Expr held =
+      found.push held
+    | operand is ConditionOperand::Pattern { source, .. } =
+      found.push source
+  found
 
-  export has_pattern : &self -> bool
-  has_pattern self = self.operands.iter ().any (\o ->
-    | o is ConditionOperand::Pattern { .. } =
-      true
-    | _ =
-      false)
+export has_pattern : &self -> bool
+has_pattern (self Condition) = self.operands.iter ().any (\o ->
+  | o is ConditionOperand::Pattern { .. } =
+    true
+  | _ =
+    false)
 
 export data ConditionOperand
   = Expr crate::Expr

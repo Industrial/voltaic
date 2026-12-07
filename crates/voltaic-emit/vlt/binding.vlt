@@ -144,14 +144,13 @@ export(crate) data BindScope {
   previous BindMode,
 }
 
-instance BindScope
-  export(crate) enter : BindMode -> Self
-  enter mode = BindScope {
-    previous = MODE.replace mode,
-  }
+export(crate) BindScope::enter : BindMode -> Self
+BindScope::enter mode = BindScope {
+  previous = MODE.replace mode,
+}
 
-  export(crate) mode : BindMode
-  mode = MODE.get ()
+export(crate) BindScope::mode : BindMode
+BindScope::mode = MODE.get ()
 
 instance Drop BindScope
   drop : &mut self -> ()
@@ -175,16 +174,15 @@ export(crate) data BindingScope {
   previous BindingTable,
 }
 
-instance BindingScope
-  export(crate) enter : BindingTable -> Self
-  enter table =
-    previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
-    BindingScope {
-      previous,
-    }
+export(crate) BindingScope::enter : BindingTable -> Self
+BindingScope::enter table =
+  previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
+  BindingScope {
+    previous,
+  }
 
-  export(crate) kind_of : &str -> Option<BindingKind>
-  kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
+export(crate) BindingScope::kind_of : &str -> Option<BindingKind>
+BindingScope::kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
 
 instance Drop BindingScope
   drop : &mut self -> ()
@@ -198,45 +196,44 @@ export(crate) data BindingTable {
 }
   deriving (Debug, Clone, Default)
 
-instance BindingTable
-  export(crate) from_items : &[Item] -> Self
-  from_items items =
-    mut table = BindingTable::default ()
-    mut ambiguous = Vec::new ()
-    table.gather items (&[]) (&mut ambiguous)
-    for name in ambiguous
-      table.kinds.remove (&name)
-    table
+export(crate) BindingTable::from_items : &[Item] -> Self
+BindingTable::from_items items =
+  mut table = BindingTable::default ()
+  mut ambiguous = Vec::new ()
+  table.gather items (&[]) (&mut ambiguous)
+  for name in ambiguous
+    table.kinds.remove (&name)
+  table
 
-  gather : &[Item] -> &[String] -> &mut Vec<String> -> &mut self -> ()
-  gather items prefix ambiguous self =
-    for item in items
-      | item is Item::Fn decl =
-        Some kind = classify decl else continue
-        bare = decl.name.text.clone ()
-        self.insert (bare.clone ()) kind ambiguous
-        | !prefix.is_empty () =
-          mut path = prefix.join "::"
-          path.push_str "::"
-          path.push_str (&bare)
-          self.insert path kind ambiguous
-      | item is Item::Module decl =
-        | &decl.items is Some inner =
-          mut nested = prefix.to_vec ()
-          nested.push (decl.name.text.clone ())
-          self.gather inner (&nested) ambiguous
-      | _ =
-        ()
-    ()
+gather : &[Item] -> &[String] -> &mut Vec<String> -> &mut self -> ()
+gather items prefix ambiguous (self BindingTable) =
+  for item in items
+    | item is Item::Fn decl =
+      Some kind = classify decl else continue
+      bare = decl.name.text.clone ()
+      self.insert (bare.clone ()) kind ambiguous
+      | !prefix.is_empty () =
+        mut path = prefix.join "::"
+        path.push_str "::"
+        path.push_str (&bare)
+        self.insert path kind ambiguous
+    | item is Item::Module decl =
+      | &decl.items is Some inner =
+        mut nested = prefix.to_vec ()
+        nested.push (decl.name.text.clone ())
+        self.gather inner (&nested) ambiguous
+    | _ =
+      ()
+  ()
 
-  insert : String -> BindingKind -> &mut Vec<String> -> &mut self -> ()
-  insert key kind ambiguous self =
-    | (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
-      ambiguous.push key
-    ()
+insert : String -> BindingKind -> &mut Vec<String> -> &mut self -> ()
+insert key kind ambiguous (self BindingTable) =
+  | (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
+    ambiguous.push key
+  ()
 
-  export(crate) kind_of : &str -> &self -> Option<BindingKind>
-  kind_of name self = (self.kinds.get name).copied ()
+export(crate) kind_of : &str -> &self -> Option<BindingKind>
+kind_of name (self BindingTable) = (self.kinds.get name).copied ()
 
 export(crate) classify : &FnDecl -> Option<BindingKind>
 classify decl =

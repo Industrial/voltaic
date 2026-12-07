@@ -12,76 +12,75 @@ export data Store {
 }
   deriving (Debug, Clone, Default)
 
-instance Store
-  export new : Self
-  new = Store {
-    constraints = Vec::new (),
-    next = 0,
-    sites = Vec::new (),
-  }
+export Store::new : Self
+Store::new = Store {
+  constraints = Vec::new (),
+  next = 0,
+  sites = Vec::new (),
+}
 
-  export fresh : &mut self -> Variable
-  fresh self =
-    v = Variable::new self.next
-    self.next += 1
-    v
+export fresh : &mut self -> Variable
+fresh (self Store) =
+  v = Variable::new self.next
+  self.next += 1
+  v
 
-  export fresh_hole : &mut self -> Ty
-  fresh_hole self = Ty::hole $ self.fresh ()
+export fresh_hole : &mut self -> Ty
+fresh_hole (self Store) = Ty::hole $ self.fresh ()
 
-  export push : Obligation -> Provenance -> &mut self -> usize
-  push obligation provenance self =
-    at = self.constraints.len ()
-    self.constraints.push (Constraint::new obligation provenance)
-    at
+export push : Obligation -> Provenance -> &mut self -> usize
+push obligation provenance (self Store) =
+  at = self.constraints.len ()
+  self.constraints.push (Constraint::new obligation provenance)
+  at
 
-  export require : Obligation -> Span -> Reason -> &mut self -> usize
-  require obligation span reason self = self.push obligation (Provenance::at span reason)
+export require : Obligation -> Span -> Reason -> &mut self -> usize
+require obligation span reason (self Store) = self.push obligation (Provenance::at span reason)
 
-  export require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
-  require_from parent obligation span reason self = self.push obligation (Provenance::from parent span reason)
+export require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
+require_from parent obligation span reason (self Store) = self.push obligation (Provenance::from parent span reason)
 
-  export len : &self -> usize
-  len self = self.constraints.len ()
+export len : &self -> usize
+len (self Store) = self.constraints.len ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.constraints.is_empty ()
+export is_empty : &self -> bool
+is_empty (self Store) = self.constraints.is_empty ()
 
-  export variables : &self -> u32
-  variables self = self.next
+export variables : &self -> u32
+variables (self Store) = self.next
 
-  export at : usize -> &self -> Option<&Constraint>
-  at index self = self.constraints.get index
+export at : usize -> &self -> Option<&Constraint>
+at index (self Store) = self.constraints.get index
 
-  export all : &self -> &[Constraint]
-  all self = self.constraints.as_slice ()
+export all : &self -> &[Constraint]
+all (self Store) = self.constraints.as_slice ()
 
-  export site : Span -> Ty -> &mut self -> ()
-  site span constructor self = self.sites.push (crate::instantiation::Instantiation::at span constructor)
+export site : Span -> Ty -> &mut self -> ()
+site span constructor (self Store) = self.sites.push (crate::instantiation::Instantiation::at span constructor)
 
-  export sites : &self -> &[crate::instantiation::Instantiation]
-  sites self = self.sites.as_slice ()
+export sites : &self -> &[crate::instantiation::Instantiation]
+sites (self Store) = self.sites.as_slice ()
 
-  export chain : usize -> &self -> Vec<Provenance>
-  chain index self =
-    mut walked = Vec::new ()
-    for i in self.chain_indices index
-      | self.constraints.get i is Some c =
-        walked.push c.provenance
-    walked
+export chain : usize -> &self -> Vec<Provenance>
+chain index (self Store) =
+  mut walked = Vec::new ()
+  for i in self.chain_indices index
+    | self.constraints.get i is Some c =
+      walked.push c.provenance
+  walked
 
-  export chain_indices : usize -> &self -> Vec<usize>
-  chain_indices index self =
-    mut walked = Vec::new ()
-    mut cursor = Some index
-    loop
-      Some i = cursor else break
-      | self.constraints.get i is Some c =
-        walked.push i
-        cursor := c.provenance.derived_from
-      | _ =
-        cursor := None
-    walked
+export chain_indices : usize -> &self -> Vec<usize>
+chain_indices index (self Store) =
+  mut walked = Vec::new ()
+  mut cursor = Some index
+  loop
+    Some i = cursor else break
+    | self.constraints.get i is Some c =
+      walked.push i
+      cursor := c.provenance.derived_from
+    | _ =
+      cursor := None
+  walked
 
 test "the index walk and the provenance walk are the same length"
   mut s = Store::new ()

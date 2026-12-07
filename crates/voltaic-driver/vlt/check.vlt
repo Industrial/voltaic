@@ -65,18 +65,17 @@ export data CheckOutcome {
 
 export(crate) data ScratchDir PathBuf
 
-instance ScratchDir
-  export(crate) new : &str -> Result<Self, String>
-  new tag =
-    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
-    pid = std::process::id ()
-    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
-    shown = dir.display ().to_string ()
-    ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
-    Ok $ ScratchDir dir
+export(crate) ScratchDir::new : &str -> Result<Self, String>
+ScratchDir::new tag =
+  n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
+  pid = std::process::id ()
+  dir = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
+  shown = dir.display ().to_string ()
+  ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
+  Ok $ ScratchDir dir
 
-  export(crate) path : &self -> &Path
-  path self = &self.0
+export(crate) path : &self -> &Path
+path (self ScratchDir) = &self.0
 
 instance Drop ScratchDir
   drop : &mut self -> ()

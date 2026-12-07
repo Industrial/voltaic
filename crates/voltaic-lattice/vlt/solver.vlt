@@ -19,9 +19,8 @@ export data Verdict
   | Missing String
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Verdict
-  export is_proved : &self -> bool
-  is_proved self = *self == Verdict::Proved
+export is_proved : &self -> bool
+is_proved (self Verdict) = *self == Verdict::Proved
 
 export data Solver {
   export program PathBuf,
@@ -29,47 +28,46 @@ export data Solver {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Solver
-  export discover : Self
-  discover =
-    program = (std::env::var_os SOLVER_VARIABLE).map_or_else (\-> PathBuf::from DEFAULT_SOLVER) PathBuf::from
-    Solver {
-      program,
-      timeout_ms = TIMEOUT_MS,
-    }
+export Solver::discover : Self
+Solver::discover =
+  program = (std::env::var_os SOLVER_VARIABLE).map_or_else (\-> PathBuf::from DEFAULT_SOLVER) PathBuf::from
+  Solver {
+    program,
+    timeout_ms = TIMEOUT_MS,
+  }
 
-  export prove : &[Predicate] -> &Predicate -> &self -> Verdict
-  prove held goal self = self.ask $ &encode held goal
+export prove : &[Predicate] -> &Predicate -> &self -> Verdict
+prove held goal (self Solver) = self.ask $ &encode held goal
 
-  export ask : &str -> &self -> Verdict
-  ask script self =
-    shown = self.program.display ().to_string ()
-    spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
-    mut child =
-      | spawned is Ok started =
-        started
-      | spawned is Err e =
-        return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
-    mut input = child.stdin.take ()
-    | &mut input is Some pipe =
-      _ = pipe.write_all (script.as_bytes ())
-    drop input
-    deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
-    loop
-      | child.try_wait () is Ok (Some _) =
-        break
-      | child.try_wait () is Ok None =
-        | Instant::now () >= deadline =
-          _ = child.kill ()
-          _ = child.wait ()
-          return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
-        std::thread::sleep $ Duration::from_millis 1
-      | child.try_wait () is Err e =
-        return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
-    mut answer = String::new ()
-    | &mut child.stdout is Some out =
-      _ = out.read_to_string (&mut answer)
-    verdict_of $ &answer
+export ask : &str -> &self -> Verdict
+ask script (self Solver) =
+  shown = self.program.display ().to_string ()
+  spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
+  mut child =
+    | spawned is Ok started =
+      started
+    | spawned is Err e =
+      return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
+  mut input = child.stdin.take ()
+  | &mut input is Some pipe =
+    _ = pipe.write_all (script.as_bytes ())
+  drop input
+  deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
+  loop
+    | child.try_wait () is Ok (Some _) =
+      break
+    | child.try_wait () is Ok None =
+      | Instant::now () >= deadline =
+        _ = child.kill ()
+        _ = child.wait ()
+        return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
+      std::thread::sleep $ Duration::from_millis 1
+    | child.try_wait () is Err e =
+      return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
+  mut answer = String::new ()
+  | &mut child.stdout is Some out =
+    _ = out.read_to_string (&mut answer)
+  verdict_of $ &answer
 
 verdict_of : &str -> Verdict
 verdict_of answer =

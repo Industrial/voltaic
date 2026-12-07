@@ -267,23 +267,22 @@ export(crate) data MethodContext {
   export vars Vec<(String, String)>,
 }
 
-instance MethodContext
-  export(crate) for_class : &[Ident] -> Self
-  for_class params =
-    vars = (params.iter ().map (\param -> (param.text.clone (), rust_generic $ &param.text))).collect ()
-    MethodContext {
-      vars,
-    }
+export(crate) MethodContext::for_class : &[Ident] -> Self
+MethodContext::for_class params =
+  vars = (params.iter ().map (\param -> (param.text.clone (), rust_generic $ &param.text))).collect ()
+  MethodContext {
+    vars,
+  }
 
-  export(crate) for_instance : Option<&str> -> &str -> Self
-  for_instance var subject =
-    vars = (var.map (\found -> (found.to_string (), subject.to_string ()))).into_iter ().collect ()
-    MethodContext {
-      vars,
-    }
+export(crate) MethodContext::for_instance : Option<&str> -> &str -> Self
+MethodContext::for_instance var subject =
+  vars = (var.map (\found -> (found.to_string (), subject.to_string ()))).into_iter ().collect ()
+  MethodContext {
+    vars,
+  }
 
-  export(crate) reserved : &self -> Vec<String>
-  reserved self = (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
+export(crate) reserved : &self -> Vec<String>
+reserved (self MethodContext) = (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
 
 export(crate) opens_a_section : &TokenKind -> bool
 opens_a_section kind =

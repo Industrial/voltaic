@@ -235,44 +235,31 @@ emit_item out item indent =
     unreachable! \-> "tests are gathered, not emitted in place"
   ()
 
-instance Emit Item
-  emit out indent self = emit_item out self indent
+emit out indent (self Item) = emit_item out self indent
 
-instance Emit FnDecl
-  emit out indent self = emit_fn out self indent
+emit out indent (self FnDecl) = emit_fn out self indent
 
-instance Emit DataDecl
-  emit out indent self = emit_data out self indent
+emit out indent (self DataDecl) = emit_data out self indent
 
-instance Emit TypeAlias
-  emit out indent self = emit_type_alias out self indent
+emit out indent (self TypeAlias) = emit_type_alias out self indent
 
-instance Emit ClassDecl
-  emit out indent self = emit_class out self indent
+emit out indent (self ClassDecl) = emit_class out self indent
 
-instance Emit ClassMember
-  emit out indent self = emit_member out self indent
+emit out indent (self ClassMember) = emit_member out self indent
 
-instance Emit InstanceDecl
-  emit out indent self = emit_instance out self indent
+emit out indent (self InstanceDecl) = emit_instance out self indent
 
-instance Emit ErrorsDecl
-  emit out indent self = emit_errors out self (&["Debug"]) indent
+emit out indent (self ErrorsDecl) = emit_errors out self (&["Debug"]) indent
 
-instance Emit ImportDecl
-  emit out indent self = emit_import out self indent
+emit out indent (self ImportDecl) = emit_import out self indent
 
-instance Emit ModuleDecl
-  emit out indent self = emit_module out self indent
+emit out indent (self ModuleDecl) = emit_module out self indent
 
-instance Emit ConstDecl
-  emit out indent self = emit_const out self indent
+emit out indent (self ConstDecl) = emit_const out self indent
 
-instance Emit InlineRust
-  emit out indent self = emit_inline_rust out self indent
+emit out indent (self InlineRust) = emit_inline_rust out self indent
 
-instance Emit ExternBlock
-  emit out indent self = emit_extern_block out self indent
+emit out indent (self ExternBlock) = emit_extern_block out self indent
 
 export(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =

@@ -23,15 +23,14 @@ export data Outcome {
 }
   deriving (Debug, Clone)
 
-instance Outcome
-  export is_solved : &self -> bool
-  is_solved self = self.failures.is_empty ()
+export is_solved : &self -> bool
+is_solved (self Outcome) = self.failures.is_empty ()
 
-  export resolved : &Ty -> &self -> Ty
-  resolved t self = self.substitution.resolve t
+export resolved : &Ty -> &self -> Ty
+resolved t (self Outcome) = self.substitution.resolve t
 
-  export contradictions : &Store -> &self -> Vec<&Failure>
-  contradictions store self = (self.failures.iter ().filter (\f -> is_contradiction store f)).collect ()
+export contradictions : &Store -> &self -> Vec<&Failure>
+contradictions store (self Outcome) = (self.failures.iter ().filter (\f -> is_contradiction store f)).collect ()
 
 export solve : &Store -> Outcome
 solve store = solve_with store (&crate::declarations::Declarations::empty ())

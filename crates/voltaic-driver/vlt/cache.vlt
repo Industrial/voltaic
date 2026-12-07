@@ -35,22 +35,21 @@ test "renders as hex"
 export newtype Fingerprint = Fingerprint blake3::Hash
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Fingerprint
-  export current : Self
-  current =
-    | (std::env::current_exe ()).and_then std::fs::read is Ok bytes =
-      Fingerprint::r#of $ &bytes
-    | (std::env::current_exe ()).and_then std::fs::read is Err _ =
-      Fingerprint::r#of $ &(Fingerprint::now ()).to_le_bytes ()
+export Fingerprint::current : Self
+Fingerprint::current =
+  | (std::env::current_exe ()).and_then std::fs::read is Ok bytes =
+    Fingerprint::r#of $ &bytes
+  | (std::env::current_exe ()).and_then std::fs::read is Err _ =
+    Fingerprint::r#of $ &(Fingerprint::now ()).to_le_bytes ()
 
-  now : u128
-  now = ((std::time::SystemTime::now ()).duration_since std::time::UNIX_EPOCH).map_or 0 (\d -> d.as_nanos ())
+Fingerprint::now : u128
+Fingerprint::now = ((std::time::SystemTime::now ()).duration_since std::time::UNIX_EPOCH).map_or 0 (\d -> d.as_nanos ())
 
-  export r#of : &[u8] -> Self
-  r#of bytes = Fingerprint $ blake3::hash bytes
+export Fingerprint::r#of : &[u8] -> Self
+Fingerprint::r#of bytes = Fingerprint $ blake3::hash bytes
 
-  export(crate) as_bytes : &self -> &[u8; 32]
-  as_bytes self = self.0.as_bytes ()
+export(crate) as_bytes : &self -> &[u8; 32]
+as_bytes (self Fingerprint) = self.0.as_bytes ()
 
 test "differs for different bytes"
   assert_ne! \-> Fingerprint::r#of b"compiler-a" \-> Fingerprint::r#of b"compiler-b"
@@ -86,8 +85,7 @@ test "a reporter sees both outcomes"
 
 export data Silent = Silent
 
-instance CacheReporter Silent
-  report self _label _hit = ()
+report (self Silent) _label _hit = ()
 
 test "accepts everything and says nothing"
   Silent.report "a.vlt" true
@@ -97,40 +95,39 @@ export(crate) data Store {
   dir PathBuf,
 }
 
-instance Store
-  export(crate) new : &Path -> Self
-  new out = Store {
-    dir = out.join ".voltaic-cache",
-  }
+export(crate) Store::new : &Path -> Self
+Store::new out = Store {
+  dir = out.join ".voltaic-cache",
+}
 
-  paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
-  paths key self =
-    rust_path = self.dir.join (format! \-> "#{key}.rs")
-    map_path = self.dir.join (format! \-> "#{key}.rs.map")
-    (rust_path, map_path)
+paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
+paths key (self Store) =
+  rust_path = self.dir.join (format! \-> "#{key}.rs")
+  map_path = self.dir.join (format! \-> "#{key}.rs.map")
+  (rust_path, map_path)
 
-  export(crate) get : &blake3::Hash -> &self -> Option<Cached>
-  get key self =
-    found = self.paths key
-    text = (std::fs::read_to_string found.0).ok ()?
-    map = (std::fs::read_to_string found.1).ok ()?
-    (voltaic_diag::parse_map $ &map).ok ()?
-    Some (Cached {
-      r#rust = text,
-      map,
-    })
+export(crate) get : &blake3::Hash -> &self -> Option<Cached>
+get key (self Store) =
+  found = self.paths key
+  text = (std::fs::read_to_string found.0).ok ()?
+  map = (std::fs::read_to_string found.1).ok ()?
+  (voltaic_diag::parse_map $ &map).ok ()?
+  Some (Cached {
+    r#rust = text,
+    map,
+  })
 
-  export(crate) put : &blake3::Hash -> &Cached -> &self -> ()
-  put key cached self =
-    | (std::fs::create_dir_all $ &self.dir).is_err () =
-      return ()
-    found = self.paths key
-    | (std::fs::write (&found.1) (&cached.map)).is_err () =
-      return ()
+export(crate) put : &blake3::Hash -> &Cached -> &self -> ()
+put key cached (self Store) =
+  | (std::fs::create_dir_all $ &self.dir).is_err () =
+    return ()
+  found = self.paths key
+  | (std::fs::write (&found.1) (&cached.map)).is_err () =
+    return ()
 
-    | (std::fs::write (&found.0) (&cached.r#rust)).is_err () =
-      _dropped = (std::fs::remove_file $ &found.1).ok ()
-    ()
+  | (std::fs::write (&found.0) (&cached.r#rust)).is_err () =
+    _dropped = (std::fs::remove_file $ &found.1).ok ()
+  ()
 
 #[cfg(test)]
 static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
