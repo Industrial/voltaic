@@ -64,7 +64,7 @@ collect_calls e found =
         collect_calls a found
     Expr::Paren { inner, .. } ->
       collect_calls inner found
-    Expr::Ascribe { inner, .. } ->
+    Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } ->
       collect_calls inner found
     Expr::Binary { lhs, rhs, .. } ->
       collect_calls lhs found
@@ -194,6 +194,14 @@ walk_expr e found escaping =
       walk_expr inner found escaping
     Expr::Ascribe { inner, .. } ->
       walk_expr inner found escaping
+    Expr::ModeAscribe { inner, mode, span } ->
+      if mode.text == "unique" && root_name inner is Some name
+        found.push (Demand {
+          name,
+          mode = Mode::Unique,
+          span = *span,
+        })
+      walk_expr inner found (escaping && mode.text == "owned")
     Expr::Binary { lhs, rhs, .. } ->
       walk_expr lhs found false
       walk_expr rhs found false
