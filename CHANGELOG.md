@@ -35,6 +35,31 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
+  (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
+  with its source fails the check wherever it sits, and a missing one fails it
+  for a file under a crate's `vlt/` directory, which is the published API;
+  examples and fixtures elsewhere need none. The diagnostic names the fix,
+  re-running `voltaic fmt`. The three fixture workspaces under
+  `crates/voltaic-cli/tests/` with `vlt/` directories gained their sidecars.
+
+- **Three more path constraints for refinements** (Industrial/voltaic#30,
+  plan 97 leaf 4). `voltaic_lattice::hypotheses` now also learns from a `case`
+  arm whose pattern is an integer literal or range (`n == 0` inside it,
+  `n != 0` after skipping it, the bounds or their negation for a range), from
+  an `if` with no `else` whose body ends in `return`, `break` or `continue`
+  (the statements after it hold the negation), and from a `for` binder over
+  `a..b` or `a..=b` (`a <= i`, `i < b`) when the body assigns neither bound.
+  A guarded literal arm that is skipped still says nothing (doc 95 §10.4).
+
+- **`VLT0301`: a name that begins with `__vlt_` is an error** (Industrial/voltaic#34,
+  plan 101; owner decision on #34 Q5). The prefix is reserved for the names the
+  compiler generates (`AGENTS.md`), and nothing checked it: a hand-written
+  `__vlt_1` could collide with a closure parameter in the emitted Rust. Every
+  identifier and label is checked before parsing, each use reported at its own
+  span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
+  `tests/ui/reserved_identifier.vlt`.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic
