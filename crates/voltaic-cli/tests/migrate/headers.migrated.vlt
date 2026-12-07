@@ -1,0 +1,59 @@
+import std::fmt::{Display, Formatter, Result}
+
+data Square {
+  side f64,
+}
+
+data Circle {
+  radius f64,
+}
+
+class Shape
+  area : &self -> f64
+  describe : &self -> &'static str
+  describe self = "a shape"
+
+class Container
+  type Item
+  const SLOTS : usize
+  first : &self -> Self::Item
+
+-- The square's shape.
+area (self Square) = self.side * self.side
+
+-- A square says so.
+describe (self Square) = "a square"
+
+area (self Circle) = 3.0 * self.radius * self.radius
+
+type Item Square = f64
+const SLOTS Square : usize = 1
+first (self Square) = self.side
+
+-- | How many corners a square has.
+export const CORNERS Square : u32 = 4
+
+export Square::unit : Self
+Square::unit = Square {
+  side = 1.0,
+}
+
+export perimeter : &self -> f64
+perimeter (self Square) = 4.0 * self.side
+
+instance Display Square
+  fmt : &self -> &mut Formatter<'_> -> Result
+  fmt self f = write! \-> f \-> "square #{self.side}"
+
+#[cfg(test)]
+instance Circle
+  diameter self = 2.0 * self.radius
+
+main : ()
+main =
+  s = Square::unit ()
+  c = Circle {
+    radius = 1.0,
+  }
+  println! \-> "#{(.area s)} #{(.area c)} #{(.describe s)} #{(.first s)} #{(.perimeter s)} #{Square::CORNERS} #{Square::SLOTS} #{s}"
+  ()

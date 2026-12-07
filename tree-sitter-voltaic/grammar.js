@@ -343,6 +343,9 @@ module.exports = grammar({
 				// `instance` supplies. The compiler refuses a top-level alias with
 				// no `=`; this rule does not need to.
 				optional($._angle_group),
+				// Plan 98 (#31): the owner of an associated type written outside an
+				// `instance` block, `type Item Square = f64`.
+				optional(field("owner", $.type_identifier)),
 				optional(seq("=", field("type", $.type_expression))),
 				$._newline,
 			),
@@ -563,6 +566,9 @@ module.exports = grammar({
 				// SCREAMING_CASE, so it lexes as a `type_identifier`. A rule wanting a
 				// lowercase name rejected every constant in the corpus.
 				field("name", choice($.type_identifier, $.identifier)),
+				// Plan 98 (#31): the owner of an associated constant written outside
+				// an `instance` block, `const CORNERS Square : u32 = 4`.
+				optional(field("owner", $.type_identifier)),
 				":",
 				field("type", $.type_expression),
 				// The value is **optional**: a `class` member declares
@@ -597,6 +603,9 @@ module.exports = grammar({
 				// lexes here as a `type_identifier`. Nothing else at item level
 				// begins `Upper :`, so there is nothing for this to be ambiguous
 				// against — `data`, `class` and `type` all carry a keyword.
+				// Plan 98 (#31): `Square::unit : Self`, the signature of a member that
+				// takes no `self`.
+				optional(seq(field("owner", $.type_identifier), "::")),
 				field("name", choice($.identifier, $.type_identifier)),
 				":",
 				field("type", $.signature_type),
@@ -724,6 +733,9 @@ module.exports = grammar({
 				// Upper case admitted for `signature`'s reason: plan 59 shares a
 				// literal binding as a `const` only when its name is upper case,
 				// and both halves of the declaration have to spell the same name.
+				// Plan 98 (#31): `Square::unit = …`, a member that takes no `self`,
+				// defined the way it is called.
+				optional(seq(field("owner", $.type_identifier), "::")),
 				field("name", choice($.identifier, $.type_identifier)),
 				field("parameters", repeat($._pattern)),
 				choice(
@@ -1101,6 +1113,7 @@ module.exports = grammar({
 				$.slice_pattern,
 				$.record_pattern,
 				$.parenthesized_pattern,
+				$.receiver_pattern,
 			),
 
 		wildcard: (_) => "_",
@@ -1134,6 +1147,29 @@ module.exports = grammar({
 		// not. Two rules made `(p)` ambiguous, and tree-sitter said so.
 		parenthesized_pattern: ($) =>
 			seq("(", optional(sep1($.pattern_run, ",")), optional(","), ")"),
+
+		// Plan 98 (#31): a receiver pattern whose type a parenthesised run cannot
+		// hold, `(r Reader<'a>)` or `(s impl Display)`. `(s Square)` is still a
+		// parenthesised run of two patterns, which is all a highlighter needs.
+		receiver_pattern: ($) =>
+			prec(
+				2,
+				seq(
+					"(",
+					field("binder", choice($.identifier, $.self_expression)),
+					field(
+						"type",
+						choice(
+							seq(
+								choice($.type_identifier, $.identifier),
+								optional($._angle_group),
+							),
+							seq("impl", $.type_identifier),
+						),
+					),
+					")",
+				),
+			),
 
 		// A run of patterns and the operators that join them: what sits in a
 		// constructor's argument list, a `case` arm's head, and each slot of the

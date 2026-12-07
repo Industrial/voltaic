@@ -24,6 +24,15 @@ format program source =
     out.push '\n'
   trimmed_tail out
 
+export format_items : &[Item] -> &str -> String
+format_items items source =
+  program = Program {
+    items = items.to_vec (),
+    span = (0, 0),
+    trailing = Vec::new (),
+  }
+  format (&program) source
+
 export(crate) trimmed_tail : String -> String
 trimmed_tail text =
   mut text = text
