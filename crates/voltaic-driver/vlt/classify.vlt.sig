@@ -7,6 +7,9 @@ at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle 
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
 of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
 classify : &str -> Verdict @ source shared
+classify_code : &str -> Verdict @ source shared
+code_only : &str -> String @ source shared
+is_literal : &TokenKind -> bool @ kind shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
 opens_a_statement : &str -> &str -> bool @ text shared, raw shared
 mentions : &str -> &str -> bool @ text shared, raw owned
@@ -17,6 +20,7 @@ new : Tally
 record : Class -> Tally -> () ! mut ? + mut self @ kind shared, self unique
 count : Class -> Tally -> usize @ kind shared, self shared
 blocking : Tally -> usize @ self shared
+KEPT_AS_WRITTEN : &str
 Class.fmt method
 Marker.needle field
 Marker.construct field
