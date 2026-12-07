@@ -87,6 +87,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   review rather than refused, because the Rust is already proven identical.
   `--simplify` (pass 2) is registered and answers that it is not built yet.
   `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`voltaic migrate` respells `otherwise`, `guard` and `until`**
+  (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
+  `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,
+  on the token stream before the parse. Such a file is gated against the `.xrs`
+  or `.vrs` recorded beside it, since the compiler no longer reads it, and is
+  refused without one.
 - **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
   and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**

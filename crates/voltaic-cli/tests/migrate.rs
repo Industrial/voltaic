@@ -13,6 +13,9 @@
 //! - `unformatted.vlt` is not in `voltaic fmt`'s canonical form: formatting
 //!   sorts its imports, which reorders the generated `use` lines. It is the one
 //!   fixture here `vlt-fmt.sh` excludes, because being unformatted is its point.
+//! - `retired.vlt` uses three spellings row 99 deleted, beside `retired.vrs`, the
+//!   Rust a generation-1 build would have recorded; `retired.migrated.vlt` is its
+//!   expected migration. `vlt-fmt.sh` excludes `retired.vlt`: it does not parse.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -168,6 +171,69 @@ fn an_unformatted_file_is_refused_with_the_fix() {
   assert_eq!(
     read(&dir.join("unformatted.vlt")),
     read(&fixture("unformatted.vlt"))
+  );
+}
+
+/// Row 99 wave 2's deletions, `otherwise`, `guard` and `until`. The tree rejects
+/// all three with `VLT0118`, so the original side of the gate is the recorded
+/// Rust beside the file (owner decision Q1 on #35), and `respell` carries each to
+/// its replacement before the file is parsed.
+#[test]
+fn the_retired_spellings_are_respelled_against_the_recorded_rust() {
+  let dir = scratch(
+    "retired",
+    &[
+      ("retired.vlt", "retired.vlt"),
+      ("retired.vrs", "retired.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "retired.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("retired.vlt")),
+    read(&fixture("retired.migrated.vlt"))
+  );
+}
+
+/// With nothing recorded there is no original side at all, and the file is
+/// refused rather than trusted.
+#[test]
+fn a_retired_spelling_with_no_recorded_rust_is_refused() {
+  let dir = scratch("unrecorded", &[("retired.vlt", "retired.vlt")]);
+  let out = voltaic(&["migrate", "retired.vlt"], &dir);
+  assert!(!out.status.success());
+  assert!(
+    stdout(&out).contains("no .xrs or .vrs beside it"),
+    "{}",
+    stdout(&out)
+  );
+  assert_eq!(
+    read(&dir.join("retired.vlt")),
+    read(&fixture("retired.vlt"))
+  );
+}
+
+/// A recorded output that does not match is a refusal, which is what makes the
+/// recorded side a gate and not a formality.
+#[test]
+fn a_retired_spelling_whose_recorded_rust_differs_is_refused() {
+  let dir = scratch(
+    "misrecorded",
+    &[
+      ("retired.vlt", "retired.vlt"),
+      ("retired.migrated.vlt", "retired.xrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "retired.vlt"], &dir);
+  assert!(!out.status.success());
+  assert!(
+    stdout(&out).contains("against retired.xrs"),
+    "{}",
+    stdout(&out)
+  );
+  assert_eq!(
+    read(&dir.join("retired.vlt")),
+    read(&fixture("retired.vlt"))
   );
 }
 

@@ -62,6 +62,7 @@ markers =
   at_start (&mut found) "for" "a `for` loop" Class::Review
   add (&mut found) "case" "a `case` expression" Class::Review
   at_start (&mut found) "guard" "a `guard`" Class::Auto
+  at_start (&mut found) "until" "an `until` loop" Class::Auto
   found
 
 add into needle construct kind = at into needle construct kind Position::Anywhere
