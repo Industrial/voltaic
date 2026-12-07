@@ -4,7 +4,7 @@ lean_path : &str -> String @ key shared
 reserved : &str -> bool @ text shared
 argument : &str -> String @ text shared
 applied : &str -> &[String] -> String @ head shared, parts shared
-unwrapped : &str -> String @ text shared
+unwrapped : &str -> String ! mut depth @ text shared
 effectful : &str -> bool @ text shared
-enclosed_action : &str -> Option<String> ! none @ text shared
-returned : &str -> String @ text shared
+enclosed_action : &str -> Option<String> ! none + mut depth @ text shared
+returned : &str -> String ! mut depth @ text shared
