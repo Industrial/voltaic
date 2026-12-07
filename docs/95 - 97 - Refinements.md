@@ -336,8 +336,25 @@ loses `i < n`. Leaf 2 can narrow this by asking the type engine which arguments 
 yet. It is the right order: a refinement that fails to discharge is a diagnostic the
 user can answer; one discharged by a stale hypothesis is the clause-5 failure.
 
-Not yet a hypothesis: `case n of 0 -> … ; _ -> …` gives the second arm nothing about
-`n`, an early `return` gives the statements after it nothing, and a `for` binder over a
-range says nothing about its bounds. Each is additive and none is needed by §3's target
-3. Tests: `crates/voltaic-lattice/tests/hypotheses.rs`, nineteen of them over
-seventeen fixtures under `tests/hypotheses/`.
+Not yet a hypothesis, as first shipped: `case n of 0 -> … ; _ -> …` gave the second arm
+nothing about `n`, an early `return` gave the statements after it nothing, and a `for`
+binder over a range said nothing about its bounds. Each was additive and none was needed
+by §3's target 3. Tests: `crates/voltaic-lattice/tests/hypotheses.rs`, nineteen of them
+over seventeen fixtures under `tests/hypotheses/`.
+
+**2026-12-07: all three are hypotheses now** (#30). The one-sided rule decides each:
+
+| Construct | Into the program point |
+|---|---|
+| an arm whose pattern is an integer literal `k` | `s == k` inside it; `s != k` in every later arm, **only when the arm has no guard** (a guarded `0 \| g` may have matched `0` and failed `g`) |
+| an arm whose pattern is a range `lo..=hi` | `s >= lo` and `s <= hi` inside it; `s < lo or s > hi` after skipping it, same proviso |
+| `if c` with no `else`, whose body ends in `return`, `break` or `continue` | the negation of `c`, for the statements after it in the same block |
+| `for i in a..b` (or `a..=b`) | `a <= i` and `i < b` (`i <= b`) at the top of the body, **only when the body assigns neither bound** and neither bound names the binder |
+
+The scrutinee `s` must itself be a fragment term (`term_of`), so `case f x of 0 -> …`
+learns nothing. A literal the fragment cannot read as an integer (`'a'`, `0x10`, `true`)
+contributes nothing. An `if` with an `else` gives nothing after it even when the
+then-branch exits, because the `else` body may have assigned a name in `c`. A bound is
+read once before the first iteration, so a body that assigns it — even after the
+program point, since an earlier iteration ran that statement — drops the bounds.
+Tests: twenty-six over twenty-four fixtures.
