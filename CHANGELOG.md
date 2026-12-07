@@ -50,6 +50,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
   `tests/ui/reserved_identifier.vlt`.
 
+- **Specialised classes: an `Iterator` instance in closure form** (Industrial/voltaic#77,
+  child of #60, doc 103 §6.4). `instance Monad Iterator` with `bind m f = m.flat_map f`
+  lowers a `do` to a `.flat_map(move |a| …)` chain, and a template copied at it writes
+  `m<x>` as `impl Iterator<Item = X>`. The new `closure, repeated` modifier says the
+  continuation runs once per element, and under it a row whose source is a name bound
+  outside the closure that runs it is the new `VLT0134 ContinuationCapture` instead of
+  rustc's `E0507` (never a clone). Lattice now reads `impl Trait<Assoc = X>` as the trait
+  applied to `X`, printing it back as written.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic

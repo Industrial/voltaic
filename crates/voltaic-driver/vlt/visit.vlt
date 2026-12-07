@@ -258,7 +258,7 @@ apply_pass e pass = case pass of
   Pass::Substitute argument ->
     crate::specialise::substitute_site e argument
   Pass::Binders names ->
-    crate::specialise::bound_site e names
+    crate::scope::bound_site e names
   Pass::Verifiable flavour ->
     crate::verifiable::lower_try e flavour
 

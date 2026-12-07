@@ -231,7 +231,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ContinuationCapture ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -254,6 +254,8 @@ refusal_help one = case one.code of
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
   Code::LoweringShape ->
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
+  Code::ContinuationCapture ->
+    "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4).".to_string ()
   _ ->
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 

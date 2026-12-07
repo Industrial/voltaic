@@ -1,5 +1,6 @@
 module cache
 module check
+module capture
 module classify
 module compile_dir
 module compile_tree
@@ -11,6 +12,7 @@ module migrate
 module realign
 module remap
 module resolve
+module scope
 module specialise
 module unchain
 module verifiable
