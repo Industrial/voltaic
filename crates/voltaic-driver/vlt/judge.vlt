@@ -10,7 +10,9 @@ judge path source program =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
   mut diagnostics = Vec::new ()
-  for failure in outcome.contradictions (&found.store)
+  mut it = (outcome.contradictions (&found.store)).into_iter ()
+  loop
+    Some failure = it.next () else break
     | found.store.at failure.at is Some held =
       owner = enclosing (found.definitions.as_slice ()) held.provenance.span
       diagnostics.push (Diagnostic {
@@ -29,7 +31,9 @@ judge path source program =
 enclosing : &[Inferred] -> Span -> Option<&Inferred>
 enclosing definitions at =
   mut best : Option<&Inferred> = None
-  for definition in definitions.iter ()
+  mut it = definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.span.0 <= at.0 && at.1 <= definition.span.1 =
       | best is Some held =
         | definition.span.1 - definition.span.0 < held.span.1 - held.span.0 =
@@ -71,7 +75,9 @@ opposing : &voltaic_lattice::Store -> usize -> Option<(Span, String)>
 opposing store at_index =
   failing = (store.at at_index)?
   wanted = failing.holes ()
-  for pair in store.all ().iter ().enumerate ()
+  mut it = store.all ().iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     | pair.0 == at_index =
       continue
 
@@ -81,7 +87,9 @@ opposing store at_index =
 
 shares : &[voltaic_lattice::Variable] -> &voltaic_lattice::Constraint -> bool
 shares wanted candidate =
-  for hole in candidate.holes ()
+  mut it = candidate.holes ().into_iter ()
+  loop
+    Some hole = it.next () else break
     | wanted.contains (&hole) =
       return true
   false
@@ -117,7 +125,9 @@ judgements program =
   found = voltaic_lattice::walk program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut shown = Vec::new ()
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     shown.push (definition.name.clone (), signature definition (&outcome))
   shown
 
@@ -163,7 +173,9 @@ test "neither secondary span repeats the primary"
   source = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found = judge (Path::new "probe.vlt") source (&program)
-  for other in found[0].related.iter ()
+  mut it = found[0].related.iter ()
+  loop
+    Some other = it.next () else break
     assert! \-> other.0 != found[0].span \-> "a repeated snippet reads as two findings"
 
 test "the help names the definition and the command that explains it"

@@ -215,10 +215,14 @@ text (self Keyword) =
     "union"
 
 test "round trips every spelling"
-  for word in ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"]
+  mut it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"].into_iter ()
+  loop
+    Some word = it.next () else break
     kw = .expect "should be reserved" $ Keyword::from_text word
     assert_eq! \-> kw.text () \-> word
 
 test "leaves ordinary identifiers alone"
-  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"]
+  mut it = ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter ()
+  loop
+    Some word = it.next () else break
     assert! \-> (Keyword::from_text word).is_none () \-> "#{word} should not reserve"

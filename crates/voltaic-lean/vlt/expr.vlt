@@ -91,7 +91,9 @@ block_lines block scope indent ending =
   | count == 0 =
     return Err $ String::from "an empty block has no model"
   mut lines : Vec<String> = Vec::new ()
-  for pair in block.stmts.iter ().enumerate ()
+  mut it = block.stmts.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     held = &pair.1.expr
     line =
       | pair.0 + 1 < count =
@@ -187,7 +189,9 @@ arm_lines arms scope indent ending =
   pad = "  ".repeat (indent + 1)
   deep = "  ".repeat (indent + 2)
   mut out = String::new ()
-  for arm in arms
+  mut it = arms.into_iter ()
+  loop
+    Some arm = it.next () else break
     | arm.r#guard.is_some () =
       return Err $ String::from "a guarded arm has no model"
     shape = (pattern_text (&arm.pattern) scope true)?
@@ -202,7 +206,9 @@ arm_lines arms scope indent ending =
 values : &[Expr] -> &Scope -> usize -> Result<Vec<String>, String>
 values items scope indent =
   mut parts : Vec<String> = Vec::new ()
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     part = (value item scope indent)?
     parts.push part
   Ok parts
@@ -447,7 +453,9 @@ record_value head fields has_base scope indent =
   | !scope.is_record (&name) =
     return Err $ format! \-> "record `#{name}` has no model"
   mut parts : Vec<String> = Vec::new ()
-  for field in fields
+  mut it = fields.into_iter ()
+  loop
+    Some field = it.next () else break
     label = lean_name $ &field.name.text
     held =
       | &field.value is Some supplied =

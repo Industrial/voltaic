@@ -4,9 +4,13 @@ import voltaic_ast::{BinaryOp, Block, CaseArm, ClauseBody, Condition, ConditionO
 
 export hypotheses : &FnDecl -> usize -> Vec<Predicate>
 hypotheses declaration at =
-  for clause in declaration.clauses.iter ()
+  mut it = declaration.clauses.iter ()
+  loop
+    Some clause = it.next () else break
     mut held = Vec::new ()
-    for refined in clause.refinements.iter ()
+    mut it1 = clause.refinements.iter ()
+    loop
+      Some refined = it1.next () else break
       | admitted (&refined.predicate) is Some p =
         spread p (&mut held)
     found =
@@ -50,7 +54,9 @@ within condition at = condition.operands.iter ().any (\o -> contains ((source_of
 
 in_block : &Block -> usize -> &mut Vec<Predicate> -> bool
 in_block block at held =
-  for stmt in block.stmts.iter ()
+  mut it = block.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
     | contains (stmt.expr.span ()) at =
       return in_expr (&stmt.expr) at held
     forget held (&stmt.expr)
@@ -155,7 +161,9 @@ bounds_of binder source body held =
 
 in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool
 in_rows rows at held =
-  for row in rows.iter ()
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
     inside = holds (&row.body) at
     | &row.condition is Some condition =
       | within condition at =
@@ -172,7 +180,9 @@ in_rows rows at held =
 
 in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool
 in_condition condition at held =
-  for operand in condition.operands.iter ()
+  mut it = condition.operands.iter ()
+  loop
+    Some operand = it.next () else break
     source = source_of operand
     | contains (source.span ()) at =
       return in_expr source at held
@@ -210,7 +220,9 @@ in_expr e at held =
       return in_expr scrutinee at held
     forget held scrutinee
     subject = (term_of scrutinee).ok ()
-    for arm in arms.iter ()
+    mut it = arms.iter ()
+    loop
+      Some arm = it.next () else break
       | contains arm.span at =
         | &subject is Some t && matched (&arm.pattern) t is Some p =
           spread p held
@@ -251,16 +263,22 @@ in_expr e at held =
     true
   | _ =
     | e is Expr::Assign { .. } && operands e is Some list =
-      for child in list.iter ()
+      mut it = list.iter ()
+      loop
+        Some child = it.next () else break
         | contains (child.span ()) at =
-          for other in list.iter ()
+          mut it1 = list.iter ()
+          loop
+            Some other = it1.next () else break
             | other.span () != child.span () =
               forget held other
           return in_expr child at held
       return true
 
     | operands e is Some list =
-      for child in list.iter ()
+      mut it = list.iter ()
+      loop
+        Some child = it.next () else break
         | contains (child.span ()) at =
           return in_expr child at held
         forget held child
@@ -270,7 +288,9 @@ in_expr e at held =
 
 assume : &Condition -> &mut Vec<Predicate> -> ()
 assume condition held =
-  for operand in condition.operands.iter ()
+  mut it = condition.operands.iter ()
+  loop
+    Some operand = it.next () else break
     assume_operand operand held
   ()
 
@@ -288,7 +308,9 @@ refute : &Condition -> &mut Vec<Predicate> -> ()
 refute condition held =
   mut parts = Vec::new ()
   mut whole = true
-  for operand in condition.operands.iter ()
+  mut it = condition.operands.iter ()
+  loop
+    Some operand = it.next () else break
     | operand is ConditionOperand::Expr source =
       | admitted source is Some p =
         parts.push p
@@ -316,10 +338,14 @@ conjuncts e held =
 spread : Predicate -> &mut Vec<Predicate> -> ()
 spread p held =
   | p is Predicate::All parts =
-    for part in parts
+    mut it = parts.into_iter ()
+    loop
+      Some part = it.next () else break
       spread part held
   | p is Predicate::Any parts && parts.len () == 1 =
-    for part in parts
+    mut it = parts.into_iter ()
+    loop
+      Some part = it.next () else break
       spread part held
   | p is other =
     held.push other
@@ -403,7 +429,9 @@ operands e =
 interpolated : &[StrInterpPart] -> Vec<&Expr>
 interpolated parts =
   mut out = Vec::new ()
-  for part in parts.iter ()
+  mut it = parts.iter ()
+  loop
+    Some part = it.next () else break
     | part is StrInterpPart::Interp { expr, .. } =
       out.push expr
   out
@@ -424,7 +452,9 @@ name_root e out =
 
 passed : &[Expr] -> &mut Vec<String> -> bool
 passed args out =
-  for arg in args.iter ()
+  mut it = args.iter ()
+  loop
+    Some arg = it.next () else break
     name_root arg out
     | !touch arg out =
       return false
@@ -432,14 +462,18 @@ passed args out =
 
 touch_block : &Block -> &mut Vec<String> -> bool
 touch_block block out =
-  for stmt in block.stmts.iter ()
+  mut it = block.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
     | !touch (&stmt.expr) out =
       return false
   true
 
 touch_condition : &Condition -> &mut Vec<String> -> bool
 touch_condition condition out =
-  for operand in condition.operands.iter ()
+  mut it = condition.operands.iter ()
+  loop
+    Some operand = it.next () else break
     | operand is ConditionOperand::Pattern { pattern, .. } =
       out.extend (pattern.binders ())
 
@@ -449,7 +483,9 @@ touch_condition condition out =
 
 touch_rows : &[Guard] -> &mut Vec<String> -> bool
 touch_rows rows out =
-  for row in rows.iter ()
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
     | &row.condition is Some condition && !touch_condition condition out =
       return false
 
@@ -484,7 +520,9 @@ touch e out =
   | e is Expr::MacroCall { args, .. } =
     passed args out
   | e is Expr::StrInterp { parts, .. } =
-    for inner in interpolated parts
+    mut it = (interpolated parts).into_iter ()
+    loop
+      Some inner = it.next () else break
       | !touch inner out =
         return false
     true
@@ -512,7 +550,9 @@ touch e out =
   | e is Expr::Case { scrutinee, arms, .. } =
     | !touch scrutinee out =
       return false
-    for arm in arms.iter ()
+    mut it = arms.iter ()
+    loop
+      Some arm = it.next () else break
       out.extend (arm.pattern.binders ())
       | &arm.r#guard is Some condition && !touch_condition condition out =
         return false
@@ -528,7 +568,9 @@ touch e out =
     out.push (binder.text.clone ())
     touch source out && touch_block body out
   | e is Expr::Lambda { params, body, .. } =
-    for p in params.iter ()
+    mut it = params.iter ()
+    loop
+      Some p = it.next () else break
       out.push (p.name.text.clone ())
     touch body out
   | _ =

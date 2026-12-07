@@ -12,7 +12,9 @@ run =
   mut diagnostics = Vec::new ()
   mut failed = false
   mut written : usize = 0
-  for pair in walk (&src) (&out)
+  mut it = (walk (&src) (&out)).into_iter ()
+  loop
+    Some pair = it.next () else break
     from = pair.0
     into = pair.1
     | compile_dir_with (&from) (&into) (&Silent) is Ok compiled =
@@ -47,7 +49,9 @@ test "it does not panic on the harness arguments"
 
 export(crate) report : &Compiled -> ()
 report compiled =
-  for path in &compiled.outputs
+  mut it = (&compiled.outputs).into_iter ()
+  loop
+    Some path = it.next () else break
     shown = path.display ()
     println! \-> "#{shown}"
   ()
@@ -71,7 +75,9 @@ walk src out =
     Ok entries = std::fs::read_dir $ &from else continue
     mut children : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
     children.sort ()
-    for child in children
+    mut it = children.into_iter ()
+    loop
+      Some child = it.next () else break
       Some name = child.file_name () else continue
       target = into.join name
       pairs.push (child, target)

@@ -58,7 +58,9 @@ Condition::plain expr = Condition {
 export sources : &self -> Vec<&Expr>
 sources (self Condition) =
   mut found = Vec::new ()
-  for operand in self.operands.iter ()
+  mut it = self.operands.iter ()
+  loop
+    Some operand = it.next () else break
     | operand is ConditionOperand::Expr held =
       found.push held
     | operand is ConditionOperand::Pattern { source, .. } =

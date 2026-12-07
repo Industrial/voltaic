@@ -86,7 +86,9 @@ plain_one d =
     pad = " ".repeat (caret - 1)
     carets = "^".repeat (clamped_width (&d.source) d.span caret)
     _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets}"
-  for other in d.related.iter ()
+  mut it = d.related.iter ()
+  loop
+    Some other = it.next () else break
     where_other = other.0
     at_other = line_col (&d.source) where_other.0
     _ = writeln! \-> out \-> "  --> #{d.path}:#{at_other.0}:#{at_other.1}"
@@ -100,7 +102,9 @@ plain_one d =
       pad = " ".repeat (caret - 1)
       carets = "^".repeat (clamped_width (&d.source) where_other caret)
       _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
-  for note in d.notes.iter ()
+  mut it = d.notes.iter ()
+  loop
+    Some note = it.next () else break
     _ = writeln! \-> out \-> "  = #{note}"
   | &d.help is Some help =
     _ = writeln! \-> out \-> "  = help: #{help}"

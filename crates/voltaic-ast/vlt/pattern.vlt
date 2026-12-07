@@ -126,16 +126,24 @@ collect_binders (self Pattern) into =
     into.push (name.text.clone ())
     inner.collect_binders into
   | self is Apply { args, .. } =
-    for arg in args
+    mut it = args.into_iter ()
+    loop
+      Some arg = it.next () else break
       arg.collect_binders into
   | self is Tuple { items, .. } or Slice { items, .. } =
-    for item in items
+    mut it = items.into_iter ()
+    loop
+      Some item = it.next () else break
       item.collect_binders into
   | self is Or items =
-    for item in items
+    mut it = items.into_iter ()
+    loop
+      Some item = it.next () else break
       item.collect_binders into
   | self is Record { fields, .. } =
-    for field in fields
+    mut it = fields.into_iter ()
+    loop
+      Some field = it.next () else break
       | &field.pattern is Some pattern =
         pattern.collect_binders into
       | &field.pattern is None =

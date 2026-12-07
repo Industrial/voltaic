@@ -22,7 +22,6 @@
 (equation parameters: (identifier) @local.definition)
 (binding pattern: (pattern_run (identifier) @local.definition))
 (generator binder: (identifier) @local.definition)
-(for_statement binder: (identifier) @local.definition)
 (draw_statement name: (identifier) @local.definition)
 (lambda parameters: (identifier) @local.definition)
 (import alias: (identifier) @local.definition)

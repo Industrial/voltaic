@@ -430,7 +430,9 @@ rust_text (self TypeApp) =
 export vars : &self -> Vec<&str>
 vars (self TypeApp) =
   mut seen : Vec<&str> = Vec::new ()
-  for a in &self.args
+  mut it = (&self.args).into_iter ()
+  loop
+    Some a = it.next () else break
     | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) =
       seen.push (&a.text)
   seen

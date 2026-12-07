@@ -12,11 +12,15 @@ export data Flavour
 
 export verifiable : &mut Program -> ()
 verifiable program =
-  for item in program.items.iter_mut ()
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f =
       lower_fn f
     | item is Item::Instance block =
-      for member in block.members.iter_mut ()
+      mut it1 = block.members.iter_mut ()
+      loop
+        Some member = it1.next () else break
         | member is ClassMember::Method f =
           lower_fn f
       ()

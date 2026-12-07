@@ -415,6 +415,21 @@ loop
   self.bump
 ```
 
+**`for` is a loop over a cursor, added 2026-12-07 (#32).** `for x in xs` is written
+
+```
+mut it = xs.into_iter ()
+loop
+  Some x = it.next () else break
+  …
+```
+
+and a `mut` binding followed by a `loop` whose first statement steps that binding
+with `.next ()` lowers to Rust's `for x in xs`, the `.into_iter ()` being the `for`'s
+own conversion. The cursor must be read nowhere else, or the loop stays a `loop`.
+`in` survives only as the comprehension's generator word below, read by position.
+Doc 97 §10.55 has the measurement.
+
 The only imperative iteration construct. `for`, `while` and `until` are deleted;
 bounded iteration is a comprehension or an iterator method, and unbounded iteration
 with early exit is this. `break` carries a value where Rust's does.

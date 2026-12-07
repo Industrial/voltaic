@@ -18,7 +18,9 @@ await_tail f head plan =
   leading = last.leading.clone ()
   _ = block.stmts.pop ()
   mut first = true
-  for row in rows.stmts
+  mut it = rows.stmts.into_iter ()
+  loop
+    Some row = it.next () else break
     mut kept = row
     | first =
       kept.leading := leading.clone ()

@@ -20,7 +20,9 @@ unsigned source =
   found = voltaic_lattice::walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut listed = Vec::new ()
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.written.is_some () =
       continue
 
@@ -36,12 +38,16 @@ unsigned source =
 
 export(crate) declaration : &Program -> Span -> Option<Span>
 declaration program at =
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn decl =
       | decl.span == at =
         return Some decl.name.span
     | item is Item::Instance block =
-      for member in block.members.iter ()
+      mut it1 = block.members.iter ()
+      loop
+        Some member = it1.next () else break
         | member is ClassMember::Method decl && decl.span == at =
           return Some decl.name.span
     | _ =
@@ -59,7 +65,9 @@ hints source within =
   low = offset_of source within.start
   high = offset_of source within.end
   mut found = Vec::new ()
-  for one in unsigned source
+  mut it = (unsigned source).into_iter ()
+  loop
+    Some one = it.next () else break
     at = one.named.1
     | at < low || at > high =
       continue
@@ -81,7 +89,9 @@ actions source uri within =
   low = offset_of source within.start
   high = offset_of source within.end
   mut found = Vec::new ()
-  for one in unsigned source
+  mut it = (unsigned source).into_iter ()
+  loop
+    Some one = it.next () else break
     | high < one.item.0 || low > one.item.1 =
       continue
 

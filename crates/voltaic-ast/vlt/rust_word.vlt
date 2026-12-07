@@ -23,15 +23,21 @@ test "a rust keyword is escaped, because the generated line is rustc's to read"
   assert_eq! \-> rust_word "match" \-> "r#match"
 
 test "the four raw-identifier refusals are left alone"
-  for word in UNESCAPABLE
+  mut it = UNESCAPABLE.into_iter ()
+  loop
+    Some word = it.next () else break
     assert_eq! \-> rust_word word \-> word.to_string ()
 
 test "every unescapable word is a rust keyword, or the list is wrong"
-  for word in UNESCAPABLE
+  mut it = UNESCAPABLE.into_iter ()
+  loop
+    Some word = it.next () else break
     assert! \-> !RUST_KEYWORDS.contains word
 
 test "the list holds no duplicate"
   mut seen : Vec<&str> = Vec::new ()
-  for word in RUST_KEYWORDS
+  mut it = RUST_KEYWORDS.into_iter ()
+  loop
+    Some word = it.next () else break
     assert! \-> !seen.as_slice ().contains word \-> "#{word} is listed twice"
     seen.push word

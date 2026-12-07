@@ -30,7 +30,9 @@ listing_of text name =
   label = format! \-> "#{name}:"
   mut out = String::new ()
   mut inside = false
-  for line in text.lines ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
     | !inside =
       | line == label =
         inside := true
@@ -114,7 +116,9 @@ export(crate) body_of : &str -> &str -> String
 body_of text name =
   mut out = String::new ()
   mut inside = false
-  for line in text.lines ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
     | line.starts_with "define" && line.contains name =
       inside := true
       out.push_str "define <symbol>\n"
@@ -135,7 +139,9 @@ mark_target source name =
   signature = format! \-> "fn #{name}("
   pub_signature = format! \-> "pub #{signature}"
   mut parts : Vec<String> = Vec::new ()
-  for line in source.lines ()
+  mut it = source.lines ()
+  loop
+    Some line = it.next () else break
     trimmed = line.trim_start ()
     | trimmed.starts_with (&signature) || trimmed.starts_with (&pub_signature) =
       body =

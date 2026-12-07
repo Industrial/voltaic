@@ -20,7 +20,9 @@ pairs root =
   stems.sort ()
 
   mut found = Vec::new ()
-  for stem in stems
+  mut it = stems.into_iter ()
+  loop
+    Some stem = it.next () else break
     vlt_path = dir.join (format! \-> "#{stem}.vlt")
     rust_path = dir.join (format! \-> "#{stem}.rs")
     | !rust_path.is_file () =
@@ -41,7 +43,9 @@ pairs root =
 
 export(crate) first_public_function : &str -> Option<String>
 first_public_function text =
-  for line in text.lines ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
     rest =
       | line.trim_start ().strip_prefix "pub fn " is Some r =
         r

@@ -23,7 +23,9 @@ watch_command args =
 
   eprintln! \-> "watching #{dir_shown} — press ctrl-c to stop"
 
-  for received in rx
+  mut it = rx.into_iter ()
+  loop
+    Some received = it.next () else break
     | received is Ok event =
       | is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p) =
         report (&target) plain
@@ -90,7 +92,9 @@ test "a vlt file is relevant"
   assert! \-> is_relevant $ Path::new "main.vlt"
 
 test "another extension is not"
-  for name in ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"]
+  mut it = ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"].into_iter ()
+  loop
+    Some name = it.next () else break
     assert! \-> !is_relevant (Path::new name) \-> "#{name}"
 
 test "the generated output is not relevant"
@@ -98,7 +102,9 @@ test "the generated output is not relevant"
   assert! \-> !is_relevant (Path::new "main.vrs.map")
 
 test "editor temporaries are ignored"
-  for name in ["4913", "main.vlt~", ".main.vlt.swp", ".\#main.vlt", "\#main.vlt\#", ".main.vlt"]
+  mut it = ["4913", "main.vlt~", ".main.vlt.swp", ".\#main.vlt", "\#main.vlt\#", ".main.vlt"].into_iter ()
+  loop
+    Some name = it.next () else break
     assert! \-> !is_relevant (Path::new name) \-> "#{name} should be ignored"
 
 test "a path with no file name is not relevant"
@@ -114,7 +120,9 @@ report target plain =
     shown = file.display ().to_string ()
     run_build (&shown) plain
   | &target.file is None =
-    for source in sources $ &target.dir
+    mut it = (sources $ &target.dir).into_iter ()
+    loop
+      Some source = it.next () else break
       run_build (&source) plain
   ()
 
@@ -141,7 +149,9 @@ test "finds and sorts vlt files"
   pid = std::process::id ()
   dir = (std::env::temp_dir ()).join (format! \-> "voltaic-watch-src-#{pid}")
   .expect "should create" $ std::fs::create_dir_all $ &dir
-  for name in ["b.vlt", "a.vlt", "ignored.rs"]
+  mut it = ["b.vlt", "a.vlt", "ignored.rs"].into_iter ()
+  loop
+    Some name = it.next () else break
     .expect "should write" $ std::fs::write (dir.join name) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
 
   found = sources $ &dir

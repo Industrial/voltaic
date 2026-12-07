@@ -178,7 +178,7 @@ checked against the host language instead of against this project's history.
 | `let` chains | `SUGARED` | `examples/draw_condition.vlt` — the draw arrow in a condition (doc 30) |
 | `while`, `while let` | `SUGARED` | `examples/control.vlt` (`countdown`) and `examples/draw_condition.vlt` (`total`). Written as a `loop` whose first statement leaves, either `if !(c)` then `break` or `p = e else break`, which the emitter folds back into `while c` and `while let p = e`. Row 99 wave 2 deleted the keyword (#191), and the old spelling is `VLT0118` |
 | `loop` | `SUGARED` | `examples/control.vlt` |
-| `for` | `SUGARED` | `examples/control.vlt` — `for x in xs` |
+| `for` | `SUGARED` | `examples/control.vlt` (`count_up`, `nested`) — a `mut` cursor, then a `loop` whose first statement is `Some x = it.next () else break`, which the parser folds into `for x in xs`, dropping a trailing `.into_iter ()`. `for x in xs` spelled it until row 99 wave 2 deleted the keyword (#32); it is `VLT0118`, and `in` is contextual |
 | `break`, `continue`, with value | `PASSTHROUGH` | `examples/control.vlt` |
 | Labelled loops and blocks | `SUGARED` | `examples/control.vlt` — `'outer loop`, `'label` on a bare block, `break 'label v`. The label is the one capability `do` carried that nothing else provides (plan 55 §1.7), so it outlived the keyword |
 | `match` | `SUGARED` | `examples/case.vlt` — two or more pattern rows on one scrutinee, `\| e is P = …` then `\| _ = …`, with guards (`\| e is P && g =`). `case … of` spelled it until row 99 wave 2 deleted the keywords (#32); the parser folds the rows into the same node, so rustc still checks exhaustiveness. `case … of` is `VLT0118` |

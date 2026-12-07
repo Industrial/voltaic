@@ -33,7 +33,9 @@ is_constant (self Term) = self.weights.is_empty ()
 export plus : &Term -> &self -> Self
 plus other (self Term) =
   mut weights = self.weights.clone ()
-  for pair in other.weights.iter ()
+  mut it = other.weights.iter ()
+  loop
+    Some pair = it.next () else break
     running = (weights.get pair.0).copied ().unwrap_or 0
     total = running + *pair.1
     | total == 0 =
@@ -51,7 +53,9 @@ scaled factor (self Term) =
   | factor == 0 =
     return Term::literal 0
   mut weights = BTreeMap::new ()
-  for pair in self.weights.iter ()
+  mut it = self.weights.iter ()
+  loop
+    Some pair = it.next () else break
     weights.insert (pair.0.clone ()) (*pair.1 * factor)
     ()
   Term {
@@ -71,7 +75,9 @@ instance Display Term
     | self.is_constant () =
       return write! \-> f \-> "#{self.constant}"
     mut parts = Vec::new ()
-    for pair in self.weights.iter ()
+    mut it = self.weights.iter ()
+    loop
+      Some pair = it.next () else break
       | *pair.1 == 1 =
         parts.push (pair.0.clone ())
       | _ =
@@ -160,17 +166,25 @@ mentions (self Predicate) =
 collect_mentions : &mut Vec<String> -> &self -> ()
 collect_mentions out (self Predicate) =
   | self is Predicate::Compare { left, right, .. } =
-    for name in left.mentions ()
+    mut it = left.mentions ().into_iter ()
+    loop
+      Some name = it.next () else break
       | !out.contains name =
         out.push (name.clone ())
-    for name in right.mentions ()
+    mut it = right.mentions ().into_iter ()
+    loop
+      Some name = it.next () else break
       | !out.contains name =
         out.push (name.clone ())
   | self is Predicate::All every =
-    for p in every.iter ()
+    mut it = every.iter ()
+    loop
+      Some p = it.next () else break
       p.collect_mentions out
   | self is Predicate::Any every =
-    for p in every.iter ()
+    mut it = every.iter ()
+    loop
+      Some p = it.next () else break
       p.collect_mentions out
   ()
 
@@ -229,7 +243,9 @@ test "scaling distributes over a sum"
 
 test "every comparison has a label and a negation that is its own inverse"
   every = [Comparison::Below, Comparison::AtMost, Comparison::Same, Comparison::Different, Comparison::AtLeast, Comparison::Above]
-  for op in every
+  mut it = every.into_iter ()
+  loop
+    Some op = it.next () else break
     assert! \-> !op.label ().is_empty ()
     assert_eq! \-> op.negated ().negated () \-> op
 

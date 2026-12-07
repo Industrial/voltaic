@@ -36,7 +36,9 @@ export compile_tree : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
 compile_tree src out =
   mut compiled = Compiled::default ()
   mut diagnostics = Vec::new ()
-  for rel in vlt_tree src
+  mut it = (vlt_tree src).into_iter ()
+  loop
+    Some rel = it.next () else break
     source = src.join (&rel)
     target = out.join (rel.with_extension "rs")
     label = source.display ().to_string ()
@@ -50,7 +52,9 @@ compile_tree src out =
       diagnostics.extend reported
   | !diagnostics.is_empty () =
     return Err diagnostics
-  for stale in orphans src out
+  mut it = (orphans src out).into_iter ()
+  loop
+    Some stale = it.next () else break
     _dropped = (std::fs::remove_file $ &stale).ok ()
     prune out (&stale)
   Ok compiled
@@ -88,7 +92,9 @@ vlt_tree root =
   mut found = Vec::new ()
   mut files = Vec::new ()
   gather root ".vlt" (&mut files)
-  for path in files
+  mut it = files.into_iter ()
+  loop
+    Some path = it.next () else break
     | path.strip_prefix root is Ok rel =
       found.push (rel.to_path_buf ())
   found.sort ()
@@ -100,7 +106,9 @@ orphans src out =
   gather out ".rs.map" (&mut maps)
   maps.sort ()
   mut found = Vec::new ()
-  for map in maps
+  mut it = maps.into_iter ()
+  loop
+    Some map = it.next () else break
     Ok rel = map.strip_prefix out else continue
     source = src.join ((rel.with_extension "").with_extension "vlt")
     | source.is_file () =
@@ -135,7 +143,9 @@ prune root removed =
 gather : &Path -> &str -> &mut Vec<PathBuf> -> ()
 gather dir suffix into =
   Ok entries = std::fs::read_dir dir else return ()
-  for entry in entries.flatten ()
+  mut it = entries.flatten ()
+  loop
+    Some entry = it.next () else break
     path = entry.path ()
     | path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.') =
       continue

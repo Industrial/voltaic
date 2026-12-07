@@ -102,11 +102,15 @@ classify source =
   table = markers ()
   mut findings = Vec::new ()
   mut worst = Class::Auto
-  for pair in source.lines ().enumerate ()
+  mut it = source.lines ().enumerate ()
+  loop
+    Some pair = it.next () else break
     text = pair.1
     | is_comment text =
       continue
-    for marker in table.iter ()
+    mut it1 = table.iter ()
+    loop
+      Some marker = it1.next () else break
       | hits text marker =
         | marker.kind > worst =
           worst := marker.kind
@@ -128,7 +132,9 @@ classify_code source =
   found = classify $ &blanked
   mut findings = Vec::new ()
   mut worst = Class::Auto
-  for finding in found.findings.iter ()
+  mut it = found.findings.iter ()
+  loop
+    Some finding = it.next () else break
     | finding.construct == "forward composition" || finding.construct == "reverse composition" =
       continue
     mut kept = finding.clone ()
@@ -139,7 +145,9 @@ classify_code source =
     | kept.kind > worst =
       worst := kept.kind
     findings.push kept
-  for finding in composed source
+  mut it = (composed source).into_iter ()
+  loop
+    Some finding = it.next () else break
     | finding.kind > worst =
       worst := finding.kind
     findings.push finding
@@ -155,7 +163,9 @@ composed : &str -> Vec<Finding>
 composed source =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
   mut found = Vec::new ()
-  for pair in tokens.iter ().enumerate ()
+  mut it = tokens.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     | !is_composition (&pair.1.kind) =
       continue
 
@@ -187,7 +197,9 @@ export code_only : &str -> String
 code_only source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut bytes = source.as_bytes ().to_vec ()
-  for token in tokens.iter ()
+  mut it = tokens.iter ()
+  loop
+    Some token = it.next () else break
     | !is_literal (&token.kind) =
       continue
     last = token.span.1
@@ -235,7 +247,9 @@ mentions text raw =
   | !is_word raw =
     return text.contains raw
   needle = raw.trim ()
-  for hit in text.match_indices needle
+  mut it = text.match_indices needle
+  loop
+    Some hit = it.next () else break
     start = hit.0
     end = start + needle.len ()
     before_ok = start == 0 || !is_word_byte (&text[start - 1..start])
@@ -370,13 +384,17 @@ test "the code pass keeps the line numbers of the source"
   assert_eq! \-> found.findings[0].line \-> 2
 
 test "every marker names a construct, so a report can be read"
-  for marker in (markers ()).iter ()
+  mut it = (markers ()).iter ()
+  loop
+    Some marker = it.next () else break
     assert! \-> !marker.needle.is_empty ()
     assert! \-> !marker.construct.is_empty ()
 
 test "the marker table covers all three classes"
   mut seen = Vec::new ()
-  for marker in (markers ()).iter ()
+  mut it = (markers ()).iter ()
+  loop
+    Some marker = it.next () else break
     | !seen.contains (&marker.kind) =
       seen.push marker.kind
   assert_eq! \-> seen.len () \-> 3 \-> "a table missing a class would report that class as absent"

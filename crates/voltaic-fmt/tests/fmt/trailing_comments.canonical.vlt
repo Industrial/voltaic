@@ -5,7 +5,9 @@ tally : Vec<u32> -> u32
 tally xs =
   mut total = 0      -- the running sum
   count = xs.len ()  -- how many
-  for x in xs
+  mut it = xs.into_iter ()
+  loop
+    Some x = it.next () else break
     total += x  -- alone in its block
   bonus =
     | count is 0 = 0  -- none

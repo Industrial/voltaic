@@ -39,7 +39,9 @@ export(crate) eat : &str -> &mut self -> bool
 eat s (self Cursor<'a>) =
   | !self.starts_with s =
     return false
-  for _step in 0..s.chars ().count ()
+  mut it = (0..s.chars ().count ()).into_iter ()
+  loop
+    Some _step = it.next () else break
     self.bump ()
   true
 

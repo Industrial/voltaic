@@ -231,7 +231,9 @@ retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is 
 export(crate) check_callback_tails : &Program -> Vec<ParseError>
 check_callback_tails program =
   mut found = Vec::new ()
-  for item in &program.items
+  mut it = (&program.items).into_iter ()
+  loop
+    Some item = it.next () else break
     walk_item_for_tails item (&mut found)
   found
 
@@ -582,15 +584,15 @@ cursor_loop first second after p =
   Expr::Binding step = &head.expr else return None
   | step.is_mut || step.ty.is_some () || head.trailing.is_some () || !step.r#otherwise.as_ref ().is_some_and lone_break || !steps (&step.value) (&cursor.text) =
     return None
-  binder = (next_binder (&step.pattern))?
-  | p.mentions_within (&cursor.text) (second.span) != 1 || !unused_after after (&cursor.text) p =
+  binder = (next_binder $ &step.pattern)?
+  | p.mentions_within (&cursor.text) second.span != 1 || !unused_after after (&cursor.text) p =
     return None
   mut rest = split.1.to_vec ()
   | !head.leading.is_empty () && !rest.is_empty () =
     mut moved = head.leading.clone ()
     moved.append (&mut rest[0].leading)
     rest[0].leading := moved
-  source = unwrap_into_iter (&held.value)
+  source = unwrap_into_iter $ &held.value
   whole = (first.span.0, span.1)
   Some $ Stmt {
     expr = Expr::For {
@@ -601,7 +603,7 @@ cursor_loop first second after p =
         span = body.span,
       },
       label = label.clone (),
-      cursor = Some (cursor.clone ()),
+      cursor = Some $ cursor.clone (),
       into_iter = source.1,
       span = whole,
     },

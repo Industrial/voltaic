@@ -47,7 +47,9 @@ is_higher_kinded declared =
 export constructor_variables : &Signature -> &[String] -> Vec<String>
 constructor_variables sig kinded =
   mut found = Vec::new ()
-  for bound in sig.bounds.iter ()
+  mut it = sig.bounds.iter ()
+  loop
+    Some bound = it.next () else break
     | kinded.contains (&bound.1) && !found.contains (&bound.0) =
       found.push (bound.0.clone ())
   found
@@ -56,12 +58,16 @@ export check : &Program -> Vec<KindError>
 check program =
   mut found = Vec::new ()
   mut kinded = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Class declared =
       found.extend (check_class declared)
       | is_higher_kinded declared =
         kinded.push (declared.name.text.clone ())
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f =
       found.extend (check_signature (&f.sig) (kinded.as_slice ()))
 
@@ -78,12 +84,16 @@ check_class declared =
   | parameters.len () != 1 =
     return vec! \-> KindError::new KindFault::ManyParameters (&declared.name.text) declared.name.span
   mut found = Vec::new ()
-  for f in methods_of declared
+  mut it = (methods_of declared).into_iter ()
+  loop
+    Some f = it.next () else break
     | takes_receiver f =
       found.push (KindError::new KindFault::ReceiverMember (&f.name.text) f.name.span)
   | !found.is_empty () =
     return found
-  for f in methods_of declared
+  mut it = (methods_of declared).into_iter ()
+  loop
+    Some f = it.next () else break
     found.extend (check_uses ((written_types $ &f.sig).as_slice ()) (&parameters[0]))
   found
 
@@ -91,27 +101,39 @@ check_signature : &Signature -> &[String] -> Vec<KindError>
 check_signature sig kinded =
   written = written_types sig
   mut found = Vec::new ()
-  for name in constructor_variables sig kinded
+  mut it = (constructor_variables sig kinded).into_iter ()
+  loop
+    Some name = it.next () else break
     found.extend (check_uses (written.as_slice ()) (&name))
   found
 
 check_fields : &DataDecl -> Vec<KindError>
 check_fields held =
   mut written = Vec::new ()
-  for constructor in held.constructors.iter ()
+  mut it = held.constructors.iter ()
+  loop
+    Some constructor = it.next () else break
     | &constructor.fields is ConstructorFields::Record fields =
-      for field in fields.iter ()
+      mut it1 = fields.iter ()
+      loop
+        Some field = it1.next () else break
         written.push (&field.ty)
       ()
     | &constructor.fields is ConstructorFields::Tuple every =
-      for t in every.iter ()
+      mut it1 = every.iter ()
+      loop
+        Some t = it1.next () else break
         written.push t
       ()
     | &constructor.fields is ConstructorFields::Unit =
       ()
   mut found = Vec::new ()
-  for generic in held.generics.iter ()
-    for t in written.iter ()
+  mut it = held.generics.iter ()
+  loop
+    Some generic = it.next () else break
+    mut it1 = written.iter ()
+    loop
+      Some t = it1.next () else break
       | is_applied (&t.text) generic =
         found.push (KindError::new KindFault::FieldEscape generic t.span)
   found
@@ -119,8 +141,12 @@ check_fields held =
 check_uses : &[&TypeExpr] -> &str -> Vec<KindError>
 check_uses written name =
   mut found = Vec::new ()
-  for t in written.iter ()
-    for one in uses (&t.text) name
+  mut it = written.iter ()
+  loop
+    Some t = it.next () else break
+    mut it1 = (uses (&t.text) name).into_iter ()
+    loop
+      Some one = it1.next () else break
       | one.is_none () =
         found.push (KindError::new KindFault::Bare name t.span)
       | one != Some 1 =
@@ -129,8 +155,12 @@ check_uses written name =
 
 applies : &ClassDecl -> &str -> bool
 applies declared parameter =
-  for f in methods_of declared
-    for t in written_types $ &f.sig
+  mut it = (methods_of declared).into_iter ()
+  loop
+    Some f = it.next () else break
+    mut it1 = (written_types $ &f.sig).into_iter ()
+    loop
+      Some t = it1.next () else break
       | is_applied (&t.text) parameter =
         return true
   false
@@ -138,7 +168,9 @@ applies declared parameter =
 methods_of : &ClassDecl -> Vec<&FnDecl>
 methods_of declared =
   mut found = Vec::new ()
-  for member in declared.members.iter ()
+  mut it = declared.members.iter ()
+  loop
+    Some member = it.next () else break
     | member is ClassMember::Method f =
       found.push f
   found
@@ -149,7 +181,9 @@ takes_receiver f = f.sig.params.iter ().any (\p -> (crate::mode::Mode::of_receiv
 written_types : &Signature -> Vec<&TypeExpr>
 written_types sig =
   mut found = Vec::new ()
-  for p in sig.params.iter ()
+  mut it = sig.params.iter ()
+  loop
+    Some p = it.next () else break
     | p.ty.as_ref () is Some written =
       found.push written
   | sig.ret.as_ref () is Some written =

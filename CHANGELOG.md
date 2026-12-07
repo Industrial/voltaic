@@ -90,6 +90,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`for` is deleted, and `in` is contextual; a loop over a cursor is the `for`**
+  (Industrial/voltaic#32, plan 99 wave 2). `for x in e` is `mut it = e.into_iter ()`, then
+  `loop` whose first statement is `Some x = it.next () else break`, with the body under
+  it. The parser folds that shape into the node `for` built, dropping the `.into_iter ()`,
+  so the Rust is the same `for x in e`; a cursor read anywhere else keeps the loop. 793
+  uses migrated (753 in the compiler), every crate regenerates byte for byte, and the g2
+  seed is refreshed through an intermediate blob (`seed/SEED.md`). `for` is `VLT0118`.
+  `in` is read by its text in a comprehension's draw and in `export(in path)`. 43 → 41
+  keywords.
 - **`case … of` is deleted; rows on one scrutinee are the `match`** (Industrial/voltaic#32,
   plan 99 wave 2). Each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is
   `| e is P && g =`, and `_ ->` is `| _ =`. Two or more rows that all test one scrutinee

@@ -13,7 +13,9 @@ raise_receivers definitions program =
       break
     changed := false
     rounds += 1
-    for edge in calls.iter ()
+    mut it = calls.iter ()
+    loop
+      Some edge = it.next () else break
       | receiver_mode definitions (&edge.0) is Some needed && raise_in definitions (&edge.1) (&edge.2) needed =
         changed := true
   ()
@@ -32,8 +34,12 @@ raise_rows definitions program outcome =
     rounds += 1
     mut known = row_table definitions
     known.extend (imported.iter ().cloned ())
-    for item in program.items.iter ()
-      for f in methods_of item
+    mut it = program.items.iter ()
+    loop
+      Some item = it.next () else break
+      mut it1 = (methods_of item).into_iter ()
+      loop
+        Some f = it1.next () else break
         mut local = parameters_of (parameters.as_slice ()) (&f.name.text)
         local.extend (known.iter ().cloned ())
         reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (local.as_slice ())
@@ -44,13 +50,19 @@ raise_rows definitions program outcome =
 export(crate) effect_parameters : &[Inferred] -> &Program -> &crate::driver::Outcome -> Vec<(String, Vec<(String, crate::row::Row)>)>
 effect_parameters definitions program outcome =
   mut found = Vec::new ()
-  for item in program.items.iter ()
-    for f in methods_of item
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    mut it1 = (methods_of item).into_iter ()
+    loop
+      Some f = it1.next () else break
       Some definition = definitions.iter ().find (\d -> d.name == f.name.text) else continue
       mut rest = definition.judged outcome
       mut entries = Vec::new ()
       mut rank = 0
-      for p in f.sig.params.iter ().enumerate ()
+      mut it2 = f.sig.params.iter ().enumerate ()
+      loop
+        Some p = it2.next () else break
         Ty::Con { args, .. } = rest.clone () else break
         | !rest.is_arrow () =
           break
@@ -66,7 +78,9 @@ effect_parameters definitions program outcome =
 
 parameters_of : &[(String, Vec<(String, crate::row::Row)>)] -> &str -> Vec<(String, crate::row::Row)>
 parameters_of parameters name =
-  for entry in parameters.iter ()
+  mut it = parameters.iter ()
+  loop
+    Some entry = it.next () else break
     | entry.0 == name =
       return entry.1.clone ()
   Vec::new ()
@@ -74,14 +88,18 @@ parameters_of parameters name =
 row_table : &[Inferred] -> Vec<(String, crate::row::Row)>
 row_table definitions =
   mut found = Vec::new ()
-  for definition in definitions.iter ()
+  mut it = definitions.iter ()
+  loop
+    Some definition = it.next () else break
     found.push (definition.name.clone (), definition.row.clone ())
   found
 
 join_into : &mut [Inferred] -> &str -> &crate::row::Row -> bool
 join_into definitions name reached =
   mut changed = false
-  for definition in definitions.iter_mut ()
+  mut it = definitions.iter_mut ()
+  loop
+    Some definition = it.next () else break
     | definition.name == name && !reached.is_subrow_of (&definition.row) =
       definition.row := definition.row.join reached
       changed := true
@@ -90,9 +108,15 @@ join_into definitions name reached =
 call_edges : &Program -> Vec<(String, String, String)>
 call_edges program =
   mut found = Vec::new ()
-  for item in program.items.iter ()
-    for f in methods_of item
-      for call in crate::infer_mode::calls_on $ f.clauses.as_slice ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    mut it1 = (methods_of item).into_iter ()
+    loop
+      Some f = it1.next () else break
+      mut it2 = (crate::infer_mode::calls_on $ f.clauses.as_slice ()).into_iter ()
+      loop
+        Some call = it2.next () else break
         found.push (call.0, f.name.text.clone (), call.1)
   found
 
@@ -102,11 +126,15 @@ methods_of item =
   | item is Item::Fn f =
     found.push f
   | item is Item::Instance block =
-    for member in block.members.iter ()
+    mut it = block.members.iter ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         found.push f
   | item is Item::Class block =
-    for member in block.members.iter ()
+    mut it = block.members.iter ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         found.push f
   | _ =
@@ -115,9 +143,13 @@ methods_of item =
 
 receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode>
 receiver_mode definitions name =
-  for definition in definitions.iter ()
+  mut it = definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.name == name =
-      for pair in definition.modes.iter ()
+      mut it1 = definition.modes.iter ()
+      loop
+        Some pair = it1.next () else break
         | pair.0 == "self" =
           return Some pair.1
   None
@@ -125,9 +157,13 @@ receiver_mode definitions name =
 raise_in : &mut [Inferred] -> &str -> &str -> crate::mode::Mode -> bool
 raise_in definitions caller binder needed =
   mut changed = false
-  for definition in definitions.iter_mut ()
+  mut it = definitions.iter_mut ()
+  loop
+    Some definition = it.next () else break
     | definition.name == caller =
-      for pair in definition.modes.iter_mut ()
+      mut it1 = definition.modes.iter_mut ()
+      loop
+        Some pair = it1.next () else break
         | pair.0 == binder && pair.1 < needed =
           pair.1 := needed
           changed := true

@@ -19,7 +19,9 @@
 tally : ()
 tally =
   mut total = 0
-  for c in 1 .. 4
+  mut it = (1 .. 4).into_iter ()
+  loop
+    Some c = it.next () else break
     total += c
   reported = total
 

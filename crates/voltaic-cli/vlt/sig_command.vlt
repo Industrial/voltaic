@@ -36,7 +36,9 @@ export(crate) absorb : &Agreement -> &mut self -> ()
 absorb other (self Agreement) =
   self.checked += other.checked
   self.agreed += other.agreed
-  for row in other.differed.iter ()
+  mut it = other.differed.iter ()
+  loop
+    Some row = it.next () else break
     self.differed.push (row.clone ())
   ()
 
@@ -63,7 +65,9 @@ parse_sig_args args =
     | arg == "--deny" =
       | index + 1 >= args.len () =
         return Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string ()
-      for named in args[index + 1].split ','
+      mut it = args[index + 1].split ','
+      loop
+        Some named = it.next () else break
         effect = named.trim ()
         | !DENIABLE.contains (&effect) =
           return Err $ format! \-> "error: `#{effect}` is not an effect; `--deny` takes #{(.join ", " DENIABLE)}"
@@ -131,7 +135,9 @@ sig_command args =
 
   | parsed.require =
     mut missing = 0
-    for input in parsed.inputs.iter ()
+    mut it = parsed.inputs.iter ()
+    loop
+      Some input = it.next () else break
       missing += (require_one input)?
     | missing == 0 =
       println! \-> "every published definition carries a written signature"
@@ -139,23 +145,31 @@ sig_command args =
     return Err $ format! \-> "error: #{missing} published definition(s) have no written signature"
 
   | parsed.emit =
-    for input in parsed.inputs.iter ()
+    mut it = parsed.inputs.iter ()
+    loop
+      Some input = it.next () else break
       (emit_one input)?
     return Ok ()
 
   | parsed.verify =
     mut total = Agreement::new ()
-    for input in parsed.inputs.iter ()
+    mut it = parsed.inputs.iter ()
+    loop
+      Some input = it.next () else break
       found = (verify_one input)?
       total.absorb (&found)
-    for row in total.differed.iter ()
+    mut it = total.differed.iter ()
+    loop
+      Some row = it.next () else break
       println! \-> "differs: #{row.0}\n  written  #{row.1}\n  inferred #{row.2}"
     println! \-> "verified #{total.agreed}/#{total.checked} written signatures"
     return Ok ()
 
   | parsed.json =
     return listing $ &parsed.inputs
-  for input in parsed.inputs.iter ()
+  mut it = parsed.inputs.iter ()
+  loop
+    Some input = it.next () else break
     (report input (parsed.why.as_deref ()))?
   Ok ()
 
@@ -237,7 +251,9 @@ require_one input =
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   missing = voltaic_lattice::unwritten (&found) (&outcome)
-  for one in missing.iter ()
+  mut it = missing.iter ()
+  loop
+    Some one = it.next () else break
     at = voltaic_diag::line_col (&source) one.span.0
     eprintln! \-> "#{shown}:#{at.0}:#{at.1}: `#{one.name}` is published with no written signature"
     | &one.signature is Some written =
@@ -250,12 +266,16 @@ require_one input =
 deny_gate : &[PathBuf] -> &[String] -> Result<(), String>
 deny_gate inputs denied =
   mut files = Vec::new ()
-  for input in inputs.iter ()
+  mut it = inputs.iter ()
+  loop
+    Some input = it.next () else break
     gather input (&mut files)
   files.sort ()
   shown_denied = denied.join ", "
   mut offending = 0
-  for file in files.iter ()
+  mut it = files.iter ()
+  loop
+    Some file = it.next () else break
     offending += (deny_one file denied)?
   | offending == 0 =
     println! \-> "#{(.len files)} file(s): no definition carries #{shown_denied}"
@@ -268,7 +288,9 @@ gather input found =
     found.push (input.clone ())
     return ()
   Ok entries = std::fs::read_dir input else return ()
-  for entry in entries.flatten ()
+  mut it = entries.flatten ()
+  loop
+    Some entry = it.next () else break
     path = entry.path ()
     | path.is_dir () || path.extension ().is_some_and (\e -> e == "vlt") =
       gather (&path) found
@@ -282,7 +304,9 @@ deny_one input denied =
   voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   mut offending = 0
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     held = definition.row.effects ()
     named = ((held.iter ().filter (\e -> denied.contains (&e.label ().to_string ()))).map (\e -> e.to_string ())).collect () : Vec<String>
     | named.is_empty () =
@@ -302,7 +326,9 @@ semver input older =
   | changes.is_empty () =
     println! \-> "no API change"
     return Ok ()
-  for change in changes.iter ()
+  mut it = changes.iter ()
+  loop
+    Some change = it.next () else break
     println! \-> "#{change}"
   count = voltaic_lattice::breaking $ changes.as_slice ()
   | count == 0 =
@@ -326,7 +352,9 @@ verify_one input =
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut tally = Agreement::new ()
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.written.as_ref () is Some written =
       tally.checked += 1
       inferred = definition.judged (&outcome)
@@ -346,7 +374,9 @@ report input why =
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
     shown_row =
       | definition.row.is_empty () =
@@ -365,13 +395,17 @@ report input why =
     | found.find name is Some definition =
       println! \-> "---"
       println! \-> "why #{definition.name} : #{(.judged (&outcome) definition)}"
-      for at in touching definition (&found.store)
+      mut it = (touching definition (&found.store)).into_iter ()
+      loop
+        Some at = it.next () else break
         print! \-> "#{(voltaic_lattice::rendered at (&found.store) (&source))}"
     | _ =
       return Err $ format! \-> "error: #{shown} has no definition called `#{name}`"
 
   conflicting = outcome.contradictions (&found.store)
-  for failure in conflicting.iter ()
+  mut it = conflicting.iter ()
+  loop
+    Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
     eprintln! \-> "error: #{shown}: #{(voltaic_lattice::summarise (&held.obligation))}"
     | why.is_none () =
@@ -389,7 +423,9 @@ listing : &[PathBuf] -> Result<(), String>
 listing inputs =
   mut files = Vec::new ()
   mut contradictions = 0
-  for input in inputs.iter ()
+  mut it = inputs.iter ()
+  loop
+    Some input = it.next () else break
     listed = (listed_one input)?
     files.push listed.0
     contradictions += listed.1
@@ -413,7 +449,9 @@ listed_one input =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec<Value>
   conflicting = outcome.contradictions (&found.store)
-  for failure in conflicting.iter ()
+  mut it = conflicting.iter ()
+  loop
+    Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
     eprintln! \-> "error: #{shown}: #{(voltaic_lattice::summarise (&held.obligation))}"
   mut file = Map::new ()
@@ -444,8 +482,12 @@ touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize>
 touching definition store =
   wanted = definition.ty.holes ()
   mut hits = Vec::new ()
-  for constraint in store.all ().iter ().enumerate ()
-    for hole in constraint.1.holes ()
+  mut it = store.all ().iter ().enumerate ()
+  loop
+    Some constraint = it.next () else break
+    mut it1 = constraint.1.holes ().into_iter ()
+    loop
+      Some hole = it1.next () else break
       | wanted.contains (&hole) && !hits.contains (&constraint.0) =
         hits.push constraint.0
   hits

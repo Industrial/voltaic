@@ -634,11 +634,16 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     // verb. Three tokens settle it: the word, `(`, then `.`, which is a shape
     // no call can have.
     "over",
+    // `in`, the eighth, since row 99 wave 2 deleted `for` (#32): a
+    // comprehension's draw reads it by its text after a name, so `in` is still
+    // a `grammar.js` literal and still coloured, and a binding named `in` is
+    // legal and mis-coloured, `from`'s cost again.
+    "in",
   ];
 
   // The oracle's own floor: a `from_text` that stopped matching would
   // otherwise make every word below look dead.
-  for live in ["for", "else", "is", "loop", "type", "do"] {
+  for live in ["with", "else", "is", "loop", "type", "do"] {
     assert!(
       voltaic_lexer::Keyword::from_text(live).is_some(),
       "`{live}` should still be a Keyword, or this test is not reading the lexer it thinks \

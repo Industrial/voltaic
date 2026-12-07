@@ -391,10 +391,14 @@ test "rejects a radix prefix with no digits"
 
 export(crate) scan_operator : &mut Cursor -> Option<TokenKind>
 scan_operator cur =
-  for spelling in ASSIGNABLE_OPERATORS
+  mut it = ASSIGNABLE_OPERATORS.into_iter ()
+  loop
+    Some spelling = it.next () else break
     | cur.eat spelling =
       return Some $ TokenKind::UserOp $ spelling.to_string ()
-  for entry in OPERATOR_TABLE
+  mut it = OPERATOR_TABLE.into_iter ()
+  loop
+    Some entry = it.next () else break
     | cur.eat entry.0 =
       return Some $ entry.1.clone ()
   None
@@ -407,11 +411,15 @@ scan_operator_probe src =
   (kind, cur.pos ())
 
 test "longer operators are tried before their prefixes"
-  for outer in OPERATOR_TABLE.iter ().enumerate ()
+  mut it = OPERATOR_TABLE.iter ().enumerate ()
+  loop
+    Some outer = it.next () else break
     i = outer.0
     left = outer.1
     text = left.0
-    for inner in OPERATOR_TABLE.iter ().enumerate ()
+    mut it1 = OPERATOR_TABLE.iter ().enumerate ()
+    loop
+      Some inner = it1.next () else break
       j = inner.0
       right = inner.1
       other = right.0
@@ -462,8 +470,12 @@ test "returns none for a non operator"
   assert_eq! \-> scan_operator_probe "abc" \-> (None, 0)
 
 test "assignable operators precede their builtin prefixes"
-  for spelling in ASSIGNABLE_OPERATORS
-    for entry in OPERATOR_TABLE
+  mut it = ASSIGNABLE_OPERATORS.into_iter ()
+  loop
+    Some spelling = it.next () else break
+    mut it1 = OPERATOR_TABLE.into_iter ()
+    loop
+      Some entry = it1.next () else break
       builtin = entry.0
       | spelling.starts_with builtin && spelling.len () > builtin.len () =
         scanned = scan_operator_probe spelling
@@ -477,7 +489,9 @@ test "no builtin is shadowed by an assignable operator"
   assert_eq! \-> scan_operator_probe "< 1" \-> (Some TokenKind::Lt, 1)
 
 test "scans every assignable operator whole"
-  for spelling in ASSIGNABLE_OPERATORS
+  mut it = ASSIGNABLE_OPERATORS.into_iter ()
+  loop
+    Some spelling = it.next () else break
     assert_eq! \-> scan_operator_probe spelling \-> (Some $ TokenKind::UserOp $ spelling.to_string (), 3) \-> "`#{spelling}` should scan_operator_probe as one token"
 
 export(crate) scan_quote : &mut Cursor -> Result<TokenKind, LexError>
@@ -715,7 +729,9 @@ skip_rust_word cur start =
     hashes += 1
   | cur.peek_at hashes != Some '"' =
     return Ok ()
-  for _step in 0..=hashes
+  mut it = (0..=hashes).into_iter ()
+  loop
+    Some _step = it.next () else break
     cur.bump ()
   pad = "#".repeat hashes
   closing = format! \-> "\"#{pad}"

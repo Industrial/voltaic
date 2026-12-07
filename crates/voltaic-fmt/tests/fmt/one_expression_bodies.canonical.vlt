@@ -18,7 +18,9 @@ noted n = n + 1  -- the comment travels to the `=` line
 sum_to : u32 -> u32
 sum_to n =
   mut total = 0
-  for i in 0..=n
+  mut it = (0..=n).into_iter ()
+  loop
+    Some i = it.next () else break
     total += i
   total
 

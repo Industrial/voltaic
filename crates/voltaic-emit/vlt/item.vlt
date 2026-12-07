@@ -53,7 +53,9 @@ emit_clauses out f base =
       format! \-> "(#{.join ", " many})"
   pad out (base + RUST_INDENT)
   out.push_str (&format! \-> "match #{scrutinee} {\n")
-  for clause in &f.clauses
+  mut it = (&f.clauses).into_iter ()
+  loop
+    Some clause = it.next () else break
     row : Vec<String> = (clause.patterns.iter ().map pattern_text).collect ()
     arm =
       | row.as_slice () is [one] =
@@ -126,7 +128,9 @@ emit_extern_block out e indent =
   pad out indent
   out.push_str (&format! \-> "unsafe extern #{e.abi} {\n")
   inner = indent + 4
-  for decl in &e.decls
+  mut it = (&e.decls).into_iter ()
+  loop
+    Some decl = it.next () else break
     out.mark decl.span
     emit_trivia out (&decl.leading) inner
     pad out inner
@@ -171,7 +175,9 @@ export(crate) emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> ()
 emit_inline_rust out r indent =
   emit_trivia out (&r.leading) indent
   out.mark r.span
-  for text in r.code.lines ()
+  mut it = r.code.lines ()
+  loop
+    Some text = it.next () else break
     | text.trim ().is_empty () =
       out.push '\n'
       continue
@@ -269,7 +275,9 @@ emit_items out items indent =
     | _ =
       None)).collect ()
   mut written : usize = 0
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     is_test =
       | item is Item::Test _ =
         true
@@ -354,7 +362,9 @@ signature sig indent =
   | !sig.bounds.is_empty () =
     padding = " ".repeat indent
     out.push_str (&format! \-> "\n#{padding}where")
-    for pair in &sig.bounds
+    mut it = (&sig.bounds).into_iter ()
+    loop
+      Some pair = it.next () else break
       out.push_str (&format! \-> "\n#{padding}    #{pair.0}: #{pair.1},")
 
   | &sig.predicates is Some text =
@@ -366,7 +376,9 @@ export(crate) test_slug : &str -> String
 test_slug description =
   text = description.trim_matches '"'
   mut out = String::with_capacity $ text.len ()
-  for ch in text.chars ()
+  mut it = text.chars ()
+  loop
+    Some ch = it.next () else break
     | ch.is_alphanumeric () =
       out.extend (ch.to_lowercase ())
     | !out.ends_with '_' =
@@ -391,7 +403,9 @@ emit_tests_module out tests indent =
   pad out (indent + RUST_INDENT)
   out.push_str "use super::*;\n"
   mut used : Vec<String> = Vec::new ()
-  for t in tests
+  mut it = tests.into_iter ()
+  loop
+    Some t = it.next () else break
     base = test_slug $ &t.description
     mut name = base.clone ()
     mut index = 2

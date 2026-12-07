@@ -16,7 +16,9 @@ export(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
 stmt_parts stmt indent source =
   Expr::Item { item, .. } = &stmt.expr else
     mut lines : Vec<String> = Vec::new ()
-    for trivium in &stmt.leading
+    mut it = (&stmt.leading).into_iter ()
+    loop
+      Some trivium = it.next () else break
       lines.push (trivia_text trivium indent)
     lines.push (format! \-> "#{(indent_text indent)}#{(code_text (&stmt.expr) indent source)}")
     return (lines.join "\n", comment_text $ &stmt.trailing)
@@ -28,7 +30,9 @@ comment_text trailing = trailing.as_ref ().map (\t -> (trivia_text t 0).trim_sta
 export(crate) aligned_text : &[(String, Option<String>)] -> String
 aligned_text lines =
   mut widest = 0
-  for line in lines
+  mut it = lines.into_iter ()
+  loop
+    Some line = it.next () else break
     | line.1.is_some () =
       widest := (last_width $ &line.0).max widest
   parts : Vec<String> = (lines.iter ().map (\line ->
@@ -95,10 +99,14 @@ case_text scrutinee arms indent source =
   pad = indent_text indent
   last = arms.len () - 1
   mut rows : Vec<String> = Vec::new ()
-  for pair in arms.iter ().enumerate ()
+  mut it = arms.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     at = pair.0
     arm = pair.1
-    for trivium in &arm.leading
+    mut it1 = (&arm.leading).into_iter ()
+    loop
+      Some trivium = it1.next () else break
       | trivium.kind != TriviaKind::BlankLines =
         rows.push (trivia_text trivium indent)
     wildcard =
@@ -245,7 +253,9 @@ ladder_rows expr indent source rows =
   rows.push (format! \-> "#{pad}| #{(condition_text condition indent source)}#{(guard_arm then_block indent source)}")
   Some other = r#otherwise else return ()
   | chained_row other is Some next =
-    for trivium in &other.stmts[0].leading
+    mut it = (&other.stmts[0].leading).into_iter ()
+    loop
+      Some trivium = it.next () else break
       | trivium.kind != TriviaKind::BlankLines =
         rows.push (trivia_text trivium indent)
     ladder_rows next indent source rows

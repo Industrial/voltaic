@@ -46,7 +46,9 @@ export(crate) nesting_depth : &[Token] -> usize
 nesting_depth toks =
   mut depth : usize = 0
   mut deepest : usize = 0
-  for token in toks
+  mut it = toks.into_iter ()
+  loop
+    Some token = it.next () else break
     | token.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
       depth += 1
       deepest := deepest.max depth
@@ -59,7 +61,9 @@ nesting_depth toks =
 export(crate) reserved_prefix_uses : &[Token] -> Vec<ParseError>
 reserved_prefix_uses toks =
   mut found = Vec::new ()
-  for token in toks
+  mut it = toks.into_iter ()
+  loop
+    Some token = it.next () else break
     name =
       | &token.kind is TokenKind::Ident text =
         Some text
@@ -152,7 +156,9 @@ test "unary and postfix bind tighter than any binary"
   assert! \-> crate::support::PREFIX_POWER > power TokenKind::Star
 
 test "binary operators are left associative"
-  for kind in [TokenKind::Plus, TokenKind::Star, TokenKind::Pipe]
+  mut it = [TokenKind::Plus, TokenKind::Star, TokenKind::Pipe].into_iter ()
+  loop
+    Some kind = it.next () else break
     rung = .expect "should have a precedence" $ binary_power $ &kind
     assert_eq! \-> rung.2 \-> rung.1 + 1 \-> "#{kind:?} should be left-associative"
 
@@ -161,7 +167,9 @@ test "a non operator has no precedence"
   assert! \-> (binary_power $ &TokenKind::Newline).is_none ()
 
 test "the powers come from the operator"
-  for kind in [TokenKind::Pipe, TokenKind::Coalesce, TokenKind::OrOr, TokenKind::EqEq, TokenKind::Plus, TokenKind::Percent]
+  mut it = [TokenKind::Pipe, TokenKind::Coalesce, TokenKind::OrOr, TokenKind::EqEq, TokenKind::Plus, TokenKind::Percent].into_iter ()
+  loop
+    Some kind = it.next () else break
     rung = .expect "should have a precedence" $ binary_power $ &kind
     assert_eq! \-> rung.1 \-> rung.0.power () \-> "#{kind:?} reports a power of its own"
     assert_eq! \-> rung.2 \-> rung.0.power () + 1

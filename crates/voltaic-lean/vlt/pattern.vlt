@@ -70,7 +70,9 @@ applied_pattern path args scope =
 each : &[Pattern] -> &Scope -> Result<Vec<String>, String>
 each items scope =
   mut parts : Vec<String> = Vec::new ()
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     part = (pattern_text item scope false)?
     parts.push part
   Ok parts

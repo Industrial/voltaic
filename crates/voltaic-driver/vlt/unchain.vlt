@@ -24,7 +24,9 @@ data Chain {
 export(crate) unchain_fn : &mut FnDecl -> ()
 unchain_fn f =
   returns_vec = f.sig.ret.as_ref ().is_some_and (\ret -> ret.text.trim ().starts_with "Vec<")
-  for clause in f.clauses.iter_mut ()
+  mut it = f.clauses.iter_mut ()
+  loop
+    Some clause = it.next () else break
     | &mut clause.body is ClauseBody::Plain block =
       unchain_block block returns_vec
   ()
@@ -34,7 +36,9 @@ unchain_block block returns_vec =
   old = std::mem::take $ &mut block.stmts
   count = old.len ()
   mut fresh : Vec<Stmt> = Vec::new ()
-  for pair in old.into_iter ().enumerate ()
+  mut it = old.into_iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     at_tail = returns_vec && pair.0 + 1 == count
     | replacement (&pair.1) at_tail is Some stmts =
       fresh.extend stmts

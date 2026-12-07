@@ -27,11 +27,15 @@ where_entry_is_a_function p =
 export(crate) where_group : &[Stmt] -> &[Pattern] -> Result<(), ParseError>
 where_group entries params =
   bound : Vec<String> = (params.iter ().flat_map Pattern::binders).collect ()
-  for entry in entries
+  mut it = entries.into_iter ()
+  loop
+    Some entry = it.next () else break
     | &entry.expr is Expr::Item { .. } =
       continue
     | &entry.expr is Expr::Binding b =
-      for name in b.pattern.binders ()
+      mut it1 = b.pattern.binders ().into_iter ()
+      loop
+        Some name = it1.next () else break
         | bound.contains (&name) =
           message = format! \-> "`#{name}` is already a parameter of this equation, and a `where` entry may not shadow one"
           return Err $ ParseError::with_help Code::WhereGroupShape message "a `where` group is sorted into dependency order, so a name that means the parameter in one entry and the local in another would depend on where the sort put them — rename the local" b.span

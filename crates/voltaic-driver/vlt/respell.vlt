@@ -28,7 +28,9 @@ spliced : &str -> &[(usize, usize, String)] -> String
 spliced source edits =
   mut out = String::new ()
   mut at = 0
-  for edit in edits
+  mut it = edits.into_iter ()
+  loop
+    Some edit = it.next () else break
     | edit.0 < at =
       continue
     out.push_str (&source[at..edit.0])

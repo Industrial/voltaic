@@ -729,7 +729,9 @@ ladder_from first (self Parser<'a>) =
     return Ok $ match_rows rows end
   mut fallback : Option<Block> = None
   mut chained : Option<Expr> = None
-  for pair in rows.into_iter ().enumerate ().rev ()
+  mut it = rows.into_iter ().enumerate ().rev ()
+  loop
+    Some pair = it.next () else break
     at = pair.0
     row = pair.1
     Some cond = row.0 else
@@ -850,7 +852,7 @@ export(crate) mentions_within : &str -> Span -> &self -> usize
 mentions_within name within (self Parser<'a>) = (self.toks.iter ().filter (\t -> t.span.0 >= within.0 && t.span.1 <= within.1 && t.kind == TokenKind::Ident (name.to_string ()))).count ()
 export(crate) rebound_first : &str -> Span -> &self -> bool
 rebound_first name within (self Parser<'a>) =
-  wanted = TokenKind::Ident (name.to_string ())
+  wanted = TokenKind::Ident $ name.to_string ()
   Some at = self.toks.iter ().position (\t -> t.span.0 >= within.0 && t.span.1 <= within.1 && t.kind == wanted) else return true
   after_mut = at > 0 && self.toks[at - 1].kind == TokenKind::Kw Keyword::Mut
   before_eq = (self.toks.get (at + 1)).is_some_and (\t -> t.kind == TokenKind::Eq)
@@ -1015,7 +1017,9 @@ one_scrutinee heads rows =
   | n < 2 =
     return false
   Some first = &heads[0] else return false
-  for at in 1..n
+  mut it = (1..n).into_iter ()
+  loop
+    Some at = it.next () else break
     | at + 1 == n && rows[at].0.is_none () =
       continue
     | heads[at].as_ref () != Some first =
@@ -1027,7 +1031,9 @@ match_rows rows end =
   start = rows[0].2
   mut scrutinee : Option<Expr> = None
   mut arms = Vec::new ()
-  for row in rows
+  mut it = rows.into_iter ()
+  loop
+    Some row = it.next () else break
     at = row.2
     body_span = row.1.span
     tested =

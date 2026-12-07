@@ -124,7 +124,9 @@ data_decl p leading start visibility =
       derives := (r#deriving p)?
       continue
     break
-  for _closer in 0..depth
+  mut it = (0..depth).into_iter ()
+  loop
+    Some _closer = it.next () else break
     p.skip_separators ()
     (p.expect (&TokenKind::Dedent) "expected the declaration to end")?
   mut decl = DataDecl {
@@ -270,11 +272,15 @@ generalise sig constraints reserved =
   | found.is_empty () =
     return ()
   sig.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
-  for var in &found
+  mut it = (&found).into_iter ()
+  loop
+    Some var = it.next () else break
     | var.starts_with '\'' =
       continue
     subject = rust_generic var
-    for param in &mut sig.params
+    mut it1 = (&mut sig.params).into_iter ()
+    loop
+      Some param = it1.next () else break
       | &mut param.ty is Some ty =
         ty.text := rewritten (&ty.text) var (&subject)
     | &mut sig.ret is Some ret =
@@ -284,7 +290,9 @@ generalise sig constraints reserved =
 export(crate) generalise_data : &mut DataDecl -> ()
 generalise_data d =
   mut texts : Vec<String> = Vec::new ()
-  for c in &d.constructors
+  mut it = (&d.constructors).into_iter ()
+  loop
+    Some c = it.next () else break
     | &c.fields is ConstructorFields::Unit =
       ()
     | &c.fields is ConstructorFields::Tuple ts =
@@ -296,7 +304,9 @@ generalise_data d =
   | found.is_empty () =
     return ()
   d.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
-  for c in &mut d.constructors
+  mut it = (&mut d.constructors).into_iter ()
+  loop
+    Some c = it.next () else break
     types : Vec<&mut String> =
       | &mut c.fields is ConstructorFields::Unit =
         Vec::new ()
@@ -304,8 +314,12 @@ generalise_data d =
         (ts.iter_mut ().map (\t -> &mut t.text)).collect ()
       | &mut c.fields is ConstructorFields::Record fs =
         (fs.iter_mut ().map (\f -> &mut f.ty.text)).collect ()
-    for text in types
-      for v in &found
+    mut it1 = types.into_iter ()
+    loop
+      Some text = it1.next () else break
+      mut it2 = (&found).into_iter ()
+      loop
+        Some v = it2.next () else break
         *text := rewritten text v (&rust_generic v)
   ()
 

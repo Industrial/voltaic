@@ -23,7 +23,9 @@ export(crate) format_template : &[StrInterpPart] -> usize -> (String, Vec<String
 format_template parts indent =
   mut template = String::new ()
   mut args = Vec::new ()
-  for part in parts
+  mut it = parts.into_iter ()
+  loop
+    Some part = it.next () else break
     | part is StrInterpPart::Text text =
       template.push_str (&double_braces text)
     | part is StrInterpPart::Interp { expr, spec } =
@@ -56,7 +58,9 @@ inlinable text =
 export(crate) holes : &[Expr] -> Vec<usize>
 holes args =
   mut found : Vec<usize> = Vec::new ()
-  for pair in args.iter ().enumerate ()
+  mut it = args.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     is_hole =
       | pair.1 is Expr::Ident i =
         i.text == "_"
@@ -114,13 +118,17 @@ nest draws guards item base nested =
 
 export(crate) pad : &mut Sink<'_> -> usize -> ()
 pad out n =
-  for _ in 0..n
+  mut it = (0..n).into_iter ()
+  loop
+    Some _ = it.next () else break
     out.push ' '
   ()
 
 export(crate) pad_to : &mut String -> usize -> ()
 pad_to out n =
-  for _ in 0..n
+  mut it = (0..n).into_iter ()
+  loop
+    Some _ = it.next () else break
     out.push ' '
   ()
 
@@ -147,7 +155,9 @@ test "translates the one escape rust lacks"
   assert_eq! \-> rust_escapes r#""a\#{b""# \-> r#""a#{b""#
 
 test "leaves every shared escape alone"
-  for escape in [r"\n", r"\t", r"\r", r"\0", r#"\""#, r"\'", r"\x41", r"\u{1F600}"]
+  mut it = [r"\n", r"\t", r"\r", r"\0", r#"\""#, r"\'", r"\x41", r"\u{1F600}"].into_iter ()
+  loop
+    Some escape = it.next () else break
     assert_eq! \-> rust_escapes escape \-> escape \-> "#{escape} should be untouched"
 
 test "does not mistake an escaped backslash for an escaped hash"
@@ -165,7 +175,9 @@ export(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
   padding = " ".repeat (indent + RUST_INDENT)
   mut out = String::new ()
-  for pair in code.lines ().enumerate ()
+  mut it = code.lines ().enumerate ()
+  loop
+    Some pair = it.next () else break
     i = pair.0
     text = pair.1
     | i > 0 =
@@ -190,7 +202,9 @@ macro_verbatim name open body indented at indent =
     | _ =
       format! \-> "#{name}!#{open}"
   | indented =
-    for pair in body.lines ().enumerate ()
+    mut it = body.lines ().enumerate ()
+    loop
+      Some pair = it.next () else break
       out.push '\n'
       | !pair.1.trim ().is_empty () =
         out.push_str (&line_origin at (pair.0 + 1))
@@ -203,10 +217,14 @@ macro_verbatim name open body indented at indent =
   rows : Vec<&str> = (body.split '\n').collect ()
   last = rows.len () - 1
   mut common = usize::MAX
-  for pair in rows.iter ().enumerate ()
+  mut it = rows.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     | pair.0 > 0 && (pair.0 == last || !pair.1.trim ().is_empty ()) =
       common := (pair.1.len () - (pair.1.trim_start_matches ' ').len ()).min common
-  for pair in rows.iter ().enumerate ()
+  mut it = rows.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     | pair.0 == 0 =
       | last == 0 =
         out.push_str pair.1
@@ -387,7 +405,9 @@ take_origin part (self Sink<'a>) =
 
 write_text : &str -> &mut self -> ()
 write_text s (self Sink<'a>) =
-  for part in s.split_inclusive '\n'
+  mut it = s.split_inclusive '\n'
+  loop
+    Some part = it.next () else break
     | !self.nested && part.contains LINE_ORIGIN =
       self.take_origin part
     | _ =
@@ -428,7 +448,9 @@ test "carries a mark across lines"
   sink.push_str "one\ntwo\nthree\n"
   finished = sink.finish "a.vlt"
   assert_eq! \-> finished.1.len () \-> 3
-  for line in 1..=3
+  mut it = (1..=3).into_iter ()
+  loop
+    Some line = it.next () else break
     assert_eq! \-> finished.1.resolve line 1 \-> Some (1, 1) \-> "line #{line}"
 
 test "counts a final line without a newline"
@@ -458,7 +480,9 @@ test "pop removes the line it removes"
 
 export(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
 emit_trivia out trivia indent =
-  for t in trivia
+  mut it = trivia.into_iter ()
+  loop
+    Some t = it.next () else break
     is_attribute =
       | t.kind is TriviaKind::Attribute =
         true
