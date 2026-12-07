@@ -569,7 +569,7 @@ bound_in item =
       crate::visit::rewrite_item item (Pass::Binders $ &names)
   names.into_inner ()
 
-bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
+export(crate) bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
 bound_in_fn f =
   names = RefCell::new $ Vec::new ()
   bound_fn f (&names)

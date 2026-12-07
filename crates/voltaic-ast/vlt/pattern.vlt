@@ -45,13 +45,18 @@ export data Pattern
     span Span,
   }
   | Or Vec<Pattern>
+  | Receiver {
+    binder crate::Ident,
+    ty crate::TypeExpr,
+    span Span,
+  }
   deriving (Debug, Clone, PartialEq, Eq)
 instance Pattern
   export span : &self -> Span
   span self = case self of
     Binding ident ->
       ident.span
-    Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } ->
+    Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or Receiver { span, .. } ->
       *span
     Or alts ->
       lo = alts.first ().map_or 0 (\a -> a.span ().0)
@@ -104,6 +109,8 @@ instance Pattern
       format! \-> "#{path}(#{inner})"
     Or alts ->
       (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join " | "
+    Receiver { .. } ->
+      "self".to_string ()
 
 instance Pattern
   export binders : &self -> Vec<String>
@@ -115,7 +122,7 @@ instance Pattern
   collect_binders : &self -> &mut Vec<String> -> ()
   collect_binders self into =
     case self of
-      Binding name or NamedRest { name, .. } ->
+      Binding name or NamedRest { name, .. } or Receiver { binder = name, .. } ->
         into.push (name.text.clone ())
       As { name, inner, .. } ->
         into.push (name.text.clone ())

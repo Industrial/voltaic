@@ -5,6 +5,7 @@ import voltaic_ast::{ClassDecl, ClassMember, ConstructorFields, Item, Program, S
 export data MemberKind
   = Field
   | Method
+  | Constant
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export data Member {
@@ -19,6 +20,7 @@ export data Requirement {
   export class_name String,
   export name String,
   export head Option<SignatureHead>,
+  export defaulted bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -34,13 +36,15 @@ instance Requirement
             class_name = c.name.text.clone (),
             name = f.name.text.clone (),
             head = stated.map (\pair -> pair.1.clone ()),
+            defaulted = !f.clauses.is_empty (),
           })
           ()
-        ClassMember::AssocConst { name, .. } ->
+        ClassMember::AssocConst { name, value, .. } ->
           found.push (Requirement {
             class_name = c.name.text.clone (),
             name = name.text.clone (),
             head = None,
+            defaulted = value.is_some (),
           })
           ()
         ClassMember::AssocType { .. } ->
@@ -120,14 +124,15 @@ instance Declarations
   requires class_name self = (self.requirements.iter ().filter (\r -> r.class_name == class_name)).collect ()
 
   export satisfies : &str -> &str -> &self -> bool
-  satisfies owner class_name self =
-    needed = self.requires class_name
-    if needed.is_empty ()
-      return false
-    for requirement in needed
-      if (self.member owner (&requirement.name)).is_none ()
-        return false
-    true
+  satisfies owner class_name self = !(self.requires class_name).is_empty () && (self.missing owner class_name).is_empty ()
+
+  export missing : &str -> &str -> &self -> Vec<String>
+  missing owner class_name self =
+    mut absent = Vec::new ()
+    for requirement in self.requires class_name
+      if !requirement.defaulted && (self.member owner (&requirement.name)).is_none ()
+        absent.push (requirement.name.clone ())
+    absent
 
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty
 expand_within t known seen = case t of
@@ -187,6 +192,13 @@ collect program =
               name = f.name.text.clone (),
               ty = annotation::read written,
               kind = MemberKind::Method,
+            })
+          if !kinded && member is ClassMember::AssocConst { name, ty, .. }
+            found.members.push (Member {
+              owner = owner.clone (),
+              name = name.text.clone (),
+              ty = annotation::read ty,
+              kind = MemberKind::Constant,
             })
         ()
       Item::Type a ->

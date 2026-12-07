@@ -121,6 +121,11 @@ class_member p ctx =
     substitute_var (&mut decl.sig) (&pair.0) (&pair.1)
   Ok (ClassMember::Method decl, Some (declared.text, head))
 
+export as_method : &mut voltaic_ast::Signature -> ()
+as_method sig =
+  receiver sig
+  ()
+
 export sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool
 sign_member head target decl =
   Some split = head.types.split_last () else return false
