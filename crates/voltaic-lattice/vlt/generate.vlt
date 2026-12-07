@@ -459,6 +459,15 @@ expr_type e store env = case e of
       right = declared.clone (),
     }) (*span) Reason::Ascribed
     declared
+  Expr::ModeAscribe { inner, mode, .. } ->
+    seen = expr_type inner store env
+    case mode.text.as_str () of
+      "shared" ->
+        Ty::applied "&" (vec! \-> seen)
+      "unique" ->
+        Ty::applied "&mut" (vec! \-> seen)
+      _ ->
+        seen
   Expr::Binary { op, lhs, rhs, span, .. } ->
     left = expr_type lhs store env
     right = expr_type rhs store env
