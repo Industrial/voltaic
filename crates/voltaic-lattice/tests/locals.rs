@@ -6,6 +6,9 @@
 //! `moved name = held = name; keep held` reached `?6 -> usize` and could not be
 //! written, and a `case` gave a fresh hole without looking at its arms.
 //!
+//! Issue #204 carried the same to a `where` clause, an `if … is` condition and
+//! a lambda body (`tests/locals/sites.vlt`).
+//!
 //! Every fixture is a file under `tests/locals/`.
 
 use std::path::PathBuf;
@@ -94,6 +97,37 @@ fn a_given_clause_is_instantiated_per_use() {
   assert!(contradictions.is_empty(), "{contradictions:#?}");
   assert_eq!(judged(&found, &outcome, "direct"), "u32 -> u64");
   assert_eq!(judged(&found, &outcome, "held"), "u32 -> u64");
+}
+
+/// #204: a `where` clause's bindings are in scope for the body, in order, and
+/// bind through #201's pattern binder.
+#[test]
+fn a_where_binding_is_in_scope_for_the_body() {
+  let (found, outcome) = solved("sites");
+  assert_eq!(judged(&found, &outcome, "whered"), "&str -> usize");
+  assert_eq!(judged(&found, &outcome, "whered_chain"), "&str -> usize");
+  assert_eq!(judged(&found, &outcome, "whered_tuple"), "u32 -> bool");
+}
+
+/// #204: an `if … is` condition binds its pattern to the tested value, and the
+/// names it binds are in scope in the `then` block.
+#[test]
+fn an_if_is_condition_binds_its_pattern_in_the_then_block() {
+  let (found, outcome) = solved("sites");
+  assert_eq!(judged(&found, &outcome, "tested"), "&str -> usize");
+  assert_eq!(judged(&found, &outcome, "tested_literal"), "u32 -> u32");
+  assert_eq!(judged(&found, &outcome, "tested_tuple"), "u32 -> bool");
+}
+
+/// #204: a lambda's body is walked with its parameters bound, so one parameter
+/// is one type across its uses, and a binding inside the body binds.
+#[test]
+fn a_lambda_body_is_walked_with_its_parameters_bound() {
+  let (found, outcome) = solved("sites");
+  assert_eq!(judged(&found, &outcome, "lambda_shared"), "&str -> &str");
+  assert_eq!(judged(&found, &outcome, "lambda_bound"), "&str -> &str");
+  let contradictions = outcome.contradictions(&found.store);
+  assert!(contradictions.is_empty(), "{contradictions:#?}");
 }
 
 #[test]
