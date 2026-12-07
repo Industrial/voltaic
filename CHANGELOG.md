@@ -41,6 +41,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **Specialised classes: the parameter form** (Industrial/voltaic#75, child of #60,
+  doc 103 §6.3). `#[voltaic::lowering(parameter, mut)]` and `(parameter, ref)` lower a
+  state or reader instance by passing the state as a parameter: every function whose
+  declared return type is the instance's (`State<u32, Counter>`) gains the state as its
+  last parameter (`&mut Counter`, or `&R` for `ref`) and returns the element, a `do`
+  that is its body becomes `let` rows passing the state on, and a body that is a lambda
+  over one name is a primitive whose parameter is the state, so `get`, `ask` and `tell`
+  are the author's own functions. The instance's type is never declared or emitted, and
+  nothing is cloned. A stateful value anywhere it has no state is the new
+  `VLT0133 ParameterPosition`; a `parameter` attribute without `mut` or `ref` is
+  `VLT0131`. Transformer stacks follow in a second PR.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature

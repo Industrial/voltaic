@@ -1,4 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
+access : Lowering -> Option<Access> ! none @ self shared
+reference : Access -> &str @ self shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
 oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) @ program shared
@@ -13,6 +15,7 @@ relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
 read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) @ block shared, owner shared
+access_of : &str -> &[&str] -> Span -> Result<Option<Access>, (String, Span)> ! fail (String, Span) @ form owned, modifiers owned, at owned
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
 lowering_word : &str -> Option<String> ! none @ text shared
 stray_member : &InstanceDecl -> Option<Ident> ! none @ block shared
@@ -20,6 +23,7 @@ member : &InstanceDecl -> &str -> Option<&FnDecl> ! none @ block shared, name sh
 bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)> ! fail (String, Span) @ f shared, form owned
 bind_refused : &str -> String @ form shared
 is_statement_bind : &Expr -> &str -> &str -> bool @ body shared, m owned, k shared
+is_applied_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 closure_method : &Expr -> &str -> &str -> Option<Ident> ! none @ body shared, m shared, k shared
 method_ref : &Expr -> Option<Ident> ! none @ e shared
 names_local : &Expr -> &str -> bool @ e shared, name shared
@@ -29,6 +33,8 @@ uses : &Expr -> &str -> Option<usize> ! none @ e shared, name owned
 all_uses : &[Expr] -> &str -> Option<usize> ! none @ items shared, name shared
 shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 Lowering.0 field
+Lowering.access method
+Access.reference method
 Pure.param field
 Pure.body field
 Oracle.r#class field

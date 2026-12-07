@@ -56,7 +56,12 @@ fn a_pure_that_binds_a_name_of_its_own_is_refused() {
 
 #[test]
 fn an_unknown_lowering_form_is_refused() {
-  refused("unknown_form", "`parameter` is not a lowering form");
+  refused("unknown_form", "`reader` is not a lowering form");
+}
+
+#[test]
+fn a_parameter_form_without_its_access_is_refused() {
+  refused("parameter_no_access", "names how the state is passed");
 }
 
 #[test]
