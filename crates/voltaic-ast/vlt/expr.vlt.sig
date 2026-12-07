@@ -36,6 +36,7 @@ Expr.is_move field
 Expr.method field
 Expr.form field
 Expr.ty field
+Expr.mode field
 Expr.value field
 Expr.parts field
 Expr.items field

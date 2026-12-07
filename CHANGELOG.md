@@ -390,6 +390,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `__vlt_` copy of every side and none of the templates. No compiler code
   changes.
 
+- **`@` mode ascription: `a@clone`, `a@shared`, `a@unique`, `a@owned`**
+  (Industrial/voltaic#29, plan 96 leaf 5, doc 86 §6.5). A mode name glued to
+  an operand with `@` ascribes that mode at the use. `a@clone` emits
+  `a.clone()` and is the only way a clone reaches the generated Rust.
+  `a@shared` emits `&a` and `a@unique` emits `&mut a`, and Lattice types them
+  as `&T` and `&mut T`. `a@unique` is a `unique` demand on `a`'s root binding.
+  `a@owned` emits `a` and pins it by value. The four names are contextual, not
+  keywords: a spaced `x @ p` is still the binding pattern and a bare `@name` is
+  still `self.name`. `voltaic fmt` keeps the glued form.
+
 - **`VLT0601`: a written mode below what the body needs is an error**
   (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
   a parameter of type `&T`, is a pin. When the body writes through it, or calls

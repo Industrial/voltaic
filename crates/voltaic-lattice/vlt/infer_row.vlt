@@ -100,7 +100,7 @@ expr_row_with e known = case e of
     (expr_row_with recv known).join (&expr_row_with index known)
   Expr::Paren { inner, .. } ->
     expr_row_with inner known
-  Expr::Ascribe { inner, .. } ->
+  Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } ->
     expr_row_with inner known
   Expr::Block { body, .. } ->
     block_row_with body known

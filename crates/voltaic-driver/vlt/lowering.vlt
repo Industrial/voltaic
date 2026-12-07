@@ -330,7 +330,7 @@ uses e name = case e of
     uses recv name
   Expr::Unary { operand, .. } ->
     uses operand name
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } ->
     uses inner name
   Expr::Tuple { items, .. } or Expr::List { items, .. } ->
     all_uses (items.as_slice ()) name
