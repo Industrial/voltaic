@@ -41,6 +41,7 @@ const FIXTURES: &[&str] = &[
   "explicit_bind",
   "named_function_argument",
   "iterator_form",
+  "future_form",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -528,4 +529,20 @@ fn the_source_map_points_a_copy_at_its_template() {
     }
   }
   assert!(mapped >= 3, "only {mapped} lines of the copy are mapped");
+}
+
+/// Doc 103 §6.7: a `Future` instance makes a tail `do` an `async fn`, a copy an
+/// `async fn` over `impl Future` parameters, and any other `do` an `async move`
+/// block, so no `Future` value is ever written by hand.
+#[test]
+fn a_future_instance_writes_async_functions_and_blocks() {
+  let text = code("future_form");
+  for line in [
+    "async fn __vlt_both_future<A, B>(ma: impl Future<Output = A>, mb: impl Future<Output = B>) -> (A, B) {",
+    "async fn summed(n: u32) -> u32 {",
+    "    let a = std::future::ready(n).await;",
+    "    run(async move {",
+  ] {
+    assert!(text.contains(line), "{line}:\n{text}");
+  }
 }

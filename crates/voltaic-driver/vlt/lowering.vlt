@@ -5,6 +5,7 @@ import voltaic_diag::Code
 export data Lowering
   = Statement
   | Closure Ident
+  | Awaited
   deriving (Debug, Clone, PartialEq, Eq)
 
 export data Pure {
@@ -24,7 +25,13 @@ export data Oracle {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export const TRAITS : &[(&str, &str)] = &[("Iterator", "Item")]
+export const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
+
+export trait_constructor : &str -> String
+trait_constructor name =
+  if voltaic_lattice::impl_bound name is Some bound && (bound.0.strip_prefix "impl ").is_some_and (\t -> trait_bound (t.trim ()) == Some bound.1)
+    return bound.0[5..bound.0.len ()].trim ().to_string ()
+  name.to_string ()
 
 export trait_bound : &str -> Option<&'static str>
 trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
@@ -262,6 +269,8 @@ bind_shape f form =
     return Err (bind_refused form, f.name.span)
   if form == "statement" && is_statement_bind shape.1 names[0] names[1]
     return Ok Lowering::Statement
+  if form == "statement" && is_awaited_bind shape.1 names[0] names[1]
+    return Ok Lowering::Awaited
   if form == "closure" && closure_method shape.1 names[0] names[1] is Some method
     return Ok $ Lowering::Closure method
   Err (bind_refused form, f.name.span)
@@ -280,6 +289,15 @@ is_statement_bind body m k =
     return false
   if &args[0] is Expr::Try { inner, .. }
     return names_local inner m
+  false
+
+is_awaited_bind : &Expr -> &str -> &str -> bool
+is_awaited_bind body m k =
+  Expr::Call { callee, args, .. } = body else return false
+  if !names_local callee k || args.len () != 1
+    return false
+  if &args[0] is Expr::Field { recv, name, .. }
+    return name.text == "await" && names_local recv m
   false
 
 closure_method : &Expr -> &str -> &str -> Option<Ident>
