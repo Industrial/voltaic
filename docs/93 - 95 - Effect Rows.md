@@ -596,7 +596,15 @@ The row is the gate's only input, so the gate inherits every blind spot in
 §10.9. Restated, because a fence that hides its holes is worse than none:
 **`rust """ … """` hatches**, **verbatim macro bodies**, **methods on an IO value
 received from elsewhere**, **glob imports**, and **crates outside the table** all
-pass the gate unseen. Shadowing errs the other way, as an over-report. Measured on
+pass the gate unseen. Shadowing errs the other way, as an over-report.
+
+**One more hole, found 2026-12-07 and being fixed separately:** `expr_row_with` has
+no arm for `for`, `while`, `loop`, `case`, lambdas or comprehensions, so it drops
+the effects inside them. `io` performed only inside a loop body or a `case` arm
+reads as pure today. Until that fix lands, the fence under-reports. The fix only
+adds effects, so the gate can only get stricter. The measurement below predates it.
+
+Measured on
 the compiler itself: `voltaic sig --deny io crates/voltaic-cli/vlt
 crates/voltaic-lexer/vlt` names 18 definitions, all in `voltaic-cli`, and none in
 the lexer.
