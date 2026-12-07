@@ -214,6 +214,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
   left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
   generics is not counted.
+- **`voltaic migrate` respells `while`** (Industrial/voltaic#35, after #253):
+  `while c` becomes a `loop` whose first statement is `if !(c)` and `break`,
+  and `while e is p` becomes `loop` then `p = e else break`; the emitter's fold
+  writes the same Rust `while` and `while let` generation 1 recorded. A let
+  chain is left for the parser to refuse.
 - **`voltaic migrate` respells `otherwise`, `guard` and `until`**
   (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
   `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,
