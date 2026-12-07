@@ -126,7 +126,7 @@ findings; three change later rows:
 And one toolchain trap worth knowing before row 95: **`crates/<crate>/src/.voltaic-cache`
 serves stale output across a `.vlt` edit**, so `bootstrap.sh` reports success while
 leaving the previous generation in place (doc 92 §10.8).
-| 95 | Effect Rows | The seven-effect alphabet, the subset lattice, implicit propagation, `else` / `.must` / `~` discharge, effect variables. | `in-progress` — leaf 1 and leaf 2 (expressions **and** the call graph) `done` 2026-11-14 | 94 |
+| 95 | Effect Rows | The seven-effect alphabet, the subset lattice, implicit propagation, `else` / `.must` / `~` discharge, effect variables. | `in-progress` — leaf 1 and leaf 2 (expressions **and** the call graph) `done` 2026-11-14; `io` from std's IO paths (#19, doc 93 §10.9) and the round bound drawn from the call graph (#196, §10.10) `done` 2026-12-06; **leaf 6 closed** 2026-12-07 as satisfied (no implicit await); owner decisions 2026-12-07 (doc 93 §10.11): leaves 3, 4 and 7 land with row 99 wave 7, leaf 5 is analysis-only, the row bound `voltaic sig --deny` `done` 2026-12-07 (#131, §10.12) | 94 |
 
 Leaves 1 and 2 shipped: the closed alphabet, the subset lattice, and upward
 propagation. `voltaic sig` now prints rows, and `announce : () ! async + io` on this
@@ -144,6 +144,13 @@ Two notes for later rows, from doc 93 §10:
   surface. The discharge *mechanism* exists and is already used by the
   `try`/`catch`/`??` arms, so the engine is ready for the spelling before the
   spelling is.
+- **The owner decided the remaining leaves on 2026-12-07** (doc 93 §10.11). A g2
+  seed refresh from the g2 tree is legal (#32 Q1), so `else`, `.must` and `~` are
+  in generation 2. Leaf 3's row operations are this row's work and their spelling is
+  row 99 wave 7's. Leaf 4 lands with wave 7. Leaf 5 is analysis-only. Leaf 6 is
+  closed. The purity fence is `voltaic sig --deny` (#131). Two questions had no
+  written recommendation and went back to the owner: what counts as "a `From`
+  exists" for an undeclared type (Q3), and how an effect variable is spelled (Q4).
 | 96 | Mode Inference | The three-element chain, use-site constraints, the least-fixed-point solve, lifetime emission, `@` ascription, `VLT0601`. | `in-progress` — leaves 1, 2, 3, 6 `done` 2026-11-14; criteria 3 (the receiver fixed point's bound, derived from the call graph) and 4 (no clone emitted, `no_clone.rs`) met by #162 (doc 96 §10.6); leaves 4 (inferred parameter borrows, `'__vlt_a`), 5 (`@` ascription, `VLT0601`) and 7's `benchmarks/pairs/` half had four open questions on #29, all answered as recommended by the owner 2026-12-07 (doc 96 §10.7); they are being built, and row 99 wave 8 waits on them | 94, 95 |
 
 **Criterion 1 is met.** With every annotation deleted from consideration, inference
