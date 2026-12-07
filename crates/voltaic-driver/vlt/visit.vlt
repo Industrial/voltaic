@@ -8,6 +8,7 @@ export data Pass
   | Substitute &'a crate::specialise::Argument
   | Binders &'a RefCell<Vec<(String, voltaic_ast::Span)>>
   | Verifiable crate::verifiable::Flavour
+  | Receiver &'a crate::attach::Rename
   | Uses &'a RefCell<Vec<crate::refine::Use>>
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
@@ -259,6 +260,8 @@ apply_pass e pass = case pass of
     crate::specialise::bound_site e names
   Pass::Verifiable flavour ->
     crate::verifiable::lower_try e flavour
+  Pass::Receiver rename ->
+    crate::attach::rename_site e rename
   Pass::Uses found ->
     crate::refine::record e found
 

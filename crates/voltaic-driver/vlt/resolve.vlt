@@ -86,6 +86,7 @@ upstream_requirements program from =
         class_name = r.class_name.clone (),
         name = r.name.clone (),
         head,
+        defaulted = true,
       })
   found
 

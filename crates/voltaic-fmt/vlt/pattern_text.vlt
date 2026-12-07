@@ -45,6 +45,8 @@ pattern_text pattern = case pattern of
   Pattern::Or alts ->
     printed : Vec<String> = (alts.iter ().map beside_a_keyword).collect ()
     printed.join " or "
+  Pattern::Receiver { binder, ty, .. } ->
+    format! \-> "(#{binder.text} #{ty.text})"
 
 export(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern = case pattern of
@@ -71,7 +73,7 @@ stands_alone pattern = case pattern of
     args.is_empty () && !path.contains "::"
   Pattern::Binding ident ->
     !ident.text.contains "::"
-  Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } ->
+  Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Receiver { .. } ->
     true
   Pattern::Range { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Or _ ->
     false

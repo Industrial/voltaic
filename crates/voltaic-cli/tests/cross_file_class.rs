@@ -48,6 +48,7 @@ fn workspace(label: &str) -> PathBuf {
   for (name, dir) in [
     ("shape.vlt", "crates/geo/vlt"),
     ("square.vlt", "crates/geo/vlt"),
+    ("hexagon.vlt", "crates/geo/vlt"),
     ("circle.vlt", "crates/user/vlt"),
   ] {
     std::fs::copy(fixture(name), root.join(dir).join(name)).expect("should copy a fixture");
@@ -126,6 +127,41 @@ fn an_instance_in_another_crate_takes_the_class_signature() {
   assert!(
     rust.contains("fn describe(&self) -> &'static str"),
     "the member should be signed from the published class:\n{rust}"
+  );
+}
+
+/// Plan 98 §5.2 with no header at all (#31): `hexagon.vlt`'s equations name
+/// their receiver, `(h Hexagon)`, and the class is in `shape.vlt`. The
+/// published requirements are what tell `attach` that `area` and `describe`
+/// are `Shape`'s, so the equations land in `impl Shape for Hexagon`, signed
+/// from the class.
+#[test]
+fn a_receiver_equation_attaches_to_a_class_in_another_file() {
+  let root = workspace("receiver");
+  publish(&root);
+  let rust = built(&root, "crates/geo/vlt/hexagon.vlt");
+  std::fs::remove_dir_all(&root).ok();
+  assert!(
+    rust.contains("impl Shape for Hexagon"),
+    "the equations should attach to the published class:\n{rust}"
+  );
+  assert!(
+    rust.contains("fn describe(&self) -> &'static str"),
+    "and take its signature:\n{rust}"
+  );
+}
+
+/// Without the sidecar nothing says `area` is `Shape`'s, so the receiver
+/// equations are inherent methods: the same trap as the header's, one level
+/// earlier.
+#[test]
+fn without_the_sidecar_a_receiver_equation_is_inherent() {
+  let root = workspace("receiver-unpublished");
+  let rust = built(&root, "crates/geo/vlt/hexagon.vlt");
+  std::fs::remove_dir_all(&root).ok();
+  assert!(
+    rust.contains("impl Hexagon {") && !rust.contains("impl Shape for Hexagon"),
+    "with no published requirement there is no class to attach to:\n{rust}"
   );
 }
 
