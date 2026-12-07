@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)> ! none @ bytes shared
+refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)> ! none + io @ bytes shared
 emit_program : &[u8] -> () @ bytes shared
 lex_source : &[u8] -> () @ bytes shared
 parse_program : &[u8] -> () @ bytes shared

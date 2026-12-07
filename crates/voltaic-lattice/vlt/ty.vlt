@@ -153,6 +153,8 @@ instance Display Ty
         return write! \-> f \-> "(#{(.join ", " (.as_slice shown))})"
       if args.is_empty ()
         return write! \-> f \-> "#{name}"
+      if args.len () == 1 && crate::annotation::impl_bound name is Some bound
+        return write! \-> f \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
     Ty::Apply { head, args, .. } ->
       shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>

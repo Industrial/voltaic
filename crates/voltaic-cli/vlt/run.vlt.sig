@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-run : &[String] -> Result<(), String> ! fail String @ args shared
+run : &[String] -> Result<(), String> ! fail String + io @ args shared
 matches : &str -> Command -> bool @ arg shared, self shared
 not_yet : Command -> Option<String> ! none @ self shared
 lookup : &str -> Option<&Command> ! none @ arg shared

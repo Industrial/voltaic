@@ -341,7 +341,7 @@ report input why =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
   for definition in found.definitions.iter ()
-    resolved = definition.judged (&outcome)
+    resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
     shown_row = if definition.row.is_empty ()
       String::new ()
     else
@@ -415,11 +415,11 @@ listed_one input =
 
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
 judgement definition outcome =
-  row = (definition.row.effects ().iter ().map (\e -> Value::String $ e.to_string ())).collect () : Vec<Value>
+  row = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec<Value>
   modes = (definition.modes.iter ().map (\m -> parameter_mode (&m.0) (&m.1))).collect () : Vec<Value>
   mut entry = Map::new ()
   entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
-  entry.insert ("type".to_string ()) (Value::String $ (definition.judged outcome).to_string ())
+  entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))
   entry.insert ("row".to_string ()) (Value::Array row)
   entry.insert ("modes".to_string ()) (Value::Array modes)
   Value::Object entry

@@ -1,0 +1,30 @@
+// Doc 103 §6.4: an instance over the `Iterator` trait writes a copy's `m<x>` as
+// `impl Iterator<Item = X>` and names the copy for the trait, and a `do` is the
+// `.flat_map` chain its `bind` names.
+
+fn pairs(n: u32) -> impl Iterator<Item = (u32, u32)> {
+    (1..n).flat_map(move |a| (0..a).flat_map(move |b| std::iter::once((a, b))))
+}
+
+fn __vlt_flatten_iterator<A>(mma: impl Iterator<Item = impl Iterator<Item = A>>) -> impl Iterator<Item = A> {
+    mma.flat_map(move |ma| ma)
+}
+
+fn flat(xs: Vec<Vec<u8>>) -> impl Iterator<Item = u8> {
+    __vlt_flatten_iterator(xs.into_iter().map(|v| v.into_iter()))
+}
+
+fn main() {
+    println!("{:?}", {
+        let __vlt_t: Vec<(u32, u32)> = pairs(4).collect();
+        __vlt_t
+    });
+    let mut rows: Vec<Vec<u8>> = Vec::new();
+    rows.push(vec!(1, 2));
+    rows.push(Vec::new());
+    rows.push(vec!(3));
+    println!("{:?}", {
+        let __vlt_t: Vec<u8> = flat(rows).collect();
+        __vlt_t
+    });
+}

@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-build : &BuildRequest -> Result<BuildResponse, String> ! fail String + io @ request shared
-check : &CheckRequest -> Result<CheckResponse, String> ! fail String @ request shared
-format : &FormatRequest -> Result<FormatResponse, String> ! fail String @ request shared
-source_map : &SourceMapRequest -> Result<SourceMapResponse, String> ! fail String @ request shared
+build : &BuildRequest -> Result<BuildResponse, String> ! fail String + io + panic @ request shared
+check : &CheckRequest -> Result<CheckResponse, String> ! fail String + io @ request shared
+format : &FormatRequest -> Result<FormatResponse, String> ! fail String + io @ request shared
+source_map : &SourceMapRequest -> Result<SourceMapResponse, String> ! fail String + io @ request shared
 BuildRequest.path field
 BuildResponse.ok field
 BuildResponse.output field
