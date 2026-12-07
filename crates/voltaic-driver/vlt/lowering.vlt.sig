@@ -2,6 +2,7 @@
 access : Lowering -> Option<Access> ! none @ self shared
 base : Lowering -> Option<&str> ! none @ self shared
 reference : Access -> &str @ self shared
+trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared
 has : &str -> Oracle -> bool @ word shared, self shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
@@ -30,6 +31,7 @@ member : &InstanceDecl -> &str -> Option<&FnDecl> ! none @ block shared, name sh
 bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)> ! fail (String, Span) @ f shared, form owned
 bind_refused : &str -> String @ form shared
 is_statement_bind : &Expr -> &str -> &str -> bool @ body shared, m owned, k shared
+is_awaited_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 is_applied_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 closure_method : &Expr -> &str -> &str -> Option<Ident> ! none @ body shared, m shared, k shared
 method_ref : &Expr -> Option<Ident> ! none @ e shared

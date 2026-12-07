@@ -1,4 +1,4 @@
-// Three spellings row 99 wave 2 deleted: `otherwise`, `guard` and `until`. The tree
+// Four spellings row 99 wave 2 deleted: `otherwise`, `guard`, `until` and `while`. The tree
 // can no longer read this file, so `voltaic migrate` respells each to its replacement
 // and gates against retired.vrs, which stands in for the Rust a user's generation-1
 // build recorded beside the file. No compiler that reads these spellings survives in
@@ -19,6 +19,22 @@ fn count_up(n: u64) -> u64 {
     let mut i = 0;
     while !(i >= n) {
         i += 1;
+    }
+    i
+}
+
+fn drain(xs: &mut Vec<u64>) -> u64 {
+    let mut total = 0;
+    while let Some(x) = xs.pop() {
+        total += x;
+    }
+    total
+}
+
+fn count_down(n: u64) -> u64 {
+    let mut i = n;
+    while i > 0 {
+        i -= 1;
     }
     i
 }

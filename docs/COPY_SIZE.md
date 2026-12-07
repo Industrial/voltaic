@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-38 templates, 172 lines of Voltaic, produce 43 copies: 202 lines and 6307 bytes of Rust (1.2×)
+39 templates, 177 lines of Voltaic, produce 43 copies: 202 lines and 6307 bytes of Rust (1.1×)
 
 ## Per template
 
@@ -55,6 +55,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/laws/result_statement.vlt` | `assoc_nested` | 6 | 1 | 7 | 208 | 1.2× |
 | `tests/laws/result_statement.vlt` | `assoc_flat` | 5 | 1 | 5 | 179 | 1.0× |
 | `tests/run/erased_comments.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
+| `tests/run/future_instance.vlt` | `both` | 5 | 0 | 0 | 0 | — |
 | `tests/run/iterator_instance.vlt` | `flatten` | 4 | 1 | 3 | 143 | 0.8× |
 | `tests/run/parameter_reader_writer.vlt` | `unit` | 2 | 1 | 3 | 69 | 1.5× |
 | `tests/run/specialised_closure.vlt` | `both` | 5 | 1 | 3 | 140 | 0.6× |
