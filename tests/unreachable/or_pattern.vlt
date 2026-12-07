@@ -31,6 +31,12 @@
 -- Closing the punctuation needs row 99 **wave 2**, which replaces the guard
 -- ladder and frees `|` in a pattern position. It cannot be closed before then,
 -- because `1 | 2` is currently unambiguous and means something else.
+--
+-- Corrected 2026-12-07 (#36): wave 2 has run and did not free it. `case` is
+-- gone and `|` now opens a pattern row, so `| n is 1 | 2 = true` stops at the
+-- second bar with VLT0101. The row is row 99 wave 9's (#32). The program
+-- below is this file's migrated form, a guard `&& 2`, and still fails at
+-- rustc for the reason above.
 
 small : i32 -> bool
 small n =

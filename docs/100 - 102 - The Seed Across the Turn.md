@@ -52,6 +52,22 @@ Generalised to a generation change:
 Equivalently, and this is the form to check a plan against: *at no point is the only
 compiler for a language written in that language.*
 
+> **Corrected 2026-12-07: the invariant stands, and its application to a refresh
+> was too strict.** This section was read, here and in plan 104 §10.10, doc 97
+> wave 9 and `seed/SEED.md`, as forbidding any rebuild of `voltaic-g2.wasm` once
+> the tree was written in generation 2, because such a blob is `built by: g2`. That
+> reading froze the surface against additions, and main refreshed the blob from
+> the g2 tree five times regardless (bcd931c, 70f0764, 5626044, fbb2a50, eeebc77).
+> The owner settled it on Industrial/voltaic#32 Q1 and #36 Q1: **refreshing the g2
+> seed from the g2 tree is legal** when the previous blob builds the tree that
+> builds the new blob, and `fixpoint` is green on a clean clone. The invariant
+> still holds in the form that matters: every blob is reachable from its
+> predecessor by a build that predecessor can run, back to the g1-built blob and
+> the deleted Rust compiler before it, so the only compiler for the language is
+> never one with no such chain. `SEED.md` records each link as `previous blob`,
+> and `blob.rs` requires it whenever `built by` names the blob's own generation.
+> The ordering in §1.3 is unchanged: it is what made the *first* g2 blob possible.
+
 ### 1.3 The only ordering that satisfies it
 
 There is exactly one, and it is counterintuitive:
