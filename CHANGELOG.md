@@ -330,6 +330,24 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Diagnostic codes `VLT0300`–`VLT0999` are open, as doc 87 §17's named
+  bands** (Industrial/voltaic#34, plan 101 leaf 1). The shipped codes keep their
+  numbers (owner decision on #34 Q1): no existing code changes. New codes for
+  name resolution (`03xx`), type inference (`04xx`), ambiguity and visibility
+  (`05xx`), modes (`06xx`), effect rows (`07xx`), refinements (`08xx`) and the
+  sidecar (`09xx`) now pass `code.vlt`'s range test; `02xx` stays unassigned.
+
+- **The language server's *Write the inferred signature* action now writes
+  exactly what `voltaic sig --require-signatures` suggests, and works on
+  methods** (Industrial/voltaic#226, follow-up of #220 and #222). The action
+  calls `voltaic_lattice::signature_of`, the function the command uses, instead
+  of formatting the type itself, so the editor and the command cannot suggest
+  different lines. It is now offered on instance members too, with the receiver
+  spelled from its inferred mode (`depth : &self -> f64`), and the line it
+  inserts keeps the member's indentation so the equation stays in its block.
+  Methods also get the inferred-judgement inlay hint. A protocol test compares
+  the action's text with the command's committed output for the same fixture,
+  and checks that writing every suggestion in emits byte-identical Rust.
 - **Plan 103's document is reconciled with what shipped**
   (Industrial/voltaic#177, child of #35). Its header now reads `in-progress`,
   as the register does; a new §10.15 records leaf 6 — all fourteen crates moved

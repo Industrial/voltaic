@@ -128,6 +128,9 @@ Renumber into doc 87 §17: `VLT01xx` lexical, `02xx` parse, `03xx` resolution, `
 types, `05xx` ambiguity and visibility, `06xx` modes, `07xx` rows, `08xx` refinements,
 `09xx` the sidecar.
 
+**Amended 2026-12-07 by the owner's answer to #34 Q1: no renumbering.** The shipped codes
+keep their numbers and `03xx`–`09xx` are admitted as named bands for new codes (§10.14).
+
 ### Leaf 2 — definition-boundary reporting
 
 §1.4. Includes the rule for nested definitions — a conflict inside a `where` group is
@@ -525,3 +528,35 @@ shows bytes, or it is not read.
 `ascription_is_not_a_cast.stderr` gained the same two lines, which is the shape where the
 second edit is the useful one: the ascription is inline, and the edit that keeps the signature
 is a value of type `u8`, not a cast.
+
+### 10.13 What is left waits on five owner decisions
+
+Measured against `main` at `cb14603` (2026-12-07). Everything that could be built without a
+decision has shipped: §10.12 was the last of it. The rest of leaves 1, 5 and 6 is held by the
+numbered questions on Industrial/voltaic#34, not by work:
+
+| Question | Holds |
+|---|---|
+| Q1: renumber the shipped codes into doc 87 §17, or keep them and admit 03xx–09xx as bands | leaf 1; every new code outside 1–39, 100–199 and 1000+ (40–99 is doc 03's, published codes only), including #168's `VLT0901`, because `code.vlt`'s range test refuses it |
+| Q2: does a Lattice judgement stay the `VLT1004` lint or become a `04xx` error | leaf 1's type band, §10.4 |
+| Q3: does each `06xx`–`09xx` code land with the row that wires its engine | leaf 5: no program raises a mode, row or refinement code yet, and `code_coverage.rs` refuses a declared code nothing reaches |
+| Q4: do suggestions name only surface that exists, dropping `@clone` and the missing-`From` criterion | the rest of leaf 6 |
+| Q5: is the `__vlt_` hygiene check `VLT0301`, an error with a UI fixture | the check reassigned here by row 93 |
+
+None of these is a guess this row can make for its owner: Q1 and Q2 change codes a release
+has shipped or a build's verdict, Q3 assigns work to other rows, Q4 changes §5's criteria.
+
+### 10.14 Leaf 1 — the bands, without renumbering
+
+The owner answered #34 on 2026-12-07: **keep the shipped codes** (Q1) and **keep `VLT1004` a
+lint** (Q2). Renumbering would have changed every code 0.4.0 shipped and every UI expectation
+that cites one, to match a table no user has read. So leaf 1 became admission, not renumbering:
+`code.vlt`'s `every code is in its declared range` now checks each code against a list of named
+bands, and the list holds doc 87 §17's `0300`–`0999` areas beside the bands that were already
+there (lexical `0001`–`0039`, doc 03's published `0040`–`0099`, parse `0100`–`0199`, lint
+`1000`+). `0200`–`0299` is in no band: doc 87 calls it parse, and the parse codes stay in `01xx`.
+
+Before this, the test refused anything between `0200` and `0999`, so the first code any of rows
+95–100 tried to declare (#168's `VLT0901`, for one) would have failed it. Doc 87 §17 carries the
+amendment under its table. A Lattice judgement stays `VLT1004` in the lint band, for §10.4's
+reason: rustc is the authority, so Lattice advises until a measurement says it can block.
