@@ -5,7 +5,7 @@ import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
 import crate::pattern::{head_patterns, pattern_alt}
 import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
-import crate::support::{MAX_NESTING, nesting_depth}
+import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses}
 import crate::token::inline_rust
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
 import crate::where_clause::where_predicates
@@ -24,6 +24,9 @@ parse toks src_len =
       span = (0, 0),
       help = None,
     }
+  reserved = reserved_prefix_uses toks
+  if !reserved.is_empty ()
+    return Err reserved
   .run src_len $ Parser::new toks
 
 export(crate) data Parser {

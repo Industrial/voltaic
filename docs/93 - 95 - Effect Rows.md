@@ -568,3 +568,86 @@ wave 9's note).
 surface change. Any of the seven effects can be denied. It reports the file, the
 definition and its row. It does not name the call that introduced the effect, because
 that needs a provenance the walker does not carry. It inherits §10.9's blind spots.
+
+### 10.12 The row bound is a CLI gate: `voltaic sig --deny` (Industrial/voltaic#131)
+
+The owner chose the gate over a declared row (2026-12-07). The gate needs no
+surface change and no seed refresh. A declared row would have needed both.
+
+```
+$ voltaic sig --deny io crates/voltaic-cli/tests/deny/impure.vlt
+crates/voltaic-cli/tests/deny/impure.vlt:1:1: `hostname` has io, which `--deny` refuses
+  row  hostname ! io
+crates/voltaic-cli/tests/deny/impure.vlt:5:1: `greeting` has io, which `--deny` refuses
+  row  greeting ! io
+error: 2 definition(s) carry an effect `--deny io` refuses
+```
+
+- **Any of the seven effects can be denied**, comma-separated. A `fail` or `mut`
+  matches whatever it carries, so `--deny fail` refuses every error type.
+- **A path may be a directory**, walked for every `.vlt` below it, so a crate is
+  fenced with `voltaic sig --deny io crates/<crate>/vlt`.
+- **The report names the definition and its row, not the call.** The walker joins
+  rows and keeps no record of where an effect came from. `greeting` above has `io`
+  only through `hostname`, and the report does not say so. That is a known gap and
+  not a rejected feature: naming the call needs a provenance on the row.
+
+The row is the gate's only input, so the gate inherits every blind spot in
+§10.9. Restated, because a fence that hides its holes is worse than none:
+**`rust """ … """` hatches**, **verbatim macro bodies**, **methods on an IO value
+received from elsewhere**, **glob imports**, and **crates outside the table** all
+pass the gate unseen. Shadowing errs the other way, as an over-report.
+
+**One more hole, found 2026-12-07 and being fixed separately:** `expr_row_with` has
+no arm for `for`, `while`, `loop`, `case`, lambdas or comprehensions, so it drops
+the effects inside them. `io` performed only inside a loop body or a `case` arm
+reads as pure today. Until that fix lands, the fence under-reports. The fix only
+adds effects, so the gate can only get stricter. The measurement below predates it.
+
+Measured on
+the compiler itself: `voltaic sig --deny io crates/voltaic-cli/vlt
+crates/voltaic-lexer/vlt` names 18 definitions, all in `voltaic-cli`, and none in
+the lexer.
+
+`crates/voltaic-cli/tests/deny.rs` asserts the refusal's text, the pass on a pure
+file, an effect present but not denied, and the directory walk. The impure fixture's
+`greeting` is the positive control for propagation: a gate that read only a body's
+own effects would let it through.
+
+### 10.13 Leaf 3's row half: `Discharge` and `Lowering` (2026-12-07)
+
+`crates/voltaic-lattice/vlt/discharge.vlt` is the engine side of §1.3's table, so row
+99 wave 7 can wire the spelling to answers that already exist. It is not reachable
+from the surface yet. Nothing in the parser produces an `else`, a `.must` or a `~`,
+and the existing `try`/`catch`/`??` arms keep `discharge_fallible`.
+
+`Discharge` is the four forms, named `Fallback` (`e else v`), `Handler`
+(`e else x -> body`), `Must` and `Reify`. `else` is a keyword, so it cannot name a
+variant. Each form answers two questions:
+
+- **`applied subject`, the row after the form.** `Fallback`, `Must` and `Reify`
+  remove `fail` and `none`. `Handler` removes `fail` only: it binds an error, and
+  `none` carries none. `Must` adds `panic`.
+- **`lowering subject fallback`, the Rust it becomes**, as a `Lowering`.
+  `Must` is `Unwrap`, and `Reify` is `Reified`, which emits nothing. For the two
+  `else` forms the answer comes from the rows:
+
+| Case | Lowering | Why |
+|---|---|---|
+| one fallible layer, a pure fallback | `UnwrapOr` | the cheapest correct form |
+| one layer, a fallback with effects (`else` only) | `UnwrapOrElse` | `unwrap_or` evaluates its argument eagerly, so the fallback's `io` would run on success too |
+| a handler on one error type | `UnwrapOrElse` | the closure binds the error |
+| two or more fallible layers (`fail` + `none`, or two error types) | `Match` | no single method discharges both. Doc 03 §12.1's arity problem, decided here by the row |
+| a fallback that holds `diverge` | `Match` | `break` and `continue` cannot leave a closure |
+| nothing the form discharges | `None` | a discharge with nothing to discharge; wave 7 decides whether that is a diagnostic |
+
+One case the row cannot see is a `return` in the fallback. `Expr::Return`
+contributes no effect, so a fallback that returns would still pick a closure. Wave
+7's caller must join `diverge` into the fallback row when the fallback holds a
+`return`. The alternative was to make `return` an effect, which would have changed
+every row in the corpus.
+
+`crates/voltaic-lattice/tests/discharge.rs` has 13 tests: one per form for the row,
+one per `else` lowering (all three, plus both reasons for `Match`), and the empty
+cases. Acceptance criterion 3's zero-cost gate on each lowering needs emitted Rust,
+so it moves with the spelling to wave 7.
