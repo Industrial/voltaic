@@ -600,6 +600,14 @@ result, which is why they are written down rather than rediscovered.
   class requirements published in `.vlt.sig`, so another file can read them (#31's
   triage, #33).
 
+- **A template crosses files; an instance still does not leave its class's file.** Since #79
+  an `import crate::a::both` copies `a.vlt`'s published template in the importing file (doc
+  103 §6.6): the class, its instances and the template travel together as `a.vlt`'s
+  published source. The rule that an `instance` sits in its `class`'s file is **kept**, by
+  the owner's decision on #79 Q4, because nothing here needs it lifted. A template that calls
+  an unpublished helper beside it is `VLT0135`; publish the helper or keep the template in
+  the caller.
+
 - **`module <keyword>` cannot parse, and the diagnostic cascades past the cause.** `class`,
   `data`, `test`, `type` and `errors` are all keywords, so a module may not be named after
   one. The seed reports it exactly — `VLT0103` *"expected the module's name"* on the right

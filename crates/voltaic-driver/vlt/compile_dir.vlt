@@ -11,7 +11,12 @@ compile_file source out store fingerprint =
   path = source.display ().to_string ()
   text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read #{path}: #{e}")))?
 
-  key = cache_key (&text) fingerprint
+  imported = case voltaic_parser::parse_source $ &text of
+    Ok parsed ->
+      (crate::publish::import_templates (&parsed) source).text
+    Err _ ->
+      String::new ()
+  key = cache_key (&format! \-> "#{text}#{imported}") fingerprint
   if store.get (&key) is Some hit
     cached = (write_outputs source out (&path) (&hit))?
     return Ok (Outcome {
