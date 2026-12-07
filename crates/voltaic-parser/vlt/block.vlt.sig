@@ -4,7 +4,7 @@ names_the_retired_guard : &Parser -> bool @ p shared
 arm_body : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p owned
 inline_exit : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p owned
 bind_block : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError @ p owned, start owned
-block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, label shared, start owned
+block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, label owned, start owned
 case_arm : &mut Parser -> Result<CaseArm, ParseError> ! fail ParseError + panic @ p shared
 settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>) @ body shared, trailing owned
 settles : &Block -> &Option<Trivia> -> bool @ block shared, trailing shared

@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-comment : TriviaKind -> String -> Span -> Trivia @ kind shared, text shared, span shared
-blank : Span -> Trivia @ span shared
+comment : TriviaKind -> String -> Span -> Trivia @ kind owned, text owned, span owned
+blank : Span -> Trivia @ span owned
 is_doc : TriviaKind -> bool @ self shared
 Trivia.kind field
 Trivia.text field

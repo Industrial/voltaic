@@ -4,7 +4,7 @@ markers : Vec<Marker>
 add : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
-at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind shared, position shared
+at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
 of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
 classify : &str -> Verdict @ source shared
 hits : &str -> &Marker -> bool @ text owned, marker shared

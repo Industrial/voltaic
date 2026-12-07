@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-over : Vec<(String, String)> -> Scope @ every_method shared
+over : Vec<(String, String)> -> Scope @ every_method owned
 knows_type : Scope -> &str -> bool @ self shared, name shared
 is_record : Scope -> &str -> bool @ self shared, name shared
 knows_function : Scope -> &str -> bool @ self shared, key shared

@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-at : Span -> Ty -> Instantiation @ span shared, constructor shared
+at : Span -> Ty -> Instantiation @ span owned, constructor owned
 is_ground : Instantiation -> bool @ self shared
 Instantiation.span field
 Instantiation.constructor field

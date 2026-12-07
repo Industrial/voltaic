@@ -10,10 +10,10 @@ signature_from : &[TypeExpr] -> &[Pattern] -> Span -> Result<Signature, ParseErr
 lend_names : &mut Signature -> &[Clause] -> &[(usize, usize)] -> &Parser -> () @ sig unique, clauses shared, ranges shared, p shared
 sole_equation_attributes : &[Clause] -> Result<(), ParseError> ! fail ParseError @ clauses shared
 lendable : &str -> usize -> &[Clause] -> &[(usize, usize)] -> &Parser -> bool @ name shared, i shared, clauses shared, ranges shared, p shared
-signature_unsigned : &[Pattern] -> Span -> Signature @ bound shared, span shared
+signature_unsigned : &[Pattern] -> Span -> Signature @ bound shared, span owned
 ty : &str -> TypeExpr @ text shared
 id : &str -> Pattern @ text shared
-signature_only : &[TypeExpr] -> Span -> Signature @ spine shared, span shared
+signature_only : &[TypeExpr] -> Span -> Signature @ spine shared, span owned
 starts_a_field_type : &TokenKind -> bool @ kind shared
 type_app : &mut Parser -> Result<TypeApp, ParseError> ! fail ParseError + panic @ p shared
 type_vars : &[&str] -> Vec<String> @ types shared

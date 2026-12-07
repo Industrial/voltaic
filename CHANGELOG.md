@@ -414,6 +414,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Mode inference walks every field of a record literal** (Industrial/voltaic#214,
+  found by #212). A punned field (`Named { label }`) was skipped, because the
+  walk read a field only when it had a written value, so the punned variable
+  demanded nothing and `voltaic sig` published `label shared` where the written
+  form `{ label = label }` published `label owned`. A pun now demands what its
+  written form does. Separately, `collect_calls` had no record-literal arm, so a
+  `&mut self` call inside a field (`Pair { left = self.bump (), … }`) never
+  raised the caller's receiver: the member was emitted with `&self` and rustc
+  rejected it as E0596. Both walks now cover the record literal, as they already
+  covered a tuple. 34 sidecars change on 68 definitions, and every change raises
+  a parameter that the body puns into a record from `shared` to `owned`. No
+  receiver mode changed, no mode went down, and nothing else in a signature
+  changed. The compiler's generated Rust is
+  byte-identical (`across_the_turn`). `crates/voltaic-cli/tests/run/record_field_receiver.vlt`
+  runs the receiver case, and `voltaic-lattice`'s `modes.rs` pins both halves.
 - **Arithmetic on a primitive number reads a reference operand through, and a
   payload matched through a reference is bound by reference**
   (Industrial/voltaic#212, found by #207). Lattice's arithmetic rule unified
