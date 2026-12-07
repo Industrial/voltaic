@@ -1,12 +1,13 @@
 import crate::annotation
 import crate::constraint::Obligation
 import crate::driver::{arrow_of, borrowed_numeric}
+import crate::raise::{raise_receivers, raise_rows}
 import crate::reason::Reason
 import crate::scheme::Scheme
 import crate::store::Store
 import crate::ty::Ty
 import crate::variable::Variable
-import crate::variant::{Variant, declares_constructor, variant_of, variants_of}
+import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
 import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 export data Inferred {
@@ -32,8 +33,11 @@ instance Inferred
     Some $ self_free written self
 
 self_free : &Ty -> &Inferred -> Ty
-self_free t definition =
-  if definition.owner.as_deref () is Some target
+self_free t definition = owned t (definition.owner.as_deref ())
+
+owned : &Ty -> Option<&str> -> Ty
+owned t owner =
+  if owner is Some target
     return annotation::with_owner t target
   t.clone ()
 
@@ -255,20 +259,6 @@ grown_globals definitions outcome globals skipped =
       found.push (definition.name.clone (), resolved)
   found
 
-raise_receivers : &mut [Inferred] -> &Program -> ()
-raise_receivers definitions program =
-  calls = call_edges program
-  bound = calls.len () * 2 + 1
-  mut rounds = 0
-  mut changed = true
-  while changed && rounds < bound
-    changed := false
-    rounds += 1
-    for edge in calls.iter ()
-      if receiver_mode definitions (&edge.0) is Some needed && raise_in definitions (&edge.1) (&edge.2) needed
-        changed := true
-  ()
-
 written_globals : &Program -> &[String] -> Vec<(String, Ty)>
 written_globals program skipped =
   mut found = Vec::new ()
@@ -276,87 +266,6 @@ written_globals program skipped =
     if item is Item::Fn f && !skipped.contains (&f.name.text) && signature_type (&f.sig) None is Some written
       found.push (f.name.text.clone (), written)
   found
-
-raise_rows : &mut [Inferred] -> &Program -> ()
-raise_rows definitions program =
-  bound = definitions.len () + 1
-  mut rounds = 0
-  mut changed = true
-  imported = crate::infer_row::io_imports program
-  while changed && rounds < bound
-    changed := false
-    rounds += 1
-    mut known = row_table definitions
-    known.extend (imported.iter ().cloned ())
-    for item in program.items.iter ()
-      for f in methods_of item
-        reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (known.as_slice ())
-        if join_into definitions (&f.name.text) (&reached)
-          changed := true
-  ()
-
-row_table : &[Inferred] -> Vec<(String, crate::row::Row)>
-row_table definitions =
-  mut found = Vec::new ()
-  for definition in definitions.iter ()
-    found.push (definition.name.clone (), definition.row.clone ())
-  found
-
-join_into : &mut [Inferred] -> &str -> &crate::row::Row -> bool
-join_into definitions name reached =
-  mut changed = false
-  for definition in definitions.iter_mut ()
-    if definition.name == name && !reached.is_subrow_of (&definition.row)
-      definition.row := definition.row.join reached
-      changed := true
-  changed
-
-call_edges : &Program -> Vec<(String, String, String)>
-call_edges program =
-  mut found = Vec::new ()
-  for item in program.items.iter ()
-    for f in methods_of item
-      for call in crate::infer_mode::calls_on $ f.clauses.as_slice ()
-        found.push (call.0, f.name.text.clone (), call.1)
-  found
-
-methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
-methods_of item =
-  mut found = Vec::new ()
-  case item of
-    Item::Fn f ->
-      found.push f
-    Item::Instance block ->
-      for member in block.members.iter ()
-        if member is ClassMember::Method f
-          found.push f
-    Item::Class block ->
-      for member in block.members.iter ()
-        if member is ClassMember::Method f
-          found.push f
-    _ ->
-      ()
-  found
-
-receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode>
-receiver_mode definitions name =
-  for definition in definitions.iter ()
-    if definition.name == name
-      for pair in definition.modes.iter ()
-        if pair.0 == "self"
-          return Some pair.1
-  None
-
-raise_in : &mut [Inferred] -> &str -> &str -> crate::mode::Mode -> bool
-raise_in definitions caller binder needed =
-  mut changed = false
-  for definition in definitions.iter_mut ()
-    if definition.name == caller
-      for pair in definition.modes.iter_mut ()
-        if pair.0 == binder && pair.1 < needed
-          pair.1 := needed
-          changed := true
-  changed
 
 one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred
 one f owner store scope under =
@@ -367,7 +276,7 @@ one f owner store scope under =
     if p.ty.as_ref () is Some written
       store.require (Obligation::Unify {
         left = hole.clone (),
-        right = annotation::read_under written under,
+        right = owned (&annotation::read_under written under) owner,
       }) p.span Reason::Ascribed
     if crate::infer_mode::binder_of (&p.name.text) == "self" && owner is Some target
       store.require (Obligation::Unify {
@@ -380,7 +289,7 @@ one f owner store scope under =
   if f.sig.ret.as_ref () is Some written
     store.require (Obligation::Unify {
       left = body.clone (),
-      right = annotation::read_under written under,
+      right = owned (&annotation::read_under written under) owner,
     }) f.sig.span Reason::Ascribed
   whole = arrow_of (params.as_slice ()) (&body)
   written = signature_type (&f.sig) owner
@@ -582,8 +491,65 @@ expr_type e store env = case e of
     tuple_type (items.as_slice ()) store env
   Expr::Case { .. } or Expr::If { .. } or Expr::Lambda { .. } ->
     deeper e store env
+  Expr::Record { head, fields, base, span } ->
+    if record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed
+      return typed
+    store.fresh_hole ()
   _ ->
     store.fresh_hole ()
+
+record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty>
+record_type head fields base span store env =
+  if constructor_path head is Some path
+    held = (record_of (env.variants.as_slice ()) path)?
+    labels = held.labels.clone ().unwrap_or_default ()
+    (shape, variables) = held.instantiate store
+    for field in fields.iter ()
+      value = field_type field store env
+      if labels.iter ().position (\l -> l == &field.name.text) is Some at
+        declared = quantified (&held.fields[at]) (variables.as_slice ()) store
+        store.require (Obligation::Unify {
+          left = value,
+          right = declared,
+        }) field.span Reason::FieldValue
+    if base is Some spread
+      seen = expr_type spread store env
+      store.require (Obligation::Unify {
+        left = seen,
+        right = shape.clone (),
+      }) span Reason::FieldValue
+    return Some shape
+  if base.is_some ()
+    return None
+  seen = expr_type head store env
+  for field in fields.iter ()
+    value = field_type field store env
+    store.require (Obligation::Member {
+      recv = seen.clone (),
+      name = field.name.text.clone (),
+      result = value,
+    }) field.span Reason::FieldValue
+  Some seen
+
+field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty
+field_type field store env =
+  if field.value.as_ref () is Some held
+    return expr_type held store env
+  lookup (&field.name.text) field.name.span store env
+
+constructor_path : &Expr -> Option<&str>
+constructor_path head =
+  text = case head of
+    Expr::Ident name ->
+      name.text.as_str ()
+    Expr::Path { text, .. } ->
+      text.as_str ()
+    _ ->
+      return None
+  last = (text.rsplit "::").next ()?
+  if last.chars ().next ().is_some_and char::is_uppercase
+    return Some text
+  None
 
 tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty
 tuple_type items store env =
@@ -692,10 +658,7 @@ bind_pattern pattern seen store env =
       env.values.push (name.text.clone (), seen.clone ())
     return bind_pattern inner seen store env
   if pattern is Pattern::Apply { path, args, span } && !args.iter ().any is_rest && variant_of (env.variants.as_slice ()) path (args.len ()) is Some held
-    mut variables = Vec::new ()
-    for name in held.generics.iter ()
-      variables.push (name.clone (), store.fresh_hole ())
-    shape = Ty::applied (&held.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
+    (shape, variables) = held.instantiate store
     for pair in args.iter ().zip (held.fields.iter ())
       element = store.fresh_hole ()
       field = quantified pair.1 (variables.as_slice ()) store
@@ -823,7 +786,9 @@ deeper e store env = case e of
     tuple_type (items.as_slice ()) store env
   Expr::List { items, .. } ->
     each (items.as_slice ()) store env
-  Expr::Record { fields, base, .. } ->
+  Expr::Record { head, fields, base, span } ->
+    if record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed
+      return typed
     for field in fields.iter ()
       if field.value.as_ref () is Some held
         _ = expr_type held store env

@@ -2,6 +2,7 @@
 judged : &crate::driver::Outcome -> Inferred -> Ty @ outcome shared, self owned
 declared : Inferred -> Option<Ty> ! none @ self owned
 self_free : &Ty -> &Inferred -> Ty @ t owned, definition shared
+owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : &str -> Report -> Option<&Inferred> ! none @ name shared, self shared
 walk : &Program -> Report @ program shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
@@ -16,16 +17,8 @@ mentions : &str -> &str -> bool @ text shared, word shared
 separates : char -> bool @ c shared
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
-raise_receivers : &mut [Inferred] -> &Program -> () @ definitions shared, program shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
-raise_rows : &mut [Inferred] -> &Program -> () @ definitions shared, program shared
-row_table : &[Inferred] -> Vec<(String, crate::row::Row)> @ definitions shared
-join_into : &mut [Inferred] -> &str -> &crate::row::Row -> bool @ definitions shared, name shared, reached shared
-call_edges : &Program -> Vec<(String, String, String)> @ program shared
-methods_of : &Item -> Vec<&voltaic_ast::FnDecl> @ item shared
-receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode> ! none @ definitions shared, name shared
-raise_in : &mut [Inferred] -> &str -> &str -> crate::mode::Mode -> bool @ definitions shared, caller shared, binder shared, needed shared
-one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred @ f shared, owner shared, store shared, scope shared, under owned
+one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred @ f shared, owner owned, store shared, scope shared, under shared
 is_published : &Visibility -> bool @ visibility shared
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)> @ sig shared, clauses owned
 written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @ sig shared
@@ -36,6 +29,9 @@ where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope @ wheres sha
 block_type : &Block -> &mut Store -> &Scope -> Ty @ block owned, store owned, env owned
 plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
 expr_type : &Expr -> &mut Store -> &Scope -> Ty @ e owned, store owned, env owned
+record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty> ! none @ head shared, fields shared, base shared, span shared, store shared, env shared
+field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty @ field shared, store owned, env owned
+constructor_path : &Expr -> Option<&str> ! none @ head shared
 tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store shared, env shared
 holds_do : &Expr -> bool @ e shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty @ body shared, span shared, store shared, env shared

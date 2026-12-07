@@ -1,0 +1,97 @@
+import crate::generate::Inferred
+import voltaic_ast::{ClassMember, Item, Program}
+
+export(crate) raise_receivers : &mut [Inferred] -> &Program -> ()
+raise_receivers definitions program =
+  calls = call_edges program
+  bound = calls.len () * 2 + 1
+  mut rounds = 0
+  mut changed = true
+  while changed && rounds < bound
+    changed := false
+    rounds += 1
+    for edge in calls.iter ()
+      if receiver_mode definitions (&edge.0) is Some needed && raise_in definitions (&edge.1) (&edge.2) needed
+        changed := true
+  ()
+
+export(crate) raise_rows : &mut [Inferred] -> &Program -> ()
+raise_rows definitions program =
+  bound = definitions.len () + 1
+  mut rounds = 0
+  mut changed = true
+  imported = crate::infer_row::io_imports program
+  while changed && rounds < bound
+    changed := false
+    rounds += 1
+    mut known = row_table definitions
+    known.extend (imported.iter ().cloned ())
+    for item in program.items.iter ()
+      for f in methods_of item
+        reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (known.as_slice ())
+        if join_into definitions (&f.name.text) (&reached)
+          changed := true
+  ()
+
+row_table : &[Inferred] -> Vec<(String, crate::row::Row)>
+row_table definitions =
+  mut found = Vec::new ()
+  for definition in definitions.iter ()
+    found.push (definition.name.clone (), definition.row.clone ())
+  found
+
+join_into : &mut [Inferred] -> &str -> &crate::row::Row -> bool
+join_into definitions name reached =
+  mut changed = false
+  for definition in definitions.iter_mut ()
+    if definition.name == name && !reached.is_subrow_of (&definition.row)
+      definition.row := definition.row.join reached
+      changed := true
+  changed
+
+call_edges : &Program -> Vec<(String, String, String)>
+call_edges program =
+  mut found = Vec::new ()
+  for item in program.items.iter ()
+    for f in methods_of item
+      for call in crate::infer_mode::calls_on $ f.clauses.as_slice ()
+        found.push (call.0, f.name.text.clone (), call.1)
+  found
+
+methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
+methods_of item =
+  mut found = Vec::new ()
+  case item of
+    Item::Fn f ->
+      found.push f
+    Item::Instance block ->
+      for member in block.members.iter ()
+        if member is ClassMember::Method f
+          found.push f
+    Item::Class block ->
+      for member in block.members.iter ()
+        if member is ClassMember::Method f
+          found.push f
+    _ ->
+      ()
+  found
+
+receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode>
+receiver_mode definitions name =
+  for definition in definitions.iter ()
+    if definition.name == name
+      for pair in definition.modes.iter ()
+        if pair.0 == "self"
+          return Some pair.1
+  None
+
+raise_in : &mut [Inferred] -> &str -> &str -> crate::mode::Mode -> bool
+raise_in definitions caller binder needed =
+  mut changed = false
+  for definition in definitions.iter_mut ()
+    if definition.name == caller
+      for pair in definition.modes.iter_mut ()
+        if pair.0 == binder && pair.1 < needed
+          pair.1 := needed
+          changed := true
+  changed

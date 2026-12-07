@@ -25,6 +25,22 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A record literal has its type** (Industrial/voltaic#216, found by #214).
+  A record literal of a `data` type declared in the file — `Named { label }`,
+  `Shape::Rect { w, h = 1.0 }`, `Outer { size = 1, ...base }` — has that type,
+  its generic parameters instantiated afresh per literal through #207's
+  constructor table, and each field's value, punned or written, meets the
+  field's declared type; a spread base meets the record's type. So
+  `wrap label = Named { label }` is now `String -> Named` instead of
+  `?0 -> ?2`, in the plain walk and the wider one alike. An update,
+  `base { size = 4 }`, has its base's type, each field read as a member of it.
+  A record of a type not declared in the file keeps its hole, as before. An
+  instance method's ascription now reads `Self` as the owner while the body is
+  walked, which is what kept `examples/receiver.vlt`'s
+  `start : u32 -> Self` / `start n = Counter { … }` from becoming a false
+  `VLT1004`. `generate.vlt`'s receiver- and row-raising pass moved to its own
+  `raise.vlt`, unchanged, to keep the generated `generate.rs` under the
+  1,500-line cap.
 - **Lattice takes tuples apart** (Industrial/voltaic#200, follow-up of #139).
   `p.N` on a tuple is its N-th element, so `first n = (pair n).0` with
   `pair : u32 -> (u32, bool)` is now `u32 -> u32` instead of `u32 -> ?8` and

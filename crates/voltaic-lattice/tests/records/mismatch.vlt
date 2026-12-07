@@ -1,0 +1,7 @@
+data Named {
+  label String,
+}
+
+wrong n = Named {
+  label = n > 2,
+}
