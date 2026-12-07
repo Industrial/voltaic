@@ -1,5 +1,6 @@
 import crate::visit::Pass
 import voltaic_ast::{ClassDecl, ClassMember, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr}
+import voltaic_lattice::Requirement
 
 export data Rename {
   export binder String,
@@ -15,13 +16,23 @@ export data Attached {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export attach : &mut Program -> Vec<Attached>
-attach program = attach_items $ &mut program.items
+export attach : &mut Program -> &[Requirement] -> Vec<Attached>
+attach program upstream = attach_items (&mut program.items) (published_names upstream)
 
-attach_items : &mut Vec<Item> -> Vec<Attached>
-attach_items items =
-  taken = std::mem::take items
+published_names : &[Requirement] -> Vec<(String, Vec<String>)>
+published_names upstream =
   mut classes : Vec<(String, Vec<String>)> = Vec::new ()
+  for r in upstream
+    if classes.iter_mut ().find (\held -> held.0 == r.class_name) is Some held
+      held.1.push (r.name.clone ())
+      continue
+    classes.push (r.class_name.clone (), vec! \-> r.name.clone ())
+  classes
+
+attach_items : &mut Vec<Item> -> Vec<(String, Vec<String>)> -> Vec<Attached>
+attach_items items known =
+  taken = std::mem::take items
+  mut classes = known
   mut blocks : Vec<Attached> = Vec::new ()
   for item in taken
     case item of
@@ -51,7 +62,7 @@ attach_items items =
       Item::Module m ->
         mut inner = m
         if &mut inner.items is Some nested
-          _ = attach_items nested
+          _ = attach_items nested (classes.clone ())
         items.push (Item::Module inner)
       other ->
         items.push other

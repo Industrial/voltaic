@@ -308,7 +308,7 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | 2 — receiver patterns | **in progress** — `(s Square)` on a method's equation, class and inherent, byte-identical to the header (§10.9); the missing-member diagnostic `VLT0310` (§10.10); associated constants and types, applied and borrowed receiver types and the corpus migration remain (#31 Q6–Q8) |
 | 3 — satisfaction | `done` 2026-12-07: the predicate's caller is leaf 2's `VLT0310`, which closes §5.5 for a receiver-attached implementation (§10.10) |
 | 4 — class constraints as receiver patterns | outstanding; built in generation 2 (#31 Q1 superseded), with `deriving template`'s removal (Q3) |
-| 5 — remove `class_heads` from the parser | same-file half `done` (#187, §10.8): `class_heads` is gone and the driver lends the class requirement's signature; the cross-file half (§5.2, requirements in `.vlt.sig`) outstanding, published under #33 (#31 Q5) — §10.5 |
+| 5 — remove `class_heads` from the parser | `done` 2026-12-07: same-file half #187 (§10.8); cross-file half #33 (doc 98 §10.16) for the header and #31 for receiver patterns (§10.11) |
 | 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
 
 §6's open question is **answered** by the tree, §10.7: `examples/template.vlt` uses
@@ -496,3 +496,27 @@ That makes `missing` the predicate's caller, and it needed two corrections to be
 
 `crates/voltaic-lattice/tests/declarations.rs`'s `a_defaulted_requirement_is_never_missing`
 pins both.
+
+### 10.11 Leaf 5, across files: done, for the header and for receiver patterns
+
+Doc 98 §10.16 (#33, from #31 Q5) published a class's requirements in its `.vlt.sig` and
+made `settle_members_at` sign an instance member in another file or crate from them. That
+is §5.2 for the `instance` header. #31 (2026-12-07) extends it to receiver patterns:
+`settle` reads the published requirements **before** `attach` runs, so an equation whose
+name a published class requires attaches to that class. A class declared in the file
+still wins over a published one of the same name, because it is read later.
+
+`crates/voltaic-cli/tests/cross_file_class.rs` holds both:
+`a_receiver_equation_attaches_to_a_class_in_another_file` (`hexagon.vlt`'s `area (h
+Hexagon)` becomes `impl Shape for Hexagon`, with `describe` typed `&'static str` from the
+class), and its negative, `without_the_sidecar_a_receiver_equation_is_inherent`.
+
+So criteria §5.2 and §5.3 are met and leaf 5 is `done`. Two limits are recorded rather
+than hidden:
+
+- a published requirement does not say whether the class gives it a default, so it is read
+  as defaulted and `VLT0310` does not fire for a class in another file; rustc's E0046 still
+  does;
+- a published class's parameters are not in the sidecar either, so a receiver equation can
+  attach to a class like `Convert t` from another file. A class declared in the same file
+  is never attached to when it has parameters.

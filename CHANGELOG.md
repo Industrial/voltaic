@@ -21,7 +21,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   constants and types, applied or borrowed receiver types (`VLT0104`) and
   foreign traits still need the block (doc 96 §10.9). A type that gets some
   of a class's members this way and not all of them is `VLT0310`, naming the
-  missing ones (doc 96 §10.10).
+  missing ones (doc 96 §10.10). A class in another file attaches the same
+  way once its sidecar publishes its requirements (doc 96 §10.11).
 
 ### Removed
 
@@ -46,6 +47,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   new words; the exit status still means "a breaking change was found".
 
 ### Added
+
+- **A class's requirements are published in its `.vlt.sig`, and an instance in
+  another file or crate is signed from them** (Industrial/voltaic#33, from
+  #31's triage Q5). Each requirement adds a `Class.member requires <signature>`
+  line; `voltaic build` and friends read the lines of every sidecar an `import`
+  reaches, so `describe self = "a square"` in another file now emits the class's
+  `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
+  skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
 
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees

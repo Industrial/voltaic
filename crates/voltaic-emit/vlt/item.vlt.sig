@@ -44,3 +44,4 @@ ModuleDecl.emit method
 ConstDecl.emit method
 InlineRust.emit method
 ExternBlock.emit method
+Emit.emit requires &mut Sink<'_> -> usize -> &self -> ()

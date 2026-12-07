@@ -15,3 +15,4 @@ Item.render method
 Stmt.render method
 Expr.render method
 Pattern.render method
+Render.render requires usize -> &str -> &self -> String

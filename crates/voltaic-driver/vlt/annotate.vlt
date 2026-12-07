@@ -34,7 +34,7 @@ analyse program = analyse_at program (Path::new "")
 
 export analyse_at : &mut Program -> &Path -> Analysis
 analyse_at program from =
-  unmet = settle program
+  unmet = settle program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   for m in published.members.iter ()
@@ -112,13 +112,18 @@ pinned_below program definitions =
 
 export settle_members : &mut Program -> ()
 settle_members program =
-  _ = settle program
+  _ = settle program (Path::new "")
   ()
 
-settle : &mut Program -> Vec<Unresolved>
-settle program =
-  attached = crate::attach::attach program
-  mut known = Vec::new ()
+export settle_members_at : &mut Program -> &Path -> ()
+settle_members_at program from =
+  _ = settle program from
+  ()
+
+settle : &mut Program -> &Path -> Vec<Unresolved>
+settle program from =
+  mut known = crate::resolve::upstream_requirements program from
+  attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known)
   if !attached.iter ().any (\a -> a.class_name.is_some ())
     return Vec::new ()
