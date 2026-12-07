@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: a `Future` instance over `.await`** (Industrial/voltaic#76,
+  child of #60, doc 103 §6.7). `instance Monad Future` with `bind m f = f m.await` under
+  `#[voltaic::lowering(statement)]`: a `do` that is a function's body makes it
+  `async fn … -> X` (from `impl Future<Output = X>`), a template copy at `Future` is an
+  `async fn` over `impl Future` parameters, and a `do` anywhere else is an `async move`
+  block. `Future` is the second trait special case beside `Iterator`.
 - **Associated functions spelled the way they are called** (Industrial/voltaic#31,
   plan 98, owner decision Q10). A member that takes no `self` is defined as
   `Type::name args = …`, for example `Sidecar::new : Self` then
@@ -160,6 +166,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   identifier and label is checked before parsing, each use reported at its own
   span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
   `tests/ui/reserved_identifier.vlt`.
+
+- **Specialised classes: an `Effect` instance in closure form** (Industrial/voltaic#78,
+  child of #60, doc 103 §6.5). The new `closure, static` modifier says a bind's
+  continuation must be `'static`, as id_effect's `flat_map` requires. A `do` at a concrete
+  `Effect<…>` lowers to the `.flat_map(move |a| …)` chain; a name whose written type is a
+  non-`'static` reference, used after the first row, is `VLT0134 ContinuationCapture`
+  instead of rustc's `E0521`; and a template is not copied at a `static` instance
+  (`VLT0131`), because its copy would need `Send + 'static` bounds nothing writes.
 
 - **Specialised classes: an `Iterator` instance in closure form** (Industrial/voltaic#77,
   child of #60, doc 103 §6.4). `instance Monad Iterator` with `bind m f = m.flat_map f`
