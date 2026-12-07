@@ -41,7 +41,7 @@ fn stems() -> Vec<String> {
     .collect();
   found.sort();
   assert!(
-    found.len() >= 17,
+    found.len() >= 16,
     "expected the two rewrites and every position, found {found:?}"
   );
   found

@@ -13,4 +13,4 @@ module where_clause
 
 export import parser::parse
 export import support::{MAX_NESTING, ParseError, ParseFailure, parse_source}
-export import type_class::sign_member
+export import type_class::{as_method, sign_member}

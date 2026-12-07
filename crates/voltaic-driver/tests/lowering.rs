@@ -55,6 +55,14 @@ fn a_pure_that_binds_a_name_of_its_own_is_refused() {
 }
 
 #[test]
+fn a_closure_modifier_other_than_repeated_is_refused() {
+  refused(
+    "unknown_modifier",
+    "`sideways` is not a modifier of `closure` lowering",
+  );
+}
+
+#[test]
 fn an_unknown_lowering_form_is_refused() {
   refused("unknown_form", "`reader` is not a lowering form");
 }

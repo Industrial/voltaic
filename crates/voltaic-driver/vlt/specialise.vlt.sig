@@ -31,18 +31,6 @@ rooted : Pair -> usize -> Pair @ pair shared, root owned
 ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
 ordinary : &mut Program -> &[String] -> &Rewrites -> () @ program shared, kinded shared, plan shared
 specialise_item : &mut Item -> &Rewrites -> () @ item shared, plan shared
-bound_in : &mut Item -> Vec<(String, Span)> @ item shared
-bound_in_fn : &mut FnDecl -> Vec<(String, Span)> @ f shared
-bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> () @ f shared, names shared
-clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> () @ f shared, names shared
-scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> () @ found shared, within owned, names shared
-introduced : &Expr -> Vec<String> @ e shared
-block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> () @ body shared, names shared
-extent : &Block -> Span @ body shared
-row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> () @ row shared, names shared
-condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> () @ condition shared, body shared, names shared
-owned_blocks : &Expr -> Vec<&Block> @ e shared
-bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> () @ e shared, names shared
 mark_tail : &mut FnDecl -> &Rewrites -> () @ f shared, plan shared
 mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! mut ? @ clause shared, head shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
@@ -54,6 +42,8 @@ ground_name : &Instantiation -> Option<String> ! none @ site shared
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)> @ pristine shared, template shared, copy shared, published shared
 encloses : Span -> Span -> bool @ outer shared, inner shared
 copied : &Template -> &[&Oracle] -> FnDecl ! mut copy @ template shared, chosen shared
+spelled : &str -> &str -> &Oracle -> String @ text owned, variable owned, oracle shared
+applied_trait : &str -> &str -> &str -> String @ text shared, variable shared, opening shared
 place : &mut Program -> Vec<(String, FnDecl)> -> () @ program shared, copies shared
 copy_name : &str -> &[String] -> String @ name shared, constructors shared
 snake : &str -> String @ text shared

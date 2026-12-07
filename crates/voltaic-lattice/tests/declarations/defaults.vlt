@@ -1,0 +1,19 @@
+data Square {
+  side f64,
+}
+
+data Blob {
+  size f64,
+}
+
+class Shape
+  const SIDES : u32
+  const CORNERS : u32 = 0
+  area : &self -> f64
+  describe : &self -> &'static str
+  describe self = "a shape"
+
+instance Shape Square
+  const SIDES : u32 = 4
+  area : &self -> f64
+  area self = self.side * self.side

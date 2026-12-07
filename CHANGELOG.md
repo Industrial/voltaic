@@ -11,8 +11,29 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
+  can name its receiver's type in a parameter, `area (s Square) = s.side *
+  s.side`, instead of sitting inside an `instance` block. It attaches to the
+  class declared above it that requires the name, or to the type's inherent
+  impl, and emits exactly what the `instance` block would. Associated
+  constants and types, applied or borrowed receiver types (`VLT0104`) and
+  foreign traits still need the block (doc 96 §10.9). A type that gets some
+  of a class's members this way and not all of them is `VLT0310`, naming the
+  missing ones (doc 96 §10.10). A class in another file attaches the same
+  way once its sidecar publishes its requirements (doc 96 §10.11).
+
 ### Removed
 
+- **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
+  wave 3). Forward and backward composition are written as a lambda that
+  applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators
+  are `VLT0118`, naming the replacement. `$` stays (owner decision on #32 Q3).
+  The `>>>` token still closes three nested generics (`Vec<Vec<Vec<i32>>>`).
+  No compiler source used either operator, so the generated Rust of every crate
+  is unchanged; `examples/compose.vlt` now spells its compositions as lambdas
+  and prints the same output (doc 97 §10.50).
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
   plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
   binding's `else` tail, which lowers to the same Rust let-else. The old
@@ -23,7 +44,88 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grammar's `guard_statement` and the editor highlighters followed.
   47 keywords remain (doc 97 §10.49).
 
+### Changed
+
+- **`voltaic sig --semver` reports *widened* and *narrowed* instead of
+  *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
+  judgement is a narrowing, and breaking, when its type text changed, its row
+  gained an effect, a parameter's mode asks for more (`shared` < `unique` <
+  `owned`) or its parameters changed; otherwise it is a widening, reported and
+  not breaking. A script matching `altered` in the output must match the two
+  new words; the exit status still means "a breaking change was found".
+
 ### Added
+
+- **Refinements: `(name where predicate)` is checked at every call and erased**
+  (Industrial/voltaic#30, plan 97 leaves 3, 5, 6 and the surface). An equation
+  head may refine a parameter, `head (xs where xs.len > 0) = xs[0]`, and every
+  call must establish the predicate from what is known there (branch
+  conditions, early exits, `case` arms, ranges, list literals, the caller's own
+  refinements). Three new codes: `VLT0801` (outside the QF_LIA-plus-`.len`
+  fragment, naming the subterm), `VLT0802` (the solver could not answer, or is
+  missing: never a pass) and `VLT0803` (not established, or the function used
+  as a value). The generated Rust is byte-identical to the unrefined program's.
+  Verdicts are cached by the query's hash (`VOLTAIC_REFINE_CACHE`, else
+  `~/.cache/voltaic/refine`); `voltaic build --no-refine` skips the stage.
+  `voltaic-bench` reports doc 88 §4.2's thresholds: an 83% warm-edit hit rate,
+  and a cold solve at 78× transpile, recorded as a design finding (#247).
+  Staged in `tests/refine/` and the UI corpus, not yet in `examples/`.
+
+- **The refinement solver: Z3, pinned, and a timeout that is an answer**
+  (Industrial/voltaic#30, plan 97 leaf 2). `voltaic_lattice::Solver` runs Z3
+  4.16.0 (MIT) as a separate process speaking SMT-LIB2: `encode` writes the
+  hypotheses and the negated goal over QF_LIA, and only `unsat` is
+  `Verdict::Proved`. `sat` is `Refuted`; `unknown`, a timeout (Z3's `-t` plus
+  a caller-side kill 1 s later) or a crash is `Unanswered`; a solver that
+  cannot start is `Missing`. None of the last three is ever a pass. Found
+  through `VOLTAIC_SOLVER` or `z3` on `PATH`; pinned as `pkgs.z3` in the dev
+  shell and by sha in CI (`Z3_VERSION`, the `install-solver` input of
+  `setup-voltaic`). Startup measured at 9.7 ms of a 10.8 ms query, so the
+  cache is sufficient (`docs/COMPILER.md` §6). **The refinement fragment
+  narrows to QF_LIA plus `.len`**: indexing moves to #134 (doc 86 §7.3).
+  Nothing of Z3 is linked into the compiler or named by generated Rust.
+
+- **A class's requirements are published in its `.vlt.sig`, and an instance in
+  another file or crate is signed from them** (Industrial/voltaic#33, from
+  #31's triage Q5). Each requirement adds a `Class.member requires <signature>`
+  line; `voltaic build` and friends read the lines of every sidecar an `import`
+  reaches, so `describe self = "a square"` in another file now emits the class's
+  `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
+  skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
+
+- **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
+  (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
+  with its source fails the check wherever it sits, and a missing one fails it
+  for a file under a crate's `vlt/` directory, which is the published API;
+  examples and fixtures elsewhere need none. The diagnostic names the fix,
+  re-running `voltaic fmt`. The three fixture workspaces under
+  `crates/voltaic-cli/tests/` with `vlt/` directories gained their sidecars.
+
+- **Three more path constraints for refinements** (Industrial/voltaic#30,
+  plan 97 leaf 4). `voltaic_lattice::hypotheses` now also learns from a `case`
+  arm whose pattern is an integer literal or range (`n == 0` inside it,
+  `n != 0` after skipping it, the bounds or their negation for a range), from
+  an `if` with no `else` whose body ends in `return`, `break` or `continue`
+  (the statements after it hold the negation), and from a `for` binder over
+  `a..b` or `a..=b` (`a <= i`, `i < b`) when the body assigns neither bound.
+  A guarded literal arm that is skipped still says nothing (doc 95 §10.4).
+
+- **`VLT0301`: a name that begins with `__vlt_` is an error** (Industrial/voltaic#34,
+  plan 101; owner decision on #34 Q5). The prefix is reserved for the names the
+  compiler generates (`AGENTS.md`), and nothing checked it: a hand-written
+  `__vlt_1` could collide with a closure parameter in the emitted Rust. Every
+  identifier and label is checked before parsing, each use reported at its own
+  span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
+  `tests/ui/reserved_identifier.vlt`.
+
+- **Specialised classes: an `Iterator` instance in closure form** (Industrial/voltaic#77,
+  child of #60, doc 103 §6.4). `instance Monad Iterator` with `bind m f = m.flat_map f`
+  lowers a `do` to a `.flat_map(move |a| …)` chain, and a template copied at it writes
+  `m<x>` as `impl Iterator<Item = X>`. The new `closure, repeated` modifier says the
+  continuation runs once per element, and under it a row whose source is a name bound
+  outside the closure that runs it is the new `VLT0134 ContinuationCapture` instead of
+  rustc's `E0507` (never a clone). Lattice now reads `impl Trait<Assoc = X>` as the trait
+  applied to `X`, printing it back as written.
 
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
@@ -53,6 +155,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `VLT0133 ParameterPosition`; a `parameter` attribute without `mut` or `ref` is
   `VLT0131`. Transformer stacks follow in a second PR.
 
+- **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
+  Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
+  whose generated Rust would change. Each file is classified `auto`, `review`
+  or `manual` from its code with string literals blanked; a `manual` file is
+  named with its construct and line and left untouched. `--dry-run` classifies
+  and writes nothing. A `.sdx` is renamed to `.vlt`. The rewrite is the `|>`
+  collapse plus the canonical form `voltaic fmt` prints; each later deletion of
+  plan 99 adds its own transform. A changed inferred signature is reported for
+  review rather than refused, because the Rust is already proven identical.
+  `--simplify` (pass 2) is registered and answers that it is not built yet.
+  `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`voltaic migrate` respells `otherwise`, `guard` and `until`**
+  (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
+  `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,
+  on the token stream before the parse. Such a file is gated against the `.xrs`
+  or `.vrs` recorded beside it, since the compiler no longer reads it, and is
+  refused without one.
+- **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
+  and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
   (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
   `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
@@ -353,6 +474,36 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   must be sampled on a success and a short circuit, and the Rust must hold a
   `__vlt_` copy of every side and none of the templates. No compiler code
   changes.
+
+- **`@` mode ascription: `a@clone`, `a@shared`, `a@unique`, `a@owned`**
+  (Industrial/voltaic#29, plan 96 leaf 5, doc 86 §6.5). A mode name glued to
+  an operand with `@` ascribes that mode at the use. `a@clone` emits
+  `a.clone()` and is the only way a clone reaches the generated Rust.
+  `a@shared` emits `&a` and `a@unique` emits `&mut a`, and Lattice types them
+  as `&T` and `&mut T`. `a@unique` is a `unique` demand on `a`'s root binding.
+  `a@owned` emits `a` and pins it by value. The four names are contextual, not
+  keywords: a spaced `x @ p` is still the binding pattern and a bare `@name` is
+  still `self.name`. `voltaic fmt` keeps the glued form.
+
+- **An inferred signature names `'__vlt_a` where Rust's elision fails**
+  (Industrial/voltaic#29, plan 96 leaf 4, doc 86 §6.3). When a definition
+  with no written signature infers a borrowed return, and its inputs do not
+  give exactly one lifetime with no `&self` / `&mut self`, the emitted
+  signature now carries `<'__vlt_a>`. The lifetime goes on the return and on
+  each borrowed input that the escape walk says reaches it, or on every
+  borrowed input when the walk cannot say. Before this, such a definition got
+  `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
+  Lattice still infers no lifetimes, and rustc's borrow checker still decides.
+
+- **`VLT0601`: a written mode below what the body needs is an error**
+  (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
+  a parameter of type `&T`, is a pin. When the body writes through it, or calls
+  a member that needs `&mut self`, no mode assignment satisfies both. Voltaic
+  now says so and names the pin and the use, where it used to emit Rust that
+  rustc rejected as `E0594`/`E0596`. It never copies a value to make a pin
+  hold. `VLT0601` opens the `06xx` mode band. Only a `unique` demand fires it:
+  an `owned` demand comes from escape analysis, which is conservative by design
+  (plan 96 leaf 3), so it would refuse correct programs.
 
 ### Changed
 

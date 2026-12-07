@@ -67,7 +67,7 @@ operands e = case e of
     [lhs.as_ref (), rhs.as_ref ()] : Vec<&Expr>
   Expr::Unary { operand, .. } ->
     [operand.as_ref ()] : Vec<&Expr>
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } ->
     [inner.as_ref ()] : Vec<&Expr>
   Expr::Field { recv, .. } ->
     [recv.as_ref ()] : Vec<&Expr>

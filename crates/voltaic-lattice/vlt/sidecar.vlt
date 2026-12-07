@@ -17,9 +17,17 @@ export data Member {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
+export data Required {
+  export class_name String,
+  export name String,
+  export signature Option<String>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
 export data Sidecar {
   export published Vec<Published>,
   export members Vec<Member>,
+  export requirements Vec<Required>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
@@ -28,6 +36,7 @@ instance Sidecar
   new = Sidecar {
     published = Vec::new (),
     members = Vec::new (),
+    requirements = Vec::new (),
   }
 
   export len : &self -> usize
@@ -42,7 +51,12 @@ instance Sidecar
 export data Change
   = Added String
   | Removed String
-  | Altered {
+  | Widened {
+    name String,
+    before String,
+    after String,
+  }
+  | Narrowed {
     name String,
     before String,
     after String,
@@ -56,7 +70,9 @@ instance Change
       false
     Change::Removed _ ->
       true
-    Change::Altered { .. } ->
+    Change::Widened { .. } ->
+      false
+    Change::Narrowed { .. } ->
       true
 
   export name : &self -> &str
@@ -65,7 +81,9 @@ instance Change
       n
     Change::Removed n ->
       n
-    Change::Altered { name, .. } ->
+    Change::Widened { name, .. } ->
+      name
+    Change::Narrowed { name, .. } ->
       name
 
 instance Display Change
@@ -75,8 +93,69 @@ instance Display Change
       write! \-> f \-> "added    #{n}"
     Change::Removed n ->
       write! \-> f \-> "removed  #{n}"
-    Change::Altered { name, before, after, .. } ->
-      write! \-> f \-> "altered  #{name}\n  was #{before}\n  now #{after}"
+    Change::Widened { name, before, after, .. } ->
+      write! \-> f \-> "widened  #{name}\n  was #{before}\n  now #{after}"
+    Change::Narrowed { name, before, after, .. } ->
+      write! \-> f \-> "narrowed #{name}\n  was #{before}\n  now #{after}"
+
+export data Judgement {
+  export ty String,
+  export row Vec<String>,
+  export modes Vec<(String, String)>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+instance Judgement
+  export read : &str -> Self
+  read text =
+    mut head = text.trim ()
+    mut modes : Vec<(String, String)> = Vec::new ()
+    if head.split_once " @ " is Some halves
+      head := halves.0
+      for part in halves.1.split ", "
+        if part.trim ().rsplit_once ' ' is Some pair
+          modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
+    mut ty = head.trim ().to_string ()
+    mut row : Vec<String> = Vec::new ()
+    if head.split_once " ! " is Some halves
+      ty := halves.0.trim ().to_string ()
+      effects = halves.1.split " + "
+      row := (effects.map (\e -> e.trim ().to_string ())).collect ()
+    Judgement {
+      ty,
+      row,
+      modes,
+    }
+
+mode_rank : &str -> u8
+mode_rank label = case label of
+  "shared" ->
+    0
+  "unique" ->
+    1
+  "owned" ->
+    2
+  _ ->
+    3
+
+export narrows : &str -> &str -> bool
+narrows before after =
+  was = Judgement::read before
+  now = Judgement::read after
+  if was.ty != now.ty
+    return true
+  if now.row.iter ().any (\e -> !was.row.contains e)
+    return true
+  if was.modes.len () != now.modes.len ()
+    return true
+  for entry in now.modes.iter ()
+    case was.modes.iter ().find (\m -> m.0 == entry.0) of
+      None ->
+        return true
+      Some held ->
+        if mode_rank (&entry.1) > mode_rank (&held.1)
+          return true
+  false
 
 instance Sidecar
   export member : &str -> &str -> &self -> Option<&Member>
@@ -122,6 +201,8 @@ of_report found outcome =
     })
   mut members : Vec<Member> = Vec::new ()
   for m in found.known.members.iter ()
+    if m.kind == crate::declarations::MemberKind::Constant
+      continue
     row = Member {
       owner = m.owner.clone (),
       name = m.name.clone (),
@@ -129,10 +210,31 @@ of_report found outcome =
     }
     if !members.as_slice ().contains (&row)
       members.push row
+  mut requirements : Vec<Required> = Vec::new ()
+  for r in found.known.requirements.iter ()
+    row = Required {
+      class_name = r.class_name.clone (),
+      name = r.name.clone (),
+      signature = r.head.as_ref ().and_then head_text,
+    }
+    if !requirements.as_slice ().contains (&row)
+      requirements.push row
   Sidecar {
     published = rows,
     members,
+    requirements,
   }
+
+export head_text : &voltaic_ast::SignatureHead -> Option<String>
+head_text head =
+  if head.r#given.is_some () || head.predicates.is_some () || head.is_const || head.is_async || head.is_unsafe || head.abi.is_some () || head.types.is_empty ()
+    return None
+  parts : Vec<&str> = (head.types.iter ().map (\t -> t.text.as_str ())).collect ()
+  arrows = parts.join " -> "
+  if head.bounds.is_empty ()
+    return Some arrows
+  bounds : Vec<String> = (head.bounds.iter ().map (\b -> format! \-> "#{b.trait_name.text} #{b.var.text}")).collect ()
+  Some $ format! \-> "#{(.join ", " (.as_slice bounds))} => #{arrows}"
 
 export render_sidecar : &Sidecar -> String
 render_sidecar sidecar =
@@ -147,15 +249,25 @@ render_sidecar sidecar =
     else
       "method"
     out.push_str (&format! \-> "#{m.owner}.#{m.name} #{kind}\n")
+  for r in sidecar.requirements.iter ()
+    case &r.signature of
+      Some written ->
+        out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires #{written}\n")
+      None ->
+        out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires\n")
   out
 
 export read_sidecar : &str -> Sidecar
 read_sidecar text =
   mut rows = Vec::new ()
   mut members = Vec::new ()
+  mut requirements = Vec::new ()
   for line in text.lines ()
     trimmed = line.trim ()
     if trimmed.is_empty () || trimmed.starts_with '#'
+      continue
+    if required_line trimmed is Some found
+      requirements.push found
       continue
     if trimmed.split_once " : " is Some halves
       rows.push (Published {
@@ -174,7 +286,26 @@ read_sidecar text =
   Sidecar {
     published = rows,
     members,
+    requirements,
   }
+
+required_line : &str -> Option<Required>
+required_line line =
+  halves = (line.split_once ' ')?
+  path = (halves.0.split_once '.')?
+  rest = halves.1.trim ()
+  if rest == "requires"
+    return Some (Required {
+      class_name = path.0.to_string (),
+      name = path.1.to_string (),
+      signature = None,
+    })
+  written = (rest.strip_prefix "requires ")?
+  Some (Required {
+    class_name = path.0.to_string (),
+    name = path.1.to_string (),
+    signature = Some $ written.trim ().to_string (),
+  })
 
 export compare : &Sidecar -> &Sidecar -> Vec<Change>
 compare before after =
@@ -185,11 +316,18 @@ compare before after =
         found.push (Change::Removed $ row.name.clone ())
       Some now ->
         if now.judgement != row.judgement
-          found.push (Change::Altered {
-            name = row.name.clone (),
-            before = row.judgement.clone (),
-            after = now.judgement.clone (),
-          })
+          if narrows (&row.judgement) (&now.judgement)
+            found.push (Change::Narrowed {
+              name = row.name.clone (),
+              before = row.judgement.clone (),
+              after = now.judgement.clone (),
+            })
+          else
+            found.push (Change::Widened {
+              name = row.name.clone (),
+              before = row.judgement.clone (),
+              after = now.judgement.clone (),
+            })
         ()
   for row in after.published.iter ()
     if (before.find (&row.name)).is_none ()
@@ -329,12 +467,12 @@ test "a name appearing only in the older sidecar is a removal, and removals brea
   assert_eq! \-> changes[0] \-> Change::Removed $ "width".to_string ()
   assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
-test "a changed judgement is an alteration carrying both sides"
+test "a changed type is a narrowing carrying both sides"
   before = read_sidecar "width : f64\n"
   after = read_sidecar "width : f32\n"
   changes = compare (&before) (&after)
   assert_eq! \-> changes.len () \-> 1
-  assert_eq! \-> changes[0] \-> Change::Altered {
+  assert_eq! \-> changes[0] \-> Change::Narrowed {
     name = "width".to_string (),
     before = "f64".to_string (),
     after = "f32".to_string (),
@@ -352,6 +490,41 @@ test "an effect row change alone is an API change"
   before = read_sidecar "run : ()\n"
   after = read_sidecar "run : () ! io\n"
   assert_eq! \-> breaking $ (compare (&before) (&after)).as_slice () \-> 1
+
+test "a parameter that asks for less is a widening, and widenings are not breaking"
+  before = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self unique\n"
+  after = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self shared\n"
+  changes = compare (&before) (&after)
+  assert_eq! \-> changes.len () \-> 1
+  assert_eq! \-> changes[0].name () \-> "eat"
+  assert! \-> changes[0].to_string ().starts_with "widened  eat" \-> "unique to shared asks the caller for less"
+  assert_eq! \-> breaking $ changes.as_slice () \-> 0
+
+test "the same parameter asking for more is a narrowing"
+  before = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self shared\n"
+  after = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self unique\n"
+  changes = compare (&before) (&after)
+  assert! \-> changes[0].to_string ().starts_with "narrowed eat"
+  assert_eq! \-> breaking $ changes.as_slice () \-> 1
+
+test "a shrinking row is a widening, a growing one a narrowing"
+  wide = read_sidecar "run : () ! io + fail String\n"
+  narrow = read_sidecar "run : () ! io\n"
+  assert! \-> !(compare (&wide) (&narrow))[0].is_breaking () \-> "the caller now handles fewer effects"
+  assert! \-> (compare (&narrow) (&wide))[0].is_breaking ()
+
+test "a widened row with a narrowed mode is a narrowing"
+  before = read_sidecar "run : u64 -> () ! io @ n shared\n"
+  after = read_sidecar "run : u64 -> () @ n owned\n"
+  assert! \-> (compare (&before) (&after))[0].is_breaking () \-> "one narrowing part makes the change breaking"
+
+test "a judgement reads into its type, row and modes"
+  read = Judgement::read "&str -> Cursor -> bool ! none + mut self @ s shared, self unique"
+  assert_eq! \-> read.ty \-> "&str -> Cursor -> bool"
+  assert_eq! \-> read.row.join "|" \-> "none|mut self"
+  assert_eq! \-> read.modes.len () \-> 2
+  assert_eq! \-> read.modes[1].0 \-> "self"
+  assert_eq! \-> read.modes[1].1 \-> "unique"
 
 test "an unchanged sidecar compares as no changes at all"
   text = "width : f64\nheight : f64\n"
@@ -439,6 +612,32 @@ test "a Rust attribute is not opacity"
   found = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   assert! \-> ((of_report (&found) (&outcome)).find "shown").is_some ()
+
+test "a class publishes each requirement with its written signature"
+  source = "class Shape\n  area : &self -> f64\n  const SIDES : u32\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  written = render_sidecar $ &of_report (&found) (&outcome)
+  assert! \-> written.contains "Shape.area requires &self -> f64\n" \-> "#{written}"
+  assert! \-> written.contains "Shape.SIDES requires\n" \-> "a requirement with no head is published bare: #{written}"
+
+test "requirements survive a round trip, and are not read as judgements"
+  text = "#{HEADER}\nShape.area requires &self -> f64\nShape.SIDES requires\n"
+  read = read_sidecar $ &text
+  assert! \-> read.is_empty () \-> "a requirement line is not a published definition"
+  assert_eq! \-> read.requirements.len () \-> 2
+  assert_eq! \-> read.requirements[0].signature \-> Some $ "&self -> f64".to_string ()
+  assert_eq! \-> read.requirements[1].signature \-> None
+  assert_eq! \-> render_sidecar $ &read \-> text
+
+test "a bounded requirement publishes its bounds"
+  source = "class Render\n  shown : Display a => a -> String\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  written = render_sidecar $ &of_report (&found) (&outcome)
+  assert! \-> written.contains "Render.shown requires Display a => a -> String\n" \-> "#{written}"
 
 test "a sidecar with no declarations declares nothing, rather than everything"
   read = read_sidecar "# voltaic 2 signature sidecar\nf : u64 -> u64\n"

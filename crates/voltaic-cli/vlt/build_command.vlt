@@ -6,11 +6,13 @@ import voltaic_driver::diagnose
 export(crate) build_command : &[String] -> Result<(), String>
 build_command args =
   parsed = (parse_build_args args)?
+  if crate::migrate_command::sdx_note (&parsed.input) is Some note
+    eprintln! \-> "#{note}"
   shown = parsed.input.display ().to_string ()
   source = ((std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
 
   mut program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain))?
-  analysis = voltaic_driver::analyse_at (&mut program) (&parsed.input)
+  analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
   if !analysis.open.is_empty ()
     return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ())) parsed.plain
   warnings = voltaic_driver::lint (&parsed.input) (&source) (Some $ &program)
@@ -37,6 +39,7 @@ export(crate) data BuildArgs {
   export(crate) output PathBuf,
   export(crate) plain bool,
   export(crate) verifiable bool,
+  export(crate) refine bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -76,6 +79,7 @@ parse_build_args args =
   mut output : Option<PathBuf> = None
   mut plain = false
   mut verifiable = false
+  mut refine = true
   mut i = 0
   while i < args.len ()
     case args[i].as_str () of
@@ -88,6 +92,9 @@ parse_build_args args =
         i += 1
       "--verifiable" ->
         verifiable := true
+        i += 1
+      "--no-refine" ->
+        refine := false
         i += 1
       flag | flag.starts_with '-' ->
         help = usage ()
@@ -106,6 +113,7 @@ parse_build_args args =
     output = out,
     plain,
     verifiable,
+    refine,
   })
 
 test "rejects an unknown flag"
@@ -141,6 +149,12 @@ test "the verifier lowering is opt-in"
   flagged = ["a.vlt".to_string (), "--verifiable".to_string ()]
   assert! \-> !(.expect "should parse" $ parse_build_args $ &plain).verifiable
   assert! \-> (.expect "should parse" $ parse_build_args $ &flagged).verifiable
+
+test "refinements are checked unless the stage is skipped"
+  plain = ["a.vlt".to_string ()]
+  skipped = ["a.vlt".to_string (), "--no-refine".to_string ()]
+  assert! \-> (.expect "should parse" $ parse_build_args $ &plain).refine
+  assert! \-> !(.expect "should parse" $ parse_build_args $ &skipped).refine
 
 test "defaults to graphical rendering"
   args = ["a.vlt".to_string ()]

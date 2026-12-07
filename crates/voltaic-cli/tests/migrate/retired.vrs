@@ -1,0 +1,24 @@
+// Three spellings row 99 wave 2 deleted: `otherwise`, `guard` and `until`. The tree
+// can no longer read this file, so `voltaic migrate` respells each to its replacement
+// and gates against retired.vrs, which stands in for the Rust a user's generation-1
+// build recorded beside the file. No compiler that reads these spellings survives in
+// the repository, so retired.vrs is the Rust of the documented replacements: the
+// deletions' own commits and VLT0118 state that each lowered to exactly that.
+fn tier(n: i32) -> &'static str {
+    if n > 9 { "big" } else { "small" }
+}
+
+fn first_or_zero(xs: &[u64]) -> u64 {
+    let Some(head) = xs.first() else {
+        return 0;
+    };
+    *head
+}
+
+fn count_up(n: u64) -> u64 {
+    let mut i = 0;
+    while !(i >= n) {
+        i += 1;
+    }
+    i
+}

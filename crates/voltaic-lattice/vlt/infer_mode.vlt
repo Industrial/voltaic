@@ -28,7 +28,7 @@ binder_of name =
     return trimmed[4..trimmed.len ()].trim ()
   trimmed
 
-export calls_on : &[voltaic_ast::Clause] -> Vec<(String, String)>
+export calls_on : &[voltaic_ast::Clause] -> Vec<(String, String, voltaic_ast::Span)>
 calls_on clauses =
   mut found = Vec::new ()
   for clause in clauses.iter ()
@@ -41,30 +41,30 @@ calls_on clauses =
           collect_calls_block (&arm.body) (&mut found)
   found
 
-collect_calls_block : &Block -> &mut Vec<(String, String)> -> ()
+collect_calls_block : &Block -> &mut Vec<(String, String, voltaic_ast::Span)> -> ()
 collect_calls_block block found =
   for stmt in block.stmts.iter ()
     collect_calls (&stmt.expr) found
   ()
 
-collect_calls : &Expr -> &mut Vec<(String, String)> -> ()
+collect_calls : &Expr -> &mut Vec<(String, String, voltaic_ast::Span)> -> ()
 collect_calls e found =
   case e of
-    Expr::Call { callee, args, .. } ->
+    Expr::Call { callee, args, span, .. } ->
       if &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder
-        found.push (name.text.clone (), binder)
+        found.push (name.text.clone (), binder, *span)
       collect_calls callee found
       for a in args.iter ()
         collect_calls a found
-    Expr::Dot { recv, name, args, .. } ->
+    Expr::Dot { recv, name, args, span, .. } ->
       if root_name recv is Some binder
-        found.push (name.text.clone (), binder)
+        found.push (name.text.clone (), binder, *span)
       collect_calls recv found
       for a in args.iter ()
         collect_calls a found
     Expr::Paren { inner, .. } ->
       collect_calls inner found
-    Expr::Ascribe { inner, .. } ->
+    Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } ->
       collect_calls inner found
     Expr::Binary { lhs, rhs, .. } ->
       collect_calls lhs found
@@ -194,6 +194,14 @@ walk_expr e found escaping =
       walk_expr inner found escaping
     Expr::Ascribe { inner, .. } ->
       walk_expr inner found escaping
+    Expr::ModeAscribe { inner, mode, span } ->
+      if mode.text == "unique" && root_name inner is Some name
+        found.push (Demand {
+          name,
+          mode = Mode::Unique,
+          span = *span,
+        })
+      walk_expr inner found (escaping && mode.text == "owned")
     Expr::Binary { lhs, rhs, .. } ->
       walk_expr lhs found false
       walk_expr rhs found false

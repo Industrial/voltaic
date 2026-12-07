@@ -97,6 +97,11 @@ export data Expr
     ty TypeExpr,
     span Span,
   }
+  | ModeAscribe {
+    inner Box<Expr>,
+    mode Ident,
+    span Span,
+  }
   | StrLit {
     value String,
     span Span,
@@ -259,7 +264,7 @@ export data Expr
 instance Expr
   export span : &self -> Span
   span self = case self of
-    Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or While { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } ->
+    Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or While { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } ->
       *span
     Ident i ->
       i.span
@@ -294,7 +299,7 @@ instance Expr
       [body] : Vec<&crate::Block>
     Binding b ->
       b.r#otherwise.iter ().collect ()
-    Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr::Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ ->
+    Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or ModeAscribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr::Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ ->
       Vec::new ()
 
 export data BinaryOp
@@ -321,13 +326,11 @@ export data BinaryOp
   | Coalesce
   | Catch
   | Pipeline
-  | Compose
-  | ComposeBack
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 instance BinaryOp
   export rust_text : self -> Option<&'static str>
   rust_text self = case self of
-    Coalesce or Catch or Pipeline or Compose or ComposeBack ->
+    Coalesce or Catch or Pipeline ->
       None
     Add ->
       Some "+"
@@ -378,10 +381,6 @@ instance BinaryOp
       "catch"
     Pipeline ->
       "|>"
-    Compose ->
-      ">>>"
-    ComposeBack ->
-      "<<<"
     other ->
       case other.rust_text () of
         Some text ->
@@ -415,8 +414,6 @@ instance BinaryOp
       21
     Mul or Div or Rem ->
       23
-    Compose or ComposeBack ->
-      25
 
   export is_range : self -> bool
   is_range self = case self of

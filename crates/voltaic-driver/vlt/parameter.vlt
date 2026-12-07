@@ -31,6 +31,7 @@ instance Threads
       shown,
       span,
       code = Code::ParameterPosition,
+      related = Vec::new (),
     })
     ()
 
@@ -223,6 +224,7 @@ stray name at = Unresolved {
   shown = format! \-> "`#{name}` returns a `parameter` instance's type, which is written as a function taking the state, so it is called as a row of a `do`, or with the state as its last argument",
   span = at,
   code = Code::ParameterPosition,
+  related = Vec::new (),
 }
 
 export(crate) stray_site : &mut Expr -> &Threads -> ()

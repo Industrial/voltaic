@@ -170,6 +170,7 @@ That narrowness is what keeps every existing `.vlt.sig` sidecar and every existi
 | A higher-kinded instance with no `voltaic::lowering` attribute, an unknown form, or a `bind`/`pure` body outside §4's shapes | `VLT0131 LoweringShape` | §4 |
 | A worklist pair whose constructor is not ground, or more than 64 pairs from one root | `VLT0132 SpecialisationDiverges` | polymorphic recursion over `m` has no finite specialisation |
 | A `parameter` instance's value anywhere but a `do` row, a tail or a call given the state (§6.3, after 0.4.0) | `VLT0133 ParameterPosition` | the value is a function of a state that is in scope only there |
+| Under `closure, repeated`, a row whose source is a name bound outside the closure that runs it (§6.4, after 0.4.0) | `VLT0134 ContinuationCapture` | the closure runs once per element and would move the name out each time |
 
 The four codes continue the error band after `VLT0128 SignatureNotInferred`
 (`crates/voltaic-diag/vlt/code.vlt:41,91`); lints live in the 1000s
@@ -376,7 +377,7 @@ and `Expr::Do` is added at the same nine.
   after 0.4.0 (#75)**: §6.3.
 - **`Future`.** Not a Rust type constructor — an `impl Future<Output = T>` has no name to
   apply — so a `.await` statement instance needs a design of its own.
-- **`Iterator`.** `flat_map` takes an `FnMut`, and a bind row that uses a captured value
+- **`Iterator`.** **Done after 0.4.0 (#77)**: §6.4. `flat_map` takes an `FnMut`, and a bind row that uses a captured value
   twice would need the implicit clone `AGENTS.md` declines non-negotiably. The answer is a
   diagnostic at the bind row, never a clone.
 - **id_effect's `Effect`.** Its `Send + 'static` bounds make some closures unwritable; again
@@ -474,6 +475,44 @@ Fixtures: `crates/voltaic-cli/tests/run/parameter_state.vlt`,
 and `tests/ui/parameter_position.vlt`, `parameter_do_position.vlt`, `parameter_access.vlt`.
 Transformer stacks (5(a): one parameter layer over one statement-form base,
 `fn f(state: &mut S) -> Result<A, E>`) are the ticket's second PR.
+### 6.4 `Iterator`, in closure form (#77)
+
+Decided by the owner on 2026-12-07 (#77, the triage's recommendations 1(a), 2(a), 3(c)).
+
+```
+#[voltaic::lowering(closure, repeated)]
+instance Monad Iterator
+  pure a = std::iter::once a
+  bind m f = m.flat_map f
+
+pairs : u32 -> impl Iterator<Item = (u32, u32)>
+pairs n = do
+  a <- 1..n
+  b <- 0..a
+  pure (a, b)
+```
+
+becomes `(1..n).flat_map(move |a| (0..a).flat_map(move |b| std::iter::once((a, b))))`.
+
+- **A trait is a special case of the constructor** (1(a)). `Iterator` has no name to apply,
+  so `TRAITS` in `crates/voltaic-driver/vlt/lowering.vlt` lists it with its associated type,
+  and a copy's `m<x>` is written `impl Iterator<Item = X>` (`__vlt_flatten_iterator`). Lattice
+  reads `impl Trait<Assoc = X>` as the trait applied to `X` and prints it back as written
+  (`crates/voltaic-lattice/vlt/annotation.vlt`), so a `do` or a template call whose
+  constructor is fixed by such a type resolves to the instance. An instance over a listed
+  trait takes no further arguments (`VLT0131`). That table is a rule for spelling a type,
+  not an instance: the instance is still the author's.
+- **The author says the continuation repeats** (2(a)): the `repeated` modifier on `closure`.
+  Voltaic does not read `flat_map`'s `FnMut`, and catalogues no method.
+- **What `VLT0134 ContinuationCapture` refuses** (3(c)): under `repeated`, a row whose source
+  is a bare name bound outside the closure that runs it, i.e. anything but the row before's
+  binder. `b <- ys` with `ys` a parameter would move `ys` out of an `FnMut` once per element:
+  rustc's `E0507`, or a clone Voltaic never writes. Element captures stay rustc's: `a` used in
+  a later row is moved into each inner closure, which rustc accepts when `A: Copy` and refuses
+  otherwise, and Lattice does not know which types are `Copy`. So a template like `both` at
+  `Iterator` is refused, and `pairs` above is the accepted shape.
+- Not checked: an explicit `bind m f` call at a `repeated` instance (it is `.flat_map(f)` as
+  written, and its captures are rustc's).
 
 ---
 

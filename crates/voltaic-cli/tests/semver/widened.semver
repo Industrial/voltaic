@@ -1,0 +1,5 @@
+exit: success
+widened  peek
+  was &Counter -> u64 @ c unique
+  now &Counter -> u64 @ c shared
+1 change(s), none breaking

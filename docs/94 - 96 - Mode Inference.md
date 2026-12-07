@@ -3,7 +3,7 @@
 Plan ID: `modes`
 Depends on: 94, 95
 Milestone: 15 — *the solver*
-Status: `in-progress` — leaves 1, 2, 3 and 6 `done`; leaves 4, 5 and 7's remainder decided by the owner 2026-12-07 and being built (§10.7)
+Status: `done` 2026-12-07 — every leaf built or, by owner decision 1 on Industrial/voltaic#29, assigned to row 99 wave 8 (§10.11)
 
 ---
 
@@ -239,7 +239,7 @@ is the whole reason this project targets Rust instead.
 
 ## 10. Result
 
-In progress. Leaves 1–3 shipped 2026-11-14: the chain, use-site constraints, the
+Done 2026-12-07; §10.11 is the closing table. Leaves 1–3 shipped 2026-11-14: the chain, use-site constraints, the
 solve, and the call-graph fixed point. 154 tests in the crate. Clippy clean; gate green
 at 28 tasks.
 
@@ -401,3 +401,100 @@ missing at `cb14603`:
 
 Row 99 wave 8 (#32) deletes `&`, `&mut`, lifetimes and `.clone()` from the surface and
 is gated on this row.
+
+### 10.8 `VLT0601`: a written pin below a `unique` demand (leaf 5, first half)
+
+`crates/voltaic-lattice/vlt/conflict.vlt` compares each written mode with what the
+body needs. A written mode is `&self` / `&mut self` on a receiver, or `&T` /
+`&mut T` as a parameter's type. When the pin is `shared` and the body needs
+`unique`, `crates/voltaic-driver/vlt/annotate.vlt` refuses the file with
+`VLT0601`. The primary span is the use and the related span is the signature.
+The body needs `unique` when it assigns through the binder, or calls a member
+whose inferred receiver is `&mut self`. In the second case the call's span is
+used, which is why `calls_on` now carries the span of each call.
+`tests/ui/mode_pin_write.vlt` and `tests/ui/mode_pin_call.vlt` are the two
+shapes. Before this, both emitted Rust that rustc rejected (`E0594`, `E0596`).
+
+**Only a `unique` demand fires it, and that is a measured limit, not caution.**
+An `owned` demand comes from leaf 3's escape walk, which treats every name in
+tail position as escaping. `f x = x` with `x : &str` returns a borrow and is
+correct Rust, yet the walk says `owned`. Firing on `owned` would refuse
+programs rustc accepts. Rustc is the authority, so a refusal rustc would not
+make is the worse failure. An `owned` pin is never below anything, and a
+`unique` pin can only be exceeded by `owned`, so in practice only a `shared`
+pin can fire. Every corpus was run to check this. The compiler's fourteen
+crates still compile themselves (the `port` gate). `examples/`, `tests/run/`,
+`tests/check/`, `tests/lint/` and `tests/explain/` pass unchanged. It fires only
+on the two new fixtures.
+
+`VLT0601` opens the `06xx` band in `crates/voltaic-diag/vlt/code.vlt`, owner
+decision 4 on #29. Row 101 leaf 1 (#34) owns the band layout as a whole.
+
+### 10.9 `@` mode ascription (leaf 5, second half)
+
+`a@clone`, `a@shared`, `a@unique` and `a@owned` parse as `Expr::ModeAscribe`, under
+owner decision 3 on #29: the mode name is glued to its operand, the four names are
+contextual, and a spaced `x @ p` is still the binding pattern. A bare `@name` is
+still `self.name`, so no existing program changes meaning.
+
+| Source | Rust | Lattice |
+|---|---|---|
+| `a@clone` | `a.clone()` | the type of `a`; a read of `a` |
+| `a@shared` | `&a` | `&T` |
+| `a@unique` | `&mut a` | `&mut T`; a `unique` demand on `a`'s root binding |
+| `a@owned` | `a` | the type of `a`, pinned by value |
+
+`tests/run/mode_ascription.vlt` runs all four through rustc, and `docs/GRAMMAR.md`
+§1.4 carries the row that `construct_coverage.rs` witnesses. Criterion 4 now holds
+in its intended form: `no_clone.rs` counts `a@clone` as the source's clone, and no
+other path writes one. The compiler's own `.vlt` does not use the form, so the g2
+seed needed no refresh.
+
+### 10.10 `'__vlt_a` where an inferred signature's elision fails (leaf 4)
+
+Some definitions have no written signature, and `annotate.vlt`'s `fill` writes one
+for them. Now it also names `'__vlt_a` when that signature returns a borrow and Rust's
+elision cannot supply the borrow's lifetime. Elision fails when there is no `&self` or
+`&mut self` and the inputs do not have exactly one lifetime position. That is owner
+decision 2 on #29. The name goes on the return and on each borrowed input whose
+inferred mode is `owned`, which is the escape walk saying the input reaches the return.
+When no input is marked that way, every borrowed input gets it. Three shapes justify
+it, all in `tests/run/named_lifetime.vlt`:
+
+- **Two borrowed inputs, both returned.** This is `longer`. Each input carries
+  `'__vlt_a`.
+- **Two borrowed inputs, one returned.** This is `keep`. `noise` is only read, so it
+  keeps its elided lifetime.
+- **No borrowed input, and a borrowed return.** This is `answer`. The return is named
+  alone. Rustc accepts it because both literals are `'static`.
+
+Before this, each of the three was emitted with no lifetime and refused by rustc as
+`E0106`. Criterion 6 asks that each `'__vlt_` be justified by the shape that forced it.
+These three shapes are the only ones `fill` names, and no corpus program outside that
+fixture produces one. Every existing output is unchanged, because an output that needed
+a name was already rejected. Struct-field lifetimes (`Cursor<'a>`) stay out, as decided.
+
+### 10.11 Where the remaining criteria went
+
+Owner decision 1 on #29 assigns **inferred non-receiver parameter borrows** to row 99
+wave 8 (#32), borrowing non-`Copy` types only. The surface deletion of `&` is what makes
+a call site need an inserted borrow, so the two are one change. Two criteria follow the
+deletion, so both move with it:
+
+- **Criterion 2.** `benchmarks/pairs/` cannot run "with modes inferred" while every pair
+  writes its `&`. Doc 97 wave 8 already names the pairs and the zero-cost gate as its own
+  gate.
+- **Criterion 1 in its literal form.** This is `cursor.vlt` with its `&self` annotations
+  deleted. Inference already agrees 14 of 14 (§10.1). Deleting them from the compiler's
+  source is wave 8's deletion, applied to the compiler, and the owner's answer to #32's question 1 made
+  the seed refresh that needs legal.
+
+With those two moved, every leaf of this row is built or assigned:
+
+| Leaf | Status |
+|---|---|
+| 1, 2, 3 | `done` 2026-11-14 |
+| 4 | `done` 2026-12-07 for lifetimes (#249); parameter borrows moved to row 99 wave 8 |
+| 5 | `done` 2026-12-07: `VLT0601` (#239), `@` ascription (#245) |
+| 6 | `done` 2026-11-14 |
+| 7 | `done` for `tests/modes.rs`, the `VLT0601` UI fixtures and the `@` and `'__vlt_a` run cases; `benchmarks/pairs/` moved to row 99 wave 8 |

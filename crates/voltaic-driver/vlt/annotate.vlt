@@ -15,6 +15,7 @@ export data Unresolved {
   export shown String,
   export span voltaic_ast::Span,
   export code Code,
+  export related Vec<(Span, String)>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -32,8 +33,11 @@ export analyse : &mut Program -> Analysis
 analyse program = analyse_at program (Path::new "")
 
 export analyse_at : &mut Program -> &Path -> Analysis
-analyse_at program from =
-  settle_members program
+analyse_at program from = analyse_with program from true
+
+export analyse_with : &mut Program -> &Path -> bool -> Analysis
+analyse_with program from refining =
+  unmet = settle program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   for m in published.members.iter ()
@@ -52,11 +56,15 @@ analyse_at program from =
         modes = definition.modes.clone (),
       })
   mut open = crate::lowering::kind_refusals program
+  open.extend unmet
+  open.extend (pinned_below program (found.definitions.as_slice ()))
   read = crate::lowering::oracles program
   open.extend read.1
   instances = read.0
   open.extend (crate::specialise::specialise program (&found.store) (&outcome) (&published) (instances.as_slice ()))
   open.extend (crate::parameter::thread program (instances.as_slice ()))
+  if refining
+    open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program
   if filled.is_empty ()
     return Analysis {
@@ -76,6 +84,7 @@ analyse_at program from =
               shown = whole.to_string (),
               span = f.span,
               code = Code::SignatureNotInferred,
+              related = Vec::new (),
             })
         else
           open.push (Unresolved {
@@ -83,6 +92,7 @@ analyse_at program from =
             shown = "?".to_string (),
             span = f.span,
             code = Code::SignatureNotInferred,
+            related = Vec::new (),
           })
   Analysis {
     open,
@@ -90,11 +100,55 @@ analyse_at program from =
     instances,
   }
 
+pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved>
+pinned_below program definitions =
+  mut found = Vec::new ()
+  for conflict in voltaic_lattice::mode_conflicts program definitions
+    written = conflict.written.emits ().trim ()
+    demanded = conflict.demanded.emits ().trim ()
+    note = format! \-> "`#{conflict.binder}` is pinned #{conflict.written} here"
+    found.push (Unresolved {
+      name = conflict.name.clone (),
+      shown = format! \-> "`#{conflict.name}` writes `#{conflict.binder}` as `#{written}` (#{conflict.written}), and this use needs `#{demanded}` (#{conflict.demanded})",
+      span = conflict.used,
+      code = Code::ModeConflict,
+      related = vec! \-> (conflict.pinned, note),
+    })
+  found
+
 export settle_members : &mut Program -> ()
 settle_members program =
-  mut known = Vec::new ()
-  settle_items (&mut program.items) (&mut known)
+  _ = settle program (Path::new "")
   ()
+
+export settle_members_at : &mut Program -> &Path -> ()
+settle_members_at program from =
+  _ = settle program from
+  ()
+
+settle : &mut Program -> &Path -> Vec<Unresolved>
+settle program from =
+  mut known = crate::resolve::upstream_requirements program from
+  attached = crate::attach::attach program (known.as_slice ())
+  settle_items (&mut program.items) (&mut known)
+  if !attached.iter ().any (\a -> a.class_name.is_some ())
+    return Vec::new ()
+  declared = voltaic_lattice::collect program
+  mut unmet = Vec::new ()
+  for block in attached.iter ()
+    Some class_name = &block.class_name else continue
+    absent = declared.missing (&block.target) class_name
+    if absent.is_empty ()
+      continue
+    named = (absent.iter ().map (\n -> format! \-> "`#{n}`")).collect () : Vec<String>
+    unmet.push (Unresolved {
+      name = class_name.clone (),
+      shown = format! \-> "`#{block.target}` is missing #{(.join ", " named)}, which `#{class_name}` requires",
+      span = block.span,
+      code = Code::MissingMember,
+      related = Vec::new (),
+    })
+  unmet
 
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> ()
 settle_items items known =
@@ -185,8 +239,49 @@ fill f whole modes =
       text = rows.1.clone (),
       span = f.sig.span,
     })
+    name_lifetimes f modes
     return true
   false
+
+name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> ()
+name_lifetimes f modes =
+  Some ret = &f.sig.ret else return ()
+  if !ret.text.contains '&' || ret.text.contains '\''
+    return ()
+  mut borrowed = Vec::new ()
+  mut positions = 0
+  for pair in f.sig.params.iter ().enumerate ()
+    if Mode::of_receiver (&pair.1.name.text) is Some receiver && receiver != Mode::Owned
+      return ()
+    if &pair.1.ty is Some written
+      held = (written.text.matches '&').count ()
+      positions += held
+      if held > 0
+        borrowed.push pair.0
+  if positions == 1
+    return ()
+  mut reaching : Vec<usize> = (borrowed.iter ().copied ().filter (\at -> escapes (&f.sig.params[*at].name.text) modes)).collect ()
+  if reaching.is_empty ()
+    reaching := borrowed
+  for at in reaching
+    if &mut f.sig.params[at].ty is Some written
+      written.text := lifetime_named $ &written.text
+  if &mut f.sig.ret is Some written
+    written.text := lifetime_named $ &written.text
+  f.sig.generics.insert 0 ("'__vlt_a".to_string ())
+  ()
+
+escapes : &str -> &[(String, Mode)] -> bool
+escapes binder modes = modes.iter ().any (\row -> row.0 == binder && row.1 == Mode::Owned)
+
+lifetime_named : &str -> String
+lifetime_named text =
+  mut out = String::new ()
+  for c in text.chars ()
+    out.push c
+    if c == '&'
+      out.push_str "'__vlt_a "
+  out
 
 spine_of : &Ty -> usize -> Option<(Vec<String>, String)>
 spine_of whole arity =
@@ -220,7 +315,7 @@ refusals path source open =
       severity = Severity::Error,
       message = refusal_message one,
       span = one.span,
-      related = Vec::new (),
+      related = one.related.clone (),
       notes = Vec::new (),
       help = Some $ refusal_help one,
       path = shown.clone (),
@@ -232,7 +327,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -253,10 +348,22 @@ refusal_help one = case one.code of
     "a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).".to_string ()
   Code::KindShape ->
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
+  Code::MissingMember ->
+    format! \-> "an equation whose receiver pattern names a type attaches to `#{one.name}`, because `#{one.name}` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5)."
+  Code::RefinementOutsideFragment ->
+    "a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `&&` and `||`, and nothing else, so that every check terminates. Anything further is refused before a solver runs (doc 86 §7.3).".to_string ()
+  Code::RefinementUnanswered ->
+    "the refinement solver is Z3 (`z3` on `PATH`, or `VOLTAIC_SOLVER`). A refinement it cannot answer within its time limit, or a solver that will not start, fails the build rather than passing it; `--no-refine` skips the stage (doc 95 §1.4).".to_string ()
+  Code::RefinementUnproved ->
+    "guard the call with a condition that implies the refinement, such as `if xs.len > 0`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
+  Code::ModeConflict ->
+    "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   Code::LoweringShape ->
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `\#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
   Code::ParameterPosition ->
     "under `\#[voltaic::lowering(parameter, ..)]` a function returning the instance's type gains the state as its last parameter and returns the element, so a value of that type exists only as a call: a row of the `do` that is such a function's whole body, its tail, or a call given the state as its last argument (doc 103 §6.3).".to_string ()
+  Code::ContinuationCapture ->
+    "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4).".to_string ()
   _ ->
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 

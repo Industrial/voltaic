@@ -1,0 +1,9 @@
+import crate::shape::Shape
+
+data Square {
+  side f64,
+}
+
+instance Shape Square
+  area self = self.side * self.side
+  describe self = "a square"
