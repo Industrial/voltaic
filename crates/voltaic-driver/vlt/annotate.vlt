@@ -360,7 +360,7 @@ refusal_help one = case one.code of
   Code::LoweringShape ->
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
   Code::ContinuationCapture ->
-    "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4).".to_string ()
+    "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move: under `repeated` it runs once per element, and under `static` it must own them. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4, §6.5).".to_string ()
   _ ->
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 
