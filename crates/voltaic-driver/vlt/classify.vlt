@@ -145,7 +145,7 @@ classify_code source =
     | kept.kind > worst =
       worst := kept.kind
     findings.push kept
-  mut it = ((composed source).into_iter ()).chain (refused source)
+  mut it = (composed source).into_iter ().chain (refused source)
   loop
     Some finding = it.next () else break
     | finding.kind > worst =

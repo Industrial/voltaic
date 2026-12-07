@@ -26,6 +26,9 @@ respelled_tokens source =
     | while_loop source (&tokens) i is Some edit =
       edits.push edit
 
+    | for_loop source (&tokens) i is Some edit =
+      edits.push edit
+
     | guard_statement source (&tokens) i is Some edit =
       edits.push edit
 
@@ -145,6 +148,89 @@ while_loop source tokens i =
     return Some (start, last, format! \-> "loop\n#{pad}  #{pattern} = #{scrutinee} else break")
   condition = &source[first..last]
   Some (start, last, format! \-> "loop\n#{pad}  | !(#{condition}) =\n#{pad}    break")
+
+for_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+for_loop source tokens i =
+  | !names (&tokens[i]) "for" || !opens_statement tokens i =
+    return None
+  end = line_end tokens (i + 1)
+  | end <= i + 1 || binds (&tokens[i + 1]) || !opens_block tokens end =
+    return None
+  mut depth : i32 = 0
+  mut at = None
+  mut j = i + 1
+  loop
+    | !(j < end) =
+      break
+
+    | names (&tokens[j]) "in" && depth == 0 && at.is_none () =
+      at := Some j
+    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+    | _ =
+      ()
+    j += 1
+  in_at = at?
+  | in_at == i + 1 || in_at + 1 >= end =
+    return None
+  start = tokens[i].span.0
+  last = tokens[end - 1].span.1
+  pad = indent_of source start
+  pattern = &source[tokens[i + 1].span.0..tokens[in_at - 1].span.1]
+  expr = &source[tokens[in_at + 1].span.0..last]
+  held =
+    | is_postfix_path tokens (in_at + 1) end =
+      expr.to_string ()
+    | _ =
+      format! \-> "(#{expr})"
+  nested = enclosing_fors source start
+  cursor =
+    | nested == 0 =
+      "it".to_string ()
+    | _ =
+      format! \-> "it#{nested}"
+  Some (start, last, format! \-> "mut #{cursor} = #{held}.into_iter ()\n#{pad}loop\n#{pad}  Some #{pattern} = #{cursor}.next () else break")
+
+is_postfix_path : &[Token] -> usize -> usize -> bool
+is_postfix_path tokens from end =
+  mut dotted = false
+  mut j = from
+  loop
+    | !(j < end) =
+      break
+
+    | &tokens[j].kind is TokenKind::Dot =
+      dotted := true
+    | &tokens[j].kind is TokenKind::LParen && dotted && j + 1 < end && &tokens[j + 1].kind is TokenKind::RParen =
+      j += 1
+    | &tokens[j].kind is TokenKind::Ident _ or TokenKind::ColonColon =
+      ()
+    | _ =
+      return false
+    j += 1
+  from < end
+
+enclosing_fors : &str -> usize -> usize
+enclosing_fors source start =
+  pad = indent_of source start
+  before = &source[0..start - pad.len ()]
+  lines : Vec<&str> = before.lines ().collect ()
+  mut limit = pad.len ()
+  mut found = 0
+  mut it = lines.iter ().rev ()
+  loop
+    Some line = it.next () else break
+    | line.trim ().is_empty () =
+      continue
+    body = line.trim_start ()
+    width = line.len () - body.len ()
+    | width < limit =
+      limit := width
+      | body.starts_with "for " =
+        found += 1
+  found
 
 if_row : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
 if_row source tokens i =
@@ -269,6 +355,15 @@ test "a while over a pattern test becomes a binding that breaks"
 test "a while over a let chain is left for the parser to refuse"
   source = "f xs =\n  while xs.pop () is Some x && x > 0\n    say x\n"
   assert_eq! \-> respell source \-> source
+
+test "a for loop becomes a cursor and a loop"
+  assert_eq! \-> respell "f xs =\n  for x in xs\n    say x\n" \-> "f xs =\n  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    say x\n"
+
+test "a nested for over a method chain takes a numbered cursor"
+  assert_eq! \-> respell "f xs =\n  for r in xs.iter ()\n    for x in 0..r\n      say x\n" \-> "f xs =\n  mut it = xs.iter ().into_iter ()\n  loop\n    Some r = it.next () else break\n    mut it1 = (0..r).into_iter ()\n    loop\n      Some x = it1.next () else break\n      say x\n"
+
+test "a binding named for is left alone"
+  assert_eq! \-> respell "f n =\n  for = n\n  for\n" \-> "f n =\n  for = n\n  for\n"
 
 test "a binding named while is left alone"
   assert_eq! \-> respell "f n =\n  while = n\n  while\n" \-> "f n =\n  while = n\n  while\n"

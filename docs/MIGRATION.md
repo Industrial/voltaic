@@ -42,7 +42,7 @@ statement `if c` / `else if d` / `else` to the rows `| c =` / `| d =` / `| _ =`,
 after the row's `=`), `case e of` to pattern rows `| e is P =` (a guard joins with `&&`,
 a typed arm binds its name with the type as the row's first line), `while c`
 to a `loop` whose first statement is the row `| !(c) =` and `break` (`while e is p` to
-`loop` then `p = e else break`), and `until c` to the same with `| !!(c) =` — plus the
+`loop` then `p = e else break`), `until c` to the same with `| !!(c) =`, and `for p in e` to a cursor `mut it = (e).into_iter ()` over a `loop` whose first statement is `Some p = it.next () else break` (nested loops number their cursors `it1`, `it2`) — plus the
 canonical form `voltaic fmt` prints. Two adjacent `else`-less `if`s need a blank line
 between their ladders, and that line reaches the generated Rust, so such a file is
 refused: add the blank line, review, and migrate the rest. The same holds for a
@@ -169,6 +169,7 @@ Everything that changed, with what it becomes. The **Class** column is the migra
 | `case x of` | pattern rows, or an inline ladder | auto |
 | `cond`, `switch`, `switched`, `when`, `iff`, `unless`, `then`, `guard` | the ladder | auto |
 | `for x in xs` | a comprehension or `xs.each` | auto |
+| `for p in e` | `mut it = e.into_iter ()` and `loop` with `Some p = it.next () else break` | auto |
 | `while c`, `until c` | `loop` with `break`, or an iterator method | auto |
 | `loop`, `break`, `continue` | `loop`, `break` kept; `continue` deleted — restructure the guard | review |
 

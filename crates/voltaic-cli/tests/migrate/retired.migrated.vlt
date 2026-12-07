@@ -1,4 +1,4 @@
--- Six spellings row 99 wave 2 deleted: `otherwise`, `guard`, `until`, `while`, `if`
+-- Seven spellings row 99 deleted: `otherwise`, `guard`, `until`, `while`, `for`, `if`
 -- (as a statement and as a value), and `case`/`of`. The tree can no longer read this
 -- file, so `voltaic migrate` respells each to its replacement and gates against
 -- retired.vrs, which stands in for the Rust a user's generation-1 build recorded beside
@@ -76,3 +76,15 @@ clamp n =
     | _ =
       n
   bounded
+
+tally : &[Vec<u64>] -> u64
+tally rows =
+  mut total = 0
+  mut it = rows.iter ().into_iter ()
+  loop
+    Some row = it.next () else break
+    mut it1 = row.iter ().into_iter ()
+    loop
+      Some x = it1.next () else break
+      total += *x
+  total

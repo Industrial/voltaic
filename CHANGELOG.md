@@ -340,6 +340,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   line that keeps them apart; that line reaches the generated Rust, so such a
   file is refused by the identity gate. A value-position `if` is left to the
   parser's `VLT0118`.
+- **`voltaic migrate` respells `for`** (Industrial/voltaic#35, after #287): `for p in e`
+  becomes `mut it = e.into_iter ()` over a `loop` that opens with
+  `Some p = it.next () else break`, nested cursors numbered `it1`, `it2`. The Rust
+  is byte-identical against the recorded `.vrs`.
 - **`voltaic migrate` respells `case`/`of` and value-position `if`**
   (Industrial/voltaic#35, after #281 and #274): `case e of` becomes pattern
   rows `| e is P =`, a guard joining with `&&` and a typed arm binding its name
