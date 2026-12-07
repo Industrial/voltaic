@@ -104,9 +104,8 @@ skip_arm arm subject held =
     else
       forget_condition held condition
     return ()
-  if subject is Some t
-    if matched (&arm.pattern) t is Some p
-      spread (p.negated ()) held
+  if subject is Some t && matched (&arm.pattern) t is Some p
+    spread (p.negated ()) held
   ()
 
 range_of : &str -> &Expr -> Option<Predicate>
@@ -131,9 +130,8 @@ bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> ()
 bounds_of binder source body held =
   if range_of binder source is Some bounds
     mut names = Vec::new ()
-    if touch_block body (&mut names)
-      if !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m))
-        spread bounds held
+    if touch_block body (&mut names) && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m))
+      spread bounds held
   ()
 
 in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool
@@ -191,9 +189,8 @@ in_expr e at held =
       subject = (term_of scrutinee).ok ()
       for arm in arms.iter ()
         if contains arm.span at
-          if &subject is Some t
-            if matched (&arm.pattern) t is Some p
-              spread p held
+          if &subject is Some t && matched (&arm.pattern) t is Some p
+            spread p held
           return in_arm arm at held
         skip_arm arm (subject.as_ref ()) held
       true
