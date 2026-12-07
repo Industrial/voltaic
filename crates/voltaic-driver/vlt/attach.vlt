@@ -128,7 +128,8 @@ place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> ()
 place items blocks classes placed =
   class_name = attaching_class classes (&placed.name)
   bound = placed.r#given.clone ().unwrap_or_default ()
-  key = format! \-> "#{bound}#{(.rust_text (&placed.target))}"
+  shown = placed.target.rust_text ()
+  key = format! \-> "#{bound}#{shown}"
   held = blocks.iter ().find (\b -> b.class_name == class_name && b.target == key)
   if held is Some block && &mut items[block.at] is Item::Instance existing
     existing.span := (existing.span.0, placed.span.1)
