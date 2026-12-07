@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-39 templates, 177 lines of Voltaic, produce 43 copies: 202 lines and 6307 bytes of Rust (1.1×)
+40 templates, 182 lines of Voltaic, produce 44 copies: 207 lines and 6437 bytes of Rust (1.1×)
 
 ## Per template
 
@@ -59,6 +59,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/run/iterator_instance.vlt` | `flatten` | 4 | 1 | 3 | 143 | 0.8× |
 | `tests/run/parameter_reader_writer.vlt` | `unit` | 2 | 1 | 3 | 69 | 1.5× |
 | `tests/run/specialised_closure.vlt` | `both` | 5 | 1 | 3 | 140 | 0.6× |
+| `tests/run/specialised_comprehension_draw.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/specialised_named_function.vlt` | `left_bound` | 4 | 1 | 3 | 118 | 0.8× |
 | `tests/run/specialised_named_function.vlt` | `once` | 2 | 1 | 3 | 98 | 1.5× |
 | `tests/run/specialised_open_element.vlt` | `both` | 5 | 2 | 10 | 270 | 2.0× |
@@ -104,6 +105,7 @@ In the order the tables above list the templates.
 | `tests/run/iterator_instance.vlt` | `flatten` | `__vlt_flatten_iterator` | 3 | 143 |
 | `tests/run/parameter_reader_writer.vlt` | `unit` | `__vlt_unit_writer` | 3 | 69 |
 | `tests/run/specialised_closure.vlt` | `both` | `__vlt_both_option` | 3 | 140 |
+| `tests/run/specialised_comprehension_draw.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/specialised_named_function.vlt` | `left_bound` | `__vlt_left_bound_option` | 3 | 118 |
 | `tests/run/specialised_named_function.vlt` | `once` | `__vlt_once_result` | 3 | 98 |
 | `tests/run/specialised_open_element.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
