@@ -50,11 +50,19 @@
 //! a property of the source can be proved by a second, independent checker. It
 //! is a separate command and not a flag on `build`, because it reads the
 //! parser's tree and never runs Lattice or the emitter.
+//!
+//! # `migrate` is the eleventh
+//!
+//! Its authority is **doc 86 §8.8** and plan 103 leaf 8 (Industrial/voltaic#35).
+//! Doc 91 §3.4 promised users with `.sdx` files a deprecation note naming the
+//! command that moves them, and a note naming a command that does not exist is
+//! worse than none. It rewrites a tree in place, which no other command does,
+//! and refuses any file whose generated Rust would change.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
-/// `cargo-check`, and §8.7's `lean`.
+/// `cargo-check`, §8.7's `lean` and §8.8's `migrate`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
@@ -62,6 +70,7 @@ const SURFACE: &[&str] = &[
   "fmt",
   "gen",
   "lean",
+  "migrate",
   "sig",
   "watch",
   "--version",
