@@ -23,6 +23,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grammar's `guard_statement` and the editor highlighters followed.
   47 keywords remain (doc 97 §10.49).
 
+### Changed
+
+- **`voltaic sig --semver` reports *widened* and *narrowed* instead of
+  *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
+  judgement is a narrowing, and breaking, when its type text changed, its row
+  gained an effect, a parameter's mode asks for more (`shared` < `unique` <
+  `owned`) or its parameters changed; otherwise it is a widening, reported and
+  not breaking. A script matching `altered` in the output must match the two
+  new words; the exit status still means "a breaking change was found".
+
 ### Added
 
 - **A class's requirements are published in its `.vlt.sig`, and an instance in
@@ -32,6 +42,23 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reaches, so `describe self = "a square"` in another file now emits the class's
   `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
   skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
+
+- **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
+  (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
+  with its source fails the check wherever it sits, and a missing one fails it
+  for a file under a crate's `vlt/` directory, which is the published API;
+  examples and fixtures elsewhere need none. The diagnostic names the fix,
+  re-running `voltaic fmt`. The three fixture workspaces under
+  `crates/voltaic-cli/tests/` with `vlt/` directories gained their sidecars.
+
+- **Three more path constraints for refinements** (Industrial/voltaic#30,
+  plan 97 leaf 4). `voltaic_lattice::hypotheses` now also learns from a `case`
+  arm whose pattern is an integer literal or range (`n == 0` inside it,
+  `n != 0` after skipping it, the bounds or their negation for a range), from
+  an `if` with no `else` whose body ends in `return`, `break` or `continue`
+  (the statements after it hold the negation), and from a `for` binder over
+  `a..b` or `a..=b` (`a <= i`, `i < b`) when the body assigns neither bound.
+  A guarded literal arm that is skipped still says nothing (doc 95 §10.4).
 
 - **`VLT0301`: a name that begins with `__vlt_` is an error** (Industrial/voltaic#34,
   plan 101; owner decision on #34 Q5). The prefix is reserved for the names the
@@ -57,6 +84,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
+  Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
+  whose generated Rust would change. Each file is classified `auto`, `review`
+  or `manual` from its code with string literals blanked; a `manual` file is
+  named with its construct and line and left untouched. `--dry-run` classifies
+  and writes nothing. A `.sdx` is renamed to `.vlt`. The rewrite is the `|>`
+  collapse plus the canonical form `voltaic fmt` prints; each later deletion of
+  plan 99 adds its own transform. A changed inferred signature is reported for
+  review rather than refused, because the Rust is already proven identical.
+  `--simplify` (pass 2) is registered and answers that it is not built yet.
+  `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
+  and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
   (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
   `e else x -> body`, `e.must` and `~e`, it gives the row left after the form

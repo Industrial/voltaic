@@ -6,6 +6,9 @@ find : &str -> Sidecar -> Option<&Published> ! none @ name shared, self shared
 is_breaking : Change -> bool @ self shared
 name : Change -> &str @ self shared
 fmt : Change -> &mut Formatter<'_> -> Result @ self shared, f shared
+read : &str -> Judgement ! mut head + mut row + mut ty @ text shared
+mode_rank : &str -> u8 @ label shared
+narrows : &str -> &str -> bool @ before shared, after shared
 member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
 declares : &str -> Sidecar -> bool @ owner shared, self shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String @ definition shared, outcome shared
@@ -41,6 +44,10 @@ Change.after field
 Change.is_breaking method
 Change.name method
 Change.fmt method
+Judgement.ty field
+Judgement.row field
+Judgement.modes field
+Judgement.read method
 Sidecar.member method
 Sidecar.declares method
 Unwritten.name field

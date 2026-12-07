@@ -6,6 +6,14 @@ holds : &Block -> usize -> bool @ block shared, at shared
 source_of : &ConditionOperand -> &Expr @ operand shared
 within : &Condition -> usize -> bool @ condition shared, at shared
 in_block : &Block -> usize -> &mut Vec<Predicate> -> bool @ block shared, at owned, held owned
+after_exit : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
+leaves : &Block -> bool @ block shared
+exits : &Expr -> bool @ e shared
+number : &str -> Option<i64> ! none @ text shared
+matched : &Pattern -> &Term -> Option<Predicate> ! none @ pattern shared, subject shared
+skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> () @ arm shared, subject shared, held shared
+range_of : &str -> &Expr -> Option<Predicate> ! none @ binder owned, source shared
+bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> () @ binder shared, source shared, body shared, held shared
 in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool @ rows shared, at owned, held owned
 in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool @ condition shared, at owned, held owned
 in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> bool @ arm shared, at owned, held owned

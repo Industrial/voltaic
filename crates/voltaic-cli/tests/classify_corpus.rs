@@ -248,6 +248,36 @@ fn no_file_holding_control_flow_classifies_auto() {
   );
 }
 
+/// Plan 103 criterion 3, counted the way the owner decided on
+/// Industrial/voltaic#35 (Q4): from the pass that reads code, not from the text
+/// pass above, whose `manual` hits over the compiler are its own vocabulary.
+///
+/// `classify_code` blanks every string literal before matching, so the
+/// emitter *producing* `__vlt_`, the marker table *naming* `Option<Option<`
+/// and the derive substitution *replacing* `FieldNames` are no longer read as
+/// uses. A nested optional written as an explicit type is `review`, not
+/// `manual`: pass 1 keeps every explicit type as written (doc 101 §1.1), so
+/// nothing flattens, and the note is for pass 2. The text pass keeps its
+/// upper bound; this is the number `voltaic migrate` reports.
+#[test]
+fn the_code_pass_finds_no_manual_file_in_the_compiler() {
+  let mut manual = Vec::new();
+  for path in compiler_sources() {
+    let source = std::fs::read_to_string(&path).expect("a listed file should be readable");
+    let verdict = voltaic_driver::classify_code(&source);
+    if verdict.kind == Class::Manual {
+      for f in verdict.of_class(Class::Manual) {
+        manual.push(format!("{}:{} {}", path.display(), f.line, f.construct));
+      }
+    }
+  }
+  assert!(
+    manual.is_empty(),
+    "doc 89 milestone 17 asks for zero outstanding manual files, and the code pass found:\n  {}",
+    manual.join("\n  ")
+  );
+}
+
 /// An exclusion that names a file which no longer exists is a hole that looks
 /// like a decision. The list is empty today, and this is what keeps it honest if
 /// it stops being.

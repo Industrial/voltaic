@@ -32,7 +32,9 @@ fn codes_in_corpus() -> BTreeSet<String> {
   // must fail to build and a lint case must succeed. A warning has no home in
   // the first, and giving it one would have cost `ui.rs` the assertion that
   // makes it useful.
-  for name in ["tests/ui", "tests/lint"] {
+  // A third since plan 100's `VLT0901`: a stale sidecar is a `voltaic fmt
+  // --check` finding, not a build failure, so its case lives with `fmt_check.rs`.
+  for name in ["tests/ui", "tests/lint", "tests/fmt_check"] {
     let dir = root.join(name);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("should read {name}: {e}")) {
       let path = entry.expect("should read an entry").path();
