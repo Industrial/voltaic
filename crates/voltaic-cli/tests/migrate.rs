@@ -13,9 +13,12 @@
 //! - `unformatted.vlt` is not in `voltaic fmt`'s canonical form: formatting
 //!   sorts its imports, which reorders the generated `use` lines. It is the one
 //!   fixture here `vlt-fmt.sh` excludes, because being unformatted is its point.
-//! - `retired.vlt` uses five spellings row 99 deleted, beside `retired.vrs`, the
+//! - `retired.vlt` uses six spellings row 99 deleted, beside `retired.vrs`, the
 //!   Rust a generation-1 build would have recorded; `retired.migrated.vlt` is its
 //!   expected migration. `vlt-fmt.sh` excludes `retired.vlt`: it does not parse.
+//! - `unspellable.vlt` holds the deleted spellings with no mechanical answer: an
+//!   `if` inside an argument, an `if` whose condition spans lines, and a one-arm
+//!   `case`. `vlt-fmt.sh` excludes it for the same reason.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -174,8 +177,8 @@ fn an_unformatted_file_is_refused_with_the_fix() {
   );
 }
 
-/// Row 99 wave 2's deletions, `otherwise`, `guard` and `until`. The tree rejects
-/// all three with `VLT0118`, so the original side of the gate is the recorded
+/// Row 99 wave 2's deletions, `otherwise`, `guard`, `until`, `while`, `if` and
+/// `case`/`of`. The tree rejects them, so the original side of the gate is the recorded
 /// Rust beside the file (owner decision Q1 on #35), and `respell` carries each to
 /// its replacement before the file is parsed.
 #[test]
@@ -192,6 +195,29 @@ fn the_retired_spellings_are_respelled_against_the_recorded_rust() {
   assert_eq!(
     read(&dir.join("retired.vlt")),
     read(&fixture("retired.migrated.vlt"))
+  );
+}
+
+/// A deleted spelling with no ladder or binding that keeps the Rust is refused
+/// before anything is respelled, each with its own line and reason, so the person
+/// migrating knows what to write by hand.
+#[test]
+fn a_deleted_spelling_with_no_mechanical_answer_is_refused_with_its_line() {
+  let dir = scratch("unspellable", &[("unspellable.vlt", "unspellable.vlt")]);
+  let out = voltaic(&["migrate", "unspellable.vlt"], &dir);
+  assert!(!out.status.success(), "a refused file fails the run");
+  let shown = stdout(&out);
+  for expected in [
+    "unspellable.vlt:7: manual: an `if` inside an expression",
+    "unspellable.vlt:14: manual: an `if` whose condition spans lines",
+    "unspellable.vlt:21: manual: a `case` with one arm",
+  ] {
+    assert!(shown.contains(expected), "missing `{expected}`:\n{shown}");
+  }
+  assert!(shown.contains("refused"), "{shown}");
+  assert_eq!(
+    read(&dir.join("unspellable.vlt")),
+    read(&fixture("unspellable.vlt"))
   );
 }
 

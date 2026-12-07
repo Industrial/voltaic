@@ -1188,7 +1188,48 @@ generation 1 recorded by blank lines only, and the gate **refuses** it. That is 
 gate doing its job on a whitespace difference, and it is recorded rather than
 loosened. A value-position `if` (`x = if c`) has to move its branches under the
 binding, which is a re-indent rather than a respelling; it is left for the parser's
-`VLT0118`, which names the ladder.
+`VLT0118`, which names the ladder. *(§10.22 builds that re-indent.)*
+
+### 10.22 `case`/`of` and the value `if`: line passes, measured against the old seed
+
+2026-12-07, after #281 deleted `case` and `of`. Both remaining transforms move lines
+rather than respell tokens, so they are line passes in
+`crates/voltaic-driver/vlt/ladder.vlt` around §10.17's token pass: the value `if`
+first (its `else` lines sit at the binding's indentation, where the token pass would
+take them for a statement `else`), then the token pass, then `case`. Each pass runs
+bottom-up, so a nested construct is rewritten before the one that holds it.
+
+- **Value `if`.** `x = if c` — any left side ending in an assignment (`=`, `:=`,
+  `+=`, `x : T =`, a clause `f a =`) — becomes `x =` over the rows `| c =`, `| d =`,
+  `| _ =` two columns further in, each body moved with them. A trailing comment moves
+  after the row's `=`; `voltaic fmt` then puts it at the head of the body.
+- **`case e of`** follows #32's specification on #35 and its reference script: an arm
+  `P -> b` becomes `| e is P = b`, a guard joins with `&&` (bracketed when it holds
+  `||`, `$` or a lambda), `_` becomes `| _ =`, the scrutinee is bracketed when it holds
+  a top-level operator, blank lines between arms go. At the start of a statement the
+  rows take the `case` line's place, with a blank line against a neighbouring ladder;
+  anywhere else the line keeps its prefix and the rows stay where the arms were. A
+  typed arm `Err e : T -> b` becomes `| s is Err e =` with `e : T = e` first in its body.
+
+**The gate was run against a compiler that reads the old spellings.** No tree compiler
+does, but the seed blob of `c65532f` (#275), the last before #274, does. Its Rust for a
+probe holding a guarded statement `case`, a bound `case` with a typed arm, and a value
+`if` chain with a trailing comment is **byte-identical** to the tree's Rust for the
+migrated file, so `retired.vrs` for those functions is that compiler's answer and not
+only the documented one.
+
+**The same run found the one shape that is not.** A one-arm `case` has no row
+spelling: one row is an `if let` with no `else`. #32's fallback, the binding `(P) = e`,
+is a `let` where generation 1 wrote `match p { (a, b) => … }` — the gate refused it
+at the first differing line. So a lone arm is `manual` (`docs/MIGRATION.md` §6.6), and
+#32's spelling is the guidance rather than the transform.
+
+**Three refusals are now named rather than left to the parser.** `ladder::refusals`
+feeds `classify_code`, so an `if` inside an argument, an `if` whose condition spans
+lines, and a `case` the pass leaves (arms not at +2, an arm it cannot split, a lone
+arm, a typed arm with a guard) make the file `manual` with the line and reason
+(`docs/MIGRATION.md` §6.5, §6.6). Before this, each reached the parser and was
+refused as unreadable, which was safe and said less.
 ### 10.20 Leaf 7, pass 2, and leaf 4's mark
 
 2026-12-07. **Pass 2** is `voltaic migrate --simplify`
@@ -1253,7 +1294,8 @@ What is left:
 
 - **Leaf 2's other transforms** land with row 99's deletions as they merge. The
   deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until`, `while`,
-  `if` — have theirs (§10.10, §10.17, §10.19, §10.21), composition is `manual` (§10.18), and
+  `if`, `case`/`of` — have theirs (§10.10, §10.17, §10.19, §10.21, §10.22), composition
+  and the one-arm `case` are `manual` (§10.18, §10.22), and
   wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
   `voltaic migrate` reports and stops (§10.16).

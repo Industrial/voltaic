@@ -35,14 +35,19 @@ that was skipped, which is why the tool refuses rather than guesses.
 
 **What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
 command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
-built. The rewrites it carries are the `|>` collapse (§3.5) and the five wave-2
+built. The rewrites it carries are the `|>` collapse (§3.5) and the six wave-2
 deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, a
-statement `if c` / `else if d` / `else` to the rows `| c =` / `| d =` / `| _ =`, `while c`
+statement `if c` / `else if d` / `else` to the rows `| c =` / `| d =` / `| _ =`, a value
+`x = if c` to `x =` over the same rows two columns further in (a trailing comment moves
+after the row's `=`), `case e of` to pattern rows `| e is P =` (a guard joins with `&&`,
+a typed arm binds its name with the type as the row's first line), `while c`
 to a `loop` whose first statement is the row `| !(c) =` and `break` (`while e is p` to
 `loop` then `p = e else break`), and `until c` to the same with `| !!(c) =` — plus the
 canonical form `voltaic fmt` prints. Two adjacent `else`-less `if`s need a blank line
 between their ladders, and that line reaches the generated Rust, so such a file is
-refused: add the blank line, review, and migrate the rest. The other rows of §3
+refused: add the blank line, review, and migrate the rest. The same holds for a
+statement `case` beside another ladder. An `if` inside an argument, an `if` whose
+condition spans lines and a one-arm `case` are `manual` (§6.5, §6.6). The other rows of §3
 gain their transform as plan 99 deletes each construct, and until then a file the
 compiler can no longer read is refused with the parser's diagnostic. A file holding a
 deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or
@@ -331,10 +336,11 @@ voltaic sig --why peek               # why `shared` and not `unique`
 
 ---
 
-## 6. The four constructs with no mechanical answer
+## 6. The constructs with no mechanical answer
 
 These are the `manual` class. The first three are losses recorded in the specification
-rather than discovered by the tool; the fourth, composition, was found by the gate.
+rather than discovered by the tool; composition (§6.4) and the one-arm `case` (§6.6) were
+found by the gate, and §6.5's two `if` shapes have no ladder spelling where they stand.
 
 ### 6.1 `do` over your own type
 
@@ -411,6 +417,41 @@ loud = \s -> (wrap s).to_uppercase ()
 
 A `>>>` that closes three nested generics, as in `Vec<Vec<Vec<i32>>>`, is not
 composition and is not counted.
+
+### 6.5 An `if` inside an expression, and a condition across lines
+
+Row 99 wave 2 deleted `if` (Industrial/voltaic#274). A ladder stands at the start of a
+statement or under a binding, so an `if` inside an argument, `f (if c …)`, has nowhere
+to go. Bind it first:
+
+```
+# Voltaic 1
+say (if n > 0
+  "up"
+else
+  "down")
+
+# Voltaic 2
+shown =
+  | n > 0 =
+    "up"
+  | _ =
+    "down"
+say shown
+```
+
+A condition whose brackets close on a later line is refused too, rather than guessed at:
+join it onto one line, or bind the condition first.
+
+### 6.6 A `case` with one arm
+
+`case`/`of` became pattern rows (Industrial/voltaic#281), and two or more rows on one
+scrutinee fold back into the same `match`. One row does not: it is an `if let` with no
+`else`. The binding that says the same, `(P) = e` followed by the body, is a `let` where
+Voltaic 1 wrote a one-arm `match`, so the Rust changes and the gate refuses it. Write the
+binding — bracket `P` when it opens on a name and goes on, as in `(Tagged flag _) = e` —
+and review it. A `case` whose arms are not two columns past it, an arm the migrator
+cannot split into pattern and body, and a typed arm with a guard are refused the same way.
 
 ---
 

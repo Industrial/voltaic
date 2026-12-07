@@ -1,0 +1,623 @@
+export(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
+
+export(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
+
+export(crate) const CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"
+
+export(crate) const CASE_ARM : &str = "a `case` arm the migration cannot split into a pattern and a body (docs/MIGRATION.md §6.6)"
+
+export(crate) const CASE_LONE : &str = "a `case` with one arm: one row is an `if let` with no `else`, and the binding `(P) = e` turns the one-arm `match` into a `let`, so the Rust changes: write the binding and review it (docs/MIGRATION.md §6.6)"
+
+export(crate) const CASE_TYPED : &str = "a typed `case` arm that also has a guard (docs/MIGRATION.md §6.6)"
+
+export(crate) value_ifs : &str -> String
+value_ifs source =
+  mut lines : Vec<String> = ((source.split '\n').map (\l -> l.to_string ())).collect ()
+  mut at = lines.len ()
+  loop
+    | at == 0 =
+      break
+    at -= 1
+    | value_if_head (&lines[at]) is Some head =
+      lift (&mut lines) at (&head)
+  lines.join "\n"
+
+export(crate) case_ladders : &str -> &mut Vec<(usize, String)> -> String
+case_ladders source refused =
+  mut lines : Vec<String> = ((source.split '\n').map (\l -> l.to_string ())).collect ()
+  mut at = lines.len ()
+  loop
+    | at == 0 =
+      break
+    at -= 1
+    | case_head (&lines[at]) is Some head =
+      ladder (&mut lines) at (&head) refused
+  lines.join "\n"
+
+export(crate) refusals : &str -> Vec<(usize, String)>
+refusals source =
+  mut found = if_refusals source
+  case_ladders source (&mut found)
+  found.sort_by_key (\f -> f.0)
+  found
+
+if_refusals : &str -> Vec<(usize, String)>
+if_refusals source =
+  lines : Vec<&str> = (source.split '\n').collect ()
+  mut found = Vec::new ()
+  mut i = 0
+  loop
+    | !(i < lines.len ()) =
+      break
+    line = lines[i]
+    i += 1
+    | is_blank_or_comment line =
+      continue
+    body = line.trim_start ()
+    ind = indent line
+    | value_if_head line is Some head =
+      | !head.4 =
+        note (&mut found) (i - 1) MULTI_LINE
+      continue
+
+    | body.starts_with "if " && !(split_comment $ &body[3..body.len ()]).2 =
+      note (&mut found) (i - 1) MULTI_LINE
+      continue
+
+    | body.starts_with "else if " && !(split_comment $ &body[8..body.len ()]).2 =
+      note (&mut found) (i - 1) MULTI_LINE
+      continue
+
+    | if_inside line ind =
+      note (&mut found) (i - 1) IN_EXPRESSION
+  found
+
+if_inside : &str -> usize -> bool
+if_inside line ind =
+  bytes = line.as_bytes ()
+  scanned = outside line
+  mut k = 0
+  loop
+    | !(k < scanned.len ()) =
+      break
+    at = scanned[k].0
+    k += 1
+    | scanned[k - 1].1 == 0 && starts_at line at "--" =
+      return false
+
+    | !starts_at line at "if " || at > 0 && is_word_byte bytes[at - 1] =
+      continue
+
+    | at == ind || at == ind + 5 && starts_at line ind "else if " =
+      continue
+    after = line[at + 3..line.len ()].trim_start ()
+    | after.is_empty () || after.starts_with '=' || after.starts_with ':' || after.starts_with ')' || after.starts_with ',' =
+      continue
+    return true
+  false
+
+value_if_head : &str -> Option<(usize, String, String, String, bool)>
+value_if_head line =
+  | is_blank_or_comment line =
+    return None
+  scanned = outside line
+  mut k = 0
+  loop
+    | !(k < scanned.len ()) =
+      break
+    at = scanned[k].0
+    depth = scanned[k].1
+    k += 1
+    | depth == 0 && starts_at line at "--" =
+      return None
+
+    | depth == 0 && at > 0 && starts_at line at " if " && assigns (&line[0..at]) =
+      split = split_comment $ &line[at + 4..line.len ()]
+      | split.0.is_empty () =
+        return None
+      prefix = line[0..at].trim ().to_string ()
+      return Some (indent line, prefix, split.0, split.1, split.2)
+  None
+
+assigns : &str -> bool
+assigns text =
+  head = text.trim_end ()
+  | !head.ends_with '=' || head.ends_with "==" || head.ends_with "!=" =
+    return false
+
+  | head.ends_with "<=" =
+    return head.ends_with "<<="
+
+  | head.ends_with ">=" =
+    return head.ends_with ">>="
+  true
+
+lift : &mut Vec<String> -> usize -> &(usize, String, String, String, bool) -> ()
+lift lines at head =
+  ind = head.0
+  | !head.4 =
+    return ()
+  mut end = at + 1
+  mut j = at + 1
+  mut closed = false
+  opened = first_code lines (at + 1)
+  | opened >= lines.len () || indent (&lines[opened]) <= ind =
+    return ()
+  loop
+    | !(j < lines.len ()) =
+      break
+    text = lines[j].clone ()
+    j += 1
+    | is_blank_or_comment $ &text =
+      continue
+    width = indent $ &text
+    | width > ind =
+      end := j
+      continue
+
+    | width == ind && !closed && else_row (&text) is Some row =
+      | !row.1 || end == at + 1 =
+        return ()
+      closed := row.2
+      end := j
+      continue
+    break
+  pad = " ".repeat ind
+  mut out : Vec<String> = Vec::new ()
+  out.push (format! \-> "#{pad}#{head.1}")
+  out.push (row_text (ind + 2) (&head.2) (&head.3))
+  mut k = at + 1
+  loop
+    | !(k < end) =
+      break
+    text = &lines[k]
+    k += 1
+    | text.trim ().is_empty () =
+      out.push (text.clone ())
+      continue
+
+    | !is_blank_or_comment text && indent text == ind && else_row text is Some row =
+      out.push (format! \-> "#{pad}  #{row.0}")
+      continue
+    out.push (format! \-> "  #{text}")
+  mut tail = lines.split_off end
+  lines.truncate at
+  lines.extend out
+  lines.append (&mut tail)
+  ()
+
+first_code : &[String] -> usize -> usize
+first_code lines from =
+  mut j = from
+  loop
+    | !(j < lines.len () && is_blank_or_comment (&lines[j])) =
+      break
+    j += 1
+  j
+
+row_text : usize -> &str -> &str -> String
+row_text width condition comment =
+  pad = " ".repeat width
+  | comment.is_empty () =
+    return format! \-> "#{pad}| #{condition} ="
+  format! \-> "#{pad}| #{condition} = #{comment}"
+
+else_row : &str -> Option<(String, bool, bool)>
+else_row line =
+  body = line.trim_start ()
+  | !body.starts_with "else" =
+    return None
+  rest = &body[4..body.len ()]
+  | !rest.is_empty () && !rest.starts_with ' ' =
+    return None
+  tail = rest.trim_start ()
+  | tail.starts_with "if " =
+    split = split_comment $ &tail[3..tail.len ()]
+    shown = row_text 0 (&split.0) (&split.1)
+    return Some (shown, split.2 && !split.0.is_empty (), false)
+
+  | tail.is_empty () || tail.starts_with "--" =
+    shown = row_text 0 "_" tail
+    return Some (shown, true, true)
+  None
+
+split_comment : &str -> (String, String, bool)
+split_comment text =
+  scanned = outside text
+  mut depth : i32 = 0
+  mut k = 0
+  loop
+    | !(k < scanned.len ()) =
+      break
+    at = scanned[k].0
+    depth := scanned[k].1
+    k += 1
+    | depth == 0 && starts_at text at "--" =
+      return (text[0..at].trim ().to_string (), text[at..text.len ()].trim_end ().to_string (), true)
+  (text.trim ().to_string (), String::new (), depth == 0)
+
+case_head : &str -> Option<(usize, String, String)>
+case_head line =
+  | is_comment line =
+    return None
+  body = line.trim_end ()
+  ind = indent line
+  | !body.ends_with " of" || ind + 3 > body.len () =
+    return None
+  rest = &body[ind..body.len () - 3]
+  at = (word_at rest "case ")?
+  pre = &rest[0..at]
+  scrutinee = rest[at + 5..rest.len ()].trim ()
+  | scrutinee.is_empty () || (pre.matches '"').count () % 2 == 1 || (top_at pre "--").is_some () =
+    return None
+  Some (ind, pre.to_string (), scrutinee.to_string ())
+
+ladder : &mut Vec<String> -> usize -> &(usize, String, String) -> &mut Vec<(usize, String)> -> ()
+ladder lines at head refused =
+  ind = head.0
+  mut end = at + 1
+  loop
+    | !(end < lines.len () && (lines[end].trim ().is_empty () || indent (&lines[end]) > ind)) =
+      break
+    end += 1
+  loop
+    | !(end > at + 1 && lines[end - 1].trim ().is_empty ()) =
+      break
+    end -= 1
+  region : Vec<String> = lines[at + 1..end].to_vec ()
+  mut arms : Vec<usize> = Vec::new ()
+  mut first = None
+  mut shallow = false
+  mut k = 0
+  loop
+    | !(k < region.len ()) =
+      break
+    text = &region[k]
+    k += 1
+    | text.trim ().is_empty () =
+      continue
+
+    | indent text < ind + 2 =
+      shallow := true
+
+    | !is_comment text && first.is_none () =
+      first := Some $ k - 1
+
+    | !is_comment text && indent text == ind + 2 =
+      arms.push (k - 1)
+  | shallow || arms.is_empty () || first != arms.first ().copied () =
+    note refused at CASE_ARMS
+    return ()
+  scrutinee =
+    | has_top (&head.2) (&["&&", "||", "$", "\\", " is ", "|>", " or ", ".."]) =
+      format! \-> "(#{head.2})"
+    | _ =
+      head.2.clone ()
+  | arms.len () == 1 =
+    note refused at CASE_LONE
+    return ()
+  mut rows : Vec<(usize, Vec<String>)> = Vec::new ()
+  mut a = 0
+  loop
+    | !(a < arms.len ()) =
+      break
+    k := arms[a]
+    a += 1
+    Some parts = arm_parts $ region[k].trim () else
+      note refused at CASE_ARM
+      return ()
+    | arm_rows (&scrutinee) (&parts) (ind + 2) is Some made =
+      entry = (k, made)
+      rows.push entry
+    | _ =
+      note refused at CASE_TYPED
+      return ()
+  stmt = head.1.is_empty ()
+  mut out : Vec<String> = Vec::new ()
+  k := 0
+  loop
+    | !(k < region.len ()) =
+      break
+    text = region[k].clone ()
+    k += 1
+    | text.trim ().is_empty () =
+      | (next_filled (&region) k).is_some_and (\l -> indent l == ind + 2) =
+        continue
+      out.push text
+      continue
+
+    | rows.iter ().find (\r -> r.0 == k - 1) is Some made =
+      out.extend (made.1.iter ().cloned ())
+      continue
+    out.push text
+  | !stmt =
+    pad = " ".repeat ind
+    prefix = head.1.trim_end ()
+    mut tail = lines.split_off end
+    lines.truncate at
+    lines.push (format! \-> "#{pad}#{prefix}")
+    lines.extend out
+    lines.append (&mut tail)
+    return ()
+  shifted : Vec<String> = (out.iter ().map (\l -> dedent l 2)).collect ()
+  sep_before = after_rows lines at ind
+  sep_after = end < lines.len () && !lines[end].trim ().is_empty () && indent (&lines[end]) == ind && lines[end].trim_start ().starts_with "| "
+  mut tail = lines.split_off end
+  lines.truncate at
+  | sep_before =
+    lines.push (String::new ())
+  lines.extend shifted
+  | sep_after =
+    lines.push (String::new ())
+  lines.append (&mut tail)
+  ()
+
+after_rows : &[String] -> usize -> usize -> bool
+after_rows lines at ind =
+  mut j = at
+  loop
+    | !(j > 0 && !lines[j - 1].trim ().is_empty () && indent (&lines[j - 1]) > ind) =
+      break
+    j -= 1
+  j > 0 && !lines[j - 1].trim ().is_empty () && indent (&lines[j - 1]) == ind && lines[j - 1].trim_start ().starts_with "| "
+
+next_filled : &[String] -> usize -> Option<&String>
+next_filled region from = region[from..region.len ()].iter ().find (\l -> !l.trim ().is_empty ())
+
+arm_rows : &str -> &(String, Option<String>, String) -> usize -> Option<Vec<String>>
+arm_rows scrutinee parts width =
+  pad = " ".repeat width
+  inner = " ".repeat (width + 2)
+  mut made = Vec::new ()
+  | top_at (&parts.0) " : " is Some colon =
+    | parts.1.is_some () =
+      return None
+    pattern = parts.0[0..colon].trim_end ()
+    kind = parts.0[colon + 3..parts.0.len ()].trim ()
+    name = (last_name pattern)?
+    made.push (format! \-> "#{pad}| #{scrutinee} is #{pattern} =")
+    made.push (format! \-> "#{inner}#{name} : #{kind} = #{name}")
+    | !parts.2.is_empty () =
+      made.push (format! \-> "#{inner}#{parts.2}")
+    return Some made
+  condition =
+    | parts.0 == "_" && parts.1.is_none () =
+      "_".to_string ()
+    | &parts.1 is Some guard && has_top guard (&["||", "$", "\\"]) =
+      format! \-> "#{scrutinee} is #{parts.0} && (#{guard})"
+    | &parts.1 is Some guard =
+      format! \-> "#{scrutinee} is #{parts.0} && #{guard}"
+    | _ =
+      format! \-> "#{scrutinee} is #{parts.0}"
+  | parts.2.is_empty () =
+    made.push (format! \-> "#{pad}| #{condition} =")
+  | _ =
+    made.push (format! \-> "#{pad}| #{condition} = #{parts.2}")
+  Some made
+
+last_name : &str -> Option<String>
+last_name pattern =
+  word = (pattern.rsplit (\c : char -> !(c.is_alphanumeric () || c == '_'))).next ().unwrap_or ""
+  | word.is_empty () || !word.starts_with (\c : char -> c.is_lowercase () || c == '_') || word.len () == pattern.len () =
+    return None
+  Some $ word.to_string ()
+
+arm_parts : &str -> Option<(String, Option<String>, String)>
+arm_parts text =
+  bytes = text.as_bytes ()
+  scanned = outside text
+  mut arrow = None
+  mut k = 0
+  loop
+    | !(k < scanned.len ()) =
+      break
+    at = scanned[k].0
+    k += 1
+    | scanned[k - 1].1 == 0 && starts_at text at "->" && (at + 2 == bytes.len () || bytes[at + 2] == b' ') && (at == 0 || bytes[at - 1] == b' ') =
+      arrow := Some at
+      break
+  split = arrow?
+  mut head = text[0..split].trim_end ().to_string ()
+  body = text[split + 2..text.len ()].trim ().to_string ()
+  mut guard = None
+  | guard_bar (&head) is Some bar =
+    guard := Some $ head[bar + 1..head.len ()].trim ().to_string ()
+    head := head[0..bar].trim_end ().to_string ()
+
+  | head.is_empty () || contains_outside (&head) b'\\' =
+    return None
+  Some (head, guard, body)
+
+guard_bar : &str -> Option<usize>
+guard_bar head =
+  bytes = head.as_bytes ()
+  mut k = 0
+  scanned = outside head
+  loop
+    | !(k < scanned.len ()) =
+      break
+    at = scanned[k].0
+    k += 1
+    | scanned[k - 1].1 == 0 && bytes[at] == b'|' && at > 0 && bytes[at - 1] == b' ' && at + 1 < bytes.len () && bytes[at + 1] == b' ' =
+      return Some at
+  None
+
+outside : &str -> Vec<(usize, i32)>
+outside text =
+  bytes = text.as_bytes ()
+  n = bytes.len ()
+  mut out : Vec<(usize, i32)> = Vec::new ()
+  mut depth : i32 = 0
+  mut i = 0
+  loop
+    | !(i < n) =
+      break
+
+    | bytes[i] == b'"' =
+      i += 1
+      loop
+        | !(i < n && bytes[i] != b'"') =
+          break
+
+        | bytes[i] == b'\\' =
+          i += 2
+        | _ =
+          i += 1
+      i += 1
+      continue
+
+    | bytes[i] == b'\'' && i + 2 < n && (bytes[i + 2] == b'\'' || bytes[i + 1] == b'\\' && i + 3 < n && bytes[i + 3] == b'\'') =
+      | bytes[i + 1] == b'\\' =
+        i += 4
+      | _ =
+        i += 3
+      continue
+    byte = bytes[i]
+    | byte == b'(' || byte == b'[' || byte == b'{' =
+      depth += 1
+    | byte == b')' || byte == b']' || byte == b'}' =
+      depth -= 1
+    | _ =
+      ()
+    entry = (i, depth)
+    out.push entry
+    i += 1
+  out
+
+top_at : &str -> &str -> Option<usize>
+top_at text needle =
+  scanned = outside text
+  mut k = 0
+  loop
+    | !(k < scanned.len ()) =
+      break
+    at = scanned[k].0
+    k += 1
+    | scanned[k - 1].1 == 0 && starts_at text at needle =
+      return Some at
+  None
+
+has_top : &str -> &[&str] -> bool
+has_top text needles = needles.iter ().any (\needle -> (top_at text needle).is_some ())
+
+contains_outside : &str -> u8 -> bool
+contains_outside text wanted =
+  bytes = text.as_bytes ()
+  (outside text).iter ().any (\p -> bytes[p.0] == wanted)
+
+starts_at : &str -> usize -> &str -> bool
+starts_at text at needle =
+  | text.as_bytes ().get (at..at + needle.len ()) is Some window =
+    window == needle.as_bytes ()
+  | _ =
+    false
+
+word_at : &str -> &str -> Option<usize>
+word_at text needle =
+  bytes = text.as_bytes ()
+  mut i = 0
+  loop
+    | !(i < bytes.len ()) =
+      break
+
+    | starts_at text i needle && (i == 0 || !is_word_byte bytes[i - 1]) =
+      return Some i
+    i += 1
+  None
+
+is_word_byte : u8 -> bool
+is_word_byte byte = byte.is_ascii_alphanumeric () || byte == b'_'
+
+indent : &str -> usize
+indent line = line.len () - (line.trim_start_matches ' ').len ()
+
+dedent : &str -> usize -> String
+dedent line by =
+  | indent line >= by =
+    return line[by..line.len ()].to_string ()
+  line.trim_start ().to_string ()
+
+is_blank_or_comment : &str -> bool
+is_blank_or_comment line =
+  body = line.trim_start ()
+  body.is_empty () || body.starts_with "--" || body.starts_with "{-"
+
+is_comment : &str -> bool
+is_comment line =
+  body = line.trim_start ()
+  body.starts_with "--" || body.starts_with "#[" || body.starts_with ')' || body.starts_with ']' || body.starts_with '}'
+
+note : &mut Vec<(usize, String)> -> usize -> &str -> ()
+note refused at reason =
+  entry = (at + 1, reason.to_string ())
+  refused.push entry
+  ()
+
+test "a value if becomes a binding over rows, every body two columns further in"
+  assert_eq! \-> value_ifs "f n =\n  x = if n > 0 -- positive\n    1\n  else if n == 0\n    0\n  else\n    -1\n  x\n" \-> "f n =\n  x =\n    | n > 0 = -- positive\n      1\n    | n == 0 =\n      0\n    | _ =\n      -1\n  x\n"
+
+test "a typed, mutable or compound value if keeps its left side"
+  assert_eq! \-> value_ifs "  mut x : u8 = if c\n    1\n  else\n    2\n" \-> "  mut x : u8 =\n    | c =\n      1\n    | _ =\n      2\n"
+  assert_eq! \-> value_ifs "  x += if c\n    1\n  else\n    2\n" \-> "  x +=\n    | c =\n      1\n    | _ =\n      2\n"
+
+test "a comparison with if on its right is not a value if"
+  source = "  same = a == if\n"
+  assert_eq! \-> value_ifs source \-> source
+
+test "a value if over a condition that spans lines is left and refused"
+  source = "f n =\n  x = if (n >\n      0)\n    1\n  else\n    2\n"
+  assert_eq! \-> value_ifs source \-> source
+  found = refusals source
+  assert_eq! \-> found.len () \-> 1
+  assert_eq! \-> found[0].0 \-> 2
+  assert_eq! \-> found[0].1.as_str () \-> MULTI_LINE
+
+test "a statement if over a condition that spans lines is refused"
+  found = refusals "f n =\n  if (n >\n      0)\n    say 1\n"
+  assert_eq! \-> found.len () \-> 1
+  assert_eq! \-> found[0].0 \-> 2
+  assert_eq! \-> found[0].1.as_str () \-> MULTI_LINE
+
+test "an if in argument position is refused, and a statement or value if is not"
+  found = refusals "f n =\n  say (if n > 0\n    1\n  else\n    2)\n  if n > 0\n    say 3\n  else if n < 0\n    say 4\n  x = if n > 0\n    5\n  else\n    6\n  if = n\n"
+  assert_eq! \-> found.len () \-> 1
+  assert_eq! \-> found[0].0 \-> 2
+  assert_eq! \-> found[0].1.as_str () \-> IN_EXPRESSION
+
+test "an if named in a string or a comment is not refused"
+  assert! \-> (refusals "f n =\n  say \"a (if b)\" -- say (if c)\n").is_empty ()
+
+test "a statement case becomes rows where the case stood"
+  mut refused = Vec::new ()
+  assert_eq! \-> case_ladders "f s =\n  case s of\n    Some x -> x\n\n    None -> 0\n" (&mut refused) \-> "f s =\n  | s is Some x = x\n  | s is None = 0\n"
+  assert! \-> refused.is_empty ()
+
+test "a case in a binding keeps the binding and its rows stay put"
+  mut refused = Vec::new ()
+  assert_eq! \-> case_ladders "f s =\n  n = case s.get 0 of\n    Some x | *x > 1 -> *x\n    _ ->\n      0\n  n\n" (&mut refused) \-> "f s =\n  n =\n    | s.get 0 is Some x && *x > 1 = *x\n    | _ =\n      0\n  n\n"
+
+test "a scrutinee with an operator and a guard with an or are bracketed"
+  mut refused = Vec::new ()
+  assert_eq! \-> case_ladders "  x = case a && b of\n    true | c || d -> 1\n    _ -> 0\n" (&mut refused) \-> "  x =\n    | (a && b) is true && (c || d) = 1\n    | _ = 0\n"
+
+test "a statement case next to a ladder is separated from it by a blank line"
+  mut refused = Vec::new ()
+  assert_eq! \-> case_ladders "f s =\n  | s.is_none () =\n    say 0\n  case s of\n    Some x -> say x\n    None -> ()\n  | true =\n    say 1\n" (&mut refused) \-> "f s =\n  | s.is_none () =\n    say 0\n\n  | s is Some x = say x\n  | s is None = ()\n\n  | true =\n    say 1\n"
+
+test "a typed arm binds its name with the type as the row's first line"
+  mut refused = Vec::new ()
+  assert_eq! \-> case_ladders "f r =\n  case r of\n    Ok v -> v\n    Err e : String -> e.len ()\n" (&mut refused) \-> "f r =\n  | r is Ok v = v\n  | r is Err e =\n    e : String = e\n    e.len ()\n"
+
+test "a case the migration cannot spell is left and refused at its line"
+  mut refused = Vec::new ()
+  source = "f t =\n  case t of\n    (a, b) -> a + b\n  x = case t of\n  Some y -> y\n"
+  assert_eq! \-> case_ladders source (&mut refused) \-> source
+  assert_eq! \-> refused.len () \-> 2
+  assert_eq! \-> refused[0].0 \-> 4
+  assert_eq! \-> refused[0].1.as_str () \-> CASE_ARMS
+  assert_eq! \-> refused[1].0 \-> 2
+  assert_eq! \-> refused[1].1.as_str () \-> CASE_LONE
+
+test "a nested case is respelled inside its arm"
+  mut refused = Vec::new ()
+  assert_eq! \-> case_ladders "f a b =\n  case a of\n    Some x ->\n      case b of\n        Some y -> x + y\n        None -> x\n    None -> 0\n" (&mut refused) \-> "f a b =\n  | a is Some x =\n    | b is Some y = x + y\n    | b is None = x\n  | a is None = 0\n"

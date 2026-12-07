@@ -8,6 +8,7 @@ module annotate
 module awaited
 module attach
 module judge
+module ladder
 module lint
 module lowering
 module migrate

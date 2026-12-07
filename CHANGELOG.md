@@ -340,6 +340,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   line that keeps them apart; that line reaches the generated Rust, so such a
   file is refused by the identity gate. A value-position `if` is left to the
   parser's `VLT0118`.
+- **`voltaic migrate` respells `case`/`of` and value-position `if`**
+  (Industrial/voltaic#35, after #281 and #274): `case e of` becomes pattern
+  rows `| e is P =`, a guard joining with `&&` and a typed arm binding its name
+  as the row's first line; `x = if c` becomes `x =` over rows two columns
+  further in, a trailing comment moving after the row's `=`. Both were measured
+  against the last seed that reads the old spellings (`c65532f`): the Rust is
+  byte-identical. An `if` inside an argument, an `if` whose condition spans
+  lines and a one-arm `case` are now `manual`, each named with its line
+  (`docs/MIGRATION.md` §6.5, §6.6), instead of reaching the parser.
 - **`voltaic migrate --simplify`, pass 2** (Industrial/voltaic#35, plan 103
   leaf 7): deletes each signature line whose absence leaves the generated Rust
   byte-identical, moves its `export` to the first equation, and reports how many

@@ -1,9 +1,10 @@
-// Five spellings row 99 wave 2 deleted: `otherwise`, `guard`, `until`, `while` and `if`. The tree
-// can no longer read this file, so `voltaic migrate` respells each to its replacement
-// and gates against retired.vrs, which stands in for the Rust a user's generation-1
-// build recorded beside the file. No compiler that reads these spellings survives in
-// the repository, so retired.vrs is the Rust of the documented replacements: the
-// deletions' own commits and VLT0118 state that each lowered to exactly that.
+// Six spellings row 99 wave 2 deleted: `otherwise`, `guard`, `until`, `while`, `if`
+// (as a statement and as a value), and `case`/`of`. The tree can no longer read this
+// file, so `voltaic migrate` respells each to its replacement and gates against
+// retired.vrs, which stands in for the Rust a user's generation-1 build recorded beside
+// the file. retired.vrs is the Rust of the documented replacements. For `case` and the
+// value `if` it was also measured against the seed of c65532f, the last that reads
+// them: that compiler's Rust for the original spellings is byte-identical.
 fn tier(n: i32) -> &'static str {
     if n > 9 { "big" } else { "small" }
 }
@@ -47,4 +48,35 @@ fn sign(n: i64) -> i64 {
     } else {
         return 1;
     }
+}
+
+fn describe(held: Option<u64>) -> u64 {
+    match held {
+        Some(n) if n > 9 => n,
+        Some(n) => n + 1,
+        None => 0,
+    }
+}
+
+fn sized(r: Result<String, String>) -> usize {
+    let n = match r {
+        Ok(v) => v.len(),
+        Err(e) => {
+            let e: String = e;
+            e.len()
+        }
+    };
+    n
+}
+
+fn clamp(n: i64) -> i64 {
+    let bounded = if n > 100 {
+        // too big
+        100
+    } else if n < 0 {
+        0
+    } else {
+        n
+    };
+    bounded
 }

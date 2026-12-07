@@ -2,6 +2,13 @@ import voltaic_lexer::{Keyword, Token, TokenKind}
 
 export respell : &str -> String
 respell source =
+  lifted = crate::ladder::value_ifs source
+  tokened = respelled_tokens $ &lifted
+  mut refused = Vec::new ()
+  crate::ladder::case_ladders (&tokened) (&mut refused)
+
+respelled_tokens : &str -> String
+respelled_tokens source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut edits : Vec<(usize, usize, String)> = Vec::new ()
   mut i = 0
@@ -278,9 +285,18 @@ test "an if chain becomes a ladder, one row per branch"
 test "an if right after another conditional is separated by a blank line"
   assert_eq! \-> respell "f n =\n  if n < 0\n    say 1\n  if n > 9\n    say 2\n  n\n" \-> "f n =\n  | n < 0 =\n    say 1\n\n  | n > 9 =\n    say 2\n  n\n"
 
-test "an if in a binding's value and a binding named if are left alone"
-  source = "f n =\n  x = if n > 0\n    1\n  if = n\n  if\n"
+test "an if in a binding's value becomes rows under the binding"
+  assert_eq! \-> respell "f n =\n  x = if n > 0\n    1\n  else\n    0\n  x\n" \-> "f n =\n  x =\n    | n > 0 =\n      1\n    | _ =\n      0\n  x\n"
+
+test "a binding named if is left alone"
+  source = "f n =\n  if = n\n  if\n"
   assert_eq! \-> respell source \-> source
+
+test "an if keeps its trailing comment after the row's equals sign"
+  assert_eq! \-> respell "f n =\n  if n < 0 -- below\n    say 1\n  else -- the rest\n    say 2\n" \-> "f n =\n  | n < 0 = -- below\n    say 1\n  | _ = -- the rest\n    say 2\n"
+
+test "a case inside an if's body becomes rows inside the row's body"
+  assert_eq! \-> respell "f n s =\n  if n > 0\n    case s of\n      Some x -> say x\n      None -> ()\n" \-> "f n s =\n  | n > 0 =\n    | s is Some x = say x\n    | s is None = ()\n"
 
 test "source with no retired spelling is unchanged"
   source = "twice : u64 -> u64\ntwice n = n + n\n"
