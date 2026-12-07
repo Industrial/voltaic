@@ -221,6 +221,8 @@ export data Expr
     source Box<Expr>,
     body crate::Block,
     label Option<String>,
+    cursor Option<Ident>,
+    into_iter bool,
     span Span,
   }
   | Loop {

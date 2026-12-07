@@ -1,5 +1,5 @@
 import crate::ParseError
-import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, ladder_condition, names_the_retired_if, retired_if, settle_arm, stmt}
+import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, fold_cursor_loops, ladder_condition, names_the_retired_if, retired_if, settle_arm, stmt}
 import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
@@ -468,6 +468,7 @@ statements (self Parser<'a>) =
     | stmt self is Err e =
       self.r#errors.push e
       self.recover_to_stmt ()
+  stmts := fold_cursor_loops stmts self
   end = self.prev_span ().1
   | !self.check (&TokenKind::Kw Keyword::Where) =
     (self.expect (&TokenKind::Dedent) "expected the body to end")?
@@ -845,6 +846,15 @@ export(crate) peek_at : usize -> &self -> Option<&'a Token>
 peek_at n (self Parser<'a>) = self.toks.get (self.pos + n)
 export(crate) peek_span : &self -> Span
 peek_span (self Parser<'a>) = self.peek ().span
+export(crate) mentions_within : &str -> Span -> &self -> usize
+mentions_within name within (self Parser<'a>) = (self.toks.iter ().filter (\t -> t.span.0 >= within.0 && t.span.1 <= within.1 && t.kind == TokenKind::Ident (name.to_string ()))).count ()
+export(crate) rebound_first : &str -> Span -> &self -> bool
+rebound_first name within (self Parser<'a>) =
+  wanted = TokenKind::Ident (name.to_string ())
+  Some at = self.toks.iter ().position (\t -> t.span.0 >= within.0 && t.span.1 <= within.1 && t.kind == wanted) else return true
+  after_mut = at > 0 && self.toks[at - 1].kind == TokenKind::Kw Keyword::Mut
+  before_eq = (self.toks.get (at + 1)).is_some_and (\t -> t.kind == TokenKind::Eq)
+  after_mut || before_eq
 export(crate) peek_leading : &self -> Vec<Trivia>
 peek_leading (self Parser<'a>) = self.peek ().leading.clone ()
 export(crate) prev_span : &self -> Span

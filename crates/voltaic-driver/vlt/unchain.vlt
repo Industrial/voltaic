@@ -150,6 +150,8 @@ looped chain at binding =
     source = Box::new chain.source,
     body,
     label = None,
+    cursor = None,
+    into_iter = false,
     span = at,
   }) at
   closing =
