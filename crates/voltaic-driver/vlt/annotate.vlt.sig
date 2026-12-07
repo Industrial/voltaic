@@ -7,7 +7,7 @@ pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ pro
 settle_members : &mut Program -> () @ program shared
 settle_members_at : &mut Program -> &Path -> () @ program shared, from shared
 settle : &mut Program -> &Path -> Vec<Unresolved> @ program shared, from shared
-settle_items : &mut [Item] -> &mut Vec<Requirement> -> () @ items shared, known shared
+settle_items : &mut [Item] -> &mut Vec<Requirement> -> &mut Vec<(String, String)> -> () @ items shared, known shared, kinded shared
 latest_head : &[Requirement] -> &str -> &str -> Option<&voltaic_ast::SignatureHead> ! none @ known shared, class_name shared, member shared
 method_spans : &Store -> &Outcome -> &Declarations -> Vec<Span> @ store shared, outcome shared, known shared
 methods_of : &mut Item -> Vec<&mut FnDecl> @ item shared
