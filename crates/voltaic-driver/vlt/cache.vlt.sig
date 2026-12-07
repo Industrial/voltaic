@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 cache_key : &str -> &Fingerprint -> blake3::Hash @ source shared, fingerprint shared
 fp : Fingerprint
-current : Fingerprint
+current : Fingerprint ! io
 now : u128 ! io
 r#of : &[u8] -> Fingerprint @ bytes owned
 as_bytes : Fingerprint -> &[u8; 32] @ self shared
@@ -10,10 +10,10 @@ report : Collect -> &str -> bool -> () @ self shared, label shared, hit shared
 report : Silent -> &str -> bool -> () @ self shared, _label shared, _hit shared
 new : &Path -> Store ! io + panic @ out shared
 paths : &blake3::Hash -> Store -> (PathBuf, PathBuf) @ key shared, self shared
-get : &blake3::Hash -> Store -> Option<Cached> ! none @ key shared, self shared
-put : &blake3::Hash -> &Cached -> Store -> () @ key shared, cached shared, self shared
+get : &blake3::Hash -> Store -> Option<Cached> ! none + io @ key shared, self shared
+put : &blake3::Hash -> &Cached -> Store -> () ! io @ key shared, cached shared, self shared
 new : &str -> Dir ! io + panic @ tag shared
-drop : Dir -> () @ self shared
+drop : Dir -> () ! io @ self shared
 entry : Cached
 Fingerprint.0 field
 Fingerprint.current method

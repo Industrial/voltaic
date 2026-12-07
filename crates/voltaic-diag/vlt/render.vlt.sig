@@ -1,14 +1,14 @@
 # voltaic 2 signature sidecar — generated, do not edit
-render : &[Diagnostic] -> bool -> String @ diagnostics shared, plain shared
+render : &[Diagnostic] -> bool -> String ! mut n @ diagnostics shared, plain shared
 anchor_span : &str -> Span -> Span @ source shared, span owned
 clamped_width : &str -> Span -> usize -> usize @ source shared, span shared, column shared
 caret_width : &str -> Span -> usize @ source shared, span shared
 line_col : &str -> usize -> (usize, usize) @ source shared, offset shared
-snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)> ! none @ source shared, line owned, col owned
-plain_one : &Diagnostic -> String @ d shared
+snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)> ! none + mut n @ source shared, line owned, col owned
+plain_one : &Diagnostic -> String ! mut n @ d shared
 explained : &Diagnostic -> Option<String> ! none @ d shared
 graphical_one : &Diagnostic -> String @ d shared
-new : &Diagnostic -> Reportable @ d owned
+new : &Diagnostic -> Reportable ! none @ d owned
 fmt : Reportable -> &mut Formatter<'_> -> Result @ self shared, f shared
 fmt : Reportable -> &mut Formatter<'_> -> Result @ self shared, f shared
 code : Reportable -> Option<Box<dyn Display + '_>> ! none @ self shared

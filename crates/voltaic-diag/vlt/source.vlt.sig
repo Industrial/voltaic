@@ -9,7 +9,7 @@ synthetic_lines : SourceMap -> Vec<usize> @ self shared
 render_map : &SourceMap -> String @ map shared
 escape_path : &str -> String @ path shared
 unescape_path : &str -> Option<String> ! none @ written shared
-parse_map : &str -> Result<SourceMap, String> ! fail String @ text shared
+parse_map : &str -> Result<SourceMap, String> ! fail String + none @ text shared
 sample_origin : Origin
 sample_map : SourceMap
 sample : SourceMap
