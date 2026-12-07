@@ -316,7 +316,10 @@ fn simplify_deletes_only_the_signatures_inference_reproduces() {
 #[test]
 fn a_simplify_dry_run_reports_and_writes_nothing() {
   let dir = scratch("simplify-dry", &[("simplify.vlt", "simplify.vlt")]);
-  let out = voltaic(&["migrate", "--simplify", "--dry-run", "simplify.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--simplify", "--dry-run", "simplify.vlt"],
+    &dir,
+  );
   assert!(out.status.success());
   assert!(stdout(&out).contains("1 deleted"), "{}", stdout(&out));
   assert_eq!(
@@ -330,9 +333,21 @@ fn a_simplify_dry_run_reports_and_writes_nothing() {
 /// human" (criterion 4) can be ticked off rather than remembered.
 #[test]
 fn review_writes_a_checklist_of_what_a_person_must_read() {
-  let dir = scratch("review", &[("retired.vlt", "retired.vlt"), ("retired.vrs", "retired.vrs")]);
+  let dir = scratch(
+    "review",
+    &[
+      ("retired.vlt", "retired.vlt"),
+      ("retired.vrs", "retired.vrs"),
+    ],
+  );
   let out = voltaic(
-    &["migrate", "--dry-run", "--review", "REVIEW.md", "retired.vlt"],
+    &[
+      "migrate",
+      "--dry-run",
+      "--review",
+      "REVIEW.md",
+      "retired.vlt",
+    ],
     &dir,
   );
   assert!(out.status.success(), "{}", stdout(&out));
