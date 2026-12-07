@@ -1,9 +1,11 @@
 import crate::effect::Effect
+import crate::effect_variable::EffectVariable
 import std::collections::BTreeSet
 import std::fmt::{Display, Formatter, Result}
 
 export data Row {
   effects BTreeSet<Effect>,
+  variables BTreeSet<EffectVariable>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)
 
@@ -11,6 +13,7 @@ instance Row
   export empty : Self
   empty = Row {
     effects = BTreeSet::new (),
+    variables = BTreeSet::new (),
   }
 
   export single : Effect -> Self
@@ -19,6 +22,16 @@ instance Row
     effects.insert effect
     Row {
       effects,
+      variables = BTreeSet::new (),
+    }
+
+  export variable : EffectVariable -> Self
+  variable held =
+    mut variables = BTreeSet::new ()
+    variables.insert held
+    Row {
+      effects = BTreeSet::new (),
+      variables,
     }
 
   export from_effects : Vec<Effect> -> Self
@@ -28,10 +41,11 @@ instance Row
       effects.insert e
     Row {
       effects,
+      variables = BTreeSet::new (),
     }
 
   export is_empty : &self -> bool
-  is_empty self = self.effects.is_empty ()
+  is_empty self = self.effects.is_empty () && self.variables.is_empty ()
 
   export len : &self -> usize
   len self = self.effects.len ()
@@ -42,17 +56,31 @@ instance Row
   export effects : &self -> Vec<&Effect>
   effects self = self.effects.iter ().collect ()
 
+  export variables : &self -> Vec<&EffectVariable>
+  variables self = self.variables.iter ().collect ()
+
+  export labels : &self -> Vec<String>
+  labels self =
+    mut shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec<String>
+    for v in self.variables.iter ()
+      shown.push (v.to_string ())
+    shown
+
   export join : &Row -> &self -> Row
   join other self =
     mut effects = self.effects.clone ()
     for e in other.effects.iter ()
       effects.insert (e.clone ())
+    mut variables = self.variables.clone ()
+    for v in other.variables.iter ()
+      variables.insert (v.clone ())
     Row {
       effects,
+      variables,
     }
 
   export is_subrow_of : &Row -> &self -> bool
-  is_subrow_of other self = self.effects.is_subset (&other.effects)
+  is_subrow_of other self = self.effects.is_subset (&other.effects) && self.variables.is_subset (&other.variables)
 
   export without : &Effect -> &self -> Row
   without effect self =
@@ -60,6 +88,7 @@ instance Row
     effects.remove effect
     Row {
       effects,
+      variables = self.variables.clone (),
     }
 
   export discharge_fallible : &self -> Row
@@ -70,7 +99,22 @@ instance Row
         effects.insert (e.clone ())
     Row {
       effects,
+      variables = self.variables.clone (),
     }
+
+  export instantiated : &str -> &[Row] -> &self -> Row
+  instantiated owner arguments self =
+    mut found = Row {
+      effects = self.effects.clone (),
+      variables = BTreeSet::new (),
+    }
+    for v in self.variables.iter ()
+      if v.owner != owner
+        found.variables.insert (v.clone ())
+        continue
+      if arguments.get v.index is Some argument
+        found := found.join argument
+    found
 
   export fallible : &self -> Vec<&Effect>
   fallible self = (self.effects.iter ().filter (\e -> e.is_fallible ())).collect ()
@@ -80,8 +124,25 @@ instance Display Row
   fmt self f =
     if self.is_empty ()
       return write! \-> f \-> "pure"
-    shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec<String>
+    shown = self.labels ()
     write! \-> f \-> "#{(.join " + " (.as_slice shown))}"
+
+test "an effect variable prints after the effects and keeps the row from being pure"
+  v = Row::variable $ EffectVariable::of_parameter "map" 0 0
+  assert! \-> !v.is_empty ()
+  assert_eq! \-> v.to_string () \-> "e"
+  assert_eq! \-> (v.join (&Row::single Effect::Performs)).to_string () \-> "io + e"
+
+test "instantiating a variable replaces it with its argument's row"
+  v = (Row::variable $ EffectVariable::of_parameter "map" 0 0).join (&Row::single Effect::Panics)
+  argument = Row::single Effect::Performs
+  assert_eq! \-> (v.instantiated "map" (&[argument])).to_string () \-> "io + panic"
+  assert_eq! \-> (v.instantiated "map" (&[])).to_string () \-> "panic"
+  assert_eq! \-> (v.instantiated "other" (&[])).to_string () \-> "panic + e"
+
+test "discharging keeps the variables"
+  v = (Row::variable $ EffectVariable::of_parameter "map" 0 0).join (&Row::single Effect::Absent)
+  assert_eq! \-> v.discharge_fallible ().to_string () \-> "e"
 
 test "the pure row holds nothing"
   r = Row::empty ()

@@ -13,6 +13,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Effect variables on higher-order parameters** (Industrial/voltaic#28,
+  plan 95 leaf 5). A parameter whose type is an arrow carries a variable,
+  printed `e`, then `e2` and so on, on the parameter and in the row:
+  `map_all : (u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e`. Each call site
+  replaces it with the argument's row, including a lambda's body. This is
+  analysis-only: nothing reaches the emitter. `Judgement::read` splits a
+  sidecar line at the top-level ` ! `. Leaf 4 (`From` on join) moved to #45
+  (doc 93 §10.15).
+
 - **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
   can name its receiver's type in a parameter, `area (s Square) = s.side *
   s.side`, instead of sitting inside an `instance` block. It attaches to the
