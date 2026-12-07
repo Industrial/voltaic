@@ -145,6 +145,13 @@ The count is eleven. Doc 86 §9.1 records the correction in place, per doc 04 ru
 and it is repeated here because a keyword count is the kind of number that gets quoted
 from the wrong document.
 
+**`instance` stays, for `* -> *` classes only** (owner decision 2026-12-07, #31 Q2).
+Row 98 deletes the header for every class whose members take a receiver, but a
+higher-kinded class's members take none, so no receiver pattern can attach them, and
+row 105 reads `#[voltaic::lowering(..)]` from the header's trivia (doc 103 §2.5,
+doc 96 §6). The list above therefore undercounts the end state by one word, and the
+exception is recorded here because this is where the count is quoted from.
+
 ### 1.5 What does not change
 
 Doc 87 §20 is the list, and it is long: the off-side rule, pattern rows, guard

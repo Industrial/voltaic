@@ -11,6 +11,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
+  can name its receiver's type in a parameter, `area (s Square) = s.side *
+  s.side`, instead of sitting inside an `instance` block. It attaches to the
+  class declared above it that requires the name, or to the type's inherent
+  impl, and emits exactly what the `instance` block would. Associated
+  constants and types, applied or borrowed receiver types (`VLT0104`) and
+  foreign traits still need the block (doc 96 §10.9).
+
 ### Removed
 
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,

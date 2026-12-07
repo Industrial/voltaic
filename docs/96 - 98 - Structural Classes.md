@@ -191,6 +191,17 @@ express. **A capability regression that is graded is a debt; one that is quietly
 dropped is a lie**, and generation 1's own habit of asserting unreachable fixtures to
 *keep failing* is the mechanism for saying so.
 
+**The `instance` header survives for `* -> *` classes only** (owner decision
+2026-12-07, #31 Q2). A higher-kinded class's members take no receiver (doc 103 §2.2), so a
+receiver pattern cannot attach them, and the header's leading trivia is where
+`#[voltaic::lowering(..)]` is read (doc 103 §2.5). Every other `instance` is deleted by
+this row; `instance Monad (Result e)` is the exception, stated here so that row 105 is
+not the only document that knows it.
+
+**`deriving template` goes with leaf 4** (owner decision 2026-12-07, #31 Q3), not before
+it: its replacement is the class-constraint receiver pattern, and removing it first would
+leave nothing to migrate a template to. The reflection loss above is recorded now.
+
 Also out of scope: trait objects (`dyn`) beyond what passthrough already gives; blanket
 impls with where-clauses more complex than a constraint list; specialisation, which
 rustc does not have on stable.
@@ -222,6 +233,11 @@ is the consequence of not being either.
 | Delete `deriving template` | subsumed, except for reflection, which is declined with a venue |
 | Record the reflection loss as an unreachable fixture | a graded regression is a debt; a silent one is a lie |
 | Defer the constraint-list spelling to row 99 | two syntaxes for one idea is what generation 1 did with application order |
+| Keep `instance` for `* -> *` classes only (2026-12-07, #31 Q2) | a higher-kinded member takes no receiver, so no receiver pattern can attach it (doc 103 §2.5) |
+| Remove `deriving template` with leaf 4 (2026-12-07, #31 Q3) | its replacement is leaf 4's form; removing it first leaves templates nowhere to go |
+| The missing-member diagnostic is leaf 2's, with a code from row 101's bands (2026-12-07, #31 Q4) | while the header exists rustc's E0046 already says it; the diagnostic earns its place when the header is gone |
+| Build leaves 2 and 4 in generation 2 (2026-12-07, #31 Q1 superseded) | a g2 seed refresh from the g2 tree is legal (#32 Q1 = #36 Q1), so additive surface no longer waits for a generation 3 |
+| A receiver equation attaches to the latest class declared **above** it that requires its name | the order `settle_members` lends a signature in; a class below lends nothing, so attaching to it would emit an impl with unsigned members |
 
 ---
 
@@ -289,10 +305,10 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | Leaf | Status |
 |---|---|
 | 1 — `class` as a requirement list | `done`, as far as *reading* one goes; the surface is row 99's |
-| 2 — receiver patterns | outstanding — `(s Square)` is generation 2 surface (row 99) |
-| 3 — satisfaction | the **predicate** is `done`; nothing calls it yet — §10.6 |
-| 4 — class constraints as receiver patterns | outstanding — same surface dependency |
-| 5 — remove `class_heads` from the parser | same-file half `done` (#187, §10.8): `class_heads` is gone and the driver lends the class requirement's signature; the cross-file half (§5.2, requirements in `.vlt.sig`) outstanding — §10.5 |
+| 2 — receiver patterns | **in progress** — `(s Square)` on a method's equation, class and inherent, byte-identical to the header (§10.9); associated constants and types, applied and borrowed receiver types, the missing-member diagnostic and the corpus migration remain |
+| 3 — satisfaction | the **predicate** is `done`; its caller is leaf 2's missing-member diagnostic (#31 Q4) — §10.6 |
+| 4 — class constraints as receiver patterns | outstanding; built in generation 2 (#31 Q1 superseded), with `deriving template`'s removal (Q3) |
+| 5 — remove `class_heads` from the parser | same-file half `done` (#187, §10.8): `class_heads` is gone and the driver lends the class requirement's signature; the cross-file half (§5.2, requirements in `.vlt.sig`) outstanding, published under #33 (#31 Q5) — §10.5 |
 | 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
 
 §6's open question is **answered** by the tree, §10.7: `examples/template.vlt` uses
@@ -402,3 +418,56 @@ expectation covered either case.
 requirements published in `.vlt.sig` so `settle_members` can read a class from another
 file (#31 question 5, #33). `resolve::upstream` is where that lands; `Requirement` now
 has the field to carry it.
+
+### 10.9 Leaf 2, first part: a receiver pattern attaches a method's equation
+
+Done at #31 (2026-12-07), after the owner's decisions on the ticket: Q1's "defer to
+generation 3" was superseded once a g2 seed refresh from the g2 tree became legal (#32
+Q1 = #36 Q1), so receiver patterns are generation 2 surface. This part adds the surface
+and the attachment and nothing else; the seed is unchanged because no compiler source
+uses it yet.
+
+```
+class Shape
+  area : &self -> f64
+  describe : &self -> &'static str
+  describe self = "a shape"
+
+area (s Square) = s.side * s.side
+describe (s Square) = "a square"
+export perimeter (s Square) = 4.0 * s.side
+```
+
+- **The parser** reads `(s Square)` in a parameter position as `Pattern::Receiver
+  { binder, ty, span }` — a lowercase name (or `self`) followed by a capitalised type in
+  parentheses, which no pattern could mean before, so nothing that parsed changes reading.
+- **The driver's `attach`** (`crates/voltaic-driver/vlt/attach.vlt`), which
+  `settle_members` now runs first, turns each top-level equation carrying one into a
+  member of an `instance` block: the receiver slot becomes `self`, the binder is renamed
+  to `self` everywhere it is not shadowed (the scopes come from the same `bound_in_fn`
+  walk `specialise` uses), and the parser's own `receiver` pass (exported as
+  `voltaic_parser::as_method`) makes the signature a method's. A name that a class
+  declared **above** the equation requires goes to that class's block, the latest such
+  class if two do; any other name goes to the inherent block. Equations for the same
+  class and type share one block, placed where the first of them was.
+- **Nothing downstream changes**: Lattice, `settle_members`' lending, the emitter and
+  rustc see the program the `instance` header would have produced.
+  `crates/voltaic-driver/tests/attach.rs` holds that byte for byte —
+  `tests/attach/receivers.vlt` and `tests/attach/instances.vlt` transpile to the same
+  Rust — and pins the grouping, the above-only rule and the two-class tie.
+  `crates/voltaic-cli/tests/run/receiver_patterns.vlt` runs it.
+
+**Deliberately not yet**, each a later part of this leaf or of the migration that deletes
+the header for ordinary classes:
+
+- associated constants (`SIDES Square = 4`) and associated types — both need a
+  declaration form with no parameter to carry the receiver;
+- an applied, generic or borrowed receiver type (`(v Vec<u8>)`, `(p Parser<'a>)`) — the
+  parser refuses it with `VLT0104`, naming the `instance` block as the way to write it
+  (`tests/ui/receiver_applied_type.vlt`);
+- a trait the file cannot read the requirements of — `Display`, `Drop`, `From` and every
+  other foreign trait — has no requirement list to attach by, so `fmt (s Square) f` is an
+  inherent method today. 32 of the corpus's `instance` headers name such a trait. Whether
+  those keep a header is a decision the plan did not take, and it is put to the owner
+  rather than guessed (#31);
+- the missing-member diagnostic (Q4), which waits for row 101's VLT03xx band (#231).

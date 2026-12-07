@@ -1,5 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 pattern : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError @ p owned
+starts_a_receiver : &Parser -> bool @ p shared
+names_a_type : &TokenKind -> bool @ kind shared
+receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError> ! fail ParseError + panic @ p shared, start owned
 pattern_alt : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError @ p shared
 pattern_app : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + panic @ p owned
 pattern_series : &mut Parser -> &TokenKind -> Result<Vec<Pattern>, ParseError> ! fail ParseError @ p shared, close shared

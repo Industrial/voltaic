@@ -1,0 +1,161 @@
+import crate::visit::Pass
+import voltaic_ast::{ClassDecl, ClassMember, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr}
+
+export data Rename {
+  export binder String,
+  export shadowed Vec<Span>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+data Attached {
+  at usize,
+  class_name Option<String>,
+  target String,
+}
+
+export attach : &mut Program -> ()
+attach program =
+  attach_items $ &mut program.items
+  ()
+
+attach_items : &mut Vec<Item> -> ()
+attach_items items =
+  taken = std::mem::take items
+  mut classes : Vec<(String, Vec<String>)> = Vec::new ()
+  mut blocks : Vec<Attached> = Vec::new ()
+  for item in taken
+    case item of
+      Item::Fn f ->
+        mut decl = f
+        Some found = receiver_of (&decl) else
+          items.push (Item::Fn decl)
+          continue
+        as_member (&mut decl) found.0
+        class_name = attaching_class (classes.as_slice ()) (&decl.name.text)
+        target = found.1
+        held = blocks.iter ().find (\b -> b.class_name == class_name && b.target == target.text)
+        if held is Some block && &mut items[block.at] is Item::Instance existing
+          existing.span := (existing.span.0, decl.span.1)
+          existing.members.push (ClassMember::Method decl)
+          continue
+        blocks.push (Attached {
+          at = items.len (),
+          class_name = class_name.clone (),
+          target = target.text.clone (),
+        })
+        items.push (Item::Instance (instance_of class_name target decl))
+      Item::Class c ->
+        classes.push (requirement_names $ &c)
+        items.push (Item::Class c)
+      Item::Module m ->
+        mut inner = m
+        if &mut inner.items is Some nested
+          attach_items nested
+        items.push (Item::Module inner)
+      other ->
+        items.push other
+  ()
+
+export receiver_of : &FnDecl -> Option<(usize, TypeExpr)>
+receiver_of f =
+  first = f.clauses.first ()?
+  for entry in first.patterns.iter ().enumerate ()
+    if entry.1 is Pattern::Receiver { ty, .. }
+      return Some (entry.0, ty.clone ())
+  None
+
+requirement_names : &ClassDecl -> (String, Vec<String>)
+requirement_names c =
+  mut names = Vec::new ()
+  if !c.params.is_empty ()
+    return (c.name.text.clone (), names)
+  for member in c.members.iter ()
+    case member of
+      ClassMember::Method f ->
+        names.push (f.name.text.clone ())
+      ClassMember::AssocConst { name, .. } ->
+        names.push (name.text.clone ())
+      ClassMember::AssocType { name, .. } ->
+        names.push (name.text.clone ())
+  (c.name.text.clone (), names)
+
+attaching_class : &[(String, Vec<String>)] -> &str -> Option<String>
+attaching_class classes member =
+  for held in classes.iter ().rev ()
+    if held.1.iter ().any (\n -> n == member)
+      return Some $ held.0.clone ()
+  None
+
+as_member : &mut FnDecl -> usize -> ()
+as_member decl at =
+  mut binders : Vec<String> = Vec::new ()
+  for clause in decl.clauses.iter_mut ()
+    Some slot = clause.patterns.get_mut at else continue
+    named = case slot of
+      Pattern::Receiver { binder, .. } ->
+        Some $ binder.clone ()
+      Pattern::Wildcard span ->
+        Some (Ident {
+          text = "self".to_string (),
+          span = *span,
+        })
+      _ ->
+        None
+    Some binder = named else continue
+    if binder.text != "self" && !binders.contains (&binder.text)
+      binders.push (binder.text.clone ())
+    *slot := Pattern::Binding (Ident {
+      text = "self".to_string (),
+      span = binder.span,
+    })
+  if decl.sig.params.get_mut at is Some param
+    param.name.text := "self".to_string ()
+  voltaic_parser::as_method $ &mut decl.sig
+  rename_receivers decl (binders.as_slice ())
+  ()
+
+rename_receivers : &mut FnDecl -> &[String] -> ()
+rename_receivers decl binders =
+  shadows = crate::specialise::bound_in_fn decl
+  for binder in binders
+    rename = Rename {
+      binder = binder.clone (),
+      shadowed = ((shadows.iter ().filter (\pair -> &pair.0 == binder)).map (\pair -> pair.1)).collect (),
+    }
+    crate::visit::rewrite_fn decl (Pass::Receiver $ &rename)
+  ()
+
+export rename_site : &mut Expr -> &Rename -> ()
+rename_site e rename =
+  if e is Expr::Ident id && id.text == rename.binder && !rename.shadowed.iter ().any (\s -> s.0 <= id.span.0 && id.span.1 <= s.1)
+    id.text := "self".to_string ()
+  ()
+
+instance_of : Option<String> -> TypeExpr -> FnDecl -> InstanceDecl
+instance_of class_name target decl =
+  span = decl.span
+  head = Ident {
+    text = target.text.clone (),
+    span = target.span,
+  }
+  InstanceDecl {
+    r#class = class_name.map (\named -> TypeApp {
+      head = Ident {
+        text = named,
+        span = target.span,
+      },
+      args = Vec::new (),
+      span = target.span,
+    }),
+    target = TypeApp {
+      head,
+      args = Vec::new (),
+      span = target.span,
+    },
+    constraints = Vec::new (),
+    r#given = None,
+    members = vec! \-> ClassMember::Method decl,
+    is_unsafe = false,
+    span,
+    leading = Vec::new (),
+  }

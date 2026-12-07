@@ -91,6 +91,7 @@ analyse_at program from =
 
 export settle_members : &mut Program -> ()
 settle_members program =
+  crate::attach::attach program
   mut known = Vec::new ()
   settle_items (&mut program.items) (&mut known)
   ()

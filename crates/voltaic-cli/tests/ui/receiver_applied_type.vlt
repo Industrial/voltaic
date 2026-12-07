@@ -1,0 +1,4 @@
+-- A receiver pattern names a type and nothing more: an applied type such as
+-- `Vec<u8>` still needs an `instance` block.
+
+first (v Vec<u8>) = v.len ()
