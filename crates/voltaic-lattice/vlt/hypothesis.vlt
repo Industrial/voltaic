@@ -352,7 +352,7 @@ operands : &Expr -> Option<Vec<&Expr>>
 operands e = case e of
   Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } ->
     Some $ Vec::new ()
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } ->
     Some ([inner.as_ref ()] : Vec<&Expr>)
   Expr::Field { recv, .. } ->
     Some ([recv.as_ref ()] : Vec<&Expr>)
@@ -433,7 +433,7 @@ touch : &Expr -> &mut Vec<String> -> bool
 touch e out = case e of
   Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } ->
     true
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Try { inner, .. } ->
+  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } ->
     touch inner out
   Expr::Field { recv, .. } ->
     touch recv out
