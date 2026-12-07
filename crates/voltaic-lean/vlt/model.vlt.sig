@@ -4,7 +4,7 @@ skipped : Model -> usize @ self shared
 model : &Program -> &str -> Model @ program shared, namespace owned
 assembled : &str -> &[String] -> &[Outcome] -> String @ namespace shared, emitted shared, outcomes shared
 candidates : &Program -> Vec<Candidate> @ program shared
-candidate : &str -> &str -> usize -> Option<usize> -> Candidate @ name shared, kind shared, item shared, member shared
+candidate : &str -> &str -> usize -> Option<usize> -> Candidate @ name shared, kind owned, item owned, member owned
 member_name : &InstanceDecl -> &ClassMember -> String @ decl shared, member shared
 every_method : &Program -> Vec<(String, String)> @ program shared
 attempt : &Program -> &Candidate -> &Scope -> Result<Definition, String> ! fail String @ program shared, candidate owned, scope owned

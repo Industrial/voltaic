@@ -202,6 +202,56 @@ fn a_use_inside_a_statement_raises_the_receiver() {
   );
 }
 
+/// A record literal's fields demand what the same uses demand anywhere else
+/// (Industrial/voltaic#214).
+///
+/// `infer_mode` walked a field only when it had a written value, so a pun —
+/// `Named { label }`, parsed as a field with no value — demanded nothing, and
+/// `punned`'s `label` inferred `shared` where `written`'s inferred `owned`. And
+/// `collect_calls` had no `Expr::Record` arm, so `self.bump ()` inside a field
+/// never raised the caller's receiver: `in_record` was emitted with `&self` and
+/// rustc rejected it as E0596, while the tuple twin `in_tuple` was right.
+/// `only_read` is the control: a record that only reads the receiver leaves it
+/// shared.
+#[test]
+fn a_record_literal_walks_every_field() {
+  let report = report_of("crates/voltaic-lattice/tests/modes/record_fields.vlt");
+  let mode = |definition: &str, binder: &str| {
+    report
+      .find(definition)
+      .unwrap_or_else(|| panic!("{definition} should be inferred"))
+      .modes
+      .iter()
+      .find(|(n, _)| n == binder)
+      .map(|(_, m)| *m)
+  };
+  assert_eq!(
+    mode("written", "label"),
+    Some(Mode::Owned),
+    "a variable moved into a written field is owned"
+  );
+  assert_eq!(
+    mode("punned", "label"),
+    mode("written", "label"),
+    "a punned field `{{ label }}` must demand what `{{ label = label }}` does"
+  );
+  assert_eq!(
+    mode("in_tuple", "self"),
+    Some(Mode::Unique),
+    "the tuple twin calls the `&mut self` member `bump`"
+  );
+  assert_eq!(
+    mode("in_record", "self"),
+    mode("in_tuple", "self"),
+    "a call inside a record field must raise the receiver as it does inside a tuple"
+  );
+  assert_eq!(
+    mode("only_read", "self"),
+    Some(Mode::Shared),
+    "a record literal that only reads the receiver leaves it shared"
+  );
+}
+
 #[test]
 fn the_lattice_is_a_three_element_chain() {
   assert!(Mode::Shared < Mode::Unique && Mode::Unique < Mode::Owned);

@@ -5,7 +5,7 @@ severity_of : &RustcMessage -> voltaic_diag::Severity @ message shared
 remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic> ! none @ message owned, map shared, vlt_path shared, vlt_source shared
 parsed_map : SourceMap ! panic
 map_of : SourceMap
-message_at : usize -> usize -> RustcMessage @ line shared, col shared
+message_at : usize -> usize -> RustcMessage @ line owned, col owned
 run : &RustcMessage -> Diagnostic @ m owned
 char_offset : &str -> usize -> usize -> Option<usize> ! none @ source shared, line shared, col shared
 generated_offset : &str -> usize -> usize -> usize ! none @ source owned, line owned, col owned

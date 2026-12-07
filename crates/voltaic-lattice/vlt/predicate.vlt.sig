@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-literal : i64 -> Term @ constant shared
+literal : i64 -> Term @ constant owned
 variable : &str -> Term @ name shared
 length_of : &str -> Term @ name shared
 is_constant : Term -> bool @ self shared
@@ -12,7 +12,7 @@ label : Comparison -> &str @ self shared
 negated : Comparison -> Comparison @ self shared
 always : Predicate
 never : Predicate
-compare : Term -> Comparison -> Term -> Predicate @ left shared, op shared, right shared
+compare : Term -> Comparison -> Term -> Predicate @ left owned, op owned, right owned
 negated : Predicate -> Predicate @ self shared
 mentions : Predicate -> Vec<String> @ self shared
 collect_mentions : &mut Vec<String> -> Predicate -> () @ out shared, self shared

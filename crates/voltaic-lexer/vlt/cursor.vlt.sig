@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : &str -> Cursor @ src shared
+new : &str -> Cursor @ src owned
 pos : Cursor -> usize @ self shared
 is_eof : Cursor -> bool @ self shared
 peek : Cursor -> Option<char> ! none @ self shared

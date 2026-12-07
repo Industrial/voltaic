@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-monomorphic : Ty -> Scheme @ body shared
+monomorphic : Ty -> Scheme @ body owned
 is_polymorphic : Scheme -> bool @ self shared
 arity : Scheme -> usize @ self shared
 generalise : &Ty -> &[Variable] -> Scheme @ t shared, bound_outside shared
