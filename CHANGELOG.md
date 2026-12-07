@@ -19,7 +19,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   class declared above it that requires the name, or to the type's inherent
   impl, and emits exactly what the `instance` block would. Associated
   constants and types, applied or borrowed receiver types (`VLT0104`) and
-  foreign traits still need the block (doc 96 §10.9).
+  foreign traits still need the block (doc 96 §10.9). A type that gets some
+  of a class's members this way and not all of them is `VLT0310`, naming the
+  missing ones (doc 96 §10.10).
 
 ### Removed
 

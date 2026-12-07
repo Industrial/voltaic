@@ -305,8 +305,8 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | Leaf | Status |
 |---|---|
 | 1 — `class` as a requirement list | `done`, as far as *reading* one goes; the surface is row 99's |
-| 2 — receiver patterns | **in progress** — `(s Square)` on a method's equation, class and inherent, byte-identical to the header (§10.9); associated constants and types, applied and borrowed receiver types, the missing-member diagnostic and the corpus migration remain |
-| 3 — satisfaction | the **predicate** is `done`; its caller is leaf 2's missing-member diagnostic (#31 Q4) — §10.6 |
+| 2 — receiver patterns | **in progress** — `(s Square)` on a method's equation, class and inherent, byte-identical to the header (§10.9); the missing-member diagnostic `VLT0310` (§10.10); associated constants and types, applied and borrowed receiver types and the corpus migration remain (#31 Q6–Q8) |
+| 3 — satisfaction | `done` 2026-12-07: the predicate's caller is leaf 2's `VLT0310`, which closes §5.5 for a receiver-attached implementation (§10.10) |
 | 4 — class constraints as receiver patterns | outstanding; built in generation 2 (#31 Q1 superseded), with `deriving template`'s removal (Q3) |
 | 5 — remove `class_heads` from the parser | same-file half `done` (#187, §10.8): `class_heads` is gone and the driver lends the class requirement's signature; the cross-file half (§5.2, requirements in `.vlt.sig`) outstanding, published under #33 (#31 Q5) — §10.5 |
 | 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
@@ -469,5 +469,30 @@ the header for ordinary classes:
   other foreign trait — has no requirement list to attach by, so `fmt (s Square) f` is an
   inherent method today. 32 of the corpus's `instance` headers name such a trait. Whether
   those keep a header is a decision the plan did not take, and it is put to the owner
-  rather than guessed (#31);
-- the missing-member diagnostic (Q4), which waits for row 101's VLT03xx band (#231).
+  rather than guessed (#31 Q6–Q9).
+
+### 10.10 The missing-member diagnostic is `VLT0310`, and leaf 3's predicate has its caller
+
+Done at #31 (2026-12-07), owner decision Q4: the diagnostic is leaf 2's, with a code from
+row 101's bands, which #231 admitted. It is `VLT0310`, in `03xx`, name resolution.
+
+When `attach` puts a receiver equation into a class's block, the driver then asks
+`Declarations::missing` which of the class's requirements the type lacks, and refuses the
+program with the list: *"`Square` is missing `scaled`, which `Shape` requires"*
+(`crates/voltaic-cli/tests/ui/missing_member.vlt`). A block written with an `instance`
+header is not checked: rustc's E0046 already names the same members there, and Q4 is
+explicit that the diagnostic earns its place only where the header is gone.
+
+That makes `missing` the predicate's caller, and it needed two corrections to be one:
+
+- **A requirement with a default is not missing.** `Requirement` gained `defaulted` — a
+  method with a default equation, a constant with a value — and `satisfies` is now
+  *the class requires something, and nothing without a default is missing*. Before this,
+  a class's default method counted against every type that did not restate it.
+- **An associated constant is a member.** `collect` recorded an instance's methods and not
+  its constants, so `instance Shape Square` with `const SIDES : u32 = 4` still lacked
+  `SIDES`. It is recorded now as `MemberKind::Constant`, which the sidecar does not
+  publish (a constant is not reached through `.`).
+
+`crates/voltaic-lattice/tests/declarations.rs`'s `a_defaulted_requirement_is_never_missing`
+pins both.

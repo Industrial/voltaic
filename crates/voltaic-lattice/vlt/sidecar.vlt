@@ -120,6 +120,8 @@ of_report found outcome =
     })
   mut members : Vec<Member> = Vec::new ()
   for m in found.known.members.iter ()
+    if m.kind == crate::declarations::MemberKind::Constant
+      continue
     row = Member {
       owner = m.owner.clone (),
       name = m.name.clone (),

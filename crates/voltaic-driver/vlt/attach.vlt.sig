@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> () @ program shared
-attach_items : &mut Vec<Item> -> () @ items shared
+attach : &mut Program -> Vec<Attached> @ program shared
+attach_items : &mut Vec<Item> -> Vec<Attached> @ items shared
 receiver_of : &FnDecl -> Option<(usize, TypeExpr)> ! none @ f shared
 requirement_names : &ClassDecl -> (String, Vec<String>) @ c shared
 attaching_class : &[(String, Vec<String>)] -> &str -> Option<String> ! none @ classes shared, member shared
@@ -13,3 +13,4 @@ Rename.shadowed field
 Attached.at field
 Attached.class_name field
 Attached.target field
+Attached.span field

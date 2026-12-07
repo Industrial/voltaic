@@ -7,18 +7,18 @@ export data Rename {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-data Attached {
+export data Attached {
   at usize,
-  class_name Option<String>,
-  target String,
+  export class_name Option<String>,
+  export target String,
+  export span Span,
 }
+  deriving (Debug, Clone, PartialEq, Eq)
 
-export attach : &mut Program -> ()
-attach program =
-  attach_items $ &mut program.items
-  ()
+export attach : &mut Program -> Vec<Attached>
+attach program = attach_items $ &mut program.items
 
-attach_items : &mut Vec<Item> -> ()
+attach_items : &mut Vec<Item> -> Vec<Attached>
 attach_items items =
   taken = std::mem::take items
   mut classes : Vec<(String, Vec<String>)> = Vec::new ()
@@ -27,7 +27,7 @@ attach_items items =
     case item of
       Item::Fn f ->
         mut decl = f
-        Some found = receiver_of (&decl) else
+        Some found = receiver_of $ &decl else
           items.push (Item::Fn decl)
           continue
         as_member (&mut decl) found.0
@@ -42,19 +42,20 @@ attach_items items =
           at = items.len (),
           class_name = class_name.clone (),
           target = target.text.clone (),
+          span = decl.span,
         })
-        items.push (Item::Instance (instance_of class_name target decl))
+        items.push (Item::Instance $ instance_of class_name target decl)
       Item::Class c ->
         classes.push (requirement_names $ &c)
         items.push (Item::Class c)
       Item::Module m ->
         mut inner = m
         if &mut inner.items is Some nested
-          attach_items nested
+          _ = attach_items nested
         items.push (Item::Module inner)
       other ->
         items.push other
-  ()
+  blocks
 
 export receiver_of : &FnDecl -> Option<(usize, TypeExpr)>
 receiver_of f =
