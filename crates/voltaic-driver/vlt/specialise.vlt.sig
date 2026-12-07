@@ -19,29 +19,17 @@ pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ or
 bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ oracle shared, id shared, args shared, span owned, self shared
 lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span owned, self shared
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
-specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut depth + mut end + mut f + mut first + mut grown + mut i + mut written @ program shared, store shared, outcome shared, published shared, oracles shared
+specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut depth + mut f + mut first + mut grown + mut i + mut written @ program shared, store shared, outcome shared, published shared, oracles shared
 bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt> ! mut at + mut depth + mut i @ m shared, f shared, at owned
 row : Expr -> Span -> Stmt @ expr owned, at owned
 oracles_for : &Template -> &[String] -> &[Oracle] -> Option<Vec<&Oracle>> ! none @ template shared, constructors shared, oracles shared
 instance_clash : &Template -> &[&Oracle] -> Option<String> ! none @ template shared, chosen shared
-collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> ! mut at @ spelled shared, program shared
+collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> ! none + mut at + mut depth + mut i @ spelled shared, program shared
 names_a_function : &Program -> &str -> bool @ program shared, name shared
 rooted : Pair -> usize -> Pair @ pair shared, root owned
 ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
-ordinary : &mut Program -> &[String] -> &Rewrites -> () ! none + mut ? + mut end @ program shared, kinded shared, plan shared
-specialise_item : &mut Item -> &Rewrites -> () ! none + mut ? + mut end @ item shared, plan shared
-bound_in : &mut Item -> Vec<(String, Span)> ! mut end @ item shared
-bound_in_fn : &mut FnDecl -> Vec<(String, Span)> ! mut end @ f shared
-bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> () ! mut end @ f shared, names shared
-clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> () ! mut end @ f shared, names shared
-scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> () @ found shared, within owned, names shared
-introduced : &Expr -> Vec<String> @ e shared
-block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> () @ body shared, names shared
-extent : &Block -> Span @ body shared
-row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> () @ row shared, names shared
-condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> () @ condition shared, body shared, names shared
-owned_blocks : &Expr -> Vec<&Block> @ e shared
-bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> () ! mut end @ e shared, names shared
+ordinary : &mut Program -> &[String] -> &Rewrites -> () ! none + mut ? @ program shared, kinded shared, plan shared
+specialise_item : &mut Item -> &Rewrites -> () ! none + mut ? @ item shared, plan shared
 mark_tail : &mut FnDecl -> &Rewrites -> () ! none + mut ? @ f shared, plan shared
 mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! none + mut ? @ clause shared, head shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
@@ -53,6 +41,8 @@ ground_name : &Instantiation -> Option<String> ! none @ site shared
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)> ! none + mut f @ pristine shared, template shared, copy shared, published shared
 encloses : Span -> Span -> bool @ outer shared, inner shared
 copied : &Template -> &[&Oracle] -> FnDecl ! none + mut at + mut copy + mut depth + mut i + mut written @ template shared, chosen shared
+spelled : &str -> &str -> &Oracle -> String ! none + mut at + mut depth + mut i @ text owned, variable owned, oracle shared
+applied_trait : &str -> &str -> &str -> String ! mut at + mut depth + mut i @ text shared, variable shared, opening shared
 place : &mut Program -> Vec<(String, FnDecl)> -> () ! mut copy + mut first @ program shared, copies shared
 copy_name : &str -> &[String] -> String @ name shared, constructors shared
 snake : &str -> String @ text shared

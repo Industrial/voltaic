@@ -6,6 +6,8 @@ read : &TypeExpr -> Ty ! none + mut built + mut depth + mut index + mut start @ 
 read_under : &TypeExpr -> &[(String, Variable)] -> Ty ! none + mut built + mut depth + mut index + mut start @ written shared, constructors owned
 from_text : &str -> Ty ! none + mut built + mut depth + mut index + mut start @ text shared
 from_text_under : &str -> &[(String, Variable)] -> Ty ! none + mut built + mut depth + mut index + mut start @ text shared, constructors owned
+associated : &str -> Option<(&str, &str)> ! none + mut depth + mut index @ body shared
+impl_bound : &str -> Option<(&str, &str)> ! none @ name shared
 closure_arguments : &str -> Option<&str> ! none + mut depth @ text shared
 balanced : &str -> bool ! mut depth @ text shared
 without_lifetime : &str -> &str @ text owned
