@@ -286,7 +286,7 @@ negated condition = case condition.operands.as_slice () of
 
 export(crate) loop_head : &Block -> Option<(Condition, &[Stmt])>
 loop_head body =
-  split = (body.stmts.split_first ())?
+  split = body.stmts.split_first ()?
   first = split.0
   if !first.leading.is_empty () || first.trailing.is_some ()
     return None
