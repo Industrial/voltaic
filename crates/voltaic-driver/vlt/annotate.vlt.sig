@@ -10,7 +10,10 @@ methods_of : &mut Item -> Vec<&mut FnDecl> @ item shared
 written_for : &str -> voltaic_ast::Span -> &[Filled] -> Option<Ty> ! none @ name shared, span shared, filled shared
 modes_for : &str -> voltaic_ast::Span -> &[Filled] -> Vec<(String, Mode)> @ name shared, span shared, filled shared
 receiver_mode : &[(String, Mode)] -> Mode @ modes shared
-fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool ! mut f @ f unique, whole shared, modes shared
+fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool ! mut f + mut reaching + mut written @ f unique, whole shared, modes shared
+name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> () ! mut reaching + mut written @ f shared, modes shared
+escapes : &str -> &[(String, Mode)] -> bool @ binder shared, modes shared
+lifetime_named : &str -> String @ text shared
 spine_of : &Ty -> usize -> Option<(Vec<String>, String)> ! none @ whole shared, arity shared
 arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ held shared
 refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source shared, open shared
