@@ -120,6 +120,27 @@ fn gaps(root: &Path) -> Vec<(String, String)> {
   out
 }
 
+/// The capabilities the language server advertises, read from the
+/// `*_provider` fields `crates/voltaic-lsp/vlt/capabilities.vlt` sets.
+///
+/// #36 Q3: doc 35–40 is frozen and says the server has no hover and no
+/// go-to-definition. The correction lives in `STATUS.md`, and this list is what
+/// keeps it a measurement: a capability added or removed changes the generated
+/// document, so the correction cannot go stale the way the plan did.
+fn lsp_providers(root: &Path) -> Vec<String> {
+  let text = std::fs::read_to_string(root.join("crates/voltaic-lsp/vlt/capabilities.vlt"))
+    .expect("should read capabilities.vlt");
+  let mut out: Vec<String> = text
+    .lines()
+    .filter(|line| line.starts_with("    ") && !line.starts_with("     "))
+    .filter_map(|line| line.trim().split_once(" = Some"))
+    .filter_map(|(field, _)| field.strip_suffix("_provider"))
+    .map(str::to_owned)
+    .collect();
+  out.sort();
+  out
+}
+
 /// Crates per generation, from `seed/GENERATION`, and which generations still
 /// have a blob in `seed/`.
 ///
@@ -342,8 +363,11 @@ fn render(root: &Path) -> String {
      A generation with no seed has been **retired**, which row 102 §3.1 permits \
      only once no crate names it and `fixpoint` is green on its successor from \
      two clean clones. `g1` is in that state; its name survives because \
-     `SEED.md` records g2's `built by: g1`, and that is how this blob came to \
-     be rather than where a file is."
+     `SEED.md`'s chain of `previous blob` links ends at the g2 blob g1 built, \
+     and that is how this blob came to be rather than where a file is. A g2 \
+     blob refreshed from the g2 tree is legal when the previous blob builds the \
+     tree that builds it and `fixpoint` is green on a clean clone (owner \
+     decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 Q1)."
   );
 
   out.push_str("\n---\n\n## Corpora\n\n| Corpus | Files | What it asserts |\n|---|---:|---|\n");
@@ -394,6 +418,26 @@ fn render(root: &Path) -> String {
     "\nFull grading, with the nearest working alternative for each: \
      `docs/GRAMMAR.md`. Deliberate refusals are a different thing and live in \
      `docs/DECLINED.md`.\n",
+  );
+
+  out.push_str(
+    "\n---\n\n## Corrections to frozen documents\n\n\
+     Docs 01–85 are generation 1's record and are not edited (doc 04 rule 3, row 104 \
+     leaf 7). Where one states something the tree now contradicts, the correction is \
+     dated here instead, and its evidence is measured like every number above.\n\n\
+     | Document | Corrected | What the tree says instead |\n|---|---|---|\n",
+  );
+  let providers = lsp_providers(root);
+  let listed: Vec<String> = providers.iter().map(|p| format!("`{p}`")).collect();
+  let _ = writeln!(
+    out,
+    "| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and \
+     decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, \
+     and name `capabilities_are_exactly_the_four_implemented`. \
+     `crates/voltaic-lsp/vlt/capabilities.vlt` advertises {} providers beside text sync: {}, \
+     and `crates/voltaic-lsp/tests/session.rs` asserts the set |",
+    providers.len(),
+    listed.join(", ")
   );
 
   out.push_str(

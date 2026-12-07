@@ -293,21 +293,68 @@ fn building_a_sdx_file_prints_the_deprecation_note() {
   assert!(!String::from_utf8_lossy(&out.stderr).contains("deprecated"));
 }
 
-/// Pass 2 is registered, not built (doc 101 §4 leaf 7): the flag says so
-/// rather than being an unknown flag or silently running pass 1.
+/// Pass 2 (doc 101 leaf 7): a signature line is deleted only when the
+/// generated Rust is byte-identical without it, and the run reports how many
+/// were load-bearing. `simplify.vlt` has one that inference reproduces exactly
+/// (`depth`, whose `export` moves to the equation) and three it does not.
 #[test]
-fn simplify_is_registered_as_planned() {
-  let dir = scratch("simplify", &[("pipeline.vlt", "pipeline.vlt")]);
-  let out = voltaic(&["migrate", "--simplify", "pipeline.vlt"], &dir);
-  assert!(!out.status.success());
-  let stderr = String::from_utf8_lossy(&out.stderr);
-  assert!(
-    stderr.contains("not implemented yet") && stderr.contains("leaf 7"),
-    "{stderr}"
-  );
+fn simplify_deletes_only_the_signatures_inference_reproduces() {
+  let dir = scratch("simplify", &[("simplify.vlt", "simplify.vlt")]);
+  let out = voltaic(&["migrate", "--simplify", "simplify.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
-    read(&dir.join("pipeline.vlt")),
-    read(&fixture("pipeline.vlt"))
+    read(&dir.join("simplify.vlt")),
+    read(&fixture("simplify.simplified.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("4 signature lines: 1 deleted, 3 load-bearing (75%)"),
+    "{}",
+    stdout(&out)
+  );
+}
+
+#[test]
+fn a_simplify_dry_run_reports_and_writes_nothing() {
+  let dir = scratch("simplify-dry", &[("simplify.vlt", "simplify.vlt")]);
+  let out = voltaic(
+    &["migrate", "--simplify", "--dry-run", "simplify.vlt"],
+    &dir,
+  );
+  assert!(out.status.success());
+  assert!(stdout(&out).contains("1 deleted"), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("simplify.vlt")),
+    read(&fixture("simplify.vlt"))
+  );
+}
+
+/// Leaf 4's *mark*: a `review` file is written, and the checklist names each
+/// construct a person still has to read, so "every review file read by a
+/// human" (criterion 4) can be ticked off rather than remembered.
+#[test]
+fn review_writes_a_checklist_of_what_a_person_must_read() {
+  let dir = scratch(
+    "review",
+    &[
+      ("retired.vlt", "retired.vlt"),
+      ("retired.vrs", "retired.vrs"),
+    ],
+  );
+  let out = voltaic(
+    &[
+      "migrate",
+      "--dry-run",
+      "--review",
+      "REVIEW.md",
+      "retired.vlt",
+    ],
+    &dir,
+  );
+  assert!(out.status.success(), "{}", stdout(&out));
+  let listed = read(&dir.join("REVIEW.md"));
+  assert!(
+    listed.contains("- [ ] retired.vlt:") && listed.contains("review: a `while` loop"),
+    "{listed}"
   );
 }
 
