@@ -177,7 +177,7 @@ fn an_unformatted_file_is_refused_with_the_fix() {
   );
 }
 
-/// Row 99 wave 2's deletions, `otherwise`, `guard`, `until`, `while`, `if` and
+/// Row 99 wave 2's deletions, `otherwise`, `guard`, `until`, `while`, `for`, `if` and
 /// `case`/`of`. The tree rejects them, so the original side of the gate is the recorded
 /// Rust beside the file (owner decision Q1 on #35), and `respell` carries each to
 /// its replacement before the file is parsed.

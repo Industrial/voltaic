@@ -1230,6 +1230,11 @@ lines, and a `case` the pass leaves (arms not at +2, an arm it cannot split, a l
 arm, a typed arm with a guard) make the file `manual` with the line and reason
 (`docs/MIGRATION.md` §6.5, §6.6). Before this, each reached the parser and was
 refused as unreadable, which was safe and said less.
+
+### 10.23 `for`: a cursor and a loop, gated against the recorded Rust
+
+`for p in e` (#287, row 99 wave 2) is respelled on the token stream to `mut it = e.into_iter ()` over a `loop` whose first statement is `Some p = it.next () else break`, which #287's fold returns to the same Rust `for`. The expression is parenthesised unless it is a plain path or a chain of empty method calls; a nested loop numbers its cursor `it1`, `it2`. `retired.vlt`'s `tally` (two nested loops) is gated against `retired.vrs`: byte-identical. A `for` whose head spans lines is left for the parser's `VLT0118`. With this, every deletion row 99 merged for 2.0.0 has its transform; the rest of plan 99's waves move to Voltaic 3.
+
 ### 10.20 Leaf 7, pass 2, and leaf 4's mark
 
 2026-12-07. **Pass 2** is `voltaic migrate --simplify`
@@ -1293,8 +1298,8 @@ the migration it gated (§10.15).*
 What is left:
 
 - **Leaf 2's other transforms** land with row 99's deletions as they merge. The
-  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until`, `while`,
-  `if`, `case`/`of` — have theirs (§10.10, §10.17, §10.19, §10.21, §10.22), composition
+  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until`, `while`, `for`,
+  `if`, `case`/`of` — have theirs (§10.10, §10.17, §10.19, §10.21, §10.22, §10.23), composition
   and the one-arm `case` are `manual` (§10.18, §10.22), and
   wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
