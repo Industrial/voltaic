@@ -42,25 +42,24 @@ class Debug => Tally
   -- full of methods was ported.
   label : &self -> String
 
-instance Tally Counter
-  current : &self -> u32
-  current self = self.value
-  bump : &mut self -> ()
-  bump self =
-    self.value += 1
-    ()
-  total : self -> u32
-  total self = self.value
-  plus : &self -> u32 -> u32
-  plus self n = self.value + n
-  minus : u32 -> &self -> u32
-  minus n self = self.value - n
-  start : u32 -> Self
-  start n = Counter {
-    value = n,
-  }
-  label : &self -> String
-  label self = self.value.to_string ()
+current : &self -> u32
+current (self Counter) = self.value
+bump : &mut self -> ()
+bump (self Counter) =
+  self.value += 1
+  ()
+total : self -> u32
+total (self Counter) = self.value
+plus : &self -> u32 -> u32
+plus (self Counter) n = self.value + n
+minus : u32 -> &self -> u32
+minus n (self Counter) = self.value - n
+Counter::start : u32 -> Self
+Counter::start n = Counter {
+  value = n,
+}
+label : &self -> String
+label (self Counter) = self.value.to_string ()
 
 -- A class with a parameter of its own, which is `trait From<T>`'s shape and
 -- was unreachable until plan 67: the one slot a class head had was spent on

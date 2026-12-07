@@ -4,6 +4,5 @@ data Square {
   side f64,
 }
 
-instance Shape Square
-  area self = self.side * self.side
-  describe self = "a square"
+area (self Square) = self.side * self.side
+describe (self Square) = "a square"

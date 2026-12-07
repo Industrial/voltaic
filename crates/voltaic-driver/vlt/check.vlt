@@ -9,10 +9,10 @@ export check : &Path -> &str -> Result<CheckOutcome, String>
 check path source =
   vlt_path = path.display ().to_string ()
 
-  mut program = case voltaic_parser::parse_source source of
-    Ok parsed ->
+  mut program =
+    | voltaic_parser::parse_source source is Ok parsed =
       parsed
-    Err failure ->
+    | voltaic_parser::parse_source source is Err failure =
       return Ok (CheckOutcome {
         diagnostics = diagnose path source (&failure),
         failed = true,
@@ -65,18 +65,17 @@ export data CheckOutcome {
 
 export(crate) data ScratchDir PathBuf
 
-instance ScratchDir
-  export(crate) new : &str -> Result<Self, String>
-  new tag =
-    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
-    pid = std::process::id ()
-    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
-    shown = dir.display ().to_string ()
-    ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
-    Ok $ ScratchDir dir
+export(crate) ScratchDir::new : &str -> Result<Self, String>
+ScratchDir::new tag =
+  n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
+  pid = std::process::id ()
+  dir = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
+  shown = dir.display ().to_string ()
+  ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
+  Ok $ ScratchDir dir
 
-  export(crate) path : &self -> &Path
-  path self = &self.0
+export(crate) path : &self -> &Path
+path (self ScratchDir) = &self.0
 
 instance Drop ScratchDir
   drop : &mut self -> ()
@@ -102,31 +101,30 @@ export(crate) static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::
 export diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic>
 diagnose path source failure =
   shown = path.display ().to_string ()
-  case failure of
-    ParseFailure::Lex e ->
-      vec! \-> Diagnostic {
-        code = e.code.into (),
-        severity = voltaic_diag::Severity::Error,
-        message = e.message.clone (),
-        span = e.span,
-        related = Vec::new (),
-        notes = Vec::new (),
-        help = e.help.clone (),
-        path = shown,
-        source = source.to_string (),
-      }
-    ParseFailure::Parse problems ->
-      (problems.iter ().map (\e -> Diagnostic {
-        code = e.code.into (),
-        severity = voltaic_diag::Severity::Error,
-        message = e.message.clone (),
-        span = e.span,
-        related = Vec::new (),
-        notes = Vec::new (),
-        help = e.help.clone (),
-        path = shown.clone (),
-        source = source.to_string (),
-      })).collect ()
+  | failure is ParseFailure::Lex e =
+    vec! \-> Diagnostic {
+      code = e.code.into (),
+      severity = voltaic_diag::Severity::Error,
+      message = e.message.clone (),
+      span = e.span,
+      related = Vec::new (),
+      notes = Vec::new (),
+      help = e.help.clone (),
+      path = shown,
+      source = source.to_string (),
+    }
+  | failure is ParseFailure::Parse problems =
+    (problems.iter ().map (\e -> Diagnostic {
+      code = e.code.into (),
+      severity = voltaic_diag::Severity::Error,
+      message = e.message.clone (),
+      span = e.span,
+      related = Vec::new (),
+      notes = Vec::new (),
+      help = e.help.clone (),
+      path = shown.clone (),
+      source = source.to_string (),
+    })).collect ()
 
 test "carries a lex errors code and help across"
   source = "main : ()\nmain =\n\tprint 1\n"

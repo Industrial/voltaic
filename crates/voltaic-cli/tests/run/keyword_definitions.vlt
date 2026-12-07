@@ -14,12 +14,10 @@ data Holder {
 class Producer
   yield : &self -> u32
 
-instance Producer Holder
-  yield self = self.ref + self.box
+yield (self Holder) = self.ref + self.box
 
-instance Holder
-  trait : &self -> u32
-  trait self = self.ref * self.enum
+trait : &self -> u32
+trait (self Holder) = self.ref * self.enum
 
 match : u32 -> u32 -> u32
 match struct await = struct * 10 + await

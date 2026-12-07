@@ -53,20 +53,19 @@ refine_in program solver cache =
   mut open = Vec::new ()
   mut table : BTreeMap<String, Refined> = BTreeMap::new ()
   for item in program.items.iter ()
-    case item of
-      Item::Fn f ->
-        | declared f (&mut open) is Some refined =
-          table.insert (f.name.text.clone ()) refined
-        ()
-      Item::Instance block ->
-        for member in block.members.iter ()
-          | member is ClassMember::Method f =
-            for clause in f.clauses.iter ()
-              for refinement in clause.refinements.iter ()
-                open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
-        ()
-      _ ->
-        ()
+    | item is Item::Fn f =
+      | declared f (&mut open) is Some refined =
+        table.insert (f.name.text.clone ()) refined
+      ()
+    | item is Item::Instance block =
+      for member in block.members.iter ()
+        | member is ClassMember::Method f =
+          for clause in f.clauses.iter ()
+            for refinement in clause.refinements.iter ()
+              open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
+      ()
+    | _ =
+      ()
   | table.is_empty () =
     return (open, queries)
   mut fresh = 0
@@ -75,10 +74,10 @@ refine_in program solver cache =
     found = RefCell::new $ Vec::new ()
     rewrite_item (&mut copy) (Pass::Uses $ &found)
     uses = found.into_inner ()
-    owner = case item of
-      Item::Fn f ->
+    owner =
+      | item is Item::Fn f =
         Some f
-      _ ->
+      | _ =
         None
     called : Vec<Span> = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
     for one in uses.iter ()
@@ -105,12 +104,12 @@ remembered_verdict solver held goal cache queries =
   queries.asked += 1
   verdict = solver.ask (&script)
   | cache is Some dir =
-    word = case &verdict of
-      Verdict::Proved ->
+    word =
+      | &verdict is Verdict::Proved =
         Some PROVED
-      Verdict::Refuted ->
+      | &verdict is Verdict::Refuted =
         Some REFUTED
-      _ ->
+      | _ =
         None
     | word is Some text && (std::fs::create_dir_all dir).is_ok () =
       _ = std::fs::write (dir.join (&key)) text
@@ -122,26 +121,25 @@ const REFUTED : &str = "refuted"
 
 export(crate) record : &mut Expr -> &RefCell<Vec<Use>> -> ()
 record e found =
-  case e of
-    Expr::Call { callee, args, span, .. } ->
-      | callee.as_ref () is Expr::Ident name =
-        found.borrow_mut ().push (Use {
-          name = name.text.clone (),
-          span = name.span,
-          args = Some $ args.clone (),
-          at = span.0,
-        })
-      ()
-    Expr::Ident name ->
+  | e is Expr::Call { callee, args, span, .. } =
+    | callee.as_ref () is Expr::Ident name =
       found.borrow_mut ().push (Use {
         name = name.text.clone (),
         span = name.span,
-        args = None,
-        at = name.span.0,
+        args = Some $ args.clone (),
+        at = span.0,
       })
-      ()
-    _ ->
-      ()
+    ()
+  | e is Expr::Ident name =
+    found.borrow_mut ().push (Use {
+      name = name.text.clone (),
+      span = name.span,
+      args = None,
+      at = name.span.0,
+    })
+    ()
+  | _ =
+    ()
   ()
 
 declared : &FnDecl -> &mut Vec<Unresolved> -> Option<Refined>
@@ -152,15 +150,14 @@ declared f open =
   for clause in f.clauses.iter ()
     arity := clause.patterns.len ()
     for refinement in clause.refinements.iter ()
-      case read_predicate $ &refinement.predicate of
-        Err refusal ->
-          open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
-        Ok predicate ->
-          | placed clause (&predicate) is Some goal =
-            written.push (predicate.to_string ())
-            goals.push goal
-          | _ =
-            open.push (outside (&f.name.text) (&predicate.to_string ()) RULE_PARAMETER refinement.span)
+      | (read_predicate $ &refinement.predicate) is Err refusal =
+        open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
+      | (read_predicate $ &refinement.predicate) is Ok predicate =
+        | placed clause (&predicate) is Some goal =
+          written.push (predicate.to_string ())
+          goals.push goal
+        | _ =
+          open.push (outside (&f.name.text) (&predicate.to_string ()) RULE_PARAMETER refinement.span)
   | goals.is_empty () =
     return None
   Some (Refined {
@@ -210,12 +207,12 @@ placed clause predicate =
   Some $ substituted predicate (&map)
 
 substituted : &Predicate -> &BTreeMap<String, Term> -> Predicate
-substituted predicate map = case predicate of
-  Predicate::Compare { left, op, right } ->
+substituted predicate map =
+  | predicate is Predicate::Compare { left, op, right } =
     Predicate::compare (rewritten left map) (*op) (rewritten right map)
-  Predicate::All every ->
+  | predicate is Predicate::All every =
     Predicate::All $ (every.iter ().map (\p -> substituted p map)).collect ()
-  Predicate::Any every ->
+  | predicate is Predicate::Any every =
     Predicate::Any $ (every.iter ().map (\p -> substituted p map)).collect ()
 
 rewritten : &Term -> &BTreeMap<String, Term> -> Term
@@ -227,28 +224,28 @@ rewritten term map =
   out
 
 path_of : &Expr -> Option<String>
-path_of e = case e of
-  Expr::Ident name ->
+path_of e =
+  | e is Expr::Ident name =
     Some $ name.text.clone ()
-  Expr::Paren { inner, .. } ->
+  | e is Expr::Paren { inner, .. } =
     path_of inner
-  Expr::Unary { op, operand, .. } | *op == UnaryOp::Ref || *op == UnaryOp::RefMut ->
+  | e is Expr::Unary { op, operand, .. } && (*op == UnaryOp::Ref || *op == UnaryOp::RefMut) =
     path_of operand
-  Expr::Field { recv, name, .. } ->
+  | e is Expr::Field { recv, name, .. } =
     root = (path_of recv)?
     Some $ format! \-> "#{root}.#{name.text}"
-  _ ->
+  | _ =
     None
 
 length_of : &Expr -> Option<i64>
-length_of e = case e of
-  Expr::Paren { inner, .. } ->
+length_of e =
+  | e is Expr::Paren { inner, .. } =
     length_of inner
-  Expr::Unary { op, operand, .. } | *op == UnaryOp::Ref ->
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Ref =
     length_of operand
-  Expr::List { items, .. } ->
+  | e is Expr::List { items, .. } =
     (i64::try_from $ items.len ()).ok ()
-  _ ->
+  | _ =
     None
 
 argument : &str -> &Expr -> usize -> usize -> Term
@@ -281,25 +278,24 @@ checked one refined owner solver fresh cache queries =
       map.insert (mention.clone ()) (argument (&mention) arg at fresh)
     wanted = substituted goal (&map)
     written = &refined.written[pair.0]
-    case remembered_verdict solver (held.as_slice ()) (&wanted) cache queries of
-      Verdict::Proved ->
-        ()
-      Verdict::Refuted ->
-        return Some (Unresolved {
-          name = refined.name.clone (),
-          shown = format! \-> "this call does not establish `#{written}`, which `#{refined.name}` requires: what is known here does not rule out `#{(wanted.negated ())}`",
-          span = one.span,
-          code = Code::RefinementUnproved,
-          related = Vec::new (),
-        })
-      Verdict::Unanswered reason or Verdict::Missing reason ->
-        return Some (Unresolved {
-          name = refined.name.clone (),
-          shown = format! \-> "the refinement `#{written}` of `#{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: #{reason}",
-          span = one.span,
-          code = Code::RefinementUnanswered,
-          related = Vec::new (),
-        })
+    | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Proved =
+      ()
+    | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Refuted =
+      return Some (Unresolved {
+        name = refined.name.clone (),
+        shown = format! \-> "this call does not establish `#{written}`, which `#{refined.name}` requires: what is known here does not rule out `#{(wanted.negated ())}`",
+        span = one.span,
+        code = Code::RefinementUnproved,
+        related = Vec::new (),
+      })
+    | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
+      return Some (Unresolved {
+        name = refined.name.clone (),
+        shown = format! \-> "the refinement `#{written}` of `#{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: #{reason}",
+        span = one.span,
+        code = Code::RefinementUnanswered,
+        related = Vec::new (),
+      })
   None
 
 unchecked : &Use -> &Refined -> Unresolved

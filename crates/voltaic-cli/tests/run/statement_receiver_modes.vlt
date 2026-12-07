@@ -10,18 +10,17 @@ data Counter {
   value u32,
 }
 
-instance Counter
-  bump self =
-    self.value += 1
-    self.value
-  twice self =
-    first = self.bump ()
-    first + self.value
-  over_three self =
-    | self.bump () > 2 =
-      true
-    | _ =
-      false
+bump (self Counter) =
+  self.value += 1
+  self.value
+twice (self Counter) =
+  first = self.bump ()
+  first + self.value
+over_three (self Counter) =
+  | self.bump () > 2 =
+    true
+  | _ =
+    false
 
 main : ()
 main =

@@ -113,12 +113,10 @@ module.exports = grammar({
 		[$.equation, $._pattern, $._expression_part],
 		[$.equation, $._pattern],
 		[$.equation],
-		[$.expression_statement],
 		[$.label, $.lifetime],
 		[$.parenthesized_pattern, $.parenthesized],
 		[$.record_pattern, $.record_literal],
 		[$.record_pattern_field, $.record_literal_field],
-		[$.section, $.parenthesized],
 		[$.signature, $._expression_part],
 		[$.signature, $._pattern, $._expression_part],
 		[$.slice_pattern, $.list],
@@ -748,7 +746,7 @@ module.exports = grammar({
 						choice($._newline, $.where_clause),
 					),
 					// A block-bearing body ends with its own `_dedent`, so there is no
-					// newline left for the equation to consume — `label age = case age of`
+					// newline left for the equation to consume — `label age =` and its rows
 					// plus its arms. Spelled as a separate branch rather than by making
 					// the newline optional: an optional significant token made this rule
 					// ambiguous with itself.
@@ -823,6 +821,13 @@ module.exports = grammar({
 				"=",
 				choice(
 					seq(field("body", $._expression), $._newline),
+					// What `case_arm` admitted before plan 99 wave 2 deleted it
+					// (#32): an inline assignment, and the three exits (#15). Each
+					// carries the `_newline` that ends the row.
+					field("body", $.assignment),
+					field("body", $.break_statement),
+					field("body", $.continue_statement),
+					field("body", $.return_statement),
 					seq($._indent, field("body", repeat1($._statement)), $._dedent),
 				),
 			),
@@ -1226,8 +1231,10 @@ module.exports = grammar({
 
 		// A value that **is** a block: it ends with its own `_dedent` and so
 		// terminates the statement holding it. Kept out of `_expression_part`
-		// for that reason — a `case` in the middle of an operand run would have
-		// no way to end, and it is not a shape the corpus has.
+		// for that reason — a block in the middle of an operand run would have
+		// no way to end, and it is not a shape the corpus has. `case … of` was
+		// the first member until plan 99 wave 2 deleted it (#32): rows on one
+		// scrutinee are its `match`, and `ladder_statement` reads them.
 		// `block_expression` is deliberately **not** here — plan 55 leaf 7.
 		// Every other member opens with a keyword, so the position it stands in
 		// is unambiguous; a bare block opens with an `_indent`, and this rule is
@@ -1241,13 +1248,7 @@ module.exports = grammar({
 		// reached only where a **value** is wanted. `binding` is that position
 		// here.
 		_block_expression: ($) =>
-			choice(
-				$.case_expression,
-				$.async_block,
-				$.unsafe_block,
-				$.try_block,
-				$.bind_block,
-			),
+			choice($.async_block, $.unsafe_block, $.try_block, $.bind_block),
 
 		// Doc 87 §5.7: §2.2's ladder, admissible wherever a value is. The shape is
 		// the equation's own — `_indent`, the ladder, `_dedent` — minus the
@@ -1262,56 +1263,6 @@ module.exports = grammar({
 		// on that branch cites.
 		ladder_expression: ($) =>
 			prec.dynamic(1, seq($._indent, $.guard_ladder, $._dedent)),
-
-		// Block-bearing, so they keep real rules: folding wants them, and so does
-		// anyone pressing expand-selection.
-		case_expression: ($) =>
-			seq(
-				"case",
-				field("scrutinee", $._expression),
-				"of",
-				$._indent,
-				// Leaf v5: an arm may carry attributes, which reach the `match`
-				// arm — `#[cfg(…)]` above an arm removes it.
-				repeat1(seq(repeat($.attribute), $.case_arm)),
-				$._dedent,
-			),
-
-		// Plan 55 leaf 3: an arm body is an expression, and an indented block is
-		// one — so `->` takes either, with no marker in front of the block.
-		//
-		// The terminator moves inside the choice because the two shapes end
-		// differently: an inline body ends on a `_newline`, and a
-		// `statement_block` ends on its own `_dedent`, which has already ended
-		// the line. That is the same pairing `expression_statement` makes, and
-		// the same reason `Parser::just_dedented` exists on the Rust side.
-		case_arm: ($) =>
-			seq(
-				field("pattern", $.pattern_run),
-				// Plan 62 leaf 3's pattern ascription — `Err e : VersionError ->`.
-				// Only an arm carries one, and `->` is what makes the end of the
-				// type unambiguous: a pattern cannot take `: T` in general without
-				// a typed binding losing its own type to it.
-				optional(seq(":", field("type", $.type_expression))),
-				optional(seq("|", field("guard", $.condition))),
-				"->",
-				choice(
-					seq(field("body", $._expression), $._newline),
-					// Criterion 3's other half: a compound assignment is a legal
-					// arm body, and plan 54's `:=` with it. `assignment` is reused
-					// rather than copied, and it carries the `_newline` that ends
-					// the arm — `_expression` holds no `assignment_operator`, so
-					// the two readings cannot compete.
-					field("body", $.assignment),
-					// #15: `None -> break`. The three exits are statements, so an
-					// inline one is admitted here the way `else_tail` admits it, and
-					// each carries the `_newline` that ends the arm.
-					field("body", $.break_statement),
-					field("body", $.continue_statement),
-					field("body", $.return_statement),
-					field("body", $.statement_block),
-				),
-			),
 
 		// Plan 55 leaf 7: an indented block **is** an expression, and `'name`
 		// labels one. `do` and `do 'label` spelled this until the leaf retired

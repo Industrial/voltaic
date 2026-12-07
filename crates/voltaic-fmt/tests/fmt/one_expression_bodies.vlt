@@ -8,11 +8,10 @@ double n =
 
 describe : u32 -> &'static str
 describe n =
-  case n of
-    0 ->
-      "none"
-    _ ->
-      "some"
+  | n is 0 =
+    "none"
+  | _ =
+    "some"
 
 noted : u32 -> u32
 noted n =

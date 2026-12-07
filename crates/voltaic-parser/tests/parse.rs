@@ -494,11 +494,11 @@ fn a_dot_statement_after_a_block_is_its_own_statement() {
     ),
     (
       "case, bound",
-      "main : ()\nmain =\n  mut out = String::new ()\n  pick = case true of\n    true -> 'a'\n    false -> 'b'\n  .push pick (&mut out)\n  ()\n",
+      "main : ()\nmain =\n  mut out = String::new ()\n  pick =\n    | true is true = 'a'\n    | true is false = 'b'\n  .push pick (&mut out)\n  ()\n",
     ),
     (
       "case, statement",
-      "main : ()\nmain =\n  mut out = String::new ()\n  case true of\n    true -> ()\n    false -> ()\n  .push 'a' (&mut out)\n  ()\n",
+      "main : ()\nmain =\n  mut out = String::new ()\n  | true is true = ()\n  | true is false = ()\n  .push 'a' (&mut out)\n  ()\n",
     ),
   ] {
     let p = prog(src);

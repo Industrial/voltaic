@@ -8,12 +8,12 @@ import voltaic_diag::{Code, Span}
 import voltaic_lexer::{Keyword, TokenKind, Trivia, TriviaKind}
 
 export(crate) can_end_a_type : &TokenKind -> bool
-can_end_a_type kind = case kind of
-  TokenKind::Ident _ or TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RParen or TokenKind::RBracket ->
+can_end_a_type kind =
+  | kind is TokenKind::Ident _ or TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RParen or TokenKind::RBracket =
     true
-  TokenKind::Kw (Keyword::SelfType) ->
+  | kind is TokenKind::Kw (Keyword::SelfType) =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) capture_type : &mut Parser -> &str -> TypeStop -> Result<TypeExpr, ParseError>
@@ -27,77 +27,77 @@ capture_type p message stop =
   mut prev_kind = TokenKind::Eof
   loop
     kind = &p.peek ().kind
-    arrow_continues = case kind of
-      TokenKind::Arrow ->
+    arrow_continues =
+      | kind is TokenKind::Arrow =
         closed_a_named_group
-      _ ->
+      | _ =
         false
     | depth == 0 && stop == TypeStop::Atom && !text.is_empty () && p.peek ().ws_before && can_end_a_type (&prev_kind) && !arrow_continues =
       break
-    at_eof = case kind of
-      TokenKind::Eof ->
+    at_eof =
+      | kind is TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
     | at_eof =
       | depth > 0 =
         return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed" "a `<`, `(`, `[` or `{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().1)
       break
-    crosses_a_line = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent ->
+    crosses_a_line =
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent =
         depth > 0
-      _ ->
+      | _ =
         false
     | crosses_a_line =
       return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed on this line" "a `<`, `(`, `[` or `{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().0)
 
     | depth == 0 =
-      ends = case kind of
-        TokenKind::Comma or TokenKind::RParen or TokenKind::Eq ->
+      ends =
+        | kind is TokenKind::Comma or TokenKind::RParen or TokenKind::Eq =
           true
-        TokenKind::RBrace or TokenKind::Or or TokenKind::Pipe ->
+        | kind is TokenKind::RBrace or TokenKind::Or or TokenKind::Pipe =
           true
-        TokenKind::Str { .. } or TokenKind::RawStr { .. } ->
+        | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } =
           true
-        TokenKind::Kw (Keyword::As) ->
+        | kind is TokenKind::Kw (Keyword::As) =
           true
-        TokenKind::Kw (Keyword::Where) ->
+        | kind is TokenKind::Kw (Keyword::Where) =
           true
-        TokenKind::Arrow ->
+        | kind is TokenKind::Arrow =
           !closed_a_named_group
-        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
           true
-        TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RBracket ->
+        | kind is TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RBracket =
           true
-        _ ->
+        | _ =
           false
       | ends =
         break
-    case kind of
-      TokenKind::LParen ->
-        | depth == 0 =
-          group_followed_a_name := prev_was_a_name
-        depth += 1
-      TokenKind::Lt or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::Gt or TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-      TokenKind::Shr ->
-        depth -= 2
-      TokenKind::Compose ->
-        depth -= 3
-      _ ->
-        ()
-    is_rparen = case kind of
-      TokenKind::RParen ->
+
+    | kind is TokenKind::LParen =
+      | depth == 0 =
+        group_followed_a_name := prev_was_a_name
+      depth += 1
+    | kind is TokenKind::Lt or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | kind is TokenKind::Gt or TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+    | kind is TokenKind::Shr =
+      depth -= 2
+    | kind is TokenKind::Compose =
+      depth -= 3
+    | _ =
+      ()
+    is_rparen =
+      | kind is TokenKind::RParen =
         true
-      _ ->
+      | _ =
         false
     closed_a_named_group := is_rparen && group_followed_a_name
-    prev_was_a_name := case kind of
-      TokenKind::Ident _ or TokenKind::Kw (Keyword::Fn) ->
+    prev_was_a_name :=
+      | kind is TokenKind::Ident _ or TokenKind::Kw (Keyword::Fn) =
         true
-      _ ->
+      | _ =
         false
     | !text.is_empty () && p.peek ().ws_before =
       text.push ' '
@@ -168,36 +168,35 @@ clause row name returns_unit p =
 
 export(crate) settle_rung : Guard -> Guard
 settle_rung rung =
-  settled = case rung.body.sole_expression () of
-    Some (Expr::Block { label = None, body, .. }) ->
+  settled =
+    | rung.body.sole_expression () is Some (Expr::Block { label = None, body, .. }) =
       lone_expression body
-    _ ->
+    | _ =
       None
-  case settled of
-    Some body ->
-      Guard {
-        body,
-        ...rung
-      }
-    None ->
-      rung
+  | settled is Some body =
+    Guard {
+      body,
+      ...rung
+    }
+  | settled is None =
+    rung
 
 export(crate) lone_expression : &Block -> Option<Block>
-lone_expression block = case block.stmts.as_slice () of
-  [only] | only.leading.is_empty () && only.trailing.is_none () && !only.expr.is_statement_form () ->
+lone_expression block =
+  | block.stmts.as_slice () is [only] && only.leading.is_empty () && only.trailing.is_none () && !only.expr.is_statement_form () =
     Some (Block {
       stmts = vec! \-> only.clone (),
       span = only.span,
     })
-  _ ->
+  | _ =
     None
 
 export(crate) settle_comment : Block -> Option<Trivia> -> (Block, Option<Trivia>)
 settle_comment block trailing =
-  moves = case block.stmts.as_slice () of
-    [only] ->
+  moves =
+    | block.stmts.as_slice () is [only] =
       trailing.is_none () && only.trailing.is_some () && only.leading.is_empty () && !only.expr.is_statement_form ()
-    _ ->
+    | _ =
       false
   | !moves =
     return (block, trailing)
@@ -232,21 +231,20 @@ signature_from spine bound span =
     row = entry.1
     binder = row.0
     ty = row.1
-    lends_its_name = case binder of
-      Pattern::Binding ident ->
+    lends_its_name =
+      | binder is Pattern::Binding ident =
         !ident.text.chars ().next ().is_some_and char::is_uppercase
-      _ ->
+      | _ =
         false
     name =
       | lends_its_name =
-        case binder of
-          Pattern::Binding ident ->
-            ident.clone ()
-          _ ->
-            Ident {
-              text = format! \-> "__vlt_a#{i}",
-              span = binder.span (),
-            }
+        | binder is Pattern::Binding ident =
+          ident.clone ()
+        | _ =
+          Ident {
+            text = format! \-> "__vlt_a#{i}",
+            span = binder.span (),
+          }
       | _ =
         Ident {
           text = format! \-> "__vlt_a#{i}",
@@ -300,10 +298,10 @@ lendable name i clauses ranges p =
   for pair in clauses.iter ().zip (ranges.iter ())
     clause = pair.0
     range = pair.1
-    binds = case clause.patterns.get i of
-      Some (Pattern::Binding ident) ->
+    binds =
+      | clause.patterns.get i is Some (Pattern::Binding ident) =
         ident.text == name
-      _ ->
+      | _ =
         false
     | !binds && p.mentions name (*range) =
       return false
@@ -315,21 +313,20 @@ signature_unsigned bound span =
   for entry in bound.iter ().enumerate ()
     i = entry.0
     binder = entry.1
-    lends_its_name = case binder of
-      Pattern::Binding ident ->
+    lends_its_name =
+      | binder is Pattern::Binding ident =
         !ident.text.chars ().next ().is_some_and char::is_uppercase
-      _ ->
+      | _ =
         false
     name =
       | lends_its_name =
-        case binder of
-          Pattern::Binding ident ->
-            ident.clone ()
-          _ ->
-            Ident {
-              text = format! \-> "__vlt_a#{i}",
-              span = binder.span (),
-            }
+        | binder is Pattern::Binding ident =
+          ident.clone ()
+        | _ =
+          Ident {
+            text = format! \-> "__vlt_a#{i}",
+            span = binder.span (),
+          }
       | _ =
         Ident {
           text = format! \-> "__vlt_a#{i}",
@@ -442,12 +439,12 @@ signature_only spine span =
   }
 
 export(crate) starts_a_field_type : &TokenKind -> bool
-starts_a_field_type kind = case kind of
-  TokenKind::Ident _ or TokenKind::Amp or TokenKind::Star or TokenKind::LParen or TokenKind::LBracket ->
+starts_a_field_type kind =
+  | kind is TokenKind::Ident _ or TokenKind::Amp or TokenKind::Star or TokenKind::LParen or TokenKind::LBracket =
     true
-  TokenKind::Kw (Keyword::SelfType or Keyword::Dyn or Keyword::Impl or Keyword::Fn) ->
+  | kind is TokenKind::Kw (Keyword::SelfType or Keyword::Dyn or Keyword::Impl or Keyword::Fn) =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) type_app : &mut Parser -> Result<TypeApp, ParseError>
@@ -527,10 +524,10 @@ type_vars types =
           | !lifetimes.contains (&named) =
             lifetimes.push named
         continue
-      is_type_word = case word.as_str () of
-        "dyn" or "impl" or "mut" or "as" or "fn" or "unsafe" or "extern" ->
+      is_type_word =
+        | word.as_str () is "dyn" or "impl" or "mut" or "as" or "fn" or "unsafe" or "extern" =
           true
-        _ ->
+        | _ =
           false
       lowercase_head = word.chars ().next ().is_some_and char::is_lowercase
       excluded = !lowercase_head || primitive_type (&word) || word == "self" || is_type_word

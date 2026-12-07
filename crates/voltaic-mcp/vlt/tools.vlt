@@ -7,10 +7,10 @@ build request =
   shown = request.path.clone ()
   source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
 
-  mut program = case voltaic_parser::parse_source $ &source of
-    Ok parsed ->
+  mut program =
+    | (voltaic_parser::parse_source $ &source) is Ok parsed =
       parsed
-    Err failure ->
+    | (voltaic_parser::parse_source $ &source) is Err failure =
       return Ok (BuildResponse {
         ok = false,
         output = None,
@@ -96,10 +96,10 @@ format request =
   shown = request.path.clone ()
   source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
 
-  program = case voltaic_parser::parse_source $ &source of
-    Ok parsed ->
+  program =
+    | (voltaic_parser::parse_source $ &source) is Ok parsed =
       parsed
-    Err failure ->
+    | (voltaic_parser::parse_source $ &source) is Err failure =
       return Ok (FormatResponse {
         ok = false,
         formatted = None,
@@ -148,26 +148,25 @@ source_map request =
   map = ((voltaic_diag::parse_map $ &source_text?).map_err (\e -> format! \-> "#{map_shown} is not a source map: #{e}"))?
 
   column = request.column.unwrap_or 1
-  case map.resolve request.line column of
-    Some at ->
-      Ok (SourceMapResponse {
-        source = Some $ map.source_path.clone (),
-        line = Some at.0,
-        column = Some at.1,
-        reason = None,
-      })
-    None ->
-      reason =
-        | request.line == 0 || request.line > map.len () =
-          "out-of-range: the .vrs has no such line"
-        | _ =
-          "synthetic: Voltaic emitted this line and no .vlt line is behind it"
-      Ok (SourceMapResponse {
-        source = Some $ map.source_path.clone (),
-        line = None,
-        column = None,
-        reason = Some $ reason.to_string (),
-      })
+  | map.resolve request.line column is Some at =
+    Ok (SourceMapResponse {
+      source = Some $ map.source_path.clone (),
+      line = Some at.0,
+      column = Some at.1,
+      reason = None,
+    })
+  | map.resolve request.line column is None =
+    reason =
+      | request.line == 0 || request.line > map.len () =
+        "out-of-range: the .vrs has no such line"
+      | _ =
+        "synthetic: Voltaic emitted this line and no .vlt line is behind it"
+    Ok (SourceMapResponse {
+      source = Some $ map.source_path.clone (),
+      line = None,
+      column = None,
+      reason = Some $ reason.to_string (),
+    })
 
 export data SourceMapRequest {
   export path String,

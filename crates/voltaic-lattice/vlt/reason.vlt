@@ -15,51 +15,50 @@ export data Reason
   | FieldValue
   deriving (Debug, Clone, Copy, PartialEq, Eq, Hash)
 
-instance Reason
-  export label : self -> &'static str
-  label self = case self of
-    ParameterUse ->
-      "a parameter is used here"
-    FieldAccess ->
-      "a field is read here"
-    CallCallee ->
-      "this is called"
-    CallArgument _ ->
-      "passed as an argument here"
-    LiteralKind ->
-      "this literal fixes the type"
-    EquationBody ->
-      "an equation's body returns this"
-    GuardCondition ->
-      "a guard must be a bool"
-    ReturnPosition ->
-      "returned from here"
-    Ascribed ->
-      "pinned by an ascription"
-    ClassRequirement ->
-      "required by a class"
-    Discharged ->
-      "an effect is discharged here"
-    ElementOf ->
-      "an element of this collection"
-    PayloadOf ->
-      "a constructor pattern binds its payload here"
-    FieldValue ->
-      "a record's field is given here"
+export label : self -> &'static str
+label (self Reason) =
+  | self is ParameterUse =
+    "a parameter is used here"
+  | self is FieldAccess =
+    "a field is read here"
+  | self is CallCallee =
+    "this is called"
+  | self is CallArgument _ =
+    "passed as an argument here"
+  | self is LiteralKind =
+    "this literal fixes the type"
+  | self is EquationBody =
+    "an equation's body returns this"
+  | self is GuardCondition =
+    "a guard must be a bool"
+  | self is ReturnPosition =
+    "returned from here"
+  | self is Ascribed =
+    "pinned by an ascription"
+  | self is ClassRequirement =
+    "required by a class"
+  | self is Discharged =
+    "an effect is discharged here"
+  | self is ElementOf =
+    "an element of this collection"
+  | self is PayloadOf =
+    "a constructor pattern binds its payload here"
+  | self is FieldValue =
+    "a record's field is given here"
 
-  export phrasing : self -> String
-  phrasing self = case self of
-    CallArgument n ->
-      format! \-> "passed as argument #{n + 1} here"
-    _ ->
-      self.label ().to_string ()
+export phrasing : self -> String
+phrasing (self Reason) =
+  | self is CallArgument n =
+    format! \-> "passed as argument #{n + 1} here"
+  | _ =
+    self.label ().to_string ()
 
-  export argument_index : self -> Option<u32>
-  argument_index self = case self of
-    CallArgument n ->
-      Some n
-    _ ->
-      None
+export argument_index : self -> Option<u32>
+argument_index (self Reason) =
+  | self is CallArgument n =
+    Some n
+  | _ =
+    None
 
 test "every reason has a label"
   reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue]

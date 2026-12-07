@@ -51,112 +51,107 @@ export data Pattern
     span Span,
   }
   deriving (Debug, Clone, PartialEq, Eq)
-instance Pattern
-  export span : &self -> Span
-  span self = case self of
-    Binding ident ->
-      ident.span
-    Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or Receiver { span, .. } ->
-      *span
-    Or alts ->
-      lo = alts.first ().map_or 0 (\a -> a.span ().0)
-      hi = alts.last ().map_or 0 (\a -> a.span ().1)
-      (lo, hi)
+export span : &self -> Span
+span (self Pattern) =
+  | self is Binding ident =
+    ident.span
+  | self is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or Receiver { span, .. } =
+    *span
+  | self is Or alts =
+    lo = alts.first ().map_or 0 (\a -> a.span ().0)
+    hi = alts.last ().map_or 0 (\a -> a.span ().1)
+    (lo, hi)
 
-  export is_irrefutable : &self -> bool
-  is_irrefutable self = case self of
-    Binding _ or Wildcard _ ->
-      true
-    _ ->
-      false
+export is_irrefutable : &self -> bool
+is_irrefutable (self Pattern) =
+  | self is Binding _ or Wildcard _ =
+    true
+  | _ =
+    false
 
-  export rust_text : &self -> String
-  rust_text self = case self of
-    Binding ident ->
-      rust_word $ &ident.text
-    Literal { text, .. } ->
-      text.clone ()
-    Wildcard _ ->
-      "_".to_string ()
-    Range { lo, hi, inclusive, .. } ->
-      marker =
-        | *inclusive =
-          "..="
-        | _ =
-          ".."
-      format! \-> "#{lo}#{marker}#{hi}"
-    Tuple { items, .. } ->
-      inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
-      | items.len () == 1 =
-        format! \-> "(#{inner},)"
+export rust_text : &self -> String
+rust_text (self Pattern) =
+  | self is Binding ident =
+    rust_word $ &ident.text
+  | self is Literal { text, .. } =
+    text.clone ()
+  | self is Wildcard _ =
+    "_".to_string ()
+  | self is Range { lo, hi, inclusive, .. } =
+    marker =
+      | *inclusive =
+        "..="
       | _ =
-        format! \-> "(#{inner})"
-    Slice { items, .. } ->
-      inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
-      format! \-> "[#{inner}]"
-    Record { path, fields, rest, .. } ->
-      mut parts : Vec<String> = (fields.iter ().map (\p -> p.rust_text ())).collect ()
-      | *rest =
-        parts.push ("..".to_string ())
-      format! \-> "#{path} { #{(.join ", " parts)} }"
-    As { name, inner, .. } ->
-      format! \-> "#{(rust_word (&name.text))} @ #{(.rust_text inner)}"
-    Rest _ ->
-      "..".to_string ()
-    NamedRest { name, .. } ->
-      format! \-> "#{(rust_word (&name.text))} @ .."
-    Apply { path, args, .. } ->
-      inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
-      format! \-> "#{path}(#{inner})"
-    Or alts ->
-      (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join " | "
-    Receiver { .. } ->
-      "self".to_string ()
+        ".."
+    format! \-> "#{lo}#{marker}#{hi}"
+  | self is Tuple { items, .. } =
+    inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
+    | items.len () == 1 =
+      format! \-> "(#{inner},)"
+    | _ =
+      format! \-> "(#{inner})"
+  | self is Slice { items, .. } =
+    inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
+    format! \-> "[#{inner}]"
+  | self is Record { path, fields, rest, .. } =
+    mut parts : Vec<String> = (fields.iter ().map (\p -> p.rust_text ())).collect ()
+    | *rest =
+      parts.push ("..".to_string ())
+    format! \-> "#{path} { #{(.join ", " parts)} }"
+  | self is As { name, inner, .. } =
+    format! \-> "#{(rust_word (&name.text))} @ #{(.rust_text inner)}"
+  | self is Rest _ =
+    "..".to_string ()
+  | self is NamedRest { name, .. } =
+    format! \-> "#{(rust_word (&name.text))} @ .."
+  | self is Apply { path, args, .. } =
+    inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
+    format! \-> "#{path}(#{inner})"
+  | self is Or alts =
+    (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join " | "
+  | self is Receiver { .. } =
+    "self".to_string ()
 
-instance Pattern
-  export binders : &self -> Vec<String>
-  binders self =
-    mut names = Vec::new ()
-    self.collect_binders (&mut names)
-    names
+export binders : &self -> Vec<String>
+binders (self Pattern) =
+  mut names = Vec::new ()
+  self.collect_binders (&mut names)
+  names
 
-  collect_binders : &self -> &mut Vec<String> -> ()
-  collect_binders self into =
-    case self of
-      Binding name or NamedRest { name, .. } or Receiver { binder = name, .. } ->
-        into.push (name.text.clone ())
-      As { name, inner, .. } ->
-        into.push (name.text.clone ())
-        inner.collect_binders into
-      Apply { args, .. } ->
-        for arg in args
-          arg.collect_binders into
-      Tuple { items, .. } or Slice { items, .. } ->
-        for item in items
-          item.collect_binders into
-      Or items ->
-        for item in items
-          item.collect_binders into
-      Record { fields, .. } ->
-        for field in fields
-          case &field.pattern of
-            Some pattern ->
-              pattern.collect_binders into
-            None ->
-              into.push (field.name.text.clone ())
-      Literal { .. } or Wildcard _ or Range { .. } or Rest _ ->
-        ()
+collect_binders : &self -> &mut Vec<String> -> ()
+collect_binders (self Pattern) into =
+  | self is Binding name or NamedRest { name, .. } or Receiver { binder = name, .. } =
+    into.push (name.text.clone ())
+  | self is As { name, inner, .. } =
+    into.push (name.text.clone ())
+    inner.collect_binders into
+  | self is Apply { args, .. } =
+    for arg in args
+      arg.collect_binders into
+  | self is Tuple { items, .. } or Slice { items, .. } =
+    for item in items
+      item.collect_binders into
+  | self is Or items =
+    for item in items
+      item.collect_binders into
+  | self is Record { fields, .. } =
+    for field in fields
+      | &field.pattern is Some pattern =
+        pattern.collect_binders into
+      | &field.pattern is None =
+        into.push (field.name.text.clone ())
+  | self is Literal { .. } or Wildcard _ or Range { .. } or Rest _ =
     ()
+  ()
 
 export data RecordPatternField {
   export name Ident,
   export pattern Option<Pattern>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
-instance RecordPatternField
-  export rust_text : &self -> String
-  rust_text self = case &self.pattern of
-    Some pattern ->
-      format! \-> "#{self.name.text}: #{(.rust_text pattern)}"
-    None ->
-      self.name.text.clone ()
+export rust_text : &self -> String
+rust_text (self RecordPatternField) =
+  | &self.pattern is Some pattern =
+    format! \-> "#{self.name.text}: #{(.rust_text pattern)}"
+  | &self.pattern is None =
+    self.name.text.clone ()

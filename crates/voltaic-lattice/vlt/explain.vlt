@@ -46,18 +46,18 @@ rendered index store source =
   out
 
 export summarise : &Obligation -> String
-summarise obligation = case obligation of
-  Obligation::Unify { left, right, .. } ->
+summarise obligation =
+  | obligation is Obligation::Unify { left, right, .. } =
     format! \-> "#{left} must equal #{right}"
-  Obligation::Member { recv, name, result, .. } ->
+  | obligation is Obligation::Member { recv, name, result, .. } =
     format! \-> "#{recv} must have `#{name}` of type #{result}"
-  Obligation::Callable { callee, args, result, .. } ->
+  | obligation is Obligation::Callable { callee, args, result, .. } =
     format! \-> "#{callee} must be callable with #{(.len args)} argument(s), returning #{result}"
-  Obligation::Payload { recv, shape, field, result, .. } ->
+  | obligation is Obligation::Payload { recv, shape, field, result, .. } =
     format! \-> "#{recv}, if it is #{shape}, must hold #{field} as #{result}"
-  Obligation::Arithmetic { lhs, rhs, result, .. } ->
+  | obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
     format! \-> "#{lhs} and #{rhs} must be one type, read through a reference for a primitive number, giving #{result}"
-  Obligation::Element { collection, element, .. } ->
+  | obligation is Obligation::Element { collection, element, .. } =
     format! \-> "a draw from #{collection} must be #{element}"
 
 test "explaining an unknown index says so rather than panicking"

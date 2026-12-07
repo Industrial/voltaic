@@ -56,50 +56,49 @@ attach_items items known =
   mut classes = known
   mut blocks : Vec<Attached> = Vec::new ()
   for item in taken
-    case item of
-      Item::Fn f ->
-        for group in split_receivers f
-          Some placed = member_of group (classes.as_slice ()) items else continue
-          place items (&mut blocks) (classes.as_slice ()) placed
-      Item::Const c | c.owner.is_some () ->
-        owner = c.owner.clone ().expect "the guard checked the owner"
-        place items (&mut blocks) (classes.as_slice ()) (Placed {
-          name = c.name.text.clone (),
-          target = target_of (&owner.text) owner.span,
-          r#given = None,
-          span = c.span,
-          member = ClassMember::AssocConst {
-            name = c.name,
-            ty = c.ty,
-            value = Some c.value,
-            visibility = c.visibility,
-            leading = c.leading,
-          },
-        })
-      Item::Type a | a.owner.is_some () ->
-        owner = a.owner.clone ().expect "the guard checked the owner"
-        place items (&mut blocks) (classes.as_slice ()) (Placed {
-          name = a.name.text.clone (),
-          target = target_of (&owner.text) owner.span,
-          r#given = None,
-          span = a.span,
-          member = ClassMember::AssocType {
-            name = a.name,
-            generics = a.generics,
-            value = Some a.ty,
-            leading = a.leading,
-          },
-        })
-      Item::Class c ->
-        classes.push (requirements_of $ &c)
-        items.push (Item::Class c)
-      Item::Module m ->
-        mut inner = m
-        | &mut inner.items is Some nested =
-          _ = attach_items nested (classes.clone ())
-        items.push (Item::Module inner)
-      other ->
-        items.push other
+    | item is Item::Fn f =
+      for group in split_receivers f
+        Some placed = member_of group (classes.as_slice ()) items else continue
+        place items (&mut blocks) (classes.as_slice ()) placed
+    | item is Item::Const c && c.owner.is_some () =
+      owner = c.owner.clone ().expect "the guard checked the owner"
+      place items (&mut blocks) (classes.as_slice ()) (Placed {
+        name = c.name.text.clone (),
+        target = target_of (&owner.text) owner.span,
+        r#given = None,
+        span = c.span,
+        member = ClassMember::AssocConst {
+          name = c.name,
+          ty = c.ty,
+          value = Some c.value,
+          visibility = c.visibility,
+          leading = c.leading,
+        },
+      })
+    | item is Item::Type a && a.owner.is_some () =
+      owner = a.owner.clone ().expect "the guard checked the owner"
+      place items (&mut blocks) (classes.as_slice ()) (Placed {
+        name = a.name.text.clone (),
+        target = target_of (&owner.text) owner.span,
+        r#given = None,
+        span = a.span,
+        member = ClassMember::AssocType {
+          name = a.name,
+          generics = a.generics,
+          value = Some a.ty,
+          leading = a.leading,
+        },
+      })
+    | item is Item::Class c =
+      classes.push (requirements_of $ &c)
+      items.push (Item::Class c)
+    | item is Item::Module m =
+      mut inner = m
+      | &mut inner.items is Some nested =
+        _ = attach_items nested (classes.clone ())
+      items.push (Item::Module inner)
+    | item is other =
+      items.push other
   for block in blocks.iter ()
     | &mut items[block.at] is Item::Instance held =
       unbind_target_vars held
@@ -237,14 +236,13 @@ requirements_of c =
   mut constants = Vec::new ()
   | c.params.is_empty () =
     for member in c.members.iter ()
-      case member of
-        ClassMember::Method f ->
-          names.push (f.name.text.clone ())
-        ClassMember::AssocConst { name, ty, .. } ->
-          names.push (name.text.clone ())
-          constants.push (name.text.clone (), ty.clone ())
-        ClassMember::AssocType { name, .. } ->
-          names.push (name.text.clone ())
+      | member is ClassMember::Method f =
+        names.push (f.name.text.clone ())
+      | member is ClassMember::AssocConst { name, ty, .. } =
+        names.push (name.text.clone ())
+        constants.push (name.text.clone (), ty.clone ())
+      | member is ClassMember::AssocType { name, .. } =
+        names.push (name.text.clone ())
   Known {
     class_name = c.name.text.clone (),
     names,
@@ -283,15 +281,15 @@ as_member decl at =
   mut binders : Vec<String> = Vec::new ()
   for clause in decl.clauses.iter_mut ()
     Some slot = clause.patterns.get_mut at else continue
-    named = case slot of
-      Pattern::Receiver { binder, .. } ->
+    named =
+      | slot is Pattern::Receiver { binder, .. } =
         Some $ binder.clone ()
-      Pattern::Wildcard span ->
+      | slot is Pattern::Wildcard span =
         Some (Ident {
           text = "self".to_string (),
           span = *span,
         })
-      _ ->
+      | _ =
         None
     Some binder = named else continue
     | binder.text != "self" && !binders.contains (&binder.text) =
@@ -402,9 +400,9 @@ rename_params : &mut FnDecl -> &Clause -> ()
 rename_params decl clause =
   for pair in clause.patterns.iter ().enumerate ()
     Some param = decl.sig.params.get_mut pair.0 else continue
-    param.name.text := case pair.1 of
-      Pattern::Binding binder or Pattern::Receiver { binder, .. } ->
+    param.name.text :=
+      | pair.1 is Pattern::Binding binder or Pattern::Receiver { binder, .. } =
         binder.text.clone ()
-      _ ->
+      | _ =
         format! \-> "__vlt_a#{pair.0}"
   ()

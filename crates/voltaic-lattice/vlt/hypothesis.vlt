@@ -9,27 +9,27 @@ hypotheses declaration at =
     for refined in clause.refinements.iter ()
       | admitted (&refined.predicate) is Some p =
         spread p (&mut held)
-    found = case &clause.body of
-      ClauseBody::Plain block ->
+    found =
+      | &clause.body is ClauseBody::Plain block =
         in_block block at (&mut held)
-      ClauseBody::Guarded rows ->
+      | &clause.body is ClauseBody::Guarded rows =
         in_rows rows at (&mut held)
     | found =
       return held
   Vec::new ()
 
 export admitted : &Expr -> Option<Predicate>
-admitted e = case e of
-  Expr::Paren { inner, .. } ->
+admitted e =
+  | e is Expr::Paren { inner, .. } =
     admitted inner
-  Expr::Unary { op, operand, .. } | *op == UnaryOp::Not ->
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Not =
     Some $ (admitted operand)? .negated ()
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::And || *op == BinaryOp::Or ->
+  | e is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::And || *op == BinaryOp::Or) =
     pair = vec! \-> (admitted lhs)? \-> (admitted rhs)?
     | *op == BinaryOp::And =
       return Some $ Predicate::All pair
     Some $ Predicate::Any pair
-  _ ->
+  | _ =
     (read e).ok ()
 
 contains : Span -> usize -> bool
@@ -39,10 +39,10 @@ holds : &Block -> usize -> bool
 holds block at = block.stmts.iter ().any (\s -> contains (s.expr.span ()) at)
 
 source_of : &ConditionOperand -> &Expr
-source_of operand = case operand of
-  ConditionOperand::Expr held ->
+source_of operand =
+  | operand is ConditionOperand::Expr held =
     held
-  ConditionOperand::Pattern { source, .. } ->
+  | operand is ConditionOperand::Pattern { source, .. } =
     source
 
 within : &Condition -> usize -> bool
@@ -65,21 +65,20 @@ after_binding e held =
   ()
 
 listed : &Expr -> Option<i64>
-listed e = case e of
-  Expr::List { items, .. } ->
+listed e =
+  | e is Expr::List { items, .. } =
     (i64::try_from $ items.len ()).ok ()
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } ->
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
     listed inner
-  _ ->
+  | _ =
     None
 
 after_exit : &Expr -> &mut Vec<Predicate> -> ()
 after_exit e held =
-  case e of
-    Expr::If { condition, then_block, r#otherwise, .. } | r#otherwise.is_none () && leaves then_block ->
-      refute condition held
-    _ ->
-      ()
+  | e is Expr::If { condition, then_block, r#otherwise, .. } && r#otherwise.is_none () && leaves then_block =
+    refute condition held
+  | _ =
+    ()
   ()
 
 leaves : &Block -> bool
@@ -89,10 +88,10 @@ leaves block =
   false
 
 exits : &Expr -> bool
-exits e = case e of
-  Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+exits e =
+  | e is Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } =
     true
-  _ ->
+  | _ =
     false
 
 number : &str -> Option<i64>
@@ -101,18 +100,18 @@ number text =
   parsed.ok ()
 
 matched : &Pattern -> &Term -> Option<Predicate>
-matched pattern subject = case pattern of
-  Pattern::Literal { text, .. } ->
+matched pattern subject =
+  | pattern is Pattern::Literal { text, .. } =
     value = (number text)?
     Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::literal value)
-  Pattern::Range { lo, hi, inclusive, .. } ->
+  | pattern is Pattern::Range { lo, hi, inclusive, .. } =
     low = (number lo)?
     high = (number hi)?
     mut top = Comparison::Below
     | *inclusive =
       top := Comparison::AtMost
     Some $ Predicate::All $ vec! \-> Predicate::compare (subject.clone ()) Comparison::AtLeast (Term::literal low) \-> Predicate::compare (subject.clone ()) top (Term::literal high)
-  _ ->
+  | _ =
     None
 
 skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> ()
@@ -129,10 +128,10 @@ skip_arm arm subject held =
   ()
 
 range_of : &str -> &Expr -> Option<Predicate>
-range_of binder source = case source of
-  Expr::Paren { inner, .. } ->
+range_of binder source =
+  | source is Expr::Paren { inner, .. } =
     range_of binder inner
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Range || *op == BinaryOp::RangeInclusive ->
+  | source is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Range || *op == BinaryOp::RangeInclusive) =
     low = (term_of lhs).ok ()?
     high = (term_of rhs).ok ()?
     shared = (Predicate::compare (low.clone ()) Comparison::Same (high.clone ())).mentions ()
@@ -143,7 +142,7 @@ range_of binder source = case source of
       top := Comparison::AtMost
     item = Term::variable binder
     Some $ Predicate::All $ vec! \-> Predicate::compare low Comparison::AtMost (item.clone ()) \-> Predicate::compare item top high
-  _ ->
+  | _ =
     None
 
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> ()
@@ -193,81 +192,81 @@ in_expr : &Expr -> usize -> &mut Vec<Predicate> -> bool
 in_expr e at held =
   | !contains (e.span ()) at =
     return false
-  case e of
-    Expr::If { condition, then_block, r#otherwise, .. } ->
-      | within condition at =
-        return in_condition condition at held
 
-      | holds then_block at =
-        assume condition held
-        return in_block then_block at held
+  | e is Expr::If { condition, then_block, r#otherwise, .. } =
+    | within condition at =
+      return in_condition condition at held
 
-      | r#otherwise is Some other && holds other at =
-        refute condition held
-        return in_block other at held
-      true
-    Expr::Case { scrutinee, arms, .. } ->
-      | contains (scrutinee.span ()) at =
-        return in_expr scrutinee at held
-      forget held scrutinee
-      subject = (term_of scrutinee).ok ()
-      for arm in arms.iter ()
-        | contains arm.span at =
-          | &subject is Some t && matched (&arm.pattern) t is Some p =
-            spread p held
-          return in_arm arm at held
-        skip_arm arm (subject.as_ref ()) held
-      true
-    Expr::Ladder { rows, .. } ->
-      in_rows rows at held
-      true
-    Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } ->
-      in_block body at held
-      true
-    Expr::For { binder, source, body, .. } ->
-      | contains (source.span ()) at =
-        return in_expr source at held
-      forget held source
-      forget_block held body
-      drop_names held (std::slice::from_ref $ &binder.text)
-      bounds_of (&binder.text) source body held
-      in_block body at held
-      true
-    Expr::Loop { body, .. } ->
-      forget_block held body
-      in_block body at held
-      true
-    Expr::Lambda { params, body, .. } ->
-      forget held body
-      names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec<String>
-      drop_names held (&names)
-      in_expr body at held
-      true
-    Expr::Binding b ->
-      | contains (b.value.span ()) at =
-        return in_expr (&b.value) at held
-      forget held (&b.value)
-      | &b.r#otherwise is Some other =
-        in_block other at held
-      true
-    _ ->
-      | e is Expr::Assign { .. } && operands e is Some list =
-        for child in list.iter ()
-          | contains (child.span ()) at =
-            for other in list.iter ()
-              | other.span () != child.span () =
-                forget held other
-            return in_expr child at held
-        return true
+    | holds then_block at =
+      assume condition held
+      return in_block then_block at held
 
-      | operands e is Some list =
-        for child in list.iter ()
-          | contains (child.span ()) at =
-            return in_expr child at held
-          forget held child
-        return true
-      held.clear ()
-      true
+    | r#otherwise is Some other && holds other at =
+      refute condition held
+      return in_block other at held
+    true
+  | e is Expr::Case { scrutinee, arms, .. } =
+    | contains (scrutinee.span ()) at =
+      return in_expr scrutinee at held
+    forget held scrutinee
+    subject = (term_of scrutinee).ok ()
+    for arm in arms.iter ()
+      | contains arm.span at =
+        | &subject is Some t && matched (&arm.pattern) t is Some p =
+          spread p held
+        return in_arm arm at held
+      skip_arm arm (subject.as_ref ()) held
+    true
+  | e is Expr::Ladder { rows, .. } =
+    in_rows rows at held
+    true
+  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } =
+    in_block body at held
+    true
+  | e is Expr::For { binder, source, body, .. } =
+    | contains (source.span ()) at =
+      return in_expr source at held
+    forget held source
+    forget_block held body
+    drop_names held (std::slice::from_ref $ &binder.text)
+    bounds_of (&binder.text) source body held
+    in_block body at held
+    true
+  | e is Expr::Loop { body, .. } =
+    forget_block held body
+    in_block body at held
+    true
+  | e is Expr::Lambda { params, body, .. } =
+    forget held body
+    names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec<String>
+    drop_names held (&names)
+    in_expr body at held
+    true
+  | e is Expr::Binding b =
+    | contains (b.value.span ()) at =
+      return in_expr (&b.value) at held
+    forget held (&b.value)
+    | &b.r#otherwise is Some other =
+      in_block other at held
+    true
+  | _ =
+    | e is Expr::Assign { .. } && operands e is Some list =
+      for child in list.iter ()
+        | contains (child.span ()) at =
+          for other in list.iter ()
+            | other.span () != child.span () =
+              forget held other
+          return in_expr child at held
+      return true
+
+    | operands e is Some list =
+      for child in list.iter ()
+        | contains (child.span ()) at =
+          return in_expr child at held
+        forget held child
+      return true
+    held.clear ()
+    true
 
 assume : &Condition -> &mut Vec<Predicate> -> ()
 assume condition held =
@@ -277,13 +276,12 @@ assume condition held =
 
 assume_operand : &ConditionOperand -> &mut Vec<Predicate> -> ()
 assume_operand operand held =
-  case operand of
-    ConditionOperand::Expr source ->
-      conjuncts source held
-      forget held source
-    ConditionOperand::Pattern { pattern, source } ->
-      forget held source
-      drop_names held (&pattern.binders ())
+  | operand is ConditionOperand::Expr source =
+    conjuncts source held
+    forget held source
+  | operand is ConditionOperand::Pattern { pattern, source } =
+    forget held source
+    drop_names held (&pattern.binders ())
   ()
 
 refute : &Condition -> &mut Vec<Predicate> -> ()
@@ -291,14 +289,13 @@ refute condition held =
   mut parts = Vec::new ()
   mut whole = true
   for operand in condition.operands.iter ()
-    case operand of
-      ConditionOperand::Expr source ->
-        | admitted source is Some p =
-          parts.push p
-        | _ =
-          whole := false
-      ConditionOperand::Pattern { .. } ->
+    | operand is ConditionOperand::Expr source =
+      | admitted source is Some p =
+        parts.push p
+      | _ =
         whole := false
+    | operand is ConditionOperand::Pattern { .. } =
+      whole := false
   | whole =
     spread ((Predicate::All parts).negated ()) held
   forget_condition held condition
@@ -306,28 +303,26 @@ refute condition held =
 
 conjuncts : &Expr -> &mut Vec<Predicate> -> ()
 conjuncts e held =
-  case e of
-    Expr::Paren { inner, .. } ->
-      conjuncts inner held
-    Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::And ->
-      conjuncts lhs held
-      conjuncts rhs held
-    _ ->
-      | admitted e is Some p =
-        spread p held
+  | e is Expr::Paren { inner, .. } =
+    conjuncts inner held
+  | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::And =
+    conjuncts lhs held
+    conjuncts rhs held
+  | _ =
+    | admitted e is Some p =
+      spread p held
   ()
 
 spread : Predicate -> &mut Vec<Predicate> -> ()
 spread p held =
-  case p of
-    Predicate::All parts ->
-      for part in parts
-        spread part held
-    Predicate::Any parts | parts.len () == 1 ->
-      for part in parts
-        spread part held
-    other ->
-      held.push other
+  | p is Predicate::All parts =
+    for part in parts
+      spread part held
+  | p is Predicate::Any parts && parts.len () == 1 =
+    for part in parts
+      spread part held
+  | p is other =
+    held.push other
   ()
 
 root_of : &str -> String
@@ -371,38 +366,38 @@ forget_condition held condition =
   ()
 
 operands : &Expr -> Option<Vec<&Expr>>
-operands e = case e of
-  Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } ->
+operands e =
+  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
     Some $ Vec::new ()
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } ->
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     Some ([inner.as_ref ()] : Vec<&Expr>)
-  Expr::Field { recv, .. } ->
+  | e is Expr::Field { recv, .. } =
     Some ([recv.as_ref ()] : Vec<&Expr>)
-  Expr::Unary { operand, .. } ->
+  | e is Expr::Unary { operand, .. } =
     Some ([operand.as_ref ()] : Vec<&Expr>)
-  Expr::Binary { lhs, rhs, .. } ->
+  | e is Expr::Binary { lhs, rhs, .. } =
     Some ([lhs.as_ref (), rhs.as_ref ()] : Vec<&Expr>)
-  Expr::Index { recv, index, .. } ->
+  | e is Expr::Index { recv, index, .. } =
     Some ([recv.as_ref (), index.as_ref ()] : Vec<&Expr>)
-  Expr::Assign { target, value, .. } ->
+  | e is Expr::Assign { target, value, .. } =
     Some ([target.as_ref (), value.as_ref ()] : Vec<&Expr>)
-  Expr::Call { callee, args, .. } ->
+  | e is Expr::Call { callee, args, .. } =
     mut out = [callee.as_ref ()] : Vec<&Expr>
     out.extend (args.iter ())
     Some out
-  Expr::Dot { recv, args, .. } ->
+  | e is Expr::Dot { recv, args, .. } =
     mut out = [recv.as_ref ()] : Vec<&Expr>
     out.extend (args.iter ())
     Some out
-  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
     Some $ items.iter ().collect ()
-  Expr::MacroCall { args, .. } ->
+  | e is Expr::MacroCall { args, .. } =
     Some $ args.iter ().collect ()
-  Expr::StrInterp { parts, .. } ->
+  | e is Expr::StrInterp { parts, .. } =
     Some $ interpolated parts
-  Expr::Return { value, .. } or Expr::Break { value, .. } ->
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. } =
     Some $ (value.iter ().map (\v -> v.as_ref ())).collect ()
-  _ ->
+  | _ =
     None
 
 interpolated : &[StrInterpPart] -> Vec<&Expr>
@@ -415,17 +410,16 @@ interpolated parts =
 
 name_root : &Expr -> &mut Vec<String> -> ()
 name_root e out =
-  case e of
-    Expr::Ident name ->
-      out.push (name.text.clone ())
-    Expr::Field { recv, .. } or Expr::Index { recv, .. } ->
-      name_root recv out
-    Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } ->
-      name_root inner out
-    Expr::Unary { op, operand, .. } | *op != UnaryOp::Ref ->
-      name_root operand out
-    _ ->
-      ()
+  | e is Expr::Ident name =
+    out.push (name.text.clone ())
+  | e is Expr::Field { recv, .. } or Expr::Index { recv, .. } =
+    name_root recv out
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
+    name_root inner out
+  | e is Expr::Unary { op, operand, .. } && *op != UnaryOp::Ref =
+    name_root operand out
+  | _ =
+    ()
   ()
 
 passed : &[Expr] -> &mut Vec<String> -> bool
@@ -464,58 +458,58 @@ touch_rows rows out =
   true
 
 touch : &Expr -> &mut Vec<String> -> bool
-touch e out = case e of
-  Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } ->
+touch e out =
+  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
     true
-  Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } ->
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     touch inner out
-  Expr::Field { recv, .. } ->
+  | e is Expr::Field { recv, .. } =
     touch recv out
-  Expr::Unary { op, operand, .. } ->
+  | e is Expr::Unary { op, operand, .. } =
     | *op == UnaryOp::RefMut =
       name_root operand out
     touch operand out
-  Expr::Binary { lhs, rhs, .. } ->
+  | e is Expr::Binary { lhs, rhs, .. } =
     touch lhs out && touch rhs out
-  Expr::Index { recv, index, .. } ->
+  | e is Expr::Index { recv, index, .. } =
     touch recv out && touch index out
-  Expr::Call { callee, args, .. } ->
+  | e is Expr::Call { callee, args, .. } =
     name_root callee out
     touch callee out && passed args out
-  Expr::Dot { recv, name, args, .. } | name.text == "len" && no_arguments args ->
+  | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args =
     touch recv out
-  Expr::Dot { recv, args, .. } ->
+  | e is Expr::Dot { recv, args, .. } =
     name_root recv out
     touch recv out && passed args out
-  Expr::MacroCall { args, .. } ->
+  | e is Expr::MacroCall { args, .. } =
     passed args out
-  Expr::StrInterp { parts, .. } ->
+  | e is Expr::StrInterp { parts, .. } =
     for inner in interpolated parts
       | !touch inner out =
         return false
     true
-  Expr::Assign { target, value, .. } ->
+  | e is Expr::Assign { target, value, .. } =
     name_root target out
     touch target out && touch value out
-  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
     passed items out
-  Expr::Return { value, .. } or Expr::Break { value, .. } ->
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. } =
     | value is Some inner =
       return touch inner out
     true
-  Expr::Binding b ->
+  | e is Expr::Binding b =
     out.extend (b.pattern.binders ())
     | &b.r#otherwise is Some other && !touch_block other out =
       return false
     touch (&b.value) out
-  Expr::If { condition, then_block, r#otherwise, .. } ->
+  | e is Expr::If { condition, then_block, r#otherwise, .. } =
     | !(touch_condition condition out && touch_block then_block out) =
       return false
 
     | r#otherwise is Some other =
       return touch_block other out
     true
-  Expr::Case { scrutinee, arms, .. } ->
+  | e is Expr::Case { scrutinee, arms, .. } =
     | !touch scrutinee out =
       return false
     for arm in arms.iter ()
@@ -526,16 +520,16 @@ touch e out = case e of
       | !touch (&arm.body) out =
         return false
     true
-  Expr::Ladder { rows, .. } ->
+  | e is Expr::Ladder { rows, .. } =
     touch_rows rows out
-  Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::Loop { body, .. } ->
+  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::Loop { body, .. } =
     touch_block body out
-  Expr::For { binder, source, body, .. } ->
+  | e is Expr::For { binder, source, body, .. } =
     out.push (binder.text.clone ())
     touch source out && touch_block body out
-  Expr::Lambda { params, body, .. } ->
+  | e is Expr::Lambda { params, body, .. } =
     for p in params.iter ()
       out.push (p.name.text.clone ())
     touch body out
-  _ ->
+  | _ =
     false

@@ -40,16 +40,14 @@ compile_tree src out =
     source = src.join (&rel)
     target = out.join (rel.with_extension "rs")
     label = source.display ().to_string ()
-    case emit_file (&source) (&label) of
-      Ok emitted ->
-        case settle (&target) (&emitted) of
-          Ok () ->
-            compiled.inputs.push source
-            compiled.outputs.push target
-          Err found ->
-            diagnostics.extend found
-      Err reported ->
-        diagnostics.extend reported
+    | emit_file (&source) (&label) is Ok emitted =
+      | settle (&target) (&emitted) is Ok () =
+        compiled.inputs.push source
+        compiled.outputs.push target
+      | settle (&target) (&emitted) is Err found =
+        diagnostics.extend found
+    | emit_file (&source) (&label) is Err reported =
+      diagnostics.extend reported
   | !diagnostics.is_empty () =
     return Err diagnostics
   for stale in orphans src out

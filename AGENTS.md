@@ -566,6 +566,13 @@ result, which is why they are written down rather than rediscovered.
   `git status seed/` and `stat` the file; do not read the task's output.** Two clean
   rebuilds outside moon gave the same hash, so the blob itself is deterministic.
 
+- **The `instance` header is gone for a Voltaic class and an inherent block (#31, doc 96
+  §10.15), so the bullet below now concerns receiver equations and the headers that stay**
+  (foreign traits, `* -> *` classes, `unsafe`, constrained and attributed blocks). A
+  remaining header for an ordinary class is `VLT0118`; `voltaic migrate --headers` removes
+  it. Lattice sees a receiver equation as a member only after the driver's `attach`, so a
+  test that walks a parsed program must settle it first (`settle_members`), as
+  `crates/voltaic-driver/tests/cursor_modes.rs` does.
 - **An `instance` in another file than its `class` sees the class only through the class's
   sidecar.** *(Until #33 this bullet read "its members are inferred from their bodies and
   never see the class"; it now holds only where no sidecar is published.)* Since #33 a

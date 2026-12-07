@@ -13,15 +13,15 @@ moved name =
   held = name
   keep held
 
-shorter name = case keep name > 3 of
-  true ->
+shorter name =
+  | keep name > 3 is true =
     keep name
-  false ->
+  | keep name > 3 is false =
     0
 
-bound name = case name of
-  held ->
-    keep held
+bound name =
+  held = name
+  keep held
 
 main : ()
 main =

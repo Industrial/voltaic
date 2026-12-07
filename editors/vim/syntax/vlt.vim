@@ -56,7 +56,7 @@ syn keyword vltSelf         self Self
 syn keyword vltKeyword      import module data newtype type class instance
 syn keyword vltKeyword      errors test const static deriving from as where given pattern infix infixl infixr over
 syn keyword vltKeyword      else for in loop
-syn keyword vltKeyword      break continue return is with case of
+syn keyword vltKeyword      break continue return is with
 syn keyword vltKeyword      do async try catch mut move or fn
 syn keyword vltKeyword      rust unsafe extern union impl
 syn keyword vltKeyword      export

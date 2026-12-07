@@ -96,13 +96,12 @@ realign before after map =
       i += 1
       j += 1
     | _ =
-      case resync (&old) i (&new) j of
-        Some skips ->
-          i += skips.0
-          j += skips.1
-        None ->
-          i += 1
-          j += 1
+      | resync (&old) i (&new) j is Some skips =
+        i += skips.0
+        j += skips.1
+      | resync (&old) i (&new) j is None =
+        i += 1
+        j += 1
   lines = after.lines ().count ()
   loop
     | !(first.len () < lines) =

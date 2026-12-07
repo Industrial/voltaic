@@ -7,9 +7,7 @@ tally xs =
   count = xs.len ()  -- how many
   for x in xs
     total += x  -- alone in its block
-  bonus = case count of
-    0 ->
-      0   -- none
-    _ ->
-      10  -- some
+  bonus =
+    | count is 0 = 0  -- none
+    | _ = 10
   total + bonus      -- the answer

@@ -20,18 +20,18 @@ destructure n =
   (a, b) = pair n
   b
 
-cased n = case pair n of
-  (_, flag) ->
-    flag
+cased n =
+  (_, flag) = pair n
+  flag
 
 deep n =
   ((a, _), c) = nest n
   (inc a, c)
 
-named n = case pair n of
-  whole @ (a, _) ->
-    (whole, a)
+named n =
+  (whole @ (a, _)) = pair n
+  (whole, a)
 
-rest n = case pair n of
-  (a, ..) ->
-    a
+rest n =
+  (a, ..) = pair n
+  a

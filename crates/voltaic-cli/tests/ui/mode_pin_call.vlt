@@ -7,17 +7,16 @@ data Counter {
   value u32,
 }
 
-instance Counter
-  bump : &mut self -> ()
-  bump self =
-    self.value += 1
-    ()
+bump : &mut self -> ()
+bump (self Counter) =
+  self.value += 1
+  ()
 
-  twice : &self -> ()
-  twice self =
-    self.bump ()
-    self.bump ()
-    ()
+twice : &self -> ()
+twice (self Counter) =
+  self.bump ()
+  self.bump ()
+  ()
 
 main : ()
 main =

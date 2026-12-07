@@ -3,14 +3,14 @@ import crate::variable::Variable
 import voltaic_ast::TypeExpr
 
 export write_type : &Ty -> Option<String>
-write_type t = case t of
-  Ty::Nil ->
+write_type t =
+  | t is Ty::Nil =
     Some $ "()".to_string ()
-  Ty::Hole _ ->
+  | t is Ty::Hole _ =
     None
-  Ty::Apply { .. } ->
+  | t is Ty::Apply { .. } =
     None
-  Ty::Con { name, args, .. } ->
+  | t is Ty::Con { name, args, .. } =
     | name == crate::ty::ARROW =
       return None
 
@@ -66,17 +66,17 @@ type_variables sig =
   found
 
 export with_owner : &Ty -> &str -> Ty
-with_owner t owner = case t of
-  Ty::Con { name, args, .. } ->
+with_owner t owner =
+  | t is Ty::Con { name, args, .. } =
     resolved =
       | name == "Self" =
         owner
       | _ =
         name
     Ty::applied resolved ((args.iter ().map (\a -> with_owner a owner)).collect ())
-  Ty::Apply { head, args, .. } ->
+  | t is Ty::Apply { head, args, .. } =
     Ty::apply (*head) ((args.iter ().map (\a -> with_owner a owner)).collect ())
-  _ ->
+  | _ =
     t.clone ()
 
 export read : &TypeExpr -> Ty
@@ -249,12 +249,12 @@ has_top_comma text =
   false
 
 closes : &[u8] -> usize -> bool
-closes bytes index = case bytes[index] of
-  b')' or b']' ->
+closes bytes index =
+  | bytes[index] is b')' or b']' =
     true
-  b'>' ->
+  | bytes[index] is b'>' =
     index == 0 || bytes[index - 1] != b'-'
-  _ ->
+  | _ =
     false
 
 test "a nullary constructor writes as its name"

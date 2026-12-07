@@ -3,6 +3,8 @@ new : Sidecar
 len : Sidecar -> usize @ self shared
 is_empty : Sidecar -> bool @ self shared
 find : &str -> Sidecar -> Option<&Published> ! none @ name shared, self shared
+member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
+declares : &str -> Sidecar -> bool @ owner shared, self shared
 is_breaking : Change -> bool @ self shared
 name : Change -> &str @ self shared
 fmt : Change -> &mut Formatter<'_> -> Result @ self shared, f shared
@@ -10,8 +12,6 @@ read : &str -> Judgement ! mut depth + mut head + mut previous + mut row + mut t
 top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared
 mode_rank : &str -> u8 @ label shared
 narrows : &str -> &str -> bool @ before shared, after shared
-member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
-declares : &str -> Sidecar -> bool @ owner shared, self shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest @ definition shared, outcome shared
 annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest @ typed shared, row shared, owner shared
 marked : &crate::row::Row -> &str -> usize -> Option<String> ! none @ row shared, owner shared, index shared
@@ -41,6 +41,8 @@ Sidecar.new method
 Sidecar.len method
 Sidecar.is_empty method
 Sidecar.find method
+Sidecar.member method
+Sidecar.declares method
 Change.0 field
 Change.name field
 Change.before field
@@ -52,8 +54,6 @@ Judgement.ty field
 Judgement.row field
 Judgement.modes field
 Judgement.read method
-Sidecar.member method
-Sidecar.declares method
 Unwritten.name field
 Unwritten.inferred field
 Unwritten.signature field

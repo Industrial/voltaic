@@ -46,10 +46,10 @@ listing_of text name =
   out
 
 export(crate) strip_asm_comment : &str -> &str
-strip_asm_comment line = case line.find '#' of
-  Some at ->
+strip_asm_comment line =
+  | line.find '#' is Some at =
     (line.get (0..at)).unwrap_or line
-  None ->
+  | line.find '#' is None =
     line
 
 export(crate) labels_renamed : &str -> String
@@ -58,20 +58,20 @@ labels_renamed listing =
   mut out = String::with_capacity $ listing.len ()
   mut rest = listing
   loop
-    at = case rest.find ".L" of
-      Some a ->
+    at =
+      | rest.find ".L" is Some a =
         a
-      None ->
+      | rest.find ".L" is None =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
     rest := (rest.get (at + 2..rest.len ())).unwrap_or ""
     found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_'))).map (\p -> p.0)
     end = found.unwrap_or (rest.len ())
     name = (rest.get (0..end)).unwrap_or ""
-    index = case names.iter ().position (== name) of
-      Some i ->
+    index =
+      | names.iter ().position (== name) is Some i =
         i
-      None ->
+      | names.iter ().position (== name) is None =
         names.push (name.to_string ())
         names.len () - 1
     out.push_str (&format! \-> ".L#{index}")
@@ -85,10 +85,10 @@ alpha_renamed body =
   mut out = String::with_capacity $ body.len ()
   mut rest = body
   loop
-    at = case rest.find '%' of
-      Some a ->
+    at =
+      | rest.find '%' is Some a =
         a
-      None ->
+      | rest.find '%' is None =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
     rest := (rest.get (at + 1..rest.len ())).unwrap_or ""
@@ -99,10 +99,10 @@ alpha_renamed body =
       out.push '%'
       out.push_str name
     | _ =
-      index = case names.iter ().position (== name) of
-        Some i ->
+      index =
+        | names.iter ().position (== name) is Some i =
           i
-        None ->
+        | names.iter ().position (== name) is None =
           names.push (name.to_string ())
           names.len () - 1
       out.push_str (&format! \-> "%v#{index}")
@@ -149,8 +149,8 @@ mark_target source name =
   parts.join "\n"
 
 export(crate) strip_debug : &str -> &str
-strip_debug line = case line.find ", !dbg" of
-  Some at ->
+strip_debug line =
+  | line.find ", !dbg" is Some at =
     (line.get (0..at)).unwrap_or line
-  None ->
+  | line.find ", !dbg" is None =
     line

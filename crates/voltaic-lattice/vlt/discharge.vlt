@@ -16,45 +16,44 @@ export data Lowering
   | Reified
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Discharge
-  export removes : &Effect -> &self -> bool
-  removes effect self = case self of
-    Discharge::Handler ->
-      effect.error_type ().is_some ()
-    _ ->
-      effect.is_fallible ()
+export removes : &Effect -> &self -> bool
+removes effect (self Discharge) =
+  | self is Discharge::Handler =
+    effect.error_type ().is_some ()
+  | _ =
+    effect.is_fallible ()
 
-  export applied : &Row -> &self -> Row
-  applied subject self =
-    mut kept = Vec::new ()
-    for e in subject.effects ()
-      | !self.removes e =
-        kept.push (e.clone ())
-    | *self == Discharge::Must =
-      kept.push Effect::Panics
-    mut found = Row::from_effects kept
-    for v in subject.variables ()
-      found := found.join (&Row::variable (v.clone ()))
-    found
+export applied : &Row -> &self -> Row
+applied subject (self Discharge) =
+  mut kept = Vec::new ()
+  for e in subject.effects ()
+    | !self.removes e =
+      kept.push (e.clone ())
+  | *self == Discharge::Must =
+    kept.push Effect::Panics
+  mut found = Row::from_effects kept
+  for v in subject.variables ()
+    found := found.join (&Row::variable (v.clone ()))
+  found
 
-  export lowering : &Row -> &Row -> &self -> Option<Lowering>
-  lowering subject fallback self =
-    layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
-    | layers == 0 =
-      return None
-    case self of
-      Discharge::Must ->
-        Some Lowering::Unwrap
-      Discharge::Reify ->
-        Some Lowering::Reified
-      Discharge::Fallback ->
-        | layers > 1 || fallback.holds (&Effect::Diverges) =
-          return Some Lowering::Match
+export lowering : &Row -> &Row -> &self -> Option<Lowering>
+lowering subject fallback (self Discharge) =
+  layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
+  | layers == 0 =
+    return None
 
-        | fallback.is_empty () =
-          return Some Lowering::UnwrapOr
-        Some Lowering::UnwrapOrElse
-      Discharge::Handler ->
-        | layers > 1 || fallback.holds (&Effect::Diverges) =
-          return Some Lowering::Match
-        Some Lowering::UnwrapOrElse
+  | self is Discharge::Must =
+    Some Lowering::Unwrap
+  | self is Discharge::Reify =
+    Some Lowering::Reified
+  | self is Discharge::Fallback =
+    | layers > 1 || fallback.holds (&Effect::Diverges) =
+      return Some Lowering::Match
+
+    | fallback.is_empty () =
+      return Some Lowering::UnwrapOr
+    Some Lowering::UnwrapOrElse
+  | self is Discharge::Handler =
+    | layers > 1 || fallback.holds (&Effect::Diverges) =
+      return Some Lowering::Match
+    Some Lowering::UnwrapOrElse

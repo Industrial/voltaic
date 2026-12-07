@@ -70,12 +70,12 @@ halve o =
 -- and means nothing. rustc rejects the arity, which is the division of labour
 -- AGENTS.md states — but the parentheses are the spelling.
 unwrap_nested : Option<Option<i32>> -> i32
-unwrap_nested o = case o of
-  y | y is Some (Some v) ->
+unwrap_nested o =
+  | o is y && y is Some (Some v) =
     v
-  y | y is Some _ ->
+  | o is y && y is Some _ =
     -1
-  _ ->
+  | _ =
     -2
 
 -- A pattern test carries a **value** out of an `if`, not only an effect.

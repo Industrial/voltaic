@@ -9,13 +9,12 @@ data Point {
   y f64,
 }
 
-instance Point
-  export   depth self = self.y
+export depth (self Point) = self.y
 
-  export(crate) width self =   self.x
+export(crate) width (self Point) = self.x
 
-  export across : &self -> f64
-  across self = self.x
+export across : &self -> f64
+across (self Point) = self.x
 
 export   next n = n + 1
 
