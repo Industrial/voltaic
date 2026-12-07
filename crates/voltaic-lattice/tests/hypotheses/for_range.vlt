@@ -1,0 +1,5 @@
+walk : i64 -> i64
+walk n =
+  for i in 0..n
+    probe i
+  0
