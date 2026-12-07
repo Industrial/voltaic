@@ -43,6 +43,8 @@ const FIXTURES: &[&str] = &[
   "comprehension_draw",
   "parameter_form",
   "iterator_form",
+  "future_form",
+  "effect_form",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -530,6 +532,33 @@ fn the_source_map_points_a_copy_at_its_template() {
     }
   }
   assert!(mapped >= 3, "only {mapped} lines of the copy are mapped");
+}
+
+/// Doc 103 §6.7: a `Future` instance makes a tail `do` an `async fn`, a copy an
+/// `async fn` over `impl Future` parameters, and any other `do` an `async move`
+/// block, so no `Future` value is ever written by hand.
+#[test]
+fn a_future_instance_writes_async_functions_and_blocks() {
+  let text = code("future_form");
+  for line in [
+    "async fn __vlt_both_future<A, B>(ma: impl Future<Output = A>, mb: impl Future<Output = B>) -> (A, B) {",
+    "async fn summed(n: u32) -> u32 {",
+    "    let a = std::future::ready(n).await;",
+    "    run(async move {",
+  ] {
+    assert!(text.contains(line), "{line}:\n{text}");
+  }
+}
+
+/// Doc 103 §6.5: a `static` closure instance lowers a `do` at a concrete type
+/// exactly as `closure` does; `static` adds only the borrow check.
+#[test]
+fn a_static_instance_binds_through_its_named_method() {
+  let text = code("effect_form");
+  assert!(
+    text.contains("load().flat_map(move |a| fetch(a).flat_map(move |b| Effect {"),
+    "{text}"
+  );
 }
 
 /// Doc 103 §6.3: a `parameter` instance's type is never a Rust value. Each

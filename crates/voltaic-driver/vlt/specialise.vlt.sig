@@ -2,6 +2,7 @@
 new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates owned, members owned, oracles shared, declared owned, sites owned, inside owned
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none + mut at + mut depth + mut i @ self shared
 shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
+borrow_from : Vec<(String, String)> -> Rewrites -> () @ names shared, self shared
 role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
 site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
 site_all : Span -> Rewrites -> Option<Vec<Option<String>>> ! none @ span shared, self shared
@@ -18,6 +19,7 @@ called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + m
 pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, self shared
 bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ oracle shared, id shared, args shared, span owned, self shared
 lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span owned, self shared
+awaited_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 parameter_at : Span -> Option<&str> -> Rewrites -> Option<String> ! none @ span shared, head shared, self shared
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut depth + mut f + mut first + mut grown + mut i + mut written @ program shared, store shared, outcome shared, published shared, oracles shared
@@ -71,6 +73,7 @@ Rewrites.declared field
 Rewrites.sites field
 Rewrites.inside field
 Rewrites.shadowed field
+Rewrites.borrowed field
 Rewrites.pairs field
 Rewrites.open field
 Rewrites.named field
@@ -79,6 +82,7 @@ Rewrites.tails field
 Rewrites.new method
 Rewrites.finish method
 Rewrites.shadow method
+Rewrites.borrow_from method
 Rewrites.role method
 Rewrites.site method
 Rewrites.site_all method
@@ -95,5 +99,6 @@ Rewrites.called method
 Rewrites.pure_call method
 Rewrites.bind_call method
 Rewrites.lowered method
+Rewrites.awaited_at method
 Rewrites.statement_at method
 Rewrites.parameter_at method

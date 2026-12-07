@@ -13,7 +13,7 @@
 //! - `unformatted.vlt` is not in `voltaic fmt`'s canonical form: formatting
 //!   sorts its imports, which reorders the generated `use` lines. It is the one
 //!   fixture here `vlt-fmt.sh` excludes, because being unformatted is its point.
-//! - `retired.vlt` uses three spellings row 99 deleted, beside `retired.vrs`, the
+//! - `retired.vlt` uses four spellings row 99 deleted, beside `retired.vrs`, the
 //!   Rust a generation-1 build would have recorded; `retired.migrated.vlt` is its
 //!   expected migration. `vlt-fmt.sh` excludes `retired.vlt`: it does not parse.
 
