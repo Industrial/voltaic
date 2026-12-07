@@ -1,4 +1,4 @@
-error[VLT0131]: `parameter` lowering names how the state is passed: `parameter, mut` for `&mut`, or `parameter, ref` for `&`
+error[VLT0131]: `parameter` lowering names how the state is passed, `parameter, mut` for `&mut` or `parameter, ref` for `&`, and optionally the statement-form base it stacks over, `parameter, mut, Result`
   --> parameter_access.vlt:8:1
   |
 8 | #[voltaic::lowering(parameter)]
