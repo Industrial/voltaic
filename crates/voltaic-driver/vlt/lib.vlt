@@ -1,5 +1,6 @@
 module cache
 module check
+module capture
 module classify
 module compile_dir
 module compile_tree
@@ -9,11 +10,13 @@ module judge
 module lint
 module lowering
 module migrate
+module parameter
 module realign
 module refine
 module remap
 module resolve
 module respell
+module scope
 module specialise
 module unchain
 module verifiable
@@ -27,7 +30,7 @@ export import compile_dir::{Compiled, compile_dir, compile_dir_with}
 export import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
 export import judge::{judge, judgements}
 export import lint::lint
-export import lowering::{Lowering, Oracle, Pure, erase, oracles}
+export import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 export import migrate::{Gate, Side, apply, compare, first_difference, gate, gate_recorded, transpile}
 export import realign::realign
 export import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}

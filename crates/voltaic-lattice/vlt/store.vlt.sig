@@ -12,8 +12,8 @@ at : usize -> Store -> Option<&Constraint> ! none @ index owned, self shared
 all : Store -> &[Constraint] @ self shared
 site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, self shared
 sites : Store -> &[crate::instantiation::Instantiation] @ self shared
-chain : usize -> Store -> Vec<Provenance> @ index shared, self shared
-chain_indices : usize -> Store -> Vec<usize> @ index shared, self shared
+chain : usize -> Store -> Vec<Provenance> ! none + mut cursor @ index shared, self shared
+chain_indices : usize -> Store -> Vec<usize> ! none + mut cursor @ index shared, self shared
 Store.constraints field
 Store.next field
 Store.sites field

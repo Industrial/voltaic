@@ -1,13 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
-compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ src owned, out owned
-compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result<Outcome, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ source owned, out shared, store shared, fingerprint shared
-write_outputs : &Path -> &Path -> &str -> &Cached -> Result<PathBuf, Vec<Diagnostic>> ! fail Vec<Diagnostic> + io @ source shared, out shared, path shared, content shared
+compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>> ! fail Vec<Diagnostic> + io + panic @ src owned, out owned
+compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result<Outcome, Vec<Diagnostic>> ! fail Vec<Diagnostic> + io + panic @ source owned, out shared, store shared, fingerprint shared
+write_outputs : &Path -> &Path -> &str -> &Cached -> Result<PathBuf, Vec<Diagnostic>> ! fail Vec<Diagnostic> + io + panic @ source shared, out shared, path shared, content shared
 rerun_directives : Compiled -> Vec<String> @ self shared
 is_empty : Compiled -> bool @ self shared
-vlt_in : &Path -> Vec<PathBuf> @ dir shared
+vlt_in : &Path -> Vec<PathBuf> ! io @ dir shared
 r#with : &str -> &[&str] -> Dir ! io + panic @ tag shared, names shared
-drop : Dir -> () @ self shared
-compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ src shared, out shared, reporter shared
+drop : Dir -> () ! io @ self shared
+compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>> ! fail Vec<Diagnostic> + io + panic @ src shared, out shared, reporter shared
 Outcome.written field
 Outcome.was_cached field
 Compiled.inputs field
