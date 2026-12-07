@@ -103,6 +103,42 @@ struct Disagreement {
   inferred: String,
 }
 
+/// The templates a file defines: functions whose written signature bounds a
+/// variable by a higher-kinded class, such as `both : Monad m => …`.
+///
+/// They are outside this gate by design, not as a carve-out. Doc 103 §2.3 says a
+/// template's signature is never inferred, because inferring higher-kinded
+/// generality would be a choice rather than a computation, so wave 1 can never
+/// delete it and there is nothing for the inferred judgement to agree with:
+/// inference without the bound leaves `m` an open variable. The first example
+/// with a template is `examples/specialised.vlt` (#86).
+/// [`the_only_templates_skipped_are_the_examples_one`] keeps the set from growing
+/// unseen.
+fn templates(program: &voltaic_ast::Program) -> Vec<String> {
+  let kinded: Vec<String> = program
+    .items
+    .iter()
+    .filter_map(|item| match item {
+      voltaic_ast::Item::Class(declared) if voltaic_lattice::is_higher_kinded(declared) => {
+        Some(declared.name.text.clone())
+      }
+      _ => None,
+    })
+    .collect();
+  program
+    .items
+    .iter()
+    .filter_map(|item| match item {
+      voltaic_ast::Item::Fn(f)
+        if !voltaic_lattice::constructor_variables(&f.sig, &kinded).is_empty() =>
+      {
+        Some(f.name.text.clone())
+      }
+      _ => None,
+    })
+    .collect()
+}
+
 /// `(checked, disagreements)` over one file.
 fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
   let source = std::fs::read_to_string(path).expect("a listed file should be readable");
@@ -115,6 +151,7 @@ fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
     .unwrap_or_else(|e| panic!("{shown} should parse, since it is a program: {e:?}"));
   let found = walk(&program);
   let outcome = voltaic_lattice::solve_with(&found.store, &found.known);
+  let templates = templates(&program);
 
   let mut checked = 0;
   let mut differed = Vec::new();
@@ -122,6 +159,9 @@ fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
     let Some(written) = definition.declared() else {
       continue;
     };
+    if templates.contains(&definition.name) {
+      continue;
+    }
     checked += 1;
     let inferred = definition.judged(&outcome);
     let expanded = found.known.expand(&written);
@@ -218,6 +258,29 @@ fn the_compared_set_has_not_shrunk() {
     compiler >= 1020,
     "the compiler compared 1,020 signatures when this floor was set; now {compiler}"
   );
+}
+
+/// The templates skipped by [`verify`] are exactly the one the examples show.
+/// A new template elsewhere has to be added here, which puts it in review
+/// rather than letting the skip widen on its own.
+#[test]
+fn the_only_templates_skipped_are_the_examples_one() {
+  let mut skipped = Vec::new();
+  for path in example_programs().iter().chain(compiler_sources().iter()) {
+    let source = std::fs::read_to_string(path).expect("a listed file should be readable");
+    let Ok(program) = parse_source(&source) else {
+      continue;
+    };
+    for name in templates(&program) {
+      let shown = path
+        .strip_prefix(repo_root())
+        .unwrap_or(path)
+        .display()
+        .to_string();
+      skipped.push(format!("{shown}: {name}"));
+    }
+  }
+  assert_eq!(skipped, vec!["examples/specialised.vlt: both".to_string()]);
 }
 
 /// The exclusion is justified by the file, not by this list.

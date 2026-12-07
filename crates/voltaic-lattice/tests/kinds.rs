@@ -230,9 +230,14 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
   }
 }
 
+/// The example that shows specialised classes (#86, doc 103 §6.2). It is the
+/// one file in the corpus written to declare a higher-kinded class, so it is
+/// the one exemption below, and the test asserts it still declares one.
+const PROMOTED: &str = "examples/specialised.vlt";
+
 /// The invariant that keeps inference byte-identical: the test for
 /// higher-kindedness is syntactic, and no existing class — in the examples or
-/// in the compiler's own source — passes it.
+/// in the compiler's own source — passes it, except in [`PROMOTED`].
 #[test]
 fn no_class_in_the_existing_corpus_is_higher_kinded() {
   let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -251,19 +256,34 @@ fn no_class_in_the_existing_corpus_is_higher_kinded() {
     let Ok(program) = parse_source(&source) else {
       continue;
     };
+    let promoted = path.ends_with(PROMOTED);
     for item in &program.items {
       if let Item::Class(c) = item {
         classes += 1;
         assert!(
-          !is_higher_kinded(c),
+          promoted || !is_higher_kinded(c),
           "{} in {}",
           c.name.text,
           path.display()
         );
       }
     }
+    if promoted {
+      assert!(
+        program
+          .items
+          .iter()
+          .any(|item| matches!(item, Item::Class(c) if is_higher_kinded(c))),
+        "{} is exempt because it shows a higher-kinded class, and it no longer declares one",
+        path.display()
+      );
+    }
     assert!(check_kinds(&program).is_empty(), "{}", path.display());
-    assert!(collect(&program).kinded.is_empty(), "{}", path.display());
+    assert!(
+      promoted || collect(&program).kinded.is_empty(),
+      "{}",
+      path.display()
+    );
   }
   assert!(classes > 0, "the sweep saw no class at all");
 }

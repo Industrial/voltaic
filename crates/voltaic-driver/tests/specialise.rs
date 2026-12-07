@@ -372,7 +372,9 @@ fn a_member_call_outside_the_locals_scope_is_lowered() {
 }
 
 /// A program with no higher-kinded class is returned untouched: `==` on the
-/// `Program`, over the fixture and over every example.
+/// `Program`, over the fixture and over every example that declares none.
+/// `examples/specialised.vlt` declares one since #86, so it is skipped here and
+/// checked by its golden instead.
 #[test]
 fn a_program_with_no_higher_kinded_class_is_returned_untouched() {
   let mut paths = vec![fixture("no_template_no_change")];
@@ -390,6 +392,17 @@ fn a_program_with_no_higher_kinded_class_is_returned_untouched() {
     let Ok(program) = parse_source(&source) else {
       continue;
     };
+    if path.ends_with("examples/specialised.vlt") {
+      let kinded = program.items.iter().any(|item| {
+        matches!(item, voltaic_ast::Item::Class(declared) if voltaic_lattice::is_higher_kinded(declared))
+      });
+      assert!(
+        kinded,
+        "{} no longer declares a higher-kinded class",
+        path.display()
+      );
+      continue;
+    }
     let report = voltaic_lattice::walk(&program);
     let outcome = voltaic_lattice::solve_with(&report.store, &report.known);
     let table = oracles(&program).0;

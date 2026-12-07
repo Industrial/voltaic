@@ -80,6 +80,27 @@ not its types. An **inherent** `instance` has no class to read, so its members
 infer instead and may omit their signatures entirely — see
 [Functions](functions.md).
 
+## Specialised classes
+
+```voltaic
+{{#include ../../../examples/specialised.vlt}}
+```
+
+A class over a type constructor, `class Monad m`, is never a trait. Each
+instance says in `#[voltaic::lowering(..)]` how its bind is written in Rust:
+`statement` makes each `do` row a `let a = row?;`, `closure` nests one
+`.and_then` or `.flat_map` per row, and `parameter` writes the instance's type as
+a function of a state it threads through every call. A function whose signature
+bounds a variable by such a class, like `both`, is a **template**: it is copied
+once per constructor it is called at, as `__vlt_both_option` and
+`__vlt_both_result` here, so the generated Rust has no trait, no `dyn` and no
+generic over the class. A template's signature is always written, because
+inferring that generality would be a choice rather than a computation.
+
+`Iterator` and `Future` are traits, so an instance over one reads `m<x>` as
+`impl Iterator<Item = X>` or `impl Future<Output = X>`. The full design is
+`docs/103 - 105 - Specialised Classes.md`.
+
 ## What inference does, and what it does not
 
 Voltaic infers types, parameter modes and effect rows, and that is what lets a
