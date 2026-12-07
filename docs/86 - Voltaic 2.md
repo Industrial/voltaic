@@ -528,6 +528,12 @@ with the theory of arrays** — QF_ALIA — restricted to:
 - comparison and the boolean connectives
 - `.len` and indexing of built-in sequences and maps
 
+> **Narrowed 2026-12-07 to QF_LIA plus `.len`** (Industrial/voltaic#30, the owner's
+> decision on its question 2). Indexing — the "A" — is not admitted in generation 2: no
+> proof target of doc 95 §3 needs it, and it goes to #134 with the rest of the wider
+> fragment. The third bullet above therefore reads "`.len` of built-in sequences"; an
+> indexed subterm is `VLT0801` like any other shape outside the fragment.
+
 Nothing else. No multiplication of two variables, no quantifiers, no user function
 calls in a predicate, no recursion. A predicate outside the fragment is **`VLT0801`:
 refinement outside the decidable fragment**, naming the offending subterm and the

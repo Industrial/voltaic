@@ -92,6 +92,11 @@
     # so a number measured without it would be measuring something else.
     pkgs.wasmtime
     pkgs.binaryen
+    # Plan 97 leaf 2 (`docs/95 - 97 - Refinements.md`). The refinement solver:
+    # Z3, run as a separate process speaking SMT-LIB2, MIT-licensed. CI pins
+    # the same release by sha (`Z3_VERSION` in `.github/workflows/ci.yml`);
+    # `docs/COMPILER.md` §6 has the pin, the license and the startup measured.
+    pkgs.z3
     # Identity and documentation site
     # (`.maestro/missions/voltaic-identity-and-site.plan.md`) wave 1.
     #

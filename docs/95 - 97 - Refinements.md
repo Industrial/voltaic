@@ -49,6 +49,11 @@ restricted to:
 - comparison (`<`, `<=`, `==`, `!=`, `>=`, `>`) and the boolean connectives
 - `.len` and indexing of built-in sequences and maps
 
+> **Narrowed 2026-12-07: QF_LIA plus `.len`.** The owner's decision on #30's question 2
+> drops indexing (the "A") from generation 2 and routes it to #134; doc 86 §7.3 and
+> `docs/COMPILER.md` §6 carry the same note. The solver script declares
+> `(set-logic QF_LIA)`.
+
 Nothing else. Specifically **not**: multiplication of two variables, division,
 quantifiers, user function calls, recursion, floating point, or anything reached
 through a trait method.
@@ -292,7 +297,7 @@ anything the solver could not decide has been refused before it was called.
 | Leaf | Status |
 |---|---|
 | 1 — extraction and the fragment check | `done` |
-| 2 — the solver interface and the pin | outstanding — §10.2; blocked on a measurement §2.1 requires |
+| 2 — the solver interface and the pin | `done` 2026-12-07 (§10.5): Z3 4.16.0 as a process speaking SMT-LIB2, measured and pinned; §10.2's block was lifted by the owner's decision on #30 |
 | 3 — the cache | outstanding, with leaf 2 |
 | 4 — path constraints | engine `done` 2026-12-06 (§10.4); handing them to a solver waits on leaf 2 |
 | 5 — erasure | outstanding — nothing is emitted yet, so there is nothing to assert the absence of; the assertion belongs with row 99's emitter |
@@ -358,3 +363,31 @@ then-branch exits, because the `else` body may have assigned a name in `c`. A bo
 read once before the first iteration, so a body that assigns it — even after the
 program point, since an earlier iteration ran that statement — drops the bounds.
 Tests: twenty-six over twenty-four fixtures.
+
+### 10.5 Leaf 2: Z3 as a process, and only `unsat` is a proof
+
+§10.2 left the pin to an owner decision and a measurement; #30's question 1 settled the
+first (Z3, MIT, a separate process speaking SMT-LIB2, cvc5 the fallback, a missing
+solver a diagnostic) and this leaf made the second. `docs/COMPILER.md` §6 has the pin,
+the CI sha and the numbers: **9.7 ms of startup in a 10.8 ms query**, so the cache of
+leaf 3 is sufficient and incremental solving is not needed.
+
+`crates/voltaic-lattice/vlt/solver.vlt` is the whole boundary. `encode` writes one
+`declare-const` per name a hypothesis or the goal mentions, `(>= |len xs| 0)` for every
+length (a length is never negative, and `head []`'s refutation needs nothing else), each
+hypothesis, and **the negated goal**; `Solver::prove` runs it and maps the answer:
+
+| Z3 says | `Verdict` | What the stage does |
+|---|---|---|
+| `unsat` | `Proved` | the call site is discharged |
+| `sat` | `Refuted` | `VLT0803`, the precondition is not established |
+| `unknown`, `timeout`, anything else | `Unanswered` | `VLT0802` — never a pass |
+| the process cannot start | `Missing` | `VLT0802` — never a pass |
+
+The deadline is the caller's: Z3's `-t` is a per-check soft limit, so the process is
+also killed 1,000 ms after it, and that kill is `Unanswered`. Both halves are tested.
+`a_solver_that_never_answers_is_killed_at_the_deadline` uses a stand-in that sleeps,
+which is deterministic. `a_slow_query_inside_the_fragment_is_unanswered_and_never_proved`
+is §5 criterion 3: a four-row market-split instance over thirty 0/1 unknowns, linear
+integer arithmetic and nothing else, which Z3 4.16.0 cannot answer in 3 s while the
+three-row instance takes 53 ms. Tests: `crates/voltaic-lattice/tests/solver.rs`, eight.

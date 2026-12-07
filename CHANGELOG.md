@@ -25,6 +25,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The refinement solver: Z3, pinned, and a timeout that is an answer**
+  (Industrial/voltaic#30, plan 97 leaf 2). `voltaic_lattice::Solver` runs Z3
+  4.16.0 (MIT) as a separate process speaking SMT-LIB2: `encode` writes the
+  hypotheses and the negated goal over QF_LIA, and only `unsat` is
+  `Verdict::Proved`. `sat` is `Refuted`; `unknown`, a timeout (Z3's `-t` plus
+  a caller-side kill 1 s later) or a crash is `Unanswered`; a solver that
+  cannot start is `Missing`. None of the last three is ever a pass. Found
+  through `VOLTAIC_SOLVER` or `z3` on `PATH`; pinned as `pkgs.z3` in the dev
+  shell and by sha in CI (`Z3_VERSION`, the `install-solver` input of
+  `setup-voltaic`). Startup measured at 9.7 ms of a 10.8 ms query, so the
+  cache is sufficient (`docs/COMPILER.md` §6). **The refinement fragment
+  narrows to QF_LIA plus `.len`**: indexing moves to #134 (doc 86 §7.3).
+  Nothing of Z3 is linked into the compiler or named by generated Rust.
+
 - **Three more path constraints for refinements** (Industrial/voltaic#30,
   plan 97 leaf 4). `voltaic_lattice::hypotheses` now also learns from a `case`
   arm whose pattern is an integer literal or range (`n == 0` inside it,
