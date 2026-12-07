@@ -14,7 +14,7 @@ sign : i32 -> &'static str
 sign n =
   | n > 0 = -- after an `if` condition
     "positive"
-  else  -- after `else`
+  | _ =  -- after `else`
     "not positive"
 
 total : Vec<u32> -> u32

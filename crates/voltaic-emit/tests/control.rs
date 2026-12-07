@@ -56,7 +56,7 @@ fn body(src: &str) -> String {
 #[test]
 fn an_if_as_a_value_is_an_expression() {
   assert_eq!(
-    body("  tier = if n > 9\n    \"big\"\n  else\n    \"small\"\n"),
+    body("  tier =\n    | n > 9 =\n      \"big\"\n    | _ =\n      \"small\"\n"),
     "let tier = if n > 9 { \"big\" } else { \"small\" };"
   );
 }
@@ -64,7 +64,7 @@ fn an_if_as_a_value_is_an_expression() {
 #[test]
 fn an_if_with_an_indented_block_is_a_statement() {
   assert_eq!(
-    body("  if n > 0\n    println! \\-> \"yes\"\n"),
+    body("  | n > 0 =\n    println! \\-> \"yes\"\n"),
     "if n > 0 {\n    println!(\"yes\");\n}"
   );
 }
@@ -75,7 +75,7 @@ fn an_if_with_an_indented_block_is_a_statement() {
 fn else_if_chains_as_rust_does() {
   assert_eq!(
     body(
-      "  if n > 0\n    println! \\-> \"p\"\n  else if n < 0\n    println! \\-> \"n\"\n  else\n    println! \\-> \"z\"\n"
+      "  | n > 0 =\n    println! \\-> \"p\"\n  | n < 0 =\n    println! \\-> \"n\"\n  | _ =\n    println! \\-> \"z\"\n"
     ),
     "if n > 0 {\n    println!(\"p\");\n} else if n < 0 {\n    println!(\"n\");\n} else {\n    println!(\"z\");\n}"
   );
@@ -89,7 +89,7 @@ fn else_if_chains_as_rust_does() {
 #[test]
 fn a_loop_that_leaves_on_a_negation_first_emits_while() {
   assert_eq!(
-    body("  loop\n    if !(n < 3)\n      break\n    n += 1\n"),
+    body("  loop\n    | !(n < 3) =\n      break\n    n += 1\n"),
     "while n < 3 {\n    n += 1;\n}"
   );
 }
@@ -99,7 +99,7 @@ fn a_loop_that_leaves_on_a_negation_first_emits_while() {
 #[test]
 fn the_fold_reads_a_negation_without_parentheses() {
   assert_eq!(
-    body("  loop\n    if !done ()\n      break\n    n += 1\n"),
+    body("  loop\n    | !done () =\n      break\n    n += 1\n"),
     "while done() {\n    n += 1;\n}"
   );
 }
@@ -109,9 +109,9 @@ fn the_fold_reads_a_negation_without_parentheses() {
 #[test]
 fn any_other_loop_stays_a_loop() {
   for vlt in [
-    "  loop\n    if n > 3\n      break\n    n += 1\n",
-    "  loop\n    n += 1\n    if !(n < 3)\n      break\n",
-    "  'a loop\n    if !(n < 3)\n      break 'a\n    n += 1\n",
+    "  loop\n    | n > 3 =\n      break\n    n += 1\n",
+    "  loop\n    n += 1\n    | !(n < 3) =\n      break\n",
+    "  'a loop\n    | !(n < 3) =\n      break 'a\n    n += 1\n",
   ] {
     let out = body(vlt);
     assert!(out.contains("loop {"), "{vlt} gave {out}");
@@ -135,7 +135,7 @@ fn while_is_refused_with_its_replacement_named() {
   assert_eq!(errors[0].code, voltaic_diag::Code::RetiredSpelling);
   let help = errors[0].help.as_deref().expect("a help line");
   assert!(
-    help.contains("`loop`") && help.contains("if !(c)"),
+    help.contains("`loop`") && help.contains("| !(c) ="),
     "{help}"
   );
 }
@@ -248,7 +248,7 @@ fn break_and_continue_emit_their_rust() {
 #[test]
 fn a_label_prefixes_any_loop() {
   for (vlt, want) in [
-    ("'a loop\n    if !(c)\n      break", "'a: while c {"),
+    ("'a loop\n    | !(c) =\n      break", "'a: while c {"),
     ("'a for x in xs", "'a: for x in xs {"),
     ("'a loop", "'a: loop {"),
   ] {
@@ -272,7 +272,7 @@ fn a_label_with_no_loop_is_an_error() {
 #[test]
 fn return_works_inside_a_loop() {
   assert_eq!(
-    body("  for d in 2 .. 20\n    if n % d == 0\n      return d\n"),
+    body("  for d in 2 .. 20\n    | n % d == 0 =\n      return d\n"),
     "for d in 2..20 {\n    if n % d == 0 {\n        return d;\n    }\n}"
   );
 }
@@ -361,7 +361,7 @@ fn assignment_targets_every_place_form() {
 /// position, in the one path leaf 0 could not reach. rustc answered `E0308`.
 #[test]
 fn an_if_used_as_a_value_has_tail_branches() {
-  let out = body("  x = if 1 > 0\n    \"b\"\n  else\n    \"s\"\n");
+  let out = body("  x =\n    | 1 > 0 =\n      \"b\"\n    | _ =\n      \"s\"\n");
   assert!(
     !out.contains("\"b\";"),
     "the branch is the value, so it carries no semicolon:\n{out}"
@@ -377,6 +377,6 @@ fn an_if_used_as_a_value_has_tail_branches() {
 /// start claiming to be its block's value.
 #[test]
 fn an_else_less_if_keeps_its_semicolons() {
-  let out = body("  if 1 > 0\n    println! \\-> \"y\"\n");
+  let out = body("  | 1 > 0 =\n    println! \\-> \"y\"\n");
   assert!(out.contains(");"), "{out}");
 }

@@ -11,11 +11,10 @@
   {- a fenced comment -}
   | n > 0 && o is Some v =
     println! \-> "both"
+  | n < 0 =
+    println! \-> "negative"
   | _ =
-    | n < 0 =
-      println! \-> "negative"
-    | _ =
-      println! \-> "zero"
+    println! \-> "zero"
   loop
     | !(n < 3) =
       break

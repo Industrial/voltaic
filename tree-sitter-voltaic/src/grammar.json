@@ -2826,14 +2826,10 @@
       }
     },
     "ladder_statement": {
-      "type": "PREC_RIGHT",
-      "value": 0,
+      "type": "REPEAT1",
       "content": {
-        "type": "REPEAT1",
-        "content": {
-          "type": "SYMBOL",
-          "name": "guard"
-        }
+        "type": "SYMBOL",
+        "name": "guard"
       }
     },
     "for_statement": {
@@ -3619,21 +3615,25 @@
       ]
     },
     "ladder_expression": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_indent"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "guard_ladder"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_dedent"
-        }
-      ]
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_indent"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "guard_ladder"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_dedent"
+          }
+        ]
+      }
     },
     "case_expression": {
       "type": "SEQ",
@@ -5582,6 +5582,9 @@
     ],
     [
       "guard_ladder",
+      "ladder_statement"
+    ],
+    [
       "ladder_statement"
     ],
     [

@@ -4,23 +4,20 @@ classify : i32 -> &'static str
 classify n =
   | n > 0 =
     "positive"
+  | n < 0 =
+    "negative"
+  | n == 0 =
+    "zero"
   | _ =
-    | n < 0 =
-      "negative"
-    | _ =
-      | n == 0 =
-        "zero"
-      | _ =
-        "unreachable"
+    "unreachable"
 
 sign : i32 -> i32
 sign n =
   answer =
     | n > 0 =
       1
+    | n < 0 =
+      -1
     | _ =
-      | n < 0 =
-        -1
-      | _ =
-        0
+      0
   answer

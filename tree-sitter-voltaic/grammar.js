@@ -99,8 +99,9 @@ module.exports = grammar({
 		// the token after its `_dedent`, so both readings are carried that far.
 		[$.macro_body, $._macro_block_call],
 		// Row 99 wave 2: an indented ladder after `=` is a value ladder or a
-		// block whose first statement is a ladder; the compiler takes the value.
+		// block whose first statement is a ladder; `ladder_expression` wins.
 		[$.guard_ladder, $.ladder_statement],
+		[$.ladder_statement],
 		[$._expression, $.section],
 		[$._expression_part, $.section],
 		[$._item, $._statement],
@@ -1013,7 +1014,7 @@ module.exports = grammar({
 		// equation's `guard` rows unchanged. A blank line ends a ladder in the
 		// compiler; blank lines are layout here, so two ladders separated by
 		// one read as one node, which only a highlighter sees.
-		ladder_statement: ($) => prec.right(repeat1($.guard)),
+		ladder_statement: ($) => repeat1($.guard),
 
 		for_statement: ($) =>
 			seq(
@@ -1223,7 +1224,7 @@ module.exports = grammar({
 		// with the statement-list branch. Tried the other way first and it broke
 		// `first_square_over` in `examples/control.vlt` — the very example the note
 		// on that branch cites.
-		ladder_expression: ($) => seq($._indent, $.guard_ladder, $._dedent),
+		ladder_expression: ($) => prec.dynamic(1, seq($._indent, $.guard_ladder, $._dedent)),
 
 		// Block-bearing, so they keep real rules: folding wants them, and so does
 		// anyone pressing expand-selection.

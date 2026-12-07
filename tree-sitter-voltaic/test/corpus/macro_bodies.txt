@@ -99,9 +99,9 @@ a bare macro before a dedent is not a body
 ================================================================
 
 f =
-  if c
+  | c =
     unreachable!
-  else
+  | _ =
     1
 
 ----------------------------------------------------------------
@@ -109,14 +109,13 @@ f =
 (source_file
   (equation
     (identifier)
-    (if_statement
-      (condition
-        (identifier))
-      (statement_block
+    (ladder_statement
+      (guard
+        (condition
+          (identifier))
         (expression_statement
           (macro_call
             (identifier))))
-      (else_clause
-        (statement_block
-          (expression_statement
-            (number)))))))
+      (guard
+        (expression_statement
+          (number))))))

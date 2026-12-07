@@ -360,7 +360,7 @@ refusal_help one = case one.code of
   Code::RefinementUnanswered ->
     "the refinement solver is Z3 (`z3` on `PATH`, or `VOLTAIC_SOLVER`). A refinement it cannot answer within its time limit, or a solver that will not start, fails the build rather than passing it; `--no-refine` skips the stage (doc 95 §1.4).".to_string ()
   Code::RefinementUnproved ->
-    "guard the call with a condition that implies the refinement, such as `if xs.len > 0`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
+    "guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
   Code::ModeConflict ->
     "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   Code::LoweringShape ->

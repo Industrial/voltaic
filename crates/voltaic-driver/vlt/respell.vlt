@@ -90,7 +90,7 @@ until_loop source tokens i =
       &head[at + 1..head.len ()]
     None ->
       head
-  Some (start, last, format! \-> "loop\n#{pad}  if !!(#{condition})\n#{pad}    break")
+  Some (start, last, format! \-> "loop\n#{pad}  | !!(#{condition}) =\n#{pad}    break")
 
 binds : &Token -> bool
 binds token = case &token.kind of
@@ -146,7 +146,7 @@ test "a binding named guard is left alone"
   assert_eq! \-> respell "f xs =\n  guard = xs.is_empty ()\n  guard\n" \-> "f xs =\n  guard = xs.is_empty ()\n  guard\n"
 
 test "an until loop becomes a loop that leaves when the condition holds"
-  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !!(i >= n)\n      break\n    i += 1\n  i\n"
+  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    | !!(i >= n) =\n      break\n    i += 1\n  i\n"
 
 test "a binding named until is left alone"
   assert_eq! \-> respell "f n =\n  until = n\n  until\n" \-> "f n =\n  until = n\n  until\n"

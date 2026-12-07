@@ -161,12 +161,19 @@ nested =
 -- is `VLT0114` — `tests/ui/reserved_do.vlt` has it — because plan 60 is about
 -- to give `<-` a monadic reading and the Haskell meaning of `do` is the one
 -- still unclaimed.
+--
+-- The labelled block is bound rather than written on the equation's line: the
+-- tree-sitter grammar reads `= 'search` followed by a loop whose body opens
+-- with anything but a keyword as a lifetime expression, a gap `if` happened to
+-- step around (doc 97 §10.53).
 first_square_over : i32 -> i32
-first_square_over limit = 'search
-  for c in 1..20
-    | c * c > limit =
-      break 'search c
-  0
+first_square_over limit =
+  found = 'search
+    for c in 1..20
+      | c * c > limit =
+        break 'search c
+    0
+  found
 
 -- `return` inside a loop inside a function needs nothing from this plan: the
 -- statement already existed, and a loop body is a statement list like any

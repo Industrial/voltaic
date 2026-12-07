@@ -1,6 +1,6 @@
 -- Row 99 wave 2 deleted `while` (Industrial/voltaic#191). Doc 87 §5.6 makes
 -- `loop` the only imperative loop: `while c` is a `loop` whose first statement
--- is `if !(c)` and `break`, and `while e is p` is a `loop` whose first
+-- is the row `| !(c) =` and `break`, and `while e is p` is a `loop` whose first
 -- statement is the binding `p = e else break`. The emitter folds both back to
 -- Rust's `while` and `while let`, so the output did not change.
 --

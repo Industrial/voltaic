@@ -2142,3 +2142,80 @@ previous blob, because `built by` names g2 (§1.2 as corrected by #32 Q1).
 **47 → 46 keywords.** `classify.vlt` keeps recognising `while`, because it
 classifies generation-1 sources, and `RUST_KEYWORDS` keeps it, because it is a
 Rust keyword.
+
+### 10.53 `if` deleted: the ladder reaches statement position
+
+Industrial/voltaic#32, 2026-12-07. Wave 2's sixth deletion. §10.51 measured that a
+value-position `if … else` already migrated to a ladder byte for byte, and that a
+statement-position `if` had no replacement. This closes that gap and deletes the
+keyword. Unlike `while` (§10.52), no emitter fold was needed, because the parser
+folds the rows into the node `if` produced.
+
+**The surface.** A ladder written where a statement is (doc 87 §5.7's rows, unchanged)
+is the conditional statement:
+
+```
+| n > 3 =
+  x := 1
+| n > 1 = x := 2
+| _ =
+  x := 3
+```
+
+- A row's body is inline or an indented block, as an equation's guard row already was.
+- `| _ =` is the `else`, and ends the ladder.
+- **A blank line ends a ladder.** Two `if`s in a row without an `else` would otherwise
+  read as one `if … else if` chain, which is a different program. Nothing else ends a
+  statement ladder at the same indentation, because no other construct opens with `|`.
+- A `|` right after a dedent opens a row. Before this, the expression parser read it as
+  a bitwise or continuing the block-ending expression before it (a `case` or a value
+  ladder), which is how 40 rows first failed to parse.
+- A row whose condition holds an `=` before the row's own `=` is plan 60's
+  pattern-on-equals diagnostic, so `tests/ui/pattern_test_on_equals.vlt` keeps its
+  purpose with the keyword gone.
+
+**The node.** The rows fold into the `Expr::If` chain `if … else if … else` built,
+for statements and for values alike: a value ladder now produces `Expr::If` too, and
+a block-bodied row is the block itself rather than a block wrapped in a statement,
+which had emitted a doubled `{ { … } }`. So every analysis that read `Expr::If`
+(Lattice's rows, modes and hypotheses, the driver, the Lean printer, the `while` fold)
+reads the ladder unchanged. `Expr::Ladder` is no longer constructed. Removing the
+variant and its arms in twelve files is mechanical, and is left for its own change.
+The formatter prints `Expr::If` as rows, flattening an `else` that holds only a
+ladder into further rows, and keeps a row inline only where its author wrote it so.
+
+**The order: add, refresh through an intermediate blob, migrate.** The previous blob
+cannot parse a statement ladder, so the chain gained a link (`seed/SEED.md`):
+
+1. The parser's addition alone, with the tree still written with `if`, bootstrapped
+   by the previous blob, built an intermediate blob.
+2. Every `if` was migrated by a script: 2,433 rewrites in 169 files, 1 of them by hand
+   (`examples/control.vlt`'s parenthesised argument, below), and 2 compiler conditions
+   that held a multi-line `case` or `if` became `matches!`. `voltaic fmt` then ran
+   over the migrated files.
+3. The intermediate blob bootstrapped the migrated tree, whose blob is the one
+   committed, and that blob rebuilt itself byte for byte.
+
+**Measured, not argued.** The committed blob's output for the migrated tree equals the
+intermediate blob's output for the unmigrated tree in every generated file **except
+for blank lines**: 337 lines, one between each pair of `if`s that had no `else` and
+stood next to each other, which the separator rule above needs and the emitter carries
+into the Rust as trivia. `diff -B` over all fifteen crates is empty.
+
+**What could not move.** An `if` in argument position (plan 65's parenthesised
+conditional) has no ladder spelling: doc 87 §5.7 nests a ladder through a binding. So
+`examples/control.vlt`'s `bracketed_block` binds it, and its golden moved. The
+tree-sitter grammar reads `f x = 'label` followed by a loop whose body opens with
+anything but a keyword as a lifetime expression. That gap predates this change (main's
+grammar fails the same way on a body of `x = c`), and `if` stepped around it, so
+`first_square_over` now binds its labelled block.
+
+Follow-throughs: `Keyword::If` and `if_statement` removed; `if` at the start of a
+statement or a binding's value is `VLT0118` (`tests/ui/retired_if.vlt`, which also pins
+a binding named `if`); the `until` and `while` helps and `voltaic migrate`'s `until`
+respelling now write the row; the tree-sitter grammar's `if_statement` and
+`conditional_expression` became `ladder_statement`; the three highlighters,
+`construct_coverage`, `GRAMMAR.md`'s rows, `keyword_usage.rs`, the formatter fixtures,
+and the Rust tests that embed source. **46 → 45 keywords.** `classify.vlt` keeps
+recognising `if`, because it classifies generation-1 sources, and `RUST_KEYWORDS`
+keeps it, because it is a Rust keyword.
