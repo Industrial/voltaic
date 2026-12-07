@@ -101,8 +101,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `2f8fafc8720906fa3ace2f048c14c504b36eeebd5612159850030a8396b5e8e7` |
-| size | 1712878 bytes |
-| blake3 | `a10f72ab5ebe1c0817fae2f4642895c478715f3a6fd3318a98c04b929ec9df07` |
+| size | 1746565 bytes |
+| blake3 | `b80dae215d4d7a5dce658d67b756ea35ede2713f2e3318fff9abbb53672517a9` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -181,13 +181,12 @@ chain started from.
 When the tree's own source needs a spelling the previous blob cannot parse, the
 chain gains a link, and #32's deletion of `if` was the first. The previous blob
 bootstrapped the tree with only the parser's addition (statement-position
-ladders, still written with `if`), and that tree built an intermediate blob
-(sha256 `b0fdaa5f7c441fd34440093ee48c65600c65c6d1554675ff744560e2ed339d0a`).
-The intermediate blob bootstrapped the migrated tree, which built the committed
-blob, and that blob rebuilt itself byte for byte. The pull request's first
-commit is the intermediate tree, so the link can be rebuilt from history; the
-committed blob regenerates every crate identically to the intermediate blob's
-output from the unmigrated tree, apart from blank lines (doc 97 §10.53).
+ladders, still written with `if`; #32's first commit applied to main), and that
+tree built an intermediate blob (sha256 `59065e4527b5ca921cbe5de448333d87931d75cdc4b11bed84462c022efb08af`). The intermediate blob
+bootstrapped the migrated tree, which built the committed blob, and that blob
+rebuilt itself byte for byte. The committed blob regenerates every crate
+identically to the intermediate blob's output from the unmigrated tree, apart
+from blank lines (doc 97 §10.53).
 
 Consequence for the plans: an addition the seed cannot parse no longer needs a
 generation 3 (doc 97 wave 9's dated correction).

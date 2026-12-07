@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: a `Future` instance over `.await`** (Industrial/voltaic#76,
+  child of #60, doc 103 §6.7). `instance Monad Future` with `bind m f = f m.await` under
+  `#[voltaic::lowering(statement)]`: a `do` that is a function's body makes it
+  `async fn … -> X` (from `impl Future<Output = X>`), a template copy at `Future` is an
+  `async fn` over `impl Future` parameters, and a `do` anywhere else is an `async move`
+  block. `Future` is the second trait special case beside `Iterator`.
 - **Associated functions spelled the way they are called** (Industrial/voltaic#31,
   plan 98, owner decision Q10). A member that takes no `self` is defined as
   `Type::name args = …`, for example `Sidecar::new : Self` then
@@ -169,6 +175,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
   `tests/ui/reserved_identifier.vlt`.
 
+- **Specialised classes: an `Effect` instance in closure form** (Industrial/voltaic#78,
+  child of #60, doc 103 §6.5). The new `closure, static` modifier says a bind's
+  continuation must be `'static`, as id_effect's `flat_map` requires. A `do` at a concrete
+  `Effect<…>` lowers to the `.flat_map(move |a| …)` chain; a name whose written type is a
+  non-`'static` reference, used after the first row, is `VLT0134 ContinuationCapture`
+  instead of rustc's `E0521`; and a template is not copied at a `static` instance
+  (`VLT0131`), because its copy would need `Send + 'static` bounds nothing writes.
+
 - **Specialised classes: an `Iterator` instance in closure form** (Industrial/voltaic#77,
   child of #60, doc 103 §6.4). `instance Monad Iterator` with `bind m f = m.flat_map f`
   lowers a `do` to a `.flat_map(move |a| …)` chain, and a template copied at it writes
@@ -177,6 +191,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   outside the closure that runs it is the new `VLT0134 ContinuationCapture` instead of
   rustc's `E0507` (never a clone). Lattice now reads `impl Trait<Assoc = X>` as the trait
   applied to `X`, printing it back as written.
+- **Specialised classes: one transformer stack, parameter over statement**
+  (Industrial/voltaic#75, doc 103 §6.3). `#[voltaic::lowering(parameter, mut, Result)]`
+  names a statement-form base after the access: the instance's `bind` is `f m?`, its type
+  carries the element, the state and the base's other arguments, and
+  `Parse<char, Input, String>` lowers to `fn(…, &mut Input) -> Result<char, String>` with
+  rows `let a = next(__vlt_state)?;`. Any other stack is `VLT0131`.
 
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
@@ -222,6 +242,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
   left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
   generics is not counted.
+- **`voltaic migrate` respells `while`** (Industrial/voltaic#35, after #253):
+  `while c` becomes a `loop` whose first statement is `if !(c)` and `break`,
+  and `while e is p` becomes `loop` then `p = e else break`; the emitter's fold
+  writes the same Rust `while` and `while let` generation 1 recorded. A let
+  chain is left for the parser to refuse.
 - **`voltaic migrate` respells `otherwise`, `guard` and `until`**
   (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
   `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,

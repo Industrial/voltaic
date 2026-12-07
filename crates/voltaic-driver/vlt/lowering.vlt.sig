@@ -1,6 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 access : Lowering -> Option<Access> ! none @ self shared
+base : Lowering -> Option<&str> ! none @ self shared
 reference : Access -> &str @ self shared
+trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared
 has : &str -> Oracle -> bool @ word shared, self shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
@@ -17,8 +19,11 @@ relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
 read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut total @ block shared, owner shared
-access_of : &str -> &[&str] -> Span -> Result<Option<Access>, (String, Span)> ! fail (String, Span) @ form owned, modifiers owned, at owned
+stacked_refusal : &str -> &str -> String -> String @ form shared, read_as shared, message owned
+access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)> ! fail (String, Span) + none @ form owned, modifiers owned, at owned
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)> ! fail (String, Span) @ form shared, words shared, at owned
+stacked : Access -> &str -> Lowering ! none @ access owned, base shared
+is_name : &str -> bool @ word shared
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
 lowering_word : &str -> Option<String> ! none @ text shared
 stray_member : &InstanceDecl -> Option<Ident> ! none @ block shared
@@ -26,6 +31,7 @@ member : &InstanceDecl -> &str -> Option<&FnDecl> ! none @ block shared, name sh
 bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)> ! fail (String, Span) @ f shared, form owned
 bind_refused : &str -> String @ form shared
 is_statement_bind : &Expr -> &str -> &str -> bool @ body shared, m owned, k shared
+is_awaited_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 is_applied_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 closure_method : &Expr -> &str -> &str -> Option<Ident> ! none @ body shared, m shared, k shared
 method_ref : &Expr -> Option<Ident> ! none @ e shared
@@ -37,7 +43,10 @@ all_uses : &[Expr] -> &str -> Option<usize> ! none + mut total @ items shared, n
 shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 TRAITS : &[(&str, &str)]
 Lowering.0 field
+Lowering.access field
+Lowering.base field
 Lowering.access method
+Lowering.base method
 Access.reference method
 Pure.param field
 Pure.body field

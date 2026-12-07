@@ -5,7 +5,12 @@ import voltaic_diag::Code
 export data Lowering
   = Statement
   | Closure Ident
+  | Awaited
   | Parameter Access
+  | Stacked {
+    access Access,
+    base String,
+  }
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Lowering
@@ -13,6 +18,15 @@ instance Lowering
   access self = case self of
     Lowering::Parameter held ->
       Some $ *held
+    Lowering::Stacked { access, .. } ->
+      Some $ *access
+    _ ->
+      None
+
+  export base : &self -> Option<&str>
+  base self = case self of
+    Lowering::Stacked { base, .. } ->
+      Some $ base.as_str ()
     _ ->
       None
 
@@ -46,7 +60,13 @@ export data Oracle {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export const TRAITS : &[(&str, &str)] = &[("Iterator", "Item")]
+export const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
+
+export trait_constructor : &str -> String
+trait_constructor name =
+  | voltaic_lattice::impl_bound name is Some bound && (bound.0.strip_prefix "impl ").is_some_and (\t -> trait_bound (t.trim ()) == Some bound.1) =
+    return bound.0[5..bound.0.len ()].trim ().to_string ()
+  name.to_string ()
 
 export trait_bound : &str -> Option<&'static str>
 trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
@@ -206,7 +226,7 @@ read block owner =
   | form != "statement" && form != "closure" && form != "parameter" =
     return Err (format! \-> "`#{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
   access = (access_of (&form) (&words[1..words.len ()]) attribute.1)?
-  | access.is_some () && block.target.args.len () != 1 =
+  | access.as_ref ().is_some_and (\a -> a.base ().is_none ()) && block.target.args.len () != 1 =
     return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance #{owner} (State s)`", block.target.span)
   modifiers =
     | form == "closure" =
@@ -216,15 +236,19 @@ read block owner =
   | trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty () =
     return Err (format! \-> "`#{block.target.head.text}` is a trait, written as `impl #{block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
 
+  | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) && block.target.args.is_empty () =
+    return Err (format! \-> "a stacked `parameter` instance's type carries its element, its state, and then the base's other arguments, as in `instance #{owner} (StateE s e)`", block.target.span)
+
   | stray_member block is Some extra =
     return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
   Some bind = member block "bind" else return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
-  shape = (bind_shape bind (&form))?
-  lowering = case access of
-    Some held ->
-      Lowering::Parameter held
-    None ->
-      shape
+  read_as =
+    | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) =
+      "statement".to_string ()
+    | _ =
+      form.clone ()
+  shape = ((bind_shape bind (&read_as)).map_err (\e -> (stacked_refusal (&form) (&read_as) e.0, e.1)))?
+  lowering = access.unwrap_or shape
   pure = case member block "pure" of
     Some f ->
       Some (pure_shape f)?
@@ -240,14 +264,24 @@ read block owner =
     span = block.span,
   })
 
-access_of : &str -> &[&str] -> Span -> Result<Option<Access>, (String, Span)>
+stacked_refusal : &str -> &str -> String -> String
+stacked_refusal form read_as message =
+  | form == "parameter" && read_as == "statement" =
+    return "a `parameter` instance that names a base stacks over that base in statement form, so its `bind` reads exactly `bind m f = f m?`; a base in closure or parameter form is not admitted".to_string ()
+  message
+
+access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)>
 access_of form modifiers at = case (form, modifiers) of
   ("parameter", ["mut"]) ->
-    Ok $ Some Access::Exclusive
+    Ok $ Some $ Lowering::Parameter Access::Exclusive
   ("parameter", ["ref"]) ->
-    Ok $ Some Access::Borrowed
+    Ok $ Some $ Lowering::Parameter Access::Borrowed
+  ("parameter", ["mut", base]) | is_name base ->
+    Ok $ Some $ stacked Access::Exclusive base
+  ("parameter", ["ref", base]) | is_name base ->
+    Ok $ Some $ stacked Access::Borrowed base
   ("parameter", _) ->
-    Err ("`parameter` lowering names how the state is passed: `parameter, mut` for `&mut`, or `parameter, ref` for `&`".to_string (), at)
+    Err ("`parameter` lowering names how the state is passed, `parameter, mut` for `&mut` or `parameter, ref` for `&`, and optionally the statement-form base it stacks over, `parameter, mut, Result`".to_string (), at)
   ("closure", _) or (_, []) ->
     Ok None
   _ ->
@@ -257,10 +291,18 @@ modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
 modifiers_of form words at =
   mut found = Vec::new ()
   for word in words
-    | form != "closure" || *word != "repeated" || found.contains (&word.to_string ()) =
-      return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once", at)
+    | form != "closure" || *word != "repeated" && *word != "static" || found.contains (&word.to_string ()) =
+      return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
     found.push (word.to_string ())
   Ok found
+stacked : Access -> &str -> Lowering
+stacked access base = Lowering::Stacked {
+  access,
+  base = base.to_string (),
+}
+
+is_name : &str -> bool
+is_name word = word.chars ().next ().is_some_and (\c -> c.is_alphabetic ()) && word.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':')
 
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)>
 lowering_of leading at owner =
@@ -310,6 +352,9 @@ bind_shape f form =
   | form == "statement" && is_statement_bind shape.1 names[0] names[1] =
     return Ok Lowering::Statement
 
+  | form == "statement" && is_awaited_bind shape.1 names[0] names[1] =
+    return Ok Lowering::Awaited
+
   | form == "closure" && closure_method shape.1 names[0] names[1] is Some method =
     return Ok $ Lowering::Closure method
 
@@ -336,6 +381,15 @@ is_statement_bind body m k =
     return names_local inner m
   false
 
+is_awaited_bind : &Expr -> &str -> &str -> bool
+is_awaited_bind body m k =
+  Expr::Call { callee, args, .. } = body else return false
+  | !names_local callee k || args.len () != 1 =
+    return false
+
+  | &args[0] is Expr::Field { recv, name, .. } =
+    return name.text == "await" && names_local recv m
+  false
 is_applied_bind : &Expr -> &str -> &str -> bool
 is_applied_bind body m k =
   Expr::Call { callee, args, .. } = body else return false

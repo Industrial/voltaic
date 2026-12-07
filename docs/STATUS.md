@@ -37,8 +37,8 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-bench` | 545 | 362 |
 | `voltaic-cli` | 3003 | 17780 |
 | `voltaic-diag` | 1124 | 125 |
-| `voltaic-driver` | 8766 | 1677 |
-| `voltaic-emit` | 4081 | 4879 |
+| `voltaic-driver` | 9210 | 1706 |
+| `voltaic-emit` | 4081 | 4881 |
 | `voltaic-fmt` | 2155 | 2743 |
 | `voltaic-fuzz` | 73 | 409 |
 | `voltaic-lattice` | 10464 | 3560 |
@@ -48,7 +48,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-mcp` | 419 | 776 |
 | `voltaic-parser` | 6661 | 1055 |
 | `voltaic-seed` | 135 | 1143 |
-| **total** | **44322** | **37187** |
+| **total** | **44766** | **37218** |
 
 ---
 
@@ -71,9 +71,9 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt` | 57 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 56 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt` | 90 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/ui/*.vlt` | 93 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 40 | what a program prints |
+| `crates/voltaic-cli/tests/run/*.stdout` | 43 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 3 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 6 | the gaps below, asserted to **still fail** |

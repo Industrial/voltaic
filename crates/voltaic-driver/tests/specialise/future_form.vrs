@@ -1,0 +1,56 @@
+// Doc 103 §6.7: an instance over the `Future` trait. The tail `do` makes its
+// function `async`, a copy is an `async fn`, and a non-tail `do` is an
+// `async move` block.
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+async fn __vlt_both_future<A, B>(ma: impl Future<Output = A>, mb: impl Future<Output = B>) -> (A, B) {
+    let a = ma.await;
+    let b = mb.await;
+    let __vlt_last = std::future::ready((a, b)).await;
+    __vlt_last
+}
+
+fn paired(n: u8) -> impl Future<Output = (u8, char)> {
+    __vlt_both_future(std::future::ready(n), std::future::ready('x'))
+}
+
+async fn summed(n: u32) -> u32 {
+    let a = std::future::ready(n).await;
+    let b = std::future::ready(n + 1).await;
+    let __vlt_last = std::future::ready(a + b).await;
+    __vlt_last
+}
+
+fn run(fut: impl Future<Output = u32>) -> u32 {
+    block_on(fut)
+}
+
+fn deferred(n: u32) -> u32 {
+    run(async move {
+        let a = std::future::ready(n).await;
+        let __vlt_last = std::future::ready(a * 2).await;
+        __vlt_last
+    })
+}
+
+fn main() {
+    println!("{:?}", block_on(paired(7)));
+    println!("{}", block_on(summed(20)));
+    println!("{}", deferred(21));
+}
