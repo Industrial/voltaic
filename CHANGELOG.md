@@ -13,6 +13,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: a comprehension draw has its source's element type**
+  (Industrial/voltaic#106, doc 103 §10.4). In a program with a higher-kinded class, `x in xs`
+  with `xs` a `Vec`, `VecDeque`, set or `Option` (or a reference to one) types `x` as the
+  element, through a new `Element` obligation in Lattice, so a template call on `x` is
+  copied instead of refused as `VLT0130`. `.map` closures stay refused until #45.
 - **Specialised classes: a unit row in a `do` is a Voltaic error** (Industrial/voltaic#89,
   doc 103 §10.4). A row before the last that certainly has no value (`println!` and the
   other printing and asserting macros, `()`, an `if` whose branches end in one) is

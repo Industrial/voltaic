@@ -140,6 +140,17 @@ apply at c known settle subst failures deferred =
               at,
               mismatch = m,
             })
+    Obligation::Element { collection, element, .. } ->
+      resolved = known.expand (&subst.resolve collection)
+      Some drawn = resolved.drawn () else
+        if !settle && pending (&resolved)
+          deferred.push at
+        return ()
+      if unify element (&drawn) subst is Err m
+        failures.push (Failure {
+          at,
+          mismatch = m,
+        })
     Obligation::Arithmetic { lhs, rhs, result, .. } ->
       l = known.expand (&subst.resolve lhs)
       r = known.expand (&subst.resolve rhs)

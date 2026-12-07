@@ -22,6 +22,16 @@ instance Ty
   export hole : Variable -> Self
   hole v = Ty::Hole v
 
+  export drawn : &self -> Option<Ty>
+  drawn self = case self of
+    Ty::Con { name, args, .. } | args.len () == 1 && DRAWN.contains (&name.as_str ()) ->
+      Some $ args[0].clone ()
+    Ty::Con { name, args, .. } | args.len () == 1 && (name == "&" || name == "&mut") ->
+      inner = args[0].drawn ()?
+      Some $ Ty::applied name (vec! \-> inner)
+    _ ->
+      None
+
   export named : &str -> Self
   named name = Ty::Con {
     name = name.to_string (),
@@ -149,6 +159,14 @@ instance Display Ty
     Ty::Apply { head, args, .. } ->
       shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{head}<#{(.join ", " (.as_slice shown))}>"
+
+export const DRAWN : &[&str] = &["Vec", "VecDeque", "HashSet", "BTreeSet", "Option"]
+
+test "a comprehension draws the element of a written collection, and a reference to it through a reference"
+  xs = Ty::applied "Vec" (vec! \-> Ty::named "u8")
+  assert_eq! \-> xs.drawn () \-> Some $ Ty::named "u8"
+  assert_eq! \-> (Ty::applied "&" (vec! \-> xs)).drawn () \-> Some $ Ty::applied "&" (vec! \-> Ty::named "u8")
+  assert_eq! \-> (Ty::named "u8").drawn () \-> None
 
 test "a shared reference prints the way Rust writes it"
   assert_eq! \-> (Ty::applied "&" (vec! \-> Ty::named "Point")).to_string () \-> "&Point"
