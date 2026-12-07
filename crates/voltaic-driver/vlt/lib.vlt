@@ -5,6 +5,7 @@ module classify
 module compile_dir
 module compile_tree
 module annotate
+module awaited
 module attach
 module judge
 module lint

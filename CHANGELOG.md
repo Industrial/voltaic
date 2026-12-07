@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: a `Future` instance over `.await`** (Industrial/voltaic#76,
+  child of #60, doc 103 §6.7). `instance Monad Future` with `bind m f = f m.await` under
+  `#[voltaic::lowering(statement)]`: a `do` that is a function's body makes it
+  `async fn … -> X` (from `impl Future<Output = X>`), a template copy at `Future` is an
+  `async fn` over `impl Future` parameters, and a `do` anywhere else is an `async move`
+  block. `Future` is the second trait special case beside `Iterator`.
+
 - **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
   can name its receiver's type in a parameter, `area (s Square) = s.side *
   s.side`, instead of sitting inside an `instance` block. It attaches to the
