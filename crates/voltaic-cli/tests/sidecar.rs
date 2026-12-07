@@ -202,25 +202,22 @@ fn an_unchanged_api_compares_clean_and_exits_zero() {
   assert!(said.contains("no API change"), "{said}");
 }
 
-/// The case that justifies the leaf.
+/// The case that justifies the leaf: the type is byte-identical and the API
+/// changed. The recorded version took `p` owned and the source now borrows it
+/// shared, so callers are asked for less: a widening, reported and not
+/// breaking. The opposite direction is `tests/semver/narrowed.vlt`.
 #[test]
-fn a_mode_change_alone_is_breaking() {
+fn a_mode_change_alone_is_an_api_change() {
   let source = corpus().join("surface.vlt");
   let recorded = std::fs::read_to_string(corpus().join("surface.vlt.sig"))
     .expect("the committed sidecar should exist");
-  let narrowed = recorded.replace("@ p shared", "@ p owned");
-  assert_ne!(narrowed, recorded, "the fixture should carry a mode");
+  let owned = recorded.replace("@ p shared", "@ p owned");
+  assert_ne!(owned, recorded, "the fixture should carry a mode");
 
-  let (ok, said) = semver("narrowed", &source, &narrowed);
-  assert!(
-    !ok,
-    "a mode change is breaking and must exit non-zero: {said}"
-  );
-  assert!(said.contains("altered"), "{said}");
-  assert!(
-    said.contains("breaking change"),
-    "the count should name it breaking: {said}"
-  );
+  let (ok, said) = semver("owned", &source, &owned);
+  assert!(ok, "owned to shared asks callers for less: {said}");
+  assert!(said.contains("widened"), "{said}");
+  assert!(said.contains("none breaking"), "{said}");
 }
 
 #[test]
@@ -243,6 +240,47 @@ fn a_removal_breaks_and_an_addition_does_not() {
   assert!(ok, "an addition alone is not breaking: {said}");
   assert!(said.contains("added    scaled"), "{said}");
   assert!(said.contains("none breaking"), "{said}");
+}
+
+/// Criterion 4: one fixture per change kind. Each `tests/semver/<kind>.vlt` is
+/// compared against `<kind>.before`, the sidecar of the version before it, and
+/// `<kind>.semver` holds the verdict and the report, blessable with
+/// `VOLTAIC_UPDATE=1`.
+#[test]
+fn every_change_kind_has_a_fixture_and_its_verdict() {
+  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
+  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
+  let mut seen = Vec::new();
+  for kind in ["added", "removed", "widened", "narrowed"] {
+    let source = dir.join(format!("{kind}.vlt"));
+    let recorded = std::fs::read_to_string(dir.join(format!("{kind}.before")))
+      .unwrap_or_else(|e| panic!("{kind}.before should exist: {e}"));
+    let (ok, said) = semver(kind, &source, &recorded);
+    let verdict = if ok { "exit: success" } else { "exit: failure" };
+    let actual = format!("{verdict}\n{said}");
+    let expected_path = dir.join(format!("{kind}.semver"));
+    if updating {
+      std::fs::write(&expected_path, &actual).expect("should write the expectation");
+      continue;
+    }
+    let expected = std::fs::read_to_string(&expected_path).unwrap_or_else(|e| {
+      panic!("{kind}.semver is missing ({e}); run with VOLTAIC_UPDATE=1 to record it")
+    });
+    assert_eq!(
+      actual, expected,
+      "{kind}: `--semver` reported something else"
+    );
+    seen.push(kind);
+    assert!(
+      said.lines().any(|l| l.starts_with(kind)),
+      "{kind}.vlt should produce a change of its own kind: {said}"
+    );
+  }
+  assert!(
+    !updating,
+    "expectations were rewritten; review them and run again"
+  );
+  assert_eq!(seen.len(), 4);
 }
 
 /// `--semver` takes one source. Two would silently compare only one of them.
