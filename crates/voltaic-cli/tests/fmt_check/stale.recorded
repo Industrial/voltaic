@@ -1,0 +1,2 @@
+# voltaic 2 signature sidecar — generated, do not edit
+scaled : u32 -> u32 @ n owned
