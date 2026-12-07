@@ -34,3 +34,18 @@ scoped name =
     keep inner
   else
     0
+
+pair : u32 -> (u32, bool)
+pair n = (n, n > 2)
+
+through n =
+  p = pair n
+  p.0
+
+split n =
+  (a, b) = pair n
+  b
+
+cased n = case pair n of
+  (a, flag) ->
+    flag

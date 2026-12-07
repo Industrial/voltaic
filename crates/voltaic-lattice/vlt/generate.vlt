@@ -694,11 +694,32 @@ bind_pattern pattern seen store env =
     if binds $ &name.text
       env.values.push (name.text.clone (), seen)
     return ()
+  if pattern is Pattern::As { name, inner, .. }
+    if binds $ &name.text
+      env.values.push (name.text.clone (), seen.clone ())
+    return bind_pattern inner seen store env
+  if pattern is Pattern::Tuple { items, span } && !items.iter ().any is_rest
+    for pair in items.iter ().enumerate ()
+      element = store.fresh_hole ()
+      store.require (Obligation::Member {
+        recv = seen.clone (),
+        name = pair.0.to_string (),
+        result = element.clone (),
+      }) (*span) Reason::ElementOf
+      bind_pattern pair.1 element store env
+    return ()
   for name in pattern.binders ()
     if binds $ &name
       held = store.fresh_hole ()
       env.values.push (name, held)
   ()
+
+is_rest : &Pattern -> bool
+is_rest pattern = case pattern of
+  Pattern::Rest _ or Pattern::NamedRest { .. } ->
+    true
+  _ ->
+    false
 
 binds : &str -> bool
 binds name = name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')

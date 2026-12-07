@@ -43,7 +43,8 @@ do_type : &Block -> Span -> &mut Store -> &Scope -> Ty @ body shared, span share
 deep_block : &Block -> &mut Store -> &Scope -> Ty @ block shared, store shared, env shared
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty @ b shared, store shared, env shared
-bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store shared, env shared
+bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store owned, env owned
+is_rest : &Pattern -> bool @ pattern shared
 binds : &str -> bool @ name shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () @ condition shared, store shared, env shared
 widened : &Expr -> bool @ e shared

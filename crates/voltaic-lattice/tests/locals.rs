@@ -66,6 +66,16 @@ fn a_case_arm_binds_its_pattern_to_the_scrutinee() {
   assert_eq!(judged(&found, &outcome, "bound"), "&str -> usize");
 }
 
+/// #200's tuple patterns and fields, which used to be typed only in the wider
+/// walk: a bound tuple's field, a tuple binding, and a tuple `case` arm.
+#[test]
+fn a_tuple_flows_through_a_binding_and_a_case_arm() {
+  let (found, outcome) = solved("plain");
+  assert_eq!(judged(&found, &outcome, "through"), "u32 -> u32");
+  assert_eq!(judged(&found, &outcome, "split"), "u32 -> bool");
+  assert_eq!(judged(&found, &outcome, "cased"), "u32 -> bool");
+}
+
 #[test]
 fn a_binding_inside_a_nested_block_is_in_scope_there() {
   let (found, outcome) = solved("plain");
