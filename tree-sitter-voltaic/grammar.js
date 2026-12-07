@@ -1224,7 +1224,8 @@ module.exports = grammar({
 		// with the statement-list branch. Tried the other way first and it broke
 		// `first_square_over` in `examples/control.vlt` — the very example the note
 		// on that branch cites.
-		ladder_expression: ($) => prec.dynamic(1, seq($._indent, $.guard_ladder, $._dedent)),
+		ladder_expression: ($) =>
+			prec.dynamic(1, seq($._indent, $.guard_ladder, $._dedent)),
 
 		// Block-bearing, so they keep real rules: folding wants them, and so does
 		// anyone pressing expand-selection.
