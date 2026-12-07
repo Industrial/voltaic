@@ -50,6 +50,10 @@ voltaic-parser.workspace = true
 # do not count as coverage. That needs the lexer itself — a second tokenizer
 # in a test would be the one thing guaranteed to disagree with the compiler.
 voltaic-lexer = { path = "../voltaic-lexer" }
+# Plan 97 leaf 5: `refine.rs` cuts each refinement out of a corpus program by
+# the span the parser recorded on it, to build the unrefined twin the erasure
+# identity compares against. Already a transitive dependency through the parser.
+voltaic-ast = { path = "../voltaic-ast" }
 toml = "1.2.1"
 # Plan 49 leaf 3's packager. A VSIX is an OPC zip, `vsce` is absent and
 # unfetchable here (plan 49 §1.3), and the same rule applies — the archive

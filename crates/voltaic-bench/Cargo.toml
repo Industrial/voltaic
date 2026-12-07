@@ -16,6 +16,9 @@ publish = false
 voltaic-driver = { path = "../voltaic-driver" }
 voltaic-parser = { path = "../voltaic-parser" }
 voltaic-emit = { path = "../voltaic-emit" }
+# Plan 97 leaf 3's hit rate and doc 88 §4.2's two thresholds time the refinement
+# stage against the pinned solver, which `voltaic-lattice` finds.
+voltaic-lattice = { path = "../voltaic-lattice" }
 
 # The five surface-fact allows — see the root manifest.
 [lints]

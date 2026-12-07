@@ -1,0 +1,7 @@
+error[VLT0803]: this call does not establish `len xs > 0`, which `head` requires: what is known here does not rule out `len empty <= 0`
+  --> refinement_unproved.vlt:9:11
+  |
+9 |   first = head (&empty)
+  |           ^^^^
+  = help: guard the call with a condition that implies the refinement, such as `if xs.len > 0`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).
+

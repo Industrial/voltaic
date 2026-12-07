@@ -33,22 +33,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 1671 | 0 |
-| `voltaic-bench` | 431 | 362 |
-| `voltaic-cli` | 2955 | 17625 |
-| `voltaic-diag` | 1111 | 125 |
-| `voltaic-driver` | 7308 | 1525 |
+| `voltaic-ast` | 1680 | 0 |
+| `voltaic-bench` | 543 | 362 |
+| `voltaic-cli` | 2970 | 17746 |
+| `voltaic-diag` | 1120 | 125 |
+| `voltaic-driver` | 7777 | 1629 |
 | `voltaic-emit` | 4219 | 4818 |
-| `voltaic-fmt` | 2143 | 2743 |
-| `voltaic-fuzz` | 54 | 379 |
-| `voltaic-lattice` | 9657 | 3257 |
+| `voltaic-fmt` | 2151 | 2743 |
+| `voltaic-fuzz` | 73 | 409 |
+| `voltaic-lattice` | 9946 | 3442 |
 | `voltaic-lean` | 1820 | 142 |
 | `voltaic-lexer` | 2398 | 1312 |
 | `voltaic-lsp` | 967 | 1224 |
 | `voltaic-mcp` | 419 | 776 |
-| `voltaic-parser` | 6274 | 1056 |
+| `voltaic-parser` | 6317 | 1056 |
 | `voltaic-seed` | 134 | 1130 |
-| **total** | **41561** | **36474** |
+| **total** | **42534** | **36914** |
 
 ---
 
@@ -71,7 +71,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt` | 58 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 57 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt` | 79 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/ui/*.vlt` | 83 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 36 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |

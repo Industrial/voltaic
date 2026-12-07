@@ -26,37 +26,82 @@ AMD Ryzen 9 7950X 16-Core Processor, debug build
 
 ## Throughput
 
-27 files, 50616 bytes, 8.919 ms total — **5.7 MB/s**.
+57 files, 161117 bytes, 33.190 ms total — **4.9 MB/s**.
 
 | File | Bytes | Mean |
 |---|---:|---:|
-| `fallible.vlt` | 5511 | 972.9 µs |
-| `destructuring.vlt` | 3865 | 893.0 µs |
-| `draw_condition.vlt` | 3921 | 702.2 µs |
-| `control.vlt` | 3151 | 567.1 µs |
-| `strings.vlt` | 3900 | 564.8 µs |
-| `async.vlt` | 3323 | 506.8 µs |
-| `class.vlt` | 1893 | 393.8 µs |
-| `module.vlt` | 2261 | 388.3 µs |
-| `arrays.vlt` | 2042 | 386.7 µs |
-| `comprehension.vlt` | 1785 | 329.2 µs |
-| `section.vlt` | 1782 | 314.6 µs |
-| `errors.vlt` | 1221 | 307.5 µs |
-| `generic.vlt` | 1882 | 290.9 µs |
-| `guards.vlt` | 817 | 251.5 µs |
-| `attributes.vlt` | 1902 | 226.4 µs |
-| `testing.vlt` | 999 | 215.6 µs |
-| `data.vlt` | 1651 | 211.2 µs |
-| `visibility.vlt` | 1482 | 208.9 µs |
-| `case.vlt` | 886 | 207.1 µs |
-| `constants.vlt` | 1815 | 196.5 µs |
-| `expressions.vlt` | 740 | 187.5 µs |
-| `coalesce.vlt` | 1265 | 168.6 µs |
-| `record.vlt` | 733 | 161.6 µs |
-| `ascription.vlt` | 1256 | 159.6 µs |
-| `phase1.vlt` | 229 | 52.8 µs |
-| `comments.vlt` | 239 | 34.4 µs |
-| `hello.vlt` | 65 | 19.7 µs |
+| `control.vlt` | 12467 | 2236.1 µs |
+| `fallible.vlt` | 6947 | 1432.1 µs |
+| `destructuring.vlt` | 4036 | 1195.1 µs |
+| `draw_condition.vlt` | 4740 | 975.7 µs |
+| `receiver.vlt` | 3921 | 965.5 µs |
+| `template.vlt` | 3512 | 935.7 µs |
+| `binder.vlt` | 4494 | 919.7 µs |
+| `class.vlt` | 2989 | 908.5 µs |
+| `optic.vlt` | 4343 | 905.2 µs |
+| `async.vlt` | 3861 | 837.2 µs |
+| `compose.vlt` | 3826 | 826.2 µs |
+| `strings.vlt` | 4038 | 745.8 µs |
+| `wheres.vlt` | 3979 | 740.4 µs |
+| `generic.vlt` | 3799 | 725.5 µs |
+| `bind.vlt` | 4042 | 719.7 µs |
+| `receiver_first.vlt` | 4523 | 718.4 µs |
+| `case.vlt` | 2301 | 698.9 µs |
+| `arrays.vlt` | 2567 | 692.2 µs |
+| `currying.vlt` | 3605 | 672.7 µs |
+| `hole.vlt` | 4254 | 670.6 µs |
+| `ascription.vlt` | 3317 | 654.0 µs |
+| `else_tail.vlt` | 2382 | 638.0 µs |
+| `ladder.vlt` | 2588 | 633.8 µs |
+| `reachability.vlt` | 3448 | 565.8 µs |
+| `attributes.vlt` | 3934 | 550.4 µs |
+| `error_data.vlt` | 2442 | 540.2 µs |
+| `section.vlt` | 2456 | 537.7 µs |
+| `derives.vlt` | 2340 | 518.3 µs |
+| `juxtaposed.vlt` | 2099 | 511.6 µs |
+| `synonym.vlt` | 2961 | 496.6 µs |
+| `module.vlt` | 2295 | 491.9 µs |
+| `bindings.vlt` | 2826 | 491.5 µs |
+| `data.vlt` | 3079 | 485.1 µs |
+| `application.vlt` | 3012 | 484.8 µs |
+| `dot_resolution.vlt` | 2838 | 483.9 µs |
+| `macros.vlt` | 4016 | 481.9 µs |
+| `guards.vlt` | 1431 | 477.3 µs |
+| `local.vlt` | 2346 | 456.9 µs |
+| `operator.vlt` | 2458 | 447.2 µs |
+| `errors.vlt` | 1864 | 444.8 µs |
+| `function_pointer.vlt` | 1433 | 432.6 µs |
+| `comprehension.vlt` | 1837 | 417.5 µs |
+| `visibility.vlt` | 1826 | 392.6 µs |
+| `expressions.vlt` | 1619 | 371.0 µs |
+| `rows.vlt` | 1585 | 366.2 µs |
+| `record.vlt` | 1047 | 316.5 µs |
+| `testing.vlt` | 1044 | 301.9 µs |
+| `constants.vlt` | 1878 | 279.7 µs |
+| `coalesce.vlt` | 1303 | 249.8 µs |
+| `unsafe_class.vlt` | 898 | 247.3 µs |
+| `macro_bodies.vlt` | 1339 | 237.3 µs |
+| `keyword_members.vlt` | 580 | 172.9 µs |
+| `extern_export.vlt` | 765 | 160.3 µs |
+| `inferred.vlt` | 1010 | 149.5 µs |
+| `phase1.vlt` | 242 | 88.4 µs |
+| `comments.vlt` | 257 | 57.2 µs |
+| `hello.vlt` | 78 | 36.1 µs |
+
+## Refinements
+
+Plan 97 (`docs/95 - 97 - Refinements.md`) leaf 3, and doc 88 §4.2's two thresholds, over the 5 programs in `tests/refine/` with the pinned solver (`docs/COMPILER.md` §6). Reported, not asserted. The compiler's own crates and `examples/` hold no refinement, so for them the stage asks nothing and costs nothing.
+
+| Measure | Value | Threshold |
+|---|---:|---|
+| transpile, sum of means | 0.863 ms | |
+| cold solve (6 queries, empty cache) | 67.5 ms | |
+| cold solve / transpile | **78×** | 10× is a design failure |
+| warm solve (all remembered) | 0.332 ms, 0.4× transpile | |
+| hit rate, warm rebuild | 100% | |
+| hit rate after editing one literal (`[4, 5, 6]` to `[4, 5, 6, 7]`), 1 asked | **83%** | below 80% means the context hash is too fine |
+
+Each query starts a Z3 process, about 10 ms of which is startup (`docs/COMPILER.md` §6), against a transpile measured in microseconds. That is why the cold ratio is what it is; doc 95 §10 records it.
 
 ## Watch latency
 

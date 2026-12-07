@@ -1,3 +1,19 @@
+export const FUZZ_TIMEOUT_MS : u64 = 200
+
+export refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)>
+refine_program bytes =
+  text = String::from_utf8_lossy bytes
+  program = (voltaic_parser::parse_source $ &text).ok ()?
+  solver = voltaic_lattice::Solver {
+    program = (voltaic_lattice::Solver::discover ()).program,
+    timeout_ms = FUZZ_TIMEOUT_MS,
+  }
+  started = std::time::Instant::now ()
+  found = voltaic_driver::refine_in (&program) (&solver) None
+  took = started.elapsed ()
+  unanswered = found.0.iter ().any (\one -> one.code.number () == 802)
+  Some (found.1.asked, took, unanswered)
+
 export emit_program : &[u8] -> ()
 emit_program bytes =
   text = String::from_utf8_lossy bytes
@@ -6,7 +22,7 @@ emit_program bytes =
       p
     Err _ ->
       return ()
-  analysis = voltaic_driver::analyse $ &mut program
+  analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
   if !analysis.open.is_empty ()
     return ()
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
@@ -30,7 +46,7 @@ export roundtrip : &[u8] -> Option<String>
 roundtrip bytes =
   text = String::from_utf8_lossy bytes
   mut program = (voltaic_parser::parse_source $ &text).ok ()?
-  analysis = voltaic_driver::analyse $ &mut program
+  analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
   if !analysis.open.is_empty ()
     return None
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()

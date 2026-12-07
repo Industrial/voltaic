@@ -3,7 +3,7 @@
 Plan ID: `refine`
 Depends on: 94
 Milestone: 15 — *the solver*
-Status: `planned`
+Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10)
 
 ---
 
@@ -48,6 +48,11 @@ restricted to:
 - integer-valued expressions over parameters, their fields, and `.len`
 - comparison (`<`, `<=`, `==`, `!=`, `>=`, `>`) and the boolean connectives
 - `.len` and indexing of built-in sequences and maps
+
+> **Narrowed 2026-12-07: QF_LIA plus `.len`.** The owner's decision on #30's question 2
+> drops indexing (the "A") from generation 2 and routes it to #134; doc 86 §7.3 and
+> `docs/COMPILER.md` §6 carry the same note. The solver script declares
+> `(set-logic QF_LIA)`.
 
 Nothing else. Specifically **not**: multiplication of two variables, division,
 quantifiers, user function calls, recursion, floating point, or anything reached
@@ -240,9 +245,14 @@ else's code.
 
 ## 10. Result
 
-In progress. Leaf 1 shipped 2026-11-14: the predicate representation and the fragment
-check. 196 tests in the crate. Clippy clean; gate green at 28 tasks. Leaf 4's engine
-shipped 2026-12-06 (#164, a child of #30): the path constraints at a program point, §10.4.
+**Done 2026-12-07** (Industrial/voltaic#30), every leaf, with one threshold recorded as a
+design finding (§10.9) and one narrowing left to the type engine (§10.10). Leaf 1 shipped
+2026-11-14: the predicate representation and the fragment check. 196 tests in the crate.
+Clippy clean; gate green at 28 tasks. Leaf 4's engine shipped 2026-12-06 (#164, a child
+of #30): the path constraints at a program point, §10.4. The owner's decisions on #30's
+five questions (2026-12-07) unblocked the rest: Z3 as an SMT-LIB2 process, the fragment
+narrowed to QF_LIA plus `.len`, `08xx` allocated here, the surface staged in corpora the
+seed tests do not read, and `MIGRATION.md` §7 corrected.
 
 ### 10.1 The representation *is* the fragment, which is stronger than checking it
 
@@ -292,11 +302,11 @@ anything the solver could not decide has been refused before it was called.
 | Leaf | Status |
 |---|---|
 | 1 — extraction and the fragment check | `done` |
-| 2 — the solver interface and the pin | outstanding — §10.2; blocked on a measurement §2.1 requires |
-| 3 — the cache | outstanding, with leaf 2 |
-| 4 — path constraints | engine `done` 2026-12-06 (§10.4); handing them to a solver waits on leaf 2 |
-| 5 — erasure | outstanding — nothing is emitted yet, so there is nothing to assert the absence of; the assertion belongs with row 99's emitter |
-| 6 — `tests/refine/` and `VLT08xx` fixtures | `done` as `tests/fragment.rs`; the `VLT08xx` UI fixtures wait on row 101, which owns the diagnostic ranges |
+| 2 — the solver interface and the pin | `done` 2026-12-07 (§10.5): Z3 4.16.0 as a process speaking SMT-LIB2, measured and pinned; §10.2's block was lifted by the owner's decision on #30 |
+| 3 — the cache | `done` 2026-12-07 (§10.7): verdicts remembered by the SMT-LIB2 script's hash; hit rate in `voltaic-bench` |
+| 4 — path constraints | `done`: engine 2026-12-06 (§10.4), three more sources and the hand-off to the solver 2026-12-07 (§10.6) |
+| 5 — erasure | `done` 2026-12-07 (§10.8): asserted as an identity, refined against unrefined, not by text search alone |
+| 6 — `tests/refine/` and `VLT08xx` fixtures | `done` 2026-12-07 (§10.8): five accepted programs that run, and a UI fixture per code (`VLT0801`–`VLT0803`). This row said `done as tests/fragment.rs` until #30's triage showed there was no `tests/refine/` and no `08xx` code |
 
 The `where` *spelling* is generation 2 surface and so row 99's, like rows 95's leaf 3,
 96's leaves 4–5 and 98's leaves 1, 2, 4, 5. The pattern is now consistent across four
@@ -358,3 +368,138 @@ then-branch exits, because the `else` body may have assigned a name in `c`. A bo
 read once before the first iteration, so a body that assigns it — even after the
 program point, since an earlier iteration ran that statement — drops the bounds.
 Tests: twenty-six over twenty-four fixtures.
+
+### 10.5 Leaf 2: Z3 as a process, and only `unsat` is a proof
+
+§10.2 left the pin to an owner decision and a measurement; #30's question 1 settled the
+first (Z3, MIT, a separate process speaking SMT-LIB2, cvc5 the fallback, a missing
+solver a diagnostic) and this leaf made the second. `docs/COMPILER.md` §6 has the pin,
+the CI sha and the numbers: **9.7 ms of startup in a 10.8 ms query**, so the cache of
+leaf 3 is sufficient and incremental solving is not needed.
+
+`crates/voltaic-lattice/vlt/solver.vlt` is the whole boundary. `encode` writes one
+`declare-const` per name a hypothesis or the goal mentions, `(>= |len xs| 0)` for every
+length (a length is never negative, and `head []`'s refutation needs nothing else), each
+hypothesis, and **the negated goal**; `Solver::prove` runs it and maps the answer:
+
+| Z3 says | `Verdict` | What the stage does |
+|---|---|---|
+| `unsat` | `Proved` | the call site is discharged |
+| `sat` | `Refuted` | `VLT0803`, the precondition is not established |
+| `unknown`, `timeout`, anything else | `Unanswered` | `VLT0802` — never a pass |
+| the process cannot start | `Missing` | `VLT0802` — never a pass |
+
+The deadline is the caller's: Z3's `-t` is a per-check soft limit, so the process is
+also killed 1,000 ms after it, and that kill is `Unanswered`. Both halves are tested.
+`a_solver_that_never_answers_is_killed_at_the_deadline` uses a stand-in that sleeps,
+which is deterministic. `a_slow_query_inside_the_fragment_is_unanswered_and_never_proved`
+is §5 criterion 3: a four-row market-split instance over thirty 0/1 unknowns, linear
+integer arithmetic and nothing else, which Z3 4.16.0 cannot answer in 3 s while the
+three-row instance takes 53 ms. Tests: `crates/voltaic-lattice/tests/solver.rs`, eight.
+
+### 10.6 The surface and the stage
+
+**The spelling is `(name where predicate)` in an equation head**, doc 87 §9's form without
+the type: generation 2 has no `(name Type)` parameter form, so the type stays on the
+signature line (`head : &[i64] -> i64` above `head (xs where xs.len > 0) = xs[0]`). The
+parser (`head_patterns`, `crates/voltaic-parser/vlt/pattern.vlt`) reads it only where a
+parenthesis opens on a name followed by `where`, binds the parameter as a plain name, and
+records a `Refinement { param, name, predicate, span }` on the `Clause`. The formatter
+prints it back. §10.3's claim that the spelling was row 99's was wrong: row 99's plan never
+mentions refinements, and leaf 1 here names the parse.
+
+**Staged, not in `examples/`.** The construct appears only in `tests/refine/` and in
+`crates/voltaic-cli/tests/ui/refinement_*.vlt`, corpora the seed tests do not read (doc 103
+§1.1's venue), so no seed refresh was needed; the compiler's own `.vlt` does not use it.
+The owner's decision on #32/#36 makes a later promotion into `examples/` legal.
+
+**The stage** is `crates/voltaic-driver/vlt/refine.vlt`, run by `analyse_with` after
+specialisation, so `build`, `check`, `gen` and the directory compile all see it.
+`voltaic build --no-refine` skips it. For every top-level function with a refinement it
+reads each predicate into the fragment (`VLT0801` names the subterm and the rule, before
+any solver runs) and renames each parameter to a positional placeholder, so clauses that
+name a parameter differently share one goal. It then walks every item for uses of those
+names (a new `Pass::Uses` over the existing visitor):
+
+| Use | What happens |
+|---|---|
+| a direct call with every argument | each placeholder becomes the argument: a path (`xs`, `&xs`, `p.items`) by name, a list literal's `.len` by its count, an integer expression by its term; anything else a fresh unknown. The hypotheses at the call are §10.4's, and the solver must prove the goal from them |
+| a partial call, or the name as a value | `VLT0803`: a refinement that is not checked where it is used would be a pass by omission |
+| on a method in an `instance` | `VLT0801`: only top-level functions are refined in generation 2 |
+
+`Proved` discharges the call; `Refuted` is `VLT0803`, naming the predicate as written and the
+negation the hypotheses do not rule out; `Unanswered` and `Missing` are `VLT0802`.
+
+The walk learned four things to make §3's targets reachable from ordinary code, each by
+the one-sided rule: a function's **own refinements are hypotheses** inside it (they are
+proved at its callers); `xs.len ()` is read as `len xs` and **does not count as a
+mutation**; **a binding to a list literal** states its length (`ys = [1, 2, 3]` gives
+`len ys == 3`); and **only operands evaluated before** the program point are forgotten, in
+Rust's left-to-right order (assignment keeps the old forget-everything rule, because its
+order depends on the operator). A shared borrow `&xs` passed to a call no longer counts as
+modifying `xs`. String interpolation's operands are read rather than clearing everything.
+
+### 10.7 Leaf 3: the cache is keyed by the query, so it cannot be too coarse
+
+A verdict is remembered under the BLAKE3 hash of **the whole SMT-LIB2 script** — the
+hypotheses at the call site and the instantiated, negated goal — in `VOLTAIC_REFINE_CACHE`,
+else `$XDG_CACHE_HOME/voltaic/refine` or `~/.cache/voltaic/refine`. §1.4's "predicate hash
+plus call-site context hash" is that, without a second hash to keep consistent with the
+first. Only `unsat` and `sat` are remembered: they are facts about the formula, so they
+survive a solver upgrade, while a timeout or a missing solver is asked again every time.
+`crates/voltaic-driver/tests/refine_cache.rs` asserts the leaf's gate (a second run asks
+the solver nothing), that an unanswered query is never remembered, and §5 criterion 4 (a
+program with no refinements asks nothing).
+
+### 10.8 Leaves 5 and 6: erasure as an identity, and the corpus
+
+The emitter never reads `Clause::refinements`, so erasure holds by construction; the test
+makes that a checked claim. `crates/voltaic-cli/tests/refine.rs` builds every program in
+`tests/refine/` twice, as written and with each `(name where …)` cut back to `name` by the
+span the parser recorded, and requires **byte-identical** `.vrs`, then searches it for
+`assert`, `panic!`, `unreachable!` and `Option<` as well. Each program also runs and prints
+its `.stdout`. The five cover §3's targets 1 and 3, an early exit, a refined caller and a
+skipped literal arm; targets 2 and 4 are UI fixtures, with one per code:
+
+| Fixture | Code |
+|---|---|
+| `refinement_outside_fragment.vlt` (`i * j < xs.len`) | `VLT0801`, naming `i * j` |
+| `refinement_unanswered.vlt` (a four-row market split, §10.5) | `VLT0802` |
+| `refinement_unproved.vlt` (`head (&empty)`) | `VLT0803` |
+| `refinement_as_value.vlt` (`pick = head`) | `VLT0803` |
+
+§5 criterion 6 is `the_refinement_stage_never_outlives_its_deadline` in
+`crates/voltaic-fuzz/tests/sweep.rs`: over every corpus file and its mutations, the stage
+finishes inside its per-query bound, and a run that spends more than the solver's own limit
+has reported `VLT0802`.
+
+### 10.9 The thresholds: the hit rate holds, the cold ratio does not
+
+`cargo run -p voltaic-bench` now reports both of doc 88 §4.2's thresholds over
+`tests/refine/` in `benchmarks/REPORT.md`. Measured 2026-12-07, debug build:
+
+| Threshold | Measured | Verdict |
+|---|---:|---|
+| cache hit rate on a warm incremental edit, ≥ 80% | **83%** (one literal edited, 1 of 6 queries asked again) | holds |
+| cold solve ≤ 10× transpile | **78×** (67.5 ms against 0.86 ms, 6 queries) | **fails** |
+
+**The cold ratio is a design failure, recorded as §5 criterion 5 requires.** It is the
+process boundary the owner chose (#30, question 1): every query starts Z3, about 10 ms of
+which is startup, against a transpile measured in microseconds, so even one process per
+build would sit near 12× on a corpus this small. Two things bound its weight: a crate
+with no refinements (every one of the compiler's own crates, and every example) asks nothing and pays
+nothing, and a warm rebuild runs at 0.4× transpile because every verdict is remembered.
+The remedy is batching every query of a build into one Z3 process with `(push)`/`(pop)`,
+which keeps the boundary and pays startup once; it is filed as #247 rather than
+built here, because it changes the timeout's unit from a query to a batch and that wants
+its own measurement.
+
+### 10.10 What is not yet a hypothesis, and why that is the safe side
+
+**Passing a name to a call still forgets it**, as §10.4 said. `second (xs where xs.len > 1)
+= get xs 1 + head xs` is therefore `VLT0803` at `head xs`: `get xs 1` might, as far as the
+walk can tell, have changed `xs`. With types it could not — `xs : &[i64]` is a shared
+reference — and the narrowing is to ask Lattice which arguments are shared or `Copy`, which
+the walk does not yet consult (#248). The same rule makes `for i in 0..xs.len ()` with
+`get xs i` in the body unprovable. Both fail closed, with a diagnostic the author can
+answer by restructuring; neither can make a wrong program compile.

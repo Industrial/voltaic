@@ -10,6 +10,7 @@ module lint
 module lowering
 module migrate
 module realign
+module refine
 module remap
 module resolve
 module respell
@@ -18,7 +19,7 @@ module unchain
 module verifiable
 module visit
 
-export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals, settle_members, settle_members_at}
+export import annotate::{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
 export import cache::{CacheReporter, Fingerprint, Silent}
 export import check::{CheckOutcome, check, diagnose, rustc_path}
 export import classify::{Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
@@ -29,6 +30,7 @@ export import lint::lint
 export import lowering::{Lowering, Oracle, Pure, erase, oracles}
 export import migrate::{Gate, Side, apply, compare, first_difference, gate, gate_recorded, transpile}
 export import realign::realign
+export import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
 export import remap::{RustcMessage, remap, remap_file}
 export import resolve::{upstream, workspace_above}
 export import respell::respell

@@ -85,9 +85,12 @@ class_text decl indent source =
 export(crate) clause_text : &Clause -> &str -> usize -> &str -> String
 clause_text clause name indent source =
   mut head = name.to_string ()
-  for pattern in &clause.patterns
+  for pair in clause.patterns.iter ().enumerate ()
     head.push ' '
-    head.push_str (&pattern_argument pattern)
+    if clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined
+      head.push_str (&format! \-> "(#{refined.name.text} where #{(expr_text (&refined.predicate) 0 indent source)})")
+    else
+      head.push_str (&pattern_argument pair.1)
   comment = (comment_text $ &clause.trailing).map_or (String::new ()) (\c -> format! \-> "  #{c}")
   body = case &clause.body of
     ClauseBody::Guarded guards ->

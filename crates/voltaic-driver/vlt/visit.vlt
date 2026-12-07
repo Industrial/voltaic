@@ -9,6 +9,7 @@ export data Pass
   | Binders &'a RefCell<Vec<(String, voltaic_ast::Span)>>
   | Verifiable crate::verifiable::Flavour
   | Receiver &'a crate::attach::Rename
+  | Uses &'a RefCell<Vec<crate::refine::Use>>
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -264,6 +265,8 @@ apply_pass e pass = case pass of
     crate::verifiable::lower_try e flavour
   Pass::Receiver rename ->
     crate::attach::rename_site e rename
+  Pass::Uses found ->
+    crate::refine::record e found
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

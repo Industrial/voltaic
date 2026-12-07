@@ -171,7 +171,7 @@ Leaves 4 and 5 are blocked on the surface, like row 95's leaf 3: `@clone` cannot
 written until row 99 admits it, and no inferred borrow can be emitted until the
 emitter consumes the judgement. The engine is ahead of the spelling, deliberately —
 measured against the answer key while the answer key still exists.
-| 97 | Refinements | Predicate extraction, the QF_ALIA fragment, the solver interface and pin, the timeout-is-a-diagnostic policy, `tests/refine/`. | `in-progress` — leaf 1 `done` 2026-11-14; leaf 4's engine (path constraints) `done` 2026-12-06 | 94 |
+| 97 | Refinements | Predicate extraction, the QF_ALIA fragment, the solver interface and pin, the timeout-is-a-diagnostic policy, `tests/refine/`. | `done` 2026-12-07 (#30) — leaf 1 2026-11-14; leaf 4's engine 2026-12-06 (#164); leaves 2–6 and the surface 2026-12-07: Z3 4.16.0 pinned as an SMT-LIB2 process (9.7 ms startup measured), the fragment narrowed to QF_LIA plus `.len` (indexing to #134), `(name where predicate)` staged in `tests/refine/` and the UI corpus, `VLT0801`–`VLT0803`, verdicts cached by query hash, erasure asserted as an identity. Doc 88 §4.2: hit rate **83%** holds; cold solve **78×** transpile **fails** and is recorded as a design finding (doc 95 §10.9), with batching filed as #247; type-aware narrowing of passed names is #248 | 94 |
 
 Leaf 1 shipped, and it makes the refusal **structural** rather than checked (doc 95
 §10.1): a `Term` is a map from names to integer coefficients, so a product of two
