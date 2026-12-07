@@ -28,6 +28,10 @@ voltaic-ast = { path = "../voltaic-ast" }
 voltaic-diag = { path = "../voltaic-diag" }
 voltaic-driver = { path = "../voltaic-driver" }
 voltaic-fmt = { path = "../voltaic-fmt" }
+# Plan 100 leaf 7: the inlay hints and the write-signature action read
+# Lattice's judgements, the same ones `voltaic sig` prints. Already a
+# transitive dependency through voltaic-driver, so `dependency_sources` holds.
+voltaic-lattice = { path = "../voltaic-lattice" }
 voltaic-lexer = { path = "../voltaic-lexer" }
 voltaic-parser = { path = "../voltaic-parser" }
 

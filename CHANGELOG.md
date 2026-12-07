@@ -25,6 +25,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The language server shows inferred signatures, and writes them**
+  (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
+  answers `textDocument/inlayHint`: every definition with no written signature
+  gets its inferred judgement beside its name, the same text `voltaic sig`
+  prints. And `textDocument/codeAction` offers *Write the inferred signature*
+  on such a definition, inserting `name : <type>` above it and moving a leading
+  `export` onto the signature line. It writes the type alone, because modes and
+  rows have no written form: pasting the whole judgement emits broken Rust,
+  while the type alone emits the same Rust as the unsigned definition. It is not
+  offered while the type still has holes. The server now advertises nine
+  capabilities; Neovim's `setup` turns the hints on (`inlay_hints = false` to
+  opt out).
 - **A record literal has its type** (Industrial/voltaic#216, found by #214).
   A record literal of a `data` type declared in the file — `Named { label }`,
   `Shape::Rect { w, h = 1.0 }`, `Outer { size = 1, ...base }` — has that type,

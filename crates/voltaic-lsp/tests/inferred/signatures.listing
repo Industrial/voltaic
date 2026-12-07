@@ -1,0 +1,5 @@
+label : &Point -> &String @ p shared
+shown : &Point -> &String @ p owned
+doubled : u64 -> u64 @ n owned
+scaled : u64 -> u64 @ n shared
+loose : ?13 -> ?15 @ p shared
