@@ -58,6 +58,21 @@ nesting_depth toks =
         ()
   deepest
 
+export(crate) reserved_prefix_uses : &[Token] -> Vec<ParseError>
+reserved_prefix_uses toks =
+  mut found = Vec::new ()
+  for token in toks
+    name = case &token.kind of
+      TokenKind::Ident text ->
+        Some text
+      TokenKind::Label text ->
+        Some text
+      _ ->
+        None
+    if name is Some text && text.starts_with "__vlt_"
+      found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`#{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
+  found
+
 export(crate) above_bitor : u8
 above_bitor =
   found = .expect "`|` is in the precedence table" $ binary_power $ &TokenKind::Or

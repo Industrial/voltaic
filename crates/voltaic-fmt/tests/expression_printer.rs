@@ -362,7 +362,9 @@ fn reparse(text: &str, context: &str) -> Option<(Expr, String)> {
     .collect();
   // The trailing `()` is plan 55 §1.6's unit tail, which the probe's `()`
   // return type now requires of an indented body.
-  let whole = format!("{prelude}__vlt_probe : ()\n__vlt_probe =\n  __vlt_it = {text}\n  ()\n");
+  // Not `__vlt_`: that prefix is the compiler's, and `VLT0301` refuses it in
+  // source (plan 101 §10.15).
+  let whole = format!("{prelude}fmt_probe : ()\nfmt_probe =\n  fmt_probe_value = {text}\n  ()\n");
   let program = voltaic_parser::parse_source(&whole).ok()?;
   let found = binding_values(&program).first().map(|e| (*e).clone())?;
   Some((found, whole))

@@ -408,7 +408,7 @@ difference is not growth — it is 330 definitions the gate had been skipping.
 it required a written type on each parameter and `self` has none. So a fully
 annotated `skip_layout : &mut self -> ()` read as unannotated and was never
 compared. 809/809 was a true statement about a set a third smaller than it
-appeared to describe. Found by row 100 leaf 5, whose account is doc 98 §10.7;
+appeared to describe. Found by row 100 leaf 5, whose account is doc 98 §10.4.2;
 `the_compared_set_has_not_shrunk` now puts a floor under both counts.
 
 `voltaic sig --verify` is the comparison and

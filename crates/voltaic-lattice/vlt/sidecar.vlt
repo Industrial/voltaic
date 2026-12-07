@@ -109,6 +109,8 @@ export of_report : &Report -> &crate::driver::Outcome -> Sidecar
 of_report found outcome =
   mut rows = Vec::new ()
   for definition in found.definitions.iter ()
+    if definition.opaque
+      continue
     rows.push (Published {
       name = definition.name.clone (),
       judgement = judgement_of definition outcome,
@@ -206,7 +208,7 @@ export unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten>
 unwritten found outcome =
   mut missing = Vec::new ()
   for definition in found.definitions.iter ()
-    if definition.published && definition.written.is_none ()
+    if definition.published && !definition.opaque && definition.written.is_none ()
       missing.push (Unwritten {
         name = definition.name.clone (),
         inferred = judgement_of definition outcome,
@@ -414,6 +416,29 @@ test "the members survive a round trip through the text"
   read = read_sidecar $ &written
   assert! \-> read.declares "Point"
   assert! \-> (read.member "Point" "y").is_some_and (\m -> m.is_field)
+
+test "an opaque definition is left out of the sidecar, and its neighbours are not"
+  source = "#[voltaic::opaque]\nexport hidden : u64\nhidden = 1\n\nexport shown : u64\nshown = 2\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  sidecar = of_report (&found) (&outcome)
+  assert! \-> (sidecar.find "hidden").is_none () \-> "doc 87 §11: opaque keeps the judgement out of the published set"
+  assert! \-> (sidecar.find "shown").is_some ()
+
+test "an unsigned opaque definition is not asked for a signature"
+  source = "data Point = Point { x : f64 }\n\n#[voltaic::opaque]\nexport across p = p.x\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "an opaque definition publishes no type, so there is none to demand"
+
+test "a Rust attribute is not opacity"
+  source = "#[inline]\nexport shown : u64\nshown = 2\n"
+  program = (voltaic_parser::parse_source source).expect "should parse"
+  found = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  assert! \-> ((of_report (&found) (&outcome)).find "shown").is_some ()
 
 test "a sidecar with no declarations declares nothing, rather than everything"
   read = read_sidecar "# voltaic 2 signature sidecar\nf : u64 -> u64\n"
