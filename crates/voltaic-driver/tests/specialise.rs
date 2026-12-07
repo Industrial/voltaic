@@ -43,6 +43,7 @@ const FIXTURES: &[&str] = &[
   "parameter_form",
   "iterator_form",
   "future_form",
+  "effect_form",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -546,6 +547,17 @@ fn a_future_instance_writes_async_functions_and_blocks() {
   ] {
     assert!(text.contains(line), "{line}:\n{text}");
   }
+}
+
+/// Doc 103 §6.5: a `static` closure instance lowers a `do` at a concrete type
+/// exactly as `closure` does; `static` adds only the borrow check.
+#[test]
+fn a_static_instance_binds_through_its_named_method() {
+  let text = code("effect_form");
+  assert!(
+    text.contains("load().flat_map(move |a| fetch(a).flat_map(move |b| Effect {"),
+    "{text}"
+  );
 }
 
 /// Doc 103 §6.3: a `parameter` instance's type is never a Rust value. Each

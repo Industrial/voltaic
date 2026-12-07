@@ -171,6 +171,8 @@ That narrowness is what keeps every existing `.vlt.sig` sidecar and every existi
 | A worklist pair whose constructor is not ground, or more than 64 pairs from one root | `VLT0132 SpecialisationDiverges` | polymorphic recursion over `m` has no finite specialisation |
 | A `parameter` instance's value anywhere but a `do` row, a tail or a call given the state (§6.3, after 0.4.0) | `VLT0133 ParameterPosition` | the value is a function of a state that is in scope only there |
 | Under `closure, repeated`, a row whose source is a name bound outside the closure that runs it (§6.4, after 0.4.0) | `VLT0134 ContinuationCapture` | the closure runs once per element and would move the name out each time |
+| Under `closure, static`, a name whose written type is a non-`'static` reference used after the first row (§6.5) | `VLT0134` | the continuation must be `'static` |
+| A template call at a `closure, static` instance (§6.5) | `VLT0131` | its copy would need bounds nothing writes |
 
 The four codes continue the error band after `VLT0128 SignatureNotInferred`
 (`crates/voltaic-diag/vlt/code.vlt:41,91`); lints live in the 1000s
@@ -380,7 +382,7 @@ and `Expr::Do` is added at the same nine.
 - **`Iterator`.** **Done after 0.4.0 (#77)**: §6.4. `flat_map` takes an `FnMut`, and a bind row that uses a captured value
   twice would need the implicit clone `AGENTS.md` declines non-negotiably. The answer is a
   diagnostic at the bind row, never a clone.
-- **id_effect's `Effect`.** Its `Send + 'static` bounds make some closures unwritable; again
+- **id_effect's `Effect`.** **Done after 0.4.0 (#78)**: §6.5. Its `Send + 'static` bounds make some closures unwritable; again
   a diagnostic at the row.
 - **Cross-file and cross-crate templates.** Templates are erased in the file that declares
   them, so a call from another file would name a function that is never emitted — rustc's
@@ -518,6 +520,39 @@ becomes `(1..n).flat_map(move |a| (0..a).flat_map(move |b| std::iter::once((a, b
 - Not checked: an explicit `bind m f` call at a `repeated` instance (it is `.flat_map(f)` as
   written, and its captures are rustc's).
 
+### 6.5 id_effect's `Effect`, in closure form (#78)
+
+Decided by the owner on 2026-12-07 (#78, the triage's recommendations 1(b), 2(a), 3(a)).
+`Effect<A, E, R>` is a type constructor with its element first, so §2.1's convention covers
+it and the instance is ordinary closure form; what is new is that `flat_map`'s continuation
+must be `Send + 'static`.
+
+```
+#[voltaic::lowering(closure, static)]
+instance Monad (Effect e)
+  pure a = Effect {
+    value = Ok a,
+  }
+  bind m f = m.flat_map f
+```
+
+- **The author says the continuation is `'static`** (2(a)): the `static` modifier on
+  `closure`, beside #77's `repeated`. Voltaic does not read `flat_map`'s bound.
+- **No template is copied at a `static` instance** (1(b)): the copy would keep its element
+  types generic, and nothing writes the `Send + 'static` bounds `flat_map` needs on them, so
+  rustc would reject a function the author never wrote. A template call at it is `VLT0131`.
+  A `do` or an explicit `bind` at a concrete `Effect<…>` needs no copy and is lowered.
+- **What `VLT0134` refuses here** (3(a)): a name whose **written** type is a reference
+  without `'static` (a parameter of the enclosing function), used in any row after the
+  first, which is inside the continuation. Only written types are read, so it never refuses a
+  program rustc accepts; `Send` and every inferred borrow stay rustc's (`E0521`, `E0277`). A
+  name rebound by a row, or shadowed by a lambda or pattern inside the row, is not the
+  borrow. A borrow used in the first row, before any bind, is accepted.
+- Tested against a local stand-in with id_effect's `flat_map` shape
+  (`given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>`),
+  because this repository has no id_effect dependency (doc 53-59 §11.5):
+  `crates/voltaic-cli/tests/run/effect_instance.vlt`, `crates/voltaic-driver/tests/specialise/effect_form.vlt`,
+  `tests/ui/static_borrow.vlt`, `tests/ui/static_template.vlt`.
 
 ### 6.7 `Future`, in statement form over `.await` (#76)
 

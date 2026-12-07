@@ -1,0 +1,42 @@
+// Doc 103 §6.5: a `static` closure instance over a stand-in `Effect` lowers a
+// `do` at a concrete `Effect` to the `.flat_map(move |a| …)` chain.
+
+struct Effect<A, E> {
+    value: Result<A, E>,
+}
+
+impl<A, E> Effect<A, E> {
+    fn flat_map<B, F: FnOnce(A) -> Effect<B, E> + Send + 'static>(self, f: F) -> Effect<B, E> {
+        match self.value {
+            Ok(v) => f(v),
+            Err(x) => Effect { value: Err(x) },
+        }
+    }
+}
+
+fn load() -> Effect<u32, String> {
+    Effect { value: Ok(40) }
+}
+
+fn fetch(n: u32) -> Effect<u32, String> {
+    Effect { value: Ok(n + 2) }
+}
+
+fn total() -> Effect<u32, String> {
+    load().flat_map(move |a| fetch(a).flat_map(move |b| Effect { value: Ok(a + b) }))
+}
+
+fn sized(key: &str) -> Effect<usize, String> {
+    Effect {
+        value: Ok(key.len()),
+    }
+}
+
+fn measured(key: &str) -> Effect<usize, String> {
+    sized(key).flat_map(move |n| Effect { value: Ok(n * 2) })
+}
+
+fn main() {
+    println!("{:?}", total().value);
+    println!("{:?}", measured("abc").value);
+}
