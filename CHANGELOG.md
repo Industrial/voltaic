@@ -23,17 +23,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grammar's `guard_statement` and the editor highlighters followed.
   47 keywords remain (doc 97 §10.49).
 
-### Added
+### Changed
 
-- **An inferred signature names `'__vlt_a` where Rust's elision fails**
-  (Industrial/voltaic#29, plan 96 leaf 4, doc 86 §6.3). When a definition
-  with no written signature infers a borrowed return, and its inputs do not
-  give exactly one lifetime with no `&self` / `&mut self`, the emitted
-  signature now carries `<'__vlt_a>`. The lifetime goes on the return and on
-  each borrowed input that the escape walk says reaches it, or on every
-  borrowed input when the walk cannot say. Before this, such a definition got
-  `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
-  Lattice still infers no lifetimes, and rustc's borrow checker still decides.
+- **`voltaic sig --semver` reports *widened* and *narrowed* instead of
+  *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
+  judgement is a narrowing, and breaking, when its type text changed, its row
+  gained an effect, a parameter's mode asks for more (`shared` < `unique` <
+  `owned`) or its parameters changed; otherwise it is a widening, reported and
+  not breaking. A script matching `altered` in the output must match the two
+  new words; the exit status still means "a breaking change was found".
+
+### Added
 
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
@@ -376,6 +376,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   must be sampled on a success and a short circuit, and the Rust must hold a
   `__vlt_` copy of every side and none of the templates. No compiler code
   changes.
+
+- **An inferred signature names `'__vlt_a` where Rust's elision fails**
+  (Industrial/voltaic#29, plan 96 leaf 4, doc 86 §6.3). When a definition
+  with no written signature infers a borrowed return, and its inputs do not
+  give exactly one lifetime with no `&self` / `&mut self`, the emitted
+  signature now carries `<'__vlt_a>`. The lifetime goes on the return and on
+  each borrowed input that the escape walk says reaches it, or on every
+  borrowed input when the walk cannot say. Before this, such a definition got
+  `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
+  Lattice still infers no lifetimes, and rustc's borrow checker still decides.
 
 ### Changed
 
