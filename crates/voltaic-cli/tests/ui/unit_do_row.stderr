@@ -1,0 +1,14 @@
+error[VLT0131]: this row is `println!`, which has no value, and every row of a `do` before the last is bound through the instance's bind, which needs one
+  --> unit_do_row.vlt:21:3
+   |
+21 |   println! \-> "start"
+   |   ^^^^^^^^^^^^^^^^^^^^
+  = help: each row of a `do` before the last is bound through the instance's bind, in statement form as `row?;` and in closure form as `row.method(move |_| …)`, so a row with no value is a type error in both. Write it before the `do`, or inside a row's own expression (doc 103 §10.4).
+
+error[VLT0131]: this row is `assert!`, which has no value, and every row of a `do` before the last is bound through the instance's bind, which needs one
+  --> unit_do_row.vlt:28:3
+   |
+28 |   assert! \-> a > 0
+   |   ^^^^^^^^^^^^^^^^^
+  = help: each row of a `do` before the last is bound through the instance's bind, in statement form as `row?;` and in closure form as `row.method(move |_| …)`, so a row with no value is a type error in both. Write it before the `do`, or inside a row's own expression (doc 103 §10.4).
+

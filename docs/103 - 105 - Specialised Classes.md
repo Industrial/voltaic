@@ -173,6 +173,7 @@ That narrowness is what keeps every existing `.vlt.sig` sidecar and every existi
 | Under `closure, repeated`, a row whose source is a name bound outside the closure that runs it (§6.4, after 0.4.0) | `VLT0134 ContinuationCapture` | the closure runs once per element and would move the name out each time |
 | Under `closure, static`, a name whose written type is a non-`'static` reference used after the first row (§6.5) | `VLT0134` | the continuation must be `'static` |
 | A template call at a `closure, static` instance (§6.5) | `VLT0131` | its copy would need bounds nothing writes |
+| An import of a template that names an unpublished item of its home file (§6.6, after 0.4.0) | `VLT0135 TemplateEscape` | its copy in the caller would resolve that name differently |
 
 The four codes continue the error band after `VLT0128 SignatureNotInferred`
 (`crates/voltaic-diag/vlt/code.vlt:41,91`); lints live in the 1000s
@@ -384,7 +385,7 @@ and `Expr::Do` is added at the same nine.
   diagnostic at the bind row, never a clone.
 - **id_effect's `Effect`.** **Done after 0.4.0 (#78)**: §6.5. Its `Send + 'static` bounds make some closures unwritable; again
   a diagnostic at the row.
-- **Cross-file and cross-crate templates.** Templates are erased in the file that declares
+- **Cross-file and cross-crate templates.** **Cross-file done after 0.4.0 (#79)**: §6.6. Templates are erased in the file that declares
   them, so a call from another file would name a function that is never emitted — rustc's
   `E0425`. Fixing it means publishing templates in the `.vlt.sig` sidecar. Milestone 1 also
   inherits `AGENTS.md`'s rule that an `instance` must sit in its `class`'s file.
@@ -595,6 +596,45 @@ instance Monad Future
 - Voltaic ships no executor (doc 03 §14.3); the run fixture brings the nine-line one from
   `examples/async.vlt` (`crates/voltaic-cli/tests/run/future_instance.vlt`,
   `crates/voltaic-driver/tests/specialise/future_form.vlt`).
+
+### 6.6 Cross-file templates (#79)
+
+Decided by the owner on 2026-12-07 (#79, the triage's recommendations: the body travels and
+the copy is made in the caller; Q2 (a); same-crate from the sibling's source; the
+instance-in-its-class's-file rule kept; cross-crate as its own ticket).
+
+A file's **published source** is the verbatim text of its higher-kinded classes, their
+instances (with the `voltaic::lowering` attribute, without comments) and its exported
+templates (`crates/voltaic-driver/vlt/publish.vlt`, `published_source`). It is written into
+the file's `.vlt.sig` as `| `-prefixed lines after the judgements, so `voltaic sig --emit`,
+`voltaic gen` and `VLT0901`'s freshness check all see it. The reader skips `|` lines, and no
+compiler crate publishes any, so the g2 seed never meets one.
+
+- **Within a crate** an `import crate::a::both` that names a template or a higher-kinded
+  class of `a.vlt` makes `analyse_at` read `a.vlt` itself (always fresh: editing the
+  template and building the caller never copies a stale body), take its published source,
+  and parse it again **past the end of the importing file** (leading blank lines, so every
+  span is beyond the file's own and Lattice's sites never collide). The items are appended
+  before Lattice runs; specialisation then copies the template in the caller exactly as if
+  it were the caller's own, and erasure removes it again. The import of an erased name is
+  dropped, so it never becomes `use` of a missing item (`E0432`). A class or instance the
+  caller already declares is not imported twice. The crate's root is the directory holding
+  `lib.vlt` or `main.vlt` above the file, else the file's own directory.
+- **`VLT0135 TemplateEscape`** (Q2 (a)): a copy resolves every name in the caller's scope,
+  so a template that names a top-level item of its home file other than the published
+  classes, their members and other published templates (a helper `tag` beside it) could
+  silently call the caller's own `tag`. Importing it is refused at the import. Rewriting such
+  names to their home path (Q2 (b)) is the follow-up if this is too tight.
+- **`compile_dir`'s cache key** covers the imported published text, so a template edited in
+  `a.vlt` re-emits every caller.
+- **Kept** (Q4): an `instance` still sits in its `class`'s file. Class and instances travel
+  together in the published source, so the feature does not need the rule lifted.
+- **Cross-crate** (resolution through `crates/<name>/vlt/*.vlt.sig`'s `| ` section) is its
+  own ticket, as is a stale-sidecar check for it.
+
+Fixtures: `crates/voltaic-cli/tests/cross_file_template.rs` with
+`tests/cross_file_template/`, and `tests/ui/template_escape.vlt` with
+`tests/ui/escaped/home.vlt`.
 ---
 
 ## 7. Leaves
@@ -836,6 +876,12 @@ branches are unit — is written `…?;` under statement form and rustc rejects 
 just as the closure form's `.and_then` on a unit rejects it (`E0599`); a logging line belongs
 before the `do` or inside a row's own expression. Each is a rejection, not a different
 program.
+**Kept a rejection, and made Voltaic's (#89, owner decision 2026-12-07):** a row before the
+last that certainly has no value (a `print`/`println`/`eprint`/`eprintln`/`assert`-family
+macro, `()`, or an `if` whose branches both end in one) is `VLT0131` at the row, in both
+forms, instead of rustc's error in generated code (`crates/voltaic-driver/vlt/unit_row.vlt`,
+`crates/voltaic-cli/tests/ui/unit_do_row.vlt`). Any other macro is left to rustc, because its
+result type is not syntactic.
 
 A `loop { break g }` row was the one shape found where the forms differed: the closure form
 accepted it, while statement form wrote a block-like statement Rust types as `()` and rustc

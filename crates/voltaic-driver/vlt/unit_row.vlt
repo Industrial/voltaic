@@ -1,0 +1,50 @@
+import crate::annotate::Unresolved
+import voltaic_ast::{Block, Expr}
+import voltaic_diag::Code
+
+export const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"]
+
+export unit_rows : &Block -> Vec<Unresolved>
+unit_rows body =
+  mut found = Vec::new ()
+  rows = voltaic_emit::sequenced body
+  n = rows.stmts.len ()
+  mut at = 0
+  loop
+    if !(at + 1 < n)
+      break
+    if &rows.stmts[at].expr is Expr::Await { pattern = None, value, .. } && unit_name value is Some shown
+      found.push (Unresolved {
+        name = shown.clone (),
+        shown = format! \-> "this row is #{shown}, which has no value, and every row of a `do` before the last is bound through the instance's bind, which needs one",
+        span = value.span (),
+        code = Code::LoweringShape,
+        related = Vec::new (),
+      })
+    at += 1
+  found
+
+unit_name : &Expr -> Option<String>
+unit_name e = case e of
+  Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. } ->
+    bare = name.trim_end_matches '!'
+    if UNIT_MACROS.contains (&bare)
+      return Some $ format! \-> "`#{bare}!`"
+    None
+  Expr::Unit { .. } ->
+    Some $ "`()`".to_string ()
+  Expr::If { then_block, r#otherwise = Some other, .. } | unit_block then_block && unit_block other ->
+    Some $ "an `if` whose branches have no value".to_string ()
+  _ ->
+    None
+
+unit_block : &Block -> bool
+unit_block body = case body.stmts.last () of
+  Some last ->
+    (unit_name $ &last.expr).is_some () || last.expr.is_statement_form ()
+  None ->
+    true
+
+test "the printing and asserting macros are the unit ones this knows"
+  assert! \-> UNIT_MACROS.contains (&"println")
+  assert! \-> !UNIT_MACROS.contains (&"vec")
