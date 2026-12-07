@@ -112,10 +112,6 @@ collect_calls e found =
           collect_calls held found
       if base is Some spread
         collect_calls spread found
-    Expr::While { condition, body, .. } ->
-      for held in condition.sources ()
-        collect_calls held found
-      collect_calls_block body found
     Expr::Break { value, .. } ->
       if (*value).as_ref () is Some held
         collect_calls held found
@@ -251,10 +247,6 @@ walk_expr e found escaping =
     Expr::MacroCall { args, .. } ->
       for a in args.iter ()
         walk_expr a found false
-    Expr::While { condition, body, .. } ->
-      for held in condition.sources ()
-        walk_expr held found false
-      walk_block body found false
     Expr::Break { value, .. } ->
       if (*value).as_ref () is Some held
         walk_expr held found false

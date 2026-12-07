@@ -407,7 +407,9 @@ emit_tests_module out tests indent =
     base = test_slug $ &t.description
     mut name = base.clone ()
     mut index = 2
-    while used.contains (&name)
+    loop
+      if !used.contains (&name)
+        break
       name := format! \-> "#{base}_#{index}"
       index += 1
     used.push (name.clone ())

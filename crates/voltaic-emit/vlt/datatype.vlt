@@ -212,11 +212,15 @@ error_message raw =
   mut args = Vec::new ()
   chars : Vec<char> = text.chars ().collect ()
   mut i = 0
-  while i < chars.len ()
+  loop
+    if !(i < chars.len ())
+      break
     if chars[i] == '#' && chars.get (i + 1) == Some (&'{')
       mut j = i + 2
       mut digits = String::new ()
-      while j < chars.len () && chars[j].is_ascii_digit ()
+      loop
+        if !(j < chars.len () && chars[j].is_ascii_digit ())
+          break
         digits.push chars[j]
         j += 1
       if !digits.is_empty () && chars.get j == Some (&'}')

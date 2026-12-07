@@ -48,7 +48,9 @@ parse_sig_args args =
   mut against = None
   mut json = false
   mut index = 0
-  while index < args.len ()
+  loop
+    if !(index < args.len ())
+      break
     arg = &args[index]
     if arg == "--json"
       json := true

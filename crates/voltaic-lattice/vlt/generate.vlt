@@ -65,7 +65,9 @@ walk program =
   mut globals = written_globals program (skipped.as_slice ())
   mut built = infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) (&known)
   mut rounds = 0
-  while rounds < GLOBAL_ROUNDS
+  loop
+    if !(rounds < GLOBAL_ROUNDS)
+      break
     rounds += 1
     outcome = crate::driver::solve_with (&built.0) (&known)
     grown = grown_globals (built.1.as_slice ()) (&outcome) (globals.as_slice ()) (skipped.as_slice ())
@@ -710,7 +712,7 @@ condition_scope condition store env =
 
 widened : &Expr -> bool
 widened e = case e of
-  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::While { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. } ->
+  Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. } ->
     true
   Expr::Call { callee, args, .. } ->
     is_method_ref callee && !args.is_empty ()
@@ -825,11 +827,6 @@ deeper e store env = case e of
     mut inner = env.clone ()
     held = store.fresh_hole ()
     inner.values.push (binder.text.clone (), held)
-    _ = block_type body store (&inner)
-    Ty::unit ()
-  Expr::While { condition, body, .. } ->
-    mut inner = env.clone ()
-    condition_scope condition store (&mut inner)
     _ = block_type body store (&inner)
     Ty::unit ()
   Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } ->

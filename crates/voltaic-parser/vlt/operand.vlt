@@ -63,7 +63,9 @@ bracketed p =
       span = (start, p.prev_span ().1),
     })
   mut items = vec! \-> first
-  while p.check (&TokenKind::Comma)
+  loop
+    if !p.check (&TokenKind::Comma)
+      break
     p.advance ()
     p.skip_layout ()
     if p.check (&TokenKind::RBracket)
@@ -122,7 +124,9 @@ constructor_path p =
     return None
   mut text = first.clone ()
   p.advance ()
-  while p.check (&TokenKind::ColonColon)
+  loop
+    if !p.check (&TokenKind::ColonColon)
+      break
     p.advance ()
     Some next = (member_name p "expected a name after `::`").ok () else break
     text.push_str "::"
@@ -167,7 +171,9 @@ lambda p =
   is_move = p.eat_keyword Keyword::Move
   (p.expect (&TokenKind::Backslash) "expected `\\` to open a lambda")?
   mut params = Vec::new ()
-  while !p.check (&TokenKind::Arrow) && !p.at_eof ()
+  loop
+    if !(!p.check (&TokenKind::Arrow) && !p.at_eof ())
+      break
     unit = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
     name = if unit
       opened = p.peek_span ().0
@@ -229,7 +235,9 @@ macro_call p =
     p.advance ()
     return Ok verbatim
   mut args = Vec::new ()
-  while p.check (&TokenKind::Backslash) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Arrow)
+  loop
+    if !(p.check (&TokenKind::Backslash) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Arrow))
+      break
     p.advance ()
     p.advance ()
     args.push (parse_expr p 0)?
@@ -313,7 +321,9 @@ path_or_ident p =
   start = first.span.0
   mut text = first.text
   mut tight_through = first.span.1
-  while p.check (&TokenKind::ColonColon)
+  loop
+    if !p.check (&TokenKind::ColonColon)
+      break
     separator = p.peek_span ()
     if separator.0 > tight_through
       return Err $ ParseError::r#with Code::SpacedPathSeparator "`::` joins a path, so it takes no space before it — write `:` to annotate a type, or close up the `::` to name a path" separator
@@ -458,14 +468,16 @@ section p start =
   if p.check (&TokenKind::Dot) && names_a_field
     p.advance ()
     mut path = vec! \-> (p.ident "expected a field name after `.`")?
-    while p.check (&TokenKind::Dot) && (if p.peek_at 1 is Some next
-      case next.kind of
-        TokenKind::Ident _ ->
-          true
-        _ ->
-          false
-    else
-      false)
+    loop
+      if !(p.check (&TokenKind::Dot) && (if p.peek_at 1 is Some next
+        case next.kind of
+          TokenKind::Ident _ ->
+            true
+          _ ->
+            false
+      else
+        false))
+        break
       p.advance ()
       path.push (p.ident "expected a field name after `.`")?
     if p.check (&TokenKind::RParen)
@@ -537,7 +549,9 @@ ungrouped text =
   mut top_level_comma = false
   mut i = 0
   n = chars.len ()
-  while i < n
+  loop
+    if !(i < n)
+      break
     if chars[i] == '-' && chars.get (i + 1) == Some (&'>')
       top_level_arrow := top_level_arrow || depth == 0
       i += 2

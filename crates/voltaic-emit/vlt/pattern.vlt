@@ -27,7 +27,9 @@ expanded_template template d indent =
   out := out.as_str ().replace "FieldNames" ((quoted.join ", ").as_str ())
   out := out.as_str ().replace "Fields" ((accesses.join ", ").as_str ())
   mut i = names.len ()
-  while i > 0
+  loop
+    if !(i > 0)
+      break
     i -= 1
     placeholder = format! \-> "Field#{i}"
     out := out.as_str ().replace (placeholder.as_str ()) (names[i].as_str ())

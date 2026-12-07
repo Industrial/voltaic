@@ -63,7 +63,9 @@ instance (Parser 'a)
   program self =
     mut items = Vec::new ()
     self.skip_separators ()
-    while !self.at_eof ()
+    loop
+      if !!self.at_eof ()
+        break
       case self.item () of
         Ok found ->
           items.push found
@@ -614,7 +616,8 @@ instance (Parser 'a)
     mut depth : i32 = 0
     mut i = 0
     mut past_eq = false
-    while self.peek_at i is Some tok
+    loop
+      Some tok = self.peek_at i else break
       case &tok.kind of
         TokenKind::Eq | depth == 0 ->
           past_eq := true
@@ -636,7 +639,8 @@ instance (Parser 'a)
   reaches_a_binding_eq self =
     mut depth : i32 = 0
     mut i = 0
-    while self.peek_at i is Some tok
+    loop
+      Some tok = self.peek_at i else break
       case &tok.kind of
         TokenKind::Eq | depth == 0 ->
           return true
@@ -698,7 +702,9 @@ instance (Parser 'a)
   export(crate) mentions : &str -> (usize, usize) -> &self -> bool
   mentions name range self =
     mut i = range.0
-    while i < range.1 && i < self.toks.len ()
+    loop
+      if !(i < range.1 && i < self.toks.len ())
+        break
       if &self.toks[i].kind is TokenKind::Ident text && text == name
         return true
       i += 1
@@ -742,12 +748,16 @@ instance (Parser 'a)
   just_dedented self = ((self.pos.checked_sub 1).and_then (\i -> self.toks.get i)).is_some_and (\t -> t.kind == TokenKind::Dedent)
   export(crate) skip_separators : &mut self -> ()
   skip_separators self =
-    while self.check (&TokenKind::Newline)
+    loop
+      if !self.check (&TokenKind::Newline)
+        break
       self.advance ()
     ()
   export(crate) skip_layout : &mut self -> ()
   skip_layout self =
-    while self.check (&TokenKind::Newline) || self.check (&TokenKind::Indent) || self.check (&TokenKind::Dedent)
+    loop
+      if !(self.check (&TokenKind::Newline) || self.check (&TokenKind::Indent) || self.check (&TokenKind::Dedent))
+        break
       self.advance ()
     ()
   eof_trivia : &self -> Vec<Trivia>
@@ -765,7 +775,9 @@ instance (Parser 'a)
   recover_to_item self =
     mut depth : usize = 0
     mut running = true
-    while running
+    loop
+      if !running
+        break
       case &self.peek ().kind of
         TokenKind::Eof ->
           running := false
@@ -784,7 +796,9 @@ instance (Parser 'a)
   recover_to_stmt self =
     mut depth : usize = 0
     mut running = true
-    while running
+    loop
+      if !running
+        break
       case &self.peek ().kind of
         TokenKind::Eof ->
           running := false

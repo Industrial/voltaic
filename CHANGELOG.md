@@ -13,6 +13,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
+  plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
+  `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,
+  then `p = e else break`. The emitter folds such a loop back into Rust's
+  `while` and `while let`, so the generated Rust is unchanged: all 110 uses
+  were migrated, and the refreshed g2 seed regenerates every crate
+  byte-identically. The old spelling is `VLT0118`, naming the replacement.
+  `Expr::While` is gone from `voltaic-ast`. A `loop` written by hand that opens
+  this way now also emits as `while` / `while let`. 46 keywords remain
+  (doc 97 §10.52).
+
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
   plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
   binding's `else` tail, which lowers to the same Rust let-else. The old

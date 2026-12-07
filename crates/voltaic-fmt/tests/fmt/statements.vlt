@@ -25,9 +25,13 @@ everything o =
     println! \-> "negative"
   else
     println! \-> "zero"
-  while n < 3
+  loop
+    if !(n < 3)
+      break
     total += 1
-  while !(n > 5 && n % 2 == 0)
+  loop
+    if n > 5 && n % 2 == 0
+      break
     total += 1
   'outer loop
     for d in 1 .. 9

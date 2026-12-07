@@ -50,7 +50,9 @@ constructor_fields p =
     return Ok (ConstructorFields::Record fields, Vec::new ())
   mut types = Vec::new ()
   mut visibilities = Vec::new ()
-  while starts_a_field_type $ &p.peek ().kind
+  loop
+    if !(starts_a_field_type $ &p.peek ().kind)
+      break
     marked = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Export)
     if marked
       p.advance ()
@@ -171,7 +173,9 @@ r#deriving p =
     if p.check (&TokenKind::RParen)
       break
     mut name = (p.ident "expected a trait name")?
-    while p.check (&TokenKind::ColonColon)
+    loop
+      if !p.check (&TokenKind::ColonColon)
+        break
       p.advance ()
       segment = (p.ident "expected a name after `::`")?
       name.text.push_str "::"
@@ -202,7 +206,9 @@ error_variant p =
   else
     named = (p.ident "expected a variant name")?
     mut payload = Vec::new ()
-    while starts_a_field_type $ &p.peek ().kind
+    loop
+      if !(starts_a_field_type $ &p.peek ().kind)
+        break
       payload.push (capture_type p "expected a payload type" TypeStop::Atom)?
     (named, payload, false)
   message = case &p.peek ().kind of

@@ -1969,3 +1969,79 @@ because it classifies **generation-1** sources, which spell it.
 
 Wave 2 still owes `if`, `case`, `while`, `for` and `in` (#32's triage); each
 replacement already parses in the g2 blob, so each can follow this shape.
+
+### 10.52 `while` deleted: fold, refresh, migrate
+
+Industrial/voltaic#191, 2026-12-07. Wave 2's fifth deletion, and the first that
+could not reuse `guard`'s procedure (§10.49). `guard` and its replacement lowered
+to the same let-else. `while` and its replacement, a `loop` whose first statement
+leaves, did not: the g2 blob wrote `loop { if !(c) { break; } … }` and
+`loop { let p = e else { break; }; … }` where the keyword had written `while c`
+and `while let p = e`. The owner's answer to #191 Q1/Q2 chose the more idiomatic
+output, so the order was **fold, refresh, migrate**:
+
+1. **Fold.** `control.vlt`'s `loop_head` recognises a `loop` whose first statement
+   has no trivia and is either `if !(c)` / `if !c` with a then-block holding only a
+   bare `break` (no label, no value) and no `else`, or a binding with no type, not
+   `mut`, whose `else` tail is a bare `break`. Such a loop is emitted through
+   `emit_while`, the same code the `while` arm used, with the rest of the body.
+   Anything else stays a `loop`. Accepting `!c` without parentheses mattered:
+   `voltaic fmt` drops the parentheses around a negated call, so a fold that
+   needed them would have missed every `while f x` the migration produced.
+2. **Refresh.** A blob built from the tree with the fold, and allowed by the
+   owner's answer to #32 Q1, folds too. The previous blob builds the tree that
+   builds it, and rebuilding from the tree that blob bootstraps gives the same
+   bytes (sha256 identical), which is the fixpoint.
+3. **Migrate.** 110 statements: 103 in 38 compiler files, and the rest in
+   `examples/control.vlt`, `examples/draw_condition.vlt` and the formatter and
+   Lattice fixtures. A single pattern test became `p = e else break`, everything
+   else became `if !(c)` + `break`, and then `voltaic fmt` ran. One condition
+   spanning lines, in `operand.vlt`, was rewritten by hand. #191's triage had
+   estimated 102 statements in 37 files.
+
+**Measured, not argued.** The refreshed blob regenerates every crate from the
+migrated source **byte-identically** to its output from the unmigrated source,
+except for the files edited to delete the keyword. One file changed that the
+migration did not touch: `voltaic-driver`'s `unchain.vlt` already had a
+`loop` opening with `Some inner = method_call current else break`, and it now
+emits as `while let`, which is the fold doing its job on code written that way
+by hand. `examples/else_tail.vlt` is the same case, and its golden moved for
+the same reason.
+
+`examples/control.vlt`'s `settle` no longer folds. Its `while !(n > 5 && …)` is
+now the plain exit `if n > 5 && n % 2 == 0` / `break`, because that is what the
+example was about (§10.17's parenthesisation trap) and the `loop` states it with
+nothing to negate. A new `countdown` witnesses the fold, and `construct_coverage`
+witnesses both shapes.
+
+**What a `while` analysis did that the replacement must also do.** Every
+`Expr::While` arm was read before it was deleted. `infer_mode`, the driver's
+visitor and the specialiser walked the condition and the body. The `if` and the
+binding inside the `loop` are walked by their own arms (#198 made both mode walks
+visit a binding's value and an `if`'s condition), so nothing is lost. Lattice's
+`generate` typed `while` as `()` and `loop` as a hole. No compiler function's
+inferred signature moved (byte identity above), and plan 55 §1.6 makes a unit
+body end in `()` anyway. **One gap is real:** `hypothesis.vlt` assumed a
+`while`'s condition at the top of its body (`while_loop.vlt`). The replacement
+needs the statements after an early exit to hold the exit's negation, which is
+exactly #232's `after_exit` (plan 97 leaf 4), so this deletion lands after it and
+the fixture passes through that rule.
+
+**A let chain loses its one-line form.** `while q is Some v && v > 0` has no
+single-binding spelling. It becomes `Some v = q else break` followed by
+`if !(v > 0)` + `break`, and the Rust becomes `while let Some(v) = q { if !(v > 0)
+{ break; } … }`. That is the same program, but not the same text. No corpus file
+used one.
+
+The retired spelling is `VLT0118`: `while` at the start of a statement, followed
+by anything but `=`, `:=`, `:` or the end of the line, so a binding named `while`
+is untouched (`tests/ui/retired_while.vlt` pins both halves). `until`'s help no
+longer recommends `while !(…)`. Follow-throughs: `Keyword::While` and
+`Expr::While` with their arms in emit, fmt, driver, lattice and lean, the
+tree-sitter grammar and its regenerated parser, the three highlighters, the
+emit tests (rewritten as fold tests), the formatter fixture, `GRAMMAR.md`'s row,
+`keyword_usage.rs`, and `seed/SEED.md`, whose provenance table now records the
+previous blob, because `built by` names g2 (§1.2 as corrected by #32 Q1).
+**47 → 46 keywords.** `classify.vlt` keeps recognising `while`, because it
+classifies generation-1 sources, and `RUST_KEYWORDS` keeps it, because it is a
+Rust keyword.

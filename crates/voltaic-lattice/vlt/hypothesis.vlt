@@ -120,15 +120,6 @@ in_expr e at held =
     Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } ->
       in_block body at held
       true
-    Expr::While { condition, body, .. } ->
-      forget_block held body
-      forget_condition held condition
-      if within condition at
-        return in_condition condition at held
-      if holds body at
-        assume condition held
-        return in_block body at held
-      true
     Expr::For { binder, source, body, .. } ->
       if contains (source.span ()) at
         return in_expr source at held
@@ -406,8 +397,6 @@ touch e out = case e of
     touch_rows rows out
   Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::Loop { body, .. } ->
     touch_block body out
-  Expr::While { condition, body, .. } ->
-    touch_condition condition out && touch_block body out
   Expr::For { binder, source, body, .. } ->
     out.push (binder.text.clone ())
     touch source out && touch_block body out

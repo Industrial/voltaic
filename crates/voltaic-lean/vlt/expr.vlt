@@ -458,7 +458,7 @@ unsupported : &Expr -> String
 unsupported expr = case expr of
   Expr::Lambda { .. } or Expr::Section { .. } or Expr::MethodRef { .. } ->
     String::from "a closure has no model"
-  Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } ->
+  Expr::For { .. } or Expr::Loop { .. } ->
     String::from "a loop has no model"
   Expr::Break { .. } or Expr::Continue { .. } ->
     String::from "a loop has no model"

@@ -16,7 +16,9 @@ export workspace_above : &Path -> Option<PathBuf>
 workspace_above from =
   mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
-  while climbed < 8
+  loop
+    if !(climbed < 8)
+      break
     if (here.join "crates").is_dir () && (here.join "Cargo.toml").is_file ()
       return Some here
     here := here.parent ()? .to_path_buf ()

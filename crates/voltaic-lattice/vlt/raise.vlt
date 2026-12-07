@@ -7,7 +7,9 @@ raise_receivers definitions program =
   bound = calls.len () * 2 + 1
   mut rounds = 0
   mut changed = true
-  while changed && rounds < bound
+  loop
+    if !(changed && rounds < bound)
+      break
     changed := false
     rounds += 1
     for edge in calls.iter ()
@@ -21,7 +23,9 @@ raise_rows definitions program =
   mut rounds = 0
   mut changed = true
   imported = crate::infer_row::io_imports program
-  while changed && rounds < bound
+  loop
+    if !(changed && rounds < bound)
+      break
     changed := false
     rounds += 1
     mut known = row_table definitions

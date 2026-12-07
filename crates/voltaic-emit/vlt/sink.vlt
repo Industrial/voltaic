@@ -125,7 +125,8 @@ export(crate) rust_escapes : &str -> String
 rust_escapes raw =
   mut out = String::with_capacity $ raw.len ()
   mut chars = raw.chars ()
-  while chars.next () is Some ch
+  loop
+    Some ch = chars.next () else break
     if ch != '\\'
       out.push ch
       continue
@@ -243,11 +244,15 @@ resolve_origin source marker =
   bytes = source.as_bytes ()
   mut pos = at
   mut seen = 0
-  while seen < breaks && pos < bytes.len ()
+  loop
+    if !(seen < breaks && pos < bytes.len ())
+      break
     if bytes[pos] == b'\n'
       seen += 1
     pos += 1
-  while pos < bytes.len () && bytes[pos] == b' '
+  loop
+    if !(pos < bytes.len () && bytes[pos] == b' ')
+      break
     pos += 1
   if seen < breaks
     return None
@@ -366,7 +371,8 @@ instance (Sink 'a)
   take_origin : &str -> &mut self -> ()
   take_origin part self =
     mut rest = part
-    while rest.find LINE_ORIGIN is Some open
+    loop
+      Some open = rest.find LINE_ORIGIN else break
       self.out.push_str (&rest[0..open])
       after = &rest[open + LINE_ORIGIN.len_utf8 ()..rest.len ()]
       close = (after.find LINE_ORIGIN_END).unwrap_or 0

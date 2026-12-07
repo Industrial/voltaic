@@ -729,10 +729,6 @@
         {
           "type": "type_alias",
           "named": true
-        },
-        {
-          "type": "while_statement",
-          "named": true
         }
       ]
     }
@@ -2392,10 +2388,6 @@
           {
             "type": "user_operator",
             "named": true
-          },
-          {
-            "type": "while_statement",
-            "named": true
           }
         ]
       },
@@ -3193,10 +3185,6 @@
           },
           {
             "type": "user_operator",
-            "named": true
-          },
-          {
-            "type": "while_statement",
             "named": true
           }
         ]
@@ -5447,10 +5435,6 @@
         {
           "type": "type_alias",
           "named": true
-        },
-        {
-          "type": "while_statement",
-          "named": true
         }
       ]
     }
@@ -5765,40 +5749,6 @@
         },
         {
           "type": "type_alias",
-          "named": true
-        },
-        {
-          "type": "while_statement",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "while_statement",
-    "named": true,
-    "fields": {
-      "condition": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "condition",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "label",
-          "named": true
-        },
-        {
-          "type": "statement_block",
           "named": true
         }
       ]
@@ -6207,10 +6157,6 @@
   },
   {
     "type": "where",
-    "named": false
-  },
-  {
-    "type": "while",
     "named": false
   },
   {

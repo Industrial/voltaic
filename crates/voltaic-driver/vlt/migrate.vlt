@@ -62,7 +62,9 @@ first_difference before after =
   mine : Vec<&str> = before.lines ().collect ()
   theirs : Vec<&str> = after.lines ().collect ()
   mut i = 0
-  while i < mine.len () || i < theirs.len ()
+  loop
+    if !(i < mine.len () || i < theirs.len ())
+      break
     left = (mine.get i).copied ().unwrap_or ""
     right = (theirs.get i).copied ().unwrap_or ""
     if left != right

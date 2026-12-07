@@ -39,7 +39,8 @@ class_decl p leading start visibility =
   supers = (class_supers p)?
   name = (p.ident "expected the class's name")?
   mut params = Vec::new ()
-  while p.try_ident () is Some param
+  loop
+    Some param = p.try_ident () else break
     params.push param
   ctx = MethodContext::for_class $ &params
   body = (class_body p (&ctx))?
@@ -155,7 +156,8 @@ class_supers p =
   parenthesised = p.check (&TokenKind::LParen)
   if parenthesised
     p.advance ()
-  while p.try_ident () is Some name
+  loop
+    Some name = p.try_ident () else break
     found.push name
     if !p.check (&TokenKind::Comma)
       break
@@ -193,7 +195,9 @@ constraints p =
     p.rewind mark
     Some span = reaches_a_fat_arrow p else return Ok $ Vec::new ()
     mut scanning = true
-    while scanning
+    loop
+      if !scanning
+        break
       case &p.peek ().kind of
         TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
           scanning := false

@@ -449,7 +449,9 @@ type_app p =
   if grouped
     p.advance ()
   mut head = (p.ident "expected a type name")?
-  while p.check (&TokenKind::ColonColon) && !p.peek ().ws_before
+  loop
+    if !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before)
+      break
     p.advance ()
     segment = (p.ident "expected a name after `::`")?
     head.text.push_str "::"
@@ -490,12 +492,16 @@ type_vars types =
     chars : Vec<char> = text.chars ().collect ()
     mut i = 0
     n = chars.len ()
-    while i < n
+    loop
+      if !(i < n)
+        break
       if !is_word chars[i]
         i += 1
         continue
       start = i
-      while i < n && is_word chars[i]
+      loop
+        if !(i < n && is_word chars[i])
+          break
         i += 1
       word : String = chars[start..i].iter ().collect ()
       is_lifetime = start > 0 && chars[start - 1] == '\''
