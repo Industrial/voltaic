@@ -2,6 +2,7 @@
 new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates owned, members owned, oracles shared, declared owned, sites owned, inside owned
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ self shared
 shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
+borrow_from : Vec<(String, String)> -> Rewrites -> () @ names shared, self shared
 role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
 site : Span -> Rewrites -> Option<Option<String>> ! none @ span shared, self shared
 site_all : Span -> Rewrites -> Option<Vec<Option<String>>> ! none @ span shared, self shared
@@ -70,6 +71,7 @@ Rewrites.declared field
 Rewrites.sites field
 Rewrites.inside field
 Rewrites.shadowed field
+Rewrites.borrowed field
 Rewrites.pairs field
 Rewrites.open field
 Rewrites.named field
@@ -78,6 +80,7 @@ Rewrites.tails field
 Rewrites.new method
 Rewrites.finish method
 Rewrites.shadow method
+Rewrites.borrow_from method
 Rewrites.role method
 Rewrites.site method
 Rewrites.site_all method
