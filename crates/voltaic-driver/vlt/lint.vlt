@@ -252,7 +252,7 @@ walk_item item walk =
     Item::Module decl ->
       for inner in decl.items.iter ().flatten ()
         walk_item inner walk
-    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::DeriveTemplate _ or Item::OperatorDecl _ ->
+    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ ->
       ()
   ()
 

@@ -3,6 +3,8 @@ pattern : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut res
 starts_a_receiver : &Parser -> bool @ p shared
 names_a_type : &TokenKind -> bool @ kind shared
 receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError> ! fail ParseError + panic @ p shared, start owned
+names_its_type : &str -> bool @ text shared
+is_type_argument : &str -> bool @ arg shared
 pattern_alt : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p shared
 pattern_app : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p owned
 pattern_series : &mut Parser -> &TokenKind -> Result<Vec<Pattern>, ParseError> ! fail ParseError + mut rest + panic @ p shared, close shared

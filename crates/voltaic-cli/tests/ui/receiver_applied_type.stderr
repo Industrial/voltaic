@@ -1,18 +1,18 @@
-error[VLT0104]: a receiver pattern names its type, as in `(s Square)`: a generic, borrowed or applied type has no receiver form yet, so write an `instance` block for it
-  --> receiver_applied_type.vlt:4:10
+error[VLT0104]: a receiver pattern names its type, with its type variables and lifetimes if it has any, as in `(s Square)` or `(p Parser<'a>)`: the receiver's borrow is inferred, so a `&` type, a tuple or a function type is not a receiver
+  --> receiver_applied_type.vlt:5:10
   |
-4 | first (v Vec<u8>) = v.len ()
-  |          ^^^^^^^
+5 | first (s Box<dyn Shape>) = s.area ()
+  |          ^^^^^^^^^^^^^^
 
 error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
-  --> receiver_applied_type.vlt:4:22
+  --> receiver_applied_type.vlt:5:29
   |
-4 | first (v Vec<u8>) = v.len ()
-  |                      ^
+5 | first (s Box<dyn Shape>) = s.area ()
+  |                             ^
 
 error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
-  --> receiver_applied_type.vlt:5:1
+  --> receiver_applied_type.vlt:6:1
   |
-4 | first (v Vec<u8>) = v.len ()
-  |                             ^
+5 | first (s Box<dyn Shape>) = s.area ()
+  |                                     ^
 

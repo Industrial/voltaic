@@ -43,6 +43,7 @@ fn workspace_root() -> PathBuf {
 struct Table {
   compiles: String,
   built_by: String,
+  previous: Option<String>,
   hash: Option<String>,
   size: Option<usize>,
 }
@@ -81,6 +82,7 @@ fn tables(doc: &str) -> Vec<Table> {
       Some(Table {
         compiles,
         built_by: row(section, "built by").unwrap_or_default(),
+        previous: row(section, "previous blob").filter(|p| !p.is_empty()),
         hash: row(section, "blake3"),
         size: row(section, "size")
           .and_then(|s| s.trim_end_matches(" bytes").replace(',', "").parse().ok()),
@@ -190,6 +192,14 @@ fn the_committed_seeds_match_what_seed_md_records() {
 /// written in generation 1, so it can produce generation 2's seed before
 /// generation 1's source is replaced.
 ///
+/// **A refresh is the one way `built by` may name its own generation**, by owner
+/// decision on Industrial/voltaic#32 Q1 (2026-12-07): rebuilding `voltaic-g2.wasm`
+/// from the generation-2 tree is legal when the *previous* blob built the tree that
+/// built the new one, and `fixpoint` is green on a clean clone. The chain is what
+/// keeps §1.2's "never the only compiler" true, so such a table must name the
+/// previous blob it was bootstrapped from; `stage1_equals_stage2` and the clean-clone
+/// bootstrap test are the fixpoint half.
+///
 /// This asserts a *recorded* fact rather than a derived one, and that is the
 /// honest shape: nothing in the repository can recompute which compiler built a
 /// committed binary. What it can do is refuse a provenance table that states the
@@ -219,14 +229,17 @@ fn seed_md_records_a_provenance_the_invariant_allows() {
       "the `{}` table's `built by` row is empty, so it records no provenance at all",
       table.compiles
     );
+    let names_itself = table
+      .built_by
+      .split_whitespace()
+      .any(|word| word.trim_matches(|c: char| !c.is_alphanumeric()) == table.compiles);
     assert!(
-      !table
-        .built_by
-        .split_whitespace()
-        .any(|word| word.trim_matches(|c: char| !c.is_alphanumeric()) == table.compiles),
+      !names_itself || table.previous.is_some(),
       "seed/SEED.md says a blob compiles `{}` and was built by `{}`, which names the \
-       same generation. That is the one thing doc 100 §1.2 forbids: a seed built by \
-       the compiler it is supposed to underwrite.",
+       same generation, and records no `previous blob` it was bootstrapped from. A \
+       refresh within a generation is legal only as a chain (#32 Q1); without the \
+       previous link it is the one thing doc 100 §1.2 forbids: a seed built by the \
+       compiler it is supposed to underwrite.",
       table.compiles,
       table.built_by
     );

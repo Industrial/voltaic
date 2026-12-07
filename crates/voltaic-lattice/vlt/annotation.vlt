@@ -171,7 +171,9 @@ split_arrow text =
   mut depth = 0
   mut index = 0
   bytes = text.as_bytes ()
-  while index + 1 < bytes.len ()
+  loop
+    if !(index + 1 < bytes.len ())
+      break
     byte = bytes[index]
     if byte == b'<' || byte == b'(' || byte == b'['
       depth += 1
@@ -191,7 +193,9 @@ split_arguments body constructors =
   mut start = 0
   mut index = 0
   bytes = body.as_bytes ()
-  while index < bytes.len ()
+  loop
+    if !(index < bytes.len ())
+      break
     byte = bytes[index]
     if byte == b'<' || byte == b'(' || byte == b'['
       depth += 1
@@ -210,7 +214,9 @@ has_top_comma text =
   mut depth = 0
   mut index = 0
   bytes = text.as_bytes ()
-  while index < bytes.len ()
+  loop
+    if !(index < bytes.len ())
+      break
     byte = bytes[index]
     if byte == b'<' || byte == b'(' || byte == b'['
       depth += 1

@@ -8,6 +8,9 @@ at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, 
 of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
 classify : &str -> Verdict ! mut worst @ source shared
 classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ source shared
+composed : &str -> Vec<Finding> @ source shared
+is_composition : &TokenKind -> bool @ kind shared
+opens_an_operand : &TokenKind -> bool @ kind shared
 code_only : &str -> String ! mut bytes + mut i @ source shared
 is_literal : &TokenKind -> bool @ kind shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
@@ -21,6 +24,7 @@ record : Class -> Tally -> () ! mut ? + mut self @ kind shared, self unique
 count : Class -> Tally -> usize @ kind shared, self shared
 blocking : Tally -> usize @ self shared
 KEPT_AS_WRITTEN : &str
+COMPOSITION : &str
 Class.fmt method
 Marker.needle field
 Marker.construct field

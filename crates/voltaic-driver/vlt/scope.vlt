@@ -135,8 +135,6 @@ bound_site e names =
       ()
     Expr::If { condition, then_block, .. } ->
       condition_scopes condition (extent then_block) names
-    Expr::While { condition, body, .. } ->
-      condition_scopes condition (extent body) names
     Expr::For { binder, body, .. } ->
       names.borrow_mut ().push (binder.text.clone (), extent body)
     Expr::Comprehension { qualifiers, span, .. } ->

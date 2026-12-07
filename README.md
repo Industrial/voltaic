@@ -176,17 +176,12 @@ which is why a guard ladder and a `where` group read as outlines rather than pun
 
 ### Abstractions Rust does not have
 
-Four constructs with no Rust counterpart, each lowering to ordinary Rust that rustc then checks
+Three constructs with no Rust counterpart, each lowering to ordinary Rust that rustc then checks
 exactly as it would the written-out form.
 
 ```voltaic
 pattern Origin = Point { x = 0, y = 0 }   -- a named pattern, with parameters
 pattern Both a b = (Some a, Some b)
-
-deriving template Forward                 -- a derive, with no proc-macro crate
-  instance Display Target
-    fmt : &self -> &mut Formatter<'_> -> Result
-    fmt self f = Display::fmt (&self.Field0) f
 
 infixl 6 <+> = merge                      -- a spelling and a fixity for an existing function
 
@@ -200,13 +195,6 @@ A **pattern synonym** is substituted at every use site, so `case p of Origin -> 
 the written-out pattern and rustc's exhaustiveness check sees everything it would have. A
 synonym's parameters are formal: every binder is written at the use site, which is what separates
 it from a wildcard import of names.
-
-A **deriving template** names an `instance` whose implementing type is the reserved name
-`Target`; every declaration listing it in `deriving (…)` gets that `instance` with `Target`
-replaced by its own type name, `Field0`… by its field names, and `Fields` / `FieldNames` by
-*every* field as a `self` access and as a string literal — so one template visits declarations of
-any width. One file, four lines, no `syn`, no `quote`, no second compilation unit. A name in a
-`deriving` list that no template matches stays in `#[derive(…)]` untouched.
 
 An **operator declaration** is fixity plus alias and emits no item: `a <+> b` becomes
 `merge(a, b)`. The spellings are a closed set of twelve, `<` · one character · `>`; precedence is
@@ -298,7 +286,7 @@ cargo run -p voltaic-cli -- gen   src/ out/            # a whole tree; --workspa
 Diagnostics are reported against the `.vlt` you wrote, with 1-based line and column in
 characters — not against the generated Rust.
 
-`examples/*.vlt` is the CI-checked source of truth for what works today: 58 programs, each one
+`examples/*.vlt` is the CI-checked source of truth for what works today: 57 programs, each one
 compiled, run, and compared against its expected output.
 
 ---
