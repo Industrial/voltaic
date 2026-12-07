@@ -35,6 +35,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an `owned` demand comes from escape analysis, which is conservative by design
   (plan 96 leaf 3), so it would refuse correct programs.
 
+- **`VLT0601`: a written mode below what the body needs is an error**
+  (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
+  a parameter of type `&T`, is a pin. When the body writes through it, or calls
+  a member that needs `&mut self`, no mode assignment satisfies both. Voltaic
+  now says so and names the pin and the use, where it used to emit Rust that
+  rustc rejected as `E0594`/`E0596`. It never copies a value to make a pin
+  hold. `VLT0601` opens the `06xx` mode band. Only a `unique` demand fires it:
+  an `owned` demand comes from escape analysis, which is conservative by design
+  (plan 96 leaf 3), so it would refuse correct programs.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic
@@ -50,6 +60,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   A directory is walked for every `.vlt` below it. Doc 93 §10.12 lists the
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
+
+- **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
+  (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
+  `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
+  and the Rust lowering the form picks: `unwrap_or`, `unwrap_or_else`, a `match`,
+  `unwrap`, or nothing for `~`. The choice is made from the subject's and the
+  fallback's rows (doc 93 §10.13). No surface reaches it yet; row 99 wave 7
+  wires the spelling.
 
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now

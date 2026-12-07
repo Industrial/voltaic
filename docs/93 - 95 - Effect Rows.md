@@ -613,3 +613,41 @@ the lexer.
 file, an effect present but not denied, and the directory walk. The impure fixture's
 `greeting` is the positive control for propagation: a gate that read only a body's
 own effects would let it through.
+
+### 10.13 Leaf 3's row half: `Discharge` and `Lowering` (2026-12-07)
+
+`crates/voltaic-lattice/vlt/discharge.vlt` is the engine side of §1.3's table, so row
+99 wave 7 can wire the spelling to answers that already exist. It is not reachable
+from the surface yet. Nothing in the parser produces an `else`, a `.must` or a `~`,
+and the existing `try`/`catch`/`??` arms keep `discharge_fallible`.
+
+`Discharge` is the four forms, named `Fallback` (`e else v`), `Handler`
+(`e else x -> body`), `Must` and `Reify`. `else` is a keyword, so it cannot name a
+variant. Each form answers two questions:
+
+- **`applied subject`, the row after the form.** `Fallback`, `Must` and `Reify`
+  remove `fail` and `none`. `Handler` removes `fail` only: it binds an error, and
+  `none` carries none. `Must` adds `panic`.
+- **`lowering subject fallback`, the Rust it becomes**, as a `Lowering`.
+  `Must` is `Unwrap`, and `Reify` is `Reified`, which emits nothing. For the two
+  `else` forms the answer comes from the rows:
+
+| Case | Lowering | Why |
+|---|---|---|
+| one fallible layer, a pure fallback | `UnwrapOr` | the cheapest correct form |
+| one layer, a fallback with effects (`else` only) | `UnwrapOrElse` | `unwrap_or` evaluates its argument eagerly, so the fallback's `io` would run on success too |
+| a handler on one error type | `UnwrapOrElse` | the closure binds the error |
+| two or more fallible layers (`fail` + `none`, or two error types) | `Match` | no single method discharges both. Doc 03 §12.1's arity problem, decided here by the row |
+| a fallback that holds `diverge` | `Match` | `break` and `continue` cannot leave a closure |
+| nothing the form discharges | `None` | a discharge with nothing to discharge; wave 7 decides whether that is a diagnostic |
+
+One case the row cannot see is a `return` in the fallback. `Expr::Return`
+contributes no effect, so a fallback that returns would still pick a closure. Wave
+7's caller must join `diverge` into the fallback row when the fallback holds a
+`return`. The alternative was to make `return` an effect, which would have changed
+every row in the corpus.
+
+`crates/voltaic-lattice/tests/discharge.rs` has 13 tests: one per form for the row,
+one per `else` lowering (all three, plus both reasons for `Match`), and the empty
+cases. Acceptance criterion 3's zero-cost gate on each lowering needs emitted Rust,
+so it moves with the spelling to wave 7.
