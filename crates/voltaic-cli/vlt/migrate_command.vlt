@@ -93,9 +93,10 @@ migrate_one path source verdict =
 
 export(crate) rewritten : &Path -> &str -> Result<String, String>
 rewritten path source =
-  mut program = ((voltaic_parser::parse_source source).map_err (\failure -> unreadable path source (&failure)))?
+  respelled = voltaic_driver::respell source
+  mut program = ((voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure)))?
   rewrite_program (&mut program) Pass::Pipelines
-  Ok $ voltaic_fmt::format (&program) source
+  Ok $ voltaic_fmt::format (&program) (&respelled)
 
 unformatted : &Path -> &str -> String -> String
 unformatted path source reason =
