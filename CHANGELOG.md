@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes in the examples** (Industrial/voltaic#86, doc 103 §6.2).
+  `examples/specialised.vlt` shows `class Monad m` with an `Option` instance in statement
+  form, a `Result` instance in closure form, an `Iterator` instance, a `parameter`
+  instance, a template copied at two constructors and a comprehension draw, with its
+  golden and run expectation. The g2 seed was refreshed for it, once, from the tree that
+  carries milestone 2: the previous blob refused the draw.
 - **Specialised classes: a comprehension draw has its source's element type**
   (Industrial/voltaic#106, doc 103 §10.4). In a program with a higher-kinded class, `x in xs`
   with `xs` a `Vec`, `VecDeque`, set or `Option` (or a reference to one) types `x` as the

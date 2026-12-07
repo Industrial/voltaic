@@ -103,6 +103,63 @@ struct Disagreement {
   inferred: String,
 }
 
+/// The templates a file defines: functions whose written signature bounds a
+/// variable by a higher-kinded class, such as `both : Monad m => …`.
+///
+/// They are outside this gate by design, not as a carve-out. Doc 103 §2.3 says a
+/// template's signature is never inferred, because inferring higher-kinded
+/// generality would be a choice rather than a computation, so wave 1 can never
+/// delete it and there is nothing for the inferred judgement to agree with:
+/// inference without the bound leaves `m` an open variable. The first example
+/// with a template is `examples/specialised.vlt` (#86).
+///
+/// The members of a higher-kinded class (`pure`, `bind`) are skipped for the
+/// same family of reason: its instances are erased by specialisation and never
+/// emitted as functions, so their signatures are never written out or deleted.
+/// `settle_members` lends each instance member the class's requirement with the
+/// constructor variable still open (`A -> M<A>` for the `Option` instance's
+/// `pure`), which compares unequal to what the body infers.
+/// [`the_only_definitions_skipped_are_the_specialised_examples`] keeps the set from growing
+/// unseen.
+fn templates(program: &voltaic_ast::Program) -> Vec<String> {
+  let kinded: Vec<String> = program
+    .items
+    .iter()
+    .filter_map(|item| match item {
+      voltaic_ast::Item::Class(declared) if voltaic_lattice::is_higher_kinded(declared) => {
+        Some(declared.name.text.clone())
+      }
+      _ => None,
+    })
+    .collect();
+  let mut found: Vec<String> = program
+    .items
+    .iter()
+    .filter_map(|item| match item {
+      voltaic_ast::Item::Fn(f)
+        if !voltaic_lattice::constructor_variables(&f.sig, &kinded).is_empty() =>
+      {
+        Some(f.name.text.clone())
+      }
+      _ => None,
+    })
+    .collect();
+  for item in &program.items {
+    if let voltaic_ast::Item::Class(declared) = item
+      && kinded.contains(&declared.name.text)
+    {
+      for member in &declared.members {
+        if let voltaic_ast::ClassMember::Method(f) = member
+          && !found.contains(&f.name.text)
+        {
+          found.push(f.name.text.clone());
+        }
+      }
+    }
+  }
+  found
+}
+
 /// `(checked, disagreements)` over one file.
 fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
   let source = std::fs::read_to_string(path).expect("a listed file should be readable");
@@ -118,6 +175,7 @@ fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
   voltaic_driver::settle_members(&mut program);
   let found = walk(&program);
   let outcome = voltaic_lattice::solve_with(&found.store, &found.known);
+  let templates = templates(&program);
 
   let mut checked = 0;
   let mut differed = Vec::new();
@@ -125,6 +183,9 @@ fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
     let Some(written) = definition.declared() else {
       continue;
     };
+    if templates.contains(&definition.name) {
+      continue;
+    }
     checked += 1;
     let inferred = definition.judged(&outcome);
     let expanded = found.known.expand(&written);
@@ -220,6 +281,34 @@ fn the_compared_set_has_not_shrunk() {
   assert!(
     compiler >= 1020,
     "the compiler compared 1,020 signatures when this floor was set; now {compiler}"
+  );
+}
+
+/// The templates skipped by [`verify`] are exactly the one the examples show.
+/// A new template elsewhere has to be added here, which puts it in review
+/// rather than letting the skip widen on its own.
+#[test]
+fn the_only_definitions_skipped_are_the_specialised_examples() {
+  let mut skipped = Vec::new();
+  for path in example_programs().iter().chain(compiler_sources().iter()) {
+    let source = std::fs::read_to_string(path).expect("a listed file should be readable");
+    let Ok(program) = parse_source(&source) else {
+      continue;
+    };
+    for name in templates(&program) {
+      let shown = path
+        .strip_prefix(repo_root())
+        .unwrap_or(path)
+        .display()
+        .to_string();
+      skipped.push(format!("{shown}: {name}"));
+    }
+  }
+  assert_eq!(
+    skipped,
+    ["both", "pure", "bind"]
+      .map(|name| format!("examples/specialised.vlt: {name}"))
+      .to_vec()
   );
 }
 

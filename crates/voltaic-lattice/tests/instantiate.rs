@@ -315,6 +315,11 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
   }
 }
 
+/// The example that shows specialised classes (#86, doc 103 §6.2): the one
+/// program in the corpus written with a higher-kinded class, so the one the
+/// invariant below does not cover. Its golden is its byte-level witness.
+const PROMOTED: &str = "examples/specialised.vlt";
+
 /// The hard invariant of leaf-instantiate: a program with no higher-kinded
 /// class has no template and no `do`, so it records no site at all and its
 /// `Outcome` is what it was before this table existed. The corpus is every
@@ -363,6 +368,14 @@ fn no_program_in_the_existing_corpus_records_an_instantiation() {
       continue;
     };
     let found = walk(&program);
+    if path.ends_with(PROMOTED) {
+      assert!(
+        !found.known.kinded.is_empty(),
+        "{} is exempt because it shows a higher-kinded class, and it no longer declares one",
+        path.display()
+      );
+      continue;
+    }
     assert!(
       found.known.kinded.is_empty(),
       "{} declares a higher-kinded class, so Lattice walks it more widely",
