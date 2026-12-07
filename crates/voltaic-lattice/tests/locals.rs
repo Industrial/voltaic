@@ -151,3 +151,54 @@ fn a_given_clause_names_its_type_parameters_and_nothing_else() {
   );
   assert!(variables("direct").is_empty());
 }
+
+/// #207: a guarded clause's pattern row binds its pattern for the row's body,
+/// as `if … is` and a guard ladder already did.
+#[test]
+fn a_guarded_clause_binds_its_pattern_row() {
+  let (found, outcome) = solved("patterns");
+  assert_eq!(judged(&found, &outcome, "guarded"), "u32 -> u32");
+}
+
+/// #207: a constructor of a `data` type declared in the file binds each
+/// payload to its field type, instantiated per use.
+#[test]
+fn a_declared_constructor_binds_its_payload() {
+  let (found, outcome) = solved("patterns");
+  assert_eq!(judged(&found, &outcome, "sides"), "u32 -> u32");
+  assert_eq!(judged(&found, &outcome, "radius"), "u32 -> f64");
+  assert_eq!(judged(&found, &outcome, "untagged"), "u32 -> bool");
+  let contradictions = outcome.contradictions(&found.store);
+  assert!(contradictions.is_empty(), "{contradictions:#?}");
+}
+
+/// #207: `Some`, `Ok` and `Err` bind their payload once the scrutinee is known
+/// to be an `Option` or a `Result`, in a file with no higher-kinded class.
+#[test]
+fn an_option_or_result_pattern_binds_its_payload_once_the_scrutinee_is_known() {
+  let (found, outcome) = solved("patterns");
+  assert_eq!(judged(&found, &outcome, "opened"), "u32 -> u32");
+  assert_eq!(judged(&found, &outcome, "unwrapped"), "u32 -> u32");
+  assert_eq!(judged(&found, &outcome, "errored"), "u32 -> bool");
+  assert_eq!(judged(&found, &outcome, "guarded_some"), "u32 -> u32");
+}
+
+/// #207: a `Some` pattern on a scrutinee nothing has typed does not make it an
+/// `Option`, so #93's rule that only a higher-kinded file types the prelude
+/// constructors still holds.
+#[test]
+fn a_constructor_pattern_does_not_type_an_unknown_scrutinee() {
+  let (found, outcome) = solved("patterns");
+  let unknown = judged(&found, &outcome, "unknown");
+  assert!(unknown.starts_with('?'), "{unknown}");
+}
+
+/// #207: a payload matched through a reference is left a hole. Binding it as
+/// `&f64` is what rustc does, but Lattice's arithmetic rule gives `3.0 * r` the
+/// type of `r`, so `examples/juxtaposed.vlt`'s `area` would infer `&f64`.
+#[test]
+fn a_payload_through_a_reference_is_left_a_hole() {
+  let (found, outcome) = solved("patterns");
+  let borrowed = judged(&found, &outcome, "borrowed");
+  assert!(borrowed.starts_with("&Shape -> ?"), "{borrowed}");
+}

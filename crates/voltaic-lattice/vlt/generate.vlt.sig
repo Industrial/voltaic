@@ -7,7 +7,6 @@ walk : &Program -> Report @ program shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut scope @ program shared, globals shared, schematic shared, generic shared, known shared
 prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)> @ program shared, store shared
-declares_constructor : &Program -> &str -> bool @ program shared, name shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> @ program shared, known shared
 scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals shared, deep shared, store shared
 generic_functions : &Program -> &[String] -> Vec<(String, Signature)> @ program shared, skipped shared
@@ -77,4 +76,5 @@ Report.find method
 Scope.values field
 Scope.schemes field
 Scope.generic field
+Scope.variants field
 Scope.deep field

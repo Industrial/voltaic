@@ -106,7 +106,27 @@ apply at c known subst failures deferred =
         else
           if !bound
             deferred.push at
+    Obligation::Payload { recv, shape, field, result, .. } ->
+      resolved = known.expand (&subst.resolve recv)
+      if holds_shape (&resolved) shape
+        if unify (&resolved) shape subst is Err m
+          failures.push (Failure {
+            at,
+            mismatch = m,
+          })
+        else
+          if unify result field subst is Err m
+            failures.push (Failure {
+              at,
+              mismatch = m,
+            })
   ()
+
+holds_shape : &Ty -> &Ty -> bool
+holds_shape resolved shape =
+  Ty::Con { name, args, .. } = resolved else return false
+  Ty::Con { name = expected, args = wanted, .. } = shape else return false
+  name == expected && args.len () == wanted.len ()
 
 tuple_element : &Ty -> &str -> bool -> Option<Ty>
 tuple_element resolved field bound =

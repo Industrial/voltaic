@@ -398,6 +398,27 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A type flows out of a guarded clause's pattern row and a constructor
+  pattern's payload** (Industrial/voltaic#207, follow-up of #204). A guarded
+  clause's row `| pair n is (m, true) = m` walked its condition but bound
+  nothing, and every constructor pattern (`if make n is Circle r`,
+  `case parsed n of Err e -> e`) gave its payload a fresh hole, in both walks.
+  A pattern row now binds its pattern for the row's body, as `if … is` and a
+  guard ladder already did. A constructor of a `data` type declared in the
+  file, and `Some`/`Ok`/`Err` where the file declares no constructor of that
+  name, bind each positional payload to its field type, through a new deferred
+  `Obligation::Payload` that fires only once the scrutinee resolves to that
+  type (`Option<T>`/`Result<T, E>` for the prelude ones). A scrutinee nothing
+  has typed stays untyped, so #93's rule that only a file declaring a
+  higher-kinded class types `Some`/`None`/`Ok`/`Err` *expressions* is
+  unchanged. A payload matched through a reference stays a hole: binding it as
+  `&f64` is what rustc does, but Lattice's arithmetic rule would then give
+  `3.0 * r` the type `&f64` (`examples/juxtaposed.vlt`'s `area`). No sidecar
+  lost information or weakened a mode (three renumber a hole); the compiler's
+  generated Rust is byte-identical (`across_the_turn`).
+  `crates/voltaic-cli/tests/run/plain_patterns.vlt` runs the case and
+  `voltaic-lattice`'s `locals.rs` pins each form.
+
 - **A type flows through a `where` binding, an `if … is` pattern and a lambda
   body in every file** (Industrial/voltaic#204, follow-up of #202). #202 left
   these three binding sites to the wider walk, so outside a file declaring a

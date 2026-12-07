@@ -17,6 +17,12 @@ export data Obligation
     args Vec<Ty>,
     result Ty,
   }
+  | Payload {
+    recv Ty,
+    shape Ty,
+    field Ty,
+    result Ty,
+  }
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Obligation
@@ -61,6 +67,8 @@ instance Constraint
         all.push a
       all.push result
       all
+    Obligation::Payload { recv, shape, field, result, .. } ->
+      vec! \-> recv \-> shape \-> field \-> result
 
 test "a constraint always carries its provenance"
   c = Constraint::new (Obligation::Unify {

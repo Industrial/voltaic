@@ -6,6 +6,7 @@ import crate::scheme::Scheme
 import crate::store::Store
 import crate::ty::Ty
 import crate::variable::Variable
+import crate::variant::{Variant, declares_constructor, variant_of, variants_of}
 import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 export data Inferred {
@@ -92,6 +93,7 @@ data Scope {
   values Vec<(String, Ty)>,
   schemes Vec<(String, Scheme, Vec<Variable>)>,
   generic Vec<(String, Scheme)>,
+  variants std::rc::Rc<Vec<Variant>>,
   deep bool,
 }
   deriving (Debug, Clone)
@@ -101,6 +103,7 @@ infer_all program globals schematic generic known =
   mut store = Store::new ()
   mut scope = scope_of schematic globals (!known.kinded.is_empty ()) (&mut store)
   scope.generic := generic_schemes generic (&mut store)
+  scope.variants := std::rc::Rc::new $ variants_of program
   if scope.deep
     scope.generic.extend (prelude_constructors program (&mut store))
   mut definitions = Vec::new ()
@@ -134,13 +137,6 @@ prelude_constructors program store =
     if !declares_constructor program pair.0
       found.push (pair.0.to_string (), crate::scheme::generalise (&pair.1) (&[]))
   found
-
-declares_constructor : &Program -> &str -> bool
-declares_constructor program name = program.items.iter ().any (\item -> case item of
-  Item::Data d ->
-    d.constructors.iter ().any (\c -> c.name.text == name)
-  _ ->
-    false)
 
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)>
 templates program known =
@@ -189,6 +185,7 @@ scope_of schematic globals deep store =
     values = globals.to_vec (),
     schemes,
     generic = Vec::new (),
+    variants = std::rc::Rc::new $ Vec::new (),
     deep,
   }
 
@@ -467,15 +464,18 @@ clause_type clauses store env =
         ()
       ClauseBody::Guarded arms ->
         for arm in arms.iter ()
+          mut inner = local.clone ()
           if arm.condition.as_ref () is Some condition
-            for held in condition.sources ()
-              seen = expr_type held store (&local)
-              if !condition.has_pattern ()
+            if condition.has_pattern ()
+              condition_scope condition store (&mut inner)
+            else
+              for held in condition.sources ()
+                seen = expr_type held store (&inner)
                 store.require (Obligation::Unify {
                   left = seen,
                   right = Ty::named "bool",
                 }) arm.span Reason::GuardCondition
-          found = block_type (&arm.body) store (&local)
+          found = block_type (&arm.body) store (&inner)
           store.require (Obligation::Unify {
             left = result.clone (),
             right = found,
@@ -691,6 +691,22 @@ bind_pattern pattern seen store env =
     if binds $ &name.text
       env.values.push (name.text.clone (), seen.clone ())
     return bind_pattern inner seen store env
+  if pattern is Pattern::Apply { path, args, span } && !args.iter ().any is_rest && variant_of (env.variants.as_slice ()) path (args.len ()) is Some held
+    mut variables = Vec::new ()
+    for name in held.generics.iter ()
+      variables.push (name.clone (), store.fresh_hole ())
+    shape = Ty::applied (&held.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
+    for pair in args.iter ().zip (held.fields.iter ())
+      element = store.fresh_hole ()
+      field = quantified pair.1 (variables.as_slice ()) store
+      store.require (Obligation::Payload {
+        recv = seen.clone (),
+        shape = shape.clone (),
+        field,
+        result = element.clone (),
+      }) (*span) Reason::PayloadOf
+      bind_pattern pair.0 element store env
+    return ()
   if pattern is Pattern::Tuple { items, span } && !items.iter ().any is_rest
     for pair in items.iter ().enumerate ()
       element = store.fresh_hole ()
