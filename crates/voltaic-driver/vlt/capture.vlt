@@ -1,0 +1,29 @@
+import voltaic_ast::{Block, Expr, Span}
+
+export(crate) captured_sources : &Block -> Vec<(String, Span)>
+captured_sources body =
+  mut found = Vec::new ()
+  mut previous : Vec<String> = Vec::new ()
+  mut at = 0
+  for stmt in body.stmts.iter ()
+    at += 1
+    source = case &stmt.expr of
+      Expr::Await { value, .. } ->
+        value.as_ref ()
+      other ->
+        other
+    if at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text)
+      found.push (id.text.clone (), id.span)
+    previous := case &stmt.expr of
+      Expr::Await { pattern = Some p, .. } ->
+        p.binders ()
+      _ ->
+        Vec::new ()
+  found
+
+bare : &Expr -> &Expr
+bare e = case e of
+  Expr::Paren { inner, .. } ->
+    bare inner
+  _ ->
+    e

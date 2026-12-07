@@ -209,7 +209,10 @@ admitting a construct at all, not a quality to aim for.
 > (below, and doc 86 §7.4) — every instance is written by the author, and a `pure` is
 > inlined only when the author wrote it. Milestone 1's surface is staged in
 > `crates/voltaic-cli/tests/run/` and `tests/ui/` rather than `examples/` (doc 103 §1),
-> so the witness is there.
+> so the witness is there. **Since #77 (2026-12-07)** one case of the clone diagnostic is
+> Voltaic's: under `#[voltaic::lowering(closure, repeated)]` a row whose source is a name
+> bound outside the closure that runs it is `VLT0134` (doc 103 §6.4); element captures stay
+> rustc's.
 
 > **Closed 2026-11-30.** This note read, while the comprehension row was still second
 > in the table above:
