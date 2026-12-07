@@ -1,6 +1,7 @@
 module annotation
 module constraint
 module declarations
+module discharge
 module driver
 module effect
 module fragment
@@ -29,6 +30,7 @@ module variant
 export import annotation::{from_text, from_text_under, read, read_under, type_variables, with_owner, write_type}
 export import constraint::{Constraint, Obligation}
 export import declarations::{Declarations, Member, MemberKind, Requirement, collect}
+export import discharge::{Discharge, Lowering}
 export import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
 export import effect::{ALPHABET, Effect}
 export import explain::{Step, explain, rendered, steps, summarise}
