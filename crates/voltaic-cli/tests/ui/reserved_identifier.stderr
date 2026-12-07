@@ -1,0 +1,14 @@
+error[VLT0301]: `__vlt_x` begins with `__vlt_`, which is reserved for the names the compiler generates
+  --> reserved_identifier.vlt:2:7
+  |
+2 | total __vlt_x = __vlt_x + 1
+  |       ^^^^^^^
+  = help: rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them
+
+error[VLT0301]: `__vlt_x` begins with `__vlt_`, which is reserved for the names the compiler generates
+  --> reserved_identifier.vlt:2:17
+  |
+2 | total __vlt_x = __vlt_x + 1
+  |                 ^^^^^^^
+  = help: rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them
+

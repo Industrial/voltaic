@@ -80,10 +80,19 @@ fn scaled(p: &Point) -> f64 {
     magnitude(p) * threshold
 }
 
+// `#[voltaic::opaque]` is doc 87 §11's sidecar valve: the definition stays
+// `pub` in the Rust and only its `.vlt.sig` line is withheld (plan 100 leaf 6).
+// The emitter consumes it, because rustc refuses an attribute in a tool
+// namespace it does not know, so this example compiling at all is the check.
+pub fn across(x: f64, y: f64) -> f64 {
+    x + y
+}
+
 fn main() {
     let p = Point { x: 3.0, y: 4.0 };
     println!("{}", magnitude(&p));
     println!("{}", scaled(&p));
     println!("{}", counted(7));
     println!("{}", counted(3));
+    println!("{}", across(p.x, p.y));
 }

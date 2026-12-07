@@ -1,0 +1,56 @@
+import crate::effect::Effect
+import crate::row::Row
+
+export data Discharge
+  = Fallback
+  | Handler
+  | Must
+  | Reify
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+export data Lowering
+  = UnwrapOr
+  | UnwrapOrElse
+  | Match
+  | Unwrap
+  | Reified
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
+instance Discharge
+  export removes : &Effect -> &self -> bool
+  removes effect self = case self of
+    Discharge::Handler ->
+      effect.error_type ().is_some ()
+    _ ->
+      effect.is_fallible ()
+
+  export applied : &Row -> &self -> Row
+  applied subject self =
+    mut kept = Vec::new ()
+    for e in subject.effects ()
+      if !self.removes e
+        kept.push (e.clone ())
+    if *self == Discharge::Must
+      kept.push Effect::Panics
+    Row::from_effects kept
+
+  export lowering : &Row -> &Row -> &self -> Option<Lowering>
+  lowering subject fallback self =
+    layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
+    if layers == 0
+      return None
+    case self of
+      Discharge::Must ->
+        Some Lowering::Unwrap
+      Discharge::Reify ->
+        Some Lowering::Reified
+      Discharge::Fallback ->
+        if layers > 1 || fallback.holds (&Effect::Diverges)
+          return Some Lowering::Match
+        if fallback.is_empty ()
+          return Some Lowering::UnwrapOr
+        Some Lowering::UnwrapOrElse
+      Discharge::Handler ->
+        if layers > 1 || fallback.holds (&Effect::Diverges)
+          return Some Lowering::Match
+        Some Lowering::UnwrapOrElse
