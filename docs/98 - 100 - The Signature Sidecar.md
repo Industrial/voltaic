@@ -718,3 +718,48 @@ the sidecar (§10.7), and not to a Rust one, which never reads it.
 
 Not used in `crates/*/vlt`: the g2 seed's emitter predates the attribute and
 would pass it to rustc.
+
+### 10.16 Class requirements are published, so an instance elsewhere is signed (Industrial/voltaic#33, from #31 Q5)
+
+Owner decision 2026-12-07 on #31's triage Q5: the cross-file half of plan 98
+leaf 5 — class requirements published in `.vlt.sig` — is built under this row.
+`settle_members` signed an unsigned instance member from its class only when
+the class sat earlier in the same file (#187), so `describe self = "a square"`
+in another file inferred `-> &str` against the class's `-> &'static str`, and
+rustc refused the impl.
+
+**The format gains one line kind, additively.** A class publishes one line per
+requirement, after the member lines:
+
+```
+Shape.area requires &self -> f64
+Shape.describe requires &self -> &'static str
+Shape.SIDES requires
+```
+
+The signature is the head's types joined by `->`, prefixed by its bounds
+(`Display a => a -> String`); a requirement with no head, or one carrying
+`given`, a `where` predicate, `const` / `async` / `unsafe` or an ABI, is
+published bare, which leaves an instance of it inferred as before rather than
+signed wrongly. The line has no ` : `, so a reader that predates it — the g2
+seed's included — reads it as an unknown member kind and skips it; this is why
+no seed refresh rides with the change. #31's agent was told the shape before it
+landed.
+
+**Reading.** `resolve::upstream_requirements` collects the requirement lines of
+the sidecars an `import` reaches — every sidecar under the importing file's own
+`vlt/` for a `crate::` path (its own excepted), and the named crate's for any
+other, as §10.7 does for members — and re-parses each signature through a
+one-line `class` to recover the `SignatureHead`. `settle_members_at` seeds
+`settle_items` with them; a class declared in the file itself still wins,
+because the search takes the latest. `analyse_at` (build, check, migrate, the
+MCP tool) and `voltaic sig`'s sidecar generation call it; `settle_members`
+keeps its no-path shape for the callers that have no file.
+
+`crates/voltaic-cli/tests/cross_file_class.rs` pins it in a scratch workspace:
+the class's sidecar carries both lines, an instance in another file of the
+crate and one in another crate each emit `fn describe(&self) -> &'static str`,
+and with the sidecar absent the same instance still emits `-> &str` — the
+negative that a silent regression would look like. Seven requirement lines
+appeared in the compiler's own sidecars and no judgement changed, so the
+compiler's generated Rust is untouched.

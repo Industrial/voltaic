@@ -25,6 +25,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A class's requirements are published in its `.vlt.sig`, and an instance in
+  another file or crate is signed from them** (Industrial/voltaic#33, from
+  #31's triage Q5). Each requirement adds a `Class.member requires <signature>`
+  line; `voltaic build` and friends read the lines of every sidecar an `import`
+  reaches, so `describe self = "a square"` in another file now emits the class's
+  `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
+  skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic

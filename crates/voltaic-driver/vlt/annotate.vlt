@@ -33,7 +33,7 @@ analyse program = analyse_at program (Path::new "")
 
 export analyse_at : &mut Program -> &Path -> Analysis
 analyse_at program from =
-  settle_members program
+  settle_members_at program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   for m in published.members.iter ()
@@ -92,6 +92,12 @@ analyse_at program from =
 export settle_members : &mut Program -> ()
 settle_members program =
   mut known = Vec::new ()
+  settle_items (&mut program.items) (&mut known)
+  ()
+
+export settle_members_at : &mut Program -> &Path -> ()
+settle_members_at program from =
+  mut known = crate::resolve::upstream_requirements program from
   settle_items (&mut program.items) (&mut known)
   ()
 
