@@ -131,7 +131,7 @@ unheader_one path dry_run =
   upstream = voltaic_driver::upstream_requirements (&program) path
   found = voltaic_driver::unheader (&program) (&upstream)
   for held in found.1.iter ()
-    line = 1 + ((source[0..held.span.0].matches '\n').count ())
+    line = 1 + (source[0..held.span.0].matches '\n').count ()
     println! \-> "#{shown}:#{line}: kept the `#{held.target}` header: #{held.reason}"
   if found.0.is_empty ()
     return Ok false
@@ -214,7 +214,7 @@ regrouped : &str -> Vec<String>
 regrouped text =
   mut kept : Vec<String> = Vec::new ()
   for line in text.lines ()
-    if line.trim ().is_empty () || line.trim_start ().starts_with "//" || line == "}" || (line.starts_with "impl " && line.ends_with '{')
+    if line.trim ().is_empty () || line.trim_start ().starts_with "//" || line == "}" || line.starts_with "impl " && line.ends_with '{'
       continue
     kept.push (line.to_string ())
   kept.sort ()

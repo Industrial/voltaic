@@ -102,7 +102,7 @@ starts_a_receiver p =
 names_a_type : &TokenKind -> bool
 names_a_type kind = case kind of
   TokenKind::Ident text ->
-    text.chars ().next ().is_some_and char::is_uppercase || (voltaic_ast::primitive_type text && text != "str")
+    text.chars ().next ().is_some_and char::is_uppercase || voltaic_ast::primitive_type text && text != "str"
   TokenKind::Kw (Keyword::Impl) ->
     true
   _ ->

@@ -65,7 +65,7 @@ unheader_items items known spreads kept =
           Header::Goes ->
             spreads.push (Spread {
               span = block.span,
-              items = spread (block.clone ()),
+              items = spread $ block.clone (),
             })
           Header::Keeps ->
             ()
@@ -187,7 +187,7 @@ item_of member head shown = case member of
 unheaded : FnDecl -> &Ident -> &str -> FnDecl
 unheaded f head shown =
   mut decl = f
-  Some at = self_at (&decl) else return owned_by decl head
+  Some at = self_at $ &decl else return owned_by decl head
   for clause in decl.clauses.iter_mut ()
     Some slot = clause.patterns.get_mut at else continue
     Some binder = bound_self slot else continue
