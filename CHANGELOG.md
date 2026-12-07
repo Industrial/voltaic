@@ -160,6 +160,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The README quotes no test count** (Industrial/voltaic#36, owner decision Q4). Its
+  `moon run :test` line said *"884 tests across 13 crates"*, which nothing checked and
+  `STATUS.md` declines as a quality measure, so it is deleted rather than gated.
+  `status.rs`'s README check no longer skips that line by name: any count before the
+  word `tests` now fails it, beside the example count, crate count and seed name it
+  already checked.
 - **`STATUS.md` corrects frozen documents, measured** (Industrial/voltaic#36, owner
   decisions Q1 and Q3). A new *Corrections to frozen documents* section carries doc
   35–40's stale *no hover, no go-to-definition*, with the language server's providers
