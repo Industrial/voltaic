@@ -23,6 +23,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grammar's `guard_statement` and the editor highlighters followed.
   47 keywords remain (doc 97 §10.49).
 
+### Changed
+
+- **`voltaic sig --semver` reports *widened* and *narrowed* instead of
+  *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
+  judgement is a narrowing, and breaking, when its type text changed, its row
+  gained an effect, a parameter's mode asks for more (`shared` < `unique` <
+  `owned`) or its parameters changed; otherwise it is a widening, reported and
+  not breaking. A script matching `altered` in the output must match the two
+  new words; the exit status still means "a breaking change was found".
+
 ### Added
 
 - **Refinements: `(name where predicate)` is checked at every call and erased**

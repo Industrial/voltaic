@@ -593,7 +593,9 @@ committed rather than cached.
 
 A sidecar that disagrees with the source is **`VLT0901`**, with the fix named:
 re-run the formatter. A sidecar whose published types *narrow* is a breaking change
-and `voltaic check --semver` says so — a thing Rust cannot do at all, and the one
+and `voltaic sig --semver` says so *(corrected 2026-12-07: written here as
+`voltaic check --semver`; the flag shipped on `sig`, beside the sidecar it reads,
+and the owner kept it there — Industrial/voltaic#33 Q1, doc 98 §10.15)* — a thing Rust cannot do at all, and the one
 place where inferring the API is better than writing it.
 
 ### 8.4 Lints survive
