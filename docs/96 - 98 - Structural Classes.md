@@ -613,8 +613,10 @@ variables. `crates/voltaic-driver/tests/attach.rs` holds both forms byte-identic
 
 ### 10.15 The header is deleted: the corpus migration and `VLT0118`
 
-Done at #31 (2026-12-07), in three pull requests so the corpus-wide edit could be
-re-run rather than hand-merged while #32 deleted keywords across the same files.
+Done at #31 (2026-12-07), in two pull requests (#272 the rewriter, #279 the refusal and
+the corpus) so the corpus-wide edit could be re-run rather than hand-merged while #32
+deleted keywords across the same files. No seed refresh of its own was needed: the blob
+#274 committed was built after #272 merged, so it already reads the split.
 
 **The rewriter** (`voltaic migrate --headers`, `voltaic_driver::unheader`) decides each
 block by the rule `attach` applies when it reads the result back: the class must be one
@@ -646,8 +648,8 @@ each part with its own parameter names. And a receiver may name a primitive type
 code, pointing at `instance` and naming the rewrite. `migrate`'s own gate still compiles
 a header-form original, so it can compare the two.
 
-**Measured.** Of 210 files with an `instance` line, 95 were rewritten, all fourteen
-crates' among them; 100 keep every header for the reasons above; 2 do not parse
+**Measured.** Of the 223 files with an `instance` line, the rewriter ran over 187: 96 were
+rewritten, all fourteen crates' among them; 89 keep every header for the reasons above; 2 do not parse
 (`deriving template` fixtures). Header-form fixtures stay where a test compares the
 receiver form against them (`tests/attach/*instances.vlt`, `tests/migrate/headers.vlt`)
 or reads the parsed program without settling it (`voltaic-lattice/tests/`,
