@@ -33,6 +33,25 @@ Every file is classified, and the class determines what happens:
 A `manual` file is left untouched. A half-migrated file that compiles is worse than one
 that was skipped, which is why the tool refuses rather than guesses.
 
+**What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
+command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
+built. The rewrite it carries is the `|>` collapse (§3.5) plus the canonical form
+`voltaic fmt` prints; the other rows of §3 gain their transform as plan 99 deletes
+each construct, and until then a file the compiler can no longer read is refused with
+the parser's diagnostic. `--simplify` is registered and says it is not built yet.
+
+The classes are counted from the code: string literals are blanked first, so a
+construct a string only names is not a finding. A nested optional written as an
+explicit type is `review`, not `manual` — pass 1 keeps the type exactly as written,
+so nothing flattens — and the note is there so pass 2 leaves it alone.
+
+The gate has three parts. The rewrite must be a formatter fixpoint. Its generated Rust
+must be byte-identical to the original's, which comes from the compiler when it can
+read the original and otherwise from the `.xrs` or `.vrs` beside it. And its inferred
+signatures are compared with the original's: a difference does not refuse the file,
+because the Rust already proves the program unchanged, but it is printed as
+`review:` with both lines, since one of the two spellings was inferred wrongly.
+
 ### 1.1 It migrates in two passes, and so should you
 
 Pass 1 translates and **keeps your explicit types and modes as ascriptions**. The
@@ -61,8 +80,8 @@ you can review.
 | signature sidecar | — | `.vlt.sig` |
 
 `.sdx` is **accepted for one release**, with a deprecation note naming
-`voltaic migrate`. It is removed in the release after the one that ships generation 2;
-`CHANGELOG.md` names which.
+`voltaic migrate`. It is removed in the release after the one that ships generation 2:
+**2.1.0**, which `build` and `check` name in the note itself.
 
 Two renames reach your output rather than your source:
 

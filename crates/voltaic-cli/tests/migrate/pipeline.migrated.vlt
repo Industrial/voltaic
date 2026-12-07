@@ -1,0 +1,6 @@
+-- A Voltaic 1 pipeline: `voltaic migrate` rewrites each stage receiver-first.
+count : &str -> usize
+count s = s.trim ().len ()
+
+widest : u64 -> u64 -> u64
+widest a b = a.max b
