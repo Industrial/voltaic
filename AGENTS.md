@@ -566,8 +566,15 @@ result, which is why they are written down rather than rediscovered.
   `git status seed/` and `stat` the file; do not read the task's output.** Two clean
   rebuilds outside moon gave the same hash, so the blob itself is deterministic.
 
-- **An `instance` in another file than its `class` parses, but its members are inferred
-  from their bodies and never see the class.** An unsigned instance member is signed by
+- **An `instance` in another file than its `class` sees the class only through the class's
+  sidecar.** *(Until #33 this bullet read "its members are inferred from their bodies and
+  never see the class"; it now holds only where no sidecar is published.)* Since #33 a
+  sidecar carries one `Class.member requires <signature>` line per requirement, and
+  `settle_members_at` reads the sidecars an `import` reaches — the importing crate's own
+  `vlt/` for `crate::`, the named crate's otherwise — so the member is signed from the
+  class as it is in the same file (doc 98 §10.16, `crates/voltaic-cli/tests/cross_file_class.rs`).
+  With no sidecar beside the class — `voltaic fmt` not yet run, or `VLT0901` ignored —
+  the old behaviour below still applies. An unsigned instance member is signed by
   `voltaic_driver::settle_members` from the class's `Requirement` (#187, doc 96 §10.8),
   which only knows the classes **declared earlier in the same file** — so an unsigned
   member takes the class's signature only when the class is above it in that file.

@@ -13,6 +13,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
+  wave 3). Forward and backward composition are written as a lambda that
+  applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators
+  are `VLT0118`, naming the replacement. `$` stays (owner decision on #32 Q3).
+  The `>>>` token still closes three nested generics (`Vec<Vec<Vec<i32>>>`).
+  No compiler source used either operator, so the generated Rust of every crate
+  is unchanged; `examples/compose.vlt` now spells its compositions as lambdas
+  and prints the same output (doc 97 §10.50).
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
   plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
   binding's `else` tail, which lowers to the same Rust let-else. The old
@@ -34,6 +42,43 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   new words; the exit status still means "a breaking change was found".
 
 ### Added
+
+- **Refinements: `(name where predicate)` is checked at every call and erased**
+  (Industrial/voltaic#30, plan 97 leaves 3, 5, 6 and the surface). An equation
+  head may refine a parameter, `head (xs where xs.len > 0) = xs[0]`, and every
+  call must establish the predicate from what is known there (branch
+  conditions, early exits, `case` arms, ranges, list literals, the caller's own
+  refinements). Three new codes: `VLT0801` (outside the QF_LIA-plus-`.len`
+  fragment, naming the subterm), `VLT0802` (the solver could not answer, or is
+  missing: never a pass) and `VLT0803` (not established, or the function used
+  as a value). The generated Rust is byte-identical to the unrefined program's.
+  Verdicts are cached by the query's hash (`VOLTAIC_REFINE_CACHE`, else
+  `~/.cache/voltaic/refine`); `voltaic build --no-refine` skips the stage.
+  `voltaic-bench` reports doc 88 §4.2's thresholds: an 83% warm-edit hit rate,
+  and a cold solve at 78× transpile, recorded as a design finding (#247).
+  Staged in `tests/refine/` and the UI corpus, not yet in `examples/`.
+
+- **The refinement solver: Z3, pinned, and a timeout that is an answer**
+  (Industrial/voltaic#30, plan 97 leaf 2). `voltaic_lattice::Solver` runs Z3
+  4.16.0 (MIT) as a separate process speaking SMT-LIB2: `encode` writes the
+  hypotheses and the negated goal over QF_LIA, and only `unsat` is
+  `Verdict::Proved`. `sat` is `Refuted`; `unknown`, a timeout (Z3's `-t` plus
+  a caller-side kill 1 s later) or a crash is `Unanswered`; a solver that
+  cannot start is `Missing`. None of the last three is ever a pass. Found
+  through `VOLTAIC_SOLVER` or `z3` on `PATH`; pinned as `pkgs.z3` in the dev
+  shell and by sha in CI (`Z3_VERSION`, the `install-solver` input of
+  `setup-voltaic`). Startup measured at 9.7 ms of a 10.8 ms query, so the
+  cache is sufficient (`docs/COMPILER.md` §6). **The refinement fragment
+  narrows to QF_LIA plus `.len`**: indexing moves to #134 (doc 86 §7.3).
+  Nothing of Z3 is linked into the compiler or named by generated Rust.
+
+- **A class's requirements are published in its `.vlt.sig`, and an instance in
+  another file or crate is signed from them** (Industrial/voltaic#33, from
+  #31's triage Q5). Each requirement adds a `Class.member requires <signature>`
+  line; `voltaic build` and friends read the lines of every sidecar an `import`
+  reaches, so `describe self = "a square"` in another file now emits the class's
+  `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
+  skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
 
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees

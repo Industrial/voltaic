@@ -326,13 +326,11 @@ export data BinaryOp
   | Coalesce
   | Catch
   | Pipeline
-  | Compose
-  | ComposeBack
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 instance BinaryOp
   export rust_text : self -> Option<&'static str>
   rust_text self = case self of
-    Coalesce or Catch or Pipeline or Compose or ComposeBack ->
+    Coalesce or Catch or Pipeline ->
       None
     Add ->
       Some "+"
@@ -383,10 +381,6 @@ instance BinaryOp
       "catch"
     Pipeline ->
       "|>"
-    Compose ->
-      ">>>"
-    ComposeBack ->
-      "<<<"
     other ->
       case other.rust_text () of
         Some text ->
@@ -420,8 +414,6 @@ instance BinaryOp
       21
     Mul or Div or Rem ->
       23
-    Compose or ComposeBack ->
-      25
 
   export is_range : self -> bool
   is_range self = case self of

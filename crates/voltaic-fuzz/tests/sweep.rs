@@ -34,6 +34,7 @@ fn corpus() -> Vec<(String, Vec<u8>)> {
     root().join("examples"),
     root().join("crates/voltaic-cli/tests/ui"),
     root().join("crates/voltaic-cli/tests/lint"),
+    root().join("tests/refine"),
   ] {
     let Ok(entries) = std::fs::read_dir(&dir) else {
       continue;
@@ -178,6 +179,35 @@ fn the_input_set_is_deterministic() {
     "the set should be large enough to be worth running, got {}",
     first.len()
   );
+}
+
+/// Doc 95 §5 criterion 6: no input makes the refinement stage outlive its
+/// deadline, and a run that spends more than the solver's own limit on its
+/// queries has reported `VLT0802` for one of them. Each query gets the solver's
+/// `-t` plus the caller's grace before it is killed, so the stage is bounded by
+/// that, times the queries it asked, plus a margin for process startup.
+#[test]
+fn the_refinement_stage_never_outlives_its_deadline() {
+  let per_query = voltaic_fuzz::FUZZ_TIMEOUT_MS + voltaic_lattice::GRACE_MS + 500;
+  for (name, bytes) in inputs() {
+    let Some((asked, took, unanswered)) = voltaic_fuzz::refine_program(&bytes) else {
+      continue;
+    };
+    let queries = u64::try_from(asked).expect("a count");
+    let bound = std::time::Duration::from_millis(per_query * queries + 500);
+    assert!(
+      took <= bound,
+      "{name}: {asked} queries took {took:?}, past {bound:?}"
+    );
+    let answered_budget =
+      std::time::Duration::from_millis((voltaic_fuzz::FUZZ_TIMEOUT_MS + 100) * queries + 500);
+    if took > answered_budget {
+      assert!(
+        unanswered,
+        "{name}: {took:?} spent past every query's limit with no VLT0802"
+      );
+    }
+  }
 }
 
 /// Criterion 3: no target panics on any input.

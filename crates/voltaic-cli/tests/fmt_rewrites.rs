@@ -51,7 +51,7 @@ fn each_rewrite_lowers_to_the_same_rust() {
     checked += 1;
   }
   assert!(
-    checked >= 17,
+    checked >= 16,
     "only {checked} fixture pairs were checked, which is fewer than exist"
   );
 }

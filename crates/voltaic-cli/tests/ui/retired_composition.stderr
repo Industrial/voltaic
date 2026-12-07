@@ -1,0 +1,7 @@
+error[VLT0118]: `>>>` and `<<<` are no longer operators
+  --> retired_composition.vlt:17:15
+   |
+17 |   loud = wrap >>> .to_uppercase
+   |               ^^^
+  = help: write the composition as a lambda that applies both functions: `f >>> g` and `g <<< f` are each a lambda over `x` whose body is `g (f x)`. Row 99 wave 3 deleted both operators: a lambda says the same thing in the spelling every other function uses
+
