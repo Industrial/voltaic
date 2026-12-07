@@ -13,6 +13,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Associated functions spelled the way they are called** (Industrial/voltaic#31,
+  plan 98, owner decision Q10). A member that takes no `self` is defined as
+  `Type::name args = …`, for example `Sidecar::new : Self` then
+  `Sidecar::new = Sidecar { … }`. It attaches to a class or to the inherent
+  impl by the same rule as a receiver equation (doc 96 §10.14).
 - **Receiver forms for constants, associated types and constraints**
   (Industrial/voltaic#31, plan 98 leaves 2 and 4). `SIDES Square = 4` gives a
   class's constant, `type Item Square = f64` an associated type, and
