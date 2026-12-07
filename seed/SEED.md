@@ -97,11 +97,11 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the generation-1-written front end in the tree, which is what doc 100 §1.2 requires |
-| size | 1447652 bytes |
-| blake3 | `88803aea05764619e77dec4724b5584ecd298936c88e9fc387ea492ceb48c12f` |
+| size | 1472421 bytes |
+| blake3 | `38246793856e6e0627fc8d0e53e29c1aa7eac20e164475e8d5daef33cf42f92b` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
