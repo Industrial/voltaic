@@ -89,34 +89,33 @@ first_difference before after =
     i += 1
   None
 
-instance Gate
-  export passed : &self -> bool
-  passed self = case self of
-    Gate::Identical ->
-      true
-    _ ->
-      false
+export passed : &self -> bool
+passed (self Gate) = case self of
+  Gate::Identical ->
+    true
+  _ ->
+    false
 
-  export original_unreadable : &self -> bool
-  original_unreadable self = case self of
-    Gate::Unreadable { side, .. } ->
-      *side == Side::Original
-    _ ->
-      false
+export original_unreadable : &self -> bool
+original_unreadable (self Gate) = case self of
+  Gate::Unreadable { side, .. } ->
+    *side == Side::Original
+  _ ->
+    false
 
-  export explain : &self -> String
-  explain self = case self of
-    Gate::Identical ->
-      "the generated Rust is byte-identical".to_string ()
-    Gate::Differs { line, was, now } ->
-      format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
-    Gate::Unreadable { side, problems } ->
-      which = case side of
-        Side::Original ->
-          "the original"
-        Side::Migrated ->
-          "the migrated source"
-      format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
+export explain : &self -> String
+explain (self Gate) = case self of
+  Gate::Identical ->
+    "the generated Rust is byte-identical".to_string ()
+  Gate::Differs { line, was, now } ->
+    format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
+  Gate::Unreadable { side, problems } ->
+    which = case side of
+      Side::Original ->
+        "the original"
+      Side::Migrated ->
+        "the migrated source"
+    format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
 
 export apply : &Path -> &str -> Result<Gate, String>
 apply path migrated =

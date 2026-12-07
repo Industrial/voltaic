@@ -13,46 +13,45 @@ export data Effect
   | Diverges
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
-instance Effect
-  export label : &self -> &'static str
-  label self = case self of
-    Effect::Fails _ ->
-      "fail"
-    Effect::Absent ->
-      "none"
-    Effect::Suspends ->
-      "async"
-    Effect::Performs ->
-      "io"
-    Effect::Mutates _ ->
-      "mut"
-    Effect::Panics ->
-      "panic"
-    Effect::Diverges ->
-      "diverge"
+export label : &self -> &'static str
+label (self Effect) = case self of
+  Effect::Fails _ ->
+    "fail"
+  Effect::Absent ->
+    "none"
+  Effect::Suspends ->
+    "async"
+  Effect::Performs ->
+    "io"
+  Effect::Mutates _ ->
+    "mut"
+  Effect::Panics ->
+    "panic"
+  Effect::Diverges ->
+    "diverge"
 
-  export is_fallible : &self -> bool
-  is_fallible self = case self of
-    Effect::Fails _ ->
-      true
-    Effect::Absent ->
-      true
-    _ ->
-      false
+export is_fallible : &self -> bool
+is_fallible (self Effect) = case self of
+  Effect::Fails _ ->
+    true
+  Effect::Absent ->
+    true
+  _ ->
+    false
 
-  export error_type : &self -> Option<&Ty>
-  error_type self = case self of
-    Effect::Fails t ->
-      Some t
-    _ ->
-      None
+export error_type : &self -> Option<&Ty>
+error_type (self Effect) = case self of
+  Effect::Fails t ->
+    Some t
+  _ ->
+    None
 
-  export region : &self -> Option<&str>
-  region self = case self of
-    Effect::Mutates r ->
-      Some r
-    _ ->
-      None
+export region : &self -> Option<&str>
+region (self Effect) = case self of
+  Effect::Mutates r ->
+    Some r
+  _ ->
+    None
 
 instance Display Effect
   fmt : &self -> &mut Formatter<'_> -> Result

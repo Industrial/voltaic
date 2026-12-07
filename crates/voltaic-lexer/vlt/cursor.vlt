@@ -5,74 +5,73 @@ export(crate) data Cursor {
   pos usize,
 }
 
-instance (Cursor 'a)
-  export(crate) new : &'a str -> Self
-  new src = Cursor {
-    src,
-    pos = 0,
-  }
+export(crate) Cursor::new : &'a str -> Self
+Cursor::new src = Cursor {
+  src,
+  pos = 0,
+}
 
-  export(crate) pos : &self -> usize
-  pos self = self.pos
+export(crate) pos : &self -> usize
+pos (self Cursor<'a>) = self.pos
 
-  export(crate) is_eof : &self -> bool
-  is_eof self = self.pos >= self.src.len ()
+export(crate) is_eof : &self -> bool
+is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
 
-  export(crate) peek : &self -> Option<char>
-  peek self = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
+export(crate) peek : &self -> Option<char>
+peek (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
 
-  export(crate) peek_at : usize -> &self -> Option<char>
-  peek_at n self = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n
+export(crate) peek_at : usize -> &self -> Option<char>
+peek_at n (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n
 
-  export(crate) starts_with : &str -> &self -> bool
-  starts_with s self = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").starts_with s
+export(crate) starts_with : &str -> &self -> bool
+starts_with s (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").starts_with s
 
-  export(crate) rest : &self -> &'a str
-  rest self = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
+export(crate) rest : &self -> &'a str
+rest (self Cursor<'a>) = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
 
-  export(crate) bump : &mut self -> Option<char>
-  bump self =
-    ch = self.peek ()?
-    self.pos += ch.len_utf8 ()
-    Some ch
+export(crate) bump : &mut self -> Option<char>
+bump (self Cursor<'a>) =
+  ch = self.peek ()?
+  self.pos += ch.len_utf8 ()
+  Some ch
 
-  export(crate) eat : &str -> &mut self -> bool
-  eat s self =
-    | !self.starts_with s =
-      return false
-    for _step in 0..s.chars ().count ()
-      self.bump ()
-    true
+export(crate) eat : &str -> &mut self -> bool
+eat s (self Cursor<'a>) =
+  | !self.starts_with s =
+    return false
+  for _step in 0..s.chars ().count ()
+    self.bump ()
+  true
 
-  export(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
-  eat_while pred self =
-    start = self.pos
-    loop
-      | !self.peek ().is_some_and (&pred) =
-        break
-      self.bump ()
-    (start, self.pos)
+export(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
+eat_while pred (self Cursor<'a>) =
+  start = self.pos
+  loop
+    | !self.peek ().is_some_and (&pred) =
+      break
+    self.bump ()
+  (start, self.pos)
 
-  export(crate) eat_spaces : &mut self -> usize
-  eat_spaces self =
-    mut n = 0
-    loop
-      | !(self.peek () == Some ' ') =
-        break
-      self.bump ()
-      n += 1
-    n
+export(crate) eat_spaces : &mut self -> usize
+eat_spaces (self Cursor<'a>) =
+  mut n = 0
+  loop
+    | !(self.peek () == Some ' ') =
+      break
+    self.bump ()
+    n += 1
+  n
 
-  export(crate) slice : Span -> &self -> &'a str
-  slice span self = (self.src.get (span.0..span.1)).unwrap_or ""
+export(crate) slice : Span -> &self -> &'a str
+slice span (self Cursor<'a>) = (self.src.get (span.0..span.1)).unwrap_or ""
 
-  export(crate) reset_to : usize -> &mut self -> ()
-  reset_to at self =
-    self.pos := at
-    ()
+export(crate) reset_to : usize -> &mut self -> ()
+reset_to at (self Cursor<'a>) =
+  self.pos := at
+  ()
 
-  export(crate) mark : &self -> usize
-  mark self = self.pos
+export(crate) mark : &self -> usize
+mark (self Cursor<'a>) = self.pos
 
 test "eat matches only an exact prefix"
   mut c = Cursor::new "...x"

@@ -18,12 +18,11 @@ export data Model {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Model
-  export modelled : &self -> usize
-  modelled self = (self.outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
+export modelled : &self -> usize
+modelled (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
 
-  export skipped : &self -> usize
-  skipped self = (self.outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
+export skipped : &self -> usize
+skipped (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
 
 data Candidate {
   name String,

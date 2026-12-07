@@ -34,13 +34,12 @@ export data Obligation
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Obligation
-  export is_written : &self -> bool
-  is_written self = case self of
-    Obligation::Unify { .. } or Obligation::Arithmetic { .. } ->
-      true
-    _ ->
-      false
+export is_written : &self -> bool
+is_written (self Obligation) = case self of
+  Obligation::Unify { .. } or Obligation::Arithmetic { .. } ->
+    true
+  _ ->
+    false
 
 export data Constraint {
   export obligation Obligation,
@@ -48,40 +47,39 @@ export data Constraint {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Constraint
-  export new : Obligation -> Provenance -> Self
-  new obligation provenance = Constraint {
-    obligation,
-    provenance,
-  }
+export Constraint::new : Obligation -> Provenance -> Self
+Constraint::new obligation provenance = Constraint {
+  obligation,
+  provenance,
+}
 
-  export holes : &self -> Vec<Variable>
-  holes self =
-    mut found = Vec::new ()
-    for t in self.types ()
-      for v in t.holes ()
-        | !found.contains (&v) =
-          found.push v
-    found
+export holes : &self -> Vec<Variable>
+holes (self Constraint) =
+  mut found = Vec::new ()
+  for t in self.types ()
+    for v in t.holes ()
+      | !found.contains (&v) =
+        found.push v
+  found
 
-  export types : &self -> Vec<&Ty>
-  types self = case &self.obligation of
-    Obligation::Unify { left, right, .. } ->
-      vec! \-> left \-> right
-    Obligation::Member { recv, result, .. } ->
-      vec! \-> recv \-> result
-    Obligation::Callable { callee, args, result, .. } ->
-      mut all = vec! \-> callee
-      for a in args.iter ()
-        all.push a
-      all.push result
-      all
-    Obligation::Payload { recv, shape, field, result, .. } ->
-      vec! \-> recv \-> shape \-> field \-> result
-    Obligation::Arithmetic { lhs, rhs, result, .. } ->
-      vec! \-> lhs \-> rhs \-> result
-    Obligation::Element { collection, element, .. } ->
-      vec! \-> collection \-> element
+export types : &self -> Vec<&Ty>
+types (self Constraint) = case &self.obligation of
+  Obligation::Unify { left, right, .. } ->
+    vec! \-> left \-> right
+  Obligation::Member { recv, result, .. } ->
+    vec! \-> recv \-> result
+  Obligation::Callable { callee, args, result, .. } ->
+    mut all = vec! \-> callee
+    for a in args.iter ()
+      all.push a
+    all.push result
+    all
+  Obligation::Payload { recv, shape, field, result, .. } ->
+    vec! \-> recv \-> shape \-> field \-> result
+  Obligation::Arithmetic { lhs, rhs, result, .. } ->
+    vec! \-> lhs \-> rhs \-> result
+  Obligation::Element { collection, element, .. } ->
+    vec! \-> collection \-> element
 
 test "a constraint always carries its provenance"
   c = Constraint::new (Obligation::Unify {

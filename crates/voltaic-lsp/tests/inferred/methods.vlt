@@ -3,10 +3,9 @@ export data Point {
   y f64,
 }
 
-instance Point
-  export depth self = self.y
+export depth (self Point) = self.y
 
-  export(crate) across self = self.x
+export(crate) across (self Point) = self.x
 
 label : &Point -> f64
 label p = p.x

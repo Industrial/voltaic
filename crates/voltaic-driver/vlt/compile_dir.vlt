@@ -73,14 +73,13 @@ export data Compiled {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance Compiled
-  export rerun_directives : &self -> Vec<String>
-  rerun_directives self = (self.inputs.iter ().map (\p ->
-    shown = p.display ()
-    format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
+export rerun_directives : &self -> Vec<String>
+rerun_directives (self Compiled) = (self.inputs.iter ().map (\p ->
+  shown = p.display ()
+  format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.inputs.is_empty ()
+export is_empty : &self -> bool
+is_empty (self Compiled) = self.inputs.is_empty ()
 
 test "names every input for cargo"
   compiled = Compiled {

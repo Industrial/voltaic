@@ -12,12 +12,11 @@ data Cursor {
   pos usize,
 }
 
-instance Cursor
-  export depth : &self -> usize
-  depth self = self.pos
+export depth : &self -> usize
+depth (self Cursor) = self.pos
 
-  export doubled : &self -> usize
-  doubled self = self.pos * 2
+export doubled : &self -> usize
+doubled (self Cursor) = self.pos * 2
 
 -- `pos` is a declared field of `Cursor`, so this emits `c.pos` — a read.
 held : &Cursor -> usize

@@ -247,38 +247,37 @@ export data RustcMessage {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance RustcMessage
-  export parse : &str -> Option<Self>
-  parse line =
-    head = (line.split_once ": ")?
-    position = head.0
-    rest = head.1
+export RustcMessage::parse : &str -> Option<Self>
+RustcMessage::parse line =
+  head = (line.split_once ": ")?
+  position = head.0
+  rest = head.1
 
-    tail = (position.rsplit_once ':')?
-    col : usize = tail.1.parse ().ok ()?
-    stem = (tail.0.rsplit_once ':')?
-    line_no : usize = stem.1.parse ().ok ()?
+  tail = (position.rsplit_once ':')?
+  col : usize = tail.1.parse ().ok ()?
+  stem = (tail.0.rsplit_once ':')?
+  line_no : usize = stem.1.parse ().ok ()?
 
-    labelled = (rest.split_once ": ")?
-    label = labelled.0
-    message = labelled.1
-    bracketed = label.split_once '['
-    level = bracketed.as_ref ().map_or label (\parts -> parts.0)
-    code = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
-    | level != "error" && level != "warning" =
-      return None
+  labelled = (rest.split_once ": ")?
+  label = labelled.0
+  message = labelled.1
+  bracketed = label.split_once '['
+  level = bracketed.as_ref ().map_or label (\parts -> parts.0)
+  code = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
+  | level != "error" && level != "warning" =
+    return None
 
-    Some (RustcMessage {
-      path = stem.0.to_string (),
-      line = line_no,
-      col,
-      level = level.to_string (),
-      code,
-      message = message.to_string (),
-    })
+  Some (RustcMessage {
+    path = stem.0.to_string (),
+    line = line_no,
+    col,
+    level = level.to_string (),
+    code,
+    message = message.to_string (),
+  })
 
-  export is_error : &self -> bool
-  is_error self = self.level == "error"
+export is_error : &self -> bool
+is_error (self RustcMessage) = self.level == "error"
 
 test "parses a coded error"
   m = .expect "should parse" $ RustcMessage::parse ".tmp/typeerr.vrs:6:24: error[E0308]: mismatched types: expected `i32`, found `&str`"

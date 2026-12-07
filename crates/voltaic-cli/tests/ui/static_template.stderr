@@ -1,7 +1,7 @@
 error[VLT0131]: `both` is a template, and a template is not copied at `Effect`: its `static` instance needs `Send + 'static` bounds on the copy's generics that nothing writes. Call it with a concrete `Effect` written out, or write the `do` here
-  --> static_template.vlt:42:10
+  --> static_template.vlt:41:10
    |
-42 | paired = both load load
+41 | paired = both load load
    |          ^^^^
   = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, `#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
 
