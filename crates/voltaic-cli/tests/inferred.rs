@@ -112,7 +112,14 @@ struct Disagreement {
 /// delete it and there is nothing for the inferred judgement to agree with:
 /// inference without the bound leaves `m` an open variable. The first example
 /// with a template is `examples/specialised.vlt` (#86).
-/// [`the_only_templates_skipped_are_the_examples_one`] keeps the set from growing
+///
+/// The members of a higher-kinded class (`pure`, `bind`) are skipped for the
+/// same family of reason: its instances are erased by specialisation and never
+/// emitted as functions, so their signatures are never written out or deleted.
+/// `settle_members` lends each instance member the class's requirement with the
+/// constructor variable still open (`A -> M<A>` for the `Option` instance's
+/// `pure`), which compares unequal to what the body infers.
+/// [`the_only_definitions_skipped_are_the_specialised_examples`] keeps the set from growing
 /// unseen.
 fn templates(program: &voltaic_ast::Program) -> Vec<String> {
   let kinded: Vec<String> = program
@@ -125,7 +132,7 @@ fn templates(program: &voltaic_ast::Program) -> Vec<String> {
       _ => None,
     })
     .collect();
-  program
+  let mut found: Vec<String> = program
     .items
     .iter()
     .filter_map(|item| match item {
@@ -136,7 +143,21 @@ fn templates(program: &voltaic_ast::Program) -> Vec<String> {
       }
       _ => None,
     })
-    .collect()
+    .collect();
+  for item in &program.items {
+    if let voltaic_ast::Item::Class(declared) = item
+      && kinded.contains(&declared.name.text)
+    {
+      for member in &declared.members {
+        if let voltaic_ast::ClassMember::Method(f) = member
+          && !found.contains(&f.name.text)
+        {
+          found.push(f.name.text.clone());
+        }
+      }
+    }
+  }
+  found
 }
 
 /// `(checked, disagreements)` over one file.
@@ -267,7 +288,7 @@ fn the_compared_set_has_not_shrunk() {
 /// A new template elsewhere has to be added here, which puts it in review
 /// rather than letting the skip widen on its own.
 #[test]
-fn the_only_templates_skipped_are_the_examples_one() {
+fn the_only_definitions_skipped_are_the_specialised_examples() {
   let mut skipped = Vec::new();
   for path in example_programs().iter().chain(compiler_sources().iter()) {
     let source = std::fs::read_to_string(path).expect("a listed file should be readable");
@@ -283,7 +304,12 @@ fn the_only_templates_skipped_are_the_examples_one() {
       skipped.push(format!("{shown}: {name}"));
     }
   }
-  assert_eq!(skipped, vec!["examples/specialised.vlt: both".to_string()]);
+  assert_eq!(
+    skipped,
+    ["both", "pure", "bind"]
+      .map(|name| format!("examples/specialised.vlt: {name}"))
+      .to_vec()
+  );
 }
 
 /// The exclusion is justified by the file, not by this list.
