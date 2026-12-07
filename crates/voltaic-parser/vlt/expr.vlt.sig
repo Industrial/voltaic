@@ -6,6 +6,7 @@ atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
 binary_op : &mut Parser -> Option<BinaryOp> ! none @ p shared
 digit_precedence : &str -> Option<u8> ! none @ text shared
 operator_chains : &Parser -> &Ident -> bool @ p shared, spelling shared
+retired_composition : &Parser -> Option<ParseError> ! none @ p shared
 parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError @ p shared, min shared
 parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError @ p shared
 postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + panic @ p owned, lhs owned

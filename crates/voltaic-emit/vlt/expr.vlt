@@ -178,50 +178,6 @@ coalesce lhs rhs indent =
   fallback = emit_expr (unparen rhs) (indent + RUST_INDENT)
   format! \-> "match #{scrutinee} {\n#{arm_pad}Some(__vlt_v) => __vlt_v,\n#{arm_pad}None => #{fallback},\n#{close_pad}}"
 
-export(crate) compose : BinaryOp -> &Expr -> &Expr -> usize -> usize -> String
-compose op lhs rhs param indent =
-  mut links = Vec::new ()
-  compose_chain op lhs rhs (&mut links)
-  name = closure_param param
-  mut applied = Expr::Ident (Ident {
-    text = name.clone (),
-    span = lhs.span (),
-  })
-  for function in links
-    applied := Expr::Call {
-      callee = Box::new $ function.clone (),
-      args = vec! \-> applied,
-      is_dollar = false,
-      span = function.span (),
-    }
-  body = emit_expr (&applied) indent
-  closure (&[name]) (&body)
-
-export(crate) compose_chain : BinaryOp -> &'a Expr -> &'a Expr -> &mut Vec<&'a Expr> -> ()
-compose_chain op lhs rhs out =
-  swap = case op of
-    BinaryOp::ComposeBack ->
-      true
-    _ ->
-      false
-  sides = if swap
-    (rhs, lhs)
-  else
-    (lhs, rhs)
-  for side in [sides.0, sides.1]
-    bare = unparen side
-    composed = case bare of
-      Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
-        Some (*op, lhs, rhs)
-      _ ->
-        None
-    case composed of
-      Some parts ->
-        compose_chain parts.0 parts.1 parts.2 out
-      None ->
-        out.push bare
-  ()
-
 export(crate) emit_expr : &Expr -> usize -> String
 emit_expr e indent = case e of
   Expr::Lambda { params, body, is_move, .. } ->
@@ -329,8 +285,6 @@ emit_expr e indent = case e of
     coalesce lhs rhs indent
   Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Catch ->
     catch_fallback lhs rhs indent
-  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
-    compose (*op) lhs rhs 0 indent
   Expr::Binary { op, lhs, rhs, .. } ->
     case op.rust_text () of
       Some text | op.is_range () ->
@@ -546,29 +500,6 @@ receiver e indent =
 export(crate) emit_section : &Section -> usize -> String
 emit_section section indent =
   param = closure_param 0
-  composed = case section of
-    Section::Right { op, operand } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
-      Some (*op, true, operand)
-    Section::Left { op, operand } | *op == BinaryOp::Compose || *op == BinaryOp::ComposeBack ->
-      Some (*op, false, operand)
-    _ ->
-      None
-  if composed is Some parts
-    op = parts.0
-    hole_on_the_left = parts.1
-    operand = parts.2
-    hole = Expr::Ident (Ident {
-      text = param.clone (),
-      span = operand.span (),
-    })
-    sides = if hole_on_the_left
-      (&hole, operand.as_ref ())
-    else
-      (operand.as_ref (), &hole)
-    inner = compose op sides.0 sides.1 1 indent
-    typed = format! \-> "#{param}: fn(_) -> _"
-    moved = format! \-> "move #{inner}"
-    return closure (&[typed]) (&moved)
   body = case section of
     Section::Field path ->
       joined : Vec<String> = (path.iter ().map (\n -> member_word $ &n.text)).collect ()

@@ -54,11 +54,6 @@ expr_text expr required indent source = case expr of
       format! \-> "#{left} #{spelling} #{right}"
     else
       format! \-> "#{left}#{spelling}#{right}"
-  Expr::Binary { op, lhs, rhs, .. } | is_compose $ *op ->
-    power = op.power ()
-    left = (function_text lhs power indent source).unwrap_or_else (\-> operand lhs power indent source)
-    right = (function_text rhs (power + 1) indent source).unwrap_or_else (\-> operand rhs (power + 1) indent source)
-    format! \-> "#{left} #{(.voltaic_text op)} #{right}"
   Expr::Binary { op, lhs, rhs, .. } ->
     power = op.power ()
     format! \-> "#{(operand lhs power indent source)} #{(.voltaic_text op)} #{(operand rhs (power + 1) indent source)}"
@@ -361,15 +356,6 @@ is_compound expr = case expr of
   _ ->
     false
 
-export(crate) section_operand : BinaryOp -> &Expr -> usize -> &str -> String
-section_operand op operand indent source =
-  if is_compose op
-    return (function_text operand 0 indent source).unwrap_or_else (\-> expr_text operand 0 indent source)
-  expr_text operand 0 indent source
-
-export(crate) is_compose : BinaryOp -> bool
-is_compose op = op == BinaryOp::Compose || op == BinaryOp::ComposeBack
-
 export(crate) unparen : &Expr -> &Expr
 unparen expr = case expr of
   Expr::Paren { inner, .. } ->
@@ -664,9 +650,9 @@ macro_verbatim_text name open body indented indent =
 export(crate) section_text : &Section -> usize -> &str -> String
 section_text section indent source = case section of
   Section::Right { op, operand } ->
-    format! \-> "(#{(.voltaic_text (*op))} #{(section_operand (*op) operand indent source)})"
+    format! \-> "(#{(.voltaic_text (*op))} #{(expr_text operand 0 indent source)})"
   Section::Left { op, operand } ->
-    format! \-> "(#{(section_operand (*op) operand indent source)} #{(.voltaic_text (*op))})"
+    format! \-> "(#{(expr_text operand 0 indent source)} #{(.voltaic_text (*op))})"
   Section::Field path ->
     joined : Vec<&str> = (path.iter ().map (\n -> n.text.as_str ())).collect ()
     format! \-> "(.#{(.join "." joined)})"

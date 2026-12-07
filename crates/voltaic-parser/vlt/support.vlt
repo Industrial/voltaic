@@ -112,10 +112,6 @@ binary_power kind =
       BinaryOp::Div
     TokenKind::Percent ->
       BinaryOp::Rem
-    TokenKind::Compose ->
-      BinaryOp::Compose
-    TokenKind::ComposeBack ->
-      BinaryOp::ComposeBack
     _ ->
       return None
   left = op.power ()

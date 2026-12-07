@@ -308,6 +308,16 @@ regraded by row 104, not here.
 > because the seed only has to read `crates/*/vlt/`. It was reverted anyway,
 > because shipping it meant either weakening that gate or violating §1.2 — and
 > the gate is right.
+>
+> **Corrected 2026-12-07: wave 9 is no longer blocked.** The owner answered
+> Industrial/voltaic#32 Q1: refreshing `voltaic-g2.wasm` from the generation-2
+> tree is **legal**, provided the previous blob builds the tree that builds the
+> new blob and `fixpoint` is green on a clean clone. Main had already done this
+> five times (bcd931c, 70f0764, 5626044, fbb2a50, eeebc77). An addition the seed
+> cannot parse therefore takes the same route as any other surface row: change the
+> tree, refresh the seed in the same commit. Wave 9 and the other additive leaves
+> (multi-line `.` chains, the statement-position ladder, the folds of §10.51) are
+> in Voltaic 2, not a generation 3.
 
 ---
 
@@ -1969,3 +1979,83 @@ because it classifies **generation-1** sources, which spell it.
 
 Wave 2 still owes `if`, `case`, `while`, `for` and `in` (#32's triage); each
 replacement already parses in the g2 blob, so each can follow this shape.
+
+### 10.50 `>>>` and `<<<` deleted, and `$` kept
+
+Industrial/voltaic#32, 2026-12-07. This is wave 3's operator half, scoped by the
+owner's answer to #32 Q3: **`$` stays**, because owner decision F5 (#21/#122,
+618f295) had made it the formatter's canonical spelling of a final argument.
+Deleting it would have meant deleting the formatter's own output. So doc 87 §5.3
+loses two of its four operators, not four, and carries a dated correction saying so.
+
+**Nothing in the compiler had to migrate.** A lexed count over `crates/*/vlt`
+finds no use of either operator. The only appearances are the implementation:
+the AST variant, the parser's precedence arm, the emitter's lowering and the
+formatter's printer. So the generated Rust of every crate is unchanged by
+construction, and `across_the_turn` holds without a seed refresh (the blob still
+accepts both operators, but nothing it is asked to build spells them). The
+corpus that did use them was `examples/compose.vlt`, rewritten with lambdas
+(`tidy = \s -> wrap $ trimmed s`). Its `.stdout` is byte-identical. Its golden
+differs only in closure binder names (`|s|` where the operator lowering wrote
+`|__vlt_1|`) and in the two composed sections, which become plain lambdas.
+`crates/voltaic-fmt/tests/fmt/rewrites/method_compose` tested E4 on composition
+operands. It is deleted with the construct, and `tree_rewrites.rs`'s fixture
+floor drops from 17 to 16 to match.
+
+**The token survives, and that is deliberate.** `>>>` is also a **triple type
+closer**: `capture_type` decrements its angle depth by three on it, and
+`Vec<Vec<Vec<i32>>>` lexes its end as one token. So the lexer keeps `Compose`
+and `ComposeBack`, the parser's angle-depth arithmetic keeps reading `Compose`,
+and only `BinaryOp::Compose` and `BinaryOp::ComposeBack` are gone from
+`voltaic-ast`. The tree-sitter grammar's operator run is flat, so it accepts
+`>>` and then `>` either way (AGENTS.md's precedence trap), and its two literals
+were left alone. The vim and VS Code highlighters keep colouring the token,
+which is still in the language as a closer.
+
+**Doc 87 §5.3's replacement was wrong.** It gave `(.f.g)` for `>>>`. That
+spelling is plan 88's **composed selector**, a field path, so `(.trim.len)`
+selects a field named `trim`. §10.26 found the neighbouring arity problem and
+did not reach this one. The replacement that works today is a lambda, and that
+is what the retired spelling's diagnostic names: `VLT0118` *"`>>>` and `<<<` are
+no longer operators"*, raised where the binary operator loop or a section meets
+either token. `tests/ui/retired_composition.vlt` pins it, beside a
+`Vec<Vec<Vec<i32>>>` signature that must still report nothing.
+
+`|>` is the other operator in §5.3 and is **not** deleted here. 32 files outside
+the compiler still pipe across lines (`examples/application.vlt` and others),
+and a one-line `.` chain cannot carry them: a bare `.` leads no continuation
+(§1.3). That needs multi-line `.` chains, an addition, which the owner's answer
+to #32 Q1 has now made legal at g2 with a seed refresh.
+
+### 10.51 Wave 2's remaining deletions, measured against the blob
+
+Measured 2026-12-07 by running `seed/voltaic-g2.wasm` over a probe that writes
+each remaining keyword beside its replacement, as #191 did for `while`:
+
+| Deleted | Replacement written | Rust the blob emits | Identical? |
+|---|---|---|---|
+| `x = if c` / `a` / `else` / `b` | `x =` / `\| c = a` / `\| _ = b` | `let x = if c { a } else { b };` both | **yes** |
+| `if c` as a statement, no `else` | `_ =` / `\| c = s` / `\| _ = ()` | `if c { s }` → `let _ = if c { s } else { () };` | no |
+| `case e of` / `Some n -> n` / `None -> 0` | a ladder of pattern rows | `match e { … }` → `if let Some(n) = e { n } else { 0 }` | no |
+| `for c in r` / body | `r.for_each (\c -> …)` | `for c in r { … }` → `r.for_each(\|c\| …)` | no |
+| `while c` / `while e is p` | `loop` + `if !(c)` + `break` / `p = e else break` | see #191 | no |
+
+Three consequences:
+
+- **A ladder in value position already replaces `if … else` byte for byte.** That
+  part of `if`'s deletion needs no new emitter work.
+- **A statement-position `if` has no replacement yet.** The ladder has to reach
+  statement position (no binding, no `_` arm) and lower to a bare `if`, which is
+  additive surface. With #32 Q1 answered, that is now legal at g2 with a refresh.
+- **`case` → pattern rows is not a rewording but a different lowering, and a worse
+  one.** An `if let` chain gives up rustc's exhaustiveness check, which `match`
+  has. AGENTS.md says every check rustc can make, rustc makes, so the
+  replacement needs the fold #191 chose for `while`: a ladder whose rows all test
+  one scrutinee by pattern, ending in `_`, lowers to `match`. `for` is the same
+  shape of problem. A closure is not a loop, because `break`, `continue` and
+  `return` do not cross it, so `for`'s replacement is doc 87 §5.4's
+  comprehension or a `loop` over `.next`, and either needs its own fold back to
+  `for` to stay identical.
+
+So `while` (#191) is the template for the rest of wave 2: **fold, refresh, then
+migrate**, with byte identity checked across the turn.

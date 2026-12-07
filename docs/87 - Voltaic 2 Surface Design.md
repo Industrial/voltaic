@@ -359,6 +359,18 @@ receiver-first dots that expression is `std::fs::read_to_string(path).ok`, which
 no nesting to kill. `$` survived in generation 1 because receiver-last application
 *created* the nesting it then removed.
 
+> **Corrected 2026-12-07, by owner decision on Industrial/voltaic#32 (Q3).** `$` is
+> **kept**: owner decision F5 (#21/#122, 618f295) had already made it the formatter's
+> canonical output for a final argument, so deleting it would have deleted the
+> formatter's own spelling. Only `>>>` and `<<<` are deleted (doc 97 §10.50).
+>
+> The two rows above for them were also wrong about the language as built.
+> `(.f.g)` is the **composed selector** of plan 88 (`(.addr.city)`), a field path,
+> not a chain of method calls, so `(.trim.to_uppercase)` selects a field named
+> `trim`. The replacement that works is a lambda that applies both functions:
+> `f >>> g` and `g <<< f` are each `\x -> g (f x)`. `VLT0118` says so where the
+> retired operators are written.
+
 ### 5.4 Comprehensions
 
 ```
