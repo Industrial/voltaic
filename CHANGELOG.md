@@ -11,6 +11,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-08
+
+**Voltaic 2.** The language-generation turn: the compiler now infers and generates what Voltaic 1 made the author write, and the surface contracts to match.
+
+**Breaking:**
+
+- Deleted keywords: `otherwise`, `until`, `when`, `guard`, `while`, `if`, `case`, `of`, `for`; the operators `>>>` and `<<<`; `deriving template`; the `instance` header for Voltaic classes and inherent blocks; the `P : T ->` arm ascription.
+- `VLT0301` on the `__vlt_` prefix.
+- `VLT0901` for a missing or stale sidecar under `vlt/`.
+- `sig --semver` prints widened/narrowed.
+- Refinements need z3.
+
+Run `voltaic migrate` (see docs/MIGRATION.md). The rest of the surface contraction is Voltaic 3 (#289).
+
 ### Added
 
 - **Specialised classes in the examples** (Industrial/voltaic#86, doc 103 §6.2).
