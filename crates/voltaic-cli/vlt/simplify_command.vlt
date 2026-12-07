@@ -23,20 +23,19 @@ simplify_command files dry_run =
   for path in files.iter ()
     shown = path.display ().to_string ()
     source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-    case simplified path (&source) of
-      Err reason ->
-        println! \-> "#{shown}: refused: #{reason}"
-        refused.push shown
-      Ok result ->
-        written += result.written
-        deleted += result.deleted
-        removed = result.deleted
-        held = result.written - result.deleted
-        println! \-> "#{shown}: #{removed} signature lines deleted, #{held} load-bearing"
-        | !dry_run && result.deleted > 0 =
-          (replace path (&result.text))?
-          | (crate::sig_command::sidecar_path path).exists () =
-            (crate::sig_command::write_sidecar path)?
+    | simplified path (&source) is Err reason =
+      println! \-> "#{shown}: refused: #{reason}"
+      refused.push shown
+    | simplified path (&source) is Ok result =
+      written += result.written
+      deleted += result.deleted
+      removed = result.deleted
+      held = result.written - result.deleted
+      println! \-> "#{shown}: #{removed} signature lines deleted, #{held} load-bearing"
+      | !dry_run && result.deleted > 0 =
+        (replace path (&result.text))?
+        | (crate::sig_command::sidecar_path path).exists () =
+          (crate::sig_command::write_sidecar path)?
   load = written - deleted
   percent = ((load * 100).checked_div written).unwrap_or 0
   println! \-> "#{written} signature lines: #{deleted} deleted, #{load} load-bearing (#{percent}%)"
@@ -71,10 +70,10 @@ simplified path source =
   })
 
 keeps_the_rust : &Path -> &str -> &str -> bool
-keeps_the_rust path before candidate = case voltaic_driver::transpile path candidate of
-  Ok after ->
+keeps_the_rust path before candidate =
+  | voltaic_driver::transpile path candidate is Ok after =
     (voltaic_driver::compare before (&after)).passed () && settled candidate
-  Err _ ->
+  | voltaic_driver::transpile path candidate is Err _ =
     false
 
 export(crate) signature_at : &str -> usize -> Option<usize>
