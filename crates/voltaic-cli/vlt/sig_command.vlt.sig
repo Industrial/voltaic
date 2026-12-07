@@ -11,6 +11,9 @@ publishes : &Path -> bool @ input shared
 stale_sidecar : &PathBuf -> &str -> String -> voltaic_diag::Diagnostic @ input shared, source shared, message owned
 emit_one : &PathBuf -> Result<(), String> ! fail String + io @ input shared
 require_one : &PathBuf -> Result<usize, String> ! fail String @ input shared
+deny_gate : &[PathBuf] -> &[String] -> Result<(), String> ! fail String + io @ inputs shared, denied shared
+gather : &PathBuf -> &mut Vec<PathBuf> -> () @ input shared, found shared
+deny_one : &PathBuf -> &[String] -> Result<usize, String> ! fail String @ input shared, denied shared
 semver : &PathBuf -> &PathBuf -> Result<(), String> ! fail String + io @ input shared, older shared
 self_free : &voltaic_lattice::Ty -> &voltaic_lattice::Inferred -> voltaic_lattice::Ty @ written owned, definition shared
 verify_one : &PathBuf -> Result<Agreement, String> ! fail String @ input shared
@@ -20,6 +23,7 @@ listed_one : &PathBuf -> Result<(Value, usize), String> ! fail String @ input sh
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value @ definition shared, outcome shared
 parameter_mode : &str -> &voltaic_lattice::Mode -> Value @ parameter shared, mode shared
 touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize> @ definition shared, store shared
+DENIABLE : &[&str]
 SigArgs.inputs field
 SigArgs.why field
 SigArgs.verify field
@@ -27,6 +31,7 @@ SigArgs.emit field
 SigArgs.require field
 SigArgs.against field
 SigArgs.json field
+SigArgs.deny field
 Agreement.checked field
 Agreement.agreed field
 Agreement.differed field
