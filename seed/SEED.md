@@ -97,12 +97,12 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#31 (plan 98: `attach` splits adjacent equations for different receivers, and a receiver may name a primitive type, which the compiler's own sources need once the `instance` header is deleted); before that by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
-| previous blob | `2f8fafc8720906fa3ace2f048c14c504b36eeebd5612159850030a8396b5e8e7` |
-| size | 1793670 bytes |
-| blake3 | `e33878e4906561efb7caa5aef508c6dbc82c0f7c15565dd1c5cba0c57ea8c773` |
+| previous blob | `e33878e4906561efb7caa5aef508c6dbc82c0f7c15565dd1c5cba0c57ea8c773` |
+| size | 1792425 bytes |
+| blake3 | `20ec7bd7defde0161753619d8a9d42429b783c4e9dca32192cc1f737026c4229` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
