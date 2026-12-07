@@ -51,7 +51,7 @@ instance Solver
       Err e ->
         return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
     mut input = child.stdin.take ()
-    | &mut input is Some pipe =
+    if &mut input is Some pipe
       _ = pipe.write_all (script.as_bytes ())
     drop input
     deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
@@ -60,7 +60,7 @@ instance Solver
         Ok (Some _) ->
           break
         Ok None ->
-          | Instant::now () >= deadline =
+          if Instant::now () >= deadline
             _ = child.kill ()
             _ = child.wait ()
             return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
@@ -68,7 +68,7 @@ instance Solver
         Err e ->
           return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
     mut answer = String::new ()
-    | &mut child.stdout is Some out =
+    if &mut child.stdout is Some out
       _ = out.read_to_string (&mut answer)
     verdict_of $ &answer
 
@@ -90,15 +90,15 @@ encode held goal =
   mut names : Vec<String> = Vec::new ()
   for p in held.iter ()
     for name in p.mentions ()
-      | !names.contains (&name) =
+      if !names.contains (&name)
         names.push name
   for name in goal.mentions ()
-    | !names.contains (&name) =
+    if !names.contains (&name)
       names.push name
   mut out = "(set-logic QF_LIA)\n".to_string ()
   for name in names.iter ()
     out.push_str (&format! \-> "(declare-const #{(symbol name)} Int)\n")
-    | name.starts_with LEN =
+    if name.starts_with LEN
       out.push_str (&format! \-> "(assert (>= #{(symbol name)} 0))\n")
   for p in held.iter ()
     out.push_str (&format! \-> "(assert #{(formula p)})\n")
@@ -110,7 +110,7 @@ symbol name = format! \-> "|#{name}|"
 
 literal : i64 -> String
 literal n =
-  | n < 0 =
+  if n < 0
     return format! \-> "(- #{(n.unsigned_abs ())})"
   n.to_string ()
 
@@ -118,14 +118,13 @@ term : &Term -> String
 term t =
   mut parts = Vec::new ()
   for pair in t.weights.iter ()
-    | *pair.1 == 1 =
+    if *pair.1 == 1
       parts.push (symbol pair.0)
-    | _ =
+    else
       parts.push (format! \-> "(* #{(literal (*pair.1))} #{(symbol pair.0)})")
-  | t.constant != 0 || parts.is_empty () =
+  if t.constant != 0 || parts.is_empty ()
     parts.push (literal t.constant)
-
-  | parts.len () == 1 =
+  if parts.len () == 1
     return parts.remove 0
   format! \-> "(+ #{(.join " " (.as_slice parts))})"
 
@@ -144,10 +143,10 @@ relation op = case op of
 
 joined : &str -> &[Predicate] -> &str -> String
 joined connective every empty =
-  | every.is_empty () =
+  if every.is_empty ()
     return empty.to_string ()
   mut parts = (every.iter ().map formula).collect () : Vec<String>
-  | parts.len () == 1 =
+  if parts.len () == 1
     return parts.remove 0
   format! \-> "(#{connective} #{(.join " " (.as_slice parts))})"
 
@@ -155,7 +154,7 @@ formula : &Predicate -> String
 formula p = case p of
   Predicate::Compare { left, op, right } ->
     shown = format! \-> "(#{(relation (*op))} #{(term left)} #{(term right)})"
-    | *op == Comparison::Different =
+    if *op == Comparison::Different
       return format! \-> "(not #{shown})"
     shown
   Predicate::All every ->
