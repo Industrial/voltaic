@@ -126,7 +126,7 @@ findings; three change later rows:
 And one toolchain trap worth knowing before row 95: **`crates/<crate>/src/.voltaic-cache`
 serves stale output across a `.vlt` edit**, so `bootstrap.sh` reports success while
 leaving the previous generation in place (doc 92 §10.8).
-| 95 | Effect Rows | The seven-effect alphabet, the subset lattice, implicit propagation, `else` / `.must` / `~` discharge, effect variables. | `in-progress` — leaf 1 and leaf 2 (expressions **and** the call graph) `done` 2026-11-14; `io` from std's IO paths (#19, doc 93 §10.9) and the round bound drawn from the call graph (#196, §10.10) `done` 2026-12-06; **leaf 6 closed** 2026-12-07 as satisfied (no implicit await); owner decisions 2026-12-07 (doc 93 §10.11): leaves 3, 4 and 7 land with row 99 wave 7, leaf 5 is analysis-only, the row bound is `voltaic sig --deny` (#131) | 94 |
+| 95 | Effect Rows | The seven-effect alphabet, the subset lattice, implicit propagation, `else` / `.must` / `~` discharge, effect variables. | `in-progress` — leaf 1 and leaf 2 (expressions **and** the call graph) `done` 2026-11-14; `io` from std's IO paths (#19, doc 93 §10.9) and the round bound drawn from the call graph (#196, §10.10) `done` 2026-12-06; **leaf 6 closed** 2026-12-07 as satisfied (no implicit await); owner decisions 2026-12-07 (doc 93 §10.11): leaves 3, 4 and 7 land with row 99 wave 7, leaf 3's row half (`Discharge`, `Lowering`) `done` 2026-12-07 (§10.13); leaf 5 is analysis-only, the row bound is `voltaic sig --deny` (#131) | 94 |
 
 Leaves 1 and 2 shipped: the closed alphabet, the subset lattice, and upward
 propagation. `voltaic sig` now prints rows, and `announce : () ! async + io` on this
