@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_proved : Verdict -> bool @ self shared
-discover : Solver
+discover : Solver ! io
 prove : &[Predicate] -> &Predicate -> Solver -> Verdict @ held shared, goal shared, self shared
-ask : &str -> Solver -> Verdict @ script shared, self shared
+ask : &str -> Solver -> Verdict ! io @ script shared, self shared
 verdict_of : &str -> Verdict @ answer shared
 encode : &[Predicate] -> &Predicate -> String @ held shared, goal shared
 symbol : &str -> String @ name shared

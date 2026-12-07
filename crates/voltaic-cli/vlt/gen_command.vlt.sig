@@ -1,11 +1,11 @@
 # voltaic 2 signature sidecar — generated, do not edit
-parse_gen_args : &[String] -> Result<GenArgs, String> ! fail String @ args shared
-gen_command : &[String] -> Result<(), String> ! fail String + io @ args shared
+parse_gen_args : &[String] -> Result<GenArgs, String> ! fail String + mut check + mut plain + mut rustfmt + mut workspace @ args shared
+gen_command : &[String] -> Result<(), String> ! fail String + io + mut check + mut plain + mut rustfmt + mut tally + mut workspace @ args shared
 summary : Tally -> bool -> Result<(), String> ! fail String + io @ tally shared, check shared
-jobs : &GenArgs -> Result<Vec<Job>, String> ! fail String @ parsed shared
-workspace_jobs : &Path -> Result<Vec<Job>, String> ! fail String @ root shared
+jobs : &GenArgs -> Result<Vec<Job>, String> ! fail String + io @ parsed shared
+workspace_jobs : &Path -> Result<Vec<Job>, String> ! fail String + io @ root shared
 shown_under : &Path -> Option<&Path> -> String @ source shared, base shared
-write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ target shared, emitted shared, rustfmt shared, check owned, tally owned
+write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String> ! fail String + io + mut tally @ target shared, emitted shared, rustfmt shared, check owned, tally owned
 settle : &Path -> &str -> bool -> &mut Tally -> Result<(), String> ! fail String + mut tally @ target shared, content shared, check shared, tally unique
 sweep : &Path -> &Path -> bool -> &mut Tally -> Result<(), String> ! fail String + io + mut tally @ root shared, stale shared, check shared, tally unique
 formatted : &Path -> &str -> Result<String, String> ! fail String + io @ target shared, text shared

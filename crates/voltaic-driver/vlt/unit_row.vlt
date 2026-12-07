@@ -39,7 +39,7 @@ unit_name e = case e of
 unit_block : &Block -> bool
 unit_block body = case body.stmts.last () of
   Some last ->
-    (unit_name (&last.expr)).is_some () || last.expr.is_statement_form ()
+    (unit_name $ &last.expr).is_some () || last.expr.is_statement_form ()
   None ->
     true
 
