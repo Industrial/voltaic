@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-item_text : &Item -> usize -> &str -> String @ item shared, indent shared, source shared
+item_text : &Item -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ item shared, indent shared, source shared
 class_text : &ClassDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 clause_text : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
 on_the_eq_line : &Block -> &Clause -> bool @ block shared, clause shared
@@ -17,13 +17,13 @@ headless_text : &Constructor -> usize -> &str -> String @ constructor shared, in
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
-fn_text : &FnDecl -> usize -> &str -> String ! mut vis @ decl shared, indent shared, source shared
+fn_text : &FnDecl -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ decl shared, indent shared, source shared
 instance_text : &InstanceDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 target_text : &TypeApp -> String @ target shared
 leading_text : &Item -> usize -> String @ item shared, indent shared
-member_text : &ClassMember -> usize -> &str -> String @ member shared, indent shared, source shared
+member_text : &ClassMember -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ member shared, indent shared, source shared
 same_line : &str -> usize -> usize -> bool @ source shared, left shared, right shared
 continues_its_line : &str -> usize -> bool @ source shared, at shared
-signature_line : &FnDecl -> &str -> Option<String> ! none @ decl shared, source shared
-signature_spacing : &str -> String @ line shared
+signature_line : &FnDecl -> &str -> Option<String> ! none + mut end + mut named + mut spaced @ decl shared, source shared
+signature_spacing : &str -> String ! mut end + mut named + mut spaced @ line shared
 visibility_text : &Visibility -> String @ visibility shared

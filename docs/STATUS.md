@@ -41,14 +41,14 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-emit` | 4139 | 4818 |
 | `voltaic-fmt` | 2131 | 2743 |
 | `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 10009 | 3442 |
+| `voltaic-lattice` | 10129 | 3482 |
 | `voltaic-lean` | 1820 | 142 |
 | `voltaic-lexer` | 2398 | 1312 |
 | `voltaic-lsp` | 967 | 1224 |
 | `voltaic-mcp` | 419 | 776 |
 | `voltaic-parser` | 6333 | 1056 |
 | `voltaic-seed` | 134 | 1130 |
-| **total** | **42649** | **36922** |
+| **total** | **42769** | **36962** |
 
 ---
 

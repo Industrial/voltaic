@@ -619,6 +619,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Effect rows see inside loops, `case`, comprehensions, bindings and
+  conditions** (Industrial/voltaic#238, plan 95 leaf 2). `expr_row_with` had no
+  arm for `for`, `while`, `loop`, `case`, guard ladders, comprehensions,
+  bindings, tuples, lists, records, string interpolation, unary operators, user
+  operators or `over`, and the `if` arm skipped its condition. All of them fell
+  through to an empty row, so IO inside a loop body passed
+  `voltaic sig --deny io` unseen. 81 sidecars gained effects and none lost one.
+  A loop catches its own `break` and `continue`. A `case` scrutinee, a pattern
+  condition and a binding consume a `Result` or `Option` as a value, so they
+  discharge `fail` and `none` the way `try` and `catch` already did. A lambda's
+  body stays out of the enclosing row (doc 93 §10.14).
+
 - **`voltaic sig --require-signatures` suggests a signature that builds**
   (Industrial/voltaic#222, found by #220). The `write  name : …` line printed
   the full judgement, `τ ! ε @ μ`. There is no surface for a written mode or

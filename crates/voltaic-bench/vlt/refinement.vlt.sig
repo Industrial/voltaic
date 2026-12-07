@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-refinements : &[(String, String)] -> &Path -> Result<Refinements, String> ! fail String @ corpus shared, cache shared
+refinements : &[(String, String)] -> &Path -> Result<Refinements, String> ! fail String + io + mut out @ corpus shared, cache shared
 added : Queries -> Queries -> Queries @ left shared, right shared
 hit_rate : Queries -> f64 @ queries shared
 EDIT_FROM : &str
