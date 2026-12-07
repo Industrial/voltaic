@@ -251,7 +251,7 @@ state when §10 was opened, and the sections below overtook it:
 | leaf 3, `voltaic sig`, type `--why`, `--json` | done | §10.10 |
 | leaf 3, `--why` over modes and rows | moved to #28 / #29 by owner decision (Q3) | §10.10 |
 | leaf 4, `--semver` added / removed / altered | done | §10.2, §10.3 |
-| criterion 4, *altered* split into widening and narrowing | open, decided (Q1) | — |
+| criterion 4, *altered* split into widening and narrowing | done (Q1) | §10.15 |
 | leaf 5, `--require-signatures` and its gate | done | §10.4.1, §10.9 |
 | leaf 6, `#[voltaic::opaque]` | done (Q4) | §10.13 |
 | leaf 7, inlay hint and write-signature action, on functions and methods | done (#220, #226) | §10.11, §10.12 |
@@ -750,3 +750,35 @@ sidecar and a missing one under `vlt/` each fail with their recorded
 `vlt/` with no sidecar, and a sidecar `voltaic fmt` has just written.
 `code_coverage.rs` reads `tests/fmt_check/` as its third corpus, since a stale
 sidecar is a format-check finding and not a build failure.
+
+### 10.15 Criterion 4: `--semver` tells a widening from a narrowing (Industrial/voltaic#33)
+
+Owner decision 2026-12-07 (#33 triage Q1). §10.2's `altered` is split, so
+`--semver` now reports leaf 4's four kinds: **added**, **removed**,
+**widened** and **narrowed**. Removals and narrowings are breaking and set the
+exit status; additions and widenings are reported and are not.
+
+`Judgement::read` splits a sidecar line into its type, its row and its modes,
+and `narrows` decides, part by part:
+
+| Part | Narrowing (breaking) | Widening |
+|---|---|---|
+| type text | any change | — |
+| row | an effect the old row did not have | effects only removed |
+| a parameter's mode | asks for more: `shared` < `unique` < `owned` | asks for less, e.g. `unique` → `shared` |
+| the parameter list | a parameter added, removed or renamed | — |
+
+One narrowing part makes the change a narrowing, so a row that shrank beside a
+mode that grew is breaking. Any change of type text is a narrowing because a
+textual comparison cannot tell a more general type from a different one; that
+errs toward calling a change breaking, which is the safe direction for a report
+whose job is to stop a careless release.
+
+`tests/semver/` holds one fixture per kind (`<kind>.vlt`, the `.before`
+sidecar of the previous version, and the blessable `<kind>.semver` verdict),
+run by `every_change_kind_has_a_fixture_and_its_verdict`. §10.2's demonstration
+reads the other way round now: `eat` going from `self shared` to `self unique`
+prints `narrowed  eat`, and the reverse edit prints `widened  eat` and exits 0.
+
+The flag stays on `voltaic sig`, where the sidecar it reads is produced; doc 86
+§8.3, which wrote `voltaic check --semver`, carries the correction.

@@ -3,6 +3,7 @@ import crate::cargo_check_command::cargo_check_command
 import crate::fmt_command::{check_command, fmt_command}
 import crate::gen_command::gen_command
 import crate::lean_command::lean_command
+import crate::migrate_command::migrate_command
 import crate::sig_command::sig_command
 import crate::watch_command::watch_command
 import std::fmt::Write as _
@@ -45,6 +46,8 @@ run args =
       gen_command rest
     "lean" ->
       lean_command rest
+    "migrate" ->
+      migrate_command rest
     "sig" ->
       sig_command rest
     "watch" ->
@@ -157,6 +160,10 @@ export(crate) const COMMANDS : &[Command] = &[Command {
   summary = "emit a Lean 4 model of the pure fragment of a .vlt; --out, --prelude",
   state = State::Ready,
 }, Command {
+  name = "migrate",
+  summary = "rewrite Voltaic 1 source as Voltaic 2, gated on byte-identical Rust; --dry-run classifies only",
+  state = State::Ready,
+}, Command {
   name = "sig",
   summary = "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --semver, --require-signatures and --deny",
   state = State::Ready,
@@ -178,8 +185,8 @@ test "every command has a summary"
   for command in COMMANDS
     assert! \-> !command.summary.is_empty () \-> "#{command.name} has no summary"
 
-test "the surface has ten entries"
-  assert_eq! \-> COMMANDS.len () \-> 10 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check` and Industrial/voltaic#65 adds `lean`; adding an eleventh is a decision, not a patch"
+test "the surface has eleven entries"
+  assert_eq! \-> COMMANDS.len () \-> 11 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean` and §8.8 adds `migrate` (Industrial/voltaic#35); adding a twelfth is a decision, not a patch"
 
 export(crate) lookup : &str -> Option<&'static Command>
 lookup arg = COMMANDS.iter ().find (\c -> c.matches arg)
@@ -194,7 +201,7 @@ test "an unknown argument selects nothing"
   assert! \-> (lookup "").is_none ()
 
 test "no two commands claim the same argument"
-  for arg in ["build", "cargo-check", "check", "fmt", "gen", "lean", "sig", "watch", "--version", "-V", "--help", "-h", "help"]
+  for arg in ["build", "cargo-check", "check", "fmt", "gen", "lean", "migrate", "sig", "watch", "--version", "-V", "--help", "-h", "help"]
     claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()
     assert_eq! \-> claimants \-> 1 \-> "#{arg} is claimed #{claimants} times"
 

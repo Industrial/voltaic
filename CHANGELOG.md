@@ -23,17 +23,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grammar's `guard_statement` and the editor highlighters followed.
   47 keywords remain (doc 97 §10.49).
 
-### Added
+### Changed
 
-- **`@` mode ascription: `a@clone`, `a@shared`, `a@unique`, `a@owned`**
-  (Industrial/voltaic#29, plan 96 leaf 5, doc 86 §6.5). A mode name glued to
-  an operand with `@` ascribes that mode at the use. `a@clone` emits
-  `a.clone()` and is the only way a clone reaches the generated Rust.
-  `a@shared` emits `&a` and `a@unique` emits `&mut a`, and Lattice types them
-  as `&T` and `&mut T`. `a@unique` is a `unique` demand on `a`'s root binding.
-  `a@owned` emits `a` and pins it by value. The four names are contextual, not
-  keywords: a spaced `x @ p` is still the binding pattern and a bare `@name` is
-  still `self.name`. `voltaic fmt` keeps the glued form.
+- **`voltaic sig --semver` reports *widened* and *narrowed* instead of
+  *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
+  judgement is a narrowing, and breaking, when its type text changed, its row
+  gained an effect, a parameter's mode asks for more (`shared` < `unique` <
+  `owned`) or its parameters changed; otherwise it is a widening, reported and
+  not breaking. A script matching `altered` in the output must match the two
+  new words; the exit status still means "a breaking change was found".
+
+### Added
 
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
@@ -76,6 +76,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
+  Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
+  whose generated Rust would change. Each file is classified `auto`, `review`
+  or `manual` from its code with string literals blanked; a `manual` file is
+  named with its construct and line and left untouched. `--dry-run` classifies
+  and writes nothing. A `.sdx` is renamed to `.vlt`. The rewrite is the `|>`
+  collapse plus the canonical form `voltaic fmt` prints; each later deletion of
+  plan 99 adds its own transform. A changed inferred signature is reported for
+  review rather than refused, because the Rust is already proven identical.
+  `--simplify` (pass 2) is registered and answers that it is not built yet.
+  `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
+  and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
   (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
   `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
@@ -376,6 +389,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   must be sampled on a success and a short circuit, and the Rust must hold a
   `__vlt_` copy of every side and none of the templates. No compiler code
   changes.
+
+- **`@` mode ascription: `a@clone`, `a@shared`, `a@unique`, `a@owned`**
+  (Industrial/voltaic#29, plan 96 leaf 5, doc 86 §6.5). A mode name glued to
+  an operand with `@` ascribes that mode at the use. `a@clone` emits
+  `a.clone()` and is the only way a clone reaches the generated Rust.
+  `a@shared` emits `&a` and `a@unique` emits `&mut a`, and Lattice types them
+  as `&T` and `&mut T`. `a@unique` is a `unique` demand on `a`'s root binding.
+  `a@owned` emits `a` and pins it by value. The four names are contextual, not
+  keywords: a spaced `x @ p` is still the binding pattern and a bare `@name` is
+  still `self.name`. `voltaic fmt` keeps the glued form.
 
 ### Changed
 

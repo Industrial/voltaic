@@ -469,6 +469,11 @@ no note.
 silence for the duration.** Row 103 owns the note, and the register's row 103 cell says
 so rather than leaving it implied.
 
+*Shipped 2026-12-07 with `voltaic migrate` (Industrial/voltaic#35, doc 101 §10.16).
+The one-release window had passed by then — 0.2.1, 0.3.0 and 0.4.0 accepted `.sdx`
+silently — so the note names the release that removes it, 2.1.0, rather than "the
+next one".*
+
 ### 10.11 What this plan got wrong
 
 Four things, all above: **§3.2's order** was the seed's and not the plan's (§10.1);
