@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-respell : &str -> String ! mut at + mut chained + mut depth + mut i + mut j + mut tested @ source owned
+respell : &str -> String ! mut at + mut chained + mut depth + mut i + mut j + mut k + mut tested @ source owned
 spliced : &str -> &[(usize, usize, String)] -> String ! mut at @ source shared, edits shared
 names : &Token -> &str -> bool @ token shared, word shared
 opens_statement : &[Token] -> usize -> bool @ tokens shared, i shared
@@ -8,6 +8,9 @@ line_end : &[Token] -> usize -> usize ! mut j @ tokens shared, from shared
 catch_all : &[Token] -> usize -> bool @ tokens shared, i shared
 until_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)> ! none + mut j @ source shared, tokens shared, i shared
 while_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)> ! none + mut chained + mut depth + mut j + mut tested @ source shared, tokens shared, i shared
+if_row : &str -> &[Token] -> usize -> Option<(usize, usize, String)> ! none + mut j + mut k @ source shared, tokens shared, i shared
+opens_block : &[Token] -> usize -> bool ! mut k @ tokens shared, end shared
+follows_a_ladder : &str -> usize -> &str -> bool @ source shared, start shared, pad shared
 indent_of : &str -> usize -> &str @ source shared, start shared
 binds : &Token -> bool @ token shared
 guard_statement : &str -> &[Token] -> usize -> Option<(usize, usize, String)> ! none + mut depth + mut j + mut tested @ source shared, tokens shared, i shared

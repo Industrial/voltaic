@@ -1172,6 +1172,24 @@ Recognition is the parser's `names_the_retired_while`: `while` opening a stateme
 not followed by `=`, `:=` or `:`. A let chain, `while e is p && c`, has no
 single-binding spelling (#253 says so) and is left for the parser to refuse.
 
+### 10.21 `if`: rows, and the blank line that keeps two conditionals two
+
+2026-12-07, after #274 deleted `if` (45 keywords). The ladder is the conditional, and
+its rows fold into the same `Expr::If` chain, so `respell` carries a statement-position
+`if c` to the row `| c =`, each `else if d` to `| d =` and `else` to `| _ =`, the
+bodies untouched. Recognition is the parser's `names_the_retired_if`.
+
+**Two adjacent `else`-less conditionals need a blank line between them**, or the
+second row joins the first ladder as an `else if`. `respell` inserts it when an `if`
+follows a conditional at the same indentation, which keeps the program right — and
+the emitter carries that blank line into the Rust as trivia, which is exactly the 344
+lines #274 measured over its own migration. So such a file's Rust differs from what
+generation 1 recorded by blank lines only, and the gate **refuses** it. That is the
+gate doing its job on a whitespace difference, and it is recorded rather than
+loosened. A value-position `if` (`x = if c`) has to move its branches under the
+binding, which is a re-indent rather than a respelling; it is left for the parser's
+`VLT0118`, which names the ladder.
+
 ### 10.4 What remains
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was
@@ -1183,8 +1201,8 @@ the migration it gated (§10.15).*
 What is left:
 
 - **Leaf 2's other transforms** land with row 99's deletions as they merge. The
-  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until`, `while` —
-  have theirs (§10.10, §10.17, §10.19), composition is `manual` (§10.18), and
+  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until`, `while`,
+  `if` — have theirs (§10.10, §10.17, §10.19, §10.21), composition is `manual` (§10.18), and
   wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
   `voltaic migrate` reports and stops (§10.16).
