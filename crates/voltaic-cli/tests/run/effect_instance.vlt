@@ -15,10 +15,10 @@ data Effect {
 
 instance (Effect a e)
   flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>
-  flat_map self f = case self.value of
-    Ok v ->
+  flat_map self f =
+    | self.value is Ok v =
       f v
-    Err x ->
+    | self.value is Err x =
       Effect {
         value = Err x,
       }

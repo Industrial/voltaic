@@ -73,9 +73,8 @@ fn origin_label(p: &Point) -> i32 {
 // A pun binding a field that is not `Copy`, which the pattern borrows rather
 // than moves — so `label` reaches the caller without a clone.
 fn label_of(p: &Point) -> &String {
-    match p {
-        Point { label, .. } => label,
-    }
+    let Point { label, .. } = p;
+    label
 }
 
 // A record pattern on an enum variant, so the path is a test as well as a

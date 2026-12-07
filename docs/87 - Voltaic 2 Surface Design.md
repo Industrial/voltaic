@@ -517,6 +517,14 @@ the `else`. A row's body may be an indented block. **A blank line ends a ladder*
 two adjacent conditionals with no `_` row stay two statements rather than reading as
 one `else if` chain. That is what deleted `if`; doc 97 §10.53 has the measurement.
 
+**Rows on one scrutinee are a `match`, added 2026-12-07 (#32).** Two or more rows
+that all test the same scrutinee by pattern (`| e is P = …`, the scrutinee spelled the
+same way in each), the last optionally `| _ =`, lower to `match e { … }`, with the rest
+of a row's condition as the arm's guard. That is what deleted `case … of`: rustc checks
+the `match` for exhaustiveness, which an `if let` chain would give up, and a statement
+whose rows cover only some patterns needs its `| _ = ()` row. A lone pattern row, or rows
+over different scrutinees, keep the lowering below. Doc 97 §10.54 has the measurement.
+
 The lowering is §2.2's, unchanged: an `if`/`else if` chain, with `if let` where an
 arm is a pattern row. Nothing new is emitted, which is the point — the construct
 is a respelling of what generation 1 already lowered, not a new shape in the

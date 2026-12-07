@@ -72,29 +72,29 @@ instance Scope
     None
 
   export hint : &self -> &Expr -> Option<String>
-  hint self expr = case expr of
-    Expr::Ident ident | ident.text == "self" ->
+  hint self expr =
+    | expr is Expr::Ident ident && ident.text == "self" =
       self.owner.clone ()
-    Expr::Ident ident ->
+    | expr is Expr::Ident ident =
       self.param_type (&ident.text)
-    Expr::SelfField { name, .. } ->
+    | expr is Expr::SelfField { name, .. } =
       owner = self.owner.clone ()?
       self.field_type (&owner) (&name.text)
-    Expr::Field { recv, name, .. } ->
+    | expr is Expr::Field { recv, name, .. } =
       owner = (self.hint recv)?
       self.field_type (&owner) (&name.text)
-    Expr::Paren { inner, .. } ->
+    | expr is Expr::Paren { inner, .. } =
       self.hint inner
-    Expr::Unary { operand, .. } ->
+    | expr is Expr::Unary { operand, .. } =
       self.hint operand
-    _ ->
+    | _ =
       None
 
   export constructor : &self -> &str -> Option<String>
-  constructor self path = case path.rsplit_once "::" of
-    Some pair ->
+  constructor self path =
+    | path.rsplit_once "::" is Some pair =
       self.qualified pair.0 pair.1
-    None ->
+    | path.rsplit_once "::" is None =
       self.bare path
 
   bare : &self -> &str -> Option<String>
@@ -134,10 +134,10 @@ instance Scope
 
   export function : &self -> &str -> Option<String>
   function self path =
-    key = case path.rsplit_once "::" of
-      Some pair ->
+    key =
+      | path.rsplit_once "::" is Some pair =
         format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
-      None ->
+      | path.rsplit_once "::" is None =
         path.to_string ()
     | self.knows_function (&key) || self.is_current (&key) =
       Some key

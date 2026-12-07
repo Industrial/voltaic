@@ -72,12 +72,12 @@ instance (Parser 'a)
     loop
       | !!self.at_eof () =
         break
-      case self.item () of
-        Ok found ->
-          items.push found
-        Err e ->
-          self.r#errors.push e
-          self.recover_to_item ()
+
+      | self.item () is Ok found =
+        items.push found
+      | self.item () is Err e =
+        self.r#errors.push e
+        self.recover_to_item ()
       self.skip_separators ()
     items
   export(crate) items_until_dedent : &mut self -> Result<Vec<Item>, ParseError>
@@ -87,12 +87,12 @@ instance (Parser 'a)
       self.skip_separators ()
       | self.check (&TokenKind::Dedent) || self.at_eof () =
         break
-      case self.item () of
-        Ok found ->
-          items.push found
-        Err e ->
-          self.r#errors.push e
-          self.recover_to_item ()
+
+      | self.item () is Ok found =
+        items.push found
+      | self.item () is Err e =
+        self.r#errors.push e
+        self.recover_to_item ()
     (self.expect (&TokenKind::Dedent) "expected the module body to end")?
     Ok items
   export(crate) item : &mut self -> Result<Item, ParseError>
@@ -134,15 +134,15 @@ instance (Parser 'a)
       block = (inline_rust self leading start)?
       (self.newline_with_trailing "expected a line break after the inline Rust")?
       return Ok $ Item::InlineRust block
-    word_is_pattern = case &self.peek ().kind of
-      TokenKind::Ident text ->
+    word_is_pattern =
+      | &self.peek ().kind is TokenKind::Ident text =
         text == "pattern"
-      _ ->
+      | _ =
         false
-    names_a_constructor = (self.peek_at 1).is_some_and (\t -> case &t.kind of
-      TokenKind::Ident next ->
+    names_a_constructor = (self.peek_at 1).is_some_and (\t ->
+      | &t.kind is TokenKind::Ident next =
         next.chars ().next ().is_some_and char::is_uppercase
-      _ ->
+      | _ =
         false)
     | word_is_pattern && names_a_constructor =
       decl = (pattern_synonym self leading start)?
@@ -232,10 +232,10 @@ instance (Parser 'a)
 
     | !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon) =
       return None
-    named = case (self.peek_at 2).map (\t -> &t.kind) of
-      Some (TokenKind::Ident _) ->
+    named =
+      | (self.peek_at 2).map (\t -> &t.kind) is Some (TokenKind::Ident _) =
         true
-      _ ->
+      | _ =
         false
     | !named =
       return None
@@ -249,10 +249,10 @@ instance (Parser 'a)
   export(crate) skip_owner : &str -> &mut self -> ()
   skip_owner name self =
     Some owner = self.owner.clone () else return ()
-    named = case &self.peek ().kind of
-      TokenKind::Ident text ->
+    named =
+      | &self.peek ().kind is TokenKind::Ident text =
         text == &owner
-      _ ->
+      | _ =
         false
     | !named || !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon) =
       return ()
@@ -262,25 +262,25 @@ instance (Parser 'a)
       self.advance ()
     ()
   export(crate) check_type_name : &self -> bool
-  check_type_name self = case &self.peek ().kind of
-    TokenKind::Ident text ->
+  check_type_name self =
+    | &self.peek ().kind is TokenKind::Ident text =
       text.chars ().next ().is_some_and char::is_uppercase
-    _ ->
+    | _ =
       false
   export(crate) signed : &self -> bool
-  signed self = case &self.peek ().kind of
-    TokenKind::Ident _ ->
+  signed self =
+    | &self.peek ().kind is TokenKind::Ident _ =
       (self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
-    _ ->
+    | _ =
       true
   export(crate) peeked_name : &str -> &self -> Result<Ident, ParseError>
-  peeked_name message self = case &self.peek ().kind of
-    TokenKind::Ident text ->
+  peeked_name message self =
+    | &self.peek ().kind is TokenKind::Ident text =
       Ok (Ident {
         text = text.clone (),
         span = self.peek_span (),
       })
-    _ ->
+    | _ =
       Err $ ParseError::r#with Code::ExpectedName (message.to_string ()) (self.peek_span ())
   export(crate) signature_head : &Ident -> &mut self -> Result<SignatureHead, ParseError>
   signature_head name self =
@@ -316,10 +316,10 @@ instance (Parser 'a)
   signature_abi self =
     | !self.eat_keyword Keyword::Extern =
       return Ok None
-    abi = case &self.peek ().kind of
-      TokenKind::Str { raw, .. } ->
+    abi =
+      | &self.peek ().kind is TokenKind::Str { raw, .. } =
         raw.clone ()
-      _ ->
+      | _ =
         return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (self.peek_span ())
     self.advance ()
     Ok $ Some abi
@@ -332,20 +332,20 @@ instance (Parser 'a)
     mut sig = None
     loop
       self.skip_owner (&name.text)
-      is_equation = case &self.peek ().kind of
-        TokenKind::Ident _ ->
+      is_equation =
+        | &self.peek ().kind is TokenKind::Ident _ =
           !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
-        _ ->
+        | _ =
           false
       | !is_equation =
         break
 
       | declares_an_operator self =
         break
-      same_name = case &self.peek ().kind of
-        TokenKind::Ident text | text == &name.text ->
+      same_name =
+        | &self.peek ().kind is TokenKind::Ident text && text == &name.text =
           true
-        _ ->
+        | _ =
           false
       | ends_on_a_new_name && !same_name =
         break
@@ -399,20 +399,20 @@ instance (Parser 'a)
     mut sig = None
     loop
       self.skip_owner (&name.text)
-      is_equation = case &self.peek ().kind of
-        TokenKind::Ident _ ->
+      is_equation =
+        | &self.peek ().kind is TokenKind::Ident _ =
           !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
-        _ ->
+        | _ =
           false
       | !is_equation =
         break
 
       | declares_an_operator self =
         break
-      same_name = case &self.peek ().kind of
-        TokenKind::Ident text | text == &name.text ->
+      same_name =
+        | &self.peek ().kind is TokenKind::Ident text && text == &name.text =
           true
-        _ ->
+        | _ =
           false
       | !same_name && (ends_on_a_new_name || !clauses.is_empty ()) =
         break
@@ -463,12 +463,12 @@ instance (Parser 'a)
       self.skip_separators ()
       | self.check (&TokenKind::Dedent) || self.at_eof () || self.check (&TokenKind::Kw Keyword::Where) =
         break
-      case stmt self of
-        Ok found ->
-          stmts.push found
-        Err e ->
-          self.r#errors.push e
-          self.recover_to_stmt ()
+
+      | stmt self is Ok found =
+        stmts.push found
+      | stmt self is Err e =
+        self.r#errors.push e
+        self.recover_to_stmt ()
     end = self.prev_span ().1
     | !self.check (&TokenKind::Kw Keyword::Where) =
       (self.expect (&TokenKind::Dedent) "expected the body to end")?
@@ -550,36 +550,35 @@ instance (Parser 'a)
     mut equals = 0
     loop
       Some tok = self.peek_at i else break
-      case &tok.kind of
-        TokenKind::Kw (Keyword::Is) | depth == 0 ->
-          return false
-        TokenKind::Eq | depth == 0 ->
-          equals += 1
-        TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-          depth += 1
-        TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-          depth -= 1
-        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-          break
-        _ ->
-          ()
+      | &tok.kind is TokenKind::Kw (Keyword::Is) && depth == 0 =
+        return false
+      | &tok.kind is TokenKind::Eq && depth == 0 =
+        equals += 1
+      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+        depth += 1
+      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+        depth -= 1
+      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+        break
+      | _ =
+        ()
       i += 1
     equals > 1
   export(crate) is_wildcard : &self -> bool
-  is_wildcard self = case &self.peek ().kind of
-    TokenKind::Ident text | text == "_" ->
+  is_wildcard self =
+    | &self.peek ().kind is TokenKind::Ident text && text == "_" =
       true
-    _ ->
+    | _ =
       false
   export(crate) names_the_retired_catch_all : &self -> bool
   names_the_retired_catch_all self =
     | !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Eq) =
       return false
-    case &self.peek ().kind of
-      TokenKind::Ident text | text == "otherwise" ->
-        true
-      _ ->
-        false
+
+    | &self.peek ().kind is TokenKind::Ident text && text == "otherwise" =
+      true
+    | _ =
+      false
   export(crate) try_draw : &mut self -> Result<Option<Expr>, ParseError>
   try_draw self =
     | !self.check (&TokenKind::Kw Keyword::With) =
@@ -705,11 +704,10 @@ instance (Parser 'a)
         | inline =
           opened = self.peek_span ().0
           written = (arm_body self)?
-          case written of
-            Expr::Block { label = None, body = exit, .. } ->
-              exit
-            other ->
-              self.one_statement other opened
+          | written is Expr::Block { label = None, body = exit, .. } =
+            exit
+          | written is other =
+            self.one_statement other opened
         | _ =
           (self.statement_block "expected an indented ladder row")?
       skip =
@@ -770,33 +768,31 @@ instance (Parser 'a)
       | i >= self.toks.len () =
         return None
       kind = &self.toks[i].kind
-      case kind of
-        TokenKind::Kw (Keyword::Is) | depth == 0 ->
-          return Some kinds
-        TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-          depth += 1
-        TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-          depth -= 1
-        _ ->
-          ()
+      | kind is TokenKind::Kw (Keyword::Is) && depth == 0 =
+        return Some kinds
+      | kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+        depth += 1
+      | kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+        depth -= 1
+      | _ =
+        ()
       kinds.push (kind.clone ())
       i += 1
   looks_like_a_binding : &self -> bool
-  looks_like_a_binding self = case &self.peek ().kind of
-    TokenKind::Ident _ ->
+  looks_like_a_binding self =
+    | &self.peek ().kind is TokenKind::Ident _ =
       opener =
         | self.peek_at 1 is Some next =
-          case next.kind of
-            TokenKind::Eq or TokenKind::Colon or TokenKind::LBrace ->
-              true
-            _ ->
-              false
+          | next.kind is TokenKind::Eq or TokenKind::Colon or TokenKind::LBrace =
+            true
+          | _ =
+            false
         | _ =
           false
       (opener || self.reaches_an_else_tail ()) && self.reaches_a_binding_eq ()
-    TokenKind::LParen or TokenKind::LBracket ->
+    | &self.peek ().kind is TokenKind::LParen or TokenKind::LBracket =
       self.reaches_a_binding_eq ()
-    _ ->
+    | _ =
       false
   export(crate) reaches_an_else_tail : &self -> bool
   reaches_an_else_tail self =
@@ -805,21 +801,20 @@ instance (Parser 'a)
     mut past_eq = false
     loop
       Some tok = self.peek_at i else break
-      case &tok.kind of
-        TokenKind::Eq | depth == 0 ->
-          past_eq := true
-        TokenKind::Kw (Keyword::Else) | depth == 0 && past_eq ->
-          return true
-        TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-          depth += 1
-        TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-          depth -= 1
-          | depth < 0 =
-            return false
-        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+      | &tok.kind is TokenKind::Eq && depth == 0 =
+        past_eq := true
+      | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0 && past_eq =
+        return true
+      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+        depth += 1
+      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+        depth -= 1
+        | depth < 0 =
           return false
-        _ ->
-          ()
+      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+        return false
+      | _ =
+        ()
       i += 1
     false
   export(crate) reaches_a_binding_eq : &self -> bool
@@ -828,19 +823,18 @@ instance (Parser 'a)
     mut i = 0
     loop
       Some tok = self.peek_at i else break
-      case &tok.kind of
-        TokenKind::Eq | depth == 0 ->
-          return true
-        TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-          depth += 1
-        TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-          depth -= 1
-          | depth < 0 =
-            return false
-        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+      | &tok.kind is TokenKind::Eq && depth == 0 =
+        return true
+      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+        depth += 1
+      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+        depth -= 1
+        | depth < 0 =
           return false
-        _ ->
-          ()
+      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+        return false
+      | _ =
+        ()
       i += 1
     false
   export(crate) type_expr : &str -> &mut self -> Result<TypeExpr, ParseError>
@@ -860,10 +854,10 @@ instance (Parser 'a)
       return (0, 0)
     self.toks[self.pos - 1].span
   export(crate) at_eof : &self -> bool
-  at_eof self = case self.peek ().kind of
-    TokenKind::Eof ->
+  at_eof self =
+    | self.peek ().kind is TokenKind::Eof =
       true
-    _ ->
+    | _ =
       false
   export(crate) check : &TokenKind -> &self -> bool
   check kind self = &self.peek ().kind == kind
@@ -952,10 +946,10 @@ instance (Parser 'a)
   eof_trivia : &self -> Vec<Trivia>
   eof_trivia self =
     Some last = self.toks.last () else return Vec::new ()
-    ends = case last.kind of
-      TokenKind::Eof ->
+    ends =
+      | last.kind is TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
     | !ends =
       return Vec::new ()
@@ -967,19 +961,19 @@ instance (Parser 'a)
     loop
       | !running =
         break
-      case &self.peek ().kind of
-        TokenKind::Eof ->
-          running := false
-        TokenKind::Indent ->
-          depth += 1
-          self.advance ()
-        TokenKind::Dedent ->
-          depth := depth.saturating_sub 1
-          self.advance ()
-        TokenKind::Ident _ | depth == 0 ->
-          running := false
-        _ ->
-          self.advance ()
+
+      | &self.peek ().kind is TokenKind::Eof =
+        running := false
+      | &self.peek ().kind is TokenKind::Indent =
+        depth += 1
+        self.advance ()
+      | &self.peek ().kind is TokenKind::Dedent =
+        depth := depth.saturating_sub 1
+        self.advance ()
+      | &self.peek ().kind is TokenKind::Ident _ && depth == 0 =
+        running := false
+      | _ =
+        self.advance ()
     ()
   recover_to_stmt : &mut self -> ()
   recover_to_stmt self =
@@ -988,22 +982,22 @@ instance (Parser 'a)
     loop
       | !running =
         break
-      case &self.peek ().kind of
-        TokenKind::Eof ->
-          running := false
-        TokenKind::Newline | depth == 0 ->
-          self.advance ()
-          running := false
-        TokenKind::Dedent | depth == 0 ->
-          running := false
-        TokenKind::Indent ->
-          depth += 1
-          self.advance ()
-        TokenKind::Dedent ->
-          depth := depth.saturating_sub 1
-          self.advance ()
-        _ ->
-          self.advance ()
+
+      | &self.peek ().kind is TokenKind::Eof =
+        running := false
+      | &self.peek ().kind is TokenKind::Newline && depth == 0 =
+        self.advance ()
+        running := false
+      | &self.peek ().kind is TokenKind::Dedent && depth == 0 =
+        running := false
+      | &self.peek ().kind is TokenKind::Indent =
+        depth += 1
+        self.advance ()
+      | &self.peek ().kind is TokenKind::Dedent =
+        depth := depth.saturating_sub 1
+        self.advance ()
+      | _ =
+        self.advance ()
     ()
 
 one_scrutinee : &[Option<Vec<TokenKind>>] -> &[(Option<Condition>, Block, usize, Vec<Trivia>)] -> bool
@@ -1060,7 +1054,7 @@ match_rows rows end =
       trailing = settled.1,
     })
   Expr::Case {
-    scrutinee = Box::new (scrutinee.expect "the first row of a folded ladder tests a pattern"),
+    scrutinee = Box::new $ scrutinee.expect "the first row of a folded ladder tests a pattern",
     arms,
     span = (start, end),
   }

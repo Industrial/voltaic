@@ -36,13 +36,13 @@ migrate_command args =
     report path (&verdict)
     | parsed.dry_run =
       continue
-    case migrate_one path (&source) (&verdict) of
-      Ok changed ->
-        | changed =
-          written += 1
-      Err reason ->
-        println! \-> "  refused: #{reason}"
-        refused.push shown
+
+    | migrate_one path (&source) (&verdict) is Ok changed =
+      | changed =
+        written += 1
+    | migrate_one path (&source) (&verdict) is Err reason =
+      println! \-> "  refused: #{reason}"
+      refused.push shown
 
   auto = tally.count Class::Auto
   review = tally.count Class::Review
@@ -110,13 +110,12 @@ unheader_files files dry_run =
   mut refused : Vec<String> = Vec::new ()
   for path in files
     shown = path.display ().to_string ()
-    case unheader_one path dry_run of
-      Ok changed ->
-        | changed =
-          written += 1
-      Err reason ->
-        println! \-> "#{shown}: refused: #{reason}"
-        refused.push shown
+    | unheader_one path dry_run is Ok changed =
+      | changed =
+        written += 1
+    | unheader_one path dry_run is Err reason =
+      println! \-> "#{shown}: refused: #{reason}"
+      refused.push shown
   turned_away = refused.len ()
   | dry_run =
     println! \-> "dry run: #{written} would be rewritten, #{turned_away} refused"
@@ -264,10 +263,10 @@ judged path original migrated =
   sidecar_change path original migrated
 
 settled : &str -> bool
-settled text = case voltaic_parser::parse_source text of
-  Ok program ->
+settled text =
+  | voltaic_parser::parse_source text is Ok program =
     voltaic_fmt::format (&program) text == text
-  Err _ ->
+  | voltaic_parser::parse_source text is Err _ =
     false
 
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
@@ -360,18 +359,17 @@ parse_migrate_args args =
   mut headers = false
 
   for arg in args
-    case arg.as_str () of
-      "--dry-run" ->
-        dry_run := true
-      "--headers" ->
-        headers := true
-      "--simplify" ->
-        simplify := true
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        inputs.push (PathBuf::from path)
+    | arg.as_str () is "--dry-run" =
+      dry_run := true
+    | arg.as_str () is "--headers" =
+      headers := true
+    | arg.as_str () is "--simplify" =
+      simplify := true
+    | arg.as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | arg.as_str () is path =
+      inputs.push (PathBuf::from path)
 
   | inputs.is_empty () =
     help = usage ()

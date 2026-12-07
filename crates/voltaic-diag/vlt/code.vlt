@@ -61,122 +61,122 @@ export data Code
 
 instance Code
   export number : self -> u16
-  number self = case self of
-    Code::TabIndent ->
+  number self =
+    | self is Code::TabIndent =
       1
-    Code::InconsistentDedent ->
+    | self is Code::InconsistentDedent =
       2
-    Code::UnterminatedString ->
+    | self is Code::UnterminatedString =
       3
-    Code::UnterminatedRawString ->
+    | self is Code::UnterminatedRawString =
       4
-    Code::UnterminatedInterpolation ->
+    | self is Code::UnterminatedInterpolation =
       5
-    Code::UnterminatedFence ->
+    | self is Code::UnterminatedFence =
       6
-    Code::UnterminatedAttribute ->
+    | self is Code::UnterminatedAttribute =
       7
-    Code::UnterminatedByteLiteral ->
+    | self is Code::UnterminatedByteLiteral =
       8
-    Code::UnknownEscape ->
+    | self is Code::UnknownEscape =
       9
-    Code::MalformedNumber ->
+    | self is Code::MalformedNumber =
       10
-    Code::UnexpectedCharacter ->
+    | self is Code::UnexpectedCharacter =
       11
-    Code::UnbalancedDelimiter ->
+    | self is Code::UnbalancedDelimiter =
       12
-    Code::BadQuote ->
+    | self is Code::BadQuote =
       13
-    Code::ExpectedToken ->
+    | self is Code::ExpectedToken =
       101
-    Code::ExpectedExpression ->
+    | self is Code::ExpectedExpression =
       102
-    Code::ExpectedName ->
+    | self is Code::ExpectedName =
       103
-    Code::ExpectedType ->
+    | self is Code::ExpectedType =
       104
-    Code::EmptyBody ->
+    | self is Code::EmptyBody =
       105
-    Code::ModuleScopeBinding ->
+    | self is Code::ModuleScopeBinding =
       106
-    Code::EllipsisRestPattern ->
+    | self is Code::EllipsisRestPattern =
       108
-    Code::NestingTooDeep ->
+    | self is Code::NestingTooDeep =
       109
-    Code::SpacedPathSeparator ->
+    | self is Code::SpacedPathSeparator =
       110
-    Code::NewtypeShape ->
+    | self is Code::NewtypeShape =
       111
-    Code::LocalTest ->
+    | self is Code::LocalTest =
       112
-    Code::UnitTail ->
+    | self is Code::UnitTail =
       113
-    Code::ReservedWord ->
+    | self is Code::ReservedWord =
       114
-    Code::MethodCallSyntax ->
+    | self is Code::MethodCallSyntax =
       115
-    Code::PipelineSection ->
+    | self is Code::PipelineSection =
       116
-    Code::OptionalChaining ->
+    | self is Code::OptionalChaining =
       117
-    Code::RetiredSpelling ->
+    | self is Code::RetiredSpelling =
       118
-    Code::WhereGroupShape ->
+    | self is Code::WhereGroupShape =
       119
-    Code::BoundClauseShape ->
+    | self is Code::BoundClauseShape =
       120
-    Code::PatternSynonymShape ->
+    | self is Code::PatternSynonymShape =
       121
-    Code::UndeclaredOperator ->
+    | self is Code::UndeclaredOperator =
       123
-    Code::OperatorPrecedence ->
+    | self is Code::OperatorPrecedence =
       124
-    Code::NonAssociativeOperator ->
+    | self is Code::NonAssociativeOperator =
       125
-    Code::OperatorShape ->
+    | self is Code::OperatorShape =
       126
-    Code::OverShape ->
+    | self is Code::OverShape =
       127
-    Code::SignatureNotInferred ->
+    | self is Code::SignatureNotInferred =
       128
-    Code::KindShape ->
+    | self is Code::KindShape =
       129
-    Code::InstanceUnresolved ->
+    | self is Code::InstanceUnresolved =
       130
-    Code::LoweringShape ->
+    | self is Code::LoweringShape =
       131
-    Code::TemplateEscape ->
+    | self is Code::TemplateEscape =
       135
-    Code::SpecialisationDiverges ->
+    | self is Code::SpecialisationDiverges =
       132
-    Code::ParameterPosition ->
+    | self is Code::ParameterPosition =
       133
-    Code::ContinuationCapture ->
+    | self is Code::ContinuationCapture =
       134
-    Code::UnwrapUsed ->
+    | self is Code::UnwrapUsed =
       1001
-    Code::CommentAllowPragma ->
+    | self is Code::CommentAllowPragma =
       1002
-    Code::ShadowedBinding ->
+    | self is Code::ShadowedBinding =
       1003
-    Code::LatticeConflict ->
+    | self is Code::LatticeConflict =
       1004
-    Code::ReturnInCallbackTail ->
+    | self is Code::ReturnInCallbackTail =
       44
-    Code::ReservedIdentifier ->
+    | self is Code::ReservedIdentifier =
       301
-    Code::ModeConflict ->
+    | self is Code::ModeConflict =
       601
-    Code::StaleSidecar ->
+    | self is Code::StaleSidecar =
       901
-    Code::MissingMember ->
+    | self is Code::MissingMember =
       310
-    Code::RefinementOutsideFragment ->
+    | self is Code::RefinementOutsideFragment =
       801
-    Code::RefinementUnanswered ->
+    | self is Code::RefinementUnanswered =
       802
-    Code::RefinementUnproved ->
+    | self is Code::RefinementUnproved =
       803
 
   export text : self -> String
@@ -196,17 +196,17 @@ export data DiagnosticCode
 
 instance DiagnosticCode
   export text : &self -> String
-  text self = case self of
-    DiagnosticCode::Voltaic code ->
+  text self =
+    | self is DiagnosticCode::Voltaic code =
       code.text ()
-    DiagnosticCode::Foreign text ->
+    | self is DiagnosticCode::Foreign text =
       text.clone ()
 
   export is_voltaic : &self -> bool
-  is_voltaic self = case self of
-    DiagnosticCode::Voltaic _ ->
+  is_voltaic self =
+    | self is DiagnosticCode::Voltaic _ =
       true
-    _ ->
+    | _ =
       false
 
 instance From Code DiagnosticCode
@@ -223,17 +223,17 @@ instance Lint
   all = &[Lint::Unwrap, Lint::Shadow]
 
   export name : self -> &'static str
-  name self = case self of
-    Lint::Unwrap ->
+  name self =
+    | self is Lint::Unwrap =
       "unwrap"
-    Lint::Shadow ->
+    | self is Lint::Shadow =
       "shadow"
 
   export code : self -> Code
-  code self = case self of
-    Lint::Unwrap ->
+  code self =
+    | self is Lint::Unwrap =
       Code::UnwrapUsed
-    Lint::Shadow ->
+    | self is Lint::Shadow =
       Code::ShadowedBinding
 
   export allow_attribute : self -> String

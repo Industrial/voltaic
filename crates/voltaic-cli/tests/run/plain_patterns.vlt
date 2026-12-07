@@ -48,10 +48,10 @@ opened n
   | found n is Some v = v
   | _                 = 0
 
-errored n = case parsed n of
-  Err e ->
+errored n =
+  | parsed n is Err e =
     e
-  Ok _ ->
+  | parsed n is Ok _ =
     false
 
 main : ()

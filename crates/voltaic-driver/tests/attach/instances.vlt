@@ -26,9 +26,8 @@ instance Square
   export perimeter self = 4.0 * self.side
   shadowed self k =
     w = self.side + k
-    case w of
-      s ->
-        s * 2.0
+    s = w
+    s * 2.0
 
 main : ()
 main =

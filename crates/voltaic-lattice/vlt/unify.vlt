@@ -96,21 +96,20 @@ bind v t subst =
 unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify_applied head args other subst =
   arity = args.len ()
-  case other of
-    Ty::Con { name, args = rest, .. } ->
-      | rest.len () < arity =
-        return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
-      (bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst)?
-      unify_all args (&rest[0..arity]) subst
-    Ty::Apply { head = other_head, args = other_args, .. } ->
-      | other_args.len () != arity =
-        return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
+  | other is Ty::Con { name, args = rest, .. } =
+    | rest.len () < arity =
+      return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
+    (bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst)?
+    unify_all args (&rest[0..arity]) subst
+  | other is Ty::Apply { head = other_head, args = other_args, .. } =
+    | other_args.len () != arity =
+      return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
 
-      | *other_head != head =
-        (bind head (&Ty::hole (*other_head)) subst)?
-      unify_all args (other_args.as_slice ()) subst
-    _ ->
-      Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
+    | *other_head != head =
+      (bind head (&Ty::hole (*other_head)) subst)?
+    unify_all args (other_args.as_slice ()) subst
+  | _ =
+    Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
 
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify_constructors l r subst =

@@ -17,10 +17,10 @@ refine_program bytes =
 export emit_program : &[u8] -> ()
 emit_program bytes =
   text = String::from_utf8_lossy bytes
-  mut program = case voltaic_parser::parse_source $ &text of
-    Ok p ->
+  mut program =
+    | (voltaic_parser::parse_source $ &text) is Ok p =
       p
-    Err _ ->
+    | (voltaic_parser::parse_source $ &text) is Err _ =
       return ()
   analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
   | !analysis.open.is_empty () =

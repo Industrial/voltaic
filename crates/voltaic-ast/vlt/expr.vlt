@@ -257,43 +257,42 @@ export data Expr
   deriving (Debug, Clone, PartialEq, Eq)
 instance Expr
   export span : &self -> Span
-  span self = case self of
-    Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } ->
+  span self =
+    | self is Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } =
       *span
-    Ident i ->
+    | self is Ident i =
       i.span
-    Binding b ->
+    | self is Binding b =
       b.span
 
   export is_statement_form : &self -> bool
   is_statement_form self =
-    own = case self of
-      Binding _ or Item { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } ->
+    own =
+      | self is Binding _ or Item { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } =
         true
-      _ ->
+      | _ =
         false
     own || self.is_control_flow ()
 
   export is_control_flow : &self -> bool
-  is_control_flow self = case self of
-    If { .. } or For { .. } or Loop { .. } or Break { .. } or Continue { .. } ->
+  is_control_flow self =
+    | self is If { .. } or For { .. } or Loop { .. } or Break { .. } or Continue { .. } =
       true
-    _ ->
+    | _ =
       false
 
   export statement_blocks : &self -> Vec<&crate::Block>
-  statement_blocks self = case self of
-    If { then_block, r#otherwise, .. } ->
-      case r#otherwise of
-        Some other ->
-          [then_block, other] : Vec<&crate::Block>
-        None ->
-          [then_block] : Vec<&crate::Block>
-    For { body, .. } or Loop { body, .. } ->
+  statement_blocks self =
+    | self is If { then_block, r#otherwise, .. } =
+      | r#otherwise is Some other =
+        [then_block, other] : Vec<&crate::Block>
+      | r#otherwise is None =
+        [then_block] : Vec<&crate::Block>
+    | self is For { body, .. } or Loop { body, .. } =
       [body] : Vec<&crate::Block>
-    Binding b ->
+    | self is Binding b =
       b.r#otherwise.iter ().collect ()
-    Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or ModeAscribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr::Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ ->
+    | self is Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or ModeAscribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr::Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ =
       Vec::new ()
 
 export data BinaryOp
@@ -323,131 +322,130 @@ export data BinaryOp
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 instance BinaryOp
   export rust_text : self -> Option<&'static str>
-  rust_text self = case self of
-    Coalesce or Catch or Pipeline ->
+  rust_text self =
+    | self is Coalesce or Catch or Pipeline =
       None
-    Add ->
+    | self is Add =
       Some "+"
-    Sub ->
+    | self is Sub =
       Some "-"
-    Mul ->
+    | self is Mul =
       Some "*"
-    Div ->
+    | self is Div =
       Some "/"
-    Rem ->
+    | self is Rem =
       Some "%"
-    Eq ->
+    | self is Eq =
       Some "=="
-    Ne ->
+    | self is Ne =
       Some "!="
-    Lt ->
+    | self is Lt =
       Some "<"
-    Gt ->
+    | self is Gt =
       Some ">"
-    Le ->
+    | self is Le =
       Some "<="
-    Ge ->
+    | self is Ge =
       Some ">="
-    And ->
+    | self is And =
       Some "&&"
-    Or ->
+    | self is Or =
       Some "||"
-    BitAnd ->
+    | self is BitAnd =
       Some "&"
-    BitOr ->
+    | self is BitOr =
       Some "|"
-    BitXor ->
+    | self is BitXor =
       Some "^"
-    Shl ->
+    | self is Shl =
       Some "<<"
-    Shr ->
+    | self is Shr =
       Some ">>"
-    Range ->
+    | self is Range =
       Some ".."
-    RangeInclusive ->
+    | self is RangeInclusive =
       Some "..="
 
   export voltaic_text : self -> &'static str
-  voltaic_text self = case self of
-    Coalesce ->
+  voltaic_text self =
+    | self is Coalesce =
       "??"
-    Catch ->
+    | self is Catch =
       "catch"
-    Pipeline ->
+    | self is Pipeline =
       "|>"
-    other ->
-      case other.rust_text () of
-        Some text ->
-          text
-        None ->
-          unreachable!
+    | self is other =
+      | other.rust_text () is Some text =
+        text
+      | other.rust_text () is None =
+        unreachable!
 
   export power : self -> u8
-  power self = case self of
-    Pipeline ->
+  power self =
+    | self is Pipeline =
       1
-    Coalesce or Catch ->
+    | self is Coalesce or Catch =
       3
-    Range or RangeInclusive ->
+    | self is Range or RangeInclusive =
       5
-    Or ->
+    | self is Or =
       7
-    And ->
+    | self is And =
       9
-    Eq or Ne or Lt or Gt or Le or Ge ->
+    | self is Eq or Ne or Lt or Gt or Le or Ge =
       11
-    BitOr ->
+    | self is BitOr =
       13
-    BitXor ->
+    | self is BitXor =
       15
-    BitAnd ->
+    | self is BitAnd =
       17
-    Shl or Shr ->
+    | self is Shl or Shr =
       19
-    Add or Sub ->
+    | self is Add or Sub =
       21
-    Mul or Div or Rem ->
+    | self is Mul or Div or Rem =
       23
 
   export is_range : self -> bool
-  is_range self = case self of
-    Range or RangeInclusive ->
+  is_range self =
+    | self is Range or RangeInclusive =
       true
-    _ ->
+    | _ =
       false
 
   export compare_method : self -> Option<&'static str>
-  compare_method self = case self of
-    Eq ->
+  compare_method self =
+    | self is Eq =
       Some "eq"
-    Ne ->
+    | self is Ne =
       Some "ne"
-    Lt ->
+    | self is Lt =
       Some "lt"
-    Gt ->
+    | self is Gt =
       Some "gt"
-    Le ->
+    | self is Le =
       Some "le"
-    Ge ->
+    | self is Ge =
       Some "ge"
-    _ ->
+    | _ =
       None
 
   export flipped : self -> Option<Self>
-  flipped self = case self of
-    Eq ->
+  flipped self =
+    | self is Eq =
       Some Eq
-    Ne ->
+    | self is Ne =
       Some Ne
-    Lt ->
+    | self is Lt =
       Some Gt
-    Gt ->
+    | self is Gt =
       Some Lt
-    Le ->
+    | self is Le =
       Some Ge
-    Ge ->
+    | self is Ge =
       Some Le
-    _ ->
+    | _ =
       None
 
 export data DoForm
@@ -503,14 +501,14 @@ export data UnaryOp
 
 instance UnaryOp
   export rust_text : self -> &'static str
-  rust_text self = case self of
-    Neg ->
+  rust_text self =
+    | self is Neg =
       "-"
-    Not ->
+    | self is Not =
       "!"
-    Ref ->
+    | self is Ref =
       "&"
-    RefMut ->
+    | self is RefMut =
       "&mut "
-    Deref ->
+    | self is Deref =
       "*"

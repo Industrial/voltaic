@@ -27,11 +27,13 @@ tests_on_equals : Parser -> bool ! mut depth + mut equals + mut i @ self shared
 is_wildcard : Parser -> bool @ self shared
 names_the_retired_catch_all : Parser -> bool ! none @ self shared
 try_draw : Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut self + panic @ self unique
-try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut self + panic @ self owned
+try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut scrutinee + mut self + panic @ self owned
 else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ self unique
 one_statement : Expr -> usize -> Parser -> Block @ expr owned, start owned, self shared
-value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut self + panic @ self owned
-ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut self + panic @ self unique
+value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut self + panic @ self owned
+ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut self + panic @ self unique
+ladder_from : Vec<Trivia> -> Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut self + panic @ first shared, self unique
+scrutinee_tokens : usize -> &Option<Condition> -> Parser -> Option<Vec<TokenKind>> ! none + mut depth + mut i @ from shared, cond shared, self shared
 looks_like_a_binding : Parser -> bool ! mut depth + mut i + mut past_eq @ self shared
 reaches_an_else_tail : Parser -> bool ! mut depth + mut i + mut past_eq @ self shared
 reaches_a_binding_eq : Parser -> bool ! mut depth + mut i @ self shared
@@ -59,6 +61,8 @@ skip_layout : Parser -> () ! mut self @ self unique
 eof_trivia : Parser -> Vec<Trivia> @ self shared
 recover_to_item : Parser -> () ! mut depth + mut running + mut self @ self unique
 recover_to_stmt : Parser -> () ! mut depth + mut running + mut self @ self unique
+one_scrutinee : &[Option<Vec<TokenKind>>] -> &[(Option<Condition>, Block, usize, Vec<Trivia>)] -> bool @ heads shared, rows shared
+match_rows : Vec<(Option<Condition>, Block, usize, Vec<Trivia>)> -> usize -> Expr ! mut scrutinee + panic @ rows shared, end owned
 Parser.toks field
 Parser.pos field
 Parser.r#errors field
@@ -96,6 +100,8 @@ Parser.else_tail method
 Parser.one_statement method
 Parser.value_or_ladder method
 Parser.ladder method
+Parser.ladder_from method
+Parser.scrutinee_tokens method
 Parser.looks_like_a_binding method
 Parser.reaches_an_else_tail method
 Parser.reaches_a_binding_eq method

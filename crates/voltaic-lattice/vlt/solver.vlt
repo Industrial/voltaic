@@ -45,10 +45,10 @@ instance Solver
   ask script self =
     shown = self.program.display ().to_string ()
     spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
-    mut child = case spawned of
-      Ok started ->
+    mut child =
+      | spawned is Ok started =
         started
-      Err e ->
+      | spawned is Err e =
         return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
     mut input = child.stdin.take ()
     | &mut input is Some pipe =
@@ -56,17 +56,16 @@ instance Solver
     drop input
     deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
     loop
-      case child.try_wait () of
-        Ok (Some _) ->
-          break
-        Ok None ->
-          | Instant::now () >= deadline =
-            _ = child.kill ()
-            _ = child.wait ()
-            return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
-          std::thread::sleep $ Duration::from_millis 1
-        Err e ->
-          return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
+      | child.try_wait () is Ok (Some _) =
+        break
+      | child.try_wait () is Ok None =
+        | Instant::now () >= deadline =
+          _ = child.kill ()
+          _ = child.wait ()
+          return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
+        std::thread::sleep $ Duration::from_millis 1
+      | child.try_wait () is Err e =
+        return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
     mut answer = String::new ()
     | &mut child.stdout is Some out =
       _ = out.read_to_string (&mut answer)
@@ -75,15 +74,14 @@ instance Solver
 verdict_of : &str -> Verdict
 verdict_of answer =
   first = answer.lines ().next ().unwrap_or ""
-  case first.trim () of
-    "unsat" ->
-      Verdict::Proved
-    "sat" ->
-      Verdict::Refuted
-    "unknown" or "timeout" ->
-      Verdict::Unanswered $ "the solver answered `unknown` within its time limit, which is not a proof".to_string ()
-    other ->
-      Verdict::Unanswered $ format! \-> "the solver answered `#{other}`, which is not a verdict"
+  | first.trim () is "unsat" =
+    Verdict::Proved
+  | first.trim () is "sat" =
+    Verdict::Refuted
+  | first.trim () is "unknown" or "timeout" =
+    Verdict::Unanswered $ "the solver answered `unknown` within its time limit, which is not a proof".to_string ()
+  | first.trim () is other =
+    Verdict::Unanswered $ format! \-> "the solver answered `#{other}`, which is not a verdict"
 
 export encode : &[Predicate] -> &Predicate -> String
 encode held goal =
@@ -130,16 +128,16 @@ term t =
   format! \-> "(+ #{(.join " " (.as_slice parts))})"
 
 relation : Comparison -> &'static str
-relation op = case op of
-  Comparison::Below ->
+relation op =
+  | op is Comparison::Below =
     "<"
-  Comparison::AtMost ->
+  | op is Comparison::AtMost =
     "<="
-  Comparison::Same or Comparison::Different ->
+  | op is Comparison::Same or Comparison::Different =
     "="
-  Comparison::AtLeast ->
+  | op is Comparison::AtLeast =
     ">="
-  Comparison::Above ->
+  | op is Comparison::Above =
     ">"
 
 joined : &str -> &[Predicate] -> &str -> String
@@ -152,13 +150,13 @@ joined connective every empty =
   format! \-> "(#{connective} #{(.join " " (.as_slice parts))})"
 
 formula : &Predicate -> String
-formula p = case p of
-  Predicate::Compare { left, op, right } ->
+formula p =
+  | p is Predicate::Compare { left, op, right } =
     shown = format! \-> "(#{(relation (*op))} #{(term left)} #{(term right)})"
     | *op == Comparison::Different =
       return format! \-> "(not #{shown})"
     shown
-  Predicate::All every ->
+  | p is Predicate::All every =
     joined "and" (every.as_slice ()) "true"
-  Predicate::Any every ->
+  | p is Predicate::Any every =
     joined "or" (every.as_slice ()) "false"

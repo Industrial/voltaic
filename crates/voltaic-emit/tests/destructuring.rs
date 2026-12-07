@@ -35,7 +35,7 @@ fn body(src: &str) -> String {
 /// The first `case` arm's text, for the forms that only make sense in one.
 fn arm(pattern: &str) -> String {
   let out = vrs(&format!(
-    "f : T -> i32\nf v = case v of\n  {pattern} -> 1\n  _ -> 0\n"
+    "f : T -> i32\nf v =\n  | v is {pattern} = 1\n  | _ = 0\n"
   ));
   out
     .lines()

@@ -37,17 +37,17 @@ swapped n =
   (a, b) = pair n
   (b, inc a)
 
-cased n = case pair n of
-  (_, big) ->
-    big
+cased n =
+  (_, big) = pair n
+  big
 
 deep n =
   ((a, _), c) = nest n
   (inc a, c)
 
-named n = case pair n of
-  whole @ (a, _) ->
-    (whole, a)
+named n =
+  (whole @ (a, _)) = pair n
+  (whole, a)
 
 main : ()
 main =

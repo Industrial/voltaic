@@ -38,45 +38,42 @@ headers_in : &[Item] -> Vec<Known> -> &mut Vec<(Span, Header)> -> ()
 headers_in items known found =
   mut classes = known
   for item in items
-    case item of
-      Item::Class c ->
-        classes.push (requirements_of c)
-      Item::Module m ->
-        | &m.items is Some nested =
-          headers_in nested (classes.clone ()) found
-      Item::Instance block ->
-        found.push (block.span, header_of block (classes.as_slice ()))
-      _ ->
-        ()
+    | item is Item::Class c =
+      classes.push (requirements_of c)
+    | item is Item::Module m =
+      | &m.items is Some nested =
+        headers_in nested (classes.clone ()) found
+    | item is Item::Instance block =
+      found.push (block.span, header_of block (classes.as_slice ()))
+    | _ =
+      ()
   ()
 
 unheader_items : &[Item] -> Vec<Known> -> &mut Vec<Spread> -> &mut Vec<Kept> -> ()
 unheader_items items known spreads kept =
   mut classes = known
   for item in items
-    case item of
-      Item::Class c ->
-        classes.push (requirements_of c)
-      Item::Module m ->
-        | &m.items is Some nested =
-          unheader_items nested (classes.clone ()) spreads kept
-      Item::Instance block ->
-        case header_of block (classes.as_slice ()) of
-          Header::Goes ->
-            spreads.push (Spread {
-              span = block.span,
-              items = spread $ block.clone (),
-            })
-          Header::Keeps ->
-            ()
-          Header::Stuck reason ->
-            kept.push (Kept {
-              span = block.span,
-              target = block.target.rust_text (),
-              reason,
-            })
-      _ ->
+    | item is Item::Class c =
+      classes.push (requirements_of c)
+    | item is Item::Module m =
+      | &m.items is Some nested =
+        unheader_items nested (classes.clone ()) spreads kept
+    | item is Item::Instance block =
+      | header_of block (classes.as_slice ()) is Header::Goes =
+        spreads.push (Spread {
+          span = block.span,
+          items = spread $ block.clone (),
+        })
+      | header_of block (classes.as_slice ()) is Header::Keeps =
         ()
+      | header_of block (classes.as_slice ()) is Header::Stuck reason =
+        kept.push (Kept {
+          span = block.span,
+          target = block.target.rust_text (),
+          reason,
+        })
+    | _ =
+      ()
   ()
 
 export(crate) header_of : &InstanceDecl -> &[Known] -> Header
@@ -89,10 +86,10 @@ header_of block classes =
 
   | TypeApp::is_var $ &block.target.head.text =
     return Header::Keeps
-  wanted = case &block.r#class of
-    None ->
+  wanted =
+    | &block.r#class is None =
       None
-    Some named ->
+    | &block.r#class is Some named =
       | !named.args.is_empty () =
         return Header::Keeps
       Some held = classes.iter ().rev ().find (\k -> k.class_name == named.head.text) else return Header::Keeps
@@ -110,25 +107,25 @@ header_of block classes =
 
     | !owned && !takes_self member =
       return Header::Stuck $ format! \-> "`#{name}` takes no `self`, and `#{block.target.head.text}` cannot be written as its owner"
-    case member of
-      ClassMember::AssocConst { value = None, .. } or ClassMember::AssocType { value = None, .. } ->
-        return Header::Stuck $ format! \-> "`#{name}` has no value"
-      _ ->
-        ()
+
+    | member is ClassMember::AssocConst { value = None, .. } or ClassMember::AssocType { value = None, .. } =
+      return Header::Stuck $ format! \-> "`#{name}` has no value"
+    | _ =
+      ()
   Header::Goes
 
 member_name : &ClassMember -> String
-member_name member = case member of
-  ClassMember::Method f ->
+member_name member =
+  | member is ClassMember::Method f =
     f.name.text.clone ()
-  ClassMember::AssocConst { name, .. } or ClassMember::AssocType { name, .. } ->
+  | member is ClassMember::AssocConst { name, .. } or ClassMember::AssocType { name, .. } =
     name.text.clone ()
 
 takes_self : &ClassMember -> bool
-takes_self member = case member of
-  ClassMember::Method f ->
+takes_self member =
+  | member is ClassMember::Method f =
     (self_at f).is_some ()
-  _ ->
+  | _ =
     false
 
 self_at : &FnDecl -> Option<usize>
@@ -137,10 +134,10 @@ self_at f =
   first.patterns.iter ().position is_self
 
 is_self : &Pattern -> bool
-is_self pattern = case pattern of
-  Pattern::Binding binder ->
+is_self pattern =
+  | pattern is Pattern::Binding binder =
     binder.text == "self"
-  _ ->
+  | _ =
     false
 
 receiver_type : &TypeApp -> String
@@ -160,10 +157,10 @@ spread block =
   out
 
 item_of : ClassMember -> &Ident -> &str -> Option<Item>
-item_of member head shown = case member of
-  ClassMember::Method f ->
+item_of member head shown =
+  | member is ClassMember::Method f =
     Some $ Item::Fn $ unheaded f head shown
-  ClassMember::AssocConst { name, ty, value = Some value, visibility, leading } ->
+  | member is ClassMember::AssocConst { name, ty, value = Some value, visibility, leading } =
     Some $ Item::Const (ConstDecl {
       span = name.span,
       name,
@@ -174,7 +171,7 @@ item_of member head shown = case member of
       visibility,
       leading,
     })
-  ClassMember::AssocType { name, generics, value = Some value, leading } ->
+  | member is ClassMember::AssocType { name, generics, value = Some value, leading } =
     Some $ Item::Type (TypeAlias {
       span = name.span,
       name,
@@ -184,7 +181,7 @@ item_of member head shown = case member of
       visibility = Visibility::Private,
       leading,
     })
-  _ ->
+  | _ =
     None
 
 unheaded : FnDecl -> &Ident -> &str -> FnDecl
@@ -211,8 +208,8 @@ owned_by f head =
   decl
 
 bound_self : &Pattern -> Option<Ident>
-bound_self pattern = case pattern of
-  Pattern::Binding binder | binder.text == "self" ->
+bound_self pattern =
+  | pattern is Pattern::Binding binder && binder.text == "self" =
     Some $ binder.clone ()
-  _ ->
+  | _ =
     None

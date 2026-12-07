@@ -1,10 +1,9 @@
 pick : i64 -> Option<i64> -> i64
 pick n m =
   | n > 0 =
-    case m of
-      Some n ->
-        probe n
-      None ->
-        other n
+    | m is Some n =
+      probe n
+    | m is None =
+      other n
   | _ =
     0

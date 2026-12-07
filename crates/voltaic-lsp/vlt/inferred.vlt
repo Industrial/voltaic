@@ -37,16 +37,15 @@ unsigned source =
 export(crate) declaration : &Program -> Span -> Option<Span>
 declaration program at =
   for item in program.items.iter ()
-    case item of
-      Item::Fn decl ->
-        | decl.span == at =
+    | item is Item::Fn decl =
+      | decl.span == at =
+        return Some decl.name.span
+    | item is Item::Instance block =
+      for member in block.members.iter ()
+        | member is ClassMember::Method decl && decl.span == at =
           return Some decl.name.span
-      Item::Instance block ->
-        for member in block.members.iter ()
-          | member is ClassMember::Method decl && decl.span == at =
-            return Some decl.name.span
-      _ ->
-        ()
+    | _ =
+      ()
   None
 
 export(crate) indentation : &str -> usize -> String

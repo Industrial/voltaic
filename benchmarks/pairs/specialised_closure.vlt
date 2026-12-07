@@ -14,10 +14,10 @@ data Parser {
 
 instance (Parser a)
   and_then : self -> impl FnOnce(a) -> Parser<b> -> Parser<b>
-  and_then self f = case self.value of
-    Some v ->
+  and_then self f =
+    | self.value is Some v =
       f v
-    None ->
+    | self.value is None =
       Parser {
         value = None,
       }

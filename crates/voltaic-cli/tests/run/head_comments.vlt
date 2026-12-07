@@ -8,15 +8,15 @@
 -- because the one-line form has nowhere to put the comment.
 
 grade : u32 -> &'static str
-grade score = case score of
-  0 ->
+grade score =
+  | score is 0 =
     -- after a block arm's head
     base = "none"
     base
-  1 ->
+  | score is 1 =
     -- after a one-expression arm's head
     "one"
-  _ ->
+  | _ =
     "many"
 
 sign : i32 -> &'static str

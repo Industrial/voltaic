@@ -12,7 +12,6 @@ export platform : u32 -> u32
 platform n =
   #[cfg(target_arch = "wasm32")]
   println! \-> "web"
-  case n of
-    #[cfg(target_arch = "wasm32")]
-    0 -> 10
-    _ -> n
+  #[cfg(target_arch = "wasm32")]
+  | n is 0 = 10
+  | _ = n

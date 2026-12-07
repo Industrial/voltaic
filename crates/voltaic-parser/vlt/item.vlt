@@ -15,10 +15,10 @@ alias_target p spelling =
   mut text = String::new ()
   loop
     kind = &p.peek ().kind
-    at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    at_end =
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
     | at_end =
       break
@@ -59,32 +59,32 @@ const_decl p leading start visibility =
 
 export(crate) declares_an_operator : &Parser -> bool
 declares_an_operator p =
-  word_is_fixity = case &p.peek ().kind of
-    TokenKind::Ident text ->
+  word_is_fixity =
+    | &p.peek ().kind is TokenKind::Ident text =
       (Fixity::from_keyword $ text.as_str ()).is_some ()
-    _ ->
+    | _ =
       false
   | !word_is_fixity =
     return false
-  level_is_an_int = (p.peek_at 1).is_some_and (\t -> case &t.kind of
-    TokenKind::Int _ ->
+  level_is_an_int = (p.peek_at 1).is_some_and (\t ->
+    | &t.kind is TokenKind::Int _ =
       true
-    _ ->
+    | _ =
       false)
-  names_an_operator = (p.peek_at 2).is_some_and (\t -> case &t.kind of
-    TokenKind::UserOp _ ->
+  names_an_operator = (p.peek_at 2).is_some_and (\t ->
+    | &t.kind is TokenKind::UserOp _ =
       true
-    _ ->
+    | _ =
       false)
   level_is_an_int && names_an_operator
 
 export(crate) extern_block : &mut Parser -> Vec<Trivia> -> usize -> Result<ExternBlock, ParseError>
 extern_block p leading start =
   (p.expect (&TokenKind::Kw Keyword::Extern) "expected `extern`")?
-  abi = case &p.peek ().kind of
-    TokenKind::Str { raw, .. } ->
+  abi =
+    | &p.peek ().kind is TokenKind::Str { raw, .. } =
       raw.clone ()
-    _ ->
+    | _ =
       return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (p.peek_span ())
   p.advance ()
   (p.newline_with_trailing "expected a line break after the ABI")?
@@ -140,36 +140,37 @@ import_path p =
   mut text = String::new ()
   loop
     kind = &p.peek ().kind
-    ends = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof or TokenKind::Kw (Keyword::As) ->
+    ends =
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof or TokenKind::Kw (Keyword::As) =
         true
-      _ ->
+      | _ =
         false
     | depth == 0 && ends =
       break
-    case kind of
-      TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RBrace ->
-        depth -= 1
-      _ ->
-        ()
+
+    | kind is TokenKind::LBrace =
+      depth += 1
+    | kind is TokenKind::RBrace =
+      depth -= 1
+    | _ =
+      ()
+
     | kind == &TokenKind::Colon =
       return Err $ ParseError::with_help Code::ExpectedName "`:` is not a path separator" "an import path is separated by `::` — `import std::iter::once`. A single `:` reaches the generated `use` verbatim and is not Rust" (p.peek_span ())
-    renames = case kind of
-      TokenKind::Kw (Keyword::As) ->
+    renames =
+      | kind is TokenKind::Kw (Keyword::As) =
         true
-      _ ->
+      | _ =
         false
     | renames =
       text.push_str " as "
       p.advance ()
       continue
     text.push_str (&token_text kind)
-    separates = case kind of
-      TokenKind::Comma ->
+    separates =
+      | kind is TokenKind::Comma =
         true
-      _ ->
+      | _ =
         false
     | separates =
       text.push ' '
@@ -264,20 +265,20 @@ pattern_synonym p leading start =
 
 export(crate) retired_spelling : &Ident -> Option<ParseError>
 retired_spelling name =
-  replacement = case name.text.as_str () of
-    "assert" ->
+  replacement =
+    | name.text.as_str () is "assert" =
       "`assert! \\-> cond`, or `assert! \\-> a == b` for a comparison"
-    "panic" ->
+    | name.text.as_str () is "panic" =
       "`panic! \\-> \"message\"`"
-    "print" ->
+    | name.text.as_str () is "print" =
       "`println! \\-> \"\#{x}\"`, or `eprintln!` to write to stderr"
-    "todo" ->
+    | name.text.as_str () is "todo" =
       "`todo!`"
-    "unimplemented" ->
+    | name.text.as_str () is "unimplemented" =
       "`unimplemented!`"
-    "unreachable" ->
+    | name.text.as_str () is "unreachable" =
       "`unreachable!`"
-    _ ->
+    | _ =
       return None
   message = format! \-> "`#{name.text}` is not a construct any more — macros are callable, so write #{replacement}"
   Some $ ParseError::with_help Code::RetiredSpelling message "`!` marks a macro's name and `\\->` opens each argument, so no bracket is needed: `println! \\-> \"\#{total} rows\"`" name.span
@@ -296,19 +297,19 @@ rewritten text var subject =
   out
 
 export(crate) starts_a_declaration : &Parser -> bool
-starts_a_declaration p = case p.peek ().kind of
-  TokenKind::Kw (Keyword::Data or Keyword::Newtype or Keyword::Union or Keyword::Type or Keyword::Class or Keyword::Instance or Keyword::Errors or Keyword::Import or Keyword::Const or Keyword::Static) ->
+starts_a_declaration p =
+  | p.peek ().kind is TokenKind::Kw (Keyword::Data or Keyword::Newtype or Keyword::Union or Keyword::Type or Keyword::Class or Keyword::Instance or Keyword::Errors or Keyword::Import or Keyword::Const or Keyword::Static) =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) test_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<TestDecl, ParseError>
 test_decl p leading start =
   (p.expect (&TokenKind::Kw Keyword::Test) "expected `test`")?
-  description = case &p.peek ().kind of
-    TokenKind::Str { raw, .. } ->
+  description =
+    | &p.peek ().kind is TokenKind::Str { raw, .. } =
       raw.clone ()
-    _ ->
+    | _ =
       return Err $ ParseError::expected "expected the test's description, as a string literal" (p.peek_span ())
   p.advance ()
   (p.newline_with_trailing "expected a line break after the description")?
@@ -373,40 +374,38 @@ visibility p =
     | _ =
       word = token_text $ &p.peek ().kind
       p.advance ()
-      case word.as_str () of
-        "crate" ->
-          Visibility::Crate
-        "super" ->
-          Visibility::Super
-        _ ->
-          return Err $ ParseError::expected "expected `crate`, `super` or `in` inside `export(…)`" (p.prev_span ())
+      | word.as_str () is "crate" =
+        Visibility::Crate
+      | word.as_str () is "super" =
+        Visibility::Super
+      | _ =
+        return Err $ ParseError::expected "expected `crate`, `super` or `in` inside `export(…)`" (p.prev_span ())
   (p.expect (&TokenKind::RParen) "expected `)` to close `export(…)`")?
   Ok scope
 
 export(crate) walk_item_for_tails : &Item -> &mut Vec<ParseError> -> ()
 walk_item_for_tails item problems =
-  case item of
-    Item::Fn decl ->
-      for clause in &decl.clauses
-        | clause.body.plain () is Some block =
-          problems.extend (return_in_tail block)
+  | item is Item::Fn decl =
+    for clause in &decl.clauses
+      | clause.body.plain () is Some block =
+        problems.extend (return_in_tail block)
 
-        | !clause.wheres.is_empty () =
-          problems.extend (return_in_tail $ &Block {
-            stmts = clause.wheres.clone (),
-            span = clause.span,
-          })
-    Item::Class decl ->
-      for member in &decl.members
-        walk_member_for_tails member problems
-    Item::Instance decl ->
-      for member in &decl.members
-        walk_member_for_tails member problems
-    Item::Test decl ->
-      problems.extend (return_in_tail $ &decl.body)
-    Item::Module decl ->
-      for inner in decl.items.iter ().flatten ()
-        walk_item_for_tails inner problems
-    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ ->
-      ()
+      | !clause.wheres.is_empty () =
+        problems.extend (return_in_tail $ &Block {
+          stmts = clause.wheres.clone (),
+          span = clause.span,
+        })
+  | item is Item::Class decl =
+    for member in &decl.members
+      walk_member_for_tails member problems
+  | item is Item::Instance decl =
+    for member in &decl.members
+      walk_member_for_tails member problems
+  | item is Item::Test decl =
+    problems.extend (return_in_tail $ &decl.body)
+  | item is Item::Module decl =
+    for inner in decl.items.iter ().flatten ()
+      walk_item_for_tails inner problems
+  | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ =
+    ()
   ()

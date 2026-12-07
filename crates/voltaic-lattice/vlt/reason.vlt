@@ -17,48 +17,48 @@ export data Reason
 
 instance Reason
   export label : self -> &'static str
-  label self = case self of
-    ParameterUse ->
+  label self =
+    | self is ParameterUse =
       "a parameter is used here"
-    FieldAccess ->
+    | self is FieldAccess =
       "a field is read here"
-    CallCallee ->
+    | self is CallCallee =
       "this is called"
-    CallArgument _ ->
+    | self is CallArgument _ =
       "passed as an argument here"
-    LiteralKind ->
+    | self is LiteralKind =
       "this literal fixes the type"
-    EquationBody ->
+    | self is EquationBody =
       "an equation's body returns this"
-    GuardCondition ->
+    | self is GuardCondition =
       "a guard must be a bool"
-    ReturnPosition ->
+    | self is ReturnPosition =
       "returned from here"
-    Ascribed ->
+    | self is Ascribed =
       "pinned by an ascription"
-    ClassRequirement ->
+    | self is ClassRequirement =
       "required by a class"
-    Discharged ->
+    | self is Discharged =
       "an effect is discharged here"
-    ElementOf ->
+    | self is ElementOf =
       "an element of this collection"
-    PayloadOf ->
+    | self is PayloadOf =
       "a constructor pattern binds its payload here"
-    FieldValue ->
+    | self is FieldValue =
       "a record's field is given here"
 
   export phrasing : self -> String
-  phrasing self = case self of
-    CallArgument n ->
+  phrasing self =
+    | self is CallArgument n =
       format! \-> "passed as argument #{n + 1} here"
-    _ ->
+    | _ =
       self.label ().to_string ()
 
   export argument_index : self -> Option<u32>
-  argument_index self = case self of
-    CallArgument n ->
+  argument_index self =
+    | self is CallArgument n =
       Some n
-    _ ->
+    | _ =
       None
 
 test "every reason has a label"

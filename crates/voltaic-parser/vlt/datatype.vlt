@@ -22,12 +22,12 @@ constructor p leading =
   })
 
 export(crate) trailing_message : &mut Parser -> Result<Option<String>, ParseError>
-trailing_message p = case &p.peek ().kind of
-  TokenKind::Str { raw, .. } ->
+trailing_message p =
+  | &p.peek ().kind is TokenKind::Str { raw, .. } =
     owned = raw.clone ()
     p.advance ()
     Ok $ Some owned
-  _ ->
+  | _ =
     Ok None
 
 export(crate) constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError>
@@ -174,10 +174,10 @@ r#deriving p =
 export(crate) error_variant : &mut Parser -> Result<ErrorVariant, ParseError>
 error_variant p =
   start = p.peek_span ().0
-  is_from = case &p.peek ().kind of
-    TokenKind::Ident text | text == "from" ->
+  is_from =
+    | &p.peek ().kind is TokenKind::Ident text && text == "from" =
       true
-    _ ->
+    | _ =
       false
   read =
     | is_from =
@@ -194,10 +194,10 @@ error_variant p =
           break
         payload.push (capture_type p "expected a payload type" TypeStop::Atom)?
       (named, payload, false)
-  message = case &p.peek ().kind of
-    TokenKind::Str { raw, .. } ->
+  message =
+    | &p.peek ().kind is TokenKind::Str { raw, .. } =
       raw.clone ()
-    _ ->
+    | _ =
       return Err $ ParseError::expected "expected the variant's `Display` message, as a string literal" (p.peek_span ())
   p.advance ()
   (p.newline_with_trailing "expected a line break after the variant")?
@@ -285,25 +285,24 @@ export(crate) generalise_data : &mut DataDecl -> ()
 generalise_data d =
   mut texts : Vec<String> = Vec::new ()
   for c in &d.constructors
-    case &c.fields of
-      ConstructorFields::Unit ->
-        ()
-      ConstructorFields::Tuple ts ->
-        texts.extend (ts.iter ().map (\t -> t.text.clone ()))
-      ConstructorFields::Record fs ->
-        texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
+    | &c.fields is ConstructorFields::Unit =
+      ()
+    | &c.fields is ConstructorFields::Tuple ts =
+      texts.extend (ts.iter ().map (\t -> t.text.clone ()))
+    | &c.fields is ConstructorFields::Record fs =
+      texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
   refs : Vec<&str> = (texts.iter ().map String::as_str).collect ()
   found = type_vars $ &refs
   | found.is_empty () =
     return ()
   d.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
   for c in &mut d.constructors
-    types : Vec<&mut String> = case &mut c.fields of
-      ConstructorFields::Unit ->
+    types : Vec<&mut String> =
+      | &mut c.fields is ConstructorFields::Unit =
         Vec::new ()
-      ConstructorFields::Tuple ts ->
+      | &mut c.fields is ConstructorFields::Tuple ts =
         (ts.iter_mut ().map (\t -> &mut t.text)).collect ()
-      ConstructorFields::Record fs ->
+      | &mut c.fields is ConstructorFields::Record fs =
         (fs.iter_mut ().map (\f -> &mut f.ty.text)).collect ()
     for text in types
       for v in &found
@@ -318,29 +317,28 @@ newtype_shape decl =
   | count > 1 =
     message = format! \-> "a `newtype` has exactly one constructor, and this declaration has #{count} — write `data` for a choice between constructors"
     return Err $ ParseError::r#with Code::NewtypeShape message decl.constructors[1].span
-  shape : (Span, Vec<Span>) = case decl.constructors.first () of
-    None ->
+  shape : (Span, Vec<Span>) =
+    | decl.constructors.first () is None =
       (decl.name.span, Vec::new ())
-    Some only ->
-      spans = case &only.fields of
-        ConstructorFields::Unit ->
+    | decl.constructors.first () is Some only =
+      spans =
+        | &only.fields is ConstructorFields::Unit =
           Vec::new ()
-        ConstructorFields::Tuple types ->
+        | &only.fields is ConstructorFields::Tuple types =
           (types.iter ().map (\t -> t.span)).collect ()
-        ConstructorFields::Record field_decls ->
+        | &only.fields is ConstructorFields::Record field_decls =
           (field_decls.iter ().map (\f -> f.span)).collect ()
       (only.span, spans)
   blame = shape.0
   fields = shape.1
   n = fields.len ()
-  case n of
-    1 ->
-      Ok ()
-    0 ->
-      Err $ ParseError::r#with Code::NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
-    _ ->
-      message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps #{n} — write `data` for a constructor with more than one field"
-      Err $ ParseError::r#with Code::NewtypeShape message fields[1]
+  | n is 1 =
+    Ok ()
+  | n is 0 =
+    Err $ ParseError::r#with Code::NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
+  | _ =
+    message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps #{n} — write `data` for a constructor with more than one field"
+    Err $ ParseError::r#with Code::NewtypeShape message fields[1]
 
 export(crate) retired_template : &mut Parser -> ParseError
 retired_template p =
@@ -351,15 +349,14 @@ retired_template p =
       break
     kind = p.peek ().kind.clone ()
     p.advance ()
-    case kind of
-      TokenKind::Indent ->
-        depth += 1
-      TokenKind::Dedent ->
-        depth -= 1
-        | depth <= 0 =
-          break
-      TokenKind::Newline | depth == 0 && !p.check (&TokenKind::Indent) ->
+    | kind is TokenKind::Indent =
+      depth += 1
+    | kind is TokenKind::Dedent =
+      depth -= 1
+      | depth <= 0 =
         break
-      _ ->
-        ()
+    | kind is TokenKind::Newline && depth == 0 && !p.check (&TokenKind::Indent) =
+      break
+    | _ =
+      ()
   ParseError::with_help Code::RetiredSpelling ("`deriving template` was deleted by plan 98".to_string ()) "write the `impl` per type with receiver equations, as in `fmt (m Meters) f = Display::fmt (&m.0) f`, or name a class constraint as the receiver, `describe (s impl Display) = …`, for one impl over every type that satisfies it. Forwarding to each declaration's own fields has no replacement (docs/DECLINED.md)" at

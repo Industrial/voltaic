@@ -36,10 +36,10 @@ export data Obligation
 
 instance Obligation
   export is_written : &self -> bool
-  is_written self = case self of
-    Obligation::Unify { .. } or Obligation::Arithmetic { .. } ->
+  is_written self =
+    | self is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
       true
-    _ ->
+    | _ =
       false
 
 export data Constraint {
@@ -65,22 +65,22 @@ instance Constraint
     found
 
   export types : &self -> Vec<&Ty>
-  types self = case &self.obligation of
-    Obligation::Unify { left, right, .. } ->
+  types self =
+    | &self.obligation is Obligation::Unify { left, right, .. } =
       vec! \-> left \-> right
-    Obligation::Member { recv, result, .. } ->
+    | &self.obligation is Obligation::Member { recv, result, .. } =
       vec! \-> recv \-> result
-    Obligation::Callable { callee, args, result, .. } ->
+    | &self.obligation is Obligation::Callable { callee, args, result, .. } =
       mut all = vec! \-> callee
       for a in args.iter ()
         all.push a
       all.push result
       all
-    Obligation::Payload { recv, shape, field, result, .. } ->
+    | &self.obligation is Obligation::Payload { recv, shape, field, result, .. } =
       vec! \-> recv \-> shape \-> field \-> result
-    Obligation::Arithmetic { lhs, rhs, result, .. } ->
+    | &self.obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
       vec! \-> lhs \-> rhs \-> result
-    Obligation::Element { collection, element, .. } ->
+    | &self.obligation is Obligation::Element { collection, element, .. } =
       vec! \-> collection \-> element
 
 test "a constraint always carries its provenance"

@@ -33,41 +33,40 @@ export data Gate
   deriving (Debug, Clone)
 
 export gate : &Path -> &str -> &str -> Gate
-gate path original migrated = case transpile path original of
-  Err problems ->
+gate path original migrated =
+  | transpile path original is Err problems =
     Gate::Unreadable {
       side = Side::Original,
       problems,
     }
-  Ok before ->
-    case transpile path migrated of
-      Err problems ->
-        Gate::Unreadable {
-          side = Side::Migrated,
-          problems,
-        }
-      Ok after ->
-        compare (&before) (&after)
+  | transpile path original is Ok before =
+    | transpile path migrated is Err problems =
+      Gate::Unreadable {
+        side = Side::Migrated,
+        problems,
+      }
+    | transpile path migrated is Ok after =
+      compare (&before) (&after)
 
 export gate_recorded : &Path -> &str -> &str -> Gate
-gate_recorded path recorded migrated = case transpile path migrated of
-  Err problems ->
+gate_recorded path recorded migrated =
+  | transpile path migrated is Err problems =
     Gate::Unreadable {
       side = Side::Migrated,
       problems,
     }
-  Ok after ->
+  | transpile path migrated is Ok after =
     compare recorded (&after)
 
 export compare : &str -> &str -> Gate
-compare before after = case first_difference before after of
-  Some found ->
+compare before after =
+  | first_difference before after is Some found =
     Gate::Differs {
       line = found.0,
       was = found.1,
       now = found.2,
     }
-  None ->
+  | first_difference before after is None =
     Gate::Identical
 
 export first_difference : &str -> &str -> Option<(usize, String, String)>
@@ -87,30 +86,30 @@ first_difference before after =
 
 instance Gate
   export passed : &self -> bool
-  passed self = case self of
-    Gate::Identical ->
+  passed self =
+    | self is Gate::Identical =
       true
-    _ ->
+    | _ =
       false
 
   export original_unreadable : &self -> bool
-  original_unreadable self = case self of
-    Gate::Unreadable { side, .. } ->
+  original_unreadable self =
+    | self is Gate::Unreadable { side, .. } =
       *side == Side::Original
-    _ ->
+    | _ =
       false
 
   export explain : &self -> String
-  explain self = case self of
-    Gate::Identical ->
+  explain self =
+    | self is Gate::Identical =
       "the generated Rust is byte-identical".to_string ()
-    Gate::Differs { line, was, now } ->
+    | self is Gate::Differs { line, was, now } =
       format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
-    Gate::Unreadable { side, problems } ->
-      which = case side of
-        Side::Original ->
+    | self is Gate::Unreadable { side, problems } =
+      which =
+        | side is Side::Original =
           "the original"
-        Side::Migrated ->
+        | side is Side::Migrated =
           "the migrated source"
       format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
 
@@ -131,11 +130,10 @@ test "an unchanged file passes the gate"
 test "a changed body fails the gate, and names the line"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
   after = "twice : u64 -> u64\ntwice n = n * 2\n"
-  case gate (Path::new "probe.vlt") before after of
-    Gate::Differs { line, .. } ->
-      line > 0
-    _ ->
-      false
+  | gate (Path::new "probe.vlt") before after is Gate::Differs { line, .. } =
+    line > 0
+  | _ =
+    false
 
 test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
@@ -155,8 +153,7 @@ test "only an unreadable original asks for the recorded output"
 
 test "source the compiler cannot read is rejected, not compared"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
-  case gate (Path::new "probe.vlt") before "twice n = = =\n" of
-    Gate::Unreadable { side, .. } ->
-      side == Side::Migrated
-    _ ->
-      false
+  | gate (Path::new "probe.vlt") before "twice n = = =\n" is Gate::Unreadable { side, .. } =
+    side == Side::Migrated
+  | _ =
+    false

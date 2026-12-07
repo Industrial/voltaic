@@ -11,17 +11,17 @@ export data Severity
 
 instance Severity
   export is_fatal : self -> bool
-  is_fatal self = case self of
-    Severity::Error ->
+  is_fatal self =
+    | self is Severity::Error =
       true
-    _ ->
+    | _ =
       false
 
   export to_miette : self -> miette::Severity
-  to_miette self = case self of
-    Severity::Error ->
+  to_miette self =
+    | self is Severity::Error =
       miette::Severity::Error
-    Severity::Warning ->
+    | self is Severity::Warning =
       miette::Severity::Warning
 
 export data Diagnostic {

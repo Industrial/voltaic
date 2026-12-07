@@ -51,10 +51,10 @@ instance SourceMap
 
 export render_map : &SourceMap -> String
 render_map map =
-  rows : Vec<String> = ((1..=map.len ()).map (\n -> case map.origin n of
-    Some o ->
+  rows : Vec<String> = ((1..=map.len ()).map (\n ->
+    | map.origin n is Some o =
       format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
-    None ->
+    | map.origin n is None =
       format! \-> "#{n} -\n")).collect ()
   format! \-> "voltaic-map #{VERSION} #{(escape_path (&map.source_path))}\n#{(.concat rows)}"
 
@@ -62,15 +62,14 @@ escape_path : &str -> String
 escape_path path =
   mut out = String::with_capacity $ path.len ()
   for ch in path.chars ()
-    case ch of
-      '\\' ->
-        out.push_str "\\\\"
-      '\n' ->
-        out.push_str "\\n"
-      '\r' ->
-        out.push_str "\\r"
-      other ->
-        out.push other
+    | ch is '\\' =
+      out.push_str "\\\\"
+    | ch is '\n' =
+      out.push_str "\\n"
+    | ch is '\r' =
+      out.push_str "\\r"
+    | ch is other =
+      out.push other
   out
 
 unescape_path : &str -> Option<String>
@@ -82,15 +81,15 @@ unescape_path written =
     | ch != '\\' =
       out.push ch
       continue
-    case chars.next () of
-      Some '\\' ->
-        out.push '\\'
-      Some 'n' ->
-        out.push '\n'
-      Some 'r' ->
-        out.push '\r'
-      _ ->
-        return None
+
+    | chars.next () is Some '\\' =
+      out.push '\\'
+    | chars.next () is Some 'n' =
+      out.push '\n'
+    | chars.next () is Some 'r' =
+      out.push '\r'
+    | _ =
+      return None
   Some out
 
 export parse_map : &str -> Result<SourceMap, String>
@@ -123,24 +122,24 @@ parse_map text =
     gen_line : usize = ((fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
     | gen_line != expected =
       return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
-    case fields.as_slice () of
-      [_, "-"] ->
-        origins.push None
-      [_, src_line, src_col, gen_col] ->
-        parsed_src_line : Result<usize, _> = src_line.parse ()
-        parsed_src_col : Result<usize, _> = src_col.parse ()
-        parsed_gen_col : Result<usize, _> = gen_col.parse ()
-        origin = Origin {
-          span = (0, 0),
-          src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,
-          src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
-          gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
-        }
-        | origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0 =
-          return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
-        origins.push (Some origin)
-      _ ->
-        return Err $ format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
+
+    | fields.as_slice () is [_, "-"] =
+      origins.push None
+    | fields.as_slice () is [_, src_line, src_col, gen_col] =
+      parsed_src_line : Result<usize, _> = src_line.parse ()
+      parsed_src_col : Result<usize, _> = src_col.parse ()
+      parsed_gen_col : Result<usize, _> = gen_col.parse ()
+      origin = Origin {
+        span = (0, 0),
+        src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,
+        src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
+        gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
+      }
+      | origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0 =
+        return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
+      origins.push (Some origin)
+    | _ =
+      return Err $ format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
   Ok $ SourceMap::new source_path origins
 
 #[cfg(test)]

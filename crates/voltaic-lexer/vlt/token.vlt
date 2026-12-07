@@ -112,26 +112,26 @@ export data TokenKind
 
 instance TokenKind
   export(crate) is_structural : &self -> bool
-  is_structural self = case self of
-    Indent or Dedent or Newline ->
+  is_structural self =
+    | self is Indent or Dedent or Newline =
       true
-    _ ->
+    | _ =
       false
 
   export(crate) is_ident : &self -> bool
-  is_ident self = case self of
-    Ident _ ->
+  is_ident self =
+    | self is Ident _ =
       true
-    _ ->
+    | _ =
       false
 
   export(crate) continues_line : &self -> bool
-  continues_line self = case self of
-    Pipe or ComposeBack or Comma or Plus or Minus or Slash or Percent or EqEq or Ne or Lt or Le or Ge or AndAnd or OrOr or Amp or Or or Caret or Shl or Coalesce or DotDot or DotDotEq ->
+  continues_line self =
+    | self is Pipe or ComposeBack or Comma or Plus or Minus or Slash or Percent or EqEq or Ne or Lt or Le or Ge or AndAnd or OrOr or Amp or Or or Caret or Shl or Coalesce or DotDot or DotDotEq =
       true
-    UserOp _ ->
+    | self is UserOp _ =
       true
-    _ ->
+    | _ =
       false
 
 export data StrPart

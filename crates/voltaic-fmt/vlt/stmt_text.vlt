@@ -31,11 +31,11 @@ aligned_text lines =
   for line in lines
     | line.1.is_some () =
       widest := (last_width $ &line.0).max widest
-  parts : Vec<String> = (lines.iter ().map (\line -> case &line.1 of
-    Some comment ->
+  parts : Vec<String> = (lines.iter ().map (\line ->
+    | &line.1 is Some comment =
       gap = " ".repeat (widest + 2 - last_width (&line.0))
       format! \-> "#{line.0}#{gap}#{comment}"
-    None ->
+    | &line.1 is None =
       line.0.clone ())).collect ()
   parts.join "\n"
 
@@ -51,17 +51,17 @@ binding_text binding indent source =
       "mut "
     | _ =
       ""
-  ty = case &binding.ty of
-    Some ty ->
+  ty =
+    | &binding.ty is Some ty =
       format! \-> " : #{ty.text}"
-    None ->
+    | &binding.ty is None =
       String::new ()
-  separator = case &binding.value of
-    Expr::Block { label = None, .. } ->
+  separator =
+    | &binding.value is Expr::Block { label = None, .. } =
       "=\n"
-    Expr::Ladder { .. } or Expr::If { .. } or Expr::Case { .. } ->
+    | &binding.value is Expr::Ladder { .. } or Expr::If { .. } or Expr::Case { .. } =
       "=\n"
-    _ ->
+    | _ =
       "= "
   shown = pattern_text $ &binding.pattern
   pattern =
@@ -70,12 +70,12 @@ binding_text binding indent source =
     | _ =
       shown
   value = expr_text (&binding.value) 0 indent source
-  fallback = case &binding.r#otherwise of
-    Some block | block.stmts.len () == 1 ->
+  fallback =
+    | &binding.r#otherwise is Some block && block.stmts.len () == 1 =
       format! \-> " else #{(inline_body block indent source)}"
-    Some block ->
+    | &binding.r#otherwise is Some block =
       format! \-> " else\n#{(block_text block (indent + 1) source)}"
-    None ->
+    | &binding.r#otherwise is None =
       String::new ()
   format! \-> "#{prefix}#{pattern}#{ty} #{separator}#{value}#{fallback}"
 
@@ -101,10 +101,10 @@ case_text scrutinee arms indent source =
     for trivium in &arm.leading
       | trivium.kind != TriviaKind::BlankLines =
         rows.push (trivia_text trivium indent)
-    wildcard = case &arm.pattern of
-      Pattern::Wildcard _ ->
+    wildcard =
+      | &arm.pattern is Pattern::Wildcard _ =
         arm.r#guard.is_none () && at == last && at > 0
-      _ ->
+      | _ =
         false
     head =
       | wildcard =
@@ -119,12 +119,12 @@ case_text scrutinee arms indent source =
         condition_text (&Condition {
           operands,
         }) indent source
-    body = case &arm.body of
-      Expr::Block { label = None, body, .. } ->
+    body =
+      | &arm.body is Expr::Block { label = None, body, .. } =
         format! \-> " =\n#{(block_text body (indent + 1) source)}"
-      other | continues_its_line source (other.span ().0) ->
+      | &arm.body is other && continues_its_line source (other.span ().0) =
         format! \-> " = #{(code_text other indent source)}"
-      other ->
+      | &arm.body is other =
         format! \-> " =\n#{(indent_text (indent + 1))}#{(code_text other (indent + 1) source)}"
     comment = (comment_text $ &arm.trailing).map_or (String::new ()) (\c -> format! \-> "  #{c}")
     rows.push (format! \-> "#{pad}| #{head}#{body}#{comment}")
@@ -133,70 +133,67 @@ case_text scrutinee arms indent source =
 export(crate) code_text : &Expr -> usize -> &str -> String
 code_text expr indent source =
   inner = indent + 1
-  case expr of
-    Expr::Binding binding ->
-      binding_text binding indent source
-    Expr::Item { item, .. } ->
-      item_text item indent source
-    Expr::Return { value = None, .. } ->
-      String::from "return"
-    Expr::Return { value = Some value, .. } ->
-      format! \-> "return #{(expr_text value 0 indent source)}"
-    Expr::Draw { name, value, .. } ->
-      format! \-> "with #{name.text} = #{(expr_text value 0 indent source)}"
-    Expr::Await { pattern, value, .. } ->
-      case pattern of
-        Some pattern ->
-          format! \-> "#{(pattern_text pattern)} <- #{(expr_text value 0 indent source)}"
-        None ->
-          format! \-> "<- #{(expr_text value 0 indent source)}"
-    Expr::Assign { target, op, value, .. } ->
-      sigil = op.map_or ":" (\o -> o.voltaic_text ())
-      gap =
-        | value.as_ref () is Expr::If { .. } or Expr::Case { .. } =
-          "\n"
-        | _ =
-          " "
-      format! \-> "#{(expr_text target 0 indent source)} #{sigil}=#{gap}#{(expr_text value 0 indent source)}"
-    Expr::If { .. } ->
-      rows = ladder_text expr indent source
-      (rows.trim_start_matches ' ').to_string ()
-    Expr::Case { scrutinee, arms, .. } ->
-      rows = case_text scrutinee arms indent source
-      (rows.trim_start_matches ' ').to_string ()
-    Expr::For { binder, source = r#from, body, label, .. } ->
-      format! \-> "#{(label_text label)}for #{binder.text} in #{(expr_text r#from 0 indent source)}\n#{(block_text body inner source)}"
-    Expr::Loop { body, label, .. } ->
-      format! \-> "#{(label_text label)}loop\n#{(block_text body inner source)}"
-    Expr::Break { label, value, .. } ->
-      mut out = String::from "break"
-      | label is Some name =
-        out.push_str (&format! \-> " '#{name}")
+  | expr is Expr::Binding binding =
+    binding_text binding indent source
+  | expr is Expr::Item { item, .. } =
+    item_text item indent source
+  | expr is Expr::Return { value = None, .. } =
+    String::from "return"
+  | expr is Expr::Return { value = Some value, .. } =
+    format! \-> "return #{(expr_text value 0 indent source)}"
+  | expr is Expr::Draw { name, value, .. } =
+    format! \-> "with #{name.text} = #{(expr_text value 0 indent source)}"
+  | expr is Expr::Await { pattern, value, .. } =
+    | pattern is Some pattern =
+      format! \-> "#{(pattern_text pattern)} <- #{(expr_text value 0 indent source)}"
+    | pattern is None =
+      format! \-> "<- #{(expr_text value 0 indent source)}"
+  | expr is Expr::Assign { target, op, value, .. } =
+    sigil = op.map_or ":" (\o -> o.voltaic_text ())
+    gap =
+      | value.as_ref () is Expr::If { .. } or Expr::Case { .. } =
+        "\n"
+      | _ =
+        " "
+    format! \-> "#{(expr_text target 0 indent source)} #{sigil}=#{gap}#{(expr_text value 0 indent source)}"
+  | expr is Expr::If { .. } =
+    rows = ladder_text expr indent source
+    (rows.trim_start_matches ' ').to_string ()
+  | expr is Expr::Case { scrutinee, arms, .. } =
+    rows = case_text scrutinee arms indent source
+    (rows.trim_start_matches ' ').to_string ()
+  | expr is Expr::For { binder, source = r#from, body, label, .. } =
+    format! \-> "#{(label_text label)}for #{binder.text} in #{(expr_text r#from 0 indent source)}\n#{(block_text body inner source)}"
+  | expr is Expr::Loop { body, label, .. } =
+    format! \-> "#{(label_text label)}loop\n#{(block_text body inner source)}"
+  | expr is Expr::Break { label, value, .. } =
+    mut out = String::from "break"
+    | label is Some name =
+      out.push_str (&format! \-> " '#{name}")
 
-      | value is Some value =
-        out.push ' '
-        out.push_str (&expr_text value 0 indent source)
-      out
-    Expr::Continue { label, .. } ->
-      case label of
-        Some name ->
-          format! \-> "continue '#{name}"
-        None ->
-          String::from "continue"
-    value ->
-      expr_text value 0 indent source
+    | value is Some value =
+      out.push ' '
+      out.push_str (&expr_text value 0 indent source)
+    out
+  | expr is Expr::Continue { label, .. } =
+    | label is Some name =
+      format! \-> "continue '#{name}"
+    | label is None =
+      String::from "continue"
+  | expr is value =
+    expr_text value 0 indent source
 
 export(crate) condition_text : &Condition -> usize -> &str -> String
 condition_text condition indent source =
-  required = case condition.operands.as_slice () of
-    [ConditionOperand::Expr _] ->
+  required =
+    | condition.operands.as_slice () is [ConditionOperand::Expr _] =
       0
-    _ ->
+    | _ =
       10
-  parts : Vec<String> = (condition.operands.iter ().map (\operand -> case operand of
-    ConditionOperand::Expr expr ->
+  parts : Vec<String> = (condition.operands.iter ().map (\operand ->
+    | operand is ConditionOperand::Expr expr =
       expr_text expr required indent source
-    ConditionOperand::Pattern { pattern, source = from } ->
+    | operand is ConditionOperand::Pattern { pattern, source = from } =
       format! \-> "#{(expr_text from required indent source)} is #{(pattern_text pattern)}")).collect ()
   parts.join " && "
 
@@ -222,46 +219,44 @@ ladder_rows expr indent source rows =
   ()
 
 export(crate) chained_row : &Block -> Option<&Expr>
-chained_row block = case block.stmts.as_slice () of
-  [only] | only.trailing.is_none () ->
-    case &only.expr of
-      Expr::If { .. } ->
-        Some $ &only.expr
-      _ ->
-        None
-  _ ->
+chained_row block =
+  | block.stmts.as_slice () is [only] && only.trailing.is_none () =
+    | &only.expr is Expr::If { .. } =
+      Some $ &only.expr
+    | _ =
+      None
+  | _ =
     None
 
 export(crate) indent_text : usize -> String
 indent_text indent = "  ".repeat indent
 
 export(crate) label_text : &Option<String> -> String
-label_text label = case label of
-  Some name ->
+label_text label =
+  | label is Some name =
     format! \-> "'#{name} "
-  None ->
+  | label is None =
     String::new ()
 
 export(crate) trivia_text : &Trivia -> usize -> String
 trivia_text trivium indent =
   pad = indent_text indent
-  case trivium.kind of
-    TriviaKind::BlankLines ->
-      String::new ()
-    TriviaKind::LineComment | trivium.span.1 - trivium.span.0 == 2 + trivium.text.len () ->
-      format! \-> "#{pad}--#{trivium.text}"
-    TriviaKind::LineComment ->
-      with_marker (&pad) "--" (&trivium.text)
-    TriviaKind::DocComment ->
-      with_marker (&pad) "-- |" (&trivium.text)
-    TriviaKind::InnerDocComment ->
-      with_marker (&pad) "-- !" (&trivium.text)
-    TriviaKind::FencedComment ->
-      format! \-> "#{pad}{- #{trivium.text} -}"
-    TriviaKind::Attribute ->
-      format! \-> "#{pad}#[#{trivium.text}]"
-    TriviaKind::InnerAttribute ->
-      format! \-> "#{pad}#![#{trivium.text}]"
+  | trivium.kind is TriviaKind::BlankLines =
+    String::new ()
+  | trivium.kind is TriviaKind::LineComment && trivium.span.1 - trivium.span.0 == 2 + trivium.text.len () =
+    format! \-> "#{pad}--#{trivium.text}"
+  | trivium.kind is TriviaKind::LineComment =
+    with_marker (&pad) "--" (&trivium.text)
+  | trivium.kind is TriviaKind::DocComment =
+    with_marker (&pad) "-- |" (&trivium.text)
+  | trivium.kind is TriviaKind::InnerDocComment =
+    with_marker (&pad) "-- !" (&trivium.text)
+  | trivium.kind is TriviaKind::FencedComment =
+    format! \-> "#{pad}{- #{trivium.text} -}"
+  | trivium.kind is TriviaKind::Attribute =
+    format! \-> "#{pad}#[#{trivium.text}]"
+  | trivium.kind is TriviaKind::InnerAttribute =
+    format! \-> "#{pad}#![#{trivium.text}]"
 
 export(crate) with_marker : &str -> &str -> &str -> String
 with_marker pad marker text =

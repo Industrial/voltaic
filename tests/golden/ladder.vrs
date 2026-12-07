@@ -31,7 +31,10 @@ fn settled(n: u64) -> u64 {
 // and pattern matching needs no second construct — which is why `case e of` is
 // deleted rather than respelled.
 fn named(held: Option<u64>) -> &'static str {
-    let shown = if let Some(_n) = held { "some" } else { "none" };
+    let shown = match held {
+        Some(_n) => "some",
+        _ => "none",
+    };
     shown
 }
 

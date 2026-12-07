@@ -37,10 +37,10 @@ export newtype Fingerprint = Fingerprint blake3::Hash
 
 instance Fingerprint
   export current : Self
-  current = case (std::env::current_exe ()).and_then std::fs::read of
-    Ok bytes ->
+  current =
+    | (std::env::current_exe ()).and_then std::fs::read is Ok bytes =
       Fingerprint::r#of $ &bytes
-    Err _ ->
+    | (std::env::current_exe ()).and_then std::fs::read is Err _ =
       Fingerprint::r#of $ &(Fingerprint::now ()).to_le_bytes ()
 
   now : u128

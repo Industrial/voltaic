@@ -92,33 +92,33 @@ export data Comparison
 
 instance Comparison
   export label : self -> &'static str
-  label self = case self of
-    Comparison::Below ->
+  label self =
+    | self is Comparison::Below =
       "<"
-    Comparison::AtMost ->
+    | self is Comparison::AtMost =
       "<="
-    Comparison::Same ->
+    | self is Comparison::Same =
       "=="
-    Comparison::Different ->
+    | self is Comparison::Different =
       "!="
-    Comparison::AtLeast ->
+    | self is Comparison::AtLeast =
       ">="
-    Comparison::Above ->
+    | self is Comparison::Above =
       ">"
 
   export negated : self -> Self
-  negated self = case self of
-    Comparison::Below ->
+  negated self =
+    | self is Comparison::Below =
       Comparison::AtLeast
-    Comparison::AtMost ->
+    | self is Comparison::AtMost =
       Comparison::Above
-    Comparison::Same ->
+    | self is Comparison::Same =
       Comparison::Different
-    Comparison::Different ->
+    | self is Comparison::Different =
       Comparison::Same
-    Comparison::AtLeast ->
+    | self is Comparison::AtLeast =
       Comparison::Below
-    Comparison::Above ->
+    | self is Comparison::Above =
       Comparison::AtMost
 
 export data Predicate
@@ -146,12 +146,12 @@ instance Predicate
   }
 
   export negated : &self -> Self
-  negated self = case self of
-    Predicate::Compare { left, op, right } ->
+  negated self =
+    | self is Predicate::Compare { left, op, right } =
       Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
-    Predicate::All every ->
+    | self is Predicate::All every =
       Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
-    Predicate::Any every ->
+    | self is Predicate::Any every =
       Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
   export mentions : &self -> Vec<String>
@@ -162,33 +162,32 @@ instance Predicate
 
   collect_mentions : &mut Vec<String> -> &self -> ()
   collect_mentions out self =
-    case self of
-      Predicate::Compare { left, right, .. } ->
-        for name in left.mentions ()
-          | !out.contains name =
-            out.push (name.clone ())
-        for name in right.mentions ()
-          | !out.contains name =
-            out.push (name.clone ())
-      Predicate::All every ->
-        for p in every.iter ()
-          p.collect_mentions out
-      Predicate::Any every ->
-        for p in every.iter ()
-          p.collect_mentions out
+    | self is Predicate::Compare { left, right, .. } =
+      for name in left.mentions ()
+        | !out.contains name =
+          out.push (name.clone ())
+      for name in right.mentions ()
+        | !out.contains name =
+          out.push (name.clone ())
+    | self is Predicate::All every =
+      for p in every.iter ()
+        p.collect_mentions out
+    | self is Predicate::Any every =
+      for p in every.iter ()
+        p.collect_mentions out
     ()
 
 instance Display Predicate
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Predicate::Compare { left, op, right } ->
+  fmt self f =
+    | self is Predicate::Compare { left, op, right } =
       write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
-    Predicate::All every ->
+    | self is Predicate::All every =
       | every.is_empty () =
         return write! \-> f \-> "true"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " and " (.as_slice shown))}"
-    Predicate::Any every ->
+    | self is Predicate::Any every =
       | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>

@@ -33,9 +33,9 @@
 -- because `1 | 2` is currently unambiguous and means something else.
 
 small : i32 -> bool
-small n = case n of
-  1 | 2 -> true
-  _ -> false
+small n =
+  | n is 1 && 2 = true
+  | _ = false
 
 main : ()
 main =

@@ -48,26 +48,25 @@ nesting_depth toks =
   mut depth : usize = 0
   mut deepest : usize = 0
   for token in toks
-    case token.kind of
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-        deepest := deepest.max depth
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth := depth.saturating_sub 1
-      _ ->
-        ()
+    | token.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+      deepest := deepest.max depth
+    | token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth := depth.saturating_sub 1
+    | _ =
+      ()
   deepest
 
 export(crate) reserved_prefix_uses : &[Token] -> Vec<ParseError>
 reserved_prefix_uses toks =
   mut found = Vec::new ()
   for token in toks
-    name = case &token.kind of
-      TokenKind::Ident text ->
+    name =
+      | &token.kind is TokenKind::Ident text =
         Some text
-      TokenKind::Label text ->
+      | &token.kind is TokenKind::Label text =
         Some text
-      _ ->
+      | _ =
         None
     | name is Some text && text.starts_with "__vlt_" =
       found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`#{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
@@ -80,54 +79,54 @@ above_bitor =
 
 export(crate) binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)>
 binary_power kind =
-  op = case kind of
-    TokenKind::Pipe ->
+  op =
+    | kind is TokenKind::Pipe =
       BinaryOp::Pipeline
-    TokenKind::Coalesce ->
+    | kind is TokenKind::Coalesce =
       BinaryOp::Coalesce
-    TokenKind::Kw (Keyword::Catch) ->
+    | kind is TokenKind::Kw (Keyword::Catch) =
       BinaryOp::Catch
-    TokenKind::DotDot ->
+    | kind is TokenKind::DotDot =
       BinaryOp::Range
-    TokenKind::DotDotEq ->
+    | kind is TokenKind::DotDotEq =
       BinaryOp::RangeInclusive
-    TokenKind::OrOr ->
+    | kind is TokenKind::OrOr =
       BinaryOp::Or
-    TokenKind::AndAnd ->
+    | kind is TokenKind::AndAnd =
       BinaryOp::And
-    TokenKind::EqEq ->
+    | kind is TokenKind::EqEq =
       BinaryOp::Eq
-    TokenKind::Ne ->
+    | kind is TokenKind::Ne =
       BinaryOp::Ne
-    TokenKind::Lt ->
+    | kind is TokenKind::Lt =
       BinaryOp::Lt
-    TokenKind::Gt ->
+    | kind is TokenKind::Gt =
       BinaryOp::Gt
-    TokenKind::Le ->
+    | kind is TokenKind::Le =
       BinaryOp::Le
-    TokenKind::Ge ->
+    | kind is TokenKind::Ge =
       BinaryOp::Ge
-    TokenKind::Or ->
+    | kind is TokenKind::Or =
       BinaryOp::BitOr
-    TokenKind::Caret ->
+    | kind is TokenKind::Caret =
       BinaryOp::BitXor
-    TokenKind::Amp ->
+    | kind is TokenKind::Amp =
       BinaryOp::BitAnd
-    TokenKind::Shl ->
+    | kind is TokenKind::Shl =
       BinaryOp::Shl
-    TokenKind::Shr ->
+    | kind is TokenKind::Shr =
       BinaryOp::Shr
-    TokenKind::Plus ->
+    | kind is TokenKind::Plus =
       BinaryOp::Add
-    TokenKind::Minus ->
+    | kind is TokenKind::Minus =
       BinaryOp::Sub
-    TokenKind::Star ->
+    | kind is TokenKind::Star =
       BinaryOp::Mul
-    TokenKind::Slash ->
+    | kind is TokenKind::Slash =
       BinaryOp::Div
-    TokenKind::Percent ->
+    | kind is TokenKind::Percent =
       BinaryOp::Rem
-    _ ->
+    | _ =
       return None
   left = op.power ()
   Some (op, left, left + 1)

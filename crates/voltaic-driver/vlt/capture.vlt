@@ -9,25 +9,25 @@ captured_sources body =
   mut at = 0
   for stmt in body.stmts.iter ()
     at += 1
-    source = case &stmt.expr of
-      Expr::Await { value, .. } ->
+    source =
+      | &stmt.expr is Expr::Await { value, .. } =
         value.as_ref ()
-      other ->
+      | &stmt.expr is other =
         other
     | at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text) =
       found.push (id.text.clone (), id.span)
-    previous := case &stmt.expr of
-      Expr::Await { pattern = Some p, .. } ->
+    previous :=
+      | &stmt.expr is Expr::Await { pattern = Some p, .. } =
         p.binders ()
-      _ ->
+      | _ =
         Vec::new ()
   found
 
 bare : &Expr -> &Expr
-bare e = case e of
-  Expr::Paren { inner, .. } ->
+bare e =
+  | e is Expr::Paren { inner, .. } =
     bare inner
-  _ ->
+  | _ =
     e
 
 export(crate) borrowed_in : &Item -> Vec<(String, String)>

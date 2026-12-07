@@ -21,31 +21,30 @@ rewrite_program program step =
   ()
 
 export rewrite_item : &mut Item -> Pass -> ()
-rewrite_item item step = case item of
-  Item::Fn f ->
+rewrite_item item step =
+  | item is Item::Fn f =
     rewrite_fn f step
-  Item::Instance block ->
+  | item is Item::Instance block =
     for member in block.members.iter_mut ()
       | member is ClassMember::Method f =
         rewrite_fn f step
     ()
-  Item::Test t ->
+  | item is Item::Test t =
     rewrite_block (&mut t.body) step
-  Item::Const c ->
+  | item is Item::Const c =
     rewrite_expr (&mut c.value) step
-  _ ->
+  | _ =
     ()
 
 export rewrite_fn : &mut FnDecl -> Pass -> ()
 rewrite_fn f step =
   for clause in f.clauses.iter_mut ()
-    case &mut clause.body of
-      ClauseBody::Plain block ->
-        rewrite_block block step
-      ClauseBody::Guarded rows ->
-        for row in rows.iter_mut ()
-          rewrite_guard row step
-        ()
+    | &mut clause.body is ClauseBody::Plain block =
+      rewrite_block block step
+    | &mut clause.body is ClauseBody::Guarded rows =
+      for row in rows.iter_mut ()
+        rewrite_guard row step
+      ()
     for stmt in clause.wheres.iter_mut ()
       rewrite_stmt stmt step
   ()
@@ -71,11 +70,10 @@ rewrite_guard row step =
 export rewrite_condition : &mut Condition -> Pass -> ()
 rewrite_condition cond step =
   for operand in cond.operands.iter_mut ()
-    case operand of
-      ConditionOperand::Expr e ->
-        rewrite_expr e step
-      ConditionOperand::Pattern { source, .. } ->
-        rewrite_expr source step
+    | operand is ConditionOperand::Expr e =
+      rewrite_expr e step
+    | operand is ConditionOperand::Pattern { source, .. } =
+      rewrite_expr source step
   ()
 
 export rewrite_arm : &mut CaseArm -> Pass -> ()
@@ -92,26 +90,26 @@ rewrite_field field step =
   ()
 
 export rewrite_part : &mut StrInterpPart -> Pass -> ()
-rewrite_part part step = case part of
-  StrInterpPart::Interp { expr, .. } ->
+rewrite_part part step =
+  | part is StrInterpPart::Interp { expr, .. } =
     rewrite_expr expr step
-  StrInterpPart::Text _ ->
+  | part is StrInterpPart::Text _ =
     ()
 
 export rewrite_qualifier : &mut Qualifier -> Pass -> ()
-rewrite_qualifier q step = case q of
-  Qualifier::Draw { source, .. } ->
+rewrite_qualifier q step =
+  | q is Qualifier::Draw { source, .. } =
     rewrite_expr source step
-  Qualifier::Guard e ->
+  | q is Qualifier::Guard e =
     rewrite_expr e step
 
 export rewrite_section : &mut Section -> Pass -> ()
-rewrite_section s step = case s of
-  Section::Right { operand, .. } ->
+rewrite_section s step =
+  | s is Section::Right { operand, .. } =
     rewrite_expr operand step
-  Section::Left { operand, .. } ->
+  | s is Section::Left { operand, .. } =
     rewrite_expr operand step
-  Section::Field _ ->
+  | s is Section::Field _ =
     ()
 
 export rewrite_expr : &mut Expr -> Pass -> ()
@@ -123,152 +121,152 @@ rewrite_expr e step =
   ()
 
 export descend : &mut Expr -> Pass -> ()
-descend e step = case e of
-  Expr::Call { callee, args, .. } ->
+descend e step =
+  | e is Expr::Call { callee, args, .. } =
     rewrite_expr callee step
     for a in args.iter_mut ()
       rewrite_expr a step
     ()
-  Expr::Field { recv, .. } ->
+  | e is Expr::Field { recv, .. } =
     rewrite_expr recv step
-  Expr::Dot { recv, args, .. } ->
+  | e is Expr::Dot { recv, args, .. } =
     rewrite_expr recv step
     for a in args.iter_mut ()
       rewrite_expr a step
     ()
-  Expr::Index { recv, index, .. } ->
+  | e is Expr::Index { recv, index, .. } =
     rewrite_expr recv step
     rewrite_expr index step
-  Expr::Binary { lhs, rhs, .. } ->
+  | e is Expr::Binary { lhs, rhs, .. } =
     rewrite_expr lhs step
     rewrite_expr rhs step
-  Expr::UserBinary { lhs, rhs, .. } ->
+  | e is Expr::UserBinary { lhs, rhs, .. } =
     rewrite_expr lhs step
     rewrite_expr rhs step
-  Expr::Over { function, place, .. } ->
+  | e is Expr::Over { function, place, .. } =
     rewrite_expr function step
     rewrite_expr place step
-  Expr::Unary { operand, .. } ->
+  | e is Expr::Unary { operand, .. } =
     rewrite_expr operand step
-  Expr::Paren { inner, .. } ->
+  | e is Expr::Paren { inner, .. } =
     rewrite_expr inner step
-  Expr::Lambda { body, .. } ->
+  | e is Expr::Lambda { body, .. } =
     rewrite_expr body step
-  Expr::AsyncBlock { body, .. } ->
+  | e is Expr::AsyncBlock { body, .. } =
     rewrite_block body step
-  Expr::UnsafeBlock { body, .. } ->
+  | e is Expr::UnsafeBlock { body, .. } =
     rewrite_block body step
-  Expr::TryBlock { body, .. } ->
+  | e is Expr::TryBlock { body, .. } =
     rewrite_block body step
-  Expr::BindBlock { body, .. } ->
+  | e is Expr::BindBlock { body, .. } =
     rewrite_block body step
-  Expr::Do { body, .. } ->
+  | e is Expr::Do { body, .. } =
     rewrite_block body step
-  Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } ->
+  | e is Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } =
     rewrite_expr inner step
-  Expr::StrInterp { parts, .. } ->
+  | e is Expr::StrInterp { parts, .. } =
     for p in parts.iter_mut ()
       rewrite_part p step
     ()
-  Expr::Tuple { items, .. } ->
+  | e is Expr::Tuple { items, .. } =
     for i in items.iter_mut ()
       rewrite_expr i step
     ()
-  Expr::ArrayRepeat { value, count, .. } ->
+  | e is Expr::ArrayRepeat { value, count, .. } =
     rewrite_expr value step
     rewrite_expr count step
-  Expr::Record { head, fields, base, .. } ->
+  | e is Expr::Record { head, fields, base, .. } =
     rewrite_expr head step
     for f in fields.iter_mut ()
       rewrite_field f step
     | base is Some spread =
       rewrite_expr spread step
     ()
-  Expr::List { items, .. } ->
+  | e is Expr::List { items, .. } =
     for i in items.iter_mut ()
       rewrite_expr i step
     ()
-  Expr::Comprehension { element, qualifiers, .. } ->
+  | e is Expr::Comprehension { element, qualifiers, .. } =
     rewrite_expr element step
     for q in qualifiers.iter_mut ()
       rewrite_qualifier q step
     ()
-  Expr::If { condition, then_block, r#otherwise, .. } ->
+  | e is Expr::If { condition, then_block, r#otherwise, .. } =
     rewrite_condition condition step
     rewrite_block then_block step
     | r#otherwise is Some block =
       rewrite_block block step
     ()
-  Expr::Block { body, .. } ->
+  | e is Expr::Block { body, .. } =
     rewrite_block body step
-  Expr::Try { inner, .. } ->
+  | e is Expr::Try { inner, .. } =
     rewrite_expr inner step
-  Expr::Section { section, .. } ->
+  | e is Expr::Section { section, .. } =
     rewrite_section section step
-  Expr::Case { scrutinee, arms, .. } ->
+  | e is Expr::Case { scrutinee, arms, .. } =
     rewrite_expr scrutinee step
     for a in arms.iter_mut ()
       rewrite_arm a step
     ()
-  Expr::Ladder { rows, .. } ->
+  | e is Expr::Ladder { rows, .. } =
     for row in rows.iter_mut ()
       rewrite_guard row step
     ()
-  Expr::Binding b ->
+  | e is Expr::Binding b =
     rewrite_expr (&mut b.value) step
     | &mut b.r#otherwise is Some block =
       rewrite_block block step
     ()
-  Expr::Item { item, .. } ->
+  | e is Expr::Item { item, .. } =
     rewrite_item item step
-  Expr::Return { value, .. } ->
+  | e is Expr::Return { value, .. } =
     | value is Some v =
       rewrite_expr v step
     ()
-  Expr::Draw { value, .. } ->
+  | e is Expr::Draw { value, .. } =
     rewrite_expr value step
-  Expr::Await { value, .. } ->
+  | e is Expr::Await { value, .. } =
     rewrite_expr value step
-  Expr::Assign { target, value, .. } ->
+  | e is Expr::Assign { target, value, .. } =
     rewrite_expr target step
     rewrite_expr value step
-  Expr::For { source, body, .. } ->
+  | e is Expr::For { source, body, .. } =
     rewrite_expr source step
     rewrite_block body step
-  Expr::Loop { body, .. } ->
+  | e is Expr::Loop { body, .. } =
     rewrite_block body step
-  Expr::Break { value, .. } ->
+  | e is Expr::Break { value, .. } =
     | value is Some v =
       rewrite_expr v step
     ()
-  Expr::MacroCall { args, .. } ->
+  | e is Expr::MacroCall { args, .. } =
     for a in args.iter_mut ()
       rewrite_expr a step
     ()
-  Expr::Path { .. } or Expr::MethodRef { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } or Expr::Ident _ or Expr::Continue { .. } or Expr::RustHatch { .. } or Expr::MacroVerbatim { .. } ->
+  | e is Expr::Path { .. } or Expr::MethodRef { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } or Expr::Ident _ or Expr::Continue { .. } or Expr::RustHatch { .. } or Expr::MacroVerbatim { .. } =
     ()
 
 export apply_pass : &mut Expr -> Pass -> ()
-apply_pass e pass = case pass of
-  Pass::BlankNumbers ->
+apply_pass e pass =
+  | pass is Pass::BlankNumbers =
     blank_number e
-  Pass::Pipelines ->
+  | pass is Pass::Pipelines =
     collapse_pipeline e
-  Pass::Specialise plan ->
+  | pass is Pass::Specialise plan =
     crate::specialise::rewrite_site e plan
-  Pass::Substitute argument ->
+  | pass is Pass::Substitute argument =
     crate::specialise::substitute_site e argument
-  Pass::Binders names ->
+  | pass is Pass::Binders names =
     crate::scope::bound_site e names
-  Pass::Verifiable flavour ->
+  | pass is Pass::Verifiable flavour =
     crate::verifiable::lower_try e flavour
-  Pass::Thread threads ->
+  | pass is Pass::Thread threads =
     crate::parameter::stray_site e threads
-  Pass::Receiver rename ->
+  | pass is Pass::Receiver rename =
     crate::attach::rename_site e rename
-  Pass::Uses found ->
+  | pass is Pass::Uses found =
     crate::refine::record e found
-  Pass::Mentions names ->
+  | pass is Pass::Mentions names =
     crate::capture::mention_site e names
 
 export(crate) blank_number : &mut Expr -> ()
@@ -309,7 +307,7 @@ test "a leaf has no children, so descending it is a no-op"
   assert_eq! \-> e \-> before
 
 test "the traversal reaches a numeral in every expression position"
-  source = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec<u64>\n  case m of\n    4 -> 5\n    _ -> m * 6\n"
+  source = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec<u64>\n  | m is 4 = 5\n  | _ = m * 6\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"
@@ -317,7 +315,7 @@ test "the traversal reaches a numeral in every expression position"
     assert! \-> !shown.as_str ().contains (*digit)
 
 test "a numeral in a pattern is left alone, because a pass must not change what matches"
-  source = "f : u64 -> u64\nf n = case n of\n  4 -> 5\n  _ -> 6\n"
+  source = "f : u64 -> u64\nf n =\n  | n is 4 = 5\n  | _ = 6\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"

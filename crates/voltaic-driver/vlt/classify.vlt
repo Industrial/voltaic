@@ -10,12 +10,12 @@ export data Class
 
 instance Display Class
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Class::Auto ->
+  fmt self f =
+    | self is Class::Auto =
       write! \-> f \-> "auto"
-    Class::Review ->
+    | self is Class::Review =
       write! \-> f \-> "review"
-    Class::Manual ->
+    | self is Class::Manual =
       write! \-> f \-> "manual"
 
 export data Position
@@ -171,17 +171,17 @@ composed source =
   found
 
 is_composition : &TokenKind -> bool
-is_composition kind = case kind of
-  TokenKind::Compose or TokenKind::ComposeBack ->
+is_composition kind =
+  | kind is TokenKind::Compose or TokenKind::ComposeBack =
     true
-  _ ->
+  | _ =
     false
 
 opens_an_operand : &TokenKind -> bool
-opens_an_operand kind = case kind of
-  TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash ->
+opens_an_operand kind =
+  | kind is TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash =
     true
-  _ ->
+  | _ =
     false
 
 export code_only : &str -> String
@@ -205,22 +205,21 @@ code_only source =
   shown.into_owned ()
 
 is_literal : &TokenKind -> bool
-is_literal kind = case kind of
-  TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ ->
+is_literal kind =
+  | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ =
     true
-  _ ->
+  | _ =
     false
 
 export hits : &str -> &Marker -> bool
 hits text marker =
   needle = marker.needle.as_str ()
-  case marker.position of
-    Position::AtEnd ->
-      text.trim_end ().ends_with needle && mentions text needle
-    Position::AtStart ->
-      opens_a_statement text needle
-    Position::Anywhere ->
-      mentions text needle
+  | marker.position is Position::AtEnd =
+    text.trim_end ().ends_with needle && mentions text needle
+  | marker.position is Position::AtStart =
+    opens_a_statement text needle
+  | marker.position is Position::Anywhere =
+    mentions text needle
 
 export opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =

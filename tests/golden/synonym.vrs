@@ -38,7 +38,7 @@ fn describe(__vlt_a0: (i32, i32)) -> &'static str {
     }
 }
 
-// A synonym in a **`case` arm**, which is the other position it has to reach.
+// A synonym in a **pattern row**, which is the other position it has to reach.
 // `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving
 // `(Some(l), Some(r))` — and `l` and `r` are bound here, at the use site.
 fn added(pair: (Option<i32>, Option<i32>)) -> i32 {

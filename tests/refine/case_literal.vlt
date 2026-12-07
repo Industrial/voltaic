@@ -3,10 +3,10 @@ share : i64 -> i64 -> i64
 share total (parts where parts != 0) = total / parts
 
 per_head : i64 -> i64 -> i64
-per_head total n = case n of
-  0 ->
+per_head total n =
+  | n is 0 =
     0
-  _ ->
+  | _ =
     share total n
 
 main : ()

@@ -1,33 +1,35 @@
--- Doc 18 §2.3's `case … of`, checked by running the generated Rust: an arm
--- lowered to the wrong pattern prints the wrong word.
+-- Rust's `match`, written as pattern rows on one scrutinee (doc 87 §5.7) and
+-- checked by running the generated Rust: an arm lowered to the wrong pattern
+-- prints the wrong word. Doc 18 §2.3 spelled it `case … of` until plan 99 wave 2
+-- deleted the keywords; the parser folds the rows into the same `match`.
 --
 -- Constructor alternation — `Teen or PreTeen` in §2.3's own example — needs
 -- §2.4's `data` to have constructors to alternate, so the alternation here is
 -- over literals. The lowering is the same `|`.
 
 label : u32 -> &'static str
-label age = case age of
+label age =
   -- A comment and an attribute above an arm, and a comment after one, all
   -- reach the Rust: they are trivia, never discarded.
-  n | n > 65 ->
+  | age is n && n > 65 =
     "senior"
   #[allow(unreachable_patterns)]
-  18..=64 ->
+  | age is 18..=64 =
     "adult"  -- the working years
-  13 or 14 or 15 ->
+  | age is 13 or 14 or 15 =
     "young"
-  0..13 ->
+  | age is 0..13 =
     "child"
-  _ ->
+  | _ =
     "teen"
 
--- A `case` is an expression, so it is a binding's value with no second form.
+-- A `match` is an expression, so its rows are a binding's value with no second form.
 describe : char -> &'static str
 describe c =
-  kind = case c of
-    'a' or 'e' or 'i' or 'o' or 'u' ->
+  kind =
+    | c is 'a' or 'e' or 'i' or 'o' or 'u' =
       "vowel"
-    _ ->
+    | _ =
       "consonant"
   kind
 
@@ -36,15 +38,15 @@ describe c =
 -- arms below it stay on one line, because that is what rustfmt does to each,
 -- and a block arm takes no trailing comma for the same reason.
 grade : u32 -> &'static str
-grade score = case score of
-  0 ->
+grade score =
+  | score is 0 =
     -- A comment inside an arm body, which a
     -- collapsed arm would have nowhere to put.
     base = "none"
     base
-  1..=59 ->
+  | score is 1..=59 =
     "fail"
-  _ ->
+  | _ =
     "pass"
 
 -- An arm body is an expression, and plan 54's assignment is one, so a
@@ -56,11 +58,10 @@ evens : u32 -> u32
 evens limit =
   mut count = 0
   for n in 1..limit
-    case n % 2 of
-      0 ->
-        count += 1
-      _ ->
-        ()
+    | n % 2 is 0 =
+      count += 1
+    | _ =
+      ()
   count
 
 main : ()

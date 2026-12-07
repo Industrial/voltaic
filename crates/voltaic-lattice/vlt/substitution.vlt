@@ -31,8 +31,8 @@ instance Substitution
   bound_variables self = self.bound.keys ().copied ().collect ()
 
   export resolve : &Ty -> &self -> Ty
-  resolve t self = case t of
-    Ty::Hole v ->
+  resolve t self =
+    | t is Ty::Hole v =
       | self.get v is Some found =
         | found == t =
           t.clone ()
@@ -40,28 +40,28 @@ instance Substitution
           self.resolve found
       | _ =
         t.clone ()
-    Ty::Con { name, args, .. } ->
+    | t is Ty::Con { name, args, .. } =
       Ty::Con {
         name = name.clone (),
         args = (args.iter ().map (\a -> self.resolve a)).collect (),
       }
-    Ty::Nil ->
+    | t is Ty::Nil =
       Ty::Nil
-    Ty::Apply { head, args, .. } ->
+    | t is Ty::Apply { head, args, .. } =
       flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
 
 flatten : Variable -> Vec<Ty> -> &Substitution -> Ty
-flatten head applied subst = case subst.resolve (&Ty::hole head) of
-  Ty::Con { name, args, .. } ->
+flatten head applied subst =
+  | subst.resolve (&Ty::hole head) is Ty::Con { name, args, .. } =
     mut whole = applied
     whole.extend args
     Ty::Con {
       name,
       args = whole,
     }
-  Ty::Hole v ->
+  | subst.resolve (&Ty::hole head) is Ty::Hole v =
     Ty::apply v applied
-  _ ->
+  | _ =
     Ty::apply head applied
 
 test "a fresh substitution binds nothing"

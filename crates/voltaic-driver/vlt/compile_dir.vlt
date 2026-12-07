@@ -11,10 +11,10 @@ compile_file source out store fingerprint =
   path = source.display ().to_string ()
   text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read #{path}: #{e}")))?
 
-  imported = case voltaic_parser::parse_source $ &text of
-    Ok parsed ->
+  imported =
+    | (voltaic_parser::parse_source $ &text) is Ok parsed =
       (crate::publish::import_templates (&parsed) source).text
-    Err _ ->
+    | (voltaic_parser::parse_source $ &text) is Err _ =
       String::new ()
   key = cache_key (&format! \-> "#{text}#{imported}") fingerprint
   | store.get (&key) is Some hit =
@@ -156,14 +156,13 @@ compile_dir_with src out reporter =
   for source in vlt_in src
     label = source.file_name ().map_or_else String::new (\n -> n.to_string_lossy ().to_string ())
 
-    case compile_file (&source) out (&store) (&fingerprint) of
-      Ok outcome ->
-        reporter.report (&label) outcome.was_cached
-        compiled.inputs.push source
-        compiled.outputs.push outcome.written
-      Err reported ->
-        reporter.report (&label) false
-        diagnostics.extend reported
+    | compile_file (&source) out (&store) (&fingerprint) is Ok outcome =
+      reporter.report (&label) outcome.was_cached
+      compiled.inputs.push source
+      compiled.outputs.push outcome.written
+    | compile_file (&source) out (&store) (&fingerprint) is Err reported =
+      reporter.report (&label) false
+      diagnostics.extend reported
 
   | diagnostics.is_empty () =
     Ok compiled

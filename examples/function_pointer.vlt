@@ -31,10 +31,10 @@ applied : Op<i32> -> i32
 applied op = (op.f) op.seed
 
 folded : Strategy -> i32 -> i32 -> i32
-folded s a b = case s of
-  Fold f ->
+folded s a b =
+  | s is Fold f =
     f a b
-  Keep ->
+  | s is Keep =
     a
 
 lifted : i32 -> (fn(i32) -> i32) -> i32

@@ -5,34 +5,33 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
   code = code_of message
   severity = severity_of message
 
-  case map.origin message.line of
-    Some origin ->
-      shifted = origin.map_col message.col
-      Diagnostic {
-        code,
-        severity,
-        message = message.message.clone (),
-        span = narrow origin.span vlt_source origin.src_line shifted,
-        related = Vec::new (),
-        notes = Vec::new (),
-        help = None,
-        path = vlt_path.to_string (),
-        source = vlt_source.to_string (),
-      }
-    None ->
-      offset = generated_offset vrs_source message.line message.col
-      note = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see #{vrs_path}:#{message.line}:#{message.col}"
-      Diagnostic {
-        code,
-        severity,
-        message = message.message.clone (),
-        span = (offset, offset + 1),
-        related = Vec::new (),
-        notes = Vec::new (),
-        help = Some note,
-        path = vrs_path.to_string (),
-        source = vrs_source.to_string (),
-      }
+  | map.origin message.line is Some origin =
+    shifted = origin.map_col message.col
+    Diagnostic {
+      code,
+      severity,
+      message = message.message.clone (),
+      span = narrow origin.span vlt_source origin.src_line shifted,
+      related = Vec::new (),
+      notes = Vec::new (),
+      help = None,
+      path = vlt_path.to_string (),
+      source = vlt_source.to_string (),
+    }
+  | map.origin message.line is None =
+    offset = generated_offset vrs_source message.line message.col
+    note = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see #{vrs_path}:#{message.line}:#{message.col}"
+    Diagnostic {
+      code,
+      severity,
+      message = message.message.clone (),
+      span = (offset, offset + 1),
+      related = Vec::new (),
+      notes = Vec::new (),
+      help = Some note,
+      path = vrs_path.to_string (),
+      source = vrs_source.to_string (),
+    }
 
 code_of : &RustcMessage -> DiagnosticCode
 code_of message = DiagnosticCode::Foreign $ .unwrap_or_else (\-> message.level.clone ()) $ message.code.clone ()

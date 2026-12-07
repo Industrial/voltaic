@@ -28,21 +28,21 @@ application p =
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
       args.push arg
     span = (head.span ().0, p.prev_span ().1)
-    built = case head of
-      Expr::Field { recv, name, .. } ->
+    built =
+      | head is Expr::Field { recv, name, .. } =
         Expr::Dot {
           recv,
           name,
           args,
           span,
         }
-      Expr::MacroCall { name, args = bare, .. } | bare.is_empty () ->
+      | head is Expr::MacroCall { name, args = bare, .. } && bare.is_empty () =
         Expr::MacroCall {
           name,
           args,
           span,
         }
-      other ->
+      | head is other =
         Expr::Call {
           callee = Box::new other,
           args,
@@ -51,44 +51,42 @@ application p =
         }
     head := built
     loop
-      case (postfix p head)? of
-        Ok grown ->
-          head := grown
-        Err unchanged ->
-          head := unchanged
-          break
+      | (postfix p head)? is Ok grown =
+        head := grown
+      | (postfix p head)? is Err unchanged =
+        head := unchanged
+        break
   Ok head
 
 export(crate) has_no_fields : &Expr -> bool
-has_no_fields e = case e of
-  Expr::Lambda { .. } ->
+has_no_fields e =
+  | e is Expr::Lambda { .. } =
     true
-  Expr::RawLit { text, .. } ->
+  | e is Expr::RawLit { text, .. } =
     text == ".."
-  Expr::Paren { inner, .. } ->
+  | e is Expr::Paren { inner, .. } =
     has_no_fields $ inner.as_ref ()
-  _ ->
+  | _ =
     false
 
 export(crate) field_of_a_closure : &Expr -> Option<Span>
-field_of_a_closure e = case e of
-  Expr::Field { recv, name, .. } ->
+field_of_a_closure e =
+  | e is Expr::Field { recv, name, .. } =
     | has_no_fields $ recv.as_ref () =
       Some name.span
     | _ =
       field_of_a_closure $ recv.as_ref ()
-  _ ->
+  | _ =
     None
 
 export(crate) atom : &mut Parser -> Result<Expr, ParseError>
 atom p =
   mut expr = (prefix p)?
   loop
-    case (postfix p expr)? of
-      Ok grown ->
-        expr := grown
-      Err unchanged ->
-        return Ok unchanged
+    | (postfix p expr)? is Ok grown =
+      expr := grown
+    | (postfix p expr)? is Err unchanged =
+      return Ok unchanged
 
 export(crate) binary_op : &mut Parser -> Option<BinaryOp>
 binary_op p =
@@ -97,42 +95,42 @@ binary_op p =
   Some found.0
 
 export(crate) digit_precedence : &str -> Option<u8>
-digit_precedence text = case text of
-  "0" ->
+digit_precedence text =
+  | text is "0" =
     Some 0
-  "1" ->
+  | text is "1" =
     Some 1
-  "2" ->
+  | text is "2" =
     Some 2
-  "3" ->
+  | text is "3" =
     Some 3
-  "4" ->
+  | text is "4" =
     Some 4
-  "5" ->
+  | text is "5" =
     Some 5
-  "6" ->
+  | text is "6" =
     Some 6
-  "7" ->
+  | text is "7" =
     Some 7
-  "8" ->
+  | text is "8" =
     Some 8
-  "9" ->
+  | text is "9" =
     Some 9
-  _ ->
+  | _ =
     None
 
 export(crate) operator_chains : &Parser -> &Ident -> bool
-operator_chains p spelling = case &p.peek ().kind of
-  TokenKind::UserOp next ->
+operator_chains p spelling =
+  | &p.peek ().kind is TokenKind::UserOp next =
     next == &spelling.text
-  _ ->
+  | _ =
     false
 
 export(crate) retired_composition : &Parser -> Option<ParseError>
-retired_composition p = case &p.peek ().kind of
-  TokenKind::Compose or TokenKind::ComposeBack ->
+retired_composition p =
+  | &p.peek ().kind is TokenKind::Compose or TokenKind::ComposeBack =
     Some $ ParseError::with_help Code::RetiredSpelling ("`>>>` and `<<<` are no longer operators".to_string ()) "write the composition as a lambda that applies both functions: `f >>> g` and `g <<< f` are each a lambda over `x` whose body is `g (f x)`. Row 99 wave 3 deleted both operators: a lambda says the same thing in the spelling every other function uses" (p.peek_span ())
-  _ ->
+  | _ =
     None
 
 export(crate) parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError>
@@ -308,238 +306,236 @@ prefix p =
       operand = Box::new operand,
       span,
     })
-  case p.peek ().kind.clone () of
-    TokenKind::Int text or TokenKind::Float text ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok (Expr::Num {
-        text,
-        span,
-      })
-    TokenKind::Str { parts, raw } ->
-      span = p.peek_span ()
-      p.advance ()
-      mut interpolates = false
-      for part in &parts
-        case part of
-          StrPart::Interp { .. } ->
-            interpolates := true
-          _ ->
-            ()
-      | interpolates =
-        return interpolated_string (&parts) span
 
-      | raw.starts_with "\"\"\"" =
-        mut joined = String::new ()
-        for part in &parts
-          case part of
-            StrPart::Text text ->
-              joined.push_str (text.as_str ())
-            StrPart::Interp { .. } ->
-              unreachable! \-> "checked above"
-        body = rust_string_body $ &joined
-        return Ok (Expr::StrLit {
-          value = format! \-> "\"#{body}\"",
-          span,
-        })
-      Ok (Expr::StrLit {
-        value = raw,
+  | p.peek ().kind.clone () is TokenKind::Int text or TokenKind::Float text =
+    span = p.peek_span ()
+    p.advance ()
+    Ok (Expr::Num {
+      text,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::Str { parts, raw } =
+    span = p.peek_span ()
+    p.advance ()
+    mut interpolates = false
+    for part in &parts
+      | part is StrPart::Interp { .. } =
+        interpolates := true
+      | _ =
+        ()
+    | interpolates =
+      return interpolated_string (&parts) span
+
+    | raw.starts_with "\"\"\"" =
+      mut joined = String::new ()
+      for part in &parts
+        | part is StrPart::Text text =
+          joined.push_str (text.as_str ())
+        | part is StrPart::Interp { .. } =
+          unreachable! \-> "checked above"
+      body = rust_string_body $ &joined
+      return Ok (Expr::StrLit {
+        value = format! \-> "\"#{body}\"",
         span,
       })
-    TokenKind::RawStr { text, hashes } ->
-      span = p.peek_span ()
+    Ok (Expr::StrLit {
+      value = raw,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::RawStr { text, hashes } =
+    span = p.peek_span ()
+    p.advance ()
+    pad = "#".repeat hashes
+    Ok $ Expr::RawLit {
+      text = format! \-> "r#{pad}\"#{text}\"#{pad}",
+      span,
+    }
+  | p.peek ().kind.clone () is TokenKind::ByteStr text =
+    span = p.peek_span ()
+    p.advance ()
+    body = rust_string_body $ &text
+    Ok $ Expr::RawLit {
+      text = format! \-> "b\"#{body}\"",
+      span,
+    }
+  | p.peek ().kind.clone () is TokenKind::CStr text =
+    span = p.peek_span ()
+    p.advance ()
+    body = rust_string_body $ &text
+    Ok $ Expr::RawLit {
+      text = format! \-> "c\"#{body}\"",
+      span,
+    }
+  | p.peek ().kind.clone () is TokenKind::Byte value =
+    span = p.peek_span ()
+    p.advance ()
+    Ok (Expr::RawLit {
+      text = byte_literal value,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Async) =
+    modified_block p Keyword::Async start
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Unsafe) =
+    modified_block p Keyword::Unsafe start
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Try) =
+    modified_block p Keyword::Try start
+  | p.peek ().kind.clone () is TokenKind::Char value =
+    span = p.peek_span ()
+    p.advance ()
+    Ok (Expr::Char {
+      value,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::True) =
+    span = p.peek_span ()
+    p.advance ()
+    Ok (Expr::Bool {
+      value = true,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::False) =
+    span = p.peek_span ()
+    p.advance ()
+    Ok (Expr::Bool {
+      value = false,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::At =
+    p.advance ()
+    name = (p.ident "expected a field name after `@`")?
+    span = (start, name.span.1)
+    Ok (Expr::SelfField {
+      name,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::AtAt =
+    p.advance ()
+    name = (p.ident "expected a name after `@@`")?
+    span = (start, name.span.1)
+    Ok (Expr::SelfType {
+      name,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::LBracket =
+    bracketed p
+  | p.peek ().kind.clone () is TokenKind::LParen =
+    p.advance ()
+    p.skip_layout ()
+    | p.check (&TokenKind::RParen) =
       p.advance ()
-      pad = "#".repeat hashes
-      Ok $ Expr::RawLit {
-        text = format! \-> "r#{pad}\"#{text}\"#{pad}",
-        span,
-      }
-    TokenKind::ByteStr text ->
-      span = p.peek_span ()
-      p.advance ()
-      body = rust_string_body $ &text
-      Ok $ Expr::RawLit {
-        text = format! \-> "b\"#{body}\"",
-        span,
-      }
-    TokenKind::CStr text ->
-      span = p.peek_span ()
-      p.advance ()
-      body = rust_string_body $ &text
-      Ok $ Expr::RawLit {
-        text = format! \-> "c\"#{body}\"",
-        span,
-      }
-    TokenKind::Byte value ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok (Expr::RawLit {
-        text = byte_literal value,
-        span,
-      })
-    TokenKind::Kw (Keyword::Async) ->
-      modified_block p Keyword::Async start
-    TokenKind::Kw (Keyword::Unsafe) ->
-      modified_block p Keyword::Unsafe start
-    TokenKind::Kw (Keyword::Try) ->
-      modified_block p Keyword::Try start
-    TokenKind::Char value ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok (Expr::Char {
-        value,
-        span,
-      })
-    TokenKind::Kw (Keyword::True) ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok (Expr::Bool {
-        value = true,
-        span,
-      })
-    TokenKind::Kw (Keyword::False) ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok (Expr::Bool {
-        value = false,
-        span,
-      })
-    TokenKind::At ->
-      p.advance ()
-      name = (p.ident "expected a field name after `@`")?
-      span = (start, name.span.1)
-      Ok (Expr::SelfField {
-        name,
-        span,
-      })
-    TokenKind::AtAt ->
-      p.advance ()
-      name = (p.ident "expected a name after `@@`")?
-      span = (start, name.span.1)
-      Ok (Expr::SelfType {
-        name,
-        span,
-      })
-    TokenKind::LBracket ->
-      bracketed p
-    TokenKind::LParen ->
-      p.advance ()
-      p.skip_layout ()
-      | p.check (&TokenKind::RParen) =
-        p.advance ()
-        return Ok (Expr::Unit {
-          span = (start, p.prev_span ().1),
-        })
-      full_range = p.check (&TokenKind::DotDot) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
-      | full_range =
-        dots = p.peek_span ()
-        p.advance ()
-        p.advance ()
-        everything = Expr::RawLit {
-          text = "..".to_string (),
-          span = dots,
-        }
-        return Ok (Expr::Paren {
-          inner = Box::new everything,
-          span = (start, p.prev_span ().1),
-        })
-      sectioned = (section p start)?
-      | sectioned is Some found =
-        return Ok found
-      inner = (parse_expr p 0)?
-      p.skip_layout ()
-      | p.check (&TokenKind::Comma) =
-        mut items = vec! \-> inner
-        loop
-          | !p.check (&TokenKind::Comma) =
-            break
-          p.advance ()
-          p.skip_layout ()
-          | p.check (&TokenKind::RParen) =
-            break
-          items.push (parse_expr p 0)?
-          p.skip_layout ()
-        (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
-        return Ok (Expr::Tuple {
-          items,
-          span = (start, p.prev_span ().1),
-        })
-      (p.expect (&TokenKind::RParen) "expected `)` to close the group")?
-      Ok (Expr::Paren {
-        inner = Box::new inner,
+      return Ok (Expr::Unit {
         span = (start, p.prev_span ().1),
       })
-    TokenKind::Kw (Keyword::Rust) ->
+    full_range = p.check (&TokenKind::DotDot) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
+    | full_range =
+      dots = p.peek_span ()
       p.advance ()
-      hatched = (rust_hatch p)?
-      Ok (Expr::RustHatch {
-        code = hatched.0,
+      p.advance ()
+      everything = Expr::RawLit {
+        text = "..".to_string (),
+        span = dots,
+      }
+      return Ok (Expr::Paren {
+        inner = Box::new everything,
         span = (start, p.prev_span ().1),
       })
-    TokenKind::Backslash ->
-      lambda p
-    TokenKind::Kw (Keyword::Move) ->
-      lambda p
-    TokenKind::Kw (Keyword::Do) ->
-      bind_block p start
-    TokenKind::Newline ->
-      block_expr p None start
-    TokenKind::Label name ->
-      p.advance ()
-      block_expr p (Some name) start
-    TokenKind::Ident text | text == "case" && names_the_retired_case p ->
-      Err $ retired_case p
-    TokenKind::Kw (Keyword::SelfValue) ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok $ Expr::Ident $ Ident {
-        text = "self".to_string (),
-        span,
-      }
-    TokenKind::Kw (Keyword::SelfType) ->
-      span = p.peek_span ()
-      p.advance ()
-      Ok $ Expr::Ident $ Ident {
-        text = "Self".to_string (),
-        span,
-      }
-    TokenKind::Dot ->
-      p.advance ()
-      name = (member_name p "expected a method name after `.`")?
-      span = (start, name.span.1)
-      Ok (Expr::MethodRef {
-        name,
-        span,
+    sectioned = (section p start)?
+    | sectioned is Some found =
+      return Ok found
+    inner = (parse_expr p 0)?
+    p.skip_layout ()
+    | p.check (&TokenKind::Comma) =
+      mut items = vec! \-> inner
+      loop
+        | !p.check (&TokenKind::Comma) =
+          break
+        p.advance ()
+        p.skip_layout ()
+        | p.check (&TokenKind::RParen) =
+          break
+        items.push (parse_expr p 0)?
+        p.skip_layout ()
+      (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
+      return Ok (Expr::Tuple {
+        items,
+        span = (start, p.prev_span ().1),
       })
-    TokenKind::Ident _ ->
-      macro_call p
-    _ ->
-      Err $ ParseError::r#with Code::ExpectedExpression "expected an expression" (p.peek_span ())
+    (p.expect (&TokenKind::RParen) "expected `)` to close the group")?
+    Ok (Expr::Paren {
+      inner = Box::new inner,
+      span = (start, p.prev_span ().1),
+    })
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Rust) =
+    p.advance ()
+    hatched = (rust_hatch p)?
+    Ok (Expr::RustHatch {
+      code = hatched.0,
+      span = (start, p.prev_span ().1),
+    })
+  | p.peek ().kind.clone () is TokenKind::Backslash =
+    lambda p
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Move) =
+    lambda p
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Do) =
+    bind_block p start
+  | p.peek ().kind.clone () is TokenKind::Newline =
+    block_expr p None start
+  | p.peek ().kind.clone () is TokenKind::Label name =
+    p.advance ()
+    block_expr p (Some name) start
+  | p.peek ().kind.clone () is TokenKind::Ident text && text == "case" && names_the_retired_case p =
+    Err $ retired_case p
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::SelfValue) =
+    span = p.peek_span ()
+    p.advance ()
+    Ok $ Expr::Ident $ Ident {
+      text = "self".to_string (),
+      span,
+    }
+  | p.peek ().kind.clone () is TokenKind::Kw (Keyword::SelfType) =
+    span = p.peek_span ()
+    p.advance ()
+    Ok $ Expr::Ident $ Ident {
+      text = "Self".to_string (),
+      span,
+    }
+  | p.peek ().kind.clone () is TokenKind::Dot =
+    p.advance ()
+    name = (member_name p "expected a method name after `.`")?
+    span = (start, name.span.1)
+    Ok (Expr::MethodRef {
+      name,
+      span,
+    })
+  | p.peek ().kind.clone () is TokenKind::Ident _ =
+    macro_call p
+  | _ =
+    Err $ ParseError::r#with Code::ExpectedExpression "expected an expression" (p.peek_span ())
 
 export(crate) starts_argument : &TokenKind -> bool
-starts_argument kind = case kind of
-  TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt ->
+starts_argument kind =
+  | kind is TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt =
     true
-  TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType) ->
+  | kind is TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType) =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) unary_op : &mut Parser -> Option<UnaryOp>
 unary_op p =
-  op = case p.peek ().kind of
-    TokenKind::Minus ->
+  op =
+    | p.peek ().kind is TokenKind::Minus =
       UnaryOp::Neg
-    TokenKind::Bang ->
+    | p.peek ().kind is TokenKind::Bang =
       UnaryOp::Not
-    TokenKind::Star ->
+    | p.peek ().kind is TokenKind::Star =
       UnaryOp::Deref
-    TokenKind::Amp ->
+    | p.peek ().kind is TokenKind::Amp =
       p.advance ()
       | p.eat_keyword Keyword::Mut =
         return Some UnaryOp::RefMut
       return Some UnaryOp::Ref
-    _ ->
+    | _ =
       return None
   p.advance ()
   Some op
