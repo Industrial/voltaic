@@ -23,12 +23,17 @@ export data Obligation
     field Ty,
     result Ty,
   }
+  | Arithmetic {
+    lhs Ty,
+    rhs Ty,
+    result Ty,
+  }
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Obligation
   export is_written : &self -> bool
   is_written self = case self of
-    Obligation::Unify { .. } ->
+    Obligation::Unify { .. } or Obligation::Arithmetic { .. } ->
       true
     _ ->
       false
@@ -69,6 +74,8 @@ instance Constraint
       all
     Obligation::Payload { recv, shape, field, result, .. } ->
       vec! \-> recv \-> shape \-> field \-> result
+    Obligation::Arithmetic { lhs, rhs, result, .. } ->
+      vec! \-> lhs \-> rhs \-> result
 
 test "a constraint always carries its provenance"
   c = Constraint::new (Obligation::Unify {

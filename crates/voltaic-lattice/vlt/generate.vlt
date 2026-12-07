@@ -1,6 +1,6 @@
 import crate::annotation
 import crate::constraint::Obligation
-import crate::driver::arrow_of
+import crate::driver::{arrow_of, borrowed_numeric}
 import crate::reason::Reason
 import crate::scheme::Scheme
 import crate::store::Store
@@ -958,12 +958,20 @@ binary_type op left right span store =
       right = Ty::named "bool",
     }) span Reason::GuardCondition
     return Ty::named "bool"
-  if is_arithmetic op
+  if is_arithmetic op && left.is_resolved () && right.is_resolved () && !borrowed_numeric (&left) && !borrowed_numeric (&right)
     store.require (Obligation::Unify {
       left = left.clone (),
       right,
     }) span Reason::EquationBody
     return left
+  if is_arithmetic op
+    result = store.fresh_hole ()
+    store.require (Obligation::Arithmetic {
+      lhs = left,
+      rhs = right,
+      result = result.clone (),
+    }) span Reason::EquationBody
+    return result
   store.fresh_hole ()
 
 is_comparison : BinaryOp -> bool

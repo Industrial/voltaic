@@ -398,6 +398,28 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Arithmetic on a primitive number reads a reference operand through, and a
+  payload matched through a reference is bound by reference**
+  (Industrial/voltaic#212, found by #207). Lattice's arithmetic rule unified
+  both operands of `+ - * / %` and gave the expression the left operand's type,
+  so `2.0 * x` with `x : &f64` was `&f64`, where rustc's `T op &T`,
+  `&T op T` and `&T op &T` impls give `f64`. For the primitive numbers
+  (`i8`…`i128`, `isize`, `u8`…`u128`, `usize`, `f32`, `f64`) an operand that is
+  a single reference is now read through and the result is the owned number,
+  through a new `Obligation::Arithmetic`. When either operand is still a hole
+  it waits, and if it is still a hole once nothing else moves, the old rule
+  applies, so an operand that later turns out to be `&f64` is not first forced
+  to `f64`. Any other type keeps the old rule, and two fully known operands
+  with no reference to a number are still a plain unification at generation
+  time. With that in place a constructor payload matched through a single
+  reference binds as `&T`, as match ergonomics does, which #207 had to leave a
+  hole: `area s = case pick s of Circle r -> 3.0 * r * r …` is now
+  `&Shape -> f64`, and `examples/juxtaposed.vlt`'s written `area` still agrees
+  with what is inferred. No sidecar lost information or weakened a mode (two
+  renumber a hole); the compiler's generated Rust is byte-identical
+  (`across_the_turn`). `crates/voltaic-cli/tests/run/borrowed_arithmetic.vlt`
+  runs the case and `voltaic-lattice`'s `locals.rs` pins each form.
+
 - **A type flows out of a guarded clause's pattern row and a constructor
   pattern's payload** (Industrial/voltaic#207, follow-up of #204). A guarded
   clause's row `| pair n is (m, true) = m` walked its condition but bound
