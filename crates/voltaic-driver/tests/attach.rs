@@ -74,6 +74,15 @@ fn receiver_equations_emit_what_the_instance_headers_emit() {
   );
 }
 
+/// Owner decisions Q7 and Q8 on #31: `SIDES Square = 4` for a class's
+/// constant, `type Item Square = f64` for an associated type,
+/// `const CORNERS Square : u32 = 4` for an inherent constant, and a receiver
+/// with a lifetime, `(r Reader<'a>)`.
+#[test]
+fn constants_types_and_lifetimes_emit_what_the_headers_emit() {
+  assert_eq!(rust("members_receivers.vlt"), rust("members_instances.vlt"));
+}
+
 #[test]
 fn equations_group_by_class_and_type_in_order_of_first_appearance() {
   assert_eq!(

@@ -10,10 +10,6 @@
 `#{x:>8.2}` is width, alignment and precision in Rust's own mini-language
 rather than a second one invented here.
 
-```voltaic
-{{#include ../../../examples/template.vlt}}
-```
-
 ## Literal kinds
 
 Plain, raw, and byte literals, matching Rust's set. A raw literal keeps its

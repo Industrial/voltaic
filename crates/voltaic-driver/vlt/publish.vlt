@@ -178,7 +178,9 @@ crate_root from =
   mut here = canonical.parent ()? .to_path_buf ()
   start = here.clone ()
   mut climbed = 0
-  while climbed < 8
+  loop
+    if !(climbed < 8)
+      break
     if (here.join "lib.vlt").is_file () || (here.join "main.vlt").is_file ()
       return Some here
     Some up = here.parent () else return Some start

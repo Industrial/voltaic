@@ -139,13 +139,15 @@ settle program from =
   mut unmet = Vec::new ()
   for block in attached.iter ()
     Some class_name = &block.class_name else continue
-    absent = declared.missing (&block.target) class_name
+    if block.blanket
+      continue
+    absent = declared.missing (&block.owner) class_name
     if absent.is_empty ()
       continue
     named = (absent.iter ().map (\n -> format! \-> "`#{n}`")).collect () : Vec<String>
     unmet.push (Unresolved {
       name = class_name.clone (),
-      shown = format! \-> "`#{block.target}` is missing #{(.join ", " named)}, which `#{class_name}` requires",
+      shown = format! \-> "`#{block.owner}` is missing #{(.join ", " named)}, which `#{class_name}` requires",
       span = block.span,
       code = Code::MissingMember,
       related = Vec::new (),
@@ -290,7 +292,9 @@ spine_of whole arity =
   mut cursor = whole.clone ()
   mut params = Vec::new ()
   mut taken = 0
-  while taken < arity
+  loop
+    if !(taken < arity)
+      break
     next = (arrow_parts $ &cursor)?
     params.push (voltaic_lattice::write_type $ &next.0)?
     cursor := next.1

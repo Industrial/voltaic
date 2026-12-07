@@ -1,3 +1,16 @@
+-- Plan 89's deriving templates. UNREACHABLE since plan 98 deleted them
+-- (Industrial/voltaic#31, owner decision Q9, 2026-12-07): this was
+-- `examples/template.vlt`, and it must now fail, which it does at its first
+-- `deriving template` with VLT0118.
+--
+-- Two capabilities went with the construct, and both are recorded in
+-- docs/DECLINED.md. Per-declaration forwarding (`Forward`, `Zeroed`: one
+-- impl written once and stamped onto each type naming it) has no generation-2
+-- form; the nearest is an impl per type, or a class-constraint receiver,
+-- `describe (s impl Display) = …`, when one blanket impl serves. Declaration
+-- reflection (`Fields`, `FieldNames`) has no form either; its venue is a
+-- `macro` construct.
+--
 -- A `deriving template` names an `instance` once and derives it per
 -- declaration — plan 89, `docs/83 - 89 - Derive Templates.md`.
 --

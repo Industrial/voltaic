@@ -44,7 +44,9 @@ solve_with store known =
   mut rounds = 0
   mut changed = true
   mut settle = false
-  while changed && rounds < MAX_ROUNDS
+  loop
+    if !(changed && rounds < MAX_ROUNDS)
+      break
     changed := false
     rounds += 1
     settle := settle || rounds == MAX_ROUNDS

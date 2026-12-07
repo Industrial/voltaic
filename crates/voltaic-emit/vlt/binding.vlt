@@ -96,7 +96,7 @@ break_valued e own nested = case e of
         own == Some (name.as_str ())
       None ->
         !nested
-  Expr::While { body, .. } or Expr::For { body, .. } or Expr::Loop { body, .. } ->
+  Expr::For { body, .. } or Expr::Loop { body, .. } ->
     breaks_with_value body own true
   Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } ->
     breaks_with_value body own nested
@@ -112,7 +112,9 @@ sequenced body =
   mut rows = body.clone ()
   n = rows.stmts.len ()
   mut at = 0
-  while at + 1 < n
+  loop
+    if !(at + 1 < n)
+      break
     row = &mut rows.stmts[at]
     if do_binds $ &row.expr
       value = row.expr.clone ()

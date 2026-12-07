@@ -21,6 +21,26 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   names an unpublished item of its home file is the new `VLT0135 TemplateEscape` rather
   than a copy that could silently call the caller's item of that name. `compile_dir`'s
   cache key covers the imported text. Across crates is a follow-up.
+- **Associated functions spelled the way they are called** (Industrial/voltaic#31,
+  plan 98, owner decision Q10). A member that takes no `self` is defined as
+  `Type::name args = …`, for example `Sidecar::new : Self` then
+  `Sidecar::new = Sidecar { … }`. It attaches to a class or to the inherent
+  impl by the same rule as a receiver equation (doc 96 §10.14).
+- **Receiver forms for constants, associated types and constraints**
+  (Industrial/voltaic#31, plan 98 leaves 2 and 4). `SIDES Square = 4` gives a
+  class's constant, `type Item Square = f64` an associated type, and
+  `const CORNERS Square : u32 = 4` an inherent constant. A receiver may carry
+  lifetimes and type variables, as in `(r Reader<'a>)`. `describe (s impl
+  Display) = …` is the blanket `impl<S: Display> Describe for S` (doc 96
+  §10.12).
+- **Effect variables on higher-order parameters** (Industrial/voltaic#28,
+  plan 95 leaf 5). A parameter whose type is an arrow carries a variable,
+  printed `e`, then `e2` and so on, on the parameter and in the row:
+  `map_all : (u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e`. Each call site
+  replaces it with the argument's row, including a lambda's body. This is
+  analysis-only: nothing reaches the emitter. `Judgement::read` splits a
+  sidecar line at the top-level ` ! `. Leaf 4 (`From` on join) moved to #45
+  (doc 93 §10.15).
 
 - **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
   can name its receiver's type in a parameter, `area (s Square) = s.side *
@@ -35,6 +55,27 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
+  plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
+  `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,
+  then `p = e else break`. The emitter folds such a loop back into Rust's
+  `while` and `while let`, so the generated Rust is unchanged: all 110 uses
+  were migrated, and the refreshed g2 seed regenerates every crate
+  byte-identically. The old spelling is `VLT0118`, naming the replacement.
+  `Expr::While` is gone from `voltaic-ast`. A `loop` written by hand that opens
+  this way now also emits as `while` / `while let`. 46 keywords remain
+  (doc 97 §10.52).
+
+- **`deriving template` is deleted** (Industrial/voltaic#31, plan 98, owner
+  decision Q9). Breaking change. A class-constraint receiver,
+  `describe (s impl Display) = …`, writes one blanket impl for every type
+  satisfying a constraint. Forwarding to each declaration's own fields
+  (`Field0`, `Fields`, `FieldNames`) has no replacement and is recorded in
+  `docs/DECLINED.md`: write the impl per type. An item-position `deriving` is
+  `VLT0118`, naming both. `VLT0122` is retired with the construct, and
+  `examples/template.vlt` is now `tests/unreachable/template.vlt` (doc 96
+  §10.13).
+
 - **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
   wave 3). Forward and backward composition are written as a lambda that
   applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators
@@ -43,6 +84,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   No compiler source used either operator, so the generated Rust of every crate
   is unchanged; `examples/compose.vlt` now spells its compositions as lambdas
   and prints the same output (doc 97 §10.50).
+
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
   plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
   binding's `else` tail, which lowers to the same Rust let-else. The old
@@ -175,6 +217,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   review rather than refused, because the Rust is already proven identical.
   `--simplify` (pass 2) is registered and answers that it is not built yet.
   `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`voltaic migrate` refuses composition as `manual`** (Industrial/voltaic#35,
+  after #235 deleted `>>>` and `<<<`): no lambda reproduces Voltaic 1's
+  `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
+  left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
+  generics is not counted.
 - **`voltaic migrate` respells `otherwise`, `guard` and `until`**
   (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
   `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,

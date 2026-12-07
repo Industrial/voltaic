@@ -122,7 +122,9 @@ orphan_sidecars src =
 export prune : &Path -> &Path -> ()
 prune root removed =
   mut dir = removed.to_path_buf ()
-  while dir.pop ()
+  loop
+    if !dir.pop ()
+      break
     if dir == root || !dir.starts_with root
       return ()
     if (std::fs::remove_dir $ &dir).is_err ()

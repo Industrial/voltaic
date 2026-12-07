@@ -27,7 +27,9 @@ format program source =
 export(crate) trimmed_tail : String -> String
 trimmed_tail text =
   mut text = text
-  while text.ends_with "\n\n"
+  loop
+    if !text.ends_with "\n\n"
+      break
     text.pop ()
   text
 

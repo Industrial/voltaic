@@ -237,6 +237,30 @@ fn a_retired_spelling_whose_recorded_rust_differs_is_refused() {
   );
 }
 
+/// Composition has no rewrite the gate can accept: a lambda names its own binder,
+/// and Voltaic 1's lowering named it `__vlt_1`, which is reserved. So the file is
+/// `manual`, refused with its line, and the nested generics beside it that also
+/// close with `>>>` are not counted (docs/MIGRATION.md §6.4).
+#[test]
+fn a_composition_is_manual_and_a_closing_generic_is_not() {
+  let dir = scratch("composition", &[("composition.vlt", "composition.vlt")]);
+  let out = voltaic(&["migrate", "composition.vlt"], &dir);
+  assert!(!out.status.success());
+  let shown = stdout(&out);
+  assert!(
+    shown.contains("composition.vlt:12: manual: composition"),
+    "{shown}"
+  );
+  assert!(
+    !shown.contains("composition.vlt:4:"),
+    "the generics are not composition:\n{shown}"
+  );
+  assert_eq!(
+    read(&dir.join("composition.vlt")),
+    read(&fixture("composition.vlt"))
+  );
+}
+
 /// `.sdx` is generation 1's extension (doc 91 §3.4). Migrating renames it, and
 /// until then every command that reads one says how to stop using it.
 #[test]

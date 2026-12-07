@@ -166,12 +166,16 @@ uses text name =
   n = chars.len ()
   mut found = Vec::new ()
   mut i = 0
-  while i < n
+  loop
+    if !(i < n)
+      break
     if !is_word chars[i]
       i += 1
       continue
     start = i
-    while i < n && is_word chars[i]
+    loop
+      if !(i < n && is_word chars[i])
+        break
       i += 1
     word : String = chars[start..i].iter ().collect ()
     after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
@@ -188,7 +192,9 @@ arity_at chars open =
   mut depth = 0
   mut count = 1
   mut i = open + 1
-  while i < chars.len ()
+  loop
+    if !(i < chars.len ())
+      break
     c = chars[i]
     if c == '<' || c == '(' || c == '['
       depth += 1

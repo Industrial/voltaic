@@ -1,16 +1,17 @@
 // Doc 01 §8's control flow, as doc 18 §1.1 leaves it — plan 20.
 //
-// Doc 18 deletes `cond`, `unless` and every postfix form, so what is left is
-// `if`, `while`, `until`, `for`, `loop`, `do`, `break` and `continue`. Each
-// one lowers to the Rust construct of the same name; `until` is the only
-// rewrite.
+// Doc 18 deletes `cond`, `unless` and every postfix form, and row 99 wave 2
+// deleted `until` and `while`, so what is left is `if`, `for`, `loop`, `break`
+// and `continue`. Each one lowers to the Rust construct of the same name. A
+// `loop` whose first statement leaves (`if !(c)` then `break`, or
+// `p = e else break`) is folded back into Rust's `while` and `while let`.
 //
 // Plus assignment, at the bottom: `:=` and the five compound operators, which
 // belong here because a loop that cannot rebind is the limit plan 20 §10.2
 // disclosed about *this* file.
 //
 // Checked by compiling and **running** with zero rustc output, because the
-// one thing a golden cannot catch here is an `until` parenthesised wrongly.
+// one thing a golden cannot catch here is a loop exit negated wrongly.
 
 // `if` with an indented block is a statement, and `else if` chains as Rust's
 // does — an `else` whose branch is another `if`.
@@ -94,22 +95,34 @@ fn bracketed_block(n: i32) {
     show(if n > 9 { "big" } else { "small" });
 }
 
-// Negating a compound condition needs **parentheses**. This is the case the run
-// catches and the text cannot: stop once `n` is over 5 *and* even. Row 99 wave 2
-// deleted `until`, which lowered to exactly the first line below — and the trap
-// it carried is now the author's to see rather than the compiler's to hide.
-//
-//   `while !(n > 5 && n % 2 == 0)`  runs to n = 6   — correct
-//   `while !(n > 5) && n % 2 == 0`  stops at n = 1  — the missing parentheses
-//
-// The two agree on the first iteration and part company on the second, so
-// only the printed value tells them apart.
+// Stop once `n` is over 5 *and* even. As `until`, and then as
+// `while !(n > 5 && n % 2 == 0)`, this needed a negation with **parentheses**:
+// `while !(n > 5) && n % 2 == 0` agrees on the first iteration, stops at n = 1,
+// and only the printed value told them apart. Row 99 wave 2 deleted both
+// keywords, and the `loop` states its exit as written, with nothing to negate.
 fn settle() -> i32 {
     let mut n = 0;
-    while !(n > 5 && n % 2 == 0) {
+    loop {
+        if n > 5 && n % 2 == 0 {
+            break;
+        }
         n += 1;
     }
     n
+}
+
+// A `loop` whose first statement leaves on a negated condition is Rust's
+// `while`: the emitter folds `if !(c)` and `break` into the loop's head, so the
+// golden reads `while n > 0`. `examples/draw_condition.vlt` has the other fold,
+// `p = e else break` into `while let`.
+fn countdown(start: i32) -> i32 {
+    let mut n = start;
+    let mut steps = 0;
+    while n > 0 {
+        n -= 2;
+        steps += 1;
+    }
+    steps
 }
 
 // `for x in xs` is Rust's own, restored by doc 30 §3.2 — doc 18 §3 had taken
@@ -326,6 +339,7 @@ fn main() {
     bracketed_block(20);
     bracketed_block(1);
     println!("{}", settle());
+    println!("{}", countdown(7));
     count_up();
     println!("{}", nested());
     println!("{}", first_square_over(30));

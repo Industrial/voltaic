@@ -651,10 +651,6 @@
           "named": true
         },
         {
-          "type": "derive_template",
-          "named": true
-        },
-        {
           "type": "draw_statement",
           "named": true
         },
@@ -728,10 +724,6 @@
         },
         {
           "type": "type_alias",
-          "named": true
-        },
-        {
-          "type": "while_statement",
           "named": true
         }
       ]
@@ -1890,32 +1882,6 @@
     }
   },
   {
-    "type": "derive_template",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "instance_declaration",
-            "named": true
-          }
-        ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "type_identifier",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
     "type": "deriving",
     "named": true,
     "fields": {},
@@ -2391,10 +2357,6 @@
           },
           {
             "type": "user_operator",
-            "named": true
-          },
-          {
-            "type": "while_statement",
             "named": true
           }
         ]
@@ -3193,10 +3155,6 @@
           },
           {
             "type": "user_operator",
-            "named": true
-          },
-          {
-            "type": "while_statement",
             "named": true
           }
         ]
@@ -5306,10 +5264,6 @@
           "named": true
         },
         {
-          "type": "derive_template",
-          "named": true
-        },
-        {
           "type": "equation",
           "named": true
         },
@@ -5446,10 +5400,6 @@
         },
         {
           "type": "type_alias",
-          "named": true
-        },
-        {
-          "type": "while_statement",
           "named": true
         }
       ]
@@ -5765,40 +5715,6 @@
         },
         {
           "type": "type_alias",
-          "named": true
-        },
-        {
-          "type": "while_statement",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "while_statement",
-    "named": true,
-    "fields": {
-      "condition": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "condition",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "label",
-          "named": true
-        },
-        {
-          "type": "statement_block",
           "named": true
         }
       ]
@@ -6174,10 +6090,6 @@
     "named": true
   },
   {
-    "type": "template",
-    "named": false
-  },
-  {
     "type": "test",
     "named": false
   },
@@ -6207,10 +6119,6 @@
   },
   {
     "type": "where",
-    "named": false
-  },
-  {
-    "type": "while",
     "named": false
   },
   {

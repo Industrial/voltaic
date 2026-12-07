@@ -117,7 +117,7 @@ instance Judgement
           modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
     mut ty = head.trim ().to_string ()
     mut row : Vec<String> = Vec::new ()
-    if head.split_once " ! " is Some halves
+    if top_level_split head " ! " is Some halves
       ty := halves.0.trim ().to_string ()
       effects = halves.1.split " + "
       row := (effects.map (\e -> e.trim ().to_string ())).collect ()
@@ -126,6 +126,22 @@ instance Judgement
       row,
       modes,
     }
+
+export top_level_split : &str -> &str -> Option<(String, String)>
+top_level_split text separator =
+  mut depth : i32 = 0
+  mut previous = ' '
+  for pair in text.char_indices ()
+    if pair.1 == '(' || pair.1 == '<' || pair.1 == '['
+      depth += 1
+    if pair.1 == ')' || pair.1 == ']' || pair.1 == '>' && previous != '-'
+      depth -= 1
+    previous := pair.1
+    if depth == 0
+      halves = text.split_at pair.0
+      if halves.1.strip_prefix separator is Some rest
+        return Some (halves.0.to_string (), rest.to_string ())
+  None
 
 mode_rank : &str -> u8
 mode_rank label = case label of
@@ -166,13 +182,45 @@ instance Sidecar
 
 export judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =
-  mut shown = (definition.judged outcome).to_string ()
+  mut shown = annotated (&definition.judged outcome) (&definition.row) (&definition.name)
   if !definition.row.is_empty ()
     shown.push_str (&format! \-> " ! #{definition.row}")
   if !definition.modes.is_empty ()
     every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
     shown.push_str (&format! \-> " @ #{(.join ", " (.as_slice every))}")
   shown
+
+export annotated : &Ty -> &crate::row::Row -> &str -> String
+annotated typed row owner =
+  if !row.variables ().iter ().any (\v -> v.owner == owner)
+    return typed.to_string ()
+  mut parts : Vec<String> = Vec::new ()
+  mut rest = typed.clone ()
+  mut index = 0
+  loop
+    if !rest.is_arrow ()
+      break
+    Ty::Con { args, .. } = rest.clone () else break
+    parts.push (parameter_text (&args[0]) (marked row owner index))
+    rest := args[1].clone ()
+    index += 1
+  parts.push (rest.to_string ())
+  parts.join " -> "
+
+marked : &crate::row::Row -> &str -> usize -> Option<String>
+marked row owner index =
+  for v in row.variables ()
+    if v.owner == owner && v.index == index
+      return Some $ v.name.clone ()
+  None
+
+parameter_text : &Ty -> Option<String> -> String
+parameter_text param mark =
+  if mark is Some name
+    return format! \-> "(#{param} ! #{name})"
+  if param.is_arrow ()
+    return format! \-> "(#{param})"
+  param.to_string ()
 
 export signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String>
 signature_of definition outcome =

@@ -81,7 +81,9 @@ parse_build_args args =
   mut verifiable = false
   mut refine = true
   mut i = 0
-  while i < args.len ()
+  loop
+    if !(i < args.len ())
+      break
     case args[i].as_str () of
       "-o" or "--output" ->
         path = ((args.get (i + 1)).ok_or_else (\-> "error: -o requires a path".to_string ()))?
