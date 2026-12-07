@@ -425,6 +425,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
   Lattice still infers no lifetimes, and rustc's borrow checker still decides.
 
+- **`VLT0601`: a written mode below what the body needs is an error**
+  (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
+  a parameter of type `&T`, is a pin. When the body writes through it, or calls
+  a member that needs `&mut self`, no mode assignment satisfies both. Voltaic
+  now says so and names the pin and the use, where it used to emit Rust that
+  rustc rejected as `E0594`/`E0596`. It never copies a value to make a pin
+  hold. `VLT0601` opens the `06xx` mode band. Only a `unique` demand fires it:
+  an `owned` demand comes from escape analysis, which is conservative by design
+  (plan 96 leaf 3), so it would refuse correct programs.
+
 ### Changed
 
 - **Diagnostic codes `VLT0300`–`VLT0999` are open, as doc 87 §17's named

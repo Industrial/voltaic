@@ -78,6 +78,7 @@ instance Rewrites
           shown = format! \-> "`#{named.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
           span = named.0,
           code = Code::InstanceUnresolved,
+          related = Vec::new (),
         })
     if open.iter ().any (\u -> u.code == Code::SpecialisationDiverges)
       open.retain (\u -> u.code == Code::SpecialisationDiverges)
@@ -164,6 +165,7 @@ instance Rewrites
       shown,
       span,
       code,
+      related = Vec::new (),
     })
     ()
 
@@ -379,6 +381,7 @@ specialise program store outcome published oracles =
         shown = format! \-> "specialising this call needs more than #{MAX_PAIRS} copies, which is polymorphic recursion over the class parameter",
         span = queue[pair.root].span,
         code = Code::SpecialisationDiverges,
+        related = Vec::new (),
       })
       break
     Some template = templates.iter ().find (\t -> t.name == pair.template && t.bounds.len () == pair.constructors.len ()) else continue
@@ -389,6 +392,7 @@ specialise program store outcome published oracles =
         shown,
         span = pair.span,
         code = Code::KindShape,
+        related = Vec::new (),
       })
       continue
     mut copy = copied template (chosen.as_slice ())
@@ -478,6 +482,7 @@ collisions spelled program =
         shown = format! \-> "`#{earlier.1}` at `#{earlier.2}` and `#{one.1}` at `#{one.2}` would both be copied to `#{one.0}`, and Rust takes one function of a name",
         span = one.3,
         code = Code::KindShape,
+        related = Vec::new (),
       })
     else
       if names_a_function program (&one.0)
@@ -486,6 +491,7 @@ collisions spelled program =
           shown = format! \-> "`#{one.1}` at `#{one.2}` would be copied to `#{one.0}`, which a function here is already named",
           span = one.3,
           code = Code::KindShape,
+          related = Vec::new (),
         })
   found
 
