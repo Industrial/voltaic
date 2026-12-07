@@ -7,7 +7,7 @@ constructor_path : &mut Parser -> Option<String> ! none @ p shared
 field_init : &mut Parser -> Result<FieldInit, ParseError> ! fail ParseError @ p shared
 interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned
 lambda : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
-macro_call : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
+macro_call : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through @ p shared
 method_call_syntax : &str -> Span -> ParseError @ name shared, span owned
 for_class : &[Ident] -> MethodContext @ params shared
 for_instance : Option<&str> -> &str -> MethodContext @ var shared, subject shared
@@ -16,17 +16,17 @@ opens_a_section : &TokenKind -> bool @ kind shared
 opens_an_over : &Parser -> bool @ p shared
 optional_chaining : Span -> ParseError @ span owned
 over_update : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared, start owned
-path_or_ident : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
+path_or_ident : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through @ p shared
 pipeline_section : &str -> Span -> ParseError @ name shared, span owned
 range_or_literal : &mut Parser -> String -> Span -> Pattern @ p shared, lo owned, span owned
 is_receiver : &Param -> bool @ param shared
 receiver_name : &Param -> String @ param shared
-receiver : &mut Signature -> () ! mut sig @ sig unique
+receiver : &mut Signature -> () ! mut ? + mut sig @ sig unique
 receiver_text : &str -> Option<String> ! none @ ty owned
-record_literal : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared, head owned
+record_literal : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + mut base + panic @ p shared, head owned
 section : &mut Parser -> usize -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared, start owned
 try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared
-ungrouped : &str -> String @ text shared
+ungrouped : &str -> String ! mut depth + mut i + mut top_level_arrow + mut top_level_comma @ text shared
 unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError @ name shared, block shared
 MethodContext.vars field
 MethodContext.for_class method

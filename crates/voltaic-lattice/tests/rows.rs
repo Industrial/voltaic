@@ -439,3 +439,121 @@ fn the_io_path_table_is_closed_and_keyed_on_path_text() {
   assert!(!voltaic_lattice::io_path("std::fsx::read"));
   assert!(!voltaic_lattice::io_path("std::io::Error::new"));
 }
+
+/// Issue #238: effects inside a loop, a `case`, a comprehension, a condition,
+/// a binding or a tuple reach the enclosing definition's row.
+///
+/// Before the fix each of these fell through `expr_row_with`'s `_` arm, so
+/// every one printed `pure`. `fmt_command`, which does its file IO only inside
+/// a `for`, read as having no `io`.
+#[test]
+fn effects_inside_loops_cases_and_comprehensions_reach_the_row() {
+  let rows = rows_of_fixture("inside_bodies");
+  for name in [
+    "in_for",
+    "in_while",
+    "in_loop",
+    "in_condition",
+    "in_case",
+    "in_comprehension",
+    "in_binding",
+    "in_tuple",
+  ] {
+    assert_eq!(row_in(&rows, name), "io", "`{name}` performs io");
+  }
+}
+
+/// A `break` or `continue` is caught by its loop, so it does not reach the
+/// row of the definition that holds the loop.
+#[test]
+fn a_loop_catches_its_own_break() {
+  let rows = rows_of_fixture("inside_bodies");
+  assert_eq!(row_in(&rows, "breaks_out"), "pure");
+  assert_eq!(row_in(&rows, "in_loop"), "io");
+}
+
+/// A lambda's body runs when the lambda is called, not where it is written,
+/// so its effects stay out of the enclosing row (doc 93 §10.14).
+#[test]
+fn a_lambda_body_is_not_the_enclosing_row() {
+  let rows = rows_of_fixture("inside_bodies");
+  assert_eq!(row_in(&rows, "in_lambda"), "pure");
+}
+
+/// The printed judgement of every definition in a fixture, as `voltaic sig`
+/// and the sidecar write it.
+fn judgements_of_fixture(name: &str) -> Vec<(String, String)> {
+  let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/rows")
+    .join(format!("{name}.vlt"));
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  let report = walk(&program);
+  let outcome = voltaic_lattice::solve_with(&report.store, &report.known);
+  report
+    .definitions
+    .iter()
+    .map(|d| (d.name.clone(), voltaic_lattice::judgement_of(d, &outcome)))
+    .collect()
+}
+
+/// Plan 95 leaf 5 (doc 93 §1.6, §10.15): a higher-order parameter carries an
+/// effect variable, and each call site instantiates it with the argument's row.
+#[test]
+fn a_higher_order_parameter_carries_an_effect_variable() {
+  let rows = rows_of_fixture("effect_variables");
+  assert_eq!(row_in(&rows, "map_all"), "e", "`map_all`'s row is `f`'s");
+  assert_eq!(
+    row_in(&rows, "both"),
+    "e + e2",
+    "two parameters, two variables"
+  );
+  assert_eq!(row_in(&rows, "checked"), "io + e", "its own io, plus `f`'s");
+}
+
+#[test]
+fn a_call_site_instantiates_the_variable_with_the_argument_row() {
+  let rows = rows_of_fixture("effect_variables");
+  assert_eq!(row_in(&rows, "loud_all"), "io", "`shout` prints");
+  assert_eq!(row_in(&rows, "quiet_all"), "pure", "`quiet` does not");
+  assert_eq!(
+    row_in(&rows, "lambda_all"),
+    "io",
+    "a lambda argument instantiates with its body's row"
+  );
+  assert_eq!(
+    row_in(&rows, "passes_on"),
+    "e",
+    "passing a parameter on keeps the caller's own variable"
+  );
+}
+
+/// The owner's spelling (2026-12-07, #28 Q4): a lowercase name, on the
+/// parameter's arrow and on the row.
+#[test]
+fn sig_prints_the_variable_on_the_parameter_and_the_row() {
+  let judgements = judgements_of_fixture("effect_variables");
+  let map_all = row_in(&judgements, "map_all");
+  assert!(
+    map_all.starts_with("(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e"),
+    "{map_all}"
+  );
+  let both = row_in(&judgements, "both");
+  assert!(
+    both.starts_with("(u64 -> u64 ! e) -> (u64 -> u64 ! e2) -> u64 -> u64 ! e + e2"),
+    "{both}"
+  );
+  let loud = row_in(&judgements, "loud_all");
+  assert!(loud.starts_with("Vec<u64> -> Vec<u64> ! io"), "{loud}");
+}
+
+/// A sidecar line with a variable on a parameter still splits into its type
+/// and its row at the top level, not inside the parameter's parentheses.
+#[test]
+fn a_sidecar_judgement_with_a_variable_reads_back() {
+  let read = voltaic_lattice::Judgement::read(
+    "(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! io + e @ f shared, xs owned",
+  );
+  assert_eq!(read.ty, "(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64>");
+  assert_eq!(read.row, vec!["io".to_string(), "e".to_string()]);
+}

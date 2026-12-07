@@ -5,7 +5,7 @@ new file extensions, 74 keywords down to 11, no signature lines, no `&`, no `?`,
 imports.
 
 **Most of it is mechanical.** `voltaic migrate` does the mechanical part, refuses what
-it cannot do, and proves its own work by generating byte-identical Rust. Three
+it cannot do, and proves its own work by generating byte-identical Rust. Four
 constructs have no mechanical answer and §6 is the whole list.
 
 - Normative: `docs/86 - Voltaic 2.md` (the language), `docs/87 - Voltaic 2 Surface
@@ -183,8 +183,8 @@ never inserts a clone for you.**
 | `.trim raw` (receiver last) | `raw.trim` | auto |
 | `.insert k v m` | `m.insert k v` | auto |
 | `raw \|> .trim \|> .len` | `raw.trim.len`, or a `.` chain across lines | auto |
-| `f >>> g` | `(.f.g)` | auto |
-| `f <<< g` | `(.g.f)` | auto |
+| `f >>> g` | a lambda: `\x -> g (f x)`. §6.4 | **manual** |
+| `g <<< f` | the same lambda. §6.4 | **manual** |
 | `.ok $ read path` | `read(path).ok` | auto |
 | `.insert k _ m` (a hole) | `m.insert k _` — **the hole's position moves** | review |
 | `(.name)` as a field selector | `(.name)` — unchanged, and the Voltaic 1 selector-vs-method trap is gone | auto |
@@ -289,10 +289,10 @@ voltaic sig --why peek               # why `shared` and not `unique`
 
 ---
 
-## 6. The three constructs with no mechanical answer
+## 6. The four constructs with no mechanical answer
 
-These are the `manual` class. Each is a loss recorded in the specification rather than
-discovered by the tool.
+These are the `manual` class. The first three are losses recorded in the specification
+rather than discovered by the tool; the fourth, composition, was found by the gate.
 
 ### 6.1 `do` over your own type
 
@@ -349,6 +349,26 @@ the venue.
 
 Until then: write the impl out per type with receiver equations, as in
 `fmt (m Meters) f = Display::fmt (&m.0) f`, or use a proc-macro crate.
+
+### 6.4 Composition, `>>>` and `<<<`
+
+Row 99 wave 3 deleted both operators (Industrial/voltaic#235). The replacement is a
+lambda that applies both functions, and it is the same program — but not the same
+*bytes*: Voltaic 1 lowered `f >>> g` to `|__vlt_1| g(f(__vlt_1))`, and a lambda you
+write names its own binder, so its Rust says `|x| g(f(x))`. The binder cannot be
+spelled `__vlt_1` either, because that prefix is reserved (`VLT0301`). No rewrite can
+pass the byte-identity gate, so `voltaic migrate` refuses the file and names the line:
+
+```
+# Voltaic 1
+loud = wrap >>> .to_uppercase
+
+# Voltaic 2
+loud = \s -> (wrap s).to_uppercase ()
+```
+
+A `>>>` that closes three nested generics, as in `Vec<Vec<Vec<i32>>>`, is not
+composition and is not counted.
 
 ---
 

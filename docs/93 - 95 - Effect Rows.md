@@ -435,8 +435,8 @@ mean one thing. A receiver-last surface makes this mistake easy: the receiver is
 | 1 — the alphabet and the lattice | `done` |
 | 2 — propagation | `done`, for generation 1's markers (§10.2) |
 | 3 — discharge (`else`, `.must`, `~`) | outstanding — needs row 99's surface |
-| 4 — `From` conversion on join | outstanding |
-| 5 — effect variables | outstanding |
+| 4 — `From` conversion on join | moved to Industrial/voltaic#45 by the owner, 2026-12-07 (§10.15) |
+| 5 — effect variables | `done` 2026-12-07, analysis-only (§10.15) |
 | 6 — `async` without an executor | satisfied by §10.1 already: `async` is inferred and nothing is joined |
 | 7 — corpora | `done` for `tests/rows.rs`; `VLT07xx` UI fixtures wait on row 101 |
 
@@ -559,8 +559,8 @@ wave 9's note).
 | Leaf | Decision | Where it lands |
 |---|---|---|
 | 3 — discharge | in generation 2, delivered with row 99 wave 7 | the row operations for the four forms and the choice of lowering live in `voltaic-lattice` (this row). The spelling, and deleting `try`/`catch`/`?`/`??`, are wave 7's (#32) |
-| 4 — `From` on join | with wave 7, because a join diagnostic before `.map_err` is deleted would flag correct code (`crates/voltaic-lexer/vlt/scan.vlt.sig`'s `decode : … ! fail LexError + fail String`) | Q3's policy for types the file does not declare had no written recommendation, so it goes back to the owner |
-| 5 — effect variables | analysis-only: Lattice instantiates the variable at each call site, and lowering is left to #152 and #140 | Q4's printed spelling had no written recommendation, so it goes back to the owner |
+| 4 — `From` on join | with wave 7, because a join diagnostic before `.map_err` is deleted would flag correct code (`crates/voltaic-lexer/vlt/scan.vlt.sig`'s `decode : … ! fail LexError + fail String`) | Q3's policy for types the file does not declare had no written recommendation, so it went back to the owner. **Answered 2026-12-07: deferred to #45** (§10.15) |
+| 5 — effect variables | analysis-only: Lattice instantiates the variable at each call site, and lowering is left to #152 and #140 | Q4's printed spelling had no written recommendation, so it went back to the owner. **Answered 2026-12-07: `! e`, like a type variable** (§10.15) |
 | 6 — `async` without an executor | closed as satisfied by §10.6 and §10.8: `async` is inferred across the call graph, and the emitted Rust names no executor | no implicit await. `examples/async.vlt`'s `block_on (double 21)` holds a future as a value, and `~` reifies only `fail` and `none` |
 | 7 — corpora | follows leaves 3 and 4 | a `VLT07xx` fixture for each diagnostic those leaves add |
 
@@ -598,11 +598,11 @@ The row is the gate's only input, so the gate inherits every blind spot in
 received from elsewhere**, **glob imports**, and **crates outside the table** all
 pass the gate unseen. Shadowing errs the other way, as an over-report.
 
-**One more hole, found 2026-12-07 and being fixed separately:** `expr_row_with` has
-no arm for `for`, `while`, `loop`, `case`, lambdas or comprehensions, so it drops
-the effects inside them. `io` performed only inside a loop body or a `case` arm
-reads as pure today. Until that fix lands, the fence under-reports. The fix only
-adds effects, so the gate can only get stricter. The measurement below predates it.
+**One more hole, found and closed on 2026-12-07 (§10.14, #238):** `expr_row_with`
+had no arm for `for`, `while`, `loop`, `case` or comprehensions, so `io` performed
+only inside a loop body or a `case` arm read as pure, and the fence under-reported.
+The fix only added effects, so the gate only got stricter. The measurement below
+predates it: after the fix the same command names 47 definitions, not 18.
 
 Measured on
 the compiler itself: `voltaic sig --deny io crates/voltaic-cli/vlt
@@ -651,3 +651,122 @@ every row in the corpus.
 one per `else` lowering (all three, plus both reasons for `Match`), and the empty
 cases. Acceptance criterion 3's zero-cost gate on each lowering needs emitted Rust,
 so it moves with the spelling to wave 7.
+
+### 10.14 Leaf 2 still missed half the expression forms (Industrial/voltaic#238)
+
+§4 leaf 2 promised propagation "through application, field access, blocks,
+comprehensions and `loop`", and §10.6 recorded it as done. It was not done for
+comprehensions or `loop`. `expr_row_with` ended in `_ -> Row::empty ()`, and the
+forms that fell through it were these: `for`, `while`, `loop`, `case`, guard
+ladders, comprehensions, bindings (`x = e`, and `p = e else …`), tuples, lists,
+records, array repeats, string interpolation, unary operators, user-defined
+operators, `over`, and a `break` value. The `if` arm walked its branches but not
+its condition. This is the failure §10.7 warned about, a fallback that "fails
+without saying so", and it was in the one walker. Found while triaging #153.
+
+Every one of those forms now has an arm. Three of the arms needed a decision:
+
+- **A loop catches its own `break` and `continue`.** `for`, `while` and `loop`
+  remove `diverge` from their body's row. Before the fix no sidecar held
+  `diverge`, and none does after it, so this keeps "rows only grow" true. A
+  `break` always targets a loop in the same body, so it never leaves the
+  definition.
+- **Consuming a `Result` or `Option` as a value discharges it.** A `case`
+  scrutinee, the source of a pattern condition (`if x is Some v`), and a binding's
+  value lose `fail` and `none`, as `try`, `catch` and `??` already did. Generation 1
+  has no implicit propagation, so a fallible value that is matched or bound is
+  handled there and not passed on. Without this, the first run of the fix gave
+  `fail` to functions that return a tuple (`scan_number_probe : &str ->
+  (TokenKind, usize) ! fail LexError`), which Rust cannot express. That is 13
+  false `fail`s and 194 false `none`s, and all of them are gone with this rule.
+- **A lambda's body is not the enclosing row.** It runs when the lambda is called.
+  Its effects belong to whatever calls it, which is §1.6's effect variables
+  (leaf 5). `in_lambda` in the fixture asserts `pure`.
+
+**Measured on the compiler's own sidecars:** 81 files changed (plus `infer_row.vlt.sig`, whose own source changed). Every changed line
+keeps its name, its type and its modes, and every row grew; none lost an effect.
+The added effects: `io` 70, `panic` 55, `none` 95, and `mut` 985. `voltaic sig --deny io`
+on `voltaic-cli` and `voltaic-lexer` now names 47 definitions where it named 18.
+
+Two over-reports are now visible, and both were already in the engine:
+
+- **`mut` on a local.** `mut found = …` then `found := …` gives `mut found`.
+  The `Assign` arm has always done this, but nearly every accumulator lives in a
+  loop, so these used to be hidden. A local's mutation cannot be seen by a
+  caller. Whether a row should hold it is a question for row 96's regions, and
+  this fix does not answer it.
+- **A method on a fallible receiver keeps the receiver's `none`.**
+  `(kinded_class block kinded).is_some ()` gives `none`, because the `Dot` arm
+  joins the receiver's row, and only the `PANICKING` names change it. Most of the
+  95 `none`s are this pattern. The same arm already did it outside a `case`.
+
+`crates/voltaic-lattice/tests/rows/inside_bodies.vlt` has one definition per
+form. Every one of them read `pure` on `origin/main`. Three tests in `rows.rs`
+assert `io` for each, `pure` for a loop that breaks, and `pure` for the lambda.
+
+### 10.15 Leaf 5: effect variables, analysis-only; leaf 4 moves to #45 (2026-12-07)
+
+The owner answered #28's last two questions on 2026-12-07.
+
+- **Q3: leaf 4 (`From` conversion on join) is deferred to Industrial/voltaic#45.**
+  #45 imports real signatures from rustdoc. Until then, the question "does a
+  `From` exist?" has no answer for any type the file does not declare. Row 95
+  closes without leaf 4, and acceptance criterion 4 moves with it.
+- **Q4: an effect variable prints as a lowercase name, like a type variable.**
+  The owner's example is `map : (a -> b ! e) -> [a] -> [b] ! e`.
+
+**What leaf 5 does.** A parameter whose type resolves to an arrow carries an
+effect variable. Lattice instantiates that variable at each call site with the
+argument's row. The rest of this section is how.
+
+- **Where a variable comes from.** `effect_parameters` in `raise.vlt` walks each
+  definition's judged type after one more solve, and gives each arrow-typed
+  parameter an `EffectVariable`. The variable carries its owner (the definition's
+  name), the parameter's index, and its printed name. The first is `e`, then `e2`,
+  `e3`. A parameter that is a type variable bounded by `Fn` gets no variable. That
+  form has no arrow to read, and no fixture uses it.
+- **How it reaches the row.** The fixed point puts each higher-order parameter in
+  the callee table, ahead of the definitions, with its variable as its row. A body
+  that calls or mentions `f` joins `e` through the same walker as every other
+  name, as §10.7 requires.
+- **How a call instantiates it.** At `map_all shout xs`, a variable that `map_all`
+  owns is replaced by the row of the argument at its index. A lambda argument
+  gives its body's row, which is the one place a lambda's effects enter a row
+  (§10.14 kept them out of the enclosing one). An index with no argument drops
+  its variable, and so does a bare mention of the name. A variable that belongs
+  to someone else is kept, so `passes_on g xs = map_all g xs` reads `e`: its own
+  `g`'s variable. A method call counts the receiver as index 0.
+- **How it is printed.** `annotated` in `sidecar.vlt` writes the variable on the
+  parameter's arrow, `(u64 -> u64 ! e)`. The row names it after the effects, as
+  in `! io + e`. `voltaic sig`, the sidecar, `sig --json` and the language
+  server's inlay hint all use that one function. `Judgement::read` now splits
+  ` ! ` at the top level, so a sidecar line whose parameter carries a variable
+  still reads back as one type and one row.
+
+**Analysis-only, as decided.** Nothing reaches the emitter. Rust has no way to
+be generic over "returns a `Result`" or "is `async`". Lowering a row-polymorphic
+function therefore means one specialised copy per row, which is #152's mechanism,
+and error unions are #140's. `--deny` does not deny a variable: a variable is not
+an effect until a call site gives it one.
+
+**On the compiler's own source**, two definitions carry a variable:
+
+```
+eat_while : (char -> bool ! e) -> Cursor -> Span ! none + mut self + e @ pred shared, self unique
+reply : RequestId -> Result<P, ExtractError<Request>> -> (P -> T ! e) -> Response ! e @ id owned, params shared, handle shared
+```
+
+Every caller of `eat_while` passes a pure lambda, so no `e` leaks into the
+lexer's other rows. Most of the compiler's closures go to std's iterator methods,
+which are outside the file and so outside the table, exactly as for `io` (§10.9,
+blind spot 6).
+
+`crates/voltaic-lattice/tests/rows/effect_variables.vlt` is the fixture. Four
+tests in `rows.rs` cover it:
+
+- `map_all` is `e`, `both` is `e + e2`, and `checked` is `io + e`;
+- the call sites give `io` for `shout`, `pure` for `quiet`, `io` through a
+  lambda, and `e` for a parameter passed on;
+- the printed judgements are `(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e` and
+  `(u64 -> u64 ! e) -> (u64 -> u64 ! e2) -> u64 -> u64 ! e + e2`;
+- a sidecar line reads back with its variable intact.

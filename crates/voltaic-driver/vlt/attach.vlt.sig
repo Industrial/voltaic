@@ -1,18 +1,18 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> &[Requirement] -> Vec<Attached> @ program shared, upstream owned
+attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut block + mut existing + mut head + mut param + panic @ program shared, upstream owned
 published : &[Requirement] -> Vec<Known> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> @ items shared, known shared
-member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut param @ f shared, classes shared, items shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut block + mut existing + mut head + mut param + panic @ items shared, known shared
+member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut head + mut param @ f shared, classes shared, items shared
 place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> () ! mut block + mut existing @ items shared, blocks shared, classes shared, placed shared
 receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)> ! none @ f shared
 type_parameter : &str -> String @ binder shared
-constant_of : &FnDecl -> &[Known] -> Option<Placed> ! none @ decl shared, classes shared
+constant_of : &FnDecl -> &[Known] -> Option<Placed> ! none + mut head @ decl shared, classes shared
 is_constant_name : &str -> bool @ name shared
 constant_type : &[Known] -> &str -> Option<TypeExpr> ! none @ classes shared, name shared
 requirements_of : &ClassDecl -> Known @ c shared
 attaching_class : &[Known] -> &str -> Option<String> ! none @ classes shared, member shared
 target_of : &str -> Span -> TypeApp ! mut head @ text shared, span owned
-as_member : &mut FnDecl -> usize -> () ! mut param @ decl shared, at shared
+as_member : &mut FnDecl -> usize -> () ! mut ? + mut param @ decl shared, at shared
 rename_receivers : &mut FnDecl -> &[String] -> () @ decl shared, binders shared
 rename_site : &mut Expr -> &Rename -> () ! mut id @ e shared, rename shared
 instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl @ class_name shared, target owned, span owned, member shared

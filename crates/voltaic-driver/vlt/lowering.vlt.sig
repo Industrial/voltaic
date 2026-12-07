@@ -1,20 +1,23 @@
 # voltaic 2 signature sidecar — generated, do not edit
+access : Lowering -> Option<Access> ! none @ self shared
+reference : Access -> &str @ self shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared
 has : &str -> Oracle -> bool @ word shared, self shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
-oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) @ program shared
+oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut total @ program shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared
-erase : &mut Program -> () ! mut program @ program shared
-erase_from : &mut Program -> &[String] -> () ! mut program @ program unique, kinded shared
+erase : &mut Program -> () ! none + mut program @ program shared
+erase_from : &mut Program -> &[String] -> () ! none + mut program @ program unique, kinded shared
 kinded_classes : &Program -> Vec<String> @ program shared
 kinded_class : &InstanceDecl -> &[String] -> Option<String> ! none @ block shared, kinded shared
-erased : &Item -> &[String] -> bool @ item shared, kinded shared
+erased : &Item -> &[String] -> bool ! none @ item shared, kinded shared
 relocated : &[Trivia] -> Vec<Trivia> ! none @ leading shared
 relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
-read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) @ block shared, owner shared
+read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut total @ block shared, owner shared
+access_of : &str -> &[&str] -> Span -> Result<Option<Access>, (String, Span)> ! fail (String, Span) @ form owned, modifiers owned, at owned
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)> ! fail (String, Span) @ form shared, words shared, at owned
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
 lowering_word : &str -> Option<String> ! none @ text shared
@@ -23,16 +26,19 @@ member : &InstanceDecl -> &str -> Option<&FnDecl> ! none @ block shared, name sh
 bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)> ! fail (String, Span) @ f shared, form owned
 bind_refused : &str -> String @ form shared
 is_statement_bind : &Expr -> &str -> &str -> bool @ body shared, m owned, k shared
+is_applied_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 closure_method : &Expr -> &str -> &str -> Option<Ident> ! none @ body shared, m shared, k shared
 method_ref : &Expr -> Option<Ident> ! none @ e shared
 names_local : &Expr -> &str -> bool @ e shared, name shared
-pure_shape : &FnDecl -> Result<Pure, (String, Span)> ! fail (String, Span) @ f shared
+pure_shape : &FnDecl -> Result<Pure, (String, Span)> ! fail (String, Span) + mut total @ f shared
 equation : &FnDecl -> Option<(Vec<&str>, &Expr)> ! none @ f shared
-uses : &Expr -> &str -> Option<usize> ! none @ e shared, name owned
-all_uses : &[Expr] -> &str -> Option<usize> ! none @ items shared, name shared
+uses : &Expr -> &str -> Option<usize> ! none + mut total @ e shared, name owned
+all_uses : &[Expr] -> &str -> Option<usize> ! none + mut total @ items shared, name shared
 shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 TRAITS : &[(&str, &str)]
 Lowering.0 field
+Lowering.access method
+Access.reference method
 Pure.param field
 Pure.body field
 Oracle.r#class field
