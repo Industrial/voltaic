@@ -5,14 +5,14 @@ export const LAST : &str = "__vlt_last"
 
 export(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()
 await_tail f head plan =
-  if f.clauses.len () != 1
+  | f.clauses.len () != 1 =
     return ()
   Some ret = f.sig.ret.clone () else return ()
   Some element = output_of $ &ret.text else return ()
   ClauseBody::Plain block = &mut f.clauses[0].body else return ()
   Some last = block.stmts.last () else return ()
   Expr::Do { body, span, .. } = &last.expr else return ()
-  if !plan.awaited_at (*span) head
+  | !plan.awaited_at (*span) head =
     return ()
   rows = awaited_rows body
   leading = last.leading.clone ()
@@ -20,7 +20,7 @@ await_tail f head plan =
   mut first = true
   for row in rows.stmts
     mut kept = row
-    if first
+    | first =
       kept.leading := leading.clone ()
       first := false
     block.stmts.push kept
@@ -64,7 +64,7 @@ export(crate) output_of : &str -> Option<String>
 output_of text =
   inner = ((text.trim ().strip_prefix "impl Future<").and_then (\t -> t.strip_suffix '>'))?
   pair = (inner.split_once '=')?
-  if pair.0.trim () != "Output"
+  | pair.0.trim () != "Output" =
     return None
   Some $ pair.1.trim ().to_string ()
 

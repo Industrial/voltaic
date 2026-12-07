@@ -29,10 +29,10 @@ bound name = case name of
     keep held
 
 scoped name =
-  if keep name > 3
+  | keep name > 3 =
     inner = name
     keep inner
-  else
+  | _ =
     0
 
 pair : u32 -> (u32, bool)

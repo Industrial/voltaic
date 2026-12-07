@@ -17,7 +17,7 @@ marks text =
   for numbered in text.lines ().enumerate ()
     line = numbered.0 + 1
     for indexed in numbered.1.chars ().enumerate ()
-      if !indexed.1.is_whitespace ()
+      | !indexed.1.is_whitespace () =
         found.push (Mark {
           ch = indexed.1,
           line,
@@ -29,11 +29,13 @@ agree : &[Mark] -> usize -> &[Mark] -> usize -> bool
 agree old i new j =
   mut k = 0
   loop
-    if !(k < AGREE)
+    | !(k < AGREE) =
       break
-    if i + k >= old.len () || j + k >= new.len ()
+
+    | i + k >= old.len () || j + k >= new.len () =
       return i + k >= old.len () && j + k >= new.len ()
-    if old[i + k].ch != new[j + k].ch
+
+    | old[i + k].ch != new[j + k].ch =
       return false
     k += 1
   true
@@ -42,14 +44,14 @@ resync : &[Mark] -> usize -> &[Mark] -> usize -> Option<(usize, usize)>
 resync old i new j =
   mut total = 1
   loop
-    if !(total <= 2 * WINDOW)
+    | !(total <= 2 * WINDOW) =
       break
     mut skip_old = 0
     loop
-      if !(skip_old <= total)
+      | !(skip_old <= total) =
         break
       skip_new = total - skip_old
-      if skip_old <= WINDOW && skip_new <= WINDOW && agree old (i + skip_old) new (j + skip_new)
+      | skip_old <= WINDOW && skip_new <= WINDOW && agree old (i + skip_old) new (j + skip_new) =
         return Some (skip_old, skip_new)
       skip_old += 1
     total += 1
@@ -59,10 +61,11 @@ shifted : &SourceMap -> Option<(usize, usize, usize)> -> Option<Origin>
 shifted map entry =
   aligned = entry?
   found = (map.origin aligned.0)?
-  gen_col = if aligned.2 + found.gen_col > aligned.1
-    aligned.2 + found.gen_col - aligned.1
-  else
-    1
+  gen_col =
+    | aligned.2 + found.gen_col > aligned.1 =
+      aligned.2 + found.gen_col - aligned.1
+    | _ =
+      1
   Some (Origin {
     span = found.span,
     src_line = found.src_line,
@@ -79,19 +82,20 @@ realign before after map =
   mut i = 0
   mut j = 0
   loop
-    if !(i < old.len () && j < new.len ())
+    | !(i < old.len () && j < new.len ()) =
       break
-    if old[i].ch == new[j].ch
+
+    | old[i].ch == new[j].ch =
       line = new[j].line
-      if line > first.len ()
+      | line > first.len () =
         loop
-          if !(first.len () + 1 < line)
+          | !(first.len () + 1 < line) =
             break
           first.push None
         first.push (Some (old[i].line, old[i].col, new[j].col))
       i += 1
       j += 1
-    else
+    | _ =
       case resync (&old) i (&new) j of
         Some skips ->
           i += skips.0
@@ -101,7 +105,7 @@ realign before after map =
           j += 1
   lines = after.lines ().count ()
   loop
-    if !(first.len () < lines)
+    | !(first.len () < lines) =
       break
     first.push None
   origins : Vec<Option<Origin>> = (first.into_iter ().map (\entry -> shifted (&parsed) entry)).collect ()

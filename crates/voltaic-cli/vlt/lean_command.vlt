@@ -6,7 +6,7 @@ import voltaic_lean::Model
 export(crate) lean_command : &[String] -> Result<(), String>
 lean_command args =
   parsed = (parse_lean_args args)?
-  if parsed.prelude
+  | parsed.prelude =
     print! \-> "#{voltaic_lean::PRELUDE}"
     return Ok ()
   Some path = &parsed.input else
@@ -33,7 +33,7 @@ namespace_of path =
   separators = ['_', '-']
   for part in stem.split separators
     mut chars = part.chars ()
-    if chars.next () is Some first
+    | chars.next () is Some first =
       out.extend (first.to_uppercase ())
       out.push_str (chars.as_str ())
   out
@@ -70,7 +70,7 @@ parse_lean_args args =
   mut wants_out = false
 
   for arg in args
-    if wants_out
+    | wants_out =
       out := Some $ PathBuf::from arg
       wants_out := false
       continue
@@ -87,7 +87,7 @@ parse_lean_args args =
       path ->
         input := Some $ PathBuf::from path
 
-  if wants_out
+  | wants_out =
     return Err $ String::from "error: --out needs a path"
 
   Ok (LeanArgs {

@@ -66,7 +66,7 @@ instance Store
   chain index self =
     mut walked = Vec::new ()
     for i in self.chain_indices index
-      if self.constraints.get i is Some c
+      | self.constraints.get i is Some c =
         walked.push c.provenance
     walked
 
@@ -76,10 +76,10 @@ instance Store
     mut cursor = Some index
     loop
       Some i = cursor else break
-      if self.constraints.get i is Some c
+      | self.constraints.get i is Some c =
         walked.push i
         cursor := c.provenance.derived_from
-      else
+      | _ =
         cursor := None
     walked
 

@@ -17,7 +17,7 @@ instance EffectVariable
 
 export spelled : usize -> String
 spelled rank =
-  if rank == 0
+  | rank == 0 =
     return "e".to_string ()
   format! \-> "e#{rank + 1}"
 

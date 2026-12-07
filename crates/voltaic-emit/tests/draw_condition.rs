@@ -38,7 +38,7 @@ fn body(src: &str) -> String {
 #[test]
 fn a_pattern_test_in_an_if_emits_if_let() {
   assert_eq!(
-    body("  if x is Some v\n    println! \\-> \"#{v}\"\n"),
+    body("  | x is Some v =\n    println! \\-> \"#{v}\"\n"),
     "if let Some(v) = x {\n    println!(\"{v}\");\n}"
   );
 }
@@ -47,7 +47,7 @@ fn a_pattern_test_in_an_if_emits_if_let() {
 /// which is why doc 18 §3.1 could replace `is` without touching the lowering.
 #[test]
 fn the_pattern_stays_on_the_left() {
-  let out = body("  if read p is Ok raw\n    println! \\-> \"#{raw}\"\n");
+  let out = body("  | read p is Ok raw =\n    println! \\-> \"#{raw}\"\n");
   assert!(out.starts_with("if let Ok(raw) = read(p) {"), "{out}");
 }
 
@@ -63,7 +63,7 @@ fn the_pattern_stays_on_the_left() {
 #[test]
 fn a_let_chain_is_one_flat_condition() {
   assert_eq!(
-    body("  if x is Some v && v > 2\n    println! \\-> \"#{v}\"\n"),
+    body("  | x is Some v && v > 2 =\n    println! \\-> \"#{v}\"\n"),
     "if let Some(v) = x\n    && v > 2\n{\n    println!(\"{v}\");\n}"
   );
 }
@@ -74,7 +74,7 @@ fn a_let_chain_is_one_flat_condition() {
 fn a_let_chain_takes_an_else() {
   assert_eq!(
     body(
-      "  if x is Some v && v > 2\n    println! \\-> \"#{v}\"\n  else\n    println! \\-> \"#{0}\"\n"
+      "  | x is Some v && v > 2 =\n    println! \\-> \"#{v}\"\n  | _ =\n    println! \\-> \"#{0}\"\n"
     ),
     "if let Some(v) = x\n    && v > 2\n{\n    println!(\"{v}\");\n} else {\n    println!(\"{}\", 0);\n}"
   );
@@ -85,7 +85,7 @@ fn a_let_chain_takes_an_else() {
 #[test]
 fn a_chain_may_hold_a_pattern_test_anywhere() {
   assert_eq!(
-    body("  if n > 0 && x is Some v && v > n\n    println! \\-> \"#{v}\"\n"),
+    body("  | n > 0 && x is Some v && v > n =\n    println! \\-> \"#{v}\"\n"),
     "if n > 0\n    && let Some(v) = x\n    && v > n\n{\n    println!(\"{v}\");\n}"
   );
 }
@@ -96,7 +96,7 @@ fn a_chain_may_hold_a_pattern_test_anywhere() {
 #[test]
 fn a_two_operand_chain_with_the_let_last_stays_on_one_line() {
   assert_eq!(
-    body("  if n > 0 && x is Some v\n    println! \\-> \"#{v}\"\n"),
+    body("  | n > 0 && x is Some v =\n    println! \\-> \"#{v}\"\n"),
     "if n > 0 && let Some(v) = x {\n    println!(\"{v}\");\n}"
   );
 }
@@ -120,7 +120,7 @@ fn a_loop_that_opens_with_an_else_break_binding_emits_while_let() {
 #[test]
 fn a_let_chain_becomes_a_binding_and_an_exit() {
   let out = body(
-    "  loop\n    Some v = q else break\n    if !(v > 0)\n      break\n    println! \\-> \"#{v}\"\n",
+    "  loop\n    Some v = q else break\n    | !(v > 0) =\n      break\n    println! \\-> \"#{v}\"\n",
   );
   assert!(
     out.starts_with("while let Some(v) = q {\n    if !(v > 0) {\n        break;\n    }"),
@@ -226,7 +226,7 @@ fn an_expression_arm_guard_still_works() {
 #[test]
 fn the_if_expression_takes_a_pattern_test() {
   assert_eq!(
-    body("  t = if o is Some _\n    \"yes\"\n  else\n    \"no\"\n"),
+    body("  t =\n    | o is Some _ =\n      \"yes\"\n    | _ =\n      \"no\"\n"),
     "let t = if let Some(_) = o { \"yes\" } else { \"no\" };"
   );
 }
@@ -240,12 +240,12 @@ fn the_if_expression_takes_a_pattern_test() {
 #[test]
 fn a_pattern_free_condition_is_unchanged() {
   for (vlt, want) in [
-    ("if n > 0", "if n > 0 {"),
-    ("if a && b", "if a && b {"),
-    ("if a && b || c", "if a && b || c {"),
-    ("if a || b && c", "if a || b && c {"),
+    ("| n > 0 =", "if n > 0 {"),
+    ("| a && b =", "if a && b {"),
+    ("| a && b || c =", "if a && b || c {"),
+    ("| a || b && c =", "if a || b && c {"),
     (
-      "loop\n    if !(a && b || c)\n      break",
+      "loop\n    | !(a && b || c) =\n      break",
       "while a && b || c {",
     ),
   ] {
@@ -262,9 +262,9 @@ fn a_pattern_free_condition_is_unchanged() {
 /// and must stay one. This is why the lookahead counts brackets.
 #[test]
 fn a_comprehension_in_a_condition_is_not_a_pattern_test() {
-  let out = body("  if .len ([ c | c in cs ]) > 0\n    println! \\-> \"#{1}\"\n");
+  let out = body("  | .len ([ c | c in cs ]) > 0 =\n    println! \\-> \"#{1}\"\n");
   assert!(out.starts_with("if "), "{out}");
-  assert!(!out.contains("if let"), "{out}");
+  assert!(!out.contains("if let ="), "{out}");
 }
 
 // --- the pattern form itself ----------------------------------------------
@@ -281,7 +281,7 @@ fn a_constructor_pattern_applies_by_juxtaposition() {
     ("Some (Some v)", "Some(Some(v))"),
     ("Event::Close d", "Event::Close(d)"),
   ] {
-    let out = body(&format!("  if x is {vlt}\n    println! \\-> \"one\"\n"));
+    let out = body(&format!("  | x is {vlt} =\n    println! \\-> \"one\"\n"));
     assert!(out.starts_with(&format!("if let {want} = x {{")), "{out}");
   }
 }
@@ -292,7 +292,7 @@ fn a_constructor_pattern_applies_by_juxtaposition() {
 /// resolve.
 #[test]
 fn a_nullary_constructor_emits_no_parentheses() {
-  let out = body("  if e is Close\n    println! \\-> \"#{1}\"\n");
+  let out = body("  | e is Close =\n    println! \\-> \"#{1}\"\n");
   assert!(out.starts_with("if let Close = e {"), "{out}");
 }
 

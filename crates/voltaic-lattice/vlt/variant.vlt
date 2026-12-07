@@ -24,9 +24,9 @@ export(crate) variants_of : &Program -> Vec<Variant>
 variants_of program =
   mut found = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Data d
+    | item is Item::Data d =
       for c in d.constructors.iter ()
-        if &c.fields is ConstructorFields::Tuple every
+        | &c.fields is ConstructorFields::Tuple every =
           found.push (Variant {
             name = c.name.text.clone (),
             owner = d.name.text.clone (),
@@ -34,7 +34,8 @@ variants_of program =
             fields = (every.iter ().map annotation::read).collect (),
             labels = None,
           })
-        if &c.fields is ConstructorFields::Record every
+
+        | &c.fields is ConstructorFields::Record every =
           found.push (Variant {
             name = c.name.text.clone (),
             owner = d.name.text.clone (),
@@ -44,11 +45,12 @@ variants_of program =
           })
   prelude = [("Some", "Option", "T"), ("Ok", "Result", "T"), ("Err", "Result", "E")]
   for held in prelude
-    if !declares_constructor program held.0
-      generics = if held.1 == "Option"
-        vec! \-> "T".to_string ()
-      else
-        vec! \-> "T".to_string () \-> "E".to_string ()
+    | !declares_constructor program held.0 =
+      generics =
+        | held.1 == "Option" =
+          vec! \-> "T".to_string ()
+        | _ =
+          vec! \-> "T".to_string () \-> "E".to_string ()
       found.push (Variant {
         name = held.0.to_string (),
         owner = held.1.to_string (),
@@ -61,14 +63,14 @@ variants_of program =
 export(crate) variant_of : &[Variant] -> &str -> usize -> Option<Variant>
 variant_of variants path count =
   held = (named_by variants path false)?
-  if held.fields.len () != count
+  | held.fields.len () != count =
     return None
   Some held
 
 export(crate) record_of : &[Variant] -> &str -> Option<Variant>
 record_of variants path =
   held = (named_by variants path true)?
-  if held.generics.iter ().any (\g -> g.starts_with '\'')
+  | held.generics.iter ().any (\g -> g.starts_with '\'') =
     return None
   Some held
 
@@ -76,12 +78,13 @@ named_by : &[Variant] -> &str -> bool -> Option<Variant>
 named_by variants path record =
   pieces : Vec<&str> = (path.split "::").collect ()
   named = pieces.last ().copied ()?
-  owner = if pieces.len () > 1
-    Some pieces[pieces.len () - 2]
-  else
-    None
+  owner =
+    | pieces.len () > 1 =
+      Some pieces[pieces.len () - 2]
+    | _ =
+      None
   matching : Vec<&Variant> = (variants.iter ().filter (\v -> v.name == named && v.labels.is_some () == record && owner.is_none_or (\o -> o == v.owner || o == "Self"))).collect ()
-  if matching.len () != 1
+  | matching.len () != 1 =
     return None
   Some $ matching[0].clone ()
 

@@ -11,16 +11,18 @@ emit_class out c indent =
   out.mark c.span
   pad out indent
   vis = c.visibility.rust_text ()
-  marker = if c.is_unsafe
-    "unsafe "
-  else
-    ""
+  marker =
+    | c.is_unsafe =
+      "unsafe "
+    | _ =
+      ""
   out.push_str (&format! \-> "#{vis}#{marker}trait #{(voltaic_ast::rust_word (&c.name.text))}")
-  if !c.params.is_empty ()
+  | !c.params.is_empty () =
     params : Vec<String> = (c.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
     joined = params.join ", "
     out.push_str (&format! \-> "<#{joined}>")
-  if !c.supers.is_empty ()
+
+  | !c.supers.is_empty () =
     names : Vec<&str> = (c.supers.iter ().map (\s -> s.text.as_str ())).collect ()
     joined = names.join " + "
     out.push_str (&format! \-> ": #{joined}")
@@ -71,30 +73,30 @@ export(crate) writes_derive : &DataDecl -> &str -> bool
 writes_derive d name =
   mut found = false
   for t in &d.leading
-    if t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> (n.trim_end_matches ')').trim () == name)
+    | t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> (n.trim_end_matches ')').trim () == name) =
       found := true
   found
 
 export(crate) error_derives : &DataDecl -> Vec<&str>
 error_derives d =
   mut names : Vec<&str> = Vec::new ()
-  if !writes_derive d "Debug"
+  | !writes_derive d "Debug" =
     names.push "Debug"
   for i in &d.derives
     name = i.text.as_str ()
-    if !names.contains (&name) && !writes_derive d name
+    | !names.contains (&name) && !writes_derive d name =
       names.push name
   names
 
 export(crate) computed_derives : &DataDecl -> Vec<&'static str>
 computed_derives d =
-  if d.is_union || writes_its_own_derives d
+  | d.is_union || writes_its_own_derives d =
     return Vec::new ()
   mut kept : Vec<&'static str> = ALL_DERIVES.to_vec ()
   for text in field_types d
     Some allowed = supported $ text.as_str () else return Vec::new ()
     kept.retain (\name -> allowed.contains name)
-  if d.no_copy
+  | d.no_copy =
     kept.retain (\name -> *name != "Copy")
   kept
 
@@ -133,17 +135,18 @@ as_errors d =
 
 export(crate) emit_data : &mut Sink<'_> -> &DataDecl -> usize -> ()
 emit_data out d indent =
-  if is_error_type d
+  | is_error_type d =
     emit_errors out (&as_errors d) ((error_derives d).as_slice ()) indent
     return ()
   out.mark d.span
   emit_trivia out (&d.leading) indent
   computed = computed_derives d
-  builtin : Vec<&str> = if d.derives.is_empty ()
-    computed.as_slice ().to_vec ()
-  else
-    (d.derives.iter ().map (\i -> i.text.as_str ())).collect ()
-  if !builtin.is_empty ()
+  builtin : Vec<&str> =
+    | d.derives.is_empty () =
+      computed.as_slice ().to_vec ()
+    | _ =
+      (d.derives.iter ().map (\i -> i.text.as_str ())).collect ()
+  | !builtin.is_empty () =
     joined = builtin.join ", "
     pad out indent
     out.push_str (&format! \-> "\#[derive(#{joined})]\n")
@@ -154,22 +157,24 @@ emit_data out d indent =
       true
     _ ->
       false
-  params = if d.generics.is_empty ()
-    String::new ()
-  else
-    joined = d.generics.join ", "
-    format! \-> "<#{joined}>"
-  if as_struct
+  params =
+    | d.generics.is_empty () =
+      String::new ()
+    | _ =
+      joined = d.generics.join ", "
+      format! \-> "<#{joined}>"
+  | as_struct =
     fields = d.constructors.first ().map_or (&ConstructorFields::Unit) (\c -> &c.fields)
-    if d.is_newtype
+    | d.is_newtype =
       pad out indent
       out.push_str "#[repr(transparent)]\n"
     pad out indent
     vis = d.visibility.rust_text ()
-    keyword = if d.is_union
-      "union"
-    else
-      "struct"
+    keyword =
+      | d.is_union =
+        "union"
+      | _ =
+        "struct"
     out.push_str (&format! \-> "#{vis}#{keyword} #{(voltaic_ast::rust_word (&d.name.text))}#{params}")
     shown : &[Visibility] = case d.constructors.first () of
       Some c ->
@@ -206,22 +211,24 @@ error_message raw =
   chars : Vec<char> = text.chars ().collect ()
   mut i = 0
   loop
-    if !(i < chars.len ())
+    | !(i < chars.len ()) =
       break
-    if chars[i] == '#' && chars.get (i + 1) == Some (&'{')
+
+    | chars[i] == '#' && chars.get (i + 1) == Some (&'{') =
       mut j = i + 2
       mut digits = String::new ()
       loop
-        if !(j < chars.len () && chars[j].is_ascii_digit ())
+        | !(j < chars.len () && chars[j].is_ascii_digit ()) =
           break
         digits.push chars[j]
         j += 1
-      if !digits.is_empty () && chars.get j == Some (&'}')
+      | !digits.is_empty () && chars.get j == Some (&'}') =
         template.push_str "{}"
         args.push (format! \-> "_#{digits}")
         i := j + 1
         continue
-    if chars[i] == '{' || chars[i] == '}'
+
+    | chars[i] == '{' || chars[i] == '}' =
       template.push chars[i]
     template.push chars[i]
     i += 1
@@ -233,7 +240,7 @@ emit_errors out d derives indent =
   emit_trivia out (&d.leading) indent
   out.mark d.span
   name = voltaic_ast::rust_word $ &d.name.text
-  if !derives.is_empty ()
+  | !derives.is_empty () =
     joined = derives.join ", "
     pad out indent
     out.push_str (&format! \-> "\#[derive(#{joined})]\n")
@@ -246,7 +253,7 @@ emit_errors out d derives indent =
     pad out (indent + RUST_INDENT)
     variant = voltaic_ast::rust_word $ &v.name.text
     out.push_str (&variant)
-    if !v.fields.is_empty ()
+    | !v.fields.is_empty () =
       texts : Vec<&str> = (v.fields.iter ().map (\t -> t.text.as_str ())).collect ()
       joined = texts.join ", "
       out.push_str (&format! \-> "(#{joined})")
@@ -271,7 +278,7 @@ emit_errors out d derives indent =
     binders : Vec<String> = ((0..count).map (\i -> format! \-> "_#{i}")).collect ()
     pad out (indent + RUST_INDENT * 3)
     out.push_str (&format! \-> "#{name}::#{(voltaic_ast::rust_word (&v.name.text))}")
-    if !binders.is_empty ()
+    | !binders.is_empty () =
       joined = binders.join ", "
       out.push_str (&format! \-> "(#{joined})")
     out.push_str (&format! \-> " => write!(f, \"#{built.0}\"")
@@ -288,7 +295,7 @@ emit_errors out d derives indent =
   pad out indent
   out.push_str (&format! \-> "impl std::error::Error for #{name} {}\n")
   for v in &d.variants
-    if !v.from
+    | !v.from =
       continue
     ty = &v.fields[0].text
     out.mark v.span
@@ -310,7 +317,7 @@ export(crate) unparenthesised : &str -> &str
 unparenthesised text =
   Some rest = text.strip_prefix "(" else return text
   Some inner = rest.strip_suffix ")" else return text
-  if inner.trim ().is_empty ()
+  | inner.trim ().is_empty () =
     return text
   mut depth : i32 = 0
   for ch in inner.chars ()
@@ -319,7 +326,7 @@ unparenthesised text =
         depth += 1
       ')' or '>' or ']' ->
         depth -= 1
-        if depth < 0
+        | depth < 0 =
           return text
       _ | ch == ',' && depth == 0 ->
         return text
@@ -331,10 +338,11 @@ export(crate) emit_fields : &mut Sink<'_> -> &ConstructorFields -> &[Visibility]
 emit_fields out fields visibilities indent top =
   case fields of
     ConstructorFields::Unit ->
-      closer = if top
-        ";\n"
-      else
-        ",\n"
+      closer =
+        | top =
+          ";\n"
+        | _ =
+          ",\n"
       out.push_str closer
     ConstructorFields::Tuple types ->
       texts : Vec<String> = (types.iter ().enumerate ().map (\pair ->
@@ -342,10 +350,11 @@ emit_fields out fields visibilities indent top =
         format! \-> "#{vis}#{(unparenthesised (&pair.1.text))}")).collect ()
       joined = texts.join ", "
       out.push_str (&format! \-> "(#{joined})")
-      closer = if top
-        ";\n"
-      else
-        ",\n"
+      closer =
+        | top =
+          ";\n"
+        | _ =
+          ",\n"
       out.push_str closer
     ConstructorFields::Record decls ->
       texts : Vec<String> = (decls.iter ().map (\f ->
@@ -353,7 +362,7 @@ emit_fields out fields visibilities indent top =
         format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text}")).collect ()
       joined = texts.join ", "
       documented = decls.iter ().any (\f -> !f.leading.is_empty ())
-      if !top && !documented && joined.len () <= STRUCT_VARIANT_WIDTH
+      | !top && !documented && joined.len () <= STRUCT_VARIANT_WIDTH =
         out.push_str (&format! \-> " { #{joined} },\n")
         return ()
       out.push_str " {\n"
@@ -365,10 +374,11 @@ emit_fields out fields visibilities indent top =
         out.push_str (&format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text},\n")
       out.unmark ()
       pad out indent
-      closer = if top
-        "}\n"
-      else
-        "},\n"
+      closer =
+        | top =
+          "}\n"
+        | _ =
+          "},\n"
       out.push_str closer
   ()
 
@@ -378,15 +388,15 @@ emit_instance out i indent =
   emit_trivia out (&i.leading) indent
   out.mark i.span
   pad out indent
-  if i.is_unsafe
+  | i.is_unsafe =
     out.push_str "unsafe "
   out.push_str "impl"
-  if &i.r#given is Some text
+  | &i.r#given is Some text =
     out.push_str text
-  else
+  | _ =
     out.push_str (&generics (&i.target) (&i.constraints))
   out.push ' '
-  if &i.r#class is Some named
+  | &i.r#class is Some named =
     lowered = named.rust_text ()
     out.push_str (&format! \-> "#{lowered} for ")
   out.push_str (&i.target.rust_text ())
@@ -408,7 +418,7 @@ emit_member out m indent =
       pad out indent
       params = generics.as_ref ().map_or "" String::as_str
       out.push_str (&format! \-> "type #{(voltaic_ast::rust_word (&name.text))}#{params}")
-      if value is Some ty
+      | value is Some ty =
         out.push_str (&format! \-> " = #{ty.text}")
       out.push_str ";\n"
     ClassMember::AssocConst { name, ty, value, visibility, leading } ->
@@ -418,7 +428,7 @@ emit_member out m indent =
       pad out indent
       vis = visibility.rust_text ()
       out.push_str (&format! \-> "#{vis}const #{(voltaic_ast::rust_word (&name.text))}: #{ty.text}")
-      if value is Some v
+      | value is Some v =
         out.push_str (&format! \-> " = #{emit_expr v indent}")
       out.push_str ";\n"
     ClassMember::Method f ->
@@ -428,22 +438,25 @@ emit_member out m indent =
       pad out indent
       sig = signature (&f.sig) indent
       vis = f.visibility.rust_text ()
-      const_marker = if f.sig.is_const
-        "const "
-      else
-        ""
-      async_marker = if f.sig.is_async
-        "async "
-      else
-        ""
+      const_marker =
+        | f.sig.is_const =
+          "const "
+        | _ =
+          ""
+      async_marker =
+        | f.sig.is_async =
+          "async "
+        | _ =
+          ""
       out.push_str (&format! \-> "#{vis}#{const_marker}#{async_marker}fn #{(member_word (&f.name.text))}#{sig}")
-      if f.clauses.is_empty ()
+      | f.clauses.is_empty () =
         out.push_str ";\n"
         return ()
-      if sig.contains '\n'
+
+      | sig.contains '\n' =
         out.push '\n'
         pad out indent
-      else
+      | _ =
         out.push ' '
       out.push_str "{\n"
       emit_clauses out f indent
@@ -474,7 +487,7 @@ export(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> S
 emit_record head fields rest indent =
   inner_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
-  if !names_a_constructor head && rest.is_none ()
+  | !names_a_constructor head && rest.is_none () =
     base = emit_expr (unparen head) (indent + RUST_INDENT)
     mut updated = format! \-> "{\n#{inner_pad}let mut __vlt_r = #{base};\n"
     for f in fields
@@ -483,19 +496,19 @@ emit_record head fields rest indent =
     updated.push_str (&format! \-> "#{inner_pad}__vlt_r\n#{close_pad}}")
     return updated
   head_text = emit_expr (unparen head) indent
-  if fields.is_empty () && rest.is_none ()
+  | fields.is_empty () && rest.is_none () =
     return head_text
   mut texts : Vec<String> = (fields.iter ().map (\f -> one_field f indent)).collect ()
-  if rest is Some spread
+  | rest is Some spread =
     texts.push (format! \-> "..#{(emit_expr spread indent)}")
   joined = texts.join ", "
-  if joined.len () <= STRUCT_LIT_WIDTH && !joined.contains '\n'
+  | joined.len () <= STRUCT_LIT_WIDTH && !joined.contains '\n' =
     return format! \-> "#{head_text} { #{joined} }"
   mut text = format! \-> "#{head_text} {\n"
   for f in fields
     one = one_field f (indent + RUST_INDENT)
     text.push_str (&format! \-> "#{inner_pad}#{one},\n")
-  if rest is Some spread
+  | rest is Some spread =
     text.push_str (&format! \-> "#{inner_pad}..#{(emit_expr spread (indent + RUST_INDENT))}\n")
   text.push_str (&format! \-> "#{close_pad}}")
   text

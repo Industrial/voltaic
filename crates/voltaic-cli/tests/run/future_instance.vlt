@@ -22,7 +22,7 @@ block_on fut =
   waker = Waker::noop ()
   mut cx = Context::from_waker waker
   loop
-    if boxed.as_mut ().poll (&mut cx) is Poll::Ready v
+    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
       break v
 
 both : Monad m => m<a> -> m<b> -> m<(a, b)>

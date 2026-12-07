@@ -27,9 +27,9 @@ sum_to n =
 
 pick : bool -> u32
 pick b =
-  if b
+  | b =
     1
-  else
+  | _ =
     0
 
 inline : u32 -> u32

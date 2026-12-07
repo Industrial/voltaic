@@ -7,10 +7,12 @@ halve n = Some $ n / 2
 
 dollar_pattern_test : i32 -> i32
 dollar_pattern_test n =
-  if halve (n + 1) is Some h
+  | halve (n + 1) is Some h =
     return h
-  if halve (n + 1) is Some h && halve (h + 1) is Some k
+
+  | halve (n + 1) is Some h && halve (h + 1) is Some k =
     return k
-  if Option::is_some $ halve n
+
+  | Option::is_some $ halve n =
     return 1
   0

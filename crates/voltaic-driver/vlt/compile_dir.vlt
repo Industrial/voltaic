@@ -17,7 +17,7 @@ compile_file source out store fingerprint =
     Err _ ->
       String::new ()
   key = cache_key (&format! \-> "#{text}#{imported}") fingerprint
-  if store.get (&key) is Some hit
+  | store.get (&key) is Some hit =
     cached = (write_outputs source out (&path) (&hit))?
     return Ok (Outcome {
       written = cached,
@@ -26,7 +26,7 @@ compile_file source out store fingerprint =
 
   mut program = ((voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) source
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals source (&text) (analysis.open.as_slice ())
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&text) (&path)
@@ -165,7 +165,7 @@ compile_dir_with src out reporter =
         reporter.report (&label) false
         diagnostics.extend reported
 
-  if diagnostics.is_empty ()
+  | diagnostics.is_empty () =
     Ok compiled
-  else
+  | _ =
     Err diagnostics

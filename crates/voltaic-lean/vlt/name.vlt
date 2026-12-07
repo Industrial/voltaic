@@ -1,9 +1,9 @@
 export lean_name : &str -> String
 lean_name text =
   plain = (text.strip_prefix "r#").unwrap_or text
-  if reserved plain
+  | reserved plain =
     format! \-> "«#{plain}»"
-  else
+  | _ =
     plain.to_string ()
 
 export lean_path : &str -> String
@@ -40,14 +40,14 @@ export(crate) argument : &str -> String
 argument text =
   bare = !text.contains ' '
   closed = text.starts_with '(' || text.starts_with '"' || text.starts_with '{' || text.starts_with '['
-  if bare || closed
+  | bare || closed =
     text.to_string ()
-  else
+  | _ =
     format! \-> "(#{text})"
 
 export(crate) applied : &str -> &[String] -> String
 applied head parts =
-  if parts.is_empty ()
+  | parts.is_empty () =
     return head.to_string ()
   spaced : Vec<String> = (parts.iter ().map (\part -> argument part)).collect ()
   format! \-> "(#{head} #{(.join " " spaced)})"
@@ -55,17 +55,19 @@ applied head parts =
 export(crate) unwrapped : &str -> String
 unwrapped text =
   Some inner = (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') else return text.to_string ()
-  if inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n'
+  | inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n' =
     return text.to_string ()
   mut depth : usize = 0
   for c in inner.chars ()
-    if c == '(' || c == '[' || c == '{'
+    | c == '(' || c == '[' || c == '{' =
       depth += 1
-    if c == ')' || c == ']' || c == '}'
-      if depth == 0
+
+    | c == ')' || c == ']' || c == '}' =
+      | depth == 0 =
         return text.to_string ()
       depth -= 1
-    if c == ',' && depth == 0
+
+    | c == ',' && depth == 0 =
       return text.to_string ()
   inner.to_string ()
 
@@ -77,10 +79,11 @@ enclosed_action text =
   inner = ((text.strip_prefix "(← ")? .strip_suffix ')')?
   mut depth : usize = 0
   for c in inner.chars ()
-    if c == '('
+    | c == '(' =
       depth += 1
-    if c == ')'
-      if depth == 0
+
+    | c == ')' =
+      | depth == 0 =
         return None
       depth -= 1
   Some $ inner.to_string ()

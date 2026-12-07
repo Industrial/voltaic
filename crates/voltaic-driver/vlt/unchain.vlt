@@ -25,7 +25,7 @@ export(crate) unchain_fn : &mut FnDecl -> ()
 unchain_fn f =
   returns_vec = f.sig.ret.as_ref ().is_some_and (\ret -> ret.text.trim ().starts_with "Vec<")
   for clause in f.clauses.iter_mut ()
-    if &mut clause.body is ClauseBody::Plain block
+    | &mut clause.body is ClauseBody::Plain block =
       unchain_block block returns_vec
   ()
 
@@ -47,12 +47,12 @@ unchain_block block returns_vec =
 replacement : &Stmt -> bool -> Option<Vec<Stmt>>
 replacement stmt at_tail = case &stmt.expr of
   Expr::Binding binding ->
-    if !wants_vec binding
+    | !wants_vec binding =
       return None
     chain = (chain_of $ &binding.value)?
     Some $ looped chain stmt.span (Some binding)
   other ->
-    if !at_tail
+    | !at_tail =
       return None
     chain = (chain_of other)?
     Some $ looped chain stmt.span None
@@ -70,32 +70,32 @@ wants_vec binding =
 chain_of : &Expr -> Option<Chain>
 chain_of expr =
   outer = (method_call $ bare expr)?
-  if outer.0 != "collect" || !(real outer.2).is_empty ()
+  | outer.0 != "collect" || !(real outer.2).is_empty () =
     return None
   mut stages : Vec<Stage> = Vec::new ()
   mut current = bare outer.1
   loop
     Some inner = method_call current else break
-    if inner.0 != "filter" && inner.0 != "map"
+    | inner.0 != "filter" && inner.0 != "map" =
       break
     [function] = real inner.2 else return None
     Expr::Lambda { params, body, .. } = bare function else return None
     [param] = params.as_slice () else return None
-    if param.ty.is_some () || leaves body
+    | param.ty.is_some () || leaves body =
       return None
     binder = param.name.clone ()
-    if inner.0 == "filter"
+    | inner.0 == "filter" =
       stages.push (Stage::Keep {
         binder,
         check = body.as_ref ().clone (),
       })
-    else
+    | _ =
       stages.push (Stage::Turn {
         binder,
         value = body.as_ref ().clone (),
       })
     current := bare inner.1
-  if stages.is_empty ()
+  | stages.is_empty () =
     return None
   stages.reverse ()
   Some (Chain {

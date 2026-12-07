@@ -95,7 +95,7 @@ instance Row
   discharge_fallible self =
     mut effects = BTreeSet::new ()
     for e in self.effects.iter ()
-      if !e.is_fallible ()
+      | !e.is_fallible () =
         effects.insert (e.clone ())
     Row {
       effects,
@@ -109,10 +109,11 @@ instance Row
       variables = BTreeSet::new (),
     }
     for v in self.variables.iter ()
-      if v.owner != owner
+      | v.owner != owner =
         found.variables.insert (v.clone ())
         continue
-      if arguments.get v.index is Some argument
+
+      | arguments.get v.index is Some argument =
         found := found.join argument
     found
 
@@ -122,7 +123,7 @@ instance Row
 instance Display Row
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
-    if self.is_empty ()
+    | self.is_empty () =
       return write! \-> f \-> "pure"
     shown = self.labels ()
     write! \-> f \-> "#{(.join " + " (.as_slice shown))}"

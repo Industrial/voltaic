@@ -24,7 +24,7 @@ clause_row_with clauses known =
         ()
       ClauseBody::Guarded arms ->
         for arm in arms.iter ()
-          if arm.condition.as_ref () is Some condition
+          | arm.condition.as_ref () is Some condition =
             for held in condition.sources ()
               found := found.join (&expr_row_with held known)
           found := found.join (&block_row_with (&arm.body) known)
@@ -57,7 +57,7 @@ expr_row_with e known = case e of
     mut found = Row::empty ()
     for a in args.iter ()
       found := found.join (&expr_row_with a known)
-    if IO_MACROS.contains (&name.as_str ())
+    | IO_MACROS.contains (&name.as_str ()) =
       found := found.join (&Row::single Effect::Performs)
     found
   Expr::MacroVerbatim { name, .. } | IO_MACROS.contains (&name.as_str ()) ->
@@ -67,7 +67,7 @@ expr_row_with e known = case e of
     ((expr_row_with target known).join (&expr_row_with value known)).join (&Row::single (Effect::Mutates region))
   Expr::Binary { op, lhs, rhs, .. } ->
     both = (expr_row_with lhs known).join (&expr_row_with rhs known)
-    if *op == BinaryOp::Catch || *op == BinaryOp::Coalesce
+    | *op == BinaryOp::Catch || *op == BinaryOp::Coalesce =
       return both.discharge_fallible ()
     both
   Expr::Call { callee, args, .. } ->
@@ -79,7 +79,7 @@ expr_row_with e known = case e of
     case callee.as_ref () of
       Expr::Ident name ->
         found := found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
-        if imported_io (&name.text) known
+        | imported_io (&name.text) known =
           found := found.join (&Row::single Effect::Performs)
       other ->
         found := found.join (&expr_row_with other known)
@@ -90,20 +90,20 @@ expr_row_with e known = case e of
     for a in args.iter ()
       found := found.join (&expr_row_with a known)
       passed.push (argument_row a known)
-    if PANICKING.contains (&name.text.as_str ())
+    | PANICKING.contains (&name.text.as_str ()) =
       return found.join (&Row::single Effect::Panics)
     found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
   Expr::Ident name ->
     mentioned = (called (&name.text) known).instantiated (&name.text) (&[])
-    if imported_io (&name.text) known
+    | imported_io (&name.text) known =
       return mentioned.join (&Row::single Effect::Performs)
     mentioned
   Expr::Path { text, .. } ->
-    if io_path text || imported_io text known
+    | io_path text || imported_io text known =
       return Row::single Effect::Performs
     Row::empty ()
   Expr::MethodRef { name, .. } ->
-    if PANICKING.contains (&name.text.as_str ())
+    | PANICKING.contains (&name.text.as_str ()) =
       return Row::single Effect::Panics
     called (&name.text) known
   Expr::Field { recv, .. } ->
@@ -125,17 +125,17 @@ expr_row_with e known = case e of
   Expr::Draw { value, .. } ->
     expr_row_with value known
   Expr::Return { value, .. } ->
-    if (*value).as_ref () is Some held
+    | (*value).as_ref () is Some held =
       return expr_row_with held known
     Row::empty ()
   Expr::If { condition, then_block, r#otherwise, .. } ->
     mut found = (condition_row_with condition known).join (&block_row_with then_block known)
-    if (*r#otherwise).as_ref () is Some other
+    | (*r#otherwise).as_ref () is Some other =
       found := found.join (&block_row_with other known)
     found
   Expr::Break { value, .. } ->
     mut found = Row::single Effect::Diverges
-    if (*value).as_ref () is Some held
+    | (*value).as_ref () is Some held =
       found := found.join (&expr_row_with held known)
     found
   Expr::Unary { operand, .. } ->
@@ -163,9 +163,9 @@ expr_row_with e known = case e of
   Expr::Record { fields, base, .. } ->
     mut found = Row::empty ()
     for field in fields.iter ()
-      if field.value.as_ref () is Some held
+      | field.value.as_ref () is Some held =
         found := found.join (&expr_row_with held known)
-    if (*base).as_ref () is Some held
+    | (*base).as_ref () is Some held =
       found := found.join (&expr_row_with held known)
     found
   Expr::Comprehension { element, qualifiers, .. } ->
@@ -181,20 +181,20 @@ expr_row_with e known = case e of
   Expr::Case { scrutinee, arms, .. } ->
     mut found = (expr_row_with scrutinee known).discharge_fallible ()
     for arm in arms.iter ()
-      if arm.r#guard.as_ref () is Some held
+      | arm.r#guard.as_ref () is Some held =
         found := found.join (&condition_row_with held known)
       found := found.join (&expr_row_with (&arm.body) known)
     found
   Expr::Ladder { rows, .. } ->
     mut found = Row::empty ()
     for row in rows.iter ()
-      if row.condition.as_ref () is Some held
+      | row.condition.as_ref () is Some held =
         found := found.join (&condition_row_with held known)
       found := found.join (&block_row_with (&row.body) known)
     found
   Expr::Binding held ->
     mut found = (expr_row_with (&held.value) known).discharge_fallible ()
-    if held.r#otherwise.as_ref () is Some other
+    | held.r#otherwise.as_ref () is Some other =
       found := found.join (&block_row_with other known)
     found
   Expr::For { source, body, .. } ->
@@ -249,7 +249,7 @@ do_row_with body known =
 called : &str -> &[(String, Row)] -> Row
 called name known =
   for pair in known.iter ()
-    if pair.0 == name
+    | pair.0 == name =
       return pair.1.clone ()
   Row::empty ()
 
@@ -260,14 +260,14 @@ io_path text =
 
 under : &str -> &str -> bool
 under text entry =
-  if text.strip_prefix entry is Some rest
+  | text.strip_prefix entry is Some rest =
     return rest.is_empty () || rest.starts_with "::"
   false
 
 imported_io : &str -> &[(String, Row)] -> bool
 imported_io text known =
   for pair in known.iter ()
-    if pair.0.strip_prefix "::" is Some alias && under text alias && pair.1.holds (&Effect::Performs)
+    | pair.0.strip_prefix "::" is Some alias && under text alias && pair.1.holds (&Effect::Performs) =
       return true
   false
 
@@ -278,7 +278,7 @@ io_imports program =
     Item::Import decl = item else continue
     mut leaves = Vec::new ()
     expand "" (&decl.path) (&mut leaves)
-    if decl.alias.as_ref () is Some renamed && leaves.len () == 1
+    | decl.alias.as_ref () is Some renamed && leaves.len () == 1 =
       leaves[0].0 := renamed.text.clone ()
     for named in leaves.iter ()
       for alias in io_aliases (&named.0) (&named.1)
@@ -289,7 +289,7 @@ expand : &str -> &str -> &mut Vec<(String, String)> -> ()
 expand prefix text found =
   trimmed = text.trim ()
   Some opened = trimmed.split_once '{' else
-    if leaf prefix trimmed is Some named
+    | leaf prefix trimmed is Some named =
       found.push named
     return ()
   head = joined prefix (opened.0.trim_end_matches "::")
@@ -304,32 +304,36 @@ top_level_parts text =
   mut depth : i32 = 0
   mut current = String::new ()
   for c in text.chars ()
-    if c == '{'
+    | c == '{' =
       depth += 1
-    if c == '}'
+
+    | c == '}' =
       depth -= 1
-    if c == ',' && depth == 0
+
+    | c == ',' && depth == 0 =
       parts.push (current.clone ())
       current := String::new ()
-    else
+    | _ =
       current.push c
   parts.push current
   parts
 
 leaf : &str -> &str -> Option<(String, String)>
 leaf prefix text =
-  if text.is_empty () || text == "*"
+  | text.is_empty () || text == "*" =
     return None
-  if text.split_once " as " is Some renamed
+
+  | text.split_once " as " is Some renamed =
     return Some (renamed.1.trim ().to_string (), joined prefix (renamed.0.trim ()))
-  if text == "self"
+
+  | text == "self" =
     return Some (last_segment prefix, prefix.to_string ())
   full = joined prefix text
   Some (last_segment $ &full, full)
 
 joined : &str -> &str -> String
 joined prefix text =
-  if prefix.is_empty ()
+  | prefix.is_empty () =
     return text.to_string ()
   format! \-> "#{prefix}::#{text}"
 
@@ -339,12 +343,12 @@ last_segment path = ((path.rsplit "::").next ().unwrap_or path).to_string ()
 io_aliases : &str -> &str -> Vec<String>
 io_aliases local full =
   mut found = Vec::new ()
-  if io_path full
+  | io_path full =
     found.push (local.to_string ())
     return found
   marker = format! \-> "#{full}::"
   for entry in IO_PATHS.iter ()
-    if entry.strip_prefix (marker.as_str ()) is Some rest
+    | entry.strip_prefix (marker.as_str ()) is Some rest =
       found.push (format! \-> "#{local}::#{rest}")
   found
 
@@ -366,9 +370,10 @@ root_of target = case target of
 export fail_of : &Ty -> Option<Effect>
 fail_of declared = case declared of
   Ty::Con { name, args, .. } ->
-    if name == "Result" && args.len () == 2
+    | name == "Result" && args.len () == 2 =
       return Some $ Effect::Fails $ args[1].clone ()
-    if name == "Option" && args.len () == 1
+
+    | name == "Option" && args.len () == 1 =
       return Some Effect::Absent
     None
   _ ->

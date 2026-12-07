@@ -59,7 +59,7 @@ model program namespace =
           held.reason := reason
           waiting.push held
     pending := waiting
-    if !progressed || pending.is_empty ()
+    | !progressed || pending.is_empty () =
       break
   for candidate in pending
     outcomes.push (Outcome {
@@ -84,7 +84,7 @@ assembled namespace emitted outcomes =
         out.push_str (&format! \-> "\n-- not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
       None ->
         ()
-  if outcomes.iter ().any (\o -> o.reason.is_some ())
+  | outcomes.iter ().any (\o -> o.reason.is_some ()) =
     out.push '\n'
   out
 
@@ -175,9 +175,10 @@ plain text = text.map (\held -> Definition {
 
 member_attempt : &InstanceDecl -> &Candidate -> &Scope -> Result<Definition, String>
 member_attempt decl candidate scope =
-  if decl.r#class.is_some ()
+  | decl.r#class.is_some () =
     return Err $ String::from "a member of a class instance has no model"
-  if !decl.target.args.is_empty ()
+
+  | !decl.target.args.is_empty () =
     return Err $ String::from "a member of a generic type has no model"
   at = (candidate.member.ok_or (String::from "this member has no model"))?
   case &decl.members[at] of
@@ -205,7 +206,7 @@ register scope program candidate fallible =
 
 register_function : &mut Scope -> String -> bool -> ()
 register_function scope key fallible =
-  if fallible
+  | fallible =
     scope.fallible.push (key.clone ())
   scope.functions.push key
   ()

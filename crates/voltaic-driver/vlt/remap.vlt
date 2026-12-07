@@ -39,7 +39,7 @@ code_of message = DiagnosticCode::Foreign $ .unwrap_or_else (\-> message.level.c
 
 severity_of : &RustcMessage -> voltaic_diag::Severity
 severity_of message =
-  if message.level == "warning"
+  | message.level == "warning" =
     return voltaic_diag::Severity::Warning
   voltaic_diag::Severity::Error
 
@@ -147,14 +147,14 @@ test "falls back to the level when rustc gave no code"
 
 export(crate) char_offset : &str -> usize -> usize -> Option<usize>
 char_offset source line col =
-  if line == 0 || col == 0
+  | line == 0 || col == 0 =
     return None
   mut offset = 0
   for pair in source.lines ().enumerate ()
     n = pair.0
     text = pair.1
-    if n + 1 == line
-      if text.chars ().count () < col - 1
+    | n + 1 == line =
+      | text.chars ().count () < col - 1 =
         return None
       within : usize = ((text.chars ().take (col - 1)).map char::len_utf8).sum ()
       return Some $ offset + within
@@ -205,7 +205,7 @@ test "survives an empty source"
 export(crate) narrow : Span -> &str -> usize -> usize -> Span
 narrow span source line col =
   Some offset = char_offset source line col else return span
-  if offset < span.0 || offset >= span.1
+  | offset < span.0 || offset >= span.1 =
     return span
   n = source.len ()
   width = source[offset..n].chars ().next ().map_or 1 char::len_utf8
@@ -265,7 +265,7 @@ instance RustcMessage
     bracketed = label.split_once '['
     level = bracketed.as_ref ().map_or label (\parts -> parts.0)
     code = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
-    if level != "error" && level != "warning"
+    | level != "error" && level != "warning" =
       return None
 
     Some (RustcMessage {

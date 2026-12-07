@@ -57,10 +57,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -160,10 +156,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -345,10 +337,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -519,10 +507,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "else_tail",
             "named": true
           },
@@ -679,10 +663,6 @@
           "named": true
         },
         {
-          "type": "if_statement",
-          "named": true
-        },
-        {
           "type": "import",
           "named": true
         },
@@ -692,6 +672,10 @@
         },
         {
           "type": "instance_declaration",
+          "named": true
+        },
+        {
+          "type": "ladder_statement",
           "named": true
         },
         {
@@ -774,10 +758,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -893,10 +873,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -1043,10 +1019,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -1233,10 +1205,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -1325,10 +1293,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -1431,10 +1395,6 @@
           "named": true
         },
         {
-          "type": "conditional_expression",
-          "named": true
-        },
-        {
           "type": "identifier",
           "named": true
         },
@@ -1510,21 +1470,6 @@
     }
   },
   {
-    "type": "conditional_expression",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "if_statement",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "const_declaration",
     "named": true,
     "fields": {
@@ -1588,10 +1533,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -1757,10 +1698,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -1953,10 +1890,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -2029,32 +1962,6 @@
     }
   },
   {
-    "type": "else_clause",
-    "named": true,
-    "fields": {
-      "alternative": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "statement_block",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "if_statement",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "else_tail",
     "named": true,
     "fields": {},
@@ -2080,10 +1987,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -2238,10 +2141,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "const_declaration",
             "named": true
           },
@@ -2274,15 +2173,15 @@
             "named": true
           },
           {
-            "type": "if_statement",
-            "named": true
-          },
-          {
             "type": "import",
             "named": true
           },
           {
             "type": "instance_declaration",
+            "named": true
+          },
+          {
+            "type": "ladder_statement",
             "named": true
           },
           {
@@ -2580,10 +2479,6 @@
           "named": true
         },
         {
-          "type": "conditional_expression",
-          "named": true
-        },
-        {
           "type": "identifier",
           "named": true
         },
@@ -2767,10 +2662,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -2896,10 +2787,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -3058,10 +2945,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "const_declaration",
             "named": true
           },
@@ -3094,15 +2977,15 @@
             "named": true
           },
           {
-            "type": "if_statement",
-            "named": true
-          },
-          {
             "type": "import",
             "named": true
           },
           {
             "type": "instance_declaration",
+            "named": true
+          },
+          {
+            "type": "ladder_statement",
             "named": true
           },
           {
@@ -3213,42 +3096,6 @@
       "types": [
         {
           "type": "guard",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "if_statement",
-    "named": true,
-    "fields": {
-      "condition": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "condition",
-            "named": true
-          }
-        ]
-      },
-      "consequence": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "statement_block",
-            "named": true
-          }
-        ]
-      }
-    },
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "else_clause",
           "named": true
         }
       ]
@@ -3381,6 +3228,21 @@
     }
   },
   {
+    "type": "ladder_statement",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "guard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "lambda",
     "named": true,
     "fields": {
@@ -3426,10 +3288,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -3561,10 +3419,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -3718,10 +3572,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -3925,10 +3775,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -4033,10 +3879,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -4132,10 +3974,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -4246,10 +4084,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -4517,10 +4351,6 @@
           },
           {
             "type": "comprehension",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -4805,10 +4635,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -5013,10 +4839,6 @@
             "named": true
           },
           {
-            "type": "conditional_expression",
-            "named": true
-          },
-          {
             "type": "identifier",
             "named": true
           },
@@ -5110,10 +4932,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -5229,10 +5047,6 @@
         },
         {
           "type": "comprehension",
-          "named": true
-        },
-        {
-          "type": "conditional_expression",
           "named": true
         },
         {
@@ -5539,15 +5353,15 @@
           "named": true
         },
         {
-          "type": "if_statement",
-          "named": true
-        },
-        {
           "type": "import",
           "named": true
         },
         {
           "type": "instance_declaration",
+          "named": true
+        },
+        {
+          "type": "ladder_statement",
           "named": true
         },
         {
@@ -5860,15 +5674,15 @@
           "named": true
         },
         {
-          "type": "if_statement",
-          "named": true
-        },
-        {
           "type": "import",
           "named": true
         },
         {
           "type": "instance_declaration",
+          "named": true
+        },
+        {
+          "type": "ladder_statement",
           "named": true
         },
         {
@@ -6134,10 +5948,6 @@
   {
     "type": "identifier",
     "named": true
-  },
-  {
-    "type": "if",
-    "named": false
   },
   {
     "type": "impl",

@@ -17,9 +17,9 @@ pair : u32 -> (u32, bool)
 pair n = (n, n > 2)
 
 tested n =
-  if pair n is (m, true)
+  | pair n is (m, true) =
     m
-  else
+  | _ =
     0
 
 lambda_bound name =

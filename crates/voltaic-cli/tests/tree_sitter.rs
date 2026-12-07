@@ -139,7 +139,7 @@ fn an_inconsistent_dedent_is_an_error() {
   let nested = dir.join("nested.vlt");
   std::fs::write(
     &nested,
-    "main : ()\nmain =\n  if c\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n",
+    "main : ()\nmain =\n  | c =\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n",
   )
   .expect("should write the case");
   assert!(

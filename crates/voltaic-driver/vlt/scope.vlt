@@ -5,19 +5,19 @@ import voltaic_ast::{Block, ClassMember, ClauseBody, Condition, ConditionOperand
 export(crate) bound_in : &mut Item -> Vec<(String, Span)>
 bound_in item =
   names = RefCell::new $ Vec::new ()
-  if item is Item::Test t
+  | item is Item::Test t =
     block_scopes (&t.body) (&names)
   case item of
     Item::Fn f ->
       bound_fn f (&names)
     Item::Instance block ->
       for member in block.members.iter_mut ()
-        if member is ClassMember::Method f
+        | member is ClassMember::Method f =
           bound_fn f (&names)
       ()
     Item::Class block ->
       for member in block.members.iter_mut ()
-        if member is ClassMember::Method f
+        | member is ClassMember::Method f =
           bound_fn f (&names)
       ()
     _ ->
@@ -96,7 +96,7 @@ extent body = case body.stmts.last () of
 
 row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> ()
 row_scopes row names =
-  if &row.condition is Some condition
+  | &row.condition is Some condition =
     condition_scopes condition (extent $ &row.body) names
   block_scopes (&row.body) names
   ()
@@ -104,7 +104,7 @@ row_scopes row names =
 condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> ()
 condition_scopes condition body names =
   for operand in condition.operands.iter ()
-    if operand is ConditionOperand::Pattern { pattern, source }
+    | operand is ConditionOperand::Pattern { pattern, source } =
       scoped (pattern.binders ()) (source.span ().1, body.1) names
   ()
 
@@ -130,7 +130,7 @@ bound_site e names =
       for arm in arms.iter ()
         covered = (arm.span.0, arm.body.span ().1.max arm.span.1)
         scoped (arm.pattern.binders ()) covered names
-        if &arm.r#guard is Some condition
+        | &arm.r#guard is Some condition =
           condition_scopes condition covered names
       ()
     Expr::If { condition, then_block, .. } ->
@@ -139,7 +139,7 @@ bound_site e names =
       names.borrow_mut ().push (binder.text.clone (), extent body)
     Expr::Comprehension { qualifiers, span, .. } ->
       for q in qualifiers.iter ()
-        if q is Qualifier::Draw { name, .. }
+        | q is Qualifier::Draw { name, .. } =
           names.borrow_mut ().push (name.text.clone (), *span)
       ()
     Expr::Ladder { rows, .. } ->
@@ -147,7 +147,7 @@ bound_site e names =
         row_scopes row names
       ()
     Expr::Item { item, .. } ->
-      if item.as_ref () is Item::Fn f
+      | item.as_ref () is Item::Fn f =
         clause_scopes f names
       ()
     _ ->

@@ -37,9 +37,9 @@ instance Term
     for pair in other.weights.iter ()
       running = (weights.get pair.0).copied ().unwrap_or 0
       total = running + *pair.1
-      if total == 0
+      | total == 0 =
         weights.remove pair.0
-      else
+      | _ =
         weights.insert (pair.0.clone ()) total
       ()
     Term {
@@ -49,7 +49,7 @@ instance Term
 
   export scaled : i64 -> &self -> Self
   scaled factor self =
-    if factor == 0
+    | factor == 0 =
       return Term::literal 0
     mut weights = BTreeMap::new ()
     for pair in self.weights.iter ()
@@ -69,15 +69,15 @@ instance Term
 instance Display Term
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
-    if self.is_constant ()
+    | self.is_constant () =
       return write! \-> f \-> "#{self.constant}"
     mut parts = Vec::new ()
     for pair in self.weights.iter ()
-      if *pair.1 == 1
+      | *pair.1 == 1 =
         parts.push (pair.0.clone ())
-      else
+      | _ =
         parts.push (format! \-> "#{pair.1}*#{pair.0}")
-    if self.constant != 0
+    | self.constant != 0 =
       parts.push (format! \-> "#{self.constant}")
     write! \-> f \-> "#{(.join " + " (.as_slice parts))}"
 
@@ -165,10 +165,10 @@ instance Predicate
     case self of
       Predicate::Compare { left, right, .. } ->
         for name in left.mentions ()
-          if !out.contains name
+          | !out.contains name =
             out.push (name.clone ())
         for name in right.mentions ()
-          if !out.contains name
+          | !out.contains name =
             out.push (name.clone ())
       Predicate::All every ->
         for p in every.iter ()
@@ -184,12 +184,12 @@ instance Display Predicate
     Predicate::Compare { left, op, right } ->
       write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
     Predicate::All every ->
-      if every.is_empty ()
+      | every.is_empty () =
         return write! \-> f \-> "true"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " and " (.as_slice shown))}"
     Predicate::Any every ->
-      if every.is_empty ()
+      | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " or " (.as_slice shown))}"

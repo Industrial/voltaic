@@ -32,16 +32,16 @@ trailing_message p = case &p.peek ().kind of
 
 export(crate) constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError>
 constructor_fields p =
-  if p.check (&TokenKind::LBrace)
+  | p.check (&TokenKind::LBrace) =
     p.advance ()
     mut fields = Vec::new ()
     loop
       p.skip_layout ()
-      if p.check (&TokenKind::RBrace)
+      | p.check (&TokenKind::RBrace) =
         break
       fields.push (field_decl p)?
       p.skip_layout ()
-      if !p.check (&TokenKind::Comma)
+      | !p.check (&TokenKind::Comma) =
         break
       p.advance ()
     p.skip_layout ()
@@ -50,18 +50,18 @@ constructor_fields p =
   mut types = Vec::new ()
   mut visibilities = Vec::new ()
   loop
-    if !(starts_a_field_type $ &p.peek ().kind)
+    | !(starts_a_field_type $ &p.peek ().kind) =
       break
     marked = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Export)
-    if marked
+    | marked =
       p.advance ()
       visibilities.push (visibility p)?
       types.push (capture_type p "expected a field type" TypeStop::Greedy)?
       (p.expect (&TokenKind::RParen) "expected `)` to close the field")?
-    else
+    | _ =
       visibilities.push Visibility::Private
       types.push (capture_type p "expected a field type" TypeStop::Atom)?
-  if types.is_empty ()
+  | types.is_empty () =
     return Ok (ConstructorFields::Unit, visibilities)
   Ok (ConstructorFields::Tuple types, visibilities)
 
@@ -71,7 +71,7 @@ data_decl p leading start visibility =
   is_union = p.check (&TokenKind::Kw Keyword::Union)
   p.advance ()
   no_copy = p.check (&TokenKind::Bang) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("Copy".to_string ()))
-  if no_copy
+  | no_copy =
     p.advance ()
     p.advance ()
   name = (p.ident "expected a type name after `data`")?
@@ -79,15 +79,16 @@ data_decl p leading start visibility =
   mut derives = Vec::new ()
   mut depth : usize = 0
   loop
-    if depth > 0
+    | depth > 0 =
       p.skip_separators ()
     opens_a_block = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
-    if opens_a_block
+    | opens_a_block =
       p.advance ()
       p.advance ()
       depth += 1
       continue
-    if constructors.is_empty () && starts_a_field_type (&p.peek ().kind)
+
+    | constructors.is_empty () && starts_a_field_type (&p.peek ().kind) =
       row_leading = p.peek_leading ()
       shape = (constructor_fields p)?
       constructors.push (Constructor {
@@ -99,7 +100,8 @@ data_decl p leading start visibility =
         span = (start, p.prev_span ().1),
       })
       continue
-    if p.check (&TokenKind::LBrace) && constructors.is_empty ()
+
+    | p.check (&TokenKind::LBrace) && constructors.is_empty () =
       row_leading = p.peek_leading ()
       shape = (constructor_fields p)?
       constructors.push (Constructor {
@@ -111,12 +113,14 @@ data_decl p leading start visibility =
         span = (start, p.prev_span ().1),
       })
       continue
-    if p.check (&TokenKind::Eq) || p.check (&TokenKind::Or)
+
+    | p.check (&TokenKind::Eq) || p.check (&TokenKind::Or) =
       row_leading = p.peek_leading ()
       p.advance ()
       constructors.push (constructor p row_leading)?
       continue
-    if p.check (&TokenKind::Kw Keyword::Deriving)
+
+    | p.check (&TokenKind::Kw Keyword::Deriving) =
       derives := (r#deriving p)?
       continue
     break
@@ -141,18 +145,18 @@ data_decl p leading start visibility =
 
 export(crate) r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError>
 r#deriving p =
-  if !p.check (&TokenKind::Kw Keyword::Deriving)
+  | !p.check (&TokenKind::Kw Keyword::Deriving) =
     return Ok $ Vec::new ()
   p.advance ()
   (p.expect (&TokenKind::LParen) "expected `(` after `deriving`")?
   mut traits = Vec::new ()
   loop
     p.skip_layout ()
-    if p.check (&TokenKind::RParen)
+    | p.check (&TokenKind::RParen) =
       break
     mut name = (p.ident "expected a trait name")?
     loop
-      if !p.check (&TokenKind::ColonColon)
+      | !p.check (&TokenKind::ColonColon) =
         break
       p.advance ()
       segment = (p.ident "expected a name after `::`")?
@@ -161,7 +165,7 @@ r#deriving p =
       name.span.1 := segment.span.1
     traits.push name
     p.skip_layout ()
-    if !p.check (&TokenKind::Comma)
+    | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
   (p.expect (&TokenKind::RParen) "expected `)` to close the `deriving` list")?
@@ -175,20 +179,21 @@ error_variant p =
       true
     _ ->
       false
-  read = if is_from
-    p.advance ()
-    ty = (capture_type p "expected a type after `from`" TypeStop::Greedy)?
-    (p.expect (&TokenKind::Kw Keyword::As) "expected `as` between the type and the variant's name")?
-    named = (p.ident "expected the variant's name after `as`")?
-    (named, vec! \-> ty, true)
-  else
-    named = (p.ident "expected a variant name")?
-    mut payload = Vec::new ()
-    loop
-      if !(starts_a_field_type $ &p.peek ().kind)
-        break
-      payload.push (capture_type p "expected a payload type" TypeStop::Atom)?
-    (named, payload, false)
+  read =
+    | is_from =
+      p.advance ()
+      ty = (capture_type p "expected a type after `from`" TypeStop::Greedy)?
+      (p.expect (&TokenKind::Kw Keyword::As) "expected `as` between the type and the variant's name")?
+      named = (p.ident "expected the variant's name after `as`")?
+      (named, vec! \-> ty, true)
+    | _ =
+      named = (p.ident "expected a variant name")?
+      mut payload = Vec::new ()
+      loop
+        | !(starts_a_field_type $ &p.peek ().kind) =
+          break
+        payload.push (capture_type p "expected a payload type" TypeStop::Atom)?
+      (named, payload, false)
   message = case &p.peek ().kind of
     TokenKind::Str { raw, .. } ->
       raw.clone ()
@@ -214,11 +219,11 @@ errors_decl p leading start visibility =
   mut variants = Vec::new ()
   loop
     p.skip_separators ()
-    if p.check (&TokenKind::Dedent) || p.at_eof ()
+    | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
     variants.push (error_variant p)?
   (p.expect (&TokenKind::Dedent) "expected the error variants to end")?
-  if variants.is_empty ()
+  | variants.is_empty () =
     return Err $ ParseError::r#with Code::EmptyBody "an `errors` declaration must have at least one variant" (start, p.prev_span ().1)
   Ok (ErrorsDecl {
     name,
@@ -234,7 +239,7 @@ field_decl p =
   leading = p.peek_leading ()
   marker = (visibility p)?
   name = (p.ident "expected a field name")?
-  if p.check (&TokenKind::Colon)
+  | p.check (&TokenKind::Colon) =
     p.advance ()
     ty = (capture_type p "expected a field type" TypeStop::Greedy)?
     return Ok (FieldDecl {
@@ -255,24 +260,24 @@ field_decl p =
 
 export(crate) generalise : &mut Signature -> &[Constraint] -> &[String] -> ()
 generalise sig constraints reserved =
-  if sig.r#given.is_some ()
+  | sig.r#given.is_some () =
     return ()
   mut texts : Vec<&str> = (sig.params.iter ().filter_map (\param -> param.ty.as_ref ().map (\t -> t.text.as_str ()))).collect ()
-  if &sig.ret is Some ret
+  | &sig.ret is Some ret =
     texts.push (ret.text.as_str ())
   found : Vec<String> = ((type_vars $ &texts).into_iter ().filter (\v -> !reserved.contains v)).collect ()
   sig.bounds := ((constraints.iter ().filter (\c -> !reserved.contains (&c.var.text))).map (\c -> (rust_generic $ &c.var.text, c.trait_name.text.clone ()))).collect ()
-  if found.is_empty ()
+  | found.is_empty () =
     return ()
   sig.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
   for var in &found
-    if var.starts_with '\''
+    | var.starts_with '\'' =
       continue
     subject = rust_generic var
     for param in &mut sig.params
-      if &mut param.ty is Some ty
+      | &mut param.ty is Some ty =
         ty.text := rewritten (&ty.text) var (&subject)
-    if &mut sig.ret is Some ret
+    | &mut sig.ret is Some ret =
       ret.text := rewritten (&ret.text) var (&subject)
   ()
 
@@ -289,7 +294,7 @@ generalise_data d =
         texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
   refs : Vec<&str> = (texts.iter ().map String::as_str).collect ()
   found = type_vars $ &refs
-  if found.is_empty ()
+  | found.is_empty () =
     return ()
   d.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
   for c in &mut d.constructors
@@ -307,10 +312,10 @@ generalise_data d =
 
 export(crate) newtype_shape : &DataDecl -> Result<(), ParseError>
 newtype_shape decl =
-  if !decl.is_newtype
+  | !decl.is_newtype =
     return Ok ()
   count = decl.constructors.len ()
-  if count > 1
+  | count > 1 =
     message = format! \-> "a `newtype` has exactly one constructor, and this declaration has #{count} — write `data` for a choice between constructors"
     return Err $ ParseError::r#with Code::NewtypeShape message decl.constructors[1].span
   shape : (Span, Vec<Span>) = case decl.constructors.first () of
@@ -342,7 +347,7 @@ retired_template p =
   at = p.peek_span ()
   mut depth : i32 = 0
   loop
-    if p.at_eof ()
+    | p.at_eof () =
       break
     kind = p.peek ().kind.clone ()
     p.advance ()
@@ -351,7 +356,7 @@ retired_template p =
         depth += 1
       TokenKind::Dedent ->
         depth -= 1
-        if depth <= 0
+        | depth <= 0 =
           break
       TokenKind::Newline | depth == 0 && !p.check (&TokenKind::Indent) ->
         break

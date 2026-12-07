@@ -16,9 +16,9 @@ pattern p =
       Ok $ Pattern::Wildcard span
     TokenKind::Ident _ ->
       name = (p.ident "expected a pattern")?
-      if p.check (&TokenKind::At)
+      | p.check (&TokenKind::At) =
         p.advance ()
-        if p.check (&TokenKind::DotDot)
+        | p.check (&TokenKind::DotDot) =
           p.advance ()
           return Ok (Pattern::NamedRest {
             name,
@@ -30,7 +30,8 @@ pattern p =
           inner = Box::new inner,
           span = (span.0, p.prev_span ().1),
         })
-      if p.check (&TokenKind::LBrace)
+
+      | p.check (&TokenKind::LBrace) =
         return record_pattern p name.text span.0
       Ok $ Pattern::Binding name
     TokenKind::DotDot ->
@@ -48,16 +49,17 @@ pattern p =
       Err $ ParseError::r#with voltaic_diag::Code::EllipsisRestPattern "`...` left the language with doc 18 §7 — write a rest pattern Rust's way: `..` to discard, or `rest @ ..` to bind" span
     TokenKind::LParen ->
       p.advance ()
-      if p.check (&TokenKind::RParen)
+      | p.check (&TokenKind::RParen) =
         p.advance ()
         return Ok (Pattern::Tuple {
           items = Vec::new (),
           span = (span.0, p.prev_span ().1),
         })
-      if starts_a_receiver p
+
+      | starts_a_receiver p =
         return receiver_pattern p span.0
       inner = (pattern_alt p)?
-      if p.check (&TokenKind::Comma)
+      | p.check (&TokenKind::Comma) =
         p.advance ()
         mut items = vec! \-> inner
         items.extend (pattern_series p (&TokenKind::RParen))?
@@ -110,18 +112,19 @@ names_a_type kind = case kind of
 
 export(crate) receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError>
 receiver_pattern p start =
-  binder = if p.check (&TokenKind::Kw Keyword::SelfValue)
-    at = p.peek_span ()
-    p.advance ()
-    Ident {
-      text = "self".to_string (),
-      span = at,
-    }
-  else
-    (p.ident "expected the receiver's name")?
+  binder =
+    | p.check (&TokenKind::Kw Keyword::SelfValue) =
+      at = p.peek_span ()
+      p.advance ()
+      Ident {
+        text = "self".to_string (),
+        span = at,
+      }
+    | _ =
+      (p.ident "expected the receiver's name")?
   ty = (capture_type p "expected the receiver's type" TypeStop::Greedy)?
   (p.expect (&TokenKind::RParen) "expected `)` to close the receiver pattern")?
-  if !names_its_type (&ty.text)
+  | !names_its_type (&ty.text) =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedType "a receiver pattern names its type, with its type variables and lifetimes if it has any, as in `(s Square)` or `(p Parser<'a>)`: the receiver's borrow is inferred, so a `&` type, a tuple or a function type is not a receiver" ty.span
   Ok (Pattern::Receiver {
     binder,
@@ -131,7 +134,7 @@ receiver_pattern p start =
 
 names_its_type : &str -> bool
 names_its_type text =
-  if text.strip_prefix "impl " is Some bound
+  | text.strip_prefix "impl " is Some bound =
     return names_its_type $ bound.trim ()
   Some pair = text.split_once '<' else return text.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':')
   Some inner = pair.1.strip_suffix '>' else return false
@@ -145,11 +148,11 @@ is_type_argument arg =
 export(crate) pattern_alt : &mut Parser -> Result<Pattern, ParseError>
 pattern_alt p =
   first = (pattern_app p)?
-  if !p.check (&TokenKind::Kw Keyword::Or)
+  | !p.check (&TokenKind::Kw Keyword::Or) =
     return Ok first
   mut alts = vec! \-> first
   loop
-    if !p.eat_keyword Keyword::Or
+    | !p.eat_keyword Keyword::Or =
       break
     alts.push (pattern_app p)?
   Ok $ Pattern::Or alts
@@ -158,14 +161,14 @@ export(crate) pattern_app : &mut Parser -> Result<Pattern, ParseError>
 pattern_app p =
   start = p.peek_span ().0
   Some path = constructor_path p else return pattern p
-  if p.check (&TokenKind::LBrace)
+  | p.check (&TokenKind::LBrace) =
     return record_pattern p path start
   mut args = Vec::new ()
   loop
-    if !starts_a_pattern_argument p
+    | !starts_a_pattern_argument p =
       break
     args.push (pattern p)?
-  if args.is_empty ()
+  | args.is_empty () =
     return Ok $ Pattern::Binding (Ident {
       text = path,
       span = (start, p.prev_span ().1),
@@ -181,11 +184,11 @@ pattern_series p close =
   mut items = Vec::new ()
   p.skip_layout ()
   loop
-    if !!p.check close
+    | !!p.check close =
       break
     items.push (pattern_alt p)?
     p.skip_layout ()
-    if !p.check (&TokenKind::Comma)
+    | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
     p.skip_layout ()
@@ -196,9 +199,10 @@ head_patterns p =
   mut found = Vec::new ()
   mut refined = Vec::new ()
   loop
-    if !(!p.at_eof () && !p.check (&TokenKind::Eq) && !p.check (&TokenKind::Newline))
+    | !(!p.at_eof () && !p.check (&TokenKind::Eq) && !p.check (&TokenKind::Newline)) =
       break
-    if opens_a_refinement p
+
+    | opens_a_refinement p =
       start = p.peek_span ().0
       p.advance ()
       name = (p.ident "expected the refined parameter's name")?
@@ -212,15 +216,16 @@ head_patterns p =
         span = (start, p.prev_span ().1),
       })
       found.push (Pattern::Binding name)
-    else
+    | _ =
       found.push (pattern p)?
   Ok (found, refined)
 
 opens_a_refinement : &Parser -> bool
 opens_a_refinement p =
-  if !p.check (&TokenKind::LParen)
+  | !p.check (&TokenKind::LParen) =
     return false
-  if p.peek_at 1 is Some first && &first.kind is TokenKind::Ident _
+
+  | p.peek_at 1 is Some first && &first.kind is TokenKind::Ident _ =
     return (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Where)
   false
 
@@ -228,7 +233,7 @@ export(crate) record_pattern : &mut Parser -> String -> usize -> Result<Pattern,
 record_pattern p head start =
   mut path = head
   loop
-    if !p.check (&TokenKind::ColonColon)
+    | !p.check (&TokenKind::ColonColon) =
       break
     p.advance ()
     segment = (p.ident "expected a name after `::`")?
@@ -239,24 +244,26 @@ record_pattern p head start =
   mut rest = false
   p.skip_layout ()
   loop
-    if !!p.check (&TokenKind::RBrace)
+    | !!p.check (&TokenKind::RBrace) =
       break
-    if p.check (&TokenKind::DotDot)
+
+    | p.check (&TokenKind::DotDot) =
       p.advance ()
       rest := true
       break
     name = (p.ident "expected a field name in a record pattern")?
-    bound = if p.check (&TokenKind::Eq)
-      p.advance ()
-      Some (pattern_alt p)?
-    else
-      None
+    bound =
+      | p.check (&TokenKind::Eq) =
+        p.advance ()
+        Some (pattern_alt p)?
+      | _ =
+        None
     fields.push (RecordPatternField {
       name,
       pattern = bound,
     })
     p.skip_layout ()
-    if !p.check (&TokenKind::Comma)
+    | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
     p.skip_layout ()

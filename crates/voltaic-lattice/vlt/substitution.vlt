@@ -33,12 +33,12 @@ instance Substitution
   export resolve : &Ty -> &self -> Ty
   resolve t self = case t of
     Ty::Hole v ->
-      if self.get v is Some found
-        if found == t
+      | self.get v is Some found =
+        | found == t =
           t.clone ()
-        else
+        | _ =
           self.resolve found
-      else
+      | _ =
         t.clone ()
     Ty::Con { name, args, .. } ->
       Ty::Con {

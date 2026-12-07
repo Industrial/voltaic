@@ -47,7 +47,7 @@ instance (Lexer 'a)
   run self =
     self.start_of_line ()?
     loop
-      if !!self.cur.is_eof ()
+      | !!self.cur.is_eof () =
         break
       self.step ()?
     self.finish ()?
@@ -57,25 +57,25 @@ instance (Lexer 'a)
   step self =
     ws = self.cur.eat_spaces () > 0
 
-    if self.cur.is_eof ()
+    | self.cur.is_eof () =
       return Ok ()
 
-    if self.cur.peek () == Some '\n'
+    | self.cur.peek () == Some '\n' =
       trailing_continues = self.toks.last ().is_some_and (\t -> t.kind.continues_line ())
       self.cur.bump ()
       self.at_line_start := true
-      if trailing_continues || self.next_line_continues ()
+      | trailing_continues || self.next_line_continues () =
         self.cur.eat_spaces ()
         return Ok ()
       self.end_of_line ()
       self.start_of_line ()?
       return Ok ()
 
-    if self.cur.peek () == Some '\r'
+    | self.cur.peek () == Some '\r' =
       self.cur.bump ()
       return Ok ()
 
-    if self.scan_dashes ()? || self.scan_hash ()?
+    | self.scan_dashes ()? || self.scan_hash ()? =
       return Ok ()
 
     start = self.cur.pos ()
@@ -85,10 +85,10 @@ instance (Lexer 'a)
     self.track_delims (&kind) start
     self.push kind (start, self.cur.pos ()) ws
 
-    if opens_a_macro_body
+    | opens_a_macro_body =
       return self.scan_macro_body ()
 
-    if opens_a_rust_block
+    | opens_a_rust_block =
       base = *self.indents.last ().expect "the base level is never popped"
       body_start = self.cur.pos ()
       case scan_rust_block (&mut self.cur) base of
@@ -111,7 +111,7 @@ instance (Lexer 'a)
         Some '['
       _ ->
         None
-    if opener is Some open
+    | opener is Some open =
       at = self.cur.pos ()
       (scan_token_tree $ &mut self.cur)?
       end = self.cur.pos ()
@@ -126,13 +126,13 @@ instance (Lexer 'a)
     self.cur.reset_to mark
     base = *self.indents.last ().expect "the base level is never popped"
     body_start = self.cur.pos ()
-    if scan_rust_block (&mut self.cur) base is Some code
+    | scan_rust_block (&mut self.cur) base is Some code =
       self.push (TokenKind::MacroBody {
         open = '{',
         code,
         indented = true,
       }) (body_start, self.cur.pos ()) true
-    else
+    | _ =
       self.cur.reset_to body_start
     Ok ()
 
@@ -140,30 +140,34 @@ instance (Lexer 'a)
   scan_token self =
     ch = self.cur.peek ().expect "step checked for eof"
 
-    if ch == '"'
+    | ch == '"' =
       return scan_string $ &mut self.cur
-    if ch == '\''
+
+    | ch == '\'' =
       return scan_quote $ &mut self.cur
-    if ch.is_ascii_digit ()
+
+    | ch.is_ascii_digit () =
       return scan_number $ &mut self.cur
 
-    if ch == 'r' && self.cur.peek_at 1 == Some '#'
-      if (self.cur.peek_at 2).is_some_and is_ident_start
+    | ch == 'r' && self.cur.peek_at 1 == Some '#' =
+      | (self.cur.peek_at 2).is_some_and is_ident_start =
         return scan_raw_ident $ &mut self.cur
       return scan_raw_string $ &mut self.cur
-    if ch == 'r' && self.cur.peek_at 1 == Some '"'
+
+    | ch == 'r' && self.cur.peek_at 1 == Some '"' =
       return scan_raw_string $ &mut self.cur
     byte_prefix = case self.cur.peek_at 1 of
       Some '"' or Some '\'' ->
         true
       _ ->
         false
-    if ch == 'b' && byte_prefix
+    | ch == 'b' && byte_prefix =
       return scan_byte $ &mut self.cur
-    if ch == 'c' && self.cur.peek_at 1 == Some '"'
+
+    | ch == 'c' && self.cur.peek_at 1 == Some '"' =
       return scan_cstring $ &mut self.cur
 
-    if is_ident_start ch
+    | is_ident_start ch =
       span = self.cur.eat_while is_ident_continue
       text = self.cur.slice span
       word = case Keyword::from_text text of
@@ -190,21 +194,22 @@ instance (Lexer 'a)
 
   scan_hash : &mut self -> Result<bool, LexError>
   scan_hash self =
-    if self.cur.peek () != Some '#'
+    | self.cur.peek () != Some '#' =
       return Ok false
     start = self.cur.pos ()
 
-    if self.cur.starts_with "\#[" || self.cur.starts_with "\#!["
+    | self.cur.starts_with "\#[" || self.cur.starts_with "\#![" =
       inner = self.cur.starts_with "\#!["
-      opener = if inner
-        "\#!["
-      else
-        "\#["
+      opener =
+        | inner =
+          "\#!["
+        | _ =
+          "\#["
       self.cur.eat opener
       body_start = self.cur.pos ()
       mut depth : i32 = 1
       loop
-        if !(depth > 0)
+        | !(depth > 0) =
           break
         ch = case self.cur.bump () of
           Some c ->
@@ -224,10 +229,11 @@ instance (Lexer 'a)
           _ ->
             ()
       text = (self.cur.slice (body_start, self.cur.pos () - 1)).to_string ()
-      marker = if inner
-        TriviaKind::InnerAttribute
-      else
-        TriviaKind::Attribute
+      marker =
+        | inner =
+          TriviaKind::InnerAttribute
+        | _ =
+          TriviaKind::Attribute
       self.pending.push (Trivia::comment marker text (start, self.cur.pos ()))
       return Ok true
 
@@ -237,22 +243,25 @@ instance (Lexer 'a)
   scan_dashes self =
     start = self.cur.pos ()
 
-    if self.cur.starts_with "{-"
+    | self.cur.starts_with "{-" =
       self.cur.eat "{-"
       body_start = self.cur.pos ()
       mut depth : i32 = 1
       loop
-        if !(depth > 0)
+        | !(depth > 0) =
           break
-        if self.cur.starts_with "{-"
+
+        | self.cur.starts_with "{-" =
           self.cur.eat "{-"
           depth += 1
           continue
-        if self.cur.starts_with "-}"
+
+        | self.cur.starts_with "-}" =
           self.cur.eat "-}"
           depth -= 1
           continue
-        if self.cur.bump ().is_none ()
+
+        | self.cur.bump ().is_none () =
           return Err (LexError {
             code = Code::UnterminatedFence,
             help = Some $ "close it with `-}`".to_string (),
@@ -278,9 +287,9 @@ instance (Lexer 'a)
     text = trim_comment $ self.cur.slice body
     trivium = Trivia::comment kind text (start, self.cur.pos ())
 
-    if !self.at_line_start && self.toks.last ().is_some_and (\t -> !t.kind.is_structural ())
+    | !self.at_line_start && self.toks.last ().is_some_and (\t -> !t.kind.is_structural ()) =
       self.trailing := Some trivium
-    else
+    | _ =
       self.pending.push trivium
     Ok true
 
@@ -296,7 +305,7 @@ instance (Lexer 'a)
           None ->
             return ()
         loop
-          if !(self.indents.len () > mark)
+          | !(self.indents.len () > mark) =
             break
           self.indents.pop ()
           self.push TokenKind::Dedent (start, start) false
@@ -311,7 +320,7 @@ instance (Lexer 'a)
     self.cur.eat_spaces ()
 
     loop
-      if !(self.cur.starts_with "--" && !self.cur.starts_with "-- |")
+      | !(self.cur.starts_with "--" && !self.cur.starts_with "-- |") =
         break
       self.cur.eat_while (!= '\n')
       self.cur.bump ()
@@ -324,9 +333,10 @@ instance (Lexer 'a)
   end_of_line : &mut self -> ()
   end_of_line self =
     continued = self.toks.last ().is_some_and (\t -> t.kind.continues_line ())
-    if continued
+    | continued =
       return ()
-    if self.toks.last ().is_some_and (\t -> !t.kind.is_structural ())
+
+    | self.toks.last ().is_some_and (\t -> !t.kind.is_structural ()) =
       at = (self.cur.pos (), self.cur.pos ())
       self.push TokenKind::Newline at false
       trailing = self.trailing.take ()
@@ -352,11 +362,13 @@ instance (Lexer 'a)
           continue
         Some '#' or Some '-' or Some '{' ->
           before = self.cur.pos ()
-          if !self.scan_dashes ()? && !self.scan_hash ()?
+          | !self.scan_dashes ()? && !self.scan_hash ()? =
             return self.sync_indent width line_start
-          if self.toks.last ().is_some_and (\t -> t.span.0 >= before)
+
+          | self.toks.last ().is_some_and (\t -> t.span.0 >= before) =
             return self.sync_indent width line_start
-          if self.cur.peek () == Some '\n'
+
+          | self.cur.peek () == Some '\n' =
             self.cur.bump ()
           continue
         Some _ ->
@@ -389,23 +401,23 @@ instance (Lexer 'a)
         true
       _ ->
         false
-    if !self.open_delims.is_empty () && closes
+    | !self.open_delims.is_empty () && closes =
       return Ok ()
 
     top = *self.indents.last ().expect "indent stack is never empty"
     at = (line_start + width, line_start + width)
 
-    if width > top
+    | width > top =
       self.indents.push width
       self.push TokenKind::Indent at false
       return Ok ()
 
     loop
-      if !(width < *self.indents.last ().expect "indent stack is never empty")
+      | !(width < *self.indents.last ().expect "indent stack is never empty") =
         break
       self.indents.pop ()
       self.push TokenKind::Dedent at false
-    if width != *self.indents.last ().expect "indent stack is never empty"
+    | width != *self.indents.last ().expect "indent stack is never empty" =
       return Err (LexError {
         code = Code::InconsistentDedent,
         help = Some $ "match an enclosing indentation level".to_string (),
@@ -431,7 +443,7 @@ instance (Lexer 'a)
     self.end_of_line ()
     end = self.cur.pos ()
     loop
-      if !(self.indents.len () > 1)
+      | !(self.indents.len () > 1) =
         break
       self.indents.pop ()
       self.push TokenKind::Dedent (end, end) false
@@ -440,12 +452,13 @@ instance (Lexer 'a)
 
   push : TokenKind -> Span -> bool -> &mut self -> ()
   push kind span ws_before self =
-    if !kind.is_structural ()
+    | !kind.is_structural () =
       self.at_line_start := false
-    leading = if kind.is_structural ()
-      Vec::new ()
-    else
-      std::mem::take $ &mut self.pending
+    leading =
+      | kind.is_structural () =
+        Vec::new ()
+      | _ =
+        std::mem::take $ &mut self.pending
     self.toks.push (Token {
       kind,
       span,

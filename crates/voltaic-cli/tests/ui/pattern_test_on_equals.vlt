@@ -11,6 +11,6 @@
 
 check : Option<i32> -> i32
 check o =
-  if Some v = o
+  | Some v = o =
     return v
   0

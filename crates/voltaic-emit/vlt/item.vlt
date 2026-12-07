@@ -20,7 +20,7 @@ without_unit_tail stmts tail =
       true
     _ ->
       false)
-  if tail || !bare || draws || split.1.is_empty ()
+  | tail || !bare || draws || split.1.is_empty () =
     return stmts
   split.1
 
@@ -28,9 +28,9 @@ export(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool 
 emit_body out body indent tail joinable =
   case body of
     ClauseBody::Plain block ->
-      if tail && statement_do (&block.stmts) is Some found
+      | tail && statement_do (&block.stmts) is Some found =
         emit_statement_do out found.0 found.1 found.2 indent
-      else
+      | _ =
         emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
     ClauseBody::Guarded guards ->
       emit_guards out guards indent tail joinable
@@ -40,7 +40,7 @@ export(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
 emit_clauses out f base =
   tail = !f.sig.returns_unit ()
   simple = f.clauses.len () == 1 && f.clauses[0].patterns.iter ().all voltaic_ast::Pattern::is_irrefutable
-  if simple
+  | simple =
     emit_trivia out (&f.clauses[0].leading) (base + RUST_INDENT)
     emit_where_locals out (&f.clauses[0].wheres) (base + RUST_INDENT)
     joinable = f.clauses[0].wheres.is_empty ()
@@ -72,10 +72,11 @@ emit_const out c indent =
   emit_trivia out (&c.leading) indent
   out.mark c.span
   pad out indent
-  keyword = if c.is_static
-    "static"
-  else
-    "const"
+  keyword =
+    | c.is_static =
+      "static"
+    | _ =
+      "const"
   vis = c.visibility.rust_text ()
   value = emit_expr (&c.value) indent
   name = voltaic_ast::rust_word $ &c.name.text
@@ -89,24 +90,27 @@ emit_fn out f indent =
   out.mark f.span
   pad out indent
   out.push_str (&f.visibility.rust_text ())
-  if f.sig.is_const
+  | f.sig.is_const =
     out.push_str "const "
-  if f.sig.is_async
+
+  | f.sig.is_async =
     out.push_str "async "
-  if f.sig.is_unsafe
+
+  | f.sig.is_unsafe =
     out.push_str "unsafe "
-  if &f.sig.abi is Some abi
+
+  | &f.sig.abi is Some abi =
     out.push_str (&format! \-> "extern #{abi} ")
   out.push_str "fn "
   name = voltaic_ast::rust_word $ &f.name.text
   out.push_str (&name)
   sig = signature (&f.sig) indent
   out.push_str (&sig)
-  if sig.contains '\n'
+  | sig.contains '\n' =
     out.push '\n'
     pad out indent
     out.push '{'
-  else
+  | _ =
     out.push_str " {"
   emit_inline_comment out (f.trailing.as_ref ())
   out.push '\n'
@@ -138,14 +142,14 @@ emit_extern_block out e indent =
 export(crate) generics : &TypeApp -> &[Constraint] -> String
 generics target constraints =
   vars = target.vars ()
-  if vars.is_empty ()
+  | vars.is_empty () =
     return String::new ()
   params : Vec<String> = (vars.iter ().map (\v ->
     bounds : Vec<&str> = ((constraints.iter ().filter (\c -> c.var.text == *v)).map (\c -> c.trait_name.text.as_str ())).collect ()
     name = TypeApp::rust_name v
-    if bounds.is_empty ()
+    | bounds.is_empty () =
       name
-    else
+    | _ =
       joined = bounds.join " + "
       format! \-> "#{name}: #{joined}")).collect ()
   joined = params.join ", "
@@ -159,7 +163,7 @@ emit_import out i indent =
   pad out indent
   vis = i.visibility.rust_text ()
   out.push_str (&format! \-> "#{vis}use #{i.path}")
-  if &i.alias is Some alias
+  | &i.alias is Some alias =
     out.push_str (&format! \-> " as #{(voltaic_ast::rust_word (&alias.text))}")
   out.push_str ";\n"
   ()
@@ -169,7 +173,7 @@ emit_inline_rust out r indent =
   emit_trivia out (&r.leading) indent
   out.mark r.span
   for text in r.code.lines ()
-    if text.trim ().is_empty ()
+    | text.trim ().is_empty () =
       out.push '\n'
       continue
     pad out indent
@@ -288,15 +292,16 @@ emit_items out items indent =
         true
       _ ->
         false
-    if is_test
+    | is_test =
       continue
-    if written > 0
+
+    | written > 0 =
       out.unmark ()
       out.push '\n'
     written += 1
     emit_item out item indent
-  if !tests.is_empty ()
-    if written > 0
+  | !tests.is_empty () =
+    | written > 0 =
       out.unmark ()
       out.push '\n'
     emit_tests_module out (&tests) indent
@@ -339,35 +344,37 @@ shared_const decl =
 
 export(crate) signature : &Signature -> usize -> String
 signature sig indent =
-  generic_list = if &sig.r#given is Some text
-    text.clone ()
-  else
-    if sig.generics.is_empty ()
+  generic_list =
+    | &sig.r#given is Some text =
+      text.clone ()
+    | sig.generics.is_empty () =
       String::new ()
-    else
+    | _ =
       joined = sig.generics.join ", "
       format! \-> "<#{joined}>"
   mut ordered : Vec<&Param> = sig.params.iter ().collect ()
-  if ordered.iter ().position (\p -> p.ty.is_none ()) is Some at
+  | ordered.iter ().position (\p -> p.ty.is_none ()) is Some at =
     marked = ordered.remove at
     ordered.insert 0 marked
   params : Vec<String> = (ordered.iter ().map (\p ->
     mut text = voltaic_ast::rust_word $ &p.name.text
-    if &p.ty is Some ty
+    | &p.ty is Some ty =
       text.push_str ": "
       text.push_str (&ty.text)
     text)).collect ()
   joined = params.join ", "
   mut out = format! \-> "#{generic_list}(#{joined})"
-  if &sig.ret is Some ret && !sig.returns_unit ()
+  | &sig.ret is Some ret && !sig.returns_unit () =
     out.push_str " -> "
     out.push_str (&ret.text)
-  if !sig.bounds.is_empty ()
+
+  | !sig.bounds.is_empty () =
     padding = " ".repeat indent
     out.push_str (&format! \-> "\n#{padding}where")
     for pair in &sig.bounds
       out.push_str (&format! \-> "\n#{padding}    #{pair.0}: #{pair.1},")
-  if &sig.predicates is Some text
+
+  | &sig.predicates is Some text =
     padding = " ".repeat indent
     out.push_str (&format! \-> "\n#{padding}where\n#{padding}    #{text},")
   out
@@ -377,21 +384,21 @@ test_slug description =
   text = description.trim_matches '"'
   mut out = String::with_capacity $ text.len ()
   for ch in text.chars ()
-    if ch.is_alphanumeric ()
+    | ch.is_alphanumeric () =
       out.extend (ch.to_lowercase ())
-    else
-      if !out.ends_with '_'
-        out.push '_'
+    | !out.ends_with '_' =
+      out.push '_'
   trimmed = (out.trim_matches '_').to_string ()
-  if trimmed.is_empty ()
+  | trimmed.is_empty () =
     return "_".to_string ()
-  if trimmed.chars ().next ().is_some_and (\c -> c.is_ascii_digit ())
+
+  | trimmed.chars ().next ().is_some_and (\c -> c.is_ascii_digit ()) =
     return format! \-> "_#{trimmed}"
   trimmed
 
 export(crate) emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> ()
 emit_tests_module out tests indent =
-  if tests.is_empty ()
+  | tests.is_empty () =
     return ()
   out.unmark ()
   pad out indent
@@ -406,7 +413,7 @@ emit_tests_module out tests indent =
     mut name = base.clone ()
     mut index = 2
     loop
-      if !used.contains (&name)
+      | !used.contains (&name) =
         break
       name := format! \-> "#{base}_#{index}"
       index += 1

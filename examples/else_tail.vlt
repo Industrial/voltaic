@@ -26,7 +26,7 @@ summed xs =
 head_if_even : &[u64] -> Option<u64>
 head_if_even xs =
   Some head = xs.first () else return None
-  if *head % 2 == 0
+  | *head % 2 == 0 =
     return Some $ *head
   None
 
@@ -39,7 +39,7 @@ labelled held =
   Some n = held else
     println! \-> "nothing to label"
     return "none"
-  if n > 10
+  | n > 10 =
     return "big"
   "small"
 

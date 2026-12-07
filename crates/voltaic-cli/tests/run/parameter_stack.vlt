@@ -20,7 +20,7 @@ data Input {
 
 next : Parse<char, Input, String>
 next = \input ->
-  if input.at >= input.text.len ()
+  | input.at >= input.text.len () =
     return Err $ "end of input".to_string ()
   c = input.text[input.at]
   input.at += 1

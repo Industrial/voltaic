@@ -29,7 +29,7 @@ lint path source program =
 
   mut found : Vec<Diagnostic> = (unwraps.chain pragmas).collect ()
 
-  if program is Some tree
+  | program is Some tree =
     shadows = (shadow_sites tree).into_iter ().map (\pair ->
       span = pair.0
       name = pair.1
@@ -143,14 +143,14 @@ export(crate) data PragmaWalk {
 instance ProgramWalk PragmaWalk
   item : &mut self -> &Item -> ()
   item self item =
-    if (voltaic_ast::leading item).iter ().any (\t -> allow_pragma t self.lint)
+    | (voltaic_ast::leading item).iter ().any (\t -> allow_pragma t self.lint) =
       self.found.push (item.span ())
     ()
 
   stmts : &mut self -> &[Stmt] -> ()
   stmts self stmts =
     for stmt in stmts
-      if stmt.leading.iter ().any (\t -> allow_pragma t self.lint)
+      | stmt.leading.iter ().any (\t -> allow_pragma t self.lint) =
         self.found.push stmt.span
     ()
 
@@ -196,7 +196,7 @@ instance ProgramWalk ShadowWalk
 
       suppressed = stmt.trailing.as_ref ().is_some_and (\t -> allow_pragma t Lint::Shadow)
 
-      if bound.contains (&ident.text.as_str ()) && !suppressed
+      | bound.contains (&ident.text.as_str ()) && !suppressed =
         self.found.push (ident.span, ident.text.clone ())
       bound.push (&ident.text)
     ()
@@ -258,7 +258,7 @@ walk_item item walk =
 
 export(crate) walk_member : &ClassMember -> &mut dyn ProgramWalk -> ()
 walk_member member walk =
-  if member is ClassMember::Method decl
+  | member is ClassMember::Method decl =
     walk_item (&Item::Fn (decl.clone ())) walk
   ()
 

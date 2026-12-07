@@ -10,9 +10,9 @@ instance Counter
     first = self.bump ()
     first + self.value
   in_condition self =
-    if self.bump () > 2
+    | self.bump () > 2 =
       true
-    else
+    | _ =
       false
   in_break self =
     loop

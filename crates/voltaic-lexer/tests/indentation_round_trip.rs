@@ -253,6 +253,6 @@ fn consistent_indentation_is_accepted() {
   // A deeper line opens a block, and dedenting back to a level the stack
   // holds closes it. This is the case the first negative attempt used, and it
   // is *correct* Voltaic — which is why it belongs here instead.
-  let nested = "main : ()\nmain =\n  if c\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n";
+  let nested = "main : ()\nmain =\n  | c =\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n";
   assert!(lex(nested).is_ok(), "a nested block should lex");
 }

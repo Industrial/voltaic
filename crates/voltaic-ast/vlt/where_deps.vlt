@@ -7,7 +7,7 @@ where_cycle entries =
   mut path = Vec::new ()
   n = entries.len ()
   for start in 0..n
-    if state[start] == 0 && walk start (&graph) (&mut state) (&mut path) is Some found
+    | state[start] == 0 && walk start (&graph) (&mut state) (&mut path) is Some found =
       return Some $ (found.iter ().filter_map (\i -> entries[*i].where_entry_name ())).collect ()
   None
 
@@ -16,11 +16,12 @@ walk at graph state path =
   state[at] := 1
   path.push at
   for next in &graph[at]
-    if state[*next] == 1
+    | state[*next] == 1 =
       from = (path.iter ().position (\i -> *i == *next)).unwrap_or 0
       end = path.len ()
       return Some $ path[from..end].to_vec ()
-    if state[*next] == 0 && walk (*next) graph state path is Some found
+
+    | state[*next] == 0 && walk (*next) graph state path is Some found =
       return Some found
   path.pop ()
   state[at] := 2
@@ -51,7 +52,7 @@ where_edges entries =
 
 export(crate) mentions : &Expr -> &[(usize, String)] -> &mut Vec<usize> -> ()
 mentions e named into =
-  if e is Expr::Ident name && named.iter ().find (\pair -> pair.1 == name.text) is Some found
+  | e is Expr::Ident name && named.iter ().find (\pair -> pair.1 == name.text) is Some found =
     into.push found.0
   for child in operands e
     mentions child named into
@@ -89,7 +90,7 @@ operands e = case e of
         None)).collect ()
   Expr::Record { fields, base, .. } ->
     mut found : Vec<&Expr> = (fields.iter ().filter_map (\f -> f.value.as_ref ())).collect ()
-    if base is Some spread
+    | base is Some spread =
       found.push (spread.as_ref ())
     found
   _ ->

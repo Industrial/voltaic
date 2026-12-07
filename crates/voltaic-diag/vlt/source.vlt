@@ -79,7 +79,7 @@ unescape_path written =
   mut chars = written.chars ()
   loop
     Some ch = chars.next () else break
-    if ch != '\\'
+    | ch != '\\' =
       out.push ch
       continue
     case chars.next () of
@@ -98,29 +98,30 @@ parse_map text =
   mut lines = text.lines ()
   header = (lines.next ().ok_or "the map is empty")?
   mut parts = header.split ' '
-  if parts.next () != Some "voltaic-map"
+  | parts.next () != Some "voltaic-map" =
     return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
   raw = (parts.next ().ok_or "the map header has no version")?
   parsed_version : Result<u32, _> = raw.parse ()
   version = (parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ()))?
-  if version != 1 && version != VERSION
+  | version != 1 && version != VERSION =
     return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
   collected : Vec<&str> = parts.collect ()
   written = collected.join " "
-  if written.is_empty ()
+  | written.is_empty () =
     return Err $ "the map header names no source file".to_string ()
-  source_path = if version == 1
-    written
-  else
-    ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
+  source_path =
+    | version == 1 =
+      written
+    | _ =
+      ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
   mut origins : Vec<Option<Origin>> = Vec::new ()
   for line in lines
-    if line.is_empty ()
+    | line.is_empty () =
       continue
     fields : Vec<&str> = (line.split ' ').collect ()
     expected = origins.len () + 1
     gen_line : usize = ((fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
-    if gen_line != expected
+    | gen_line != expected =
       return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
     case fields.as_slice () of
       [_, "-"] ->
@@ -135,7 +136,7 @@ parse_map text =
           src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
           gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
         }
-        if origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0
+        | origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0 =
           return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
         origins.push (Some origin)
       _ ->

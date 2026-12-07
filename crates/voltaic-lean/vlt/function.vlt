@@ -19,9 +19,10 @@ function_key decl owner = case owner of
 
 export function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
 function_text decl owner scope =
-  if !decl.sig.generics.is_empty ()
+  | !decl.sig.generics.is_empty () =
     return Err $ String::from "a generic function has no model"
-  if decl.sig.is_async || decl.sig.is_unsafe
+
+  | decl.sig.is_async || decl.sig.is_unsafe =
     return Err $ String::from "an `async` or `unsafe` function has no model"
   body = (sole_body decl)?
   key = function_key decl owner
@@ -61,13 +62,10 @@ function_text decl owner scope =
 sole_body : &FnDecl -> Result<&Block, String>
 sole_body decl =
   [clause] = decl.clauses.as_slice () else return Err $ String::from "a function with several clauses has no model"
-  if !clause.wheres.is_empty ()
+  | !clause.wheres.is_empty () =
     return Err $ String::from "a `where` block has no model"
-  if !clause.patterns.iter ().all (\p -> case p of
-    Pattern::Binding _ ->
-      true
-    _ ->
-      false)
+
+  | !clause.patterns.iter ().all (\p -> matches!(p, Pattern::Binding(_))) =
     return Err $ String::from "a function that matches on its parameters has no model"
   clause.body.plain ().ok_or (String::from "a guarded clause has no model")
 
@@ -85,9 +83,9 @@ declared decl =
 receiver_owner : &str -> &Scope -> Result<String, String>
 receiver_owner name scope = case (name, &scope.owner) of
   ("self", Some owner) or ("&self", Some owner) ->
-    if scope.knows_type owner
+    | scope.knows_type owner =
       Ok $ owner.clone ()
-    else
+    | _ =
       Err $ format! \-> "type `#{owner}` has no model"
   ("&mut self", _) ->
     Err $ String::from "a `&mut self` method has no model"

@@ -60,7 +60,7 @@ added left right = Queries {
 export hit_rate : Queries -> f64
 hit_rate queries =
   total = queries.asked + queries.remembered
-  if total == 0
+  | total == 0 =
     return 1.0
   numerator = f64::from $ (u32::try_from queries.remembered).unwrap_or u32::MAX
   denominator = f64::from $ (u32::try_from total).unwrap_or u32::MAX
