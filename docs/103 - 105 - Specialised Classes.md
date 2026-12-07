@@ -610,6 +610,15 @@ selector name (`crates/voltaic-driver/tests/specialise/comprehension_element.vlt
 no `std` method, so `.map (\x -> both x x)` over a `Vec` of `Option`s, and a comprehension
 whose draw alone would fix the constructor, still refuse as `VLT0130`. Typing an iterator's
 element needs a decision on how Lattice learns `std`'s signatures, and is #106.
+**Comprehension draws typed after 0.4.0 (#106, owner decision 2026-12-07: draws only,
+`.map` to #45).** A draw `x in xs` now carries an `Element` obligation: once `xs` resolves to
+`Vec<T>`, `VecDeque<T>`, `HashSet<T>`, `BTreeSet<T>` or `Option<T>`, `x` is `T` (a reference
+to one gives `&T`), so `[ both x x | x in xs ]` with `xs : Vec<Option<u8>>` copies `both` at
+`Option` (`crates/voltaic-cli/tests/run/specialised_comprehension_draw.vlt`). The table is the
+comprehension's own lowering (`xs.into_iter()`), not a `std` catalogue for Lattice; any
+other source stays a fresh hole, and `.map` stays `VLT0130` until #45 reads `std`'s
+signatures. Like the rest of the deep walk, it runs only in a program that declares a
+higher-kinded class.
 
 A template call whose arguments fix the constructor but not the element type was refused:
 `both (Some 1) (Some 2)` was `VLT0130`. **Fixed after 0.4.0 (#61).** The literal was not the

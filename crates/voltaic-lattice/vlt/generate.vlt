@@ -851,8 +851,12 @@ deeper e store env = case e of
     for q in qualifiers.iter ()
       case q of
         Qualifier::Draw { name, source } ->
-          _ = expr_type source store (&inner)
+          collection = expr_type source store (&inner)
           held = store.fresh_hole ()
+          store.require (Obligation::Element {
+            collection,
+            element = held.clone (),
+          }) name.span Reason::ElementOf
           inner.values.push (name.text.clone (), held)
         Qualifier::Guard held ->
           _ = expr_type held store (&inner)

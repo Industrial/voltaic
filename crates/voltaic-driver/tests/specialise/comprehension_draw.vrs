@@ -1,0 +1,22 @@
+// Doc 103 §10.4, #106: a comprehension draw takes the element type of its
+// source when the source has a written collection type (`Vec`, `VecDeque`, the
+// sets, `Option`, or a reference to one), so `x in xs` with `xs : Vec<Option<u8>>`
+// fixes `both`'s constructor and the call is copied. `.map` over the same `Vec`
+// is still `VLT0130`: that is `std`'s signature, and #45's to read.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn paired(xs: Vec<Option<u8>>) -> Vec<Option<(u8, u8)>> {
+    {
+        let __vlt_t: Vec<Option<(u8, u8)>> = xs.into_iter().map(|x| __vlt_both_option(x, x)).collect();
+        __vlt_t
+    }
+}
+
+fn main() {
+    println!("{:?}", paired(vec!(Some(1), None)));
+}

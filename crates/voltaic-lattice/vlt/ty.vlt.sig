@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 hole : Variable -> Ty @ v owned
+drawn : Ty -> Option<Ty> ! none @ self shared
 named : &str -> Ty @ name shared
 applied : &str -> Vec<Ty> -> Ty @ name shared, args owned
 apply : Variable -> Vec<Ty> -> Ty @ head owned, args owned
@@ -15,11 +16,13 @@ same_name : &str -> &str -> bool @ left shared, right shared
 fmt : Ty -> &mut Formatter<'_> -> Result @ self shared, f shared
 ARROW : &str
 TUPLE : &str
+DRAWN : &[&str]
 Ty.0 field
 Ty.name field
 Ty.args field
 Ty.head field
 Ty.hole method
+Ty.drawn method
 Ty.named method
 Ty.applied method
 Ty.apply method

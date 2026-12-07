@@ -14,6 +14,8 @@ Obligation.shape field
 Obligation.field field
 Obligation.lhs field
 Obligation.rhs field
+Obligation.collection field
+Obligation.element field
 Obligation.is_written method
 Constraint.obligation field
 Constraint.provenance field
