@@ -33,7 +33,10 @@ export analyse : &mut Program -> Analysis
 analyse program = analyse_at program (Path::new "")
 
 export analyse_at : &mut Program -> &Path -> Analysis
-analyse_at program from =
+analyse_at program from = analyse_with program from true
+
+export analyse_with : &mut Program -> &Path -> bool -> Analysis
+analyse_with program from refining =
   settle_members_at program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
@@ -58,6 +61,8 @@ analyse_at program from =
   open.extend read.1
   instances = read.0
   open.extend (crate::specialise::specialise program (&found.store) (&outcome) (&published) (instances.as_slice ()))
+  if refining
+    open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program
   if filled.is_empty ()
     return Analysis {
@@ -298,7 +303,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ModeConflict ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -319,6 +324,12 @@ refusal_help one = case one.code of
     "a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).".to_string ()
   Code::KindShape ->
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
+  Code::RefinementOutsideFragment ->
+    "a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `&&` and `||`, and nothing else, so that every check terminates. Anything further is refused before a solver runs (doc 86 §7.3).".to_string ()
+  Code::RefinementUnanswered ->
+    "the refinement solver is Z3 (`z3` on `PATH`, or `VOLTAIC_SOLVER`). A refinement it cannot answer within its time limit, or a solver that will not start, fails the build rather than passing it; `--no-refine` skips the stage (doc 95 §1.4).".to_string ()
+  Code::RefinementUnproved ->
+    "guard the call with a condition that implies the refinement, such as `if xs.len > 0`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
   Code::ModeConflict ->
     "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   Code::LoweringShape ->

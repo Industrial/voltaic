@@ -616,8 +616,9 @@ binding group (§2.4). The two are unambiguous by position and the token is reus
 deliberately — both mean "subject to".
 
 Doc 86 §7.3 is the fragment. On the surface the rule to remember is that a predicate
-may mention parameters, their fields, `.len`, indexing, comparisons and boolean
-connectives, and nothing else. Anything further is `VLT0801` with the offending
+may mention parameters, their fields, `.len`, comparisons and boolean connectives, and
+nothing else. (Indexing was in this list until 2026-12-07, when #30's owner decision
+narrowed the fragment to QF_LIA plus `.len` and routed indexing to #134.) Anything further is `VLT0801` with the offending
 subterm named.
 
 ---

@@ -237,8 +237,44 @@ measured bounded-instantiation strategy, not a different solver.
 ### The pin itself
 
 Recorded by `docs/95 - 97 - Refinements.md` leaf 2, together with the measured startup
-cost, because **a pin without a measurement is a guess**. This section states the
-requirements; it deliberately does not name a solver ahead of that measurement.
+cost, because **a pin without a measurement is a guess**. This section stated the
+requirements and deliberately named no solver ahead of that measurement; the paragraph
+below is the measurement and the pin, recorded 2026-12-07 (Industrial/voltaic#30, the
+owner's decision on its question 1).
+
+**Pinned: Z3 4.16.0, MIT, as a separate process speaking SMT-LIB2.**
+
+| | |
+|---|---|
+| Solver | Z3 4.16.0 (`z3 -in -smt2 -t:<ms>`) |
+| License | MIT, which the repository is |
+| Boundary | a child process per query, the script on stdin, the verdict on stdout — no library binding, so nothing of Z3's is linked into the compiler and **nothing reaches the generated Rust** |
+| Dev shell | `pkgs.z3` in `devenv.nix` (4.16.0 at the pinned nixpkgs) |
+| CI | `z3-4.16.0-x64-glibc-2.39.zip` from the Z3 release, checked against `7288c49a5bd6dbafd7b0b0d1f65956b91672da24b08f09242919af159be3418e` (`Z3_VERSION`/`Z3_SHA256` in `ci.yml`; the `install-solver` input of `setup-voltaic`), exactly as wasmtime is pinned |
+| Found by | `VOLTAIC_SOLVER`, else `z3` on `PATH` (`voltaic_lattice::Solver::discover`) |
+| Timeout | Z3's own `-t` (2,000 ms per query) **and** a caller-side deadline 1,000 ms beyond it, after which the process is killed. Either one firing is `Verdict::Unanswered`, never a pass |
+| Fallback | cvc5 (BSD) speaks the same SMT-LIB2 and is the named replacement; Yices is excluded (GPL) |
+
+**The startup measurement**, on drakkar, 100 runs each:
+
+| What | Mean wall time |
+|---|---:|
+| `z3 -in -smt2` with an empty script (process startup alone) | 9.7 ms |
+| a typical refinement query (`i >= 0`, `i < len xs`, goal `len xs > 0`) | 10.8 ms |
+| peak resident set of that query | 31–32 MB |
+
+So startup is about **90%** of a query's cost, and the query itself about 1 ms. That
+answers §2.1's last row: a process per query is affordable for the call-site counts a
+crate has, and **the cache (leaf 3) is sufficient**; incremental solving would save the
+9.7 ms per query only by holding a long-lived process, which is the second boundary this
+pin deliberately avoids. The revisit trigger above stands: a warm edit whose hit rate
+falls below 80% reopens this.
+
+**The fragment is QF_LIA plus `.len`, not QF_ALIA** (the owner's decision on #30's
+question 2). Indexing is the "A" and no proof target of doc 95 §3 needs it; it is routed
+to #134 with the rest of the wider-fragment work. The script declares `(set-logic
+QF_LIA)`, so the requirement row above that says "QF_ALIA front end" is met by the
+narrower logic every candidate speaks.
 
 ---
 

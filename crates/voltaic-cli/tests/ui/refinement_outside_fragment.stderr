@@ -1,0 +1,7 @@
+error[VLT0801]: the refinement on `get` is outside the decidable fragment at `i * j`: two variables may not be multiplied: the fragment is linear
+  --> refinement_outside_fragment.vlt:4:19
+  |
+4 | get xs i (j where i * j < xs.len) = xs[i * j]
+  |                   ^^^^^
+  = help: a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `&&` and `||`, and nothing else, so that every check terminates. Anything further is refused before a solver runs (doc 86 §7.3).
+
