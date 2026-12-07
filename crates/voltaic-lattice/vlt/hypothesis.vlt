@@ -1,5 +1,5 @@
-import crate::fragment::read
-import crate::predicate::{LEN, Predicate}
+import crate::fragment::{read, term_of}
+import crate::predicate::{Comparison, LEN, Predicate, Term}
 import voltaic_ast::{BinaryOp, Block, CaseArm, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, Pattern, Span, UnaryOp}
 
 export hypotheses : &FnDecl -> usize -> Vec<Predicate>
@@ -51,7 +51,88 @@ in_block block at held =
     if contains (stmt.expr.span ()) at
       return in_expr (&stmt.expr) at held
     forget held (&stmt.expr)
+    after_exit (&stmt.expr) held
   false
+
+after_exit : &Expr -> &mut Vec<Predicate> -> ()
+after_exit e held =
+  case e of
+    Expr::If { condition, then_block, r#otherwise, .. } | r#otherwise.is_none () && leaves then_block ->
+      refute condition held
+    _ ->
+      ()
+  ()
+
+leaves : &Block -> bool
+leaves block =
+  if block.stmts.last () is Some stmt
+    return exits $ &stmt.expr
+  false
+
+exits : &Expr -> bool
+exits e = case e of
+  Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+    true
+  _ ->
+    false
+
+number : &str -> Option<i64>
+number text =
+  parsed = (text.replace "_" "").parse () : Result<i64, std::num::ParseIntError>
+  parsed.ok ()
+
+matched : &Pattern -> &Term -> Option<Predicate>
+matched pattern subject = case pattern of
+  Pattern::Literal { text, .. } ->
+    value = (number text)?
+    Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::literal value)
+  Pattern::Range { lo, hi, inclusive, .. } ->
+    low = (number lo)?
+    high = (number hi)?
+    mut top = Comparison::Below
+    if *inclusive
+      top := Comparison::AtMost
+    Some $ Predicate::All $ vec! \-> Predicate::compare (subject.clone ()) Comparison::AtLeast (Term::literal low) \-> Predicate::compare (subject.clone ()) top (Term::literal high)
+  _ ->
+    None
+
+skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> ()
+skip_arm arm subject held =
+  if &arm.r#guard is Some condition
+    if arm.pattern is Pattern::Wildcard _
+      refute condition held
+    else
+      forget_condition held condition
+    return ()
+  if subject is Some t && matched (&arm.pattern) t is Some p
+    spread (p.negated ()) held
+  ()
+
+range_of : &str -> &Expr -> Option<Predicate>
+range_of binder source = case source of
+  Expr::Paren { inner, .. } ->
+    range_of binder inner
+  Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::Range || *op == BinaryOp::RangeInclusive ->
+    low = (term_of lhs).ok ()?
+    high = (term_of rhs).ok ()?
+    shared = (Predicate::compare (low.clone ()) Comparison::Same (high.clone ())).mentions ()
+    if shared.iter ().any (\m -> root_of m == binder)
+      return None
+    mut top = Comparison::Below
+    if *op == BinaryOp::RangeInclusive
+      top := Comparison::AtMost
+    item = Term::variable binder
+    Some $ Predicate::All $ vec! \-> Predicate::compare low Comparison::AtMost (item.clone ()) \-> Predicate::compare item top high
+  _ ->
+    None
+
+bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> ()
+bounds_of binder source body held =
+  if range_of binder source is Some bounds
+    mut names = Vec::new ()
+    if touch_block body (&mut names) && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m))
+      spread bounds held
+  ()
 
 in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool
 in_rows rows at held =
@@ -105,14 +186,13 @@ in_expr e at held =
       if contains (scrutinee.span ()) at
         return in_expr scrutinee at held
       forget held scrutinee
+      subject = (term_of scrutinee).ok ()
       for arm in arms.iter ()
         if contains arm.span at
+          if &subject is Some t && matched (&arm.pattern) t is Some p
+            spread p held
           return in_arm arm at held
-        if &arm.r#guard is Some condition
-          if arm.pattern is Pattern::Wildcard _
-            refute condition held
-          else
-            forget_condition held condition
+        skip_arm arm (subject.as_ref ()) held
       true
     Expr::Ladder { rows, .. } ->
       in_rows rows at held
@@ -135,6 +215,7 @@ in_expr e at held =
       forget held source
       forget_block held body
       drop_names held (std::slice::from_ref $ &binder.text)
+      bounds_of (&binder.text) source body held
       in_block body at held
       true
     Expr::Loop { body, .. } ->

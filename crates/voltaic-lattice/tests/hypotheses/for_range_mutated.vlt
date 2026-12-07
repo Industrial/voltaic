@@ -1,0 +1,7 @@
+walk : i64 -> i64
+walk n =
+  mut m = n
+  for i in 0..m
+    probe i
+    m := m - 1
+  0
