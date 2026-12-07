@@ -194,7 +194,7 @@ sidecar_disagreement input source =
 export(crate) publishes : &Path -> bool
 publishes input = input.parent ().is_some_and (\dir -> dir.components ().any (\part -> part.as_os_str () == "vlt"))
 
-stale_sidecar : &PathBuf -> &str -> String -> voltaic_diag::Diagnostic
+stale_sidecar : &Path -> &str -> String -> voltaic_diag::Diagnostic
 stale_sidecar input source message = voltaic_diag::Diagnostic {
   code = voltaic_diag::DiagnosticCode::from voltaic_diag::Code::StaleSidecar,
   severity = voltaic_diag::Severity::Error,
