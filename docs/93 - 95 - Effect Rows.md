@@ -544,3 +544,27 @@ cannot oscillate; it still stops at the first unchanged round, so a shallow prog
 costs what it did. `crates/voltaic-lattice/tests/rows/deep_chain.vlt` is the twelve-deep
 chain, and `an_io_row_propagates_up_a_chain_deeper_than_eight_calls` asserts `io` on
 every level.
+
+### 10.11 The remaining leaves, as the owner decided them (2026-12-07)
+
+Re-measured against `origin/main` at `cb14603` for Industrial/voltaic#28. Leaves 1 and
+2 are `done`, with §10.9 and §10.10 on top of them. The triage on #28 asked five
+questions and #131 asked three. The owner answered on 2026-12-07: every written
+recommendation was accepted, and a refresh of the g2 seed from the g2 tree is legal
+when the previous blob builds the tree that builds the new blob and `fixpoint` is green
+on a clean clone (#32 Q1 = #36 Q1). That second answer is what puts `else`, `.must` and
+`~` in generation 2. Before it, an additive construct had no legal seed refresh (doc 97
+wave 9's note).
+
+| Leaf | Decision | Where it lands |
+|---|---|---|
+| 3 — discharge | in generation 2, delivered with row 99 wave 7 | the row operations for the four forms and the choice of lowering live in `voltaic-lattice` (this row). The spelling, and deleting `try`/`catch`/`?`/`??`, are wave 7's (#32) |
+| 4 — `From` on join | with wave 7, because a join diagnostic before `.map_err` is deleted would flag correct code (`crates/voltaic-lexer/vlt/scan.vlt.sig`'s `decode : … ! fail LexError + fail String`) | Q3's policy for types the file does not declare had no written recommendation, so it goes back to the owner |
+| 5 — effect variables | analysis-only: Lattice instantiates the variable at each call site, and lowering is left to #152 and #140 | Q4's printed spelling had no written recommendation, so it goes back to the owner |
+| 6 — `async` without an executor | closed as satisfied by §10.6 and §10.8: `async` is inferred across the call graph, and the emitted Rust names no executor | no implicit await. `examples/async.vlt`'s `block_on (double 21)` holds a future as a value, and `~` reifies only `fail` and `none` |
+| 7 — corpora | follows leaves 3 and 4 | a `VLT07xx` fixture for each diagnostic those leaves add |
+
+**The row bound (#131)** is `voltaic sig --deny <effect>… <paths>`: a CI gate with no
+surface change. Any of the seven effects can be denied. It reports the file, the
+definition and its row. It does not name the call that introduced the effect, because
+that needs a provenance the walker does not carry. It inherits §10.9's blind spots.
