@@ -32,7 +32,10 @@ instance Discharge
         kept.push (e.clone ())
     if *self == Discharge::Must
       kept.push Effect::Panics
-    Row::from_effects kept
+    mut found = Row::from_effects kept
+    for v in subject.variables ()
+      found := found.join (&Row::variable (v.clone ()))
+    found
 
   export lowering : &Row -> &Row -> &self -> Option<Lowering>
   lowering subject fallback self =

@@ -1,4 +1,5 @@
 import crate::generate::Inferred
+import crate::ty::Ty
 import voltaic_ast::{ClassMember, Item, Program}
 
 export(crate) raise_receivers : &mut [Inferred] -> &Program -> ()
@@ -7,7 +8,9 @@ raise_receivers definitions program =
   bound = calls.len () * 2 + 1
   mut rounds = 0
   mut changed = true
-  while changed && rounds < bound
+  loop
+    if !(changed && rounds < bound)
+      break
     changed := false
     rounds += 1
     for edge in calls.iter ()
@@ -15,23 +18,57 @@ raise_receivers definitions program =
         changed := true
   ()
 
-export(crate) raise_rows : &mut [Inferred] -> &Program -> ()
-raise_rows definitions program =
+export(crate) raise_rows : &mut [Inferred] -> &Program -> &crate::driver::Outcome -> ()
+raise_rows definitions program outcome =
   bound = definitions.len () + 1
   mut rounds = 0
   mut changed = true
   imported = crate::infer_row::io_imports program
-  while changed && rounds < bound
+  parameters = effect_parameters definitions program outcome
+  loop
+    if !(changed && rounds < bound)
+      break
     changed := false
     rounds += 1
     mut known = row_table definitions
     known.extend (imported.iter ().cloned ())
     for item in program.items.iter ()
       for f in methods_of item
-        reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (known.as_slice ())
+        mut local = parameters_of (parameters.as_slice ()) (&f.name.text)
+        local.extend (known.iter ().cloned ())
+        reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (local.as_slice ())
         if join_into definitions (&f.name.text) (&reached)
           changed := true
   ()
+
+export(crate) effect_parameters : &[Inferred] -> &Program -> &crate::driver::Outcome -> Vec<(String, Vec<(String, crate::row::Row)>)>
+effect_parameters definitions program outcome =
+  mut found = Vec::new ()
+  for item in program.items.iter ()
+    for f in methods_of item
+      Some definition = definitions.iter ().find (\d -> d.name == f.name.text) else continue
+      mut rest = definition.judged outcome
+      mut entries = Vec::new ()
+      mut rank = 0
+      for p in f.sig.params.iter ().enumerate ()
+        Ty::Con { args, .. } = rest.clone () else break
+        if !rest.is_arrow ()
+          break
+        if args[0].is_arrow ()
+          held = crate::effect_variable::EffectVariable::of_parameter (&f.name.text) p.0 rank
+          entries.push ((crate::infer_mode::binder_of $ &p.1.name.text).to_string (), crate::row::Row::variable held)
+          rank += 1
+        rest := args[1].clone ()
+      if !entries.is_empty ()
+        found.push (f.name.text.clone (), entries)
+  found
+
+parameters_of : &[(String, Vec<(String, crate::row::Row)>)] -> &str -> Vec<(String, crate::row::Row)>
+parameters_of parameters name =
+  for entry in parameters.iter ()
+    if entry.0 == name
+      return entry.1.clone ()
+  Vec::new ()
 
 row_table : &[Inferred] -> Vec<(String, crate::row::Row)>
 row_table definitions =

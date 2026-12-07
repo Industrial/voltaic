@@ -28,7 +28,9 @@ marks text =
 agree : &[Mark] -> usize -> &[Mark] -> usize -> bool
 agree old i new j =
   mut k = 0
-  while k < AGREE
+  loop
+    if !(k < AGREE)
+      break
     if i + k >= old.len () || j + k >= new.len ()
       return i + k >= old.len () && j + k >= new.len ()
     if old[i + k].ch != new[j + k].ch
@@ -39,9 +41,13 @@ agree old i new j =
 resync : &[Mark] -> usize -> &[Mark] -> usize -> Option<(usize, usize)>
 resync old i new j =
   mut total = 1
-  while total <= 2 * WINDOW
+  loop
+    if !(total <= 2 * WINDOW)
+      break
     mut skip_old = 0
-    while skip_old <= total
+    loop
+      if !(skip_old <= total)
+        break
       skip_new = total - skip_old
       if skip_old <= WINDOW && skip_new <= WINDOW && agree old (i + skip_old) new (j + skip_new)
         return Some (skip_old, skip_new)
@@ -72,11 +78,15 @@ realign before after map =
   mut first : Vec<Option<(usize, usize, usize)>> = Vec::new ()
   mut i = 0
   mut j = 0
-  while i < old.len () && j < new.len ()
+  loop
+    if !(i < old.len () && j < new.len ())
+      break
     if old[i].ch == new[j].ch
       line = new[j].line
       if line > first.len ()
-        while first.len () + 1 < line
+        loop
+          if !(first.len () + 1 < line)
+            break
           first.push None
         first.push (Some (old[i].line, old[i].col, new[j].col))
       i += 1
@@ -90,7 +100,9 @@ realign before after map =
           i += 1
           j += 1
   lines = after.lines ().count ()
-  while first.len () < lines
+  loop
+    if !(first.len () < lines)
+      break
     first.push None
   origins : Vec<Option<Origin>> = (first.into_iter ().map (\entry -> shifted (&parsed) entry)).collect ()
   Some $ voltaic_diag::render_map $ &SourceMap::new (parsed.source_path.clone ()) origins

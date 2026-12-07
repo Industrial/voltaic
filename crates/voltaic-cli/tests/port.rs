@@ -367,18 +367,13 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
   (
     "crates/voltaic-emit/vlt/pattern.vlt",
     "the same `thread_local!`, for the same reason, over a \
-     `RefCell<SynonymTable>` — plan 87's pattern synonyms",
-  ),
-  (
-    "crates/voltaic-emit/vlt/template.vlt",
-    "the same `thread_local!`, for the same reason, over a \
-     `RefCell<TemplateTable>` — plan 89's deriving templates. **Five tables \
-     of one shape, in four files.** That is the finding rather than five \
-     separate concessions: every ambient table the emitter installs at \
+     `RefCell<SynonymTable>` — plan 87's pattern synonyms. **Every table \
+     here has one shape.** That is the finding rather than separate \
+     concessions: every ambient table the emitter installs at \
      `emit_with_map` needs this hatch, so closing plan 81's \
-     `macro_item_argument` gap would retire all five at once. Plan 91 wave 10 \
-     merged the five one-construct files into four and the count of *reasons* \
-     did not change, which is the same point from the other direction",
+     `macro_item_argument` gap would retire all of them at once. Plan 89's \
+     `TemplateTable` was one more, until plan 98 deleted `deriving template` \
+     (Industrial/voltaic#31)",
   ),
 ];
 

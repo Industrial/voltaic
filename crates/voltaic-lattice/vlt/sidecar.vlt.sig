@@ -6,20 +6,24 @@ find : &str -> Sidecar -> Option<&Published> ! none @ name shared, self shared
 is_breaking : Change -> bool @ self shared
 name : Change -> &str @ self shared
 fmt : Change -> &mut Formatter<'_> -> Result @ self shared, f shared
-read : &str -> Judgement ! mut head + mut row + mut ty @ text shared
+read : &str -> Judgement ! mut depth + mut head + mut previous + mut row + mut ty @ text shared
+top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared
 mode_rank : &str -> u8 @ label shared
 narrows : &str -> &str -> bool @ before shared, after shared
 member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
 declares : &str -> Sidecar -> bool @ owner shared, self shared
-judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String @ definition shared, outcome shared
+judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest @ definition shared, outcome shared
+annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest @ typed shared, row shared, owner shared
+marked : &crate::row::Row -> &str -> usize -> Option<String> ! none @ row shared, owner shared, index shared
+parameter_text : &Ty -> Option<String> -> String @ param shared, mark shared
 signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String> ! none @ definition shared, outcome shared
-of_report : &Report -> &crate::driver::Outcome -> Sidecar @ found shared, outcome owned
+of_report : &Report -> &crate::driver::Outcome -> Sidecar ! mut index + mut rest @ found shared, outcome owned
 head_text : &voltaic_ast::SignatureHead -> Option<String> ! none @ head shared
 render_sidecar : &Sidecar -> String @ sidecar shared
 read_sidecar : &str -> Sidecar @ text shared
 required_line : &str -> Option<Required> ! none @ line shared
 compare : &Sidecar -> &Sidecar -> Vec<Change> ! none @ before shared, after shared
-unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none @ found shared, outcome owned
+unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none + mut index + mut rest @ found shared, outcome owned
 breaking : &[Change] -> usize @ every shared
 HEADER : &str
 Published.name field

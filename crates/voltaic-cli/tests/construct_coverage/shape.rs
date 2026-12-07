@@ -43,6 +43,25 @@ pub(crate) fn has_raw_ident(file: &Source) -> bool {
   })
 }
 
+/// Plan 98's receiver pattern, `(s Square)` or `(s impl Display)`: an opening
+/// parenthesis, a lowercase binder, then a capitalised type name or `impl`.
+/// A token run cannot say it, because `(Some x)` is the same three kinds of
+/// token with the cases the other way round.
+pub(crate) fn has_receiver_pattern(file: &Source) -> bool {
+  file
+    .tokens
+    .windows(3)
+    .zip(file.spellings.windows(3))
+    .any(|(run, spelled)| {
+      let binder = matches!(run[1].kind, TokenKind::Ident(_))
+        && spelled[1].chars().next().is_some_and(char::is_lowercase);
+      let names_a_type = spelled[2] == "impl"
+        || (matches!(run[2].kind, TokenKind::Ident(_))
+          && spelled[2].chars().next().is_some_and(char::is_uppercase));
+      spelled[0] == "(" && binder && names_a_type
+    })
+}
+
 fn has_trivia(file: &Source, kinds: &[TriviaKind]) -> bool {
   file.trivia().any(|kind| kinds.contains(kind))
 }

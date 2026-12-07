@@ -5,7 +5,9 @@ respell source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut edits : Vec<(usize, usize, String)> = Vec::new ()
   mut i = 0
-  while i < tokens.len ()
+  loop
+    if !(i < tokens.len ())
+      break
     if catch_all (&tokens) i
       edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
       edits.push edit
@@ -56,7 +58,9 @@ ends_line token = case &token.kind of
 line_end : &[Token] -> usize -> usize
 line_end tokens from =
   mut j = from
-  while j < tokens.len () && !ends_line (&tokens[j])
+  loop
+    if !(j < tokens.len () && !ends_line (&tokens[j]))
+      break
     j += 1
   j
 
@@ -77,7 +81,13 @@ until_loop source tokens i =
   first = tokens[i + 1].span.0
   last = tokens[end - 1].span.1
   condition = &source[first..last]
-  Some (start, last, format! \-> "while !(#{condition})")
+  head = &source[0..start]
+  pad = case head.rfind '\n' of
+    Some at ->
+      &head[at + 1..head.len ()]
+    None ->
+      head
+  Some (start, last, format! \-> "loop\n#{pad}  if !!(#{condition})\n#{pad}    break")
 
 binds : &Token -> bool
 binds token = case &token.kind of
@@ -93,7 +103,9 @@ guard_statement source tokens i =
   mut depth : i32 = 0
   mut tested = None
   mut j = i + 1
-  while j < tokens.len ()
+  loop
+    if !(j < tokens.len ())
+      break
     case &tokens[j].kind of
       TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
         tested := Some j
@@ -130,8 +142,8 @@ test "a guard with its tail on the line keeps the tail"
 test "a binding named guard is left alone"
   assert_eq! \-> respell "f xs =\n  guard = xs.is_empty ()\n  guard\n" \-> "f xs =\n  guard = xs.is_empty ()\n  guard\n"
 
-test "an until loop becomes a while over the negated condition"
-  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  while !(i >= n)\n    i += 1\n  i\n"
+test "an until loop becomes a loop that leaves when the condition holds"
+  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !!(i >= n)\n      break\n    i += 1\n  i\n"
 
 test "a binding named until is left alone"
   assert_eq! \-> respell "f n =\n  until = n\n  until\n" \-> "f n =\n  until = n\n  until\n"

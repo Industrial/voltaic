@@ -195,8 +195,6 @@ leading_mut item = case item of
     &mut e.leading
   Item::PatternSynonym p ->
     &mut p.leading
-  Item::DeriveTemplate t ->
-    &mut t.leading
   Item::OperatorDecl o ->
     &mut o.leading
 

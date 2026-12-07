@@ -216,12 +216,6 @@ export data Expr
     value Box<Expr>,
     span Span,
   }
-  | While {
-    condition crate::Condition,
-    body crate::Block,
-    label Option<String>,
-    span Span,
-  }
   | For {
     binder Ident,
     source Box<Expr>,
@@ -264,7 +258,7 @@ export data Expr
 instance Expr
   export span : &self -> Span
   span self = case self of
-    Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or While { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } ->
+    Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } ->
       *span
     Ident i ->
       i.span
@@ -282,7 +276,7 @@ instance Expr
 
   export is_control_flow : &self -> bool
   is_control_flow self = case self of
-    If { .. } or While { .. } or For { .. } or Loop { .. } or Break { .. } or Continue { .. } ->
+    If { .. } or For { .. } or Loop { .. } or Break { .. } or Continue { .. } ->
       true
     _ ->
       false
@@ -295,7 +289,7 @@ instance Expr
           [then_block, other] : Vec<&crate::Block>
         None ->
           [then_block] : Vec<&crate::Block>
-    While { body, .. } or For { body, .. } or Loop { body, .. } ->
+    For { body, .. } or Loop { body, .. } ->
       [body] : Vec<&crate::Block>
     Binding b ->
       b.r#otherwise.iter ().collect ()

@@ -5,13 +5,16 @@ run : usize -> Parser -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError>
 program : Parser -> Vec<Item> ! mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ self unique
 items_until_dedent : Parser -> Result<Vec<Item>, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ self unique
 item : Parser -> Result<Item, ParseError> ! fail ParseError + mut decl + mut equation + mut self + mut settled + mut sig + panic @ self unique
-function : &[String] -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut self + mut settled + mut sig + panic @ reserved owned, self unique
+function : &[String] -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut decl + mut equation + mut self + mut settled + mut sig + panic @ reserved shared, self unique
 where_function : Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut self + mut settled + mut sig + panic @ self unique
+owner_path : Parser -> Option<Ident> ! none @ self shared
+skip_owner : &str -> Parser -> () ! none + mut self @ name shared, self unique
+check_type_name : Parser -> bool @ self shared
 signed : Parser -> bool ! none @ self shared
 peeked_name : &str -> Parser -> Result<Ident, ParseError> ! fail ParseError @ message shared, self shared
 signature_head : &Ident -> Parser -> Result<SignatureHead, ParseError> ! fail ParseError + mut self + panic @ name shared, self unique
 signature_abi : Parser -> Result<Option<String>, ParseError> ! fail ParseError + mut self @ self unique
-equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + mut equation + mut self + mut settled + mut sig @ name owned, leading owned, start owned, head shared, reserved shared, ends_on_a_new_name shared, self unique
+equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut self + mut settled + mut sig @ name owned, leading owned, start owned, head shared, reserved shared, ends_on_a_new_name shared, self unique
 unsigned_equations : Ident -> Vec<Trivia> -> usize -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut self + mut sig @ name owned, leading owned, start owned, reserved shared, ends_on_a_new_name shared, self unique
 statements : Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ self unique
 indented_block : Code -> &str -> Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ code shared, message shared, self unique
@@ -59,6 +62,7 @@ Parser.toks field
 Parser.pos field
 Parser.r#errors field
 Parser.fixities field
+Parser.owner field
 Parser.new method
 Parser.run method
 Parser.program method
@@ -66,6 +70,9 @@ Parser.items_until_dedent method
 Parser.item method
 Parser.function method
 Parser.where_function method
+Parser.owner_path method
+Parser.skip_owner method
+Parser.check_type_name method
 Parser.signed method
 Parser.peeked_name method
 Parser.signature_head method

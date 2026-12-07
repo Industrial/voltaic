@@ -55,7 +55,9 @@ snippet_line source line col =
   if !text.is_empty ()
     return Some (line, text, col)
   mut n = line
-  while n > 1
+  loop
+    if !(n > 1)
+      break
     n -= 1
     above = (source.lines ().nth (n - 1))?
     if !above.is_empty ()
