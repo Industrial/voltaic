@@ -4,6 +4,7 @@ Plan ID: `rows`
 Depends on: 94
 Milestone: 15 — *the solver*
 Status: `planned`
+Note (2026-12-08): `done` for 2.0.0. Leaf 3's surface half and leaf 7 moved with plan 99 wave 7 to #289 (Voltaic 3); leaf 4 moved to #45.
 
 ---
 

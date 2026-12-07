@@ -4,6 +4,7 @@ Plan ID: `reference-docs`
 Depends on: 103
 Milestone: 17 — *the turn*
 Status: `planned`
+Note (2026-12-08): `done` for 2.0.0 after Phase B of #36; see §10.14. Rows quoting spellings that #289 will delete are graded as they stand.
 
 ---
 
@@ -743,3 +744,9 @@ invocation still called it unreachable and cited
 contained; it is `SUGARED` since plan 64. `CONFORMANCE.md` needed nothing:
 it is generated, reads its blockers from `GRAMMAR.md`, and none of the
 `UNREACHABLE` area names changed.
+
+### 10.14 The final regrade, for 2.0.0 (2026-12-08)
+
+The surface 2.0.0 ships is 41 keywords, not eleven: plan 99's waves 3 (`|>`), 4's cull, 6, 7, 8 and 9 moved to Voltaic 3 as #289. Waves 1–2 had already regraded their rows; this pass touched only the rows quoting a spelling #289 now owns (`|>`, `errors`, `import`, `&`, `as`, `ref`, or-patterns), each pointing at #289, and `return`'s `for`. No grade moved.
+The final `UNREACHABLE` count is six fixtures (`as_cast`, `macro_def`, `or_pattern`, `raw_borrow`, `ref_pattern`, `template`), which fills §10.8's *Still to fill*. `STATUS.md` and `CONFORMANCE.md` regenerate unchanged.
+Row 104 is `done` for 2.0.0; criteria 1–8 hold, and doc 86 §10.1's note that wave 9 closes those gaps by spelling moves with wave 9.
