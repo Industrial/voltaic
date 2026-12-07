@@ -371,7 +371,7 @@ refusal_help one = case one.code of
   Code::ParameterPosition ->
     "under `\#[voltaic::lowering(parameter, ..)]` a function returning the instance's type gains the state as its last parameter and returns the element, so a value of that type exists only as a call: a row of the `do` that is such a function's whole body, its tail, or a call given the state as its last argument (doc 103 §6.3).".to_string ()
   Code::ContinuationCapture ->
-    "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4).".to_string ()
+    "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move: under `repeated` it runs once per element, and under `static` it must own them. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4, §6.5).".to_string ()
   _ ->
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 
