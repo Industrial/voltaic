@@ -13,6 +13,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes: a unit row in a `do` is a Voltaic error** (Industrial/voltaic#89,
+  doc 103 §10.4). A row before the last that certainly has no value (`println!` and the
+  other printing and asserting macros, `()`, an `if` whose branches end in one) is
+  `VLT0131` at the row in both lowering forms, instead of rustc's `E0277` / `E0599`
+  against generated code. Unit rows stay rejected, as decided.
+- **Specialised classes: templates cross files within a crate** (Industrial/voltaic#79,
+  child of #60, doc 103 §6.6). A file's higher-kinded classes, their instances and its
+  exported templates are published verbatim in its `.vlt.sig` as `| ` lines, and an
+  `import crate::a::both` copies `a.vlt`'s template in the importing file, read fresh
+  from the sibling's source, with the import of the erased name dropped. A template that
+  names an unpublished item of its home file is the new `VLT0135 TemplateEscape` rather
+  than a copy that could silently call the caller's item of that name. `compile_dir`'s
+  cache key covers the imported text. Across crates is a follow-up.
 - **Specialised classes: a `Future` instance over `.await`** (Industrial/voltaic#76,
   child of #60, doc 103 §6.7). `instance Monad Future` with `bind m f = f m.await` under
   `#[voltaic::lowering(statement)]`: a `do` that is a function's body makes it
@@ -183,6 +196,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   outside the closure that runs it is the new `VLT0134 ContinuationCapture` instead of
   rustc's `E0507` (never a clone). Lattice now reads `impl Trait<Assoc = X>` as the trait
   applied to `X`, printing it back as written.
+- **Specialised classes: one transformer stack, parameter over statement**
+  (Industrial/voltaic#75, doc 103 §6.3). `#[voltaic::lowering(parameter, mut, Result)]`
+  names a statement-form base after the access: the instance's `bind` is `f m?`, its type
+  carries the element, the state and the base's other arguments, and
+  `Parse<char, Input, String>` lowers to `fn(…, &mut Input) -> Result<char, String>` with
+  rows `let a = next(__vlt_state)?;`. Any other stack is `VLT0131`.
 
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
