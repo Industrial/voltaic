@@ -245,7 +245,7 @@ case_head line =
   | !body.ends_with " of" || ind + 3 > body.len () =
     return None
   rest = &body[ind..body.len () - 3]
-  Some at = word_at rest "case " else return None
+  at = (word_at rest "case ")?
   pre = &rest[0..at]
   scrutinee = rest[at + 5..rest.len ()].trim ()
   | scrutinee.is_empty () || (pre.matches '"').count () % 2 == 1 || (top_at pre "--").is_some () =
@@ -374,7 +374,7 @@ arm_rows scrutinee parts width =
       return None
     pattern = parts.0[0..colon].trim_end ()
     kind = parts.0[colon + 3..parts.0.len ()].trim ()
-    Some name = last_name pattern else return None
+    name = (last_name pattern)?
     made.push (format! \-> "#{pad}| #{scrutinee} is #{pattern} =")
     made.push (format! \-> "#{inner}#{name} : #{kind} = #{name}")
     | !parts.2.is_empty () =
@@ -416,7 +416,7 @@ arm_parts text =
     | scanned[k - 1].1 == 0 && starts_at text at "->" && (at + 2 == bytes.len () || bytes[at + 2] == b' ') && (at == 0 || bytes[at - 1] == b' ') =
       arrow := Some at
       break
-  Some split = arrow else return None
+  split = arrow?
   mut head = text[0..split].trim_end ().to_string ()
   body = text[split + 2..text.len ()].trim ().to_string ()
   mut guard = None
