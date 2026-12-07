@@ -1,0 +1,7 @@
+error[VLT0135]: `tagged` is a template in `crate::escaped::home`, and it names `tag`, which is defined beside it and not published with it, so its copy here could call a different `tag` or none
+  --> template_escape.vlt:5:1
+  |
+5 | import crate::escaped::home::tagged
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: a template is copied into the file that calls it, where every name in its body is looked up again, so a template published to another file may name only its classes, their members and other published templates. Publish the helper as well, or move the template beside it into the caller (doc 103 §6.6).
+

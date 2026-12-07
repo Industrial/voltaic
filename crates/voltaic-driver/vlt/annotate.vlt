@@ -37,6 +37,7 @@ analyse_at program from = analyse_with program from true
 
 export analyse_with : &mut Program -> &Path -> bool -> Analysis
 analyse_with program from refining =
+  injected = crate::publish::inject program from
   unmet = settle program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
@@ -56,6 +57,7 @@ analyse_with program from refining =
         modes = definition.modes.clone (),
       })
   mut open = crate::lowering::kind_refusals program
+  open.extend injected
   open.extend unmet
   open.extend (pinned_below program (found.definitions.as_slice ()))
   read = crate::lowering::oracles program
@@ -326,7 +328,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -345,6 +347,8 @@ refusal_help one = case one.code of
     "a copy is named `__vlt_<template>_<constructor>`, with the constructor in snake case, so two different pairs can spell one name, and milestone 1 refuses rather than rename one of them. Rename a template (doc 103 §3.3).".to_string ()
   Code::KindShape | one.name.is_empty () ->
     "a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).".to_string ()
+  Code::TemplateEscape ->
+    "a template is copied into the file that calls it, where every name in its body is looked up again, so a template published to another file may name only its classes, their members and other published templates. Publish the helper as well, or move the template beside it into the caller (doc 103 §6.6).".to_string ()
   Code::KindShape ->
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
   Code::MissingMember ->

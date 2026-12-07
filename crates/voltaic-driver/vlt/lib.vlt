@@ -9,6 +9,7 @@ module judge
 module lint
 module lowering
 module migrate
+module publish
 module realign
 module refine
 module remap
@@ -29,6 +30,7 @@ export import judge::{judge, judgements}
 export import lint::lint
 export import lowering::{Lowering, Oracle, Pure, erase, oracles}
 export import migrate::{Gate, Side, apply, compare, first_difference, gate, gate_recorded, transpile}
+export import publish::{Imported, import_templates, inject, published_source, sidecar_text}
 export import realign::realign
 export import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
 export import remap::{RustcMessage, remap, remap_file}
