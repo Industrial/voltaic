@@ -1,5 +1,6 @@
 import std::collections::BTreeMap
 import std::fmt::{Display, Formatter, Result}
+import voltaic_lexer::TokenKind
 
 export data Class
   = Auto
@@ -118,6 +119,51 @@ classify source =
     kind = worst,
     findings,
   }
+
+export const KEPT_AS_WRITTEN : &str = "a nested optional, kept as written: pass 2 must not infer over it"
+
+export classify_code : &str -> Verdict
+classify_code source =
+  blanked = code_only source
+  found = classify $ &blanked
+  mut findings = Vec::new ()
+  mut worst = Class::Auto
+  for finding in found.findings.iter ()
+    mut kept = finding.clone ()
+    if kept.construct == "a nested optional"
+      kept.kind := Class::Review
+      kept.construct := KEPT_AS_WRITTEN.to_string ()
+    if kept.kind > worst
+      worst := kept.kind
+    findings.push kept
+  Verdict {
+    kind = worst,
+    findings,
+  }
+
+export code_only : &str -> String
+code_only source =
+  Ok tokens = voltaic_lexer::lex source else return source.to_string ()
+  mut bytes = source.as_bytes ().to_vec ()
+  for token in tokens.iter ()
+    if !is_literal (&token.kind)
+      continue
+    last = token.span.1
+    end = last.min (bytes.len ())
+    mut i = token.span.0
+    while i < end
+      if bytes[i] != b'\n'
+        bytes[i] := b' '
+      i += 1
+  shown = String::from_utf8_lossy $ &bytes
+  shown.into_owned ()
+
+is_literal : &TokenKind -> bool
+is_literal kind = case kind of
+  TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ ->
+    true
+  _ ->
+    false
 
 export hits : &str -> &Marker -> bool
 hits text marker =
@@ -254,6 +300,24 @@ test "a tally counts files per class and names the blocking number"
   assert_eq! \-> tally.count Class::Auto \-> 2
   assert_eq! \-> tally.count Class::Review \-> 0
   assert_eq! \-> tally.blocking () \-> 1 \-> "doc 89 milestone 17 asks this to reach zero"
+
+test "the code pass does not count a construct named inside a string"
+  source = "shown = name.starts_with \"__vlt_\"\nlabel = \"Option<Option<u64>>\"\n"
+  assert_eq! \-> (classify source).kind \-> Class::Manual \-> "the text pass is the upper bound"
+  assert_eq! \-> (classify_code source).kind \-> Class::Auto \-> "a string is not code"
+
+test "the code pass keeps a nested optional as written and flags it for review"
+  found = classify_code "held : Option<Option<u64>>\n"
+  assert_eq! \-> found.kind \-> Class::Review
+  assert_eq! \-> found.findings[0].construct.as_str () \-> KEPT_AS_WRITTEN
+
+test "the code pass still refuses a do block"
+  assert_eq! \-> (classify_code "held = do\n").kind \-> Class::Manual
+
+test "the code pass keeps the line numbers of the source"
+  found = classify_code "note = \"|>\"\nshown = value |> .to_string\n"
+  assert_eq! \-> found.findings.len () \-> 1
+  assert_eq! \-> found.findings[0].line \-> 2
 
 test "every marker names a construct, so a report can be read"
   for marker in (markers ()).iter ()
