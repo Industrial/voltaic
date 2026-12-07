@@ -18,8 +18,8 @@ head_text : &voltaic_ast::SignatureHead -> Option<String> ! none @ head shared
 render_sidecar : &Sidecar -> String @ sidecar shared
 read_sidecar : &str -> Sidecar @ text shared
 required_line : &str -> Option<Required> ! none @ line shared
-compare : &Sidecar -> &Sidecar -> Vec<Change> @ before shared, after shared
-unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> @ found shared, outcome owned
+compare : &Sidecar -> &Sidecar -> Vec<Change> ! none @ before shared, after shared
+unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none @ found shared, outcome owned
 breaking : &[Change] -> usize @ every shared
 HEADER : &str
 Published.name field

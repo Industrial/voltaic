@@ -150,6 +150,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **Specialised classes: the parameter form** (Industrial/voltaic#75, child of #60,
+  doc 103 §6.3). `#[voltaic::lowering(parameter, mut)]` and `(parameter, ref)` lower a
+  state or reader instance by passing the state as a parameter: every function whose
+  declared return type is the instance's (`State<u32, Counter>`) gains the state as its
+  last parameter (`&mut Counter`, or `&R` for `ref`) and returns the element, a `do`
+  that is its body becomes `let` rows passing the state on, and a body that is a lambda
+  over one name is a primitive whose parameter is the state, so `get`, `ask` and `tell`
+  are the author's own functions. The instance's type is never declared or emitted, and
+  nothing is cloned. A stateful value anywhere it has no state is the new
+  `VLT0133 ParameterPosition`; a `parameter` attribute without `mut` or `ref` is
+  `VLT0131`. Transformer stacks follow in a second PR.
+
 - **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
   Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
   whose generated Rust would change. Each file is classified `auto`, `review`
@@ -625,6 +637,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   programs with no higher-kinded class are unchanged.
 
 ### Fixed
+
+- **Effect rows see inside loops, `case`, comprehensions, bindings and
+  conditions** (Industrial/voltaic#238, plan 95 leaf 2). `expr_row_with` had no
+  arm for `for`, `while`, `loop`, `case`, guard ladders, comprehensions,
+  bindings, tuples, lists, records, string interpolation, unary operators, user
+  operators or `over`, and the `if` arm skipped its condition. All of them fell
+  through to an empty row, so IO inside a loop body passed
+  `voltaic sig --deny io` unseen. 81 sidecars gained effects and none lost one.
+  A loop catches its own `break` and `continue`. A `case` scrutinee, a pattern
+  condition and a binding consume a `Result` or `Option` as a value, so they
+  discharge `fail` and `none` the way `try` and `catch` already did. A lambda's
+  body stays out of the enclosing row (doc 93 §10.14).
 
 - **`voltaic sig --require-signatures` suggests a signature that builds**
   (Industrial/voltaic#222, found by #220). The `write  name : …` line printed
