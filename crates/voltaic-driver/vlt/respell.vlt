@@ -98,7 +98,7 @@ guard_statement source tokens i =
       TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
         tested := Some j
       TokenKind::Kw (Keyword::Else) | depth == 0 ->
-        Some is_at = tested else return None
+        is_at = tested?
         if is_at == i + 1 || j == is_at + 1
           return None
         scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
