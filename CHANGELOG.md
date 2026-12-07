@@ -325,6 +325,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
   left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
   generics is not counted.
+- **`voltaic migrate` respells `if`** (Industrial/voltaic#35, after #274):
+  a statement `if c` becomes the row `| c =`, `else if d` becomes `| d =` and
+  `else` becomes `| _ =`. Two adjacent `else`-less conditionals get the blank
+  line that keeps them apart; that line reaches the generated Rust, so such a
+  file is refused by the identity gate. A value-position `if` is left to the
+  parser's `VLT0118`.
 - **`voltaic migrate --simplify`, pass 2** (Industrial/voltaic#35, plan 103
   leaf 7): deletes each signature line whose absence leaves the generated Rust
   byte-identical, moves its `export` to the first equation, and reports how many
