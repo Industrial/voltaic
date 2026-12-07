@@ -1,0 +1,7 @@
+error[VLT0134]: `ys` is bound outside the continuation that runs this row, and `flat_map`'s continuation runs once per element, so `ys` would be moved out of it more than once
+  --> continuation_capture.vlt:18:8
+   |
+18 |   b <- ys
+   |        ^^
+  = help: a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4).
+

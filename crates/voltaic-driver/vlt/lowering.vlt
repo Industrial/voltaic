@@ -19,11 +19,20 @@ export data Oracle {
   export rest Vec<String>,
   export lowering Lowering,
   export pure Option<Pure>,
+  export modifiers Vec<String>,
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
+export const TRAITS : &[(&str, &str)] = &[("Iterator", "Item")]
+
+export trait_bound : &str -> Option<&'static str>
+trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
+
 instance Oracle
+  export has : &str -> &self -> bool
+  has word self = self.modifiers.iter ().any (\m -> m == word)
+
   export lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
   lookup constructor table = table.iter ().find (\o -> o.constructor == constructor)
 
@@ -172,9 +181,13 @@ leading_mut item = case item of
 read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
 read block owner =
   attribute = (lowering_of (&block.leading) block.target.span owner)?
-  form = attribute.0
+  words : Vec<&str> = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
+  form = words[0].to_string ()
   if form != "statement" && form != "closure"
     return Err (format! \-> "`#{form}` is not a lowering form: milestone 1 reads `statement` and `closure`", attribute.1)
+  modifiers = (modifiers_of (&form) (&words[1..words.len ()]) attribute.1)?
+  if trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty ()
+    return Err (format! \-> "`#{block.target.head.text}` is a trait, written as `impl #{block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
   if stray_member block is Some extra
     return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
   Some bind = member block "bind" else return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
@@ -190,8 +203,18 @@ read block owner =
     rest = (block.target.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect (),
     lowering,
     pure,
+    modifiers,
     span = block.span,
   })
+
+modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
+modifiers_of form words at =
+  mut found = Vec::new ()
+  for word in words
+    if form != "closure" || *word != "repeated" || found.contains (&word.to_string ())
+      return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once", at)
+    found.push (word.to_string ())
+  Ok found
 
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)>
 lowering_of leading at owner =
