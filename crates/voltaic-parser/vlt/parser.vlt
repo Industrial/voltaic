@@ -520,7 +520,7 @@ instance (Parser 'a)
       self.advance ()
       | self.names_the_retired_catch_all () =
         message = "`otherwise` is no longer the catch-all arm of a guard ladder".to_string ()
-        return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a `case` arm and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())
+        return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a pattern row and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())
       cond =
         | self.is_wildcard () =
           self.advance ()
@@ -690,7 +690,7 @@ instance (Parser 'a)
 
       | self.names_the_retired_catch_all () =
         message = "`otherwise` is no longer the catch-all arm of a guard ladder".to_string ()
-        return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a `case` arm and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())
+        return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a pattern row and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())
       cond =
         | self.is_wildcard () =
           self.advance ()

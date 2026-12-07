@@ -4,9 +4,8 @@ import crate::item::{local_test, starts_a_declaration, walk_item_for_tails}
 import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
 import crate::parser::Parser
 import crate::pattern::pattern_alt
-import crate::signature::{TypeStop, capture_type}
 import crate::token::{reserved_word, scan_run}
-import voltaic_ast::{Block, CaseArm, Condition, ConditionOperand, DoForm, Expr, Program, Qualifier, Stmt}
+import voltaic_ast::{Block, Condition, ConditionOperand, DoForm, Expr, Program, Qualifier, Stmt}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
 
@@ -153,38 +152,6 @@ block_expr p label start =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) case_arm : &mut Parser -> Result<CaseArm, ParseError>
-case_arm p =
-  leading = p.peek_leading ()
-  start = p.peek_span ().0
-  pattern = (pattern_alt p)?
-  ty =
-    | p.check (&TokenKind::Colon) =
-      p.advance ()
-      Some (capture_type p "expected a type after `:` in a `case` pattern" TypeStop::Greedy)?
-    | _ =
-      None
-  arm_guard =
-    | p.check (&TokenKind::Or) =
-      p.advance ()
-      Some (condition p)?
-    | _ =
-      None
-  (p.expect (&TokenKind::Arrow) "expected `->` after a `case` pattern")?
-  written = (arm_body p)?
-  span = (start, p.prev_span ().1)
-  after = (p.newline_with_trailing "expected a line break after a `case` arm")?
-  settled = settle_arm written after
-  Ok (CaseArm {
-    pattern,
-    ty,
-    r#guard = arm_guard,
-    body = settled.0,
-    span,
-    leading,
-    trailing = settled.1,
-  })
-
 export(crate) settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
 settle_arm body trailing = case body of
   Expr::Block { label = None, body = block, span } | settles (&block) (&trailing) ->
@@ -222,28 +189,35 @@ collapses expr = case expr of
   other ->
     !other.is_statement_form ()
 
-export(crate) case_of : &mut Parser -> Result<Expr, ParseError>
-case_of p =
-  start = p.peek_span ().0
-  (p.expect (&TokenKind::Kw Keyword::Case) "expected `case`")?
-  scrutinee = (parse_expr p 0)?
-  (p.expect (&TokenKind::Kw Keyword::Of) "expected `of` after the scrutinee")?
-  (p.expect (&TokenKind::Newline) "expected a line break after `of`")?
-  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented `case` arms")?
-  mut arms = Vec::new ()
+export(crate) names_the_retired_case : &Parser -> bool
+names_the_retired_case p =
+  opens = case &p.peek ().kind of
+    TokenKind::Ident text | text == "case" ->
+      true
+    _ ->
+      false
+  | !opens =
+    return false
+  mut i = 1
+  mut last_of = false
   loop
-    p.skip_separators ()
-    | p.check (&TokenKind::Dedent) || p.at_eof () =
-      break
-    arms.push (case_arm p)?
-  (p.expect (&TokenKind::Dedent) "expected the `case` arms to end")?
-  | arms.is_empty () =
-    return Err $ ParseError::r#with Code::EmptyBody "a `case` must have at least one arm" (start, p.prev_span ().1)
-  Ok (Expr::Case {
-    scrutinee = Box::new scrutinee,
-    arms,
-    span = (start, p.prev_span ().1),
-  })
+    case p.peek_at i of
+      Some tok ->
+        case &tok.kind of
+          TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+            return last_of && i > 2
+          TokenKind::Eq or TokenKind::ColonEq | i == 1 ->
+            return false
+          TokenKind::Ident text ->
+            last_of := text == "of"
+          _ ->
+            last_of := false
+      None ->
+        return last_of && i > 2
+    i += 1
+
+export(crate) retired_case : &Parser -> ParseError
+retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is no longer a construct".to_string ()) "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" (p.peek_span ())
 
 export(crate) check_callback_tails : &Program -> Vec<ParseError>
 check_callback_tails program =
@@ -251,12 +225,6 @@ check_callback_tails program =
   for item in &program.items
     walk_item_for_tails item (&mut found)
   found
-
-export(crate) condition : &mut Parser -> Result<Condition, ParseError>
-condition p =
-  | !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is) && holds_a_pattern_test p false (&TokenKind::Eq) =
-    return Err $ ParseError::r#with Code::ExpectedToken ("a pattern test is written `scrutinee is pattern` — plan 60 moved it off `=`, which now means definition and nothing else".to_string ()) (p.peek_span ())
-  ladder_condition p
 
 export(crate) ladder_condition : &mut Parser -> Result<Condition, ParseError>
 ladder_condition p =
@@ -269,7 +237,7 @@ ladder_condition p =
     p.advance ()
     operands.push (condition_operand p)?
   | p.check (&TokenKind::OrOr) =
-    return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition, or use a `case`" (p.peek_span ())
+    return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" (p.peek_span ())
   Ok $ Condition {
     operands,
   }

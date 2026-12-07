@@ -1,5 +1,5 @@
 import crate::ParseError
-import crate::block::{bind_block, block_expr, case_of, modified_block}
+import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
 import crate::operand::{bracketed, byte_literal, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
 import crate::parser::Parser
 import crate::signature::{TypeStop, capture_type}
@@ -487,8 +487,8 @@ prefix p =
     TokenKind::Label name ->
       p.advance ()
       block_expr p (Some name) start
-    TokenKind::Kw (Keyword::Case) ->
-      case_of p
+    TokenKind::Ident text | text == "case" && names_the_retired_case p ->
+      Err $ retired_case p
     TokenKind::Kw (Keyword::SelfValue) ->
       span = p.peek_span ()
       p.advance ()

@@ -16,8 +16,6 @@ export data Keyword
   | In
   | With
   | Loop
-  | Case
-  | Of
   | Do
   | Break
   | Continue
@@ -83,10 +81,6 @@ instance Keyword
       Some With
     "loop" ->
       Some Loop
-    "case" ->
-      Some Case
-    "of" ->
-      Some Of
     "do" ->
       Some Do
     "break" ->
@@ -178,10 +172,6 @@ instance Keyword
       "with"
     Loop ->
       "loop"
-    Case ->
-      "case"
-    Of ->
-      "of"
     Do ->
       "do"
     Break ->
@@ -236,10 +226,10 @@ instance Keyword
       "union"
 
 test "round trips every spelling"
-  for word in ["mut", "else", "do", "case", "of", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"]
+  for word in ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"]
     kw = .expect "should be reserved" $ Keyword::from_text word
     assert_eq! \-> kw.text () \-> word
 
 test "leaves ordinary identifiers alone"
-  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if"]
+  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of"]
     assert! \-> (Keyword::from_text word).is_none () \-> "#{word} should not reserve"

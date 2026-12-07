@@ -1,5 +1,5 @@
 import crate::item_text::guard_arm
-import crate::stmt_text::{block_text, case_arms_text, code_text, condition_text, indent_text, ladder_text}
+import crate::stmt_text::{block_text, case_text, code_text, condition_text, indent_text, ladder_text}
 import voltaic_ast::{BinaryOp, Expr, FieldInit, Ident, Param, Qualifier, Section}
 
 export expr_text : &Expr -> u8 -> usize -> &str -> String
@@ -153,7 +153,7 @@ expr_text expr required indent source = case expr of
   Expr::Do { body, .. } ->
     format! \-> "do\n#{(block_text body (indent + 1) source)}"
   Expr::Case { scrutinee, arms, .. } ->
-    format! \-> "case #{(expr_text scrutinee 0 indent source)} of\n#{(case_arms_text arms (indent + 1) source)}"
+    case_text scrutinee arms (indent + 1) source
   Expr::Ladder { rows, .. } ->
     pad = indent_text $ indent + 1
     printed : Vec<String> = (rows.iter ().map (\row ->
@@ -405,7 +405,7 @@ lambda_text params body is_move indent source =
     first := false
     out.push_str (&param_text param)
   separator = case body of
-    Expr::Block { label = None, .. } ->
+    Expr::Block { label = None, .. } or Expr::Case { .. } ->
       "->\n"
     _ ->
       "-> "

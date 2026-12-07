@@ -118,7 +118,7 @@ on_the_eq_line block clause = case block.stmts.as_slice () of
 
 export(crate) opens_a_block : &Expr -> bool
 opens_a_block expr = case expr of
-  Expr::Block { label = None, .. } or Expr::Ladder { .. } ->
+  Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::Case { .. } ->
     true
   _ ->
     false
