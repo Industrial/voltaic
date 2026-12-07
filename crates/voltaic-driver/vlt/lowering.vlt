@@ -12,7 +12,7 @@ instance Lowering
   export access : &self -> Option<Access>
   access self = case self of
     Lowering::Parameter held ->
-      Some (*held)
+      Some $ *held
     _ ->
       None
 
