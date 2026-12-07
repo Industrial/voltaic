@@ -305,7 +305,7 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | Leaf | Status |
 |---|---|
 | 1 — `class` as a requirement list | `done`, as far as *reading* one goes; the surface is row 99's |
-| 2 — receiver patterns | **in progress** — methods (§10.9), `VLT0310` (§10.10), across files (§10.11), constants, associated types and receivers with lifetimes or type variables (§10.12); what remains is the migration that deletes the header for ordinary classes and inherent blocks, waiting on #31 Q10 (members with no receiver) |
+| 2 — receiver patterns | **in progress** — methods (§10.9), `VLT0310` (§10.10), across files (§10.11), constants, associated types and receivers with lifetimes or type variables (§10.12), members with no receiver as `Type::name args = …` (§10.14, Q10); what remains is the corpus migration that deletes the header for ordinary classes and inherent blocks |
 | 3 — satisfaction | `done` 2026-12-07: the predicate's caller is leaf 2's `VLT0310`, which closes §5.5 for a receiver-attached implementation (§10.10) |
 | 4 — class constraints as receiver patterns | `done` 2026-12-07 (§10.12): `(s impl Display)` is the blanket `impl<S: Display> K for S` (#31 Q9); `deriving template` deleted with it (§10.13) |
 | 5 — remove `class_heads` from the parser | `done` 2026-12-07: same-file half #187 (§10.8); cross-file half #33 (doc 98 §10.16) for the header and #31 for receiver patterns (§10.11) |
@@ -586,3 +586,27 @@ An item-position `deriving` is `VLT0118` now, the retired-spelling code, and the
 diagnostic names both replacements (`crates/voltaic-cli/tests/ui/deriving_template_retired.vlt`).
 `docs/GRAMMAR.md` regrades the row `UNREACHABLE` and adds *Receiver patterns*, which no row
 graded until now.
+
+### 10.14 Members with no receiver: `Type::name args = …`
+
+Done at #31 (2026-12-07), owner decision Q10. A member that takes no `self` — a
+constructor, an associated function — is defined the way it is called:
+
+```
+Sidecar::new : Self
+Sidecar::new = Sidecar { … }
+
+Requirement::of_class c = …
+```
+
+`FnDecl` gained `owner`. The parser reads a capitalised name, `::` and a name at item
+position as the owner and the member's name, and every equation of the member repeats both.
+A zero-parameter equation is legal there, because it is an associated function and not a
+module-scope binding. `attach` places it in a block by the same rule as a receiver
+equation: the class declared above it that requires the name, or the type's inherent impl.
+
+When a member with no receiver comes first and a receiver with lifetimes or variables comes
+later (`Reader::over` then `rest (r Reader<'a>)`), the two meet in one block, and the block
+takes the applied target. A type variable the impl now binds is dropped from the member's own
+generics, which is what the header's `instance (Reader 'a)` did through its reserved
+variables. `crates/voltaic-driver/tests/attach.rs` holds both forms byte-identical.

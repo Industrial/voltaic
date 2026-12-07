@@ -34,6 +34,7 @@ export(crate) data Parser {
   pos usize,
   export(crate) r#errors Vec<ParseError>,
   export(crate) fixities std::collections::BTreeMap<String, (Fixity, u8, String)>,
+  export(crate) owner Option<String>,
 }
 
 instance (Parser 'a)
@@ -43,6 +44,7 @@ instance (Parser 'a)
     pos = 0,
     r#errors = Vec::new (),
     fixities = std::collections::BTreeMap::new (),
+    owner = None,
   }
   export(crate) run : usize -> mut self -> Result<Program, Vec<ParseError>>
   run src_len self =
@@ -175,12 +177,24 @@ instance (Parser 'a)
   function reserved self =
     leading = self.peek_leading ()
     start = self.peek_span ().0
+    owner = self.owner_path ()
+    if owner.is_some ()
+      self.advance ()
+      self.advance ()
+    self.owner := owner.as_ref ().map (\o -> o.text.clone ())
     if !self.signed ()
       name = (self.peeked_name "expected a name to begin a declaration")?
-      return self.unsigned_equations name leading start reserved false
+      mut found = self.unsigned_equations name leading start reserved false
+      self.owner := None
+      if &mut found is Ok decl
+        decl.owner := owner
+      return found
     name = (self.ident "expected a name to begin a declaration")?
     head = (self.signature_head (&name))?
-    decl = (self.equations (name.clone ()) leading start (&head) reserved true)?
+    found = self.equations (name.clone ()) leading start (&head) reserved true
+    self.owner := None
+    mut decl = found?
+    decl.owner := owner
     if decl.clauses.is_empty ()
       message = format! \-> "`#{name.text}` has a signature and no equations; write its body, or delete the signature and let it be inferred"
       return Err $ ParseError::r#with Code::EmptyBody message name.span
@@ -195,6 +209,40 @@ instance (Parser 'a)
     name = (self.ident "expected a name to begin a declaration")?
     head = (self.signature_head (&name))?
     self.equations name leading start (&head) (&[]) true
+  export(crate) owner_path : &self -> Option<Ident>
+  owner_path self =
+    TokenKind::Ident text = &self.peek ().kind else return None
+    if !text.chars ().next ().is_some_and char::is_uppercase
+      return None
+    if !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon)
+      return None
+    named = case (self.peek_at 2).map (\t -> &t.kind) of
+      Some (TokenKind::Ident _) ->
+        true
+      _ ->
+        false
+    if !named
+      return None
+    if (self.peek_at 3).is_some_and (\t -> t.kind == TokenKind::ColonColon)
+      return None
+    Some (Ident {
+      text = text.clone (),
+      span = self.peek_span (),
+    })
+  export(crate) skip_owner : &str -> &mut self -> ()
+  skip_owner name self =
+    Some owner = self.owner.clone () else return ()
+    named = case &self.peek ().kind of
+      TokenKind::Ident text ->
+        text == &owner
+      _ ->
+        false
+    if !named || !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon)
+      return ()
+    if (self.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Ident (name.to_string ()))
+      self.advance ()
+      self.advance ()
+    ()
   export(crate) check_type_name : &self -> bool
   check_type_name self = case &self.peek ().kind of
     TokenKind::Ident text ->
@@ -264,6 +312,7 @@ instance (Parser 'a)
     mut ranges = Vec::new ()
     mut sig = None
     loop
+      self.skip_owner (&name.text)
       is_equation = case &self.peek ().kind of
         TokenKind::Ident _ ->
           !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
@@ -312,6 +361,7 @@ instance (Parser 'a)
     trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {
       name,
+      owner = None,
       sig = settled,
       clauses,
       visibility = Visibility::Private,
@@ -328,6 +378,7 @@ instance (Parser 'a)
     mut ranges = Vec::new ()
     mut sig = None
     loop
+      self.skip_owner (&name.text)
       is_equation = case &self.peek ().kind of
         TokenKind::Ident _ ->
           !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
@@ -355,7 +406,7 @@ instance (Parser 'a)
       from = self.position ()
       headed = (head_patterns self)?
       row = headed.0
-      if self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty ()
+      if self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty () && self.owner.is_none ()
         message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
         return Err $ ParseError::r#with Code::ModuleScopeBinding message again.span
       built = signature_unsigned (&row) (again.span.0, self.prev_span ().1)
@@ -374,6 +425,7 @@ instance (Parser 'a)
     trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {
       name,
+      owner = None,
       sig = settled,
       clauses,
       visibility = Visibility::Private,

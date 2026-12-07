@@ -107,6 +107,7 @@ Fixity.powers method
 Fixity.keyword method
 Fixity.from_keyword method
 FnDecl.name field
+FnDecl.owner field
 FnDecl.sig field
 FnDecl.clauses field
 FnDecl.visibility field
