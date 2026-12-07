@@ -59,6 +59,8 @@ value expr scope indent = case expr of
     held = (value inner scope indent)?
     shown = (lean_type (&ty.text) scope)?
     Ok $ format! \-> "(#{held} : #{shown})"
+  Expr::ModeAscribe { inner, .. } ->
+    value inner scope indent
   Expr::Record { head, fields, base, .. } ->
     record_value head fields (base.is_some ()) scope indent
   other ->
