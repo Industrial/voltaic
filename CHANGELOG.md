@@ -160,6 +160,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`STATUS.md` corrects frozen documents, measured** (Industrial/voltaic#36, owner
+  decisions Q1 and Q3). A new *Corrections to frozen documents* section carries doc
+  35–40's stale *no hover, no go-to-definition*, with the language server's providers
+  read from `crates/voltaic-lsp/vlt/capabilities.vlt`, so adding one changes the
+  generated document. The Generations paragraph no longer says g2 is `built by: g1`.
+  Doc 100 §1.2's application, plan 104 §10.10–§10.12 and register row 104 record that
+  refreshing the g2 seed from the g2 tree is legal, retiring the *frozen against
+  additions* claim; raw borrows moved to #284, and the or-pattern, `as` and `ref` gap
+  rows stay with row 99 wave 9 (#32).
 - **`voltaic sig --semver` reports *widened* and *narrowed* instead of
   *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
   judgement is a narrowing, and breaking, when its type text changed, its row
