@@ -2,7 +2,7 @@
 migrate_command : &[String] -> Result<(), String> ! fail String + io @ args shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
 migrate_one : &Path -> &str -> &Verdict -> Result<bool, String> ! fail String + io @ path shared, source shared, verdict shared
-rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source owned
+rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
 unformatted : &Path -> &str -> String -> String @ path shared, source shared, reason owned
 unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String @ path shared, source shared, failure shared
 judged : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path owned, original owned, migrated owned

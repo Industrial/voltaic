@@ -1100,6 +1100,43 @@ Two findings, both refusals in the safe direction.
   right to refuse. Keeping the `Paren` in the pass, or the emitter normalising
   redundant parentheses on both sides, would admit them; neither is done here.
 
+### 10.17 Leaf 2: the transforms for the deletions already merged
+
+2026-12-07, Industrial/voltaic#35. Row 99 had already deleted three spellings by
+the time `migrate` shipped, each now a `VLT0118` that names its replacement, so a
+user's file holding one is unreadable to the tree and was refused by §10.16's
+tool. `crates/voltaic-driver/vlt/respell.vlt` carries each to its replacement on
+the **token stream**, before the parse, because the parser can no longer build a
+tree for them:
+
+| Retired | Replacement | Where it is recognised |
+|---|---|---|
+| `\| otherwise =` | `\| _ =` | an identifier `otherwise` between a guard bar and `=` |
+| `guard e is p else …` | `p = e else …` | `guard` opening a statement, with a top-level `is` and then `else` on its line |
+| `until c` | `while !(c)` | `until` opening a statement and not bound by `=`, `:=` or `:` |
+
+Each shape is the parser's own `VLT0118` predicate (`names_the_retired_catch_all`,
+`names_the_retired_guard`, `names_the_retired_until`), so the respelling reaches
+exactly what the diagnostic reports and a binding named `guard`, `until` or
+`otherwise` is untouched. Each replacement is the one the deletion's commit and
+diagnostic state lowered to the same Rust.
+
+**The original side is the recorded Rust**, owner decision Q1: the tree cannot
+read the original, so the gate compares against the `.xrs` or `.vrs` beside it,
+and with neither the file is refused. **No compiler that reads these spellings
+survives in the repository**: every `voltaic-g2.wasm` in history rejects
+`otherwise` and `until`, and `voltaic-g1.wasm` is not in the retained history. So
+the fixture's `retired.vrs` is the Rust of the documented replacements, and
+`tests/migrate.rs` asserts the mechanics — respelled, gated against the record,
+refused without one, refused against a record that differs. The equivalence of
+each pair is the deletion's own proof, not this one's.
+
+The classifier gained `until` as `auto`, beside `guard`. The keyword culls of
+wave 4 (`not`, `implements`, `pure`, then `struct`, `enum`, `trait`, `await`) need
+**no** transform: none spelled a construct (doc 97 §10.46, §10.48), so no
+generation-1 program used them, and a culled word only becomes legal as a name.
+`when` was a reserved word with no construct, the same.
+
 ### 10.4 What remains
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was
@@ -1110,8 +1147,9 @@ the migration it gated (§10.15).*
 
 What is left:
 
-- **Leaf 2's other transforms** — waves 2, 3 (the receiver-order half), 4, 6, 7
-  and 8 — have no target surface until row 99's waves land.
+- **Leaf 2's other transforms** land with row 99's deletions as they merge. The
+  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until` — have
+  theirs (§10.10, §10.17), and wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
   `voltaic migrate` reports and stops (§10.16).
 - **Leaf 7** (pass 2, simplification) is not built.
