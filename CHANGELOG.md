@@ -400,6 +400,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   keywords: a spaced `x @ p` is still the binding pattern and a bare `@name` is
   still `self.name`. `voltaic fmt` keeps the glued form.
 
+- **An inferred signature names `'__vlt_a` where Rust's elision fails**
+  (Industrial/voltaic#29, plan 96 leaf 4, doc 86 §6.3). When a definition
+  with no written signature infers a borrowed return, and its inputs do not
+  give exactly one lifetime with no `&self` / `&mut self`, the emitted
+  signature now carries `<'__vlt_a>`. The lifetime goes on the return and on
+  each borrowed input that the escape walk says reaches it, or on every
+  borrowed input when the walk cannot say. Before this, such a definition got
+  `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
+  Lattice still infers no lifetimes, and rustc's borrow checker still decides.
+
 - **`VLT0601`: a written mode below what the body needs is an error**
   (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
   a parameter of type `&T`, is a pin. When the body writes through it, or calls
