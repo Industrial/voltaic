@@ -175,6 +175,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   review rather than refused, because the Rust is already proven identical.
   `--simplify` (pass 2) is registered and answers that it is not built yet.
   `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`voltaic migrate` refuses composition as `manual`** (Industrial/voltaic#35,
+  after #235 deleted `>>>` and `<<<`): no lambda reproduces Voltaic 1's
+  `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
+  left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
+  generics is not counted.
 - **`voltaic migrate` respells `otherwise`, `guard` and `until`**
   (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
   `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,
