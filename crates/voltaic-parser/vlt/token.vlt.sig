@@ -8,5 +8,5 @@ reserved_word : &mut Parser -> ParseError @ p shared
 rust_hatch : &mut Parser -> Result<(String, Span), ParseError> ! fail ParseError @ p shared
 rust_string_body : &str -> String @ text shared
 scan_run : &[Stmt] -> bool -> &mut Vec<ParseError> -> () @ stmts shared, in_tail shared, problems shared
-substitute_var : &mut Signature -> &str -> &str -> () ! mut ret @ sig shared, var shared, subject shared
+substitute_var : &mut Signature -> &str -> &str -> () ! mut ret + mut ty @ sig shared, var shared, subject shared
 token_text : &TokenKind -> String @ kind shared

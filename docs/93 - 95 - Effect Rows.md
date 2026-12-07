@@ -598,11 +598,11 @@ The row is the gate's only input, so the gate inherits every blind spot in
 received from elsewhere**, **glob imports**, and **crates outside the table** all
 pass the gate unseen. Shadowing errs the other way, as an over-report.
 
-**One more hole, found 2026-12-07 and being fixed separately:** `expr_row_with` has
-no arm for `for`, `while`, `loop`, `case`, lambdas or comprehensions, so it drops
-the effects inside them. `io` performed only inside a loop body or a `case` arm
-reads as pure today. Until that fix lands, the fence under-reports. The fix only
-adds effects, so the gate can only get stricter. The measurement below predates it.
+**One more hole, found and closed on 2026-12-07 (§10.14, #238):** `expr_row_with`
+had no arm for `for`, `while`, `loop`, `case` or comprehensions, so `io` performed
+only inside a loop body or a `case` arm read as pure, and the fence under-reported.
+The fix only added effects, so the gate only got stricter. The measurement below
+predates it: after the fix the same command names 47 definitions, not 18.
 
 Measured on
 the compiler itself: `voltaic sig --deny io crates/voltaic-cli/vlt
@@ -651,3 +651,55 @@ every row in the corpus.
 one per `else` lowering (all three, plus both reasons for `Match`), and the empty
 cases. Acceptance criterion 3's zero-cost gate on each lowering needs emitted Rust,
 so it moves with the spelling to wave 7.
+
+### 10.14 Leaf 2 still missed half the expression forms (Industrial/voltaic#238)
+
+§4 leaf 2 promised propagation "through application, field access, blocks,
+comprehensions and `loop`", and §10.6 recorded it as done. It was not done for
+comprehensions or `loop`. `expr_row_with` ended in `_ -> Row::empty ()`, and the
+forms that fell through it were these: `for`, `while`, `loop`, `case`, guard
+ladders, comprehensions, bindings (`x = e`, and `p = e else …`), tuples, lists,
+records, array repeats, string interpolation, unary operators, user-defined
+operators, `over`, and a `break` value. The `if` arm walked its branches but not
+its condition. This is the failure §10.7 warned about, a fallback that "fails
+without saying so", and it was in the one walker. Found while triaging #153.
+
+Every one of those forms now has an arm. Three of the arms needed a decision:
+
+- **A loop catches its own `break` and `continue`.** `for`, `while` and `loop`
+  remove `diverge` from their body's row. Before the fix no sidecar held
+  `diverge`, and none does after it, so this keeps "rows only grow" true. A
+  `break` always targets a loop in the same body, so it never leaves the
+  definition.
+- **Consuming a `Result` or `Option` as a value discharges it.** A `case`
+  scrutinee, the source of a pattern condition (`if x is Some v`), and a binding's
+  value lose `fail` and `none`, as `try`, `catch` and `??` already did. Generation 1
+  has no implicit propagation, so a fallible value that is matched or bound is
+  handled there and not passed on. Without this, the first run of the fix gave
+  `fail` to functions that return a tuple (`scan_number_probe : &str ->
+  (TokenKind, usize) ! fail LexError`), which Rust cannot express. That is 13
+  false `fail`s and 194 false `none`s, and all of them are gone with this rule.
+- **A lambda's body is not the enclosing row.** It runs when the lambda is called.
+  Its effects belong to whatever calls it, which is §1.6's effect variables
+  (leaf 5). `in_lambda` in the fixture asserts `pure`.
+
+**Measured on the compiler's own sidecars:** 80 files changed. Every changed line
+keeps its name, its type and its modes, and every row grew; none lost an effect.
+The added effects: `io` 70, `panic` 55, `none` 94, and `mut` 978. `voltaic sig --deny io`
+on `voltaic-cli` and `voltaic-lexer` now names 47 definitions where it named 18.
+
+Two over-reports are now visible, and both were already in the engine:
+
+- **`mut` on a local.** `mut found = …` then `found := …` gives `mut found`.
+  The `Assign` arm has always done this, but nearly every accumulator lives in a
+  loop, so these used to be hidden. A local's mutation cannot be seen by a
+  caller. Whether a row should hold it is a question for row 96's regions, and
+  this fix does not answer it.
+- **A method on a fallible receiver keeps the receiver's `none`.**
+  `(kinded_class block kinded).is_some ()` gives `none`, because the `Dot` arm
+  joins the receiver's row, and only the `PANICKING` names change it. Most of the
+  94 `none`s are this pattern. The same arm already did it outside a `case`.
+
+`crates/voltaic-lattice/tests/rows/inside_bodies.vlt` has one definition per
+form. Every one of them read `pure` on `origin/main`. Three tests in `rows.rs`
+assert `io` for each, `pure` for a loop that breaks, and `pure` for the lambda.

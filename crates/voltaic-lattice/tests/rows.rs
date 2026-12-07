@@ -439,3 +439,43 @@ fn the_io_path_table_is_closed_and_keyed_on_path_text() {
   assert!(!voltaic_lattice::io_path("std::fsx::read"));
   assert!(!voltaic_lattice::io_path("std::io::Error::new"));
 }
+
+/// Issue #238: effects inside a loop, a `case`, a comprehension, a condition,
+/// a binding or a tuple reach the enclosing definition's row.
+///
+/// Before the fix each of these fell through `expr_row_with`'s `_` arm, so
+/// every one printed `pure`. `fmt_command`, which does its file IO only inside
+/// a `for`, read as having no `io`.
+#[test]
+fn effects_inside_loops_cases_and_comprehensions_reach_the_row() {
+  let rows = rows_of_fixture("inside_bodies");
+  for name in [
+    "in_for",
+    "in_while",
+    "in_loop",
+    "in_condition",
+    "in_case",
+    "in_comprehension",
+    "in_binding",
+    "in_tuple",
+  ] {
+    assert_eq!(row_in(&rows, name), "io", "`{name}` performs io");
+  }
+}
+
+/// A `break` or `continue` is caught by its loop, so it does not reach the
+/// row of the definition that holds the loop.
+#[test]
+fn a_loop_catches_its_own_break() {
+  let rows = rows_of_fixture("inside_bodies");
+  assert_eq!(row_in(&rows, "breaks_out"), "pure");
+  assert_eq!(row_in(&rows, "in_loop"), "io");
+}
+
+/// A lambda's body runs when the lambda is called, not where it is written,
+/// so its effects stay out of the enclosing row (doc 93 §10.14).
+#[test]
+fn a_lambda_body_is_not_the_enclosing_row() {
+  let rows = rows_of_fixture("inside_bodies");
+  assert_eq!(row_in(&rows, "in_lambda"), "pure");
+}

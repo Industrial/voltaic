@@ -6,9 +6,9 @@ at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle ow
 at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
 of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
-classify : &str -> Verdict @ source shared
-classify_code : &str -> Verdict @ source shared
-code_only : &str -> String @ source shared
+classify : &str -> Verdict ! mut worst @ source shared
+classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ source shared
+code_only : &str -> String ! mut bytes + mut i @ source shared
 is_literal : &TokenKind -> bool @ kind shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
 opens_a_statement : &str -> &str -> bool @ text shared, raw shared
