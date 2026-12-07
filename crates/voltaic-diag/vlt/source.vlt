@@ -77,7 +77,8 @@ unescape_path : &str -> Option<String>
 unescape_path written =
   mut out = String::with_capacity $ written.len ()
   mut chars = written.chars ()
-  while chars.next () is Some ch
+  loop
+    Some ch = chars.next () else break
     if ch != '\\'
       out.push ch
       continue

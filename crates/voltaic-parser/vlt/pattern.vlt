@@ -148,7 +148,9 @@ pattern_alt p =
   if !p.check (&TokenKind::Kw Keyword::Or)
     return Ok first
   mut alts = vec! \-> first
-  while p.eat_keyword Keyword::Or
+  loop
+    if !p.eat_keyword Keyword::Or
+      break
     alts.push (pattern_app p)?
   Ok $ Pattern::Or alts
 
@@ -159,7 +161,9 @@ pattern_app p =
   if p.check (&TokenKind::LBrace)
     return record_pattern p path start
   mut args = Vec::new ()
-  while starts_a_pattern_argument p
+  loop
+    if !starts_a_pattern_argument p
+      break
     args.push (pattern p)?
   if args.is_empty ()
     return Ok $ Pattern::Binding (Ident {
@@ -176,7 +180,9 @@ export(crate) pattern_series : &mut Parser -> &TokenKind -> Result<Vec<Pattern>,
 pattern_series p close =
   mut items = Vec::new ()
   p.skip_layout ()
-  while !p.check close
+  loop
+    if !!p.check close
+      break
     items.push (pattern_alt p)?
     p.skip_layout ()
     if !p.check (&TokenKind::Comma)
@@ -189,7 +195,9 @@ export(crate) head_patterns : &mut Parser -> Result<(Vec<Pattern>, Vec<Refinemen
 head_patterns p =
   mut found = Vec::new ()
   mut refined = Vec::new ()
-  while !p.at_eof () && !p.check (&TokenKind::Eq) && !p.check (&TokenKind::Newline)
+  loop
+    if !(!p.at_eof () && !p.check (&TokenKind::Eq) && !p.check (&TokenKind::Newline))
+      break
     if opens_a_refinement p
       start = p.peek_span ().0
       p.advance ()
@@ -219,7 +227,9 @@ opens_a_refinement p =
 export(crate) record_pattern : &mut Parser -> String -> usize -> Result<Pattern, ParseError>
 record_pattern p head start =
   mut path = head
-  while p.check (&TokenKind::ColonColon)
+  loop
+    if !p.check (&TokenKind::ColonColon)
+      break
     p.advance ()
     segment = (p.ident "expected a name after `::`")?
     path.push_str "::"
@@ -228,7 +238,9 @@ record_pattern p head start =
   mut fields = Vec::new ()
   mut rest = false
   p.skip_layout ()
-  while !p.check (&TokenKind::RBrace)
+  loop
+    if !!p.check (&TokenKind::RBrace)
+      break
     if p.check (&TokenKind::DotDot)
       p.advance ()
       rest := true

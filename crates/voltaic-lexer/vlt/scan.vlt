@@ -57,7 +57,9 @@ scan_byte cur =
 
   if cur.eat "\""
     mut text = String::new ()
-    while !cur.starts_with "\""
+    loop
+      if !!cur.starts_with "\""
+        break
       if cur.is_eof ()
         return Err (LexError {
           code = Code::UnterminatedByteLiteral,
@@ -132,7 +134,9 @@ scan_cstring cur =
   cur.eat "\""
 
   mut text = String::new ()
-  while !cur.starts_with "\""
+  loop
+    if !!cur.starts_with "\""
+      break
     if cur.is_eof ()
       return Err (LexError {
         code = Code::UnterminatedByteLiteral,
@@ -535,7 +539,9 @@ scan_raw_string cur =
   pad = "#".repeat hashes
   closing = format! \-> "\"#{pad}"
   text_start = cur.pos ()
-  while !cur.starts_with (&closing)
+  loop
+    if !!cur.starts_with (&closing)
+      break
     if cur.bump ().is_none ()
       return Err (LexError {
         code = Code::UnterminatedRawString,
@@ -663,7 +669,9 @@ skip_rust_block_comment : &mut Cursor<'_> -> usize -> Result<(), LexError>
 skip_rust_block_comment cur start =
   cur.bump ()
   mut depth : i32 = 1
-  while depth > 0
+  loop
+    if !(depth > 0)
+      break
     if cur.eat "/*"
       depth += 1
       continue
@@ -693,7 +701,9 @@ skip_rust_word cur start =
   if !raw
     return Ok ()
   mut hashes : usize = 0
-  while cur.peek_at hashes == Some '#'
+  loop
+    if !(cur.peek_at hashes == Some '#')
+      break
     hashes += 1
   if cur.peek_at hashes != Some '"'
     return Ok ()
@@ -701,7 +711,9 @@ skip_rust_word cur start =
     cur.bump ()
   pad = "#".repeat hashes
   closing = format! \-> "\"#{pad}"
-  while !cur.eat (&closing)
+  loop
+    if !!cur.eat (&closing)
+      break
     if cur.bump ().is_none ()
       return Err (LexError {
         code = Code::UnterminatedRawString,
@@ -770,7 +782,9 @@ split_parts body base =
   mut text = String::new ()
   mut cur = Cursor::new body
 
-  while !cur.is_eof ()
+  loop
+    if !!cur.is_eof ()
+      break
     if cur.starts_with "\#{"
       if !text.is_empty ()
         parts.push (StrPart::Text $ std::mem::take $ &mut text)
@@ -807,7 +821,9 @@ skip_interpolation cur base =
   body_start = cur.pos ()
 
   mut depth : i32 = 1
-  while depth > 0
+  loop
+    if !(depth > 0)
+      break
     ch = case cur.bump () of
       Some c ->
         c
@@ -850,7 +866,9 @@ split_format_spec body =
   mut depth : i32 = 0
   mut i : usize = 0
 
-  while i < bytes.len ()
+  loop
+    if !(i < bytes.len ())
+      break
     byte = (bytes.get i).copied ().unwrap_or 0
     case byte of
       b'(' or b'[' or b'{' ->

@@ -192,7 +192,9 @@ code_only source =
     last = token.span.1
     end = last.min (bytes.len ())
     mut i = token.span.0
-    while i < end
+    loop
+      if !(i < end)
+        break
       if bytes[i] != b'\n'
         bytes[i] := b' '
       i += 1

@@ -50,7 +50,7 @@ fn a_return_in_a_tail_is_rejected() {
 fn a_return_nested_in_a_tails_block_is_rejected() {
   for body in [
     "  if bad conn\n    return ()\n",
-    "  while bad conn\n    return ()\n",
+    "  loop\n    if !(bad conn)\n      break\n    return ()\n",
     "  for c in items\n    return ()\n",
     "  loop\n    return ()\n",
     "  if bad conn\n    println! \\-> \"#{1}\"\n  else\n    return ()\n",

@@ -176,7 +176,7 @@ checked against the host language instead of against this project's history.
 | `if` / `else` | `SUGARED` | `examples/control.vlt` — an expression, with layout, and **one spelling** since plan 55 leaf 7 retired `then`. A conditional in argument position is written indented inside the brackets (plan 65); inside a `#{…}` interpolation it cannot be written at all, and `bracketed` calls one instead |
 | `if let` | `SUGARED` | `examples/draw_condition.vlt` — `if e is P`, plan 60. Spelled `if P = e` until that row moved the pattern test onto `is` and put the scrutinee first |
 | `let` chains | `SUGARED` | `examples/draw_condition.vlt` — the draw arrow in a condition (doc 30) |
-| `while`, `while let` | `SUGARED` | `examples/control.vlt` |
+| `while`, `while let` | `SUGARED` | `examples/control.vlt` (`countdown`) and `examples/draw_condition.vlt` (`total`). Written as a `loop` whose first statement leaves, either `if !(c)` then `break` or `p = e else break`, which the emitter folds back into `while c` and `while let p = e`. Row 99 wave 2 deleted the keyword (#191), and the old spelling is `VLT0118` |
 | `loop` | `SUGARED` | `examples/control.vlt` |
 | `for` | `SUGARED` | `examples/control.vlt` — `for x in xs` |
 | `break`, `continue`, with value | `PASSTHROUGH` | `examples/control.vlt` |

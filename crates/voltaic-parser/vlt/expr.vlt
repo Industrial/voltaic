@@ -16,9 +16,13 @@ application p =
   if opens_an_over p
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
   mut head = (atom p)?
-  while !p.just_dedented () && starts_argument (&p.peek ().kind)
+  loop
+    if !(!p.just_dedented () && starts_argument (&p.peek ().kind))
+      break
     mut args = Vec::new ()
-    while starts_argument $ &p.peek ().kind
+    loop
+      if !(starts_argument $ &p.peek ().kind)
+        break
       arg = (atom p)?
       if field_of_a_closure (&arg) is Some at
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
@@ -196,7 +200,9 @@ parse_expr p min =
 export(crate) parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError>
 parse_spine p =
   mut spine = vec! \-> (capture_type p "expected a type after `::`" TypeStop::Greedy)?
-  while p.check (&TokenKind::Arrow)
+  loop
+    if !p.check (&TokenKind::Arrow)
+      break
     p.advance ()
     spine.push (capture_type p "expected a type after `->`" TypeStop::Greedy)?
   Ok spine
@@ -431,7 +437,9 @@ prefix p =
       p.skip_layout ()
       if p.check (&TokenKind::Comma)
         mut items = vec! \-> inner
-        while p.check (&TokenKind::Comma)
+        loop
+          if !p.check (&TokenKind::Comma)
+            break
           p.advance ()
           p.skip_layout ()
           if p.check (&TokenKind::RParen)

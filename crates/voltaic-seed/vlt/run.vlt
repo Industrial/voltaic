@@ -61,7 +61,9 @@ export(crate) walk : &Path -> &Path -> Vec<(PathBuf, PathBuf)>
 walk src out =
   mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
   mut at = 0
-  while at < pairs.len ()
+  loop
+    if !(at < pairs.len ())
+      break
     pair = pairs[at].clone ()
     from = pair.0
     into = pair.1

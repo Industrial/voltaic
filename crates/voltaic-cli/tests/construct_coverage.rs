@@ -1025,19 +1025,14 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "while, while let",
-    spelling: "`while c` and `while stack.pop () is Some v`",
+    // Row 99 wave 2 deleted the keyword (Industrial/voltaic#191): Rust's `while`
+    // is a `loop` whose first statement leaves, which the emitter folds back.
+    // Both folds are witnessed by what opens the loop: `if !(c)` then `break`,
+    // and a binding's `else break` tail.
+    spelling: "`loop` / `if !(n > 0)` / `break` and `loop` / `Some v = stack.pop () else break`",
     witness: Witness::All(&[
-      Witness::Toks(&["while"]),
-      // `while stack.pop () is Some v` — the scrutinee is a method call, so it
-      // is several tokens rather than one. Counted rather than wildcarded,
-      // because a lone `is` would match the keyword anywhere. `voltaic fmt`
-      // prints it receiver first since Industrial/voltaic#122, so the head
-      // form `.pop stack` is the three-token spelling.
-      Witness::Any(&[
-        Witness::Toks(&["while", "«any»", "«any»", "«any»", "is"]),
-        Witness::Toks(&["while", "«any»", "«any»", "«any»", "«any»", "is"]),
-        Witness::Toks(&["while", "«any»", "«any»", "«any»", "«any»", "«any»", "is"]),
-      ]),
+      Witness::Toks(&["if", "!", "("]),
+      Witness::Toks(&["else", "break"]),
     ]),
   },
   Covers {

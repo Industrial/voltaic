@@ -47,6 +47,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
+  plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
+  `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,
+  then `p = e else break`. The emitter folds such a loop back into Rust's
+  `while` and `while let`, so the generated Rust is unchanged: all 110 uses
+  were migrated, and the refreshed g2 seed regenerates every crate
+  byte-identically. The old spelling is `VLT0118`, naming the replacement.
+  `Expr::While` is gone from `voltaic-ast`. A `loop` written by hand that opens
+  this way now also emits as `while` / `while let`. 46 keywords remain
+  (doc 97 §10.52).
+
 - **`deriving template` is deleted** (Industrial/voltaic#31, plan 98, owner
   decision Q9). Breaking change. A class-constraint receiver,
   `describe (s impl Display) = …`, writes one blanket impl for every type
@@ -56,6 +67,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `VLT0118`, naming both. `VLT0122` is retired with the construct, and
   `examples/template.vlt` is now `tests/unreachable/template.vlt` (doc 96
   §10.13).
+
 - **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
   wave 3). Forward and backward composition are written as a lambda that
   applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators
@@ -64,6 +76,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   No compiler source used either operator, so the generated Rust of every crate
   is unchanged; `examples/compose.vlt` now spells its compositions as lambdas
   and prints the same output (doc 97 §10.50).
+
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
   plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
   binding's `else` tail, which lowers to the same Rust let-else. The old

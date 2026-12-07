@@ -873,7 +873,6 @@ module.exports = grammar({
 				$.binding,
 				$.assignment,
 				$.if_statement,
-				$.while_statement,
 				$.for_statement,
 				$.loop_statement,
 				$.break_statement,
@@ -1029,14 +1028,6 @@ module.exports = grammar({
 					seq($.if_statement),
 					seq(field("alternative", $.statement_block)),
 				),
-			),
-
-		while_statement: ($) =>
-			seq(
-				optional($.label),
-				"while",
-				field("condition", $.condition),
-				$.statement_block,
 			),
 
 		for_statement: ($) =>

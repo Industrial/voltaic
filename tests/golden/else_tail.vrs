@@ -8,14 +8,13 @@
 // iteration with early exit.
 //
 // `break` is an expression of type `!`, so it is a legal `else` arm and the two
-// constructs compose with no rule saying they may.
+// constructs compose with no rule saying they may. When the binding is the
+// loop's first statement and its tail is a bare `break`, the pair is Rust's
+// `while let`, and the emitter writes it that way (row 99 wave 2, #191).
 fn summed(xs: Vec<u64>) -> u64 {
     let mut rest = xs;
     let mut total = 0;
-    loop {
-        let Some(v) = (&mut rest).pop() else {
-            break;
-        };
+    while let Some(v) = (&mut rest).pop() {
         total = total + v;
     }
     total

@@ -240,7 +240,8 @@ pattern_synonym p leading start =
   p.advance ()
   name = (p.ident "expected a name for the pattern synonym")?
   mut params = Vec::new ()
-  while p.try_ident () is Some param
+  loop
+    Some param = p.try_ident () else break
     params.push param
   (p.expect (&TokenKind::Eq) "expected `=` after the pattern synonym's name")?
   body = (pattern_alt p)?
@@ -355,7 +356,9 @@ visibility p =
   scope = if p.check (&TokenKind::Kw Keyword::In)
     p.advance ()
     mut path = String::new ()
-    while !p.check (&TokenKind::RParen) && !p.at_eof ()
+    loop
+      if !(!p.check (&TokenKind::RParen) && !p.at_eof ())
+        break
       path.push_str (&token_text (&p.peek ().kind))
       p.advance ()
     if path.is_empty ()

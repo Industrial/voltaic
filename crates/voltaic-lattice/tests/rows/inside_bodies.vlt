@@ -6,7 +6,9 @@ in_for paths =
 
 in_while : bool -> ()
 in_while go =
-  while go
+  loop
+    if !go
+      break
     println! \-> "tick"
   ()
 

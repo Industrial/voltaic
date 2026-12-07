@@ -359,7 +359,7 @@ emit_expr e indent = case e of
     macro_verbatim name (*open) body (*indented) body_span.0 indent
   Expr::Await { pattern = None, value, .. } ->
     format! \-> "#{receiver (unparen value) indent}.await"
-  Expr::If { .. } or Expr::While { .. } or Expr::For { .. } or Expr::Loop { .. } ->
+  Expr::If { .. } or Expr::For { .. } or Expr::Loop { .. } ->
     control_text e indent
   Expr::Binding _ ->
     unlowerable "a binding"
@@ -576,7 +576,9 @@ emit_with_map program source source_path =
   emit_items (&mut out) (&program.items) 0
   out.unmark ()
   emit_trivia (&mut out) (&program.trailing) 0
-  while out.ends_with "\n\n"
+  loop
+    if !out.ends_with "\n\n"
+      break
     out.pop ()
   if !out.is_empty () && !out.ends_with "\n"
     out.push '\n'

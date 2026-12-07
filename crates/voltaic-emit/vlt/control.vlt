@@ -3,7 +3,7 @@ import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}
 import crate::item::{emit_body, emit_item}
 import crate::pattern::pattern_text
 import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, nest, pad, pad_to}
-import voltaic_ast::{BinaryOp, Block, CaseArm, Clause, Condition, ConditionOperand, Expr, Guard, Pattern, Qualifier, Stmt, TypeExpr}
+import voltaic_ast::{BinaryOp, Block, CaseArm, Clause, Condition, ConditionOperand, Expr, Guard, Pattern, Qualifier, Stmt, TypeExpr, UnaryOp}
 
 export(crate) emit_arm : &mut Sink<'_> -> &Clause -> &str -> usize -> bool -> ()
 emit_arm out clause arm indent tail =
@@ -251,6 +251,60 @@ emit_condition condition indent =
         format! \-> "let #{lowered} = #{value}")).collect ()
   parts.join " && "
 
+export(crate) emit_while : &mut Sink<'_> -> &Option<String> -> &Condition -> &[Stmt] -> usize -> ()
+emit_while out label condition stmts indent =
+  pad out indent
+  out.push_str (&label_prefix label)
+  out.push_str (&condition_head "while" condition indent)
+  emit_stmts out stmts (indent + RUST_INDENT) false
+  out.unmark ()
+  pad out indent
+  out.push_str "}\n"
+  ()
+
+export(crate) bare_break : &Block -> bool
+bare_break block = case block.stmts.as_slice () of
+  [only] | only.leading.is_empty () && only.trailing.is_none () ->
+    case &only.expr of
+      Expr::Break { label = None, value = None, .. } ->
+        true
+      _ ->
+        false
+  _ ->
+    false
+
+export(crate) negated : &Condition -> Option<Expr>
+negated condition = case condition.operands.as_slice () of
+  [ConditionOperand::Expr (Expr::Unary { op = UnaryOp::Not, operand, .. })] ->
+    case operand.as_ref () of
+      Expr::Paren { inner, .. } ->
+        Some $ inner.as_ref ().clone ()
+      other ->
+        Some $ other.clone ()
+  _ ->
+    None
+
+export(crate) loop_head : &Block -> Option<(Condition, &[Stmt])>
+loop_head body =
+  split = body.stmts.split_first ()?
+  first = split.0
+  if !first.leading.is_empty () || first.trailing.is_some ()
+    return None
+  condition = case &first.expr of
+    Expr::Binding b | b.ty.is_none () && !b.is_mut && b.r#otherwise.as_ref ().is_some_and bare_break ->
+      Condition {
+        operands = vec! \-> ConditionOperand::Pattern {
+          pattern = b.pattern.clone (),
+          source = b.value.clone (),
+        },
+      }
+    Expr::If { condition, then_block, r#otherwise = None, .. } | bare_break then_block ->
+      inner = (negated condition)?
+      Condition::plain inner
+    _ ->
+      return None
+  Some (condition, split.1)
+
 export(crate) emit_control : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control out expr indent tail =
   case expr of
@@ -288,14 +342,6 @@ emit_control out expr indent tail =
       out.unmark ()
       pad out indent
       out.push_str "}\n"
-    Expr::While { condition, body, label, .. } ->
-      pad out indent
-      out.push_str (&label_prefix label)
-      out.push_str (&condition_head "while" condition indent)
-      emit_stmts out (&body.stmts) (indent + RUST_INDENT) false
-      out.unmark ()
-      pad out indent
-      out.push_str "}\n"
     Expr::For { binder, source, body, label, .. } ->
       pad out indent
       prefix = label_prefix label
@@ -306,6 +352,9 @@ emit_control out expr indent tail =
       pad out indent
       out.push_str "}\n"
     Expr::Loop { body, label, .. } ->
+      if loop_head body is Some head
+        emit_while out label (&head.0) head.1 indent
+        return ()
       pad out indent
       prefix = label_prefix label
       out.push_str (&format! \-> "#{prefix}loop {\n")
