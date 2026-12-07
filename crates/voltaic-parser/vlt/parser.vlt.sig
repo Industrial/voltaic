@@ -7,6 +7,7 @@ items_until_dedent : Parser -> Result<Vec<Item>, ParseError> ! fail ParseError +
 item : Parser -> Result<Item, ParseError> ! fail ParseError + mut decl + mut self @ self unique
 function : &[String] -> Parser -> Result<FnDecl, ParseError> ! fail ParseError @ reserved owned, self unique
 where_function : Parser -> Result<FnDecl, ParseError> ! fail ParseError + mut settled @ self unique
+check_type_name : Parser -> bool @ self shared
 signed : Parser -> bool @ self shared
 peeked_name : &str -> Parser -> Result<Ident, ParseError> ! fail ParseError @ message shared, self shared
 signature_head : &Ident -> Parser -> Result<SignatureHead, ParseError> ! fail ParseError + mut self + panic @ name shared, self unique
@@ -66,6 +67,7 @@ Parser.items_until_dedent method
 Parser.item method
 Parser.function method
 Parser.where_function method
+Parser.check_type_name method
 Parser.signed method
 Parser.peeked_name method
 Parser.signature_head method

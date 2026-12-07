@@ -122,6 +122,7 @@ instance ClauseBody
 
 export data ConstDecl {
   export name Ident,
+  export owner Option<Ident>,
   export ty TypeExpr,
   export value Expr,
   export is_static bool,
@@ -421,6 +422,8 @@ export data TestDecl {
 
 export data TypeAlias {
   export name Ident,
+  export generics Option<String>,
+  export owner Option<Ident>,
   export ty TypeExpr,
   export visibility Visibility,
   export span Span,

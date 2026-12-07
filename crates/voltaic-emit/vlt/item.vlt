@@ -331,6 +331,7 @@ shared_const decl =
   [stmt] = block.stmts.as_slice () else return None
   Some (ConstDecl {
     name = decl.name.clone (),
+    owner = None,
     ty,
     value = stmt.expr.clone (),
     is_static = false,

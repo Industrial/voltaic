@@ -15,7 +15,9 @@ item_text item indent source =
     Item::Data decl ->
       data_text decl indent source
     Item::Type decl ->
-      format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text} = #{decl.ty.text}"
+      generics = decl.generics.clone ().unwrap_or_default ()
+      owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
+      format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text}#{generics}#{owner} = #{decl.ty.text}"
     Item::Class decl ->
       class_text decl indent source
     Item::Instance decl ->
@@ -177,7 +179,8 @@ const_text decl source =
     "const"
   value = expr_text (&decl.value) 0 0 source
   vis = visibility_text $ &decl.visibility
-  format! \-> "#{vis}#{keyword} #{decl.name.text} : #{decl.ty.text} = #{value}"
+  owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
+  format! \-> "#{vis}#{keyword} #{decl.name.text}#{owner} : #{decl.ty.text} = #{value}"
 
 export(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =

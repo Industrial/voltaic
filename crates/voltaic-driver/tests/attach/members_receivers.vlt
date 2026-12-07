@@ -1,0 +1,43 @@
+data Square {
+  side f64,
+}
+
+data Reader {
+  src &'a str,
+  pos usize,
+}
+
+class Sided
+  const SIDES : u32
+
+class Container
+  type Item
+  type Pair<T>
+  first : &self -> Self::Item
+
+SIDES Square = 4
+
+type Item Square = f64
+type Pair<T> Square = (T, T)
+first (s Square) = s.side
+
+-- | How many corners a square has.
+#[doc(alias = "vertices")]
+export const CORNERS Square : u32 = 4
+
+rest (r Reader<'a>) = r.src.len () - r.pos
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  r = Reader {
+    src = "abc",
+    pos = 1,
+  }
+  println! \-> "#{Square::SIDES}"
+  println! \-> "#{(.first s)}"
+  println! \-> "#{Square::CORNERS}"
+  println! \-> "#{(.rest r)}"
+  ()

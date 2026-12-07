@@ -48,6 +48,7 @@ Refinement.span field
 ClauseBody.0 field
 ClauseBody.plain method
 ConstDecl.name field
+ConstDecl.owner field
 ConstDecl.ty field
 ConstDecl.value field
 ConstDecl.is_static field
@@ -175,6 +176,8 @@ TestDecl.body field
 TestDecl.span field
 TestDecl.leading field
 TypeAlias.name field
+TypeAlias.generics field
+TypeAlias.owner field
 TypeAlias.ty field
 TypeAlias.visibility field
 TypeAlias.span field

@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Receiver forms for constants, associated types and constraints**
+  (Industrial/voltaic#31, plan 98 leaves 2 and 4). `SIDES Square = 4` gives a
+  class's constant, `type Item Square = f64` an associated type, and
+  `const CORNERS Square : u32 = 4` an inherent constant. A receiver may carry
+  lifetimes and type variables, as in `(r Reader<'a>)`. `describe (s impl
+  Display) = …` is the blanket `impl<S: Display> Describe for S` (doc 96
+  §10.12).
 - **Receiver patterns** (Industrial/voltaic#31, plan 98 leaf 2). An equation
   can name its receiver's type in a parameter, `area (s Square) = s.side *
   s.side`, instead of sitting inside an `instance` block. It attaches to the

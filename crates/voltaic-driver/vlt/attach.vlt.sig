@@ -1,17 +1,34 @@
 # voltaic 2 signature sidecar — generated, do not edit
 attach : &mut Program -> &[Requirement] -> Vec<Attached> @ program shared, upstream owned
-published_names : &[Requirement] -> Vec<(String, Vec<String>)> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<(String, Vec<String>)> -> Vec<Attached> @ items shared, known shared
-receiver_of : &FnDecl -> Option<(usize, TypeExpr)> ! none @ f shared
-requirement_names : &ClassDecl -> (String, Vec<String>) @ c shared
-attaching_class : &[(String, Vec<String>)] -> &str -> Option<String> ! none @ classes shared, member shared
+published : &[Requirement] -> Vec<Known> @ upstream shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> @ items shared, known shared
+member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut param @ f shared, classes shared, items shared
+place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> () ! mut block + mut existing @ items shared, blocks shared, classes shared, placed shared
+receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)> ! none @ f shared
+type_parameter : &str -> String @ binder shared
+constant_of : &FnDecl -> &[Known] -> Option<Placed> ! none @ decl shared, classes shared
+is_constant_name : &str -> bool @ name shared
+constant_type : &[Known] -> &str -> Option<TypeExpr> ! none @ classes shared, name shared
+requirements_of : &ClassDecl -> Known @ c shared
+attaching_class : &[Known] -> &str -> Option<String> ! none @ classes shared, member shared
+target_of : &str -> Span -> TypeApp ! mut head @ text shared, span owned
 as_member : &mut FnDecl -> usize -> () ! mut param @ decl shared, at shared
 rename_receivers : &mut FnDecl -> &[String] -> () @ decl shared, binders shared
 rename_site : &mut Expr -> &Rename -> () ! mut id @ e shared, rename shared
-instance_of : Option<String> -> TypeExpr -> FnDecl -> InstanceDecl @ class_name shared, target shared, decl shared
+instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl @ class_name shared, target owned, span owned, member shared
 Rename.binder field
 Rename.shadowed field
 Attached.at field
 Attached.class_name field
 Attached.target field
+Attached.owner field
+Attached.blanket field
 Attached.span field
+Known.class_name field
+Known.names field
+Known.constants field
+Placed.member field
+Placed.name field
+Placed.target field
+Placed.r#given field
+Placed.span field

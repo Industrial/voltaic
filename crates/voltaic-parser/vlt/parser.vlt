@@ -192,6 +192,12 @@ instance (Parser 'a)
     name = (self.ident "expected a name to begin a declaration")?
     head = (self.signature_head (&name))?
     self.equations name leading start (&head) (&[]) true
+  export(crate) check_type_name : &self -> bool
+  check_type_name self = case &self.peek ().kind of
+    TokenKind::Ident text ->
+      text.chars ().next ().is_some_and char::is_uppercase
+    _ ->
+      false
   export(crate) signed : &self -> bool
   signed self = case &self.peek ().kind of
     TokenKind::Ident _ ->
