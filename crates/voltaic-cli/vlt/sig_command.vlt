@@ -187,7 +187,7 @@ export(crate) write_sidecar : &PathBuf -> Result<(), String>
 write_sidecar input =
   sidecar = (built input)?
   target = sidecar_path input
-  text = voltaic_lattice::render_sidecar $ &sidecar
+  text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
   ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
   Ok ()
 
@@ -197,7 +197,7 @@ sidecar_disagreement input source =
   shown = target.display ().to_string ()
   case std::fs::read_to_string $ &target of
     Ok recorded ->
-      expected = voltaic_lattice::render_sidecar $ &(built input)?
+      expected = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &(built input)?) input
       | recorded == expected =
         return Ok None
       Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} disagrees with its source")

@@ -40,6 +40,7 @@ const FIXTURES: &[&str] = &[
   "over_field",
   "explicit_bind",
   "named_function_argument",
+  "comprehension_draw",
   "parameter_form",
   "iterator_form",
   "future_form",

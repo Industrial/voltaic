@@ -83,7 +83,7 @@ gen_command args =
     for rel in voltaic_driver::vlt_tree $ &job.src
       source = job.src.join rel
       sidecar = (built $ &source)?
-      text = voltaic_lattice::render_sidecar $ &sidecar
+      text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) (&source)
       (settle (&sidecar_path (&source)) (&text) parsed.check (&mut tally))?
     for stale in voltaic_driver::orphan_sidecars $ &job.src
       (sweep (&job.src) (&stale) parsed.check (&mut tally))?

@@ -28,6 +28,10 @@ export data Obligation
     rhs Ty,
     result Ty,
   }
+  | Element {
+    collection Ty,
+    element Ty,
+  }
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Obligation
@@ -76,6 +80,8 @@ instance Constraint
       vec! \-> recv \-> shape \-> field \-> result
     Obligation::Arithmetic { lhs, rhs, result, .. } ->
       vec! \-> lhs \-> rhs \-> result
+    Obligation::Element { collection, element, .. } ->
+      vec! \-> collection \-> element
 
 test "a constraint always carries its provenance"
   c = Constraint::new (Obligation::Unify {

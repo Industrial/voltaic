@@ -130,7 +130,12 @@ code_text expr indent source =
           format! \-> "<- #{(expr_text value 0 indent source)}"
     Expr::Assign { target, op, value, .. } ->
       sigil = op.map_or ":" (\o -> o.voltaic_text ())
-      format! \-> "#{(expr_text target 0 indent source)} #{sigil}= #{(expr_text value 0 indent source)}"
+      gap =
+        | value.as_ref () is Expr::If { .. } =
+          "\n"
+        | _ =
+          " "
+      format! \-> "#{(expr_text target 0 indent source)} #{sigil}=#{gap}#{(expr_text value 0 indent source)}"
     Expr::If { .. } ->
       rows = ladder_text expr indent source
       (rows.trim_start_matches ' ').to_string ()

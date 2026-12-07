@@ -318,7 +318,7 @@ read_sidecar text =
   mut requirements = Vec::new ()
   for line in text.lines ()
     trimmed = line.trim ()
-    | trimmed.is_empty () || trimmed.starts_with '#' =
+    | trimmed.is_empty () || trimmed.starts_with '#' || trimmed.starts_with '|' =
       continue
 
     | required_line trimmed is Some found =
