@@ -35,16 +35,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **`VLT0601`: a written mode below what the body needs is an error**
-  (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
-  a parameter of type `&T`, is a pin. When the body writes through it, or calls
-  a member that needs `&mut self`, no mode assignment satisfies both. Voltaic
-  now says so and names the pin and the use, where it used to emit Rust that
-  rustc rejected as `E0594`/`E0596`. It never copies a value to make a pin
-  hold. `VLT0601` opens the `06xx` mode band. Only a `unique` demand fires it:
-  an `owned` demand comes from escape analysis, which is conservative by design
-  (plan 96 leaf 3), so it would refuse correct programs.
-
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
   with its source fails the check wherever it sits, and a missing one fails it
@@ -86,6 +76,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   blind spots the gate inherits from the row, such as `rust` hatches and
   crates outside the IO table.
 
+- **`voltaic migrate`** (Industrial/voltaic#35, plan 103 leaf 8). Rewrites
+  Voltaic 1 source as Voltaic 2 in place, file by file, and refuses any file
+  whose generated Rust would change. Each file is classified `auto`, `review`
+  or `manual` from its code with string literals blanked; a `manual` file is
+  named with its construct and line and left untouched. `--dry-run` classifies
+  and writes nothing. A `.sdx` is renamed to `.vlt`. The rewrite is the `|>`
+  collapse plus the canonical form `voltaic fmt` prints; each later deletion of
+  plan 99 adds its own transform. A changed inferred signature is reported for
+  review rather than refused, because the Rust is already proven identical.
+  `--simplify` (pass 2) is registered and answers that it is not built yet.
+  `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
+  and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
   (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
   `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
@@ -386,6 +389,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   must be sampled on a success and a short circuit, and the Rust must hold a
   `__vlt_` copy of every side and none of the templates. No compiler code
   changes.
+
+- **`VLT0601`: a written mode below what the body needs is an error**
+  (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
+  a parameter of type `&T`, is a pin. When the body writes through it, or calls
+  a member that needs `&mut self`, no mode assignment satisfies both. Voltaic
+  now says so and names the pin and the use, where it used to emit Rust that
+  rustc rejected as `E0594`/`E0596`. It never copies a value to make a pin
+  hold. `VLT0601` opens the `06xx` mode band. Only a `unique` demand fires it:
+  an `owned` demand comes from escape analysis, which is conservative by design
+  (plan 96 leaf 3), so it would refuse correct programs.
 
 ### Changed
 
