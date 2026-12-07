@@ -1156,6 +1156,22 @@ token for both. The text pass keeps the bare needle and so over-counts, which is
 stated direction. The compiler has no composition (#235's lexed search), so criterion
 3's zero holds; `docs/MIGRATION.md` §6.4 is the guidance.
 
+### 10.19 `while`: the deletion's fold is what makes its transform gated
+
+2026-12-07, after #253 deleted `while` (row 99 wave 2, 46 keywords). #253 taught the
+emitter to fold a `loop` whose first statement leaves back into Rust's `while` and
+`while let`, so `respell` carries `while c` to `loop` / `if !(c)` / `break` and
+`while e is p` to `loop` / `p = e else break`, and the generated Rust is the same
+`while` generation 1 wrote. The fixture's recorded Rust shows it: `retired.vrs` holds
+`while i > 0 {` and `while let Some(x) = xs.pop() {`, the lowering a generation-1
+build records, and the migrated source regenerates it byte for byte. `until` was
+retargeted by #253 itself to `loop` / `if !!(c)` / `break`, which folds to `while
+!(c)`.
+
+Recognition is the parser's `names_the_retired_while`: `while` opening a statement and
+not followed by `=`, `:=` or `:`. A let chain, `while e is p && c`, has no
+single-binding spelling (#253 says so) and is left for the parser to refuse.
+
 ### 10.4 What remains
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was
@@ -1167,8 +1183,9 @@ the migration it gated (§10.15).*
 What is left:
 
 - **Leaf 2's other transforms** land with row 99's deletions as they merge. The
-  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until` — have
-  theirs (§10.10, §10.17), and wave 4's culls need none.
+  deletions merged by 2026-12-07 — `|>`, `otherwise`, `guard`, `until`, `while` —
+  have theirs (§10.10, §10.17, §10.19), composition is `manual` (§10.18), and
+  wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
   `voltaic migrate` reports and stops (§10.16).
 - **Leaf 7** (pass 2, simplification) is not built.

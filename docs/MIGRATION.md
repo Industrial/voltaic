@@ -35,9 +35,10 @@ that was skipped, which is why the tool refuses rather than guesses.
 
 **What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
 command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
-built. The rewrites it carries are the `|>` collapse (§3.5) and the three wave-2
-deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, `until c`
-to `while !(c)` — plus the canonical form `voltaic fmt` prints. The other rows of §3
+built. The rewrites it carries are the `|>` collapse (§3.5) and the four wave-2
+deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, `while c`
+to a `loop` whose first statement is `if !(c)` and `break` (`while e is p` to `loop`
+then `p = e else break`), and `until c` to the same with `if !!(c)` — plus the canonical form `voltaic fmt` prints. The other rows of §3
 gain their transform as plan 99 deletes each construct, and until then a file the
 compiler can no longer read is refused with the parser's diagnostic. A file holding a
 deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or

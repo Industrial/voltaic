@@ -13,6 +13,8 @@ respell source =
       edits.push edit
     if until_loop source (&tokens) i is Some edit
       edits.push edit
+    if while_loop source (&tokens) i is Some edit
+      edits.push edit
     if guard_statement source (&tokens) i is Some edit
       edits.push edit
     i += 1
@@ -89,6 +91,54 @@ until_loop source tokens i =
       head
   Some (start, last, format! \-> "loop\n#{pad}  if !!(#{condition})\n#{pad}    break")
 
+while_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+while_loop source tokens i =
+  if !names (&tokens[i]) "while" || !opens_statement tokens i
+    return None
+  end = line_end tokens (i + 1)
+  if end <= i + 1 || binds (&tokens[i + 1])
+    return None
+  start = tokens[i].span.0
+  first = tokens[i + 1].span.0
+  last = tokens[end - 1].span.1
+  pad = indent_of source start
+  mut depth : i32 = 0
+  mut tested = None
+  mut chained = false
+  mut j = i + 1
+  loop
+    if !(j < end)
+      break
+    case &tokens[j].kind of
+      TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
+        tested := Some j
+      TokenKind::AndAnd or TokenKind::OrOr | depth == 0 ->
+        chained := true
+      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+        depth += 1
+      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
+        depth -= 1
+      _ ->
+        ()
+    j += 1
+  if tested is Some is_at
+    if chained || is_at == i + 1 || is_at + 1 >= end
+      return None
+    scrutinee = &source[first..tokens[is_at - 1].span.1]
+    pattern = &source[tokens[is_at + 1].span.0..last]
+    return Some (start, last, format! \-> "loop\n#{pad}  #{pattern} = #{scrutinee} else break")
+  condition = &source[first..last]
+  Some (start, last, format! \-> "loop\n#{pad}  if !(#{condition})\n#{pad}    break")
+
+indent_of : &str -> usize -> &str
+indent_of source start =
+  head = &source[0..start]
+  case head.rfind '\n' of
+    Some at ->
+      &head[at + 1..head.len ()]
+    None ->
+      head
+
 binds : &Token -> bool
 binds token = case &token.kind of
   TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon ->
@@ -141,6 +191,19 @@ test "a guard with its tail on the line keeps the tail"
 
 test "a binding named guard is left alone"
   assert_eq! \-> respell "f xs =\n  guard = xs.is_empty ()\n  guard\n" \-> "f xs =\n  guard = xs.is_empty ()\n  guard\n"
+
+test "a while loop becomes a loop that leaves when the condition fails"
+  assert_eq! \-> respell "f n =\n  mut i = 0\n  while i < n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !(i < n)\n      break\n    i += 1\n  i\n"
+
+test "a while over a pattern test becomes a binding that breaks"
+  assert_eq! \-> respell "f xs =\n  while xs.pop () is Some x\n    say x\n" \-> "f xs =\n  loop\n    Some x = xs.pop () else break\n    say x\n"
+
+test "a while over a let chain is left for the parser to refuse"
+  source = "f xs =\n  while xs.pop () is Some x && x > 0\n    say x\n"
+  assert_eq! \-> respell source \-> source
+
+test "a binding named while is left alone"
+  assert_eq! \-> respell "f n =\n  while = n\n  while\n" \-> "f n =\n  while = n\n  while\n"
 
 test "an until loop becomes a loop that leaves when the condition holds"
   assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !!(i >= n)\n      break\n    i += 1\n  i\n"
