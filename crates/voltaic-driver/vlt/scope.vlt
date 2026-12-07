@@ -1,0 +1,157 @@
+import crate::visit::Pass
+import std::cell::RefCell
+import voltaic_ast::{Block, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, Item, Qualifier, Span}
+
+export(crate) bound_in : &mut Item -> Vec<(String, Span)>
+bound_in item =
+  names = RefCell::new $ Vec::new ()
+  if item is Item::Test t
+    block_scopes (&t.body) (&names)
+  case item of
+    Item::Fn f ->
+      bound_fn f (&names)
+    Item::Instance block ->
+      for member in block.members.iter_mut ()
+        if member is ClassMember::Method f
+          bound_fn f (&names)
+      ()
+    Item::Class block ->
+      for member in block.members.iter_mut ()
+        if member is ClassMember::Method f
+          bound_fn f (&names)
+      ()
+    _ ->
+      crate::visit::rewrite_item item (Pass::Binders $ &names)
+  names.into_inner ()
+
+export(crate) bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
+bound_in_fn f =
+  names = RefCell::new $ Vec::new ()
+  bound_fn f (&names)
+  names.into_inner ()
+
+bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
+bound_fn f names =
+  clause_scopes f names
+  crate::visit::rewrite_fn f (Pass::Binders names)
+  ()
+
+clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
+clause_scopes f names =
+  for clause in f.clauses.iter ()
+    mut end = clause.span.1
+    for stmt in clause.wheres.iter ()
+      end := stmt.span.1.max end
+    case &clause.body of
+      ClauseBody::Plain block ->
+        end := (extent block).1.max end
+      ClauseBody::Guarded rows ->
+        for row in rows.iter ()
+          end := ((extent $ &row.body).1.max row.span.1).max end
+        ()
+    whole = (clause.span.0, end)
+    for p in clause.patterns.iter ()
+      scoped (p.binders ()) whole names
+    for stmt in clause.wheres.iter ()
+      scoped (introduced $ &stmt.expr) whole names
+    case &clause.body of
+      ClauseBody::Plain block ->
+        block_scopes block names
+      ClauseBody::Guarded rows ->
+        for row in rows.iter ()
+          row_scopes row names
+        ()
+  ()
+
+scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> ()
+scoped found within names =
+  for name in found
+    names.borrow_mut ().push (name, within)
+  ()
+
+introduced : &Expr -> Vec<String>
+introduced e = case e of
+  Expr::Binding b ->
+    b.pattern.binders ()
+  Expr::Await { pattern = Some p, .. } ->
+    p.binders ()
+  Expr::Draw { name, .. } ->
+    vec! \-> name.text.clone ()
+  _ ->
+    Vec::new ()
+
+block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> ()
+block_scopes body names =
+  end = (extent body).1
+  for stmt in body.stmts.iter ()
+    scoped (introduced $ &stmt.expr) (stmt.span.1, end) names
+  ()
+
+extent : &Block -> Span
+extent body = case body.stmts.last () of
+  Some last ->
+    (body.span.0, last.span.1.max body.span.1)
+  None ->
+    body.span
+
+row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> ()
+row_scopes row names =
+  if &row.condition is Some condition
+    condition_scopes condition (extent $ &row.body) names
+  block_scopes (&row.body) names
+  ()
+
+condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> ()
+condition_scopes condition body names =
+  for operand in condition.operands.iter ()
+    if operand is ConditionOperand::Pattern { pattern, source }
+      scoped (pattern.binders ()) (source.span ().1, body.1) names
+  ()
+
+owned_blocks : &Expr -> Vec<&Block>
+owned_blocks e = case e of
+  Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } ->
+    [body] : Vec<&Block>
+  Expr::Binding b ->
+    b.r#otherwise.iter ().collect ()
+  _ ->
+    e.statement_blocks ()
+
+export(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
+bound_site e names =
+  for body in owned_blocks e
+    block_scopes body names
+  case e of
+    Expr::Lambda { params, body, .. } ->
+      for p in params.iter ()
+        names.borrow_mut ().push (p.name.text.clone (), body.span ())
+      ()
+    Expr::Case { arms, .. } ->
+      for arm in arms.iter ()
+        covered = (arm.span.0, arm.body.span ().1.max arm.span.1)
+        scoped (arm.pattern.binders ()) covered names
+        if &arm.r#guard is Some condition
+          condition_scopes condition covered names
+      ()
+    Expr::If { condition, then_block, .. } ->
+      condition_scopes condition (extent then_block) names
+    Expr::While { condition, body, .. } ->
+      condition_scopes condition (extent body) names
+    Expr::For { binder, body, .. } ->
+      names.borrow_mut ().push (binder.text.clone (), extent body)
+    Expr::Comprehension { qualifiers, span, .. } ->
+      for q in qualifiers.iter ()
+        if q is Qualifier::Draw { name, .. }
+          names.borrow_mut ().push (name.text.clone (), *span)
+      ()
+    Expr::Ladder { rows, .. } ->
+      for row in rows.iter ()
+        row_scopes row names
+      ()
+    Expr::Item { item, .. } ->
+      if item.as_ref () is Item::Fn f
+        clause_scopes f names
+      ()
+    _ ->
+      ()
+  ()
