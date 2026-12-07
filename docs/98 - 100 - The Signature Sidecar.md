@@ -576,3 +576,58 @@ This is the first `voltaic` command with JSON output. Industrial/voltaic#38
 it; the `format` key is what makes superseding it cheap. `--why` over modes
 and rows stays with #28/#29 (triage Q3 on #33), so leaf 3 is done for
 judgements and `--json`, and open only for that.
+
+### 10.11 Leaf 7: inlay hints and the write-signature action (Industrial/voltaic#220)
+
+`voltaic-lsp` answers `textDocument/inlayHint` and `textDocument/codeAction`,
+and advertises both; the capability test is now
+`capabilities_are_exactly_the_nine_implemented` and asserts the exact key set
+the server sends. Both read the same judgements `voltaic sig` prints — parse,
+`settle_members`, `walk`, `solve_with` — through `voltaic_lattice::judgement_of`,
+now re-exported for the purpose, so the hint and the command line cannot
+disagree. `session.rs` pins that against
+`crates/voltaic-lsp/tests/inferred/signatures.listing`, which is `voltaic sig`'s
+output for the fixture beside it.
+
+- **The hint** sits at the end of every unsigned top-level definition's name,
+  labelled `: τ ! ε @ μ` — the full judgement, holes and all.
+- **The action**, `refactor.rewrite` *"Write the inferred signature of …"*,
+  inserts `name : τ` before the definition's name, so `export shown p = …`
+  becomes `export shown : τ` over `shown p = …`. A signature line cannot sit
+  above `export shown p = …` (`VLT0105`), which is why the insertion point is
+  the name rather than the line.
+
+**The action writes the type half, not the judgement, and that is measured
+rather than chosen.** The obvious reading of leaf 7 — paste the judgement as an
+ascription — produces source that does not mean what it says: there is no
+surface for writing a mode or a row, so `export applied : u64 -> u64 @ n owned`
+is read as type text and emits `pub fn applied<N, OWNED>(n: u64) -> u64 @ N
+OWNED`, with a `VLT1004` beside it. The type alone, `export applied : u64 -> u64`,
+builds; and for a definition whose judgement is `&Point -> &String @ p owned`,
+the written-type form emits **byte-identical** Rust to the unsigned form. The
+type is also all `--require-signatures` asks for and all `sig --verify`
+compares. So leaf 7's *"migration path"* holds: the action makes a definition
+satisfy leaf 5's demand without changing what it compiles to.
+
+The action is **not offered while the type has a hole** (`?N`). That text has no
+Rust spelling, and the build refuses the unsigned definition anyway
+(`VLT0128`); the hint still shows it, because seeing the hole is the point.
+
+Three things are left, each for a stated reason:
+
+- **Hover showing `--why`.** `--why` over modes and rows is #33's Q3 (#28/#29);
+  the type half could be hovered today, but half a provenance chain in a hover
+  reads as the whole one.
+- **`voltaic sig --require-signatures` still says `write  name : τ @ …`** — the
+  unwritable form above. Pre-existing, and the fix is the same type-half
+  choice; noted on #220 rather than widened into it.
+- **Doc 35–40 (the LSP plan) is frozen** by criterion 8 and was already stale
+  about hover and definition (#36). It now also omits these two capabilities.
+  #36's Q3 recommends a dated correction in `docs/STATUS.md` rather than an
+  in-place edit; STATUS has no section for corrections yet, so this waits on
+  that answer and is recorded here instead.
+
+Editors: VS Code's language client asks for both with no configuration. The
+Neovim `setup` gains `inlay_hints` (default on), which calls
+`vim.lsp.inlay_hint.enable` for the buffer once the server is attached; the code
+action is `vim.lsp.buf.code_action()`, as for any server.

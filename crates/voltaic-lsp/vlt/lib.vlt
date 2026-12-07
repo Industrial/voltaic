@@ -1,4 +1,5 @@
 module capabilities
+module inferred
 module serve
 
 export import capabilities::capabilities

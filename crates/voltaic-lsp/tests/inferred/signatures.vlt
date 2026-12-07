@@ -1,0 +1,16 @@
+data Point {
+  x f64,
+  name String,
+}
+
+label : &Point -> &String
+label p = &p.name
+
+export shown p = label p
+
+export(crate) doubled n = scaled n
+
+scaled : u64 -> u64
+scaled n = n * 2
+
+loose p = p.x

@@ -4,8 +4,8 @@ import lsp_server::{Connection, ExtractError, Message, Notification, Request, Re
 import lsp_types::notification::Notification as NotificationTrait
 import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, PublishDiagnostics}
 import lsp_types::request::Request as RequestTrait
-import lsp_types::request::{DocumentSymbolRequest, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, SemanticTokensFullRequest}
-import lsp_types::{Diagnostic, DiagnosticSeverity, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
+import lsp_types::request::{CodeActionRequest, DocumentSymbolRequest, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, InlayHintRequest, SemanticTokensFullRequest}
+import lsp_types::{CodeActionParams, Diagnostic, DiagnosticSeverity, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
 import serde::Serialize
 import serde::de::DeserializeOwned
 import std::collections::HashMap
@@ -92,6 +92,19 @@ answer request documents =
     return reply id got (\params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       folding text)
+
+  if method == InlayHintRequest::METHOD
+    got : Result<InlayHintParams, ExtractError<Request>> = cast request InlayHintRequest::METHOD
+    return reply id got (\params ->
+      text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
+      crate::inferred::hints text params.range)
+
+  if method == CodeActionRequest::METHOD
+    got : Result<CodeActionParams, ExtractError<Request>> = cast request CodeActionRequest::METHOD
+    return reply id got (\params ->
+      uri = params.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
+      crate::inferred::actions text (&uri) params.range)
 
   Response {
     id,

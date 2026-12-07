@@ -1528,6 +1528,7 @@ dependencies = [
  "voltaic-diag",
  "voltaic-driver",
  "voltaic-fmt",
+ "voltaic-lattice",
  "voltaic-lexer",
  "voltaic-parser",
 ]

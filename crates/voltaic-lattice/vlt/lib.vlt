@@ -47,7 +47,7 @@ export import provenance::Provenance
 export import reason::Reason
 export import row::Row
 export import scheme::{Scheme, generalise, instantiate, instantiate_with}
-export import sidecar::{Change, Published, Sidecar, Unwritten, breaking, compare, of_report, read_sidecar, render_sidecar, unwritten}
+export import sidecar::{Change, Published, Sidecar, Unwritten, breaking, compare, judgement_of, of_report, read_sidecar, render_sidecar, unwritten}
 export import store::Store
 export import substitution::Substitution
 export import ty::{ARROW, TUPLE, Ty, congruent}

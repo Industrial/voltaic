@@ -1,4 +1,4 @@
-import lsp_types::{FoldingRangeProviderCapability, HoverProviderCapability, OneOf, SemanticTokenType, SemanticTokensFullOptions, SemanticTokensLegend, SemanticTokensOptions, SemanticTokensServerCapabilities, ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions}
+import lsp_types::{CodeActionKind, CodeActionOptions, CodeActionProviderCapability, FoldingRangeProviderCapability, HoverProviderCapability, OneOf, SemanticTokenType, SemanticTokensFullOptions, SemanticTokensLegend, SemanticTokensOptions, SemanticTokensServerCapabilities, ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions}
 
 export capabilities : ServerCapabilities
 capabilities =
@@ -10,6 +10,12 @@ capabilities =
     hover_provider = Some $ HoverProviderCapability::Simple true,
     definition_provider = Some $ OneOf::Left true,
     folding_range_provider = Some $ FoldingRangeProviderCapability::Simple true,
+    inlay_hint_provider = Some $ OneOf::Left true,
+    code_action_provider = Some $ CodeActionProviderCapability::Options (CodeActionOptions {
+      code_action_kinds = Some $ action_kinds (),
+      work_done_progress_options = WorkDoneProgressOptions::default (),
+      resolve_provider = None,
+    }),
     semantic_tokens_provider = Some $ SemanticTokensServerCapabilities::SemanticTokensOptions (SemanticTokensOptions {
       work_done_progress_options = WorkDoneProgressOptions::default (),
       legend = SemanticTokensLegend {
@@ -23,3 +29,6 @@ capabilities =
 
 export(crate) token_types : Vec<SemanticTokenType>
 token_types = vec! \-> SemanticTokenType::KEYWORD \-> SemanticTokenType::TYPE \-> SemanticTokenType::FUNCTION \-> SemanticTokenType::VARIABLE \-> SemanticTokenType::NUMBER \-> SemanticTokenType::STRING \-> SemanticTokenType::OPERATOR \-> SemanticTokenType::COMMENT
+
+export(crate) action_kinds : Vec<CodeActionKind>
+action_kinds = vec! \-> CodeActionKind::REFACTOR_REWRITE
