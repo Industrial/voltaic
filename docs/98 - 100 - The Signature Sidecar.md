@@ -256,7 +256,7 @@ state when §10 was opened, and the sections below overtook it:
 | leaf 6, `#[voltaic::opaque]` | done (Q4) | §10.13 |
 | leaf 7, inlay hint and write-signature action, on functions and methods | done (#220, #226) | §10.11, §10.12 |
 | leaf 7, hover showing `--why` | moved to #28 / #29 with leaf 3's (Q3) | §10.11 |
-| criterion 3, `VLT0901` | open, decided (#168: missing or stale; codes kept, #34 widens the bands) | §10.4 |
+| criterion 3, `VLT0901` | done (#168) | §10.4, §10.14 |
 | class requirements published in the sidecar | open, taken from #31 Q5 by owner decision | — |
 
 The owner answered the #33 and #168 triage questions on 2026-12-07, accepting
@@ -718,3 +718,35 @@ the sidecar (§10.7), and not to a Rust one, which never reads it.
 
 Not used in `crates/*/vlt`: the g2 seed's emitter predates the attribute and
 would pass it to rustc.
+
+### 10.14 Criterion 3: `VLT0901` (Industrial/voltaic#168)
+
+`voltaic fmt --check` now builds each input's sidecar in memory and compares it
+with the `.vlt.sig` on disk. A sidecar that disagrees is `VLT0901`, *"… disagrees
+with its source"*, with the help *"run `voltaic fmt` on this file to regenerate
+its sidecar"*. `voltaic fmt` without `--check` still writes it. The code sits in
+doc 87 §17's `09xx` sidecar band, which #34 admitted to the range test (#231).
+
+**Where a missing sidecar counts.** The owner's decision on #168 Q3 was that a
+missing sidecar is `VLT0901` as well as a stale one. Taken literally over CI's
+`vlt-fmt.sh --check`, which passes every tracked `.vlt` but a short exclusion
+list, that would demand a sidecar beside about 270 examples and fixtures, each
+regenerated on every Lattice change. So, decided by the orchestrator under the
+owner's delegation on 2026-12-07 and reversible: **a missing sidecar is
+`VLT0901` only for a file under a crate's `vlt/` directory**, the published API
+and the same convention §10.7's resolver uses to find one; **a stale sidecar is
+`VLT0901` wherever one exists.** `publishes` in `sig_command.vlt` is the rule;
+the compiler's `.vlt` carries no comments, so its reason is here and in
+`crates/voltaic-cli/tests/fmt_check.rs`'s header.
+
+The three fixture workspaces with `vlt/` directories
+(`tests/cargo_check/crates/{alpha,beta}`, `tests/gen_tree/…/downcrate`) gained
+their sidecars, which `sidecars_current.rs` now gates with the rest.
+
+`fmt_check.rs` builds its cases in a scratch directory, because a stale sidecar
+cannot be committed — `sidecars_current.rs` refuses one. Four tests: a stale
+sidecar and a missing one under `vlt/` each fail with their recorded
+`tests/fmt_check/*.stderr`, and two controls pass — the same program outside
+`vlt/` with no sidecar, and a sidecar `voltaic fmt` has just written.
+`code_coverage.rs` reads `tests/fmt_check/` as its third corpus, since a stale
+sidecar is a format-check finding and not a build failure.
