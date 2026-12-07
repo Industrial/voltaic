@@ -70,10 +70,11 @@ data Collect std::cell::RefCell<Vec<String>>
 #[cfg(test)]
 instance CacheReporter Collect
   report self label hit =
-    outcome = if hit
-      "HIT"
-    else
-      "MISS"
+    outcome =
+      | hit =
+        "HIT"
+      | _ =
+        "MISS"
     self.0.borrow_mut ().push (format! \-> "#{label} #{outcome}")
     ()
 
@@ -121,12 +122,13 @@ instance Store
 
   export(crate) put : &blake3::Hash -> &Cached -> &self -> ()
   put key cached self =
-    if (std::fs::create_dir_all $ &self.dir).is_err ()
+    | (std::fs::create_dir_all $ &self.dir).is_err () =
       return ()
     found = self.paths key
-    if (std::fs::write (&found.1) (&cached.map)).is_err ()
+    | (std::fs::write (&found.1) (&cached.map)).is_err () =
       return ()
-    if (std::fs::write (&found.0) (&cached.r#rust)).is_err ()
+
+    | (std::fs::write (&found.0) (&cached.r#rust)).is_err () =
       _dropped = (std::fs::remove_file $ &found.1).ok ()
     ()
 

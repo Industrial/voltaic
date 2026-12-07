@@ -25,9 +25,10 @@ selects_a_container inner = case inner of
 
 export(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
 bind_block method stmts indent =
-  if stmts.is_empty ()
+  | stmts.is_empty () =
     return "()".to_string ()
-  if stmts.len () == 1
+
+  | stmts.len () == 1 =
     return emit_expr (unparen $ &stmts[0].expr) indent
   head = &stmts[0]
   n = stmts.len ()
@@ -62,7 +63,7 @@ statement_do stmts =
       true
     _ ->
       false)
-  if *form != DoForm::Statement || drawn
+  | *form != DoForm::Statement || drawn =
     return None
   Some (split.1, split.0, body)
 
@@ -113,10 +114,10 @@ sequenced body =
   n = rows.stmts.len ()
   mut at = 0
   loop
-    if !(at + 1 < n)
+    | !(at + 1 < n) =
       break
     row = &mut rows.stmts[at]
-    if do_binds $ &row.expr
+    | do_binds $ &row.expr =
       value = row.expr.clone ()
       span = value.span ()
       row.expr := Expr::Await {
@@ -217,13 +218,13 @@ instance BindingTable
           Some kind = classify decl else continue
           bare = decl.name.text.clone ()
           self.insert (bare.clone ()) kind ambiguous
-          if !prefix.is_empty ()
+          | !prefix.is_empty () =
             mut path = prefix.join "::"
             path.push_str "::"
             path.push_str (&bare)
             self.insert path kind ambiguous
         Item::Module decl ->
-          if &decl.items is Some inner
+          | &decl.items is Some inner =
             mut nested = prefix.to_vec ()
             nested.push (decl.name.text.clone ())
             self.gather inner (&nested) ambiguous
@@ -233,7 +234,7 @@ instance BindingTable
 
   insert : String -> BindingKind -> &mut Vec<String> -> &mut self -> ()
   insert key kind ambiguous self =
-    if (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind)
+    | (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
       ambiguous.push key
     ()
 
@@ -242,15 +243,15 @@ instance BindingTable
 
 export(crate) classify : &FnDecl -> Option<BindingKind>
 classify decl =
-  if !decl.sig.params.is_empty ()
+  | !decl.sig.params.is_empty () =
     return None
   [clause] = decl.clauses.as_slice () else return None
-  if !clause.patterns.is_empty ()
+  | !clause.patterns.is_empty () =
     return None
   ClauseBody::Plain block = &clause.body else return Some BindingKind::Called
   attributed = decl.leading.iter ().any (\t -> t.kind == voltaic_ast::TriviaKind::Attribute)
   shared = !attributed && clause.wheres.is_empty () && block.stmts.len () == 1 && is_shareable (&block.stmts[0].expr) && is_upper_case (&decl.name.text)
-  if shared
+  | shared =
     return Some BindingKind::Shared
   Some BindingKind::Called
 
@@ -266,13 +267,13 @@ binding_text name = case BindingScope::kind_of name of
 
 export(crate) member_word : &str -> String
 member_word name =
-  if name == "union"
+  | name == "union" =
     return name.to_string ()
   voltaic_ast::rust_word name
 
 export(crate) path_word : &str -> String
 path_word name =
-  if !name.contains "::"
+  | !name.contains "::" =
     return voltaic_ast::rust_word name
   words : Vec<String> = ((name.split "::").map member_word).collect ()
   words.join "::"
@@ -301,7 +302,7 @@ emit_bind pattern value indent =
 
 export(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
 emit_where_locals out wheres indent =
-  if wheres.len () < 2
+  | wheres.len () < 2 =
     emit_stmts out wheres indent false
     return ()
   ordered : Vec<Stmt> = ((where_order wheres).into_iter ().map (\i -> wheres[i].clone ())).collect ()
@@ -310,7 +311,7 @@ emit_where_locals out wheres indent =
 
 export(crate) one_tail_expression : &Clause -> bool -> Option<&Stmt>
 one_tail_expression clause tail =
-  if !tail
+  | !tail =
     return None
   plain = clause.body.plain ()?
   case plain.stmts.as_slice () of
@@ -328,7 +329,7 @@ where_order entries =
         true
       _ ->
         false)).map (\pair -> pair.0)).collect ()
-  if bindings.len () < 2
+  | bindings.len () < 2 =
     return (0..n).collect ()
   graph = where_edges entries
   mut done : Vec<bool> = Vec::new ()
@@ -348,7 +349,7 @@ where_order entries =
 
 export(crate) visit : usize -> &[Vec<usize>] -> &mut [bool] -> &mut [bool] -> &mut Vec<usize> -> ()
 visit at graph done visiting sorted =
-  if done[at] || visiting[at]
+  | done[at] || visiting[at] =
     return ()
   visiting[at] := true
   for dep in &graph[at]

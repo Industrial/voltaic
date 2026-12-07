@@ -23,7 +23,7 @@ emit_program bytes =
     Err _ ->
       return ()
   analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return ()
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   _dropped = voltaic_emit::emit $ &program
@@ -47,7 +47,7 @@ roundtrip bytes =
   text = String::from_utf8_lossy bytes
   mut program = (voltaic_parser::parse_source $ &text).ok ()?
   analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return None
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   rendered = voltaic_emit::emit $ &program

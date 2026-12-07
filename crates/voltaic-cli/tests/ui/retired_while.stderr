@@ -3,7 +3,7 @@ error[VLT0118]: `while` is no longer a loop keyword
    |
 16 |   while i > 0
    |   ^^^^^
-  = help: write a `loop` whose first statement leaves: `while c` is `loop`, then `if !(c)` and `break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling
+  = help: write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling
 
 error[VLT0102]: expected an expression
   --> retired_while.vlt:17:5

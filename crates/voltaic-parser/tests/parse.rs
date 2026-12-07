@@ -378,14 +378,13 @@ fn a_tight_colon_colon_is_still_a_path() {
 #[test]
 fn an_if_parses_as_a_value() {
   for src in [
-    "main : ()\nmain =\n  x = if 1 > 0\n    \"b\"\n  else\n    \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x =\n    | 1 > 0 =\n      \"b\"\n    | _ =\n      \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
     // An `else if` rung, which is the case that proves the chain survives
     // being read as a value.
-    "main : ()\nmain =\n  x = if 1 > 0\n    \"b\"\n  else if 1 > 2\n    \"m\"\n  else\n    \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
-    // And nested, which is what the retired scan was tested against: the
-    // inner `if` is a parenthesised argument, which plan 65 made writable
-    // and which is what paid for retiring `then`.
-    "main : ()\nmain =\n  x = if (if 1 > 0\n    2\n  else\n    3) > 1\n    \"b\"\n  else\n    \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x =\n    | 1 > 0 =\n      \"b\"\n    | 1 > 2 =\n      \"m\"\n    | _ =\n      \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
+    // And nested, through a binding: doc 87 §5.7 nests a ladder the way every
+    // other value nests, which replaced plan 65's parenthesised `if`.
+    "main : ()\nmain =\n  y =\n    | 1 > 0 = 2\n    | _ = 3\n  x =\n    | y > 1 = \"b\"\n    | _ = \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
   ] {
     let p = prog(src);
     assert_eq!(p.items.len(), 1);
@@ -416,7 +415,7 @@ fn a_block_is_an_expression() {
 /// `else`-less `if` — which only the statement form permits — still parses.
 #[test]
 fn a_statement_if_needs_no_else() {
-  let _ = prog("main : ()\nmain =\n  if 1 > 0\n    println! \\-> \"y\"\n  ()\n");
+  let _ = prog("main : ()\nmain =\n  | 1 > 0 =\n    println! \\-> \"y\"\n  ()\n");
 }
 
 /// A field access as a **non-final** argument is an argument, not a method
@@ -487,11 +486,11 @@ fn a_dot_statement_after_a_block_is_its_own_statement() {
   for (label, src) in [
     (
       "if, bound",
-      "main : ()\nmain =\n  mut out = String::new ()\n  pick = if true\n    'a'\n  else\n    'b'\n  .push pick (&mut out)\n  ()\n",
+      "main : ()\nmain =\n  mut out = String::new ()\n  pick =\n    | true =\n      'a'\n    | _ =\n      'b'\n  .push pick (&mut out)\n  ()\n",
     ),
     (
       "if, statement",
-      "main : ()\nmain =\n  mut out = String::new ()\n  if true\n    out := String::new ()\n  .push 'a' (&mut out)\n  ()\n",
+      "main : ()\nmain =\n  mut out = String::new ()\n  | true =\n    out := String::new ()\n  .push 'a' (&mut out)\n  ()\n",
     ),
     (
       "case, bound",

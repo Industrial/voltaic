@@ -28,9 +28,9 @@ instance Discharge
   applied subject self =
     mut kept = Vec::new ()
     for e in subject.effects ()
-      if !self.removes e
+      | !self.removes e =
         kept.push (e.clone ())
-    if *self == Discharge::Must
+    | *self == Discharge::Must =
       kept.push Effect::Panics
     mut found = Row::from_effects kept
     for v in subject.variables ()
@@ -40,7 +40,7 @@ instance Discharge
   export lowering : &Row -> &Row -> &self -> Option<Lowering>
   lowering subject fallback self =
     layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
-    if layers == 0
+    | layers == 0 =
       return None
     case self of
       Discharge::Must ->
@@ -48,12 +48,13 @@ instance Discharge
       Discharge::Reify ->
         Some Lowering::Reified
       Discharge::Fallback ->
-        if layers > 1 || fallback.holds (&Effect::Diverges)
+        | layers > 1 || fallback.holds (&Effect::Diverges) =
           return Some Lowering::Match
-        if fallback.is_empty ()
+
+        | fallback.is_empty () =
           return Some Lowering::UnwrapOr
         Some Lowering::UnwrapOrElse
       Discharge::Handler ->
-        if layers > 1 || fallback.holds (&Effect::Diverges)
+        | layers > 1 || fallback.holds (&Effect::Diverges) =
           return Some Lowering::Match
         Some Lowering::UnwrapOrElse

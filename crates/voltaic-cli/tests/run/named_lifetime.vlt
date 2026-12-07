@@ -19,21 +19,21 @@ strip : &str -> &str
 strip s = s.trim ()
 
 longer a b =
-  if width a >= width b
+  | width a >= width b =
     a
-  else
+  | _ =
     b
 
 keep text noise =
-  if width noise > 3
+  | width noise > 3 =
     text
-  else
+  | _ =
     strip text
 
 answer n =
-  if n > width "abc"
+  | n > width "abc" =
     "yes"
-  else
+  | _ =
     "no"
 
 main : ()

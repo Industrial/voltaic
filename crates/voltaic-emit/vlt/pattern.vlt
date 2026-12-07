@@ -6,17 +6,17 @@ pattern_text pattern = (expanded pattern 0).rust_text ()
 
 export(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
-  if depth >= 16
+  | depth >= 16 =
     return pattern.clone ()
   case pattern of
     Pattern::Binding name ->
       Some decl = SynonymScope::lookup $ &name.text else return pattern.clone ()
-      if !decl.params.is_empty ()
+      | !decl.params.is_empty () =
         return pattern.clone ()
       expanded (&decl.body) (depth + 1)
     Pattern::Apply { path, args, .. } ->
       Some decl = SynonymScope::lookup path else return rebuilt pattern depth
-      if decl.params.len () != args.len ()
+      | decl.params.len () != args.len () =
         return rebuilt pattern depth
       mut body = decl.body.clone ()
       for pair in decl.params.iter ().enumerate ()
@@ -61,9 +61,9 @@ rebuilt pattern depth = case pattern of
 export(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
 substituted body param actual = case body of
   Pattern::Binding name ->
-    if name.text == param
+    | name.text == param =
       actual.clone ()
-    else
+    | _ =
       body.clone ()
   Pattern::Apply { path, args, span } ->
     grown : Vec<Pattern> = (args.iter ().map (\a -> substituted a param actual)).collect ()
@@ -139,7 +139,7 @@ instance SynonymTable
   from_items items =
     mut by_name = std::collections::BTreeMap::new ()
     for item in items
-      if item is Item::PatternSynonym decl
+      | item is Item::PatternSynonym decl =
         by_name.insert (decl.name.text.clone ()) (decl.clone ())
     SynonymTable {
       by_name,

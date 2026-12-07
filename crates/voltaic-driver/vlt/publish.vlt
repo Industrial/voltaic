@@ -14,13 +14,13 @@ export data Imported {
 export published_source : &Program -> &str -> String
 published_source program source =
   kinded = crate::lowering::kinded_classes program
-  if kinded.is_empty ()
+  | kinded.is_empty () =
     return String::new ()
   mut out = String::new ()
   for item in program.items.iter ()
-    if published item (kinded.as_slice ())
+    | published item (kinded.as_slice ()) =
       for t in voltaic_ast::leading item
-        if t.kind == TriviaKind::Attribute && t.span.1 <= item.span ().0
+        | t.kind == TriviaKind::Attribute && t.span.1 <= item.span ().0 =
           out.push_str (slice source t.span)
           out.push '\n'
       out.push_str (slice source (item.span ()))
@@ -32,12 +32,12 @@ sidecar_text rendered input =
   Ok source = std::fs::read_to_string input else return rendered
   Ok program = voltaic_parser::parse_source $ &source else return rendered
   text = published_source (&program) (&source)
-  if text.is_empty ()
+  | text.is_empty () =
     return rendered
   mut out = rendered
   for line in text.trim_end ().lines ()
     out.push '|'
-    if !line.is_empty ()
+    | !line.is_empty () =
       out.push ' '
       out.push_str line
     out.push '\n'
@@ -81,14 +81,14 @@ import_templates program from =
     Ok source = std::fs::read_to_string $ &target.0 else continue
     Ok home = voltaic_parser::parse_source $ &source else continue
     kinded = crate::lowering::kinded_classes $ &home
-    if kinded.is_empty ()
+    | kinded.is_empty () =
       continue
     templates = templates_of (&home) (kinded.as_slice ())
     wanted : Vec<String> = (target.1.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
-    if wanted.is_empty ()
+    | wanted.is_empty () =
       continue
     escaped = escapes (&home) (kinded.as_slice ()) (templates.as_slice ())
-    if escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad
+    | escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad =
       found.refused.push (Unresolved {
         name = bad.0.clone (),
         shown = format! \-> "`#{bad.0}` is a template in `#{(home_path $ &decl.path)}`, and it names `#{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `#{bad.1}` or none",
@@ -99,14 +99,16 @@ import_templates program from =
       continue
     mut text = String::new ()
     for one in home.items.iter ()
-      if !published one (kinded.as_slice ())
+      | !published one (kinded.as_slice ()) =
         continue
-      if one is Item::Class c && own_kinded.contains (&c.name.text)
+
+      | one is Item::Class c && own_kinded.contains (&c.name.text) =
         continue
-      if one is Item::Instance i && i.r#class.as_ref ().is_some_and (\named -> own_instances.iter ().any (\d -> d.0 == named.head.text && d.1 == i.target.head.text))
+
+      | one is Item::Instance i && i.r#class.as_ref ().is_some_and (\named -> own_instances.iter ().any (\d -> d.0 == named.head.text && d.1 == i.target.head.text)) =
         continue
       for t in voltaic_ast::leading one
-        if t.kind == TriviaKind::Attribute && t.span.1 <= one.span ().0
+        | t.kind == TriviaKind::Attribute && t.span.1 <= one.span ().0 =
           text.push_str (slice (&source) t.span)
           text.push '\n'
       whole = one.span ()
@@ -124,13 +126,13 @@ import_templates program from =
 export inject : &mut Program -> &Path -> Vec<Unresolved>
 inject program from =
   imported = import_templates program from
-  if imported.items.is_empty ()
+  | imported.items.is_empty () =
     return imported.refused
   items = std::mem::take $ &mut program.items
   for item in items
     case item of
       Item::Import decl ->
-        if pruned decl (imported.erased.as_slice ()) is Some kept
+        | pruned decl (imported.erased.as_slice ()) is Some kept =
           program.items.push (Item::Import kept)
       other ->
         program.items.push other
@@ -143,15 +145,17 @@ pruned decl erased =
   Some split = path.rsplit_once "::" else return Some decl
   names = names_in split.1
   kept : Vec<String> = (names.iter ().filter (\n -> !erased.contains n)).cloned ().collect ()
-  if kept.len () == names.len ()
+  | kept.len () == names.len () =
     return Some decl
-  if kept.is_empty ()
+
+  | kept.is_empty () =
     return None
   mut changed = decl
-  changed.path := if kept.len () == 1
-    format! \-> "#{split.0}::#{kept[0]}"
-  else
-    format! \-> "#{split.0}::{#{(.join ", " kept)}}"
+  changed.path :=
+    | kept.len () == 1 =
+      format! \-> "#{split.0}::#{kept[0]}"
+    | _ =
+      format! \-> "#{split.0}::{#{(.join ", " kept)}}"
   Some changed
 
 names_in : &str -> Vec<String>
@@ -168,7 +172,7 @@ sibling root path =
   for segment in split.0.split "::"
     file := file.join segment
   file.set_extension "vlt"
-  if !file.is_file ()
+  | !file.is_file () =
     return None
   Some (file, names_in split.1)
 
@@ -179,9 +183,10 @@ crate_root from =
   start = here.clone ()
   mut climbed = 0
   loop
-    if !(climbed < 8)
+    | !(climbed < 8) =
       break
-    if (here.join "lib.vlt").is_file () || (here.join "main.vlt").is_file ()
+
+    | (here.join "lib.vlt").is_file () || (here.join "main.vlt").is_file () =
       return Some here
     Some up = here.parent () else return Some start
     here := up.to_path_buf ()
@@ -201,7 +206,7 @@ templates_of : &Program -> &[String] -> Vec<String>
 templates_of program kinded =
   mut found = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Fn f && published item kinded
+    | item is Item::Fn f && published item kinded =
       found.push (f.name.text.clone ())
   found
 
@@ -209,16 +214,16 @@ escapes : &Program -> &[String] -> &[String] -> Vec<(String, String)>
 escapes program kinded templates =
   mut local : Vec<String> = Vec::new ()
   for item in program.items.iter ()
-    if !published item kinded && top_name item is Some name
+    | !published item kinded && top_name item is Some name =
       local.push name
   mut found = Vec::new ()
   for item in program.items.iter ()
     Item::Fn f = item else continue
-    if !templates.contains (&f.name.text)
+    | !templates.contains (&f.name.text) =
       continue
     text = format! \-> "#{f:?}"
     for name in local.iter ()
-      if text.contains (&format! \-> "text: #{name:?}")
+      | text.contains (&format! \-> "text: #{name:?}") =
         found.push (f.name.text.clone (), name.clone ())
   found
 

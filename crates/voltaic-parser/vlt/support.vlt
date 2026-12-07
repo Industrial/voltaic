@@ -69,7 +69,7 @@ reserved_prefix_uses toks =
         Some text
       _ ->
         None
-    if name is Some text && text.starts_with "__vlt_"
+    | name is Some text && text.starts_with "__vlt_" =
       found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`#{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
   found
 

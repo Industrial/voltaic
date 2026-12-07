@@ -93,7 +93,7 @@ instance Ty
   collect_holes out self =
     case self of
       Ty::Hole v ->
-        if !out.contains v
+        | !out.contains v =
           out.push (*v)
       Ty::Con { args, .. } ->
         for a in args.iter ()
@@ -101,7 +101,7 @@ instance Ty
       Ty::Nil ->
         ()
       Ty::Apply { head, args, .. } ->
-        if !out.contains head
+        | !out.contains head =
           out.push (*head)
         for a in args.iter ()
           a.collect_holes out
@@ -109,22 +109,24 @@ instance Ty
 
 export congruent : &Ty -> &Ty -> bool
 congruent left right =
-  if left == right
+  | left == right =
     return true
-  if left is Ty::Con { name = left_name, args = left_args, .. } && right is Ty::Con { name = right_name, args = right_args, .. }
-    if !same_name left_name right_name || left_args.len () != right_args.len ()
+
+  | left is Ty::Con { name = left_name, args = left_args, .. } && right is Ty::Con { name = right_name, args = right_args, .. } =
+    | !same_name left_name right_name || left_args.len () != right_args.len () =
       return false
     for pair in right_args.iter ().zip (left_args.iter ())
-      if !congruent pair.0 pair.1
+      | !congruent pair.0 pair.1 =
         return false
     return true
   false
 
 same_name : &str -> &str -> bool
 same_name left right =
-  if left == right
+  | left == right =
     return true
-  if left.ends_with (&format! \-> "::#{right}")
+
+  | left.ends_with (&format! \-> "::#{right}") =
     return true
   right.ends_with (&format! \-> "::#{left}")
 
@@ -136,24 +138,29 @@ instance Display Ty
     Ty::Nil ->
       write! \-> f \-> "()"
     Ty::Con { name, args, .. } ->
-      if name == ARROW && args.len () == 2
-        if args[0].is_arrow ()
+      | name == ARROW && args.len () == 2 =
+        | args[0].is_arrow () =
           return write! \-> f \-> "(#{args[0]}) -> #{args[1]}"
         return write! \-> f \-> "#{args[0]} -> #{args[1]}"
-      if (name == "&" || name == "&mut") && args.len () == 1
-        separator = if name == "&mut"
-          " "
-        else
-          ""
+
+      | (name == "&" || name == "&mut") && args.len () == 1 =
+        separator =
+          | name == "&mut" =
+            " "
+          | _ =
+            ""
         return write! \-> f \-> "#{name}#{separator}#{args[0]}"
-      if name == TUPLE && args.len () == 1
+
+      | name == TUPLE && args.len () == 1 =
         return write! \-> f \-> "(#{args[0]},)"
       shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
-      if name == TUPLE
+      | name == TUPLE =
         return write! \-> f \-> "(#{(.join ", " (.as_slice shown))})"
-      if args.is_empty ()
+
+      | args.is_empty () =
         return write! \-> f \-> "#{name}"
-      if args.len () == 1 && crate::annotation::impl_bound name is Some bound
+
+      | args.len () == 1 && crate::annotation::impl_bound name is Some bound =
         return write! \-> f \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
     Ty::Apply { head, args, .. } ->

@@ -33,7 +33,7 @@ through_sum numbers = sum numbers + 1
 
 export factorial : u32 -> u32
 factorial n =
-  if n == 0
+  | n == 0 =
     1
-  else
+  | _ =
     n * factorial (n - 1)

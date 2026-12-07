@@ -32,15 +32,15 @@ capture_type p message stop =
         closed_a_named_group
       _ ->
         false
-    if depth == 0 && stop == TypeStop::Atom && !text.is_empty () && p.peek ().ws_before && can_end_a_type (&prev_kind) && !arrow_continues
+    | depth == 0 && stop == TypeStop::Atom && !text.is_empty () && p.peek ().ws_before && can_end_a_type (&prev_kind) && !arrow_continues =
       break
     at_eof = case kind of
       TokenKind::Eof ->
         true
       _ ->
         false
-    if at_eof
-      if depth > 0
+    | at_eof =
+      | depth > 0 =
         return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed" "a `<`, `(`, `[` or `{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().1)
       break
     crosses_a_line = case kind of
@@ -48,9 +48,10 @@ capture_type p message stop =
         depth > 0
       _ ->
         false
-    if crosses_a_line
+    | crosses_a_line =
       return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed on this line" "a `<`, `(`, `[` or `{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().0)
-    if depth == 0
+
+    | depth == 0 =
       ends = case kind of
         TokenKind::Comma or TokenKind::RParen or TokenKind::Eq ->
           true
@@ -70,11 +71,11 @@ capture_type p message stop =
           true
         _ ->
           false
-      if ends
+      | ends =
         break
     case kind of
       TokenKind::LParen ->
-        if depth == 0
+        | depth == 0 =
           group_followed_a_name := prev_was_a_name
         depth += 1
       TokenKind::Lt or TokenKind::LBracket or TokenKind::LBrace ->
@@ -98,12 +99,12 @@ capture_type p message stop =
         true
       _ ->
         false
-    if !text.is_empty () && p.peek ().ws_before
+    | !text.is_empty () && p.peek ().ws_before =
       text.push ' '
     text.push_str (&token_text kind)
     prev_kind := kind.clone ()
     p.advance ()
-  if text.is_empty ()
+  | text.is_empty () =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
   Ok (TypeExpr {
     text = ungrouped $ &text,
@@ -113,7 +114,7 @@ capture_type p message stop =
 export(super) clause : Vec<Pattern> -> &Ident -> bool -> &mut Parser -> Result<Clause, ParseError>
 clause row name returns_unit p =
   start = row.first ().map_or (p.peek_span ().0) (\first -> first.span ().0)
-  if p.opens_a_guard_list ()
+  | p.opens_a_guard_list () =
     p.advance ()
     p.advance ()
     rungs : Vec<Guard> = (p.guards ()? .into_iter ().map settle_rung).collect ()
@@ -129,7 +130,7 @@ clause row name returns_unit p =
       refinements = Vec::new (),
     })
   (p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list")?
-  if !p.check (&TokenKind::Newline)
+  | !p.check (&TokenKind::Newline) =
     body = p.inline_body ()?
     trailing = (p.newline_with_trailing "expected a line break after the body")?
     wheres = (where_locals (&row) p)?
@@ -148,12 +149,13 @@ clause row name returns_unit p =
   settled = settle_comment (p.statements ()?) after
   block = settled.0
   trailing = settled.1
-  if returns_unit && p.r#errors.len () == reported
+  | returns_unit && p.r#errors.len () == reported =
     (unit_tail name (&block))?
-  wheres = if p.check (&TokenKind::Kw Keyword::Where)
-    (where_body (&row) p)?
-  else
-    (where_locals (&row) p)?
+  wheres =
+    | p.check (&TokenKind::Kw Keyword::Where) =
+      (where_body (&row) p)?
+    | _ =
+      (where_locals (&row) p)?
   Ok (Clause {
     patterns = row,
     body = ClauseBody::Plain $ block.clone (),
@@ -197,7 +199,7 @@ settle_comment block trailing =
       trailing.is_none () && only.trailing.is_some () && only.leading.is_empty () && !only.expr.is_statement_form ()
     _ ->
       false
-  if !moves
+  | !moves =
     return (block, trailing)
   mut block = block
   comment = block.stmts[0].trailing.take ()
@@ -205,7 +207,7 @@ settle_comment block trailing =
 
 export(crate) rust_generic : &str -> String
 rust_generic name =
-  if name.starts_with '\''
+  | name.starts_with '\'' =
     return name.to_string ()
   name.to_uppercase ()
 
@@ -216,11 +218,12 @@ signature_from spine bound span =
   arrow_types = split.1
   arrows = arrow_types.len ()
   names = bound.len ()
-  if arrows != names
-    detail = if names < arrows
-      format! \-> "the signature takes #{arrows}, but this equation binds #{names}"
-    else
-      format! \-> "this equation binds #{names}, but the signature takes #{arrows}"
+  | arrows != names =
+    detail =
+      | names < arrows =
+        format! \-> "the signature takes #{arrows}, but this equation binds #{names}"
+      | _ =
+        format! \-> "this equation binds #{names}, but the signature takes #{arrows}"
     message = format! \-> "the signature and the equation disagree about arity: #{detail}"
     return Err $ ParseError::r#with Code::ExpectedName message span
   mut params = Vec::new ()
@@ -234,20 +237,21 @@ signature_from spine bound span =
         !ident.text.chars ().next ().is_some_and char::is_uppercase
       _ ->
         false
-    name = if lends_its_name
-      case binder of
-        Pattern::Binding ident ->
-          ident.clone ()
-        _ ->
-          Ident {
-            text = format! \-> "__vlt_a#{i}",
-            span = binder.span (),
-          }
-    else
-      Ident {
-        text = format! \-> "__vlt_a#{i}",
-        span = binder.span (),
-      }
+    name =
+      | lends_its_name =
+        case binder of
+          Pattern::Binding ident ->
+            ident.clone ()
+          _ ->
+            Ident {
+              text = format! \-> "__vlt_a#{i}",
+              span = binder.span (),
+            }
+      | _ =
+        Ident {
+          text = format! \-> "__vlt_a#{i}",
+          span = binder.span (),
+        }
     params.push (Param {
       name,
       ty = Some $ ty.clone (),
@@ -273,7 +277,7 @@ lend_names sig clauses ranges p =
   for i in 0..sig.params.len ()
     mut chosen = format! \-> "__vlt_a#{i}"
     for clause in clauses
-      if clause.patterns.get i is Some (Pattern::Binding ident) && lendable (&ident.text) i clauses ranges p && !taken.contains (&ident.text)
+      | clause.patterns.get i is Some (Pattern::Binding ident) && lendable (&ident.text) i clauses ranges p && !taken.contains (&ident.text) =
         chosen := ident.text.clone ()
         break
     taken.push (chosen.clone ())
@@ -283,7 +287,7 @@ lend_names sig clauses ranges p =
 export(crate) sole_equation_attributes : &[Clause] -> Result<(), ParseError>
 sole_equation_attributes clauses =
   [only] = clauses else return Ok ()
-  if !only.patterns.iter ().all Pattern::is_irrefutable
+  | !only.patterns.iter ().all Pattern::is_irrefutable =
     return Ok ()
   Some attribute = only.leading.iter ().find (\t -> t.kind == TriviaKind::Attribute) else return Ok ()
   message = "an attribute above an equation goes on that equation's `match` arm, and a single equation that binds every parameter has no arm: attributes go above the signature".to_string ()
@@ -291,7 +295,7 @@ sole_equation_attributes clauses =
 
 export(crate) lendable : &str -> usize -> &[Clause] -> &[(usize, usize)] -> &Parser -> bool
 lendable name i clauses ranges p =
-  if name.chars ().next ().is_some_and char::is_uppercase
+  | name.chars ().next ().is_some_and char::is_uppercase =
     return false
   for pair in clauses.iter ().zip (ranges.iter ())
     clause = pair.0
@@ -301,7 +305,7 @@ lendable name i clauses ranges p =
         ident.text == name
       _ ->
         false
-    if !binds && p.mentions name (*range)
+    | !binds && p.mentions name (*range) =
       return false
   true
 
@@ -316,20 +320,21 @@ signature_unsigned bound span =
         !ident.text.chars ().next ().is_some_and char::is_uppercase
       _ ->
         false
-    name = if lends_its_name
-      case binder of
-        Pattern::Binding ident ->
-          ident.clone ()
-        _ ->
-          Ident {
-            text = format! \-> "__vlt_a#{i}",
-            span = binder.span (),
-          }
-    else
-      Ident {
-        text = format! \-> "__vlt_a#{i}",
-        span = binder.span (),
-      }
+    name =
+      | lends_its_name =
+        case binder of
+          Pattern::Binding ident ->
+            ident.clone ()
+          _ ->
+            Ident {
+              text = format! \-> "__vlt_a#{i}",
+              span = binder.span (),
+            }
+      | _ =
+        Ident {
+          text = format! \-> "__vlt_a#{i}",
+          span = binder.span (),
+        }
     params.push (Param {
       name,
       ty = None,
@@ -449,11 +454,11 @@ export(crate) type_app : &mut Parser -> Result<TypeApp, ParseError>
 type_app p =
   start = p.peek_span ().0
   grouped = p.check (&TokenKind::LParen)
-  if grouped
+  | grouped =
     p.advance ()
   mut head = (p.ident "expected a type name")?
   loop
-    if !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before)
+    | !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before) =
       break
     p.advance ()
     segment = (p.ident "expected a name after `::`")?
@@ -462,10 +467,11 @@ type_app p =
     head.span.1 := segment.span.1
   mut args = Vec::new ()
   loop
-    if p.try_ident () is Some named
+    | p.try_ident () is Some named =
       args.push named
       continue
-    if &p.peek ().kind is TokenKind::Label name
+
+    | &p.peek ().kind is TokenKind::Label name =
       arg = Ident {
         text = format! \-> "'#{name}",
         span = p.peek_span (),
@@ -474,7 +480,7 @@ type_app p =
       args.push arg
       continue
     break
-  if grouped
+  | grouped =
     (p.expect (&TokenKind::RParen) "expected `)` to close the type")?
   Ok (TypeApp {
     head,
@@ -496,14 +502,15 @@ type_vars types =
     mut i = 0
     n = chars.len ()
     loop
-      if !(i < n)
+      | !(i < n) =
         break
-      if !is_word chars[i]
+
+      | !is_word chars[i] =
         i += 1
         continue
       start = i
       loop
-        if !(i < n && is_word chars[i])
+        | !(i < n && is_word chars[i]) =
           break
         i += 1
       word : String = chars[start..i].iter ().collect ()
@@ -511,12 +518,13 @@ type_vars types =
       after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
       before_colons = chars.get i == Some (&':') && chars.get (i + 1) == Some (&':')
       names_a_macro = chars.get i == Some (&'!')
-      if after_colons || before_colons || names_a_macro
+      | after_colons || before_colons || names_a_macro =
         continue
-      if is_lifetime
-        if word != "static" && word != "_"
+
+      | is_lifetime =
+        | word != "static" && word != "_" =
           named = format! \-> "'#{word}"
-          if !lifetimes.contains (&named)
+          | !lifetimes.contains (&named) =
             lifetimes.push named
         continue
       is_type_word = case word.as_str () of
@@ -526,9 +534,10 @@ type_vars types =
           false
       lowercase_head = word.chars ().next ().is_some_and char::is_lowercase
       excluded = !lowercase_head || primitive_type (&word) || word == "self" || is_type_word
-      if excluded
+      | excluded =
         continue
-      if !vars.contains (&word)
+
+      | !vars.contains (&word) =
         vars.push word
   lifetimes.extend vars
   lifetimes

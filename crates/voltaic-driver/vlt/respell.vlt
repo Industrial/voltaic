@@ -6,16 +6,20 @@ respell source =
   mut edits : Vec<(usize, usize, String)> = Vec::new ()
   mut i = 0
   loop
-    if !(i < tokens.len ())
+    | !(i < tokens.len ()) =
       break
-    if catch_all (&tokens) i
+
+    | catch_all (&tokens) i =
       edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
       edits.push edit
-    if until_loop source (&tokens) i is Some edit
+
+    | until_loop source (&tokens) i is Some edit =
       edits.push edit
-    if while_loop source (&tokens) i is Some edit
+
+    | while_loop source (&tokens) i is Some edit =
       edits.push edit
-    if guard_statement source (&tokens) i is Some edit
+
+    | guard_statement source (&tokens) i is Some edit =
       edits.push edit
     i += 1
   spliced source (&edits)
@@ -25,7 +29,7 @@ spliced source edits =
   mut out = String::new ()
   mut at = 0
   for edit in edits
-    if edit.0 < at
+    | edit.0 < at =
       continue
     out.push_str (&source[at..edit.0])
     out.push_str (&edit.2)
@@ -42,7 +46,7 @@ names token word = case &token.kind of
 
 opens_statement : &[Token] -> usize -> bool
 opens_statement tokens i =
-  if i == 0
+  | i == 0 =
     return true
   case &tokens[i - 1].kind of
     TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent ->
@@ -61,23 +65,23 @@ line_end : &[Token] -> usize -> usize
 line_end tokens from =
   mut j = from
   loop
-    if !(j < tokens.len () && !ends_line (&tokens[j]))
+    | !(j < tokens.len () && !ends_line (&tokens[j])) =
       break
     j += 1
   j
 
 catch_all : &[Token] -> usize -> bool
 catch_all tokens i =
-  if i == 0 || i + 1 >= tokens.len ()
+  | i == 0 || i + 1 >= tokens.len () =
     return false
   names (&tokens[i]) "otherwise" && tokens[i - 1].kind == TokenKind::Or && tokens[i + 1].kind == TokenKind::Eq
 
 until_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
 until_loop source tokens i =
-  if !names (&tokens[i]) "until" || !opens_statement tokens i
+  | !names (&tokens[i]) "until" || !opens_statement tokens i =
     return None
   end = line_end tokens (i + 1)
-  if end <= i + 1 || binds (&tokens[i + 1])
+  | end <= i + 1 || binds (&tokens[i + 1]) =
     return None
   start = tokens[i].span.0
   first = tokens[i + 1].span.0
@@ -89,14 +93,14 @@ until_loop source tokens i =
       &head[at + 1..head.len ()]
     None ->
       head
-  Some (start, last, format! \-> "loop\n#{pad}  if !!(#{condition})\n#{pad}    break")
+  Some (start, last, format! \-> "loop\n#{pad}  | !!(#{condition}) =\n#{pad}    break")
 
 while_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
 while_loop source tokens i =
-  if !names (&tokens[i]) "while" || !opens_statement tokens i
+  | !names (&tokens[i]) "while" || !opens_statement tokens i =
     return None
   end = line_end tokens (i + 1)
-  if end <= i + 1 || binds (&tokens[i + 1])
+  | end <= i + 1 || binds (&tokens[i + 1]) =
     return None
   start = tokens[i].span.0
   first = tokens[i + 1].span.0
@@ -107,7 +111,7 @@ while_loop source tokens i =
   mut chained = false
   mut j = i + 1
   loop
-    if !(j < end)
+    | !(j < end) =
       break
     case &tokens[j].kind of
       TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
@@ -121,14 +125,14 @@ while_loop source tokens i =
       _ ->
         ()
     j += 1
-  if tested is Some is_at
-    if chained || is_at == i + 1 || is_at + 1 >= end
+  | tested is Some is_at =
+    | chained || is_at == i + 1 || is_at + 1 >= end =
       return None
     scrutinee = &source[first..tokens[is_at - 1].span.1]
     pattern = &source[tokens[is_at + 1].span.0..last]
     return Some (start, last, format! \-> "loop\n#{pad}  #{pattern} = #{scrutinee} else break")
   condition = &source[first..last]
-  Some (start, last, format! \-> "loop\n#{pad}  if !(#{condition})\n#{pad}    break")
+  Some (start, last, format! \-> "loop\n#{pad}  | !(#{condition}) =\n#{pad}    break")
 
 indent_of : &str -> usize -> &str
 indent_of source start =
@@ -148,20 +152,20 @@ binds token = case &token.kind of
 
 guard_statement : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
 guard_statement source tokens i =
-  if !names (&tokens[i]) "guard" || !opens_statement tokens i
+  | !names (&tokens[i]) "guard" || !opens_statement tokens i =
     return None
   mut depth : i32 = 0
   mut tested = None
   mut j = i + 1
   loop
-    if !(j < tokens.len ())
+    | !(j < tokens.len ()) =
       break
     case &tokens[j].kind of
       TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
         tested := Some j
       TokenKind::Kw (Keyword::Else) | depth == 0 ->
         is_at = tested?
-        if is_at == i + 1 || j == is_at + 1
+        | is_at == i + 1 || j == is_at + 1 =
           return None
         scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
         pattern = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
@@ -193,7 +197,7 @@ test "a binding named guard is left alone"
   assert_eq! \-> respell "f xs =\n  guard = xs.is_empty ()\n  guard\n" \-> "f xs =\n  guard = xs.is_empty ()\n  guard\n"
 
 test "a while loop becomes a loop that leaves when the condition fails"
-  assert_eq! \-> respell "f n =\n  mut i = 0\n  while i < n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !(i < n)\n      break\n    i += 1\n  i\n"
+  assert_eq! \-> respell "f n =\n  mut i = 0\n  while i < n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    | !(i < n) =\n      break\n    i += 1\n  i\n"
 
 test "a while over a pattern test becomes a binding that breaks"
   assert_eq! \-> respell "f xs =\n  while xs.pop () is Some x\n    say x\n" \-> "f xs =\n  loop\n    Some x = xs.pop () else break\n    say x\n"
@@ -206,7 +210,7 @@ test "a binding named while is left alone"
   assert_eq! \-> respell "f n =\n  while = n\n  while\n" \-> "f n =\n  while = n\n  while\n"
 
 test "an until loop becomes a loop that leaves when the condition holds"
-  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !!(i >= n)\n      break\n    i += 1\n  i\n"
+  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    | !!(i >= n) =\n      break\n    i += 1\n  i\n"
 
 test "a binding named until is left alone"
   assert_eq! \-> respell "f n =\n  until = n\n  until\n" \-> "f n =\n  until = n\n  until\n"

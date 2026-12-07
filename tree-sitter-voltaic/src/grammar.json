@@ -2566,7 +2566,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "if_statement"
+          "name": "ladder_statement"
         },
         {
           "type": "SYMBOL",
@@ -2907,82 +2907,12 @@
         ]
       }
     },
-    "if_statement": {
-      "type": "PREC_RIGHT",
-      "value": 0,
+    "ladder_statement": {
+      "type": "REPEAT1",
       "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "if"
-          },
-          {
-            "type": "FIELD",
-            "name": "condition",
-            "content": {
-              "type": "SYMBOL",
-              "name": "condition"
-            }
-          },
-          {
-            "type": "FIELD",
-            "name": "consequence",
-            "content": {
-              "type": "SYMBOL",
-              "name": "statement_block"
-            }
-          },
-          {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "else_clause"
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
-          }
-        ]
+        "type": "SYMBOL",
+        "name": "guard"
       }
-    },
-    "else_clause": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "else"
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "if_statement"
-                }
-              ]
-            },
-            {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "alternative",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "statement_block"
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
     },
     "for_statement": {
       "type": "SEQ",
@@ -3739,10 +3669,6 @@
       "members": [
         {
           "type": "SYMBOL",
-          "name": "conditional_expression"
-        },
-        {
-          "type": "SYMBOL",
           "name": "lambda"
         },
         {
@@ -3861,21 +3787,25 @@
       ]
     },
     "ladder_expression": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_indent"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "guard_ladder"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_dedent"
-        }
-      ]
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_indent"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "guard_ladder"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_dedent"
+          }
+        ]
+      }
     },
     "case_expression": {
       "type": "SEQ",
@@ -4211,14 +4141,6 @@
           "name": "_newline"
         }
       ]
-    },
-    "conditional_expression": {
-      "type": "PREC",
-      "value": -1,
-      "content": {
-        "type": "SYMBOL",
-        "name": "if_statement"
-      }
     },
     "macro_call": {
       "type": "PREC_RIGHT",
@@ -5829,6 +5751,13 @@
     [
       "macro_body",
       "_macro_block_call"
+    ],
+    [
+      "guard_ladder",
+      "ladder_statement"
+    ],
+    [
+      "ladder_statement"
     ],
     [
       "_expression",

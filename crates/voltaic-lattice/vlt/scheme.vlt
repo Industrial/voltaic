@@ -38,7 +38,7 @@ instantiate_with scheme store =
   mut fresh = Substitution::new ()
   for v in scheme.quantified.iter ()
     replacement = store.fresh_hole ()
-    if replacement != Ty::hole (*v)
+    | replacement != Ty::hole (*v) =
       fresh.bind (*v) replacement
   made = fresh.resolve (&scheme.body)
   (made, fresh)

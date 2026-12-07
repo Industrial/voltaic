@@ -4,7 +4,7 @@ a nested block
 
 main : ()
 main =
-  if c
+  | c =
     println! \-> "#{1}"
   println! \-> "#{2}"
 
@@ -16,11 +16,11 @@ main =
     type: (signature_type))
   (equation
     name: (identifier)
-    body: (if_statement
-      condition: (condition
-        (identifier))
-      consequence: (statement_block
-        (expression_statement
+    body: (ladder_statement
+      (guard
+        condition: (condition
+          (identifier))
+        body: (expression_statement
           (macro_call
             name: (identifier)
             argument: (string)))))
@@ -35,8 +35,8 @@ a dedent of two levels at once
 
 main : ()
 main =
-  if c
-    if d
+  | c =
+    | d =
       println! \-> "#{1}"
   println! \-> "#{2}"
 
@@ -48,15 +48,15 @@ main =
     type: (signature_type))
   (equation
     name: (identifier)
-    body: (if_statement
-      condition: (condition
-        (identifier))
-      consequence: (statement_block
-        (if_statement
-          condition: (condition
-            (identifier))
-          consequence: (statement_block
-            (expression_statement
+    body: (ladder_statement
+      (guard
+        condition: (condition
+          (identifier))
+        body: (ladder_statement
+          (guard
+            condition: (condition
+              (identifier))
+            body: (expression_statement
               (macro_call
                 name: (identifier)
                 argument: (string)))))))
@@ -138,17 +138,11 @@ main =
     body: (expression_statement
       (identifier)
       (parenthesized
-        (conditional_expression
-          (if_statement
-            condition: (condition
-              (identifier))
-            consequence: (statement_block
-              (expression_statement
-                (number)))
-            (else_clause
-              alternative: (statement_block
-                (expression_statement
-                  (number))))))))
+        (identifier)
+        (identifier)
+        (number)
+        (identifier)
+        (number)))
     body: (expression_statement
       (macro_call
         name: (identifier)

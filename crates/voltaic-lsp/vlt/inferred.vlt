@@ -21,9 +21,10 @@ unsigned source =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut listed = Vec::new ()
   for definition in found.definitions.iter ()
-    if definition.written.is_some ()
+    | definition.written.is_some () =
       continue
-    if declaration (&program) definition.span is Some named
+
+    | declaration (&program) definition.span is Some named =
       listed.push (Unsigned {
         name = definition.name.clone (),
         judgement = voltaic_lattice::judgement_of definition (&outcome),
@@ -38,11 +39,11 @@ declaration program at =
   for item in program.items.iter ()
     case item of
       Item::Fn decl ->
-        if decl.span == at
+        | decl.span == at =
           return Some decl.name.span
       Item::Instance block ->
         for member in block.members.iter ()
-          if member is ClassMember::Method decl && decl.span == at
+          | member is ClassMember::Method decl && decl.span == at =
             return Some decl.name.span
       _ ->
         ()
@@ -61,7 +62,7 @@ hints source within =
   mut found = Vec::new ()
   for one in unsigned source
     at = one.named.1
-    if at < low || at > high
+    | at < low || at > high =
       continue
     found.push (InlayHint {
       position = position_of source at,
@@ -82,9 +83,10 @@ actions source uri within =
   high = offset_of source within.end
   mut found = Vec::new ()
   for one in unsigned source
-    if high < one.item.0 || low > one.item.1
+    | high < one.item.0 || low > one.item.1 =
       continue
-    if &one.signature is Some written
+
+    | &one.signature is Some written =
       at = position_of source one.named.0
       indent = indentation source one.named.0
       edit = TextEdit {

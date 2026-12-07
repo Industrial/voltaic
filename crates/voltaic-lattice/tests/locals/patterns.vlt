@@ -33,15 +33,15 @@ sides n = case make n of
     count
 
 radius n =
-  if make n is Circle r
+  | make n is Circle r =
     r
-  else
+  | _ =
     0.0
 
 borrowed s =
-  if pick s is Rect width _
+  | pick s is Rect width _ =
     width
-  else
+  | _ =
     &0.0
 
 untagged n = case tag n of
@@ -49,9 +49,9 @@ untagged n = case tag n of
     flag
 
 opened n =
-  if found n is Some v
+  | found n is Some v =
     v
-  else
+  | _ =
     0
 
 unwrapped n = case parsed n of
@@ -71,7 +71,7 @@ guarded_some n
   | _                 = 0
 
 unknown held =
-  if held is Some v
+  | held is Some v =
     v
-  else
+  | _ =
     0

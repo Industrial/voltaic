@@ -18,10 +18,10 @@ emit_file_with source label for_verifier =
   text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic label (format! \-> "cannot read #{label}: #{e}")))?
   mut program = ((voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) source
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals source (&text) (analysis.open.as_slice ())
   warnings = crate::lint::lint source (&text) (Some $ &program)
-  if for_verifier
+  | for_verifier =
     crate::verifiable::verifiable $ &mut program
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&text) label
@@ -50,7 +50,7 @@ compile_tree src out =
             diagnostics.extend found
       Err reported ->
         diagnostics.extend reported
-  if !diagnostics.is_empty ()
+  | !diagnostics.is_empty () =
     return Err diagnostics
   for stale in orphans src out
     _dropped = (std::fs::remove_file $ &stale).ok ()
@@ -77,9 +77,10 @@ differs target content = !(std::fs::read target).is_ok_and (\old -> old == conte
 
 export write_changed : &Path -> &str -> std::io::Result<bool>
 write_changed target content =
-  if !differs target content
+  | !differs target content =
     return Ok false
-  if target.parent () is Some dir
+
+  | target.parent () is Some dir =
     (std::fs::create_dir_all dir)?
   (std::fs::write target content)?
   Ok true
@@ -90,7 +91,7 @@ vlt_tree root =
   mut files = Vec::new ()
   gather root ".vlt" (&mut files)
   for path in files
-    if path.strip_prefix root is Ok rel
+    | path.strip_prefix root is Ok rel =
       found.push (rel.to_path_buf ())
   found.sort ()
   found
@@ -104,10 +105,10 @@ orphans src out =
   for map in maps
     Ok rel = map.strip_prefix out else continue
     source = src.join ((rel.with_extension "").with_extension "vlt")
-    if source.is_file ()
+    | source.is_file () =
       continue
     generated = map.with_extension ""
-    if generated.is_file ()
+    | generated.is_file () =
       found.push generated
     found.push (map.clone ())
   found
@@ -123,11 +124,13 @@ export prune : &Path -> &Path -> ()
 prune root removed =
   mut dir = removed.to_path_buf ()
   loop
-    if !dir.pop ()
+    | !dir.pop () =
       break
-    if dir == root || !dir.starts_with root
+
+    | dir == root || !dir.starts_with root =
       return ()
-    if (std::fs::remove_dir $ &dir).is_err ()
+
+    | (std::fs::remove_dir $ &dir).is_err () =
       return ()
   ()
 
@@ -136,11 +139,13 @@ gather dir suffix into =
   Ok entries = std::fs::read_dir dir else return ()
   for entry in entries.flatten ()
     path = entry.path ()
-    if path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.')
+    | path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.') =
       continue
-    if path.is_dir ()
+
+    | path.is_dir () =
       gather (&path) suffix into
       continue
-    if path.to_string_lossy ().ends_with suffix
+
+    | path.to_string_lossy ().ends_with suffix =
       into.push path
   ()

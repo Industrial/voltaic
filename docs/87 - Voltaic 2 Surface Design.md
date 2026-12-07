@@ -511,6 +511,12 @@ Three rules, and the off-side rule supplies all three:
   `if`/`else if` chain. That is the charter working rather than a gap — a Voltaic
   exhaustiveness check would be the second checker doc 86 §2 forbids.
 
+**At statement position, added 2026-12-07 (#32).** The rows stand where a statement
+does, with no binding: `| c =` and an indented body, further rows, and `| _ =` as
+the `else`. A row's body may be an indented block. **A blank line ends a ladder**, so
+two adjacent conditionals with no `_` row stay two statements rather than reading as
+one `else if` chain. That is what deleted `if`; doc 97 §10.53 has the measurement.
+
 The lowering is §2.2's, unchanged: an `if`/`else if` chain, with `if let` where an
 arm is a pattern row. Nothing new is emitted, which is the point — the construct
 is a respelling of what generation 1 already lowered, not a new shape in the

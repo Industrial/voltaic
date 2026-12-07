@@ -234,7 +234,7 @@ fn an_io_call_propagates_to_its_caller_through_walk() {
 #[test]
 fn mutual_recursion_reaches_a_fixed_point() {
   let program = voltaic_parser::parse_source(
-    "ping : u64 -> u64\nping n =\n  if n > 0\n    pong (n - 1)\n  else\n    0\n\npong : u64 -> u64\npong n =\n  println! \\-> \"tick\"\n  ping n\n",
+    "ping : u64 -> u64\nping n =\n  | n > 0 =\n    pong (n - 1)\n  | _ =\n    0\n\npong : u64 -> u64\npong n =\n  println! \\-> \"tick\"\n  ping n\n",
   )
   .expect("should parse");
   let found = voltaic_lattice::walk(&program);

@@ -7,12 +7,12 @@ import voltaic_ast::{BinaryOp, Block, CaseArm, Clause, Condition, ConditionOpera
 
 export(crate) emit_arm : &mut Sink<'_> -> &Clause -> &str -> usize -> bool -> ()
 emit_arm out clause arm indent tail =
-  if !clause.leading.is_empty ()
+  | !clause.leading.is_empty () =
     out.unmark ()
     emit_trivia out (&clause.leading) indent
     out.mark clause.span
   collapsed = .filter (\_ -> clause.wheres.is_empty ()) $ one_tail_expression clause tail
-  if collapsed is Some stmt
+  | collapsed is Some stmt =
     out.mark stmt.span
     pad out indent
     out.push_str arm
@@ -52,7 +52,7 @@ ascribed_list inner ty indent =
 
 export(crate) assert_call : &Expr -> usize -> String
 assert_call e indent =
-  if unparen e is Expr::Binary { op, lhs, rhs, .. }
+  | unparen e is Expr::Binary { op, lhs, rhs, .. } =
     chosen = case op of
       BinaryOp::Eq ->
         Some "assert_eq"
@@ -60,7 +60,7 @@ assert_call e indent =
         Some "assert_ne"
       _ ->
         None
-    if chosen is Some named
+    | chosen is Some named =
       left = emit_expr (unparen lhs) indent
       right = emit_expr (unparen rhs) indent
       return format! \-> "#{named}!(#{left}, #{right})"
@@ -69,7 +69,7 @@ assert_call e indent =
 
 export(crate) emit_ladder : &[Guard] -> usize -> String
 emit_ladder rows indent =
-  if two_armed rows indent is Some one_line
+  | two_armed rows indent is Some one_line =
     return one_line
   arm_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
@@ -101,14 +101,14 @@ emit_case scrutinee arms indent =
   head = emit_expr (unparen scrutinee) indent
   mut out = format! \-> "match #{head} {\n"
   for arm in arms
-    if !arm.leading.is_empty ()
+    | !arm.leading.is_empty () =
       mut inner = Sink::new ""
       emit_trivia (&mut inner) (&arm.leading) (indent + RUST_INDENT)
       finished = inner.finish ""
       out.push_str (&finished.0)
     out.push_str (&arm_pad)
     out.push_str (&pattern_text (&arm.pattern))
-    if &arm.r#guard is Some row
+    | &arm.r#guard is Some row =
       out.push_str " if "
       out.push_str (&emit_condition row (indent + RUST_INDENT))
     out.push_str " => "
@@ -137,11 +137,12 @@ emit_case scrutinee arms indent =
         true
       _ ->
         false
-    if !is_block && arm.ty.is_none ()
+    | !is_block && arm.ty.is_none () =
       out.push ','
-    if &arm.trailing is Some t && t.kind == voltaic_ast::TriviaKind::LineComment
+
+    | &arm.trailing is Some t && t.kind == voltaic_ast::TriviaKind::LineComment =
       out.push_str " //"
-      if !t.text.is_empty ()
+      | !t.text.is_empty () =
         out.push ' '
         out.push_str (&t.text)
     out.push '\n'
@@ -177,7 +178,7 @@ emit_comprehension element qualifiers indent =
         Some $ emit_expr (unparen e) indent
       Qualifier::Draw { .. } ->
         None)).collect ()
-  if draws.is_empty ()
+  | draws.is_empty () =
     only = emit_expr (unparen element) indent
     return format! \-> "[#{only}]"
   item = emit_expr (unparen element) indent
@@ -189,7 +190,7 @@ emit_comprehension element qualifiers indent =
 
 export(crate) condition_head : &str -> &Condition -> usize -> String
 condition_head keyword condition indent =
-  if !breaks condition
+  | !breaks condition =
     joined = emit_condition condition indent
     return format! \-> "#{keyword} #{joined} {\n"
   inner = " ".repeat (indent + RUST_INDENT)
@@ -197,7 +198,7 @@ condition_head keyword condition indent =
   for pair in condition.operands.iter ().enumerate ()
     i = pair.0
     operand = pair.1
-    if i > 0
+    | i > 0 =
       out.push_str (&format! \-> "\n#{inner}&& ")
     one = emit_condition (&Condition {
       operands = vec! \-> operand.clone (),
@@ -220,7 +221,7 @@ breaks condition =
 
 export(crate) control_text : &Expr -> usize -> String
 control_text expr indent =
-  if expr is Expr::If { condition, then_block, r#otherwise, .. } && one_line_if condition then_block (r#otherwise.as_ref ()) indent is Some text
+  | expr is Expr::If { condition, then_block, r#otherwise, .. } && one_line_if condition then_block (r#otherwise.as_ref ()) indent is Some text =
     return text
   mut inner = Sink::nested ""
   emit_control (&mut inner) expr indent true
@@ -288,7 +289,7 @@ export(crate) loop_head : &Block -> Option<(Condition, &[Stmt])>
 loop_head body =
   split = body.stmts.split_first ()?
   first = split.0
-  if !first.leading.is_empty () || first.trailing.is_some ()
+  | !first.leading.is_empty () || first.trailing.is_some () =
     return None
   condition = case &first.expr of
     Expr::Binding b | b.ty.is_none () && !b.is_mut && b.r#otherwise.as_ref ().is_some_and bare_break ->
@@ -309,7 +310,7 @@ export(crate) emit_control : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control out expr indent tail =
   case expr of
     Expr::If { condition, then_block, r#otherwise, .. } ->
-      if tail && one_line_if condition then_block (r#otherwise.as_ref ()) indent is Some text
+      | tail && one_line_if condition then_block (r#otherwise.as_ref ()) indent is Some text =
         pad out indent
         out.push_str (&text)
         out.push '\n'
@@ -333,7 +334,7 @@ emit_control out expr indent tail =
               None
         _ ->
           None
-      if chained is Some only
+      | chained is Some only =
         out.push_str "} else "
         emit_control_inline out (&only.expr) indent tail
         return ()
@@ -352,7 +353,7 @@ emit_control out expr indent tail =
       pad out indent
       out.push_str "}\n"
     Expr::Loop { body, label, .. } ->
-      if loop_head body is Some head
+      | loop_head body is Some head =
         emit_while out label (&head.0) head.1 indent
         return ()
       pad out indent
@@ -365,15 +366,16 @@ emit_control out expr indent tail =
     Expr::Break { label, value, .. } ->
       pad out indent
       out.push_str "break"
-      if label is Some name
+      | label is Some name =
         out.push_str (&format! \-> " '#{name}")
-      if value is Some v
+
+      | value is Some v =
         out.push_str (&format! \-> " #{emit_expr (unparen v) indent}")
       out.push_str ";\n"
     Expr::Continue { label, .. } ->
       pad out indent
       out.push_str "continue"
-      if label is Some name
+      | label is Some name =
         out.push_str (&format! \-> " '#{name}")
       out.push_str ";\n"
     _ ->
@@ -401,7 +403,7 @@ emit_control_inline out expr indent tail =
           None
     _ ->
       None
-  if chained is Some only
+  | chained is Some only =
     out.push_str "} else "
     emit_control_inline out (&only.expr) indent tail
     return ()
@@ -433,14 +435,14 @@ emit_stmts out stmts indent tail =
   emit_stmts out rest (indent + crate::sink::RUST_INDENT) tail
   pad out indent
   out.push_str "})"
-  if !tail
+  | !tail =
     out.push ';'
   out.push '\n'
   ()
 
 export(crate) emit_guards : &mut Sink<'_> -> &[Guard] -> usize -> bool -> bool -> ()
 emit_guards out guards indent tail joinable =
-  if joinable && two_armed guards indent is Some one_line
+  | joinable && two_armed guards indent is Some one_line =
     pad out indent
     out.push_str (&one_line)
     out.push '\n'
@@ -480,13 +482,13 @@ one_line_if condition then_block else_block indent =
   other = else_block?
   then_expr = then_block.sole_expression ()?
   else_expr = other.sole_expression ()?
-  if then_expr.is_statement_form () || else_expr.is_statement_form ()
+  | then_expr.is_statement_form () || else_expr.is_statement_form () =
     return None
   head = emit_condition condition indent
   a = emit_expr (unparen then_expr) indent
   b = emit_expr (unparen else_expr) indent
   text = format! \-> "if #{head} { #{a} } else { #{b} }"
-  if text.len () > SINGLE_LINE_IF_ELSE_MAX_WIDTH || text.contains '\n'
+  | text.len () > SINGLE_LINE_IF_ELSE_MAX_WIDTH || text.contains '\n' =
     return None
   Some text
 
@@ -496,26 +498,27 @@ export(crate) emit_stmt : &mut Sink<'_> -> &Stmt -> usize -> bool -> ()
 emit_stmt out stmt indent tail =
   out.mark stmt.span
   emit_trivia out (&stmt.leading) indent
-  if stmt.expr.is_control_flow ()
+  | stmt.expr.is_control_flow () =
     emit_control out (&stmt.expr) indent tail
     return ()
-  if &stmt.expr is Expr::Item { item, .. }
+
+  | &stmt.expr is Expr::Item { item, .. } =
     emit_item out item indent
     return ()
   pad out indent
   case &stmt.expr of
     Expr::Binding b ->
       out.push_str "let "
-      if b.is_mut
+      | b.is_mut =
         out.push_str "mut "
       out.push_str (&pattern_text (&b.pattern))
       annotated = annotated_binding b
-      if annotated.0 is Some ty
+      | annotated.0 is Some ty =
         out.push_str ": "
         out.push_str (&ty)
       out.push_str " = "
       out.push_str (&emit_expr annotated.1 indent)
-      if &b.r#otherwise is Some fallback
+      | &b.r#otherwise is Some fallback =
         out.push_str " else {\n"
         emit_stmts out (&fallback.stmts) (indent + RUST_INDENT) false
         out.unmark ()
@@ -533,14 +536,14 @@ emit_stmt out stmt indent tail =
       out.push_str (&format! \-> "#{left} #{operator}= #{right};")
     Expr::Return { value, .. } ->
       out.push_str "return"
-      if value is Some e
+      | value is Some e =
         out.push ' '
         out.push_str (&emit_expr e indent)
       out.push ';'
     value ->
       debug_assert! \-> !value.is_statement_form () \-> "every statement form has an arm of its own above"
       out.push_str (&emit_expr (unparen value) indent)
-      if !tail
+      | !tail =
         out.push ';'
   emit_inline_comment out (stmt.trailing.as_ref ())
   out.push '\n'
@@ -561,13 +564,13 @@ export(crate) two_armed : &[Guard] -> usize -> Option<String>
 two_armed guards indent =
   [first, second] = guards else return None
   condition = first.condition.as_ref ()?
-  if second.condition.is_some ()
+  | second.condition.is_some () =
     return None
   then_text = (sole_expression first indent)?
   else_text = (sole_expression second indent)?
   head = emit_condition condition indent
   text = format! \-> "if #{head} { #{then_text} } else { #{else_text} }"
-  if text.len () > SINGLE_LINE_IF_ELSE_MAX_WIDTH || text.contains '\n'
+  | text.len () > SINGLE_LINE_IF_ELSE_MAX_WIDTH || text.contains '\n' =
     return None
   Some text
 
@@ -576,7 +579,7 @@ unlowerable what = format! \-> "compile_error!(\"#{what} is a statement in Rust 
 
 export(crate) emit_unsafe_block : &Block -> usize -> String
 emit_unsafe_block body indent =
-  if body.sole_expression () is Some e
+  | body.sole_expression () is Some e =
     inner = emit_expr e indent
     return format! \-> "unsafe { #{inner} }"
   block = emit_block (&None) body indent

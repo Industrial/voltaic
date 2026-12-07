@@ -84,6 +84,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`if` is deleted; the ladder is the conditional** (Industrial/voltaic#32, plan 99
+  wave 2). A ladder written where a statement is, `| c =` rows with `| _ =` as the
+  `else`, replaces `if … else if … else`; as a value it is indented under `x =`, as
+  before. A blank line ends a ladder, so two adjacent `else`-less conditionals stay two.
+  The rows fold into the node `if` produced, so the Rust is unchanged. `if` at the start
+  of a statement is `VLT0118` and names the rows. An `if` in argument position has no
+  replacement: bind it first. The g2 seed is refreshed (`seed/SEED.md`). 46 → 45 keywords.
+
 - **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
   plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
   `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,

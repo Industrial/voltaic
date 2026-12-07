@@ -19,7 +19,7 @@ run args =
     help = usage ()
     return Err $ format! \-> "error: unknown command `#{first}`\n\n#{help}"
 
-  if command.not_yet () is Some message
+  | command.not_yet () is Some message =
     return Err message
 
   n = args.len ()
@@ -65,9 +65,10 @@ export(crate) data Command {
 instance Command
   export(crate) matches : &str -> &self -> bool
   matches arg self =
-    if self.name == "--help"
+    | self.name == "--help" =
       return arg == "--help" || arg == "-h" || arg == "help"
-    if self.name == "--version"
+
+    | self.name == "--version" =
       return arg == "--version" || arg == "-V"
     arg == self.name
 

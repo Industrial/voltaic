@@ -44,7 +44,7 @@ sources dir =
   for path in paths
     r#text = ((std::fs::read_to_string $ &path).map_err (\e -> e.to_string ()))?
     name = path.file_name ().unwrap_or_default ().to_string_lossy ().into_owned ()
-    if name == "lexical.vlt"
+    | name == "lexical.vlt" =
       continue
     found.push (name, r#text)
   Ok found
@@ -54,10 +54,11 @@ machine =
   read = (std::fs::read_to_string "/proc/cpuinfo").ok ()
   found = read.and_then (\t -> model_name $ &t)
   cpu = found.unwrap_or ("unknown CPU".to_string ())
-  profile = if cfg! \-> debug_assertions
-    "debug"
-  else
-    "release"
+  profile =
+    | cfg! \-> debug_assertions =
+      "debug"
+    | _ =
+      "release"
   format! \-> "#{cpu}, #{profile} build"
 
 model_name : &str -> Option<String>
@@ -74,14 +75,16 @@ render rows total_bytes total_time machine_text refined =
   out.push_str (&format! \-> "## Methodology\n\n- Each source is transpiled **#{RUNS} times**, after one discarded warm run.\n- *Transpile* means parse and emit — not `voltaic build`, which also writes a file and consults a cache, so timing it would time the filesystem.\n- The figure per file is the **mean**; the total is the sum of the means.\n- Timed with `std::time::Instant`. §1.1 measured that neither `hyperfine` nor `criterion` is available or pinned, and §6 declines to add one: a number reported to three significant figures does not need a statistics library.\n- `examples/lexical.vlt` is excluded, and only here — it does not parse, so transpiling it measures the error path. Every other sweep in the repository includes it deliberately.\n\n")
 
   bytes_f = ((u32::try_from total_bytes).ok ().map f64::from).unwrap_or 0.0
-  per_byte = if bytes_f > 0.0
-    total_time.as_secs_f64 () / bytes_f
-  else
-    0.0
-  rate = if per_byte > 0.0
-    1.0 / per_byte / 1000000.0
-  else
-    0.0
+  per_byte =
+    | bytes_f > 0.0 =
+      total_time.as_secs_f64 () / bytes_f
+    | _ =
+      0.0
+  rate =
+    | per_byte > 0.0 =
+      1.0 / per_byte / 1000000.0
+    | _ =
+      0.0
   count = rows.len ()
   ms = total_time.as_secs_f64 () * 1000.0
   out.push_str (&format! \-> "## Throughput\n\n#{count} files, #{total_bytes} bytes, #{ms:.3} ms total — **#{rate:.1} MB/s**.\n\n")
@@ -102,14 +105,16 @@ refinement_section refined =
   transpile_ms = refined.transpile.as_secs_f64 () * 1000.0
   cold_ms = refined.cold.as_secs_f64 () * 1000.0
   warm_ms = refined.warm.as_secs_f64 () * 1000.0
-  ratio = if transpile_ms > 0.0
-    cold_ms / transpile_ms
-  else
-    0.0
-  warm_ratio = if transpile_ms > 0.0
-    warm_ms / transpile_ms
-  else
-    0.0
+  ratio =
+    | transpile_ms > 0.0 =
+      cold_ms / transpile_ms
+    | _ =
+      0.0
+  warm_ratio =
+    | transpile_ms > 0.0 =
+      warm_ms / transpile_ms
+    | _ =
+      0.0
   edited = hit_rate refined.edited_queries * 100.0
   warm_rate = hit_rate refined.warm_queries * 100.0
   asked = refined.cold_queries.asked

@@ -1,0 +1,13 @@
+error[VLT0118]: `if` is no longer a keyword
+  --> retired_if.vlt:17:3
+   |
+17 |   if i > 9
+   |   ^^
+  = help: write a ladder: `if c` is the row `| c =`, each `else if d` is a further row `| d =`, and `else` is the row `| _ =`, with the bodies indented under them as before. A ladder binds like any value (`x =` with the rows indented under it), and a blank line ends one. Row 99 wave 2 deleted the keyword: the ladder lowers to the same Rust `if`, and one construct is one spelling
+
+error[VLT0102]: expected an expression
+  --> retired_if.vlt:18:5
+   |
+18 |     i := 9
+   |     ^
+

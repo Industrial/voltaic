@@ -19,16 +19,16 @@ instance Counter
   export capped : &self -> u32 -> u32
   capped self limit =
     reached = self.next ()
-    if reached > limit
+    | reached > limit =
       limit
-    else
+    | _ =
       reached
 
   export settle : &self -> u32 -> u32
   settle self limit =
-    if self.count > limit
+    | self.count > limit =
       self.count - limit
-    else
+    | _ =
       limit - self.count
 
 export double : u32 -> u32

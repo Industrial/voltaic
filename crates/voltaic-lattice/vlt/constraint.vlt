@@ -60,7 +60,7 @@ instance Constraint
     mut found = Vec::new ()
     for t in self.types ()
       for v in t.holes ()
-        if !found.contains (&v)
+        | !found.contains (&v) =
           found.push v
     found
 

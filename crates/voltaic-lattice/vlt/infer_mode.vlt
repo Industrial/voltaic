@@ -13,18 +13,20 @@ mode_of name clauses =
   wanted = binder_of name
   mut found = Mode::least ()
   for demand in demands_of clauses
-    if demand.name == wanted
+    | demand.name == wanted =
       found := found.join demand.mode
   found
 
 export binder_of : &str -> &str
 binder_of name =
   trimmed = name.trim ()
-  if trimmed.starts_with "&mut "
+  | trimmed.starts_with "&mut " =
     return trimmed[5..trimmed.len ()].trim ()
-  if trimmed.starts_with '&'
+
+  | trimmed.starts_with '&' =
     return trimmed[1..trimmed.len ()].trim ()
-  if trimmed.starts_with "mut "
+
+  | trimmed.starts_with "mut " =
     return trimmed[4..trimmed.len ()].trim ()
   trimmed
 
@@ -51,13 +53,13 @@ collect_calls : &Expr -> &mut Vec<(String, String, voltaic_ast::Span)> -> ()
 collect_calls e found =
   case e of
     Expr::Call { callee, args, span, .. } ->
-      if &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder
+      | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder =
         found.push (name.text.clone (), binder, *span)
       collect_calls callee found
       for a in args.iter ()
         collect_calls a found
     Expr::Dot { recv, name, args, span, .. } ->
-      if root_name recv is Some binder
+      | root_name recv is Some binder =
         found.push (name.text.clone (), binder, *span)
       collect_calls recv found
       for a in args.iter ()
@@ -85,7 +87,7 @@ collect_calls e found =
       for held in condition.sources ()
         collect_calls held found
       collect_calls_block then_block found
-      if (*r#otherwise).as_ref () is Some other
+      | (*r#otherwise).as_ref () is Some other =
         collect_calls_block other found
     Expr::Try { inner, .. } ->
       collect_calls inner found
@@ -94,7 +96,7 @@ collect_calls e found =
     Expr::Draw { value, .. } ->
       collect_calls value found
     Expr::Return { value, .. } ->
-      if (*value).as_ref () is Some held
+      | (*value).as_ref () is Some held =
         collect_calls held found
     Expr::MacroCall { args, .. } ->
       for a in args.iter ()
@@ -108,12 +110,12 @@ collect_calls e found =
     Expr::Record { head, fields, base, .. } ->
       collect_calls head found
       for f in fields.iter ()
-        if f.value.as_ref () is Some held
+        | f.value.as_ref () is Some held =
           collect_calls held found
-      if base is Some spread
+      | base is Some spread =
         collect_calls spread found
     Expr::Break { value, .. } ->
-      if (*value).as_ref () is Some held
+      | (*value).as_ref () is Some held =
         collect_calls held found
     Expr::For { source, body, .. } ->
       collect_calls source found
@@ -128,7 +130,7 @@ collect_calls e found =
       collect_calls body found
     Expr::Binding b ->
       collect_calls (&b.value) found
-      if &b.r#otherwise is Some fallback
+      | &b.r#otherwise is Some fallback =
         collect_calls_block fallback found
     _ ->
       ()
@@ -144,7 +146,7 @@ demands_of clauses =
         ()
       ClauseBody::Guarded arms ->
         for arm in arms.iter ()
-          if arm.condition.as_ref () is Some condition
+          | arm.condition.as_ref () is Some condition =
             for held in condition.sources ()
               walk_expr held (&mut found) false
           walk_block (&arm.body) (&mut found) true
@@ -164,17 +166,18 @@ walk_expr : &Expr -> &mut Vec<Demand> -> bool -> ()
 walk_expr e found escaping =
   case e of
     Expr::Ident name ->
-      mode = if escaping
-        Mode::Owned
-      else
-        Mode::Shared
+      mode =
+        | escaping =
+          Mode::Owned
+        | _ =
+          Mode::Shared
       found.push (Demand {
         name = name.text.clone (),
         mode,
         span = name.span,
       })
     Expr::Assign { target, value, span, .. } ->
-      if root_name target is Some name
+      | root_name target is Some name =
         found.push (Demand {
           name,
           mode = Mode::Unique,
@@ -191,7 +194,7 @@ walk_expr e found escaping =
     Expr::Ascribe { inner, .. } ->
       walk_expr inner found escaping
     Expr::ModeAscribe { inner, mode, span } ->
-      if mode.text == "unique" && root_name inner is Some name
+      | mode.text == "unique" && root_name inner is Some name =
         found.push (Demand {
           name,
           mode = Mode::Unique,
@@ -204,7 +207,7 @@ walk_expr e found escaping =
     Expr::Unary { operand, .. } ->
       walk_expr operand found false
     Expr::Call { callee, args, .. } | is_method_ref callee && !args.is_empty () ->
-      if args.last () is Some recv
+      | args.last () is Some recv =
         walk_expr recv found false
       for a in args.iter ().take (args.len () - 1)
         walk_expr a found escaping
@@ -219,15 +222,15 @@ walk_expr e found escaping =
     Expr::Record { head, fields, base, .. } ->
       walk_expr head found false
       for f in fields.iter ()
-        if f.value.as_ref () is Some held
+        | f.value.as_ref () is Some held =
           walk_expr held found true
-        else
+        | _ =
           found.push (Demand {
             name = f.name.text.clone (),
             mode = Mode::Owned,
             span = f.name.span,
           })
-      if base is Some spread
+      | base is Some spread =
         walk_expr spread found true
     Expr::Tuple { items, .. } ->
       for item in items.iter ()
@@ -236,7 +239,7 @@ walk_expr e found escaping =
       for item in items.iter ()
         walk_expr item found true
     Expr::Return { value, .. } ->
-      if (*value).as_ref () is Some held
+      | (*value).as_ref () is Some held =
         walk_expr held found true
     Expr::Block { body, .. } ->
       walk_block body found escaping
@@ -244,7 +247,7 @@ walk_expr e found escaping =
       for held in condition.sources ()
         walk_expr held found false
       walk_block then_block found escaping
-      if (*r#otherwise).as_ref () is Some other
+      | (*r#otherwise).as_ref () is Some other =
         walk_block other found escaping
     Expr::Try { inner, .. } ->
       walk_expr inner found escaping
@@ -256,7 +259,7 @@ walk_expr e found escaping =
       for a in args.iter ()
         walk_expr a found false
     Expr::Break { value, .. } ->
-      if (*value).as_ref () is Some held
+      | (*value).as_ref () is Some held =
         walk_expr held found false
     Expr::For { source, body, .. } ->
       walk_expr source found false
@@ -271,7 +274,7 @@ walk_expr e found escaping =
       walk_expr body found false
     Expr::Binding b ->
       walk_expr (&b.value) found false
-      if &b.r#otherwise is Some fallback
+      | &b.r#otherwise is Some fallback =
         walk_block fallback found escaping
     _ ->
       ()
@@ -319,7 +322,7 @@ test "a demand for a name nobody asked about does not raise the mode"
   }]
   mut found = Mode::least ()
   for demand in demands
-    if demand.name == "n"
+    | demand.name == "n" =
       found := found.join demand.mode
   assert_eq! \-> found \-> Mode::Shared
 

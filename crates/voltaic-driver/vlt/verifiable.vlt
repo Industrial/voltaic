@@ -18,7 +18,7 @@ verifiable program =
         lower_fn f
       Item::Instance block ->
         for member in block.members.iter_mut ()
-          if member is ClassMember::Method f
+          | member is ClassMember::Method f =
             lower_fn f
         ()
       _ ->
@@ -36,9 +36,10 @@ export(crate) flavour_of : &FnDecl -> Option<Flavour>
 flavour_of f =
   ret = f.sig.ret.as_ref ()?
   text = ret.text.trim ()
-  if text.starts_with "Option<"
+  | text.starts_with "Option<" =
     return Some Flavour::Optional
-  if text.starts_with "Result<"
+
+  | text.starts_with "Result<" =
     return Some Flavour::Fallible
   None
 

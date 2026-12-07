@@ -79,23 +79,24 @@ instance Pattern
     Wildcard _ ->
       "_".to_string ()
     Range { lo, hi, inclusive, .. } ->
-      marker = if *inclusive
-        "..="
-      else
-        ".."
+      marker =
+        | *inclusive =
+          "..="
+        | _ =
+          ".."
       format! \-> "#{lo}#{marker}#{hi}"
     Tuple { items, .. } ->
       inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
-      if items.len () == 1
+      | items.len () == 1 =
         format! \-> "(#{inner},)"
-      else
+      | _ =
         format! \-> "(#{inner})"
     Slice { items, .. } ->
       inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
       format! \-> "[#{inner}]"
     Record { path, fields, rest, .. } ->
       mut parts : Vec<String> = (fields.iter ().map (\p -> p.rust_text ())).collect ()
-      if *rest
+      | *rest =
         parts.push ("..".to_string ())
       format! \-> "#{path} { #{(.join ", " parts)} }"
     As { name, inner, .. } ->

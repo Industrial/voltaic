@@ -7,14 +7,14 @@ hypotheses declaration at =
   for clause in declaration.clauses.iter ()
     mut held = Vec::new ()
     for refined in clause.refinements.iter ()
-      if admitted (&refined.predicate) is Some p
+      | admitted (&refined.predicate) is Some p =
         spread p (&mut held)
     found = case &clause.body of
       ClauseBody::Plain block ->
         in_block block at (&mut held)
       ClauseBody::Guarded rows ->
         in_rows rows at (&mut held)
-    if found
+    | found =
       return held
   Vec::new ()
 
@@ -26,7 +26,7 @@ admitted e = case e of
     Some $ (admitted operand)? .negated ()
   Expr::Binary { op, lhs, rhs, .. } | *op == BinaryOp::And || *op == BinaryOp::Or ->
     pair = vec! \-> (admitted lhs)? \-> (admitted rhs)?
-    if *op == BinaryOp::And
+    | *op == BinaryOp::And =
       return Some $ Predicate::All pair
     Some $ Predicate::Any pair
   _ ->
@@ -51,7 +51,7 @@ within condition at = condition.operands.iter ().any (\o -> contains ((source_of
 in_block : &Block -> usize -> &mut Vec<Predicate> -> bool
 in_block block at held =
   for stmt in block.stmts.iter ()
-    if contains (stmt.expr.span ()) at
+    | contains (stmt.expr.span ()) at =
       return in_expr (&stmt.expr) at held
     forget held (&stmt.expr)
     after_exit (&stmt.expr) held
@@ -60,7 +60,7 @@ in_block block at held =
 
 after_binding : &Expr -> &mut Vec<Predicate> -> ()
 after_binding e held =
-  if e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n =
     held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
   ()
 
@@ -84,7 +84,7 @@ after_exit e held =
 
 leaves : &Block -> bool
 leaves block =
-  if block.stmts.last () is Some stmt
+  | block.stmts.last () is Some stmt =
     return exits $ &stmt.expr
   false
 
@@ -109,7 +109,7 @@ matched pattern subject = case pattern of
     low = (number lo)?
     high = (number hi)?
     mut top = Comparison::Below
-    if *inclusive
+    | *inclusive =
       top := Comparison::AtMost
     Some $ Predicate::All $ vec! \-> Predicate::compare (subject.clone ()) Comparison::AtLeast (Term::literal low) \-> Predicate::compare (subject.clone ()) top (Term::literal high)
   _ ->
@@ -117,13 +117,14 @@ matched pattern subject = case pattern of
 
 skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> ()
 skip_arm arm subject held =
-  if &arm.r#guard is Some condition
-    if arm.pattern is Pattern::Wildcard _
+  | &arm.r#guard is Some condition =
+    | arm.pattern is Pattern::Wildcard _ =
       refute condition held
-    else
+    | _ =
       forget_condition held condition
     return ()
-  if subject is Some t && matched (&arm.pattern) t is Some p
+
+  | subject is Some t && matched (&arm.pattern) t is Some p =
     spread (p.negated ()) held
   ()
 
@@ -135,10 +136,10 @@ range_of binder source = case source of
     low = (term_of lhs).ok ()?
     high = (term_of rhs).ok ()?
     shared = (Predicate::compare (low.clone ()) Comparison::Same (high.clone ())).mentions ()
-    if shared.iter ().any (\m -> root_of m == binder)
+    | shared.iter ().any (\m -> root_of m == binder) =
       return None
     mut top = Comparison::Below
-    if *op == BinaryOp::RangeInclusive
+    | *op == BinaryOp::RangeInclusive =
       top := Comparison::AtMost
     item = Term::variable binder
     Some $ Predicate::All $ vec! \-> Predicate::compare low Comparison::AtMost (item.clone ()) \-> Predicate::compare item top high
@@ -147,9 +148,9 @@ range_of binder source = case source of
 
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> ()
 bounds_of binder source body held =
-  if range_of binder source is Some bounds
+  | range_of binder source is Some bounds =
     mut names = Vec::new ()
-    if touch_block body (&mut names) && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m))
+    | touch_block body (&mut names) && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m)) =
       spread bounds held
   ()
 
@@ -157,14 +158,16 @@ in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool
 in_rows rows at held =
   for row in rows.iter ()
     inside = holds (&row.body) at
-    if &row.condition is Some condition
-      if within condition at
+    | &row.condition is Some condition =
+      | within condition at =
         return in_condition condition at held
-      if inside
+
+      | inside =
         assume condition held
         return in_block (&row.body) at held
       refute condition held
-    if inside
+
+    | inside =
       return in_block (&row.body) at held
   false
 
@@ -172,7 +175,7 @@ in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool
 in_condition condition at held =
   for operand in condition.operands.iter ()
     source = source_of operand
-    if contains (source.span ()) at
+    | contains (source.span ()) at =
       return in_expr source at held
     assume_operand operand held
   true
@@ -180,35 +183,37 @@ in_condition condition at held =
 in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> bool
 in_arm arm at held =
   drop_names held (&arm.pattern.binders ())
-  if &arm.r#guard is Some condition
-    if within condition at
+  | &arm.r#guard is Some condition =
+    | within condition at =
       return in_condition condition at held
     assume condition held
   in_expr (&arm.body) at held
 
 in_expr : &Expr -> usize -> &mut Vec<Predicate> -> bool
 in_expr e at held =
-  if !contains (e.span ()) at
+  | !contains (e.span ()) at =
     return false
   case e of
     Expr::If { condition, then_block, r#otherwise, .. } ->
-      if within condition at
+      | within condition at =
         return in_condition condition at held
-      if holds then_block at
+
+      | holds then_block at =
         assume condition held
         return in_block then_block at held
-      if r#otherwise is Some other && holds other at
+
+      | r#otherwise is Some other && holds other at =
         refute condition held
         return in_block other at held
       true
     Expr::Case { scrutinee, arms, .. } ->
-      if contains (scrutinee.span ()) at
+      | contains (scrutinee.span ()) at =
         return in_expr scrutinee at held
       forget held scrutinee
       subject = (term_of scrutinee).ok ()
       for arm in arms.iter ()
-        if contains arm.span at
-          if &subject is Some t && matched (&arm.pattern) t is Some p
+        | contains arm.span at =
+          | &subject is Some t && matched (&arm.pattern) t is Some p =
             spread p held
           return in_arm arm at held
         skip_arm arm (subject.as_ref ()) held
@@ -220,7 +225,7 @@ in_expr e at held =
       in_block body at held
       true
     Expr::For { binder, source, body, .. } ->
-      if contains (source.span ()) at
+      | contains (source.span ()) at =
         return in_expr source at held
       forget held source
       forget_block held body
@@ -239,24 +244,25 @@ in_expr e at held =
       in_expr body at held
       true
     Expr::Binding b ->
-      if contains (b.value.span ()) at
+      | contains (b.value.span ()) at =
         return in_expr (&b.value) at held
       forget held (&b.value)
-      if &b.r#otherwise is Some other
+      | &b.r#otherwise is Some other =
         in_block other at held
       true
     _ ->
-      if e is Expr::Assign { .. } && operands e is Some list
+      | e is Expr::Assign { .. } && operands e is Some list =
         for child in list.iter ()
-          if contains (child.span ()) at
+          | contains (child.span ()) at =
             for other in list.iter ()
-              if other.span () != child.span ()
+              | other.span () != child.span () =
                 forget held other
             return in_expr child at held
         return true
-      if operands e is Some list
+
+      | operands e is Some list =
         for child in list.iter ()
-          if contains (child.span ()) at
+          | contains (child.span ()) at =
             return in_expr child at held
           forget held child
         return true
@@ -287,13 +293,13 @@ refute condition held =
   for operand in condition.operands.iter ()
     case operand of
       ConditionOperand::Expr source ->
-        if admitted source is Some p
+        | admitted source is Some p =
           parts.push p
-        else
+        | _ =
           whole := false
       ConditionOperand::Pattern { .. } ->
         whole := false
-  if whole
+  | whole =
     spread ((Predicate::All parts).negated ()) held
   forget_condition held condition
   ()
@@ -307,7 +313,7 @@ conjuncts e held =
       conjuncts lhs held
       conjuncts rhs held
     _ ->
-      if admitted e is Some p
+      | admitted e is Some p =
         spread p held
   ()
 
@@ -337,9 +343,9 @@ drop_names held names =
 
 settle : &mut Vec<Predicate> -> bool -> &[String] -> ()
 settle held understood names =
-  if understood
+  | understood =
     drop_names held names
-  else
+  | _ =
     held.clear ()
   ()
 
@@ -403,7 +409,7 @@ interpolated : &[StrInterpPart] -> Vec<&Expr>
 interpolated parts =
   mut out = Vec::new ()
   for part in parts.iter ()
-    if part is StrInterpPart::Interp { expr, .. }
+    | part is StrInterpPart::Interp { expr, .. } =
       out.push expr
   out
 
@@ -426,32 +432,34 @@ passed : &[Expr] -> &mut Vec<String> -> bool
 passed args out =
   for arg in args.iter ()
     name_root arg out
-    if !touch arg out
+    | !touch arg out =
       return false
   true
 
 touch_block : &Block -> &mut Vec<String> -> bool
 touch_block block out =
   for stmt in block.stmts.iter ()
-    if !touch (&stmt.expr) out
+    | !touch (&stmt.expr) out =
       return false
   true
 
 touch_condition : &Condition -> &mut Vec<String> -> bool
 touch_condition condition out =
   for operand in condition.operands.iter ()
-    if operand is ConditionOperand::Pattern { pattern, .. }
+    | operand is ConditionOperand::Pattern { pattern, .. } =
       out.extend (pattern.binders ())
-    if !touch (source_of operand) out
+
+    | !touch (source_of operand) out =
       return false
   true
 
 touch_rows : &[Guard] -> &mut Vec<String> -> bool
 touch_rows rows out =
   for row in rows.iter ()
-    if &row.condition is Some condition && !touch_condition condition out
+    | &row.condition is Some condition && !touch_condition condition out =
       return false
-    if !touch_block (&row.body) out
+
+    | !touch_block (&row.body) out =
       return false
   true
 
@@ -464,7 +472,7 @@ touch e out = case e of
   Expr::Field { recv, .. } ->
     touch recv out
   Expr::Unary { op, operand, .. } ->
-    if *op == UnaryOp::RefMut
+    | *op == UnaryOp::RefMut =
       name_root operand out
     touch operand out
   Expr::Binary { lhs, rhs, .. } ->
@@ -483,7 +491,7 @@ touch e out = case e of
     passed args out
   Expr::StrInterp { parts, .. } ->
     for inner in interpolated parts
-      if !touch inner out
+      | !touch inner out =
         return false
     true
   Expr::Assign { target, value, .. } ->
@@ -492,28 +500,30 @@ touch e out = case e of
   Expr::Tuple { items, .. } or Expr::List { items, .. } ->
     passed items out
   Expr::Return { value, .. } or Expr::Break { value, .. } ->
-    if value is Some inner
+    | value is Some inner =
       return touch inner out
     true
   Expr::Binding b ->
     out.extend (b.pattern.binders ())
-    if &b.r#otherwise is Some other && !touch_block other out
+    | &b.r#otherwise is Some other && !touch_block other out =
       return false
     touch (&b.value) out
   Expr::If { condition, then_block, r#otherwise, .. } ->
-    if !(touch_condition condition out && touch_block then_block out)
+    | !(touch_condition condition out && touch_block then_block out) =
       return false
-    if r#otherwise is Some other
+
+    | r#otherwise is Some other =
       return touch_block other out
     true
   Expr::Case { scrutinee, arms, .. } ->
-    if !touch scrutinee out
+    | !touch scrutinee out =
       return false
     for arm in arms.iter ()
       out.extend (arm.pattern.binders ())
-      if &arm.r#guard is Some condition && !touch_condition condition out
+      | &arm.r#guard is Some condition && !touch_condition condition out =
         return false
-      if !touch (&arm.body) out
+
+      | !touch (&arm.body) out =
         return false
     true
   Expr::Ladder { rows, .. } ->

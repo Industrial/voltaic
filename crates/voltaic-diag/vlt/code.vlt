@@ -256,16 +256,16 @@ test "every code is in its declared range"
   const BANDS : &[(u16, u16, &str)] = &[(40, 99, "doc 03 published"), (100, 199, "parse"), (300, 399, "name resolution"), (400, 499, "type inference"), (500, 599, "resolution ambiguity and visibility"), (600, 699, "modes"), (700, 799, "effect rows"), (800, 899, "refinements"), (900, 999, "the sidecar"), (1000, 9999, "lint")]
   for code in Code::all ()
     n = code.number ()
-    if code.is_lexical ()
+    | code.is_lexical () =
       assert! \-> (1..=39).contains (&n) \-> "#{code:?} is #{n}, outside VLT0001-0039"
-    else
+    | _ =
       assert! \-> BANDS.iter ().any (\b -> b.0 <= n && n <= b.1) \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
   for code in Code::all ()
     n = code.number ()
-    if !(40..=99).contains (&n)
+    | !(40..=99).contains (&n) =
       continue
     name = format! \-> "#{code:?}"
     assert! \-> PUBLISHED.iter ().any (\p -> p.0 == n && p.1 == name) \-> "#{code:?} is #{n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"

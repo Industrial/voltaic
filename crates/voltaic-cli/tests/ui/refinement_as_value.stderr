@@ -3,5 +3,5 @@ error[VLT0803]: `head` refines a parameter, so it must be called directly with a
   |
 8 |   pick = head
   |          ^^^^
-  = help: guard the call with a condition that implies the refinement, such as `if xs.len > 0`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).
+  = help: guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).
 

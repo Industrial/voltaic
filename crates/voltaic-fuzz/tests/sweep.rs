@@ -370,7 +370,7 @@ fn an_input_that_must_be_rejected_is_rejected() {
   );
   // The positive counterpart, so the case is not passing for an unrelated
   // reason.
-  let good = b"main : ()\nmain =\n  if c\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n";
+  let good = b"main : ()\nmain =\n  | c =\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n";
   assert!(
     voltaic_lexer::lex(&String::from_utf8_lossy(good)).is_ok(),
     "a nested block then a dedent to a level that *is* open must lex"

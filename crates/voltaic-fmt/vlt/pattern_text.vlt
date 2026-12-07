@@ -9,10 +9,11 @@ pattern_text pattern = case pattern of
   Pattern::Wildcard _ ->
     String::from "_"
   Pattern::Range { lo, hi, inclusive, .. } ->
-    dots = if *inclusive
-      "..="
-    else
-      ".."
+    dots =
+      | *inclusive =
+        "..="
+      | _ =
+        ".."
     format! \-> "#{lo}#{dots}#{hi}"
   Pattern::Apply { path, args, .. } ->
     mut out = path.clone ()
@@ -22,19 +23,20 @@ pattern_text pattern = case pattern of
     out
   Pattern::Tuple { items, .. } ->
     inner = joined items
-    if items.len () == 1
+    | items.len () == 1 =
       format! \-> "(#{inner},)"
-    else
+    | _ =
       format! \-> "(#{inner})"
   Pattern::Slice { items, .. } ->
     format! \-> "[#{(joined items)}]"
   Pattern::Record { path, fields, rest, .. } ->
     mut parts : Vec<String> = (fields.iter ().map record_field_text).collect ()
-    if *rest
+    | *rest =
       parts.push (String::from "..")
-    if parts.is_empty ()
+
+    | parts.is_empty () =
       format! \-> "#{path} {}"
-    else
+    | _ =
       format! \-> "#{path} { #{(.join ", " parts)} }"
   Pattern::As { name, inner, .. } ->
     format! \-> "#{name.text} @ #{(beside_a_keyword inner)}"
@@ -62,9 +64,9 @@ joined items =
 
 export(crate) pattern_argument : &Pattern -> String
 pattern_argument pattern =
-  if stands_alone pattern
+  | stands_alone pattern =
     pattern_text pattern
-  else
+  | _ =
     format! \-> "(#{(pattern_text pattern)})"
 
 export(crate) stands_alone : &Pattern -> bool

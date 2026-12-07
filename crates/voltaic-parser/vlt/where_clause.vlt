@@ -14,7 +14,7 @@ where_entry_is_a_function p =
       true
     _ ->
       false
-  if !named
+  | !named =
     return false
   Some next = p.peek_at 1 else return p.reaches_a_binding_eq ()
   case &next.kind of
@@ -34,12 +34,12 @@ where_group entries params =
         continue
       Expr::Binding b ->
         for name in b.pattern.binders ()
-          if bound.contains (&name)
+          | bound.contains (&name) =
             message = format! \-> "`#{name}` is already a parameter of this equation, and a `where` entry may not shadow one"
             return Err $ ParseError::with_help Code::WhereGroupShape message "a `where` group is sorted into dependency order, so a name that means the parameter in one entry and the local in another would depend on where the sort put them — rename the local" b.span
       other ->
         return Err $ ParseError::with_help Code::WhereGroupShape "a `where` entry defines a name, so it is a binding or a function declaration and nothing else" "an expression evaluated for its effect belongs in the body: a `where` group is a set of definitions and is emitted in dependency order, so an entry with an effect has no position to be emitted at" (other.span ())
-  if where_cycle entries is Some names
+  | where_cycle entries is Some names =
     joined = names.join ", "
     message = format! \-> "these `where` bindings depend on each other in a cycle: #{joined}"
     blame = (entries.iter ().find (\e -> e.where_entry_name ().is_some_and (\binder -> names.contains (&binder)))).map_or (0, 0) (\e -> e.span)
@@ -49,7 +49,7 @@ where_group entries params =
 export(super) where_locals : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
 where_locals params p =
   opens = p.check (&TokenKind::Indent) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Where)
-  if !opens
+  | !opens =
     return Ok $ Vec::new ()
   p.advance ()
   where_body params p
@@ -62,9 +62,10 @@ where_body params p =
   mut locals = Vec::new ()
   loop
     p.skip_separators ()
-    if p.check (&TokenKind::Dedent) || p.at_eof ()
+    | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
-    if where_entry_is_a_function p
+
+    | where_entry_is_a_function p =
       start = p.peek_span ().0
       decl = p.where_function ()?
       end = p.prev_span ().1
@@ -88,7 +89,7 @@ where_body params p =
 
 export(crate) where_predicates : &mut Parser -> Result<Option<String>, ParseError>
 where_predicates p =
-  if !p.check (&TokenKind::Kw Keyword::Where)
+  | !p.check (&TokenKind::Kw Keyword::Where) =
     return Ok None
   opened = p.peek_span ()
   p.advance ()
@@ -101,15 +102,17 @@ where_predicates p =
         true
       _ ->
         false
-    if at_end
+    | at_end =
       break
-    if p.peek ().ws_before && !text.is_empty ()
+
+    | p.peek ().ws_before && !text.is_empty () =
       text.push ' '
     text.push_str (&token_text kind)
     last := kind.clone ()
     p.advance ()
-  if text.is_empty ()
+  | text.is_empty () =
     return Err $ ParseError::with_help Code::BoundClauseShape "this `where` carries no predicates" "a signature's `where` holds Rust's own predicates, verbatim: `where I::IntoIter: Clone`. Voltaic's other `where` — the one that introduces local definitions — is indented after the body, which is how doc 03 §14.2 tells the two apart" opened
-  if !can_end_a_type (&last)
+
+  | !can_end_a_type (&last) =
     return Err $ ParseError::with_help Code::BoundClauseShape "this `where` clause does not end where a type can end" "a predicate ends in a trait name or a closing bracket — `where I::IntoIter: Clone`. This one ends mid-expression, so the verbatim text would reach the generated Rust unfinished" opened
   Ok $ Some text

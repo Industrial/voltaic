@@ -6,15 +6,16 @@ import std::fmt::{Debug, Display, Formatter, Result, Write}
 
 export render : &[Diagnostic] -> bool -> String
 render diagnostics plain =
-  parts : Vec<String> = if plain
-    (diagnostics.iter ().map plain_one).collect ()
-  else
-    (diagnostics.iter ().map graphical_one).collect ()
+  parts : Vec<String> =
+    | plain =
+      (diagnostics.iter ().map plain_one).collect ()
+    | _ =
+      (diagnostics.iter ().map graphical_one).collect ()
   parts.join "\n"
 
 anchor_span : &str -> Span -> Span
 anchor_span source span =
-  if span.0 < source.len ()
+  | span.0 < source.len () =
     return span
   trimmed = source.trim_end_matches (['\n', '\r'])
   case trimmed.char_indices ().next_back () of
@@ -29,12 +30,12 @@ clamped_width : &str -> Span -> usize -> usize
 clamped_width source span column =
   wanted = caret_width source span
   at = line_col source span.0
-  if source.lines ().nth (at.0 - 1) is Some text
+  | source.lines ().nth (at.0 - 1) is Some text =
     width = text.chars ().count () + 1
-    if column >= width
+    | column >= width =
       return 1
     remaining = width - column
-    if wanted > remaining
+    | wanted > remaining =
       return remaining
   wanted
 
@@ -52,15 +53,15 @@ line_col source offset =
 snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)>
 snippet_line source line col =
   text = (source.lines ().nth (line - 1)).unwrap_or ""
-  if !text.is_empty ()
+  | !text.is_empty () =
     return Some (line, text, col)
   mut n = line
   loop
-    if !(n > 1)
+    | !(n > 1) =
       break
     n -= 1
     above = (source.lines ().nth (n - 1))?
-    if !above.is_empty ()
+    | !above.is_empty () =
       return Some (n, above, above.chars ().count () + 1)
   None
 
@@ -76,7 +77,7 @@ plain_one d =
       "warning"
   mut out = format! \-> "#{level}[#{(.text d.code)}]: #{d.message}\n"
   _ = writeln! \-> out \-> "  --> #{d.path}:#{line}:#{col}"
-  if snippet_line (&d.source) line col is Some found
+  | snippet_line (&d.source) line col is Some found =
     shown = found.0
     text = found.1
     caret = found.2
@@ -90,7 +91,7 @@ plain_one d =
     where_other = other.0
     at_other = line_col (&d.source) where_other.0
     _ = writeln! \-> out \-> "  --> #{d.path}:#{at_other.0}:#{at_other.1}"
-    if snippet_line (&d.source) at_other.0 at_other.1 is Some found
+    | snippet_line (&d.source) at_other.0 at_other.1 is Some found =
       shown = found.0
       text = found.1
       caret = found.2
@@ -102,16 +103,17 @@ plain_one d =
       _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
   for note in d.notes.iter ()
     _ = writeln! \-> out \-> "  = #{note}"
-  if &d.help is Some help
+  | &d.help is Some help =
     _ = writeln! \-> out \-> "  = help: #{help}"
   out
 
 explained : &Diagnostic -> Option<String>
 explained d =
   mut lines = d.notes.clone ()
-  if &d.help is Some help
+  | &d.help is Some help =
     lines.push (help.clone ())
-  if lines.is_empty ()
+
+  | lines.is_empty () =
     return None
   Some $ lines.join "\n"
 

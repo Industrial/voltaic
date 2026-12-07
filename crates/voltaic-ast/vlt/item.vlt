@@ -428,7 +428,7 @@ export data TypeApp {
 instance TypeApp
   export rust_text : &self -> String
   rust_text self =
-    if self.args.is_empty ()
+    | self.args.is_empty () =
       return self.head.text.clone ()
     args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
     format! \-> "#{self.head.text}<#{(.join ", " args)}>"
@@ -437,7 +437,7 @@ instance TypeApp
   vars self =
     mut seen : Vec<&str> = Vec::new ()
     for a in &self.args
-      if TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ())
+      | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) =
         seen.push (&a.text)
     seen
 
@@ -446,15 +446,16 @@ instance TypeApp
 
   export is_var : &str -> bool
   is_var text =
-    if TypeApp::is_lifetime text
+    | TypeApp::is_lifetime text =
       return true
     text.chars ().next ().is_some_and char::is_lowercase && !primitive_type text
 
   export rust_name : &str -> String
   rust_name text =
-    if text.starts_with '\''
+    | text.starts_with '\'' =
       return text.to_string ()
-    if TypeApp::is_var text
+
+    | TypeApp::is_var text =
       return text.to_uppercase ()
     text.to_string ()
 

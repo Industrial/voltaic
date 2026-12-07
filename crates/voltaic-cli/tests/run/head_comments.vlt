@@ -21,10 +21,10 @@ grade score = case score of
 
 sign : i32 -> &'static str
 sign n =
-  if n > 0
+  | n > 0 =
     -- after an `if` condition
     "positive"
-  else
+  | _ =
     -- after `else`
     "not positive"
 
