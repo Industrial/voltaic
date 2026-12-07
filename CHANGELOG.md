@@ -25,6 +25,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`voltaic sig --deny <effects> <paths>`, a row bound for CI**
+  (Industrial/voltaic#131, plan 95). It fails when any definition's inferred
+  row holds a denied effect, and reports the file, the line, the definition and
+  its row. A configuration crate can say "nothing here has `io`" this way. Any
+  of the seven effects can be denied, comma-separated (`--deny io,panic`).
+  A directory is walked for every `.vlt` below it. Doc 93 §10.12 lists the
+  blind spots the gate inherits from the row, such as `rust` hatches and
+  crates outside the IO table.
+
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
   (Industrial/voltaic#28, plan 95 leaf 3). For each of `e else v`,
   `e else x -> body`, `e.must` and `~e`, it gives the row left after the form
