@@ -14,6 +14,7 @@ module kind
 module mode
 module predicate
 module provenance
+module raise
 module reason
 module row
 module scheme
