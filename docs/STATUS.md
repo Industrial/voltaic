@@ -35,9 +35,9 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 1666 | 0 |
 | `voltaic-bench` | 543 | 362 |
-| `voltaic-cli` | 2970 | 17709 |
+| `voltaic-cli` | 2970 | 17733 |
 | `voltaic-diag` | 1117 | 125 |
-| `voltaic-driver` | 7523 | 1511 |
+| `voltaic-driver` | 7589 | 1511 |
 | `voltaic-emit` | 4139 | 4818 |
 | `voltaic-fmt` | 2129 | 2743 |
 | `voltaic-fuzz` | 73 | 409 |
@@ -48,7 +48,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-mcp` | 419 | 776 |
 | `voltaic-parser` | 6274 | 1056 |
 | `voltaic-seed` | 134 | 1130 |
-| **total** | **42099** | **36726** |
+| **total** | **42165** | **36750** |
 
 ---
 
