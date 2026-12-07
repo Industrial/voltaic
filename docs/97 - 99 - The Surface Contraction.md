@@ -2189,7 +2189,7 @@ cannot parse a statement ladder, so the chain gained a link (`seed/SEED.md`):
 
 1. The parser's addition alone, with the tree still written with `if`, bootstrapped
    by the previous blob, built an intermediate blob.
-2. Every `if` was migrated by a script: 2,433 rewrites in 169 files, 1 of them by hand
+2. Every `if` was migrated by a script: 2,433 rewrites in 175 files, 1 of them by hand
    (`examples/control.vlt`'s parenthesised argument, below), and 2 compiler conditions
    that held a multi-line `case` or `if` became `matches!`. `voltaic fmt` then ran
    over the migrated files.
@@ -2198,7 +2198,7 @@ cannot parse a statement ladder, so the chain gained a link (`seed/SEED.md`):
 
 **Measured, not argued.** The committed blob's output for the migrated tree equals the
 intermediate blob's output for the unmigrated tree in every generated file **except
-for blank lines**: 337 lines, one between each pair of `if`s that had no `else` and
+for blank lines**: 344 lines, one between each pair of `if`s that had no `else` and
 stood next to each other, which the separator rule above needs and the emitter carries
 into the Rust as trivia. `diff -B` over all fifteen crates is empty.
 
