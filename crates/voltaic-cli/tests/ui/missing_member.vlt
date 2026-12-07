@@ -1,0 +1,16 @@
+-- A receiver equation attaches `area` to `Shape`, and `Shape` also requires
+-- `scaled`, which has no default: the diagnostic names what is missing rather
+-- than leaving it to rustc's E0046 (doc 96 §5.5). `describe` has a default,
+-- so it is not missing.
+
+data Square {
+  side f64,
+}
+
+class Shape
+  area : &self -> f64
+  scaled : &self -> f64 -> f64
+  describe : &self -> &'static str
+  describe self = "a shape"
+
+area (s Square) = s.side * s.side

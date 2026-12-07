@@ -18,6 +18,8 @@ Pattern.fields field
 Pattern.rest field
 Pattern.name field
 Pattern.inner field
+Pattern.binder field
+Pattern.ty field
 Pattern.span method
 Pattern.is_irrefutable method
 Pattern.rust_text method

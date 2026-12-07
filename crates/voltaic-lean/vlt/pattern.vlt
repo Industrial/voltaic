@@ -33,6 +33,8 @@ pattern_text pattern scope top = case pattern of
     Err $ String::from "an `@` pattern has no model"
   Pattern::Rest _ or Pattern::NamedRest { .. } ->
     Err $ String::from "a rest pattern has no model"
+  Pattern::Receiver { .. } ->
+    Err $ String::from "a receiver pattern outside a member has no model"
 
 binder : &str -> &Scope -> Result<String, String>
 binder name scope =

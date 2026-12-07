@@ -1,0 +1,7 @@
+error[VLT0310]: `Square` is missing `scaled`, which `Shape` requires
+  --> missing_member.vlt:16:1
+   |
+16 | area (s Square) = s.side * s.side
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: an equation whose receiver pattern names a type attaches to `Shape`, because `Shape` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5).
+

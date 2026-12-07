@@ -37,7 +37,7 @@ analyse_at program from = analyse_with program from true
 
 export analyse_with : &mut Program -> &Path -> bool -> Analysis
 analyse_with program from refining =
-  settle_members_at program from
+  unmet = settle program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   for m in published.members.iter ()
@@ -56,6 +56,7 @@ analyse_with program from refining =
         modes = definition.modes.clone (),
       })
   mut open = crate::lowering::kind_refusals program
+  open.extend unmet
   open.extend (pinned_below program (found.definitions.as_slice ()))
   read = crate::lowering::oracles program
   open.extend read.1
@@ -116,15 +117,37 @@ pinned_below program definitions =
 
 export settle_members : &mut Program -> ()
 settle_members program =
-  mut known = Vec::new ()
-  settle_items (&mut program.items) (&mut known)
+  _ = settle program (Path::new "")
   ()
 
 export settle_members_at : &mut Program -> &Path -> ()
 settle_members_at program from =
-  mut known = crate::resolve::upstream_requirements program from
-  settle_items (&mut program.items) (&mut known)
+  _ = settle program from
   ()
+
+settle : &mut Program -> &Path -> Vec<Unresolved>
+settle program from =
+  mut known = crate::resolve::upstream_requirements program from
+  attached = crate::attach::attach program (known.as_slice ())
+  settle_items (&mut program.items) (&mut known)
+  if !attached.iter ().any (\a -> a.class_name.is_some ())
+    return Vec::new ()
+  declared = voltaic_lattice::collect program
+  mut unmet = Vec::new ()
+  for block in attached.iter ()
+    Some class_name = &block.class_name else continue
+    absent = declared.missing (&block.target) class_name
+    if absent.is_empty ()
+      continue
+    named = (absent.iter ().map (\n -> format! \-> "`#{n}`")).collect () : Vec<String>
+    unmet.push (Unresolved {
+      name = class_name.clone (),
+      shown = format! \-> "`#{block.target}` is missing #{(.join ", " named)}, which `#{class_name}` requires",
+      span = block.span,
+      code = Code::MissingMember,
+      related = Vec::new (),
+    })
+  unmet
 
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> ()
 settle_items items known =
@@ -303,7 +326,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -324,6 +347,8 @@ refusal_help one = case one.code of
     "a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).".to_string ()
   Code::KindShape ->
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
+  Code::MissingMember ->
+    format! \-> "an equation whose receiver pattern names a type attaches to `#{one.name}`, because `#{one.name}` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5)."
   Code::RefinementOutsideFragment ->
     "a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `&&` and `||`, and nothing else, so that every check terminates. Anything further is refused before a solver runs (doc 86 §7.3).".to_string ()
   Code::RefinementUnanswered ->

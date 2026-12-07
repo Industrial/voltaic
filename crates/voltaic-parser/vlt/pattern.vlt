@@ -2,6 +2,7 @@ import crate::ParseError
 import crate::expr::parse_expr
 import crate::operand::{constructor_path, range_or_literal}
 import crate::parser::Parser
+import crate::signature::{TypeStop, capture_type}
 import crate::token::token_text
 import voltaic_ast::{Ident, Pattern, RecordPatternField, Refinement}
 import voltaic_lexer::{Keyword, TokenKind}
@@ -53,6 +54,8 @@ pattern p =
           items = Vec::new (),
           span = (span.0, p.prev_span ().1),
         })
+      if starts_a_receiver p
+        return receiver_pattern p span.0
       inner = (pattern_alt p)?
       if p.check (&TokenKind::Comma)
         p.advance ()
@@ -84,6 +87,45 @@ pattern p =
       })
     _ ->
       Err $ ParseError::r#with voltaic_diag::Code::ExpectedName "expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`" span
+
+export(crate) starts_a_receiver : &Parser -> bool
+starts_a_receiver p =
+  binds = case &p.peek ().kind of
+    TokenKind::Ident text ->
+      text != "_" && text.chars ().next ().is_some_and char::is_lowercase
+    TokenKind::Kw (Keyword::SelfValue) ->
+      true
+    _ ->
+      false
+  binds && (p.peek_at 1).is_some_and (\t -> names_a_type $ &t.kind)
+
+names_a_type : &TokenKind -> bool
+names_a_type kind = case kind of
+  TokenKind::Ident text ->
+    text.chars ().next ().is_some_and char::is_uppercase
+  _ ->
+    false
+
+export(crate) receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError>
+receiver_pattern p start =
+  binder = if p.check (&TokenKind::Kw Keyword::SelfValue)
+    at = p.peek_span ()
+    p.advance ()
+    Ident {
+      text = "self".to_string (),
+      span = at,
+    }
+  else
+    (p.ident "expected the receiver's name")?
+  ty = (capture_type p "expected the receiver's type" TypeStop::Greedy)?
+  (p.expect (&TokenKind::RParen) "expected `)` to close the receiver pattern")?
+  if !ty.text.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':')
+    return Err $ ParseError::r#with voltaic_diag::Code::ExpectedType "a receiver pattern names its type, as in `(s Square)`: a generic, borrowed or applied type has no receiver form yet, so write an `instance` block for it" ty.span
+  Ok (Pattern::Receiver {
+    binder,
+    ty,
+    span = (start, p.prev_span ().1),
+  })
 
 export(crate) pattern_alt : &mut Parser -> Result<Pattern, ParseError>
 pattern_alt p =

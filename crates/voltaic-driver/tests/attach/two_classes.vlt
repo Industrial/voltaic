@@ -1,0 +1,11 @@
+data Square {
+  side f64,
+}
+
+class Measured
+  size : &self -> f64
+
+class Sized
+  size : &self -> f64
+
+size (s Square) = s.side
