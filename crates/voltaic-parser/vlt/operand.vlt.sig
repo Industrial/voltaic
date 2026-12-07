@@ -7,6 +7,7 @@ constructor_path : &mut Parser -> Option<String> ! none @ p shared
 field_init : &mut Parser -> Result<FieldInit, ParseError> ! fail ParseError @ p shared
 interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned
 lambda : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
+lambda_ladder : Expr -> Expr @ body shared
 macro_call : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through @ p shared
 method_call_syntax : &str -> Span -> ParseError @ name shared, span owned
 for_class : &[Ident] -> MethodContext @ params shared

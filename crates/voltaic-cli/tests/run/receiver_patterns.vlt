@@ -23,9 +23,8 @@ scaled (self Circle) k = k * self.radius
 export perimeter (s Square) = 4.0 * s.side
 shadowed (s Square) k =
   w = s.side + k
-  case w of
-    s ->
-      s * 2.0
+  s = w
+  s * 2.0
 
 main : ()
 main =

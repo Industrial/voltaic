@@ -3,12 +3,11 @@ import std::fmt::{Display, Formatter, Result}
 export data Variable u32
   deriving (Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)
 
-instance Variable
-  export new : u32 -> Self
-  new index = Variable index
+export Variable::new : u32 -> Self
+Variable::new index = Variable index
 
-  export index : self -> u32
-  index self = self.0
+export index : self -> u32
+index (self Variable) = self.0
 
 instance Display Variable
   fmt : &self -> &mut Formatter<'_> -> Result

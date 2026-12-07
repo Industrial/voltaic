@@ -17,12 +17,11 @@ lean_command args =
   mut program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain))?
   voltaic_driver::settle_members $ &mut program
   result = voltaic_lean::model (&program) (&namespace_of path)
-  case &parsed.out of
-    Some target ->
-      written = target.display ().to_string ()
-      ((std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write #{written}: #{e}"))?
-    None ->
-      print! \-> "#{result.text}"
+  | &parsed.out is Some target =
+    written = target.display ().to_string ()
+    ((std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write #{written}: #{e}"))?
+  | &parsed.out is None =
+    print! \-> "#{result.text}"
   eprintln! \-> "#{(summary (&result))}"
   Ok ()
 
@@ -46,11 +45,10 @@ export(crate) summary : &Model -> String
 summary result =
   mut out = format! \-> "lean: #{(.modelled result)} modelled, #{(.skipped result)} not modelled"
   for outcome in &result.outcomes
-    case &outcome.reason of
-      Some reason ->
-        out.push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
-      None ->
-        ()
+    | &outcome.reason is Some reason =
+      out.push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
+    | &outcome.reason is None =
+      ()
   out
 
 export(crate) data LeanArgs {
@@ -74,18 +72,18 @@ parse_lean_args args =
       out := Some $ PathBuf::from arg
       wants_out := false
       continue
-    case arg.as_str () of
-      "--out" ->
-        wants_out := true
-      "--plain" ->
-        plain := true
-      "--prelude" ->
-        prelude := true
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        input := Some $ PathBuf::from path
+
+    | arg.as_str () is "--out" =
+      wants_out := true
+    | arg.as_str () is "--plain" =
+      plain := true
+    | arg.as_str () is "--prelude" =
+      prelude := true
+    | arg.as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | arg.as_str () is path =
+      input := Some $ PathBuf::from path
 
   | wants_out =
     return Err $ String::from "error: --out needs a path"

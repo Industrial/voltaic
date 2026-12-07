@@ -28,9 +28,8 @@ instance Convert u32 Meters
 
 -- An inherent `instance` beside the trait ones, so the result can be read
 -- without a destructuring `let` the surface does not have.
-instance Meters
-  value : &self -> f64
-  value self = self.0
+value : &self -> f64
+value (self Meters) = self.0
 
 main : ()
 main =

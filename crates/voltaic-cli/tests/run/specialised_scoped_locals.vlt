@@ -28,10 +28,10 @@ outside m =
   doubled.or fallback
 
 armed : Option<u8> -> Option<u8>
-armed m = case m of
-  Some pure ->
+armed m =
+  | m is Some pure =
     Some $ pure + 1
-  None ->
+  | m is None =
     pure 0
 
 main : ()

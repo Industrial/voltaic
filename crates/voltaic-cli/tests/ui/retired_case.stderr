@@ -1,0 +1,13 @@
+error[VLT0118]: `case … of` is no longer a construct
+  --> retired_case.vlt:16:3
+   |
+16 |   case n of
+   |   ^^^^
+  = help: write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling
+
+error[VLT0102]: expected an expression
+  --> retired_case.vlt:17:5
+   |
+17 |     0 -> 0
+   |     ^
+

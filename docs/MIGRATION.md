@@ -46,7 +46,9 @@ refused: add the blank line, review, and migrate the rest. The other rows of §3
 gain their transform as plan 99 deletes each construct, and until then a file the
 compiler can no longer read is refused with the parser's diagnostic. A file holding a
 deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or
-`.vrs`), because no current compiler reads it; without one it is refused. `--simplify` is registered and says it is not built yet.
+`.vrs`), because no current compiler reads it; without one it is refused. `--simplify` is pass 2
+(§1.1). `--review <file>` writes a checklist, one `- [ ]` line per construct a person
+still has to read, so a `review` file's read can be recorded rather than remembered.
 
 The classes are counted from the code: string literals are blanked first, so a
 construct a string only names is not a finding. A nested optional written as an
@@ -72,6 +74,13 @@ voltaic migrate --simplify src/
 
 Pass 2 deletes the ascriptions the solver infers identically — gated by the same
 byte-identity check, so a deletion that would change the program is refused.
+
+Today that means **signature lines**: each is tried on its own, kept deleted only if
+the file's generated Rust is byte-identical and still a formatter fixpoint without it,
+and an `export` on the line moves to the first equation. A signature holding a nested
+optional is never tried (§6.2). The run reports how many were load-bearing, per file
+and in total; `--dry-run` reports without writing. Over Voltaic's own compiler, on
+2026-12-07, 125 of 1,732 signature lines were deletable: 93% are load-bearing.
 
 Run pass 1, commit, then run pass 2. The intermediate commit is ugly and it is the one
 you can review.

@@ -13,55 +13,54 @@ export data Effect
   | Diverges
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
-instance Effect
-  export label : &self -> &'static str
-  label self = case self of
-    Effect::Fails _ ->
-      "fail"
-    Effect::Absent ->
-      "none"
-    Effect::Suspends ->
-      "async"
-    Effect::Performs ->
-      "io"
-    Effect::Mutates _ ->
-      "mut"
-    Effect::Panics ->
-      "panic"
-    Effect::Diverges ->
-      "diverge"
+export label : &self -> &'static str
+label (self Effect) =
+  | self is Effect::Fails _ =
+    "fail"
+  | self is Effect::Absent =
+    "none"
+  | self is Effect::Suspends =
+    "async"
+  | self is Effect::Performs =
+    "io"
+  | self is Effect::Mutates _ =
+    "mut"
+  | self is Effect::Panics =
+    "panic"
+  | self is Effect::Diverges =
+    "diverge"
 
-  export is_fallible : &self -> bool
-  is_fallible self = case self of
-    Effect::Fails _ ->
-      true
-    Effect::Absent ->
-      true
-    _ ->
-      false
+export is_fallible : &self -> bool
+is_fallible (self Effect) =
+  | self is Effect::Fails _ =
+    true
+  | self is Effect::Absent =
+    true
+  | _ =
+    false
 
-  export error_type : &self -> Option<&Ty>
-  error_type self = case self of
-    Effect::Fails t ->
-      Some t
-    _ ->
-      None
+export error_type : &self -> Option<&Ty>
+error_type (self Effect) =
+  | self is Effect::Fails t =
+    Some t
+  | _ =
+    None
 
-  export region : &self -> Option<&str>
-  region self = case self of
-    Effect::Mutates r ->
-      Some r
-    _ ->
-      None
+export region : &self -> Option<&str>
+region (self Effect) =
+  | self is Effect::Mutates r =
+    Some r
+  | _ =
+    None
 
 instance Display Effect
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Effect::Fails t ->
+  fmt self f =
+    | self is Effect::Fails t =
       write! \-> f \-> "fail #{t}"
-    Effect::Mutates r ->
+    | self is Effect::Mutates r =
       write! \-> f \-> "mut #{r}"
-    other ->
+    | self is other =
       write! \-> f \-> "#{(.label other)}"
 
 test "every effect in the alphabet has a label"

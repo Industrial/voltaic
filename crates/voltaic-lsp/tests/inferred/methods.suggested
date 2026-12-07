@@ -1,9 +1,9 @@
-crates/voltaic-lsp/tests/inferred/methods.vlt:7:3: `depth` is published with no written signature
+crates/voltaic-lsp/tests/inferred/methods.vlt:6:1: `depth` is published with no written signature
   write  depth : &self -> f64
-crates/voltaic-lsp/tests/inferred/methods.vlt:9:3: `across` is published with no written signature
+crates/voltaic-lsp/tests/inferred/methods.vlt:8:1: `across` is published with no written signature
   write  across : &self -> f64
-crates/voltaic-lsp/tests/inferred/methods.vlt:14:1: `shown` is published with no written signature
+crates/voltaic-lsp/tests/inferred/methods.vlt:13:1: `shown` is published with no written signature
   write  shown : &Point -> f64
-crates/voltaic-lsp/tests/inferred/methods.vlt:19:1: `applied` is published with no written signature
+crates/voltaic-lsp/tests/inferred/methods.vlt:18:1: `applied` is published with no written signature
   write  applied : u64 -> u64
 error: 4 published definition(s) have no written signature

@@ -22,20 +22,18 @@ impl std::fmt::Display for Oops {
 
 impl std::error::Error for Oops {}
 
-// Plan 62 leaf 3's **pattern ascription**: the error type is pinned at the arm
+// Plan 62 leaf 3's **pattern ascription**: the error type is pinned in the row
 // that handles it, which is where an author knows it.
 //
 // rustc takes a type in a pattern in exactly three places — `let PAT: T = e`,
 // let-else, and a function or closure parameter — and a `match` arm is not one
-// of them. So this lowers to a `let` at the top of the arm body, which
-// annotates the binder the pattern introduced. Plan 62 §11.3 measured both
-// halves of the alternative and refuted them: annotating the **scrutinee**
-// cannot express this at all, because it would need the `Ok` type named too.
-//
-// Read **only** in an arm, and that is a parse constraint rather than a
-// preference: a pattern cannot take `: T` in general, because a typed binding
-// — `total : u64 = 1 + 2` — reads its pattern through the same path and would
-// lose its type to it. An arm is unambiguous because `->` ends the type.
+// of them. So the row's body opens with a typed binding, which annotates the
+// binder the pattern introduced. Plan 62 §11.3 measured both halves of the
+// alternative and refuted them: annotating the **scrutinee** cannot express
+// this at all, because it would need the `Ok` type named too. `case`'s arm
+// once spelled this `Err e : Oops ->` and lowered it to the same `let`; plan 99
+// wave 2 deleted `case`, and a row's pattern takes no type, for the reason a
+// typed binding's pattern does not: `e : T = …` reads it through the same path.
 fn explain(parsed: Result<i32, Oops>) -> String {
     match parsed {
         Ok(v) => format!("ok {v}"),

@@ -21,10 +21,10 @@ counted n = n
 pick : &Shape -> &Shape
 pick s = s
 
-area s = case pick s of
-  Shape::Circle r ->
+area s =
+  | pick s is Shape::Circle r =
     3.0 * r * r
-  Shape::Rect w _ ->
+  | pick s is Shape::Rect w _ =
     w * w
 
 width s =

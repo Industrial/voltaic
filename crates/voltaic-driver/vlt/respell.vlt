@@ -41,27 +41,27 @@ spliced source edits =
   out
 
 names : &Token -> &str -> bool
-names token word = case &token.kind of
-  TokenKind::Ident text | text == word ->
+names token word =
+  | &token.kind is TokenKind::Ident text && text == word =
     true
-  _ ->
+  | _ =
     false
 
 opens_statement : &[Token] -> usize -> bool
 opens_statement tokens i =
   | i == 0 =
     return true
-  case &tokens[i - 1].kind of
-    TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent ->
-      true
-    _ ->
-      false
+
+  | &tokens[i - 1].kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent =
+    true
+  | _ =
+    false
 
 ends_line : &Token -> bool
-ends_line token = case &token.kind of
-  TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+ends_line token =
+  | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
     true
-  _ ->
+  | _ =
     false
 
 line_end : &[Token] -> usize -> usize
@@ -91,10 +91,10 @@ until_loop source tokens i =
   last = tokens[end - 1].span.1
   condition = &source[first..last]
   head = &source[0..start]
-  pad = case head.rfind '\n' of
-    Some at ->
+  pad =
+    | head.rfind '\n' is Some at =
       &head[at + 1..head.len ()]
-    None ->
+    | head.rfind '\n' is None =
       head
   Some (start, last, format! \-> "loop\n#{pad}  | !!(#{condition}) =\n#{pad}    break")
 
@@ -116,17 +116,17 @@ while_loop source tokens i =
   loop
     | !(j < end) =
       break
-    case &tokens[j].kind of
-      TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
-        tested := Some j
-      TokenKind::AndAnd or TokenKind::OrOr | depth == 0 ->
-        chained := true
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-      _ ->
-        ()
+
+    | &tokens[j].kind is TokenKind::Kw (Keyword::Is) && depth == 0 && tested.is_none () =
+      tested := Some j
+    | &tokens[j].kind is TokenKind::AndAnd or TokenKind::OrOr && depth == 0 =
+      chained := true
+    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+    | _ =
+      ()
     j += 1
   | tested is Some is_at =
     | chained || is_at == i + 1 || is_at + 1 >= end =
@@ -191,17 +191,16 @@ follows_a_ladder source start pad =
 indent_of : &str -> usize -> &str
 indent_of source start =
   head = &source[0..start]
-  case head.rfind '\n' of
-    Some at ->
-      &head[at + 1..head.len ()]
-    None ->
-      head
+  | head.rfind '\n' is Some at =
+    &head[at + 1..head.len ()]
+  | head.rfind '\n' is None =
+    head
 
 binds : &Token -> bool
-binds token = case &token.kind of
-  TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon ->
+binds token =
+  | &token.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon =
     true
-  _ ->
+  | _ =
     false
 
 guard_statement : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
@@ -214,24 +213,24 @@ guard_statement source tokens i =
   loop
     | !(j < tokens.len ()) =
       break
-    case &tokens[j].kind of
-      TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
-        tested := Some j
-      TokenKind::Kw (Keyword::Else) | depth == 0 ->
-        is_at = tested?
-        | is_at == i + 1 || j == is_at + 1 =
-          return None
-        scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
-        pattern = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
-        return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "#{pattern} = #{scrutinee} ")
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+
+    | &tokens[j].kind is TokenKind::Kw (Keyword::Is) && depth == 0 && tested.is_none () =
+      tested := Some j
+    | &tokens[j].kind is TokenKind::Kw (Keyword::Else) && depth == 0 =
+      is_at = tested?
+      | is_at == i + 1 || j == is_at + 1 =
         return None
-      _ ->
-        ()
+      scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
+      pattern = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
+      return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "#{pattern} = #{scrutinee} ")
+    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+    | &tokens[j].kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      return None
+    | _ =
+      ()
     j += 1
   None
 

@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Specialised classes in the examples** (Industrial/voltaic#86, doc 103 §6.2).
+  `examples/specialised.vlt` shows `class Monad m` with an `Option` instance in statement
+  form, a `Result` instance in closure form, an `Iterator` instance, a `parameter`
+  instance, a template copied at two constructors and a comprehension draw, with its
+  golden and run expectation. The g2 seed was refreshed for it, once, from the tree that
+  carries milestone 2: the previous blob refused the draw.
 - **Specialised classes: a comprehension draw has its source's element type**
   (Industrial/voltaic#106, doc 103 §10.4). In a program with a higher-kinded class, `x in xs`
   with `xs` a `Vec`, `VecDeque`, set or `Option` (or a reference to one) types `x` as the
@@ -84,6 +90,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`case … of` is deleted; rows on one scrutinee are the `match`** (Industrial/voltaic#32,
+  plan 99 wave 2). Each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is
+  `| e is P && g =`, and `_ ->` is `| _ =`. Two or more rows that all test one scrutinee
+  by pattern, the last optionally `_`, fold into the node `case` built, so they lower to a
+  `match` and rustc still checks exhaustiveness. That includes ladders written as `if let …
+  else` chains before: 29 of them in the compiler now emit `match`, and a statement chain
+  with no `_` row needs one (one compiler site). `case … of` is `VLT0118`. A lone arm is a
+  binding (`(a, b) = pair n`), and an arm's `: T` ascription is a typed binding at the top
+  of the row. A bracketed `||` joined to a pattern test now keeps its brackets in the Rust.
+  The g2 seed is refreshed through an intermediate blob (`seed/SEED.md`). 45 → 43 keywords.
 - **`if` is deleted; the ladder is the conditional** (Industrial/voltaic#32, plan 99
   wave 2). A ladder written where a statement is, `| c =` rows with `| _ =` as the
   `else`, replaces `if … else if … else`; as a value it is indented under `x =`, as
@@ -92,6 +108,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of a statement is `VLT0118` and names the rows. An `if` in argument position has no
   replacement: bind it first. The g2 seed is refreshed (`seed/SEED.md`). 46 → 45 keywords.
 
+- **The `instance` header, for a class declared in Voltaic and for an inherent
+  block** (Industrial/voltaic#31, plan 98). Each member names its type itself:
+  `area (self Square) = …`, `Square::unit = …`, `const SIDES Square : u32 = 4`,
+  `type Item Square = f64`. A remaining header is `VLT0118`, and
+  `voltaic migrate --headers` rewrites a tree (docs/MIGRATION.md §1.2). A foreign
+  trait, a `* -> *` or multi-parameter class, `unsafe instance`, a constrained or
+  `given` instance and a block with an attribute keep the header. The corpus, all
+  fourteen crates included, is migrated; the generated Rust is byte-identical but
+  for a comment above a header now sitting inside its `impl`, and two headers for
+  one type joined into one `impl` (doc 96 §10.15).
 - **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
   plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
   `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,
@@ -279,6 +305,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   line that keeps them apart; that line reaches the generated Rust, so such a
   file is refused by the identity gate. A value-position `if` is left to the
   parser's `VLT0118`.
+- **`voltaic migrate --simplify`, pass 2** (Industrial/voltaic#35, plan 103
+  leaf 7): deletes each signature line whose absence leaves the generated Rust
+  byte-identical, moves its `export` to the first equation, and reports how many
+  were load-bearing. Over the compiler: 125 of 1,732 deletable, 93%
+  load-bearing. **`--review <file>`** writes a `- [ ]` checklist of every
+  construct a person still has to read (leaf 4).
 - **`voltaic migrate` respells `while`** (Industrial/voltaic#35, after #253):
   `while c` becomes a `loop` whose first statement is `if !(c)` and `break`,
   and `while e is p` becomes `loop` then `p = e else break`; the emitter's fold

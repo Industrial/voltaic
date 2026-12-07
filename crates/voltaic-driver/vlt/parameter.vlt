@@ -16,64 +16,63 @@ export data Threads {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Threads
-  arity : &str -> &self -> Option<usize>
-  arity name self =
-    for s in self.stateful.iter ()
-      | s.0 == name =
-        return Some s.1
-    None
+arity : &str -> &self -> Option<usize>
+arity name (self Threads) =
+  for s in self.stateful.iter ()
+    | s.0 == name =
+      return Some s.1
+  None
 
-  refuse : String -> Span -> &str -> &self -> ()
-  refuse shown span name self =
-    self.open.borrow_mut ().push (Unresolved {
-      name = name.to_string (),
-      shown,
-      span,
-      code = Code::ParameterPosition,
-      related = Vec::new (),
-    })
-    ()
+refuse : String -> Span -> &str -> &self -> ()
+refuse shown span name (self Threads) =
+  self.open.borrow_mut ().push (Unresolved {
+    name = name.to_string (),
+    shown,
+    span,
+    code = Code::ParameterPosition,
+    related = Vec::new (),
+  })
+  ()
 
-  threaded : &Expr -> &self -> Expr
-  threaded e self = case e of
-    Expr::Paren { inner, span } ->
-      Expr::Paren {
-        inner = Box::new $ self.threaded inner,
-        span = *span,
-      }
-    Expr::Ident id | self.arity (&id.text) == Some 0 ->
-      Expr::Call {
-        callee = Box::new $ e.clone (),
-        args = vec! \-> state_at id.span,
-        is_dollar = false,
-        span = id.span,
-      }
-    Expr::Call { callee, args, is_dollar, span } | self.callee_arity callee == Some (args.len ()) ->
-      mut more = args.clone ()
-      more.push (state_at $ *span)
-      Expr::Call {
-        callee = callee.clone (),
-        args = more,
-        is_dollar = *is_dollar,
-        span = *span,
-      }
-    _ ->
-      e.clone ()
+threaded : &Expr -> &self -> Expr
+threaded e (self Threads) =
+  | e is Expr::Paren { inner, span } =
+    Expr::Paren {
+      inner = Box::new $ self.threaded inner,
+      span = *span,
+    }
+  | e is Expr::Ident id && self.arity (&id.text) == Some 0 =
+    Expr::Call {
+      callee = Box::new $ e.clone (),
+      args = vec! \-> state_at id.span,
+      is_dollar = false,
+      span = id.span,
+    }
+  | e is Expr::Call { callee, args, is_dollar, span } && self.callee_arity callee == Some (args.len ()) =
+    mut more = args.clone ()
+    more.push (state_at $ *span)
+    Expr::Call {
+      callee = callee.clone (),
+      args = more,
+      is_dollar = *is_dollar,
+      span = *span,
+    }
+  | _ =
+    e.clone ()
 
-  callee_arity : &Expr -> &self -> Option<usize>
-  callee_arity callee self =
-    Expr::Ident id = callee else return None
-    self.arity (&id.text)
+callee_arity : &Expr -> &self -> Option<usize>
+callee_arity callee (self Threads) =
+  Expr::Ident id = callee else return None
+  self.arity (&id.text)
 
-  finish : self -> Vec<Unresolved>
-  finish self =
-    called = self.called.into_inner ()
-    mut open = self.open.into_inner ()
-    for named in self.named.into_inner ()
-      | !called.contains (&named.0) =
-        open.push (stray (&named.1) named.0)
-    open
+finish : self -> Vec<Unresolved>
+finish (self Threads) =
+  called = self.called.into_inner ()
+  mut open = self.open.into_inner ()
+  for named in self.named.into_inner ()
+    | !called.contains (&named.0) =
+      open.push (stray (&named.1) named.0)
+  open
 
 export thread : &mut Program -> &[Oracle] -> Vec<Unresolved>
 thread program oracles =
@@ -115,10 +114,10 @@ carrier f carriers =
   (carriers.iter ().find (\o -> o.constructor == head)).copied ()
 
 head_of : &str -> Option<String>
-head_of text = case voltaic_lattice::from_text text of
-  Ty::Con { name, .. } ->
+head_of text =
+  | voltaic_lattice::from_text text is Ty::Con { name, .. } =
     Some name
-  _ ->
+  | _ =
     None
 
 lower : &mut FnDecl -> &Oracle -> &Threads -> ()
@@ -130,12 +129,12 @@ lower f oracle threads =
     threads.refuse (format! \-> "`#{f.name.text}` returns `#{written.text}`, and `#{oracle.constructor}`'s instance gives it its element and #{oracle.rest.len ()} more") written.span (&f.name.text)
     return ()
   base = oracle.lowering.base ()
-  element = case base of
-    Some head ->
+  element =
+    | base is Some head =
       mut carried = vec! \-> parts[0].clone ()
       carried.extend (parts[2..parts.len ()].iter ().cloned ())
       format! \-> "#{head}<#{(.join ", " carried)}>"
-    None ->
+    | base is None =
       parts[0].clone ()
   for p in f.sig.params.iter ()
     | &p.ty is Some ty && mentions (&ty.text) (&oracle.constructor) =
@@ -173,23 +172,21 @@ body_of : &mut Clause -> &Threads -> bool -> Option<String>
 body_of clause threads stacked =
   ClauseBody::Plain block = &mut clause.body else return None
   Some last = block.stmts.pop () else return Some $ STATE.to_string ()
-  case &last.expr of
-    Expr::Lambda { params, body, .. } | params.len () == 1 && block.stmts.is_empty () ->
-      case body.as_ref () of
-        Expr::Block { label = None, body = inner, .. } ->
-          block.stmts.extend (inner.stmts.iter ().cloned ())
-        other ->
-          block.stmts.push (kept (other.clone ()) (&last))
-      Some $ params[0].name.text.clone ()
-    Expr::Do { body, .. } ->
-      mut rows = rows_of body threads stacked
-      | !rows.is_empty () =
-        rows[0].leading := last.leading.clone ()
-      block.stmts.extend rows
-      Some $ STATE.to_string ()
-    other ->
-      block.stmts.push (kept (threads.threaded other) (&last))
-      Some $ STATE.to_string ()
+  | &last.expr is Expr::Lambda { params, body, .. } && params.len () == 1 && block.stmts.is_empty () =
+    | body.as_ref () is Expr::Block { label = None, body = inner, .. } =
+      block.stmts.extend (inner.stmts.iter ().cloned ())
+    | body.as_ref () is other =
+      block.stmts.push (kept (other.clone ()) (&last))
+    Some $ params[0].name.text.clone ()
+  | &last.expr is Expr::Do { body, .. } =
+    mut rows = rows_of body threads stacked
+    | !rows.is_empty () =
+      rows[0].leading := last.leading.clone ()
+    block.stmts.extend rows
+    Some $ STATE.to_string ()
+  | &last.expr is other =
+    block.stmts.push (kept (threads.threaded other) (&last))
+    Some $ STATE.to_string ()
 
 kept : Expr -> &Stmt -> Stmt
 kept expr was = Stmt {
@@ -208,8 +205,8 @@ rows_of written threads stacked =
       written.clone ()
   mut out = Vec::new ()
   for stmt in body.stmts.iter ()
-    expr = case &stmt.expr of
-      Expr::Await { pattern = Some bound, value, span } ->
+    expr =
+      | &stmt.expr is Expr::Await { pattern = Some bound, value, span } =
         Expr::Binding $ Box::new (Binding {
           pattern = bound.clone (),
           ty = None,
@@ -218,9 +215,9 @@ rows_of written threads stacked =
           r#otherwise = None,
           span = *span,
         })
-      Expr::Await { pattern = None, value, .. } ->
+      | &stmt.expr is Expr::Await { pattern = None, value, .. } =
         taken (threads.threaded value) stacked
-      Expr::Draw { name, value, span } ->
+      | &stmt.expr is Expr::Draw { name, value, span } =
         Expr::Binding $ Box::new (Binding {
           pattern = Pattern::Binding $ name.clone (),
           ty = None,
@@ -229,7 +226,7 @@ rows_of written threads stacked =
           r#otherwise = None,
           span = *span,
         })
-      other ->
+      | &stmt.expr is other =
         threads.threaded other
     out.push (kept expr stmt)
   out
@@ -260,18 +257,18 @@ stray name at = Unresolved {
 }
 
 export(crate) stray_site : &mut Expr -> &Threads -> ()
-stray_site e threads = case e of
-  Expr::Ident id ->
+stray_site e threads =
+  | e is Expr::Ident id =
     | (threads.arity (&id.text)).is_some () =
       threads.named.borrow_mut ().push (id.span, id.text.clone ())
     ()
-  Expr::Call { callee, args, .. } ->
+  | e is Expr::Call { callee, args, .. } =
     | callee.as_ref () is Expr::Ident id && threads.arity (&id.text) is Some declared =
       threads.called.borrow_mut ().push id.span
       | args.len () != declared + 1 =
         threads.open.borrow_mut ().push (stray (&id.text) id.span)
     ()
-  _ ->
+  | _ =
     ()
 
 export(crate) arguments : &str -> Vec<String>

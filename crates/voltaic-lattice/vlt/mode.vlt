@@ -8,64 +8,63 @@ export data Mode
   | Owned
   deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)
 
-instance Mode
-  export least : Self
-  least = Mode::Shared
+export Mode::least : Self
+Mode::least = Mode::Shared
 
-  export greatest : Self
-  greatest = Mode::Owned
+export Mode::greatest : Self
+Mode::greatest = Mode::Owned
 
-  export join : Mode -> self -> Self
-  join other self =
-    | other > self =
-      return other
-    self
+export join : Mode -> self -> Self
+join other (self Mode) =
+  | other > self =
+    return other
+  self
 
-  export permits : Mode -> self -> bool
-  permits needed self = self >= needed
+export permits : Mode -> self -> bool
+permits needed (self Mode) = self >= needed
 
-  export label : self -> &'static str
-  label self = case self of
-    Mode::Shared ->
-      "shared"
-    Mode::Unique ->
-      "unique"
-    Mode::Owned ->
-      "owned"
+export label : self -> &'static str
+label (self Mode) =
+  | self is Mode::Shared =
+    "shared"
+  | self is Mode::Unique =
+    "unique"
+  | self is Mode::Owned =
+    "owned"
 
-  export emits : self -> &'static str
-  emits self = case self of
-    Mode::Shared ->
-      "&"
-    Mode::Unique ->
-      "&mut "
-    Mode::Owned ->
-      ""
+export emits : self -> &'static str
+emits (self Mode) =
+  | self is Mode::Shared =
+    "&"
+  | self is Mode::Unique =
+    "&mut "
+  | self is Mode::Owned =
+    ""
 
-  export of_receiver : &str -> Option<Self>
-  of_receiver name =
-    trimmed = name.trim ()
-    | trimmed == "&mut self" =
-      return Some Mode::Unique
+export Mode::of_receiver : &str -> Option<Self>
+Mode::of_receiver name =
+  trimmed = name.trim ()
+  | trimmed == "&mut self" =
+    return Some Mode::Unique
 
-    | trimmed == "&self" =
-      return Some Mode::Shared
+  | trimmed == "&self" =
+    return Some Mode::Shared
 
-    | trimmed == "self" =
-      return Some Mode::Owned
-    None
+  | trimmed == "self" =
+    return Some Mode::Owned
+  None
 
-  export of_written : &Ty -> Self
-  of_written written = case written of
-    Ty::Con { name, args, .. } ->
-      | name == "&" && args.len () == 1 =
-        return Mode::Shared
+export Mode::of_written : &Ty -> Self
+Mode::of_written written =
+  | written is Ty::Con { name, args, .. } =
+    | name == "&" && args.len () == 1 =
+      return Mode::Shared
 
-      | name == "&mut" && args.len () == 1 =
-        return Mode::Unique
-      Mode::Owned
-    _ ->
-      Mode::Owned
+    | name == "&mut" && args.len () == 1 =
+      return Mode::Unique
+    Mode::Owned
+  | _ =
+    Mode::Owned
 
 instance Display Mode
   fmt : &self -> &mut Formatter<'_> -> Result

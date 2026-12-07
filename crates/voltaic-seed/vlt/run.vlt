@@ -15,13 +15,12 @@ run =
   for pair in walk (&src) (&out)
     from = pair.0
     into = pair.1
-    case compile_dir_with (&from) (&into) (&Silent) of
-      Ok compiled ->
-        written += compiled.outputs.len ()
-        report $ &compiled
-      Err found ->
-        failed := true
-        diagnostics.extend found
+    | compile_dir_with (&from) (&into) (&Silent) is Ok compiled =
+      written += compiled.outputs.len ()
+      report $ &compiled
+    | compile_dir_with (&from) (&into) (&Silent) is Err found =
+      failed := true
+      diagnostics.extend found
     tidy $ &into
   | failed =
     rendered = render (&diagnostics) true

@@ -10,11 +10,12 @@ data PX {
   value Option<a>,
 }
 
-instance (PX a)
-  and_then : self -> impl FnOnce(a) -> PX<b> -> PX<b>
-  and_then self f = case self.value of
-    Some v -> f v
-    None -> PX {
+and_then : self -> impl FnOnce(a) -> PX<b> -> PX<b>
+and_then (self PX<a>) f =
+  | self.value is Some v =
+    f v
+  | self.value is None =
+    PX {
       value = None,
     }
 
@@ -22,11 +23,12 @@ data X {
   value Option<a>,
 }
 
-instance (X a)
-  and_then : self -> impl FnOnce(a) -> X<b> -> X<b>
-  and_then self f = case self.value of
-    Some v -> f v
-    None -> X {
+and_then : self -> impl FnOnce(a) -> X<b> -> X<b>
+and_then (self X<a>) f =
+  | self.value is Some v =
+    f v
+  | self.value is None =
+    X {
       value = None,
     }
 
@@ -35,14 +37,14 @@ instance Monad PX
   pure a = PX {
     value = Some a,
   }
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 #[voltaic::lowering(closure)]
 instance Monad X
   pure a = X {
     value = Some a,
   }
-  bind m f = .and_then f m
+  bind m f = m.and_then f
 
 t : Monad m => m<a> -> m<a>
 t ma = do

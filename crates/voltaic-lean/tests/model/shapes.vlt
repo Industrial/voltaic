@@ -51,10 +51,10 @@ export at_least : Level -> Level -> bool
 at_least floor level = level >= floor
 
 export is_round : &Shape -> bool
-is_round shape = case shape of
-  Circle _ ->
+is_round shape =
+  | shape is Circle _ =
     true
-  Dot or Rect { .. } ->
+  | shape is Dot or Rect { .. } =
     false
 
 export unit : Marker

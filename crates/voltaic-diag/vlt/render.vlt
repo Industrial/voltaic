@@ -18,13 +18,12 @@ anchor_span source span =
   | span.0 < source.len () =
     return span
   trimmed = source.trim_end_matches (['\n', '\r'])
-  case trimmed.char_indices ().next_back () of
-    Some pair ->
-      i = pair.0
-      c = pair.1
-      (i, i + c.len_utf8 ())
-    None ->
-      span
+  | trimmed.char_indices ().next_back () is Some pair =
+    i = pair.0
+    c = pair.1
+    (i, i + c.len_utf8 ())
+  | trimmed.char_indices ().next_back () is None =
+    span
 
 clamped_width : &str -> Span -> usize -> usize
 clamped_width source span column =
@@ -70,10 +69,10 @@ plain_one d =
   at = line_col (&d.source) d.span.0
   line = at.0
   col = at.1
-  level = case d.severity of
-    Severity::Error ->
+  level =
+    | d.severity is Severity::Error =
       "error"
-    Severity::Warning ->
+    | d.severity is Severity::Warning =
       "warning"
   mut out = format! \-> "#{level}[#{(.text d.code)}]: #{d.message}\n"
   _ = writeln! \-> out \-> "  --> #{d.path}:#{line}:#{col}"
@@ -129,16 +128,15 @@ data Reportable {
   severity Severity,
 }
 
-instance Reportable
-  new : &Diagnostic -> Self
-  new d = Reportable {
-    message = d.message.clone (),
-    code = d.code.text (),
-    help = explained d,
-    span = anchor_span (&d.source) d.span,
-    source = (miette::NamedSource::new (&d.path) (d.source.clone ())).with_language "Rust",
-    severity = d.severity,
-  }
+Reportable::new : &Diagnostic -> Self
+Reportable::new d = Reportable {
+  message = d.message.clone (),
+  code = d.code.text (),
+  help = explained d,
+  span = anchor_span (&d.source) d.span,
+  source = (miette::NamedSource::new (&d.path) (d.source.clone ())).with_language "Rust",
+  severity = d.severity,
+}
 
 instance Display Reportable
   fmt : &self -> &mut Formatter<'_> -> Result

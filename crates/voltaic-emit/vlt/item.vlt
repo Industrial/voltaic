@@ -10,15 +10,15 @@ export(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =
   Some split = stmts.split_last () else return stmts
   last = split.0
-  bare = case &last.expr of
-    Expr::Unit { .. } ->
+  bare =
+    | &last.expr is Expr::Unit { .. } =
       last.leading.is_empty () && last.trailing.is_none ()
-    _ ->
+    | _ =
       false
-  draws = stmts.iter ().any (\s -> case &s.expr of
-    Expr::Draw { .. } ->
+  draws = stmts.iter ().any (\s ->
+    | &s.expr is Expr::Draw { .. } =
       true
-    _ ->
+    | _ =
       false)
   | tail || !bare || draws || split.1.is_empty () =
     return stmts
@@ -26,14 +26,13 @@ without_unit_tail stmts tail =
 
 export(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool -> ()
 emit_body out body indent tail joinable =
-  case body of
-    ClauseBody::Plain block ->
-      | tail && statement_do (&block.stmts) is Some found =
-        emit_statement_do out found.0 found.1 found.2 indent
-      | _ =
-        emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
-    ClauseBody::Guarded guards ->
-      emit_guards out guards indent tail joinable
+  | body is ClauseBody::Plain block =
+    | tail && statement_do (&block.stmts) is Some found =
+      emit_statement_do out found.0 found.1 found.2 indent
+    | _ =
+      emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
+  | body is ClauseBody::Guarded guards =
+    emit_guards out guards indent tail joinable
   ()
 
 export(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
@@ -47,19 +46,19 @@ emit_clauses out f base =
     emit_body out (&f.clauses[0].body) (base + RUST_INDENT) tail joinable
     return ()
   names : Vec<String> = (f.sig.params.iter ().map (\p -> voltaic_ast::rust_word $ &p.name.text)).collect ()
-  scrutinee = case names.as_slice () of
-    [one] ->
+  scrutinee =
+    | names.as_slice () is [one] =
       one.clone ()
-    many ->
+    | names.as_slice () is many =
       format! \-> "(#{.join ", " many})"
   pad out (base + RUST_INDENT)
   out.push_str (&format! \-> "match #{scrutinee} {\n")
   for clause in &f.clauses
     row : Vec<String> = (clause.patterns.iter ().map pattern_text).collect ()
-    arm = case row.as_slice () of
-      [one] ->
+    arm =
+      | row.as_slice () is [one] =
         one.clone ()
-      many ->
+      | row.as_slice () is many =
         format! \-> "(#{.join ", " many})"
     emit_arm out clause (&arm) (base + RUST_INDENT * 2) tail
   pad out (base + RUST_INDENT)
@@ -182,16 +181,16 @@ emit_inline_rust out r indent =
   ()
 
 export(crate) is_shareable : &Expr -> bool
-is_shareable body = case body of
-  Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. } ->
+is_shareable body =
+  | body is Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. } =
     true
-  Expr::Paren { inner, .. } ->
+  | body is Expr::Paren { inner, .. } =
     is_shareable inner
-  Expr::Unary { operand, .. } ->
+  | body is Expr::Unary { operand, .. } =
     is_shareable operand
-  Expr::Tuple { items, .. } or Expr::List { items, .. } ->
+  | body is Expr::Tuple { items, .. } or Expr::List { items, .. } =
     items.iter ().all is_shareable
-  _ ->
+  | _ =
     false
 
 export(crate) class Emit
@@ -199,98 +198,82 @@ export(crate) class Emit
 
 export(crate) emit_item : &mut Sink<'_> -> &Item -> usize -> ()
 emit_item out item indent =
-  case item of
-    Item::Fn f | BindingScope::kind_of (&f.name.text) == Some BindingKind::Shared ->
-      case shared_const f of
-        Some c ->
-          emit_const out (&c) indent
-        None ->
-          emit_fn out f indent
-    Item::Fn f ->
+  | item is Item::Fn f && BindingScope::kind_of (&f.name.text) == Some BindingKind::Shared =
+    | shared_const f is Some c =
+      emit_const out (&c) indent
+    | shared_const f is None =
       emit_fn out f indent
-    Item::Data d ->
-      d.emit out indent
-    Item::Type a ->
-      a.emit out indent
-    Item::Class c ->
-      c.emit out indent
-    Item::Instance i ->
-      i.emit out indent
-    Item::Errors e ->
-      e.emit out indent
-    Item::Import i ->
-      i.emit out indent
-    Item::Module m ->
-      m.emit out indent
-    Item::Const c ->
-      c.emit out indent
-    Item::InlineRust r ->
-      r.emit out indent
-    Item::Extern e ->
-      e.emit out indent
-    Item::PatternSynonym p ->
-      out.unmark ()
-      emit_trivia out (&p.leading) indent
-    Item::OperatorDecl o ->
-      out.unmark ()
-      emit_trivia out (&o.leading) indent
-    Item::Test _ ->
-      unreachable! \-> "tests are gathered, not emitted in place"
+  | item is Item::Fn f =
+    emit_fn out f indent
+  | item is Item::Data d =
+    d.emit out indent
+  | item is Item::Type a =
+    a.emit out indent
+  | item is Item::Class c =
+    c.emit out indent
+  | item is Item::Instance i =
+    i.emit out indent
+  | item is Item::Errors e =
+    e.emit out indent
+  | item is Item::Import i =
+    i.emit out indent
+  | item is Item::Module m =
+    m.emit out indent
+  | item is Item::Const c =
+    c.emit out indent
+  | item is Item::InlineRust r =
+    r.emit out indent
+  | item is Item::Extern e =
+    e.emit out indent
+  | item is Item::PatternSynonym p =
+    out.unmark ()
+    emit_trivia out (&p.leading) indent
+  | item is Item::OperatorDecl o =
+    out.unmark ()
+    emit_trivia out (&o.leading) indent
+  | item is Item::Test _ =
+    unreachable! \-> "tests are gathered, not emitted in place"
   ()
 
-instance Emit Item
-  emit out indent self = emit_item out self indent
+emit out indent (self Item) = emit_item out self indent
 
-instance Emit FnDecl
-  emit out indent self = emit_fn out self indent
+emit out indent (self FnDecl) = emit_fn out self indent
 
-instance Emit DataDecl
-  emit out indent self = emit_data out self indent
+emit out indent (self DataDecl) = emit_data out self indent
 
-instance Emit TypeAlias
-  emit out indent self = emit_type_alias out self indent
+emit out indent (self TypeAlias) = emit_type_alias out self indent
 
-instance Emit ClassDecl
-  emit out indent self = emit_class out self indent
+emit out indent (self ClassDecl) = emit_class out self indent
 
-instance Emit ClassMember
-  emit out indent self = emit_member out self indent
+emit out indent (self ClassMember) = emit_member out self indent
 
-instance Emit InstanceDecl
-  emit out indent self = emit_instance out self indent
+emit out indent (self InstanceDecl) = emit_instance out self indent
 
-instance Emit ErrorsDecl
-  emit out indent self = emit_errors out self (&["Debug"]) indent
+emit out indent (self ErrorsDecl) = emit_errors out self (&["Debug"]) indent
 
-instance Emit ImportDecl
-  emit out indent self = emit_import out self indent
+emit out indent (self ImportDecl) = emit_import out self indent
 
-instance Emit ModuleDecl
-  emit out indent self = emit_module out self indent
+emit out indent (self ModuleDecl) = emit_module out self indent
 
-instance Emit ConstDecl
-  emit out indent self = emit_const out self indent
+emit out indent (self ConstDecl) = emit_const out self indent
 
-instance Emit InlineRust
-  emit out indent self = emit_inline_rust out self indent
+emit out indent (self InlineRust) = emit_inline_rust out self indent
 
-instance Emit ExternBlock
-  emit out indent self = emit_extern_block out self indent
+emit out indent (self ExternBlock) = emit_extern_block out self indent
 
 export(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =
   tests : Vec<&TestDecl> = (items.iter ().filter_map (\item ->
-    case item of
-      Item::Test t ->
-        Some t
-      _ ->
-        None)).collect ()
+    | item is Item::Test t =
+      Some t
+    | _ =
+      None)).collect ()
   mut written : usize = 0
   for item in items
-    is_test = case item of
-      Item::Test _ ->
+    is_test =
+      | item is Item::Test _ =
         true
-      _ ->
+      | _ =
         false
     | is_test =
       continue

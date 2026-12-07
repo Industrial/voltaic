@@ -7,16 +7,15 @@ export data Instantiation {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Instantiation
-  export at : Span -> Ty -> Self
-  at span constructor = Instantiation {
-    span,
-    constructor,
-  }
+export Instantiation::at : Span -> Ty -> Self
+Instantiation::at span constructor = Instantiation {
+  span,
+  constructor,
+}
 
-  export is_ground : &self -> bool
-  is_ground self = case &self.constructor of
-    Ty::Con { name, .. } ->
-      name != crate::ty::ARROW && self.constructor.is_resolved ()
-    _ ->
-      false
+export is_ground : &self -> bool
+is_ground (self Instantiation) =
+  | &self.constructor is Ty::Con { name, .. } =
+    name != crate::ty::ARROW && self.constructor.is_resolved ()
+  | _ =
+    false

@@ -14,25 +14,24 @@ data Gauge {
   value u32,
 }
 
-instance Gauge
-  first self =
-    self.second ()
-    ()
-  second self =
-    self.third ()
-    ()
-  third self =
-    self.fourth ()
-    ()
-  fourth self =
-    self.fifth ()
-    ()
-  fifth self =
-    self.sixth ()
-    ()
-  sixth self =
-    self.value += 1
-    ()
+first (self Gauge) =
+  self.second ()
+  ()
+second (self Gauge) =
+  self.third ()
+  ()
+third (self Gauge) =
+  self.fourth ()
+  ()
+fourth (self Gauge) =
+  self.fifth ()
+  ()
+fifth (self Gauge) =
+  self.sixth ()
+  ()
+sixth (self Gauge) =
+  self.value += 1
+  ()
 
 main : ()
 main =

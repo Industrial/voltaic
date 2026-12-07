@@ -7,61 +7,60 @@ export data Substitution {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance Substitution
-  export new : Self
-  new = Substitution {
-    bound = BTreeMap::new (),
-  }
+export Substitution::new : Self
+Substitution::new = Substitution {
+  bound = BTreeMap::new (),
+}
 
-  export len : &self -> usize
-  len self = self.bound.len ()
+export len : &self -> usize
+len (self Substitution) = self.bound.len ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.bound.is_empty ()
+export is_empty : &self -> bool
+is_empty (self Substitution) = self.bound.is_empty ()
 
-  export get : &Variable -> &self -> Option<&Ty>
-  get v self = self.bound.get v
+export get : &Variable -> &self -> Option<&Ty>
+get v (self Substitution) = self.bound.get v
 
-  export bind : Variable -> Ty -> &mut self -> ()
-  bind v t self =
-    self.bound.insert v t
-    ()
+export bind : Variable -> Ty -> &mut self -> ()
+bind v t (self Substitution) =
+  self.bound.insert v t
+  ()
 
-  export bound_variables : &self -> Vec<Variable>
-  bound_variables self = self.bound.keys ().copied ().collect ()
+export bound_variables : &self -> Vec<Variable>
+bound_variables (self Substitution) = self.bound.keys ().copied ().collect ()
 
-  export resolve : &Ty -> &self -> Ty
-  resolve t self = case t of
-    Ty::Hole v ->
-      | self.get v is Some found =
-        | found == t =
-          t.clone ()
-        | _ =
-          self.resolve found
-      | _ =
+export resolve : &Ty -> &self -> Ty
+resolve t (self Substitution) =
+  | t is Ty::Hole v =
+    | self.get v is Some found =
+      | found == t =
         t.clone ()
-    Ty::Con { name, args, .. } ->
-      Ty::Con {
-        name = name.clone (),
-        args = (args.iter ().map (\a -> self.resolve a)).collect (),
-      }
-    Ty::Nil ->
-      Ty::Nil
-    Ty::Apply { head, args, .. } ->
-      flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
+      | _ =
+        self.resolve found
+    | _ =
+      t.clone ()
+  | t is Ty::Con { name, args, .. } =
+    Ty::Con {
+      name = name.clone (),
+      args = (args.iter ().map (\a -> self.resolve a)).collect (),
+    }
+  | t is Ty::Nil =
+    Ty::Nil
+  | t is Ty::Apply { head, args, .. } =
+    flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
 
 flatten : Variable -> Vec<Ty> -> &Substitution -> Ty
-flatten head applied subst = case subst.resolve (&Ty::hole head) of
-  Ty::Con { name, args, .. } ->
+flatten head applied subst =
+  | subst.resolve (&Ty::hole head) is Ty::Con { name, args, .. } =
     mut whole = applied
     whole.extend args
     Ty::Con {
       name,
       args = whole,
     }
-  Ty::Hole v ->
+  | subst.resolve (&Ty::hole head) is Ty::Hole v =
     Ty::apply v applied
-  _ ->
+  | _ =
     Ty::apply head applied
 
 test "a fresh substitution binds nothing"

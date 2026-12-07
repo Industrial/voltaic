@@ -99,19 +99,18 @@ call_edges program =
 export(crate) methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
 methods_of item =
   mut found = Vec::new ()
-  case item of
-    Item::Fn f ->
-      found.push f
-    Item::Instance block ->
-      for member in block.members.iter ()
-        | member is ClassMember::Method f =
-          found.push f
-    Item::Class block ->
-      for member in block.members.iter ()
-        | member is ClassMember::Method f =
-          found.push f
-    _ ->
-      ()
+  | item is Item::Fn f =
+    found.push f
+  | item is Item::Instance block =
+    for member in block.members.iter ()
+      | member is ClassMember::Method f =
+        found.push f
+  | item is Item::Class block =
+    for member in block.members.iter ()
+      | member is ClassMember::Method f =
+        found.push f
+  | _ =
+    ()
   found
 
 receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode>

@@ -69,14 +69,16 @@ fn a_let_chain_is_one_flat_condition() {
 }
 
 /// The chain's `else` belongs to the whole chain, which is the thing a nested
-/// lowering gets wrong.
+/// lowering gets wrong. With a `_` row the rows test one scrutinee, so they are
+/// a `match` (plan 99 wave 2, Industrial/voltaic#32) and the rest of the chain
+/// is the arm's guard: a failed `v > 2` still reaches the `_` arm.
 #[test]
 fn a_let_chain_takes_an_else() {
   assert_eq!(
     body(
       "  | x is Some v && v > 2 =\n    println! \\-> \"#{v}\"\n  | _ =\n    println! \\-> \"#{0}\"\n"
     ),
-    "if let Some(v) = x\n    && v > 2\n{\n    println!(\"{v}\");\n} else {\n    println!(\"{}\", 0);\n}"
+    "match x {\n    Some(v) if v > 2 => println!(\"{v}\"),\n    _ => println!(\"{}\", 0),\n};"
   );
 }
 
@@ -204,14 +206,14 @@ fn an_else_tail_takes_any_diverging_form() {
 /// that promises an unstable lowering cannot ship.
 #[test]
 fn an_arm_guard_may_be_a_pattern_test() {
-  let out = vrs("f : Option<i32> -> i32\nf o = case o of\n  y | y is Some v -> v\n  _ -> 0\n");
+  let out = vrs("f : Option<i32> -> i32\nf o =\n  | o is y && y is Some v = v\n  | _ = 0\n");
   assert!(out.contains("y if let Some(v) = y => v,"), "{out}");
 }
 
 /// An ordinary expression guard is untouched.
 #[test]
 fn an_expression_arm_guard_still_works() {
-  let out = vrs("f : i32 -> i32\nf n = case n of\n  m | m > 0 -> m\n  _ -> 0\n");
+  let out = vrs("f : i32 -> i32\nf n =\n  | n is m && m > 0 = m\n  | _ = 0\n");
   assert!(out.contains("m if m > 0 => m,"), "{out}");
 }
 
@@ -222,12 +224,13 @@ fn an_expression_arm_guard_still_works() {
 /// Written `t = if o is Some _ then "yes" else "no"` until plan 55 leaf 7
 /// retired `then`, and the asserted Rust is unchanged: `holds_a_pattern_test`
 /// stopped its scan at `then` and now stops at the line break, which is
-/// where the condition ended either way.
+/// where the condition ended either way. A pattern row and a `_` row test one
+/// scrutinee, so the value is a `match` since plan 99 wave 2 deleted `case`.
 #[test]
 fn the_if_expression_takes_a_pattern_test() {
   assert_eq!(
     body("  t =\n    | o is Some _ =\n      \"yes\"\n    | _ =\n      \"no\"\n"),
-    "let t = if let Some(_) = o { \"yes\" } else { \"no\" };"
+    "let t = match o {\n    Some(_) => \"yes\",\n    _ => \"no\",\n};"
   );
 }
 
@@ -309,6 +312,6 @@ fn a_row_takes_a_parenthesised_constructor_pattern() {
 /// patterns and not four.
 #[test]
 fn alternation_composes_with_application() {
-  let out = vrs("f : Option<i32> -> i32\nf o = case o of\n  Some 0 or None -> 0\n  _ -> 1\n");
+  let out = vrs("f : Option<i32> -> i32\nf o =\n  | o is Some 0 or None = 0\n  | _ = 1\n");
   assert!(out.contains("Some(0) | None => 0,"), "{out}");
 }

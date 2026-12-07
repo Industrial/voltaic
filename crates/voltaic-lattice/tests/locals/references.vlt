@@ -28,10 +28,10 @@ owned n = n * 2 + 1
 
 combined n = measured n + measured n
 
-area s = case pick s of
-  Circle r ->
+area s =
+  | pick s is Circle r =
     3.0 * r * r
-  Rect w _ ->
+  | pick s is Rect w _ =
     w * w
 
 width s =
@@ -40,8 +40,8 @@ width s =
   | _ =
     &0.0
 
-sides s = case pick s of
-  Rect _ count ->
+sides s =
+  | pick s is Rect _ count =
     count + 1
-  Circle _ ->
+  | pick s is Circle _ =
     0

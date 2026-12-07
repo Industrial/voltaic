@@ -6,10 +6,10 @@ double : u32 -> u32
 double n = n * 2
 
 describe : u32 -> &'static str
-describe n = case n of
-  0 ->
+describe n =
+  | n is 0 =
     "none"
-  _ ->
+  | _ =
     "some"
 
 noted : u32 -> u32

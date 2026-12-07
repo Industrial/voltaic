@@ -8,19 +8,19 @@ import std::collections::BTreeMap
 import voltaic_ast::{Binding, Block, Clause, ClauseBody, DoForm, Expr, FnDecl, Ident, Item, Pattern, Stmt, where_edges}
 
 export(crate) annotated_binding : &Binding -> (Option<String>, &Expr)
-annotated_binding b = case (&b.ty, &b.value) of
-  (None, Expr::Ascribe { inner, ty, .. }) | !selects_a_container inner ->
+annotated_binding b =
+  | (&b.ty, &b.value) is (None, Expr::Ascribe { inner, ty, .. }) && !selects_a_container inner =
     (Some $ ty.text.clone (), inner.as_ref ())
-  (Some ty, value) ->
+  | (&b.ty, &b.value) is (Some ty, value) =
     (Some $ ty.text.clone (), value)
-  (None, value) ->
+  | (&b.ty, &b.value) is (None, value) =
     (None, value)
 
 export(crate) selects_a_container : &Expr -> bool
-selects_a_container inner = case inner of
-  Expr::List { .. } or Expr::ArrayRepeat { .. } ->
+selects_a_container inner =
+  | inner is Expr::List { .. } or Expr::ArrayRepeat { .. } =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
@@ -34,34 +34,33 @@ bind_block method stmts indent =
   n = stmts.len ()
   rest = bind_block method (&stmts[1..n]) indent
   name = &method.text
-  case &head.expr of
-    Expr::Await { pattern, value, .. } ->
-      recv = receiver (unparen value) indent
-      binder = case pattern of
-        Some p ->
-          pattern_text p
-        None ->
-          "_".to_string ()
-      format! \-> "#{recv}.#{name}(move |#{binder}| #{rest})"
-    other ->
-      recv = receiver (unparen other) indent
-      format! \-> "#{recv}.#{name}(move |_| #{rest})"
+  | &head.expr is Expr::Await { pattern, value, .. } =
+    recv = receiver (unparen value) indent
+    binder =
+      | pattern is Some p =
+        pattern_text p
+      | pattern is None =
+        "_".to_string ()
+    format! \-> "#{recv}.#{name}(move |#{binder}| #{rest})"
+  | &head.expr is other =
+    recv = receiver (unparen other) indent
+    format! \-> "#{recv}.#{name}(move |_| #{rest})"
 
 export(crate) do_block : DoForm -> String
-do_block form = case form of
-  DoForm::Unresolved ->
+do_block form =
+  | form is DoForm::Unresolved =
     panic! \-> "an unresolved `do` reached the emitter: the driver's `specialise` pass resolves every `do` and `analyse_at` refuses one it cannot"
-  DoForm::Statement ->
+  | form is DoForm::Statement =
     panic! \-> "a statement-form `do` is emitted by `emit_body` at a function's tail; `specialise` rewrites every other one to a `try` block"
 
 export(crate) statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)>
 statement_do stmts =
   split = stmts.split_last ()?
   Expr::Do { body, form, .. } = &split.0.expr else return None
-  drawn = split.1.iter ().any (\s -> case &s.expr of
-    Expr::Draw { .. } ->
+  drawn = split.1.iter ().any (\s ->
+    | &s.expr is Expr::Draw { .. } =
       true
-    _ ->
+    | _ =
       false)
   | *form != DoForm::Statement || drawn =
     return None
@@ -78,34 +77,33 @@ emit_statement_do out prefix stmt body indent =
   ()
 
 export(crate) do_binds : &Expr -> bool
-do_binds e = case e of
-  Expr::If { r#otherwise, .. } ->
+do_binds e =
+  | e is Expr::If { r#otherwise, .. } =
     r#otherwise.is_some ()
-  Expr::Loop { body, label, .. } ->
+  | e is Expr::Loop { body, label, .. } =
     breaks_with_value body (label.as_deref ()) false
-  _ ->
+  | _ =
     !e.is_statement_form ()
 
 export(crate) breaks_with_value : &Block -> Option<&str> -> bool -> bool
 breaks_with_value body own nested = body.stmts.iter ().any (\s -> break_valued (&s.expr) own nested)
 
 export(crate) break_valued : &Expr -> Option<&str> -> bool -> bool
-break_valued e own nested = case e of
-  Expr::Break { label, value, .. } | value.is_some () ->
-    case label of
-      Some name ->
-        own == Some (name.as_str ())
-      None ->
-        !nested
-  Expr::For { body, .. } or Expr::Loop { body, .. } ->
+break_valued e own nested =
+  | e is Expr::Break { label, value, .. } && value.is_some () =
+    | label is Some name =
+      own == Some (name.as_str ())
+    | label is None =
+      !nested
+  | e is Expr::For { body, .. } or Expr::Loop { body, .. } =
     breaks_with_value body own true
-  Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } ->
+  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } =
     breaks_with_value body own nested
-  Expr::Case { arms, .. } ->
+  | e is Expr::Case { arms, .. } =
     arms.iter ().any (\arm -> break_valued (&arm.body) own nested)
-  Expr::Ladder { rows, .. } ->
+  | e is Expr::Ladder { rows, .. } =
     rows.iter ().any (\row -> breaks_with_value (&row.body) own nested)
-  other ->
+  | e is other =
     other.statement_blocks ().into_iter ().any (\b -> breaks_with_value b own nested)
 
 export sequenced : &Block -> Block
@@ -146,14 +144,13 @@ export(crate) data BindScope {
   previous BindMode,
 }
 
-instance BindScope
-  export(crate) enter : BindMode -> Self
-  enter mode = BindScope {
-    previous = MODE.replace mode,
-  }
+export(crate) BindScope::enter : BindMode -> Self
+BindScope::enter mode = BindScope {
+  previous = MODE.replace mode,
+}
 
-  export(crate) mode : BindMode
-  mode = MODE.get ()
+export(crate) BindScope::mode : BindMode
+BindScope::mode = MODE.get ()
 
 instance Drop BindScope
   drop : &mut self -> ()
@@ -177,16 +174,15 @@ export(crate) data BindingScope {
   previous BindingTable,
 }
 
-instance BindingScope
-  export(crate) enter : BindingTable -> Self
-  enter table =
-    previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
-    BindingScope {
-      previous,
-    }
+export(crate) BindingScope::enter : BindingTable -> Self
+BindingScope::enter table =
+  previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
+  BindingScope {
+    previous,
+  }
 
-  export(crate) kind_of : &str -> Option<BindingKind>
-  kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
+export(crate) BindingScope::kind_of : &str -> Option<BindingKind>
+BindingScope::kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
 
 instance Drop BindingScope
   drop : &mut self -> ()
@@ -200,46 +196,44 @@ export(crate) data BindingTable {
 }
   deriving (Debug, Clone, Default)
 
-instance BindingTable
-  export(crate) from_items : &[Item] -> Self
-  from_items items =
-    mut table = BindingTable::default ()
-    mut ambiguous = Vec::new ()
-    table.gather items (&[]) (&mut ambiguous)
-    for name in ambiguous
-      table.kinds.remove (&name)
-    table
+export(crate) BindingTable::from_items : &[Item] -> Self
+BindingTable::from_items items =
+  mut table = BindingTable::default ()
+  mut ambiguous = Vec::new ()
+  table.gather items (&[]) (&mut ambiguous)
+  for name in ambiguous
+    table.kinds.remove (&name)
+  table
 
-  gather : &[Item] -> &[String] -> &mut Vec<String> -> &mut self -> ()
-  gather items prefix ambiguous self =
-    for item in items
-      case item of
-        Item::Fn decl ->
-          Some kind = classify decl else continue
-          bare = decl.name.text.clone ()
-          self.insert (bare.clone ()) kind ambiguous
-          | !prefix.is_empty () =
-            mut path = prefix.join "::"
-            path.push_str "::"
-            path.push_str (&bare)
-            self.insert path kind ambiguous
-        Item::Module decl ->
-          | &decl.items is Some inner =
-            mut nested = prefix.to_vec ()
-            nested.push (decl.name.text.clone ())
-            self.gather inner (&nested) ambiguous
-        _ ->
-          ()
-    ()
+gather : &[Item] -> &[String] -> &mut Vec<String> -> &mut self -> ()
+gather items prefix ambiguous (self BindingTable) =
+  for item in items
+    | item is Item::Fn decl =
+      Some kind = classify decl else continue
+      bare = decl.name.text.clone ()
+      self.insert (bare.clone ()) kind ambiguous
+      | !prefix.is_empty () =
+        mut path = prefix.join "::"
+        path.push_str "::"
+        path.push_str (&bare)
+        self.insert path kind ambiguous
+    | item is Item::Module decl =
+      | &decl.items is Some inner =
+        mut nested = prefix.to_vec ()
+        nested.push (decl.name.text.clone ())
+        self.gather inner (&nested) ambiguous
+    | _ =
+      ()
+  ()
 
-  insert : String -> BindingKind -> &mut Vec<String> -> &mut self -> ()
-  insert key kind ambiguous self =
-    | (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
-      ambiguous.push key
-    ()
+insert : String -> BindingKind -> &mut Vec<String> -> &mut self -> ()
+insert key kind ambiguous (self BindingTable) =
+  | (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
+    ambiguous.push key
+  ()
 
-  export(crate) kind_of : &str -> &self -> Option<BindingKind>
-  kind_of name self = (self.kinds.get name).copied ()
+export(crate) kind_of : &str -> &self -> Option<BindingKind>
+kind_of name (self BindingTable) = (self.kinds.get name).copied ()
 
 export(crate) classify : &FnDecl -> Option<BindingKind>
 classify decl =
@@ -259,10 +253,10 @@ export(crate) is_upper_case : &str -> bool
 is_upper_case name = name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
 
 export(crate) binding_text : &str -> String
-binding_text name = case BindingScope::kind_of name of
-  Some (BindingKind::Called) ->
+binding_text name =
+  | BindingScope::kind_of name is Some (BindingKind::Called) =
     format! \-> "#{(voltaic_ast::rust_word name)}()"
-  _ ->
+  | _ =
     path_word name
 
 export(crate) member_word : &str -> String
@@ -280,25 +274,24 @@ path_word name =
 
 export(crate) emit_bind : &Option<Pattern> -> &Expr -> usize -> String
 emit_bind pattern value indent =
-  postfix = case BindScope::mode () of
-    BindMode::Await ->
+  postfix =
+    | BindScope::mode () is BindMode::Await =
       ".await"
-    BindMode::Question ->
+    | BindScope::mode () is BindMode::Question =
       "?"
   inner = unparen value
   text = receiver inner indent
-  recv = case inner of
-    Expr::Loop { .. } ->
+  recv =
+    | inner is Expr::Loop { .. } =
       format! \-> "(#{text})"
-    _ ->
+    | _ =
       text
   bound = format! \-> "#{recv}#{postfix}"
-  case pattern of
-    Some p ->
-      lowered = pattern_text p
-      format! \-> "let #{lowered} = #{bound};"
-    None ->
-      format! \-> "#{bound};"
+  | pattern is Some p =
+    lowered = pattern_text p
+    format! \-> "let #{lowered} = #{bound};"
+  | pattern is None =
+    format! \-> "#{bound};"
 
 export(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
 emit_where_locals out wheres indent =
@@ -314,21 +307,19 @@ one_tail_expression clause tail =
   | !tail =
     return None
   plain = clause.body.plain ()?
-  case plain.stmts.as_slice () of
-    [stmt] | !stmt.expr.is_statement_form () && stmt.leading.is_empty () && (statement_do $ &plain.stmts).is_none () ->
-      Some stmt
-    _ ->
-      None
+  | plain.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && (statement_do $ &plain.stmts).is_none () =
+    Some stmt
+  | _ =
+    None
 
 export(crate) where_order : &[Stmt] -> Vec<usize>
 where_order entries =
   n = entries.len ()
   bindings : Vec<usize> = ((entries.iter ().enumerate ().filter (\pair ->
-    case pair.1.expr of
-      Expr::Binding _ ->
-        true
-      _ ->
-        false)).map (\pair -> pair.0)).collect ()
+    | pair.1.expr is Expr::Binding _ =
+      true
+    | _ =
+      false)).map (\pair -> pair.0)).collect ()
   | bindings.len () < 2 =
     return (0..n).collect ()
   graph = where_edges entries
@@ -341,11 +332,10 @@ where_order entries =
     visit (*i) (&graph) (&mut done) (&mut visiting) (&mut sorted)
   mut queued = sorted.into_iter ()
   ((0..n).map (\i ->
-    case entries[i].expr of
-      Expr::Binding _ ->
-        queued.next ().unwrap_or i
-      _ ->
-        i)).collect ()
+    | entries[i].expr is Expr::Binding _ =
+      queued.next ().unwrap_or i
+    | _ =
+      i)).collect ()
 
 export(crate) visit : usize -> &[Vec<usize>] -> &mut [bool] -> &mut [bool] -> &mut Vec<usize> -> ()
 visit at graph done visiting sorted =

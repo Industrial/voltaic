@@ -17,14 +17,15 @@
 -- uses it as a name.
 --
 -- The nearest working thing is what the original note half-remembered: match
--- ergonomics. `case &pair of (a, b) ->` binds `a` and `b` by reference
+-- ergonomics. `(a, b) = &pair` binds `a` and `b` by reference
 -- without the keyword, which is how `examples/destructuring.vlt` actually
 -- does it and why nobody noticed the gap. What has no spelling is the case
 -- where ergonomics do not apply and a binder must be explicitly `ref mut`.
 
 first_of : &(String, u32) -> &String
-first_of p = case p of
-  (ref a, _) -> a
+first_of p =
+  (ref a, _) = p
+  a
 
 main : ()
 main =

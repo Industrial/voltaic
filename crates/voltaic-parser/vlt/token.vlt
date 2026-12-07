@@ -64,10 +64,10 @@ reserved_word p =
   debug_assert! \-> p.check (&TokenKind::Kw Keyword::Do) \-> "`reserved_word` reports a `do` that opens neither do-notation nor `do .method`"
   keyword = p.peek_span ()
   p.advance ()
-  labelled = case p.peek ().kind of
-    TokenKind::Label _ ->
+  labelled =
+    | p.peek ().kind is TokenKind::Label _ =
       true
-    _ ->
+    | _ =
       false
   | labelled =
     p.advance ()
@@ -93,24 +93,23 @@ export(crate) rust_string_body : &str -> String
 rust_string_body text =
   mut out = String::with_capacity $ text.len ()
   for ch in text.chars ()
-    case ch of
-      '\\' ->
-        out.push_str "\\\\"
-      '"' ->
-        out.push_str "\\\""
-      '\n' ->
-        out.push_str "\\n"
-      '\r' ->
-        out.push_str "\\r"
-      '\t' ->
-        out.push_str "\\t"
-      '\0' ->
-        out.push_str "\\0"
-      c | c.is_ascii_control () || c == '\u{7f}' ->
-        point = u32::from c
-        out.push_str (&format! \-> "\\x#{point:02X}")
-      _ ->
-        out.push ch
+    | ch is '\\' =
+      out.push_str "\\\\"
+    | ch is '"' =
+      out.push_str "\\\""
+    | ch is '\n' =
+      out.push_str "\\n"
+    | ch is '\r' =
+      out.push_str "\\r"
+    | ch is '\t' =
+      out.push_str "\\t"
+    | ch is '\0' =
+      out.push_str "\\0"
+    | ch is c && (c.is_ascii_control () || c == '\u{7f}') =
+      point = u32::from c
+      out.push_str (&format! \-> "\\x#{point:02X}")
+    | _ =
+      out.push ch
   out
 
 export(crate) scan_run : &[Stmt] -> bool -> &mut Vec<ParseError> -> ()
@@ -140,167 +139,167 @@ substitute_var sig var subject =
   ()
 
 export(crate) token_text : &TokenKind -> String
-token_text kind = case kind of
-  TokenKind::Ident t ->
+token_text kind =
+  | kind is TokenKind::Ident t =
     t.clone ()
-  TokenKind::Kw kw ->
+  | kind is TokenKind::Kw kw =
     kw.text ().to_string ()
-  TokenKind::Int t or TokenKind::Float t ->
+  | kind is TokenKind::Int t or TokenKind::Float t =
     t.clone ()
-  TokenKind::Char c ->
+  | kind is TokenKind::Char c =
     format! \-> "#{c:?}"
-  TokenKind::Byte b ->
+  | kind is TokenKind::Byte b =
     value = *b
     ch = char::from value
     format! \-> "b#{ch:?}"
-  TokenKind::Str { raw, .. } ->
+  | kind is TokenKind::Str { raw, .. } =
     raw.clone ()
-  TokenKind::Label name ->
+  | kind is TokenKind::Label name =
     format! \-> "'#{name}"
-  TokenKind::MacroBody { open, code, .. } ->
-    close = case open of
-      '(' ->
+  | kind is TokenKind::MacroBody { open, code, .. } =
+    close =
+      | open is '(' =
         ')'
-      '[' ->
+      | open is '[' =
         ']'
-      _ ->
+      | _ =
         '}'
     format! \-> "#{open}#{code}#{close}"
-  TokenKind::ColonColon ->
+  | kind is TokenKind::ColonColon =
     "::".to_string ()
-  TokenKind::Lt ->
+  | kind is TokenKind::Lt =
     "<".to_string ()
-  TokenKind::Gt ->
+  | kind is TokenKind::Gt =
     ">".to_string ()
-  TokenKind::Shr ->
+  | kind is TokenKind::Shr =
     ">>".to_string ()
-  TokenKind::Compose ->
+  | kind is TokenKind::Compose =
     ">>>".to_string ()
-  TokenKind::LParen ->
+  | kind is TokenKind::LParen =
     "(".to_string ()
-  TokenKind::RParen ->
+  | kind is TokenKind::RParen =
     ")".to_string ()
-  TokenKind::LBracket ->
+  | kind is TokenKind::LBracket =
     "[".to_string ()
-  TokenKind::RBracket ->
+  | kind is TokenKind::RBracket =
     "]".to_string ()
-  TokenKind::LBrace ->
+  | kind is TokenKind::LBrace =
     "{".to_string ()
-  TokenKind::RBrace ->
+  | kind is TokenKind::RBrace =
     "}".to_string ()
-  TokenKind::Comma ->
+  | kind is TokenKind::Comma =
     ",".to_string ()
-  TokenKind::Semi ->
+  | kind is TokenKind::Semi =
     ";".to_string ()
-  TokenKind::Amp ->
+  | kind is TokenKind::Amp =
     "&".to_string ()
-  TokenKind::Star ->
+  | kind is TokenKind::Star =
     "*".to_string ()
-  TokenKind::Plus ->
+  | kind is TokenKind::Plus =
     "+".to_string ()
-  TokenKind::Arrow ->
+  | kind is TokenKind::Arrow =
     "->".to_string ()
-  TokenKind::Colon ->
+  | kind is TokenKind::Colon =
     ":".to_string ()
-  TokenKind::Eq ->
+  | kind is TokenKind::Eq =
     "=".to_string ()
-  TokenKind::Bang ->
+  | kind is TokenKind::Bang =
     "!".to_string ()
-  TokenKind::Dot ->
+  | kind is TokenKind::Dot =
     ".".to_string ()
-  TokenKind::Question ->
+  | kind is TokenKind::Question =
     "?".to_string ()
-  TokenKind::FatArrow ->
+  | kind is TokenKind::FatArrow =
     "=>".to_string ()
-  TokenKind::DrawArrow ->
+  | kind is TokenKind::DrawArrow =
     "<-".to_string ()
-  TokenKind::ComposeBack ->
+  | kind is TokenKind::ComposeBack =
     "<<<".to_string ()
-  TokenKind::Pipe ->
+  | kind is TokenKind::Pipe =
     "|>".to_string ()
-  TokenKind::Coalesce ->
+  | kind is TokenKind::Coalesce =
     "??".to_string ()
-  TokenKind::CoalesceEq ->
+  | kind is TokenKind::CoalesceEq =
     "??=".to_string ()
-  TokenKind::DotDotDot ->
+  | kind is TokenKind::DotDotDot =
     "...".to_string ()
-  TokenKind::DotDot ->
+  | kind is TokenKind::DotDot =
     "..".to_string ()
-  TokenKind::DotDotEq ->
+  | kind is TokenKind::DotDotEq =
     "..=".to_string ()
-  TokenKind::DotParen ->
+  | kind is TokenKind::DotParen =
     ".(".to_string ()
-  TokenKind::DotPlus ->
+  | kind is TokenKind::DotPlus =
     ".+".to_string ()
-  TokenKind::DotMinus ->
+  | kind is TokenKind::DotMinus =
     ".-".to_string ()
-  TokenKind::DotStar ->
+  | kind is TokenKind::DotStar =
     ".*".to_string ()
-  TokenKind::DotSlash ->
+  | kind is TokenKind::DotSlash =
     "./".to_string ()
-  TokenKind::DotPercent ->
+  | kind is TokenKind::DotPercent =
     ".%".to_string ()
-  TokenKind::AmpColon ->
+  | kind is TokenKind::AmpColon =
     "&:".to_string ()
-  TokenKind::Backslash ->
+  | kind is TokenKind::Backslash =
     "\\".to_string ()
-  TokenKind::Dollar ->
+  | kind is TokenKind::Dollar =
     "$".to_string ()
-  TokenKind::At ->
+  | kind is TokenKind::At =
     "@".to_string ()
-  TokenKind::AtAt ->
+  | kind is TokenKind::AtAt =
     "@@".to_string ()
-  TokenKind::ColonEq ->
+  | kind is TokenKind::ColonEq =
     ":=".to_string ()
-  TokenKind::Minus ->
+  | kind is TokenKind::Minus =
     "-".to_string ()
-  TokenKind::Slash ->
+  | kind is TokenKind::Slash =
     "/".to_string ()
-  TokenKind::Percent ->
+  | kind is TokenKind::Percent =
     "%".to_string ()
-  TokenKind::PlusEq ->
+  | kind is TokenKind::PlusEq =
     "+=".to_string ()
-  TokenKind::MinusEq ->
+  | kind is TokenKind::MinusEq =
     "-=".to_string ()
-  TokenKind::StarEq ->
+  | kind is TokenKind::StarEq =
     "*=".to_string ()
-  TokenKind::SlashEq ->
+  | kind is TokenKind::SlashEq =
     "/=".to_string ()
-  TokenKind::PercentEq ->
+  | kind is TokenKind::PercentEq =
     "%=".to_string ()
-  TokenKind::CaretEq ->
+  | kind is TokenKind::CaretEq =
     "^=".to_string ()
-  TokenKind::AmpEq ->
+  | kind is TokenKind::AmpEq =
     "&=".to_string ()
-  TokenKind::OrEq ->
+  | kind is TokenKind::OrEq =
     "|=".to_string ()
-  TokenKind::ShlEq ->
+  | kind is TokenKind::ShlEq =
     "<<=".to_string ()
-  TokenKind::ShrEq ->
+  | kind is TokenKind::ShrEq =
     ">>=".to_string ()
-  TokenKind::EqEq ->
+  | kind is TokenKind::EqEq =
     "==".to_string ()
-  TokenKind::Ne ->
+  | kind is TokenKind::Ne =
     "!=".to_string ()
-  TokenKind::Le ->
+  | kind is TokenKind::Le =
     "<=".to_string ()
-  TokenKind::Ge ->
+  | kind is TokenKind::Ge =
     ">=".to_string ()
-  TokenKind::AndAnd ->
+  | kind is TokenKind::AndAnd =
     "&&".to_string ()
-  TokenKind::OrOr ->
+  | kind is TokenKind::OrOr =
     "||".to_string ()
-  TokenKind::Or ->
+  | kind is TokenKind::Or =
     "|".to_string ()
-  TokenKind::Caret ->
+  | kind is TokenKind::Caret =
     "^".to_string ()
-  TokenKind::Tilde ->
+  | kind is TokenKind::Tilde =
     "~".to_string ()
-  TokenKind::Shl ->
+  | kind is TokenKind::Shl =
     "<<".to_string ()
-  TokenKind::UserOp text ->
+  | kind is TokenKind::UserOp text =
     text.clone ()
-  other ->
+  | kind is other =
     format! \-> "#{other:?}"
 
 test "respells the tokens a type can contain"
@@ -318,10 +317,10 @@ test "respells every operator the lexer produces"
   toks = (voltaic_lexer::lex SOURCE).expect "the operator source should lex"
   mut checked = 0
   for tok in &toks
-    skip = case tok.kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    skip =
+      | tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
     | skip =
       continue

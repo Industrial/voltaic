@@ -8,92 +8,92 @@ export(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
   | depth >= 16 =
     return pattern.clone ()
-  case pattern of
-    Pattern::Binding name ->
-      Some decl = SynonymScope::lookup $ &name.text else return pattern.clone ()
-      | !decl.params.is_empty () =
-        return pattern.clone ()
-      expanded (&decl.body) (depth + 1)
-    Pattern::Apply { path, args, .. } ->
-      Some decl = SynonymScope::lookup path else return rebuilt pattern depth
-      | decl.params.len () != args.len () =
-        return rebuilt pattern depth
-      mut body = decl.body.clone ()
-      for pair in decl.params.iter ().enumerate ()
-        body := substituted (&body) (&pair.1.text) (&args[pair.0])
-      expanded (&body) (depth + 1)
-    _ ->
-      rebuilt pattern depth
+
+  | pattern is Pattern::Binding name =
+    Some decl = SynonymScope::lookup $ &name.text else return pattern.clone ()
+    | !decl.params.is_empty () =
+      return pattern.clone ()
+    expanded (&decl.body) (depth + 1)
+  | pattern is Pattern::Apply { path, args, .. } =
+    Some decl = SynonymScope::lookup path else return rebuilt pattern depth
+    | decl.params.len () != args.len () =
+      return rebuilt pattern depth
+    mut body = decl.body.clone ()
+    for pair in decl.params.iter ().enumerate ()
+      body := substituted (&body) (&pair.1.text) (&args[pair.0])
+    expanded (&body) (depth + 1)
+  | _ =
+    rebuilt pattern depth
 
 export(crate) rebuilt : &Pattern -> usize -> Pattern
-rebuilt pattern depth = case pattern of
-  Pattern::Apply { path, args, span } ->
+rebuilt pattern depth =
+  | pattern is Pattern::Apply { path, args, span } =
     grown : Vec<Pattern> = (args.iter ().map (\a -> expanded a (depth + 1))).collect ()
     Pattern::Apply {
       path = path.clone (),
       args = grown,
       span = *span,
     }
-  Pattern::Tuple { items, span } ->
+  | pattern is Pattern::Tuple { items, span } =
     grown : Vec<Pattern> = (items.iter ().map (\i -> expanded i (depth + 1))).collect ()
     Pattern::Tuple {
       items = grown,
       span = *span,
     }
-  Pattern::Slice { items, span } ->
+  | pattern is Pattern::Slice { items, span } =
     grown : Vec<Pattern> = (items.iter ().map (\i -> expanded i (depth + 1))).collect ()
     Pattern::Slice {
       items = grown,
       span = *span,
     }
-  Pattern::Or alts ->
+  | pattern is Pattern::Or alts =
     grown : Vec<Pattern> = (alts.iter ().map (\a -> expanded a (depth + 1))).collect ()
     Pattern::Or grown
-  Pattern::As { name, inner, span } ->
+  | pattern is Pattern::As { name, inner, span } =
     Pattern::As {
       name = name.clone (),
       inner = Box::new $ expanded inner (depth + 1),
       span = *span,
     }
-  _ ->
+  | _ =
     pattern.clone ()
 
 export(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
-substituted body param actual = case body of
-  Pattern::Binding name ->
+substituted body param actual =
+  | body is Pattern::Binding name =
     | name.text == param =
       actual.clone ()
     | _ =
       body.clone ()
-  Pattern::Apply { path, args, span } ->
+  | body is Pattern::Apply { path, args, span } =
     grown : Vec<Pattern> = (args.iter ().map (\a -> substituted a param actual)).collect ()
     Pattern::Apply {
       path = path.clone (),
       args = grown,
       span = *span,
     }
-  Pattern::Tuple { items, span } ->
+  | body is Pattern::Tuple { items, span } =
     grown : Vec<Pattern> = (items.iter ().map (\i -> substituted i param actual)).collect ()
     Pattern::Tuple {
       items = grown,
       span = *span,
     }
-  Pattern::Slice { items, span } ->
+  | body is Pattern::Slice { items, span } =
     grown : Vec<Pattern> = (items.iter ().map (\i -> substituted i param actual)).collect ()
     Pattern::Slice {
       items = grown,
       span = *span,
     }
-  Pattern::Or alts ->
+  | body is Pattern::Or alts =
     grown : Vec<Pattern> = (alts.iter ().map (\a -> substituted a param actual)).collect ()
     Pattern::Or grown
-  Pattern::As { name, inner, span } ->
+  | body is Pattern::As { name, inner, span } =
     Pattern::As {
       name = name.clone (),
       inner = Box::new $ substituted inner param actual,
       span = *span,
     }
-  _ ->
+  | _ =
     body.clone ()
 
 rust """
@@ -111,16 +111,15 @@ export(crate) data SynonymScope {
   previous SynonymTable,
 }
 
-instance SynonymScope
-  export(crate) enter : SynonymTable -> Self
-  enter table =
-    previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
-    SynonymScope {
-      previous,
-    }
+export(crate) SynonymScope::enter : SynonymTable -> Self
+SynonymScope::enter table =
+  previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
+  SynonymScope {
+    previous,
+  }
 
-  export(crate) lookup : &str -> Option<voltaic_ast::PatternSynonym>
-  lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
+export(crate) SynonymScope::lookup : &str -> Option<voltaic_ast::PatternSynonym>
+SynonymScope::lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
 
 instance Drop SynonymScope
   drop : &mut self -> ()
@@ -134,16 +133,15 @@ export(crate) data SynonymTable {
 }
   deriving (Debug, Clone, Default)
 
-instance SynonymTable
-  export(crate) from_items : &[Item] -> Self
-  from_items items =
-    mut by_name = std::collections::BTreeMap::new ()
-    for item in items
-      | item is Item::PatternSynonym decl =
-        by_name.insert (decl.name.text.clone ()) (decl.clone ())
-    SynonymTable {
-      by_name,
-    }
+export(crate) SynonymTable::from_items : &[Item] -> Self
+SynonymTable::from_items items =
+  mut by_name = std::collections::BTreeMap::new ()
+  for item in items
+    | item is Item::PatternSynonym decl =
+      by_name.insert (decl.name.text.clone ()) (decl.clone ())
+  SynonymTable {
+    by_name,
+  }
 
-  export(crate) get : &str -> &self -> Option<PatternSynonym>
-  get name self = (self.by_name.get name).cloned ()
+export(crate) get : &str -> &self -> Option<PatternSynonym>
+get name (self SynonymTable) = (self.by_name.get name).cloned ()

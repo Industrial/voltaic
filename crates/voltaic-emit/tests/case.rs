@@ -1,9 +1,10 @@
-//! Doc 18 §2.3's `case … of`.
+//! Rust's `match`, written as pattern rows (doc 87 §5.7).
 //!
-//! Rust's `match`, with `->` arms. A spelling rather than a lowering: the
-//! arms, the guards and the alternation are Rust's already, and what changes
-//! is the arrow — which is the single reason `=>` is free to mean a
-//! constraint (doc 18 §7), and why doc 03's `switch` keyword leaves with it.
+//! Doc 18 §2.3 spelled it `case … of` with `->` arms. Plan 99 wave 2 deleted
+//! the keywords (Industrial/voltaic#32): two or more rows that all test one
+//! scrutinee by pattern, the last optionally `_`, are folded by the parser into
+//! the node `case` built, so every assertion below is about the same lowering.
+//! The arms, the guards and the alternation are Rust's already.
 
 use voltaic_emit::emit;
 use voltaic_parser::parse_source;
@@ -16,12 +17,7 @@ fn vrs(src: &str) -> String {
 #[test]
 fn the_doc_example_lowers_to_a_match() {
   let out = vrs(
-    "label : u32 -> &'static str\n\
-     label age = case age of\n  \
-       n | n > 65 -> \"senior\"\n  \
-       18..=64 -> \"adult\"\n  \
-       Teen or PreTeen -> \"young\"\n  \
-       _ -> \"newborn\"\n",
+    "label : u32 -> &'static str\nlabel age =\n  | age is n && n > 65 = \"senior\"\n  | age is 18..=64 = \"adult\"\n  | age is Teen or PreTeen = \"young\"\n  | _ = \"newborn\"\n",
   );
   assert!(out.contains("match age {"), "{out}");
   assert!(out.contains("n if n > 65 => \"senior\","), "{out}");
@@ -35,7 +31,7 @@ fn the_doc_example_lowers_to_a_match() {
 /// would fail if alternation ever took Rust's bar.
 #[test]
 fn the_bar_after_a_pattern_is_the_guard() {
-  let out = vrs("f : u32 -> u32\nf n = case n of\n  m | m > 0 -> m\n  _ -> 0\n");
+  let out = vrs("f : u32 -> u32\nf n =\n  | n is m && m > 0 = m\n  | _ = 0\n");
   assert!(out.contains("m if m > 0 => m,"), "{out}");
   assert!(!out.contains("m | m"), "not alternation:\n{out}");
 }
@@ -43,7 +39,7 @@ fn the_bar_after_a_pattern_is_the_guard() {
 /// An exclusive range keeps its own spelling.
 #[test]
 fn an_exclusive_range_is_not_made_inclusive() {
-  let out = vrs("f : u32 -> u32\nf n = case n of\n  0..10 -> 1\n  _ -> 0\n");
+  let out = vrs("f : u32 -> u32\nf n =\n  | n is 0..10 = 1\n  | _ = 0\n");
   assert!(out.contains("0..10 => 1,"), "{out}");
 }
 
@@ -52,7 +48,7 @@ fn an_exclusive_range_is_not_made_inclusive() {
 #[test]
 fn a_case_is_an_expression() {
   let out = vrs(
-    "main : ()\nmain =\n  r = case 1 of\n    1 -> \"one\"\n    _ -> \"other\"\n  println! \\-> \"#{r}\"\n  ()\n",
+    "main : ()\nmain =\n  r =\n    | 1 is 1 = \"one\"\n    | _ = \"other\"\n  println! \\-> \"#{r}\"\n  ()\n",
   );
   assert!(out.contains("let r = match 1 {"), "{out}");
   assert!(out.contains("1 => \"one\","), "{out}");
@@ -73,7 +69,7 @@ fn a_case_is_an_expression() {
 /// one — `crates/voltaic-cli/tests/ui/reserved_do.vlt` carries it.
 #[test]
 fn an_indented_block_is_an_arm_body() {
-  let out = vrs("f : u32 -> u32\nf n = case n of\n  0 ->\n    a = 1\n    a\n  _ -> n\n");
+  let out = vrs("f : u32 -> u32\nf n =\n  | n is 0 =\n    a = 1\n    a\n  | _ = n\n");
   assert!(out.contains("0 => {"), "{out}");
   assert!(out.contains("let a = 1;"), "{out}");
   assert!(out.contains("        }\n        _ => n,"), "{out}");
@@ -84,7 +80,7 @@ fn an_indented_block_is_an_arm_body() {
 /// `emit_arm` makes for a clause, and for the same reason.
 #[test]
 fn a_block_of_one_expression_collapses() {
-  let out = vrs("f : u32 -> u32\nf n = case n of\n  0 ->\n    1\n  _ -> n\n");
+  let out = vrs("f : u32 -> u32\nf n =\n  | n is 0 =\n    1\n  | _ = n\n");
   assert!(out.contains("0 => 1,"), "{out}");
   assert!(!out.contains("0 => {"), "{out}");
 }
@@ -93,7 +89,7 @@ fn a_block_of_one_expression_collapses() {
 /// to put one on, and a comment must reach the `.vrs` (doc 02 §10.1).
 #[test]
 fn a_comment_keeps_a_one_expression_arm_braced() {
-  let out = vrs("f : u32 -> u32\nf n = case n of\n  0 ->\n    -- why\n    1\n  _ -> n\n");
+  let out = vrs("f : u32 -> u32\nf n =\n  | n is 0 =\n    -- why\n    1\n  | _ = n\n");
   assert!(out.contains("0 => {"), "{out}");
   assert!(out.contains("// why"), "{out}");
 }
@@ -105,14 +101,7 @@ fn a_comment_keeps_a_one_expression_arm_braced() {
 #[test]
 fn an_assignment_is_an_arm_body() {
   let out = vrs(
-    "main : ()\n\
-     main =\n  \
-       mut n = 0\n  \
-       case n of\n    \
-         0 -> n += 1\n    \
-         _ -> n := 2\n  \
-       println! \\-> \"#{n}\"\n  \
-       ()\n",
+    "main : ()\nmain =\n  mut n = 0\n  | n is 0 = n += 1\n  | _ = n := 2\n  println! \\-> \"#{n}\"\n  ()\n",
   );
   assert!(out.contains("0 => n += 1,"), "{out}");
   assert!(out.contains("_ => n = 2,"), "{out}");
@@ -123,6 +112,6 @@ fn an_assignment_is_an_arm_body() {
 /// second thing the keyword commit bought.
 #[test]
 fn the_scrutinee_may_be_a_whole_expression() {
-  let out = vrs("f : u32 -> u32\nf n = case n + 1 of\n  1 -> 1\n  _ -> 0\n");
+  let out = vrs("f : u32 -> u32\nf n =\n  | n + 1 is 1 = 1\n  | _ = 0\n");
   assert!(out.contains("match n + 1 {"), "{out}");
 }

@@ -15,10 +15,10 @@ export data Diagnostic {
 export(crate) diagnostic_from_voltaic : &voltaic_diag::Diagnostic -> Diagnostic
 diagnostic_from_voltaic diagnostic =
   position = diagnostic_line_and_column (&diagnostic.source) diagnostic.span.0
-  severity = case diagnostic.severity of
-    Severity::Error ->
+  severity =
+    | diagnostic.severity is Severity::Error =
       "error"
-    Severity::Warning ->
+    | diagnostic.severity is Severity::Warning =
       "warning"
   Diagnostic {
     code = diagnostic.code.text (),

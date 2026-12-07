@@ -9,6 +9,7 @@ export(crate) data MigrateArgs {
   export(crate) inputs Vec<PathBuf>,
   export(crate) dry_run bool,
   export(crate) simplify bool,
+  export(crate) review Option<PathBuf>,
   export(crate) headers bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -16,11 +17,12 @@ export(crate) data MigrateArgs {
 export(crate) migrate_command : &[String] -> Result<(), String>
 migrate_command args =
   parsed = (parse_migrate_args args)?
-  | parsed.simplify =
-    return Err $ String::from "error: `migrate --simplify` is not implemented yet — it is pass 2, plan 103 leaf 7 (docs/MIGRATION.md §1.1); run pass 1 without it"
   files = (sources $ &parsed.inputs)?
   | files.is_empty () =
     return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
+
+  | parsed.simplify =
+    return crate::simplify_command::simplify_command (&files) parsed.dry_run
 
   | parsed.headers =
     return unheader_files (files.as_slice ()) parsed.dry_run
@@ -28,27 +30,34 @@ migrate_command args =
   mut tally = Tally::new ()
   mut written = 0
   mut refused : Vec<String> = Vec::new ()
+  mut checklist = String::new ()
   for path in files.iter ()
     shown = path.display ().to_string ()
     source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
     verdict = classify_code $ &source
     tally.record verdict.kind
     report path (&verdict)
+    checklist.push_str (&checked path (&verdict))
     | parsed.dry_run =
       continue
-    case migrate_one path (&source) (&verdict) of
-      Ok changed ->
-        | changed =
-          written += 1
-      Err reason ->
-        println! \-> "  refused: #{reason}"
-        refused.push shown
+
+    | migrate_one path (&source) (&verdict) is Ok changed =
+      | changed =
+        written += 1
+    | migrate_one path (&source) (&verdict) is Err reason =
+      println! \-> "  refused: #{reason}"
+      refused.push shown
 
   auto = tally.count Class::Auto
   review = tally.count Class::Review
   manual = tally.count Class::Manual
   total = tally.files
   println! \-> "#{total} files: #{auto} auto, #{review} review, #{manual} manual"
+  | parsed.review is Some listed =
+    named = listed.display ().to_string ()
+    ((std::fs::write listed (&checklist)).map_err (\e -> format! \-> "error: cannot write #{named}: #{e}"))?
+    println! \-> "review checklist: #{named}"
+
   | parsed.dry_run =
     println! \-> "dry run: nothing was written"
     return Ok ()
@@ -57,6 +66,20 @@ migrate_command args =
   | refused.is_empty () =
     return Ok ()
   Err $ format! \-> "error: not migrated: #{turned_away}"
+
+export(crate) checked : &Path -> &Verdict -> String
+checked path verdict =
+  shown = path.display ().to_string ()
+  mut out = String::new ()
+  for finding in verdict.findings.iter ()
+    | finding.kind == Class::Auto =
+      continue
+    line = finding.line
+    found = finding.kind
+    construct = finding.construct.as_str ()
+    entry = format! \-> "- [ ] #{shown}:#{line}: #{found}: #{construct}\n"
+    out.push_str (&entry)
+  out
 
 report : &Path -> &Verdict -> ()
 report path verdict =
@@ -110,13 +133,12 @@ unheader_files files dry_run =
   mut refused : Vec<String> = Vec::new ()
   for path in files
     shown = path.display ().to_string ()
-    case unheader_one path dry_run of
-      Ok changed ->
-        | changed =
-          written += 1
-      Err reason ->
-        println! \-> "#{shown}: refused: #{reason}"
-        refused.push shown
+    | unheader_one path dry_run is Ok changed =
+      | changed =
+        written += 1
+    | unheader_one path dry_run is Err reason =
+      println! \-> "#{shown}: refused: #{reason}"
+      refused.push shown
   turned_away = refused.len ()
   | dry_run =
     println! \-> "dry run: #{written} would be rewritten, #{turned_away} refused"
@@ -263,11 +285,11 @@ judged path original migrated =
     return Err $ verdict.explain ()
   sidecar_change path original migrated
 
-settled : &str -> bool
-settled text = case voltaic_parser::parse_source text of
-  Ok program ->
+export(crate) settled : &str -> bool
+settled text =
+  | voltaic_parser::parse_source text is Ok program =
     voltaic_fmt::format (&program) text == text
-  Err _ ->
+  | voltaic_parser::parse_source text is Err _ =
     false
 
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
@@ -302,7 +324,7 @@ recorded_beside path =
       return Some candidate
   None
 
-replace : &Path -> &str -> Result<(), String>
+export(crate) replace : &Path -> &str -> Result<(), String>
 replace target text =
   mut staged = target.as_os_str ().to_os_string ()
   staged.push ".migrating"
@@ -357,21 +379,32 @@ parse_migrate_args args =
   mut inputs = Vec::new ()
   mut dry_run = false
   mut simplify = false
+  mut review = None
+  mut wants_review = false
   mut headers = false
 
   for arg in args
-    case arg.as_str () of
-      "--dry-run" ->
-        dry_run := true
-      "--headers" ->
-        headers := true
-      "--simplify" ->
-        simplify := true
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        inputs.push (PathBuf::from path)
+    | wants_review =
+      review := Some $ PathBuf::from arg
+      wants_review := false
+      continue
+
+    | arg.as_str () is "--dry-run" =
+      dry_run := true
+    | arg.as_str () is "--headers" =
+      headers := true
+    | arg.as_str () is "--simplify" =
+      simplify := true
+    | arg.as_str () is "--review" =
+      wants_review := true
+    | arg.as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | arg.as_str () is path =
+      inputs.push (PathBuf::from path)
+
+  | wants_review =
+    return Err $ String::from "error: --review needs a path for the checklist"
 
   | inputs.is_empty () =
     help = usage ()
@@ -381,6 +414,7 @@ parse_migrate_args args =
     inputs,
     dry_run,
     simplify,
+    review,
     headers,
   })
 
@@ -394,6 +428,14 @@ test "the dry run and the simplify flags are read"
   parsed = (parse_migrate_args $ &args).expect "should parse"
   assert! \-> parsed.dry_run && parsed.simplify
   assert_eq! \-> parsed.inputs \-> vec! \-> PathBuf::from "src"
+
+test "the review flag takes the checklist's path"
+  args = ["--review".to_string (), "REVIEW.md".to_string (), "src".to_string ()]
+  parsed = (parse_migrate_args $ &args).expect "should parse"
+  assert_eq! \-> parsed.review \-> Some $ PathBuf::from "REVIEW.md"
+  dangling = ["src".to_string (), "--review".to_string ()]
+  err = (parse_migrate_args $ &dangling).expect_err "should fail"
+  assert! \-> err.contains "needs a path" \-> "#{err}"
 
 test "an unknown flag is refused"
   args = ["--force".to_string ()]

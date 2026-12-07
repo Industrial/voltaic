@@ -18,15 +18,15 @@ ascribed name =
   held : &str = name
   held
 
-shorter name = case keep name > 3 of
-  true ->
+shorter name =
+  | keep name > 3 is true =
     keep name
-  false ->
+  | keep name > 3 is false =
     0
 
-bound name = case name of
-  held ->
-    keep held
+bound name =
+  held = name
+  keep held
 
 scoped name =
   | keep name > 3 =
@@ -46,6 +46,6 @@ split n =
   (a, b) = pair n
   b
 
-cased n = case pair n of
-  (a, flag) ->
-    flag
+cased n =
+  (a, flag) = pair n
+  flag

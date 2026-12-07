@@ -13,15 +13,14 @@ data Effect {
   value Result<a, e>,
 }
 
-instance (Effect a e)
-  flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>
-  flat_map self f = case self.value of
-    Ok v ->
-      f v
-    Err x ->
-      Effect {
-        value = Err x,
-      }
+flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>
+flat_map (self Effect<a, e>) f =
+  | self.value is Ok v =
+    f v
+  | self.value is Err x =
+    Effect {
+      value = Err x,
+    }
 
 #[voltaic::lowering(closure, static)]
 instance Monad (Effect e)

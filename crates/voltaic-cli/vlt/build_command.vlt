@@ -85,28 +85,28 @@ parse_build_args args =
   loop
     | !(i < args.len ()) =
       break
-    case args[i].as_str () of
-      "-o" or "--output" ->
-        path = ((args.get (i + 1)).ok_or_else (\-> "error: -o requires a path".to_string ()))?
-        output := Some $ PathBuf::from path
-        i += 2
-      "--plain" ->
-        plain := true
-        i += 1
-      "--verifiable" ->
-        verifiable := true
-        i += 1
-      "--no-refine" ->
-        refine := false
-        i += 1
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        | input.is_some () =
-          return Err $ format! \-> "error: unexpected second input `#{path}`"
-        input := Some $ PathBuf::from path
-        i += 1
+
+    | args[i].as_str () is "-o" or "--output" =
+      path = ((args.get (i + 1)).ok_or_else (\-> "error: -o requires a path".to_string ()))?
+      output := Some $ PathBuf::from path
+      i += 2
+    | args[i].as_str () is "--plain" =
+      plain := true
+      i += 1
+    | args[i].as_str () is "--verifiable" =
+      verifiable := true
+      i += 1
+    | args[i].as_str () is "--no-refine" =
+      refine := false
+      i += 1
+    | args[i].as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | args[i].as_str () is path =
+      | input.is_some () =
+        return Err $ format! \-> "error: unexpected second input `#{path}`"
+      input := Some $ PathBuf::from path
+      i += 1
   Some resolved = input else
     help = usage ()
     return Err $ format! \-> "error: no input file\n\n#{help}"
