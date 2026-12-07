@@ -60,6 +60,7 @@ Inferred.modes field
 Inferred.written field
 Inferred.written_modes field
 Inferred.published field
+Inferred.opaque field
 Inferred.owner field
 Inferred.span field
 Inferred.judged method
