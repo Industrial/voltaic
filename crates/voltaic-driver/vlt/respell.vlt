@@ -21,6 +21,9 @@ respell source =
 
     | guard_statement source (&tokens) i is Some edit =
       edits.push edit
+
+    | if_row source (&tokens) i is Some edit =
+      edits.push edit
     i += 1
   spliced source (&edits)
 
@@ -136,6 +139,59 @@ while_loop source tokens i =
   condition = &source[first..last]
   Some (start, last, format! \-> "loop\n#{pad}  | !(#{condition}) =\n#{pad}    break")
 
+if_row : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+if_row source tokens i =
+  | !opens_statement tokens i =
+    return None
+  start = tokens[i].span.0
+  end = line_end tokens (i + 1)
+  | !opens_block tokens end =
+    return None
+  last = tokens[end - 1].span.1
+  pad = indent_of source start
+  | names (&tokens[i]) "if" && end > i + 1 && !binds (&tokens[i + 1]) =
+    condition = &source[tokens[i + 1].span.0..last]
+    | follows_a_ladder source start pad =
+      return Some (start - pad.len (), last, format! \-> "\n#{pad}| #{condition} =")
+    return Some (start, last, format! \-> "| #{condition} =")
+
+  | tokens[i].kind != TokenKind::Kw Keyword::Else =
+    return None
+
+  | end == i + 1 =
+    return Some (start, last, "| _ =".to_string ())
+
+  | end > i + 2 && names (&tokens[i + 1]) "if" =
+    condition = &source[tokens[i + 2].span.0..last]
+    return Some (start, last, format! \-> "| #{condition} =")
+  None
+
+opens_block : &[Token] -> usize -> bool
+opens_block tokens end =
+  mut k = end
+  loop
+    | !(k < tokens.len () && tokens[k].kind == TokenKind::Newline) =
+      break
+    k += 1
+  k < tokens.len () && tokens[k].kind == TokenKind::Indent
+
+follows_a_ladder : &str -> usize -> &str -> bool
+follows_a_ladder source start pad =
+  line_start = start - pad.len ()
+  before = &source[0..line_start]
+  lines : Vec<&str> = before.lines ().collect ()
+  mut it = lines.iter ().rev ()
+  loop
+    Some line = it.next () else break
+    | line.trim ().is_empty () =
+      return false
+    body = line.trim_start ()
+    width = line.len () - body.len ()
+    | width > pad.len () =
+      continue
+    return width == pad.len () && (body.starts_with "if " || body.starts_with "else" || body.starts_with "| ")
+  false
+
 indent_of : &str -> usize -> &str
 indent_of source start =
   head = &source[0..start]
@@ -215,6 +271,16 @@ test "an until loop becomes a loop that leaves when the condition holds"
 
 test "a binding named until is left alone"
   assert_eq! \-> respell "f n =\n  until = n\n  until\n" \-> "f n =\n  until = n\n  until\n"
+
+test "an if chain becomes a ladder, one row per branch"
+  assert_eq! \-> respell "f n =\n  if n < 0\n    return 1\n  else if n == 0\n    return 2\n  else\n    return 3\n" \-> "f n =\n  | n < 0 =\n    return 1\n  | n == 0 =\n    return 2\n  | _ =\n    return 3\n"
+
+test "an if right after another conditional is separated by a blank line"
+  assert_eq! \-> respell "f n =\n  if n < 0\n    say 1\n  if n > 9\n    say 2\n  n\n" \-> "f n =\n  | n < 0 =\n    say 1\n\n  | n > 9 =\n    say 2\n  n\n"
+
+test "an if in a binding's value and a binding named if are left alone"
+  source = "f n =\n  x = if n > 0\n    1\n  if = n\n  if\n"
+  assert_eq! \-> respell source \-> source
 
 test "source with no retired spelling is unchanged"
   source = "twice : u64 -> u64\ntwice n = n + n\n"

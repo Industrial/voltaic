@@ -169,6 +169,23 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`GRAMMAR.md` and `DECLINED.md` regraded against the merged surface**
+  (Industrial/voltaic#36, plan 104 §10.13). Rows still quoting `if`, `if e is P`, the
+  `instance` header for Voltaic classes and inherent impls, `type Item = f64` in an
+  instance, *"`\|` in an arm"* and a mandatory signature line now quote the ladder, a
+  pattern row, receiver patterns, `type Item Square = f64`, `&& g` after a row's test
+  and the optional signature. No grade moved. **Refined parameters** gained the row row
+  97 never had, with a `construct_coverage` witness. The or-pattern row is re-measured
+  (`\| n is 1 \| 2` is `VLT0101`), and each gap row names its owner: row 99 wave 9 (#32)
+  for or-patterns, `as` and `ref`, #133 for `as`'s spelling, #284 for raw borrows.
+  `DECLINED.md` gained the raw-borrow row and stopped calling macro invocation
+  unreachable.
+- **The README quotes no test count** (Industrial/voltaic#36, owner decision Q4). Its
+  `moon run :test` line said *"884 tests across 13 crates"*, which nothing checked and
+  `STATUS.md` declines as a quality measure, so it is deleted rather than gated.
+  `status.rs`'s README check no longer skips that line by name: any count before the
+  word `tests` now fails it, beside the example count, crate count and seed name it
+  already checked.
 - **`STATUS.md` corrects frozen documents, measured** (Industrial/voltaic#36, owner
   decisions Q1 and Q3). A new *Corrections to frozen documents* section carries doc
   35–40's stale *no hover, no go-to-definition*, with the language server's providers
@@ -317,6 +334,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
   left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
   generics is not counted.
+- **`voltaic migrate` respells `if`** (Industrial/voltaic#35, after #274):
+  a statement `if c` becomes the row `| c =`, `else if d` becomes `| d =` and
+  `else` becomes `| _ =`. Two adjacent `else`-less conditionals get the blank
+  line that keeps them apart; that line reaches the generated Rust, so such a
+  file is refused by the identity gate. A value-position `if` is left to the
+  parser's `VLT0118`.
 - **`voltaic migrate --simplify`, pass 2** (Industrial/voltaic#35, plan 103
   leaf 7): deletes each signature line whose absence leaves the generated Rust
   byte-identical, moves its `export` to the first equation, and reports how many

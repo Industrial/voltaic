@@ -101,8 +101,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `ff9fd37bc634ce47dba8118e0c10298b2177a3121e665b9156c57c50c824f73c` |
-| size | 1817451 bytes |
-| blake3 | `4ae7a35cfbd8ae9819f623a8b7899b0b8ed3bc5b876b51ba7ddcede9dc2e77a2` |
+| size | 1817405 bytes |
+| blake3 | `f78c6bc02595b5cadc96b9e36c000d8824413ab17aacfe7044092d6076a976c0` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -200,7 +200,7 @@ output from the unmigrated tree, apart from blank lines and one `_ => ()` arm
 #32's deletion of `for` was the third. The previous blob bootstrapped the tree
 with only the parser's fold (a loop over a cursor becomes a `for`, still written
 with `for`; #32's first commit applied to main), which built an intermediate blob
-(sha256 `35fd459a3500b0ee5e0fd935700a8b5ccc9cc7278b4dfafa0a9b3e8941a9d677`). That blob bootstrapped the migrated tree, which built the
+(sha256 `824faad945ca8078aa63e9db4a90d9e893a8b3fc32fd6660713c778813e622c5`). That blob bootstrapped the migrated tree, which built the
 committed blob, and that blob rebuilt itself byte for byte. Both regenerate every
 crate from the migrated tree byte for byte as the intermediate blob did from the
 unmigrated tree (doc 97 §10.55).

@@ -1114,6 +1114,12 @@ const WITNESSES: &[Covers] = &[
     spelling: "`test \"adds two numbers\"`",
     witness: Witness::Toks(&["test", "«str»"]),
   },
+  // --- plan 97's refinements, graded by row 104 (#36) ---
+  Covers {
+    row: "Refined parameters",
+    spelling: "`head (xs where xs.len > 0) = xs[0]`",
+    witness: Witness::Toks(&["(", "«id»", "where"]),
+  },
 ];
 
 fn witness_for(row: &str) -> Option<&'static Covers> {

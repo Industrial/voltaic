@@ -239,7 +239,7 @@ in the index.
 
 So a clean clone has no Rust in it at all. What bridges the gap is `seed/voltaic-g2.wasm` — a
 WebAssembly build of a previous Voltaic compiler, which `./bootstrap.sh` runs under `wasmtime` to
-regenerate every crate. Three tests keep that honest:
+regenerate every crate. These tests keep that honest:
 
 | Test | What it proves |
 |---|---|
@@ -326,7 +326,7 @@ Everything runs through [moon](https://moonrepo.dev), inside a [devenv](https://
 devenv shell
 moon run :check          # cargo check, per crate, cached
 moon run :lint           # cargo fmt --check && cargo clippy -D warnings
-moon run :test           # 884 tests across 13 crates
+moon run :test           # cargo nextest, per crate, cached
 moon run :build :audit :coverage :docs
 moon run :format         # treefmt: Rust, Nix, shell, JS/TS, YAML, TOML
 ```
