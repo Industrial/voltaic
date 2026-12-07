@@ -35,6 +35,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an `owned` demand comes from escape analysis, which is conservative by design
   (plan 96 leaf 3), so it would refuse correct programs.
 
+- **`voltaic sig --deny <effects> <paths>`, a row bound for CI**
+  (Industrial/voltaic#131, plan 95). It fails when any definition's inferred
+  row holds a denied effect, and reports the file, the line, the definition and
+  its row. A configuration crate can say "nothing here has `io`" this way. Any
+  of the seven effects can be denied, comma-separated (`--deny io,panic`).
+  A directory is walked for every `.vlt` below it. Doc 93 §10.12 lists the
+  blind spots the gate inherits from the row, such as `rust` hatches and
+  crates outside the IO table.
+
 - **The language server shows inferred signatures, and writes them**
   (Industrial/voltaic#220, child of #33, plan 100 leaf 7). `voltaic-lsp` now
   answers `textDocument/inlayHint`: every definition with no written signature
