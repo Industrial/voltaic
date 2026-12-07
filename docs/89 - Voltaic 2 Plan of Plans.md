@@ -126,7 +126,7 @@ findings; three change later rows:
 And one toolchain trap worth knowing before row 95: **`crates/<crate>/src/.voltaic-cache`
 serves stale output across a `.vlt` edit**, so `bootstrap.sh` reports success while
 leaving the previous generation in place (doc 92 §10.8).
-| 95 | Effect Rows | The seven-effect alphabet, the subset lattice, implicit propagation, `else` / `.must` / `~` discharge, effect variables. | `in-progress` — leaf 1 and leaf 2 (expressions **and** the call graph) `done` 2026-11-14 | 94 |
+| 95 | Effect Rows | The seven-effect alphabet, the subset lattice, implicit propagation, `else` / `.must` / `~` discharge, effect variables. | `in-progress` — leaf 1 and leaf 2 (expressions **and** the call graph) `done` 2026-11-14; `io` from std's IO paths (#19, doc 93 §10.9) and the round bound drawn from the call graph (#196, §10.10) `done` 2026-12-06; **leaves 3–7 and the row bound wait on owner decisions** — Industrial/voltaic#28's triage Q1–Q5 and #131's Q1–Q3, labelled `needs-human` 2026-12-07 (§10.11) | 94 |
 
 Leaves 1 and 2 shipped: the closed alphabet, the subset lattice, and upward
 propagation. `voltaic sig` now prints rows, and `announce : () ! async + io` on this
@@ -144,6 +144,12 @@ Two notes for later rows, from doc 93 §10:
   surface. The discharge *mechanism* exists and is already used by the
   `try`/`catch`/`??` arms, so the engine is ready for the spelling before the
   spelling is.
+- **Every remaining leaf is an owner decision, not a build** (doc 93 §10.11,
+  2026-12-07). Leaf 3's discharge and leaf 4's `From` join are tied to row 99
+  wave 7 (#28 Q1–Q3), leaf 5 has no printed spelling for an effect variable (Q4),
+  leaf 6 turns on whether `~` reifies `async` (Q5), and the purity fence has three
+  open mechanism questions (#131). Row 99 wave 7 waits on the first three, and is
+  itself gated on #32 Q1 (whether the g2 seed may be refreshed from the g2 tree).
 | 96 | Mode Inference | The three-element chain, use-site constraints, the least-fixed-point solve, lifetime emission, `@` ascription, `VLT0601`. | `in-progress` — leaves 1, 2, 3, 6 `done` 2026-11-14 | 94, 95 |
 
 **Criterion 1 is met.** With every annotation deleted from consideration, inference
