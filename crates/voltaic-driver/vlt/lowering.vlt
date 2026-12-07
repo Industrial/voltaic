@@ -89,7 +89,9 @@ oracles program =
   kinded = kinded_classes program
   mut found : Vec<Oracle> = Vec::new ()
   mut refused = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
       | read block (&owner) is Ok one =
         | found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) =
@@ -104,7 +106,9 @@ export(crate) declared_instances : &Program -> Vec<(String, String)>
 declared_instances program =
   kinded = kinded_classes program
   mut found = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
       found.push (owner, block.target.head.text.clone ())
   found
@@ -120,7 +124,9 @@ erase_from : &mut Program -> &[String] -> ()
 erase_from program kinded =
   items = std::mem::take $ &mut program.items
   mut carried = Vec::new ()
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | erased (&item) kinded =
       carried.extend (relocated $ voltaic_ast::leading $ &item)
     | _ =
@@ -136,7 +142,9 @@ erase_from program kinded =
 export(crate) kinded_classes : &Program -> Vec<String>
 kinded_classes program =
   mut found = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Class declared && voltaic_lattice::is_higher_kinded declared =
       found.push (declared.name.text.clone ())
   found
@@ -286,7 +294,9 @@ access_of form modifiers at =
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
 modifiers_of form words at =
   mut found = Vec::new ()
-  for word in words
+  mut it = words.into_iter ()
+  loop
+    Some word = it.next () else break
     | form != "closure" || *word != "repeated" && *word != "static" || found.contains (&word.to_string ()) =
       return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
     found.push (word.to_string ())
@@ -303,7 +313,9 @@ is_name word = word.chars ().next ().is_some_and (\c -> c.is_alphabetic ()) && w
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)>
 lowering_of leading at owner =
   mut found = Vec::new ()
-  for t in leading
+  mut it = leading.into_iter ()
+  loop
+    Some t = it.next () else break
     | t.kind == TriviaKind::Attribute && lowering_word (t.text.trim ()) is Some word =
       found.push (word, t.span)
   | found.len () > 1 =
@@ -322,7 +334,9 @@ lowering_word text =
 
 stray_member : &InstanceDecl -> Option<Ident>
 stray_member block =
-  for m in block.members.iter ()
+  mut it = block.members.iter ()
+  loop
+    Some m = it.next () else break
     | m is ClassMember::Method f =
       | f.name.text != "bind" && f.name.text != "pure" =
         return Some $ f.name.clone ()
@@ -332,7 +346,9 @@ stray_member block =
 
 member : &'a InstanceDecl -> &str -> Option<&'a FnDecl>
 member block name =
-  for m in block.members.iter ()
+  mut it = block.members.iter ()
+  loop
+    Some m = it.next () else break
     | m is ClassMember::Method f && f.name.text == name =
       return Some f
   None
@@ -433,7 +449,9 @@ equation f =
   | !clause.wheres.is_empty () =
     return None
   mut names = Vec::new ()
-  for p in clause.patterns.iter ()
+  mut it = clause.patterns.iter ()
+  loop
+    Some p = it.next () else break
     Pattern::Binding name = p else return None
     names.push (name.text.as_str ())
   block = clause.body.plain ()?
@@ -466,7 +484,9 @@ uses e name =
     all_uses (items.as_slice ()) name
   | e is Expr::Record { head, fields, base, .. } =
     mut total = (uses head name)?
-    for field in fields.iter ()
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
       | &field.value is Some value =
         total += (uses value name)?
       | field.name.text == name =
@@ -480,7 +500,9 @@ uses e name =
 all_uses : &[Expr] -> &str -> Option<usize>
 all_uses items name =
   mut total = 0
-  for e in items
+  mut it = items.into_iter ()
+  loop
+    Some e = it.next () else break
     total += (uses e name)?
   Some total
 

@@ -109,7 +109,9 @@ Judgement::read text =
   mut modes : Vec<(String, String)> = Vec::new ()
   | head.split_once " @ " is Some halves =
     head := halves.0
-    for part in halves.1.split ", "
+    mut it = halves.1.split ", "
+    loop
+      Some part = it.next () else break
       | part.trim ().rsplit_once ' ' is Some pair =
         modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
   mut ty = head.trim ().to_string ()
@@ -128,7 +130,9 @@ export top_level_split : &str -> &str -> Option<(String, String)>
 top_level_split text separator =
   mut depth : i32 = 0
   mut previous = ' '
-  for pair in text.char_indices ()
+  mut it = text.char_indices ()
+  loop
+    Some pair = it.next () else break
     | pair.1 == '(' || pair.1 == '<' || pair.1 == '[' =
       depth += 1
 
@@ -164,7 +168,9 @@ narrows before after =
 
   | was.modes.len () != now.modes.len () =
     return true
-  for entry in now.modes.iter ()
+  mut it = now.modes.iter ()
+  loop
+    Some entry = it.next () else break
     | was.modes.iter ().find (\m -> m.0 == entry.0) is None =
       return true
     | was.modes.iter ().find (\m -> m.0 == entry.0) is Some held =
@@ -208,7 +214,9 @@ annotated typed row owner =
 
 marked : &crate::row::Row -> &str -> usize -> Option<String>
 marked row owner index =
-  for v in row.variables ()
+  mut it = row.variables ().into_iter ()
+  loop
+    Some v = it.next () else break
     | v.owner == owner && v.index == index =
       return Some $ v.name.clone ()
   None
@@ -235,20 +243,26 @@ signature_of definition outcome =
 export of_report : &Report -> &crate::driver::Outcome -> Sidecar
 of_report found outcome =
   mut rows = Vec::new ()
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.opaque =
       continue
     rows.push (Published {
       name = definition.name.clone (),
       judgement = judgement_of definition outcome,
     })
-  for constant in found.constants.iter ()
+  mut it = found.constants.iter ()
+  loop
+    Some constant = it.next () else break
     rows.push (Published {
       name = constant.0.clone (),
       judgement = constant.1.to_string (),
     })
   mut members : Vec<Member> = Vec::new ()
-  for m in found.known.members.iter ()
+  mut it = found.known.members.iter ()
+  loop
+    Some m = it.next () else break
     | m.kind == crate::declarations::MemberKind::Constant =
       continue
     row = Member {
@@ -259,7 +273,9 @@ of_report found outcome =
     | !members.as_slice ().contains (&row) =
       members.push row
   mut requirements : Vec<Required> = Vec::new ()
-  for r in found.known.requirements.iter ()
+  mut it = found.known.requirements.iter ()
+  loop
+    Some r = it.next () else break
     row = Required {
       class_name = r.class_name.clone (),
       name = r.name.clone (),
@@ -289,16 +305,22 @@ render_sidecar sidecar =
   mut out = String::new ()
   out.push_str HEADER
   out.push '\n'
-  for row in sidecar.published.iter ()
+  mut it = sidecar.published.iter ()
+  loop
+    Some row = it.next () else break
     out.push_str (&format! \-> "#{row.name} : #{row.judgement}\n")
-  for m in sidecar.members.iter ()
+  mut it = sidecar.members.iter ()
+  loop
+    Some m = it.next () else break
     kind =
       | m.is_field =
         "field"
       | _ =
         "method"
     out.push_str (&format! \-> "#{m.owner}.#{m.name} #{kind}\n")
-  for r in sidecar.requirements.iter ()
+  mut it = sidecar.requirements.iter ()
+  loop
+    Some r = it.next () else break
     | &r.signature is Some written =
       out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires #{written}\n")
     | &r.signature is None =
@@ -310,7 +332,9 @@ read_sidecar text =
   mut rows = Vec::new ()
   mut members = Vec::new ()
   mut requirements = Vec::new ()
-  for line in text.lines ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
     trimmed = line.trim ()
     | trimmed.is_empty () || trimmed.starts_with '#' || trimmed.starts_with '|' =
       continue
@@ -361,7 +385,9 @@ required_line line =
 export compare : &Sidecar -> &Sidecar -> Vec<Change>
 compare before after =
   mut found = Vec::new ()
-  for row in before.published.iter ()
+  mut it = before.published.iter ()
+  loop
+    Some row = it.next () else break
     | after.find (&row.name) is None =
       found.push (Change::Removed $ row.name.clone ())
     | after.find (&row.name) is Some now =
@@ -379,7 +405,9 @@ compare before after =
             after = now.judgement.clone (),
           })
       ()
-  for row in after.published.iter ()
+  mut it = after.published.iter ()
+  loop
+    Some row = it.next () else break
     | (before.find (&row.name)).is_none () =
       found.push (Change::Added $ row.name.clone ())
   found
@@ -395,7 +423,9 @@ export data Unwritten {
 export unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten>
 unwritten found outcome =
   mut missing = Vec::new ()
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.published && !definition.opaque && definition.written.is_none () =
       missing.push (Unwritten {
         name = definition.name.clone (),

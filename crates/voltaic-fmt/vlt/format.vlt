@@ -12,14 +12,18 @@ export format : &Program -> &str -> String
 format program source =
   mut out = String::new ()
   mut first = true
-  for item in &merged_imports (&program.items)
+  mut it = (&merged_imports (&program.items)).into_iter ()
+  loop
+    Some item = it.next () else break
     mut text = item.render 0 source
     | first =
       first := false
       text := String::from $ text.trim_start_matches '\n'
     out.push_str (&text)
     out.push '\n'
-  for trivium in &program.trailing
+  mut it = (&program.trailing).into_iter ()
+  loop
+    Some trivium = it.next () else break
     out.push_str (&trivia_text trivium 0)
     out.push '\n'
   trimmed_tail out
@@ -46,7 +50,9 @@ export(crate) merged_imports : &[Item] -> Vec<Item>
 merged_imports items =
   mut out : Vec<Item> = Vec::new ()
   mut run : Vec<ImportDecl> = Vec::new ()
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Import decl =
       run.push (decl.clone ())
     | _ =
@@ -63,7 +69,9 @@ import_run run =
   mut groups : Vec<ImportDecl> = Vec::new ()
   mut members : Vec<Vec<String>> = Vec::new ()
   mut kept : Vec<ImportDecl> = Vec::new ()
-  for pair in run.iter ().enumerate ()
+  mut it = run.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     mut decl = pair.1.clone ()
     skip =
       | pair.0 == 0 =
@@ -82,7 +90,9 @@ import_run run =
         members.push split.1
     | (mergeable $ &decl) is None =
       kept.push decl
-  for pair in groups.iter_mut ().zip members
+  mut it = groups.iter_mut ().zip members
+  loop
+    Some pair = it.next () else break
     pair.0.path := braced (&pair.0.path) pair.1
   kept.extend groups
   kept.sort_by_key (\d -> (d.path.clone (), visibility_text $ &d.visibility))

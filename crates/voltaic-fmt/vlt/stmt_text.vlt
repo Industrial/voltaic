@@ -1,7 +1,7 @@
 import crate::expr_text::expr_text
 import crate::item_text::{continues_its_line, guard_arm, inline_body, item_text}
 import crate::pattern_text::pattern_text
-import voltaic_ast::{Binding, Block, CaseArm, Condition, ConditionOperand, Expr, Pattern, Stmt}
+import voltaic_ast::{Binding, Block, CaseArm, Condition, ConditionOperand, Expr, Ident, Pattern, Stmt}
 import voltaic_lexer::{Trivia, TriviaKind}
 
 export stmt_text : &Stmt -> usize -> &str -> String
@@ -16,7 +16,9 @@ export(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
 stmt_parts stmt indent source =
   Expr::Item { item, .. } = &stmt.expr else
     mut lines : Vec<String> = Vec::new ()
-    for trivium in &stmt.leading
+    mut it = (&stmt.leading).into_iter ()
+    loop
+      Some trivium = it.next () else break
       lines.push (trivia_text trivium indent)
     lines.push (format! \-> "#{(indent_text indent)}#{(code_text (&stmt.expr) indent source)}")
     return (lines.join "\n", comment_text $ &stmt.trailing)
@@ -28,7 +30,9 @@ comment_text trailing = trailing.as_ref ().map (\t -> (trivia_text t 0).trim_sta
 export(crate) aligned_text : &[(String, Option<String>)] -> String
 aligned_text lines =
   mut widest = 0
-  for line in lines
+  mut it = lines.into_iter ()
+  loop
+    Some line = it.next () else break
     | line.1.is_some () =
       widest := (last_width $ &line.0).max widest
   parts : Vec<String> = (lines.iter ().map (\line ->
@@ -95,10 +99,14 @@ case_text scrutinee arms indent source =
   pad = indent_text indent
   last = arms.len () - 1
   mut rows : Vec<String> = Vec::new ()
-  for pair in arms.iter ().enumerate ()
+  mut it = arms.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     at = pair.0
     arm = pair.1
-    for trivium in &arm.leading
+    mut it1 = (&arm.leading).into_iter ()
+    loop
+      Some trivium = it1.next () else break
       | trivium.kind != TriviaKind::BlankLines =
         rows.push (trivia_text trivium indent)
     wildcard =
@@ -162,8 +170,43 @@ code_text expr indent source =
   | expr is Expr::Case { scrutinee, arms, .. } =
     rows = case_text scrutinee arms indent source
     (rows.trim_start_matches ' ').to_string ()
-  | expr is Expr::For { binder, source = r#from, body, label, .. } =
-    format! \-> "#{(label_text label)}for #{binder.text} in #{(expr_text r#from 0 indent source)}\n#{(block_text body inner source)}"
+  | expr is Expr::For { binder, source = r#from, body, label, cursor = Some cursor, into_iter, .. } =
+    over =
+      | *into_iter =
+        at = cursor.span
+        stepped = Expr::Dot {
+          recv = r#from.clone (),
+          name = Ident {
+            text = "into_iter".to_string (),
+            span = at,
+          },
+          args = vec! \-> Expr::Unit {
+            span = at,
+          },
+          span = at,
+        }
+        expr_text (&stepped) 0 indent source
+      | _ =
+        expr_text r#from 0 indent source
+    head = format! \-> "mut #{cursor.text} = #{over}\n#{(indent_text indent)}#{(label_text label)}loop\n#{(indent_text inner)}Some #{binder.text} = #{cursor.text}.next () else break"
+    | body.stmts.is_empty () =
+      head
+    | _ =
+      format! \-> "#{head}\n#{(block_text body inner source)}"
+  | expr is Expr::For { binder, source = r#from, body, label, span, .. } =
+    named = Expr::For {
+      binder = binder.clone (),
+      source = r#from.clone (),
+      body = body.clone (),
+      label = label.clone (),
+      cursor = Some $ Ident {
+        text = "it".to_string (),
+        span = *span,
+      },
+      into_iter = true,
+      span = *span,
+    }
+    code_text (&named) indent source
   | expr is Expr::Loop { body, label, .. } =
     format! \-> "#{(label_text label)}loop\n#{(block_text body inner source)}"
   | expr is Expr::Break { label, value, .. } =
@@ -210,7 +253,9 @@ ladder_rows expr indent source rows =
   rows.push (format! \-> "#{pad}| #{(condition_text condition indent source)}#{(guard_arm then_block indent source)}")
   Some other = r#otherwise else return ()
   | chained_row other is Some next =
-    for trivium in &other.stmts[0].leading
+    mut it = (&other.stmts[0].leading).into_iter ()
+    loop
+      Some trivium = it.next () else break
       | trivium.kind != TriviaKind::BlankLines =
         rows.push (trivia_text trivium indent)
     ladder_rows next indent source rows

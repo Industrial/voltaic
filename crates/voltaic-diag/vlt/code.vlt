@@ -251,7 +251,9 @@ test "every code is unique"
 
 test "every code is in its declared range"
   const BANDS : &[(u16, u16, &str)] = &[(40, 99, "doc 03 published"), (100, 199, "parse"), (300, 399, "name resolution"), (400, 499, "type inference"), (500, 599, "resolution ambiguity and visibility"), (600, 699, "modes"), (700, 799, "effect rows"), (800, 899, "refinements"), (900, 999, "the sidecar"), (1000, 9999, "lint")]
-  for code in Code::all ()
+  mut it = (Code::all ()).into_iter ()
+  loop
+    Some code = it.next () else break
     n = code.number ()
     | code.is_lexical () =
       assert! \-> (1..=39).contains (&n) \-> "#{code:?} is #{n}, outside VLT0001-0039"
@@ -260,7 +262,9 @@ test "every code is in its declared range"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
-  for code in Code::all ()
+  mut it = (Code::all ()).into_iter ()
+  loop
+    Some code = it.next () else break
     n = code.number ()
     | !(40..=99).contains (&n) =
       continue
@@ -290,7 +294,9 @@ test "the published spellings are unchanged"
   assert_eq! \-> Lint::Unwrap.allow_comment () \-> "voltaic: allow unwrap"
 
 test "every lint round trips through both spellings"
-  for lint in Lint::all ()
+  mut it = (Lint::all ()).into_iter ()
+  loop
+    Some lint = it.next () else break
     assert_eq! \-> Lint::from_allow_attribute $ &lint.allow_attribute () \-> Some $ *lint
     assert_eq! \-> Lint::from_allow_comment $ &lint.allow_comment () \-> Some $ *lint
 
@@ -302,7 +308,9 @@ test "every name is unique"
   assert_eq! \-> before \-> names.len () \-> "two lints share a pragma name"
 
 test "every name is one lowercase word"
-  for lint in Lint::all ()
+  mut it = (Lint::all ()).into_iter ()
+  loop
+    Some lint = it.next () else break
     name = lint.name ()
     assert! \-> name.chars ().all (\c -> c.is_ascii_lowercase () || c == '_') \-> "#{name} is not a lowercase word"
 

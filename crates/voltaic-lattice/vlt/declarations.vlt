@@ -27,7 +27,9 @@ export data Requirement {
 export Requirement::of_class : &ClassDecl -> Vec<Self>
 Requirement::of_class c =
   mut found = Vec::new ()
-  for member in c.members.iter ()
+  mut it = c.members.iter ()
+  loop
+    Some member = it.next () else break
     | member is ClassMember::Method f =
       stated = c.heads.iter ().rev ().find (\pair -> pair.0 == f.name.text)
       found.push (Requirement {
@@ -81,7 +83,9 @@ is_empty (self Declarations) = self.members.is_empty ()
 
 export alias : &str -> &self -> Option<&Ty>
 alias name (self Declarations) =
-  for held in self.aliases.iter ()
+  mut it = self.aliases.iter ()
+  loop
+    Some held = it.next () else break
     | held.name == name =
       return Some $ &held.ty
   None
@@ -100,7 +104,9 @@ knows name (self Declarations) = self.types.iter ().any (\t -> t == name)
 
 export member : &str -> &str -> &self -> Option<&Ty>
 member owner name (self Declarations) =
-  for held in self.members.iter ()
+  mut it = self.members.iter ()
+  loop
+    Some held = it.next () else break
     | held.owner == owner && held.name == name =
       return Some $ &held.ty
   None
@@ -126,7 +132,9 @@ satisfies owner class_name (self Declarations) = !(self.requires class_name).is_
 export missing : &str -> &str -> &self -> Vec<String>
 missing owner class_name (self Declarations) =
   mut absent = Vec::new ()
-  for requirement in self.requires class_name
+  mut it = (self.requires class_name).into_iter ()
+  loop
+    Some requirement = it.next () else break
     | !requirement.defaulted && (self.member owner (&requirement.name)).is_none () =
       absent.push (requirement.name.clone ())
   absent
@@ -145,15 +153,23 @@ expand_within t known seen =
 export collect : &Program -> Declarations
 collect program =
   mut found = Declarations::empty ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Class c && crate::kind::is_higher_kinded c =
       found.kinded.push (c.name.text.clone ())
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Data d =
       found.types.push (d.name.text.clone ())
-      for constructor in d.constructors.iter ()
+      mut it1 = d.constructors.iter ()
+      loop
+        Some constructor = it1.next () else break
         | &constructor.fields is ConstructorFields::Record fields =
-          for field in fields.iter ()
+          mut it2 = fields.iter ()
+          loop
+            Some field = it2.next () else break
             found.members.push (Member {
               owner = d.name.text.clone (),
               name = field.name.text.clone (),
@@ -162,7 +178,9 @@ collect program =
             })
           ()
         | &constructor.fields is ConstructorFields::Tuple every =
-          for pair in every.iter ().enumerate ()
+          mut it2 = every.iter ().enumerate ()
+          loop
+            Some pair = it2.next () else break
             found.members.push (Member {
               owner = d.name.text.clone (),
               name = (format! \-> "#{pair.0}").to_string (),
@@ -180,7 +198,9 @@ collect program =
     | item is Item::Instance block =
       owner = block.target.head.text.clone ()
       kinded = block.r#class.as_ref ().is_some_and (\named -> found.is_higher_kinded (&named.head.text))
-      for member in block.members.iter ()
+      mut it1 = block.members.iter ()
+      loop
+        Some member = it1.next () else break
         | !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written =
           found.members.push (Member {
             owner = owner.clone (),

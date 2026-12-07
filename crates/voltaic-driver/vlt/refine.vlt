@@ -52,16 +52,24 @@ refine_in program solver cache =
   mut queries = Queries::default ()
   mut open = Vec::new ()
   mut table : BTreeMap<String, Refined> = BTreeMap::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f =
       | declared f (&mut open) is Some refined =
         table.insert (f.name.text.clone ()) refined
       ()
     | item is Item::Instance block =
-      for member in block.members.iter ()
+      mut it1 = block.members.iter ()
+      loop
+        Some member = it1.next () else break
         | member is ClassMember::Method f =
-          for clause in f.clauses.iter ()
-            for refinement in clause.refinements.iter ()
+          mut it2 = f.clauses.iter ()
+          loop
+            Some clause = it2.next () else break
+            mut it3 = clause.refinements.iter ()
+            loop
+              Some refinement = it3.next () else break
               open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
       ()
     | _ =
@@ -69,7 +77,9 @@ refine_in program solver cache =
   | table.is_empty () =
     return (open, queries)
   mut fresh = 0
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     mut copy = item.clone ()
     found = RefCell::new $ Vec::new ()
     rewrite_item (&mut copy) (Pass::Uses $ &found)
@@ -80,7 +90,9 @@ refine_in program solver cache =
       | _ =
         None
     called : Vec<Span> = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
-    for one in uses.iter ()
+    mut it1 = uses.iter ()
+    loop
+      Some one = it1.next () else break
       Some refined = table.get (&one.name) else continue
       | one.args.is_none () && called.contains (&one.span) =
         continue
@@ -147,9 +159,13 @@ declared f open =
   mut goals = Vec::new ()
   mut written = Vec::new ()
   mut arity = 0
-  for clause in f.clauses.iter ()
+  mut it = f.clauses.iter ()
+  loop
+    Some clause = it.next () else break
     arity := clause.patterns.len ()
-    for refinement in clause.refinements.iter ()
+    mut it1 = clause.refinements.iter ()
+    loop
+      Some refinement = it1.next () else break
       | (read_predicate $ &refinement.predicate) is Err refusal =
         open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
       | (read_predicate $ &refinement.predicate) is Ok predicate =
@@ -196,10 +212,14 @@ reroot mention to =
 placed : &Clause -> &Predicate -> Option<Predicate>
 placed clause predicate =
   mut map = BTreeMap::new ()
-  for mention in predicate.mentions ()
+  mut it = predicate.mentions ().into_iter ()
+  loop
+    Some mention = it.next () else break
     root = root_of $ &mention
     mut found = None
-    for pair in clause.patterns.iter ().enumerate ()
+    mut it1 = clause.patterns.iter ().enumerate ()
+    loop
+      Some pair = it1.next () else break
       | pair.1 is Pattern::Binding name && name.text == root =
         found := Some pair.0
     index = found?
@@ -218,7 +238,9 @@ substituted predicate map =
 rewritten : &Term -> &BTreeMap<String, Term> -> Term
 rewritten term map =
   mut out = Term::literal term.constant
-  for pair in term.weights.iter ()
+  mut it = term.weights.iter ()
+  loop
+    Some pair = it.next () else break
     replacement = (map.get pair.0).cloned ().unwrap_or_else (\-> Term::variable pair.0)
     out := out.plus (&replacement.scaled (*pair.1))
   out
@@ -268,10 +290,14 @@ checked one refined owner solver fresh cache queries =
   mut held = Vec::new ()
   | owner is Some f =
     held := hypotheses f one.at
-  for pair in refined.goals.iter ().enumerate ()
+  mut it = refined.goals.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     goal = pair.1
     mut map = BTreeMap::new ()
-    for mention in goal.mentions ()
+    mut it1 = goal.mentions ().into_iter ()
+    loop
+      Some mention = it1.next () else break
       index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse () : Result<usize, std::num::ParseIntError>
       Ok at = index else continue
       Some arg = args.get at else continue

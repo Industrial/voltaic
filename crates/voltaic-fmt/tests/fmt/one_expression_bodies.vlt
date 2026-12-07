@@ -20,7 +20,9 @@ noted n =
 sum_to : u32 -> u32
 sum_to n =
   mut total = 0
-  for i in 0..=n
+  mut it = (0..=n).into_iter ()
+  loop
+    Some i = it.next () else break
     total += i
   total
 

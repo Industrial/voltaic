@@ -94,14 +94,18 @@ collect_holes out (self Ty) =
     | !out.contains v =
       out.push (*v)
   | self is Ty::Con { args, .. } =
-    for a in args.iter ()
+    mut it = args.iter ()
+    loop
+      Some a = it.next () else break
       a.collect_holes out
   | self is Ty::Nil =
     ()
   | self is Ty::Apply { head, args, .. } =
     | !out.contains head =
       out.push (*head)
-    for a in args.iter ()
+    mut it = args.iter ()
+    loop
+      Some a = it.next () else break
       a.collect_holes out
   ()
 
@@ -113,7 +117,9 @@ congruent left right =
   | left is Ty::Con { name = left_name, args = left_args, .. } && right is Ty::Con { name = right_name, args = right_args, .. } =
     | !same_name left_name right_name || left_args.len () != right_args.len () =
       return false
-    for pair in right_args.iter ().zip (left_args.iter ())
+    mut it = right_args.iter ().zip (left_args.iter ())
+    loop
+      Some pair = it.next () else break
       | !congruent pair.0 pair.1 =
         return false
     return true

@@ -86,7 +86,9 @@ class_text decl indent source =
 export(crate) clause_text : &Clause -> &str -> usize -> &str -> String
 clause_text clause name indent source =
   mut head = name.to_string ()
-  for pair in clause.patterns.iter ().enumerate ()
+  mut it = clause.patterns.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     head.push ' '
     | clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined =
       head.push_str (&format! \-> "(#{refined.name.text} where #{(expr_text (&refined.predicate) 0 indent source)})")
@@ -196,7 +198,9 @@ constructor_head constructor indent source =
     constructor.name.text.clone ()
   | &constructor.fields is ConstructorFields::Tuple types =
     mut out = constructor.name.text.clone ()
-    for pair in types.iter ().enumerate ()
+    mut it = types.iter ().enumerate ()
+    loop
+      Some pair = it.next () else break
       out.push ' '
       vis = (constructor.field_visibility.get pair.0).map_or (String::new ()) visibility_text
       ty = written pair.1 source
@@ -210,8 +214,12 @@ constructor_head constructor indent source =
       return format! \-> "#{constructor.name.text} {}"
     pad = indent_text $ indent + 1
     mut lines : Vec<String> = Vec::new ()
-    for field in fields
-      for trivium in &field.leading
+    mut it = fields.into_iter ()
+    loop
+      Some field = it.next () else break
+      mut it1 = (&field.leading).into_iter ()
+      loop
+        Some trivium = it1.next () else break
         lines.push (trivia_text trivium (indent + 1))
       vis = visibility_text $ &field.visibility
       lines.push (format! \-> "#{pad}#{vis}#{field.name.text} #{(written (&field.ty) source)},")
@@ -261,7 +269,9 @@ data_text decl indent source =
           | _ =
             '|'
         mut head = String::new ()
-        for trivium in &constructor.leading
+        mut it = (&constructor.leading).into_iter ()
+        loop
+          Some trivium = it.next () else break
           head.push_str (&trivia_text trivium (indent + 1))
           head.push '\n'
         format! \-> "#{head}#{pad}#{lead} #{(constructor_text constructor (indent + 1) source)}")).collect ()
@@ -290,7 +300,9 @@ errors_text decl indent =
       | _ =
         variant.name.text.clone ()
     | !variant.from =
-      for ty in &variant.fields
+      mut it = (&variant.fields).into_iter ()
+      loop
+        Some ty = it.next () else break
         head.push ' '
         head.push_str (&ty.text)
     head)).collect ()
@@ -311,8 +323,12 @@ fn_text decl indent source =
     lines.push (owned_signature decl signature)
     vis := String::new ()
   named = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
-  for clause in &decl.clauses
-    for trivium in &clause.leading
+  mut it = (&decl.clauses).into_iter ()
+  loop
+    Some clause = it.next () else break
+    mut it1 = (&clause.leading).into_iter ()
+    loop
+      Some trivium = it1.next () else break
       lines.push (trivia_text trivium 0)
     lines.push (format! \-> "#{vis}#{(clause_text clause (&named) indent source)}")
     vis := String::new ()
@@ -367,7 +383,9 @@ instance_text decl indent source =
 export(crate) target_text : &TypeApp -> String
 target_text target =
   mut out = target.head.text.clone ()
-  for arg in &target.args
+  mut it = (&target.args).into_iter ()
+  loop
+    Some arg = it.next () else break
     out.push ' '
     out.push_str (&arg.text)
   out
@@ -375,7 +393,9 @@ target_text target =
 export(crate) leading_text : &Item -> usize -> String
 leading_text item indent =
   mut out = String::new ()
-  for trivium in voltaic_ast::leading item
+  mut it = (voltaic_ast::leading item).into_iter ()
+  loop
+    Some trivium = it.next () else break
     out.push_str (&trivia_text trivium indent)
     out.push '\n'
   out
@@ -385,7 +405,9 @@ member_text member indent source =
   pad = indent_text indent
   | member is ClassMember::AssocType { name, generics, value, leading } =
     mut out = String::new ()
-    for trivium in leading
+    mut it = leading.into_iter ()
+    loop
+      Some trivium = it.next () else break
       out.push_str (&trivia_text trivium indent)
       out.push '\n'
     params = generics.as_ref ().map_or "" String::as_str
@@ -397,7 +419,9 @@ member_text member indent source =
     format! \-> "#{out}#{pad}type #{name.text}#{params}#{defined}"
   | member is ClassMember::AssocConst { name, ty, value, visibility, leading } =
     mut out = String::new ()
-    for trivium in leading
+    mut it = leading.into_iter ()
+    loop
+      Some trivium = it.next () else break
       out.push_str (&trivia_text trivium indent)
       out.push '\n'
     assigned =
@@ -408,7 +432,9 @@ member_text member indent source =
     format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{ty.text}#{assigned}"
   | member is ClassMember::Method decl =
     mut out = String::new ()
-    for trivium in &decl.leading
+    mut it = (&decl.leading).into_iter ()
+    loop
+      Some trivium = it.next () else break
       out.push_str (&trivia_text trivium indent)
       out.push '\n'
     format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
@@ -443,7 +469,9 @@ signature_spacing line =
   mut spaced = false
   mut named = false
   mut end = 0
-  for token in &tokens
+  mut it = (&tokens).into_iter ()
+  loop
+    Some token = it.next () else break
     | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
       continue
     | _ =

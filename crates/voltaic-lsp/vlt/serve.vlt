@@ -16,7 +16,9 @@ import voltaic_lexer::TokenKind
 export serve : &Connection -> Result<(), String>
 serve connection =
   mut documents = Documents::new ()
-  for message in &connection.receiver
+  mut it = (&connection.receiver).into_iter ()
+  loop
+    Some message = it.next () else break
     | message is Message::Request request =
       stopping = ((connection.handle_shutdown (&request)).map_err (\e -> e.to_string ()))?
       | stopping =
@@ -151,7 +153,9 @@ definition source uri at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
   wanted = (word_at source offset)?
-  for item in &program.items
+  mut it = (&program.items).into_iter ()
+  loop
+    Some item = it.next () else break
     | declared item is Some pair && pair.1 == wanted =
       at_item = item.span ()
       return Some $ GotoDefinitionResponse::Scalar (Location {
@@ -165,7 +169,9 @@ word_at source offset =
   chars : Vec<(usize, char)> = source.char_indices ().collect ()
   is_word : fn(char) -> bool = \ch -> ch.is_ascii_alphanumeric () || ch == '_'
   mut index = chars.len ()
-  for pair in chars.iter ().enumerate ()
+  mut it = chars.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     entry = pair.1
     | entry.0 >= offset =
       index := pair.0
@@ -218,17 +224,23 @@ diagnostics uri source =
     | voltaic_parser::parse_source source is Ok program =
       Some program
     | voltaic_parser::parse_source source is Err failure =
-      for diagnostic in voltaic_driver::diagnose (&path) source (&failure)
+      mut it = (voltaic_driver::diagnose (&path) source (&failure)).into_iter ()
+      loop
+        Some diagnostic = it.next () else break
         found.push (convert (&diagnostic) source)
       None
-  for diagnostic in voltaic_driver::lint (&path) source (parsed.as_ref ())
+  mut it = (voltaic_driver::lint (&path) source (parsed.as_ref ())).into_iter ()
+  loop
+    Some diagnostic = it.next () else break
     found.push (convert (&diagnostic) source)
   found
 
 export(crate) convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic
 convert diagnostic source =
   mut message = diagnostic.message.clone ()
-  for note in diagnostic.notes.iter ()
+  mut it = diagnostic.notes.iter ()
+  loop
+    Some note = it.next () else break
     message.push_str (&format! \-> "\n#{note}")
   | &diagnostic.help is Some help =
     message.push_str (&format! \-> "\nhelp: #{help}")
@@ -281,7 +293,9 @@ folding source =
   mut found = Vec::new ()
   mut open : Vec<u32> = Vec::new ()
   mut last = 0 : u32
-  for tok in &toks
+  mut it = (&toks).into_iter ()
+  loop
+    Some tok = it.next () else break
     line = (position_of source tok.span.0).line
     | &tok.kind is TokenKind::Indent =
       open.push last
@@ -344,7 +358,9 @@ hover source at =
 export(crate) innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))>
 innermost items offset =
   mut best : Option<(&'static str, String, (usize, usize))> = None
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     span = item.span ()
     | offset < span.0 || offset > span.1 =
       continue
@@ -360,13 +376,17 @@ export(crate) offset_of : &str -> Position -> usize
 offset_of source at =
   wanted_line = at.line : u32
   mut offset = 0 : usize
-  for pair in (source.split_inclusive '\n').enumerate ()
+  mut it = (source.split_inclusive '\n').enumerate ()
+  loop
+    Some pair = it.next () else break
     line : u32 = (u32::try_from pair.0).ok ().unwrap_or u32::MAX
     text = pair.1
     | line == wanted_line =
       mut units = 0 : u32
       mut within = 0 : usize
-      for ch in text.chars ()
+      mut it1 = text.chars ()
+      loop
+        Some ch = it1.next () else break
         | units >= at.character =
           break
 
@@ -438,7 +458,9 @@ semantic_tokens source =
   mut collected : Vec<SemanticToken> = Vec::new ()
   mut last_line : u32 = 0
   mut last_start : u32 = 0
-  for token in &tokens
+  mut it = (&tokens).into_iter ()
+  loop
+    Some token = it.next () else break
     kind =
       | (token_index $ &token.kind) is Some index =
         index

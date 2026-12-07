@@ -83,10 +83,14 @@ test "join is the greater of the two"
 
 test "join is commutative, idempotent and has shared as its identity"
   every = [Mode::Shared, Mode::Unique, Mode::Owned]
-  for a in every
+  mut it = every.into_iter ()
+  loop
+    Some a = it.next () else break
     assert_eq! \-> a.join a \-> a
     assert_eq! \-> a.join Mode::Shared \-> a
-    for b in every
+    mut it1 = every.into_iter ()
+    loop
+      Some b = it1.next () else break
       assert_eq! \-> a.join b \-> b.join a
 
 test "a mode permits everything at or below it"

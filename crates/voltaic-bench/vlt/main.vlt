@@ -14,7 +14,9 @@ main =
   mut total_bytes : usize = 0
   mut total_time = Duration::ZERO
 
-  for entry in &corpus
+  mut it = (&corpus).into_iter ()
+  loop
+    Some entry = it.next () else break
     name = &entry.0
     r#text = &entry.1
     measured = throughput r#text RUNS
@@ -41,7 +43,9 @@ sources dir =
   entries = ((std::fs::read_dir dir).map_err (\e -> format! \-> "#{shown}: #{e}"))?
   mut paths : Vec<PathBuf> = (((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> path.extension ().is_some_and (\x -> x == "vlt"))).collect ()
   paths.sort ()
-  for path in paths
+  mut it = paths.into_iter ()
+  loop
+    Some path = it.next () else break
     r#text = ((std::fs::read_to_string $ &path).map_err (\e -> e.to_string ()))?
     name = path.file_name ().unwrap_or_default ().to_string_lossy ().into_owned ()
     | name == "lexical.vlt" =
@@ -90,7 +94,9 @@ render rows total_bytes total_time machine_text refined =
   out.push_str (&format! \-> "## Throughput\n\n#{count} files, #{total_bytes} bytes, #{ms:.3} ms total — **#{rate:.1} MB/s**.\n\n")
 
   out.push_str "| File | Bytes | Mean |\n|---|---:|---:|\n"
-  for row in rows
+  mut it = rows.into_iter ()
+  loop
+    Some row = it.next () else break
     name = &row.0
     bytes = row.1
     us = row.2.as_secs_f64 () * 1000000.0

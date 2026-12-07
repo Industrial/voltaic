@@ -14,7 +14,9 @@ export(crate) data Variant {
 export(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>)
 instantiate (self Variant) store =
   mut variables = Vec::new ()
-  for name in self.generics.iter ()
+  mut it = self.generics.iter ()
+  loop
+    Some name = it.next () else break
     variables.push (name.clone (), store.fresh_hole ())
   shape = Ty::applied (&self.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
   (shape, variables)
@@ -22,9 +24,13 @@ instantiate (self Variant) store =
 export(crate) variants_of : &Program -> Vec<Variant>
 variants_of program =
   mut found = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Data d =
-      for c in d.constructors.iter ()
+      mut it1 = d.constructors.iter ()
+      loop
+        Some c = it1.next () else break
         | &c.fields is ConstructorFields::Tuple every =
           found.push (Variant {
             name = c.name.text.clone (),
@@ -43,7 +49,9 @@ variants_of program =
             labels = Some $ (every.iter ().map (\f -> f.name.text.clone ())).collect (),
           })
   prelude = [("Some", "Option", "T"), ("Ok", "Result", "T"), ("Err", "Result", "E")]
-  for held in prelude
+  mut it = prelude.into_iter ()
+  loop
+    Some held = it.next () else break
     | !declares_constructor program held.0 =
       generics =
         | held.1 == "Option" =

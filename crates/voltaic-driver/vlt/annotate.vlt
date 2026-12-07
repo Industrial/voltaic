@@ -41,14 +41,20 @@ analyse_with program from refining =
   unmet = settle program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
-  for m in published.members.iter ()
+  mut it = published.members.iter ()
+  loop
+    Some m = it.next () else break
     found.known.members.push (m.clone ())
-  for t in published.types.iter ()
+  mut it = published.types.iter ()
+  loop
+    Some t = it.next () else break
     found.known.types.push (t.clone ())
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   methods = method_spans (&found.store) (&outcome) (&found.known)
   mut filled = Vec::new ()
-  for definition in found.definitions.iter ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
     | definition.written.is_none () =
       filled.push (Filled {
         name = definition.name.clone (),
@@ -75,8 +81,12 @@ analyse_with program from refining =
       instances,
     }
 
-  for item in program.items.iter_mut ()
-    for f in methods_of item
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    mut it1 = (methods_of item).into_iter ()
+    loop
+      Some f = it1.next () else break
       | f.sig.ret.is_none () =
         | written_for (&f.name.text) f.span (filled.as_slice ()) is Some whole =
           inferred_modes = modes_for (&f.name.text) f.span (filled.as_slice ())
@@ -105,7 +115,9 @@ analyse_with program from refining =
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved>
 pinned_below program definitions =
   mut found = Vec::new ()
-  for conflict in voltaic_lattice::mode_conflicts program definitions
+  mut it = (voltaic_lattice::mode_conflicts program definitions).into_iter ()
+  loop
+    Some conflict = it.next () else break
     written = conflict.written.emits ().trim ()
     demanded = conflict.demanded.emits ().trim ()
     note = format! \-> "`#{conflict.binder}` is pinned #{conflict.written} here"
@@ -138,7 +150,9 @@ settle program from =
     return retired
   declared = voltaic_lattice::collect program
   mut unmet = retired
-  for block in attached.iter ()
+  mut it = attached.iter ()
+  loop
+    Some block = it.next () else break
     Some class_name = &block.class_name else continue
     | block.blanket =
       continue
@@ -157,7 +171,9 @@ settle program from =
 
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> &mut Vec<(String, String)> -> ()
 settle_items items known kinded =
-  for item in items.iter_mut ()
+  mut it = items.iter_mut ()
+  loop
+    Some item = it.next () else break
     | item is Item::Class c =
       known.extend (Requirement::of_class c)
       | voltaic_lattice::is_higher_kinded c =
@@ -167,7 +183,9 @@ settle_items items known kinded =
       Some named = &block.r#class else continue
       variable = (kinded.iter ().rev ().find (\k -> k.0 == named.head.text)).map (\k -> k.1.clone ())
       lowering = (variable.as_ref ().and_then (\_ -> (crate::lowering::read block (&named.head.text)).ok ())).map (\o -> o.lowering)
-      for member in block.members.iter_mut ()
+      mut it1 = block.members.iter_mut ()
+      loop
+        Some member = it1.next () else break
         | member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head =
           signed = voltaic_parser::sign_member head (&block.target) f
           | signed && &variable is Some held =
@@ -183,7 +201,9 @@ settle_items items known kinded =
 
 latest_head : &'a [Requirement] -> &str -> &str -> Option<&'a voltaic_ast::SignatureHead>
 latest_head known class_name member =
-  for held in known.iter ().rev ()
+  mut it = known.iter ().rev ()
+  loop
+    Some held = it.next () else break
     | held.class_name == class_name && held.name == member && &held.head is Some head =
       return Some head
   None
@@ -191,7 +211,9 @@ latest_head known class_name member =
 method_spans : &Store -> &Outcome -> &Declarations -> Vec<Span>
 method_spans store outcome known =
   mut found = Vec::new ()
-  for c in store.all ()
+  mut it = store.all ().into_iter ()
+  loop
+    Some c = it.next () else break
     at = c.provenance.span
     | &c.obligation is Obligation::Member { name, .. } && voltaic_lattice::receiver_owner store outcome at is Some owner && known.is_method (&owner) name =
       found.push at
@@ -203,7 +225,9 @@ methods_of item =
   | item is Item::Fn f =
     found.push f
   | item is Item::Instance block =
-    for member in block.members.iter_mut ()
+    mut it = block.members.iter_mut ()
+    loop
+      Some member = it.next () else break
       | member is ClassMember::Method f =
         found.push f
   | _ =
@@ -212,21 +236,27 @@ methods_of item =
 
 written_for : &str -> voltaic_ast::Span -> &[Filled] -> Option<Ty>
 written_for name span filled =
-  for row in filled.iter ()
+  mut it = filled.iter ()
+  loop
+    Some row = it.next () else break
     | row.name == name && row.span == span =
       return Some $ row.ty.clone ()
   None
 
 modes_for : &str -> voltaic_ast::Span -> &[Filled] -> Vec<(String, Mode)>
 modes_for name span filled =
-  for row in filled.iter ()
+  mut it = filled.iter ()
+  loop
+    Some row = it.next () else break
     | row.name == name && row.span == span =
       return row.modes.clone ()
   Vec::new ()
 
 receiver_mode : &[(String, Mode)] -> Mode
 receiver_mode modes =
-  for row in modes.iter ()
+  mut it = modes.iter ()
+  loop
+    Some row = it.next () else break
     | row.0 == "self" =
       return row.1
   Mode::Owned
@@ -235,7 +265,9 @@ fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool
 fill f whole modes =
   parts = spine_of whole (f.sig.params.len ())
   | parts is Some rows =
-    for pair in f.sig.params.iter_mut ().zip (rows.0.iter ())
+    mut it = f.sig.params.iter_mut ().zip (rows.0.iter ())
+    loop
+      Some pair = it.next () else break
       | Mode::of_receiver (&pair.0.name.text) is Some _written =
         prefix = (receiver_mode modes).emits ()
         pair.0.name.text := format! \-> "#{prefix}self"
@@ -259,7 +291,9 @@ name_lifetimes f modes =
     return ()
   mut borrowed = Vec::new ()
   mut positions = 0
-  for pair in f.sig.params.iter ().enumerate ()
+  mut it = f.sig.params.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     | Mode::of_receiver (&pair.1.name.text) is Some receiver && receiver != Mode::Owned =
       return ()
 
@@ -273,7 +307,9 @@ name_lifetimes f modes =
   mut reaching : Vec<usize> = (borrowed.iter ().copied ().filter (\at -> escapes (&f.sig.params[*at].name.text) modes)).collect ()
   | reaching.is_empty () =
     reaching := borrowed
-  for at in reaching
+  mut it = reaching.into_iter ()
+  loop
+    Some at = it.next () else break
     | &mut f.sig.params[at].ty is Some written =
       written.text := lifetime_named $ &written.text
   | &mut f.sig.ret is Some written =
@@ -287,7 +323,9 @@ escapes binder modes = modes.iter ().any (\row -> row.0 == binder && row.1 == Mo
 lifetime_named : &str -> String
 lifetime_named text =
   mut out = String::new ()
-  for c in text.chars ()
+  mut it = text.chars ()
+  loop
+    Some c = it.next () else break
     out.push c
     | c == '&' =
       out.push_str "'__vlt_a "
@@ -321,7 +359,9 @@ export refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic>
 refusals path source open =
   shown = path.display ().to_string ()
   mut diagnostics = Vec::new ()
-  for one in open.iter ()
+  mut it = open.iter ()
+  loop
+    Some one = it.next () else break
     diagnostics.push (Diagnostic {
       code = DiagnosticCode::from one.code,
       severity = Severity::Error,
@@ -393,7 +433,9 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert! \-> found.known.is_method "Cursor" "depth"
   assert! \-> found.known.is_field "Cursor" "pos"
   mut named : Vec<String> = Vec::new ()
-  for c in found.store.all ()
+  mut it = found.store.all ().into_iter ()
+  loop
+    Some c = it.next () else break
     | &c.obligation is Obligation::Member { name, .. } && voltaic_lattice::receiver_owner (&found.store) (&outcome) c.provenance.span is Some owner =
       named.push (format! \-> "#{owner}.#{name}")
   assert! \-> named.contains (&"Cursor.depth".to_string ())
@@ -471,7 +513,9 @@ test "annotating twice is the same as annotating once"
 export(crate) retired_headers : &Program -> &[Requirement] -> Vec<Unresolved>
 retired_headers program known =
   mut found = Vec::new ()
-  for pair in crate::unheader::headers program known
+  mut it = (crate::unheader::headers program known).into_iter ()
+  loop
+    Some pair = it.next () else break
     | pair.1 == crate::unheader::Header::Goes =
       found.push (Unresolved {
         name = RETIRED_HEADER.to_string (),

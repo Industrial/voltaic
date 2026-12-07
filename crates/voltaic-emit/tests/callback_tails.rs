@@ -51,7 +51,7 @@ fn a_return_nested_in_a_tails_block_is_rejected() {
   for body in [
     "  | bad conn =\n    return ()\n",
     "  loop\n    | !(bad conn) =\n      break\n    return ()\n",
-    "  for c in items\n    return ()\n",
+    "  mut it = items.into_iter ()\n  loop\n    Some c = it.next () else break\n    return ()\n",
     "  loop\n    return ()\n",
     "  | bad conn =\n    println! \\-> \"#{1}\"\n  | _ =\n    return ()\n",
     "  Some v = conn else\n    return ()\n",

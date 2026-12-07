@@ -201,13 +201,17 @@ BindingTable::from_items items =
   mut table = BindingTable::default ()
   mut ambiguous = Vec::new ()
   table.gather items (&[]) (&mut ambiguous)
-  for name in ambiguous
+  mut it = ambiguous.into_iter ()
+  loop
+    Some name = it.next () else break
     table.kinds.remove (&name)
   table
 
 gather : &[Item] -> &[String] -> &mut Vec<String> -> &mut self -> ()
 gather items prefix ambiguous (self BindingTable) =
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn decl =
       Some kind = classify decl else continue
       bare = decl.name.text.clone ()
@@ -328,7 +332,9 @@ where_order entries =
   mut visiting : Vec<bool> = Vec::new ()
   visiting.resize n false
   mut sorted = Vec::with_capacity $ bindings.len ()
-  for i in &bindings
+  mut it = (&bindings).into_iter ()
+  loop
+    Some i = it.next () else break
     visit (*i) (&graph) (&mut done) (&mut visiting) (&mut sorted)
   mut queued = sorted.into_iter ()
   ((0..n).map (\i ->
@@ -342,7 +348,9 @@ visit at graph done visiting sorted =
   | done[at] || visiting[at] =
     return ()
   visiting[at] := true
-  for dep in &graph[at]
+  mut it = (&graph[at]).into_iter ()
+  loop
+    Some dep = it.next () else break
     visit (*dep) graph done visiting sorted
   visiting[at] := false
   done[at] := true

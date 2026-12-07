@@ -35,7 +35,9 @@ instantiate scheme store = (instantiate_with scheme store).0
 export instantiate_with : &Scheme -> &mut Store -> (Ty, Substitution)
 instantiate_with scheme store =
   mut fresh = Substitution::new ()
-  for v in scheme.quantified.iter ()
+  mut it = scheme.quantified.iter ()
+  loop
+    Some v = it.next () else break
     replacement = store.fresh_hole ()
     | replacement != Ty::hole (*v) =
       fresh.bind (*v) replacement

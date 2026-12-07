@@ -56,8 +56,12 @@ Constraint::new obligation provenance = Constraint {
 export holes : &self -> Vec<Variable>
 holes (self Constraint) =
   mut found = Vec::new ()
-  for t in self.types ()
-    for v in t.holes ()
+  mut it = self.types ().into_iter ()
+  loop
+    Some t = it.next () else break
+    mut it1 = t.holes ().into_iter ()
+    loop
+      Some v = it1.next () else break
       | !found.contains (&v) =
         found.push v
   found
@@ -70,7 +74,9 @@ types (self Constraint) =
     vec! \-> recv \-> result
   | &self.obligation is Obligation::Callable { callee, args, result, .. } =
     mut all = vec! \-> callee
-    for a in args.iter ()
+    mut it = args.iter ()
+    loop
+      Some a = it.next () else break
       all.push a
     all.push result
     all

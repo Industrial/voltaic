@@ -149,7 +149,9 @@ char_offset source line col =
   | line == 0 || col == 0 =
     return None
   mut offset = 0
-  for pair in source.lines ().enumerate ()
+  mut it = source.lines ().enumerate ()
+  loop
+    Some pair = it.next () else break
     n = pair.0
     text = pair.1
     | n + 1 == line =

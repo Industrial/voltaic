@@ -5,7 +5,7 @@ import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
 import crate::parser::Parser
 import crate::pattern::pattern_alt
 import crate::token::{reserved_word, scan_run}
-import voltaic_ast::{Block, Condition, ConditionOperand, DoForm, Expr, Program, Qualifier, Stmt}
+import voltaic_ast::{Block, Condition, ConditionOperand, DoForm, Expr, Ident, Pattern, Program, Qualifier, Stmt}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
 
@@ -15,6 +15,20 @@ names_the_retired_until p =
     true
   | _ =
     false
+
+names_the_retired_for : &Parser -> bool
+names_the_retired_for p =
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "for" =
+      true
+    | _ =
+      false
+  named =
+    | p.peek_at 1 is Some tok && &tok.kind is TokenKind::Ident _ =
+      true
+    | _ =
+      false
+  opens && named && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
 
 names_the_retired_while : &Parser -> bool
 names_the_retired_while p =
@@ -217,7 +231,9 @@ retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is 
 export(crate) check_callback_tails : &Program -> Vec<ParseError>
 check_callback_tails program =
   mut found = Vec::new ()
-  for item in &program.items
+  mut it = (&program.items).into_iter ()
+  loop
+    Some item = it.next () else break
     walk_item_for_tails item (&mut found)
   found
 
@@ -270,19 +286,8 @@ control_flow p =
   | names_the_retired_while p =
     return Err $ ParseError::with_help Code::RetiredSpelling ("`while` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" (p.peek_span ())
 
-  | p.check (&TokenKind::Kw Keyword::For) =
-    p.advance ()
-    binder = (p.ident "expected a name after `for`")?
-    (p.expect (&TokenKind::Kw Keyword::In) "expected `in` after the binder — doc 30 §3.2 writes a `for` with Rust's own word")?
-    source = Box::new (parse_expr p 0)?
-    body = (p.statement_block "expected an indented loop body")?
-    return Ok $ Some (Expr::For {
-      binder,
-      source,
-      body,
-      label,
-      span = (start, p.prev_span ().1),
-    })
+  | names_the_retired_for p =
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`for` is no longer a loop keyword".to_string ()) "write a `loop` over a cursor: `for x in e` is `mut it = e.into_iter ()`, then `loop` whose first statement is `Some x = it.next () else break`, with the body indented under it as before. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `for`, and one construct is one spelling" (p.peek_span ())
 
   | p.check (&TokenKind::Kw Keyword::Loop) =
     p.advance ()
@@ -297,7 +302,7 @@ control_flow p =
     return (block_expr p label start).map Some
 
   | label is Some named =
-    message = format! \-> "expected `while`, `until`, `for`, `loop` or an indented block after the label `'#{named}`"
+    message = format! \-> "expected `loop` or an indented block after the label `'#{named}`"
     return Err $ ParseError::r#with Code::ExpectedToken message (p.peek_span ())
 
   | p.check (&TokenKind::Kw Keyword::Break) =
@@ -406,7 +411,7 @@ qualifiers p =
         true
       | _ =
         false
-    is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::In)
+    is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
     | is_draw =
       name = (p.ident "expected a name before `in`")?
       p.advance ()
@@ -551,3 +556,115 @@ stmt p =
     leading,
     trailing,
   })
+
+export(crate) fold_cursor_loops : Vec<Stmt> -> &Parser -> Vec<Stmt>
+fold_cursor_loops stmts p =
+  mut out = Vec::new ()
+  mut i = 0
+  loop
+    | i >= stmts.len () =
+      break
+    | i + 1 < stmts.len () && cursor_loop (&stmts[i]) (&stmts[i + 1]) (stmts.split_at (i + 2)).1 p is Some folded =
+      out.push folded
+      i += 2
+    | _ =
+      out.push (stmts[i].clone ())
+      i += 1
+  out
+
+cursor_loop : &Stmt -> &Stmt -> &[Stmt] -> &Parser -> Option<Stmt>
+cursor_loop first second after p =
+  Expr::Binding held = &first.expr else return None
+  Pattern::Binding cursor = &held.pattern else return None
+  | !held.is_mut || held.ty.is_some () || held.r#otherwise.is_some () || first.trailing.is_some () || !second.leading.is_empty () =
+    return None
+  Expr::Loop { body, label, span } = &second.expr else return None
+  split = body.stmts.split_first ()?
+  head = split.0
+  Expr::Binding step = &head.expr else return None
+  | step.is_mut || step.ty.is_some () || head.trailing.is_some () || !step.r#otherwise.as_ref ().is_some_and lone_break || !steps (&step.value) (&cursor.text) =
+    return None
+  binder = (next_binder $ &step.pattern)?
+  | p.mentions_within (&cursor.text) second.span != 1 || !unused_after after (&cursor.text) p =
+    return None
+  mut rest = split.1.to_vec ()
+  | !head.leading.is_empty () && !rest.is_empty () =
+    mut moved = head.leading.clone ()
+    moved.append (&mut rest[0].leading)
+    rest[0].leading := moved
+  source = unwrap_into_iter $ &held.value
+  whole = (first.span.0, span.1)
+  Some $ Stmt {
+    expr = Expr::For {
+      binder,
+      source = Box::new source.0,
+      body = Block {
+        stmts = rest,
+        span = body.span,
+      },
+      label = label.clone (),
+      cursor = Some $ cursor.clone (),
+      into_iter = source.1,
+      span = whole,
+    },
+    span = whole,
+    leading = first.leading.clone (),
+    trailing = second.trailing.clone (),
+  }
+
+lone_break : &Block -> bool
+lone_break block =
+  | block.stmts.as_slice () is [only] && only.leading.is_empty () && only.trailing.is_none () =
+    | &only.expr is Expr::Break { label = None, value = None, .. } =
+      true
+    | _ =
+      false
+  | _ =
+    false
+
+steps : &Expr -> &str -> bool
+steps value cursor =
+  | value is Expr::Dot { recv, name, args, .. } && name.text == "next" && unit_arguments args =
+    | recv.as_ref () is Expr::Ident named =
+      named.text == cursor
+    | _ =
+      false
+  | _ =
+    false
+
+unit_arguments : &[Expr] -> bool
+unit_arguments args =
+  | args.is_empty () =
+    true
+  | args is [Expr::Unit { .. }] =
+    true
+  | _ =
+    false
+
+next_binder : &Pattern -> Option<Ident>
+next_binder pattern =
+  Pattern::Apply { path, args, .. } = pattern else return None
+  | path == "Some" && args.as_slice () is [Pattern::Binding named] =
+    Some $ named.clone ()
+  | path == "Some" && args.as_slice () is [Pattern::Wildcard at] =
+    Some $ Ident {
+      text = "_".to_string (),
+      span = *at,
+    }
+  | _ =
+    None
+
+unused_after : &[Stmt] -> &str -> &Parser -> bool
+unused_after after cursor p =
+  Some last = after.last () else return true
+  p.rebound_first cursor (after[0].span.0, last.span.1)
+
+unwrap_into_iter : &Expr -> (Expr, bool)
+unwrap_into_iter value =
+  | value is Expr::Dot { recv, name, args, .. } && name.text == "into_iter" && unit_arguments args =
+    | recv.as_ref () is Expr::Paren { inner, .. } =
+      (inner.as_ref ().clone (), true)
+    | _ =
+      (recv.as_ref ().clone (), true)
+  | _ =
+    (value.clone (), false)

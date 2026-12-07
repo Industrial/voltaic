@@ -62,7 +62,9 @@ argument_index (self Reason) =
 
 test "every reason has a label"
   reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue]
-  for r in reasons
+  mut it = reasons.into_iter ()
+  loop
+    Some r = it.next () else break
     assert! \-> !r.label ().is_empty () \-> "#{r:?} has no label"
 
 test "a call argument's phrasing names which argument, counting from one"
@@ -70,7 +72,9 @@ test "a call argument's phrasing names which argument, counting from one"
   assert_eq! \-> (CallArgument 2).phrasing () \-> "passed as argument 3 here"
 
 test "every other reason's phrasing is its label"
-  for r in [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue]
+  mut it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue].into_iter ()
+  loop
+    Some r = it.next () else break
     assert_eq! \-> r.phrasing () \-> r.label () \-> "#{r:?}"
 
 test "only a call argument carries an index"

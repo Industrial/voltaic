@@ -97,12 +97,12 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by Industrial/voltaic#32 (plan 99 wave 2: rows on one scrutinee fold into a `match`, and `case`/`of` are deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a ladder at statement position, and `if` is deleted, a chain through an intermediate blob); before that by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#32 (plan 99 wave 2: a loop over a cursor folds into a `for`, and `for` is deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: rows on one scrutinee fold into a `match`, and `case`/`of` are deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a ladder at statement position, and `if` is deleted, a chain through an intermediate blob); before that by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
-| previous blob | `0d94b0c96c640f131d2422b82a37721c1972d9d7932b45f9e76e3b4f360f75ae` |
-| size | 1822660 bytes |
-| blake3 | `ff9fd37bc634ce47dba8118e0c10298b2177a3121e665b9156c57c50c824f73c` |
+| previous blob | `ff9fd37bc634ce47dba8118e0c10298b2177a3121e665b9156c57c50c824f73c` |
+| size | 1821771 bytes |
+| blake3 | `0eabd2ec0e4cd3bac14262ff4b5b7cee54a44e845c5b976515c0514721bdf46b` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -196,6 +196,14 @@ which built the committed blob, and that blob rebuilt itself byte for byte. The
 committed blob regenerates every crate identically to the intermediate blob's
 output from the unmigrated tree, apart from blank lines and one `_ => ()` arm
 (doc 97 §10.54).
+
+#32's deletion of `for` was the third. The previous blob bootstrapped the tree
+with only the parser's fold (a loop over a cursor becomes a `for`, still written
+with `for`; #32's first commit applied to main), which built an intermediate blob
+(sha256 `0e7d8bda02bc4b2d823afd61c02d9808d7eed263a4bc2aeefb602275412058b5`). That blob bootstrapped the migrated tree, which built the
+committed blob, and that blob rebuilt itself byte for byte. Both regenerate every
+crate from the migrated tree byte for byte as the intermediate blob did from the
+unmigrated tree (doc 97 §10.55).
 
 Consequence for the plans: an addition the seed cannot parse no longer needs a
 generation 3 (doc 97 wave 9's dated correction).

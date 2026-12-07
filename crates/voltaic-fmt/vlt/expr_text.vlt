@@ -274,7 +274,9 @@ head_text expr indent source =
         format! \-> "(#{(head_text (unparen callee) indent source)})"
       | _ =
         (field_callee_text callee indent source).unwrap_or_else (\-> argument callee indent source)
-    for arg in args
+    mut it = args.into_iter ()
+    loop
+      Some arg = it.next () else break
       out.push ' '
       out.push_str (&argument arg indent source)
     out
@@ -397,7 +399,9 @@ lambda_text params body is_move indent source =
     | _ =
       String::from "\\"
   mut first = true
-  for param in params.iter ()
+  mut it = params.iter ()
+  loop
+    Some param = it.next () else break
     | !first =
       out.push ' '
     first := false
@@ -443,7 +447,9 @@ stored expr =
 export(crate) macro_call_text : &str -> &[Expr] -> usize -> &str -> String
 macro_call_text name args indent source =
   mut out = format! \-> "#{name}!"
-  for pair in args.iter ().enumerate ()
+  mut it = args.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
     arg = pair.1
     more = pair.0 + 1 < args.len ()
     hangs =
@@ -484,7 +490,9 @@ pipeline_text lhs rhs indent source =
   receiver = operand head power indent source
   pad = indent_text $ indent + 1
   mut out = receiver
-  for stage in &stages
+  mut it = (&stages).into_iter ()
+  loop
+    Some stage = it.next () else break
     out.push '\n'
     out.push_str (&pad)
     out.push_str "|> "
@@ -627,7 +635,9 @@ export(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
   pad = indent_text $ indent + 1
   mut out = String::from "rust"
-  for line in code.lines ()
+  mut it = code.lines ()
+  loop
+    Some line = it.next () else break
     out.push '\n'
     | !line.trim ().is_empty () =
       out.push_str (&pad)
@@ -639,7 +649,9 @@ macro_verbatim_text name open body indented indent =
   | indented =
     pad = indent_text $ indent + 1
     mut out = format! \-> "#{name}!"
-    for line in body.lines ()
+    mut it = body.lines ()
+    loop
+      Some line = it.next () else break
       out.push '\n'
       | !line.trim ().is_empty () =
         out.push_str (&pad)

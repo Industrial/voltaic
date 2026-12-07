@@ -1,10 +1,10 @@
 // Doc 01 §8's control flow, as doc 18 §1.1 leaves it — plan 20.
 //
 // Doc 18 deletes `cond`, `unless` and every postfix form, and row 99 wave 2
-// deleted `until` and `while`, so what is left is `if`, `for`, `loop`, `break`
-// and `continue`. Each one lowers to the Rust construct of the same name. A
-// `loop` whose first statement leaves (`if !(c)` then `break`, or
-// `p = e else break`) is folded back into Rust's `while` and `while let`.
+// deleted `until`, `while`, `if` and `for`, so what is left is the ladder,
+// `loop`, `break` and `continue`. A `loop` whose first statement leaves (the
+// row `| !(c) =` then `break`, or `p = e else break`) is folded back into
+// Rust's `while` and `while let`, and a `loop` over a cursor into Rust's `for`.
 //
 // Plus assignment, at the bottom: `:=` and the five compound operators, which
 // belong here because a loop that cannot rebind is the limit plan 20 §10.2
@@ -120,9 +120,10 @@ fn countdown(start: i32) -> i32 {
     steps
 }
 
-// `for x in xs` is Rust's own, restored by doc 30 §3.2 — doc 18 §3 had taken
-// `in` away in favour of `<-`, and `<-` now means `await` and nothing else.
-// A range needs no special case: `1 .. 4` is
+// Rust's `for x in xs` is a `loop` over a cursor: a `mut` binding of the
+// source's iterator, then a `loop` whose first statement takes the next item or
+// leaves. Row 99 wave 2 deleted the keyword (#32), and the parser folds this
+// shape back into the same `for`. A range needs no special case: `1 .. 4` is
 // an ordinary expression, and the receiver rule parenthesises it where `.`
 // would otherwise bind tighter.
 fn count_up() {

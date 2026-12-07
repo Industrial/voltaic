@@ -24,7 +24,9 @@ sign n =
 total : Vec<u32> -> u32
 total xs =
   mut sum = 0
-  for x in xs
+  mut it = xs.into_iter ()
+  loop
+    Some x = it.next () else break
     -- after a loop head
     sum += x
   sum

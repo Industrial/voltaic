@@ -57,7 +57,9 @@ grade score =
 evens : u32 -> u32
 evens limit =
   mut count = 0
-  for n in 1..limit
+  mut it = (1..limit).into_iter ()
+  loop
+    Some n = it.next () else break
     | n % 2 is 0 =
       count += 1
     | _ =

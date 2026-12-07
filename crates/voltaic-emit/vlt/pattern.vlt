@@ -19,7 +19,9 @@ expanded pattern depth =
     | decl.params.len () != args.len () =
       return rebuilt pattern depth
     mut body = decl.body.clone ()
-    for pair in decl.params.iter ().enumerate ()
+    mut it = decl.params.iter ().enumerate ()
+    loop
+      Some pair = it.next () else break
       body := substituted (&body) (&pair.1.text) (&args[pair.0])
     expanded (&body) (depth + 1)
   | _ =
@@ -136,7 +138,9 @@ export(crate) data SynonymTable {
 export(crate) SynonymTable::from_items : &[Item] -> Self
 SynonymTable::from_items items =
   mut by_name = std::collections::BTreeMap::new ()
-  for item in items
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::PatternSynonym decl =
       by_name.insert (decl.name.text.clone ()) (decl.clone ())
   SynonymTable {

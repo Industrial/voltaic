@@ -58,7 +58,9 @@ unwrapped text =
   | inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n' =
     return text.to_string ()
   mut depth : usize = 0
-  for c in inner.chars ()
+  mut it = inner.chars ()
+  loop
+    Some c = it.next () else break
     | c == '(' || c == '[' || c == '{' =
       depth += 1
 
@@ -78,7 +80,9 @@ export(crate) enclosed_action : &str -> Option<String>
 enclosed_action text =
   inner = ((text.strip_prefix "(← ")? .strip_suffix ')')?
   mut depth : usize = 0
-  for c in inner.chars ()
+  mut it = inner.chars ()
+  loop
+    Some c = it.next () else break
     | c == '(' =
       depth += 1
 

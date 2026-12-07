@@ -7,7 +7,9 @@ transpile path text =
   mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) path
   mut open : Vec<crate::annotate::Unresolved> = Vec::new ()
-  for one in analysis.open.iter ()
+  mut it = analysis.open.iter ()
+  loop
+    Some one = it.next () else break
     | one.name != crate::annotate::RETIRED_HEADER || one.code != voltaic_diag::Code::RetiredSpelling =
       open.push (one.clone ())
   | !open.is_empty () =

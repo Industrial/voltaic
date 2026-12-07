@@ -41,7 +41,9 @@ owned text scope =
 product : &str -> &Scope -> Result<String, String>
 product inner scope =
   mut parts : Vec<String> = Vec::new ()
-  for piece in split_top inner
+  mut it = (split_top inner).into_iter ()
+  loop
+    Some piece = it.next () else break
     part = (lean_type (&piece) scope)?
     parts.push (argument $ &part)
   | parts.len () < 2 =
@@ -106,7 +108,9 @@ split_top text =
   mut parts : Vec<String> = Vec::new ()
   mut current = String::new ()
   mut depth : usize = 0
-  for c in text.chars ()
+  mut it = text.chars ()
+  loop
+    Some c = it.next () else break
     | c is '<' or '(' or '[' =
       depth += 1
       current.push c

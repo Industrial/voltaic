@@ -18,7 +18,9 @@ export data Threads {
 
 arity : &str -> &self -> Option<usize>
 arity name (self Threads) =
-  for s in self.stateful.iter ()
+  mut it = self.stateful.iter ()
+  loop
+    Some s = it.next () else break
     | s.0 == name =
       return Some s.1
   None
@@ -69,7 +71,9 @@ finish : self -> Vec<Unresolved>
 finish (self Threads) =
   called = self.called.into_inner ()
   mut open = self.open.into_inner ()
-  for named in self.named.into_inner ()
+  mut it = self.named.into_inner ().into_iter ()
+  loop
+    Some named = it.next () else break
     | !called.contains (&named.0) =
       open.push (stray (&named.1) named.0)
   open
@@ -80,7 +84,9 @@ thread program oracles =
   | carriers.is_empty () =
     return Vec::new ()
   mut stateful = Vec::new ()
-  for item in program.items.iter ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f && carrier f (carriers.as_slice ()) is Some oracle =
       stateful.push (f.name.text.clone (), f.sig.params.len (), oracle.constructor.clone ())
   threads = Threads {
@@ -89,7 +95,9 @@ thread program oracles =
     called = RefCell::new $ Vec::new (),
     open = RefCell::new $ Vec::new (),
   }
-  for oracle in carriers.iter ()
+  mut it = carriers.iter ()
+  loop
+    Some oracle = it.next () else break
     | oracle.lowering.base () is Some base && carriers.iter ().any (\o -> o.constructor == base) =
       threads.open.borrow_mut ().push (Unresolved {
         name = oracle.constructor.clone (),
@@ -98,11 +106,15 @@ thread program oracles =
         code = Code::LoweringShape,
         related = Vec::new (),
       })
-  for item in program.items.iter_mut ()
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
     | item is Item::Fn f && carrier f (carriers.as_slice ()) is Some oracle =
       lower f oracle (&threads)
   kinded = crate::lowering::kinded_classes program
-  for item in program.items.iter_mut ()
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
     | !crate::lowering::erased item (kinded.as_slice ()) =
       crate::visit::rewrite_item item (Pass::Thread $ &threads)
   threads.finish ()
@@ -136,7 +148,9 @@ lower f oracle threads =
       format! \-> "#{head}<#{(.join ", " carried)}>"
     | base is None =
       parts[0].clone ()
-  for p in f.sig.params.iter ()
+  mut it = f.sig.params.iter ()
+  loop
+    Some p = it.next () else break
     | &p.ty is Some ty && mentions (&ty.text) (&oracle.constructor) =
       threads.refuse (format! \-> "`#{p.name.text}` is a `#{oracle.constructor}` value, which `parameter` lowering writes as a function of the state, so it is never passed as an argument: call the function that makes it in a `do` row") p.span (&p.name.text)
       return ()
@@ -204,7 +218,9 @@ rows_of written threads stacked =
     | _ =
       written.clone ()
   mut out = Vec::new ()
-  for stmt in body.stmts.iter ()
+  mut it = body.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
     expr =
       | &stmt.expr is Expr::Await { pattern = Some bound, value, span } =
         Expr::Binding $ Box::new (Binding {
@@ -308,7 +324,9 @@ arguments text =
 
 export(crate) mentions : &str -> &str -> bool
 mentions text head =
-  for pair in text.match_indices head
+  mut it = text.match_indices head
+  loop
+    Some pair = it.next () else break
     before = text[0..pair.0].chars ().next_back ()
     after = text[pair.0 + head.len ()..text.len ()].chars ().next ()
     clear = before.is_none_or (\c -> !(c.is_alphanumeric () || c == '_' || c == ':'))

@@ -26,13 +26,17 @@ removes effect (self Discharge) =
 export applied : &Row -> &self -> Row
 applied subject (self Discharge) =
   mut kept = Vec::new ()
-  for e in subject.effects ()
+  mut it = subject.effects ().into_iter ()
+  loop
+    Some e = it.next () else break
     | !self.removes e =
       kept.push (e.clone ())
   | *self == Discharge::Must =
     kept.push Effect::Panics
   mut found = Row::from_effects kept
-  for v in subject.variables ()
+  mut it = subject.variables ().into_iter ()
+  loop
+    Some v = it.next () else break
     found := found.join (&Row::variable (v.clone ()))
   found
 

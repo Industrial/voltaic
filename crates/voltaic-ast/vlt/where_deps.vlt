@@ -6,7 +6,9 @@ where_cycle entries =
   mut state : Vec<u8> = (std::iter::repeat_n 0u8 (entries.len ())).collect ()
   mut path = Vec::new ()
   n = entries.len ()
-  for start in 0..n
+  mut it = (0..n).into_iter ()
+  loop
+    Some start = it.next () else break
     | state[start] == 0 && walk start (&graph) (&mut state) (&mut path) is Some found =
       return Some $ (found.iter ().filter_map (\i -> entries[*i].where_entry_name ())).collect ()
   None
@@ -15,7 +17,9 @@ export(crate) walk : usize -> &[Vec<usize>] -> &mut [u8] -> &mut Vec<usize> -> O
 walk at graph state path =
   state[at] := 1
   path.push at
-  for next in &graph[at]
+  mut it = (&graph[at]).into_iter ()
+  loop
+    Some next = it.next () else break
     | state[*next] == 1 =
       from = (path.iter ().position (\i -> *i == *next)).unwrap_or 0
       end = path.len ()
@@ -52,7 +56,9 @@ export(crate) mentions : &Expr -> &[(usize, String)] -> &mut Vec<usize> -> ()
 mentions e named into =
   | e is Expr::Ident name && named.iter ().find (\pair -> pair.1 == name.text) is Some found =
     into.push found.0
-  for child in operands e
+  mut it = (operands e).into_iter ()
+  loop
+    Some child = it.next () else break
     mentions child named into
   ()
 
