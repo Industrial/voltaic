@@ -669,3 +669,40 @@ property doing its job in the direction it was built for.
   waves 4, 6, 7 and 8 delete it. That is maintenance on a correct document
   rather than a regrade: the *grades* are derived from fixtures and complete
   against the host language, which is what the leaf asked for.
+
+### 10.13 Leaf 1: the rows the merged waves had left behind (2026-12-07)
+
+Row 99 waves 1–3 and row 98 changed the accepted surface while this row
+waited, and most of their PRs regraded the rows they touched: `while`,
+`match`, the `@` modes, receiver patterns and the deriving template all had
+current rows. A pass over every row against the merged surface found the
+ones that had not been touched, and one construct with no row at all:
+
+| Row | Was | Now |
+|---|---|---|
+| Functions | *"a signature line and one or more equations"* | the signature is optional since wave 1, witnessed by `examples/inferred.vlt` |
+| Impls, inherent and trait | `instance` | receiver patterns for Voltaic classes and inherent impls; the header kept for foreign, multi-parameter, `* -> *`, `unsafe`, constrained and attributed blocks |
+| Blanket impls | the header form only | `(s impl Display)` beside it |
+| Associated types and constants | defined in an `instance` | `type Item Square = f64`, `const SIDES Square : u32 = 4` |
+| `if` / `else`, `if let` | `if e is P` | a ladder row, `\| e is P = …`; `if` is `VLT0118` |
+| Guards | *"`\|` in an arm"* | a clause's ladder and `&& g` after a row's pattern test |
+| `\|` or-patterns | *"`1 \| 2 ->` parses as a guard"* | measured: `\| n is 1 \| 2 = true` is `VLT0101` at the second bar, because `\|` opens a row |
+| MoonScript `if`/`while`, `class` | kept as expressions; `class`/`instance` | the ladder and `loop`; `class` and receiver patterns |
+| Refined parameters | no row | `SUGARED`, `tests/refine/refined_caller.vlt`: erased, a proof obligation on callers, `VLT0801`–`VLT0803`; `construct_coverage` gained its witness, `( name where` |
+
+No existing grade moved: every row was `SUGARED` before and after, and the
+six `UNREACHABLE` rows still are, with their fixtures failing. The
+refinement row is the §10.11 shape again — row 97 shipped a construct and
+no row graded it, which neither gate can see. What moved is the
+spelling each note quotes, which is the prose churn §10.11 predicted. The
+*Higher-kinded classes* row also carried two of its sentences twice, from a
+merge that kept both sides; one copy is gone.
+
+`DECLINED.md`'s *merely absent* table moved with it: each gap row now names
+its owner (row 99 wave 9 for or-patterns, `as` and `ref`; #133 for `as`'s
+spelling; #284 for raw borrows, which had no row there). Its footnote on macro
+invocation still called it unreachable and cited
+`tests/unreachable/macro_call.vlt`, which no commit in the repository has
+contained; it is `SUGARED` since plan 64. `CONFORMANCE.md` needed nothing:
+it is generated, reads its blockers from `GRAMMAR.md`, and none of the
+`UNREACHABLE` area names changed.

@@ -160,6 +160,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`GRAMMAR.md` and `DECLINED.md` regraded against the merged surface**
+  (Industrial/voltaic#36, plan 104 §10.13). Rows still quoting `if`, `if e is P`, the
+  `instance` header for Voltaic classes and inherent impls, `type Item = f64` in an
+  instance, *"`\|` in an arm"* and a mandatory signature line now quote the ladder, a
+  pattern row, receiver patterns, `type Item Square = f64`, `&& g` after a row's test
+  and the optional signature. No grade moved. **Refined parameters** gained the row row
+  97 never had, with a `construct_coverage` witness. The or-pattern row is re-measured
+  (`\| n is 1 \| 2` is `VLT0101`), and each gap row names its owner: row 99 wave 9 (#32)
+  for or-patterns, `as` and `ref`, #133 for `as`'s spelling, #284 for raw borrows.
+  `DECLINED.md` gained the raw-borrow row and stopped calling macro invocation
+  unreachable.
 - **`voltaic sig --semver` reports *widened* and *narrowed* instead of
   *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
   judgement is a narrowing, and breaking, when its type text changed, its row
