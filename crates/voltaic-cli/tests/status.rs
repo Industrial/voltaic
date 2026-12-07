@@ -516,15 +516,6 @@ fn the_gap_table_comes_from_the_inventory() {
   }
 }
 
-/// The line of `README.md` that quotes a test count, which the README check
-/// below deliberately does not read.
-///
-/// Whether that number is deleted or gated is #36's owner question Q4, and
-/// `STATUS.md` already declines to print one ("no test count as a quality
-/// measure"). Until Q4 is answered the line is excluded by name, so answering
-/// it is a one-line change here rather than a surprise.
-const README_TEST_COUNT_LINE: &str = " tests across ";
-
 /// A count as the README writes it: digits, or a number word up to twenty.
 fn readme_number(word: &str) -> Option<usize> {
   const WORDS: [&str; 21] = [
@@ -563,9 +554,6 @@ fn readme_number(word: &str) -> Option<usize> {
 fn readme_counts(text: &str, noun: &str) -> Vec<(usize, usize)> {
   let mut out = Vec::new();
   for (index, line) in text.lines().enumerate() {
-    if line.contains(README_TEST_COUNT_LINE) {
-      continue;
-    }
     let words: Vec<&str> = line.split_whitespace().collect();
     for pair in words.windows(2) {
       if pair[1].trim_matches(|c: char| !c.is_ascii_alphanumeric()) != noun {
@@ -579,7 +567,8 @@ fn readme_counts(text: &str, noun: &str) -> Vec<(usize, usize)> {
   out
 }
 
-/// `README.md`'s example count, crate count and seed name match the tree.
+/// `README.md`'s example count, crate count and seed name match the tree, and
+/// it quotes no test count.
 ///
 /// #175, the buildable slice of #36. The README is the first thing a reader
 /// sees and it quoted three facts nothing checked: it said 37 programs when
@@ -587,6 +576,11 @@ fn readme_counts(text: &str, noun: &str) -> Vec<(usize, usize)> {
 /// `seed/voltaic1.wasm` when the only blob was `seed/voltaic-g2.wasm`. Each is measured
 /// here from the same tree `STATUS.md` is, so the README cannot disagree with
 /// it again without failing the gate.
+///
+/// The fourth fact was a test count, *"884 tests across 13 crates"*, which the
+/// check skipped by name until #36's owner question Q4 was answered on
+/// 2026-12-07: deleted rather than gated, because `STATUS.md` declines a test
+/// count as a quality measure. A count before the word `tests` now fails here.
 #[test]
 fn the_readme_quotes_the_tree() {
   let root = workspace_root();
@@ -628,6 +622,13 @@ fn the_readme_quotes_the_tree() {
       "README.md's Layout table should name {cited}, which is a crate under crates/"
     );
   }
+
+  let quoted = readme_counts(&text, "tests");
+  assert!(
+    quoted.is_empty(),
+    "README.md quotes a test count at {quoted:?} (line, count); STATUS.md declines one as \
+     a quality measure, and #36 Q4 deleted the README's"
+  );
 
   let seeds: Vec<&str> = text
     .split('`')

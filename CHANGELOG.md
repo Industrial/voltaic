@@ -160,6 +160,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The README quotes no test count** (Industrial/voltaic#36, owner decision Q4). Its
+  `moon run :test` line said *"884 tests across 13 crates"*, which nothing checked and
+  `STATUS.md` declines as a quality measure, so it is deleted rather than gated.
+  `status.rs`'s README check no longer skips that line by name: any count before the
+  word `tests` now fails it, beside the example count, crate count and seed name it
+  already checked.
 - **`voltaic sig --semver` reports *widened* and *narrowed* instead of
   *altered*** (Industrial/voltaic#33, plan 100 criterion 4). A changed
   judgement is a narrowing, and breaking, when its type text changed, its row
