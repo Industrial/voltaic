@@ -1,0 +1,28 @@
+export data Point {
+  x f64,
+  y f64,
+}
+
+instance Point
+  export depth self = self.y
+
+  export(crate) across self = self.x
+
+label : &Point -> f64
+label p = p.x
+
+export shown p = label p
+
+scaled : u64 -> u64
+scaled n = n * 2
+
+export applied n = scaled n
+
+main : ()
+main =
+  p = Point {
+    x = 1.0,
+    y = 2.0,
+  }
+  println! \-> "#{(shown (&p))} #{(.depth p)} #{(.across p)} #{(applied 3)}"
+  ()

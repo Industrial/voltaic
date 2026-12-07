@@ -237,6 +237,38 @@ fn the_suggested_signature_pasted_in_builds_to_the_same_rust() {
   );
 }
 
+/// The language server's write-signature fixture (#226), and what this command
+/// suggests for it. `crates/voltaic-lsp/tests/session.rs` reads the expectation
+/// and asserts its code action inserts exactly these lines; this test keeps the
+/// file equal to what `sig --require-signatures` actually prints, so the two
+/// cannot drift apart behind a stale copy.
+const LSP_FIXTURE: &str = "crates/voltaic-lsp/tests/inferred/methods.vlt";
+const LSP_SUGGESTED: &str = "crates/voltaic-lsp/tests/inferred/methods.suggested";
+
+#[test]
+fn the_language_servers_expectation_is_what_sig_suggests() {
+  let run = require(&[PathBuf::from(LSP_FIXTURE)]);
+  assert!(
+    !run.status.success(),
+    "the fixture has unsigned published definitions"
+  );
+  let actual = String::from_utf8_lossy(&run.stderr).into_owned();
+  let path = repo_root().join(LSP_SUGGESTED);
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&path, &actual).expect("should record the expectation");
+  }
+  let expected = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+    panic!(
+      "{} is missing ({e}); run with VOLTAIC_UPDATE=1 to record it",
+      path.display()
+    )
+  });
+  assert_eq!(
+    actual, expected,
+    "`sig --require-signatures {LSP_FIXTURE}` changed; re-run with VOLTAIC_UPDATE=1 if that was deliberate"
+  );
+}
+
 #[test]
 fn every_published_definition_in_the_compiler_is_signed() {
   let sources = compiler_sources();

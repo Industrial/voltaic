@@ -634,3 +634,31 @@ Editors: VS Code's language client asks for both with no configuration. The
 Neovim `setup` gains `inlay_hints` (default on), which calls
 `vim.lsp.inlay_hint.enable` for the buffer once the server is attached; the code
 action is `vim.lsp.buf.code_action()`, as for any server.
+
+### 10.12 The action and the command share one suggestion (Industrial/voltaic#226)
+
+Follow-up of §10.11 and of #222, which gave the command `voltaic_lattice::signature_of`.
+Leaf 7's action had formatted the judged type itself, so two places computed
+the same suggestion and could drift, and it skipped methods: the judged type
+spells a method's receiver as the owner by value (`Point -> f64`), which builds
+but consumes the receiver. `signature_of` spells it from the `self` mode
+(`&self`, `&mut self`, `self`), so the action now calls it and is offered on
+instance members as well.
+
+- **Finding a member.** The action used to look the definition up by name among
+  top-level functions. Two instances can each define `depth`, so it now matches
+  the definition's span against top-level functions and instance members.
+  Class default methods are still not offered: Lattice judges them with no
+  owner, so there is no receiver to spell.
+- **Indentation.** Inserting `name : τ\n` at a member's name left its equation
+  at column 0, outside the block. The insertion now ends with the line's own
+  indentation, which is what #223's paste test already did.
+- **Hints** now cover methods too, with the judgement `voltaic sig` prints for
+  them (`Point -> f64 @ self shared`).
+- **The two are pinned together.** `crates/voltaic-lsp/tests/inferred/methods.suggested`
+  is the command's output for `methods.vlt`, kept current by
+  `the_language_servers_expectation_is_what_sig_suggests` in
+  `crates/voltaic-cli/tests/require_signatures.rs`; `session.rs` asserts every
+  action inserts that line exactly, and that the document with every action
+  applied satisfies `--require-signatures`, emits byte-identical Rust to the
+  unsigned one, and passes rustc.
