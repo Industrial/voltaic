@@ -26,6 +26,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`>>>` and `<<<` are no longer operators** (Industrial/voltaic#32, plan 99
+  wave 3). Forward and backward composition are written as a lambda that
+  applies both functions: `f >>> g` is `\x -> g (f x)`. The retired operators
+  are `VLT0118`, naming the replacement. `$` stays (owner decision on #32 Q3).
+  The `>>>` token still closes three nested generics (`Vec<Vec<Vec<i32>>>`).
+  No compiler source used either operator, so the generated Rust of every crate
+  is unchanged; `examples/compose.vlt` now spells its compositions as lambdas
+  and prints the same output (doc 97 §10.50).
 - **`guard` is no longer a keyword** (Industrial/voltaic#189, child of #32,
   plan 99 wave 2). `guard e is p else …` is written `p = e else …`, the
   binding's `else` tail, which lowers to the same Rust let-else. The old

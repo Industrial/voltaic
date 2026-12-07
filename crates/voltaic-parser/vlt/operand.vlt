@@ -1,6 +1,6 @@
 import crate::ParseError
 import crate::block::{qualifiers, reaches_a_draw_arrow}
-import crate::expr::{atom, binary_op, parse_expr}
+import crate::expr::{atom, binary_op, parse_expr, retired_composition}
 import crate::item::retired_spelling
 import crate::parser::Parser
 import crate::pattern::pattern_alt
@@ -479,6 +479,8 @@ section p start =
   if p.check (&TokenKind::Pipe) && p.peek_at 1 is Some token && &token.kind is TokenKind::Ident named
     end = token.span.1
     return Err $ pipeline_section named (start, end)
+  if retired_composition p is Some retired
+    return Err retired
   if opens_a_section $ &p.peek ().kind
     if binary_op p is Some leading_op
       operand = (parse_expr p 0)?

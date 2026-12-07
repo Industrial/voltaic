@@ -12,8 +12,6 @@ chain : &str -> &[String] -> usize -> String @ receiver shared, segments shared,
 closure : &[String] -> &str -> String @ params shared, body shared
 closure_param : usize -> String @ index shared
 coalesce : &Expr -> &Expr -> usize -> String @ lhs shared, rhs shared, indent shared
-compose : BinaryOp -> &Expr -> &Expr -> usize -> usize -> String @ op shared, lhs shared, rhs shared, param shared, indent shared
-compose_chain : BinaryOp -> &Expr -> &Expr -> &mut Vec<&Expr> -> () @ op shared, lhs owned, rhs owned, out shared
 emit_expr : &Expr -> usize -> String @ e owned, indent owned
 expr_list : &[Expr] -> usize -> String @ args shared, indent shared
 field_value : &FieldInit -> usize -> String @ f shared, indent owned
