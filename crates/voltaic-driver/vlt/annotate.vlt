@@ -366,6 +366,8 @@ refusal_help one = case one.code of
     "guard the call with a condition that implies the refinement, such as `if xs.len > 0`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
   Code::ModeConflict ->
     "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
+  Code::LoweringShape | one.shown.starts_with "this row is" ->
+    "each row of a `do` before the last is bound through the instance's bind, in statement form as `row?;` and in closure form as `row.method(move |_| …)`, so a row with no value is a type error in both. Write it before the `do`, or inside a row's own expression (doc 103 §10.4).".to_string ()
   Code::LoweringShape ->
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `\#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
   Code::ParameterPosition ->

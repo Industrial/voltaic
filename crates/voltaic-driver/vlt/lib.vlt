@@ -21,6 +21,7 @@ module respell
 module scope
 module specialise
 module unchain
+module unit_row
 module verifiable
 module visit
 

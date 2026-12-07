@@ -867,6 +867,12 @@ branches are unit — is written `…?;` under statement form and rustc rejects 
 just as the closure form's `.and_then` on a unit rejects it (`E0599`); a logging line belongs
 before the `do` or inside a row's own expression. Each is a rejection, not a different
 program.
+**Kept a rejection, and made Voltaic's (#89, owner decision 2026-12-07):** a row before the
+last that certainly has no value (a `print`/`println`/`eprint`/`eprintln`/`assert`-family
+macro, `()`, or an `if` whose branches both end in one) is `VLT0131` at the row, in both
+forms, instead of rustc's error in generated code (`crates/voltaic-driver/vlt/unit_row.vlt`,
+`crates/voltaic-cli/tests/ui/unit_do_row.vlt`). Any other macro is left to rustc, because its
+result type is not syntactic.
 
 A `loop { break g }` row was the one shape found where the forms differed: the closure form
 accepted it, while statement form wrote a block-like statement Rust types as `()` and rustc
