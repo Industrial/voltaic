@@ -3,7 +3,7 @@
 Plan ID: `migrate`
 Depends on: 99, 102
 Milestone: 17 — *the turn*
-Status: `in-progress` — leaves 1, 3 and 6 and leaf 2's first transform done (§10.1, §10.7, §10.10, §10.15); leaves 2's other transforms, 4, 5, 7 and 8 remain (§10.4). §1.3 is the gate and it is the whole plan
+Status: `in-progress` — leaves 1, 3 and 6 and leaf 2's first transform done (§10.1, §10.7, §10.10, §10.15); leaf 8 shipped partially, with leaf 5's report and leaf 4's report half (§10.16, 2026-12-07); leaf 2's other transforms land with row 99's waves and leaf 7 remains (§10.4). §1.3 is the gate and it is the whole plan
 
 ---
 
@@ -1021,6 +1021,85 @@ by it: doc 97 §1.3's deletion 3 still cannot break a `.` chain across lines
 These defects were recorded only in the commit messages above until this section;
 doc 89's row 103 cites it.
 
+### 10.16 Leaf 8, partial: `voltaic migrate` ships, and the dotfiles corpus measures it
+
+2026-12-07, Industrial/voltaic#35. The owner accepted the five recommendations
+in the ticket's triage: take the original side from the user's `.xrs` when the
+tree cannot read the original; ship a partial `migrate` now; name the `.sdx`
+removal release; count `manual` from the pass that reads code; run nixos-dotfiles
+as a `--dry-run` acceptance corpus.
+
+**What shipped.** `crates/voltaic-cli/vlt/migrate_command.vlt`, doc 86 §8.8 and
+`docs/MIGRATION.md` §1. Every `.vlt` and `.sdx` under the paths is classified,
+each non-`auto` finding printed with its line — leaf 5's *"report and stop"* and
+the report half of leaf 4. `--dry-run` writes nothing. Otherwise a `manual` file is
+refused and left untouched, and every other file is parsed, rewritten with
+`Pass::Pipelines`, printed in canonical form and gated **before** it is written to
+a staging path and moved into place. A `.sdx` becomes the `.vlt` beside it.
+`--simplify` answers that leaf 7 is not built. `build` and `check` print the `.sdx`
+deprecation note doc 91 §10.10 left to this row, naming **2.1.0** as the release
+that stops reading `.sdx`. `crates/voltaic-cli/tests/migrate.rs` runs the binary
+over scratch copies of `tests/migrate/`.
+
+**The gate has three parts now, and the third is the answer to §10.15.**
+
+1. The rewrite must be a formatter fixpoint — §10.15 defect 4, checked per file.
+2. The Rust is byte-identical (leaf 3). The original side is the tree's compiler
+   when it reads the original, and otherwise the `.xrs` or `.vrs` beside the file
+   (`gate_recorded`), as §1.1 states it; with neither the file is refused.
+3. The **sidecars** are compared: `voltaic sig`'s rendering of the original and of
+   the rewrite. This is the second gate §10.15 asked for — three of its five
+   defects changed a sidecar while the Rust stayed identical. A difference is
+   **reported as `review`, not refused**, and the reason was measured on the first
+   fixture: `widest a b = a |> .max b` publishes `b shared`, and `a.max b`
+   publishes `b owned`. That is §10.15 defect 3's own observation — *the pipeline
+   under-claims the argument* — so the rewrite is the correct side and refusing it
+   would refuse the correction. With the Rust proven identical, the sidecar
+   difference is a Lattice disagreement between two spellings, which is exactly
+   what a reviewer must see, so the file is written, the old and new lines are
+   printed, and a committed `.vlt.sig` beside it is regenerated.
+
+**Criterion 3 is counted from code, and the compiler has zero `manual` files.**
+`classify_code` blanks every string-literal token (the lexer's spans) before the
+marker table runs. Over the compiler at `ef5e270` the text pass names five
+`manual` files; four are §10.6's finding again — the compiler *naming* `__vlt_`
+(`annotate.vlt`, `expr.vlt`), `Option<Option<` (`classify.vlt`) and `FieldNames`
+(`pattern.vlt`) inside strings. The fifth is real: `specialise.vlt`'s
+`site : Span -> &self -> Option<Option<String>>`. It is resolved, not excused: pass
+1 keeps every explicit type as written (§1.1), so nothing flattens, and §6.2's
+hazard — the terser spelling silently flattening — can only arise in pass 2. The code
+pass therefore reports a nested optional written as a type as `review`, with the
+note *"pass 2 must not infer over it"*.
+`the_code_pass_finds_no_manual_file_in_the_compiler` pins the zero.
+
+**The nixos-dotfiles corpus** (`rust/` at `aa51eb35`, 256 `.vlt` files):
+
+| | Files |
+|---|---:|
+| `--dry-run`: auto / review / manual | **6 / 250 / 0** |
+| review findings: `if` / `case` / `for` / `while` / `.and_then` / nested optional | 1,726 / 1,181 / 604 / 96 / 295 / 3 |
+| a real run on a copy: written / refused / unchanged | 27 / 229 / 0 |
+| …of the refusals, *not in canonical form* | 228 |
+| the copy formatted with `voltaic fmt` first: written / refused / unchanged | 180 / 59 / 17 |
+| …written with a changed sidecar, reported `review` | 8 |
+
+Two findings, both refusals in the safe direction.
+
+- **The rewrite prints canonical form, and canonical form is not Rust-neutral.**
+  `voltaic fmt` sorts imports and drops redundant parentheses, and the emitter
+  passes both through, so 228 of the 229 refusals were formatting, not migration.
+  The compiler's own corpus never met this because `vlt-fmt.sh --check` keeps it
+  canonical. A refusal now says so and what to do — run `voltaic fmt`, review and
+  commit it, then migrate — rather than quoting a `use` line.
+- **The 59 that remain have one cause**: a parenthesis around a pipeline the
+  collapse turns into a call. `!(xs |> .any f)` becomes `!xs.any f`, and the
+  generated `!(xs.iter().any(..))` loses its parentheses; `left - (n |> .min k)`
+  does the same under a binary operator. The printer drops a
+  `Paren` the collapse has made redundant, and the emitter writes source
+  parentheses through. The program is identical; the bytes are not, and the gate is
+  right to refuse. Keeping the `Paren` in the pass, or the emitter normalising
+  redundant parentheses on both sides, would admit them; neither is done here.
+
 ### 10.4 What remains
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was
@@ -1033,15 +1112,16 @@ What is left:
 
 - **Leaf 2's other transforms** — waves 2, 3 (the receiver-order half), 4, 6, 7
   and 8 — have no target surface until row 99's waves land.
-- **Leaf 4** (the review class: translate, mark, report) is not built.
-- **Leaf 5**'s per-construct guidance is in `docs/MIGRATION.md` §6, but *"report
-  and stop"* has no tool until leaf 8.
+- **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
+  `voltaic migrate` reports and stops (§10.16).
 - **Leaf 7** (pass 2, simplification) is not built.
-- **Leaf 8**, the user-facing `voltaic migrate`, is not built, and neither is the
-  `.sdx` deprecation note that names it. **`docs/MIGRATION.md` §1 documents
-  `voltaic migrate`, `--dry-run` and `--simplify` as if they shipped; none does** —
-  `crates/voltaic-cli/vlt/run.vlt` dispatches no `migrate` command. §1 is left as
-  written until leaf 8's scope is decided (Industrial/voltaic#35, question 2).
+- **Leaf 8** shipped partially on 2026-12-07 (§10.16): the command, the three
+  classes, `--dry-run`, the `.sdx` rename and note, and the three-part gate.
+  Each of row 99's deletions adds its transform as it merges.
+- **Leaf 4**'s *mark* half: a `review` file is written and reported, and nothing
+  in the file marks it.
+- **The 59 dotfiles files** refused for a parenthesis the collapse made redundant
+  (§10.16).
 
 *Still to fill when leaves 2–8 land: the `manual` file list and how each was
 resolved; the load-bearing-annotation percentage per crate from pass 2; the
