@@ -35,7 +35,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 1662 | 0 |
 | `voltaic-bench` | 545 | 362 |
-| `voltaic-cli` | 3457 | 18092 |
+| `voltaic-cli` | 3457 | 18136 |
 | `voltaic-diag` | 1129 | 125 |
 | `voltaic-driver` | 10061 | 1877 |
 | `voltaic-emit` | 4100 | 4873 |
@@ -48,7 +48,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-mcp` | 419 | 776 |
 | `voltaic-parser` | 6752 | 1055 |
 | `voltaic-seed` | 135 | 1143 |
-| **total** | **46297** | **37622** |
+| **total** | **46297** | **37666** |
 
 ---
 
@@ -61,7 +61,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 `seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation is **not** a dispatch — `bootstrap.sh` validates the column and runs the one blob — which doc 100 §10.8 records after the comment there claimed otherwise.
 
-A generation with no seed has been **retired**, which row 102 §3.1 permits only once no crate names it and `fixpoint` is green on its successor from two clean clones. `g1` is in that state; its name survives because `SEED.md` records g2's `built by: g1`, and that is how this blob came to be rather than where a file is.
+A generation with no seed has been **retired**, which row 102 §3.1 permits only once no crate names it and `fixpoint` is green on its successor from two clean clones. `g1` is in that state; its name survives because `SEED.md`'s chain of `previous blob` links ends at the g2 blob g1 built, and that is how this blob came to be rather than where a file is. A g2 blob refreshed from the g2 tree is legal when the previous blob builds the tree that builds it and `fixpoint` is green on a clean clone (owner decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 Q1).
 
 ---
 
@@ -97,6 +97,16 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | deriving templates | `tests/unreachable/template.vlt` |
 
 Full grading, with the nearest working alternative for each: `docs/GRAMMAR.md`. Deliberate refusals are a different thing and live in `docs/DECLINED.md`.
+
+---
+
+## Corrections to frozen documents
+
+Docs 01–85 are generation 1's record and are not edited (doc 04 rule 3, row 104 leaf 7). Where one states something the tree now contradicts, the correction is dated here instead, and its evidence is measured like every number above.
+
+| Document | Corrected | What the tree says instead |
+|---|---|---|
+| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt` advertises 8 providers beside text sync: `code_action`, `definition`, `document_formatting`, `document_symbol`, `folding_range`, `hover`, `inlay_hint`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
 
 ---
 
