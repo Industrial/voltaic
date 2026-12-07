@@ -1172,6 +1172,57 @@ Recognition is the parser's `names_the_retired_while`: `while` opening a stateme
 not followed by `=`, `:=` or `:`. A let chain, `while e is p && c`, has no
 single-binding spelling (#253 says so) and is left for the parser to refuse.
 
+### 10.20 Leaf 7, pass 2, and leaf 4's mark
+
+2026-12-07. **Pass 2** is `voltaic migrate --simplify`
+(`crates/voltaic-cli/vlt/simplify_command.vlt`). It works on signature lines, the
+ascription generation 1 wrote most: each one is tried alone, and stays deleted only if
+the file's generated Rust is byte-identical to the original's and the text is still a
+formatter fixpoint. An `export` on the deleted line moves to the first equation, which
+is the form `voltaic fmt` prints for an unsigned published definition (#170). A
+signature naming `Option<Option<` is never tried (§10.16's nested optional, kept as
+written). Class requirements are not tried, and neither are field declarations;
+instance members are.
+
+**The load-bearing percentage per crate**, criterion 5, measured with `--dry-run` over
+every crate in `seed/GENERATION`:
+
+| Crate | Signature lines | Deletable | Load-bearing |
+|---|---:|---:|---:|
+| voltaic-diag | 48 | 2 | 95% |
+| voltaic-lexer | 71 | 11 | 84% |
+| voltaic-ast | 42 | 8 | 80% |
+| voltaic-parser | 222 | 18 | 91% |
+| voltaic-lattice | 392 | 35 | 91% |
+| voltaic-fmt | 100 | 11 | 89% |
+| voltaic-lean | 105 | 5 | 95% |
+| voltaic-emit | 179 | 10 | 94% |
+| voltaic-driver | 385 | 23 | 94% |
+| voltaic-fuzz | 6 | 0 | 100% |
+| voltaic-bench | 24 | 0 | 100% |
+| voltaic-mcp | 14 | 0 | 100% |
+| voltaic-lsp | 36 | 0 | 100% |
+| voltaic-cli | 102 | 2 | 98% |
+| voltaic-seed | 6 | 0 | 100% |
+| **total** | **1,732** | **125** | **93%** |
+
+That is the number §4 leaf 7 says *"this generation will most want to quote"*, and it
+quotes against the generation: **93% of the compiler's written signatures still carry
+information inference does not reproduce byte for byte.** It agrees in direction with
+doc 97 §10.44 (943 of 1,001 needed to compile), on a larger count because the corpus
+has grown and instance members are now included.
+
+**Not yet done: applying it to the compiler.** The tool deletes only what the gate
+proves, but §4 leaf 7's "crate by crate" over `crates/*/vlt` overlaps row 99 wave 1's
+*"then rejected"* half, and `docs/MIGRATION.md` §5 says Voltaic's own crates keep
+their published signatures written (`--require-signatures`). That is a question for
+the owner on Industrial/voltaic#35, not a call this section makes.
+
+**Leaf 4's mark** is `--review <file>`: a checklist with one `- [ ] path:line: class:
+construct` line per non-`auto` finding. A mark *inside* the file was ruled out by the
+gate itself: a comment is trivia that reaches the generated Rust (`AGENTS.md`), so an
+in-file marker would make every `review` file fail byte-identity.
+
 ### 10.4 What remains
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was
@@ -1188,12 +1239,12 @@ What is left:
   wave 4's culls need none.
 - **Leaf 5** is done with leaf 8: the guidance is `docs/MIGRATION.md` §6, and
   `voltaic migrate` reports and stops (§10.16).
-- **Leaf 7** (pass 2, simplification) is not built.
+- **Leaf 7** is built and measured (§10.20); applying it to the compiler's own
+  crates waits on the owner's answer on #35.
 - **Leaf 8** shipped partially on 2026-12-07 (§10.16): the command, the three
   classes, `--dry-run`, the `.sdx` rename and note, and the three-part gate.
   Each of row 99's deletions adds its transform as it merges.
-- **Leaf 4**'s *mark* half: a `review` file is written and reported, and nothing
-  in the file marks it.
+- **Leaf 4** is done: the report, and `--review`'s checklist as the mark (§10.20).
 - **The 59 dotfiles files** refused for a parenthesis the collapse made redundant
   (§10.16).
 

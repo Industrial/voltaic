@@ -1,0 +1,20 @@
+-- Pass 2 (`voltaic migrate --simplify`) deletes a signature line only when the
+-- generated Rust stays byte-identical without it. `depth` is inferred exactly, so
+-- its signature goes and its `export` moves to the equation; the rest are
+-- load-bearing and stay.
+answer : i32
+answer = 42
+
+twice : u64 -> u64
+twice n = n + n
+
+export label : &str -> String
+label s = s.to_string ()
+
+data Point {
+  x f64,
+  y f64,
+}
+
+instance Point
+  export depth self = self.y

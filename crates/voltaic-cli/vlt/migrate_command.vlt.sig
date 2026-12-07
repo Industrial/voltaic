@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut dry_run + mut simplify + mut written @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut dry_run + mut review + mut simplify + mut wants_review + mut written @ args shared
+checked : &Path -> &Verdict -> String @ path shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
 migrate_one : &Path -> &str -> &Verdict -> Result<bool, String> ! fail String + io @ path shared, source shared, verdict shared
 rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
@@ -15,8 +16,9 @@ sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io @ inputs
 walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io @ dir shared, found shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
-parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut simplify @ args shared
+parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut review + mut simplify + mut wants_review @ args shared
 REMOVED_IN : &str
 MigrateArgs.inputs field
 MigrateArgs.dry_run field
 MigrateArgs.simplify field
+MigrateArgs.review field
