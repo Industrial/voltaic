@@ -1,0 +1,73 @@
+import crate::specialise::Rewrites
+import voltaic_ast::{Block, ClauseBody, Expr, FnDecl, Ident, Pattern, Stmt, TypeExpr}
+
+export const LAST : &str = "__vlt_last"
+
+export(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()
+await_tail f head plan =
+  if f.clauses.len () != 1
+    return ()
+  Some ret = f.sig.ret.clone () else return ()
+  Some element = output_of $ &ret.text else return ()
+  ClauseBody::Plain block = &mut f.clauses[0].body else return ()
+  Some last = block.stmts.last () else return ()
+  Expr::Do { body, span, .. } = &last.expr else return ()
+  if !plan.awaited_at (*span) head
+    return ()
+  rows = awaited_rows body
+  leading = last.leading.clone ()
+  _ = block.stmts.pop ()
+  mut first = true
+  for row in rows.stmts
+    mut kept = row
+    if first
+      kept.leading := leading.clone ()
+      first := false
+    block.stmts.push kept
+  f.sig.is_async := true
+  f.sig.ret := Some (TypeExpr {
+    text = element,
+    span = ret.span,
+  })
+  ()
+
+export(crate) awaited_rows : &Block -> Block
+awaited_rows body =
+  mut rows = voltaic_emit::sequenced body
+  Some last = rows.stmts.pop () else return rows
+  at = last.span
+  rows.stmts.push (Stmt {
+    expr = Expr::Await {
+      pattern = Some $ Pattern::Binding (Ident {
+        text = LAST.to_string (),
+        span = at,
+      }),
+      value = Box::new last.expr,
+      span = at,
+    },
+    span = at,
+    leading = last.leading,
+    trailing = None,
+  })
+  rows.stmts.push (Stmt {
+    expr = Expr::Ident (Ident {
+      text = LAST.to_string (),
+      span = at,
+    }),
+    span = at,
+    leading = Vec::new (),
+    trailing = last.trailing,
+  })
+  rows
+
+export(crate) output_of : &str -> Option<String>
+output_of text =
+  inner = ((text.trim ().strip_prefix "impl Future<").and_then (\t -> t.strip_suffix '>'))?
+  pair = (inner.split_once '=')?
+  if pair.0.trim () != "Output"
+    return None
+  Some $ pair.1.trim ().to_string ()
+
+test "a future's output is read off its written type"
+  assert_eq! \-> output_of "impl Future<Output = (u8, char)>" \-> Some $ "(u8, char)".to_string ()
+  assert_eq! \-> output_of "Option<u8>" \-> None

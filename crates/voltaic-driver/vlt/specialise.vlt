@@ -309,6 +309,9 @@ instance Rewrites
         },
         span,
       })
+    Lowering::Awaited ->
+      self.refuse Code::LoweringShape ("an explicit `bind` at a `Future` instance is not lowered: write a `do`, which becomes an `async` function or block".to_string ()) id.span (&id.text)
+      None
     Lowering::Parameter _ ->
       self.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
       None
@@ -337,6 +340,12 @@ instance Rewrites
           body = voltaic_emit::sequenced body,
           span,
         })
+      Lowering::Awaited ->
+        Some (Expr::AsyncBlock {
+          body = crate::awaited::awaited_rows body,
+          is_move = true,
+          span,
+        })
       Lowering::Closure method ->
         if oracle.has "repeated"
           for capture in crate::capture::captured_sources body
@@ -356,6 +365,13 @@ instance Rewrites
         if !self.tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == constructor)
           self.refuse Code::ParameterPosition (format! \-> "this `do` is at `#{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `#{constructor}<…>` has it") keyword "do"
         None
+
+  export(crate) awaited_at : Span -> Option<&str> -> &self -> bool
+  awaited_at span head self =
+    Some (Some constructor) = self.site span else return false
+    if head != Some (constructor.as_str ())
+      return false
+    (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited)
 
   statement_at : Span -> Option<&str> -> &self -> bool
   statement_at span head self =
@@ -591,6 +607,7 @@ mark_tail f plan =
   head = f.sig.ret.as_ref ().and_then (\ret -> return_head $ &ret.text)
   for clause in f.clauses.iter_mut ()
     mark_clause clause (head.as_deref ()) plan
+  crate::awaited::await_tail f (head.as_deref ()) plan
   ()
 
 mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> ()
@@ -614,7 +631,7 @@ mark_clause clause head plan =
 return_head : &str -> Option<String>
 return_head text = case voltaic_lattice::from_text text of
   Ty::Con { name, .. } ->
-    Some name
+    Some $ crate::lowering::trait_constructor $ &name
   _ ->
     None
 

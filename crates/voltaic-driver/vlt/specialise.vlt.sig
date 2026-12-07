@@ -19,6 +19,7 @@ called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + m
 pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, self shared
 bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ oracle shared, id shared, args shared, span owned, self shared
 lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span owned, self shared
+awaited_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 parameter_at : Span -> Option<&str> -> Rewrites -> Option<String> ! none @ span shared, head shared, self shared
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut depth + mut f + mut first + mut grown + mut i + mut written @ program shared, store shared, outcome shared, published shared, oracles shared
@@ -98,5 +99,6 @@ Rewrites.called method
 Rewrites.pure_call method
 Rewrites.bind_call method
 Rewrites.lowered method
+Rewrites.awaited_at method
 Rewrites.statement_at method
 Rewrites.parameter_at method

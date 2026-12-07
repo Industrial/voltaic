@@ -377,7 +377,7 @@ and `Expr::Do` is added at the same nine.
 - **The parameter form.** `StateT s n` lowered as a `&mut S` parameter, `ReaderT` as `&R`,
   `WriterT` likewise; transformer stacks and how two forms compose. **Single layers done
   after 0.4.0 (#75)**: §6.3.
-- **`Future`.** Not a Rust type constructor — an `impl Future<Output = T>` has no name to
+- **`Future`.** **Done after 0.4.0 (#76)**: §6.7. Not a Rust type constructor — an `impl Future<Output = T>` has no name to
   apply — so a `.await` statement instance needs a design of its own.
 - **`Iterator`.** **Done after 0.4.0 (#77)**: §6.4. `flat_map` takes an `FnMut`, and a bind row that uses a captured value
   twice would need the implicit clone `AGENTS.md` declines non-negotiably. The answer is a
@@ -553,6 +553,38 @@ instance Monad (Effect e)
   because this repository has no id_effect dependency (doc 53-59 §11.5):
   `crates/voltaic-cli/tests/run/effect_instance.vlt`, `crates/voltaic-driver/tests/specialise/effect_form.vlt`,
   `tests/ui/static_borrow.vlt`, `tests/ui/static_template.vlt`.
+
+### 6.7 `Future`, in statement form over `.await` (#76)
+
+Decided by the owner on 2026-12-07 (#76, as recommended: Q1 (a), Q2 (a) with (b) elsewhere,
+Q3 no new diagnostic).
+
+```
+#[voltaic::lowering(statement)]
+instance Monad Future
+  pure a = std::future::ready a
+  bind m f = f m.await
+```
+
+- **The trait special case** (Q1): `Future` joins `Iterator` in `TRAITS`, so a copy's `m<x>`
+  is `impl Future<Output = X>`, Lattice reads that type as the trait applied to `X`, and a
+  `do` or template call fixed by it resolves to the instance.
+- **`bind m f = f m.await`** under `statement` is read as the awaited form
+  (`Lowering::Awaited`). `<-` already means `.await` inside `async` code (doc 30), so the rows
+  need no rewriting.
+- **Where the `do` is** (Q2): the whole body of a function whose declared return type is
+  `impl Future<Output = X>` makes the function `async fn … -> X`, and so does a template copy
+  at `Future`. A `do` anywhere else becomes an `async move` block, a value of type
+  `impl Future`, which the caller awaits or runs. The last row, a `Future`, is awaited into
+  `__vlt_last` and returned, so the author's `pure` (`std::future::ready`) is used as written.
+- **No new diagnostic** (Q3): both shapes are valid anywhere. An explicit `bind` call at the
+  instance is `VLT0131` (write a `do`). What fixes the constructor is the same as for any
+  instance (§5); a `do` bound to an unascribed local with untyped rows is still `VLT0130`, and
+  `impl Future` cannot be written on a `let` in Rust, so such a `do` is passed straight to the
+  function that takes it.
+- Voltaic ships no executor (doc 03 §14.3); the run fixture brings the nine-line one from
+  `examples/async.vlt` (`crates/voltaic-cli/tests/run/future_instance.vlt`,
+  `crates/voltaic-driver/tests/specialise/future_form.vlt`).
 ---
 
 ## 7. Leaves
