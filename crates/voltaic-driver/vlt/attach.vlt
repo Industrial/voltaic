@@ -1,5 +1,5 @@
 import crate::visit::Pass
-import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr, Visibility}
+import voltaic_ast::{ClassDecl, ClassMember, Clause, ClauseBody, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr, Visibility}
 import voltaic_lattice::Requirement
 
 export data Rename {
@@ -18,9 +18,9 @@ export data Attached {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-data Known {
-  class_name String,
-  names Vec<String>,
+export(crate) data Known {
+  export(crate) class_name String,
+  export(crate) names Vec<String>,
   constants Vec<(String, TypeExpr)>,
 }
   deriving (Debug, Clone)
@@ -36,7 +36,7 @@ data Placed {
 export attach : &mut Program -> &[Requirement] -> Vec<Attached>
 attach program upstream = attach_items (&mut program.items) (published upstream)
 
-published : &[Requirement] -> Vec<Known>
+export(crate) published : &[Requirement] -> Vec<Known>
 published upstream =
   mut classes : Vec<Known> = Vec::new ()
   for r in upstream
@@ -58,8 +58,9 @@ attach_items items known =
   for item in taken
     case item of
       Item::Fn f ->
-        Some placed = member_of f (classes.as_slice ()) items else continue
-        place items (&mut blocks) (classes.as_slice ()) placed
+        for group in split_receivers f
+          Some placed = member_of group (classes.as_slice ()) items else continue
+          place items (&mut blocks) (classes.as_slice ()) placed
       Item::Const c | c.owner.is_some () ->
         owner = c.owner.clone ().expect "the guard checked the owner"
         place items (&mut blocks) (classes.as_slice ()) (Placed {
@@ -227,7 +228,7 @@ constant_type classes name =
       return Some $ pair.1.clone ()
   None
 
-requirements_of : &ClassDecl -> Known
+export(crate) requirements_of : &ClassDecl -> Known
 requirements_of c =
   mut names = Vec::new ()
   mut constants = Vec::new ()
@@ -247,7 +248,7 @@ requirements_of c =
     constants,
   }
 
-attaching_class : &[Known] -> &str -> Option<String>
+export(crate) attaching_class : &[Known] -> &str -> Option<String>
 attaching_class classes member =
   for held in classes.iter ().rev ()
     if held.names.iter ().any (\n -> n == member)
@@ -339,3 +340,68 @@ instance_of class_name target span member =
     span,
     leading = Vec::new (),
   }
+
+export split_receivers : FnDecl -> Vec<FnDecl>
+split_receivers f =
+  starts = group_starts $ &f
+  if starts.len () < 2
+    return vec! \-> f
+  mut shell = f
+  clauses = std::mem::take $ &mut shell.clauses
+  mut groups : Vec<FnDecl> = Vec::new ()
+  for pair in clauses.into_iter ().enumerate ()
+    clause = pair.1
+    if starts.contains (&pair.0)
+      mut group = shell.clone ()
+      group.span := clause.span
+      if pair.0 > 0
+        group.leading := clause.leading.clone ()
+        rename_params (&mut group) (&clause)
+      group.clauses.push (unled clause)
+      groups.push group
+      continue
+    Some last = groups.last_mut () else continue
+    last.span := (last.span.0, clause.span.1)
+    last.clauses.push clause
+  groups[0].span := (shell.span.0, groups[0].span.1)
+  groups
+
+group_starts : &FnDecl -> Vec<usize>
+group_starts f =
+  mut starts : Vec<usize> = Vec::new ()
+  mut held : Option<String> = None
+  for pair in f.clauses.iter ().enumerate ()
+    key = receiver_key pair.1
+    if pair.0 == 0
+      starts.push 0
+      held := key
+      continue
+    Some named = key else continue
+    if held.as_ref () is Some was && was != &named
+      starts.push pair.0
+    held := Some named
+  starts
+
+unled : Clause -> Clause
+unled clause =
+  mut bare = clause
+  bare.leading := Vec::new ()
+  bare
+
+receiver_key : &Clause -> Option<String>
+receiver_key clause =
+  for pattern in clause.patterns.iter ()
+    if pattern is Pattern::Receiver { ty, .. }
+      return Some $ ty.text.clone ()
+  None
+
+rename_params : &mut FnDecl -> &Clause -> ()
+rename_params decl clause =
+  for pair in clause.patterns.iter ().enumerate ()
+    Some param = decl.sig.params.get_mut pair.0 else continue
+    param.name.text := case pair.1 of
+      Pattern::Binding binder or Pattern::Receiver { binder, .. } ->
+        binder.text.clone ()
+      _ ->
+        format! \-> "__vlt_a#{pair.0}"
+  ()

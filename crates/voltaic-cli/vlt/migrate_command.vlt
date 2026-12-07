@@ -10,6 +10,7 @@ export(crate) data MigrateArgs {
   export(crate) dry_run bool,
   export(crate) simplify bool,
   export(crate) review Option<PathBuf>,
+  export(crate) headers bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -21,6 +22,8 @@ migrate_command args =
     return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
   if parsed.simplify
     return crate::simplify_command::simplify_command (&files) parsed.dry_run
+  if parsed.headers
+    return unheader_files (files.as_slice ()) parsed.dry_run
 
   mut tally = Tally::new ()
   mut written = 0
@@ -118,6 +121,130 @@ rewritten path source =
   mut program = ((voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure)))?
   rewrite_program (&mut program) Pass::Pipelines
   Ok $ voltaic_fmt::format (&program) (&respelled)
+
+unheader_files : &[PathBuf] -> bool -> Result<(), String>
+unheader_files files dry_run =
+  mut written = 0
+  mut refused : Vec<String> = Vec::new ()
+  for path in files
+    shown = path.display ().to_string ()
+    case unheader_one path dry_run of
+      Ok changed ->
+        if changed
+          written += 1
+      Err reason ->
+        println! \-> "#{shown}: refused: #{reason}"
+        refused.push shown
+  turned_away = refused.len ()
+  if dry_run
+    println! \-> "dry run: #{written} would be rewritten, #{turned_away} refused"
+    return Ok ()
+  println! \-> "#{written} rewritten, #{turned_away} refused and left untouched"
+  if refused.is_empty ()
+    return Ok ()
+  Err $ format! \-> "error: not rewritten: #{turned_away}"
+
+export(crate) unheader_one : &PathBuf -> bool -> Result<bool, String>
+unheader_one path dry_run =
+  shown = path.display ().to_string ()
+  source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
+  program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> unreadable path (&source) (&failure)))?
+  upstream = voltaic_driver::upstream_requirements (&program) path
+  found = voltaic_driver::unheader (&program) (&upstream)
+  for held in found.1.iter ()
+    line = 1 + (source[0..held.span.0].matches '\n').count ()
+    println! \-> "#{shown}:#{line}: kept the `#{held.target}` header: #{held.reason}"
+  if found.0.is_empty ()
+    return Ok false
+  migrated = spliced (&source) (found.0.as_slice ())
+  if settled (&source) && !settled (&migrated)
+    return Err $ String::from "the rewritten source is not a formatter fixpoint"
+  if comment_lines (&source) != comment_lines (&migrated)
+    return Err $ String::from "a comment inside an `instance` block did not survive the rewrite"
+  noted = (compared path (&source) (&migrated))?
+  if noted is Some note
+    println! \-> "#{shown}: review: #{note}"
+  if dry_run
+    println! \-> "#{shown}: would rewrite"
+    return Ok true
+  (replace path (&migrated))?
+  if (crate::sig_command::sidecar_path path).exists ()
+    (crate::sig_command::write_sidecar path)?
+  println! \-> "#{shown}: rewritten"
+  Ok true
+
+export(crate) spliced : &str -> &[voltaic_driver::Spread] -> String
+spliced source spreads =
+  mut out = String::new ()
+  mut from = 0
+  for spread in spreads
+    start = spread.span.0
+    column = start - (source[0..start].rfind '\n').map_or 0 (\at -> at + 1)
+    end = block_end source start spread.span.1 column
+    out.push_str (&source[from..start])
+    out.push_str (&members_text spread source column)
+    from := end
+  out.push_str (&source[from..source.len ()])
+  out
+
+block_end : &str -> usize -> usize -> usize -> usize
+block_end source start end column =
+  mut last = (source[start..end].find '\n').map_or end (\at -> start + at)
+  mut at = last
+  loop
+    if at >= end
+      break
+    from = at + 1
+    upto = (source[from..end].find '\n').map_or end (\cut -> from + cut)
+    line = &source[from..upto]
+    at := upto
+    if line.trim ().is_empty ()
+      continue
+    if line.len () - line.trim_start ().len () <= column
+      break
+    last := upto
+  last
+
+comment_lines : &str -> usize
+comment_lines text = (text.lines ().filter (\line -> line.trim_start ().starts_with "--")).count ()
+
+members_text : &voltaic_driver::Spread -> &str -> usize -> String
+members_text spread source column =
+  printed = voltaic_fmt::format_items (&spread.items) source
+  pad = " ".repeat column
+  lines : Vec<String> = ((printed.trim_end_matches '\n').lines ().enumerate ().map (\pair ->
+    if pair.0 == 0 || pair.1.is_empty ()
+      pair.1.to_string ()
+    else
+      format! \-> "#{pad}#{pair.1}")).collect ()
+  lines.join "\n"
+
+compared : &Path -> &str -> &str -> Result<Option<String>, String>
+compared path original migrated =
+  Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile, so no generated Rust was compared"
+  after = ((voltaic_driver::transpile path migrated).map_err (\problems -> format! \-> "the rewritten source does not compile: #{(.len problems)} diagnostics"))?
+  if before == after
+    return Ok None
+  if uncommented (&before) == uncommented (&after)
+    return Ok $ Some $ String::from "the generated Rust differs only in where a comment sits"
+  if regrouped (&before) == regrouped (&after)
+    return Ok $ Some $ String::from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
+  Err $ (voltaic_driver::compare (&before) (&after)).explain ()
+
+regrouped : &str -> Vec<String>
+regrouped text =
+  mut kept : Vec<String> = Vec::new ()
+  for line in text.lines ()
+    if line.trim ().is_empty () || line.trim_start ().starts_with "//" || line == "}" || line.starts_with "impl " && line.ends_with '{'
+      continue
+    kept.push (line.to_string ())
+  kept.sort ()
+  kept
+
+uncommented : &str -> String
+uncommented text =
+  kept : Vec<&str> = (text.lines ().filter (\line -> !line.trim_start ().starts_with "//")).collect ()
+  kept.join "\n"
 
 unformatted : &Path -> &str -> String -> String
 unformatted path source reason =
@@ -242,6 +369,7 @@ parse_migrate_args args =
   mut simplify = false
   mut review = None
   mut wants_review = false
+  mut headers = false
 
   for arg in args
     if wants_review
@@ -251,6 +379,8 @@ parse_migrate_args args =
     case arg.as_str () of
       "--dry-run" ->
         dry_run := true
+      "--headers" ->
+        headers := true
       "--simplify" ->
         simplify := true
       "--review" ->
@@ -272,6 +402,7 @@ parse_migrate_args args =
     dry_run,
     simplify,
     review,
+    headers,
   })
 
 test "migrate needs an input"

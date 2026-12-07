@@ -81,6 +81,34 @@ and in total; `--dry-run` reports without writing. Over Voltaic's own compiler, 
 Run pass 1, commit, then run pass 2. The intermediate commit is ugly and it is the one
 you can review.
 
+### 1.2 Removing the `instance` header
+
+```bash
+voltaic migrate --headers src/
+```
+
+Plan 98 (Industrial/voltaic#31) deletes the `instance` header for a class declared in
+Voltaic and for an inherent block. `--headers` rewrites every such block and nothing
+else in the file:
+
+- a member that takes `self` becomes a receiver equation, `area (self Square) = …`,
+  with its signature line kept;
+- a member that takes no `self` is defined the way it is called, `Square::unit = …`;
+- `const X : t = v` becomes `const X Square : t = v`, and `type I = t` becomes
+  `type I Square = t`;
+- comments and `export` stay with each member.
+
+A header stays where nothing else can say what it says: a foreign trait such as
+`Display`, a `* -> *` class such as `Monad`, a multi-parameter class, `unsafe instance`,
+a constrained or `given` instance, and a block carrying an attribute or written over a
+type variable.
+
+The gate is the same byte-identity check, with two differences it reports for review
+rather than refusing: a comment above the header moves inside the `impl`, and two
+headers for one type become one `impl`. A file the compiler cannot build (a diagnostics
+fixture, say) is rewritten with a note saying nothing was compared. Running it twice
+changes nothing the second time.
+
 ---
 
 ## 2. Extensions

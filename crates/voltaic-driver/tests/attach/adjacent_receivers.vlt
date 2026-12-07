@@ -1,0 +1,33 @@
+data Square {
+  side f64,
+}
+
+data Circle {
+  radius f64,
+}
+
+class Shape
+  area : &self -> f64
+  sides : &self -> u32
+
+area (self Square) = self.side * self.side
+area (self Circle) = 3.0 * self.radius * self.radius
+sides (self Circle) = 0
+sides (self Square) = 4
+
+class Describe
+  describe : &self -> String
+
+describe (self u8) = format! \-> "byte #{self}"
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  c = Circle {
+    radius = 1.0,
+  }
+  println! \-> "#{(.area s)} #{(.area c)} #{(.sides s)} #{(.sides c)}"
+  println! \-> "#{(.describe 7u8)}"
+  ()
