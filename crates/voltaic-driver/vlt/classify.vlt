@@ -94,9 +94,8 @@ export data Verdict {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Verdict
-  export of_class : Class -> &self -> Vec<&Finding>
-  of_class wanted self = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
+export of_class : Class -> &self -> Vec<&Finding>
+of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
 
 export classify : &str -> Verdict
 classify source =
@@ -261,25 +260,24 @@ export data Tally {
 }
   deriving (Debug, Clone, Default)
 
-instance Tally
-  export new : Self
-  new = Tally {
-    files = 0,
-    by_class = BTreeMap::new (),
-  }
+export Tally::new : Self
+Tally::new = Tally {
+  files = 0,
+  by_class = BTreeMap::new (),
+}
 
-  export record : Class -> &mut self -> ()
-  record kind self =
-    self.files += 1
-    counter = (self.by_class.entry kind).or_insert 0
-    *counter += 1
-    ()
+export record : Class -> &mut self -> ()
+record kind (self Tally) =
+  self.files += 1
+  counter = (self.by_class.entry kind).or_insert 0
+  *counter += 1
+  ()
 
-  export count : Class -> &self -> usize
-  count kind self = (self.by_class.get (&kind)).copied ().unwrap_or 0
+export count : Class -> &self -> usize
+count kind (self Tally) = (self.by_class.get (&kind)).copied ().unwrap_or 0
 
-  export blocking : &self -> usize
-  blocking self = self.count Class::Manual
+export blocking : &self -> usize
+blocking (self Tally) = self.count Class::Manual
 
 test "a tail needle must end the line, because `do` introduces a block"
   assert_eq! \-> (classify "held = do\n").kind \-> Class::Manual

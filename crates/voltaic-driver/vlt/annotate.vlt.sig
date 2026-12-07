@@ -23,6 +23,8 @@ arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ held shared
 refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source shared, open shared
 refusal_message : &Unresolved -> String @ one shared
 refusal_help : &Unresolved -> String @ one shared
+retired_headers : &Program -> &[Requirement] -> Vec<Unresolved> @ program shared, known shared
+RETIRED_HEADER : &str
 Filled.name field
 Filled.ty field
 Filled.span field

@@ -8,9 +8,8 @@ class Describe
   describe : &self -> String
 
 --- Above an instance.
-instance Describe u8
-  describe : &self -> String
-  describe self = format! \-> "byte #{self}"
+describe : &self -> String
+describe (self u8) = format! \-> "byte #{self}"
 
 --- Above a data declaration.
 data Point {

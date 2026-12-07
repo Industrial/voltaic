@@ -1,0 +1,7 @@
+error[VLT0118]: the `instance` header was deleted by plan 98: each member names its type itself
+  --> retired_instance_header.vlt:8:1
+  |
+8 | instance Shape Square
+  | ^^^^^^^^
+  = help: write each member with its receiver, `area (self Square) = …`, a member that takes no `self` as `Square::unit = …`, and a constant or a type with its owner, `const SIDES Square : u32 = 4`. `voltaic migrate --headers` rewrites a whole tree. A foreign trait, a `* -> *` class, `unsafe`, a constrained instance and a block with an attribute keep the header (doc 96 §10).
+

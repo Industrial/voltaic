@@ -8,11 +8,10 @@ data Counter {
   value u32,
 }
 
-instance Counter
-  bump : &self -> ()
-  bump self =
-    self.value += 1
-    ()
+bump : &self -> ()
+bump (self Counter) =
+  self.value += 1
+  ()
 
 main : ()
 main =

@@ -46,194 +46,193 @@ export data Keyword
   | Union
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Keyword
-  export from_text : &str -> Option<Self>
-  from_text text = case text of
-    "mut" ->
-      Some Mut
-    "const" ->
-      Some Const
-    "static" ->
-      Some Static
-    "type" ->
-      Some Type
-    "impl" ->
-      Some Impl
-    "class" ->
-      Some Class
-    "instance" ->
-      Some Instance
-    "module" ->
-      Some Module
-    "data" ->
-      Some Data
-    "newtype" ->
-      Some Newtype
-    "deriving" ->
-      Some Deriving
-    "errors" ->
-      Some Errors
-    "else" ->
-      Some Else
-    "for" ->
-      Some For
-    "in" ->
-      Some In
-    "with" ->
-      Some With
-    "loop" ->
-      Some Loop
-    "case" ->
-      Some Case
-    "of" ->
-      Some Of
-    "do" ->
-      Some Do
-    "break" ->
-      Some Break
-    "continue" ->
-      Some Continue
-    "return" ->
-      Some Return
-    "is" ->
-      Some Is
-    "try" ->
-      Some Try
-    "catch" ->
-      Some Catch
-    "where" ->
-      Some Where
-    "given" ->
-      Some Given
-    "or" ->
-      Some Or
-    "as" ->
-      Some As
-    "dyn" ->
-      Some Dyn
-    "fn" ->
-      Some Fn
-    "move" ->
-      Some Move
-    "async" ->
-      Some Async
-    "import" ->
-      Some Import
-    "export" ->
-      Some Export
-    "self" ->
-      Some SelfValue
-    "Self" ->
-      Some SelfType
-    "true" ->
-      Some True
-    "false" ->
-      Some False
-    "test" ->
-      Some Test
-    "rust" ->
-      Some Rust
-    "unsafe" ->
-      Some Unsafe
-    "extern" ->
-      Some Extern
-    "union" ->
-      Some Union
-    _ ->
-      None
+export Keyword::from_text : &str -> Option<Self>
+Keyword::from_text text = case text of
+  "mut" ->
+    Some Mut
+  "const" ->
+    Some Const
+  "static" ->
+    Some Static
+  "type" ->
+    Some Type
+  "impl" ->
+    Some Impl
+  "class" ->
+    Some Class
+  "instance" ->
+    Some Instance
+  "module" ->
+    Some Module
+  "data" ->
+    Some Data
+  "newtype" ->
+    Some Newtype
+  "deriving" ->
+    Some Deriving
+  "errors" ->
+    Some Errors
+  "else" ->
+    Some Else
+  "for" ->
+    Some For
+  "in" ->
+    Some In
+  "with" ->
+    Some With
+  "loop" ->
+    Some Loop
+  "case" ->
+    Some Case
+  "of" ->
+    Some Of
+  "do" ->
+    Some Do
+  "break" ->
+    Some Break
+  "continue" ->
+    Some Continue
+  "return" ->
+    Some Return
+  "is" ->
+    Some Is
+  "try" ->
+    Some Try
+  "catch" ->
+    Some Catch
+  "where" ->
+    Some Where
+  "given" ->
+    Some Given
+  "or" ->
+    Some Or
+  "as" ->
+    Some As
+  "dyn" ->
+    Some Dyn
+  "fn" ->
+    Some Fn
+  "move" ->
+    Some Move
+  "async" ->
+    Some Async
+  "import" ->
+    Some Import
+  "export" ->
+    Some Export
+  "self" ->
+    Some SelfValue
+  "Self" ->
+    Some SelfType
+  "true" ->
+    Some True
+  "false" ->
+    Some False
+  "test" ->
+    Some Test
+  "rust" ->
+    Some Rust
+  "unsafe" ->
+    Some Unsafe
+  "extern" ->
+    Some Extern
+  "union" ->
+    Some Union
+  _ ->
+    None
 
-  export text : self -> &'static str
-  text self = case self of
-    Mut ->
-      "mut"
-    Const ->
-      "const"
-    Static ->
-      "static"
-    Type ->
-      "type"
-    Impl ->
-      "impl"
-    Class ->
-      "class"
-    Instance ->
-      "instance"
-    Module ->
-      "module"
-    Data ->
-      "data"
-    Newtype ->
-      "newtype"
-    Deriving ->
-      "deriving"
-    Errors ->
-      "errors"
-    Else ->
-      "else"
-    For ->
-      "for"
-    In ->
-      "in"
-    With ->
-      "with"
-    Loop ->
-      "loop"
-    Case ->
-      "case"
-    Of ->
-      "of"
-    Do ->
-      "do"
-    Break ->
-      "break"
-    Continue ->
-      "continue"
-    Return ->
-      "return"
-    Is ->
-      "is"
-    Try ->
-      "try"
-    Catch ->
-      "catch"
-    Where ->
-      "where"
-    Given ->
-      "given"
-    Or ->
-      "or"
-    As ->
-      "as"
-    Dyn ->
-      "dyn"
-    Fn ->
-      "fn"
-    Move ->
-      "move"
-    Async ->
-      "async"
-    Import ->
-      "import"
-    Export ->
-      "export"
-    SelfValue ->
-      "self"
-    SelfType ->
-      "Self"
-    True ->
-      "true"
-    False ->
-      "false"
-    Test ->
-      "test"
-    Rust ->
-      "rust"
-    Unsafe ->
-      "unsafe"
-    Extern ->
-      "extern"
-    Union ->
-      "union"
+export text : self -> &'static str
+text (self Keyword) = case self of
+  Mut ->
+    "mut"
+  Const ->
+    "const"
+  Static ->
+    "static"
+  Type ->
+    "type"
+  Impl ->
+    "impl"
+  Class ->
+    "class"
+  Instance ->
+    "instance"
+  Module ->
+    "module"
+  Data ->
+    "data"
+  Newtype ->
+    "newtype"
+  Deriving ->
+    "deriving"
+  Errors ->
+    "errors"
+  Else ->
+    "else"
+  For ->
+    "for"
+  In ->
+    "in"
+  With ->
+    "with"
+  Loop ->
+    "loop"
+  Case ->
+    "case"
+  Of ->
+    "of"
+  Do ->
+    "do"
+  Break ->
+    "break"
+  Continue ->
+    "continue"
+  Return ->
+    "return"
+  Is ->
+    "is"
+  Try ->
+    "try"
+  Catch ->
+    "catch"
+  Where ->
+    "where"
+  Given ->
+    "given"
+  Or ->
+    "or"
+  As ->
+    "as"
+  Dyn ->
+    "dyn"
+  Fn ->
+    "fn"
+  Move ->
+    "move"
+  Async ->
+    "async"
+  Import ->
+    "import"
+  Export ->
+    "export"
+  SelfValue ->
+    "self"
+  SelfType ->
+    "Self"
+  True ->
+    "true"
+  False ->
+    "false"
+  Test ->
+    "test"
+  Rust ->
+    "rust"
+  Unsafe ->
+    "unsafe"
+  Extern ->
+    "extern"
+  Union ->
+    "union"
 
 test "round trips every spelling"
   for word in ["mut", "else", "do", "case", "of", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"]

@@ -7,23 +7,22 @@ export data Trivia {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Trivia
-  export(crate) comment : TriviaKind -> String -> Span -> Self
-  comment kind text span = Trivia {
-    kind,
-    text,
-    span,
-  }
+export(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
+Trivia::comment kind text span = Trivia {
+  kind,
+  text,
+  span,
+}
 
-  export(crate) blank : Span -> Self
-  blank span = Trivia {
-    kind = TriviaKind::BlankLines,
-    text = String::new (),
-    span,
-  }
+export(crate) Trivia::blank : Span -> Self
+Trivia::blank span = Trivia {
+  kind = TriviaKind::BlankLines,
+  text = String::new (),
+  span,
+}
 
-  export is_opaque : &self -> bool
-  is_opaque self = self.kind == TriviaKind::Attribute && self.text.trim () == "voltaic::opaque"
+export is_opaque : &self -> bool
+is_opaque (self Trivia) = self.kind == TriviaKind::Attribute && self.text.trim () == "voltaic::opaque"
 
 export data TriviaKind
   = LineComment
@@ -35,10 +34,9 @@ export data TriviaKind
   | BlankLines
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance TriviaKind
-  export is_doc : &self -> bool
-  is_doc self = case self of
-    DocComment or InnerDocComment ->
-      true
-    _ ->
-      false
+export is_doc : &self -> bool
+is_doc (self TriviaKind) = case self of
+  DocComment or InnerDocComment ->
+    true
+  _ ->
+    false

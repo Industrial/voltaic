@@ -20,14 +20,13 @@ data Pair {
 total : Pair -> u32
 total p = p.left + p.right
 
-instance Counter
-  bump self =
-    self.value += 1
-    self.value
-  in_record self = total (Pair {
-    left = self.bump (),
-    right = 1,
-  })
+bump (self Counter) =
+  self.value += 1
+  self.value
+in_record (self Counter) = total (Pair {
+  left = self.bump (),
+  right = 1,
+})
 
 main : ()
 main =

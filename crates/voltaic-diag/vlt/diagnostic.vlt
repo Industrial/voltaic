@@ -9,20 +9,19 @@ export data Severity
   | Warning
   deriving (Debug, Clone, Copy, PartialEq, Eq, Default)
 
-instance Severity
-  export is_fatal : self -> bool
-  is_fatal self = case self of
-    Severity::Error ->
-      true
-    _ ->
-      false
+export is_fatal : self -> bool
+is_fatal (self Severity) = case self of
+  Severity::Error ->
+    true
+  _ ->
+    false
 
-  export to_miette : self -> miette::Severity
-  to_miette self = case self of
-    Severity::Error ->
-      miette::Severity::Error
-    Severity::Warning ->
-      miette::Severity::Warning
+export to_miette : self -> miette::Severity
+to_miette (self Severity) = case self of
+  Severity::Error ->
+    miette::Severity::Error
+  Severity::Warning ->
+    miette::Severity::Warning
 
 export data Diagnostic {
   export code DiagnosticCode,

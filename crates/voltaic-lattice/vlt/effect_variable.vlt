@@ -7,13 +7,12 @@ export data EffectVariable {
 }
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
-instance EffectVariable
-  export of_parameter : &str -> usize -> usize -> Self
-  of_parameter owner index rank = EffectVariable {
-    owner = owner.to_string (),
-    index,
-    name = spelled rank,
-  }
+export EffectVariable::of_parameter : &str -> usize -> usize -> Self
+EffectVariable::of_parameter owner index rank = EffectVariable {
+  owner = owner.to_string (),
+  index,
+  name = spelled rank,
+}
 
 export spelled : usize -> String
 spelled rank =

@@ -10,11 +10,10 @@ export data Origin {
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Origin
-  export map_col : &self -> usize -> usize
-  map_col self gen_col =
-    shift = gen_col.saturating_sub self.gen_col
-    self.src_col.saturating_add shift
+export map_col : &self -> usize -> usize
+map_col (self Origin) gen_col =
+  shift = gen_col.saturating_sub self.gen_col
+  self.src_col.saturating_add shift
 
 export data SourceMap {
   export source_path String,
@@ -22,32 +21,31 @@ export data SourceMap {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance SourceMap
-  export new : impl Into<String> -> Vec<Option<Origin>> -> Self
-  new source_path origins = SourceMap {
-    source_path = source_path.into (),
-    origins,
-  }
+export SourceMap::new : impl Into<String> -> Vec<Option<Origin>> -> Self
+SourceMap::new source_path origins = SourceMap {
+  source_path = source_path.into (),
+  origins,
+}
 
-  export len : &self -> usize
-  len self = self.origins.len ()
+export len : &self -> usize
+len (self SourceMap) = self.origins.len ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.origins.is_empty ()
+export is_empty : &self -> bool
+is_empty (self SourceMap) = self.origins.is_empty ()
 
-  export origin : &self -> usize -> Option<&Origin>
-  origin self gen_line =
-    at = (gen_line.checked_sub 1)?
-    slot = (self.origins.get at)?
-    slot.as_ref ()
+export origin : &self -> usize -> Option<&Origin>
+origin (self SourceMap) gen_line =
+  at = (gen_line.checked_sub 1)?
+  slot = (self.origins.get at)?
+  slot.as_ref ()
 
-  export resolve : &self -> usize -> usize -> Option<(usize, usize)>
-  resolve self gen_line gen_col = do .map
-    found <- self.origin gen_line
-    (found.src_line, found.map_col gen_col)
+export resolve : &self -> usize -> usize -> Option<(usize, usize)>
+resolve (self SourceMap) gen_line gen_col = do .map
+  found <- self.origin gen_line
+  (found.src_line, found.map_col gen_col)
 
-  export synthetic_lines : &self -> Vec<usize>
-  synthetic_lines self = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
+export synthetic_lines : &self -> Vec<usize>
+synthetic_lines (self SourceMap) = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
 export render_map : &SourceMap -> String
 render_map map =

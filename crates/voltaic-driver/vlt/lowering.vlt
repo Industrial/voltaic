@@ -13,35 +13,33 @@ export data Lowering
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Lowering
-  export access : &self -> Option<Access>
-  access self = case self of
-    Lowering::Parameter held ->
-      Some $ *held
-    Lowering::Stacked { access, .. } ->
-      Some $ *access
-    _ ->
-      None
+export access : &self -> Option<Access>
+access (self Lowering) = case self of
+  Lowering::Parameter held ->
+    Some $ *held
+  Lowering::Stacked { access, .. } ->
+    Some $ *access
+  _ ->
+    None
 
-  export base : &self -> Option<&str>
-  base self = case self of
-    Lowering::Stacked { base, .. } ->
-      Some $ base.as_str ()
-    _ ->
-      None
+export base : &self -> Option<&str>
+base (self Lowering) = case self of
+  Lowering::Stacked { base, .. } ->
+    Some $ base.as_str ()
+  _ ->
+    None
 
 export data Access
   = Exclusive
   | Borrowed
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Access
-  export reference : self -> &'static str
-  reference self = case self of
-    Access::Exclusive ->
-      "&mut "
-    Access::Borrowed ->
-      "&"
+export reference : self -> &'static str
+reference (self Access) = case self of
+  Access::Exclusive ->
+    "&mut "
+  Access::Borrowed ->
+    "&"
 
 export data Pure {
   export param String,
@@ -71,12 +69,11 @@ trait_constructor name =
 export trait_bound : &str -> Option<&'static str>
 trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
 
-instance Oracle
-  export has : &str -> &self -> bool
-  has word self = self.modifiers.iter ().any (\m -> m == word)
+export has : &str -> &self -> bool
+has word (self Oracle) = self.modifiers.iter ().any (\m -> m == word)
 
-  export lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
-  lookup constructor table = table.iter ().find (\o -> o.constructor == constructor)
+export Oracle::lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
+Oracle::lookup constructor table = table.iter ().find (\o -> o.constructor == constructor)
 
 export kind_refusals : &Program -> Vec<Unresolved>
 kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e -> Unresolved {

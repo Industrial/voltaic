@@ -92,6 +92,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of a statement is `VLT0118` and names the rows. An `if` in argument position has no
   replacement: bind it first. The g2 seed is refreshed (`seed/SEED.md`). 46 → 45 keywords.
 
+- **The `instance` header, for a class declared in Voltaic and for an inherent
+  block** (Industrial/voltaic#31, plan 98). Each member names its type itself:
+  `area (self Square) = …`, `Square::unit = …`, `const SIDES Square : u32 = 4`,
+  `type Item Square = f64`. A remaining header is `VLT0118`, and
+  `voltaic migrate --headers` rewrites a tree (docs/MIGRATION.md §1.2). A foreign
+  trait, a `* -> *` or multi-parameter class, `unsafe instance`, a constrained or
+  `given` instance and a block with an attribute keep the header. The corpus, all
+  fourteen crates included, is migrated; the generated Rust is byte-identical but
+  for a comment above a header now sitting inside its `impl`, and two headers for
+  one type joined into one `impl` (doc 96 §10.15).
 - **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
   plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
   `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,

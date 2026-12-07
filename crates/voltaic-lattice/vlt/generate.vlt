@@ -24,14 +24,13 @@ export data Inferred {
 }
   deriving (Debug, Clone)
 
-instance Inferred
-  export judged : &crate::driver::Outcome -> &self -> Ty
-  judged outcome self = self_free (&outcome.resolved (&self.ty)) self
+export judged : &crate::driver::Outcome -> &self -> Ty
+judged outcome (self Inferred) = self_free (&outcome.resolved (&self.ty)) self
 
-  export declared : &self -> Option<Ty>
-  declared self =
-    written = self.written.as_ref ()?
-    Some $ self_free written self
+export declared : &self -> Option<Ty>
+declared (self Inferred) =
+  written = self.written.as_ref ()?
+  Some $ self_free written self
 
 self_free : &Ty -> &Inferred -> Ty
 self_free t definition = owned t (definition.owner.as_deref ())
@@ -50,9 +49,8 @@ export data Report {
 }
   deriving (Debug, Clone)
 
-instance Report
-  export find : &str -> &self -> Option<&Inferred>
-  find name self = self.definitions.iter ().find (\d -> d.name == name)
+export find : &str -> &self -> Option<&Inferred>
+find name (self Report) = self.definitions.iter ().find (\d -> d.name == name)
 
 export const GLOBAL_ROUNDS : u32 = 4
 

@@ -129,16 +129,15 @@ data Reportable {
   severity Severity,
 }
 
-instance Reportable
-  new : &Diagnostic -> Self
-  new d = Reportable {
-    message = d.message.clone (),
-    code = d.code.text (),
-    help = explained d,
-    span = anchor_span (&d.source) d.span,
-    source = (miette::NamedSource::new (&d.path) (d.source.clone ())).with_language "Rust",
-    severity = d.severity,
-  }
+Reportable::new : &Diagnostic -> Self
+Reportable::new d = Reportable {
+  message = d.message.clone (),
+  code = d.code.text (),
+  help = explained d,
+  span = anchor_span (&d.source) d.span,
+  source = (miette::NamedSource::new (&d.path) (d.source.clone ())).with_language "Rust",
+  severity = d.severity,
+}
 
 instance Display Reportable
   fmt : &self -> &mut Formatter<'_> -> Result

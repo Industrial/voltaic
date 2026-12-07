@@ -10,11 +10,12 @@ data PX {
   value Option<a>,
 }
 
-instance (PX a)
-  and_then : self -> impl FnOnce(a) -> PX<b> -> PX<b>
-  and_then self f = case self.value of
-    Some v -> f v
-    None -> PX {
+and_then : self -> impl FnOnce(a) -> PX<b> -> PX<b>
+and_then (self PX<a>) f = case self.value of
+  Some v ->
+    f v
+  None ->
+    PX {
       value = None,
     }
 
@@ -22,11 +23,12 @@ data X {
   value Option<a>,
 }
 
-instance (X a)
-  and_then : self -> impl FnOnce(a) -> X<b> -> X<b>
-  and_then self f = case self.value of
-    Some v -> f v
-    None -> X {
+and_then : self -> impl FnOnce(a) -> X<b> -> X<b>
+and_then (self X<a>) f = case self.value of
+  Some v ->
+    f v
+  None ->
+    X {
       value = None,
     }
 
