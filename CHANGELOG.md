@@ -25,6 +25,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **An inferred signature names `'__vlt_a` where Rust's elision fails**
+  (Industrial/voltaic#29, plan 96 leaf 4, doc 86 §6.3). When a definition
+  with no written signature infers a borrowed return, and its inputs do not
+  give exactly one lifetime with no `&self` / `&mut self`, the emitted
+  signature now carries `<'__vlt_a>`. The lifetime goes on the return and on
+  each borrowed input that the escape walk says reaches it, or on every
+  borrowed input when the walk cannot say. Before this, such a definition got
+  `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
+  Lattice still infers no lifetimes, and rustc's borrow checker still decides.
+
 - **`#[voltaic::opaque]` keeps a definition out of its `.vlt.sig`**
   (Industrial/voltaic#33, plan 100 leaf 6). The definition stays `pub` in the
   generated Rust; only its published judgement is withheld, so a Voltaic
