@@ -334,6 +334,8 @@ control_flow p =
     })
   if p.check (&TokenKind::Kw Keyword::If)
     return p.if_statement ().map Some
+  if p.check (&TokenKind::Or)
+    return p.ladder ().map Some
   Ok None
 
 export(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool

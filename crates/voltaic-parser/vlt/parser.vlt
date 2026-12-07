@@ -1,5 +1,5 @@
 import crate::ParseError
-import crate::block::{block_expr, check_callback_tails, condition, control_flow, ladder_condition, stmt}
+import crate::block::{arm_body, block_expr, check_callback_tails, condition, control_flow, ladder_condition, stmt}
 import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
@@ -9,9 +9,9 @@ import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses}
 import crate::token::inline_rust
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
 import crate::where_clause::where_predicates
-import voltaic_ast::{Binding, Block, Expr, Fixity, FnDecl, Guard, Ident, Item, Program, SignatureHead, Stmt, TypeExpr, Visibility}
+import voltaic_ast::{Binding, Block, Condition, Expr, Fixity, FnDecl, Guard, Ident, Item, Program, SignatureHead, Stmt, TypeExpr, Visibility}
 import voltaic_diag::Code
-import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia}
+import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia, TriviaKind}
 
 export parse : &[Token] -> usize -> Result<Program, Vec<ParseError>>
 parse toks src_len =
@@ -654,15 +654,86 @@ instance (Parser 'a)
   value_or_ladder self =
     if !self.opens_a_guard_list ()
       return parse_expr self 0
-    start = self.peek_span ().0
     self.advance ()
     self.advance ()
-    rows = self.guards ()?
+    found = self.ladder ()?
+    self.skip_separators ()
     (self.expect (&TokenKind::Dedent) "expected the ladder to end")?
-    Ok (Expr::Ladder {
-      rows,
-      span = (start, self.prev_span ().1),
-    })
+    Ok found
+  export(crate) ladder : &mut self -> Result<Expr, ParseError>
+  ladder self =
+    mut rows : Vec<(Option<Condition>, Block, usize, Vec<Trivia>)> = Vec::new ()
+    loop
+      leading = if rows.is_empty ()
+        Vec::new ()
+      else
+        self.peek_leading ()
+      start = self.peek_span ().0
+      (self.expect (&TokenKind::Or) "expected `|` to open a ladder row")?
+      if self.names_the_retired_catch_all ()
+        message = "`otherwise` is no longer the catch-all arm of a guard ladder".to_string ()
+        return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a `case` arm and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())
+      cond = if self.is_wildcard ()
+        self.advance ()
+        None
+      else
+        Some (ladder_condition self)?
+      closes = cond.is_none ()
+      (self.expect (&TokenKind::Eq) "expected `=` after a ladder row's condition")?
+      inline = !self.check (&TokenKind::Newline)
+      mut body = if inline
+        opened = self.peek_span ().0
+        written = (arm_body self)?
+        case written of
+          Expr::Block { label = None, body = exit, .. } ->
+            exit
+          other ->
+            self.one_statement other opened
+      else
+        (self.statement_block "expected an indented ladder row")?
+      skip = if self.check (&TokenKind::Newline)
+        1
+      else
+        0
+      follows = !closes && (skip == 1 || !inline) && (self.peek_at skip).is_some_and (\t -> t.kind == TokenKind::Or && !t.leading.iter ().any (\l -> l.kind == TriviaKind::BlankLines))
+      if follows && inline && self.peek ().trailing.is_some () && body.stmts.len () == 1
+        body.stmts[0].trailing := self.peek ().trailing.clone ()
+      rows.push (cond, body, start, leading)
+      if !follows
+        break
+      if skip == 1
+        self.advance ()
+    end = self.prev_span ().1
+    mut fallback : Option<Block> = None
+    mut chained : Option<Expr> = None
+    for pair in rows.into_iter ().enumerate ().rev ()
+      at = pair.0
+      row = pair.1
+      Some cond = row.0 else
+        if at == 0
+          return Err $ ParseError::r#with Code::ExpectedToken ("a ladder needs a row with a condition before its `_` row".to_string ()) (row.2, row.2 + 1)
+        fallback := Some row.1
+        continue
+      built = Expr::If {
+        condition = cond,
+        then_block = row.1,
+        r#otherwise = fallback.take (),
+        span = (row.2, end),
+      }
+      if at == 0
+        chained := Some built
+        break
+      only = Stmt {
+        expr = built,
+        span = (row.2, end),
+        leading = row.3,
+        trailing = None,
+      }
+      fallback := Some $ Block {
+        stmts = vec! \-> only,
+        span = (row.2, end),
+      }
+    Ok $ chained.expect "the first row has a condition, so the fold ends on an `if`"
   looks_like_a_binding : &self -> bool
   looks_like_a_binding self = case &self.peek ().kind of
     TokenKind::Ident _ ->

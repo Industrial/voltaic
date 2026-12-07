@@ -179,6 +179,8 @@ parse_expr p min =
         span,
       }
       continue
+    if p.just_dedented () && p.check (&TokenKind::Or)
+      return Ok lhs
     Some rung = binary_power $ &p.peek ().kind else
       if retired_composition p is Some retired
         return Err retired
