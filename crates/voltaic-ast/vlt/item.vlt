@@ -252,6 +252,7 @@ instance Fixity
 
 export data FnDecl {
   export name Ident,
+  export owner Option<Ident>,
   export sig Signature,
   export clauses Vec<Clause>,
   export visibility Visibility,

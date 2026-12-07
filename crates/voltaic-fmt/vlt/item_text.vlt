@@ -305,10 +305,11 @@ fn_text decl indent source =
   if signature_line decl source is Some signature
     lines.push signature
     vis := String::new ()
+  named = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
   for clause in &decl.clauses
     for trivium in &clause.leading
       lines.push (trivia_text trivium 0)
-    lines.push (format! \-> "#{vis}#{(clause_text clause (&decl.name.text) indent source)}")
+    lines.push (format! \-> "#{vis}#{(clause_text clause (&named) indent source)}")
     vis := String::new ()
   lines.join (&format! \-> "\n#{pad}")
 

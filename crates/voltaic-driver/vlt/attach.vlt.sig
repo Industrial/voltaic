@@ -1,9 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut block + mut existing + mut head + mut param + panic @ program shared, upstream owned
+attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut block + mut blocks + mut decl + mut existing + mut head + mut param + panic @ program shared, upstream owned
 published : &[Requirement] -> Vec<Known> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut block + mut existing + mut head + mut param + panic @ items shared, known shared
-member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut head + mut param @ f shared, classes shared, items shared
-place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> () ! mut block + mut existing @ items shared, blocks shared, classes shared, placed shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut block + mut blocks + mut decl + mut existing + mut head + mut param + panic @ items shared, known shared
+unbind_target_vars : &mut InstanceDecl -> () @ block shared
+member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param @ f shared, classes shared, items shared
+place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> () ! mut block + mut blocks + mut existing @ items shared, blocks unique, classes shared, placed shared
 receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)> ! none @ f shared
 type_parameter : &str -> String @ binder shared
 constant_of : &FnDecl -> &[Known] -> Option<Placed> ! none + mut head @ decl shared, classes shared

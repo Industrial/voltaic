@@ -25,17 +25,26 @@ first (s Square) = s.side
 #[doc(alias = "vertices")]
 export const CORNERS Square : u32 = 4
 
+Reader::over : &'a str -> Self
+Reader::over src = Reader {
+  src,
+  pos = 1,
+}
+
 rest (r Reader<'a>) = r.src.len () - r.pos
+
+export Square::unit : Self
+Square::unit = Square {
+  side = 1.0,
+}
 
 main : ()
 main =
   s = Square {
     side = 2.0,
   }
-  r = Reader {
-    src = "abc",
-    pos = 1,
-  }
+  r = Reader::over "abc"
+  println! \-> "#{(.first (Square::unit ()))}"
   println! \-> "#{Square::SIDES}"
   println! \-> "#{(.first s)}"
   println! \-> "#{Square::CORNERS}"
