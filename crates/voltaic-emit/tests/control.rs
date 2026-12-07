@@ -1,13 +1,14 @@
 //! Doc 01 §8's control flow, as doc 18 §1.1 leaves it — plan 20.
 //!
-//! Doc 18 deletes `cond`, `unless` and every postfix form, so what remains is
-//! `if`, `while`, `for`, `loop`, `do`, `break` and `continue`. Each lowers to
-//! the Rust construct of the same name.
+//! Doc 18 deletes `cond`, `unless` and every postfix form, and row 99 wave 2
+//! deleted `until` and `while`, so what remains is `if`, `for`, `loop`, `break`
+//! and `continue`. Each lowers to the Rust construct of the same name, and a
+//! `loop` whose first statement leaves is folded into Rust's `while`.
 //!
 //! `until` was the one rewrite and the parentheses it added were the whole point
-//! of asserting it. Row 99 wave 2 deleted it: an author writes `while !(…)`
-//! themselves now, so the trap the parentheses hid is visible instead of
-//! handled.
+//! of asserting it. Row 99 wave 2 deleted it, and then `while` (#191): an author
+//! writes the exit as the loop's first statement, so the trap the parentheses
+//! hid is visible instead of handled.
 
 use voltaic_emit::emit;
 use voltaic_parser::parse_source;
@@ -80,13 +81,62 @@ fn else_if_chains_as_rust_does() {
   );
 }
 
-// --- §5.3: `while` ---------------------------------------------------------
+// --- §5.3: `while`, folded from `loop` ----------------------------------------
+
+/// Row 99 wave 2 deleted `while` (#191). A `loop` whose first statement is
+/// `if !(c)` then a bare `break` is Rust's `while c`, and the emitter writes it
+/// that way, so the output is what a careful hand would write.
+#[test]
+fn a_loop_that_leaves_on_a_negation_first_emits_while() {
+  assert_eq!(
+    body("  loop\n    if !(n < 3)\n      break\n    n += 1\n"),
+    "while n < 3 {\n    n += 1;\n}"
+  );
+}
+
+/// `voltaic fmt` drops the parentheses around a negated call, so the fold reads
+/// a bare `!` operand as well.
+#[test]
+fn the_fold_reads_a_negation_without_parentheses() {
+  assert_eq!(
+    body("  loop\n    if !done ()\n      break\n    n += 1\n"),
+    "while done() {\n    n += 1;\n}"
+  );
+}
+
+/// Only a leading exit folds. One that is not negated, one that is not first,
+/// and one that carries a label or a value are left as the `loop` they are.
+#[test]
+fn any_other_loop_stays_a_loop() {
+  for vlt in [
+    "  loop\n    if n > 3\n      break\n    n += 1\n",
+    "  loop\n    n += 1\n    if !(n < 3)\n      break\n",
+    "  'a loop\n    if !(n < 3)\n      break 'a\n    n += 1\n",
+  ] {
+    let out = body(vlt);
+    assert!(out.contains("loop {"), "{vlt} gave {out}");
+  }
+}
 
 #[test]
-fn while_emits_while() {
-  assert_eq!(
-    body("  while n < 3\n    n += 1\n"),
-    "while n < 3 {\n    n += 1;\n}"
+fn while_is_refused_with_its_replacement_named() {
+  let source = concat!(
+    "settle : i32\n",
+    "settle =\n",
+    "  mut n = 0\n",
+    "  while n < 5\n",
+    "    n += 1\n",
+    "  n\n",
+  );
+  let error = voltaic_parser::parse_source(source).expect_err("`while` is retired");
+  let voltaic_parser::ParseFailure::Parse(errors) = error else {
+    panic!("expected parse errors, got {error:?}");
+  };
+  assert_eq!(errors[0].code, voltaic_diag::Code::RetiredSpelling);
+  let help = errors[0].help.as_deref().expect("a help line");
+  assert!(
+    help.contains("`loop`") && help.contains("if !(c)"),
+    "{help}"
   );
 }
 
@@ -99,7 +149,7 @@ fn while_emits_while() {
 ///
 /// The construct is gone, so the lowering is gone, and the trap is now the
 /// author's to see rather than the compiler's to hide — `examples/control.vlt`
-/// carries it as a comment beside the `while !(…)` it now spells out. What is
+/// carries it as a comment beside the `loop` it now spells out. What is
 /// left to assert is that the keyword is **refused**, with the replacement
 /// named, rather than silently reparsed as a call to a function called `until`.
 #[test]
@@ -118,7 +168,7 @@ fn until_is_refused_with_its_replacement_named() {
   };
   assert_eq!(errors[0].code, voltaic_diag::Code::RetiredSpelling);
   let help = errors[0].help.as_deref().expect("a help line");
-  assert!(help.contains("while !("), "{help}");
+  assert!(help.contains("`loop`"), "{help}");
 }
 
 // --- §5.4 and §5.5: `for` and `loop` --------------------------------------
@@ -198,7 +248,7 @@ fn break_and_continue_emit_their_rust() {
 #[test]
 fn a_label_prefixes_any_loop() {
   for (vlt, want) in [
-    ("'a while c", "'a: while c {"),
+    ("'a loop\n    if !(c)\n      break", "'a: while c {"),
     ("'a for x in xs", "'a: for x in xs {"),
     ("'a loop", "'a: loop {"),
   ] {

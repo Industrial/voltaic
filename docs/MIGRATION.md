@@ -5,7 +5,7 @@ new file extensions, 74 keywords down to 11, no signature lines, no `&`, no `?`,
 imports.
 
 **Most of it is mechanical.** `voltaic migrate` does the mechanical part, refuses what
-it cannot do, and proves its own work by generating byte-identical Rust. Three
+it cannot do, and proves its own work by generating byte-identical Rust. Four
 constructs have no mechanical answer and §6 is the whole list.
 
 - Normative: `docs/86 - Voltaic 2.md` (the language), `docs/87 - Voltaic 2 Surface
@@ -183,8 +183,8 @@ never inserts a clone for you.**
 | `.trim raw` (receiver last) | `raw.trim` | auto |
 | `.insert k v m` | `m.insert k v` | auto |
 | `raw \|> .trim \|> .len` | `raw.trim.len`, or a `.` chain across lines | auto |
-| `f >>> g` | `(.f.g)` | auto |
-| `f <<< g` | `(.g.f)` | auto |
+| `f >>> g` | a lambda: `\x -> g (f x)`. §6.4 | **manual** |
+| `g <<< f` | the same lambda. §6.4 | **manual** |
 | `.ok $ read path` | `read(path).ok` | auto |
 | `.insert k _ m` (a hole) | `m.insert k _` — **the hole's position moves** | review |
 | `(.name)` as a field selector | `(.name)` — unchanged, and the Voltaic 1 selector-vs-method trap is gone | auto |
@@ -215,8 +215,8 @@ receiver order moves it. The migrator gets it right; you want to look.
 | `instance T` (inherent) | an equation with a receiver pattern: `area (s T) = …` | auto |
 | `class Debug => C` | a constraint list on the class | auto |
 | an instance in a different file from its class | **now legal.** Voltaic 1 failed with `RDX0101` on every name in the line | auto |
-| `deriving template` using `Field0` only | an equation with a class-constraint receiver | review |
-| `deriving template` using `Fields` / `FieldNames` | **no mechanical answer.** §6.3 | **manual** |
+| `deriving template` whose body is the same for every type | a class-constraint receiver, `describe (s impl Display) = …`, when one blanket impl serves every type | review |
+| `deriving template` forwarding to a field (`Field0`, `Fields`, `FieldNames`) | **no mechanical answer.** §6.3 | **manual** |
 
 ### 3.8 Modules
 
@@ -289,10 +289,10 @@ voltaic sig --why peek               # why `shared` and not `unique`
 
 ---
 
-## 6. The three constructs with no mechanical answer
+## 6. The four constructs with no mechanical answer
 
-These are the `manual` class. Each is a loss recorded in the specification rather than
-discovered by the tool.
+These are the `manual` class. The first three are losses recorded in the specification
+rather than discovered by the tool; the fourth, composition, was found by the gate.
 
 ### 6.1 `do` over your own type
 
@@ -337,14 +337,38 @@ whether you relied on the nesting, so it refuses. **Read every one of these**; t
 terser spelling is the lossy one here, which is the wrong way round and is why this is
 `manual` rather than `review`.
 
-### 6.3 `deriving template` using `Fields` or `FieldNames`
+### 6.3 `deriving template` forwarding to a field
 
-A template using only `Field0` ports to a class-constraint receiver pattern. One using
-`Fields` or `FieldNames` — every field as an access and as a string — needs reflection
-over a declaration's shape, and Voltaic 2 declines it (doc 87 §22.4), naming a future
-`macro` construct as the venue.
+`deriving template` is deleted (plan 98, owner decision Q9 on Industrial/voltaic#31,
+2026-12-07). A class-constraint receiver replaces a template whose body is the same for
+every type: `describe (s impl Display) = …` is one blanket impl. A template that reaches
+a declaration's own fields — `Field0`, `Fields` or `FieldNames` — stamps a *different*
+impl onto each type, which is substitution over the declaration's shape. Voltaic 2
+declines that (`docs/DECLINED.md`, doc 87 §22.4) and names a future `macro` construct as
+the venue.
 
-Until then: write the impl out per type, or use a proc-macro crate.
+Until then: write the impl out per type with receiver equations, as in
+`fmt (m Meters) f = Display::fmt (&m.0) f`, or use a proc-macro crate.
+
+### 6.4 Composition, `>>>` and `<<<`
+
+Row 99 wave 3 deleted both operators (Industrial/voltaic#235). The replacement is a
+lambda that applies both functions, and it is the same program — but not the same
+*bytes*: Voltaic 1 lowered `f >>> g` to `|__vlt_1| g(f(__vlt_1))`, and a lambda you
+write names its own binder, so its Rust says `|x| g(f(x))`. The binder cannot be
+spelled `__vlt_1` either, because that prefix is reserved (`VLT0301`). No rewrite can
+pass the byte-identity gate, so `voltaic migrate` refuses the file and names the line:
+
+```
+# Voltaic 1
+loud = wrap >>> .to_uppercase
+
+# Voltaic 2
+loud = \s -> (wrap s).to_uppercase ()
+```
+
+A `>>>` that closes three nested generics, as in `Vec<Vec<Vec<i32>>>`, is not
+composition and is not counted.
 
 ---
 

@@ -13,6 +13,10 @@ breaks : &Condition -> bool @ condition shared
 control_text : &Expr -> usize -> String @ expr shared, indent shared
 emit_block : &Option<String> -> &Block -> usize -> String @ label shared, body shared, indent shared
 emit_condition : &Condition -> usize -> String @ condition shared, indent shared
+emit_while : &mut Sink<'_> -> &Option<String> -> &Condition -> &[Stmt] -> usize -> () @ out shared, label shared, condition shared, stmts shared, indent shared
+bare_break : &Block -> bool @ block shared
+negated : &Condition -> Option<Expr> ! none @ condition shared
+loop_head : &Block -> Option<(Condition, &[Stmt])> ! none @ body shared
 emit_control : &mut Sink<'_> -> &Expr -> usize -> bool -> () @ out shared, expr shared, indent shared, tail shared
 emit_control_inline : &mut Sink<'_> -> &Expr -> usize -> bool -> () @ out shared, expr shared, indent shared, tail shared
 emit_stmts : &mut Sink<'_> -> &[Stmt] -> usize -> bool -> () @ out shared, stmts shared, indent shared, tail shared

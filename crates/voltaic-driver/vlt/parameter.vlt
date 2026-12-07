@@ -253,7 +253,9 @@ arguments text =
   mut depth = 0
   mut current = String::new ()
   mut at = 0
-  while at < inner.len ()
+  loop
+    if !(at < inner.len ())
+      break
     c = inner[at]
     if c == '-' && at + 1 < inner.len () && inner[at + 1] == '>'
       current.push_str "->"

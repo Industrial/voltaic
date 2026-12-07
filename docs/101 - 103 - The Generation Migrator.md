@@ -1137,6 +1137,25 @@ wave 4 (`not`, `implements`, `pure`, then `struct`, `enum`, `trait`, `await`) ne
 generation-1 program used them, and a culled word only becomes legal as a name.
 `when` was a reserved word with no construct, the same.
 
+### 10.18 Composition has no gated transform, so it is `manual`
+
+2026-12-07, after #235 deleted `>>>` and `<<<` (row 99 wave 3). Its replacement is a
+lambda applying both functions, and that is the same program in different bytes:
+Voltaic 1 lowered `f >>> g` to `|__vlt_1| g(f(__vlt_1))`, a lambda names its own
+binder, and #235's own golden for `examples/compose.vlt` *"differs only in closure
+binder names"*. The binder cannot be spelled `__vlt_1` to close the gap, because the
+prefix is reserved (`VLT0301`, #237). So no rewrite can pass the identity gate, and
+§1.3's rule decides it: *"the classes are determined by construct"*, and a construct
+with no gated rewrite is `manual`. §1.3's table listed composition as `auto`; it is
+corrected here rather than kept.
+
+The classifier's code pass finds it from **tokens**, a `>>>` or `<<<` followed by
+something that opens an operand, because `>>>` also closes three nested generics
+(`Vec<Vec<Vec<i32>>>`, 20+ times in the nixos-dotfiles tools) and the lexer keeps one
+token for both. The text pass keeps the bare needle and so over-counts, which is its
+stated direction. The compiler has no composition (#235's lexed search), so criterion
+3's zero holds; `docs/MIGRATION.md` §6.4 is the guidance.
+
 ### 10.4 What remains
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was

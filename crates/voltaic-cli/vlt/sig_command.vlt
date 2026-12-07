@@ -52,7 +52,9 @@ parse_sig_args args =
   mut json = false
   mut deny = Vec::new ()
   mut index = 0
-  while index < args.len ()
+  loop
+    if !(index < args.len ())
+      break
     arg = &args[index]
     if arg == "--json"
       json := true

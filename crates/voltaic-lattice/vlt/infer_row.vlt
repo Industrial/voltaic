@@ -197,8 +197,6 @@ expr_row_with e known = case e of
     if held.r#otherwise.as_ref () is Some other
       found := found.join (&block_row_with other known)
     found
-  Expr::While { condition, body, .. } ->
-    ((condition_row_with condition known).join (&block_row_with body known)).without (&Effect::Diverges)
   Expr::For { source, body, .. } ->
     ((expr_row_with source known).join (&block_row_with body known)).without (&Effect::Diverges)
   Expr::Loop { body, .. } ->

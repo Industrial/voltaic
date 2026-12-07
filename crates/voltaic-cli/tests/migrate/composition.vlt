@@ -1,0 +1,13 @@
+-- Composition, which row 99 wave 3 deleted. No lambda reproduces its Rust byte for
+-- byte, so `voltaic migrate` refuses the file (docs/MIGRATION.md §6.4). The nested
+-- generics on the first signature close with `>>>` too, and are not composition.
+widths : Vec<Vec<Vec<i32>>> -> usize
+widths rows = rows.len ()
+
+wrap : &str -> String
+wrap s = s.to_string ()
+
+shouted : &str -> String
+shouted s =
+  loud = wrap >>> .to_uppercase
+  loud s

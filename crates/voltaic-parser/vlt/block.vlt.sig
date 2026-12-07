@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 names_the_retired_until : &Parser -> bool @ p shared
+names_the_retired_while : &Parser -> bool @ p shared
 names_the_retired_guard : &Parser -> bool ! mut depth + mut i + mut tested @ p shared
 arm_body : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut depth + mut i + mut tested + panic @ p owned
 inline_exit : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut depth + mut i + mut tested + panic @ p owned

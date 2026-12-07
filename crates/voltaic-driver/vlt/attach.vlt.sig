@@ -1,17 +1,35 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut existing + mut param @ program shared, upstream owned
-published_names : &[Requirement] -> Vec<(String, Vec<String>)> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<(String, Vec<String>)> -> Vec<Attached> ! mut ? + mut existing + mut param @ items shared, known shared
-receiver_of : &FnDecl -> Option<(usize, TypeExpr)> ! none @ f shared
-requirement_names : &ClassDecl -> (String, Vec<String>) @ c shared
-attaching_class : &[(String, Vec<String>)] -> &str -> Option<String> ! none @ classes shared, member shared
+attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut block + mut blocks + mut decl + mut existing + mut head + mut param + panic @ program shared, upstream owned
+published : &[Requirement] -> Vec<Known> @ upstream shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut block + mut blocks + mut decl + mut existing + mut head + mut param + panic @ items shared, known shared
+unbind_target_vars : &mut InstanceDecl -> () @ block shared
+member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param @ f shared, classes shared, items shared
+place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> () ! mut block + mut blocks + mut existing @ items shared, blocks unique, classes shared, placed shared
+receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)> ! none @ f shared
+type_parameter : &str -> String @ binder shared
+constant_of : &FnDecl -> &[Known] -> Option<Placed> ! none + mut head @ decl shared, classes shared
+is_constant_name : &str -> bool @ name shared
+constant_type : &[Known] -> &str -> Option<TypeExpr> ! none @ classes shared, name shared
+requirements_of : &ClassDecl -> Known @ c shared
+attaching_class : &[Known] -> &str -> Option<String> ! none @ classes shared, member shared
+target_of : &str -> Span -> TypeApp ! mut head @ text shared, span owned
 as_member : &mut FnDecl -> usize -> () ! mut ? + mut param @ decl shared, at shared
 rename_receivers : &mut FnDecl -> &[String] -> () @ decl shared, binders shared
 rename_site : &mut Expr -> &Rename -> () ! mut id @ e shared, rename shared
-instance_of : Option<String> -> TypeExpr -> FnDecl -> InstanceDecl @ class_name shared, target shared, decl shared
+instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl @ class_name shared, target owned, span owned, member shared
 Rename.binder field
 Rename.shadowed field
 Attached.at field
 Attached.class_name field
 Attached.target field
+Attached.owner field
+Attached.blanket field
 Attached.span field
+Known.class_name field
+Known.names field
+Known.constants field
+Placed.member field
+Placed.name field
+Placed.target field
+Placed.r#given field
+Placed.span field

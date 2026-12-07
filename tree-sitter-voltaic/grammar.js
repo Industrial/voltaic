@@ -146,11 +146,6 @@ module.exports = grammar({
 				// records twice: a reading that is merely wrong costs nothing at the
 				// gate, where a reading that fails is caught immediately.
 				$.pattern_synonym,
-				// Plan 89. **Before** `data_declaration`'s `deriving` can be
-				// reached, which is not a conflict: that one is only ever read
-				// inside a declaration's body, where this rule's `template` cannot
-				// follow.
-				$.derive_template,
 				// Plan 90, and **before** `signature` and `equation` for the reason
 				// `pattern_synonym` is: `infixl 6 <+> = merge` is a perfectly good
 				// equation to a grammar that does not know better — a name, a
@@ -395,8 +390,8 @@ module.exports = grammar({
 		//
 		// The three fixity words are **literals**, so they are grammar keywords
 		// and every highlighter colours them; the compiler reads them
-		// contextually, which is the same deliberate disagreement `pattern` and
-		// `template` carry and which `COLOURED_BUT_NOT_A_KEYWORD` declares.
+		// contextually, which is the same deliberate disagreement `pattern`
+		// carries and which `COLOURED_BUT_NOT_A_KEYWORD` declares.
 		//
 		// `user_operator` is its own token rather than a run of operator
 		// characters. A flat run is the shape `AGENTS.md` warns about — it would
@@ -430,30 +425,6 @@ module.exports = grammar({
 				"<~>",
 				"<$>",
 				"<?>",
-			),
-
-		// `deriving template Forward` and its indented `instance` — plan 89.
-		//
-		// `deriving` is already a grammar keyword — the derive clause uses it —
-		// and `template` becomes one here, as a **literal** rather than an
-		// `$.identifier`. The compiler reads it contextually, so the two
-		// disagree on purpose, and `pattern` is the precedent: a word the
-		// grammar spells literally is coloured as syntax, which is what a reader
-		// wants, and `COLOURED_BUT_NOT_A_KEYWORD` is where the lexer's
-		// disagreement with that is declared.
-		//
-		// The body is one `instance_declaration` in its own indented block, and
-		// it is written as `$._indent … $._dedent` rather than `$.block` because
-		// `block` holds *statements* and this holds an item.
-		derive_template: ($) =>
-			seq(
-				"deriving",
-				"template",
-				field("name", $.type_identifier),
-				$._newline,
-				$._indent,
-				field("body", $.instance_declaration),
-				$._dedent,
 			),
 
 		instance_declaration: ($) =>
@@ -895,14 +866,13 @@ module.exports = grammar({
 				// `over (.a.b) f x` is a perfectly good call applied to three atoms, so
 				// without this rule it parses with **zero `ERROR` nodes** and the wrong
 				// shape. The literal `over` makes it a grammar keyword, which
-				// `COLOURED_BUT_NOT_A_KEYWORD` declares — `pattern`, `template` and the
-				// three fixity words are the precedent, and the compiler reads all of
+				// `COLOURED_BUT_NOT_A_KEYWORD` declares — `pattern` and the three
+				// fixity words are the precedent, and the compiler reads all of
 				// them contextually on purpose.
 				$.over_update,
 				$.binding,
 				$.assignment,
 				$.if_statement,
-				$.while_statement,
 				$.for_statement,
 				$.loop_statement,
 				$.break_statement,
@@ -1058,14 +1028,6 @@ module.exports = grammar({
 					seq($.if_statement),
 					seq(field("alternative", $.statement_block)),
 				),
-			),
-
-		while_statement: ($) =>
-			seq(
-				optional($.label),
-				"while",
-				field("condition", $.condition),
-				$.statement_block,
 			),
 
 		for_statement: ($) =>

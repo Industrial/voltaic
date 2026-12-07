@@ -46,7 +46,9 @@ instance (Lexer 'a)
   export(crate) run : mut self -> Result<Vec<Token>, LexError>
   run self =
     self.start_of_line ()?
-    while !self.cur.is_eof ()
+    loop
+      if !!self.cur.is_eof ()
+        break
       self.step ()?
     self.finish ()?
     Ok self.toks
@@ -201,7 +203,9 @@ instance (Lexer 'a)
       self.cur.eat opener
       body_start = self.cur.pos ()
       mut depth : i32 = 1
-      while depth > 0
+      loop
+        if !(depth > 0)
+          break
         ch = case self.cur.bump () of
           Some c ->
             c
@@ -237,7 +241,9 @@ instance (Lexer 'a)
       self.cur.eat "{-"
       body_start = self.cur.pos ()
       mut depth : i32 = 1
-      while depth > 0
+      loop
+        if !(depth > 0)
+          break
         if self.cur.starts_with "{-"
           self.cur.eat "{-"
           depth += 1
@@ -289,7 +295,9 @@ instance (Lexer 'a)
             opened.1
           None ->
             return ()
-        while self.indents.len () > mark
+        loop
+          if !(self.indents.len () > mark)
+            break
           self.indents.pop ()
           self.push TokenKind::Dedent (start, start) false
       _ ->
@@ -302,7 +310,9 @@ instance (Lexer 'a)
     mark = self.cur.mark ()
     self.cur.eat_spaces ()
 
-    while self.cur.starts_with "--" && !self.cur.starts_with "-- |"
+    loop
+      if !(self.cur.starts_with "--" && !self.cur.starts_with "-- |")
+        break
       self.cur.eat_while (!= '\n')
       self.cur.bump ()
       self.cur.eat_spaces ()
@@ -390,7 +400,9 @@ instance (Lexer 'a)
       self.push TokenKind::Indent at false
       return Ok ()
 
-    while width < *self.indents.last ().expect "indent stack is never empty"
+    loop
+      if !(width < *self.indents.last ().expect "indent stack is never empty")
+        break
       self.indents.pop ()
       self.push TokenKind::Dedent at false
     if width != *self.indents.last ().expect "indent stack is never empty"
@@ -418,7 +430,9 @@ instance (Lexer 'a)
 
     self.end_of_line ()
     end = self.cur.pos ()
-    while self.indents.len () > 1
+    loop
+      if !(self.indents.len () > 1)
+        break
       self.indents.pop ()
       self.push TokenKind::Dedent (end, end) false
     self.push TokenKind::Eof (end, end) false
