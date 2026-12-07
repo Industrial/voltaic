@@ -36,6 +36,28 @@ names_the_retired_while p =
     None ->
       false
 
+export(crate) names_the_retired_if : &Parser -> bool
+names_the_retired_if p =
+  opens = case &p.peek ().kind of
+    TokenKind::Ident text | text == "if" ->
+      true
+    _ ->
+      false
+  if !opens
+    return false
+  case p.peek_at 1 of
+    Some tok ->
+      case &tok.kind of
+        TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline ->
+          false
+        _ ->
+          true
+    None ->
+      false
+
+export(crate) retired_if : &Parser -> ParseError
+retired_if p = ParseError::with_help Code::RetiredSpelling ("`if` is no longer a keyword".to_string ()) "write a ladder: `if c` is the row `| c =`, each `else if d` is a further row `| d =`, and `else` is the row `| _ =`, with the bodies indented under them as before. A ladder binds like any value (`x =` with the rows indented under it), and a blank line ends one. Row 99 wave 2 deleted the keyword: the ladder lowers to the same Rust `if`, and one construct is one spelling" (p.peek_span ())
+
 names_the_retired_guard : &Parser -> bool
 names_the_retired_guard p =
   opens = case &p.peek ().kind of
@@ -272,9 +294,11 @@ control_flow p =
   if names_the_retired_guard p
     return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
   if names_the_retired_until p
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then `if c` and `break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" (p.peek_span ())
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then the row `| c = break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" (p.peek_span ())
+  if names_the_retired_if p
+    return Err $ retired_if p
   if names_the_retired_while p
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`while` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves: `while c` is `loop`, then `if !(c)` and `break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" (p.peek_span ())
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`while` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" (p.peek_span ())
   if p.check (&TokenKind::Kw Keyword::For)
     p.advance ()
     binder = (p.ident "expected a name after `for`")?
@@ -332,8 +356,6 @@ control_flow p =
       label = continue_label,
       span = (start, p.prev_span ().1),
     })
-  if p.check (&TokenKind::Kw Keyword::If)
-    return p.if_statement ().map Some
   if p.check (&TokenKind::Or)
     return p.ladder ().map Some
   Ok None

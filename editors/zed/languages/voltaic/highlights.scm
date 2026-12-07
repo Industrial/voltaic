@@ -23,7 +23,7 @@
 [
   "import" "module" "data" "newtype" "type" "class" "instance" "errors"
   "test" "const" "static" "deriving" "from" "as" "where" "given" "pattern"
-  "if" "else" "for" "in" "loop" "break" "continue"
+  "else" "for" "in" "loop" "break" "continue"
   "return" "is" "with" "case" "of" "async" "try" "catch"
   "mut" "move" "or" "fn"
   "infix" "infixl" "infixr"

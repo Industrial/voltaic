@@ -469,14 +469,7 @@ section p start =
     p.advance ()
     mut path = vec! \-> (p.ident "expected a field name after `.`")?
     loop
-      if !(p.check (&TokenKind::Dot) && (if p.peek_at 1 is Some next
-        case next.kind of
-          TokenKind::Ident _ ->
-            true
-          _ ->
-            false
-      else
-        false))
+      if !(p.check (&TokenKind::Dot) && (p.peek_at 1).is_some_and (\next -> matches!(next.kind, TokenKind::Ident(_))))
         break
       p.advance ()
       path.push (p.ident "expected a field name after `.`")?

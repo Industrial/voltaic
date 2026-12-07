@@ -469,8 +469,6 @@ prefix p =
       lambda p
     TokenKind::Kw (Keyword::Move) ->
       lambda p
-    TokenKind::Kw (Keyword::If) ->
-      p.if_statement ()
     TokenKind::Kw (Keyword::Do) ->
       bind_block p start
     TokenKind::Newline ->

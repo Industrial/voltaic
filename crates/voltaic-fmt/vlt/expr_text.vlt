@@ -1,5 +1,5 @@
 import crate::item_text::guard_arm
-import crate::stmt_text::{block_text, case_arms_text, code_text, condition_text, indent_text}
+import crate::stmt_text::{block_text, case_arms_text, code_text, condition_text, indent_text, ladder_text}
 import voltaic_ast::{BinaryOp, Expr, FieldInit, Ident, Param, Qualifier, Section}
 
 export expr_text : &Expr -> u8 -> usize -> &str -> String
@@ -159,7 +159,9 @@ expr_text expr required indent source = case expr of
           String::from "_"
       format! \-> "#{pad}| #{r#test}#{(guard_arm (&row.body) (indent + 1) source)}")).collect ()
     printed.join "\n"
-  Expr::If { .. } or Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } ->
+  Expr::If { .. } ->
+    ladder_text expr (indent + 1) source
+  Expr::Binding _ or Expr::Item { .. } or Expr::Return { .. } or Expr::Draw { .. } or Expr::Await { .. } or Expr::Assign { .. } ->
     code_text expr indent source
   Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
     code_text expr indent source

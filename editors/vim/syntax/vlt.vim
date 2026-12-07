@@ -55,7 +55,7 @@ syn keyword vltSelf         self Self
 " grammar declares it through `reserved` rather than as a literal in a rule.
 syn keyword vltKeyword      import module data newtype type class instance
 syn keyword vltKeyword      errors test const static deriving from as where given pattern infix infixl infixr over
-syn keyword vltKeyword      if else for in loop
+syn keyword vltKeyword      else for in loop
 syn keyword vltKeyword      break continue return is with case of
 syn keyword vltKeyword      do async try catch mut move or fn
 syn keyword vltKeyword      rust unsafe extern union

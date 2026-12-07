@@ -1,5 +1,5 @@
 import crate::ParseError
-import crate::block::{arm_body, block_expr, check_callback_tails, condition, control_flow, ladder_condition, stmt}
+import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, ladder_condition, names_the_retired_if, retired_if, stmt}
 import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
@@ -471,48 +471,6 @@ instance (Parser 'a)
     Ok block
   export(crate) at_statement_end : &self -> bool
   at_statement_end self = self.check (&TokenKind::Newline) || self.check (&TokenKind::Dedent) || self.at_eof ()
-  export(crate) if_statement : &mut self -> Result<Expr, ParseError>
-  if_statement self =
-    open = self.peek_span ().0
-    (self.expect (&TokenKind::Kw Keyword::If) "expected `if`")?
-    cond = (condition self)?
-    then_block = (self.statement_block "expected an indented `if` body")?
-    self.skip_separators ()
-    if !self.check (&TokenKind::Kw Keyword::Else)
-      return Ok (Expr::If {
-        condition = cond,
-        then_block,
-        r#otherwise = None,
-        span = (open, self.prev_span ().1),
-      })
-    self.advance ()
-    if self.check (&TokenKind::Kw Keyword::If)
-      start = self.peek_span ().0
-      nested = self.if_statement ()?
-      end = self.prev_span ().1
-      only = Stmt {
-        expr = nested,
-        span = (start, end),
-        leading = Vec::new (),
-        trailing = None,
-      }
-      chained = Block {
-        stmts = vec! \-> only,
-        span = (start, end),
-      }
-      return Ok (Expr::If {
-        condition = cond,
-        then_block,
-        r#otherwise = Some chained,
-        span = (open, end),
-      })
-    fallback = (self.statement_block "expected an indented `else` body")?
-    Ok (Expr::If {
-      condition = cond,
-      then_block,
-      r#otherwise = Some fallback,
-      span = (open, self.prev_span ().1),
-    })
   export(crate) inline_body : &mut self -> Result<Block, ParseError>
   inline_body self =
     start = self.peek_span ().0
@@ -562,6 +520,28 @@ instance (Parser 'a)
       })
     debug_assert! \-> !rows.is_empty () \-> "`opens_a_guard_list` guarantees a first `|`"
     Ok rows
+  tests_on_equals : &self -> bool
+  tests_on_equals self =
+    mut depth : i32 = 0
+    mut i = 0
+    mut equals = 0
+    loop
+      Some tok = self.peek_at i else break
+      case &tok.kind of
+        TokenKind::Kw (Keyword::Is) | depth == 0 ->
+          return false
+        TokenKind::Eq | depth == 0 ->
+          equals += 1
+        TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+          depth += 1
+        TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
+          depth -= 1
+        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+          break
+        _ ->
+          ()
+      i += 1
+    equals > 1
   export(crate) is_wildcard : &self -> bool
   is_wildcard self = case &self.peek ().kind of
     TokenKind::Ident text | text == "_" ->
@@ -652,6 +632,8 @@ instance (Parser 'a)
     }
   export(crate) value_or_ladder : &mut self -> Result<Expr, ParseError>
   value_or_ladder self =
+    if names_the_retired_if self
+      return Err $ retired_if self
     if !self.opens_a_guard_list ()
       return parse_expr self 0
     self.advance ()
@@ -670,6 +652,8 @@ instance (Parser 'a)
         self.peek_leading ()
       start = self.peek_span ().0
       (self.expect (&TokenKind::Or) "expected `|` to open a ladder row")?
+      if self.tests_on_equals ()
+        return Err $ ParseError::r#with Code::ExpectedToken ("a pattern test is written `scrutinee is pattern` — plan 60 moved it off `=`, which now means definition and nothing else".to_string ()) (self.peek_span ())
       if self.names_the_retired_catch_all ()
         message = "`otherwise` is no longer the catch-all arm of a guard ladder".to_string ()
         return Err $ ParseError::with_help Code::RetiredSpelling message "write `_`, which is the same wildcard a `case` arm and a parameter pattern use. Row 99 wave 2 deleted the keyword: one spelling for one meaning" (self.peek_span ())

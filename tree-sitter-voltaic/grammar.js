@@ -98,6 +98,9 @@ module.exports = grammar({
 		// Row v2: whether an indented macro body ends its statement is decided by
 		// the token after its `_dedent`, so both readings are carried that far.
 		[$.macro_body, $._macro_block_call],
+		// Row 99 wave 2: an indented ladder after `=` is a value ladder or a
+		// block whose first statement is a ladder; the compiler takes the value.
+		[$.guard_ladder, $.ladder_statement],
 		[$._expression, $.section],
 		[$._expression_part, $.section],
 		[$._item, $._statement],
@@ -872,7 +875,7 @@ module.exports = grammar({
 				$.over_update,
 				$.binding,
 				$.assignment,
-				$.if_statement,
+				$.ladder_statement,
 				$.for_statement,
 				$.loop_statement,
 				$.break_statement,
@@ -1005,30 +1008,12 @@ module.exports = grammar({
 				),
 			),
 
-		// `prec.right` for the dangling `else`: once leaf 2 let an indented `if`
-		// stand where a value is read, `x = if c then if d <block> else <block>`
-		// became ambiguous about which `if` owns the `else`. Right-associative
-		// binds it to the nearest one, which is what the Rust parser does by
-		// greedy recursion — `if_statement` consumes its own `else` before
-		// returning, so the outer `if_expression` then has none and says so.
-		if_statement: ($) =>
-			prec.right(
-				seq(
-					"if",
-					field("condition", $.condition),
-					field("consequence", $.statement_block),
-					optional($.else_clause),
-				),
-			),
-
-		else_clause: ($) =>
-			seq(
-				"else",
-				choice(
-					seq($.if_statement),
-					seq(field("alternative", $.statement_block)),
-				),
-			),
+		// Doc 87 §5.7 at statement position: row 99 wave 2 deleted `if`, and
+		// a ladder written where a statement is replaces it. The rows are the
+		// equation's `guard` rows unchanged. A blank line ends a ladder in the
+		// compiler; blank lines are layout here, so two ladders separated by
+		// one read as one node, which only a highlighter sees.
+		ladder_statement: ($) => prec.right(repeat1($.guard)),
 
 		for_statement: ($) =>
 			seq(
@@ -1167,7 +1152,6 @@ module.exports = grammar({
 
 		_expression_part: ($) =>
 			choice(
-				$.conditional_expression,
 				$.lambda,
 				$.comprehension,
 				$.section,
@@ -1358,22 +1342,6 @@ module.exports = grammar({
 				field("body", $._pattern),
 				$._newline,
 			),
-
-		// Plan 55 leaf 2 made the indented `if` usable as a value, and leaf 7
-		// retired `then` — so this position takes the one spelling there is.
-		// What left is a `prec.left` branch carrying `"if" condition "then"
-		// consequence "else" alternative`, and with it the only place the
-		// grammar held two rules for one AST node.
-		//
-		// `if_statement` is reused rather than copied: the two spellings have
-		// been one node since leaf 1, and giving the grammar two rules for one
-		// node is how the highlighter and the compiler drift.
-		conditional_expression: ($) =>
-			// Negative, so the *statement* reading wins where both are possible.
-			// That is the same preference the Rust parser has, and it gets it for
-			// free by asking `control_flow` before it reads an expression at all;
-			// GLR has to be told.
-			prec(-1, $.if_statement),
 
 		// Plan 64's macro invocation: `name! \-> e`, one arrow per argument.
 		//
