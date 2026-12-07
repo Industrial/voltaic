@@ -144,7 +144,7 @@ Two notes for later rows, from doc 93 §10:
   surface. The discharge *mechanism* exists and is already used by the
   `try`/`catch`/`??` arms, so the engine is ready for the spelling before the
   spelling is.
-| 96 | Mode Inference | The three-element chain, use-site constraints, the least-fixed-point solve, lifetime emission, `@` ascription, `VLT0601`. | `in-progress` — leaves 1, 2, 3, 6 `done` 2026-11-14 | 94, 95 |
+| 96 | Mode Inference | The three-element chain, use-site constraints, the least-fixed-point solve, lifetime emission, `@` ascription, `VLT0601`. | `in-progress` — leaves 1, 2, 3, 6 `done` 2026-11-14; criteria 3 (the receiver fixed point's bound, derived from the call graph) and 4 (no clone emitted, `no_clone.rs`) met by #162 (doc 96 §10.6); leaves 4 (inferred parameter borrows, `'__vlt_a`), 5 (`@` ascription, `VLT0601`) and 7's `benchmarks/pairs/` half had four open questions on #29, all answered as recommended by the owner 2026-12-07 (doc 96 §10.7); they are being built, and row 99 wave 8 waits on them | 94, 95 |
 
 **Criterion 1 is met.** With every annotation deleted from consideration, inference
 reproduces **all fourteen** of `cursor.vlt`'s hand-written receiver modes — four
