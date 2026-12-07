@@ -15,6 +15,7 @@ export data Unresolved {
   export shown String,
   export span voltaic_ast::Span,
   export code Code,
+  export related Vec<(Span, String)>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -33,7 +34,7 @@ analyse program = analyse_at program (Path::new "")
 
 export analyse_at : &mut Program -> &Path -> Analysis
 analyse_at program from =
-  settle_members program
+  settle_members_at program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   for m in published.members.iter ()
@@ -52,6 +53,7 @@ analyse_at program from =
         modes = definition.modes.clone (),
       })
   mut open = crate::lowering::kind_refusals program
+  open.extend (pinned_below program (found.definitions.as_slice ()))
   read = crate::lowering::oracles program
   open.extend read.1
   instances = read.0
@@ -75,6 +77,7 @@ analyse_at program from =
               shown = whole.to_string (),
               span = f.span,
               code = Code::SignatureNotInferred,
+              related = Vec::new (),
             })
         else
           open.push (Unresolved {
@@ -82,6 +85,7 @@ analyse_at program from =
             shown = "?".to_string (),
             span = f.span,
             code = Code::SignatureNotInferred,
+            related = Vec::new (),
           })
   Analysis {
     open,
@@ -89,9 +93,31 @@ analyse_at program from =
     instances,
   }
 
+pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved>
+pinned_below program definitions =
+  mut found = Vec::new ()
+  for conflict in voltaic_lattice::mode_conflicts program definitions
+    written = conflict.written.emits ().trim ()
+    demanded = conflict.demanded.emits ().trim ()
+    note = format! \-> "`#{conflict.binder}` is pinned #{conflict.written} here"
+    found.push (Unresolved {
+      name = conflict.name.clone (),
+      shown = format! \-> "`#{conflict.name}` writes `#{conflict.binder}` as `#{written}` (#{conflict.written}), and this use needs `#{demanded}` (#{conflict.demanded})",
+      span = conflict.used,
+      code = Code::ModeConflict,
+      related = vec! \-> (conflict.pinned, note),
+    })
+  found
+
 export settle_members : &mut Program -> ()
 settle_members program =
   mut known = Vec::new ()
+  settle_items (&mut program.items) (&mut known)
+  ()
+
+export settle_members_at : &mut Program -> &Path -> ()
+settle_members_at program from =
+  mut known = crate::resolve::upstream_requirements program from
   settle_items (&mut program.items) (&mut known)
   ()
 
@@ -184,8 +210,49 @@ fill f whole modes =
       text = rows.1.clone (),
       span = f.sig.span,
     })
+    name_lifetimes f modes
     return true
   false
+
+name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> ()
+name_lifetimes f modes =
+  Some ret = &f.sig.ret else return ()
+  if !ret.text.contains '&' || ret.text.contains '\''
+    return ()
+  mut borrowed = Vec::new ()
+  mut positions = 0
+  for pair in f.sig.params.iter ().enumerate ()
+    if Mode::of_receiver (&pair.1.name.text) is Some receiver && receiver != Mode::Owned
+      return ()
+    if &pair.1.ty is Some written
+      held = (written.text.matches '&').count ()
+      positions += held
+      if held > 0
+        borrowed.push pair.0
+  if positions == 1
+    return ()
+  mut reaching : Vec<usize> = (borrowed.iter ().copied ().filter (\at -> escapes (&f.sig.params[*at].name.text) modes)).collect ()
+  if reaching.is_empty ()
+    reaching := borrowed
+  for at in reaching
+    if &mut f.sig.params[at].ty is Some written
+      written.text := lifetime_named $ &written.text
+  if &mut f.sig.ret is Some written
+    written.text := lifetime_named $ &written.text
+  f.sig.generics.insert 0 ("'__vlt_a".to_string ())
+  ()
+
+escapes : &str -> &[(String, Mode)] -> bool
+escapes binder modes = modes.iter ().any (\row -> row.0 == binder && row.1 == Mode::Owned)
+
+lifetime_named : &str -> String
+lifetime_named text =
+  mut out = String::new ()
+  for c in text.chars ()
+    out.push c
+    if c == '&'
+      out.push_str "'__vlt_a "
+  out
 
 spine_of : &Ty -> usize -> Option<(Vec<String>, String)>
 spine_of whole arity =
@@ -219,7 +286,7 @@ refusals path source open =
       severity = Severity::Error,
       message = refusal_message one,
       span = one.span,
-      related = Vec::new (),
+      related = one.related.clone (),
       notes = Vec::new (),
       help = Some $ refusal_help one,
       path = shown.clone (),
@@ -231,7 +298,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ModeConflict ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -252,6 +319,8 @@ refusal_help one = case one.code of
     "a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).".to_string ()
   Code::KindShape ->
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
+  Code::ModeConflict ->
+    "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   Code::LoweringShape ->
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
   _ ->

@@ -43,6 +43,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A class's requirements are published in its `.vlt.sig`, and an instance in
+  another file or crate is signed from them** (Industrial/voltaic#33, from
+  #31's triage Q5). Each requirement adds a `Class.member requires <signature>`
+  line; `voltaic build` and friends read the lines of every sidecar an `import`
+  reaches, so `describe self = "a square"` in another file now emits the class's
+  `-> &'static str` instead of an inferred `-> &str` rustc refused. Older readers
+  skip the new lines. Run `voltaic fmt` to refresh existing sidecars.
+
 - **`voltaic fmt --check` reports a stale sidecar as `VLT0901`**
   (Industrial/voltaic#168, plan 100 criterion 3). A `.vlt.sig` that disagrees
   with its source fails the check wherever it sits, and a missing one fails it
@@ -95,6 +103,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   review rather than refused, because the Rust is already proven identical.
   `--simplify` (pass 2) is registered and answers that it is not built yet.
   `migrate` is the eleventh subcommand (doc 86 §8.8).
+- **`voltaic migrate` respells `otherwise`, `guard` and `until`**
+  (Industrial/voltaic#35, plan 103 leaf 2): `| otherwise =` becomes `| _ =`,
+  `guard e is p else` becomes `p = e else`, and `until c` becomes `while !(c)`,
+  on the token stream before the parse. Such a file is gated against the `.xrs`
+  or `.vrs` recorded beside it, since the compiler no longer reads it, and is
+  refused without one.
 - **`.sdx` prints a deprecation note** naming `voltaic migrate` from `build`
   and `check` (doc 91 §10.10). **Voltaic 2.1.0 stops reading `.sdx`.**
 - **The row engine's half of discharge: `voltaic_lattice::{Discharge, Lowering}`**
@@ -407,6 +421,26 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `a@owned` emits `a` and pins it by value. The four names are contextual, not
   keywords: a spaced `x @ p` is still the binding pattern and a bare `@name` is
   still `self.name`. `voltaic fmt` keeps the glued form.
+
+- **An inferred signature names `'__vlt_a` where Rust's elision fails**
+  (Industrial/voltaic#29, plan 96 leaf 4, doc 86 §6.3). When a definition
+  with no written signature infers a borrowed return, and its inputs do not
+  give exactly one lifetime with no `&self` / `&mut self`, the emitted
+  signature now carries `<'__vlt_a>`. The lifetime goes on the return and on
+  each borrowed input that the escape walk says reaches it, or on every
+  borrowed input when the walk cannot say. Before this, such a definition got
+  `fn longer(a: &str, b: &str) -> &str`, which rustc refused as `E0106`.
+  Lattice still infers no lifetimes, and rustc's borrow checker still decides.
+
+- **`VLT0601`: a written mode below what the body needs is an error**
+  (Industrial/voltaic#29, plan 96 leaf 5). A signature that writes `&self`, or
+  a parameter of type `&T`, is a pin. When the body writes through it, or calls
+  a member that needs `&mut self`, no mode assignment satisfies both. Voltaic
+  now says so and names the pin and the use, where it used to emit Rust that
+  rustc rejected as `E0594`/`E0596`. It never copies a value to make a pin
+  hold. `VLT0601` opens the `06xx` mode band. Only a `unique` demand fires it:
+  an `owned` demand comes from escape analysis, which is conservative by design
+  (plan 96 leaf 3), so it would refuse correct programs.
 
 ### Changed
 

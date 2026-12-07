@@ -32,3 +32,5 @@ PragmaWalk.stmts method
 ShadowWalk.found field
 ShadowWalk.item method
 ShadowWalk.stmts method
+ProgramWalk.item requires &mut self -> &Item -> ()
+ProgramWalk.stmts requires &mut self -> &[Stmt] -> ()

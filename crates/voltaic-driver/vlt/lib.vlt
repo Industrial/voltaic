@@ -11,12 +11,13 @@ module migrate
 module realign
 module remap
 module resolve
+module respell
 module specialise
 module unchain
 module verifiable
 module visit
 
-export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals, settle_members}
+export import annotate::{Analysis, Unresolved, analyse, analyse_at, annotate, refusals, settle_members, settle_members_at}
 export import cache::{CacheReporter, Fingerprint, Silent}
 export import check::{CheckOutcome, check, diagnose, rustc_path}
 export import classify::{Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
@@ -29,6 +30,7 @@ export import migrate::{Gate, Side, apply, compare, first_difference, gate, gate
 export import realign::realign
 export import remap::{RustcMessage, remap, remap_file}
 export import resolve::{upstream, workspace_above}
+export import respell::respell
 export import specialise::specialise
 export import verifiable::{Flavour, verifiable}
 export import visit::{Pass, apply_pass, descend, rewrite_expr, rewrite_program}

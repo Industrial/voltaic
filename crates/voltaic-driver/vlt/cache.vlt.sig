@@ -33,3 +33,4 @@ Dir.new method
 Dir.drop method
 Cached.r#rust field
 Cached.map field
+CacheReporter.report requires &self -> &str -> bool -> ()
