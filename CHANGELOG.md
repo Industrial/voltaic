@@ -816,6 +816,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A higher-kinded instance's members are signed at the instance's type**
+  (Industrial/voltaic#282, doc 103). `settle_members` lent `instance Monad Option`'s
+  `pure` the class's `A -> M<A>`, with `M` an open generic, so `voltaic sig` printed
+  `bind : M<A> -> …` for every instance. It now substitutes the constructor the way a
+  template's copy is spelled: `Option<A>`, `Result<A, E>`, `impl Iterator<Item = A>`;
+  a `parameter` instance at its element (its type is never a Rust value, §6.3) and a
+  stacked one at its base. Generated Rust is unchanged, since these instances are
+  erased. `inferred.rs` now compares `pure` and `bind`; only the template `both` stays
+  exempt (§2.3).
 - **Effect rows see inside loops, `case`, comprehensions, bindings and
   conditions** (Industrial/voltaic#238, plan 95 leaf 2). `expr_row_with` had no
   arm for `for`, `while`, `loop`, `case`, guard ladders, comprehensions,

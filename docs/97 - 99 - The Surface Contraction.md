@@ -2351,7 +2351,7 @@ tree-sitter corpus case went through the same rewrite, and `voltaic fmt` then ra
 over the migrated files.
 
 **Measured, not argued.** The intermediate blob (the fold alone, bootstrapped by the
-previous blob, sha256 `824faad945ca8078aa63e9db4a90d9e893a8b3fc32fd6660713c778813e622c5`) regenerates every crate from the migrated tree
+previous blob, sha256 `0e7d8bda02bc4b2d823afd61c02d9808d7eed263a4bc2aeefb602275412058b5`) regenerates every crate from the migrated tree
 **byte for byte** as it did from the unmigrated tree, blank lines included. The
 committed blob does the same, and rebuilt itself byte for byte. Unlike `if` and
 `case`, no file needed a hand edit and no generated line moved. The first attempt

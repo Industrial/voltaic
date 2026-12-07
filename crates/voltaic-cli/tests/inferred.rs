@@ -113,12 +113,11 @@ struct Disagreement {
 /// inference without the bound leaves `m` an open variable. The first example
 /// with a template is `examples/specialised.vlt` (#86).
 ///
-/// The members of a higher-kinded class (`pure`, `bind`) are skipped for the
-/// same family of reason: its instances are erased by specialisation and never
-/// emitted as functions, so their signatures are never written out or deleted.
-/// `settle_members` lends each instance member the class's requirement with the
-/// constructor variable still open (`A -> M<A>` for the `Option` instance's
-/// `pure`), which compares unequal to what the body infers.
+/// The members of a higher-kinded class's instances are compared, not skipped:
+/// since #282 `settle_members` lends them the class's requirement at the
+/// instance's constructor (`A -> Option<A>` for the `Option` instance's `pure`),
+/// which is what their bodies infer. #276 skipped them while the constructor
+/// variable was left open.
 /// [`the_only_definitions_skipped_are_the_specialised_examples`] keeps the set from growing
 /// unseen.
 fn templates(program: &voltaic_ast::Program) -> Vec<String> {
@@ -132,7 +131,7 @@ fn templates(program: &voltaic_ast::Program) -> Vec<String> {
       _ => None,
     })
     .collect();
-  let mut found: Vec<String> = program
+  program
     .items
     .iter()
     .filter_map(|item| match item {
@@ -143,21 +142,7 @@ fn templates(program: &voltaic_ast::Program) -> Vec<String> {
       }
       _ => None,
     })
-    .collect();
-  for item in &program.items {
-    if let voltaic_ast::Item::Class(declared) = item
-      && kinded.contains(&declared.name.text)
-    {
-      for member in &declared.members {
-        if let voltaic_ast::ClassMember::Method(f) = member
-          && !found.contains(&f.name.text)
-        {
-          found.push(f.name.text.clone());
-        }
-      }
-    }
-  }
-  found
+    .collect()
 }
 
 /// `(checked, disagreements)` over one file.
@@ -304,12 +289,7 @@ fn the_only_definitions_skipped_are_the_specialised_examples() {
       skipped.push(format!("{shown}: {name}"));
     }
   }
-  assert_eq!(
-    skipped,
-    ["both", "pure", "bind"]
-      .map(|name| format!("examples/specialised.vlt: {name}"))
-      .to_vec()
-  );
+  assert_eq!(skipped, ["examples/specialised.vlt: both"]);
 }
 
 /// The exclusion is justified by the file, not by this list.

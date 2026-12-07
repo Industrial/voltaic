@@ -802,11 +802,67 @@ copied template chosen =
   copy
 
 spelled : &str -> &str -> &Oracle -> String
-spelled text variable oracle =
-  | (crate::lowering::trait_bound $ &oracle.constructor) is Some bound =
-    applied_trait text variable (&format! \-> "impl #{oracle.constructor}<#{bound} = ")
-  | (crate::lowering::trait_bound $ &oracle.constructor) is None =
-    applied text variable (&oracle.constructor) (oracle.rest.as_slice ())
+spelled text variable oracle = spelled_at text variable (&oracle.constructor) (oracle.rest.as_slice ())
+
+spelled_at : &str -> &str -> &str -> &[String] -> String
+spelled_at text variable constructor rest =
+  | crate::lowering::trait_bound constructor is Some bound =
+    applied_trait text variable (&format! \-> "impl #{constructor}<#{bound} = ")
+  | crate::lowering::trait_bound constructor is None =
+    applied text variable constructor rest
+
+export(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> ()
+at_instance f variable target lowering =
+  mut constructor = target.head.text.clone ()
+  mut rest : Vec<String> = (target.args.iter ().map (\a -> voltaic_ast::TypeApp::rust_name $ &a.text)).collect ()
+  element = lowering.is_some_and (\l -> l.access ().is_some () && l.base ().is_none ())
+  | lowering.and_then (\l -> l.base ()) is Some base =
+    constructor := base.to_string ()
+    rest := rest.split_off (rest.len ().min 1)
+  | element =
+    rest := Vec::new ()
+  mut it = f.sig.params.iter_mut ()
+  loop
+    Some p = it.next () else break
+    | &mut p.ty is Some written =
+      written.text := spelled_for (&written.text) variable (&constructor) (rest.as_slice ()) element
+  | &mut f.sig.ret is Some written =
+    written.text := spelled_for (&written.text) variable (&constructor) (rest.as_slice ()) element
+  f.sig.generics.retain (\g -> g != variable)
+  mut it = rest.iter ()
+  loop
+    Some r = it.next () else break
+    | !f.sig.generics.contains r =
+      f.sig.generics.push (r.clone ())
+  f.sig.bounds.retain (\b -> b.0 != variable)
+  ()
+
+spelled_for : &str -> &str -> &str -> &[String] -> bool -> String
+spelled_for text variable constructor rest element =
+  | element =
+    return unwrapped text variable
+  spelled_at text variable constructor rest
+
+unwrapped : &str -> &str -> String
+unwrapped text variable =
+  chars : Vec<char> = text.chars ().collect ()
+  wanted : Vec<char> = variable.chars ().collect ()
+  width = wanted.len ()
+  n = chars.len ()
+  mut out = String::new ()
+  mut i = 0
+  loop
+    | !(i < n) =
+      break
+
+    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
+      inner : String = chars[i + width + 1..end].iter ().collect ()
+      out.push_str (&unwrapped (&inner) variable)
+      i := end + 1
+    | _ =
+      out.push chars[i]
+      i += 1
+  out
 
 export(crate) applied_trait : &str -> &str -> &str -> String
 applied_trait text variable opening =
