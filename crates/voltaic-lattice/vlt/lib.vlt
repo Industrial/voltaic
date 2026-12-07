@@ -23,6 +23,7 @@ module substitution
 module ty
 module unify
 module variable
+module variant
 
 export import annotation::{from_text, from_text_under, read, read_under, type_variables, with_owner, write_type}
 export import constraint::{Constraint, Obligation}

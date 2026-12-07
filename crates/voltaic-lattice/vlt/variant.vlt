@@ -1,0 +1,59 @@
+import crate::annotation
+import crate::ty::Ty
+import voltaic_ast::{ConstructorFields, Item, Program}
+
+export(crate) data Variant {
+  export(crate) name String,
+  export(crate) owner String,
+  export(crate) generics Vec<String>,
+  export(crate) fields Vec<Ty>,
+}
+  deriving (Debug, Clone)
+
+export(crate) variants_of : &Program -> Vec<Variant>
+variants_of program =
+  mut found = Vec::new ()
+  for item in program.items.iter ()
+    if item is Item::Data d
+      for c in d.constructors.iter ()
+        if &c.fields is ConstructorFields::Tuple every
+          found.push (Variant {
+            name = c.name.text.clone (),
+            owner = d.name.text.clone (),
+            generics = d.generics.clone (),
+            fields = (every.iter ().map annotation::read).collect (),
+          })
+  prelude = [("Some", "Option", "T"), ("Ok", "Result", "T"), ("Err", "Result", "E")]
+  for held in prelude
+    if !declares_constructor program held.0
+      generics = if held.1 == "Option"
+        vec! \-> "T".to_string ()
+      else
+        vec! \-> "T".to_string () \-> "E".to_string ()
+      found.push (Variant {
+        name = held.0.to_string (),
+        owner = held.1.to_string (),
+        generics,
+        fields = vec! \-> Ty::named held.2,
+      })
+  found
+
+export(crate) variant_of : &[Variant] -> &str -> usize -> Option<Variant>
+variant_of variants path count =
+  pieces : Vec<&str> = (path.split "::").collect ()
+  named = pieces.last ().copied ()?
+  owner = if pieces.len () > 1
+    Some pieces[pieces.len () - 2]
+  else
+    None
+  matching : Vec<&Variant> = (variants.iter ().filter (\v -> v.name == named && owner.is_none_or (\o -> o == v.owner || o == "Self"))).collect ()
+  if matching.len () != 1 || matching[0].fields.len () != count
+    return None
+  Some $ matching[0].clone ()
+
+export(crate) declares_constructor : &Program -> &str -> bool
+declares_constructor program name = program.items.iter ().any (\item -> case item of
+  Item::Data d ->
+    d.constructors.iter ().any (\c -> c.name.text == name)
+  _ ->
+    false)

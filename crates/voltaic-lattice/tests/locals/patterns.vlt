@@ -1,0 +1,77 @@
+data Shape
+  = Circle f64
+  | Rect f64 u32
+
+data Tagged a u32
+
+pair : u32 -> (u32, bool)
+pair n = (n, n > 2)
+
+make : u32 -> Shape
+make n = Rect 1.0 n
+
+pick : &Shape -> &Shape
+pick s = s
+
+tag : u32 -> Tagged<bool>
+tag n = Tagged (n > 2) n
+
+found : u32 -> Option<u32>
+found n = Some n
+
+parsed : u32 -> Result<u32, bool>
+parsed n = Ok n
+
+guarded n
+  | pair n is (m, true) = m
+  | _                   = 0
+
+sides n = case make n of
+  Circle _ ->
+    0
+  Rect _ count ->
+    count
+
+radius n =
+  if make n is Circle r
+    r
+  else
+    0.0
+
+borrowed s =
+  if pick s is Rect width _
+    width
+  else
+    &0.0
+
+untagged n = case tag n of
+  Tagged flag _ ->
+    flag
+
+opened n =
+  if found n is Some v
+    v
+  else
+    0
+
+unwrapped n = case parsed n of
+  Ok v ->
+    v
+  Err _ ->
+    0
+
+errored n = case parsed n of
+  Err e ->
+    e
+  Ok _ ->
+    panic! \-> "ok"
+
+guarded_some n
+  | found n is Some v = v
+  | _                 = 0
+
+unknown held =
+  if held is Some v
+    v
+  else
+    0

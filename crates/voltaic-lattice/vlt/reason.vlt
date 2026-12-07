@@ -11,6 +11,7 @@ export data Reason
   | ClassRequirement
   | Discharged
   | ElementOf
+  | PayloadOf
   deriving (Debug, Clone, Copy, PartialEq, Eq, Hash)
 
 instance Reason
@@ -40,6 +41,8 @@ instance Reason
       "an effect is discharged here"
     ElementOf ->
       "an element of this collection"
+    PayloadOf ->
+      "a constructor pattern binds its payload here"
 
   export phrasing : self -> String
   phrasing self = case self of
@@ -56,7 +59,7 @@ instance Reason
       None
 
 test "every reason has a label"
-  reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf]
+  reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf]
   for r in reasons
     assert! \-> !r.label ().is_empty () \-> "#{r:?} has no label"
 
@@ -65,7 +68,7 @@ test "a call argument's phrasing names which argument, counting from one"
   assert_eq! \-> (CallArgument 2).phrasing () \-> "passed as argument 3 here"
 
 test "every other reason's phrasing is its label"
-  for r in [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf]
+  for r in [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf]
     assert_eq! \-> r.phrasing () \-> r.label () \-> "#{r:?}"
 
 test "only a call argument carries an index"
