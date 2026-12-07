@@ -24,28 +24,26 @@ watch_command args =
   eprintln! \-> "watching #{dir_shown} — press ctrl-c to stop"
 
   for received in rx
-    case received of
-      Ok event ->
-        if is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p)
-          report (&target) plain
-      Err e ->
-        eprintln! \-> "error: the file watcher reported: #{e}"
+    | received is Ok event =
+      | is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p) =
+        report (&target) plain
+    | received is Err e =
+      eprintln! \-> "error: the file watcher reported: #{e}"
 
   Ok ()
 
 export(crate) is_change : &EventKind -> bool
-is_change kind = case kind of
-  EventKind::Create _ or EventKind::Remove _ ->
+is_change kind =
+  | kind is EventKind::Create _ or EventKind::Remove _ =
     true
-  EventKind::Any or EventKind::Other ->
+  | kind is EventKind::Any or EventKind::Other =
     true
-  EventKind::Modify inner ->
-    case inner of
-      ModifyKind::Data _ or ModifyKind::Name _ ->
-        true
-      _ ->
-        false
-  EventKind::Access _ ->
+  | kind is EventKind::Modify inner =
+    | inner is ModifyKind::Data _ or ModifyKind::Name _ =
+      true
+    | _ =
+      false
+  | kind is EventKind::Access _ =
     false
 
 test "reading a file is not a change"
@@ -78,15 +76,14 @@ export(crate) is_relevant : &Path -> bool
 is_relevant path =
   Some name = path.file_name ().map (\n -> n.to_string_lossy ().to_string ()) else return false
 
-  if name == "4913" || name.ends_with '~' || name.starts_with ".#" || name.starts_with '#' && name.ends_with '#'
+  | name == "4913" || name.ends_with '~' || name.starts_with ".#" || name.starts_with '#' && name.ends_with '#' =
     return false
 
   extension = path.extension ().map (\e -> e.to_string_lossy ().to_string ())
-  case extension.as_deref () of
-    Some e ->
-      (e == "vlt" || e == "sdx") && !name.starts_with '.'
-    _ ->
-      false
+  | extension.as_deref () is Some e =
+    (e == "vlt" || e == "sdx") && !name.starts_with '.'
+  | _ =
+    false
 
 test "a vlt file is relevant"
   assert! \-> is_relevant $ Path::new "src/main.vlt"
@@ -113,26 +110,24 @@ test "an unfamiliar name still compiles if it is a vlt"
 
 export(crate) report : &Target -> bool -> ()
 report target plain =
-  case &target.file of
-    Some file ->
-      shown = file.display ().to_string ()
-      run_build (&shown) plain
-    None ->
-      for source in sources $ &target.dir
-        run_build (&source) plain
+  | &target.file is Some file =
+    shown = file.display ().to_string ()
+    run_build (&shown) plain
+  | &target.file is None =
+    for source in sources $ &target.dir
+      run_build (&source) plain
   ()
 
 export(crate) run_build : &str -> bool -> ()
 run_build input plain =
   mut args = vec! \-> input.to_string ()
-  if plain
+  | plain =
     args.push ("--plain".to_string ())
 
-  case build_command $ &args of
-    Ok _ ->
-      eprintln! \-> "built #{input}"
-    Err message ->
-      eprintln! \-> "#{message}"
+  | (build_command $ &args) is Ok _ =
+    eprintln! \-> "built #{input}"
+  | (build_command $ &args) is Err message =
+    eprintln! \-> "#{message}"
   ()
 
 export(crate) sources : &Path -> Vec<String>
@@ -165,25 +160,24 @@ export(crate) data Target {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Target
-  export(crate) resolve : &Path -> Result<Self, String>
-  resolve arg =
-    if arg.is_dir ()
-      return Ok (Target {
-        dir = arg.to_path_buf (),
-        file = None,
-      })
-
-    if !arg.exists ()
-      shown = arg.display ().to_string ()
-      return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
-
-    parent = arg.parent ().filter (\p -> !p.as_os_str ().is_empty ())
-    dir = (parent.unwrap_or (Path::new ".")).to_path_buf ()
-    Ok (Target {
-      dir,
-      file = Some $ arg.to_path_buf (),
+export(crate) Target::resolve : &Path -> Result<Self, String>
+Target::resolve arg =
+  | arg.is_dir () =
+    return Ok (Target {
+      dir = arg.to_path_buf (),
+      file = None,
     })
+
+  | !arg.exists () =
+    shown = arg.display ().to_string ()
+    return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
+
+  parent = arg.parent ().filter (\p -> !p.as_os_str ().is_empty ())
+  dir = (parent.unwrap_or (Path::new ".")).to_path_buf ()
+  Ok (Target {
+    dir,
+    file = Some $ arg.to_path_buf (),
+  })
 
 #[cfg(test)]
 newtype Dir = Dir PathBuf

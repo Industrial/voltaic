@@ -17,130 +17,131 @@ export data Scope {
 }
   deriving (Debug, Clone)
 
-instance Scope
-  export over : Vec<(String, String)> -> Self
-  over every_method = Scope {
-    types = Vec::new (),
-    records = Vec::new (),
-    newtypes = Vec::new (),
-    constructors = Vec::new (),
-    fields = Vec::new (),
-    functions = Vec::new (),
-    fallible = Vec::new (),
-    every_method,
-    owner = None,
-    current = None,
-    params = Vec::new (),
-    short = false,
-  }
+export Scope::over : Vec<(String, String)> -> Self
+Scope::over every_method = Scope {
+  types = Vec::new (),
+  records = Vec::new (),
+  newtypes = Vec::new (),
+  constructors = Vec::new (),
+  fields = Vec::new (),
+  functions = Vec::new (),
+  fallible = Vec::new (),
+  every_method,
+  owner = None,
+  current = None,
+  params = Vec::new (),
+  short = false,
+}
 
-  export knows_type : &self -> &str -> bool
-  knows_type self name = self.types.iter ().any (\held -> held == name)
+export knows_type : &self -> &str -> bool
+knows_type (self Scope) name = self.types.iter ().any (\held -> held == name)
 
-  export is_record : &self -> &str -> bool
-  is_record self name = self.records.iter ().any (\held -> held == name)
+export is_record : &self -> &str -> bool
+is_record (self Scope) name = self.records.iter ().any (\held -> held == name)
 
-  export knows_function : &self -> &str -> bool
-  knows_function self key = self.functions.iter ().any (\held -> held == key)
+export knows_function : &self -> &str -> bool
+knows_function (self Scope) key = self.functions.iter ().any (\held -> held == key)
 
-  export is_fallible : &self -> &str -> bool
-  is_fallible self key = self.fallible.iter ().any (\held -> held == key)
+export is_fallible : &self -> &str -> bool
+is_fallible (self Scope) key = self.fallible.iter ().any (\held -> held == key)
 
-  export is_current : &self -> &str -> bool
-  is_current self key = self.current.as_ref ().is_some_and (\held -> held == key)
+export is_current : &self -> &str -> bool
+is_current (self Scope) key = self.current.as_ref ().is_some_and (\held -> held == key)
 
-  export method_owners : &self -> &str -> Vec<String>
-  method_owners self name =
-    mut owners : Vec<String> = Vec::new ()
-    for pair in &self.every_method
-      if pair.0 == name
-        owners.push (pair.1.clone ())
-    owners
+export method_owners : &self -> &str -> Vec<String>
+method_owners (self Scope) name =
+  mut owners : Vec<String> = Vec::new ()
+  for pair in &self.every_method
+    | pair.0 == name =
+      owners.push (pair.1.clone ())
+  owners
 
-  export field_type : &self -> &str -> &str -> Option<String>
-  field_type self owner field =
-    for entry in &self.fields
-      if entry.0 == owner && entry.1 == field
-        return Some $ type_head (&entry.2) self
+export field_type : &self -> &str -> &str -> Option<String>
+field_type (self Scope) owner field =
+  for entry in &self.fields
+    | entry.0 == owner && entry.1 == field =
+      return Some $ type_head (&entry.2) self
+  None
+
+export param_type : &self -> &str -> Option<String>
+param_type (self Scope) name =
+  for pair in &self.params
+    | pair.0 == name =
+      return Some $ type_head (&pair.1) self
+  None
+
+export hint : &self -> &Expr -> Option<String>
+hint (self Scope) expr =
+  | expr is Expr::Ident ident && ident.text == "self" =
+    self.owner.clone ()
+  | expr is Expr::Ident ident =
+    self.param_type (&ident.text)
+  | expr is Expr::SelfField { name, .. } =
+    owner = self.owner.clone ()?
+    self.field_type (&owner) (&name.text)
+  | expr is Expr::Field { recv, name, .. } =
+    owner = (self.hint recv)?
+    self.field_type (&owner) (&name.text)
+  | expr is Expr::Paren { inner, .. } =
+    self.hint inner
+  | expr is Expr::Unary { operand, .. } =
+    self.hint operand
+  | _ =
     None
 
-  export param_type : &self -> &str -> Option<String>
-  param_type self name =
-    for pair in &self.params
-      if pair.0 == name
-        return Some $ type_head (&pair.1) self
+export constructor : &self -> &str -> Option<String>
+constructor (self Scope) path =
+  | path.rsplit_once "::" is Some pair =
+    self.qualified pair.0 pair.1
+  | path.rsplit_once "::" is None =
+    self.bare path
+
+bare : &self -> &str -> Option<String>
+bare (self Scope) name =
+  | name == "None" =
+    return Some $ String::from "none"
+
+  | name == "Some" =
+    return Some $ String::from "some"
+
+  | self.newtypes.iter ().any (\held -> held == name) =
+    return Some $ format! \-> "#{(lean_name name)}.mk"
+  mut found : Vec<String> = Vec::new ()
+  for pair in &self.constructors
+    | pair.0 == name =
+      found.push (joined (&pair.1) (&pair.0))
+  | found.len () == 1 =
+    found.pop ()
+  | _ =
     None
 
-  export hint : &self -> &Expr -> Option<String>
-  hint self expr = case expr of
-    Expr::Ident ident | ident.text == "self" ->
-      self.owner.clone ()
-    Expr::Ident ident ->
-      self.param_type (&ident.text)
-    Expr::SelfField { name, .. } ->
-      owner = self.owner.clone ()?
-      self.field_type (&owner) (&name.text)
-    Expr::Field { recv, name, .. } ->
-      owner = (self.hint recv)?
-      self.field_type (&owner) (&name.text)
-    Expr::Paren { inner, .. } ->
-      self.hint inner
-    Expr::Unary { operand, .. } ->
-      self.hint operand
-    _ ->
-      None
+qualified : &self -> &str -> &str -> Option<String>
+qualified (self Scope) head name =
+  wanted = self.resolved head
+  for pair in &self.constructors
+    | pair.0 == name && pair.1 == wanted =
+      return Some $ joined (&pair.1) (&pair.0)
+  None
 
-  export constructor : &self -> &str -> Option<String>
-  constructor self path = case path.rsplit_once "::" of
-    Some pair ->
-      self.qualified pair.0 pair.1
-    None ->
-      self.bare path
+export resolved : &self -> &str -> String
+resolved (self Scope) head =
+  last = (head.rsplit "::").next ().unwrap_or head
+  | last == "Self" =
+    self.owner.clone ().unwrap_or_default ()
+  | _ =
+    last.to_string ()
 
-  bare : &self -> &str -> Option<String>
-  bare self name =
-    if name == "None"
-      return Some $ String::from "none"
-    if name == "Some"
-      return Some $ String::from "some"
-    if self.newtypes.iter ().any (\held -> held == name)
-      return Some $ format! \-> "#{(lean_name name)}.mk"
-    mut found : Vec<String> = Vec::new ()
-    for pair in &self.constructors
-      if pair.0 == name
-        found.push (joined (&pair.1) (&pair.0))
-    if found.len () == 1
-      found.pop ()
-    else
-      None
-
-  qualified : &self -> &str -> &str -> Option<String>
-  qualified self head name =
-    wanted = self.resolved head
-    for pair in &self.constructors
-      if pair.0 == name && pair.1 == wanted
-        return Some $ joined (&pair.1) (&pair.0)
+export function : &self -> &str -> Option<String>
+function (self Scope) path =
+  key =
+    | path.rsplit_once "::" is Some pair =
+      format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
+    | path.rsplit_once "::" is None =
+      path.to_string ()
+  | self.knows_function (&key) || self.is_current (&key) =
+    Some key
+  | _ =
     None
-
-  export resolved : &self -> &str -> String
-  resolved self head =
-    last = (head.rsplit "::").next ().unwrap_or head
-    if last == "Self"
-      self.owner.clone ().unwrap_or_default ()
-    else
-      last.to_string ()
-
-  export function : &self -> &str -> Option<String>
-  function self path =
-    key = case path.rsplit_once "::" of
-      Some pair ->
-        format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
-      None ->
-        path.to_string ()
-    if self.knows_function (&key) || self.is_current (&key)
-      Some key
-    else
-      None
 
 joined : &str -> &str -> String
 joined owner name = format! \-> "#{(lean_name owner)}.#{(lean_name name)}"
@@ -149,7 +150,7 @@ export(crate) type_head : &str -> &Scope -> String
 type_head text scope =
   bare = ((text.trim ().trim_start_matches '&').trim ().trim_start_matches "mut ").trim ()
   head = ((bare.split '<').next ().unwrap_or bare).trim ()
-  if head == "Self"
+  | head == "Self" =
     scope.owner.clone ().unwrap_or_default ()
-  else
+  | _ =
     head.to_string ()

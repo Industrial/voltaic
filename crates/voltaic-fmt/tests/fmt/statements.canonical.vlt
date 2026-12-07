@@ -9,50 +9,44 @@
   total += 2
   println! \-> "x"  -- a trailing comment
   {- a fenced comment -}
-  if n > 0 && o is Some v
+  | n > 0 && o is Some v =
     println! \-> "both"
-  else
-    if n < 0
-      println! \-> "negative"
-    else
-      println! \-> "zero"
+  | n < 0 =
+    println! \-> "negative"
+  | _ =
+    println! \-> "zero"
   loop
-    if !(n < 3)
+    | !(n < 3) =
       break
     total += 1
   loop
-    if n > 5 && n % 2 == 0
+    | n > 5 && n % 2 == 0 =
       break
     total += 1
   'outer loop
     for d in 1..9
       total += 1
-      if d > 2
+      | d > 2 =
         break 'outer
       continue 'outer
   for c in 1..4
     println! \-> "#{c}"
   Some v = o else return 0
   for c in 1..5
-    case c of
-      1 ->
-        continue
-      2 ->
-        break
-      3 ->
-        return c
-      _ ->
-        ()
+    | c is 1 =
+      continue
+    | c is 2 =
+      break
+    | c is 3 =
+      return c
+    | _ = ()
   assert! \-> total > 0
-  kind = case o of
+  kind =
     -- The literals first.
-    Some 1 or Some 2 ->
-      "small"
+    | o is Some 1 or Some 2 = "small"
     #[allow(unused_variables)]
-    Some v | v > 9 ->
-      "big"  -- a guard
-    _ ->
-      "none"
+    | o is Some v && v > 9 = "big"  -- a guard
+    | _ = "none"
   nested = 'search
     for c in 1..20
       break 'search c
@@ -61,9 +55,9 @@
     inner = n * 2
     inner + 1
   branch =
-    if n > 0
+    | n > 0 =
       "pos"
-    else
+    | _ =
       "neg"
   println! \-> "#{kind}"
   println! \-> "#{nested}"

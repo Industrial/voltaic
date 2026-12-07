@@ -1,9 +1,9 @@
 export lean_name : &str -> String
 lean_name text =
   plain = (text.strip_prefix "r#").unwrap_or text
-  if reserved plain
+  | reserved plain =
     format! \-> "«#{plain}»"
-  else
+  | _ =
     plain.to_string ()
 
 export lean_path : &str -> String
@@ -12,42 +12,42 @@ lean_path key =
   parts.join "."
 
 export(crate) reserved : &str -> bool
-reserved text = case text of
-  "Type" or "Sort" or "Prop" ->
+reserved text =
+  | text is "Type" or "Sort" or "Prop" =
     true
-  "at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match" ->
+  | text is "at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match" =
     true
-  "open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for" ->
+  | text is "open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for" =
     true
-  "theorem" or "structure" or "inductive" or "instance" or "class" or "namespace" ->
+  | text is "theorem" or "structure" or "inductive" or "instance" or "class" or "namespace" =
     true
-  "section" or "variable" or "import" or "export" or "deriving" or "extends" ->
+  | text is "section" or "variable" or "import" or "export" or "deriving" or "extends" =
     true
-  "mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax" ->
+  | text is "mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax" =
     true
-  "notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return" ->
+  | text is "notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return" =
     true
-  "try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc" ->
+  | text is "try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc" =
     true
-  "nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque" ->
+  | text is "nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque" =
     true
-  "noncomputable" or "break" or "continue" or "mut" or "termination_by" ->
+  | text is "noncomputable" or "break" or "continue" or "mut" or "termination_by" =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) argument : &str -> String
 argument text =
   bare = !text.contains ' '
   closed = text.starts_with '(' || text.starts_with '"' || text.starts_with '{' || text.starts_with '['
-  if bare || closed
+  | bare || closed =
     text.to_string ()
-  else
+  | _ =
     format! \-> "(#{text})"
 
 export(crate) applied : &str -> &[String] -> String
 applied head parts =
-  if parts.is_empty ()
+  | parts.is_empty () =
     return head.to_string ()
   spaced : Vec<String> = (parts.iter ().map (\part -> argument part)).collect ()
   format! \-> "(#{head} #{(.join " " spaced)})"
@@ -55,17 +55,19 @@ applied head parts =
 export(crate) unwrapped : &str -> String
 unwrapped text =
   Some inner = (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') else return text.to_string ()
-  if inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n'
+  | inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n' =
     return text.to_string ()
   mut depth : usize = 0
   for c in inner.chars ()
-    if c == '(' || c == '[' || c == '{'
+    | c == '(' || c == '[' || c == '{' =
       depth += 1
-    if c == ')' || c == ']' || c == '}'
-      if depth == 0
+
+    | c == ')' || c == ']' || c == '}' =
+      | depth == 0 =
         return text.to_string ()
       depth -= 1
-    if c == ',' && depth == 0
+
+    | c == ',' && depth == 0 =
       return text.to_string ()
   inner.to_string ()
 
@@ -77,19 +79,20 @@ enclosed_action text =
   inner = ((text.strip_prefix "(← ")? .strip_suffix ')')?
   mut depth : usize = 0
   for c in inner.chars ()
-    if c == '('
+    | c == '(' =
       depth += 1
-    if c == ')'
-      if depth == 0
+
+    | c == ')' =
+      | depth == 0 =
         return None
       depth -= 1
   Some $ inner.to_string ()
 
 export(crate) returned : &str -> String
-returned text = case enclosed_action text of
-  Some inner ->
+returned text =
+  | enclosed_action text is Some inner =
     inner
-  None ->
+  | enclosed_action text is None =
     format! \-> "pure #{(argument text)}"
 
 test "wraps a reserved word in guillemets"

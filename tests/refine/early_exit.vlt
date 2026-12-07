@@ -4,7 +4,7 @@ head (xs where xs.len > 0) = xs[0]
 
 first_or_zero : &[i64] -> i64
 first_or_zero xs =
-  if xs.len () == 0
+  | xs.len () == 0 =
     return 0
   head xs
 

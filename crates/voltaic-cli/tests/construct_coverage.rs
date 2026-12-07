@@ -931,8 +931,11 @@ const WITNESSES: &[Covers] = &[
   // --- §1.5 Patterns ---
   Covers {
     row: "Literal and wildcard patterns",
-    spelling: "`0 -> …` and `_ -> …`",
-    witness: Witness::All(&[Witness::Toks(&["«int»", "->"]), Witness::Toks(&["_", "->"])]),
+    spelling: "`| n is 0 = …` and `| _ = …`",
+    witness: Witness::All(&[
+      Witness::Toks(&["is", "«int»", "="]),
+      Witness::Toks(&["|", "_", "="]),
+    ]),
   },
   Covers {
     row: "Identifier and binding patterns",
@@ -961,8 +964,8 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Range patterns",
-    spelling: "`18..=64 -> …`",
-    witness: Witness::Toks(&["«int»", "..=", "«int»", "->"]),
+    spelling: "`| age is 18..=64 = …`",
+    witness: Witness::Toks(&["«int»", "..=", "«int»", "="]),
   },
   // --- §1.6 Statements and control flow ---
   Covers {
@@ -1010,28 +1013,30 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "if / else",
-    spelling: "`if c` … `else`",
-    witness: Witness::All(&[Witness::Toks(&["if"]), Witness::Toks(&["else"])]),
+    // Row 99 wave 2 deleted `if` (Industrial/voltaic#32): Rust's `if` is a
+    // ladder, `| c =` then `| _ =`, at statement position or bound as a value.
+    spelling: "`| c =` … `| _ =`",
+    witness: Witness::Toks(&["|", "_", "="]),
   },
   Covers {
     row: "if let",
-    spelling: "`if o is Some v`",
-    witness: Witness::Toks(&["if", "«id»", "is", "«id»"]),
+    spelling: "`| o is Some v =`",
+    witness: Witness::Toks(&["|", "«id»", "is", "«id»"]),
   },
   Covers {
     row: "let chains",
-    spelling: "`if o is Some v && v > 2`",
-    witness: Witness::Toks(&["if", "«any»", "is", "«any»", "«any»", "&&"]),
+    spelling: "`| o is Some v && v > 2 =`",
+    witness: Witness::Toks(&["|", "«any»", "is", "«any»", "«any»", "&&"]),
   },
   Covers {
     row: "while, while let",
     // Row 99 wave 2 deleted the keyword (Industrial/voltaic#191): Rust's `while`
     // is a `loop` whose first statement leaves, which the emitter folds back.
-    // Both folds are witnessed by what opens the loop: `if !(c)` then `break`,
-    // and a binding's `else break` tail.
-    spelling: "`loop` / `if !(n > 0)` / `break` and `loop` / `Some v = stack.pop () else break`",
+    // Both folds are witnessed by what opens the loop: the row `| !(c) =`
+    // then `break`, and a binding's `else break` tail.
+    spelling: "`loop` / `| !(n > 0) =` / `break` and `loop` / `Some v = stack.pop () else break`",
     witness: Witness::All(&[
-      Witness::Toks(&["if", "!", "("]),
+      Witness::Toks(&["|", "!", "("]),
       Witness::Toks(&["else", "break"]),
     ]),
   },
@@ -1067,8 +1072,13 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "match",
-    spelling: "`case e of`",
-    witness: Witness::Toks(&["case", "«any»", "of"]),
+    // Row 99 wave 2 deleted `case … of` (Industrial/voltaic#32): rows that all
+    // test one scrutinee by pattern are the `match`, which the parser folds.
+    spelling: "`| e is P = …` rows on one scrutinee, then `| _ = …`",
+    witness: Witness::All(&[
+      Witness::Toks(&["|", "«id»", "is", "«any»", "="]),
+      Witness::Toks(&["|", "_", "="]),
+    ]),
   },
   Covers {
     row: "Guards",

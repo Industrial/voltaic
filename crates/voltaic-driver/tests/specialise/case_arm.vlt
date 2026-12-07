@@ -18,19 +18,19 @@ both ma mb = do
   pure (a, b)
 
 chosen : bool -> Option<u8> -> Option<char> -> Option<(u8, char)>
-chosen flag x y = case flag of
-  true ->
+chosen flag x y =
+  | flag is true =
     both x y
-  false ->
+  | flag is false =
     None
 
 picked : bool -> Vec<u8> -> Option<u8>
-picked flag xs = case flag of
-  true ->
+picked flag xs =
+  | flag is true =
     do
       a <- xs.first ().copied ()
       Some a
-  false ->
+  | flag is false =
     None
 
 main : ()

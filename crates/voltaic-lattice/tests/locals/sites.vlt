@@ -18,21 +18,21 @@ whered_tuple n = flag
     (a, flag) = pair n
 
 tested name =
-  if keep name is held
+  | keep name is held =
     held
-  else
+  | _ =
     0
 
 tested_literal n =
-  if pair n is (m, true)
+  | pair n is (m, true) =
     m
-  else
+  | _ =
     0
 
 tested_tuple n =
-  if pair n is (a, flag)
+  | pair n is (a, flag) =
     flag
-  else
+  | _ =
     false
 
 lambda_shared name =

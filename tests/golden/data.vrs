@@ -15,7 +15,7 @@
 // spelled `data`, which is plan 53's distinction — an alias, and `deriving`.
 
 // Several constructors make an `enum`, and a constructor is in scope under
-// its own name as it is in Haskell — which is what keeps the `case` arm
+// its own name as it is in Haskell — which is what keeps the pattern rows
 // below a match rather than an irrefutable binding.
 #[derive(Debug)]
 enum Event {

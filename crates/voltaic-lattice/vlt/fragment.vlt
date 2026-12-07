@@ -17,28 +17,30 @@ export const RULE_CALL : &str = "a predicate may not call a function"
 export const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fields and `.len` is admitted"
 
 export read : &Expr -> Result<Predicate, Refusal>
-read e = case e of
-  Expr::Paren { inner, .. } ->
+read e =
+  | e is Expr::Paren { inner, .. } =
     read inner
-  Expr::Binary { op, lhs, rhs, span, .. } ->
-    if comparison_of (*op) is Some relation
+  | e is Expr::Binary { op, lhs, rhs, span, .. } =
+    | comparison_of (*op) is Some relation =
       left = (term_of lhs)?
       right = (term_of rhs)?
       return Ok $ Predicate::compare left relation right
-    if *op == BinaryOp::And
+
+    | *op == BinaryOp::And =
       return Ok $ Predicate::All $ vec! \-> (read lhs)? \-> (read rhs)?
-    if *op == BinaryOp::Or
+
+    | *op == BinaryOp::Or =
       return Ok $ Predicate::Any $ vec! \-> (read lhs)? \-> (read rhs)?
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
       span = *span,
     })
-  Expr::Bool { value, .. } ->
-    if *value
+  | e is Expr::Bool { value, .. } =
+    | *value =
       return Ok $ Predicate::always ()
     Ok $ Predicate::never ()
-  _ ->
+  | _ =
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -46,51 +48,55 @@ read e = case e of
     })
 
 export term_of : &Expr -> Result<Term, Refusal>
-term_of e = case e of
-  Expr::Paren { inner, .. } ->
+term_of e =
+  | e is Expr::Paren { inner, .. } =
     term_of inner
-  Expr::Num { text, span, .. } ->
+  | e is Expr::Num { text, span, .. } =
     parsed = text.parse () : Result<i64, std::num::ParseIntError>
-    if parsed is Ok value
+    | parsed is Ok value =
       return Ok $ Term::literal value
     Err (Refusal {
       subterm = text.clone (),
       rule = RULE_SHAPE,
       span = *span,
     })
-  Expr::Ident name ->
+  | e is Expr::Ident name =
     Ok $ Term::variable $ &name.text
-  Expr::Field { recv, name, .. } ->
+  | e is Expr::Field { recv, name, .. } =
     root = (path_of recv)?
-    if name.text == "len"
+    | name.text == "len" =
       return Ok $ Term::length_of $ &root
     Ok $ Term::variable $ &format! \-> "#{root}.#{name.text}"
-  Expr::Unary { op, operand, .. } ->
-    if *op == UnaryOp::Neg
+  | e is Expr::Unary { op, operand, .. } =
+    | *op == UnaryOp::Neg =
       return Ok $ (term_of operand)? .scaled (-1)
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
       span = e.span (),
     })
-  Expr::Binary { op, lhs, rhs, span, .. } ->
+  | e is Expr::Binary { op, lhs, rhs, span, .. } =
     left = (term_of lhs)?
     right = (term_of rhs)?
-    if *op == BinaryOp::Add
+    | *op == BinaryOp::Add =
       return Ok $ left.plus (&right)
-    if *op == BinaryOp::Sub
+
+    | *op == BinaryOp::Sub =
       return Ok $ left.minus (&right)
-    if *op == BinaryOp::Mul
-      if left.is_constant ()
+
+    | *op == BinaryOp::Mul =
+      | left.is_constant () =
         return Ok $ right.scaled left.constant
-      if right.is_constant ()
+
+      | right.is_constant () =
         return Ok $ left.scaled right.constant
       return Err (Refusal {
         subterm = format! \-> "#{left} * #{right}",
         rule = RULE_PRODUCT,
         span = *span,
       })
-    if *op == BinaryOp::Div || *op == BinaryOp::Rem
+
+    | *op == BinaryOp::Div || *op == BinaryOp::Rem =
       return Err (Refusal {
         subterm = format! \-> "#{left} #{(divisor_label (*op))} #{right}",
         rule = RULE_DIVISION,
@@ -101,22 +107,22 @@ term_of e = case e of
       rule = RULE_SHAPE,
       span = *span,
     })
-  Expr::Dot { recv, name, args, .. } | name.text == "len" && no_arguments args ->
+  | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args =
     root = (path_of recv)?
     Ok $ Term::length_of $ &root
-  Expr::Call { span, .. } ->
+  | e is Expr::Call { span, .. } =
     Err (Refusal {
       subterm = shown e,
       rule = RULE_CALL,
       span = *span,
     })
-  Expr::MethodRef { name, span, .. } ->
+  | e is Expr::MethodRef { name, span, .. } =
     Err (Refusal {
       subterm = name.text.clone (),
       rule = RULE_CALL,
       span = *span,
     })
-  _ ->
+  | _ =
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -124,15 +130,15 @@ term_of e = case e of
     })
 
 path_of : &Expr -> Result<String, Refusal>
-path_of e = case e of
-  Expr::Ident name ->
+path_of e =
+  | e is Expr::Ident name =
     Ok $ name.text.clone ()
-  Expr::Paren { inner, .. } ->
+  | e is Expr::Paren { inner, .. } =
     path_of inner
-  Expr::Field { recv, name, .. } ->
+  | e is Expr::Field { recv, name, .. } =
     root = (path_of recv)?
     Ok $ format! \-> "#{root}.#{name.text}"
-  _ ->
+  | _ =
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -140,39 +146,39 @@ path_of e = case e of
     })
 
 export no_arguments : &[Expr] -> bool
-no_arguments args = case args of
-  [] ->
+no_arguments args =
+  | args is [] =
     true
-  [Expr::Unit { .. }] ->
+  | args is [Expr::Unit { .. }] =
     true
-  _ ->
+  | _ =
     false
 
 comparison_of : BinaryOp -> Option<Comparison>
-comparison_of op = case op of
-  BinaryOp::Lt ->
+comparison_of op =
+  | op is BinaryOp::Lt =
     Some Comparison::Below
-  BinaryOp::Le ->
+  | op is BinaryOp::Le =
     Some Comparison::AtMost
-  BinaryOp::Eq ->
+  | op is BinaryOp::Eq =
     Some Comparison::Same
-  BinaryOp::Ne ->
+  | op is BinaryOp::Ne =
     Some Comparison::Different
-  BinaryOp::Ge ->
+  | op is BinaryOp::Ge =
     Some Comparison::AtLeast
-  BinaryOp::Gt ->
+  | op is BinaryOp::Gt =
     Some Comparison::Above
-  _ ->
+  | _ =
     None
 
 shown : &Expr -> String
 shown e = format! \-> "#{(.span e).0}..#{(.span e).1}"
 
 divisor_label : BinaryOp -> &'static str
-divisor_label op = case op of
-  BinaryOp::Div ->
+divisor_label op =
+  | op is BinaryOp::Div =
     "/"
-  BinaryOp::Rem ->
+  | op is BinaryOp::Rem =
     "%"
-  _ ->
+  | _ =
     "?"

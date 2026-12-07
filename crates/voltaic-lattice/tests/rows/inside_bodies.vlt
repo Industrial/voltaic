@@ -7,7 +7,7 @@ in_for paths =
 in_while : bool -> ()
 in_while go =
   loop
-    if !go
+    | !go =
       break
     println! \-> "tick"
   ()
@@ -21,17 +21,17 @@ in_loop =
 
 in_condition : u8
 in_condition =
-  if (std::env::var "HOME").is_ok ()
+  | (std::env::var "HOME").is_ok () =
     1
-  else
+  | _ =
     0
 
 in_case : Option<u8> -> u8
-in_case held = case held of
-  Some n ->
+in_case held =
+  | held is Some n =
     println! \-> "#{n}"
     n
-  None ->
+  | held is None =
     0
 
 in_comprehension : Vec<String> -> Vec<bool>
@@ -51,6 +51,6 @@ in_lambda names = (names.iter ().filter (\n -> (std::fs::read_to_string n).is_ok
 breaks_out : Vec<u64> -> u64
 breaks_out xs =
   for x in xs.iter ()
-    if *x == 3
+    | *x == 3 =
       break
   0

@@ -8,23 +8,22 @@ export data Provenance {
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Provenance
-  export at : Span -> Reason -> Self
-  at span reason = Provenance {
-    span,
-    reason,
-    derived_from = None,
-  }
+export Provenance::at : Span -> Reason -> Self
+Provenance::at span reason = Provenance {
+  span,
+  reason,
+  derived_from = None,
+}
 
-  export from : usize -> Span -> Reason -> Self
-  from parent span reason = Provenance {
-    span,
-    reason,
-    derived_from = Some parent,
-  }
+export Provenance::from : usize -> Span -> Reason -> Self
+Provenance::from parent span reason = Provenance {
+  span,
+  reason,
+  derived_from = Some parent,
+}
 
-  export is_root : &self -> bool
-  is_root self = self.derived_from.is_none ()
+export is_root : &self -> bool
+is_root (self Provenance) = self.derived_from.is_none ()
 
 test "a root provenance has no parent"
   p = Provenance::at (0, 4) Reason::LiteralKind

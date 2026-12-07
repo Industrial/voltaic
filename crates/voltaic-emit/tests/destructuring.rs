@@ -35,7 +35,7 @@ fn body(src: &str) -> String {
 /// The first `case` arm's text, for the forms that only make sense in one.
 fn arm(pattern: &str) -> String {
   let out = vrs(&format!(
-    "f : T -> i32\nf v = case v of\n  {pattern} -> 1\n  _ -> 0\n"
+    "f : T -> i32\nf v =\n  | v is {pattern} = 1\n  | _ = 0\n"
   ));
   out
     .lines()
@@ -176,7 +176,7 @@ fn the_forms_work_in_an_equations_row() {
 
 #[test]
 fn the_forms_work_in_a_condition() {
-  let out = body("  if p is Point { x = 0, .. }\n    println! \\-> \"#{1}\"\n");
+  let out = body("  | p is Point { x = 0, .. } =\n    println! \\-> \"#{1}\"\n");
   assert!(out.starts_with("if let Point { x: 0, .. } = p {"), "{out}");
 }
 

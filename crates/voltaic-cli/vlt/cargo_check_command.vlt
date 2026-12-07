@@ -37,46 +37,45 @@ cargo_check_command args =
   mut diagnostics : Vec<Diagnostic> = Vec::new ()
   mut loose : Vec<String> = Vec::new ()
   for line in stdout.lines ()
-    case compiler_message line (&here) of
-      Some (Reported::Located found) ->
-        diagnostics.push found
-      Some (Reported::Loose text) ->
-        loose.push text
-      None ->
-        ()
+    | compiler_message line (&here) is Some (Reported::Located found) =
+      diagnostics.push found
+    | compiler_message line (&here) is Some (Reported::Loose text) =
+      loose.push text
+    | compiler_message line (&here) is None =
+      ()
 
-  if !diagnostics.is_empty ()
+  | !diagnostics.is_empty () =
     rendered = voltaic_diag::render (&diagnostics) parsed.plain
     eprintln! \-> "#{rendered}"
   for text in &loose
     eprint! \-> "#{text}"
 
   stderr = String::from_utf8_lossy $ &out.stderr
-  if diagnostics.is_empty () && loose.is_empty ()
+  | diagnostics.is_empty () && loose.is_empty () =
     eprint! \-> "#{stderr}"
-  else
+  | _ =
     for line in stderr.lines ()
-      if !line.starts_with ' '
+      | !line.starts_with ' ' =
         eprintln! \-> "#{line}"
 
-  if out.status.success ()
+  | out.status.success () =
     return Ok ()
   std::process::exit $ out.status.code ().unwrap_or 1
 
 export(crate) compiler_message : &str -> &Path -> Option<Reported>
 compiler_message line here =
   value : Value = (serde_json::from_str line).ok ()?
-  if (text_at (&value) "reason").as_deref () != Some "compiler-message"
+  | (text_at (&value) "reason").as_deref () != Some "compiler-message" =
     return None
   message = (value.get "message")?
   level = (text_at message "level")?
-  if level != "error" && level != "warning"
+  | level != "error" && level != "warning" =
     return None
 
   primary = ((message.get "spans").and_then (\s -> s.as_array ())).and_then (\spans -> spans.iter ().find (\s -> is_primary s))
   Some span = primary else
     said = (text_at message "message").unwrap_or_default ()
-    if said.starts_with "aborting due to" || said.ends_with "emitted"
+    | said.starts_with "aborting due to" || said.ends_with "emitted" =
       return None
     rendered = (text_at message "rendered").unwrap_or_else (\-> format! \-> "#{level}: #{said}\n")
     return Some $ Reported::Loose rendered
@@ -95,21 +94,23 @@ compiler_message line here =
   }
   help = help_of message
 
-  if mapped (&rustc) (&generated) here is Some found
+  | mapped (&rustc) (&generated) here is Some found =
     mut located = found
     located.help := help
     return Some $ Reported::Located located
 
   start = number_at span "byte_start"
   end = (number_at span "byte_end").max (start + 1)
-  note = if (map_beside $ &generated).is_file ()
-    Some $ "this is on a line Voltaic generated, so it has no place in your source".to_string ()
-  else
-    help
-  severity = if level == "warning"
-    voltaic_diag::Severity::Warning
-  else
-    voltaic_diag::Severity::Error
+  note =
+    | (map_beside $ &generated).is_file () =
+      Some $ "this is on a line Voltaic generated, so it has no place in your source".to_string ()
+    | _ =
+      help
+  severity =
+    | level == "warning" =
+      voltaic_diag::Severity::Warning
+    | _ =
+      voltaic_diag::Severity::Error
   source = (std::fs::read_to_string $ &generated).unwrap_or_default ()
   Some $ Reported::Located (Diagnostic {
     code = DiagnosticCode::Foreign $ rustc.code.clone ().unwrap_or_else (\-> level.clone ()),
@@ -141,12 +142,13 @@ help_of message =
 export(crate) resolve_rust : &str -> Option<&Path> -> &Path -> PathBuf
 resolve_rust file manifest here =
   named = Path::new file
-  if named.is_absolute ()
+  | named.is_absolute () =
     return named.to_path_buf ()
-  if manifest is Some at
+
+  | manifest is Some at =
     for dir in at.ancestors ()
       candidate = dir.join named
-      if candidate.is_file ()
+      | candidate.is_file () =
         return candidate
   here.join named
 
@@ -163,16 +165,16 @@ source_of recorded generated here =
   named = Path::new recorded
   for dir in generated.ancestors ().skip 1
     candidate = dir.join named
-    if candidate.is_file ()
+    | candidate.is_file () =
       return Some candidate
   candidate = here.join named
-  if candidate.is_file ()
+  | candidate.is_file () =
     return Some candidate
   None
 
 shown : &Path -> &Path -> String
 shown path here =
-  if path.strip_prefix here is Ok rel
+  | path.strip_prefix here is Ok rel =
     return rel.display ().to_string ()
   path.display ().to_string ()
 
@@ -187,7 +189,7 @@ cargo_path =
 
 export(crate) is_real_cargo : &Path -> bool
 is_real_cargo candidate =
-  if !candidate.is_file ()
+  | !candidate.is_file () =
     return false
   probed = ((Command::new candidate).arg "--version").output ()
   probed.is_ok_and (\o -> o.status.success () && (String::from_utf8_lossy $ &o.stdout).starts_with "cargo ")

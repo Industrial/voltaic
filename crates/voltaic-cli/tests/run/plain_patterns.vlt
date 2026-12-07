@@ -15,23 +15,23 @@ pair n = (n, n > 2)
 
 make : u32 -> Shape
 make n =
-  if n > 2
+  | n > 2 =
     Circle 1.5
-  else
+  | _ =
     Rect 2.0 n
 
 found : u32 -> Option<u32>
 found n =
-  if n > 2
+  | n > 2 =
     Some n
-  else
+  | _ =
     None
 
 parsed : u32 -> Result<u32, bool>
 parsed n =
-  if n > 2
+  | n > 2 =
     Ok n
-  else
+  | _ =
     Err true
 
 guarded n
@@ -39,19 +39,19 @@ guarded n
   | _                   = 0
 
 radius n =
-  if make n is Circle r
+  | make n is Circle r =
     r
-  else
+  | _ =
     0.0
 
 opened n
   | found n is Some v = v
   | _                 = 0
 
-errored n = case parsed n of
-  Err e ->
+errored n =
+  | parsed n is Err e =
     e
-  Ok _ ->
+  | parsed n is Ok _ =
     false
 
 main : ()

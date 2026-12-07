@@ -1,22 +1,23 @@
--- C2: a one-expression `case` arm is always indented under `->`.
+-- C2: a pattern row's body stays where its author wrote it: on the row, or
+-- indented under it. `case`'s arms were always indented; plan 99 wave 2 deleted
+-- `case`, and the rows that replace it keep a guard row's rule.
 
 describe : Option<u32> -> u32 -> u32
 describe o n =
   mut seen = 0
-  label = case o of
-    Some 0 -> 1
-    Some v | v > 9 -> v * 2  -- the large ones
-    Some v ->
+  label =
+    | o is Some 0 = 1
+    | o is Some v && v > 9 = v * 2  -- the large ones
+    | o is Some v =
       v
-    None -> case n of
-      0 -> 0
-      _ -> n
-  case n of
-    0 -> seen := 1
-    1 -> return label
-    _ ->
-      seen := 2
-  apply = \k -> case k of
-    0 -> 1
-    _ -> k
+    | o is None =
+      | n is 0 = 0
+      | _ = n
+  | n is 0 = seen := 1
+  | n is 1 = return label
+  | _ =
+    seen := 2
+  apply = \k ->
+    | k is 0 = 1
+    | _ = k
   label + seen + apply n

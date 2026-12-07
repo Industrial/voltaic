@@ -24,28 +24,28 @@ format_template parts indent =
   mut template = String::new ()
   mut args = Vec::new ()
   for part in parts
-    case part of
-      StrInterpPart::Text text ->
-        template.push_str (&double_braces text)
-      StrInterpPart::Interp { expr, spec } ->
-        bare = unparen expr
-        emitted = emit_expr bare indent
-        named = case bare of
-          Expr::Ident _ ->
-            inlinable $ &emitted
-          _ ->
-            false
-        shown = if named
+    | part is StrInterpPart::Text text =
+      template.push_str (&double_braces text)
+    | part is StrInterpPart::Interp { expr, spec } =
+      bare = unparen expr
+      emitted = emit_expr bare indent
+      named =
+        | bare is Expr::Ident _ =
+          inlinable $ &emitted
+        | _ =
+          false
+      shown =
+        | named =
           emitted.clone ()
-        else
+        | _ =
           String::new ()
-        case spec of
-          Some s ->
-            template.push_str (&format! \-> "{#{shown}:#{s}}")
-          None ->
-            template.push_str (&format! \-> "{#{shown}}")
-        if !named
-          args.push emitted
+      | spec is Some s =
+        template.push_str (&format! \-> "{#{shown}:#{s}}")
+      | spec is None =
+        template.push_str (&format! \-> "{#{shown}}")
+
+      | !named =
+        args.push emitted
   (template, args)
 
 export(crate) inlinable : &str -> bool
@@ -57,21 +57,21 @@ export(crate) holes : &[Expr] -> Vec<usize>
 holes args =
   mut found : Vec<usize> = Vec::new ()
   for pair in args.iter ().enumerate ()
-    is_hole = case pair.1 of
-      Expr::Ident i ->
+    is_hole =
+      | pair.1 is Expr::Ident i =
         i.text == "_"
-      _ ->
+      | _ =
         false
-    if is_hole
+    | is_hole =
       found.push pair.0
   found
 
 export(crate) emit_inline_comment : &mut Sink<'_> -> Option<&Trivia> -> ()
 emit_inline_comment out trivia =
-  if trivia is Some t && t.kind == TriviaKind::LineComment
-    if t.text.is_empty ()
+  | trivia is Some t && t.kind == TriviaKind::LineComment =
+    | t.text.is_empty () =
       out.push_str " //"
-    else
+    | _ =
       _dropped = write! \-> out \-> " // #{t.text}"
   ()
 
@@ -82,30 +82,33 @@ nest draws guards item base nested =
   rest = head.1
   name = voltaic_ast::rust_word first.0
   source = first.1
-  mv = if nested
-    "move "
-  else
-    ""
-  if rest.is_empty ()
-    last = if guards.is_empty ()
-      format! \-> ".map(#{mv}|#{name}| #{item})"
-    else
-      joined = guards.join " && "
-      format! \-> ".filter_map(#{mv}|#{name}| if #{joined} { Some(#{item}) } else { None })"
+  mv =
+    | nested =
+      "move "
+    | _ =
+      ""
+  | rest.is_empty () =
+    last =
+      | guards.is_empty () =
+        format! \-> ".map(#{mv}|#{name}| #{item})"
+      | _ =
+        joined = guards.join " && "
+        format! \-> ".filter_map(#{mv}|#{name}| if #{joined} { Some(#{item}) } else { None })"
     return (receiver source base, vec! \-> ".into_iter()".to_string () \-> last)
   inner_base = base + RUST_INDENT * 2
   built = nest rest guards item inner_base nested
   inner = chain (&built.0) (&built.1) inner_base
-  arg = if inner.contains '\n'
-    mut text = format! \-> "move |#{name}| {\n"
-    pad_to (&mut text) inner_base
-    text.push_str (&inner)
-    text.push '\n'
-    pad_to (&mut text) (base + RUST_INDENT)
-    text.push '}'
-    text
-  else
-    format! \-> "move |#{name}| #{inner}"
+  arg =
+    | inner.contains '\n' =
+      mut text = format! \-> "move |#{name}| {\n"
+      pad_to (&mut text) inner_base
+      text.push_str (&inner)
+      text.push '\n'
+      pad_to (&mut text) (base + RUST_INDENT)
+      text.push '}'
+      text
+    | _ =
+      format! \-> "move |#{name}| #{inner}"
   flat = format! \-> ".flat_map(#{arg})"
   (receiver source base, vec! \-> ".into_iter()".to_string () \-> flat)
 
@@ -127,17 +130,17 @@ rust_escapes raw =
   mut chars = raw.chars ()
   loop
     Some ch = chars.next () else break
-    if ch != '\\'
+    | ch != '\\' =
       out.push ch
       continue
-    case chars.next () of
-      Some '#' ->
-        out.push '#'
-      Some other ->
-        out.push '\\'
-        out.push other
-      None ->
-        out.push '\\'
+
+    | chars.next () is Some '#' =
+      out.push '#'
+    | chars.next () is Some other =
+      out.push '\\'
+      out.push other
+    | chars.next () is None =
+      out.push '\\'
   out
 
 test "translates the one escape rust lacks"
@@ -165,30 +168,31 @@ rust_hatch_text code indent =
   for pair in code.lines ().enumerate ()
     i = pair.0
     text = pair.1
-    if i > 0
+    | i > 0 =
       out.push '\n'
-      if !text.trim ().is_empty ()
+      | !text.trim ().is_empty () =
         out.push_str (&padding)
     out.push_str text
   out
 
 export(crate) macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String
 macro_verbatim name open body indented at indent =
-  close = case open of
-    '(' ->
+  close =
+    | open is '(' =
       ')'
-    '[' ->
+    | open is '[' =
       ']'
-    _ ->
+    | _ =
       '}'
-  mut out = if open == '{'
-    format! \-> "#{name}! {"
-  else
-    format! \-> "#{name}!#{open}"
-  if indented
+  mut out =
+    | open == '{' =
+      format! \-> "#{name}! {"
+    | _ =
+      format! \-> "#{name}!#{open}"
+  | indented =
     for pair in body.lines ().enumerate ()
       out.push '\n'
-      if !pair.1.trim ().is_empty ()
+      | !pair.1.trim ().is_empty () =
         out.push_str (&line_origin at (pair.0 + 1))
         pad_to (&mut out) (indent + RUST_INDENT)
         out.push_str (pair.1.trim_end ())
@@ -200,18 +204,18 @@ macro_verbatim name open body indented at indent =
   last = rows.len () - 1
   mut common = usize::MAX
   for pair in rows.iter ().enumerate ()
-    if pair.0 > 0 && (pair.0 == last || !pair.1.trim ().is_empty ())
+    | pair.0 > 0 && (pair.0 == last || !pair.1.trim ().is_empty ()) =
       common := (pair.1.len () - (pair.1.trim_start_matches ' ').len ()).min common
   for pair in rows.iter ().enumerate ()
-    if pair.0 == 0
-      if last == 0
+    | pair.0 == 0 =
+      | last == 0 =
         out.push_str pair.1
-      else
+      | _ =
         out.push_str (pair.1.trim_end ())
       continue
     out.push '\n'
     text = pair.1.trim ()
-    if text.is_empty () && pair.0 != last
+    | text.is_empty () && pair.0 != last =
       continue
     out.push_str (&line_origin at pair.0)
     width = pair.1.len () - (pair.1.trim_start_matches ' ').len ()
@@ -245,16 +249,17 @@ resolve_origin source marker =
   mut pos = at
   mut seen = 0
   loop
-    if !(seen < breaks && pos < bytes.len ())
+    | !(seen < breaks && pos < bytes.len ()) =
       break
-    if bytes[pos] == b'\n'
+
+    | bytes[pos] == b'\n' =
       seen += 1
     pos += 1
   loop
-    if !(pos < bytes.len () && bytes[pos] == b' ')
+    | !(pos < bytes.len () && bytes[pos] == b' ') =
       break
     pos += 1
-  if seen < breaks
+  | seen < breaks =
     return None
   Some pos
 
@@ -274,125 +279,124 @@ export(crate) data Sink {
   pinned Option<usize>,
 }
 
-instance (Sink 'a)
-  export(crate) new : &'a str -> Self
-  new source = Sink {
-    out = String::new (),
-    source,
-    current = None,
-    origins = Vec::new (),
-    nested = false,
-    pinned = None,
-  }
+export(crate) Sink::new : &'a str -> Self
+Sink::new source = Sink {
+  out = String::new (),
+  source,
+  current = None,
+  origins = Vec::new (),
+  nested = false,
+  pinned = None,
+}
 
-  export(crate) nested : &'a str -> Self
-  nested source = Sink {
-    out = String::new (),
-    source,
-    current = None,
-    origins = Vec::new (),
-    nested = true,
-    pinned = None,
-  }
+export(crate) Sink::nested : &'a str -> Self
+Sink::nested source = Sink {
+  out = String::new (),
+  source,
+  current = None,
+  origins = Vec::new (),
+  nested = true,
+  pinned = None,
+}
 
-  export(crate) mark : Span -> &mut self -> ()
-  mark span self =
-    self.current := Some span
-    ()
+export(crate) mark : Span -> &mut self -> ()
+mark span (self Sink<'a>) =
+  self.current := Some span
+  ()
 
-  export(crate) unmark : &mut self -> ()
-  unmark self =
-    self.current := None
-    ()
+export(crate) unmark : &mut self -> ()
+unmark (self Sink<'a>) =
+  self.current := None
+  ()
 
-  export(crate) push : char -> &mut self -> ()
-  push ch self =
-    self.write_text (&ch.to_string ())
-    ()
+export(crate) push : char -> &mut self -> ()
+push ch (self Sink<'a>) =
+  self.write_text (&ch.to_string ())
+  ()
 
-  export(crate) push_str : &str -> &mut self -> ()
-  push_str s self =
-    self.write_text s
-    ()
+export(crate) push_str : &str -> &mut self -> ()
+push_str s (self Sink<'a>) =
+  self.write_text s
+  ()
 
-  export(crate) pop : &mut self -> Option<char>
-  pop self =
-    ch = self.out.pop ()
-    if ch == Some '\n'
-      self.origins.pop ()
-    ch
+export(crate) pop : &mut self -> Option<char>
+pop (self Sink<'a>) =
+  ch = self.out.pop ()
+  | ch == Some '\n' =
+    self.origins.pop ()
+  ch
 
-  export(crate) ends_with : &str -> &self -> bool
-  ends_with s self = self.out.ends_with s
+export(crate) ends_with : &str -> &self -> bool
+ends_with s (self Sink<'a>) = self.out.ends_with s
 
-  export(crate) is_empty : &self -> bool
-  is_empty self = self.out.is_empty ()
+export(crate) is_empty : &self -> bool
+is_empty (self Sink<'a>) = self.out.is_empty ()
 
-  export(crate) finish : &str -> mut self -> (String, SourceMap)
-  finish source_path self =
-    if !self.out.is_empty () && !self.out.ends_with '\n'
+export(crate) finish : &str -> mut self -> (String, SourceMap)
+finish source_path (self Sink<'a>) =
+  | !self.out.is_empty () && !self.out.ends_with '\n' =
+    self.close_line ()
+  (self.out, SourceMap::new source_path self.origins)
+
+close_line : &mut self -> ()
+close_line (self Sink<'a>) =
+  origin =
+    | self.pinned.take () is Some at =
+      self.origin_of (at, at)
+    | self.pinned.take () is None =
+      self.current.and_then (\span -> self.origin_of span)
+  self.origins.push origin
+  ()
+
+origin_of : Span -> &self -> Option<Origin>
+origin_of span (self Sink<'a>) =
+  | span.0 > self.source.len () =
+    return None
+  before = &self.source[0..span.0]
+  src_line = (before.matches '\n').count () + 1
+  src_col = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
+  Some (Origin {
+    span,
+    src_line,
+    src_col,
+    gen_col = self.gen_col_of_current_line (),
+  })
+
+gen_col_of_current_line : &self -> usize
+gen_col_of_current_line (self Sink<'a>) =
+  line_start = (self.out.rfind '\n').map_or 0 (+ 1)
+  n = self.out.len ()
+  text = &self.out[line_start..n]
+  trimmed = text.trim_start ()
+  | trimmed.is_empty () =
+    return text.chars ().count () + 1
+  text.chars ().count () - trimmed.chars ().count () + 1
+
+take_origin : &str -> &mut self -> ()
+take_origin part (self Sink<'a>) =
+  mut rest = part
+  loop
+    Some open = rest.find LINE_ORIGIN else break
+    self.out.push_str (&rest[0..open])
+    after = &rest[open + LINE_ORIGIN.len_utf8 ()..rest.len ()]
+    close = (after.find LINE_ORIGIN_END).unwrap_or 0
+    self.pinned := resolve_origin self.source (&after[0..close])
+    rest := &after[close + LINE_ORIGIN_END.len_utf8 ()..after.len ()]
+  self.out.push_str rest
+  ()
+
+write_text : &str -> &mut self -> ()
+write_text s (self Sink<'a>) =
+  for part in s.split_inclusive '\n'
+    | !self.nested && part.contains LINE_ORIGIN =
+      self.take_origin part
+    | _ =
+      self.out.push_str part
+    | part.ends_with '\n' =
+      self.out.pop ()
       self.close_line ()
-    (self.out, SourceMap::new source_path self.origins)
-
-  close_line : &mut self -> ()
-  close_line self =
-    origin = case self.pinned.take () of
-      Some at ->
-        self.origin_of (at, at)
-      None ->
-        self.current.and_then (\span -> self.origin_of span)
-    self.origins.push origin
-    ()
-
-  origin_of : Span -> &self -> Option<Origin>
-  origin_of span self =
-    if span.0 > self.source.len ()
-      return None
-    before = &self.source[0..span.0]
-    src_line = (before.matches '\n').count () + 1
-    src_col = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
-    Some (Origin {
-      span,
-      src_line,
-      src_col,
-      gen_col = self.gen_col_of_current_line (),
-    })
-
-  gen_col_of_current_line : &self -> usize
-  gen_col_of_current_line self =
-    line_start = (self.out.rfind '\n').map_or 0 (+ 1)
-    n = self.out.len ()
-    text = &self.out[line_start..n]
-    trimmed = text.trim_start ()
-    if trimmed.is_empty ()
-      return text.chars ().count () + 1
-    text.chars ().count () - trimmed.chars ().count () + 1
-
-  take_origin : &str -> &mut self -> ()
-  take_origin part self =
-    mut rest = part
-    loop
-      Some open = rest.find LINE_ORIGIN else break
-      self.out.push_str (&rest[0..open])
-      after = &rest[open + LINE_ORIGIN.len_utf8 ()..rest.len ()]
-      close = (after.find LINE_ORIGIN_END).unwrap_or 0
-      self.pinned := resolve_origin self.source (&after[0..close])
-      rest := &after[close + LINE_ORIGIN_END.len_utf8 ()..after.len ()]
-    self.out.push_str rest
-    ()
-
-  write_text : &str -> &mut self -> ()
-  write_text s self =
-    for part in s.split_inclusive '\n'
-      if !self.nested && part.contains LINE_ORIGIN
-        self.take_origin part
-      else
-        self.out.push_str part
-      if part.ends_with '\n'
-        self.out.pop ()
-        self.close_line ()
-        self.out.push '\n'
-    ()
+      self.out.push '\n'
+  ()
 
 instance Write (Sink '_)
   write_str : &str -> &mut self -> std::fmt::Result
@@ -455,47 +459,48 @@ test "pop removes the line it removes"
 export(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
 emit_trivia out trivia indent =
   for t in trivia
-    is_attribute = case t.kind of
-      TriviaKind::Attribute ->
+    is_attribute =
+      | t.kind is TriviaKind::Attribute =
         true
-      _ ->
+      | _ =
         false
-    if is_attribute && (Lint::from_allow_attribute $ t.text.trim ()).is_some ()
+    | is_attribute && (Lint::from_allow_attribute $ t.text.trim ()).is_some () =
       continue
-    if t.is_opaque ()
+
+    | t.is_opaque () =
       continue
-    case t.kind of
-      TriviaKind::BlankLines ->
-        out.unmark ()
-      _ ->
-        out.mark t.span
-    case t.kind of
-      TriviaKind::LineComment ->
-        line out indent "//" (&t.text)
-      TriviaKind::DocComment ->
-        line out indent "///" (&t.text)
-      TriviaKind::InnerDocComment ->
-        line out indent "//!" (&t.text)
-      TriviaKind::FencedComment ->
-        pad out indent
-        _dropped = writeln! \-> out \-> "/* #{t.text} */"
-      TriviaKind::Attribute ->
-        pad out indent
-        _dropped = writeln! \-> out \-> "\#[#{t.text}]"
-      TriviaKind::InnerAttribute ->
-        pad out indent
-        _dropped = writeln! \-> out \-> "\#![#{t.text}]"
-      TriviaKind::BlankLines ->
-        if !out.is_empty () && !out.ends_with "{\n" && !out.ends_with "\n\n"
-          out.push '\n'
+
+    | t.kind is TriviaKind::BlankLines =
+      out.unmark ()
+    | _ =
+      out.mark t.span
+
+    | t.kind is TriviaKind::LineComment =
+      line out indent "//" (&t.text)
+    | t.kind is TriviaKind::DocComment =
+      line out indent "///" (&t.text)
+    | t.kind is TriviaKind::InnerDocComment =
+      line out indent "//!" (&t.text)
+    | t.kind is TriviaKind::FencedComment =
+      pad out indent
+      _dropped = writeln! \-> out \-> "/* #{t.text} */"
+    | t.kind is TriviaKind::Attribute =
+      pad out indent
+      _dropped = writeln! \-> out \-> "\#[#{t.text}]"
+    | t.kind is TriviaKind::InnerAttribute =
+      pad out indent
+      _dropped = writeln! \-> out \-> "\#![#{t.text}]"
+    | t.kind is TriviaKind::BlankLines =
+      | !out.is_empty () && !out.ends_with "{\n" && !out.ends_with "\n\n" =
+        out.push '\n'
   ()
 
 export(crate) line : &mut Sink<'_> -> usize -> &str -> &str -> ()
 line out indent marker text =
   pad out indent
-  if text.is_empty ()
+  | text.is_empty () =
     out.push_str marker
     out.push '\n'
-  else
+  | _ =
     _dropped = writeln! \-> out \-> "#{marker} #{text}"
   ()

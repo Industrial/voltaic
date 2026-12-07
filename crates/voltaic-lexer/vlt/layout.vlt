@@ -11,9 +11,10 @@ dedent_block body =
   for pair in lines.iter ().enumerate ()
     i = pair.0
     line = pair.1
-    if i > 0
+    | i > 0 =
       out.push '\n'
-    if line.trim ().is_empty ()
+
+    | line.trim ().is_empty () =
       continue
     cut = common.min (line.len ())
     end = line.len ()

@@ -135,12 +135,12 @@ fn meaning(pattern: &Pattern) -> String {
   out
 }
 
-/// Parse one pattern by putting it where a `case` arm's pattern goes.
+/// Parse one pattern by putting it where a pattern row's pattern goes.
 fn reparse(text: &str) -> Option<Pattern> {
   // The signature takes a parameter because the clause does. A signature of
   // `()` beside a one-parameter clause does not parse, which cost a confusing
   // `n did not re-parse` on the simplest pattern in the corpus.
-  let whole = format!("fmt_probe : T -> i32\nfmt_probe t = case t of\n  {text} -> 0\n");
+  let whole = format!("fmt_probe : T -> i32\nfmt_probe t =\n  | t is {text} = 0\n  | _ = 1\n");
   let program = voltaic_parser::parse_source(&whole).ok()?;
   patterns(&program).first().map(|p| (*p).clone())
 }

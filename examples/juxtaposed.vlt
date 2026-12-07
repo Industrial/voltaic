@@ -44,10 +44,10 @@ opened src = Cursor {
 }
 
 area : &Shape -> f64
-area s = case s of
-  Shape::Circle r ->
+area s =
+  | s is Shape::Circle r =
     3.0 * r * r
-  Shape::Square w ->
+  | s is Shape::Square w =
     w * w
 
 labelled : &Tag -> usize

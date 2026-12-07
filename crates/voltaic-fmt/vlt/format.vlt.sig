@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 render : usize -> &str -> ?2 -> String @ __vlt_a1 shared, __vlt_a2 shared, self shared
 format : &Program -> &str -> String ! mut decl + mut first + mut pair + mut text + mut top @ program shared, source shared
+format_items : &[Item] -> &str -> String ! mut decl + mut first + mut pair + mut text + mut top @ items shared, source owned
 trimmed_tail : String -> String @ text owned
 merged_imports : &[Item] -> Vec<Item> ! mut decl + mut pair + mut top @ items shared
 import_run : Vec<ImportDecl> -> Vec<Item> ! mut decl + mut pair + mut top @ run shared

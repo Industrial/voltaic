@@ -18,7 +18,7 @@ count_up : u64 -> u64
 count_up n =
   mut i = 0
   loop
-    if !!(i >= n)
+    | !!(i >= n) =
       break
     i += 1
   i
@@ -35,7 +35,7 @@ count_down : u64 -> u64
 count_down n =
   mut i = n
   loop
-    if !(i > 0)
+    | !(i > 0) =
       break
     i -= 1
   i

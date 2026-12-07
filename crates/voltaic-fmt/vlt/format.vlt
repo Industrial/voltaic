@@ -14,7 +14,7 @@ format program source =
   mut first = true
   for item in &merged_imports (&program.items)
     mut text = item.render 0 source
-    if first
+    | first =
       first := false
       text := String::from $ text.trim_start_matches '\n'
     out.push_str (&text)
@@ -24,11 +24,20 @@ format program source =
     out.push '\n'
   trimmed_tail out
 
+export format_items : &[Item] -> &str -> String
+format_items items source =
+  program = Program {
+    items = items.to_vec (),
+    span = (0, 0),
+    trailing = Vec::new (),
+  }
+  format (&program) source
+
 export(crate) trimmed_tail : String -> String
 trimmed_tail text =
   mut text = text
   loop
-    if !text.ends_with "\n\n"
+    | !text.ends_with "\n\n" =
       break
     text.pop ()
   text
@@ -38,9 +47,9 @@ merged_imports items =
   mut out : Vec<Item> = Vec::new ()
   mut run : Vec<ImportDecl> = Vec::new ()
   for item in items
-    if item is Item::Import decl
+    | item is Item::Import decl =
       run.push (decl.clone ())
-    else
+    | _ =
       out.extend (import_run $ std::mem::take $ &mut run)
       out.push (item.clone ())
   out.extend (import_run run)
@@ -56,57 +65,56 @@ import_run run =
   mut kept : Vec<ImportDecl> = Vec::new ()
   for pair in run.iter ().enumerate ()
     mut decl = pair.1.clone ()
-    skip = if pair.0 == 0
-      cut
-    else
-      0
+    skip =
+      | pair.0 == 0 =
+        cut
+      | _ =
+        0
     decl.leading := ((decl.leading.iter ().skip skip).filter (\t -> t.kind != TriviaKind::BlankLines)).cloned ().collect ()
-    case mergeable $ &decl of
-      Some split ->
-        found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
-        case found of
-          Some at ->
-            groups[at].leading.extend decl.leading
-            members[at].extend split.1
-          None ->
-            decl.path := split.0
-            groups.push decl
-            members.push split.1
-      None ->
-        kept.push decl
+    | (mergeable $ &decl) is Some split =
+      found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
+      | found is Some at =
+        groups[at].leading.extend decl.leading
+        members[at].extend split.1
+      | found is None =
+        decl.path := split.0
+        groups.push decl
+        members.push split.1
+    | (mergeable $ &decl) is None =
+      kept.push decl
   for pair in groups.iter_mut ().zip members
     pair.0.path := braced (&pair.0.path) pair.1
   kept.extend groups
   kept.sort_by_key (\d -> (d.path.clone (), visibility_text $ &d.visibility))
-  if kept.first_mut () is Some top
+  | kept.first_mut () is Some top =
     mut leading = head
     leading.append (&mut top.leading)
     top.leading := leading
   (kept.into_iter ().map Item::Import).collect ()
 
 export(crate) stays_on_top : &Trivia -> bool
-stays_on_top trivium = case trivium.kind of
-  TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment ->
+stays_on_top trivium =
+  | trivium.kind is TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
 mergeable decl =
   attributed = decl.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
-  if decl.alias.is_some () || attributed || decl.path.contains " as "
+  | decl.alias.is_some () || attributed || decl.path.contains " as " =
     return None
   path = decl.path.as_str ()
-  if path.ends_with '}'
+  | path.ends_with '}' =
     open = (path.find '{')?
     prefix = (path[0..open].strip_suffix "::")?
     inner = &path[open + 1..path.len () - 1]
-    if prefix.is_empty () || inner.contains '{'
+    | prefix.is_empty () || inner.contains '{' =
       return None
     names : Vec<String> = (((inner.split ',').map (\name -> name.trim ().to_string ())).filter (\name -> !name.is_empty ())).collect ()
     return Some (prefix.to_string (), names)
   split = (path.rsplit_once "::")?
-  if split.0.is_empty () || split.1 == "*"
+  | split.0.is_empty () || split.1 == "*" =
     return None
   Some (split.0.to_string (), vec! \-> split.1.to_string ())
 
@@ -115,24 +123,19 @@ braced prefix names =
   mut names = names
   names.sort_by_key (\name -> (name != "self", name.clone ()))
   names.dedup ()
-  case names.as_slice () of
-    [only] | only != "self" ->
-      format! \-> "#{prefix}::#{only}"
-    _ ->
-      mut out = format! \-> "#{prefix}::"
-      out.push '{'
-      out.push_str (&names.join ", ")
-      out.push '}'
-      out
+  | names.as_slice () is [only] && only != "self" =
+    format! \-> "#{prefix}::#{only}"
+  | _ =
+    mut out = format! \-> "#{prefix}::"
+    out.push '{'
+    out.push_str (&names.join ", ")
+    out.push '}'
+    out
 
-instance Render Item
-  render indent src self = item_text self indent src
+render indent src (self Item) = item_text self indent src
 
-instance Render Stmt
-  render indent src self = stmt_text self indent src
+render indent src (self Stmt) = stmt_text self indent src
 
-instance Render Expr
-  render indent src self = expr_text self 0 indent src
+render indent src (self Expr) = expr_text self 0 indent src
 
-instance Render Pattern
-  render _indent _src self = pattern_text self
+render _indent _src (self Pattern) = pattern_text self

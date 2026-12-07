@@ -98,6 +98,10 @@ module.exports = grammar({
 		// Row v2: whether an indented macro body ends its statement is decided by
 		// the token after its `_dedent`, so both readings are carried that far.
 		[$.macro_body, $._macro_block_call],
+		// Row 99 wave 2: an indented ladder after `=` is a value ladder or a
+		// block whose first statement is a ladder; `ladder_expression` wins.
+		[$.guard_ladder, $.ladder_statement],
+		[$.ladder_statement],
 		[$._expression, $.section],
 		[$._expression_part, $.section],
 		[$._item, $._statement],
@@ -109,12 +113,10 @@ module.exports = grammar({
 		[$.equation, $._pattern, $._expression_part],
 		[$.equation, $._pattern],
 		[$.equation],
-		[$.expression_statement],
 		[$.label, $.lifetime],
 		[$.parenthesized_pattern, $.parenthesized],
 		[$.record_pattern, $.record_literal],
 		[$.record_pattern_field, $.record_literal_field],
-		[$.section, $.parenthesized],
 		[$.signature, $._expression_part],
 		[$.signature, $._pattern, $._expression_part],
 		[$.slice_pattern, $.list],
@@ -339,6 +341,9 @@ module.exports = grammar({
 				// `instance` supplies. The compiler refuses a top-level alias with
 				// no `=`; this rule does not need to.
 				optional($._angle_group),
+				// Plan 98 (#31): the owner of an associated type written outside an
+				// `instance` block, `type Item Square = f64`.
+				optional(field("owner", $.type_identifier)),
 				optional(seq("=", field("type", $.type_expression))),
 				$._newline,
 			),
@@ -559,6 +564,9 @@ module.exports = grammar({
 				// SCREAMING_CASE, so it lexes as a `type_identifier`. A rule wanting a
 				// lowercase name rejected every constant in the corpus.
 				field("name", choice($.type_identifier, $.identifier)),
+				// Plan 98 (#31): the owner of an associated constant written outside
+				// an `instance` block, `const CORNERS Square : u32 = 4`.
+				optional(field("owner", $.type_identifier)),
 				":",
 				field("type", $.type_expression),
 				// The value is **optional**: a `class` member declares
@@ -593,6 +601,9 @@ module.exports = grammar({
 				// lexes here as a `type_identifier`. Nothing else at item level
 				// begins `Upper :`, so there is nothing for this to be ambiguous
 				// against — `data`, `class` and `type` all carry a keyword.
+				// Plan 98 (#31): `Square::unit : Self`, the signature of a member that
+				// takes no `self`.
+				optional(seq(field("owner", $.type_identifier), "::")),
 				field("name", choice($.identifier, $.type_identifier)),
 				":",
 				field("type", $.signature_type),
@@ -720,6 +731,9 @@ module.exports = grammar({
 				// Upper case admitted for `signature`'s reason: plan 59 shares a
 				// literal binding as a `const` only when its name is upper case,
 				// and both halves of the declaration have to spell the same name.
+				// Plan 98 (#31): `Square::unit = …`, a member that takes no `self`,
+				// defined the way it is called.
+				optional(seq(field("owner", $.type_identifier), "::")),
 				field("name", choice($.identifier, $.type_identifier)),
 				field("parameters", repeat($._pattern)),
 				choice(
@@ -732,7 +746,7 @@ module.exports = grammar({
 						choice($._newline, $.where_clause),
 					),
 					// A block-bearing body ends with its own `_dedent`, so there is no
-					// newline left for the equation to consume — `label age = case age of`
+					// newline left for the equation to consume — `label age =` and its rows
 					// plus its arms. Spelled as a separate branch rather than by making
 					// the newline optional: an optional significant token made this rule
 					// ambiguous with itself.
@@ -807,6 +821,13 @@ module.exports = grammar({
 				"=",
 				choice(
 					seq(field("body", $._expression), $._newline),
+					// What `case_arm` admitted before plan 99 wave 2 deleted it
+					// (#32): an inline assignment, and the three exits (#15). Each
+					// carries the `_newline` that ends the row.
+					field("body", $.assignment),
+					field("body", $.break_statement),
+					field("body", $.continue_statement),
+					field("body", $.return_statement),
 					seq($._indent, field("body", repeat1($._statement)), $._dedent),
 				),
 			),
@@ -872,7 +893,7 @@ module.exports = grammar({
 				$.over_update,
 				$.binding,
 				$.assignment,
-				$.if_statement,
+				$.ladder_statement,
 				$.for_statement,
 				$.loop_statement,
 				$.break_statement,
@@ -1005,30 +1026,12 @@ module.exports = grammar({
 				),
 			),
 
-		// `prec.right` for the dangling `else`: once leaf 2 let an indented `if`
-		// stand where a value is read, `x = if c then if d <block> else <block>`
-		// became ambiguous about which `if` owns the `else`. Right-associative
-		// binds it to the nearest one, which is what the Rust parser does by
-		// greedy recursion — `if_statement` consumes its own `else` before
-		// returning, so the outer `if_expression` then has none and says so.
-		if_statement: ($) =>
-			prec.right(
-				seq(
-					"if",
-					field("condition", $.condition),
-					field("consequence", $.statement_block),
-					optional($.else_clause),
-				),
-			),
-
-		else_clause: ($) =>
-			seq(
-				"else",
-				choice(
-					seq($.if_statement),
-					seq(field("alternative", $.statement_block)),
-				),
-			),
+		// Doc 87 §5.7 at statement position: row 99 wave 2 deleted `if`, and
+		// a ladder written where a statement is replaces it. The rows are the
+		// equation's `guard` rows unchanged. A blank line ends a ladder in the
+		// compiler; blank lines are layout here, so two ladders separated by
+		// one read as one node, which only a highlighter sees.
+		ladder_statement: ($) => repeat1($.guard),
 
 		for_statement: ($) =>
 			seq(
@@ -1115,6 +1118,7 @@ module.exports = grammar({
 				$.slice_pattern,
 				$.record_pattern,
 				$.parenthesized_pattern,
+				$.receiver_pattern,
 			),
 
 		wildcard: (_) => "_",
@@ -1149,6 +1153,29 @@ module.exports = grammar({
 		parenthesized_pattern: ($) =>
 			seq("(", optional(sep1($.pattern_run, ",")), optional(","), ")"),
 
+		// Plan 98 (#31): a receiver pattern whose type a parenthesised run cannot
+		// hold, `(r Reader<'a>)` or `(s impl Display)`. `(s Square)` is still a
+		// parenthesised run of two patterns, which is all a highlighter needs.
+		receiver_pattern: ($) =>
+			prec(
+				2,
+				seq(
+					"(",
+					field("binder", choice($.identifier, $.self_expression)),
+					field(
+						"type",
+						choice(
+							seq(
+								choice($.type_identifier, $.identifier),
+								optional($._angle_group),
+							),
+							seq("impl", $.type_identifier),
+						),
+					),
+					")",
+				),
+			),
+
 		// A run of patterns and the operators that join them: what sits in a
 		// constructor's argument list, a `case` arm's head, and each slot of the
 		// rule above.
@@ -1167,7 +1194,6 @@ module.exports = grammar({
 
 		_expression_part: ($) =>
 			choice(
-				$.conditional_expression,
 				$.lambda,
 				$.comprehension,
 				$.section,
@@ -1205,8 +1231,10 @@ module.exports = grammar({
 
 		// A value that **is** a block: it ends with its own `_dedent` and so
 		// terminates the statement holding it. Kept out of `_expression_part`
-		// for that reason — a `case` in the middle of an operand run would have
-		// no way to end, and it is not a shape the corpus has.
+		// for that reason — a block in the middle of an operand run would have
+		// no way to end, and it is not a shape the corpus has. `case … of` was
+		// the first member until plan 99 wave 2 deleted it (#32): rows on one
+		// scrutinee are its `match`, and `ladder_statement` reads them.
 		// `block_expression` is deliberately **not** here — plan 55 leaf 7.
 		// Every other member opens with a keyword, so the position it stands in
 		// is unambiguous; a bare block opens with an `_indent`, and this rule is
@@ -1220,13 +1248,7 @@ module.exports = grammar({
 		// reached only where a **value** is wanted. `binding` is that position
 		// here.
 		_block_expression: ($) =>
-			choice(
-				$.case_expression,
-				$.async_block,
-				$.unsafe_block,
-				$.try_block,
-				$.bind_block,
-			),
+			choice($.async_block, $.unsafe_block, $.try_block, $.bind_block),
 
 		// Doc 87 §5.7: §2.2's ladder, admissible wherever a value is. The shape is
 		// the equation's own — `_indent`, the ladder, `_dedent` — minus the
@@ -1239,57 +1261,8 @@ module.exports = grammar({
 		// with the statement-list branch. Tried the other way first and it broke
 		// `first_square_over` in `examples/control.vlt` — the very example the note
 		// on that branch cites.
-		ladder_expression: ($) => seq($._indent, $.guard_ladder, $._dedent),
-
-		// Block-bearing, so they keep real rules: folding wants them, and so does
-		// anyone pressing expand-selection.
-		case_expression: ($) =>
-			seq(
-				"case",
-				field("scrutinee", $._expression),
-				"of",
-				$._indent,
-				// Leaf v5: an arm may carry attributes, which reach the `match`
-				// arm — `#[cfg(…)]` above an arm removes it.
-				repeat1(seq(repeat($.attribute), $.case_arm)),
-				$._dedent,
-			),
-
-		// Plan 55 leaf 3: an arm body is an expression, and an indented block is
-		// one — so `->` takes either, with no marker in front of the block.
-		//
-		// The terminator moves inside the choice because the two shapes end
-		// differently: an inline body ends on a `_newline`, and a
-		// `statement_block` ends on its own `_dedent`, which has already ended
-		// the line. That is the same pairing `expression_statement` makes, and
-		// the same reason `Parser::just_dedented` exists on the Rust side.
-		case_arm: ($) =>
-			seq(
-				field("pattern", $.pattern_run),
-				// Plan 62 leaf 3's pattern ascription — `Err e : VersionError ->`.
-				// Only an arm carries one, and `->` is what makes the end of the
-				// type unambiguous: a pattern cannot take `: T` in general without
-				// a typed binding losing its own type to it.
-				optional(seq(":", field("type", $.type_expression))),
-				optional(seq("|", field("guard", $.condition))),
-				"->",
-				choice(
-					seq(field("body", $._expression), $._newline),
-					// Criterion 3's other half: a compound assignment is a legal
-					// arm body, and plan 54's `:=` with it. `assignment` is reused
-					// rather than copied, and it carries the `_newline` that ends
-					// the arm — `_expression` holds no `assignment_operator`, so
-					// the two readings cannot compete.
-					field("body", $.assignment),
-					// #15: `None -> break`. The three exits are statements, so an
-					// inline one is admitted here the way `else_tail` admits it, and
-					// each carries the `_newline` that ends the arm.
-					field("body", $.break_statement),
-					field("body", $.continue_statement),
-					field("body", $.return_statement),
-					field("body", $.statement_block),
-				),
-			),
+		ladder_expression: ($) =>
+			prec.dynamic(1, seq($._indent, $.guard_ladder, $._dedent)),
 
 		// Plan 55 leaf 7: an indented block **is** an expression, and `'name`
 		// labels one. `do` and `do 'label` spelled this until the leaf retired
@@ -1358,22 +1331,6 @@ module.exports = grammar({
 				field("body", $._pattern),
 				$._newline,
 			),
-
-		// Plan 55 leaf 2 made the indented `if` usable as a value, and leaf 7
-		// retired `then` — so this position takes the one spelling there is.
-		// What left is a `prec.left` branch carrying `"if" condition "then"
-		// consequence "else" alternative`, and with it the only place the
-		// grammar held two rules for one AST node.
-		//
-		// `if_statement` is reused rather than copied: the two spellings have
-		// been one node since leaf 1, and giving the grammar two rules for one
-		// node is how the highlighter and the compiler drift.
-		conditional_expression: ($) =>
-			// Negative, so the *statement* reading wins where both are possible.
-			// That is the same preference the Rust parser has, and it gets it for
-			// free by asking `control_flow` before it reads an expression at all;
-			// GLR has to be told.
-			prec(-1, $.if_statement),
 
 		// Plan 64's macro invocation: `name! \-> e`, one arrow per argument.
 		//

@@ -1,7 +1,7 @@
 error[VLT0129]: `t` at `PX` and `t_p` at `X` would both be copied to `__vlt_t_p_x`, and Rust takes one function of a name
-  --> copy_name_collision.vlt:63:10
+  --> copy_name_collision.vlt:65:10
    |
-63 | second = t_p (X {
+65 | second = t_p (X {
    |          ^^^
   = help: a copy is named `__vlt_<template>_<constructor>`, with the constructor in snake case, so two different pairs can spell one name, and milestone 1 refuses rather than rename one of them. Rename a template (doc 103 §3.3).
 

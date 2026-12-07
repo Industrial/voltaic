@@ -11,17 +11,18 @@ export data Definition {
   deriving (Debug, Clone, PartialEq, Eq)
 
 export function_key : &FnDecl -> Option<&str> -> String
-function_key decl owner = case owner of
-  Some held ->
+function_key decl owner =
+  | owner is Some held =
     format! \-> "#{held}.#{decl.name.text}"
-  None ->
+  | owner is None =
     decl.name.text.clone ()
 
 export function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
 function_text decl owner scope =
-  if !decl.sig.generics.is_empty ()
+  | !decl.sig.generics.is_empty () =
     return Err $ String::from "a generic function has no model"
-  if decl.sig.is_async || decl.sig.is_unsafe
+
+  | decl.sig.is_async || decl.sig.is_unsafe =
     return Err $ String::from "an `async` or `unsafe` function has no model"
   body = (sole_body decl)?
   key = function_key decl owner
@@ -30,44 +31,40 @@ function_text decl owner scope =
   local.current := Some $ key.clone ()
   local.params := declared decl
   binders = (parameters decl (&local))?
-  ret = case &decl.sig.ret of
-    Some ty ->
+  ret =
+    | &decl.sig.ret is Some ty =
       (lean_type (&ty.text) (&local))?
-    None ->
+    | &decl.sig.ret is None =
       String::from "Unit"
   head = format! \-> "def #{(lean_path (&key))}#{binders}"
-  case block_lines body (&local) 1 None of
-    Ok text | !effectful (&text) ->
-      Ok (Definition {
-        text = format! \-> "#{head} : #{ret} :=\n#{text}",
-        fallible = false,
-      })
-    Ok _ ->
-      lines = (block_lines body (&local) 1 (Some true))?
-      Ok (Definition {
-        text = format! \-> "#{head} : Voltaic.Run #{(crate::name::argument (&ret))} := do\n#{lines}",
-        fallible = true,
-      })
-    Err reason | reason == TRY_REASON && ret.starts_with "Option " ->
-      local.short := true
-      lines = (block_lines body (&local) 1 (Some false))?
-      Ok (Definition {
-        text = format! \-> "#{head} : #{ret} := do\n#{lines}",
-        fallible = false,
-      })
-    Err reason ->
-      Err reason
+  | block_lines body (&local) 1 None is Ok text && !effectful (&text) =
+    Ok (Definition {
+      text = format! \-> "#{head} : #{ret} :=\n#{text}",
+      fallible = false,
+    })
+  | block_lines body (&local) 1 None is Ok _ =
+    lines = (block_lines body (&local) 1 (Some true))?
+    Ok (Definition {
+      text = format! \-> "#{head} : Voltaic.Run #{(crate::name::argument (&ret))} := do\n#{lines}",
+      fallible = true,
+    })
+  | block_lines body (&local) 1 None is Err reason && reason == TRY_REASON && ret.starts_with "Option " =
+    local.short := true
+    lines = (block_lines body (&local) 1 (Some false))?
+    Ok (Definition {
+      text = format! \-> "#{head} : #{ret} := do\n#{lines}",
+      fallible = false,
+    })
+  | block_lines body (&local) 1 None is Err reason =
+    Err reason
 
 sole_body : &FnDecl -> Result<&Block, String>
 sole_body decl =
   [clause] = decl.clauses.as_slice () else return Err $ String::from "a function with several clauses has no model"
-  if !clause.wheres.is_empty ()
+  | !clause.wheres.is_empty () =
     return Err $ String::from "a `where` block has no model"
-  if !clause.patterns.iter ().all (\p -> case p of
-    Pattern::Binding _ ->
-      true
-    _ ->
-      false)
+
+  | !clause.patterns.iter ().all (\p -> matches!(p, Pattern::Binding(_))) =
     return Err $ String::from "a function that matches on its parameters has no model"
   clause.body.plain ().ok_or (String::from "a guarded clause has no model")
 
@@ -75,23 +72,22 @@ declared : &FnDecl -> Vec<(String, String)>
 declared decl =
   mut found : Vec<(String, String)> = Vec::new ()
   for param in &decl.sig.params
-    case &param.ty of
-      Some ty ->
-        found.push (param.name.text.clone (), ty.text.clone ())
-      None ->
-        ()
+    | &param.ty is Some ty =
+      found.push (param.name.text.clone (), ty.text.clone ())
+    | &param.ty is None =
+      ()
   found
 
 receiver_owner : &str -> &Scope -> Result<String, String>
-receiver_owner name scope = case (name, &scope.owner) of
-  ("self", Some owner) or ("&self", Some owner) ->
-    if scope.knows_type owner
+receiver_owner name scope =
+  | (name, &scope.owner) is ("self", Some owner) or ("&self", Some owner) =
+    | scope.knows_type owner =
       Ok $ owner.clone ()
-    else
+    | _ =
       Err $ format! \-> "type `#{owner}` has no model"
-  ("&mut self", _) ->
+  | (name, &scope.owner) is ("&mut self", _) =
     Err $ String::from "a `&mut self` method has no model"
-  _ ->
+  | _ =
     Err $ format! \-> "parameter `#{name}` has no type"
 
 parameters : &FnDecl -> &Scope -> Result<String, String>
@@ -99,11 +95,10 @@ parameters decl scope =
   mut out = String::new ()
   for param in &decl.sig.params
     name = &param.name.text
-    case &param.ty of
-      Some ty ->
-        shown = (lean_type (&ty.text) scope)?
-        out.push_str (&format! \-> " (#{(lean_name name)} : #{shown})")
-      None ->
-        owner = (receiver_owner name scope)?
-        out.push_str (&format! \-> " (self : #{(lean_name (&owner))})")
+    | &param.ty is Some ty =
+      shown = (lean_type (&ty.text) scope)?
+      out.push_str (&format! \-> " (#{(lean_name name)} : #{shown})")
+    | &param.ty is None =
+      owner = (receiver_owner name scope)?
+      out.push_str (&format! \-> " (self : #{(lean_name (&owner))})")
   Ok out

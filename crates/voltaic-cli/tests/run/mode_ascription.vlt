@@ -9,11 +9,10 @@ data Tally {
   count u32,
 }
 
-instance Tally
-  bump : &mut self -> ()
-  bump self =
-    self.count += 1
-    ()
+bump : &mut self -> ()
+bump (self Tally) =
+  self.count += 1
+  ()
 
 total : &[u32] -> u32
 total xs = xs.iter ().sum ()

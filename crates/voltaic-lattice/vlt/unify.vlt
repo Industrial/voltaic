@@ -9,78 +9,85 @@ export data Mismatch {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Mismatch
-  export between : &Ty -> &Ty -> Self
-  between left right = Mismatch {
-    left = left.clone (),
-    right = right.clone (),
-    occurs = false,
-  }
+export Mismatch::between : &Ty -> &Ty -> Self
+Mismatch::between left right = Mismatch {
+  left = left.clone (),
+  right = right.clone (),
+  occurs = false,
+}
 
-  export cycle : Variable -> &Ty -> Self
-  cycle v right = Mismatch {
-    left = Ty::hole v,
-    right = right.clone (),
-    occurs = true,
-  }
+export Mismatch::cycle : Variable -> &Ty -> Self
+Mismatch::cycle v right = Mismatch {
+  left = Ty::hole v,
+  right = right.clone (),
+  occurs = true,
+}
 
-  export is_cycle : &self -> bool
-  is_cycle self = self.occurs
+export is_cycle : &self -> bool
+is_cycle (self Mismatch) = self.occurs
 
-  export is_ground_conflict : &self -> bool
-  is_ground_conflict self =
-    if self.occurs
-      return false
-    if &self.left is Ty::Con { name = left_name, args = left_args, .. } && &self.right is Ty::Con { name = right_name, args = right_args, .. }
-      return left_args.is_empty () && right_args.is_empty () && left_name != right_name
-    false
+export is_ground_conflict : &self -> bool
+is_ground_conflict (self Mismatch) =
+  | self.occurs =
+    return false
+
+  | &self.left is Ty::Con { name = left_name, args = left_args, .. } && &self.right is Ty::Con { name = right_name, args = right_args, .. } =
+    return left_args.is_empty () && right_args.is_empty () && left_name != right_name
+  false
 
 export unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify left right subst =
   l = subst.resolve left
   r = subst.resolve right
-  if l == r
+  | l == r =
     return Ok ()
-  if l is Ty::Hole v
+
+  | l is Ty::Hole v =
     return bind v (&r) subst
-  if r is Ty::Hole v
+
+  | r is Ty::Hole v =
     return bind v (&l) subst
-  if may_alias (&l) (&r)
+
+  | may_alias (&l) (&r) =
     return rename left (&r) subst
-  if may_alias (&r) (&l)
+
+  | may_alias (&r) (&l) =
     return rename right (&l) subst
-  if &l is Ty::Apply { head, args, .. }
+
+  | &l is Ty::Apply { head, args, .. } =
     return unify_applied (*head) (args.as_slice ()) (&r) subst
-  if &r is Ty::Apply { head, args, .. }
+
+  | &r is Ty::Apply { head, args, .. } =
     return unify_applied (*head) (args.as_slice ()) (&l) subst
   unify_constructors (&l) (&r) subst
 
 may_alias : &Ty -> &Ty -> bool
 may_alias seen named =
-  if seen is Ty::Con { name, args, .. } && named is Ty::Con { name = other, args = rest, .. }
-    if name == TUPLE
+  | seen is Ty::Con { name, args, .. } && named is Ty::Con { name = other, args = rest, .. } =
+    | name == TUPLE =
       return other != TUPLE && other != ARROW && other != "&" && other != "&mut"
-    if name == other && args.len () == rest.len ()
+
+    | name == other && args.len () == rest.len () =
       return (args.iter ().zip (rest.iter ())).all (\p -> p.0 == p.1 || may_alias p.0 p.1)
   false
 
 rename : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 rename side named subst =
-  if root side subst is Some v && !named.holes ().contains (&v)
+  | root side subst is Some v && !named.holes ().contains (&v) =
     subst.bind v (named.clone ())
   Ok ()
 
 root : &Ty -> &Substitution -> Option<Variable>
 root t subst =
-  if t is Ty::Hole v
-    if subst.get v is Some next && next is Ty::Hole _ && next != t
+  | t is Ty::Hole v =
+    | subst.get v is Some next && next is Ty::Hole _ && next != t =
       return root next subst
     return Some $ *v
   None
 
 bind : Variable -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 bind v t subst =
-  if t.holes ().contains (&v)
+  | t.holes ().contains (&v) =
     return Err $ Mismatch::cycle v t
   subst.bind v (t.clone ())
   Ok ()
@@ -88,25 +95,25 @@ bind v t subst =
 unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify_applied head args other subst =
   arity = args.len ()
-  case other of
-    Ty::Con { name, args = rest, .. } ->
-      if rest.len () < arity
-        return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
-      (bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst)?
-      unify_all args (&rest[0..arity]) subst
-    Ty::Apply { head = other_head, args = other_args, .. } ->
-      if other_args.len () != arity
-        return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
-      if *other_head != head
-        (bind head (&Ty::hole (*other_head)) subst)?
-      unify_all args (other_args.as_slice ()) subst
-    _ ->
-      Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
+  | other is Ty::Con { name, args = rest, .. } =
+    | rest.len () < arity =
+      return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
+    (bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst)?
+    unify_all args (&rest[0..arity]) subst
+  | other is Ty::Apply { head = other_head, args = other_args, .. } =
+    | other_args.len () != arity =
+      return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
+
+    | *other_head != head =
+      (bind head (&Ty::hole (*other_head)) subst)?
+    unify_all args (other_args.as_slice ()) subst
+  | _ =
+    Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
 
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
 unify_constructors l r subst =
-  if l is Ty::Con { name = left_name, args = left_args, .. } && r is Ty::Con { name = right_name, args = right_args, .. }
-    if left_name != right_name || left_args.len () != right_args.len ()
+  | l is Ty::Con { name = left_name, args = left_args, .. } && r is Ty::Con { name = right_name, args = right_args, .. } =
+    | left_name != right_name || left_args.len () != right_args.len () =
       return Err $ Mismatch::between l r
     for pair in left_args.iter ().zip (right_args.iter ())
       (unify pair.0 pair.1 subst)?
@@ -115,7 +122,7 @@ unify_constructors l r subst =
 
 export unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result<(), Mismatch>
 unify_all left right subst =
-  if left.len () != right.len ()
+  | left.len () != right.len () =
     return Err $ Mismatch::between (&Ty::applied "..." (left.to_vec ())) (&Ty::applied "..." (right.to_vec ()))
   for pair in left.iter ().zip (right.iter ())
     (unify pair.0 pair.1 subst)?

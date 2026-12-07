@@ -16,31 +16,30 @@ export data KindError {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance KindError
-  new : KindFault -> &str -> Span -> Self
-  new fault name span = KindError {
-    fault,
-    name = name.to_string (),
-    span,
-  }
+KindError::new : KindFault -> &str -> Span -> Self
+KindError::new fault name span = KindError {
+  fault,
+  name = name.to_string (),
+  span,
+}
 
 instance Display KindError
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self.fault of
-    KindFault::Arity ->
+  fmt self f =
+    | self.fault is KindFault::Arity =
       write! \-> f \-> "`#{self.name}` is a type constructor of one argument, and is applied here to more than one"
-    KindFault::Bare ->
+    | self.fault is KindFault::Bare =
       write! \-> f \-> "`#{self.name}` is a type constructor, not a type, and needs its argument"
-    KindFault::FieldEscape ->
+    | self.fault is KindFault::FieldEscape =
       write! \-> f \-> "a field cannot hold the type constructor `#{self.name}`"
-    KindFault::ReceiverMember ->
+    | self.fault is KindFault::ReceiverMember =
       write! \-> f \-> "`#{self.name}` takes a receiver, so its class cannot apply its parameter"
-    KindFault::ManyParameters ->
+    | self.fault is KindFault::ManyParameters =
       write! \-> f \-> "`#{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
 
 export is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
-  if declared.params.len () != 1
+  | declared.params.len () != 1 =
     return false
   parameter = TypeApp::rust_name $ &declared.params[0].text
   applies declared (&parameter) && !(methods_of declared).iter ().any (\f -> takes_receiver f)
@@ -49,7 +48,7 @@ export constructor_variables : &Signature -> &[String] -> Vec<String>
 constructor_variables sig kinded =
   mut found = Vec::new ()
   for bound in sig.bounds.iter ()
-    if kinded.contains (&bound.1) && !found.contains (&bound.0)
+    | kinded.contains (&bound.1) && !found.contains (&bound.0) =
       found.push (bound.0.clone ())
   found
 
@@ -58,29 +57,31 @@ check program =
   mut found = Vec::new ()
   mut kinded = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Class declared
+    | item is Item::Class declared =
       found.extend (check_class declared)
-      if is_higher_kinded declared
+      | is_higher_kinded declared =
         kinded.push (declared.name.text.clone ())
   for item in program.items.iter ()
-    if item is Item::Fn f
+    | item is Item::Fn f =
       found.extend (check_signature (&f.sig) (kinded.as_slice ()))
-    if item is Item::Data held
+
+    | item is Item::Data held =
       found.extend (check_fields held)
   found
 
 check_class : &ClassDecl -> Vec<KindError>
 check_class declared =
   parameters : Vec<String> = (declared.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
-  if !parameters.iter ().any (\p -> applies declared p)
+  | !parameters.iter ().any (\p -> applies declared p) =
     return Vec::new ()
-  if parameters.len () != 1
+
+  | parameters.len () != 1 =
     return vec! \-> KindError::new KindFault::ManyParameters (&declared.name.text) declared.name.span
   mut found = Vec::new ()
   for f in methods_of declared
-    if takes_receiver f
+    | takes_receiver f =
       found.push (KindError::new KindFault::ReceiverMember (&f.name.text) f.name.span)
-  if !found.is_empty ()
+  | !found.is_empty () =
     return found
   for f in methods_of declared
     found.extend (check_uses ((written_types $ &f.sig).as_slice ()) (&parameters[0]))
@@ -98,21 +99,20 @@ check_fields : &DataDecl -> Vec<KindError>
 check_fields held =
   mut written = Vec::new ()
   for constructor in held.constructors.iter ()
-    case &constructor.fields of
-      ConstructorFields::Record fields ->
-        for field in fields.iter ()
-          written.push (&field.ty)
-        ()
-      ConstructorFields::Tuple every ->
-        for t in every.iter ()
-          written.push t
-        ()
-      ConstructorFields::Unit ->
-        ()
+    | &constructor.fields is ConstructorFields::Record fields =
+      for field in fields.iter ()
+        written.push (&field.ty)
+      ()
+    | &constructor.fields is ConstructorFields::Tuple every =
+      for t in every.iter ()
+        written.push t
+      ()
+    | &constructor.fields is ConstructorFields::Unit =
+      ()
   mut found = Vec::new ()
   for generic in held.generics.iter ()
     for t in written.iter ()
-      if is_applied (&t.text) generic
+      | is_applied (&t.text) generic =
         found.push (KindError::new KindFault::FieldEscape generic t.span)
   found
 
@@ -121,18 +121,17 @@ check_uses written name =
   mut found = Vec::new ()
   for t in written.iter ()
     for one in uses (&t.text) name
-      if one.is_none ()
+      | one.is_none () =
         found.push (KindError::new KindFault::Bare name t.span)
-      else
-        if one != Some 1
-          found.push (KindError::new KindFault::Arity name t.span)
+      | one != Some 1 =
+        found.push (KindError::new KindFault::Arity name t.span)
   found
 
 applies : &ClassDecl -> &str -> bool
 applies declared parameter =
   for f in methods_of declared
     for t in written_types $ &f.sig
-      if is_applied (&t.text) parameter
+      | is_applied (&t.text) parameter =
         return true
   false
 
@@ -140,7 +139,7 @@ methods_of : &ClassDecl -> Vec<&FnDecl>
 methods_of declared =
   mut found = Vec::new ()
   for member in declared.members.iter ()
-    if member is ClassMember::Method f
+    | member is ClassMember::Method f =
       found.push f
   found
 
@@ -151,9 +150,9 @@ written_types : &Signature -> Vec<&TypeExpr>
 written_types sig =
   mut found = Vec::new ()
   for p in sig.params.iter ()
-    if p.ty.as_ref () is Some written
+    | p.ty.as_ref () is Some written =
       found.push written
-  if sig.ret.as_ref () is Some written
+  | sig.ret.as_ref () is Some written =
     found.push written
   found
 
@@ -167,23 +166,25 @@ uses text name =
   mut found = Vec::new ()
   mut i = 0
   loop
-    if !(i < n)
+    | !(i < n) =
       break
-    if !is_word chars[i]
+
+    | !is_word chars[i] =
       i += 1
       continue
     start = i
     loop
-      if !(i < n && is_word chars[i])
+      | !(i < n && is_word chars[i]) =
         break
       i += 1
     word : String = chars[start..i].iter ().collect ()
     after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
-    if word != name || after_colons
+    | word != name || after_colons =
       continue
-    if i < n && chars[i] == '<'
+
+    | i < n && chars[i] == '<' =
       found.push (Some $ arity_at (chars.as_slice ()) i)
-    else
+    | _ =
       found.push None
   found
 
@@ -193,22 +194,19 @@ arity_at chars open =
   mut count = 1
   mut i = open + 1
   loop
-    if !(i < chars.len ())
+    | !(i < chars.len ()) =
       break
     c = chars[i]
-    if c == '<' || c == '(' || c == '['
+    | c == '<' || c == '(' || c == '[' =
       depth += 1
-    else
-      if c == '>' && chars[i - 1] != '-'
-        if depth == 0
-          return count
-        depth -= 1
-      else
-        if c == ')' || c == ']'
-          depth -= 1
-        else
-          if c == ',' && depth == 0
-            count += 1
+    | c == '>' && chars[i - 1] != '-' =
+      | depth == 0 =
+        return count
+      depth -= 1
+    | c == ')' || c == ']' =
+      depth -= 1
+    | c == ',' && depth == 0 =
+      count += 1
     i += 1
   count
 

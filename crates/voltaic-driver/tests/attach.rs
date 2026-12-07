@@ -125,3 +125,25 @@ fn of_two_classes_requiring_a_name_the_later_one_takes_it() {
     "the latest earlier declaration wins, as it does for lending a signature"
   );
 }
+
+/// Adjacent equations of one name parse as one group, so `area (self Square)`
+/// directly above `area (self Circle)` used to become a single two-clause
+/// function in whichever impl came first. `attach` splits a group wherever the
+/// receiver type changes, which is also what lets `voltaic migrate --headers`
+/// remove the header from two instances whose members meet at the seam.
+/// `(self u8)` is a receiver of a primitive type.
+#[test]
+fn adjacent_equations_for_different_receivers_split_into_their_impls() {
+  assert_eq!(
+    rust("adjacent_receivers.vlt"),
+    rust("adjacent_instances.vlt")
+  );
+  assert_eq!(
+    heads(&settled("adjacent_receivers.vlt")),
+    [
+      (Some("Shape"), "Square"),
+      (Some("Shape"), "Circle"),
+      (Some("Describe"), "u8"),
+    ]
+  );
+}

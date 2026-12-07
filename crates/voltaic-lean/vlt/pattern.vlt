@@ -3,63 +3,66 @@ import crate::scope::Scope
 import voltaic_ast::Pattern
 
 export pattern_text : &Pattern -> &Scope -> bool -> Result<String, String>
-pattern_text pattern scope top = case pattern of
-  Pattern::Binding ident ->
+pattern_text pattern scope top =
+  | pattern is Pattern::Binding ident =
     binder (&ident.text) scope
-  Pattern::Literal { text, .. } ->
+  | pattern is Pattern::Literal { text, .. } =
     literal text
-  Pattern::Wildcard _ ->
+  | pattern is Pattern::Wildcard _ =
     Ok $ String::from "_"
-  Pattern::Apply { path, args, .. } ->
+  | pattern is Pattern::Apply { path, args, .. } =
     applied_pattern path args scope
-  Pattern::Tuple { items, .. } ->
+  | pattern is Pattern::Tuple { items, .. } =
     parts = (each items scope)?
     Ok $ format! \-> "(#{(.join ", " parts)})"
-  Pattern::Or alts ->
-    if !top
+  | pattern is Pattern::Or alts =
+    | !top =
       return Err $ String::from "a nested `or` pattern has no model"
     parts = (each alts scope)?
     Ok $ parts.join " | "
-  Pattern::Range { .. } ->
+  | pattern is Pattern::Range { .. } =
     Err $ String::from "a range pattern has no model"
-  Pattern::Slice { .. } ->
+  | pattern is Pattern::Slice { .. } =
     Err $ String::from "a slice pattern has no model"
-  Pattern::Record { path, fields, rest, .. } ->
-    if !fields.is_empty () || !*rest
+  | pattern is Pattern::Record { path, fields, rest, .. } =
+    | !fields.is_empty () || !*rest =
       return Err $ String::from "a record pattern that names fields has no model"
     head = ((scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model"))?
     Ok $ format! \-> "(#{head} ..)"
-  Pattern::As { .. } ->
+  | pattern is Pattern::As { .. } =
     Err $ String::from "an `@` pattern has no model"
-  Pattern::Rest _ or Pattern::NamedRest { .. } ->
+  | pattern is Pattern::Rest _ or Pattern::NamedRest { .. } =
     Err $ String::from "a rest pattern has no model"
-  Pattern::Receiver { .. } ->
+  | pattern is Pattern::Receiver { .. } =
     Err $ String::from "a receiver pattern outside a member has no model"
 
 binder : &str -> &Scope -> Result<String, String>
 binder name scope =
-  if scope.constructor name is Some found
+  | scope.constructor name is Some found =
     return Ok found
-  if name.chars ().next ().is_some_and char::is_uppercase
+
+  | name.chars ().next ().is_some_and char::is_uppercase =
     return Err $ format! \-> "constructor `#{name}` has no model"
   Ok $ lean_name name
 
 literal : &str -> Result<String, String>
 literal text =
-  if text.starts_with '"'
-    if text.contains "\\u" || text.contains "\\0"
+  | text.starts_with '"' =
+    | text.contains "\\u" || text.contains "\\0" =
       return Err $ String::from "a string escape Lean does not share has no model"
     return Ok $ text.to_string ()
-  if text == "true" || text == "false"
+
+  | text == "true" || text == "false" =
     return Ok $ text.to_string ()
-  if !text.is_empty () && text.chars ().all (\c -> c.is_ascii_digit ())
+
+  | !text.is_empty () && text.chars ().all (\c -> c.is_ascii_digit ()) =
     return Ok $ text.to_string ()
   Err $ format! \-> "literal pattern `#{text}` has no model"
 
 applied_pattern : &str -> &[Pattern] -> &Scope -> Result<String, String>
 applied_pattern path args scope =
   head = ((scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model"))?
-  if args.is_empty ()
+  | args.is_empty () =
     return Ok head
   parts = (each args scope)?
   Ok $ format! \-> "(#{head} #{(.join " " parts)})"

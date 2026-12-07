@@ -15,7 +15,7 @@ steps index store =
   mut found = Vec::new ()
   total = walked.len ()
   for pair in walked.iter ().copied ().enumerate ()
-    if store.at pair.1 is Some held
+    | store.at pair.1 is Some held =
       found.push (Step {
         depth = total - pair.0,
         phrasing = held.provenance.reason.phrasing (),
@@ -27,7 +27,7 @@ steps index store =
 export explain : usize -> &Store -> String
 explain index store =
   walked = steps index store
-  if walked.is_empty ()
+  | walked.is_empty () =
     return "no constraint at that index".to_string ()
   mut out = String::new ()
   for step in walked.iter ()
@@ -37,7 +37,7 @@ explain index store =
 export rendered : usize -> &Store -> &str -> String
 rendered index store source =
   walked = steps index store
-  if walked.is_empty ()
+  | walked.is_empty () =
     return "no constraint at that index\n".to_string ()
   mut out = String::new ()
   for step in walked.iter ()
@@ -46,18 +46,18 @@ rendered index store source =
   out
 
 export summarise : &Obligation -> String
-summarise obligation = case obligation of
-  Obligation::Unify { left, right, .. } ->
+summarise obligation =
+  | obligation is Obligation::Unify { left, right, .. } =
     format! \-> "#{left} must equal #{right}"
-  Obligation::Member { recv, name, result, .. } ->
+  | obligation is Obligation::Member { recv, name, result, .. } =
     format! \-> "#{recv} must have `#{name}` of type #{result}"
-  Obligation::Callable { callee, args, result, .. } ->
+  | obligation is Obligation::Callable { callee, args, result, .. } =
     format! \-> "#{callee} must be callable with #{(.len args)} argument(s), returning #{result}"
-  Obligation::Payload { recv, shape, field, result, .. } ->
+  | obligation is Obligation::Payload { recv, shape, field, result, .. } =
     format! \-> "#{recv}, if it is #{shape}, must hold #{field} as #{result}"
-  Obligation::Arithmetic { lhs, rhs, result, .. } ->
+  | obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
     format! \-> "#{lhs} and #{rhs} must be one type, read through a reference for a primitive number, giving #{result}"
-  Obligation::Element { collection, element, .. } ->
+  | obligation is Obligation::Element { collection, element, .. } =
     format! \-> "a draw from #{collection} must be #{element}"
 
 test "explaining an unknown index says so rather than panicking"

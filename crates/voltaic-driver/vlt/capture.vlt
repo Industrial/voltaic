@@ -9,25 +9,25 @@ captured_sources body =
   mut at = 0
   for stmt in body.stmts.iter ()
     at += 1
-    source = case &stmt.expr of
-      Expr::Await { value, .. } ->
+    source =
+      | &stmt.expr is Expr::Await { value, .. } =
         value.as_ref ()
-      other ->
+      | &stmt.expr is other =
         other
-    if at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text)
+    | at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text) =
       found.push (id.text.clone (), id.span)
-    previous := case &stmt.expr of
-      Expr::Await { pattern = Some p, .. } ->
+    previous :=
+      | &stmt.expr is Expr::Await { pattern = Some p, .. } =
         p.binders ()
-      _ ->
+      | _ =
         Vec::new ()
   found
 
 bare : &Expr -> &Expr
-bare e = case e of
-  Expr::Paren { inner, .. } ->
+bare e =
+  | e is Expr::Paren { inner, .. } =
     bare inner
-  _ ->
+  | _ =
     e
 
 export(crate) borrowed_in : &Item -> Vec<(String, String)>
@@ -36,7 +36,7 @@ borrowed_in item =
   Item::Fn f = item else return found
   [clause] = f.clauses.as_slice () else return found
   for pair in f.sig.params.iter ().zip (clause.patterns.iter ())
-    if &pair.0.ty is Some written && is_short_borrow (&written.text) && pair.1 is Pattern::Binding name
+    | &pair.0.ty is Some written && is_short_borrow (&written.text) && pair.1 is Pattern::Binding name =
       found.push (name.text.clone (), written.text.clone ())
   found
 
@@ -52,22 +52,23 @@ borrowed_captures body borrowed =
   mut at = 0
   for stmt in body.stmts.iter ()
     at += 1
-    if at > 1
+    | at > 1 =
       mentions = RefCell::new $ Vec::new ()
       mut row = stmt.expr.clone ()
       crate::visit::rewrite_expr (&mut row) (Pass::Binders $ &mentions)
       named = RefCell::new $ Vec::new ()
       crate::visit::rewrite_expr (&mut row) (Pass::Mentions $ &named)
       for use_of in named.into_inner ()
-        if live.iter ().find (\b -> b.0 == use_of.0) is Some held && !mentions.borrow ().iter ().any (\m -> m.0 == use_of.0 && m.1.0 <= use_of.1.0 && use_of.1.1 <= m.1.1)
+        | live.iter ().find (\b -> b.0 == use_of.0) is Some held && !mentions.borrow ().iter ().any (\m -> m.0 == use_of.0 && m.1.0 <= use_of.1.0 && use_of.1.1 <= m.1.1) =
           found.push (use_of.0.clone (), use_of.1, held.1.clone ())
-    if &stmt.expr is Expr::Await { pattern = Some p, .. }
+
+    | &stmt.expr is Expr::Await { pattern = Some p, .. } =
       rebound = p.binders ()
       live.retain (\b -> !rebound.contains (&b.0))
   found
 
 export(crate) mention_site : &mut Expr -> &RefCell<Vec<(String, Span)>> -> ()
 mention_site e names =
-  if e is Expr::Ident id
+  | e is Expr::Ident id =
     names.borrow_mut ().push (id.text.clone (), id.span)
   ()

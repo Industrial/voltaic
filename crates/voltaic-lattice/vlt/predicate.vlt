@@ -9,75 +9,74 @@ export data Term {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance Term
-  export literal : i64 -> Self
-  literal constant = Term {
-    weights = BTreeMap::new (),
-    constant,
+export Term::literal : i64 -> Self
+Term::literal constant = Term {
+  weights = BTreeMap::new (),
+  constant,
+}
+
+export Term::variable : &str -> Self
+Term::variable name =
+  mut weights = BTreeMap::new ()
+  weights.insert (name.to_string ()) 1
+  Term {
+    weights,
+    constant = 0,
   }
 
-  export variable : &str -> Self
-  variable name =
-    mut weights = BTreeMap::new ()
-    weights.insert (name.to_string ()) 1
-    Term {
-      weights,
-      constant = 0,
-    }
+export Term::length_of : &str -> Self
+Term::length_of name = Term::variable $ &format! \-> "#{LEN}#{name}"
 
-  export length_of : &str -> Self
-  length_of name = Term::variable $ &format! \-> "#{LEN}#{name}"
+export is_constant : &self -> bool
+is_constant (self Term) = self.weights.is_empty ()
 
-  export is_constant : &self -> bool
-  is_constant self = self.weights.is_empty ()
+export plus : &Term -> &self -> Self
+plus other (self Term) =
+  mut weights = self.weights.clone ()
+  for pair in other.weights.iter ()
+    running = (weights.get pair.0).copied ().unwrap_or 0
+    total = running + *pair.1
+    | total == 0 =
+      weights.remove pair.0
+    | _ =
+      weights.insert (pair.0.clone ()) total
+    ()
+  Term {
+    weights,
+    constant = self.constant + other.constant,
+  }
 
-  export plus : &Term -> &self -> Self
-  plus other self =
-    mut weights = self.weights.clone ()
-    for pair in other.weights.iter ()
-      running = (weights.get pair.0).copied ().unwrap_or 0
-      total = running + *pair.1
-      if total == 0
-        weights.remove pair.0
-      else
-        weights.insert (pair.0.clone ()) total
-      ()
-    Term {
-      weights,
-      constant = self.constant + other.constant,
-    }
+export scaled : i64 -> &self -> Self
+scaled factor (self Term) =
+  | factor == 0 =
+    return Term::literal 0
+  mut weights = BTreeMap::new ()
+  for pair in self.weights.iter ()
+    weights.insert (pair.0.clone ()) (*pair.1 * factor)
+    ()
+  Term {
+    weights,
+    constant = self.constant * factor,
+  }
 
-  export scaled : i64 -> &self -> Self
-  scaled factor self =
-    if factor == 0
-      return Term::literal 0
-    mut weights = BTreeMap::new ()
-    for pair in self.weights.iter ()
-      weights.insert (pair.0.clone ()) (*pair.1 * factor)
-      ()
-    Term {
-      weights,
-      constant = self.constant * factor,
-    }
+export minus : &Term -> &self -> Self
+minus other (self Term) = self.plus (&other.scaled (-1))
 
-  export minus : &Term -> &self -> Self
-  minus other self = self.plus (&other.scaled (-1))
-
-  export mentions : &self -> Vec<&String>
-  mentions self = self.weights.keys ().collect ()
+export mentions : &self -> Vec<&String>
+mentions (self Term) = self.weights.keys ().collect ()
 
 instance Display Term
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
-    if self.is_constant ()
+    | self.is_constant () =
       return write! \-> f \-> "#{self.constant}"
     mut parts = Vec::new ()
     for pair in self.weights.iter ()
-      if *pair.1 == 1
+      | *pair.1 == 1 =
         parts.push (pair.0.clone ())
-      else
+      | _ =
         parts.push (format! \-> "#{pair.1}*#{pair.0}")
-    if self.constant != 0
+    | self.constant != 0 =
       parts.push (format! \-> "#{self.constant}")
     write! \-> f \-> "#{(.join " + " (.as_slice parts))}"
 
@@ -90,36 +89,35 @@ export data Comparison
   | Above
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Comparison
-  export label : self -> &'static str
-  label self = case self of
-    Comparison::Below ->
-      "<"
-    Comparison::AtMost ->
-      "<="
-    Comparison::Same ->
-      "=="
-    Comparison::Different ->
-      "!="
-    Comparison::AtLeast ->
-      ">="
-    Comparison::Above ->
-      ">"
+export label : self -> &'static str
+label (self Comparison) =
+  | self is Comparison::Below =
+    "<"
+  | self is Comparison::AtMost =
+    "<="
+  | self is Comparison::Same =
+    "=="
+  | self is Comparison::Different =
+    "!="
+  | self is Comparison::AtLeast =
+    ">="
+  | self is Comparison::Above =
+    ">"
 
-  export negated : self -> Self
-  negated self = case self of
-    Comparison::Below ->
-      Comparison::AtLeast
-    Comparison::AtMost ->
-      Comparison::Above
-    Comparison::Same ->
-      Comparison::Different
-    Comparison::Different ->
-      Comparison::Same
-    Comparison::AtLeast ->
-      Comparison::Below
-    Comparison::Above ->
-      Comparison::AtMost
+export negated : self -> Self
+negated (self Comparison) =
+  | self is Comparison::Below =
+    Comparison::AtLeast
+  | self is Comparison::AtMost =
+    Comparison::Above
+  | self is Comparison::Same =
+    Comparison::Different
+  | self is Comparison::Different =
+    Comparison::Same
+  | self is Comparison::AtLeast =
+    Comparison::Below
+  | self is Comparison::Above =
+    Comparison::AtMost
 
 export data Predicate
   = Compare {
@@ -131,65 +129,63 @@ export data Predicate
   | Any Vec<Predicate>
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Predicate
-  export always : Self
-  always = Predicate::All $ Vec::new ()
+export Predicate::always : Self
+Predicate::always = Predicate::All $ Vec::new ()
 
-  export never : Self
-  never = Predicate::Any $ Vec::new ()
+export Predicate::never : Self
+Predicate::never = Predicate::Any $ Vec::new ()
 
-  export compare : Term -> Comparison -> Term -> Self
-  compare left op right = Predicate::Compare {
-    left,
-    op,
-    right,
-  }
+export Predicate::compare : Term -> Comparison -> Term -> Self
+Predicate::compare left op right = Predicate::Compare {
+  left,
+  op,
+  right,
+}
 
-  export negated : &self -> Self
-  negated self = case self of
-    Predicate::Compare { left, op, right } ->
-      Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
-    Predicate::All every ->
-      Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
-    Predicate::Any every ->
-      Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
+export negated : &self -> Self
+negated (self Predicate) =
+  | self is Predicate::Compare { left, op, right } =
+    Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
+  | self is Predicate::All every =
+    Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
+  | self is Predicate::Any every =
+    Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
-  export mentions : &self -> Vec<String>
-  mentions self =
-    mut found = Vec::new ()
-    self.collect_mentions (&mut found)
-    found
+export mentions : &self -> Vec<String>
+mentions (self Predicate) =
+  mut found = Vec::new ()
+  self.collect_mentions (&mut found)
+  found
 
-  collect_mentions : &mut Vec<String> -> &self -> ()
-  collect_mentions out self =
-    case self of
-      Predicate::Compare { left, right, .. } ->
-        for name in left.mentions ()
-          if !out.contains name
-            out.push (name.clone ())
-        for name in right.mentions ()
-          if !out.contains name
-            out.push (name.clone ())
-      Predicate::All every ->
-        for p in every.iter ()
-          p.collect_mentions out
-      Predicate::Any every ->
-        for p in every.iter ()
-          p.collect_mentions out
-    ()
+collect_mentions : &mut Vec<String> -> &self -> ()
+collect_mentions out (self Predicate) =
+  | self is Predicate::Compare { left, right, .. } =
+    for name in left.mentions ()
+      | !out.contains name =
+        out.push (name.clone ())
+    for name in right.mentions ()
+      | !out.contains name =
+        out.push (name.clone ())
+  | self is Predicate::All every =
+    for p in every.iter ()
+      p.collect_mentions out
+  | self is Predicate::Any every =
+    for p in every.iter ()
+      p.collect_mentions out
+  ()
 
 instance Display Predicate
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Predicate::Compare { left, op, right } ->
+  fmt self f =
+    | self is Predicate::Compare { left, op, right } =
       write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
-    Predicate::All every ->
-      if every.is_empty ()
+    | self is Predicate::All every =
+      | every.is_empty () =
         return write! \-> f \-> "true"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " and " (.as_slice shown))}"
-    Predicate::Any every ->
-      if every.is_empty ()
+    | self is Predicate::Any every =
+      | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{(.join " or " (.as_slice shown))}"

@@ -11,13 +11,13 @@ compile_file source out store fingerprint =
   path = source.display ().to_string ()
   text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read #{path}: #{e}")))?
 
-  imported = case voltaic_parser::parse_source $ &text of
-    Ok parsed ->
+  imported =
+    | (voltaic_parser::parse_source $ &text) is Ok parsed =
       (crate::publish::import_templates (&parsed) source).text
-    Err _ ->
+    | (voltaic_parser::parse_source $ &text) is Err _ =
       String::new ()
   key = cache_key (&format! \-> "#{text}#{imported}") fingerprint
-  if store.get (&key) is Some hit
+  | store.get (&key) is Some hit =
     cached = (write_outputs source out (&path) (&hit))?
     return Ok (Outcome {
       written = cached,
@@ -26,7 +26,7 @@ compile_file source out store fingerprint =
 
   mut program = ((voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) source
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals source (&text) (analysis.open.as_slice ())
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&text) (&path)
@@ -73,14 +73,13 @@ export data Compiled {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance Compiled
-  export rerun_directives : &self -> Vec<String>
-  rerun_directives self = (self.inputs.iter ().map (\p ->
-    shown = p.display ()
-    format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
+export rerun_directives : &self -> Vec<String>
+rerun_directives (self Compiled) = (self.inputs.iter ().map (\p ->
+  shown = p.display ()
+  format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.inputs.is_empty ()
+export is_empty : &self -> bool
+is_empty (self Compiled) = self.inputs.is_empty ()
 
 test "names every input for cargo"
   compiled = Compiled {
@@ -156,16 +155,15 @@ compile_dir_with src out reporter =
   for source in vlt_in src
     label = source.file_name ().map_or_else String::new (\n -> n.to_string_lossy ().to_string ())
 
-    case compile_file (&source) out (&store) (&fingerprint) of
-      Ok outcome ->
-        reporter.report (&label) outcome.was_cached
-        compiled.inputs.push source
-        compiled.outputs.push outcome.written
-      Err reported ->
-        reporter.report (&label) false
-        diagnostics.extend reported
+    | compile_file (&source) out (&store) (&fingerprint) is Ok outcome =
+      reporter.report (&label) outcome.was_cached
+      compiled.inputs.push source
+      compiled.outputs.push outcome.written
+    | compile_file (&source) out (&store) (&fingerprint) is Err reported =
+      reporter.report (&label) false
+      diagnostics.extend reported
 
-  if diagnostics.is_empty ()
+  | diagnostics.is_empty () =
     Ok compiled
-  else
+  | _ =
     Err diagnostics

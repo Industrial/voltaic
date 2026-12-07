@@ -347,9 +347,8 @@ fn a_dot_with_arguments_still_needs_its_parenthesis() {
 /// above can be dropped and leaf 6 can run.
 #[test]
 fn a_declared_method_classifies_and_a_std_method_does_not() {
-  let source = "data H = H { n : u64 }\n\ninstance H\n  export twice : &self -> u64\n  \
-                twice self = self.n * 2\n\nexport chained : &H -> String\nchained h = \
-                h.twice.to_string\n";
+  let source = "data H = H { n : u64 }\n\nexport twice : &self -> u64\ntwice (self H) = self.n * 2\n\nexport \
+                chained : &H -> String\nchained h = h.twice.to_string\n";
   let rust = support::transpile_source("pipeline_classified_chain", source);
   assert!(
     rust.contains("h.twice().to_string"),

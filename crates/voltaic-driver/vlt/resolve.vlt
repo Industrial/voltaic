@@ -8,7 +8,7 @@ export crate_of : &str -> Option<String>
 crate_of path =
   pair = (path.split_once "::").unwrap_or (path, "")
   head = pair.0
-  if head.is_empty () || FOREIGN.contains (&head)
+  | head.is_empty () || FOREIGN.contains (&head) =
     return None
   Some $ head.replace "_" "-"
 
@@ -17,9 +17,10 @@ workspace_above from =
   mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
   loop
-    if !(climbed < 8)
+    | !(climbed < 8) =
       break
-    if (here.join "crates").is_dir () && (here.join "Cargo.toml").is_file ()
+
+    | (here.join "crates").is_dir () && (here.join "Cargo.toml").is_file () =
       return Some here
     here := here.parent ()? .to_path_buf ()
     climbed += 1
@@ -38,10 +39,11 @@ gather dir into =
   Ok entries = std::fs::read_dir dir else return ()
   for found in entries.flatten ()
     path = found.path ()
-    if path.is_dir ()
+    | path.is_dir () =
       gather (&path) into
       continue
-    if path.to_string_lossy ().ends_with ".vlt.sig"
+
+    | path.to_string_lossy ().ends_with ".vlt.sig" =
       into.push path
   ()
 
@@ -53,24 +55,25 @@ upstream program from =
   for item in program.items.iter ()
     Item::Import decl = item else continue
     Some named = crate_of $ decl.path.as_str () else continue
-    if seen.as_slice ().contains (&named)
+    | seen.as_slice ().contains (&named) =
       continue
     seen.push (named.clone ())
     for path in sidecars_of (&root) (named.as_str ())
       Ok text = std::fs::read_to_string $ &path else continue
       published = voltaic_lattice::read_sidecar $ &text
       for m in published.members.iter ()
-        kind = if m.is_field
-          MemberKind::Field
-        else
-          MemberKind::Method
+        kind =
+          | m.is_field =
+            MemberKind::Field
+          | _ =
+            MemberKind::Method
         known.members.push (voltaic_lattice::Member {
           owner = m.owner.clone (),
           name = m.name.clone (),
           ty = voltaic_lattice::Ty::Nil,
           kind,
         })
-        if !known.types.as_slice ().contains (&m.owner.clone ())
+        | !known.types.as_slice ().contains (&m.owner.clone ()) =
           known.types.push (m.owner.clone ())
   known
 
@@ -97,7 +100,7 @@ head_of class_name name written =
   for item in program.items.iter ()
     Item::Class c = item else continue
     for r in Requirement::of_class c
-      if r.name == name
+      | r.name == name =
         return r.head
   None
 
@@ -110,18 +113,18 @@ requirement_sidecars program from =
   for item in program.items.iter ()
     Item::Import decl = item else continue
     head = (decl.path.split_once "::").map_or (decl.path.as_str ()) (\pair -> pair.0)
-    if head == "crate"
-      if seen.as_slice ().contains (&head.to_string ())
+    | head == "crate" =
+      | seen.as_slice ().contains (&head.to_string ()) =
         continue
       seen.push (head.to_string ())
       Some dir = vlt_above from else continue
       gather (&dir) (&mut found)
       continue
     Some named = crate_of $ decl.path.as_str () else continue
-    if seen.as_slice ().contains (&named)
+    | seen.as_slice ().contains (&named) =
       continue
     seen.push (named.clone ())
-    if &root is Some at
+    | &root is Some at =
       found.extend (sidecars_of at (named.as_str ()))
   found.retain (\p -> p != &own)
   found.sort ()
@@ -138,10 +141,10 @@ vlt_above from =
   mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
   loop
-    if !(climbed < 8)
+    | !(climbed < 8) =
       break
     here := here.parent ()? .to_path_buf ()
-    if here.file_name ().is_some_and (\n -> n == "vlt")
+    | here.file_name ().is_some_and (\n -> n == "vlt") =
       return Some here
     climbed += 1
   None

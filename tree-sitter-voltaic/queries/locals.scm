@@ -12,7 +12,7 @@
 (statement_block) @local.scope
 (equation) @local.scope
 (lambda) @local.scope
-(case_arm) @local.scope
+(guard) @local.scope
 (where_clause) @local.scope
 (module) @local.scope
 

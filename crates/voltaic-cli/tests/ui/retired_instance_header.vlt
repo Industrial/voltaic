@@ -1,0 +1,17 @@
+data Square {
+  side f64,
+}
+
+class Shape
+  area : &self -> f64
+
+instance Shape Square
+  area self = self.side * self.side
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  println! \-> "#{(.area s)}"
+  ()

@@ -23,12 +23,12 @@
 [
   "import" "module" "data" "newtype" "type" "class" "instance" "errors"
   "test" "const" "static" "deriving" "from" "as" "where" "given" "pattern"
-  "if" "else" "for" "in" "loop" "break" "continue"
-  "return" "is" "with" "case" "of" "async" "try" "catch"
+  "else" "for" "in" "loop" "break" "continue"
+  "return" "is" "with" "async" "try" "catch"
   "mut" "move" "or" "fn"
   "infix" "infixl" "infixr"
   "over"
-  "rust" "unsafe" "extern" "union"
+  "rust" "unsafe" "extern" "union" "impl"
 ] @keyword
 
 ; `do` — reserved, and the production of no rule, so it is a node of its own.

@@ -19,9 +19,8 @@ export data Verdict
   | Missing String
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Verdict
-  export is_proved : &self -> bool
-  is_proved self = *self == Verdict::Proved
+export is_proved : &self -> bool
+is_proved (self Verdict) = *self == Verdict::Proved
 
 export data Solver {
   export program PathBuf,
@@ -29,76 +28,73 @@ export data Solver {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Solver
-  export discover : Self
-  discover =
-    program = (std::env::var_os SOLVER_VARIABLE).map_or_else (\-> PathBuf::from DEFAULT_SOLVER) PathBuf::from
-    Solver {
-      program,
-      timeout_ms = TIMEOUT_MS,
-    }
+export Solver::discover : Self
+Solver::discover =
+  program = (std::env::var_os SOLVER_VARIABLE).map_or_else (\-> PathBuf::from DEFAULT_SOLVER) PathBuf::from
+  Solver {
+    program,
+    timeout_ms = TIMEOUT_MS,
+  }
 
-  export prove : &[Predicate] -> &Predicate -> &self -> Verdict
-  prove held goal self = self.ask $ &encode held goal
+export prove : &[Predicate] -> &Predicate -> &self -> Verdict
+prove held goal (self Solver) = self.ask $ &encode held goal
 
-  export ask : &str -> &self -> Verdict
-  ask script self =
-    shown = self.program.display ().to_string ()
-    spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
-    mut child = case spawned of
-      Ok started ->
-        started
-      Err e ->
-        return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
-    mut input = child.stdin.take ()
-    if &mut input is Some pipe
-      _ = pipe.write_all (script.as_bytes ())
-    drop input
-    deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
-    loop
-      case child.try_wait () of
-        Ok (Some _) ->
-          break
-        Ok None ->
-          if Instant::now () >= deadline
-            _ = child.kill ()
-            _ = child.wait ()
-            return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
-          std::thread::sleep $ Duration::from_millis 1
-        Err e ->
-          return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
-    mut answer = String::new ()
-    if &mut child.stdout is Some out
-      _ = out.read_to_string (&mut answer)
-    verdict_of $ &answer
+export ask : &str -> &self -> Verdict
+ask script (self Solver) =
+  shown = self.program.display ().to_string ()
+  spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
+  mut child =
+    | spawned is Ok started =
+      started
+    | spawned is Err e =
+      return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
+  mut input = child.stdin.take ()
+  | &mut input is Some pipe =
+    _ = pipe.write_all (script.as_bytes ())
+  drop input
+  deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
+  loop
+    | child.try_wait () is Ok (Some _) =
+      break
+    | child.try_wait () is Ok None =
+      | Instant::now () >= deadline =
+        _ = child.kill ()
+        _ = child.wait ()
+        return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
+      std::thread::sleep $ Duration::from_millis 1
+    | child.try_wait () is Err e =
+      return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
+  mut answer = String::new ()
+  | &mut child.stdout is Some out =
+    _ = out.read_to_string (&mut answer)
+  verdict_of $ &answer
 
 verdict_of : &str -> Verdict
 verdict_of answer =
   first = answer.lines ().next ().unwrap_or ""
-  case first.trim () of
-    "unsat" ->
-      Verdict::Proved
-    "sat" ->
-      Verdict::Refuted
-    "unknown" or "timeout" ->
-      Verdict::Unanswered $ "the solver answered `unknown` within its time limit, which is not a proof".to_string ()
-    other ->
-      Verdict::Unanswered $ format! \-> "the solver answered `#{other}`, which is not a verdict"
+  | first.trim () is "unsat" =
+    Verdict::Proved
+  | first.trim () is "sat" =
+    Verdict::Refuted
+  | first.trim () is "unknown" or "timeout" =
+    Verdict::Unanswered $ "the solver answered `unknown` within its time limit, which is not a proof".to_string ()
+  | first.trim () is other =
+    Verdict::Unanswered $ format! \-> "the solver answered `#{other}`, which is not a verdict"
 
 export encode : &[Predicate] -> &Predicate -> String
 encode held goal =
   mut names : Vec<String> = Vec::new ()
   for p in held.iter ()
     for name in p.mentions ()
-      if !names.contains (&name)
+      | !names.contains (&name) =
         names.push name
   for name in goal.mentions ()
-    if !names.contains (&name)
+    | !names.contains (&name) =
       names.push name
   mut out = "(set-logic QF_LIA)\n".to_string ()
   for name in names.iter ()
     out.push_str (&format! \-> "(declare-const #{(symbol name)} Int)\n")
-    if name.starts_with LEN
+    | name.starts_with LEN =
       out.push_str (&format! \-> "(assert (>= #{(symbol name)} 0))\n")
   for p in held.iter ()
     out.push_str (&format! \-> "(assert #{(formula p)})\n")
@@ -110,7 +106,7 @@ symbol name = format! \-> "|#{name}|"
 
 literal : i64 -> String
 literal n =
-  if n < 0
+  | n < 0 =
     return format! \-> "(- #{(n.unsigned_abs ())})"
   n.to_string ()
 
@@ -118,46 +114,47 @@ term : &Term -> String
 term t =
   mut parts = Vec::new ()
   for pair in t.weights.iter ()
-    if *pair.1 == 1
+    | *pair.1 == 1 =
       parts.push (symbol pair.0)
-    else
+    | _ =
       parts.push (format! \-> "(* #{(literal (*pair.1))} #{(symbol pair.0)})")
-  if t.constant != 0 || parts.is_empty ()
+  | t.constant != 0 || parts.is_empty () =
     parts.push (literal t.constant)
-  if parts.len () == 1
+
+  | parts.len () == 1 =
     return parts.remove 0
   format! \-> "(+ #{(.join " " (.as_slice parts))})"
 
 relation : Comparison -> &'static str
-relation op = case op of
-  Comparison::Below ->
+relation op =
+  | op is Comparison::Below =
     "<"
-  Comparison::AtMost ->
+  | op is Comparison::AtMost =
     "<="
-  Comparison::Same or Comparison::Different ->
+  | op is Comparison::Same or Comparison::Different =
     "="
-  Comparison::AtLeast ->
+  | op is Comparison::AtLeast =
     ">="
-  Comparison::Above ->
+  | op is Comparison::Above =
     ">"
 
 joined : &str -> &[Predicate] -> &str -> String
 joined connective every empty =
-  if every.is_empty ()
+  | every.is_empty () =
     return empty.to_string ()
   mut parts = (every.iter ().map formula).collect () : Vec<String>
-  if parts.len () == 1
+  | parts.len () == 1 =
     return parts.remove 0
   format! \-> "(#{connective} #{(.join " " (.as_slice parts))})"
 
 formula : &Predicate -> String
-formula p = case p of
-  Predicate::Compare { left, op, right } ->
+formula p =
+  | p is Predicate::Compare { left, op, right } =
     shown = format! \-> "(#{(relation (*op))} #{(term left)} #{(term right)})"
-    if *op == Comparison::Different
+    | *op == Comparison::Different =
       return format! \-> "(not #{shown})"
     shown
-  Predicate::All every ->
+  | p is Predicate::All every =
     joined "and" (every.as_slice ()) "true"
-  Predicate::Any every ->
+  | p is Predicate::Any every =
     joined "or" (every.as_slice ()) "false"

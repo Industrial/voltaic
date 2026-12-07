@@ -4,36 +4,39 @@ import crate::scope::Scope
 export lean_type : &str -> &Scope -> Result<String, String>
 lean_type text scope =
   trimmed = text.trim ()
-  case trimmed.strip_prefix '&' of
-    Some rest ->
-      referent (rest.trim ()) scope
-    None ->
-      owned trimmed scope
+  | trimmed.strip_prefix '&' is Some rest =
+    referent (rest.trim ()) scope
+  | trimmed.strip_prefix '&' is None =
+    owned trimmed scope
 
 referent : &str -> &Scope -> Result<String, String>
 referent text scope =
-  if text.starts_with "mut "
+  | text.starts_with "mut " =
     return Err $ String::from "a `&mut` reference has no model"
-  if text.starts_with '\''
+
+  | text.starts_with '\'' =
     after = (text.split_once ' ').map_or "" (\pair -> pair.1)
     return lean_type after scope
   lean_type text scope
 
 owned : &str -> &Scope -> Result<String, String>
 owned text scope =
-  if text == "()"
+  | text == "()" =
     return Ok $ String::from "Unit"
-  if text.contains "->" || text.starts_with "impl " || text.starts_with "dyn "
+
+  | text.contains "->" || text.starts_with "impl " || text.starts_with "dyn " =
     return Err $ format! \-> "type `#{text}` has no model"
-  if (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') is Some inner
+
+  | (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') is Some inner =
     return product inner scope
-  if (text.strip_prefix '[').and_then (\rest -> rest.strip_suffix ']') is Some inner
+
+  | (text.strip_prefix '[').and_then (\rest -> rest.strip_suffix ']') is Some inner =
     return sequence inner scope
-  case text.split_once '<' of
-    Some pair ->
-      generic (pair.0.trim ()) (pair.1.strip_suffix '>') scope
-    None ->
-      atom text scope
+
+  | text.split_once '<' is Some pair =
+    generic (pair.0.trim ()) (pair.1.strip_suffix '>') scope
+  | text.split_once '<' is None =
+    atom text scope
 
 product : &str -> &Scope -> Result<String, String>
 product inner scope =
@@ -41,13 +44,13 @@ product inner scope =
   for piece in split_top inner
     part = (lean_type (&piece) scope)?
     parts.push (argument $ &part)
-  if parts.len () < 2
+  | parts.len () < 2 =
     return Err $ String::from "a tuple of fewer than two types has no model"
   Ok $ format! \-> "(#{(.join " × " parts)})"
 
 sequence : &str -> &Scope -> Result<String, String>
 sequence inner scope =
-  if inner.contains ';'
+  | inner.contains ';' =
     return Err $ String::from "a fixed-size array has no model"
   element = (lean_type inner scope)?
   Ok $ format! \-> "List #{(argument (&element))}"
@@ -56,48 +59,46 @@ generic : &str -> Option<&str> -> &Scope -> Result<String, String>
 generic head inside scope =
   held = (inside.ok_or (format! \-> "type `#{head}` is not closed"))?
   parts = split_top held
-  if parts.len () != 1
+  | parts.len () != 1 =
     return Err $ format! \-> "type `#{head}` with #{(.len parts)} arguments has no model"
   inner = (lean_type (&parts[0]) scope)?
-  case head of
-    "Option" ->
-      Ok $ format! \-> "Option #{(argument (&inner))}"
-    "Vec" ->
-      Ok $ format! \-> "List #{(argument (&inner))}"
-    "Box" ->
-      Ok inner
-    _ ->
-      Err $ format! \-> "generic type `#{head}` has no model"
+  | head is "Option" =
+    Ok $ format! \-> "Option #{(argument (&inner))}"
+  | head is "Vec" =
+    Ok $ format! \-> "List #{(argument (&inner))}"
+  | head is "Box" =
+    Ok inner
+  | _ =
+    Err $ format! \-> "generic type `#{head}` has no model"
 
 atom : &str -> &Scope -> Result<String, String>
-atom text scope = case text of
-  "usize" ->
+atom text scope =
+  | text is "usize" =
     Ok $ String::from "Voltaic.Usize"
-  "u8" ->
+  | text is "u8" =
     Ok $ String::from "Voltaic.U8"
-  "u16" ->
+  | text is "u16" =
     Ok $ String::from "Voltaic.U16"
-  "u32" ->
+  | text is "u32" =
     Ok $ String::from "Voltaic.U32"
-  "u64" ->
+  | text is "u64" =
     Ok $ String::from "Voltaic.U64"
-  "bool" ->
+  | text is "bool" =
     Ok $ String::from "Bool"
-  "String" or "str" ->
+  | text is "String" or "str" =
     Ok $ String::from "String"
-  "char" ->
+  | text is "char" =
     Ok $ String::from "Char"
-  "Self" ->
-    case &scope.owner of
-      Some owner | scope.knows_type owner ->
-        Ok $ lean_name owner
-      Some owner ->
-        Err $ format! \-> "type `#{owner}` has no model"
-      None ->
-        Err $ String::from "`Self` outside an instance has no model"
-  name | scope.knows_type name ->
+  | text is "Self" =
+    | &scope.owner is Some owner && scope.knows_type owner =
+      Ok $ lean_name owner
+    | &scope.owner is Some owner =
+      Err $ format! \-> "type `#{owner}` has no model"
+    | &scope.owner is None =
+      Err $ String::from "`Self` outside an instance has no model"
+  | text is name && scope.knows_type name =
     Ok $ lean_name name
-  name ->
+  | text is name =
     Err $ format! \-> "type `#{name}` has no model"
 
 export(crate) split_top : &str -> Vec<String>
@@ -106,19 +107,18 @@ split_top text =
   mut current = String::new ()
   mut depth : usize = 0
   for c in text.chars ()
-    case c of
-      '<' or '(' or '[' ->
-        depth += 1
-        current.push c
-      '>' or ')' or ']' ->
-        depth := depth.saturating_sub 1
-        current.push c
-      ',' | depth == 0 ->
-        parts.push (String::from $ current.trim ())
-        current := String::new ()
-      other ->
-        current.push other
-  if !current.trim ().is_empty ()
+    | c is '<' or '(' or '[' =
+      depth += 1
+      current.push c
+    | c is '>' or ')' or ']' =
+      depth := depth.saturating_sub 1
+      current.push c
+    | c is ',' && depth == 0 =
+      parts.push (String::from $ current.trim ())
+      current := String::new ()
+    | c is other =
+      current.push other
+  | !current.trim ().is_empty () =
     parts.push (String::from $ current.trim ())
   parts
 

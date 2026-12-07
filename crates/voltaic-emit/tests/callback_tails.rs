@@ -49,11 +49,11 @@ fn a_return_in_a_tail_is_rejected() {
 #[test]
 fn a_return_nested_in_a_tails_block_is_rejected() {
   for body in [
-    "  if bad conn\n    return ()\n",
-    "  loop\n    if !(bad conn)\n      break\n    return ()\n",
+    "  | bad conn =\n    return ()\n",
+    "  loop\n    | !(bad conn) =\n      break\n    return ()\n",
     "  for c in items\n    return ()\n",
     "  loop\n    return ()\n",
-    "  if bad conn\n    println! \\-> \"#{1}\"\n  else\n    return ()\n",
+    "  | bad conn =\n    println! \\-> \"#{1}\"\n  | _ =\n    return ()\n",
     "  Some v = conn else\n    return ()\n",
   ] {
     assert_eq!(
@@ -69,7 +69,9 @@ fn a_return_nested_in_a_tails_block_is_rejected() {
 /// a nested tail's `return` twice.
 #[test]
 fn a_nested_return_is_reported_once() {
-  let out = codes(&tail("  if bad conn\n    if worse conn\n      return ()\n"));
+  let out = codes(&tail(
+    "  | bad conn =\n    | worse conn =\n      return ()\n",
+  ));
   assert_eq!(out, vec![Code::ReturnInCallbackTail], "reported once");
 }
 
@@ -120,7 +122,7 @@ fn a_return_inside_a_try_in_a_tail_is_accepted() {
 /// A `return` **before** the arrow is not in the closure at all.
 #[test]
 fn a_return_before_the_arrow_is_accepted() {
-  let src = "main : ()\nmain =\n  if early\n    return ()\n  with conn = pool.with_connection\n  Ok ()\n  ()\n";
+  let src = "main : ()\nmain =\n  | early =\n    return ()\n  with conn = pool.with_connection\n  Ok ()\n  ()\n";
   assert!(codes(src).is_empty());
 }
 
@@ -128,7 +130,7 @@ fn a_return_before_the_arrow_is_accepted() {
 /// every function written before this plan.
 #[test]
 fn a_return_with_no_arrow_is_accepted() {
-  assert!(codes("f : i32 -> i32\nf n =\n  if n > 0\n    return n\n  0\n").is_empty());
+  assert!(codes("f : i32 -> i32\nf n =\n  | n > 0 =\n    return n\n  0\n").is_empty());
 }
 
 // --- §5.6: a nested arrow gets its own check ------------------------------

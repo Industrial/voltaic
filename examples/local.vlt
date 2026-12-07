@@ -42,10 +42,10 @@ describe n =
 
   instance Named Shade
     name : &self -> &'static str
-    name self = case self of
-      Deep ->
+    name self =
+      | self is Deep =
         "deep"
-      _ ->
+      | _ =
         "pale"
 
   const LIMIT : i32 = 5
@@ -55,10 +55,11 @@ describe n =
   -- And the alias is usable as a type immediately, in plan 52's `:`.
   lifted : Level = max n LIMIT
 
-  shade = if lifted > LIMIT
-    Deep
-  else
-    Pale
+  shade =
+    | lifted > LIMIT =
+      Deep
+    | _ =
+      Pale
 
   "#{.name shade} #{LIMIT} #{Negative 2} #{shade:?}"
 

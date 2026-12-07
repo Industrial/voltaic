@@ -36,12 +36,11 @@ data Counter {
   value u32,
 }
 
-instance Counter
-  current self = self.value
-  bump self =
-    self.value += 1
-    ()
-  plus extra self = self.value + extra
+current (self Counter) = self.value
+bump (self Counter) =
+  self.value += 1
+  ()
+plus extra (self Counter) = self.value + extra
 
 main : ()
 main =

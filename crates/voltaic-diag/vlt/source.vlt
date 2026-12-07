@@ -10,11 +10,10 @@ export data Origin {
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Origin
-  export map_col : &self -> usize -> usize
-  map_col self gen_col =
-    shift = gen_col.saturating_sub self.gen_col
-    self.src_col.saturating_add shift
+export map_col : &self -> usize -> usize
+map_col (self Origin) gen_col =
+  shift = gen_col.saturating_sub self.gen_col
+  self.src_col.saturating_add shift
 
 export data SourceMap {
   export source_path String,
@@ -22,39 +21,38 @@ export data SourceMap {
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-instance SourceMap
-  export new : impl Into<String> -> Vec<Option<Origin>> -> Self
-  new source_path origins = SourceMap {
-    source_path = source_path.into (),
-    origins,
-  }
+export SourceMap::new : impl Into<String> -> Vec<Option<Origin>> -> Self
+SourceMap::new source_path origins = SourceMap {
+  source_path = source_path.into (),
+  origins,
+}
 
-  export len : &self -> usize
-  len self = self.origins.len ()
+export len : &self -> usize
+len (self SourceMap) = self.origins.len ()
 
-  export is_empty : &self -> bool
-  is_empty self = self.origins.is_empty ()
+export is_empty : &self -> bool
+is_empty (self SourceMap) = self.origins.is_empty ()
 
-  export origin : &self -> usize -> Option<&Origin>
-  origin self gen_line =
-    at = (gen_line.checked_sub 1)?
-    slot = (self.origins.get at)?
-    slot.as_ref ()
+export origin : &self -> usize -> Option<&Origin>
+origin (self SourceMap) gen_line =
+  at = (gen_line.checked_sub 1)?
+  slot = (self.origins.get at)?
+  slot.as_ref ()
 
-  export resolve : &self -> usize -> usize -> Option<(usize, usize)>
-  resolve self gen_line gen_col = do .map
-    found <- self.origin gen_line
-    (found.src_line, found.map_col gen_col)
+export resolve : &self -> usize -> usize -> Option<(usize, usize)>
+resolve (self SourceMap) gen_line gen_col = do .map
+  found <- self.origin gen_line
+  (found.src_line, found.map_col gen_col)
 
-  export synthetic_lines : &self -> Vec<usize>
-  synthetic_lines self = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
+export synthetic_lines : &self -> Vec<usize>
+synthetic_lines (self SourceMap) = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
 export render_map : &SourceMap -> String
 render_map map =
-  rows : Vec<String> = ((1..=map.len ()).map (\n -> case map.origin n of
-    Some o ->
+  rows : Vec<String> = ((1..=map.len ()).map (\n ->
+    | map.origin n is Some o =
       format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
-    None ->
+    | map.origin n is None =
       format! \-> "#{n} -\n")).collect ()
   format! \-> "voltaic-map #{VERSION} #{(escape_path (&map.source_path))}\n#{(.concat rows)}"
 
@@ -62,15 +60,14 @@ escape_path : &str -> String
 escape_path path =
   mut out = String::with_capacity $ path.len ()
   for ch in path.chars ()
-    case ch of
-      '\\' ->
-        out.push_str "\\\\"
-      '\n' ->
-        out.push_str "\\n"
-      '\r' ->
-        out.push_str "\\r"
-      other ->
-        out.push other
+    | ch is '\\' =
+      out.push_str "\\\\"
+    | ch is '\n' =
+      out.push_str "\\n"
+    | ch is '\r' =
+      out.push_str "\\r"
+    | ch is other =
+      out.push other
   out
 
 unescape_path : &str -> Option<String>
@@ -79,18 +76,18 @@ unescape_path written =
   mut chars = written.chars ()
   loop
     Some ch = chars.next () else break
-    if ch != '\\'
+    | ch != '\\' =
       out.push ch
       continue
-    case chars.next () of
-      Some '\\' ->
-        out.push '\\'
-      Some 'n' ->
-        out.push '\n'
-      Some 'r' ->
-        out.push '\r'
-      _ ->
-        return None
+
+    | chars.next () is Some '\\' =
+      out.push '\\'
+    | chars.next () is Some 'n' =
+      out.push '\n'
+    | chars.next () is Some 'r' =
+      out.push '\r'
+    | _ =
+      return None
   Some out
 
 export parse_map : &str -> Result<SourceMap, String>
@@ -98,48 +95,49 @@ parse_map text =
   mut lines = text.lines ()
   header = (lines.next ().ok_or "the map is empty")?
   mut parts = header.split ' '
-  if parts.next () != Some "voltaic-map"
+  | parts.next () != Some "voltaic-map" =
     return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
   raw = (parts.next ().ok_or "the map header has no version")?
   parsed_version : Result<u32, _> = raw.parse ()
   version = (parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ()))?
-  if version != 1 && version != VERSION
+  | version != 1 && version != VERSION =
     return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
   collected : Vec<&str> = parts.collect ()
   written = collected.join " "
-  if written.is_empty ()
+  | written.is_empty () =
     return Err $ "the map header names no source file".to_string ()
-  source_path = if version == 1
-    written
-  else
-    ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
+  source_path =
+    | version == 1 =
+      written
+    | _ =
+      ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
   mut origins : Vec<Option<Origin>> = Vec::new ()
   for line in lines
-    if line.is_empty ()
+    | line.is_empty () =
       continue
     fields : Vec<&str> = (line.split ' ').collect ()
     expected = origins.len () + 1
     gen_line : usize = ((fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
-    if gen_line != expected
+    | gen_line != expected =
       return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
-    case fields.as_slice () of
-      [_, "-"] ->
-        origins.push None
-      [_, src_line, src_col, gen_col] ->
-        parsed_src_line : Result<usize, _> = src_line.parse ()
-        parsed_src_col : Result<usize, _> = src_col.parse ()
-        parsed_gen_col : Result<usize, _> = gen_col.parse ()
-        origin = Origin {
-          span = (0, 0),
-          src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,
-          src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
-          gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
-        }
-        if origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0
-          return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
-        origins.push (Some origin)
-      _ ->
-        return Err $ format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
+
+    | fields.as_slice () is [_, "-"] =
+      origins.push None
+    | fields.as_slice () is [_, src_line, src_col, gen_col] =
+      parsed_src_line : Result<usize, _> = src_line.parse ()
+      parsed_src_col : Result<usize, _> = src_col.parse ()
+      parsed_gen_col : Result<usize, _> = gen_col.parse ()
+      origin = Origin {
+        span = (0, 0),
+        src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,
+        src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
+        gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
+      }
+      | origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0 =
+        return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
+      origins.push (Some origin)
+    | _ =
+      return Err $ format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
   Ok $ SourceMap::new source_path origins
 
 #[cfg(test)]

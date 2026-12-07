@@ -43,6 +43,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `async fn … -> X` (from `impl Future<Output = X>`), a template copy at `Future` is an
   `async fn` over `impl Future` parameters, and a `do` anywhere else is an `async move`
   block. `Future` is the second trait special case beside `Iterator`.
+- **`voltaic migrate --headers` removes the `instance` header** (Industrial/voltaic#31,
+  plan 98). Every block for a class declared in Voltaic, and every inherent block,
+  becomes receiver equations, `Type::name` members and owned constants and types;
+  foreign traits, `* -> *` and multi-parameter classes, `unsafe`, constrained and
+  attributed blocks keep their header. The rest of the file is left byte for byte
+  (docs/MIGRATION.md §1.2).
+- **Adjacent equations for different receivers split** (Industrial/voltaic#31).
+  `area (self Square) = …` directly above `area (self Circle) = …` used to parse as one
+  two-clause function in the first impl; each now goes to its own.
+- **A receiver of a primitive type**, `describe (self u8) = …` (Industrial/voltaic#31).
+- **tree-sitter reads the plan 98 forms** (Industrial/voltaic#31): receiver patterns
+  with type arguments or `impl`, `Type::name` signatures and equations, and the owner of
+  a `const` or `type`.
 - **Associated functions spelled the way they are called** (Industrial/voltaic#31,
   plan 98, owner decision Q10). A member that takes no `self` is defined as
   `Type::name args = …`, for example `Sidecar::new : Self` then
@@ -77,6 +90,34 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`case … of` is deleted; rows on one scrutinee are the `match`** (Industrial/voltaic#32,
+  plan 99 wave 2). Each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is
+  `| e is P && g =`, and `_ ->` is `| _ =`. Two or more rows that all test one scrutinee
+  by pattern, the last optionally `_`, fold into the node `case` built, so they lower to a
+  `match` and rustc still checks exhaustiveness. That includes ladders written as `if let …
+  else` chains before: 29 of them in the compiler now emit `match`, and a statement chain
+  with no `_` row needs one (one compiler site). `case … of` is `VLT0118`. A lone arm is a
+  binding (`(a, b) = pair n`), and an arm's `: T` ascription is a typed binding at the top
+  of the row. A bracketed `||` joined to a pattern test now keeps its brackets in the Rust.
+  The g2 seed is refreshed through an intermediate blob (`seed/SEED.md`). 45 → 43 keywords.
+- **`if` is deleted; the ladder is the conditional** (Industrial/voltaic#32, plan 99
+  wave 2). A ladder written where a statement is, `| c =` rows with `| _ =` as the
+  `else`, replaces `if … else if … else`; as a value it is indented under `x =`, as
+  before. A blank line ends a ladder, so two adjacent `else`-less conditionals stay two.
+  The rows fold into the node `if` produced, so the Rust is unchanged. `if` at the start
+  of a statement is `VLT0118` and names the rows. An `if` in argument position has no
+  replacement: bind it first. The g2 seed is refreshed (`seed/SEED.md`). 46 → 45 keywords.
+
+- **The `instance` header, for a class declared in Voltaic and for an inherent
+  block** (Industrial/voltaic#31, plan 98). Each member names its type itself:
+  `area (self Square) = …`, `Square::unit = …`, `const SIDES Square : u32 = 4`,
+  `type Item Square = f64`. A remaining header is `VLT0118`, and
+  `voltaic migrate --headers` rewrites a tree (docs/MIGRATION.md §1.2). A foreign
+  trait, a `* -> *` or multi-parameter class, `unsafe instance`, a constrained or
+  `given` instance and a block with an attribute keep the header. The corpus, all
+  fourteen crates included, is migrated; the generated Rust is byte-identical but
+  for a comment above a header now sitting inside its `impl`, and two headers for
+  one type joined into one `impl` (doc 96 §10.15).
 - **`while` is no longer a keyword** (Industrial/voltaic#191, child of #32,
   plan 99 wave 2). Write a `loop` whose first statement leaves the loop:
   `while c` is `loop`, then `if !(c)` and `break`; `while e is p` is `loop`,

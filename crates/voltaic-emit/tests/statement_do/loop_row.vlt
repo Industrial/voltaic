@@ -9,7 +9,7 @@ gate g ma = do
   mut spins = 0
   loop
     spins += 1
-    if spins > 2
+    | spins > 2 =
       break
   a <- ma
   Some a

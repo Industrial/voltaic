@@ -3,36 +3,40 @@ import crate::variable::Variable
 import voltaic_ast::TypeExpr
 
 export write_type : &Ty -> Option<String>
-write_type t = case t of
-  Ty::Nil ->
+write_type t =
+  | t is Ty::Nil =
     Some $ "()".to_string ()
-  Ty::Hole _ ->
+  | t is Ty::Hole _ =
     None
-  Ty::Apply { .. } ->
+  | t is Ty::Apply { .. } =
     None
-  Ty::Con { name, args, .. } ->
-    if name == crate::ty::ARROW
+  | t is Ty::Con { name, args, .. } =
+    | name == crate::ty::ARROW =
       return None
-    if name == crate::ty::TUPLE
+
+    | name == crate::ty::TUPLE =
       mut parts = Vec::new ()
       for a in args.iter ()
         parts.push (write_type a)?
-      if parts.len () == 1
+      | parts.len () == 1 =
         return Some $ format! \-> "(#{parts[0]},)"
       return Some $ format! \-> "(#{(.join ", " (.as_slice parts))})"
-    if args.is_empty ()
+
+    | args.is_empty () =
       return Some $ name.clone ()
-    if (name == "&" || name == "&mut") && args.len () == 1
+
+    | (name == "&" || name == "&mut") && args.len () == 1 =
       inner = (write_type $ &args[0])?
-      separator = if name == "&mut"
-        " "
-      else
-        ""
+      separator =
+        | name == "&mut" =
+          " "
+        | _ =
+          ""
       return Some $ format! \-> "#{name}#{separator}#{inner}"
     mut shown = Vec::new ()
     for a in args.iter ()
       shown.push (write_type a)?
-    if args.len () == 1 && impl_bound name is Some bound
+    | args.len () == 1 && impl_bound name is Some bound =
       return Some $ format! \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
     Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
 
@@ -43,33 +47,36 @@ type_variables sig =
   mut name : Option<String> = None
   mut previous = ' '
   for c in (sig.r#given.as_deref ().unwrap_or "").chars ()
-    if c.is_alphanumeric () || c == '_'
-      if name.as_mut () is Some held
+    | c.is_alphanumeric () || c == '_' =
+      | name.as_mut () is Some held =
         held.push c
-    else
-      if !(c.is_whitespace () && name.as_ref ().is_some_and (\n -> n.is_empty ()))
-        if name.take () is Some held && !held.is_empty () && held != "const"
-          found.push held
-        if c == '<' || c == '(' || c == '['
-          depth += 1
-        if c == '>' && previous != '-' || c == ')' || c == ']'
-          depth -= 1
-        if depth == 1 && (c == '<' || c == ',')
-          name := Some $ String::new ()
+    | !(c.is_whitespace () && name.as_ref ().is_some_and (\n -> n.is_empty ())) =
+      | name.take () is Some held && !held.is_empty () && held != "const" =
+        found.push held
+
+      | c == '<' || c == '(' || c == '[' =
+        depth += 1
+
+      | c == '>' && previous != '-' || c == ')' || c == ']' =
+        depth -= 1
+
+      | depth == 1 && (c == '<' || c == ',') =
+        name := Some $ String::new ()
     previous := c
   found
 
 export with_owner : &Ty -> &str -> Ty
-with_owner t owner = case t of
-  Ty::Con { name, args, .. } ->
-    resolved = if name == "Self"
-      owner
-    else
-      name
+with_owner t owner =
+  | t is Ty::Con { name, args, .. } =
+    resolved =
+      | name == "Self" =
+        owner
+      | _ =
+        name
     Ty::applied resolved ((args.iter ().map (\a -> with_owner a owner)).collect ())
-  Ty::Apply { head, args, .. } ->
+  | t is Ty::Apply { head, args, .. } =
     Ty::apply (*head) ((args.iter ().map (\a -> with_owner a owner)).collect ())
-  _ ->
+  | _ =
     t.clone ()
 
 export read : &TypeExpr -> Ty
@@ -86,52 +93,57 @@ from_text text =
 export from_text_under : &str -> &[(String, Variable)] -> Ty
 from_text_under text constructors =
   trimmed = text.trim ()
-  if trimmed.is_empty () || trimmed == "()"
+  | trimmed.is_empty () || trimmed == "()" =
     return Ty::unit ()
-  if split_arrow trimmed is Some at
+
+  | split_arrow trimmed is Some at =
     right = from_text_under (trimmed[at + 2..trimmed.len ()].trim ()) constructors
-    if closure_arguments (trimmed[0..at].trim ()) is Some inner
+    | closure_arguments (trimmed[0..at].trim ()) is Some inner =
       mut built = right
       for a in (split_arguments inner constructors).into_iter ().rev ()
         built := Ty::arrow a built
       return built
     left = from_text_under (trimmed[0..at].trim ()) constructors
     return Ty::arrow left right
-  if trimmed.starts_with '(' && trimmed.ends_with ')'
+
+  | trimmed.starts_with '(' && trimmed.ends_with ')' =
     inner = trimmed[1..trimmed.len () - 1].trim ()
-    if balanced inner && has_top_comma inner && !inner.contains '\''
+    | balanced inner && has_top_comma inner && !inner.contains '\'' =
       return Ty::tuple $ split_arguments inner constructors
-    if balanced inner && (split_arrow inner).is_some ()
+
+    | balanced inner && (split_arrow inner).is_some () =
       return from_text_under inner constructors
-  if trimmed.starts_with '&'
+
+  | trimmed.starts_with '&' =
     inner = without_lifetime $ trimmed[1..trimmed.len ()].trim ()
-    if inner.starts_with "mut "
+    | inner.starts_with "mut " =
       return Ty::applied "&mut" (vec! \-> from_text_under (inner[4..inner.len ()].trim ()) constructors)
     return Ty::applied "&" (vec! \-> from_text_under inner constructors)
-  if trimmed.ends_with '>' && trimmed.find '<' is Some open
+
+  | trimmed.ends_with '>' && trimmed.find '<' is Some open =
     head = trimmed[0..open].trim ()
     body = trimmed[open + 1..trimmed.len () - 1].trim ()
-    if head.starts_with "impl " && associated body is Some bound
+    | head.starts_with "impl " && associated body is Some bound =
       return Ty::applied (&format! \-> "#{head}<#{bound.0}>") (vec! \-> from_text_under bound.1 constructors)
     args = split_arguments body constructors
-    if constructors.iter ().find (\c -> c.0 == head) is Some found
+    | constructors.iter ().find (\c -> c.0 == head) is Some found =
       return Ty::apply found.1 args
     return Ty::applied head args
   Ty::named trimmed
 
 associated : &str -> Option<(&str, &str)>
 associated body =
-  if has_top_comma body
+  | has_top_comma body =
     return None
   pair = (body.split_once '=')?
   name = pair.0.trim ()
-  if name.is_empty () || !name.chars ().all (\c -> c.is_alphanumeric () || c == '_') || pair.1.starts_with '>'
+  | name.is_empty () || !name.chars ().all (\c -> c.is_alphanumeric () || c == '_') || pair.1.starts_with '>' =
     return None
   Some (name, pair.1.trim ())
 
 export impl_bound : &str -> Option<(&str, &str)>
 impl_bound name =
-  if !name.starts_with "impl " || !name.ends_with '>'
+  | !name.starts_with "impl " || !name.ends_with '>' =
     return None
   open = (name.find '<')?
   Some (name[0..open].trim (), name[open + 1..name.len () - 1].trim ())
@@ -139,9 +151,9 @@ impl_bound name =
 closure_arguments : &str -> Option<&str>
 closure_arguments text =
   for head in ["impl Fn(", "impl FnMut(", "impl FnOnce("]
-    if text.starts_with head && text.ends_with ')'
+    | text.starts_with head && text.ends_with ')' =
       inner = text[head.len ()..text.len () - 1].trim ()
-      if inner.is_empty () || !balanced inner
+      | inner.is_empty () || !balanced inner =
         return None
       return Some inner
   None
@@ -150,19 +162,21 @@ balanced : &str -> bool
 balanced text =
   mut depth = 0
   for byte in text.as_bytes ().iter ()
-    if *byte == b'('
+    | *byte == b'(' =
       depth += 1
-    if *byte == b')'
-      if depth == 0
+
+    | *byte == b')' =
+      | depth == 0 =
         return false
       depth -= 1
   depth == 0
 
 without_lifetime : &str -> &str
 without_lifetime text =
-  if !text.starts_with '\''
+  | !text.starts_with '\'' =
     return text
-  if text.find ' ' is Some at
+
+  | text.find ' ' is Some at =
     return text[at + 1..text.len ()].trim ()
   text
 
@@ -172,16 +186,19 @@ split_arrow text =
   mut index = 0
   bytes = text.as_bytes ()
   loop
-    if !(index + 1 < bytes.len ())
+    | !(index + 1 < bytes.len ()) =
       break
     byte = bytes[index]
-    if byte == b'<' || byte == b'(' || byte == b'['
+    | byte == b'<' || byte == b'(' || byte == b'[' =
       depth += 1
-    if byte == b'>' && index > 0 && bytes[index - 1] != b'-'
+
+    | byte == b'>' && index > 0 && bytes[index - 1] != b'-' =
       depth -= 1
-    if byte == b')' || byte == b']'
+
+    | byte == b')' || byte == b']' =
       depth -= 1
-    if depth == 0 && byte == b'-' && bytes[index + 1] == b'>'
+
+    | depth == 0 && byte == b'-' && bytes[index + 1] == b'>' =
       return Some index
     index += 1
   None
@@ -194,18 +211,20 @@ split_arguments body constructors =
   mut index = 0
   bytes = body.as_bytes ()
   loop
-    if !(index < bytes.len ())
+    | !(index < bytes.len ()) =
       break
     byte = bytes[index]
-    if byte == b'<' || byte == b'(' || byte == b'['
+    | byte == b'<' || byte == b'(' || byte == b'[' =
       depth += 1
-    if closes bytes index
+
+    | closes bytes index =
       depth -= 1
-    if depth == 0 && byte == b','
+
+    | depth == 0 && byte == b',' =
       parts.push (from_text_under (body[start..index].trim ()) constructors)
       start := index + 1
     index += 1
-  if start < bytes.len ()
+  | start < bytes.len () =
     parts.push (from_text_under (body[start..bytes.len ()].trim ()) constructors)
   parts
 
@@ -215,25 +234,27 @@ has_top_comma text =
   mut index = 0
   bytes = text.as_bytes ()
   loop
-    if !(index < bytes.len ())
+    | !(index < bytes.len ()) =
       break
     byte = bytes[index]
-    if byte == b'<' || byte == b'(' || byte == b'['
+    | byte == b'<' || byte == b'(' || byte == b'[' =
       depth += 1
-    if closes bytes index
+
+    | closes bytes index =
       depth -= 1
-    if depth == 0 && byte == b','
+
+    | depth == 0 && byte == b',' =
       return true
     index += 1
   false
 
 closes : &[u8] -> usize -> bool
-closes bytes index = case bytes[index] of
-  b')' or b']' ->
+closes bytes index =
+  | bytes[index] is b')' or b']' =
     true
-  b'>' ->
+  | bytes[index] is b'>' =
     index == 0 || bytes[index - 1] != b'-'
-  _ ->
+  | _ =
     false
 
 test "a nullary constructor writes as its name"

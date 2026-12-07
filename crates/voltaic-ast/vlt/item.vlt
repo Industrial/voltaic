@@ -24,37 +24,36 @@ export data Item
   | PatternSynonym PatternSynonym
   | OperatorDecl OperatorDecl
   deriving (Debug, Clone, PartialEq, Eq)
-instance Item
-  export span : &self -> Span
-  span self = case self of
-    Item::Fn f ->
-      f.span
-    Item::Data d ->
-      d.span
-    Item::Type a ->
-      a.span
-    Item::Class c ->
-      c.span
-    Item::Instance i ->
-      i.span
-    Item::Errors e ->
-      e.span
-    Item::Test t ->
-      t.span
-    Item::Import i ->
-      i.span
-    Item::Module m ->
-      m.span
-    Item::Const c ->
-      c.span
-    Item::InlineRust r ->
-      r.span
-    Item::Extern e ->
-      e.span
-    Item::PatternSynonym p ->
-      p.span
-    Item::OperatorDecl o ->
-      o.span
+export span : &self -> Span
+span (self Item) =
+  | self is Item::Fn f =
+    f.span
+  | self is Item::Data d =
+    d.span
+  | self is Item::Type a =
+    a.span
+  | self is Item::Class c =
+    c.span
+  | self is Item::Instance i =
+    i.span
+  | self is Item::Errors e =
+    e.span
+  | self is Item::Test t =
+    t.span
+  | self is Item::Import i =
+    i.span
+  | self is Item::Module m =
+    m.span
+  | self is Item::Const c =
+    c.span
+  | self is Item::InlineRust r =
+    r.span
+  | self is Item::Extern e =
+    e.span
+  | self is Item::PatternSynonym p =
+    p.span
+  | self is Item::OperatorDecl o =
+    o.span
 
 export data ClassDecl {
   export name Ident,
@@ -109,13 +108,12 @@ export data ClauseBody
   = Plain Block
   | Guarded Vec<Guard>
   deriving (Debug, Clone, PartialEq, Eq)
-instance ClauseBody
-  export plain : &self -> Option<&Block>
-  plain self = case self of
-    Plain block ->
-      Some block
-    Guarded _ ->
-      None
+export plain : &self -> Option<&Block>
+plain (self ClauseBody) =
+  | self is Plain block =
+    Some block
+  | self is Guarded _ =
+    None
 
 export data ConstDecl {
   export name Ident,
@@ -220,35 +218,33 @@ export data Fixity
   | NonAssoc
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Fixity
-  export powers : u8 -> self -> (u8, u8)
-  powers precedence self =
-    left = 2 * precedence + 2
-    case self of
-      Fixity::LeftAssoc or Fixity::NonAssoc ->
-        (left, left + 1)
-      Fixity::RightAssoc ->
-        (left, left)
+export powers : u8 -> self -> (u8, u8)
+powers precedence (self Fixity) =
+  left = 2 * precedence + 2
+  | self is Fixity::LeftAssoc or Fixity::NonAssoc =
+    (left, left + 1)
+  | self is Fixity::RightAssoc =
+    (left, left)
 
-  export keyword : self -> &'static str
-  keyword self = case self of
-    Fixity::LeftAssoc ->
-      "infixl"
-    Fixity::RightAssoc ->
-      "infixr"
-    Fixity::NonAssoc ->
-      "infix"
+export keyword : self -> &'static str
+keyword (self Fixity) =
+  | self is Fixity::LeftAssoc =
+    "infixl"
+  | self is Fixity::RightAssoc =
+    "infixr"
+  | self is Fixity::NonAssoc =
+    "infix"
 
-  export from_keyword : &str -> Option<Self>
-  from_keyword word = case word of
-    "infixl" ->
-      Some Fixity::LeftAssoc
-    "infixr" ->
-      Some Fixity::RightAssoc
-    "infix" ->
-      Some Fixity::NonAssoc
-    _ ->
-      None
+export Fixity::from_keyword : &str -> Option<Self>
+Fixity::from_keyword word =
+  | word is "infixl" =
+    Some Fixity::LeftAssoc
+  | word is "infixr" =
+    Some Fixity::RightAssoc
+  | word is "infix" =
+    Some Fixity::NonAssoc
+  | _ =
+    None
 
 export data FnDecl {
   export name Ident,
@@ -306,34 +302,34 @@ export data InstanceDecl {
   deriving (Debug, Clone, PartialEq, Eq)
 
 export leading : &Item -> &[Trivia]
-leading item = case item of
-  Item::Fn f ->
+leading item =
+  | item is Item::Fn f =
     &f.leading
-  Item::Data d ->
+  | item is Item::Data d =
     &d.leading
-  Item::Type a ->
+  | item is Item::Type a =
     &a.leading
-  Item::Class c ->
+  | item is Item::Class c =
     &c.leading
-  Item::Instance i ->
+  | item is Item::Instance i =
     &i.leading
-  Item::Errors e ->
+  | item is Item::Errors e =
     &e.leading
-  Item::Test t ->
+  | item is Item::Test t =
     &t.leading
-  Item::Import i ->
+  | item is Item::Import i =
     &i.leading
-  Item::Module m ->
+  | item is Item::Module m =
     &m.leading
-  Item::Const c ->
+  | item is Item::Const c =
     &c.leading
-  Item::InlineRust r ->
+  | item is Item::InlineRust r =
     &r.leading
-  Item::Extern e ->
+  | item is Item::Extern e =
     &e.leading
-  Item::PatternSynonym p ->
+  | item is Item::PatternSynonym p =
     &p.leading
-  Item::OperatorDecl o ->
+  | item is Item::OperatorDecl o =
     &o.leading
 
 export data ModuleDecl {
@@ -372,14 +368,14 @@ export data PatternSynonym {
   deriving (Debug, Clone, PartialEq, Eq)
 
 export primitive_type : &str -> bool
-primitive_type name = case name of
-  "i8" or "i16" or "i32" or "i64" or "i128" or "isize" ->
+primitive_type name =
+  | name is "i8" or "i16" or "i32" or "i64" or "i128" or "isize" =
     true
-  "u8" or "u16" or "u32" or "u64" or "u128" or "usize" ->
+  | name is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" =
     true
-  "f32" or "f64" or "bool" or "char" or "str" ->
+  | name is "f32" or "f64" or "bool" or "char" or "str" =
     true
-  _ ->
+  | _ =
     false
 
 export data Signature {
@@ -396,9 +392,8 @@ export data Signature {
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq, Default)
-instance Signature
-  export returns_unit : &self -> bool
-  returns_unit self = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
+export returns_unit : &self -> bool
+returns_unit (self Signature) = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
 export data TestDecl {
   export description String,
@@ -425,38 +420,38 @@ export data TypeApp {
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
-instance TypeApp
-  export rust_text : &self -> String
-  rust_text self =
-    if self.args.is_empty ()
-      return self.head.text.clone ()
-    args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
-    format! \-> "#{self.head.text}<#{(.join ", " args)}>"
+export rust_text : &self -> String
+rust_text (self TypeApp) =
+  | self.args.is_empty () =
+    return self.head.text.clone ()
+  args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
+  format! \-> "#{self.head.text}<#{(.join ", " args)}>"
 
-  export vars : &self -> Vec<&str>
-  vars self =
-    mut seen : Vec<&str> = Vec::new ()
-    for a in &self.args
-      if TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ())
-        seen.push (&a.text)
-    seen
+export vars : &self -> Vec<&str>
+vars (self TypeApp) =
+  mut seen : Vec<&str> = Vec::new ()
+  for a in &self.args
+    | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) =
+      seen.push (&a.text)
+  seen
 
-  export is_lifetime : &str -> bool
-  is_lifetime text = text.starts_with '\'' && text != "'static" && text != "'_"
+export TypeApp::is_lifetime : &str -> bool
+TypeApp::is_lifetime text = text.starts_with '\'' && text != "'static" && text != "'_"
 
-  export is_var : &str -> bool
-  is_var text =
-    if TypeApp::is_lifetime text
-      return true
-    text.chars ().next ().is_some_and char::is_lowercase && !primitive_type text
+export TypeApp::is_var : &str -> bool
+TypeApp::is_var text =
+  | TypeApp::is_lifetime text =
+    return true
+  text.chars ().next ().is_some_and char::is_lowercase && !primitive_type text
 
-  export rust_name : &str -> String
-  rust_name text =
-    if text.starts_with '\''
-      return text.to_string ()
-    if TypeApp::is_var text
-      return text.to_uppercase ()
-    text.to_string ()
+export TypeApp::rust_name : &str -> String
+TypeApp::rust_name text =
+  | text.starts_with '\'' =
+    return text.to_string ()
+
+  | TypeApp::is_var text =
+    return text.to_uppercase ()
+  text.to_string ()
 
 export data Visibility
   #[default]
@@ -466,16 +461,15 @@ export data Visibility
   | Super
   | In String
   deriving (Debug, Clone, PartialEq, Eq, Default)
-instance Visibility
-  export rust_text : &self -> String
-  rust_text self = case self of
-    Private ->
-      String::new ()
-    Public ->
-      "pub ".to_string ()
-    Crate ->
-      "pub(crate) ".to_string ()
-    Super ->
-      "pub(super) ".to_string ()
-    In path ->
-      format! \-> "pub(in #{path}) "
+export rust_text : &self -> String
+rust_text (self Visibility) =
+  | self is Private =
+    String::new ()
+  | self is Public =
+    "pub ".to_string ()
+  | self is Crate =
+    "pub(crate) ".to_string ()
+  | self is Super =
+    "pub(super) ".to_string ()
+  | self is In path =
+    format! \-> "pub(in #{path}) "

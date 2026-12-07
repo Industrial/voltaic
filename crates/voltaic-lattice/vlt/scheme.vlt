@@ -9,18 +9,17 @@ export data Scheme {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Scheme
-  export monomorphic : Ty -> Self
-  monomorphic body = Scheme {
-    quantified = Vec::new (),
-    body,
-  }
+export Scheme::monomorphic : Ty -> Self
+Scheme::monomorphic body = Scheme {
+  quantified = Vec::new (),
+  body,
+}
 
-  export is_polymorphic : &self -> bool
-  is_polymorphic self = !self.quantified.is_empty ()
+export is_polymorphic : &self -> bool
+is_polymorphic (self Scheme) = !self.quantified.is_empty ()
 
-  export arity : &self -> usize
-  arity self = self.quantified.len ()
+export arity : &self -> usize
+arity (self Scheme) = self.quantified.len ()
 
 export generalise : &Ty -> &[Variable] -> Scheme
 generalise t bound_outside =
@@ -38,7 +37,7 @@ instantiate_with scheme store =
   mut fresh = Substitution::new ()
   for v in scheme.quantified.iter ()
     replacement = store.fresh_hole ()
-    if replacement != Ty::hole (*v)
+    | replacement != Ty::hole (*v) =
       fresh.bind (*v) replacement
   made = fresh.resolve (&scheme.body)
   (made, fresh)

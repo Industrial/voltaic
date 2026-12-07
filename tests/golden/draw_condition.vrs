@@ -34,14 +34,10 @@ fn first_or(o: Option<i32>, fallback: i32) -> i32 {
 // and closed it, so the branches now evaluate to their values and the `else`
 // rung is the function's tail.
 fn describe(o: Option<i32>) -> &'static str {
-    if let Some(v) = o
-        && v > 2
-    {
-        "big"
-    } else if let Some(_) = o {
-        "small"
-    } else {
-        "nothing"
+    match o {
+        Some(v) if v > 2 => "big",
+        Some(_) => "small",
+        _ => "nothing",
     }
 }
 
@@ -91,7 +87,10 @@ fn unwrap_nested(o: Option<Option<i32>>) -> i32 {
 // changed — `holds_a_pattern_test` stopped scanning at `then` and now stops
 // at the line break, which is where the condition ended anyway.
 fn label(o: Option<i32>) -> &'static str {
-    if let Some(_) = o { "present" } else { "absent" }
+    match o {
+        Some(_) => "present",
+        _ => "absent",
+    }
 }
 
 // A parenthesised constructor pattern in an equation's **row**. Juxtaposition

@@ -74,10 +74,10 @@ rebuilt label =
   }
 
 area : &Shape -> f64
-area s = case s of
-  Circle { radius } ->
+area s =
+  | s is Circle { radius } =
     3.0 * radius
-  Rect { w, h } ->
+  | s is Rect { w, h } =
     w * h
 
 main : ()

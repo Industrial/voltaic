@@ -11,14 +11,11 @@ export data Keyword
   | Data
   | Newtype
   | Deriving
-  | If
   | Else
   | For
   | In
   | With
   | Loop
-  | Case
-  | Of
   | Do
   | Break
   | Continue
@@ -47,204 +44,191 @@ export data Keyword
   | Union
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Keyword
-  export from_text : &str -> Option<Self>
-  from_text text = case text of
-    "mut" ->
-      Some Mut
-    "const" ->
-      Some Const
-    "static" ->
-      Some Static
-    "type" ->
-      Some Type
-    "impl" ->
-      Some Impl
-    "class" ->
-      Some Class
-    "instance" ->
-      Some Instance
-    "module" ->
-      Some Module
-    "data" ->
-      Some Data
-    "newtype" ->
-      Some Newtype
-    "deriving" ->
-      Some Deriving
-    "errors" ->
-      Some Errors
-    "if" ->
-      Some If
-    "else" ->
-      Some Else
-    "for" ->
-      Some For
-    "in" ->
-      Some In
-    "with" ->
-      Some With
-    "loop" ->
-      Some Loop
-    "case" ->
-      Some Case
-    "of" ->
-      Some Of
-    "do" ->
-      Some Do
-    "break" ->
-      Some Break
-    "continue" ->
-      Some Continue
-    "return" ->
-      Some Return
-    "is" ->
-      Some Is
-    "try" ->
-      Some Try
-    "catch" ->
-      Some Catch
-    "where" ->
-      Some Where
-    "given" ->
-      Some Given
-    "or" ->
-      Some Or
-    "as" ->
-      Some As
-    "dyn" ->
-      Some Dyn
-    "fn" ->
-      Some Fn
-    "move" ->
-      Some Move
-    "async" ->
-      Some Async
-    "import" ->
-      Some Import
-    "export" ->
-      Some Export
-    "self" ->
-      Some SelfValue
-    "Self" ->
-      Some SelfType
-    "true" ->
-      Some True
-    "false" ->
-      Some False
-    "test" ->
-      Some Test
-    "rust" ->
-      Some Rust
-    "unsafe" ->
-      Some Unsafe
-    "extern" ->
-      Some Extern
-    "union" ->
-      Some Union
-    _ ->
-      None
+export Keyword::from_text : &str -> Option<Self>
+Keyword::from_text text =
+  | text is "mut" =
+    Some Mut
+  | text is "const" =
+    Some Const
+  | text is "static" =
+    Some Static
+  | text is "type" =
+    Some Type
+  | text is "impl" =
+    Some Impl
+  | text is "class" =
+    Some Class
+  | text is "instance" =
+    Some Instance
+  | text is "module" =
+    Some Module
+  | text is "data" =
+    Some Data
+  | text is "newtype" =
+    Some Newtype
+  | text is "deriving" =
+    Some Deriving
+  | text is "errors" =
+    Some Errors
+  | text is "else" =
+    Some Else
+  | text is "for" =
+    Some For
+  | text is "in" =
+    Some In
+  | text is "with" =
+    Some With
+  | text is "loop" =
+    Some Loop
+  | text is "do" =
+    Some Do
+  | text is "break" =
+    Some Break
+  | text is "continue" =
+    Some Continue
+  | text is "return" =
+    Some Return
+  | text is "is" =
+    Some Is
+  | text is "try" =
+    Some Try
+  | text is "catch" =
+    Some Catch
+  | text is "where" =
+    Some Where
+  | text is "given" =
+    Some Given
+  | text is "or" =
+    Some Or
+  | text is "as" =
+    Some As
+  | text is "dyn" =
+    Some Dyn
+  | text is "fn" =
+    Some Fn
+  | text is "move" =
+    Some Move
+  | text is "async" =
+    Some Async
+  | text is "import" =
+    Some Import
+  | text is "export" =
+    Some Export
+  | text is "self" =
+    Some SelfValue
+  | text is "Self" =
+    Some SelfType
+  | text is "true" =
+    Some True
+  | text is "false" =
+    Some False
+  | text is "test" =
+    Some Test
+  | text is "rust" =
+    Some Rust
+  | text is "unsafe" =
+    Some Unsafe
+  | text is "extern" =
+    Some Extern
+  | text is "union" =
+    Some Union
+  | _ =
+    None
 
-  export text : self -> &'static str
-  text self = case self of
-    Mut ->
-      "mut"
-    Const ->
-      "const"
-    Static ->
-      "static"
-    Type ->
-      "type"
-    Impl ->
-      "impl"
-    Class ->
-      "class"
-    Instance ->
-      "instance"
-    Module ->
-      "module"
-    Data ->
-      "data"
-    Newtype ->
-      "newtype"
-    Deriving ->
-      "deriving"
-    Errors ->
-      "errors"
-    If ->
-      "if"
-    Else ->
-      "else"
-    For ->
-      "for"
-    In ->
-      "in"
-    With ->
-      "with"
-    Loop ->
-      "loop"
-    Case ->
-      "case"
-    Of ->
-      "of"
-    Do ->
-      "do"
-    Break ->
-      "break"
-    Continue ->
-      "continue"
-    Return ->
-      "return"
-    Is ->
-      "is"
-    Try ->
-      "try"
-    Catch ->
-      "catch"
-    Where ->
-      "where"
-    Given ->
-      "given"
-    Or ->
-      "or"
-    As ->
-      "as"
-    Dyn ->
-      "dyn"
-    Fn ->
-      "fn"
-    Move ->
-      "move"
-    Async ->
-      "async"
-    Import ->
-      "import"
-    Export ->
-      "export"
-    SelfValue ->
-      "self"
-    SelfType ->
-      "Self"
-    True ->
-      "true"
-    False ->
-      "false"
-    Test ->
-      "test"
-    Rust ->
-      "rust"
-    Unsafe ->
-      "unsafe"
-    Extern ->
-      "extern"
-    Union ->
-      "union"
+export text : self -> &'static str
+text (self Keyword) =
+  | self is Mut =
+    "mut"
+  | self is Const =
+    "const"
+  | self is Static =
+    "static"
+  | self is Type =
+    "type"
+  | self is Impl =
+    "impl"
+  | self is Class =
+    "class"
+  | self is Instance =
+    "instance"
+  | self is Module =
+    "module"
+  | self is Data =
+    "data"
+  | self is Newtype =
+    "newtype"
+  | self is Deriving =
+    "deriving"
+  | self is Errors =
+    "errors"
+  | self is Else =
+    "else"
+  | self is For =
+    "for"
+  | self is In =
+    "in"
+  | self is With =
+    "with"
+  | self is Loop =
+    "loop"
+  | self is Do =
+    "do"
+  | self is Break =
+    "break"
+  | self is Continue =
+    "continue"
+  | self is Return =
+    "return"
+  | self is Is =
+    "is"
+  | self is Try =
+    "try"
+  | self is Catch =
+    "catch"
+  | self is Where =
+    "where"
+  | self is Given =
+    "given"
+  | self is Or =
+    "or"
+  | self is As =
+    "as"
+  | self is Dyn =
+    "dyn"
+  | self is Fn =
+    "fn"
+  | self is Move =
+    "move"
+  | self is Async =
+    "async"
+  | self is Import =
+    "import"
+  | self is Export =
+    "export"
+  | self is SelfValue =
+    "self"
+  | self is SelfType =
+    "Self"
+  | self is True =
+    "true"
+  | self is False =
+    "false"
+  | self is Test =
+    "test"
+  | self is Rust =
+    "rust"
+  | self is Unsafe =
+    "unsafe"
+  | self is Extern =
+    "extern"
+  | self is Union =
+    "union"
 
 test "round trips every spelling"
-  for word in ["mut", "if", "do", "case", "of", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"]
+  for word in ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "catch", "loop", "Self", "self", "true", "errors"]
     kw = .expect "should be reserved" $ Keyword::from_text word
     assert_eq! \-> kw.text () \-> word
 
 test "leaves ordinary identifiers alone"
-  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard"]
+  for word in ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of"]
     assert! \-> (Keyword::from_text word).is_none () \-> "#{word} should not reserve"

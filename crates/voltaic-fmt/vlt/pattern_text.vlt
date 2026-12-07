@@ -1,58 +1,60 @@
 import voltaic_ast::{Pattern, RecordPatternField}
 
 export pattern_text : &Pattern -> String
-pattern_text pattern = case pattern of
-  Pattern::Binding ident ->
+pattern_text pattern =
+  | pattern is Pattern::Binding ident =
     ident.text.clone ()
-  Pattern::Literal { text, .. } ->
+  | pattern is Pattern::Literal { text, .. } =
     text.clone ()
-  Pattern::Wildcard _ ->
+  | pattern is Pattern::Wildcard _ =
     String::from "_"
-  Pattern::Range { lo, hi, inclusive, .. } ->
-    dots = if *inclusive
-      "..="
-    else
-      ".."
+  | pattern is Pattern::Range { lo, hi, inclusive, .. } =
+    dots =
+      | *inclusive =
+        "..="
+      | _ =
+        ".."
     format! \-> "#{lo}#{dots}#{hi}"
-  Pattern::Apply { path, args, .. } ->
+  | pattern is Pattern::Apply { path, args, .. } =
     mut out = path.clone ()
     for arg in args
       out.push ' '
       out.push_str (&pattern_argument arg)
     out
-  Pattern::Tuple { items, .. } ->
+  | pattern is Pattern::Tuple { items, .. } =
     inner = joined items
-    if items.len () == 1
+    | items.len () == 1 =
       format! \-> "(#{inner},)"
-    else
+    | _ =
       format! \-> "(#{inner})"
-  Pattern::Slice { items, .. } ->
+  | pattern is Pattern::Slice { items, .. } =
     format! \-> "[#{(joined items)}]"
-  Pattern::Record { path, fields, rest, .. } ->
+  | pattern is Pattern::Record { path, fields, rest, .. } =
     mut parts : Vec<String> = (fields.iter ().map record_field_text).collect ()
-    if *rest
+    | *rest =
       parts.push (String::from "..")
-    if parts.is_empty ()
+
+    | parts.is_empty () =
       format! \-> "#{path} {}"
-    else
+    | _ =
       format! \-> "#{path} { #{(.join ", " parts)} }"
-  Pattern::As { name, inner, .. } ->
+  | pattern is Pattern::As { name, inner, .. } =
     format! \-> "#{name.text} @ #{(beside_a_keyword inner)}"
-  Pattern::Rest _ ->
+  | pattern is Pattern::Rest _ =
     String::from ".."
-  Pattern::NamedRest { name, .. } ->
+  | pattern is Pattern::NamedRest { name, .. } =
     format! \-> "#{name.text} @ .."
-  Pattern::Or alts ->
+  | pattern is Pattern::Or alts =
     printed : Vec<String> = (alts.iter ().map beside_a_keyword).collect ()
     printed.join " or "
-  Pattern::Receiver { binder, ty, .. } ->
+  | pattern is Pattern::Receiver { binder, ty, .. } =
     format! \-> "(#{binder.text} #{ty.text})"
 
 export(crate) beside_a_keyword : &Pattern -> String
-beside_a_keyword pattern = case pattern of
-  Pattern::Or _ ->
+beside_a_keyword pattern =
+  | pattern is Pattern::Or _ =
     format! \-> "(#{(pattern_text pattern)})"
-  other ->
+  | pattern is other =
     pattern_text other
 
 export(crate) joined : &[Pattern] -> String
@@ -62,25 +64,25 @@ joined items =
 
 export(crate) pattern_argument : &Pattern -> String
 pattern_argument pattern =
-  if stands_alone pattern
+  | stands_alone pattern =
     pattern_text pattern
-  else
+  | _ =
     format! \-> "(#{(pattern_text pattern)})"
 
 export(crate) stands_alone : &Pattern -> bool
-stands_alone pattern = case pattern of
-  Pattern::Apply { path, args, .. } ->
+stands_alone pattern =
+  | pattern is Pattern::Apply { path, args, .. } =
     args.is_empty () && !path.contains "::"
-  Pattern::Binding ident ->
+  | pattern is Pattern::Binding ident =
     !ident.text.contains "::"
-  Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Receiver { .. } ->
+  | pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Receiver { .. } =
     true
-  Pattern::Range { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Or _ ->
+  | pattern is Pattern::Range { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Or _ =
     false
 
 export(crate) record_field_text : &RecordPatternField -> String
-record_field_text field = case &field.pattern of
-  Some pattern ->
+record_field_text field =
+  | &field.pattern is Some pattern =
     format! \-> "#{field.name.text} = #{(pattern_text pattern)}"
-  None ->
+  | &field.pattern is None =
     field.name.text.clone ()

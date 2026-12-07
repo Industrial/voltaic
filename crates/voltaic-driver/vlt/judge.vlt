@@ -11,7 +11,7 @@ judge path source program =
 
   mut diagnostics = Vec::new ()
   for failure in outcome.contradictions (&found.store)
-    if found.store.at failure.at is Some held
+    | found.store.at failure.at is Some held =
       owner = enclosing (found.definitions.as_slice ()) held.provenance.span
       diagnostics.push (Diagnostic {
         code = DiagnosticCode::from Code::LatticeConflict,
@@ -30,40 +30,40 @@ enclosing : &[Inferred] -> Span -> Option<&Inferred>
 enclosing definitions at =
   mut best : Option<&Inferred> = None
   for definition in definitions.iter ()
-    if definition.span.0 <= at.0 && at.1 <= definition.span.1
-      if best is Some held
-        if definition.span.1 - definition.span.0 < held.span.1 - held.span.0
+    | definition.span.0 <= at.0 && at.1 <= definition.span.1 =
+      | best is Some held =
+        | definition.span.1 - definition.span.0 < held.span.1 - held.span.0 =
           best := Some definition
-      else
+      | _ =
         best := Some definition
   best
 
 boundary : Option<&Inferred> -> Span -> Span
 boundary owner at =
-  if owner is Some definition
+  | owner is Some definition =
     return definition.span
   at
 
 stated : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Outcome -> String
 stated owner obligation outcome =
-  named = if owner is Some definition
-    format! \-> "`#{definition.name}` "
-  else
-    String::new ()
-  case obligation of
-    Obligation::Unify { left, right, .. } ->
-      format! \-> "#{named}cannot be both #{(.resolved left outcome)} and #{(.resolved right outcome)}"
-    Obligation::Arithmetic { lhs, rhs, .. } ->
-      format! \-> "#{named}cannot be both #{(.resolved lhs outcome)} and #{(.resolved rhs outcome)}"
-    _ ->
-      format! \-> "#{named}#{(voltaic_lattice::summarise obligation)}"
+  named =
+    | owner is Some definition =
+      format! \-> "`#{definition.name}` "
+    | _ =
+      String::new ()
+  | obligation is Obligation::Unify { left, right, .. } =
+    format! \-> "#{named}cannot be both #{(.resolved left outcome)} and #{(.resolved right outcome)}"
+  | obligation is Obligation::Arithmetic { lhs, rhs, .. } =
+    format! \-> "#{named}cannot be both #{(.resolved lhs outcome)} and #{(.resolved rhs outcome)}"
+  | _ =
+    format! \-> "#{named}#{(voltaic_lattice::summarise obligation)}"
 
 sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec<(Span, String)>
 sides store at_index obligation outcome at =
   mut found = Vec::new ()
-  if obligation is Obligation::Unify { left, right, .. }
+  | obligation is Obligation::Unify { left, right, .. } =
     found.push (at, format! \-> "required #{(.resolved right outcome)} here")
-    if opposing store at_index is Some other
+    | opposing store at_index is Some other =
       found.push (other.0, format! \-> "inferred #{(.resolved left outcome)} here, #{other.1}")
   found
 
@@ -72,41 +72,43 @@ opposing store at_index =
   failing = (store.at at_index)?
   wanted = failing.holes ()
   for pair in store.all ().iter ().enumerate ()
-    if pair.0 == at_index
+    | pair.0 == at_index =
       continue
-    if pair.1.provenance.span != failing.provenance.span && shares (&wanted) pair.1
+
+    | pair.1.provenance.span != failing.provenance.span && shares (&wanted) pair.1 =
       return Some (pair.1.provenance.span, pair.1.provenance.reason.phrasing ().to_string ())
   None
 
 shares : &[voltaic_lattice::Variable] -> &voltaic_lattice::Constraint -> bool
 shares wanted candidate =
   for hole in candidate.holes ()
-    if wanted.contains (&hole)
+    | wanted.contains (&hole) =
       return true
   false
 
 signature : &Inferred -> &voltaic_lattice::Outcome -> String
 signature definition outcome =
   resolved = definition.judged outcome
-  if definition.row.is_empty ()
+  | definition.row.is_empty () =
     return resolved.to_string ()
   format! \-> "#{resolved} ! #{definition.row}"
 
 inferred_signature : Option<&Inferred> -> &voltaic_lattice::Outcome -> Vec<String>
 inferred_signature owner outcome =
   mut found = Vec::new ()
-  if owner is Some definition
+  | owner is Some definition =
     found.push (format! \-> "`#{definition.name}`'s inferred signature is `#{(signature definition outcome)}`")
   found
 
 advice : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String
 advice owner obligation provenance outcome =
   reason = provenance.reason.phrasing ()
-  why = if owner is Some definition
-    format! \-> "Run `voltaic sig --why #{definition.name}` for the constraint chain."
-  else
-    "Run `voltaic sig --why` for the constraint chain.".to_string ()
-  if provenance.reason == Reason::Ascribed && obligation is Obligation::Unify { left, right, .. }
+  why =
+    | owner is Some definition =
+      format! \-> "Run `voltaic sig --why #{definition.name}` for the constraint chain."
+    | _ =
+      "Run `voltaic sig --why` for the constraint chain.".to_string ()
+  | provenance.reason == Reason::Ascribed && obligation is Obligation::Unify { left, right, .. } =
     return format! \-> "#{reason}. Either change `#{(.resolved right outcome)}` in the ascription to `#{(.resolved left outcome)}`, or change the expression it pins to a value of type `#{(.resolved right outcome)}`. #{why}"
   format! \-> "#{reason}. #{why}"
 

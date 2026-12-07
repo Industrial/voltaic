@@ -59,155 +59,153 @@ export data Code
   | RefinementUnproved
   deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
-instance Code
-  export number : self -> u16
-  number self = case self of
-    Code::TabIndent ->
-      1
-    Code::InconsistentDedent ->
-      2
-    Code::UnterminatedString ->
-      3
-    Code::UnterminatedRawString ->
-      4
-    Code::UnterminatedInterpolation ->
-      5
-    Code::UnterminatedFence ->
-      6
-    Code::UnterminatedAttribute ->
-      7
-    Code::UnterminatedByteLiteral ->
-      8
-    Code::UnknownEscape ->
-      9
-    Code::MalformedNumber ->
-      10
-    Code::UnexpectedCharacter ->
-      11
-    Code::UnbalancedDelimiter ->
-      12
-    Code::BadQuote ->
-      13
-    Code::ExpectedToken ->
-      101
-    Code::ExpectedExpression ->
-      102
-    Code::ExpectedName ->
-      103
-    Code::ExpectedType ->
-      104
-    Code::EmptyBody ->
-      105
-    Code::ModuleScopeBinding ->
-      106
-    Code::EllipsisRestPattern ->
-      108
-    Code::NestingTooDeep ->
-      109
-    Code::SpacedPathSeparator ->
-      110
-    Code::NewtypeShape ->
-      111
-    Code::LocalTest ->
-      112
-    Code::UnitTail ->
-      113
-    Code::ReservedWord ->
-      114
-    Code::MethodCallSyntax ->
-      115
-    Code::PipelineSection ->
-      116
-    Code::OptionalChaining ->
-      117
-    Code::RetiredSpelling ->
-      118
-    Code::WhereGroupShape ->
-      119
-    Code::BoundClauseShape ->
-      120
-    Code::PatternSynonymShape ->
-      121
-    Code::UndeclaredOperator ->
-      123
-    Code::OperatorPrecedence ->
-      124
-    Code::NonAssociativeOperator ->
-      125
-    Code::OperatorShape ->
-      126
-    Code::OverShape ->
-      127
-    Code::SignatureNotInferred ->
-      128
-    Code::KindShape ->
-      129
-    Code::InstanceUnresolved ->
-      130
-    Code::LoweringShape ->
-      131
-    Code::TemplateEscape ->
-      135
-    Code::SpecialisationDiverges ->
-      132
-    Code::ParameterPosition ->
-      133
-    Code::ContinuationCapture ->
-      134
-    Code::UnwrapUsed ->
-      1001
-    Code::CommentAllowPragma ->
-      1002
-    Code::ShadowedBinding ->
-      1003
-    Code::LatticeConflict ->
-      1004
-    Code::ReturnInCallbackTail ->
-      44
-    Code::ReservedIdentifier ->
-      301
-    Code::ModeConflict ->
-      601
-    Code::StaleSidecar ->
-      901
-    Code::MissingMember ->
-      310
-    Code::RefinementOutsideFragment ->
-      801
-    Code::RefinementUnanswered ->
-      802
-    Code::RefinementUnproved ->
-      803
+export number : self -> u16
+number (self Code) =
+  | self is Code::TabIndent =
+    1
+  | self is Code::InconsistentDedent =
+    2
+  | self is Code::UnterminatedString =
+    3
+  | self is Code::UnterminatedRawString =
+    4
+  | self is Code::UnterminatedInterpolation =
+    5
+  | self is Code::UnterminatedFence =
+    6
+  | self is Code::UnterminatedAttribute =
+    7
+  | self is Code::UnterminatedByteLiteral =
+    8
+  | self is Code::UnknownEscape =
+    9
+  | self is Code::MalformedNumber =
+    10
+  | self is Code::UnexpectedCharacter =
+    11
+  | self is Code::UnbalancedDelimiter =
+    12
+  | self is Code::BadQuote =
+    13
+  | self is Code::ExpectedToken =
+    101
+  | self is Code::ExpectedExpression =
+    102
+  | self is Code::ExpectedName =
+    103
+  | self is Code::ExpectedType =
+    104
+  | self is Code::EmptyBody =
+    105
+  | self is Code::ModuleScopeBinding =
+    106
+  | self is Code::EllipsisRestPattern =
+    108
+  | self is Code::NestingTooDeep =
+    109
+  | self is Code::SpacedPathSeparator =
+    110
+  | self is Code::NewtypeShape =
+    111
+  | self is Code::LocalTest =
+    112
+  | self is Code::UnitTail =
+    113
+  | self is Code::ReservedWord =
+    114
+  | self is Code::MethodCallSyntax =
+    115
+  | self is Code::PipelineSection =
+    116
+  | self is Code::OptionalChaining =
+    117
+  | self is Code::RetiredSpelling =
+    118
+  | self is Code::WhereGroupShape =
+    119
+  | self is Code::BoundClauseShape =
+    120
+  | self is Code::PatternSynonymShape =
+    121
+  | self is Code::UndeclaredOperator =
+    123
+  | self is Code::OperatorPrecedence =
+    124
+  | self is Code::NonAssociativeOperator =
+    125
+  | self is Code::OperatorShape =
+    126
+  | self is Code::OverShape =
+    127
+  | self is Code::SignatureNotInferred =
+    128
+  | self is Code::KindShape =
+    129
+  | self is Code::InstanceUnresolved =
+    130
+  | self is Code::LoweringShape =
+    131
+  | self is Code::TemplateEscape =
+    135
+  | self is Code::SpecialisationDiverges =
+    132
+  | self is Code::ParameterPosition =
+    133
+  | self is Code::ContinuationCapture =
+    134
+  | self is Code::UnwrapUsed =
+    1001
+  | self is Code::CommentAllowPragma =
+    1002
+  | self is Code::ShadowedBinding =
+    1003
+  | self is Code::LatticeConflict =
+    1004
+  | self is Code::ReturnInCallbackTail =
+    44
+  | self is Code::ReservedIdentifier =
+    301
+  | self is Code::ModeConflict =
+    601
+  | self is Code::StaleSidecar =
+    901
+  | self is Code::MissingMember =
+    310
+  | self is Code::RefinementOutsideFragment =
+    801
+  | self is Code::RefinementUnanswered =
+    802
+  | self is Code::RefinementUnproved =
+    803
 
-  export text : self -> String
-  text self = format! \-> "VLT#{(.number self):04}"
+export text : self -> String
+text (self Code) = format! \-> "VLT#{(.number self):04}"
 
-  export all : &'static [Code]
-  all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::MissingMember]
+export Code::all : &'static [Code]
+Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::MissingMember]
 
-  #[cfg(test)]
-  is_lexical : self -> bool
-  is_lexical self = self.number () <= 39
+#[cfg(test)]
+is_lexical : self -> bool
+is_lexical (self Code) = self.number () <= 39
 
 export data DiagnosticCode
   = Voltaic Code
   | Foreign String
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance DiagnosticCode
-  export text : &self -> String
-  text self = case self of
-    DiagnosticCode::Voltaic code ->
-      code.text ()
-    DiagnosticCode::Foreign text ->
-      text.clone ()
+export text : &self -> String
+text (self DiagnosticCode) =
+  | self is DiagnosticCode::Voltaic code =
+    code.text ()
+  | self is DiagnosticCode::Foreign text =
+    text.clone ()
 
-  export is_voltaic : &self -> bool
-  is_voltaic self = case self of
-    DiagnosticCode::Voltaic _ ->
-      true
-    _ ->
-      false
+export is_voltaic : &self -> bool
+is_voltaic (self DiagnosticCode) =
+  | self is DiagnosticCode::Voltaic _ =
+    true
+  | _ =
+    false
 
 instance From Code DiagnosticCode
   from : Code -> Self
@@ -218,35 +216,34 @@ export data Lint
   | Shadow
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-instance Lint
-  export all : &'static [Lint]
-  all = &[Lint::Unwrap, Lint::Shadow]
+export Lint::all : &'static [Lint]
+Lint::all = &[Lint::Unwrap, Lint::Shadow]
 
-  export name : self -> &'static str
-  name self = case self of
-    Lint::Unwrap ->
-      "unwrap"
-    Lint::Shadow ->
-      "shadow"
+export name : self -> &'static str
+name (self Lint) =
+  | self is Lint::Unwrap =
+    "unwrap"
+  | self is Lint::Shadow =
+    "shadow"
 
-  export code : self -> Code
-  code self = case self of
-    Lint::Unwrap ->
-      Code::UnwrapUsed
-    Lint::Shadow ->
-      Code::ShadowedBinding
+export code : self -> Code
+code (self Lint) =
+  | self is Lint::Unwrap =
+    Code::UnwrapUsed
+  | self is Lint::Shadow =
+    Code::ShadowedBinding
 
-  export allow_attribute : self -> String
-  allow_attribute self = format! \-> "voltaic::allow(#{(.name self)})"
+export allow_attribute : self -> String
+allow_attribute (self Lint) = format! \-> "voltaic::allow(#{(.name self)})"
 
-  export allow_comment : self -> String
-  allow_comment self = format! \-> "voltaic: allow #{(.name self)}"
+export allow_comment : self -> String
+allow_comment (self Lint) = format! \-> "voltaic: allow #{(.name self)}"
 
-  export from_allow_attribute : &str -> Option<Self>
-  from_allow_attribute text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
+export Lint::from_allow_attribute : &str -> Option<Self>
+Lint::from_allow_attribute text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
 
-  export from_allow_comment : &str -> Option<Self>
-  from_allow_comment text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
+export Lint::from_allow_comment : &str -> Option<Self>
+Lint::from_allow_comment text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
 
 test "every code is unique"
   numbers : std::collections::BTreeSet<u16> = ((Code::all ()).iter ().map (\c -> c.number ())).collect ()
@@ -256,16 +253,16 @@ test "every code is in its declared range"
   const BANDS : &[(u16, u16, &str)] = &[(40, 99, "doc 03 published"), (100, 199, "parse"), (300, 399, "name resolution"), (400, 499, "type inference"), (500, 599, "resolution ambiguity and visibility"), (600, 699, "modes"), (700, 799, "effect rows"), (800, 899, "refinements"), (900, 999, "the sidecar"), (1000, 9999, "lint")]
   for code in Code::all ()
     n = code.number ()
-    if code.is_lexical ()
+    | code.is_lexical () =
       assert! \-> (1..=39).contains (&n) \-> "#{code:?} is #{n}, outside VLT0001-0039"
-    else
+    | _ =
       assert! \-> BANDS.iter ().any (\b -> b.0 <= n && n <= b.1) \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
   for code in Code::all ()
     n = code.number ()
-    if !(40..=99).contains (&n)
+    | !(40..=99).contains (&n) =
       continue
     name = format! \-> "#{code:?}"
     assert! \-> PUBLISHED.iter ().any (\p -> p.0 == n && p.1 == name) \-> "#{code:?} is #{n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"

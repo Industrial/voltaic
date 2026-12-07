@@ -18,17 +18,17 @@ class_body p ctx =
   mut members = Vec::new ()
   mut heads = Vec::new ()
   opens = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
-  if !opens
+  | !opens =
     return Ok (members, heads)
   p.advance ()
   p.advance ()
   loop
     p.skip_separators ()
-    if p.check (&TokenKind::Dedent) || p.at_eof ()
+    | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
     parsed = (class_member p ctx)?
     members.push parsed.0
-    if parsed.1 is Some stated
+    | parsed.1 is Some stated =
       heads.push stated
   (p.expect (&TokenKind::Dedent) "expected the body to end")?
   Ok (members, heads)
@@ -61,20 +61,22 @@ class_member p ctx =
   leading = p.peek_leading ()
   start = p.peek_span ().0
   member_visibility = (visibility p)?
-  if p.check (&TokenKind::Kw Keyword::Type)
+  | p.check (&TokenKind::Kw Keyword::Type) =
     p.advance ()
     assoc = (p.ident "expected a name after `type`")?
-    generics = if p.check (&TokenKind::Lt)
-      opened = p.peek_span ()
-      Some text = angle_group p else return Err $ ParseError::expected "this associated type's generic parameters are not closed" opened
-      Some text
-    else
-      None
-    value = if p.check (&TokenKind::Eq)
-      p.advance ()
-      Some (capture_type p "expected the associated type's definition" TypeStop::Greedy)?
-    else
-      None
+    generics =
+      | p.check (&TokenKind::Lt) =
+        opened = p.peek_span ()
+        Some text = angle_group p else return Err $ ParseError::expected "this associated type's generic parameters are not closed" opened
+        Some text
+      | _ =
+        None
+    value =
+      | p.check (&TokenKind::Eq) =
+        p.advance ()
+        Some (capture_type p "expected the associated type's definition" TypeStop::Greedy)?
+      | _ =
+        None
     (p.newline_with_trailing "expected a line break after the associated type")?
     return Ok (ClassMember::AssocType {
       name = assoc,
@@ -82,16 +84,18 @@ class_member p ctx =
       value,
       leading,
     }, None)
-  if p.check (&TokenKind::Kw Keyword::Const)
+
+  | p.check (&TokenKind::Kw Keyword::Const) =
     p.advance ()
     assoc = (p.ident "expected a name after `const`")?
     (p.expect (&TokenKind::Colon) "expected `:` after the constant's name")?
     ty = (capture_type p "expected the constant's type" TypeStop::Greedy)?
-    value = if p.check (&TokenKind::Eq)
-      p.advance ()
-      Some (parse_expr p 0)?
-    else
-      None
+    value =
+      | p.check (&TokenKind::Eq) =
+        p.advance ()
+        Some (parse_expr p 0)?
+      | _ =
+        None
     (p.newline_with_trailing "expected a line break after the associated constant")?
     return Ok (ClassMember::AssocConst {
       name = assoc,
@@ -107,7 +111,7 @@ class_member p ctx =
     span = p.peek_span (),
   }
   has_signature = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
-  if !has_signature
+  | !has_signature =
     taken = (p.peeked_name "expected a member's name")?
     mut inferred = (p.unsigned_equations taken leading start (&reserved) false)?
     inferred.visibility := member_visibility
@@ -130,13 +134,13 @@ as_method sig =
 export sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool
 sign_member head target decl =
   Some split = head.types.split_last () else return false
-  if split.1.len () != decl.sig.params.len ()
+  | split.1.len () != decl.sig.params.len () =
     return false
   var = target.vars ().first ().map (\v -> v.to_string ())
   subject = var.as_deref ().map_or_else String::new TypeApp::rust_name
   ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
   for at in 0..decl.sig.params.len ()
-    if decl.sig.params[at].name.text.starts_with "__vlt_a"
+    | decl.sig.params[at].name.text.starts_with "__vlt_a" =
       decl.sig.params[at].name.text := format! \-> "__vlt_a#{at}"
     decl.sig.params[at].ty := Some $ split.1[at].clone ()
   decl.sig.ret := Some $ split.0.clone ()
@@ -150,7 +154,7 @@ sign_member head target decl =
   receiver $ &mut decl.sig
   for pair in &ctx.vars
     substitute_var (&mut decl.sig) (&pair.0) (&pair.1)
-  if decl.visibility is Visibility::Private && !decl.clauses.is_empty ()
+  | decl.visibility is Visibility::Private && !decl.clauses.is_empty () =
     decl.clauses[0].leading := decl.leading.clone ()
   true
 
@@ -159,17 +163,18 @@ class_supers p =
   mark = p.position ()
   mut found = Vec::new ()
   parenthesised = p.check (&TokenKind::LParen)
-  if parenthesised
+  | parenthesised =
     p.advance ()
   loop
     Some name = p.try_ident () else break
     found.push name
-    if !p.check (&TokenKind::Comma)
+    | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
-  if parenthesised && p.check (&TokenKind::RParen)
+  | parenthesised && p.check (&TokenKind::RParen) =
     p.advance ()
-  if found.is_empty () || !p.check (&TokenKind::FatArrow)
+
+  | found.is_empty () || !p.check (&TokenKind::FatArrow) =
     p.rewind mark
     return Ok $ Vec::new ()
   p.advance ()
@@ -180,7 +185,7 @@ constraints p =
   mark = p.position ()
   mut found = Vec::new ()
   parenthesised = p.check (&TokenKind::LParen)
-  if parenthesised
+  | parenthesised =
     p.advance ()
   loop
     start = p.peek_span ().0
@@ -191,34 +196,35 @@ constraints p =
       var,
       span = (start, p.prev_span ().1),
     })
-    if !p.check (&TokenKind::Comma)
+    | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
-  if parenthesised && p.check (&TokenKind::RParen)
+  | parenthesised && p.check (&TokenKind::RParen) =
     p.advance ()
-  if found.is_empty () || !p.check (&TokenKind::FatArrow)
+
+  | found.is_empty () || !p.check (&TokenKind::FatArrow) =
     p.rewind mark
     Some span = reaches_a_fat_arrow p else return Ok $ Vec::new ()
     mut scanning = true
     loop
-      if !scanning
+      | !scanning =
         break
-      case &p.peek ().kind of
-        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-          scanning := false
-        _ ->
-          p.advance ()
+
+      | &p.peek ().kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+        scanning := false
+      | _ =
+        p.advance ()
     return Err $ ParseError::with_help Code::BoundClauseShape "a `=>` here is a bound clause, and this is not one" "doc 18 §2.2 reads a bound as a trait and the variable it bounds, each a bare name: `Ord t =>`, or `Ord t, Clone t =>`. A trait with type arguments (`Into<String> t`), a path on the left (`Clone i::IntoIter`), a `?Sized`, and a bound between two lifetimes are all out of reach — `docs/GRAMMAR.md` grades them, and inline Rust is the hatch" span
   p.advance ()
   Ok found
 
 export(crate) given_clause : &mut Parser -> Result<Option<String>, ParseError>
 given_clause p =
-  if !p.check (&TokenKind::Kw Keyword::Given)
+  | !p.check (&TokenKind::Kw Keyword::Given) =
     return Ok None
   opened = p.peek_span ()
   p.advance ()
-  if !p.check (&TokenKind::Lt)
+  | !p.check (&TokenKind::Lt) =
     return Err $ ParseError::with_help Code::BoundClauseShape "expected `<` after `given`" "`given` carries Rust's own generic parameter list, verbatim and in angle brackets: `given <const N: usize>`, `given <T: Display, I: IntoIterator<Item = T>>`" (p.peek_span ())
   Some text = angle_group p else return Err $ ParseError::with_help Code::BoundClauseShape "this `given` clause is not closed" "a `given` clause runs from `<` to the `>` that matches it, on one line, and the spine follows it" opened
   Ok $ Some text
@@ -229,29 +235,30 @@ angle_group p =
   mut text = String::new ()
   loop
     kind = &p.peek ().kind
-    at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    at_end =
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
-    if at_end
+    | at_end =
       return None
-    case kind of
-      TokenKind::Lt ->
-        depth += 1
-      TokenKind::Gt ->
-        depth -= 1
-      TokenKind::Shr ->
-        depth -= 2
-      TokenKind::Compose ->
-        depth -= 3
-      _ ->
-        ()
-    if p.peek ().ws_before && !text.is_empty ()
+
+    | kind is TokenKind::Lt =
+      depth += 1
+    | kind is TokenKind::Gt =
+      depth -= 1
+    | kind is TokenKind::Shr =
+      depth -= 2
+    | kind is TokenKind::Compose =
+      depth -= 3
+    | _ =
+      ()
+
+    | p.peek ().ws_before && !text.is_empty () =
       text.push ' '
     text.push_str (&token_text kind)
     p.advance ()
-    if depth <= 0
+    | depth <= 0 =
       break
   Some text
 
@@ -259,35 +266,35 @@ export(crate) instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<Inst
 instance_decl p leading start =
   (p.expect (&TokenKind::Kw Keyword::Instance) "expected `instance`")?
   binder = (given_clause p)?
-  limits = if binder.is_some ()
-    Vec::new ()
-  else
-    (constraints p)?
+  limits =
+    | binder.is_some () =
+      Vec::new ()
+    | _ =
+      (constraints p)?
   grouped = p.check (&TokenKind::LParen)
   first = (type_app p)?
-  split = if grouped
-    (None, first)
-  else
-    if p.check (&TokenKind::LParen)
+  split =
+    | grouped =
+      (None, first)
+    | p.check (&TokenKind::LParen) =
       (Some first, (type_app p)?)
-    else
-      if first.args.is_empty ()
-        (None, first)
-      else
-        mut args = first.args.clone ()
-        head = args.pop ().expect "the argument list is not empty"
-        class_end = args.last ().map_or first.head.span.1 (\a -> a.span.1)
-        class_app = TypeApp {
-          head = first.head.clone (),
-          args,
-          span = (first.head.span.0, class_end),
-        }
-        target_app = TypeApp {
-          head = head.clone (),
-          args = Vec::new (),
-          span = head.span,
-        }
-        (Some class_app, target_app)
+    | first.args.is_empty () =
+      (None, first)
+    | _ =
+      mut args = first.args.clone ()
+      head = args.pop ().expect "the argument list is not empty"
+      class_end = args.last ().map_or first.head.span.1 (\a -> a.span.1)
+      class_app = TypeApp {
+        head = first.head.clone (),
+        args,
+        span = (first.head.span.0, class_end),
+      }
+      target_app = TypeApp {
+        head = head.clone (),
+        args = Vec::new (),
+        span = head.span,
+      }
+      (Some class_app, target_app)
   implemented = split.0
   target = split.1
   var = target.vars ().first ().map (\v -> v.to_string ())
@@ -308,6 +315,6 @@ instance_decl p leading start =
 
 export(crate) walk_member_for_tails : &ClassMember -> &mut Vec<ParseError> -> ()
 walk_member_for_tails member problems =
-  if member is ClassMember::Method decl
+  | member is ClassMember::Method decl =
     walk_item_for_tails (&Item::Fn (decl.clone ())) problems
   ()

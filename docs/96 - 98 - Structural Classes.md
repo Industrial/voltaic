@@ -610,3 +610,53 @@ later (`Reader::over` then `rest (r Reader<'a>)`), the two meet in one block, an
 takes the applied target. A type variable the impl now binds is dropped from the member's own
 generics, which is what the header's `instance (Reader 'a)` did through its reserved
 variables. `crates/voltaic-driver/tests/attach.rs` holds both forms byte-identical.
+
+### 10.15 The header is deleted: the corpus migration and `VLT0118`
+
+Done at #31 (2026-12-07), in two pull requests (#272 the rewriter, #279 the refusal and
+the corpus) so the corpus-wide edit could be re-run rather than hand-merged while #32
+deleted keywords across the same files. No seed refresh of its own was needed: the blob
+#274 committed was built after #272 merged, so it already reads the split.
+
+**The rewriter** (`voltaic migrate --headers`, `voltaic_driver::unheader`) decides each
+block by the rule `attach` applies when it reads the result back: the class must be one
+attach knows (declared above in the file, or published in a sidecar), every member must
+attach to that class, or to none for an inherent block, and a target with type arguments
+needs a member taking `self` to carry them. A member with `self` becomes
+`name (self T) … = …` with its signature kept; one without becomes `T::name … = …`;
+`const X : t` becomes `const X T : t` and `type I = t` becomes `type I T = t`. Only the
+block's text is replaced, so every other byte of a file is kept. The gate is migrate's
+byte-identical Rust, with two differences reported for review rather than refused: a
+comment above the header now sits inside the `impl`, and two headers for one type become
+one `impl` (`voltaic-ast/vlt/pattern.vlt`, `voltaic-lattice/vlt/sidecar.vlt`).
+
+**What keeps its header**, because nothing else says what it says: a foreign trait
+(`Display`, `Drop`, `Iterator`, `ServerHandler`, …), a `* -> *` class (`Monad`, §6's
+Q2), a multi-parameter class (`Convert f64 Meters`), `unsafe instance`, a constrained or
+`given` instance (`instance given <T: Display> Describe T`), a block over a type
+variable, and a block carrying an attribute (`#[cfg(test)]`, `#[tool_router]`), which
+has no other place to go. `examples/local.vlt`'s instance inside a function body is not
+an item the rewriter reaches.
+
+**Two fixes the rewrite needed.** Adjacent equations of one name parse as one group, so
+`render … (self Item)` directly above `render … (self Stmt)` became one two-clause
+function in the first impl; `attach` now splits a group where the receiver type changes,
+each part with its own parameter names. And a receiver may name a primitive type,
+`(self u8)`, which `examples/class.vlt`-style fixtures over `u8` needed.
+
+**The refusal.** A header the rewriter would remove is `VLT0118`, the retired-spelling
+code, pointing at `instance` and naming the rewrite. `migrate`'s own gate still compiles
+a header-form original, so it can compare the two.
+
+**Measured.** Of the 223 files with an `instance` line, the rewriter ran over 187: 96 were
+rewritten, all fourteen crates' among them; 89 keep every header for the reasons above; 2 do not parse
+(`deriving template` fixtures). Header-form fixtures stay where a test compares the
+receiver form against them (`tests/attach/*instances.vlt`, `tests/migrate/headers.vlt`)
+or reads the parsed program without settling it (`voltaic-lattice/tests/`,
+`voltaic-lean/tests/`, `settle_members/`, `cross_file_instance/`), since the header
+still parses and only the driver refuses it. Lattice's `cursor.vlt` answer key moved to
+`crates/voltaic-driver/tests/cursor_modes.rs`, which settles first. The goldens changed
+only in comment placement (`tests/golden/class.vrs`) and diagnostic line numbers.
+
+**What a user loses**: nothing a header could say for an ordinary class. A comment
+written above an `instance` line now documents the first member, which is where it sits.

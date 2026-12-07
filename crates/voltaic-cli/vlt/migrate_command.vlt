@@ -9,17 +9,21 @@ export(crate) data MigrateArgs {
   export(crate) inputs Vec<PathBuf>,
   export(crate) dry_run bool,
   export(crate) simplify bool,
+  export(crate) headers bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 export(crate) migrate_command : &[String] -> Result<(), String>
 migrate_command args =
   parsed = (parse_migrate_args args)?
-  if parsed.simplify
+  | parsed.simplify =
     return Err $ String::from "error: `migrate --simplify` is not implemented yet — it is pass 2, plan 103 leaf 7 (docs/MIGRATION.md §1.1); run pass 1 without it"
   files = (sources $ &parsed.inputs)?
-  if files.is_empty ()
+  | files.is_empty () =
     return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
+
+  | parsed.headers =
+    return unheader_files (files.as_slice ()) parsed.dry_run
 
   mut tally = Tally::new ()
   mut written = 0
@@ -30,27 +34,27 @@ migrate_command args =
     verdict = classify_code $ &source
     tally.record verdict.kind
     report path (&verdict)
-    if parsed.dry_run
+    | parsed.dry_run =
       continue
-    case migrate_one path (&source) (&verdict) of
-      Ok changed ->
-        if changed
-          written += 1
-      Err reason ->
-        println! \-> "  refused: #{reason}"
-        refused.push shown
+
+    | migrate_one path (&source) (&verdict) is Ok changed =
+      | changed =
+        written += 1
+    | migrate_one path (&source) (&verdict) is Err reason =
+      println! \-> "  refused: #{reason}"
+      refused.push shown
 
   auto = tally.count Class::Auto
   review = tally.count Class::Review
   manual = tally.count Class::Manual
   total = tally.files
   println! \-> "#{total} files: #{auto} auto, #{review} review, #{manual} manual"
-  if parsed.dry_run
+  | parsed.dry_run =
     println! \-> "dry run: nothing was written"
     return Ok ()
   turned_away = refused.len ()
   println! \-> "#{written} written, #{turned_away} refused and left untouched"
-  if refused.is_empty ()
+  | refused.is_empty () =
     return Ok ()
   Err $ format! \-> "error: not migrated: #{turned_away}"
 
@@ -60,7 +64,7 @@ report path verdict =
   kind = verdict.kind
   println! \-> "#{shown}: #{kind}"
   for finding in verdict.findings.iter ()
-    if finding.kind == Class::Auto
+    | finding.kind == Class::Auto =
       continue
     line = finding.line
     found = finding.kind
@@ -70,24 +74,26 @@ report path verdict =
 
 migrate_one : &Path -> &str -> &Verdict -> Result<bool, String>
 migrate_one path source verdict =
-  if verdict.kind == Class::Manual
+  | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
   shown = path.display ().to_string ()
   migrated = (rewritten path source)?
   target = path.with_extension "vlt"
   renaming = target.as_path () != path
-  if migrated == source && !renaming
+  | migrated == source && !renaming =
     return Ok false
-  if renaming && target.exists ()
+
+  | renaming && target.exists () =
     taken = target.display ().to_string ()
     return Err $ format! \-> "#{taken} already exists"
   noted = ((judged path source (&migrated)).map_err (\reason -> unformatted path source reason))?
-  if noted is Some note
+  | noted is Some note =
     println! \-> "  review: #{note}"
   (replace (&target) (&migrated))?
-  if (crate::sig_command::sidecar_path path).exists ()
+  | (crate::sig_command::sidecar_path path).exists () =
     (crate::sig_command::write_sidecar $ &target)?
-  if renaming
+
+  | renaming =
     ((std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove #{shown}: #{e}"))?
   Ok true
 
@@ -98,14 +104,142 @@ rewritten path source =
   rewrite_program (&mut program) Pass::Pipelines
   Ok $ voltaic_fmt::format (&program) (&respelled)
 
+unheader_files : &[PathBuf] -> bool -> Result<(), String>
+unheader_files files dry_run =
+  mut written = 0
+  mut refused : Vec<String> = Vec::new ()
+  for path in files
+    shown = path.display ().to_string ()
+    | unheader_one path dry_run is Ok changed =
+      | changed =
+        written += 1
+    | unheader_one path dry_run is Err reason =
+      println! \-> "#{shown}: refused: #{reason}"
+      refused.push shown
+  turned_away = refused.len ()
+  | dry_run =
+    println! \-> "dry run: #{written} would be rewritten, #{turned_away} refused"
+    return Ok ()
+  println! \-> "#{written} rewritten, #{turned_away} refused and left untouched"
+  | refused.is_empty () =
+    return Ok ()
+  Err $ format! \-> "error: not rewritten: #{turned_away}"
+
+export(crate) unheader_one : &PathBuf -> bool -> Result<bool, String>
+unheader_one path dry_run =
+  shown = path.display ().to_string ()
+  source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
+  program = ((voltaic_parser::parse_source $ &source).map_err (\failure -> unreadable path (&source) (&failure)))?
+  upstream = voltaic_driver::upstream_requirements (&program) path
+  found = voltaic_driver::unheader (&program) (&upstream)
+  for held in found.1.iter ()
+    line = 1 + (source[0..held.span.0].matches '\n').count ()
+    println! \-> "#{shown}:#{line}: kept the `#{held.target}` header: #{held.reason}"
+  | found.0.is_empty () =
+    return Ok false
+  migrated = spliced (&source) (found.0.as_slice ())
+  | settled (&source) && !settled (&migrated) =
+    return Err $ String::from "the rewritten source is not a formatter fixpoint"
+
+  | comment_lines (&source) != comment_lines (&migrated) =
+    return Err $ String::from "a comment inside an `instance` block did not survive the rewrite"
+  noted = (compared path (&source) (&migrated))?
+  | noted is Some note =
+    println! \-> "#{shown}: review: #{note}"
+
+  | dry_run =
+    println! \-> "#{shown}: would rewrite"
+    return Ok true
+  (replace path (&migrated))?
+  | (crate::sig_command::sidecar_path path).exists () =
+    (crate::sig_command::write_sidecar path)?
+  println! \-> "#{shown}: rewritten"
+  Ok true
+
+export(crate) spliced : &str -> &[voltaic_driver::Spread] -> String
+spliced source spreads =
+  mut out = String::new ()
+  mut from = 0
+  for spread in spreads
+    start = spread.span.0
+    column = start - (source[0..start].rfind '\n').map_or 0 (\at -> at + 1)
+    end = block_end source start spread.span.1 column
+    out.push_str (&source[from..start])
+    out.push_str (&members_text spread source column)
+    from := end
+  out.push_str (&source[from..source.len ()])
+  out
+
+block_end : &str -> usize -> usize -> usize -> usize
+block_end source start end column =
+  mut last = (source[start..end].find '\n').map_or end (\at -> start + at)
+  mut at = last
+  loop
+    | at >= end =
+      break
+    from = at + 1
+    upto = (source[from..end].find '\n').map_or end (\cut -> from + cut)
+    line = &source[from..upto]
+    at := upto
+    | line.trim ().is_empty () =
+      continue
+
+    | line.len () - line.trim_start ().len () <= column =
+      break
+    last := upto
+  last
+
+comment_lines : &str -> usize
+comment_lines text = (text.lines ().filter (\line -> line.trim_start ().starts_with "--")).count ()
+
+members_text : &voltaic_driver::Spread -> &str -> usize -> String
+members_text spread source column =
+  printed = voltaic_fmt::format_items (&spread.items) source
+  pad = " ".repeat column
+  lines : Vec<String> = ((printed.trim_end_matches '\n').lines ().enumerate ().map (\pair ->
+    | pair.0 == 0 || pair.1.is_empty () =
+      pair.1.to_string ()
+    | _ =
+      format! \-> "#{pad}#{pair.1}")).collect ()
+  lines.join "\n"
+
+compared : &Path -> &str -> &str -> Result<Option<String>, String>
+compared path original migrated =
+  Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile, so no generated Rust was compared"
+  after = ((voltaic_driver::transpile path migrated).map_err (\problems -> format! \-> "the rewritten source does not compile: #{(.len problems)} diagnostics"))?
+  | before == after =
+    return Ok None
+
+  | uncommented (&before) == uncommented (&after) =
+    return Ok $ Some $ String::from "the generated Rust differs only in where a comment sits"
+
+  | regrouped (&before) == regrouped (&after) =
+    return Ok $ Some $ String::from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
+  Err $ (voltaic_driver::compare (&before) (&after)).explain ()
+
+regrouped : &str -> Vec<String>
+regrouped text =
+  mut kept : Vec<String> = Vec::new ()
+  for line in text.lines ()
+    | line.trim ().is_empty () || line.trim_start ().starts_with "//" || line == "}" || line.starts_with "impl " && line.ends_with '{' =
+      continue
+    kept.push (line.to_string ())
+  kept.sort ()
+  kept
+
+uncommented : &str -> String
+uncommented text =
+  kept : Vec<&str> = (text.lines ().filter (\line -> !line.trim_start ().starts_with "//")).collect ()
+  kept.join "\n"
+
 unformatted : &Path -> &str -> String -> String
 unformatted path source reason =
   Ok program = voltaic_parser::parse_source source else return reason
   canonical = voltaic_fmt::format (&program) source
-  if canonical == source
+  | canonical == source =
     return reason
   verdict = gate path source (&canonical)
-  if verdict.passed ()
+  | verdict.passed () =
     return reason
   explained = verdict.explain ()
   format! \-> "the file is not in `voltaic fmt`'s canonical form, and formatting alone changes its generated Rust — #{explained}\n  run `voltaic fmt` on it, review and commit that, then migrate"
@@ -117,21 +251,22 @@ unreadable path source failure =
 
 export(crate) judged : &Path -> &str -> &str -> Result<Option<String>, String>
 judged path original migrated =
-  if !settled migrated
+  | !settled migrated =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
   verdict = gate path original migrated
-  if verdict.original_unreadable ()
+  | verdict.original_unreadable () =
     (recorded_gate path migrated)?
     return Ok None
-  if !verdict.passed ()
+
+  | !verdict.passed () =
     return Err $ verdict.explain ()
   sidecar_change path original migrated
 
 settled : &str -> bool
-settled text = case voltaic_parser::parse_source text of
-  Ok program ->
+settled text =
+  | voltaic_parser::parse_source text is Ok program =
     voltaic_fmt::format (&program) text == text
-  Err _ ->
+  | voltaic_parser::parse_source text is Err _ =
     false
 
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
@@ -153,7 +288,7 @@ recorded_gate path migrated =
   shown = record.display ().to_string ()
   before = ((std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
   verdict = gate_recorded path (&before) migrated
-  if verdict.passed ()
+  | verdict.passed () =
     return Ok ()
   explained = verdict.explain ()
   Err $ format! \-> "against #{shown}: #{explained}"
@@ -162,7 +297,7 @@ export(crate) recorded_beside : &Path -> Option<PathBuf>
 recorded_beside path =
   for extension in ["xrs", "vrs"]
     candidate = path.with_extension extension
-    if candidate.is_file ()
+    | candidate.is_file () =
       return Some candidate
   None
 
@@ -180,7 +315,7 @@ export(crate) sources : &[PathBuf] -> Result<Vec<PathBuf>, String>
 sources inputs =
   mut found = Vec::new ()
   for input in inputs
-    if input.is_dir ()
+    | input.is_dir () =
       (walk_into input (&mut found))?
       continue
     found.push (input.clone ())
@@ -195,12 +330,14 @@ walk_into dir found =
   for entry in entries.filter_map Result::ok
     path = entry.path ()
     hidden = path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.')
-    if hidden
+    | hidden =
       continue
-    if path.is_dir ()
+
+    | path.is_dir () =
       (walk_into (&path) found)?
       continue
-    if is_source $ &path
+
+    | is_source $ &path =
       found.push path
   Ok ()
 
@@ -209,7 +346,7 @@ is_source path = path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
 
 export(crate) sdx_note : &Path -> Option<String>
 sdx_note path =
-  if !path.extension ().is_some_and (\e -> e == "sdx")
+  | !path.extension ().is_some_and (\e -> e == "sdx") =
     return None
   shown = path.display ().to_string ()
   Some $ format! \-> "warning: `.sdx` is deprecated, and Voltaic #{REMOVED_IN} stops reading it; `voltaic migrate #{shown}` renames it to `.vlt` and migrates it"
@@ -219,20 +356,22 @@ parse_migrate_args args =
   mut inputs = Vec::new ()
   mut dry_run = false
   mut simplify = false
+  mut headers = false
 
   for arg in args
-    case arg.as_str () of
-      "--dry-run" ->
-        dry_run := true
-      "--simplify" ->
-        simplify := true
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        inputs.push (PathBuf::from path)
+    | arg.as_str () is "--dry-run" =
+      dry_run := true
+    | arg.as_str () is "--headers" =
+      headers := true
+    | arg.as_str () is "--simplify" =
+      simplify := true
+    | arg.as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | arg.as_str () is path =
+      inputs.push (PathBuf::from path)
 
-  if inputs.is_empty ()
+  | inputs.is_empty () =
     help = usage ()
     return Err $ format! \-> "error: migrate needs a .vlt, a .sdx or a directory\n\n#{help}"
 
@@ -240,6 +379,7 @@ parse_migrate_args args =
     inputs,
     dry_run,
     simplify,
+    headers,
   })
 
 test "migrate needs an input"

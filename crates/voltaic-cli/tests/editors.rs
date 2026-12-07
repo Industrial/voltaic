@@ -638,7 +638,7 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
 
   // The oracle's own floor: a `from_text` that stopped matching would
   // otherwise make every word below look dead.
-  for live in ["if", "else", "case", "loop", "type", "do"] {
+  for live in ["for", "else", "is", "loop", "type", "do"] {
     assert!(
       voltaic_lexer::Keyword::from_text(live).is_some(),
       "`{live}` should still be a Keyword, or this test is not reading the lexer it thinks \

@@ -10,12 +10,12 @@ export data Class
 
 instance Display Class
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Class::Auto ->
+  fmt self f =
+    | self is Class::Auto =
       write! \-> f \-> "auto"
-    Class::Review ->
+    | self is Class::Review =
       write! \-> f \-> "review"
-    Class::Manual ->
+    | self is Class::Manual =
       write! \-> f \-> "manual"
 
 export data Position
@@ -94,9 +94,8 @@ export data Verdict {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-instance Verdict
-  export of_class : Class -> &self -> Vec<&Finding>
-  of_class wanted self = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
+export of_class : Class -> &self -> Vec<&Finding>
+of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
 
 export classify : &str -> Verdict
 classify source =
@@ -105,11 +104,11 @@ classify source =
   mut worst = Class::Auto
   for pair in source.lines ().enumerate ()
     text = pair.1
-    if is_comment text
+    | is_comment text =
       continue
     for marker in table.iter ()
-      if hits text marker
-        if marker.kind > worst
+      | hits text marker =
+        | marker.kind > worst =
           worst := marker.kind
         findings.push (Finding {
           line = pair.0 + 1,
@@ -130,17 +129,18 @@ classify_code source =
   mut findings = Vec::new ()
   mut worst = Class::Auto
   for finding in found.findings.iter ()
-    if finding.construct == "forward composition" || finding.construct == "reverse composition"
+    | finding.construct == "forward composition" || finding.construct == "reverse composition" =
       continue
     mut kept = finding.clone ()
-    if kept.construct == "a nested optional"
+    | kept.construct == "a nested optional" =
       kept.kind := Class::Review
       kept.construct := KEPT_AS_WRITTEN.to_string ()
-    if kept.kind > worst
+
+    | kept.kind > worst =
       worst := kept.kind
     findings.push kept
   for finding in composed source
-    if finding.kind > worst
+    | finding.kind > worst =
       worst := finding.kind
     findings.push finding
   findings.sort_by_key (\f -> f.line)
@@ -156,9 +156,10 @@ composed source =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
   mut found = Vec::new ()
   for pair in tokens.iter ().enumerate ()
-    if !is_composition (&pair.1.kind)
+    | !is_composition (&pair.1.kind) =
       continue
-    if tokens.get (pair.0 + 1) is Some next && opens_an_operand (&next.kind)
+
+    | tokens.get (pair.0 + 1) is Some next && opens_an_operand (&next.kind) =
       at = pair.1.span.0
       line = (source[0..at].matches '\n').count () + 1
       found.push (Finding {
@@ -169,17 +170,17 @@ composed source =
   found
 
 is_composition : &TokenKind -> bool
-is_composition kind = case kind of
-  TokenKind::Compose or TokenKind::ComposeBack ->
+is_composition kind =
+  | kind is TokenKind::Compose or TokenKind::ComposeBack =
     true
-  _ ->
+  | _ =
     false
 
 opens_an_operand : &TokenKind -> bool
-opens_an_operand kind = case kind of
-  TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash ->
+opens_an_operand kind =
+  | kind is TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash =
     true
-  _ ->
+  | _ =
     false
 
 export code_only : &str -> String
@@ -187,43 +188,43 @@ code_only source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut bytes = source.as_bytes ().to_vec ()
   for token in tokens.iter ()
-    if !is_literal (&token.kind)
+    | !is_literal (&token.kind) =
       continue
     last = token.span.1
     end = last.min (bytes.len ())
     mut i = token.span.0
     loop
-      if !(i < end)
+      | !(i < end) =
         break
-      if bytes[i] != b'\n'
+
+      | bytes[i] != b'\n' =
         bytes[i] := b' '
       i += 1
   shown = String::from_utf8_lossy $ &bytes
   shown.into_owned ()
 
 is_literal : &TokenKind -> bool
-is_literal kind = case kind of
-  TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ ->
+is_literal kind =
+  | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ =
     true
-  _ ->
+  | _ =
     false
 
 export hits : &str -> &Marker -> bool
 hits text marker =
   needle = marker.needle.as_str ()
-  case marker.position of
-    Position::AtEnd ->
-      text.trim_end ().ends_with needle && mentions text needle
-    Position::AtStart ->
-      opens_a_statement text needle
-    Position::Anywhere ->
-      mentions text needle
+  | marker.position is Position::AtEnd =
+    text.trim_end ().ends_with needle && mentions text needle
+  | marker.position is Position::AtStart =
+    opens_a_statement text needle
+  | marker.position is Position::Anywhere =
+    mentions text needle
 
 export opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =
   needle = raw.trim ()
   body = text.trim_start ()
-  if !body.starts_with needle
+  | !body.starts_with needle =
     return false
   start = needle.len ()
   end = body.len ()
@@ -231,7 +232,7 @@ opens_a_statement text raw =
 
 export mentions : &str -> &str -> bool
 mentions text raw =
-  if !is_word raw
+  | !is_word raw =
     return text.contains raw
   needle = raw.trim ()
   for hit in text.match_indices needle
@@ -239,7 +240,7 @@ mentions text raw =
     end = start + needle.len ()
     before_ok = start == 0 || !is_word_byte (&text[start - 1..start])
     after_ok = end >= text.len () || !is_word_byte (&text[end..end + 1])
-    if before_ok && after_ok
+    | before_ok && after_ok =
       return true
   false
 
@@ -258,25 +259,24 @@ export data Tally {
 }
   deriving (Debug, Clone, Default)
 
-instance Tally
-  export new : Self
-  new = Tally {
-    files = 0,
-    by_class = BTreeMap::new (),
-  }
+export Tally::new : Self
+Tally::new = Tally {
+  files = 0,
+  by_class = BTreeMap::new (),
+}
 
-  export record : Class -> &mut self -> ()
-  record kind self =
-    self.files += 1
-    counter = (self.by_class.entry kind).or_insert 0
-    *counter += 1
-    ()
+export record : Class -> &mut self -> ()
+record kind (self Tally) =
+  self.files += 1
+  counter = (self.by_class.entry kind).or_insert 0
+  *counter += 1
+  ()
 
-  export count : Class -> &self -> usize
-  count kind self = (self.by_class.get (&kind)).copied ().unwrap_or 0
+export count : Class -> &self -> usize
+count kind (self Tally) = (self.by_class.get (&kind)).copied ().unwrap_or 0
 
-  export blocking : &self -> usize
-  blocking self = self.count Class::Manual
+export blocking : &self -> usize
+blocking (self Tally) = self.count Class::Manual
 
 test "a tail needle must end the line, because `do` introduces a block"
   assert_eq! \-> (classify "held = do\n").kind \-> Class::Manual
@@ -377,6 +377,6 @@ test "every marker names a construct, so a report can be read"
 test "the marker table covers all three classes"
   mut seen = Vec::new ()
   for marker in (markers ()).iter ()
-    if !seen.contains (&marker.kind)
+    | !seen.contains (&marker.kind) =
       seen.push marker.kind
   assert_eq! \-> seen.len () \-> 3 \-> "a table missing a class would report that class as absent"

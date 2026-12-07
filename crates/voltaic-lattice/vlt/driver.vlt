@@ -23,15 +23,14 @@ export data Outcome {
 }
   deriving (Debug, Clone)
 
-instance Outcome
-  export is_solved : &self -> bool
-  is_solved self = self.failures.is_empty ()
+export is_solved : &self -> bool
+is_solved (self Outcome) = self.failures.is_empty ()
 
-  export resolved : &Ty -> &self -> Ty
-  resolved t self = self.substitution.resolve t
+export resolved : &Ty -> &self -> Ty
+resolved t (self Outcome) = self.substitution.resolve t
 
-  export contradictions : &Store -> &self -> Vec<&Failure>
-  contradictions store self = (self.failures.iter ().filter (\f -> is_contradiction store f)).collect ()
+export contradictions : &Store -> &self -> Vec<&Failure>
+contradictions store (self Outcome) = (self.failures.iter ().filter (\f -> is_contradiction store f)).collect ()
 
 export solve : &Store -> Outcome
 solve store = solve_with store (&crate::declarations::Declarations::empty ())
@@ -45,7 +44,7 @@ solve_with store known =
   mut changed = true
   mut settle = false
   loop
-    if !(changed && rounds < MAX_ROUNDS)
+    | !(changed && rounds < MAX_ROUNDS) =
       break
     changed := false
     rounds += 1
@@ -55,12 +54,11 @@ solve_with store known =
     deferred := Vec::new ()
     for pair in store.all ().iter ().enumerate ()
       apply pair.0 pair.1 known settle (&mut subst) (&mut failures) (&mut deferred)
-    if subst.len () != before
+    | subst.len () != before =
       changed := true
-    else
-      if !settle && deferred.iter ().any (\at -> is_arithmetic store (*at))
-        settle := true
-        changed := true
+    | !settle && deferred.iter ().any (\at -> is_arithmetic store (*at)) =
+      settle := true
+      changed := true
   instantiations = grounded store (&subst)
   Outcome {
     substitution = subst,
@@ -75,128 +73,128 @@ grounded store subst =
   mut found = Vec::new ()
   for site in store.sites ()
     resolved = crate::instantiation::Instantiation::at site.span (subst.resolve (&site.constructor))
-    if resolved.is_ground ()
+    | resolved.is_ground () =
       found.push resolved
   found
 
 is_arithmetic : &Store -> usize -> bool
 is_arithmetic store at =
-  if store.at at is Some held && &held.obligation is Obligation::Arithmetic { .. }
+  | store.at at is Some held && &held.obligation is Obligation::Arithmetic { .. } =
     return true
   false
 
 apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> ()
 apply at c known settle subst failures deferred =
-  case &c.obligation of
-    Obligation::Unify { left, right, .. } ->
-      if unify (&known.expand left) (&known.expand right) subst is Err m
+  | &c.obligation is Obligation::Unify { left, right, .. } =
+    | unify (&known.expand left) (&known.expand right) subst is Err m =
+      failures.push (Failure {
+        at,
+        mismatch = m,
+      })
+  | &c.obligation is Obligation::Callable { callee, args, result, .. } =
+    expected = known.expand (&arrow_of (args.as_slice ()) result)
+    | unify (&known.expand callee) (&expected) subst is Err m =
+      failures.push (Failure {
+        at,
+        mismatch = m,
+      })
+  | &c.obligation is Obligation::Member { recv, name, result, .. } =
+    resolved = subst.resolve recv
+    bound = c.provenance.reason == Reason::ElementOf
+    | tuple_element (&resolved) name bound is Some element =
+      | unify result (&element) subst is Err m =
         failures.push (Failure {
           at,
           mismatch = m,
         })
-    Obligation::Callable { callee, args, result, .. } ->
-      expected = known.expand (&arrow_of (args.as_slice ()) result)
-      if unify (&known.expand callee) (&expected) subst is Err m
+    | owner_of (&resolved) is Some owner && known.member (&owner) name is Some declared =
+      | unify result declared subst is Err m =
         failures.push (Failure {
           at,
           mismatch = m,
         })
-    Obligation::Member { recv, name, result, .. } ->
-      resolved = subst.resolve recv
-      bound = c.provenance.reason == Reason::ElementOf
-      if tuple_element (&resolved) name bound is Some element
-        if unify result (&element) subst is Err m
-          failures.push (Failure {
-            at,
-            mismatch = m,
-          })
-      else
-        if owner_of (&resolved) is Some owner && known.member (&owner) name is Some declared
-          if unify result declared subst is Err m
-            failures.push (Failure {
-              at,
-              mismatch = m,
-            })
-        else
-          if !bound
-            deferred.push at
-    Obligation::Payload { recv, shape, field, result, .. } ->
-      resolved = known.expand (&subst.resolve recv)
-      under = beneath $ &resolved
-      target = under.clone ().unwrap_or resolved
-      if holds_shape (&target) shape
-        if unify (&target) shape subst is Err m
-          failures.push (Failure {
-            at,
-            mismatch = m,
-          })
-        else
-          bound = if under.is_some ()
+    | !bound =
+      deferred.push at
+  | &c.obligation is Obligation::Payload { recv, shape, field, result, .. } =
+    resolved = known.expand (&subst.resolve recv)
+    under = beneath $ &resolved
+    target = under.clone ().unwrap_or resolved
+    | holds_shape (&target) shape =
+      | unify (&target) shape subst is Err m =
+        failures.push (Failure {
+          at,
+          mismatch = m,
+        })
+      | _ =
+        bound =
+          | under.is_some () =
             Ty::applied "&" (vec! \-> field.clone ())
-          else
+          | _ =
             field.clone ()
-          if unify result (&bound) subst is Err m
-            failures.push (Failure {
-              at,
-              mismatch = m,
-            })
-    Obligation::Element { collection, element, .. } ->
-      resolved = known.expand (&subst.resolve collection)
-      Some drawn = resolved.drawn () else
-        if !settle && pending (&resolved)
-          deferred.push at
-        return ()
-      if unify element (&drawn) subst is Err m
-        failures.push (Failure {
-          at,
-          mismatch = m,
-        })
-    Obligation::Arithmetic { lhs, rhs, result, .. } ->
-      l = known.expand (&subst.resolve lhs)
-      r = known.expand (&subst.resolve rhs)
-      numeric = borrowed_numeric (&l) || borrowed_numeric (&r)
-      if !numeric && !settle && (pending (&l) || pending (&r))
-        deferred.push at
-        return ()
-      operand = if numeric
-        (beneath $ &l).unwrap_or l
-      else
-        l
-      other = if numeric
-        (beneath $ &r).unwrap_or r
-      else
-        r
-      if unify (&operand) (&other) subst is Err m
-        failures.push (Failure {
-          at,
-          mismatch = m,
-        })
-      else
-        if unify result (&operand) subst is Err m
+        | unify result (&bound) subst is Err m =
           failures.push (Failure {
             at,
             mismatch = m,
           })
+  | &c.obligation is Obligation::Element { collection, element, .. } =
+    resolved = known.expand (&subst.resolve collection)
+    Some drawn = resolved.drawn () else
+      | !settle && pending (&resolved) =
+        deferred.push at
+      return ()
+    | unify element (&drawn) subst is Err m =
+      failures.push (Failure {
+        at,
+        mismatch = m,
+      })
+  | &c.obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
+    l = known.expand (&subst.resolve lhs)
+    r = known.expand (&subst.resolve rhs)
+    numeric = borrowed_numeric (&l) || borrowed_numeric (&r)
+    | !numeric && !settle && (pending (&l) || pending (&r)) =
+      deferred.push at
+      return ()
+    operand =
+      | numeric =
+        (beneath $ &l).unwrap_or l
+      | _ =
+        l
+    other =
+      | numeric =
+        (beneath $ &r).unwrap_or r
+      | _ =
+        r
+    | unify (&operand) (&other) subst is Err m =
+      failures.push (Failure {
+        at,
+        mismatch = m,
+      })
+    | unify result (&operand) subst is Err m =
+      failures.push (Failure {
+        at,
+        mismatch = m,
+      })
   ()
 
 beneath : &Ty -> Option<Ty>
 beneath t =
   Ty::Con { name, args, .. } = t else return None
-  if name == "&" && args.len () == 1
+  | name == "&" && args.len () == 1 =
     return Some $ args[0].clone ()
   None
 
 export(crate) borrowed_numeric : &Ty -> bool
 borrowed_numeric t =
-  if beneath t is Some (Ty::Con { name, args, .. }) && args.is_empty () && NUMERIC.contains (&name.as_str ())
+  | beneath t is Some (Ty::Con { name, args, .. }) && args.is_empty () && NUMERIC.contains (&name.as_str ()) =
     return true
   false
 
 pending : &Ty -> bool
 pending t =
-  if t is Ty::Hole _
+  | t is Ty::Hole _ =
     return true
-  if beneath t is Some (Ty::Hole _)
+
+  | beneath t is Some (Ty::Hole _) =
     return true
   false
 
@@ -211,50 +209,54 @@ holds_shape resolved shape =
 tuple_element : &Ty -> &str -> bool -> Option<Ty>
 tuple_element resolved field bound =
   Ty::Con { name, args, .. } = resolved else return None
-  if (name == "&" || name == "&mut") && args.len () == 1
-    if bound && !is_tuple (&args[0])
+  | (name == "&" || name == "&mut") && args.len () == 1 =
+    | bound && !is_tuple (&args[0]) =
       return None
     element = (tuple_element (&args[0]) field false)?
-    if bound
+    | bound =
       return Some $ Ty::applied name (vec! \-> element)
     return Some element
-  if name != crate::ty::TUPLE
+
+  | name != crate::ty::TUPLE =
     return None
   index : usize = field.parse ().ok ()?
   (args.get index).cloned ()
 
 is_tuple : &Ty -> bool
-is_tuple t = case t of
-  Ty::Con { name, .. } ->
+is_tuple t =
+  | t is Ty::Con { name, .. } =
     name == crate::ty::TUPLE
-  _ ->
+  | _ =
     false
 
 export receiver_owner : &Store -> &Outcome -> Span -> Option<String>
 receiver_owner store outcome at =
   for c in store.all ()
-    if &c.obligation is Obligation::Member { recv, .. } && c.provenance.span == at
+    | &c.obligation is Obligation::Member { recv, .. } && c.provenance.span == at =
       return owner_of $ &outcome.resolved recv
   None
 
 export owner_of : &Ty -> Option<String>
-owner_of resolved = case resolved of
-  Ty::Con { name, args, .. } ->
-    if name == "&" && args.len () == 1
+owner_of resolved =
+  | resolved is Ty::Con { name, args, .. } =
+    | name == "&" && args.len () == 1 =
       return owner_of $ &args[0]
-    if name == "&mut" && args.len () == 1
+
+    | name == "&mut" && args.len () == 1 =
       return owner_of $ &args[0]
-    if name == crate::ty::TUPLE
+
+    | name == crate::ty::TUPLE =
       return None
     Some $ name.clone ()
-  _ ->
+  | _ =
     None
 
 export is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
-  if !failure.mismatch.is_ground_conflict ()
+  | !failure.mismatch.is_ground_conflict () =
     return false
-  if store.at failure.at is Some held
+
+  | store.at failure.at is Some held =
     return held.obligation.is_written ()
   false
 
