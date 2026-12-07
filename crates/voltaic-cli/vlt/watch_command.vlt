@@ -26,7 +26,7 @@ watch_command args =
   for received in rx
     case received of
       Ok event ->
-        if is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p)
+        | is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p) =
           report (&target) plain
       Err e ->
         eprintln! \-> "error: the file watcher reported: #{e}"
@@ -78,7 +78,7 @@ export(crate) is_relevant : &Path -> bool
 is_relevant path =
   Some name = path.file_name ().map (\n -> n.to_string_lossy ().to_string ()) else return false
 
-  if name == "4913" || name.ends_with '~' || name.starts_with ".#" || name.starts_with '#' && name.ends_with '#'
+  | name == "4913" || name.ends_with '~' || name.starts_with ".#" || name.starts_with '#' && name.ends_with '#' =
     return false
 
   extension = path.extension ().map (\e -> e.to_string_lossy ().to_string ())
@@ -125,7 +125,7 @@ report target plain =
 export(crate) run_build : &str -> bool -> ()
 run_build input plain =
   mut args = vec! \-> input.to_string ()
-  if plain
+  | plain =
     args.push ("--plain".to_string ())
 
   case build_command $ &args of
@@ -168,13 +168,13 @@ export(crate) data Target {
 instance Target
   export(crate) resolve : &Path -> Result<Self, String>
   resolve arg =
-    if arg.is_dir ()
+    | arg.is_dir () =
       return Ok (Target {
         dir = arg.to_path_buf (),
         file = None,
       })
 
-    if !arg.exists ()
+    | !arg.exists () =
       shown = arg.display ().to_string ()
       return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
 

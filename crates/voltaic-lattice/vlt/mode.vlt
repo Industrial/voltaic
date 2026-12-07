@@ -17,7 +17,7 @@ instance Mode
 
   export join : Mode -> self -> Self
   join other self =
-    if other > self
+    | other > self =
       return other
     self
 
@@ -45,20 +45,23 @@ instance Mode
   export of_receiver : &str -> Option<Self>
   of_receiver name =
     trimmed = name.trim ()
-    if trimmed == "&mut self"
+    | trimmed == "&mut self" =
       return Some Mode::Unique
-    if trimmed == "&self"
+
+    | trimmed == "&self" =
       return Some Mode::Shared
-    if trimmed == "self"
+
+    | trimmed == "self" =
       return Some Mode::Owned
     None
 
   export of_written : &Ty -> Self
   of_written written = case written of
     Ty::Con { name, args, .. } ->
-      if name == "&" && args.len () == 1
+      | name == "&" && args.len () == 1 =
         return Mode::Shared
-      if name == "&mut" && args.len () == 1
+
+      | name == "&mut" && args.len () == 1 =
         return Mode::Unique
       Mode::Owned
     _ ->

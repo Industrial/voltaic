@@ -18,9 +18,9 @@ instance Counter
     first = self.bump ()
     first + self.value
   over_three self =
-    if self.bump () > 2
+    | self.bump () > 2 =
       true
-    else
+    | _ =
       false
 
 main : ()

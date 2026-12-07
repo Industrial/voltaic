@@ -15,7 +15,7 @@ steps index store =
   mut found = Vec::new ()
   total = walked.len ()
   for pair in walked.iter ().copied ().enumerate ()
-    if store.at pair.1 is Some held
+    | store.at pair.1 is Some held =
       found.push (Step {
         depth = total - pair.0,
         phrasing = held.provenance.reason.phrasing (),
@@ -27,7 +27,7 @@ steps index store =
 export explain : usize -> &Store -> String
 explain index store =
   walked = steps index store
-  if walked.is_empty ()
+  | walked.is_empty () =
     return "no constraint at that index".to_string ()
   mut out = String::new ()
   for step in walked.iter ()
@@ -37,7 +37,7 @@ explain index store =
 export rendered : usize -> &Store -> &str -> String
 rendered index store source =
   walked = steps index store
-  if walked.is_empty ()
+  | walked.is_empty () =
     return "no constraint at that index\n".to_string ()
   mut out = String::new ()
   for step in walked.iter ()

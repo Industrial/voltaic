@@ -97,10 +97,10 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#32 (plan 99 wave 2: the parser reads a ladder at statement position and `if` is deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
-| previous blob | `38246793856e6e0627fc8d0e53e29c1aa7eac20e164475e8d5daef33cf42f92b` |
+| previous blob | `2f8fafc8720906fa3ace2f048c14c504b36eeebd5612159850030a8396b5e8e7` |
 | size | 1708271 bytes |
 | blake3 | `2f8fafc8720906fa3ace2f048c14c504b36eeebd5612159850030a8396b5e8e7` |
 
@@ -177,6 +177,17 @@ the change. That blob bootstraps the tree again, and the blob built from that
 tree is the one committed. A third build from the tree it bootstraps produces
 the same bytes, and that is the fixpoint. `previous blob` names the blob the
 chain started from.
+
+When the tree's own source needs a spelling the previous blob cannot parse, the
+chain gains a link, and #32's deletion of `if` was the first. The previous blob
+bootstrapped the tree with only the parser's addition (statement-position
+ladders, still written with `if`), and that tree built an intermediate blob
+(sha256 `b0fdaa5f7c441fd34440093ee48c65600c65c6d1554675ff744560e2ed339d0a`).
+The intermediate blob bootstrapped the migrated tree, which built the committed
+blob, and that blob rebuilt itself byte for byte. The pull request's first
+commit is the intermediate tree, so the link can be rebuilt from history; the
+committed blob regenerates every crate identically to the intermediate blob's
+output from the unmigrated tree, apart from blank lines (doc 97 §10.53).
 
 Consequence for the plans: an addition the seed cannot parse no longer needs a
 generation 3 (doc 97 wave 9's dated correction).

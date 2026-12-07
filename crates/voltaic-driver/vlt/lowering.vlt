@@ -73,12 +73,12 @@ oracles program =
   mut found : Vec<Oracle> = Vec::new ()
   mut refused = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner
+    | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
       case read block (&owner) of
         Ok one ->
-          if found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor)
+          | found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) =
             refused.push (shape_refusal (format! \-> "`#{one.constructor}` already has an instance of `#{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
-          else
+          | _ =
             found.push one
         Err problem ->
           refused.push (shape_refusal problem.0 problem.1)
@@ -89,14 +89,14 @@ declared_instances program =
   kinded = kinded_classes program
   mut found = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner
+    | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
       found.push (owner, block.target.head.text.clone ())
   found
 
 export erase : &mut Program -> ()
 erase program =
   kinded = kinded_classes program
-  if !kinded.is_empty ()
+  | !kinded.is_empty () =
     erase_from program (kinded.as_slice ())
   ()
 
@@ -105,14 +105,14 @@ erase_from program kinded =
   items = std::mem::take $ &mut program.items
   mut carried = Vec::new ()
   for item in items
-    if erased (&item) kinded
+    | erased (&item) kinded =
       carried.extend (relocated $ voltaic_ast::leading $ &item)
-    else
+    | _ =
       mut kept = item
-      if !carried.is_empty ()
+      | !carried.is_empty () =
         prepend (&mut kept) (std::mem::take $ &mut carried)
       program.items.push kept
-  if !carried.is_empty ()
+  | !carried.is_empty () =
     carried.append (&mut program.trailing)
     program.trailing := carried
   ()
@@ -121,14 +121,14 @@ export(crate) kinded_classes : &Program -> Vec<String>
 kinded_classes program =
   mut found = Vec::new ()
   for item in program.items.iter ()
-    if item is Item::Class declared && voltaic_lattice::is_higher_kinded declared
+    | item is Item::Class declared && voltaic_lattice::is_higher_kinded declared =
       found.push (declared.name.text.clone ())
   found
 
 kinded_class : &InstanceDecl -> &[String] -> Option<String>
 kinded_class block kinded =
   named = block.r#class.as_ref ()?
-  if kinded.contains (&named.head.text)
+  | kinded.contains (&named.head.text) =
     return Some $ named.head.text.clone ()
   None
 
@@ -203,18 +203,20 @@ read block owner =
   attribute = (lowering_of (&block.leading) block.target.span owner)?
   words : Vec<&str> = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
   form = words[0].to_string ()
-  if form != "statement" && form != "closure" && form != "parameter"
+  | form != "statement" && form != "closure" && form != "parameter" =
     return Err (format! \-> "`#{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
   access = (access_of (&form) (&words[1..words.len ()]) attribute.1)?
-  if access.is_some () && block.target.args.len () != 1
+  | access.is_some () && block.target.args.len () != 1 =
     return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance #{owner} (State s)`", block.target.span)
-  modifiers = if form == "closure"
-    (modifiers_of (&form) (&words[1..words.len ()]) attribute.1)?
-  else
-    Vec::new ()
-  if trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty ()
+  modifiers =
+    | form == "closure" =
+      (modifiers_of (&form) (&words[1..words.len ()]) attribute.1)?
+    | _ =
+      Vec::new ()
+  | trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty () =
     return Err (format! \-> "`#{block.target.head.text}` is a trait, written as `impl #{block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
-  if stray_member block is Some extra
+
+  | stray_member block is Some extra =
     return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
   Some bind = member block "bind" else return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
   shape = (bind_shape bind (&form))?
@@ -255,7 +257,7 @@ modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
 modifiers_of form words at =
   mut found = Vec::new ()
   for word in words
-    if form != "closure" || *word != "repeated" || found.contains (&word.to_string ())
+    | form != "closure" || *word != "repeated" || found.contains (&word.to_string ()) =
       return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once", at)
     found.push (word.to_string ())
   Ok found
@@ -264,9 +266,9 @@ lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)
 lowering_of leading at owner =
   mut found = Vec::new ()
   for t in leading
-    if t.kind == TriviaKind::Attribute && lowering_word (t.text.trim ()) is Some word
+    | t.kind == TriviaKind::Attribute && lowering_word (t.text.trim ()) is Some word =
       found.push (word, t.span)
-  if found.len () > 1
+  | found.len () > 1 =
     return Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string (), found[1].1)
   Some one = found.pop () else return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
   Ok one
@@ -274,7 +276,7 @@ lowering_of leading at owner =
 lowering_word : &str -> Option<String>
 lowering_word text =
   rest = (text.strip_prefix "voltaic::lowering")?
-  if rest.chars ().next ().is_some_and (\c -> c.is_alphanumeric () || c == '_')
+  | rest.chars ().next ().is_some_and (\c -> c.is_alphanumeric () || c == '_') =
     return None
   trimmed = rest.trim ()
   inner = ((trimmed.strip_prefix '(').and_then (\r -> r.strip_suffix ')')).unwrap_or trimmed
@@ -285,7 +287,7 @@ stray_member block =
   for m in block.members.iter ()
     case m of
       ClassMember::Method f ->
-        if f.name.text != "bind" && f.name.text != "pure"
+        | f.name.text != "bind" && f.name.text != "pure" =
           return Some $ f.name.clone ()
       ClassMember::AssocType { name, .. } or ClassMember::AssocConst { name, .. } ->
         return Some $ name.clone ()
@@ -294,7 +296,7 @@ stray_member block =
 member : &'a InstanceDecl -> &str -> Option<&'a FnDecl>
 member block name =
   for m in block.members.iter ()
-    if m is ClassMember::Method f && f.name.text == name
+    | m is ClassMember::Method f && f.name.text == name =
       return Some f
   None
 
@@ -302,13 +304,16 @@ bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)>
 bind_shape f form =
   Some shape = equation f else return Err (bind_refused form, f.name.span)
   names = shape.0
-  if names.len () != 2 || names[0] == names[1]
+  | names.len () != 2 || names[0] == names[1] =
     return Err (bind_refused form, f.name.span)
-  if form == "statement" && is_statement_bind shape.1 names[0] names[1]
+
+  | form == "statement" && is_statement_bind shape.1 names[0] names[1] =
     return Ok Lowering::Statement
-  if form == "closure" && closure_method shape.1 names[0] names[1] is Some method
+
+  | form == "closure" && closure_method shape.1 names[0] names[1] is Some method =
     return Ok $ Lowering::Closure method
-  if form == "parameter" && is_applied_bind shape.1 names[0] names[1]
+
+  | form == "parameter" && is_applied_bind shape.1 names[0] names[1] =
     return Ok Lowering::Statement
   Err (bind_refused form, f.name.span)
 
@@ -324,9 +329,10 @@ bind_refused form = case form of
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =
   Expr::Call { callee, args, .. } = body else return false
-  if !names_local callee k || args.len () != 1
+  | !names_local callee k || args.len () != 1 =
     return false
-  if &args[0] is Expr::Try { inner, .. }
+
+  | &args[0] is Expr::Try { inner, .. } =
     return names_local inner m
   false
 
@@ -346,24 +352,24 @@ closure_method body m k = case body of
 
 method_ref : &Expr -> Option<Ident>
 method_ref e =
-  if e is Expr::MethodRef { name, .. }
+  | e is Expr::MethodRef { name, .. } =
     return Some $ name.clone ()
   None
 
 names_local : &Expr -> &str -> bool
 names_local e name =
-  if e is Expr::Ident id
+  | e is Expr::Ident id =
     return id.text == name
   false
 
 pure_shape : &FnDecl -> Result<Pure, (String, Span)>
 pure_shape f =
   Some shape = equation f else return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
-  if shape.0.len () != 1
+  | shape.0.len () != 1 =
     return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
   param = shape.0[0]
   Some count = uses shape.1 param else return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `#{param}` in it is not safe", f.name.span)
-  if count != 1
+  | count != 1 =
     return Err (format! \-> "`pure` uses `#{param}` #{count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
   Ok (Pure {
     param = param.to_string (),
@@ -372,10 +378,10 @@ pure_shape f =
 
 equation : &FnDecl -> Option<(Vec<&str>, &Expr)>
 equation f =
-  if f.clauses.len () != 1
+  | f.clauses.len () != 1 =
     return None
   clause = &f.clauses[0]
-  if !clause.wheres.is_empty ()
+  | !clause.wheres.is_empty () =
     return None
   mut names = Vec::new ()
   for p in clause.patterns.iter ()
@@ -413,12 +419,11 @@ uses e name = case e of
   Expr::Record { head, fields, base, .. } ->
     mut total = (uses head name)?
     for field in fields.iter ()
-      if &field.value is Some value
+      | &field.value is Some value =
         total += (uses value name)?
-      else
-        if field.name.text == name
-          total += 1
-    if base is Some spread
+      | field.name.text == name =
+        total += 1
+    | base is Some spread =
       total += (uses spread name)?
     Some total
   _ ->

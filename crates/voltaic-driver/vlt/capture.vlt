@@ -12,7 +12,7 @@ captured_sources body =
         value.as_ref ()
       other ->
         other
-    if at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text)
+    | at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text) =
       found.push (id.text.clone (), id.span)
     previous := case &stmt.expr of
       Expr::Await { pattern = Some p, .. } ->

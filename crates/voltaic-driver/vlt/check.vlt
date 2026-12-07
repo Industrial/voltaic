@@ -19,7 +19,7 @@ check path source =
       })
 
   analysis = crate::annotate::analyse_at (&mut program) path
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return Ok (CheckOutcome {
       diagnostics = crate::annotate::refusals path source (analysis.open.as_slice ()),
       failed = true,
@@ -48,7 +48,7 @@ check path source =
   remapped = messages.iter ().map (\m -> remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0))
   diagnostics.extend remapped
 
-  if messages.is_empty () && !out.status.success ()
+  | messages.is_empty () && !out.status.success () =
     trimmed = stderr.trim_end ()
     return Err $ format! \-> "error: rustc failed:\n#{trimmed}"
 
@@ -183,7 +183,7 @@ test "finds a rustc"
 
 export(crate) is_real_rustc : &Path -> bool
 is_real_rustc candidate =
-  if !candidate.is_file ()
+  | !candidate.is_file () =
     return false
   probed = ((Command::new candidate).arg "--version").output ()
   probed.is_ok_and (\o -> o.status.success () && (String::from_utf8_lossy $ &o.stdout).starts_with "rustc ")

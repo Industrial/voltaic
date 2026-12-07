@@ -48,7 +48,7 @@ analyse_with program from refining =
   methods = method_spans (&found.store) (&outcome) (&found.known)
   mut filled = Vec::new ()
   for definition in found.definitions.iter ()
-    if definition.written.is_none ()
+    | definition.written.is_none () =
       filled.push (Filled {
         name = definition.name.clone (),
         ty = definition.judged (&outcome),
@@ -63,10 +63,10 @@ analyse_with program from refining =
   instances = read.0
   open.extend (crate::specialise::specialise program (&found.store) (&outcome) (&published) (instances.as_slice ()))
   open.extend (crate::parameter::thread program (instances.as_slice ()))
-  if refining
+  | refining =
     open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program
-  if filled.is_empty ()
+  | filled.is_empty () =
     return Analysis {
       open,
       methods,
@@ -75,10 +75,10 @@ analyse_with program from refining =
 
   for item in program.items.iter_mut ()
     for f in methods_of item
-      if f.sig.ret.is_none ()
-        if written_for (&f.name.text) f.span (filled.as_slice ()) is Some whole
+      | f.sig.ret.is_none () =
+        | written_for (&f.name.text) f.span (filled.as_slice ()) is Some whole =
           inferred_modes = modes_for (&f.name.text) f.span (filled.as_slice ())
-          if !fill f (&whole) (&inferred_modes)
+          | !fill f (&whole) (&inferred_modes) =
             open.push (Unresolved {
               name = f.name.text.clone (),
               shown = whole.to_string (),
@@ -86,7 +86,7 @@ analyse_with program from refining =
               code = Code::SignatureNotInferred,
               related = Vec::new (),
             })
-        else
+        | _ =
           open.push (Unresolved {
             name = f.name.text.clone (),
             shown = "?".to_string (),
@@ -131,16 +131,16 @@ settle program from =
   mut known = crate::resolve::upstream_requirements program from
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known)
-  if !attached.iter ().any (\a -> a.class_name.is_some ())
+  | !attached.iter ().any (\a -> a.class_name.is_some ()) =
     return Vec::new ()
   declared = voltaic_lattice::collect program
   mut unmet = Vec::new ()
   for block in attached.iter ()
     Some class_name = &block.class_name else continue
-    if block.blanket
+    | block.blanket =
       continue
     absent = declared.missing (&block.owner) class_name
-    if absent.is_empty ()
+    | absent.is_empty () =
       continue
     named = (absent.iter ().map (\n -> format! \-> "`#{n}`")).collect () : Vec<String>
     unmet.push (Unresolved {
@@ -162,11 +162,11 @@ settle_items items known =
       Item::Instance block ->
         Some named = &block.r#class else continue
         for member in block.members.iter_mut ()
-          if member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head
+          | member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head =
             _ = voltaic_parser::sign_member head (&block.target) f
         ()
       Item::Module m ->
-        if &mut m.items is Some inner
+        | &mut m.items is Some inner =
           settle_items inner known
         ()
       _ ->
@@ -176,7 +176,7 @@ settle_items items known =
 latest_head : &'a [Requirement] -> &str -> &str -> Option<&'a voltaic_ast::SignatureHead>
 latest_head known class_name member =
   for held in known.iter ().rev ()
-    if held.class_name == class_name && held.name == member && &held.head is Some head
+    | held.class_name == class_name && held.name == member && &held.head is Some head =
       return Some head
   None
 
@@ -185,7 +185,7 @@ method_spans store outcome known =
   mut found = Vec::new ()
   for c in store.all ()
     at = c.provenance.span
-    if &c.obligation is Obligation::Member { name, .. } && voltaic_lattice::receiver_owner store outcome at is Some owner && known.is_method (&owner) name
+    | &c.obligation is Obligation::Member { name, .. } && voltaic_lattice::receiver_owner store outcome at is Some owner && known.is_method (&owner) name =
       found.push at
   found
 
@@ -197,7 +197,7 @@ methods_of item =
       found.push f
     Item::Instance block ->
       for member in block.members.iter_mut ()
-        if member is ClassMember::Method f
+        | member is ClassMember::Method f =
           found.push f
     _ ->
       ()
@@ -206,33 +206,33 @@ methods_of item =
 written_for : &str -> voltaic_ast::Span -> &[Filled] -> Option<Ty>
 written_for name span filled =
   for row in filled.iter ()
-    if row.name == name && row.span == span
+    | row.name == name && row.span == span =
       return Some $ row.ty.clone ()
   None
 
 modes_for : &str -> voltaic_ast::Span -> &[Filled] -> Vec<(String, Mode)>
 modes_for name span filled =
   for row in filled.iter ()
-    if row.name == name && row.span == span
+    | row.name == name && row.span == span =
       return row.modes.clone ()
   Vec::new ()
 
 receiver_mode : &[(String, Mode)] -> Mode
 receiver_mode modes =
   for row in modes.iter ()
-    if row.0 == "self"
+    | row.0 == "self" =
       return row.1
   Mode::Owned
 
 fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool
 fill f whole modes =
   parts = spine_of whole (f.sig.params.len ())
-  if parts is Some rows
+  | parts is Some rows =
     for pair in f.sig.params.iter_mut ().zip (rows.0.iter ())
-      if Mode::of_receiver (&pair.0.name.text) is Some _written
+      | Mode::of_receiver (&pair.0.name.text) is Some _written =
         prefix = (receiver_mode modes).emits ()
         pair.0.name.text := format! \-> "#{prefix}self"
-      else
+      | _ =
         pair.0.ty := Some (TypeExpr {
           text = pair.1.clone (),
           span = pair.0.span,
@@ -248,27 +248,28 @@ fill f whole modes =
 name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> ()
 name_lifetimes f modes =
   Some ret = &f.sig.ret else return ()
-  if !ret.text.contains '&' || ret.text.contains '\''
+  | !ret.text.contains '&' || ret.text.contains '\'' =
     return ()
   mut borrowed = Vec::new ()
   mut positions = 0
   for pair in f.sig.params.iter ().enumerate ()
-    if Mode::of_receiver (&pair.1.name.text) is Some receiver && receiver != Mode::Owned
+    | Mode::of_receiver (&pair.1.name.text) is Some receiver && receiver != Mode::Owned =
       return ()
-    if &pair.1.ty is Some written
+
+    | &pair.1.ty is Some written =
       held = (written.text.matches '&').count ()
       positions += held
-      if held > 0
+      | held > 0 =
         borrowed.push pair.0
-  if positions == 1
+  | positions == 1 =
     return ()
   mut reaching : Vec<usize> = (borrowed.iter ().copied ().filter (\at -> escapes (&f.sig.params[*at].name.text) modes)).collect ()
-  if reaching.is_empty ()
+  | reaching.is_empty () =
     reaching := borrowed
   for at in reaching
-    if &mut f.sig.params[at].ty is Some written
+    | &mut f.sig.params[at].ty is Some written =
       written.text := lifetime_named $ &written.text
-  if &mut f.sig.ret is Some written
+  | &mut f.sig.ret is Some written =
     written.text := lifetime_named $ &written.text
   f.sig.generics.insert 0 ("'__vlt_a".to_string ())
   ()
@@ -281,7 +282,7 @@ lifetime_named text =
   mut out = String::new ()
   for c in text.chars ()
     out.push c
-    if c == '&'
+    | c == '&' =
       out.push_str "'__vlt_a "
   out
 
@@ -291,7 +292,7 @@ spine_of whole arity =
   mut params = Vec::new ()
   mut taken = 0
   loop
-    if !(taken < arity)
+    | !(taken < arity) =
       break
     next = (arrow_parts $ &cursor)?
     params.push (voltaic_lattice::write_type $ &next.0)?
@@ -303,7 +304,7 @@ spine_of whole arity =
 arrow_parts : &Ty -> Option<(Ty, Ty)>
 arrow_parts held = case held of
   Ty::Con { name, args, .. } ->
-    if name == voltaic_lattice::ARROW && args.len () == 2
+    | name == voltaic_lattice::ARROW && args.len () == 2 =
       return Some (args[0].clone (), args[1].clone ())
     None
   _ ->
@@ -380,7 +381,7 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert! \-> found.known.is_field "Cursor" "pos"
   mut named : Vec<String> = Vec::new ()
   for c in found.store.all ()
-    if &c.obligation is Obligation::Member { name, .. } && voltaic_lattice::receiver_owner (&found.store) (&outcome) c.provenance.span is Some owner
+    | &c.obligation is Obligation::Member { name, .. } && voltaic_lattice::receiver_owner (&found.store) (&outcome) c.provenance.span is Some owner =
       named.push (format! \-> "#{owner}.#{name}")
   assert! \-> named.contains (&"Cursor.depth".to_string ())
   assert! \-> named.contains (&"Cursor.pos".to_string ())
@@ -407,20 +408,20 @@ test "a program with no methods reports no spans, so the default stays field"
 test "a program whose definitions are all signed is left alone"
   mut program = (voltaic_parser::parse_source "twice : u64 -> u64\ntwice n = n + n\n").expect "should parse"
   assert! \-> (annotate $ &mut program).is_empty ()
-  if &program.items[0] is Item::Fn f
+  | &program.items[0] is Item::Fn f =
     assert_eq! \-> (f.sig.ret.as_ref ().expect "a written return").text \-> "u64"
 
 test "an unsigned definition gains the inferred types"
   mut program = (voltaic_parser::parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n").expect "should parse"
   assert! \-> (annotate $ &mut program).is_empty ()
-  if &program.items[1] is Item::Fn f
+  | &program.items[1] is Item::Fn f =
     assert_eq! \-> (f.sig.ret.as_ref ().expect "a return").text \-> "u64"
     assert_eq! \-> (f.sig.params[0].ty.as_ref ().expect "a param").text \-> "u64"
 
 test "an unsigned nullary definition gains only a return type"
   mut program = (voltaic_parser::parse_source "ready =\n  true\n").expect "should parse"
   assert! \-> (annotate $ &mut program).is_empty ()
-  if &program.items[0] is Item::Fn f
+  | &program.items[0] is Item::Fn f =
     assert! \-> f.sig.params.is_empty ()
     assert_eq! \-> (f.sig.ret.as_ref ().expect "a return").text \-> "bool"
 
@@ -442,7 +443,7 @@ test "a refusal is an error naming the type it got to and the command that expla
 test "a chain of unsigned definitions resolves through the globals fixed point"
   mut program = (voltaic_parser::parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n\nquadrupled n = doubled n\n").expect "should parse"
   assert! \-> (annotate $ &mut program).is_empty ()
-  if &program.items[2] is Item::Fn f
+  | &program.items[2] is Item::Fn f =
     assert_eq! \-> (f.sig.ret.as_ref ().expect "a return").text \-> "u64"
 
 test "annotating twice is the same as annotating once"

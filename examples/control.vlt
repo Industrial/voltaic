@@ -17,13 +17,12 @@
 -- does — an `else` whose branch is another `if`.
 classify : i32 -> ()
 classify n =
-  if n > 0
+  | n > 0 =
     println! \-> "positive"
-  else
-    if n < 0
-      println! \-> "negative"
-    else
-      println! \-> "zero"
+  | n < 0 =
+    println! \-> "negative"
+  | _ =
+    println! \-> "zero"
   ()
 
 -- The same `if` as a function's whole body, which is where it carries a
@@ -37,9 +36,9 @@ classify n =
 -- `one_line_if`, and it is rustfmt's decision rather than the author's.
 tier : i32 -> &'static str
 tier n =
-  if n > 9
+  | n > 9 =
     "big"
-  else
+  | _ =
     "small"
 
 -- And an `if` used as a value — plan 55 leaf 2. Until it, this was `VLT0101`:
@@ -53,12 +52,12 @@ tier n =
 -- emitted `"big";` and earned `E0308`.
 labelled : i32 -> &'static str
 labelled n =
-  out = if n > 9
-    "big"
-  else
-    if n > 4
+  out =
+    | n > 9 =
+      "big"
+    | n > 4 =
       "middling"
-    else
+    | _ =
       "small"
   out
 
@@ -91,10 +90,11 @@ show s =
 
 bracketed_block : i32 -> ()
 bracketed_block n =
-  shown = if n > 9
-    "big"
-  else
-    "small"
+  shown =
+    | n > 9 =
+      "big"
+    | _ =
+      "small"
   show shown
   ()
 
@@ -107,7 +107,7 @@ settle : i32
 settle =
   mut n = 0
   loop
-    if n > 5 && n % 2 == 0
+    | n > 5 && n % 2 == 0 =
       break
     n += 1
   n
@@ -121,7 +121,7 @@ countdown start =
   mut n = start
   mut steps = 0
   loop
-    if !(n > 0)
+    | !(n > 0) =
       break
     n -= 2
     steps += 1
@@ -147,7 +147,7 @@ nested =
   'outer loop
     for d in 1..9
       seen += 1
-      if d > 2
+      | d > 2 =
         break 'outer
   seen
 
@@ -164,7 +164,7 @@ nested =
 first_square_over : i32 -> i32
 first_square_over limit = 'search
   for c in 1..20
-    if c * c > limit
+    | c * c > limit =
       break 'search c
   0
 
@@ -174,7 +174,7 @@ first_square_over limit = 'search
 first_divisor : i32 -> i32
 first_divisor n =
   for d in 2..20
-    if n % d == 0
+    | n % d == 0 =
       return d
   n
 
@@ -184,7 +184,7 @@ odd_sum : i32
 odd_sum =
   mut total = 0
   for c in 1..10
-    if c % 2 == 0
+    | c % 2 == 0 =
       continue
     total += c
   total
@@ -217,7 +217,7 @@ swapped =
 label : i32 -> &'static str
 label n =
   mut out = "small"
-  if n > 10
+  | n > 10 =
     out := "big"
   out
 

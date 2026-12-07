@@ -110,14 +110,14 @@ instance Judgement
   read text =
     mut head = text.trim ()
     mut modes : Vec<(String, String)> = Vec::new ()
-    if head.split_once " @ " is Some halves
+    | head.split_once " @ " is Some halves =
       head := halves.0
       for part in halves.1.split ", "
-        if part.trim ().rsplit_once ' ' is Some pair
+        | part.trim ().rsplit_once ' ' is Some pair =
           modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
     mut ty = head.trim ().to_string ()
     mut row : Vec<String> = Vec::new ()
-    if top_level_split head " ! " is Some halves
+    | top_level_split head " ! " is Some halves =
       ty := halves.0.trim ().to_string ()
       effects = halves.1.split " + "
       row := (effects.map (\e -> e.trim ().to_string ())).collect ()
@@ -132,14 +132,15 @@ top_level_split text separator =
   mut depth : i32 = 0
   mut previous = ' '
   for pair in text.char_indices ()
-    if pair.1 == '(' || pair.1 == '<' || pair.1 == '['
+    | pair.1 == '(' || pair.1 == '<' || pair.1 == '[' =
       depth += 1
-    if pair.1 == ')' || pair.1 == ']' || pair.1 == '>' && previous != '-'
+
+    | pair.1 == ')' || pair.1 == ']' || pair.1 == '>' && previous != '-' =
       depth -= 1
     previous := pair.1
-    if depth == 0
+    | depth == 0 =
       halves = text.split_at pair.0
-      if halves.1.strip_prefix separator is Some rest
+      | halves.1.strip_prefix separator is Some rest =
         return Some (halves.0.to_string (), rest.to_string ())
   None
 
@@ -158,18 +159,20 @@ export narrows : &str -> &str -> bool
 narrows before after =
   was = Judgement::read before
   now = Judgement::read after
-  if was.ty != now.ty
+  | was.ty != now.ty =
     return true
-  if now.row.iter ().any (\e -> !was.row.contains e)
+
+  | now.row.iter ().any (\e -> !was.row.contains e) =
     return true
-  if was.modes.len () != now.modes.len ()
+
+  | was.modes.len () != now.modes.len () =
     return true
   for entry in now.modes.iter ()
     case was.modes.iter ().find (\m -> m.0 == entry.0) of
       None ->
         return true
       Some held ->
-        if mode_rank (&entry.1) > mode_rank (&held.1)
+        | mode_rank (&entry.1) > mode_rank (&held.1) =
           return true
   false
 
@@ -183,22 +186,23 @@ instance Sidecar
 export judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =
   mut shown = annotated (&definition.judged outcome) (&definition.row) (&definition.name)
-  if !definition.row.is_empty ()
+  | !definition.row.is_empty () =
     shown.push_str (&format! \-> " ! #{definition.row}")
-  if !definition.modes.is_empty ()
+
+  | !definition.modes.is_empty () =
     every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
     shown.push_str (&format! \-> " @ #{(.join ", " (.as_slice every))}")
   shown
 
 export annotated : &Ty -> &crate::row::Row -> &str -> String
 annotated typed row owner =
-  if !row.variables ().iter ().any (\v -> v.owner == owner)
+  | !row.variables ().iter ().any (\v -> v.owner == owner) =
     return typed.to_string ()
   mut parts : Vec<String> = Vec::new ()
   mut rest = typed.clone ()
   mut index = 0
   loop
-    if !rest.is_arrow ()
+    | !rest.is_arrow () =
       break
     Ty::Con { args, .. } = rest.clone () else break
     parts.push (parameter_text (&args[0]) (marked row owner index))
@@ -210,25 +214,26 @@ annotated typed row owner =
 marked : &crate::row::Row -> &str -> usize -> Option<String>
 marked row owner index =
   for v in row.variables ()
-    if v.owner == owner && v.index == index
+    | v.owner == owner && v.index == index =
       return Some $ v.name.clone ()
   None
 
 parameter_text : &Ty -> Option<String> -> String
 parameter_text param mark =
-  if mark is Some name
+  | mark is Some name =
     return format! \-> "(#{param} ! #{name})"
-  if param.is_arrow ()
+
+  | param.is_arrow () =
     return format! \-> "(#{param})"
   param.to_string ()
 
 export signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String>
 signature_of definition outcome =
   typed = definition.judged outcome
-  if !typed.holes ().is_empty ()
+  | !typed.holes ().is_empty () =
     return None
   receiver = definition.modes.iter ().find (\m -> m.0 == "self")
-  if definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. }
+  | definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. } =
     return Some $ format! \-> "#{held.1.emits ()}self -> #{args[1]}"
   Some $ typed.to_string ()
 
@@ -236,7 +241,7 @@ export of_report : &Report -> &crate::driver::Outcome -> Sidecar
 of_report found outcome =
   mut rows = Vec::new ()
   for definition in found.definitions.iter ()
-    if definition.opaque
+    | definition.opaque =
       continue
     rows.push (Published {
       name = definition.name.clone (),
@@ -249,14 +254,14 @@ of_report found outcome =
     })
   mut members : Vec<Member> = Vec::new ()
   for m in found.known.members.iter ()
-    if m.kind == crate::declarations::MemberKind::Constant
+    | m.kind == crate::declarations::MemberKind::Constant =
       continue
     row = Member {
       owner = m.owner.clone (),
       name = m.name.clone (),
       is_field = m.kind == crate::declarations::MemberKind::Field,
     }
-    if !members.as_slice ().contains (&row)
+    | !members.as_slice ().contains (&row) =
       members.push row
   mut requirements : Vec<Required> = Vec::new ()
   for r in found.known.requirements.iter ()
@@ -265,7 +270,7 @@ of_report found outcome =
       name = r.name.clone (),
       signature = r.head.as_ref ().and_then head_text,
     }
-    if !requirements.as_slice ().contains (&row)
+    | !requirements.as_slice ().contains (&row) =
       requirements.push row
   Sidecar {
     published = rows,
@@ -275,11 +280,11 @@ of_report found outcome =
 
 export head_text : &voltaic_ast::SignatureHead -> Option<String>
 head_text head =
-  if head.r#given.is_some () || head.predicates.is_some () || head.is_const || head.is_async || head.is_unsafe || head.abi.is_some () || head.types.is_empty ()
+  | head.r#given.is_some () || head.predicates.is_some () || head.is_const || head.is_async || head.is_unsafe || head.abi.is_some () || head.types.is_empty () =
     return None
   parts : Vec<&str> = (head.types.iter ().map (\t -> t.text.as_str ())).collect ()
   arrows = parts.join " -> "
-  if head.bounds.is_empty ()
+  | head.bounds.is_empty () =
     return Some arrows
   bounds : Vec<String> = (head.bounds.iter ().map (\b -> format! \-> "#{b.trait_name.text} #{b.var.text}")).collect ()
   Some $ format! \-> "#{(.join ", " (.as_slice bounds))} => #{arrows}"
@@ -292,10 +297,11 @@ render_sidecar sidecar =
   for row in sidecar.published.iter ()
     out.push_str (&format! \-> "#{row.name} : #{row.judgement}\n")
   for m in sidecar.members.iter ()
-    kind = if m.is_field
-      "field"
-    else
-      "method"
+    kind =
+      | m.is_field =
+        "field"
+      | _ =
+        "method"
     out.push_str (&format! \-> "#{m.owner}.#{m.name} #{kind}\n")
   for r in sidecar.requirements.iter ()
     case &r.signature of
@@ -312,20 +318,23 @@ read_sidecar text =
   mut requirements = Vec::new ()
   for line in text.lines ()
     trimmed = line.trim ()
-    if trimmed.is_empty () || trimmed.starts_with '#'
+    | trimmed.is_empty () || trimmed.starts_with '#' =
       continue
-    if required_line trimmed is Some found
+
+    | required_line trimmed is Some found =
       requirements.push found
       continue
-    if trimmed.split_once " : " is Some halves
+
+    | trimmed.split_once " : " is Some halves =
       rows.push (Published {
         name = halves.0.trim ().to_string (),
         judgement = halves.1.trim ().to_string (),
       })
       continue
-    if trimmed.split_once ' ' is Some halves && halves.0.split_once '.' is Some path
+
+    | trimmed.split_once ' ' is Some halves && halves.0.split_once '.' is Some path =
       rows_kind = halves.1.trim ()
-      if rows_kind == "field" || rows_kind == "method"
+      | rows_kind == "field" || rows_kind == "method" =
         members.push (Member {
           owner = path.0.to_string (),
           name = path.1.to_string (),
@@ -342,7 +351,7 @@ required_line line =
   halves = (line.split_once ' ')?
   path = (halves.0.split_once '.')?
   rest = halves.1.trim ()
-  if rest == "requires"
+  | rest == "requires" =
     return Some (Required {
       class_name = path.0.to_string (),
       name = path.1.to_string (),
@@ -363,14 +372,14 @@ compare before after =
       None ->
         found.push (Change::Removed $ row.name.clone ())
       Some now ->
-        if now.judgement != row.judgement
-          if narrows (&row.judgement) (&now.judgement)
+        | now.judgement != row.judgement =
+          | narrows (&row.judgement) (&now.judgement) =
             found.push (Change::Narrowed {
               name = row.name.clone (),
               before = row.judgement.clone (),
               after = now.judgement.clone (),
             })
-          else
+          | _ =
             found.push (Change::Widened {
               name = row.name.clone (),
               before = row.judgement.clone (),
@@ -378,7 +387,7 @@ compare before after =
             })
         ()
   for row in after.published.iter ()
-    if (before.find (&row.name)).is_none ()
+    | (before.find (&row.name)).is_none () =
       found.push (Change::Added $ row.name.clone ())
   found
 
@@ -394,7 +403,7 @@ export unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten>
 unwritten found outcome =
   mut missing = Vec::new ()
   for definition in found.definitions.iter ()
-    if definition.published && !definition.opaque && definition.written.is_none ()
+    | definition.published && !definition.opaque && definition.written.is_none () =
       missing.push (Unwritten {
         name = definition.name.clone (),
         inferred = judgement_of definition outcome,

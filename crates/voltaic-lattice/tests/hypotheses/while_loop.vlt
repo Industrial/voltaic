@@ -2,7 +2,7 @@ count : usize -> usize -> usize
 count i n =
   mut j = i
   loop
-    if !(j < n)
+    | !(j < n) =
       break
     probe j
     j := j + 1

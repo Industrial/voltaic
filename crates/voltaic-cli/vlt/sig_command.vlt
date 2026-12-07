@@ -53,58 +53,59 @@ parse_sig_args args =
   mut deny = Vec::new ()
   mut index = 0
   loop
-    if !(index < args.len ())
+    | !(index < args.len ()) =
       break
     arg = &args[index]
-    if arg == "--json"
+    | arg == "--json" =
       json := true
       index += 1
       continue
-    if arg == "--deny"
-      if index + 1 >= args.len ()
+
+    | arg == "--deny" =
+      | index + 1 >= args.len () =
         return Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string ()
       for named in args[index + 1].split ','
         effect = named.trim ()
-        if !DENIABLE.contains (&effect)
+        | !DENIABLE.contains (&effect) =
           return Err $ format! \-> "error: `#{effect}` is not an effect; `--deny` takes #{(.join ", " DENIABLE)}"
-        if !deny.contains (&effect.to_string ())
+
+        | !deny.contains (&effect.to_string ()) =
           deny.push (effect.to_string ())
       index += 2
       continue
-    if arg == "--require-signatures"
+
+    | arg == "--require-signatures" =
       require := true
       index += 1
-    else
-      if arg == "--emit"
-        emit := true
-        index += 1
-      else
-        if arg == "--semver"
-          if index + 1 >= args.len ()
-            return Err $ "error: `--semver` needs the sidecar to compare against".to_string ()
-          against := Some $ PathBuf::from $ &args[index + 1]
-          index += 2
-        else
-          if arg == "--verify"
-            verify := true
-            index += 1
-          else
-            if arg == "--why"
-              if index + 1 >= args.len ()
-                return Err $ "error: `--why` needs the name of a definition".to_string ()
-              why := Some $ args[index + 1].clone ()
-              index += 2
-            else
-              if arg.starts_with '-'
-                help = usage ()
-                return Err $ format! \-> "error: unknown flag `#{arg}`\n\n#{help}"
-              inputs.push (PathBuf::from arg)
-              index += 1
-  if json && (why.is_some () || verify || emit || require || against.is_some ())
+    | arg == "--emit" =
+      emit := true
+      index += 1
+    | arg == "--semver" =
+      | index + 1 >= args.len () =
+        return Err $ "error: `--semver` needs the sidecar to compare against".to_string ()
+      against := Some $ PathBuf::from $ &args[index + 1]
+      index += 2
+    | arg == "--verify" =
+      verify := true
+      index += 1
+    | arg == "--why" =
+      | index + 1 >= args.len () =
+        return Err $ "error: `--why` needs the name of a definition".to_string ()
+      why := Some $ args[index + 1].clone ()
+      index += 2
+    | _ =
+      | arg.starts_with '-' =
+        help = usage ()
+        return Err $ format! \-> "error: unknown flag `#{arg}`\n\n#{help}"
+      inputs.push (PathBuf::from arg)
+      index += 1
+  | json && (why.is_some () || verify || emit || require || against.is_some ()) =
     return Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string ()
-  if !deny.is_empty () && (json || why.is_some () || verify || emit || require || against.is_some ())
+
+  | !deny.is_empty () && (json || why.is_some () || verify || emit || require || against.is_some ()) =
     return Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string ()
-  if inputs.is_empty ()
+
+  | inputs.is_empty () =
     help = usage ()
     return Err $ format! \-> "error: sig needs at least one .vlt\n\n#{help}"
   Ok (SigArgs {
@@ -121,25 +122,29 @@ parse_sig_args args =
 export(crate) sig_command : &[String] -> Result<(), String>
 sig_command args =
   parsed = (parse_sig_args args)?
-  if parsed.against is Some older
-    if parsed.inputs.len () != 1
+  | parsed.against is Some older =
+    | parsed.inputs.len () != 1 =
       return Err $ "error: `--semver` compares one .vlt against one sidecar".to_string ()
     return semver (&parsed.inputs[0]) (&older)
-  if !parsed.deny.is_empty ()
+
+  | !parsed.deny.is_empty () =
     return deny_gate (&parsed.inputs) (&parsed.deny)
-  if parsed.require
+
+  | parsed.require =
     mut missing = 0
     for input in parsed.inputs.iter ()
       missing += (require_one input)?
-    if missing == 0
+    | missing == 0 =
       println! \-> "every published definition carries a written signature"
       return Ok ()
     return Err $ format! \-> "error: #{missing} published definition(s) have no written signature"
-  if parsed.emit
+
+  | parsed.emit =
     for input in parsed.inputs.iter ()
       (emit_one input)?
     return Ok ()
-  if parsed.verify
+
+  | parsed.verify =
     mut total = Agreement::new ()
     for input in parsed.inputs.iter ()
       found = (verify_one input)?
@@ -148,7 +153,8 @@ sig_command args =
       println! \-> "differs: #{row.0}\n  written  #{row.1}\n  inferred #{row.2}"
     println! \-> "verified #{total.agreed}/#{total.checked} written signatures"
     return Ok ()
-  if parsed.json
+
+  | parsed.json =
     return listing $ &parsed.inputs
   for input in parsed.inputs.iter ()
     (report input (parsed.why.as_deref ()))?
@@ -192,11 +198,11 @@ sidecar_disagreement input source =
   case std::fs::read_to_string $ &target of
     Ok recorded ->
       expected = voltaic_lattice::render_sidecar $ &(built input)?
-      if recorded == expected
+      | recorded == expected =
         return Ok None
       Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} disagrees with its source")
     Err _ ->
-      if !publishes input
+      | !publishes input =
         return Ok None
       Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} is missing")
 
@@ -236,9 +242,9 @@ require_one input =
   for one in missing.iter ()
     at = voltaic_diag::line_col (&source) one.span.0
     eprintln! \-> "#{shown}:#{at.0}:#{at.1}: `#{one.name}` is published with no written signature"
-    if &one.signature is Some written
+    | &one.signature is Some written =
       eprintln! \-> "  write  #{one.name} : #{written}"
-    else
+    | _ =
       eprintln! \-> "  inferred  #{one.name} : #{one.inferred}"
       eprintln! \-> "  no signature to suggest: the type still has holes, which have no Rust spelling"
   Ok $ missing.len ()
@@ -253,20 +259,20 @@ deny_gate inputs denied =
   mut offending = 0
   for file in files.iter ()
     offending += (deny_one file denied)?
-  if offending == 0
+  | offending == 0 =
     println! \-> "#{(.len files)} file(s): no definition carries #{shown_denied}"
     return Ok ()
   Err $ format! \-> "error: #{offending} definition(s) carry an effect `--deny #{shown_denied}` refuses"
 
 gather : &PathBuf -> &mut Vec<PathBuf> -> ()
 gather input found =
-  if !input.is_dir ()
+  | !input.is_dir () =
     found.push (input.clone ())
     return ()
   Ok entries = std::fs::read_dir input else return ()
   for entry in entries.flatten ()
     path = entry.path ()
-    if path.is_dir () || path.extension ().is_some_and (\e -> e == "vlt")
+    | path.is_dir () || path.extension ().is_some_and (\e -> e == "vlt") =
       gather (&path) found
   ()
 
@@ -281,7 +287,7 @@ deny_one input denied =
   for definition in found.definitions.iter ()
     held = definition.row.effects ()
     named = ((held.iter ().filter (\e -> denied.contains (&e.label ().to_string ()))).map (\e -> e.to_string ())).collect () : Vec<String>
-    if named.is_empty ()
+    | named.is_empty () =
       continue
     offending += 1
     at = voltaic_diag::line_col (&source) definition.span.0
@@ -295,21 +301,21 @@ semver input older =
   before = voltaic_lattice::read_sidecar $ &recorded
   after = (built input)?
   changes = voltaic_lattice::compare (&before) (&after)
-  if changes.is_empty ()
+  | changes.is_empty () =
     println! \-> "no API change"
     return Ok ()
   for change in changes.iter ()
     println! \-> "#{change}"
   count = voltaic_lattice::breaking $ changes.as_slice ()
-  if count == 0
+  | count == 0 =
     println! \-> "#{(.len changes)} change(s), none breaking"
     Ok ()
-  else
+  | _ =
     Err $ format! \-> "error: #{count} breaking change(s) of #{(.len changes)}"
 
 self_free : &voltaic_lattice::Ty -> &voltaic_lattice::Inferred -> voltaic_lattice::Ty
 self_free written definition =
-  if definition.owner.as_deref () is Some target
+  | definition.owner.as_deref () is Some target =
     return voltaic_lattice::with_owner written target
   written.clone ()
 
@@ -323,13 +329,13 @@ verify_one input =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut tally = Agreement::new ()
   for definition in found.definitions.iter ()
-    if definition.written.as_ref () is Some written
+    | definition.written.as_ref () is Some written =
       tally.checked += 1
       inferred = definition.judged (&outcome)
       expanded = found.known.expand (&self_free written definition)
-      if voltaic_lattice::congruent (&inferred) (&expanded)
+      | voltaic_lattice::congruent (&inferred) (&expanded) =
         tally.agreed += 1
-      else
+      | _ =
         tally.differed.push (format! \-> "#{shown}: #{definition.name}", expanded.to_string (), inferred.to_string ())
   Ok tally
 
@@ -344,38 +350,41 @@ report input why =
 
   for definition in found.definitions.iter ()
     resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
-    shown_row = if definition.row.is_empty ()
-      String::new ()
-    else
-      format! \-> " ! #{definition.row}"
-    shown_modes = if definition.modes.is_empty ()
-      String::new ()
-    else
-      every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
-      format! \-> " @ #{(.join ", " (.as_slice every))}"
+    shown_row =
+      | definition.row.is_empty () =
+        String::new ()
+      | _ =
+        format! \-> " ! #{definition.row}"
+    shown_modes =
+      | definition.modes.is_empty () =
+        String::new ()
+      | _ =
+        every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
+        format! \-> " @ #{(.join ", " (.as_slice every))}"
     println! \-> "#{definition.name} : #{resolved}#{shown_row}#{shown_modes}"
 
-  if why is Some name
-    if found.find name is Some definition
+  | why is Some name =
+    | found.find name is Some definition =
       println! \-> "---"
       println! \-> "why #{definition.name} : #{(.judged (&outcome) definition)}"
       for at in touching definition (&found.store)
         print! \-> "#{(voltaic_lattice::rendered at (&found.store) (&source))}"
-    else
+    | _ =
       return Err $ format! \-> "error: #{shown} has no definition called `#{name}`"
 
   conflicting = outcome.contradictions (&found.store)
   for failure in conflicting.iter ()
     held = (found.store.at failure.at).unwrap ()
     eprintln! \-> "error: #{shown}: #{(voltaic_lattice::summarise (&held.obligation))}"
-    if why.is_none ()
+    | why.is_none () =
       eprint! \-> "#{(voltaic_lattice::rendered failure.at (&found.store) (&source))}"
   undischarged = outcome.failures.len () - conflicting.len ()
-  if undischarged > 0
+  | undischarged > 0 =
     eprintln! \-> "note: #{undischarged} obligation(s) Lattice could not discharge, which is a gap in Lattice rather than in #{shown}"
-  if conflicting.is_empty ()
+
+  | conflicting.is_empty () =
     Ok ()
-  else
+  | _ =
     Err $ format! \-> "error: #{shown}: #{(.len conflicting)} contradiction(s)"
 
 listing : &[PathBuf] -> Result<(), String>
@@ -391,9 +400,9 @@ listing inputs =
   document.insert ("files".to_string ()) (Value::Array files)
   text = ((serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: #{e}"))?
   println! \-> "#{text}"
-  if contradictions == 0
+  | contradictions == 0 =
     Ok ()
-  else
+  | _ =
     Err $ format! \-> "error: #{contradictions} contradiction(s)"
 
 listed_one : &PathBuf -> Result<(Value, usize), String>
@@ -439,7 +448,7 @@ touching definition store =
   mut hits = Vec::new ()
   for constraint in store.all ().iter ().enumerate ()
     for hole in constraint.1.holes ()
-      if wanted.contains (&hole) && !hits.contains (&constraint.0)
+      | wanted.contains (&hole) && !hits.contains (&constraint.0) =
         hits.push constraint.0
   hits
 

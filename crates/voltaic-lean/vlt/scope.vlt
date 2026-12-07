@@ -53,21 +53,21 @@ instance Scope
   method_owners self name =
     mut owners : Vec<String> = Vec::new ()
     for pair in &self.every_method
-      if pair.0 == name
+      | pair.0 == name =
         owners.push (pair.1.clone ())
     owners
 
   export field_type : &self -> &str -> &str -> Option<String>
   field_type self owner field =
     for entry in &self.fields
-      if entry.0 == owner && entry.1 == field
+      | entry.0 == owner && entry.1 == field =
         return Some $ type_head (&entry.2) self
     None
 
   export param_type : &self -> &str -> Option<String>
   param_type self name =
     for pair in &self.params
-      if pair.0 == name
+      | pair.0 == name =
         return Some $ type_head (&pair.1) self
     None
 
@@ -99,35 +99,37 @@ instance Scope
 
   bare : &self -> &str -> Option<String>
   bare self name =
-    if name == "None"
+    | name == "None" =
       return Some $ String::from "none"
-    if name == "Some"
+
+    | name == "Some" =
       return Some $ String::from "some"
-    if self.newtypes.iter ().any (\held -> held == name)
+
+    | self.newtypes.iter ().any (\held -> held == name) =
       return Some $ format! \-> "#{(lean_name name)}.mk"
     mut found : Vec<String> = Vec::new ()
     for pair in &self.constructors
-      if pair.0 == name
+      | pair.0 == name =
         found.push (joined (&pair.1) (&pair.0))
-    if found.len () == 1
+    | found.len () == 1 =
       found.pop ()
-    else
+    | _ =
       None
 
   qualified : &self -> &str -> &str -> Option<String>
   qualified self head name =
     wanted = self.resolved head
     for pair in &self.constructors
-      if pair.0 == name && pair.1 == wanted
+      | pair.0 == name && pair.1 == wanted =
         return Some $ joined (&pair.1) (&pair.0)
     None
 
   export resolved : &self -> &str -> String
   resolved self head =
     last = (head.rsplit "::").next ().unwrap_or head
-    if last == "Self"
+    | last == "Self" =
       self.owner.clone ().unwrap_or_default ()
-    else
+    | _ =
       last.to_string ()
 
   export function : &self -> &str -> Option<String>
@@ -137,9 +139,9 @@ instance Scope
         format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
       None ->
         path.to_string ()
-    if self.knows_function (&key) || self.is_current (&key)
+    | self.knows_function (&key) || self.is_current (&key) =
       Some key
-    else
+    | _ =
       None
 
 joined : &str -> &str -> String
@@ -149,7 +151,7 @@ export(crate) type_head : &str -> &Scope -> String
 type_head text scope =
   bare = ((text.trim ().trim_start_matches '&').trim ().trim_start_matches "mut ").trim ()
   head = ((bare.split '<').next ().unwrap_or bare).trim ()
-  if head == "Self"
+  | head == "Self" =
     scope.owner.clone ().unwrap_or_default ()
-  else
+  | _ =
     head.to_string ()

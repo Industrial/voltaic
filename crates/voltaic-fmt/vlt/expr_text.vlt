@@ -15,20 +15,22 @@ expr_text expr required indent source = case expr of
   Expr::Dot { recv, name, args, .. } ->
     head = receiver recv indent source
     printed : Vec<String> = (args.iter ().map (\arg -> argument arg indent source)).collect ()
-    gap = if head.ends_with '?'
-      " "
-    else
-      ""
-    if no_real_arguments args
+    gap =
+      | head.ends_with '?' =
+        " "
+      | _ =
+        ""
+    | no_real_arguments args =
       format! \-> "#{head}#{gap}.#{name.text} ()"
-    else
+    | _ =
       format! \-> "#{head}#{gap}.#{name.text} #{(.join " " printed)}"
   Expr::Field { recv, name, .. } ->
     head = receiver recv indent source
-    gap = if head.ends_with '?'
-      " "
-    else
-      ""
+    gap =
+      | head.ends_with '?' =
+        " "
+      | _ =
+        ""
     format! \-> "#{head}#{gap}.#{name.text}"
   Expr::Index { recv, index, .. } ->
     format! \-> "#{(receiver recv indent source)}[#{(expr_text index 0 indent source)}]"
@@ -37,10 +39,11 @@ expr_text expr required indent source = case expr of
   Expr::Over { selector, function, place, .. } ->
     path : Vec<String> = (selector.iter ().map (\i -> i.text.clone ())).collect ()
     spelled = path.join "."
-    applied = if (method_parts $ unparen function).is_some ()
-      format! \-> "(#{(head_text (unparen function) indent source)})"
-    else
-      operand function u8::MAX indent source
+    applied =
+      | (method_parts $ unparen function).is_some () =
+        format! \-> "(#{(head_text (unparen function) indent source)})"
+      | _ =
+        operand function u8::MAX indent source
     format! \-> "over (.#{spelled}) #{applied} #{(operand place u8::MAX indent source)}"
   Expr::UserBinary { spelling, fixity, precedence, lhs, rhs, .. } ->
     powers = (*fixity).powers (*precedence)
@@ -50,9 +53,9 @@ expr_text expr required indent source = case expr of
     left = operand lhs power indent source
     right = operand rhs (power + 1) indent source
     spelling = op.voltaic_text ()
-    if left.ends_with '.' || right.starts_with '.' && !spelling.ends_with '='
+    | left.ends_with '.' || right.starts_with '.' && !spelling.ends_with '=' =
       format! \-> "#{left} #{spelling} #{right}"
-    else
+    | _ =
       format! \-> "#{left}#{spelling}#{right}"
   Expr::Binary { op, lhs, rhs, .. } ->
     power = op.power ()
@@ -64,21 +67,22 @@ expr_text expr required indent source = case expr of
       _ ->
         inner
     merges = (*op).rust_text () == "&" && (deref_text $ naked.as_ref ()).starts_with "&"
-    printed = if merges
-      format! \-> "(#{(expr_text inner 0 indent source)})"
-    else
-      case naked.as_ref () of
-        Expr::Unary { .. } ->
-          expr_text naked 0 indent source
-        _ | reaches_right inner ->
-          expr_text inner 0 indent source
-        _ ->
-          operand inner u8::MAX indent source
+    printed =
+      | merges =
+        format! \-> "(#{(expr_text inner 0 indent source)})"
+      | _ =
+        case naked.as_ref () of
+          Expr::Unary { .. } ->
+            expr_text naked 0 indent source
+          _ | reaches_right inner ->
+            expr_text inner 0 indent source
+          _ ->
+            operand inner u8::MAX indent source
     format! \-> "#{(.rust_text op)}#{printed}"
   Expr::Paren { inner, .. } ->
-    if can_drop_paren inner required
+    | can_drop_paren inner required =
       expr_text inner required indent source
-    else
+    | _ =
       format! \-> "(#{(expr_text inner 0 indent source)})"
   Expr::Path { text, .. } ->
     text.clone ()
@@ -97,9 +101,9 @@ expr_text expr required indent source = case expr of
   Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. } ->
     literal_text expr source
   Expr::Tuple { items, .. } ->
-    if items.len () == 1
+    | items.len () == 1 =
       format! \-> "(#{(expr_text (&items[0]) 0 indent source)},)"
-    else
+    | _ =
       format! \-> "(#{(comma_list items indent source)})"
   Expr::List { items, .. } ->
     format! \-> "[#{(list_text items indent source)}]"
@@ -111,9 +115,9 @@ expr_text expr required indent source = case expr of
     comprehension_text element qualifiers indent source
   Expr::Try { inner, .. } ->
     head = receiver inner indent source
-    if head.ends_with '?'
+    | head.ends_with '?' =
       format! \-> "(#{head})?"
-    else
+    | _ =
       format! \-> "#{head}?"
   Expr::Unit { .. } ->
     String::from "()"
@@ -134,10 +138,11 @@ expr_text expr required indent source = case expr of
       None ->
         block_text body (indent + 1) source
   Expr::AsyncBlock { body, is_move, .. } ->
-    marker = if *is_move
-      "async move"
-    else
-      "async"
+    marker =
+      | *is_move =
+        "async move"
+      | _ =
+        "async"
     format! \-> "#{marker}\n#{(block_text body (indent + 1) source)}"
   Expr::UnsafeBlock { body, .. } ->
     format! \-> "unsafe\n#{(block_text body (indent + 1) source)}"
@@ -247,10 +252,11 @@ above_bitor = BinaryOp::BitOr.power () + 1
 export(crate) list_text : &[Expr] -> usize -> &str -> String
 list_text items indent source =
   parts : Vec<String> = (items.iter ().enumerate ().map (\pair ->
-    required = if pair.0 == 0
-      above_bitor ()
-    else
-      0
+    required =
+      | pair.0 == 0 =
+        above_bitor ()
+      | _ =
+        0
     expr_text pair.1 required indent source)).collect ()
   parts.join ", "
 
@@ -265,10 +271,11 @@ head_text expr indent source = case expr of
   Expr::Call { callee, args, is_dollar = true, .. } | args.len () == 1 ->
     dollar_text callee (&args[0]) indent source
   Expr::Call { callee, args, .. } ->
-    mut out = if (method_parts $ unparen callee).is_some ()
-      format! \-> "(#{(head_text (unparen callee) indent source)})"
-    else
-      (field_callee_text callee indent source).unwrap_or_else (\-> argument callee indent source)
+    mut out =
+      | (method_parts $ unparen callee).is_some () =
+        format! \-> "(#{(head_text (unparen callee) indent source)})"
+      | _ =
+        (field_callee_text callee indent source).unwrap_or_else (\-> argument callee indent source)
     for arg in args
       out.push ' '
       out.push_str (&argument arg indent source)
@@ -281,9 +288,9 @@ function_text expr required indent source =
   bare = unparen expr
   _ = (method_parts bare)?
   printed = head_text bare indent source
-  if can_drop_paren bare required
+  | can_drop_paren bare required =
     Some printed
-  else
+  | _ =
     Some $ format! \-> "(#{printed})"
 
 export(crate) method_parts : &Expr -> Option<(&Ident, &[Expr])>
@@ -296,7 +303,7 @@ export(crate) receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])>
 receiver_first expr =
   parts = (method_parts expr)?
   split = parts.1.split_last ()?
-  if parts.1.iter ().any is_hole || !leads_a_chain split.0
+  | parts.1.iter ().any is_hole || !leads_a_chain split.0 =
     return None
   Some (parts.0, split.0, split.1)
 
@@ -304,12 +311,13 @@ export(crate) receiver_first_text : &Expr -> usize -> &str -> String
 receiver_first_text expr indent source =
   Some parts = receiver_first expr else return head_text expr indent source
   head = receiver parts.1 indent source
-  gap = if head.ends_with '?'
-    " "
-  else
-    ""
+  gap =
+    | head.ends_with '?' =
+      " "
+    | _ =
+      ""
   name = &parts.0.text
-  if no_real_arguments parts.2
+  | no_real_arguments parts.2 =
     return format! \-> "#{head}#{gap}.#{name} ()"
   printed : Vec<String> = (parts.2.iter ().map (\arg -> argument arg indent source)).collect ()
   format! \-> "#{head}#{gap}.#{name} #{(.join " " printed)}"
@@ -332,7 +340,7 @@ leads_a_chain expr = case unparen expr of
 
 export(crate) takes_a_dollar : &Expr -> &[Expr] -> bool
 takes_a_dollar callee args =
-  if args.len () != 1
+  | args.len () != 1 =
     return false
   named = case callee of
     Expr::Ident ident ->
@@ -385,13 +393,14 @@ field_read expr = case expr of
 
 export(crate) lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String
 lambda_text params body is_move indent source =
-  mut out = if is_move
-    String::from "move \\"
-  else
-    String::from "\\"
+  mut out =
+    | is_move =
+      String::from "move \\"
+    | _ =
+      String::from "\\"
   mut first = true
   for param in params.iter ()
-    if !first
+    | !first =
       out.push ' '
     first := false
     out.push_str (&param_text param)
@@ -400,7 +409,7 @@ lambda_text params body is_move indent source =
       "->\n"
     _ ->
       "-> "
-  if !params.is_empty ()
+  | !params.is_empty () =
     out.push ' '
   out.push_str separator
   out.push_str (&expr_text body 0 indent source)
@@ -418,7 +427,7 @@ literal_text expr source =
   span = expr.span ()
   start = span.0
   end = span.1
-  if start < end && end <= source.len ()
+  | start < end && end <= source.len () =
     return source[start..end].to_string ()
   stored expr
 
@@ -444,14 +453,14 @@ macro_call_text name args indent source =
         true
       _ ->
         false
-    if hangs
+    | hangs =
       out.push_str " \\->\n"
-    else
+    | _ =
       out.push_str " \\-> "
     printed = expr_text arg 0 indent source
-    if more && !hangs && open_on_the_right arg
+    | more && !hangs && open_on_the_right arg =
       out.push_str (&format! \-> "(#{printed})")
-    else
+    | _ =
       out.push_str (&printed)
   out
 
@@ -566,16 +575,17 @@ deref_text e = case e of
 
 export(crate) receiver : &Expr -> usize -> &str -> String
 receiver expr indent source =
-  if takes_a_postfix expr
+  | takes_a_postfix expr =
     expr_text expr 0 indent source
-  else
+  | _ =
     format! \-> "(#{(expr_text expr 0 indent source)})"
 
 export(crate) no_real_arguments : &[Expr] -> bool
 no_real_arguments args =
-  if args.is_empty ()
+  | args.is_empty () =
     return true
-  if args.len () != 1
+
+  | args.len () != 1 =
     return false
   case &args[0] of
     Expr::Unit { .. } ->
@@ -594,9 +604,9 @@ takes_a_postfix expr = case expr of
   Expr::MethodRef { .. } ->
     true
   Expr::Paren { inner, .. } ->
-    if can_drop_paren inner 0
+    | can_drop_paren inner 0 =
       takes_a_postfix inner
-    else
+    | _ =
       true
   Expr::Call { .. } ->
     (receiver_first expr).is_some_and (\parts -> no_real_arguments parts.2)
@@ -605,7 +615,7 @@ takes_a_postfix expr = case expr of
 
 export(crate) record_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String
 record_text head fields base indent source =
-  if fields.is_empty () && base.is_none ()
+  | fields.is_empty () && base.is_none () =
     return format! \-> "#{(receiver head indent source)} {}"
   pad = indent_text $ indent + 1
   mut printed : Vec<String> = (fields.iter ().map (\field -> case &field.value of
@@ -613,7 +623,7 @@ record_text head fields base indent source =
       format! \-> "#{pad}#{field.name.text} = #{(expr_text value 0 (indent + 1) source)},"
     None ->
       format! \-> "#{pad}#{field.name.text},")).collect ()
-  if base is Some spread
+  | base is Some spread =
     printed.push (format! \-> "#{pad}...#{(expr_text spread 0 (indent + 1) source)}")
   format! \-> "#{(receiver head indent source)} {\n#{(.join "\n" printed)}\n#{(indent_text indent)}}"
 
@@ -623,19 +633,19 @@ rust_hatch_text code indent =
   mut out = String::from "rust"
   for line in code.lines ()
     out.push '\n'
-    if !line.trim ().is_empty ()
+    | !line.trim ().is_empty () =
       out.push_str (&pad)
       out.push_str line
   out
 
 export(crate) macro_verbatim_text : &str -> char -> &str -> bool -> usize -> String
 macro_verbatim_text name open body indented indent =
-  if indented
+  | indented =
     pad = indent_text $ indent + 1
     mut out = format! \-> "#{name}!"
     for line in body.lines ()
       out.push '\n'
-      if !line.trim ().is_empty ()
+      | !line.trim ().is_empty () =
         out.push_str (&pad)
         out.push_str line
     return out
@@ -646,10 +656,11 @@ macro_verbatim_text name open body indented indent =
       ']'
     _ ->
       '}'
-  gap = if open == '{'
-    " "
-  else
-    ""
+  gap =
+    | open == '{' =
+      " "
+    | _ =
+      ""
   format! \-> "#{name}!#{gap}#{open}#{body}#{close}"
 
 export(crate) section_text : &Section -> usize -> &str -> String

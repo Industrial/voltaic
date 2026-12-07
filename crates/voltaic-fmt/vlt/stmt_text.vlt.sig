@@ -11,7 +11,9 @@ case_arms_text : &[CaseArm] -> usize -> &str -> String ! mut widest @ arms share
 case_arm_parts : &CaseArm -> usize -> &str -> (String, Option<String>) ! none + mut widest @ arm shared, indent shared, source shared
 code_text : &Expr -> usize -> &str -> String ! mut widest @ expr shared, indent owned, source owned
 condition_text : &Condition -> usize -> &str -> String @ condition shared, indent shared, source shared
-else_text : &Option<Block> -> usize -> &str -> String ! mut widest @ r#otherwise shared, indent shared, source shared
+ladder_text : &Expr -> usize -> &str -> String @ expr shared, indent shared, source shared
+ladder_rows : &Expr -> usize -> &str -> &mut Vec<String> -> () @ expr shared, indent shared, source shared, rows shared
+chained_row : &Block -> Option<&Expr> ! none @ block shared
 indent_text : usize -> String @ indent owned
 label_text : &Option<String> -> String @ label shared
 trivia_text : &Trivia -> usize -> String @ trivium shared, indent shared

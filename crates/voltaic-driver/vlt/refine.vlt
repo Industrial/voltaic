@@ -37,9 +37,10 @@ export data Queries {
 
 export cache_dir : Option<PathBuf>
 cache_dir =
-  if std::env::var_os CACHE_VARIABLE is Some dir
+  | std::env::var_os CACHE_VARIABLE is Some dir =
     return Some $ PathBuf::from dir
-  if std::env::var_os "XDG_CACHE_HOME" is Some dir
+
+  | std::env::var_os "XDG_CACHE_HOME" is Some dir =
     return Some $ (PathBuf::from dir).join "voltaic/refine"
   (std::env::var_os "HOME").map (\home -> (PathBuf::from home).join ".cache/voltaic/refine")
 
@@ -54,19 +55,19 @@ refine_in program solver cache =
   for item in program.items.iter ()
     case item of
       Item::Fn f ->
-        if declared f (&mut open) is Some refined
+        | declared f (&mut open) is Some refined =
           table.insert (f.name.text.clone ()) refined
         ()
       Item::Instance block ->
         for member in block.members.iter ()
-          if member is ClassMember::Method f
+          | member is ClassMember::Method f =
             for clause in f.clauses.iter ()
               for refinement in clause.refinements.iter ()
                 open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
         ()
       _ ->
         ()
-  if table.is_empty ()
+  | table.is_empty () =
     return (open, queries)
   mut fresh = 0
   for item in program.items.iter ()
@@ -82,10 +83,10 @@ refine_in program solver cache =
     called : Vec<Span> = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
     for one in uses.iter ()
       Some refined = table.get (&one.name) else continue
-      if one.args.is_none () && called.contains (&one.span)
+      | one.args.is_none () && called.contains (&one.span) =
         continue
       fresh += 1
-      if checked one refined owner solver fresh (cache.as_deref ()) (&mut queries) is Some problem
+      | checked one refined owner solver fresh (cache.as_deref ()) (&mut queries) is Some problem =
         open.push problem
   (open, queries)
 
@@ -93,16 +94,17 @@ remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option<&Path> -> &
 remembered_verdict solver held goal cache queries =
   script = encode held goal
   key = (blake3::hash $ script.as_bytes ()).to_string ()
-  if cache is Some dir && (std::fs::read_to_string $ dir.join (&key)).ok () is Some text
-    if text == PROVED
+  | cache is Some dir && (std::fs::read_to_string $ dir.join (&key)).ok () is Some text =
+    | text == PROVED =
       queries.remembered += 1
       return Verdict::Proved
-    if text == REFUTED
+
+    | text == REFUTED =
       queries.remembered += 1
       return Verdict::Refuted
   queries.asked += 1
   verdict = solver.ask (&script)
-  if cache is Some dir
+  | cache is Some dir =
     word = case &verdict of
       Verdict::Proved ->
         Some PROVED
@@ -110,7 +112,7 @@ remembered_verdict solver held goal cache queries =
         Some REFUTED
       _ ->
         None
-    if word is Some text && (std::fs::create_dir_all dir).is_ok ()
+    | word is Some text && (std::fs::create_dir_all dir).is_ok () =
       _ = std::fs::write (dir.join (&key)) text
   verdict
 
@@ -122,7 +124,7 @@ export(crate) record : &mut Expr -> &RefCell<Vec<Use>> -> ()
 record e found =
   case e of
     Expr::Call { callee, args, span, .. } ->
-      if callee.as_ref () is Expr::Ident name
+      | callee.as_ref () is Expr::Ident name =
         found.borrow_mut ().push (Use {
           name = name.text.clone (),
           span = name.span,
@@ -154,12 +156,12 @@ declared f open =
         Err refusal ->
           open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
         Ok predicate ->
-          if placed clause (&predicate) is Some goal
+          | placed clause (&predicate) is Some goal =
             written.push (predicate.to_string ())
             goals.push goal
-          else
+          | _ =
             open.push (outside (&f.name.text) (&predicate.to_string ()) RULE_PARAMETER refinement.span)
-  if goals.is_empty ()
+  | goals.is_empty () =
     return None
   Some (Refined {
     name = f.name.text.clone (),
@@ -190,7 +192,7 @@ reroot mention to =
   is_length = mention.starts_with LEN
   bare = (mention.strip_prefix LEN).unwrap_or mention
   rest = (bare.strip_prefix (root_of mention)).unwrap_or ""
-  if is_length
+  | is_length =
     return format! \-> "#{LEN}#{to}#{rest}"
   format! \-> "#{to}#{rest}"
 
@@ -201,7 +203,7 @@ placed clause predicate =
     root = root_of $ &mention
     mut found = None
     for pair in clause.patterns.iter ().enumerate ()
-      if pair.1 is Pattern::Binding name && name.text == root
+      | pair.1 is Pattern::Binding name && name.text == root =
         found := Some pair.0
     index = found?
     map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&placeholder index))
@@ -251,22 +253,23 @@ length_of e = case e of
 
 argument : &str -> &Expr -> usize -> usize -> Term
 argument mention arg index fresh =
-  if path_of arg is Some path
+  | path_of arg is Some path =
     return Term::variable $ &reroot mention (&path)
   is_length = mention.starts_with LEN
-  if is_length && length_of arg is Some n
+  | is_length && length_of arg is Some n =
     return Term::literal n
-  if !is_length && mention == placeholder index && term_of arg is Ok term
+
+  | !is_length && mention == placeholder index && term_of arg is Ok term =
     return term
   Term::variable $ &reroot mention (&format! \-> "__vlt_c#{fresh}_#{index}")
 
 checked : &Use -> &Refined -> Option<&FnDecl> -> &Solver -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved>
 checked one refined owner solver fresh cache queries =
   Some args = &one.args else return Some $ unchecked one refined
-  if args.len () < refined.arity
+  | args.len () < refined.arity =
     return Some $ unchecked one refined
   mut held = Vec::new ()
-  if owner is Some f
+  | owner is Some f =
     held := hypotheses f one.at
   for pair in refined.goals.iter ().enumerate ()
     goal = pair.1

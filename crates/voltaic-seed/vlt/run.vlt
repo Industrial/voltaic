@@ -23,11 +23,12 @@ run =
         failed := true
         diagnostics.extend found
     tidy $ &into
-  if failed
+  | failed =
     rendered = render (&diagnostics) true
     eprintln! \-> "#{rendered}"
     return 1
-  if written == 0
+
+  | written == 0 =
     shown = src.display ()
     eprintln! \-> "error: no .vlt found under #{shown}, so nothing was written. If this is a WASI run, the path must be relative to the directory preopened with --dir."
     return 1
@@ -38,7 +39,7 @@ arguments =
   mut args = (std::env::args_os ()).skip 1
   src = args.next ()?
   out = args.next ()?
-  if args.next ().is_some ()
+  | args.next ().is_some () =
     return None
   Some (PathBuf::from src, PathBuf::from out)
 
@@ -62,7 +63,7 @@ walk src out =
   mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
   mut at = 0
   loop
-    if !(at < pairs.len ())
+    | !(at < pairs.len ()) =
       break
     pair = pairs[at].clone ()
     from = pair.0

@@ -19,17 +19,18 @@ expr_from_tokens tokens span =
   })
   mut p = Parser::new $ &toks
   expr = (parse_expr (&mut p) 0)?
-  if !p.at_eof ()
+  | !p.at_eof () =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}` was expected here" (p.peek_span ())
   Ok expr
 
 export(crate) flush_word : &mut String -> &mut String -> &str -> &str -> ()
 flush_word out word var subject =
-  if word.is_empty ()
+  | word.is_empty () =
     return ()
-  if word == var
+
+  | word == var =
     out.push_str subject
-  else
+  | _ =
     out.push_str word
   word.clear ()
   ()
@@ -49,7 +50,7 @@ is_word ch = ch.is_alphanumeric () || ch == '_'
 
 export(crate) member_name : &mut Parser -> &str -> Result<Ident, ParseError>
 member_name p message =
-  if &p.peek ().kind is TokenKind::Kw kw
+  | &p.peek ().kind is TokenKind::Kw kw =
     found = Ident {
       text = kw.text ().to_string (),
       span = p.peek_span (),
@@ -68,9 +69,10 @@ reserved_word p =
       true
     _ ->
       false
-  if labelled
+  | labelled =
     p.advance ()
-  if p.check (&TokenKind::Newline)
+
+  | p.check (&TokenKind::Newline) =
     _dropped = block_expr p None keyword.0
     ()
   ParseError::with_help Code::ReservedWord "`do` is reserved for do-notation and cannot stand here" "`do` begins do-notation — `do` with an indented block of rows under it (doc 103), or `do .method` (plan 86) — and nothing else, so it cannot be a name. A labelled block needs no `do`: `found = 'search` with the block under it" keyword
@@ -78,7 +80,7 @@ reserved_word p =
 export(crate) rust_hatch : &mut Parser -> Result<(String, Span), ParseError>
 rust_hatch p =
   span = p.peek_span ()
-  if &p.peek ().kind is TokenKind::RustBlock code
+  | &p.peek ().kind is TokenKind::RustBlock code =
     block_code = code.clone ()
     p.advance ()
     return Ok (block_code, span)
@@ -116,12 +118,13 @@ scan_run stmts in_tail problems =
   for pair in stmts.iter ().enumerate ()
     i = pair.0
     stmt = pair.1
-    if &stmt.expr is Expr::Draw { .. }
+    | &stmt.expr is Expr::Draw { .. } =
       from = i + 1
       n = stmts.len ()
       scan_run (&stmts[from..n]) true problems
       return ()
-    if in_tail && &stmt.expr is Expr::Return { .. }
+
+    | in_tail && &stmt.expr is Expr::Return { .. } =
       problems.push (ParseError::r#with Code::ReturnInCallbackTail "`return` here returns from the closure `with` generates, not from the enclosing function — doc 03 §7.6. Use `?` to propagate, or restructure so the value is the callback's" stmt.span)
     for nested in stmt.expr.statement_blocks ()
       scan_run (&nested.stmts) in_tail problems
@@ -130,9 +133,9 @@ scan_run stmts in_tail problems =
 export(crate) substitute_var : &mut Signature -> &str -> &str -> ()
 substitute_var sig var subject =
   for param in &mut sig.params
-    if &mut param.ty is Some ty
+    | &mut param.ty is Some ty =
       ty.text := rewritten (&ty.text) var subject
-  if &mut sig.ret is Some ret
+  | &mut sig.ret is Some ret =
     ret.text := rewritten (&ret.text) var subject
   ()
 
@@ -320,7 +323,7 @@ test "respells every operator the lexer produces"
         true
       _ ->
         false
-    if skip
+    | skip =
       continue
     slice = &SOURCE[tok.span.0..tok.span.1]
     spelled = token_text $ &tok.kind

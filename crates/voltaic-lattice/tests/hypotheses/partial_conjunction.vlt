@@ -1,6 +1,6 @@
 scan : i64 -> i64 -> i64 -> i64
 scan i n k =
-  if i < n && f k
+  | i < n && f k =
     probe i
-  else
+  | _ =
     other i

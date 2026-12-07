@@ -68,10 +68,11 @@ main =
   -- The panic family, as the macros they always were. Three were emitter
   -- special cases on a bare name until plan 64; `todo!` is now the spelling
   -- and `todo` is `VLT0118`.
-  guarded = if a > b
-    unreachable!
-  else
-    a + b
+  guarded =
+    | a > b =
+      unreachable!
+    | _ =
+      a + b
   println! \-> "#{guarded}"
 
   -- A multi-line argument, closed by layout. Plan 64 §11.1 owed a probe here

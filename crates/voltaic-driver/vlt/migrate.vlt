@@ -6,7 +6,7 @@ export transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =
   mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) path
-  if !analysis.open.is_empty ()
+  | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals path text (analysis.open.as_slice ())
   shown = path.display ().to_string ()
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
@@ -76,11 +76,11 @@ first_difference before after =
   theirs : Vec<&str> = after.lines ().collect ()
   mut i = 0
   loop
-    if !(i < mine.len () || i < theirs.len ())
+    | !(i < mine.len () || i < theirs.len ()) =
       break
     left = (mine.get i).copied ().unwrap_or ""
     right = (theirs.get i).copied ().unwrap_or ""
-    if left != right
+    | left != right =
       return Some (i + 1, left.to_string (), right.to_string ())
     i += 1
   None
@@ -119,7 +119,7 @@ apply path migrated =
   shown = path.display ().to_string ()
   original = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
   verdict = gate path (&original) migrated
-  if !verdict.passed ()
+  | !verdict.passed () =
     return Ok verdict
   ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
   Ok verdict

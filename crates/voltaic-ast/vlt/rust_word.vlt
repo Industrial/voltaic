@@ -4,9 +4,10 @@ export const UNESCAPABLE : &[&str] = &["crate", "self", "Self", "super"]
 
 export rust_word : &str -> String
 rust_word text =
-  if UNESCAPABLE.contains (&text)
+  | UNESCAPABLE.contains (&text) =
     return text.to_string ()
-  if !RUST_KEYWORDS.contains (&text)
+
+  | !RUST_KEYWORDS.contains (&text) =
     return text.to_string ()
   prefix = "r#"
   format! \-> "#{prefix}#{text}"

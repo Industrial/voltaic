@@ -42,9 +42,9 @@ item_text item indent source =
       const_text decl source
     Item::InlineRust decl ->
       body : String = (decl.code.lines ().map (\line ->
-        if line.trim ().is_empty ()
+        | line.trim ().is_empty () =
           String::from "\n"
-        else
+        | _ =
           format! \-> "#{(indent_text (indent + 1))}#{line}\n")).collect ()
       format! \-> "rust \"\"\"\n#{body}#{(indent_text indent)}\"\"\""
     Item::Extern decl ->
@@ -52,10 +52,11 @@ item_text item indent source =
       format! \-> "extern #{decl.abi}\n#{(.trim_end body)}"
     Item::PatternSynonym decl ->
       params : Vec<String> = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
-      spelled = if params.is_empty ()
-        decl.name.text.clone ()
-      else
-        format! \-> "#{decl.name.text} #{(.join " " params)}"
+      spelled =
+        | params.is_empty () =
+          decl.name.text.clone ()
+        | _ =
+          format! \-> "#{decl.name.text} #{(.join " " params)}"
       format! \-> "pattern #{spelled} = #{(pattern_text (&decl.body))}"
     Item::OperatorDecl decl ->
       format! \-> "#{(.keyword decl.fixity)} #{decl.precedence} #{decl.spelling.text} = #{decl.target}"
@@ -64,19 +65,21 @@ item_text item indent source =
 
 export(crate) class_text : &ClassDecl -> usize -> &str -> String
 class_text decl indent source =
-  supers = if decl.supers.is_empty ()
-    String::new ()
-  else
-    names : Vec<&str> = (decl.supers.iter ().map (\s -> s.text.as_str ())).collect ()
-    format! \-> "#{(.join ", " names)} => "
+  supers =
+    | decl.supers.is_empty () =
+      String::new ()
+    | _ =
+      names : Vec<&str> = (decl.supers.iter ().map (\s -> s.text.as_str ())).collect ()
+      format! \-> "#{(.join ", " names)} => "
   params : String = (decl.params.iter ().map (\p -> format! \-> " #{p.text}")).collect ()
   vis = visibility_text $ &decl.visibility
-  marker = if decl.is_unsafe
-    "unsafe "
-  else
-    ""
+  marker =
+    | decl.is_unsafe =
+      "unsafe "
+    | _ =
+      ""
   header = format! \-> "#{vis}#{marker}class #{supers}#{decl.name.text}#{params}"
-  if decl.members.is_empty ()
+  | decl.members.is_empty () =
     return header
   printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
   format! \-> "#{header}\n#{(.join "\n" printed)}"
@@ -86,9 +89,9 @@ clause_text clause name indent source =
   mut head = name.to_string ()
   for pair in clause.patterns.iter ().enumerate ()
     head.push ' '
-    if clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined
+    | clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined =
       head.push_str (&format! \-> "(#{refined.name.text} where #{(expr_text (&refined.predicate) 0 indent source)})")
-    else
+    | _ =
       head.push_str (&pattern_argument pair.1)
   comment = (comment_text $ &clause.trailing).map_or (String::new ()) (\c -> format! \-> "  #{c}")
   body = case &clause.body of
@@ -98,10 +101,11 @@ clause_text clause name indent source =
       format! \-> " = #{(inline_body block indent source)}#{comment}"
     ClauseBody::Plain block ->
       format! \-> " =#{comment}\n#{(block_text block (indent + 1) source)}"
-  wheres = if clause.wheres.is_empty ()
-    String::new ()
-  else
-    format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
+  wheres =
+    | clause.wheres.is_empty () =
+      String::new ()
+    | _ =
+      format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
   format! \-> "#{head}#{body}#{wheres}"
 
 export(crate) on_the_eq_line : &Block -> &Clause -> bool
@@ -170,10 +174,11 @@ inline_body block indent source =
 
 export(crate) const_text : &ConstDecl -> &str -> String
 const_text decl source =
-  keyword = if decl.is_static
-    "static"
-  else
-    "const"
+  keyword =
+    | decl.is_static =
+      "static"
+    | _ =
+      "const"
   value = expr_text (&decl.value) 0 0 source
   vis = visibility_text $ &decl.visibility
   owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
@@ -198,13 +203,13 @@ constructor_head constructor indent source = case &constructor.fields of
       out.push ' '
       vis = (constructor.field_visibility.get pair.0).map_or (String::new ()) visibility_text
       ty = written pair.1 source
-      if vis.is_empty ()
+      | vis.is_empty () =
         out.push_str (&ty)
-      else
+      | _ =
         out.push_str (&format! \-> "(#{vis}#{ty})")
     out
   ConstructorFields::Record fields ->
-    if fields.is_empty ()
+    | fields.is_empty () =
       return format! \-> "#{constructor.name.text} {}"
     pad = indent_text $ indent + 1
     mut lines : Vec<String> = Vec::new ()
@@ -219,7 +224,7 @@ export(crate) written : &TypeExpr -> &str -> String
 written ty source =
   n = source.len ()
   words : Vec<&str> = source[n.min ty.span.0..n.min ty.span.1].split_whitespace ().collect ()
-  if words.is_empty ()
+  | words.is_empty () =
     return ty.text.clone ()
   words.join " "
 
@@ -230,18 +235,19 @@ headless_text constructor indent source =
 
 export(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
-  keyword = if decl.is_union
-    "union"
-  else
-    if decl.is_newtype
+  keyword =
+    | decl.is_union =
+      "union"
+    | decl.is_newtype =
       "newtype"
-    else
+    | _ =
       "data"
   pad = indent_text $ indent + 1
-  marker = if decl.no_copy
-    "!Copy "
-  else
-    ""
+  marker =
+    | decl.no_copy =
+      "!Copy "
+    | _ =
+      ""
   header = format! \-> "#{(visibility_text (&decl.visibility))}#{keyword} #{marker}#{decl.name.text}"
   mut out = case decl.constructors.as_slice () of
     [only] | headless only decl ->
@@ -252,17 +258,18 @@ data_text decl indent source =
       printed : Vec<String> = (many.iter ().enumerate ().map (\pair ->
         i = pair.0
         constructor = pair.1
-        lead = if i == 0
-          '='
-        else
-          '|'
+        lead =
+          | i == 0 =
+            '='
+          | _ =
+            '|'
         mut head = String::new ()
         for trivium in &constructor.leading
           head.push_str (&trivia_text trivium (indent + 1))
           head.push '\n'
         format! \-> "#{head}#{pad}#{lead} #{(constructor_text constructor (indent + 1) source)}")).collect ()
       format! \-> "#{header}\n#{(.join "\n" printed)}"
-  if !decl.derives.is_empty ()
+  | !decl.derives.is_empty () =
     names : Vec<&str> = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
     out.push_str (&format! \-> "\n#{pad}deriving (#{(.join ", " names)})")
   out
@@ -276,15 +283,16 @@ export(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =
   pad = indent_text $ indent + 1
   header = format! \-> "#{(visibility_text (&decl.visibility))}errors #{decl.name.text}"
-  if decl.variants.is_empty ()
+  | decl.variants.is_empty () =
     return header
   heads : Vec<String> = (decl.variants.iter ().map (\variant ->
-    mut head = if variant.from
-      path = variant.fields.first ().map_or (String::new ()) (\ty -> ty.text.clone ())
-      format! \-> "from #{path} as #{variant.name.text}"
-    else
-      variant.name.text.clone ()
-    if !variant.from
+    mut head =
+      | variant.from =
+        path = variant.fields.first ().map_or (String::new ()) (\ty -> ty.text.clone ())
+        format! \-> "from #{path} as #{variant.name.text}"
+      | _ =
+        variant.name.text.clone ()
+    | !variant.from =
       for ty in &variant.fields
         head.push ' '
         head.push_str (&ty.text)
@@ -302,7 +310,7 @@ fn_text decl indent source =
   pad = indent_text indent
   mut lines : Vec<String> = Vec::new ()
   mut vis = visibility_text $ &decl.visibility
-  if signature_line decl source is Some signature
+  | signature_line decl source is Some signature =
     lines.push signature
     vis := String::new ()
   named = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
@@ -315,31 +323,34 @@ fn_text decl indent source =
 
 export(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =
-  constraints = if decl.constraints.is_empty ()
-    String::new ()
-  else
-    printed : Vec<String> = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
-    format! \-> "#{(.join ", " printed)} => "
+  constraints =
+    | decl.constraints.is_empty () =
+      String::new ()
+    | _ =
+      printed : Vec<String> = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
+      format! \-> "#{(.join ", " printed)} => "
   r#class = case &decl.r#class of
     Some r#class ->
       format! \-> "#{(target_text r#class)} "
     None ->
       String::new ()
-  target = if decl.target.args.is_empty ()
-    target_text $ &decl.target
-  else
-    format! \-> "(#{(target_text (&decl.target))})"
+  target =
+    | decl.target.args.is_empty () =
+      target_text $ &decl.target
+    | _ =
+      format! \-> "(#{(target_text (&decl.target))})"
   binder = case &decl.r#given of
     Some text ->
       format! \-> "given #{text} "
     None ->
       String::new ()
-  marker = if decl.is_unsafe
-    "unsafe "
-  else
-    ""
+  marker =
+    | decl.is_unsafe =
+      "unsafe "
+    | _ =
+      ""
   header = format! \-> "#{marker}instance #{binder}#{constraints}#{r#class}#{target}"
-  if decl.members.is_empty ()
+  | decl.members.is_empty () =
     return header
   printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
   format! \-> "#{header}\n#{(.join "\n" printed)}"
@@ -413,7 +424,7 @@ signature_line decl source =
   end = (source[start..n].find '\n').map_or n (\at -> start + at)
   line = source[start..end].trim_end ().to_string ()
   Some clause = decl.clauses.first () else return Some line
-  if clause.span.0 <= end
+  | clause.span.0 <= end =
     return None
   Some $ signature_spacing $ &line
 
@@ -437,15 +448,16 @@ signature_spacing line =
         true
       _ ->
         false
-    if token.kind == TokenKind::Colon
+    | token.kind == TokenKind::Colon =
       named := true
-    if !out.is_empty () && (token.ws_before || pivot || spaced)
+
+    | !out.is_empty () && (token.ws_before || pivot || spaced) =
       out.push ' '
     out.push_str (&line[token.span.0..token.span.1])
     spaced := pivot
     end := token.span.1
   rest = line[end..line.len ()].trim ()
-  if !rest.is_empty ()
+  | !rest.is_empty () =
     out.push_str "  "
     out.push_str rest
   out

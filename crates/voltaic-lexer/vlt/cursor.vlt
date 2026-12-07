@@ -38,7 +38,7 @@ instance (Cursor 'a)
 
   export(crate) eat : &str -> &mut self -> bool
   eat s self =
-    if !self.starts_with s
+    | !self.starts_with s =
       return false
     for _step in 0..s.chars ().count ()
       self.bump ()
@@ -48,7 +48,7 @@ instance (Cursor 'a)
   eat_while pred self =
     start = self.pos
     loop
-      if !self.peek ().is_some_and (&pred)
+      | !self.peek ().is_some_and (&pred) =
         break
       self.bump ()
     (start, self.pos)
@@ -57,7 +57,7 @@ instance (Cursor 'a)
   eat_spaces self =
     mut n = 0
     loop
-      if !(self.peek () == Some ' ')
+      | !(self.peek () == Some ' ') =
         break
       self.bump ()
       n += 1

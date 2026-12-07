@@ -14,7 +14,7 @@ format program source =
   mut first = true
   for item in &merged_imports (&program.items)
     mut text = item.render 0 source
-    if first
+    | first =
       first := false
       text := String::from $ text.trim_start_matches '\n'
     out.push_str (&text)
@@ -28,7 +28,7 @@ export(crate) trimmed_tail : String -> String
 trimmed_tail text =
   mut text = text
   loop
-    if !text.ends_with "\n\n"
+    | !text.ends_with "\n\n" =
       break
     text.pop ()
   text
@@ -38,9 +38,9 @@ merged_imports items =
   mut out : Vec<Item> = Vec::new ()
   mut run : Vec<ImportDecl> = Vec::new ()
   for item in items
-    if item is Item::Import decl
+    | item is Item::Import decl =
       run.push (decl.clone ())
-    else
+    | _ =
       out.extend (import_run $ std::mem::take $ &mut run)
       out.push (item.clone ())
   out.extend (import_run run)
@@ -56,10 +56,11 @@ import_run run =
   mut kept : Vec<ImportDecl> = Vec::new ()
   for pair in run.iter ().enumerate ()
     mut decl = pair.1.clone ()
-    skip = if pair.0 == 0
-      cut
-    else
-      0
+    skip =
+      | pair.0 == 0 =
+        cut
+      | _ =
+        0
     decl.leading := ((decl.leading.iter ().skip skip).filter (\t -> t.kind != TriviaKind::BlankLines)).cloned ().collect ()
     case mergeable $ &decl of
       Some split ->
@@ -78,7 +79,7 @@ import_run run =
     pair.0.path := braced (&pair.0.path) pair.1
   kept.extend groups
   kept.sort_by_key (\d -> (d.path.clone (), visibility_text $ &d.visibility))
-  if kept.first_mut () is Some top
+  | kept.first_mut () is Some top =
     mut leading = head
     leading.append (&mut top.leading)
     top.leading := leading
@@ -94,19 +95,19 @@ stays_on_top trivium = case trivium.kind of
 export(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
 mergeable decl =
   attributed = decl.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
-  if decl.alias.is_some () || attributed || decl.path.contains " as "
+  | decl.alias.is_some () || attributed || decl.path.contains " as " =
     return None
   path = decl.path.as_str ()
-  if path.ends_with '}'
+  | path.ends_with '}' =
     open = (path.find '{')?
     prefix = (path[0..open].strip_suffix "::")?
     inner = &path[open + 1..path.len () - 1]
-    if prefix.is_empty () || inner.contains '{'
+    | prefix.is_empty () || inner.contains '{' =
       return None
     names : Vec<String> = (((inner.split ',').map (\name -> name.trim ().to_string ())).filter (\name -> !name.is_empty ())).collect ()
     return Some (prefix.to_string (), names)
   split = (path.rsplit_once "::")?
-  if split.0.is_empty () || split.1 == "*"
+  | split.0.is_empty () || split.1 == "*" =
     return None
   Some (split.0.to_string (), vec! \-> split.1.to_string ())
 

@@ -20,7 +20,7 @@ serve connection =
     case message of
       Message::Request request ->
         stopping = ((connection.handle_shutdown (&request)).map_err (\e -> e.to_string ()))?
-        if stopping
+        | stopping =
           return Ok ()
         response = answer (&request) (&documents)
         ((connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ()))?
@@ -37,20 +37,20 @@ serve connection =
 export(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
 absorb notification documents =
   method = notification.method.as_str ()
-  if method == DidOpenTextDocument::METHOD
+  | method == DidOpenTextDocument::METHOD =
     params : lsp_types::DidOpenTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
     uri = params.text_document.uri.clone ()
     documents.set (uri.clone ()) params.text_document.text
     return Some uri
 
-  if method == DidChangeTextDocument::METHOD
+  | method == DidChangeTextDocument::METHOD =
     params : lsp_types::DidChangeTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
     last_change = params.content_changes.into_iter ().last ()?
     uri = params.text_document.uri.clone ()
     documents.set (uri.clone ()) last_change.text
     return Some uri
 
-  if method == DidCloseTextDocument::METHOD
+  | method == DidCloseTextDocument::METHOD =
     params : lsp_types::DidCloseTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
     documents.close (&params.text_document.uri)
     return None
@@ -62,44 +62,44 @@ answer request documents =
   id = request.id.clone ()
   method = request.method.as_str ()
 
-  if method == DocumentSymbolRequest::METHOD
+  | method == DocumentSymbolRequest::METHOD =
     got : Result<DocumentSymbolParams, ExtractError<Request>> = cast request DocumentSymbolRequest::METHOD
     return reply id got (\params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
-  if method == Formatting::METHOD
+  | method == Formatting::METHOD =
     got : Result<DocumentFormattingParams, ExtractError<Request>> = cast request Formatting::METHOD
     return reply id got (\params -> formatting $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
-  if method == SemanticTokensFullRequest::METHOD
+  | method == SemanticTokensFullRequest::METHOD =
     got : Result<SemanticTokensParams, ExtractError<Request>> = cast request SemanticTokensFullRequest::METHOD
     return reply id got (\params -> semantic_tokens $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
-  if method == HoverRequest::METHOD
+  | method == HoverRequest::METHOD =
     got : Result<HoverParams, ExtractError<Request>> = cast request HoverRequest::METHOD
     return reply id got (\params ->
       text = (documents.text (&params.text_document_position_params.text_document.uri)).unwrap_or_default ()
       hover text params.text_document_position_params.position)
 
-  if method == GotoDefinition::METHOD
+  | method == GotoDefinition::METHOD =
     got : Result<GotoDefinitionParams, ExtractError<Request>> = cast request GotoDefinition::METHOD
     return reply id got (\params ->
       uri = params.text_document_position_params.text_document.uri.clone ()
       text = (documents.text (&uri)).unwrap_or_default ()
       definition text (&uri) params.text_document_position_params.position)
 
-  if method == FoldingRangeRequest::METHOD
+  | method == FoldingRangeRequest::METHOD =
     got : Result<FoldingRangeParams, ExtractError<Request>> = cast request FoldingRangeRequest::METHOD
     return reply id got (\params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       folding text)
 
-  if method == InlayHintRequest::METHOD
+  | method == InlayHintRequest::METHOD =
     got : Result<InlayHintParams, ExtractError<Request>> = cast request InlayHintRequest::METHOD
     return reply id got (\params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       crate::inferred::hints text params.range)
 
-  if method == CodeActionRequest::METHOD
+  | method == CodeActionRequest::METHOD =
     got : Result<CodeActionParams, ExtractError<Request>> = cast request CodeActionRequest::METHOD
     return reply id got (\params ->
       uri = params.text_document.uri.clone ()
@@ -121,12 +121,12 @@ declared item = case item of
   Item::Fn decl ->
     Some ("fn", decl.name.text.clone ())
   Item::Data decl ->
-    keyword = if decl.is_newtype
-      "newtype"
-    else
-      if decl.is_union
+    keyword =
+      | decl.is_newtype =
+        "newtype"
+      | decl.is_union =
         "union"
-      else
+      | _ =
         "data"
     Some (keyword, decl.name.text.clone ())
   Item::Type decl ->
@@ -154,7 +154,7 @@ definition source uri at =
   offset = offset_of source at
   wanted = (word_at source offset)?
   for item in &program.items
-    if declared item is Some pair && pair.1 == wanted
+    | declared item is Some pair && pair.1 == wanted =
       at_item = item.span ()
       return Some $ GotoDefinitionResponse::Scalar (Location {
         uri = uri.clone (),
@@ -169,24 +169,25 @@ word_at source offset =
   mut index = chars.len ()
   for pair in chars.iter ().enumerate ()
     entry = pair.1
-    if entry.0 >= offset
+    | entry.0 >= offset =
       index := pair.0
       break
-  if index >= chars.len () || !is_word chars[index].1
+  | index >= chars.len () || !is_word chars[index].1 =
     index := (index.checked_sub 1)?
-  if index >= chars.len () || !is_word chars[index].1
+
+  | index >= chars.len () || !is_word chars[index].1 =
     return None
   mut lo = index
   loop
-    if !(lo > 0 && is_word chars[lo - 1].1)
+    | !(lo > 0 && is_word chars[lo - 1].1) =
       break
     lo -= 1
   mut hi = index
   loop
-    if !(hi + 1 < chars.len () && is_word chars[hi + 1].1)
+    | !(hi + 1 < chars.len () && is_word chars[hi + 1].1) =
       break
     hi += 1
-  if chars[lo].1.is_ascii_digit ()
+  | chars[lo].1.is_ascii_digit () =
     return None
   start = chars[lo].0
   end = chars[hi].0 + chars[hi].1.len_utf8 ()
@@ -231,12 +232,13 @@ convert diagnostic source =
   mut message = diagnostic.message.clone ()
   for note in diagnostic.notes.iter ()
     message.push_str (&format! \-> "\n#{note}")
-  if &diagnostic.help is Some help
+  | &diagnostic.help is Some help =
     message.push_str (&format! \-> "\nhelp: #{help}")
-  severity = if diagnostic.severity.is_fatal ()
-    DiagnosticSeverity::ERROR
-  else
-    DiagnosticSeverity::WARNING
+  severity =
+    | diagnostic.severity.is_fatal () =
+      DiagnosticSeverity::ERROR
+    | _ =
+      DiagnosticSeverity::WARNING
   Diagnostic {
     range = range_of source diagnostic.span,
     severity = Some severity,
@@ -288,7 +290,7 @@ folding source =
       TokenKind::Indent ->
         open.push last
       TokenKind::Dedent ->
-        if open.pop () is Some start && last > start
+        | open.pop () is Some start && last > start =
           found.push (FoldingRange {
             start_line = start,
             start_character = None,
@@ -307,7 +309,7 @@ export(crate) formatting : &str -> Option<Vec<TextEdit>>
 formatting source =
   program = (voltaic_parser::parse_source source).ok ()?
   formatted = voltaic_fmt::format (&program) source
-  if formatted == source
+  | formatted == source =
     return Some $ Vec::new ()
   edit = TextEdit {
     range = Range {
@@ -330,10 +332,11 @@ hover source at =
   name = found.1
   span = found.2
   first = (((source.get (span.0..source.len ())).unwrap_or "").lines ().next ().unwrap_or "").trim ()
-  body = if first.is_empty ()
-    format! \-> "```voltaic\n#{heading} #{name}\n```"
-  else
-    format! \-> "```voltaic\n#{heading} #{name}\n```\n\n```voltaic\n#{first}\n```"
+  body =
+    | first.is_empty () =
+      format! \-> "```voltaic\n#{heading} #{name}\n```"
+    | _ =
+      format! \-> "```voltaic\n#{heading} #{name}\n```\n\n```voltaic\n#{first}\n```"
   Some (Hover {
     contents = HoverContents::Markup (MarkupContent {
       kind = MarkupKind::Markdown,
@@ -347,11 +350,13 @@ innermost items offset =
   mut best : Option<(&'static str, String, (usize, usize))> = None
   for item in items
     span = item.span ()
-    if offset < span.0 || offset > span.1
+    | offset < span.0 || offset > span.1 =
       continue
-    if item is Item::Module decl && decl.items.as_ref () is Some inner && innermost inner offset is Some deeper
+
+    | item is Item::Module decl && decl.items.as_ref () is Some inner && innermost inner offset is Some deeper =
       return Some deeper
-    if declared item is Some pair
+
+    | declared item is Some pair =
       best := Some (pair.0, pair.1, span)
   best
 
@@ -362,13 +367,14 @@ offset_of source at =
   for pair in (source.split_inclusive '\n').enumerate ()
     line : u32 = (u32::try_from pair.0).ok ().unwrap_or u32::MAX
     text = pair.1
-    if line == wanted_line
+    | line == wanted_line =
       mut units = 0 : u32
       mut within = 0 : usize
       for ch in text.chars ()
-        if units >= at.character
+        | units >= at.character =
           break
-        if ch == '\n'
+
+        | ch == '\n' =
           break
         units += (u32::try_from $ char::len_utf16 ch).ok ().unwrap_or u32::MAX
         within += ch.len_utf8 ()
@@ -444,13 +450,14 @@ semantic_tokens source =
         continue
     start = to_position source token.span.0
     end = to_position source token.span.1
-    if end.line != start.line
+    | end.line != start.line =
       continue
     delta_line = start.line - last_line
-    delta_start = if delta_line == 0
-      start.character - last_start
-    else
-      start.character
+    delta_start =
+      | delta_line == 0 =
+        start.character - last_start
+      | _ =
+        start.character
     collected.push (SemanticToken {
       delta_line,
       delta_start,
@@ -501,10 +508,11 @@ symbol_of item source =
     Item::Fn decl ->
       (decl.name.text.clone (), SymbolKind::FUNCTION, None)
     Item::Data decl ->
-      kind = if decl.constructors.len () > 1
-        SymbolKind::ENUM
-      else
-        SymbolKind::STRUCT
+      kind =
+        | decl.constructors.len () > 1 =
+          SymbolKind::ENUM
+        | _ =
+          SymbolKind::STRUCT
       (decl.name.text.clone (), kind, None)
     Item::Type decl ->
       (decl.name.text.clone (), SymbolKind::TYPE_PARAMETER, None)

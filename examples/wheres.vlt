@@ -89,7 +89,7 @@ offsets n = total
 -- statements above it having run.
 clamped : u64 -> u64
 clamped n =
-  if n > ceiling
+  | n > ceiling =
     return ceiling
   n + margin
   where

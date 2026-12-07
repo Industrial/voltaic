@@ -40,7 +40,7 @@ published : &[Requirement] -> Vec<Known>
 published upstream =
   mut classes : Vec<Known> = Vec::new ()
   for r in upstream
-    if classes.iter_mut ().find (\held -> held.class_name == r.class_name) is Some held
+    | classes.iter_mut ().find (\held -> held.class_name == r.class_name) is Some held =
       held.names.push (r.name.clone ())
       continue
     classes.push (Known {
@@ -94,37 +94,38 @@ attach_items items known =
         items.push (Item::Class c)
       Item::Module m ->
         mut inner = m
-        if &mut inner.items is Some nested
+        | &mut inner.items is Some nested =
           _ = attach_items nested (classes.clone ())
         items.push (Item::Module inner)
       other ->
         items.push other
   for block in blocks.iter ()
-    if &mut items[block.at] is Item::Instance held
+    | &mut items[block.at] is Item::Instance held =
       unbind_target_vars held
   blocks
 
 unbind_target_vars : &mut InstanceDecl -> ()
 unbind_target_vars block =
   vars : Vec<String> = (block.target.vars ().iter ().map (\v -> TypeApp::rust_name v)).collect ()
-  if vars.is_empty ()
+  | vars.is_empty () =
     return ()
   for member in block.members.iter_mut ()
-    if member is ClassMember::Method f
+    | member is ClassMember::Method f =
       f.sig.generics.retain (\g -> !vars.contains g)
   ()
 
 member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed>
 member_of f classes items =
   mut decl = f
-  if receiver_of (&decl) is Some found
+  | receiver_of (&decl) is Some found =
     as_member (&mut decl) found.0
     bound = found.1.text.strip_prefix "impl "
     param = type_parameter $ &found.2
-    target = if bound.is_some ()
-      target_of (&param) found.1.span
-    else
-      target_of (&found.1.text) found.1.span
+    target =
+      | bound.is_some () =
+        target_of (&param) found.1.span
+      | _ =
+        target_of (&found.1.text) found.1.span
     return Some (Placed {
       name = decl.name.text.clone (),
       target,
@@ -132,7 +133,8 @@ member_of f classes items =
       span = decl.span,
       member = ClassMember::Method decl,
     })
-  if decl.owner.clone () is Some owner
+
+  | decl.owner.clone () is Some owner =
     decl.owner := None
     return Some (Placed {
       name = decl.name.text.clone (),
@@ -141,7 +143,8 @@ member_of f classes items =
       span = decl.span,
       member = ClassMember::Method decl,
     })
-  if constant_of (&decl) classes is Some placed
+
+  | constant_of (&decl) classes is Some placed =
     return Some placed
   items.push (Item::Fn decl)
   None
@@ -156,10 +159,10 @@ place items blocks classes placed =
   bare = placed.target.args.is_empty () && placed.r#given.is_none ()
   exact = blocks.iter ().position (\b -> b.class_name == class_name && b.target == key)
   akin = blocks.iter ().position (\b -> b.class_name == class_name && !b.blanket && b.owner == head && (bare || b.target == head))
-  if exact.or akin is Some found && &mut items[blocks[found].at] is Item::Instance existing
+  | exact.or akin is Some found && &mut items[blocks[found].at] is Item::Instance existing =
     existing.span := (existing.span.0, placed.span.1)
     existing.members.push placed.member
-    if !bare && existing.target.args.is_empty ()
+    | !bare && existing.target.args.is_empty () =
       existing.target := placed.target
       blocks[found].target := key
     return ()
@@ -180,13 +183,13 @@ export receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
 receiver_of f =
   first = f.clauses.first ()?
   for entry in first.patterns.iter ().enumerate ()
-    if entry.1 is Pattern::Receiver { binder, ty, .. }
+    | entry.1 is Pattern::Receiver { binder, ty, .. } =
       return Some (entry.0, ty.clone (), binder.text.clone ())
   None
 
 type_parameter : &str -> String
 type_parameter binder =
-  if binder == "self"
+  | binder == "self" =
     return "S".to_string ()
   mut chars = binder.chars ()
   Some first = chars.next () else return "S".to_string ()
@@ -194,11 +197,11 @@ type_parameter binder =
 
 constant_of : &FnDecl -> &[Known] -> Option<Placed>
 constant_of decl classes =
-  if !is_constant_name (&decl.name.text)
+  | !is_constant_name (&decl.name.text) =
     return None
   [clause] = decl.clauses.as_slice () else return None
   [Pattern::Binding owner] = clause.patterns.as_slice () else return None
-  if !owner.text.chars ().next ().is_some_and char::is_uppercase
+  | !owner.text.chars ().next ().is_some_and char::is_uppercase =
     return None
   ClauseBody::Plain block = &clause.body else return None
   [stmt] = block.stmts.as_slice () else return None
@@ -223,7 +226,7 @@ is_constant_name name = name.chars ().next ().is_some_and (\c -> c.is_ascii_uppe
 constant_type : &[Known] -> &str -> Option<TypeExpr>
 constant_type classes name =
   for held in classes.iter ().rev ()
-    if held.constants.iter ().find (\pair -> pair.0 == name) is Some pair
+    | held.constants.iter ().find (\pair -> pair.0 == name) is Some pair =
       return Some $ pair.1.clone ()
   None
 
@@ -231,7 +234,7 @@ requirements_of : &ClassDecl -> Known
 requirements_of c =
   mut names = Vec::new ()
   mut constants = Vec::new ()
-  if c.params.is_empty ()
+  | c.params.is_empty () =
     for member in c.members.iter ()
       case member of
         ClassMember::Method f ->
@@ -250,7 +253,7 @@ requirements_of c =
 attaching_class : &[Known] -> &str -> Option<String>
 attaching_class classes member =
   for held in classes.iter ().rev ()
-    if held.names.iter ().any (\n -> n == member)
+    | held.names.iter ().any (\n -> n == member) =
       return Some $ held.class_name.clone ()
   None
 
@@ -258,7 +261,7 @@ target_of : &str -> Span -> TypeApp
 target_of text span =
   mut args = Vec::new ()
   mut head = text
-  if text.split_once '<' is Some pair
+  | text.split_once '<' is Some pair =
     head := pair.0
     for arg in (pair.1.trim_end_matches '>').split ','
       args.push (Ident {
@@ -290,13 +293,13 @@ as_member decl at =
       _ ->
         None
     Some binder = named else continue
-    if binder.text != "self" && !binders.contains (&binder.text)
+    | binder.text != "self" && !binders.contains (&binder.text) =
       binders.push (binder.text.clone ())
     *slot := Pattern::Binding (Ident {
       text = "self".to_string (),
       span = binder.span,
     })
-  if decl.sig.params.get_mut at is Some param
+  | decl.sig.params.get_mut at is Some param =
     param.name.text := "self".to_string ()
   voltaic_parser::as_method $ &mut decl.sig
   rename_receivers decl (binders.as_slice ())
@@ -315,7 +318,7 @@ rename_receivers decl binders =
 
 export rename_site : &mut Expr -> &Rename -> ()
 rename_site e rename =
-  if e is Expr::Ident id && id.text == rename.binder && !rename.shadowed.iter ().any (\s -> s.0 <= id.span.0 && id.span.1 <= s.1)
+  | e is Expr::Ident id && id.text == rename.binder && !rename.shadowed.iter ().any (\s -> s.0 <= id.span.0 && id.span.1 <= s.1) =
     id.text := "self".to_string ()
   ()
 

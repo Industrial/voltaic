@@ -16,7 +16,7 @@
 -- plan's §10.
 first_or : Option<i32> -> i32 -> i32
 first_or o fallback =
-  if o is Some v
+  | o is Some v =
     return v
   fallback
 
@@ -34,13 +34,12 @@ first_or o fallback =
 -- rung is the function's tail.
 describe : Option<i32> -> &'static str
 describe o =
-  if o is Some v && v > 2
+  | o is Some v && v > 2 =
     "big"
-  else
-    if o is Some _
-      "small"
-    else
-      "nothing"
+  | o is Some _ =
+    "small"
+  | _ =
+    "nothing"
 
 -- `while P <- e` drains, and the collection is mutated by a **method** — not
 -- by rebinding `stack`, which plan 20 §10.2 records as unspelled. A wrong
@@ -88,9 +87,9 @@ unwrap_nested o = case o of
 -- at the line break, which is where the condition ended anyway.
 label : Option<i32> -> &'static str
 label o =
-  if o is Some _
+  | o is Some _ =
     "present"
-  else
+  | _ =
     "absent"
 
 -- A parenthesised constructor pattern in an equation's **row**. Juxtaposition

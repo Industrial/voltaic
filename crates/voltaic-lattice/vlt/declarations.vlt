@@ -85,7 +85,7 @@ instance Declarations
   export alias : &str -> &self -> Option<&Ty>
   alias name self =
     for held in self.aliases.iter ()
-      if held.name == name
+      | held.name == name =
         return Some $ &held.ty
     None
 
@@ -104,7 +104,7 @@ instance Declarations
   export member : &str -> &str -> &self -> Option<&Ty>
   member owner name self =
     for held in self.members.iter ()
-      if held.owner == owner && held.name == name
+      | held.owner == owner && held.name == name =
         return Some $ &held.ty
     None
 
@@ -130,14 +130,14 @@ instance Declarations
   missing owner class_name self =
     mut absent = Vec::new ()
     for requirement in self.requires class_name
-      if !requirement.defaulted && (self.member owner (&requirement.name)).is_none ()
+      | !requirement.defaulted && (self.member owner (&requirement.name)).is_none () =
         absent.push (requirement.name.clone ())
     absent
 
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty
 expand_within t known seen = case t of
   Ty::Con { name, args, .. } ->
-    if args.is_empty () && !seen.contains name && known.alias name is Some defined
+    | args.is_empty () && !seen.contains name && known.alias name is Some defined =
       mut deeper = seen.clone ()
       deeper.push (name.clone ())
       return expand_within defined known deeper
@@ -149,7 +149,7 @@ export collect : &Program -> Declarations
 collect program =
   mut found = Declarations::empty ()
   for item in program.items.iter ()
-    if item is Item::Class c && crate::kind::is_higher_kinded c
+    | item is Item::Class c && crate::kind::is_higher_kinded c =
       found.kinded.push (c.name.text.clone ())
   for item in program.items.iter ()
     case item of
@@ -186,14 +186,15 @@ collect program =
         owner = block.target.head.text.clone ()
         kinded = block.r#class.as_ref ().is_some_and (\named -> found.is_higher_kinded (&named.head.text))
         for member in block.members.iter ()
-          if !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written
+          | !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written =
             found.members.push (Member {
               owner = owner.clone (),
               name = f.name.text.clone (),
               ty = annotation::read written,
               kind = MemberKind::Method,
             })
-          if !kinded && member is ClassMember::AssocConst { name, ty, .. }
+
+          | !kinded && member is ClassMember::AssocConst { name, ty, .. } =
             found.members.push (Member {
               owner = owner.clone (),
               name = name.text.clone (),

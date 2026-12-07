@@ -21,13 +21,15 @@ read e = case e of
   Expr::Paren { inner, .. } ->
     read inner
   Expr::Binary { op, lhs, rhs, span, .. } ->
-    if comparison_of (*op) is Some relation
+    | comparison_of (*op) is Some relation =
       left = (term_of lhs)?
       right = (term_of rhs)?
       return Ok $ Predicate::compare left relation right
-    if *op == BinaryOp::And
+
+    | *op == BinaryOp::And =
       return Ok $ Predicate::All $ vec! \-> (read lhs)? \-> (read rhs)?
-    if *op == BinaryOp::Or
+
+    | *op == BinaryOp::Or =
       return Ok $ Predicate::Any $ vec! \-> (read lhs)? \-> (read rhs)?
     Err (Refusal {
       subterm = shown e,
@@ -35,7 +37,7 @@ read e = case e of
       span = *span,
     })
   Expr::Bool { value, .. } ->
-    if *value
+    | *value =
       return Ok $ Predicate::always ()
     Ok $ Predicate::never ()
   _ ->
@@ -51,7 +53,7 @@ term_of e = case e of
     term_of inner
   Expr::Num { text, span, .. } ->
     parsed = text.parse () : Result<i64, std::num::ParseIntError>
-    if parsed is Ok value
+    | parsed is Ok value =
       return Ok $ Term::literal value
     Err (Refusal {
       subterm = text.clone (),
@@ -62,11 +64,11 @@ term_of e = case e of
     Ok $ Term::variable $ &name.text
   Expr::Field { recv, name, .. } ->
     root = (path_of recv)?
-    if name.text == "len"
+    | name.text == "len" =
       return Ok $ Term::length_of $ &root
     Ok $ Term::variable $ &format! \-> "#{root}.#{name.text}"
   Expr::Unary { op, operand, .. } ->
-    if *op == UnaryOp::Neg
+    | *op == UnaryOp::Neg =
       return Ok $ (term_of operand)? .scaled (-1)
     Err (Refusal {
       subterm = shown e,
@@ -76,21 +78,25 @@ term_of e = case e of
   Expr::Binary { op, lhs, rhs, span, .. } ->
     left = (term_of lhs)?
     right = (term_of rhs)?
-    if *op == BinaryOp::Add
+    | *op == BinaryOp::Add =
       return Ok $ left.plus (&right)
-    if *op == BinaryOp::Sub
+
+    | *op == BinaryOp::Sub =
       return Ok $ left.minus (&right)
-    if *op == BinaryOp::Mul
-      if left.is_constant ()
+
+    | *op == BinaryOp::Mul =
+      | left.is_constant () =
         return Ok $ right.scaled left.constant
-      if right.is_constant ()
+
+      | right.is_constant () =
         return Ok $ left.scaled right.constant
       return Err (Refusal {
         subterm = format! \-> "#{left} * #{right}",
         rule = RULE_PRODUCT,
         span = *span,
       })
-    if *op == BinaryOp::Div || *op == BinaryOp::Rem
+
+    | *op == BinaryOp::Div || *op == BinaryOp::Rem =
       return Err (Refusal {
         subterm = format! \-> "#{left} #{(divisor_label (*op))} #{right}",
         rule = RULE_DIVISION,

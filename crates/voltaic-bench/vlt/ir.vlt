@@ -20,7 +20,7 @@ compiled source name scratch emit extension =
   (std::fs::write (&input) (mark_target source name)).ok ()?
 
   result = ((((((((((std::process::Command::new $ &rustc).arg "-O").arg "-Ccodegen-units=1").arg (format! \-> "--emit=#{emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output ().ok ()?
-  if !result.status.success ()
+  | !result.status.success () =
     return None
 
   (std::fs::read_to_string $ &output).ok ()
@@ -31,14 +31,15 @@ listing_of text name =
   mut out = String::new ()
   mut inside = false
   for line in text.lines ()
-    if !inside
-      if line == label
+    | !inside =
+      | line == label =
         inside := true
       continue
     trimmed = (strip_asm_comment line).trim ()
-    if trimmed == ".cfi_endproc"
+    | trimmed == ".cfi_endproc" =
       break
-    if trimmed.is_empty () || trimmed.starts_with ".cfi_" || trimmed.starts_with ".p2align" || trimmed.starts_with ".loc" || trimmed.starts_with ".file"
+
+    | trimmed.is_empty () || trimmed.starts_with ".cfi_" || trimmed.starts_with ".p2align" || trimmed.starts_with ".loc" || trimmed.starts_with ".file" =
       continue
     out.push_str trimmed
     out.push '\n'
@@ -94,10 +95,10 @@ alpha_renamed body =
     found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_' || p.1 == '.' || p.1 == '-'))).map (\p -> p.0)
     end = found.unwrap_or (rest.len ())
     name = (rest.get (0..end)).unwrap_or ""
-    if name.chars ().all (\c -> c.is_ascii_digit ())
+    | name.chars ().all (\c -> c.is_ascii_digit ()) =
       out.push '%'
       out.push_str name
-    else
+    | _ =
       index = case names.iter ().position (== name) of
         Some i ->
           i
@@ -114,15 +115,16 @@ body_of text name =
   mut out = String::new ()
   mut inside = false
   for line in text.lines ()
-    if line.starts_with "define" && line.contains name
+    | line.starts_with "define" && line.contains name =
       inside := true
       out.push_str "define <symbol>\n"
       continue
-    if inside
-      if line == "}"
+
+    | inside =
+      | line == "}" =
         break
       trimmed = line.trim ()
-      if trimmed.starts_with '!'
+      | trimmed.starts_with '!' =
         continue
       out.push_str (strip_debug trimmed)
       out.push '\n'
@@ -135,13 +137,14 @@ mark_target source name =
   mut parts : Vec<String> = Vec::new ()
   for line in source.lines ()
     trimmed = line.trim_start ()
-    if trimmed.starts_with (&signature) || trimmed.starts_with (&pub_signature)
-      body = if trimmed.starts_with "pub "
-        line.to_string ()
-      else
-        format! \-> "pub #{line}"
+    | trimmed.starts_with (&signature) || trimmed.starts_with (&pub_signature) =
+      body =
+        | trimmed.starts_with "pub " =
+          line.to_string ()
+        | _ =
+          format! \-> "pub #{line}"
       parts.push (format! \-> "#[no_mangle]\n#[inline(never)]\n#{body}")
-    else
+    | _ =
       parts.push (line.to_string ())
   parts.join "\n"
 

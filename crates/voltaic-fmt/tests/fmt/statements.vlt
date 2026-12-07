@@ -19,24 +19,24 @@ everything o =
   total += 2
   println! \-> "x" -- a trailing comment
   {- a fenced comment -}
-  if n > 0 && o is Some v
+  | n > 0 && o is Some v =
     println! \-> "both"
-  else if n < 0
+  | n < 0 =
     println! \-> "negative"
-  else
+  | _ =
     println! \-> "zero"
   loop
-    if !(n < 3)
+    | !(n < 3) =
       break
     total += 1
   loop
-    if n > 5 && n % 2 == 0
+    | n > 5 && n % 2 == 0 =
       break
     total += 1
   'outer loop
     for d in 1 .. 9
       total += 1
-      if d > 2
+      | d > 2 =
         break 'outer
       continue 'outer
   for c in 1 .. 4
@@ -64,9 +64,9 @@ everything o =
     inner = n * 2
     inner + 1
   branch =
-    if n > 0
+    | n > 0 =
       "pos"
-    else
+    | _ =
       "neg"
   println! \-> "#{kind}"
   println! \-> "#{nested}"

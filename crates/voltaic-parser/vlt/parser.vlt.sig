@@ -20,17 +20,18 @@ statements : Parser -> Result<Block, ParseError> ! fail ParseError + mut depth +
 indented_block : Code -> &str -> Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ code shared, message shared, self unique
 statement_block : &str -> Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ message shared, self unique
 at_statement_end : Parser -> bool @ self shared
-if_statement : Parser -> Result<Expr, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ self unique
 inline_body : Parser -> Result<Block, ParseError> ! fail ParseError @ self shared
 opens_a_guard_list : Parser -> bool ! none @ self shared
 guards : Parser -> Result<Vec<Guard>, ParseError> ! fail ParseError + none + mut self + panic @ self unique
+tests_on_equals : Parser -> bool ! mut depth + mut equals + mut i @ self shared
 is_wildcard : Parser -> bool @ self shared
 names_the_retired_catch_all : Parser -> bool ! none @ self shared
 try_draw : Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut self + panic @ self unique
-try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut depth + mut i + mut past_eq + mut running + mut self + panic @ self owned
+try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut self + panic @ self owned
 else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut depth + mut running + mut self + panic @ self unique
 one_statement : Expr -> usize -> Parser -> Block @ expr owned, start owned, self shared
-value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut self + panic @ self owned
+value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut self + panic @ self owned
+ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut self + panic @ self unique
 looks_like_a_binding : Parser -> bool ! mut depth + mut i + mut past_eq @ self shared
 reaches_an_else_tail : Parser -> bool ! mut depth + mut i + mut past_eq @ self shared
 reaches_a_binding_eq : Parser -> bool ! mut depth + mut i @ self shared
@@ -83,10 +84,10 @@ Parser.statements method
 Parser.indented_block method
 Parser.statement_block method
 Parser.at_statement_end method
-Parser.if_statement method
 Parser.inline_body method
 Parser.opens_a_guard_list method
 Parser.guards method
+Parser.tests_on_equals method
 Parser.is_wildcard method
 Parser.names_the_retired_catch_all method
 Parser.try_draw method
@@ -94,6 +95,7 @@ Parser.try_binding method
 Parser.else_tail method
 Parser.one_statement method
 Parser.value_or_ladder method
+Parser.ladder method
 Parser.looks_like_a_binding method
 Parser.reaches_an_else_tail method
 Parser.reaches_a_binding_eq method

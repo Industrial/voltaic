@@ -25,7 +25,7 @@ rewrite_item item step = case item of
     rewrite_fn f step
   Item::Instance block ->
     for member in block.members.iter_mut ()
-      if member is ClassMember::Method f
+      | member is ClassMember::Method f =
         rewrite_fn f step
     ()
   Item::Test t ->
@@ -62,7 +62,7 @@ rewrite_stmt stmt step =
 
 export rewrite_guard : &mut Guard -> Pass -> ()
 rewrite_guard row step =
-  if &mut row.condition is Some cond
+  | &mut row.condition is Some cond =
     rewrite_condition cond step
   rewrite_block (&mut row.body) step
   ()
@@ -79,14 +79,14 @@ rewrite_condition cond step =
 
 export rewrite_arm : &mut CaseArm -> Pass -> ()
 rewrite_arm arm step =
-  if &mut arm.r#guard is Some cond
+  | &mut arm.r#guard is Some cond =
     rewrite_condition cond step
   rewrite_expr (&mut arm.body) step
   ()
 
 export rewrite_field : &mut FieldInit -> Pass -> ()
 rewrite_field field step =
-  if &mut field.value is Some e
+  | &mut field.value is Some e =
     rewrite_expr e step
   ()
 
@@ -115,7 +115,7 @@ rewrite_section s step = case s of
 
 export rewrite_expr : &mut Expr -> Pass -> ()
 rewrite_expr e step =
-  if step is Pass::Verifiable _ && crate::verifiable::is_boundary e
+  | step is Pass::Verifiable _ && crate::verifiable::is_boundary e =
     return ()
   descend e step
   apply_pass e step
@@ -180,7 +180,7 @@ descend e step = case e of
     rewrite_expr head step
     for f in fields.iter_mut ()
       rewrite_field f step
-    if base is Some spread
+    | base is Some spread =
       rewrite_expr spread step
     ()
   Expr::List { items, .. } ->
@@ -195,7 +195,7 @@ descend e step = case e of
   Expr::If { condition, then_block, r#otherwise, .. } ->
     rewrite_condition condition step
     rewrite_block then_block step
-    if r#otherwise is Some block
+    | r#otherwise is Some block =
       rewrite_block block step
     ()
   Expr::Block { body, .. } ->
@@ -215,13 +215,13 @@ descend e step = case e of
     ()
   Expr::Binding b ->
     rewrite_expr (&mut b.value) step
-    if &mut b.r#otherwise is Some block
+    | &mut b.r#otherwise is Some block =
       rewrite_block block step
     ()
   Expr::Item { item, .. } ->
     rewrite_item item step
   Expr::Return { value, .. } ->
-    if value is Some v
+    | value is Some v =
       rewrite_expr v step
     ()
   Expr::Draw { value, .. } ->
@@ -237,7 +237,7 @@ descend e step = case e of
   Expr::Loop { body, .. } ->
     rewrite_block body step
   Expr::Break { value, .. } ->
-    if value is Some v
+    | value is Some v =
       rewrite_expr v step
     ()
   Expr::MacroCall { args, .. } ->
@@ -270,20 +270,21 @@ apply_pass e pass = case pass of
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =
-  if e is Expr::Num { text, .. }
+  | e is Expr::Num { text, .. } =
     *text := "9".to_string ()
   ()
 
 export(crate) collapse_pipeline : &mut Expr -> ()
 collapse_pipeline e =
   Expr::Binary { op, lhs, rhs, span } = e else return ()
-  if *op != BinaryOp::Pipeline
+  | *op != BinaryOp::Pipeline =
     return ()
   mut named = None
   mut found : Vec<Expr> = Vec::new ()
-  if rhs.as_ref () is Expr::MethodRef { name, .. }
+  | rhs.as_ref () is Expr::MethodRef { name, .. } =
     named := Some $ name.clone ()
-  if rhs.as_ref () is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::MethodRef { name, .. }
+
+  | rhs.as_ref () is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::MethodRef { name, .. } =
     named := Some $ name.clone ()
     found := args.as_slice ().to_vec ()
   Some name = named else return ()
