@@ -3,7 +3,7 @@
 //!
 //! # What was missing
 //!
-//! Doc 98 §10.6 records that every published definition in the compiler carries
+//! Doc 98 §10.4.1 records that every published definition in the compiler carries
 //! a written signature — measured by hand, once. Nothing ran the flag again, so
 //! the claim was true on the day it was written and unguarded after it. The
 //! test that section cites, `generation_1_cannot_express_an_unsigned_definition`,
@@ -12,7 +12,7 @@
 //!
 //! # Why a positive control
 //!
-//! Doc 98 §10.7 is the reason: a gate keyed on a predicate narrows silently when
+//! Doc 98 §10.4.2 is the reason: a gate keyed on a predicate narrows silently when
 //! the predicate gets it wrong, and that gate was green the whole time. So the
 //! flag is first shown refusing `require_signatures/unsigned.vlt` — one signed
 //! and one unsigned published method — and naming exactly the unsigned one. A
