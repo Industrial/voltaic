@@ -158,22 +158,21 @@ settle program from =
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> ()
 settle_items items known =
   for item in items.iter_mut ()
-    case item of
-      Item::Class c ->
-        known.extend (Requirement::of_class c)
-        ()
-      Item::Instance block ->
-        Some named = &block.r#class else continue
-        for member in block.members.iter_mut ()
-          | member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head =
-            _ = voltaic_parser::sign_member head (&block.target) f
-        ()
-      Item::Module m ->
-        | &mut m.items is Some inner =
-          settle_items inner known
-        ()
-      _ ->
-        ()
+    | item is Item::Class c =
+      known.extend (Requirement::of_class c)
+      ()
+    | item is Item::Instance block =
+      Some named = &block.r#class else continue
+      for member in block.members.iter_mut ()
+        | member is ClassMember::Method f && f.sig.ret.is_none () && latest_head (known.as_slice ()) (&named.head.text) (&f.name.text) is Some head =
+          _ = voltaic_parser::sign_member head (&block.target) f
+      ()
+    | item is Item::Module m =
+      | &mut m.items is Some inner =
+        settle_items inner known
+      ()
+    | _ =
+      ()
   ()
 
 latest_head : &'a [Requirement] -> &str -> &str -> Option<&'a voltaic_ast::SignatureHead>
@@ -195,15 +194,14 @@ method_spans store outcome known =
 methods_of : &mut Item -> Vec<&mut FnDecl>
 methods_of item =
   mut found = Vec::new ()
-  case item of
-    Item::Fn f ->
-      found.push f
-    Item::Instance block ->
-      for member in block.members.iter_mut ()
-        | member is ClassMember::Method f =
-          found.push f
-    _ ->
-      ()
+  | item is Item::Fn f =
+    found.push f
+  | item is Item::Instance block =
+    for member in block.members.iter_mut ()
+      | member is ClassMember::Method f =
+        found.push f
+  | _ =
+    ()
   found
 
 written_for : &str -> voltaic_ast::Span -> &[Filled] -> Option<Ty>
@@ -305,12 +303,12 @@ spine_of whole arity =
   Some (params, ret)
 
 arrow_parts : &Ty -> Option<(Ty, Ty)>
-arrow_parts held = case held of
-  Ty::Con { name, args, .. } ->
+arrow_parts held =
+  | held is Ty::Con { name, args, .. } =
     | name == voltaic_lattice::ARROW && args.len () == 2 =
       return Some (args[0].clone (), args[1].clone ())
     None
-  _ ->
+  | _ =
     None
 
 export refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic>
@@ -332,53 +330,53 @@ refusals path source open =
   diagnostics
 
 refusal_message : &Unresolved -> String
-refusal_message one = case one.code of
-  Code::InstanceUnresolved | one.shown.is_empty () ->
+refusal_message one =
+  | one.code is Code::InstanceUnresolved && one.shown.is_empty () =
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape ->
+  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape =
     one.shown.clone ()
-  _ ->
+  | _ =
     format! \-> "cannot infer a signature for `#{one.name}`"
 
 refusal_help : &Unresolved -> String
-refusal_help one = case one.code of
-  Code::RetiredSpelling ->
+refusal_help one =
+  | one.code is Code::RetiredSpelling =
     "write each member with its receiver, `area (self Square) = …`, a member that takes no `self` as `Square::unit = …`, and a constant or a type with its owner, `const SIDES Square : u32 = 4`. `voltaic migrate --headers` rewrites a whole tree. A foreign trait, a `* -> *` class, `unsafe`, a constrained instance and a block with an attribute keep the header (doc 96 §10).".to_string ()
-  Code::InstanceUnresolved | one.shown.starts_with "more than one instance" ->
+  | one.code is Code::InstanceUnresolved && one.shown.starts_with "more than one instance" =
     "outside a template, a plain `do`, `pure` or `bind` finds its instance by its constructor alone, and this constructor has an instance of more than one higher-kinded class, so which one answers would be declaration order. Name the bind method instead, as in `do .and_then`, or move the code into a template whose class fixes it (doc 103 §5).".to_string ()
-  Code::InstanceUnresolved | one.name == "do" ->
+  | one.code is Code::InstanceUnresolved && one.name == "do" =
     "a plain `do` takes its bind from a specialised class instance, and none is resolved here. Name the bind method instead, as in `do .and_then` (doc 103 §5).".to_string ()
-  Code::InstanceUnresolved ->
+  | one.code is Code::InstanceUnresolved =
     "a template is copied once per constructor it is called at, so each use must be a call whose arguments or expected type fix that constructor. Passing a template as a value would need a `forall` Voltaic does not have (doc 103 §2.4).".to_string ()
-  Code::SpecialisationDiverges ->
+  | one.code is Code::SpecialisationDiverges =
     "each copy of a template is made at one constructor, and a call inside a copy that fixes no constructor would need a copy at every one. Write the constructor down, or call a function that is not a template (doc 103 §2.4).".to_string ()
-  Code::KindShape | one.name.starts_with "__vlt_" ->
+  | one.code is Code::KindShape && one.name.starts_with "__vlt_" =
     "a copy is named `__vlt_<template>_<constructor>`, with the constructor in snake case, so two different pairs can spell one name, and milestone 1 refuses rather than rename one of them. Rename a template (doc 103 §3.3).".to_string ()
-  Code::KindShape | one.name.is_empty () ->
+  | one.code is Code::KindShape && one.name.is_empty () =
     "a copy keeps the instance's remaining arguments as its own generics, beside the template's type variables, and milestone 1 renames neither, so the two must not share a name (doc 103 §3.3).".to_string ()
-  Code::TemplateEscape ->
+  | one.code is Code::TemplateEscape =
     "a template is copied into the file that calls it, where every name in its body is looked up again, so a template published to another file may name only its classes, their members and other published templates. Publish the helper as well, or move the template beside it into the caller (doc 103 §6.6).".to_string ()
-  Code::KindShape ->
+  | one.code is Code::KindShape =
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
-  Code::MissingMember ->
+  | one.code is Code::MissingMember =
     format! \-> "an equation whose receiver pattern names a type attaches to `#{one.name}`, because `#{one.name}` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5)."
-  Code::RefinementOutsideFragment ->
+  | one.code is Code::RefinementOutsideFragment =
     "a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `&&` and `||`, and nothing else, so that every check terminates. Anything further is refused before a solver runs (doc 86 §7.3).".to_string ()
-  Code::RefinementUnanswered ->
+  | one.code is Code::RefinementUnanswered =
     "the refinement solver is Z3 (`z3` on `PATH`, or `VOLTAIC_SOLVER`). A refinement it cannot answer within its time limit, or a solver that will not start, fails the build rather than passing it; `--no-refine` skips the stage (doc 95 §1.4).".to_string ()
-  Code::RefinementUnproved ->
+  | one.code is Code::RefinementUnproved =
     "guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
-  Code::ModeConflict ->
+  | one.code is Code::ModeConflict =
     "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
-  Code::LoweringShape | one.shown.starts_with "this row is" ->
+  | one.code is Code::LoweringShape && one.shown.starts_with "this row is" =
     "each row of a `do` before the last is bound through the instance's bind, in statement form as `row?;` and in closure form as `row.method(move |_| …)`, so a row with no value is a type error in both. Write it before the `do`, or inside a row's own expression (doc 103 §10.4).".to_string ()
-  Code::LoweringShape ->
+  | one.code is Code::LoweringShape =
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `\#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
-  Code::ParameterPosition ->
+  | one.code is Code::ParameterPosition =
     "under `\#[voltaic::lowering(parameter, ..)]` a function returning the instance's type gains the state as its last parameter and returns the element, so a value of that type exists only as a call: a row of the `do` that is such a function's whole body, its tail, or a call given the state as its last argument (doc 103 §6.3).".to_string ()
-  Code::ContinuationCapture ->
+  | one.code is Code::ContinuationCapture =
     "a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move: under `repeated` it runs once per element, and under `static` it must own them. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4, §6.5).".to_string ()
-  _ ->
+  | _ =
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 
 test "the solver resolves a method and a field through an annotated receiver"

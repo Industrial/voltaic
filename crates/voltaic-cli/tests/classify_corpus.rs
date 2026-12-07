@@ -235,7 +235,9 @@ fn no_file_holding_control_flow_classifies_auto() {
       ["if ", "while ", "for ", "guard "]
         .iter()
         .any(|k| body.starts_with(k))
-        || body.contains("case ")
+        || body
+          .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+          .any(|word| word == "case")
     });
     if holds && classify(&source).kind == Class::Auto {
       wrong.push(path.display().to_string());

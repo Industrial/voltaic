@@ -63,37 +63,37 @@ export data Change
   deriving (Debug, Clone, PartialEq, Eq)
 
 export is_breaking : &self -> bool
-is_breaking (self Change) = case self of
-  Change::Added _ ->
+is_breaking (self Change) =
+  | self is Change::Added _ =
     false
-  Change::Removed _ ->
+  | self is Change::Removed _ =
     true
-  Change::Widened { .. } ->
+  | self is Change::Widened { .. } =
     false
-  Change::Narrowed { .. } ->
+  | self is Change::Narrowed { .. } =
     true
 
 export name : &self -> &str
-name (self Change) = case self of
-  Change::Added n ->
+name (self Change) =
+  | self is Change::Added n =
     n
-  Change::Removed n ->
+  | self is Change::Removed n =
     n
-  Change::Widened { name, .. } ->
+  | self is Change::Widened { name, .. } =
     name
-  Change::Narrowed { name, .. } ->
+  | self is Change::Narrowed { name, .. } =
     name
 
 instance Display Change
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Change::Added n ->
+  fmt self f =
+    | self is Change::Added n =
       write! \-> f \-> "added    #{n}"
-    Change::Removed n ->
+    | self is Change::Removed n =
       write! \-> f \-> "removed  #{n}"
-    Change::Widened { name, before, after, .. } ->
+    | self is Change::Widened { name, before, after, .. } =
       write! \-> f \-> "widened  #{name}\n  was #{before}\n  now #{after}"
-    Change::Narrowed { name, before, after, .. } ->
+    | self is Change::Narrowed { name, before, after, .. } =
       write! \-> f \-> "narrowed #{name}\n  was #{before}\n  now #{after}"
 
 export data Judgement {
@@ -142,14 +142,14 @@ top_level_split text separator =
   None
 
 mode_rank : &str -> u8
-mode_rank label = case label of
-  "shared" ->
+mode_rank label =
+  | label is "shared" =
     0
-  "unique" ->
+  | label is "unique" =
     1
-  "owned" ->
+  | label is "owned" =
     2
-  _ ->
+  | _ =
     3
 
 export narrows : &str -> &str -> bool
@@ -165,12 +165,11 @@ narrows before after =
   | was.modes.len () != now.modes.len () =
     return true
   for entry in now.modes.iter ()
-    case was.modes.iter ().find (\m -> m.0 == entry.0) of
-      None ->
+    | was.modes.iter ().find (\m -> m.0 == entry.0) is None =
+      return true
+    | was.modes.iter ().find (\m -> m.0 == entry.0) is Some held =
+      | mode_rank (&entry.1) > mode_rank (&held.1) =
         return true
-      Some held ->
-        | mode_rank (&entry.1) > mode_rank (&held.1) =
-          return true
   false
 
 export member : &str -> &str -> &self -> Option<&Member>
@@ -300,11 +299,10 @@ render_sidecar sidecar =
         "method"
     out.push_str (&format! \-> "#{m.owner}.#{m.name} #{kind}\n")
   for r in sidecar.requirements.iter ()
-    case &r.signature of
-      Some written ->
-        out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires #{written}\n")
-      None ->
-        out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires\n")
+    | &r.signature is Some written =
+      out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires #{written}\n")
+    | &r.signature is None =
+      out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires\n")
   out
 
 export read_sidecar : &str -> Sidecar
@@ -364,24 +362,23 @@ export compare : &Sidecar -> &Sidecar -> Vec<Change>
 compare before after =
   mut found = Vec::new ()
   for row in before.published.iter ()
-    case after.find (&row.name) of
-      None ->
-        found.push (Change::Removed $ row.name.clone ())
-      Some now ->
-        | now.judgement != row.judgement =
-          | narrows (&row.judgement) (&now.judgement) =
-            found.push (Change::Narrowed {
-              name = row.name.clone (),
-              before = row.judgement.clone (),
-              after = now.judgement.clone (),
-            })
-          | _ =
-            found.push (Change::Widened {
-              name = row.name.clone (),
-              before = row.judgement.clone (),
-              after = now.judgement.clone (),
-            })
-        ()
+    | after.find (&row.name) is None =
+      found.push (Change::Removed $ row.name.clone ())
+    | after.find (&row.name) is Some now =
+      | now.judgement != row.judgement =
+        | narrows (&row.judgement) (&now.judgement) =
+          found.push (Change::Narrowed {
+            name = row.name.clone (),
+            before = row.judgement.clone (),
+            after = now.judgement.clone (),
+          })
+        | _ =
+          found.push (Change::Widened {
+            name = row.name.clone (),
+            before = row.judgement.clone (),
+            after = now.judgement.clone (),
+          })
+      ()
   for row in after.published.iter ()
     | (before.find (&row.name)).is_none () =
       found.push (Change::Added $ row.name.clone ())

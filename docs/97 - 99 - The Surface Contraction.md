@@ -2219,3 +2219,86 @@ respelling now write the row; the tree-sitter grammar's `if_statement` and
 and the Rust tests that embed source. **46 → 45 keywords.** `classify.vlt` keeps
 recognising `if`, because it classifies generation-1 sources, and `RUST_KEYWORDS`
 keeps it, because it is a Rust keyword.
+
+### 10.54 `case`/`of` deleted: rows on one scrutinee are the `match`
+
+Industrial/voltaic#32, 2026-12-07. Wave 2's seventh deletion. §10.51 measured that a
+ladder of pattern rows lowered to an `if let` chain where `case` lowered to `match`,
+which gives up rustc's exhaustiveness check. So this follows `while`'s order (§10.52):
+**fold, refresh, migrate**, and the fold is in the parser, as `if`'s was (§10.53).
+
+**The fold.** A ladder of **two or more** rows that all test the same scrutinee by
+pattern, the last optionally `_`, is folded into `Expr::Case`, the node `case … of`
+built. Each row's pattern is an arm's pattern, the rest of its condition (`&& g`) is
+the arm's guard, and its body is the arm's body. "The same scrutinee" is compared on
+tokens, so `self.stmts.as_slice ()` in every row is one scrutinee and is evaluated
+once. Every analysis that read `Expr::Case` (emit, Lattice, the driver, the Lean
+printer, the formatter) reads the rows unchanged. A lone pattern row stays an
+`if let`, as does a ladder over different scrutinees or with a plain condition among
+its rows. A lambda whose body is only such a ladder is the `match`, as `\v -> case v
+of` was.
+
+**The rule reaches ladders that were never `case`.** §10.53 migrated every `if x is P`
+/ `else` to rows, and those are rows on one scrutinee too. Measured with the previous
+blob and the intermediate blob over main's unmigrated source, **29 `if let … else`
+sites in 18 generated files now emit `match`**, and one statement chain with no `else`
+(`specialise.vlt`'s `substitute_site`) became a non-exhaustive `match`, which rustc
+refused (`E0004`); it gained the `| _ = ()` row it had implied. That is the rule
+working rather than a regression: the alternative, folding only ladders with two or
+more *patterns*, would have moved the 231 `case`s with one arm and `_` to `if let`
+instead, including every `n | n > 0 ->` arm, whose `if let n = x && n > 0` rustc warns
+about as irrefutable.
+
+**Three defects the migration found.**
+
+| | found by | now |
+|---|---|---|
+| `emit_condition` dropped the brackets of every operand, so `x is P && (a \|\| b)` emitted `let P = x && a \|\| b` | `voltaic-lattice`'s `ty.rs` differing after the migration (an arm guard `args.len () == 1 && (name == "&" \|\| …)`) | a bracketed `\|\|` joined to other operands keeps its brackets. No existing `if` had one, so nothing else moved |
+| a value ladder dropped the trivia above its first row | the formatter's `statements` fixture losing `-- The literals first.` | a `match`'s first arm keeps it, as `case`'s did |
+| the formatter printed a binding's pattern bare, so `(Tagged flag _) = tag n` came back as `Tagged flag _ = tag n`, which does not parse | the lone-arm migration below | a pattern that opens on a name and goes on is bracketed, unless the binding has an `else` tail |
+
+**The order: fold, refresh through an intermediate blob, migrate.** The previous blob
+parses the rows but does not fold them, and the migrated compiler needs the fold (an
+exhaustive `case` with no `_` becomes rows with no `_` row, which only a `match`
+types), so the chain gained a second link (`seed/SEED.md`):
+
+1. The fold alone, with the tree still written with `case`, bootstrapped by the
+   previous blob, built an intermediate blob (sha256 `900ee715a8af545b801b1bd1a3d136aecfb1a2d050aa70eed491de490c359f04`).
+2. Every `case` was migrated by a script: **852 in 173 files, 761 of them in the
+   compiler**. 837 were mechanical. A `case` at the start of a statement became a
+   statement ladder; any other `case` (a binding's value, an assignment, a clause body,
+   a lambda body, an arm) kept its line and the arms became rows in place. Blank lines
+   between arms went, because a blank line ends a ladder. A scrutinee or guard holding
+   `||`, `$` or a lambda was bracketed. 15 were by hand: 14 single-arm `case`s are
+   irrefutable, so each became a binding (`(a, flag) = pair n`), and one typed arm
+   (below). The 15 Rust tests that embed a `case` and the 2 tree-sitter corpus cases
+   went through the same rewrite. `voltaic fmt` then ran over the migrated files.
+3. The intermediate blob bootstrapped the migrated tree, whose blob is the one
+   committed, and that blob rebuilt itself byte for byte.
+
+**Measured, not argued.** The committed blob's output for the migrated tree equals the
+intermediate blob's output for the unmigrated tree in every generated file of every
+crate, **ignoring blank lines**, apart from the two files edited by hand: `visit.rs`,
+whose tests embed source, and `specialise.rs`'s `_ => ()` arm.
+
+**What went with `case`.** Plan 62 leaf 3's pattern ascription, `Err e : Oops ->`, was
+only ever read in an arm, and a row's pattern takes no type for the reason a typed
+binding's pattern does not. It lowered to a `let` at the top of the arm, so
+`examples/ascription.vlt` now writes that `let` (`e : Oops = e`) and its golden moved
+only in comments. `CaseArm.ty` and `Expr::Ladder` are no longer constructed; removing
+them is mechanical and left for its own change. In `examples/case.vlt` the comment
+above the first arm of a statement ladder now leads the `match` rather than its first
+arm, because a statement's leading trivia is the statement's.
+
+Follow-throughs: `Keyword::Case` and `Keyword::Of`, `case_of`, `case_arm` and the
+plan-60 `condition` entry that only `case` arms used; `case … of` is `VLT0118`
+(`tests/ui/retired_case.vlt`, which also pins a binding named `case`); a function
+whose whole body is one `match` needs no `()` tail, as an inline `case` body did not;
+the formatter prints a `match` as rows and keeps a row's body where its author wrote
+it (fixture C2); the tree-sitter grammar loses `case_expression` and `case_arm`, and a
+row takes the inline assignment and exits an arm took (#15); the three highlighters and
+both `locals.scm`; `construct_coverage`, `keyword_usage.rs` (which reads
+`from_text`'s rows now), `editors.rs`, `classify_corpus.rs` (whose `case ` test matched
+`is_uppercase ||`), `GRAMMAR.md`'s rows, and the Rust tests that embed source.
+**45 → 43 keywords.** `classify.vlt` keeps recognising `case`, because it classifies
+generation-1 sources.

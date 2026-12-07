@@ -65,13 +65,15 @@ fn spellings() -> BTreeMap<String, String> {
   let mut found = BTreeMap::new();
   let mut lines = text.lines().map(str::trim).peekable();
   while let Some(line) = lines.next() {
-    let Some(rest) = line.strip_prefix('"') else {
+    // `from_text`'s rows, `| text is "mut" =`, since plan 99 wave 2 deleted
+    // `case` (#32); the arm `"mut" ->` read the same way before it.
+    let Some(rest) = line.strip_prefix("| text is \"") else {
       continue;
     };
     let Some((word, tail)) = rest.split_once('"') else {
       continue;
     };
-    let Some(after) = tail.trim().strip_prefix("->") else {
+    let Some(after) = tail.trim().strip_prefix('=') else {
       continue;
     };
     let body = if after.trim().is_empty() {
@@ -168,7 +170,7 @@ fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
   assert!(
     spellings.len() > 40,
-    "the set is 45 and shrinking toward eleven; parsed only {} spellings, so \
+    "the set is 43 and shrinking toward eleven; parsed only {} spellings, so \
      the textual read has stopped working",
     spellings.len()
   );

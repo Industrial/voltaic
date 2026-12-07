@@ -44,10 +44,10 @@ export(crate) allow_pragma : &Trivia -> Lint -> bool
 allow_pragma trivium lint = attribute_pragma trivium == Some lint || comment_pragma trivium == Some lint
 
 export(crate) attribute_pragma : &Trivia -> Option<Lint>
-attribute_pragma trivium_attribute_pragma = case trivium_attribute_pragma.kind of
-  TriviaKind::Attribute ->
+attribute_pragma trivium_attribute_pragma =
+  | trivium_attribute_pragma.kind is TriviaKind::Attribute =
     Lint::from_allow_attribute $ trivium_attribute_pragma.text.trim ()
-  _ ->
+  | _ =
     None
 
 #[cfg(test)]
@@ -77,17 +77,17 @@ test "an inner attribute does not suppress"
   assert_eq! \-> attribute_pragma $ &trivium_attribute_pragma TriviaKind::InnerAttribute "voltaic::allow(unwrap)" \-> None
 
 export(crate) binding_name : &Binding -> Option<&Ident>
-binding_name binding = case &binding.pattern of
-  Pattern::Binding ident ->
+binding_name binding =
+  | &binding.pattern is Pattern::Binding ident =
     Some ident
-  Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Or _ or Pattern::Receiver { .. } ->
+  | &binding.pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Or _ or Pattern::Receiver { .. } =
     None
 
 export(crate) comment_pragma : &Trivia -> Option<Lint>
-comment_pragma trivium_comment_pragma = case trivium_comment_pragma.kind of
-  TriviaKind::LineComment ->
+comment_pragma trivium_comment_pragma =
+  | trivium_comment_pragma.kind is TriviaKind::LineComment =
     Lint::from_allow_comment $ trivium_comment_pragma.text.trim ()
-  _ ->
+  | _ =
     None
 
 #[cfg(test)]
@@ -218,11 +218,10 @@ unwrap_call_sites source program =
   ranges = (program.map (\p -> suppressed_spans p Lint::Unwrap)).unwrap_or_default ()
 
   (((((tokens.windows 2).filter (\pair -> pair[0].kind == TokenKind::Dot)).filter_map (\pair ->
-    case &pair[1].kind of
-      TokenKind::Ident name | name == "unwrap" || name == "expect" ->
-        Some pair[1].span
-      _ ->
-        None)).filter (\span -> !suppressed.contains (&line_of source span.0))).filter (\span -> !ranges.iter ().any (\r -> r.0 <= span.0 && span.1 <= r.1))).collect ()
+    | &pair[1].kind is TokenKind::Ident name && (name == "unwrap" || name == "expect") =
+      Some pair[1].span
+    | _ =
+      None)).filter (\span -> !suppressed.contains (&line_of source span.0))).filter (\span -> !ranges.iter ().any (\r -> r.0 <= span.0 && span.1 <= r.1))).collect ()
 
 export(crate) const UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
 
@@ -230,29 +229,27 @@ export(crate) walk_item : &Item -> &mut dyn ProgramWalk -> ()
 walk_item item walk =
   walk.item item
 
-  case item of
-    Item::Fn decl ->
-      for clause in &decl.clauses
-        case &clause.body of
-          ClauseBody::Plain block ->
-            walk_stmts (&block.stmts) walk
-          ClauseBody::Guarded rows ->
-            for row in rows
-              walk_stmts (&row.body.stmts) walk
-        walk_stmts (&clause.wheres) walk
-    Item::Class decl ->
-      for member in &decl.members
-        walk_member member walk
-    Item::Instance decl ->
-      for member in &decl.members
-        walk_member member walk
-    Item::Test decl ->
-      walk_stmts (&decl.body.stmts) walk
-    Item::Module decl ->
-      for inner in decl.items.iter ().flatten ()
-        walk_item inner walk
-    Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ ->
-      ()
+  | item is Item::Fn decl =
+    for clause in &decl.clauses
+      | &clause.body is ClauseBody::Plain block =
+        walk_stmts (&block.stmts) walk
+      | &clause.body is ClauseBody::Guarded rows =
+        for row in rows
+          walk_stmts (&row.body.stmts) walk
+      walk_stmts (&clause.wheres) walk
+  | item is Item::Class decl =
+    for member in &decl.members
+      walk_member member walk
+  | item is Item::Instance decl =
+    for member in &decl.members
+      walk_member member walk
+  | item is Item::Test decl =
+    walk_stmts (&decl.body.stmts) walk
+  | item is Item::Module decl =
+    for inner in decl.items.iter ().flatten ()
+      walk_item inner walk
+  | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ =
+    ()
   ()
 
 export(crate) walk_member : &ClassMember -> &mut dyn ProgramWalk -> ()

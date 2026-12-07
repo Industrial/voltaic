@@ -44,12 +44,12 @@ sidecar_text rendered input =
   out
 
 published : &Item -> &[String] -> bool
-published item kinded = case item of
-  Item::Fn f ->
+published item kinded =
+  | item is Item::Fn f =
     f.visibility != Visibility::Private && crate::lowering::erased item kinded
-  Item::Class _ or Item::Instance _ ->
+  | item is Item::Class _ or Item::Instance _ =
     crate::lowering::erased item kinded
-  _ ->
+  | _ =
     false
 
 slice : &str -> Span -> &str
@@ -57,11 +57,10 @@ slice source at =
   end = at.1.min (source.len ())
   start = at.0.min end
   text = source[start..end].trim_end ()
-  case text.find "\n#[" of
-    Some cut ->
-      text[0..cut].trim_end ()
-    None ->
-      text
+  | text.find "\n#[" is Some cut =
+    text[0..cut].trim_end ()
+  | text.find "\n#[" is None =
+    text
 
 export import_templates : &Program -> &Path -> Imported
 import_templates program from =
@@ -130,12 +129,11 @@ inject program from =
     return imported.refused
   items = std::mem::take $ &mut program.items
   for item in items
-    case item of
-      Item::Import decl ->
-        | pruned decl (imported.erased.as_slice ()) is Some kept =
-          program.items.push (Item::Import kept)
-      other ->
-        program.items.push other
+    | item is Item::Import decl =
+      | pruned decl (imported.erased.as_slice ()) is Some kept =
+        program.items.push (Item::Import kept)
+    | item is other =
+      program.items.push other
   program.items.extend imported.items
   imported.refused
 
@@ -228,16 +226,16 @@ escapes program kinded templates =
   found
 
 top_name : &Item -> Option<String>
-top_name item = case item of
-  Item::Fn f ->
+top_name item =
+  | item is Item::Fn f =
     Some $ f.name.text.clone ()
-  Item::Data d ->
+  | item is Item::Data d =
     Some $ d.name.text.clone ()
-  Item::Const c ->
+  | item is Item::Const c =
     Some $ c.name.text.clone ()
-  Item::Type a ->
+  | item is Item::Type a =
     Some $ a.name.text.clone ()
-  _ ->
+  | _ =
     None
 
 test "an import's last segment names one item or a braced group"

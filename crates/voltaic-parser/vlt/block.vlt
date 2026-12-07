@@ -4,66 +4,63 @@ import crate::item::{local_test, starts_a_declaration, walk_item_for_tails}
 import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
 import crate::parser::Parser
 import crate::pattern::pattern_alt
-import crate::signature::{TypeStop, capture_type}
 import crate::token::{reserved_word, scan_run}
-import voltaic_ast::{Block, CaseArm, Condition, ConditionOperand, DoForm, Expr, Program, Qualifier, Stmt}
+import voltaic_ast::{Block, Condition, ConditionOperand, DoForm, Expr, Program, Qualifier, Stmt}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
 
 names_the_retired_until : &Parser -> bool
-names_the_retired_until p = case &p.peek ().kind of
-  TokenKind::Ident text | text == "until" ->
+names_the_retired_until p =
+  | &p.peek ().kind is TokenKind::Ident text && text == "until" =
     true
-  _ ->
+  | _ =
     false
 
 names_the_retired_while : &Parser -> bool
 names_the_retired_while p =
-  opens = case &p.peek ().kind of
-    TokenKind::Ident text | text == "while" ->
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "while" =
       true
-    _ ->
+    | _ =
       false
   | !opens =
     return false
-  case p.peek_at 1 of
-    Some tok ->
-      case &tok.kind of
-        TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline ->
-          false
-        _ ->
-          true
-    None ->
+
+  | p.peek_at 1 is Some tok =
+    | &tok.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline =
       false
+    | _ =
+      true
+  | p.peek_at 1 is None =
+    false
 
 export(crate) names_the_retired_if : &Parser -> bool
 names_the_retired_if p =
-  opens = case &p.peek ().kind of
-    TokenKind::Ident text | text == "if" ->
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "if" =
       true
-    _ ->
+    | _ =
       false
   | !opens =
     return false
-  case p.peek_at 1 of
-    Some tok ->
-      case &tok.kind of
-        TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline ->
-          false
-        _ ->
-          true
-    None ->
+
+  | p.peek_at 1 is Some tok =
+    | &tok.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline =
       false
+    | _ =
+      true
+  | p.peek_at 1 is None =
+    false
 
 export(crate) retired_if : &Parser -> ParseError
 retired_if p = ParseError::with_help Code::RetiredSpelling ("`if` is no longer a keyword".to_string ()) "write a ladder: `if c` is the row `| c =`, each `else if d` is a further row `| d =`, and `else` is the row `| _ =`, with the bodies indented under them as before. A ladder binds like any value (`x =` with the rows indented under it), and a blank line ends one. Row 99 wave 2 deleted the keyword: the ladder lowers to the same Rust `if`, and one construct is one spelling" (p.peek_span ())
 
 names_the_retired_guard : &Parser -> bool
 names_the_retired_guard p =
-  opens = case &p.peek ().kind of
-    TokenKind::Ident text | text == "guard" ->
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "guard" =
       true
-    _ ->
+    | _ =
       false
   | !opens =
     return false
@@ -72,19 +69,18 @@ names_the_retired_guard p =
   mut tested = false
   loop
     Some tok = p.peek_at i else break
-    case &tok.kind of
-      TokenKind::Kw (Keyword::Is) | depth == 0 ->
-        tested := true
-      TokenKind::Kw (Keyword::Else) | depth == 0 ->
-        return tested
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-        return false
-      _ ->
-        ()
+    | &tok.kind is TokenKind::Kw (Keyword::Is) && depth == 0 =
+      tested := true
+    | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0 =
+      return tested
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      return false
+    | _ =
+      ()
     i += 1
   false
 
@@ -153,41 +149,9 @@ block_expr p label start =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) case_arm : &mut Parser -> Result<CaseArm, ParseError>
-case_arm p =
-  leading = p.peek_leading ()
-  start = p.peek_span ().0
-  pattern = (pattern_alt p)?
-  ty =
-    | p.check (&TokenKind::Colon) =
-      p.advance ()
-      Some (capture_type p "expected a type after `:` in a `case` pattern" TypeStop::Greedy)?
-    | _ =
-      None
-  arm_guard =
-    | p.check (&TokenKind::Or) =
-      p.advance ()
-      Some (condition p)?
-    | _ =
-      None
-  (p.expect (&TokenKind::Arrow) "expected `->` after a `case` pattern")?
-  written = (arm_body p)?
-  span = (start, p.prev_span ().1)
-  after = (p.newline_with_trailing "expected a line break after a `case` arm")?
-  settled = settle_arm written after
-  Ok (CaseArm {
-    pattern,
-    ty,
-    r#guard = arm_guard,
-    body = settled.0,
-    span,
-    leading,
-    trailing = settled.1,
-  })
-
-settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
-settle_arm body trailing = case body of
-  Expr::Block { label = None, body = block, span } | settles (&block) (&trailing) ->
+export(crate) settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
+settle_arm body trailing =
+  | body is Expr::Block { label = None, body = block, span } && settles (&block) (&trailing) =
     only = block.stmts[0].clone ()
     comment = only.trailing.or trailing
     | collapses $ &only.expr =
@@ -205,45 +169,50 @@ settle_arm body trailing = case body of
       body = rebuilt,
       span,
     }, comment)
-  other ->
+  | body is other =
     (other, trailing)
 
 settles : &Block -> &Option<Trivia> -> bool
-settles block trailing = case block.stmts.as_slice () of
-  [only] ->
+settles block trailing =
+  | block.stmts.as_slice () is [only] =
     only.leading.is_empty () && (trailing.is_none () || only.trailing.is_none ())
-  _ ->
+  | _ =
     false
 
 collapses : &Expr -> bool
-collapses expr = case expr of
-  Expr::Assign { .. } ->
+collapses expr =
+  | expr is Expr::Assign { .. } =
     true
-  other ->
+  | expr is other =
     !other.is_statement_form ()
 
-export(crate) case_of : &mut Parser -> Result<Expr, ParseError>
-case_of p =
-  start = p.peek_span ().0
-  (p.expect (&TokenKind::Kw Keyword::Case) "expected `case`")?
-  scrutinee = (parse_expr p 0)?
-  (p.expect (&TokenKind::Kw Keyword::Of) "expected `of` after the scrutinee")?
-  (p.expect (&TokenKind::Newline) "expected a line break after `of`")?
-  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented `case` arms")?
-  mut arms = Vec::new ()
+export(crate) names_the_retired_case : &Parser -> bool
+names_the_retired_case p =
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "case" =
+      true
+    | _ =
+      false
+  | !opens =
+    return false
+  mut i = 1
+  mut last_of = false
   loop
-    p.skip_separators ()
-    | p.check (&TokenKind::Dedent) || p.at_eof () =
-      break
-    arms.push (case_arm p)?
-  (p.expect (&TokenKind::Dedent) "expected the `case` arms to end")?
-  | arms.is_empty () =
-    return Err $ ParseError::r#with Code::EmptyBody "a `case` must have at least one arm" (start, p.prev_span ().1)
-  Ok (Expr::Case {
-    scrutinee = Box::new scrutinee,
-    arms,
-    span = (start, p.prev_span ().1),
-  })
+    | p.peek_at i is Some tok =
+      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+        return last_of && i > 2
+      | &tok.kind is TokenKind::Eq or TokenKind::ColonEq && i == 1 =
+        return false
+      | &tok.kind is TokenKind::Ident text =
+        last_of := text == "of"
+      | _ =
+        last_of := false
+    | p.peek_at i is None =
+      return last_of && i > 2
+    i += 1
+
+export(crate) retired_case : &Parser -> ParseError
+retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is no longer a construct".to_string ()) "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" (p.peek_span ())
 
 export(crate) check_callback_tails : &Program -> Vec<ParseError>
 check_callback_tails program =
@@ -251,12 +220,6 @@ check_callback_tails program =
   for item in &program.items
     walk_item_for_tails item (&mut found)
   found
-
-export(crate) condition : &mut Parser -> Result<Condition, ParseError>
-condition p =
-  | !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is) && holds_a_pattern_test p false (&TokenKind::Eq) =
-    return Err $ ParseError::r#with Code::ExpectedToken ("a pattern test is written `scrutinee is pattern` — plan 60 moved it off `=`, which now means definition and nothing else".to_string ()) (p.peek_span ())
-  ladder_condition p
 
 export(crate) ladder_condition : &mut Parser -> Result<Condition, ParseError>
 ladder_condition p =
@@ -269,7 +232,7 @@ ladder_condition p =
     p.advance ()
     operands.push (condition_operand p)?
   | p.check (&TokenKind::OrOr) =
-    return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition, or use a `case`" (p.peek_span ())
+    return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" (p.peek_span ())
   Ok $ Condition {
     operands,
   }
@@ -288,12 +251,12 @@ condition_operand p =
 export(crate) control_flow : &mut Parser -> Result<Option<Expr>, ParseError>
 control_flow p =
   start = p.peek_span ().0
-  label = case &p.peek ().kind of
-    TokenKind::Label text ->
+  label =
+    | &p.peek ().kind is TokenKind::Label text =
       owned = text.clone ()
       p.advance ()
       Some owned
-    _ ->
+    | _ =
       None
   | names_the_retired_guard p =
     return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
@@ -339,12 +302,12 @@ control_flow p =
 
   | p.check (&TokenKind::Kw Keyword::Break) =
     p.advance ()
-    break_label = case &p.peek ().kind of
-      TokenKind::Label text ->
+    break_label =
+      | &p.peek ().kind is TokenKind::Label text =
         owned = text.clone ()
         p.advance ()
         Some owned
-      _ ->
+      | _ =
         None
     value =
       | p.at_statement_end () =
@@ -359,12 +322,12 @@ control_flow p =
 
   | p.check (&TokenKind::Kw Keyword::Continue) =
     p.advance ()
-    continue_label = case &p.peek ().kind of
-      TokenKind::Label text ->
+    continue_label =
+      | &p.peek ().kind is TokenKind::Label text =
         owned = text.clone ()
         p.advance ()
         Some owned
-      _ ->
+      | _ =
         None
     return Ok $ Some (Expr::Continue {
       label = continue_label,
@@ -381,69 +344,67 @@ holds_a_pattern_test p one_operand marker =
   mut i = 0
   loop
     Some tok = p.peek_at i else break
-    case &tok.kind of
-      kind | depth == 0 && kind == marker ->
-        return true
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-        | depth < 0 =
-          return false
-      TokenKind::AndAnd or TokenKind::OrOr | depth == 0 && one_operand ->
+    | &tok.kind is kind && depth == 0 && kind == marker =
+      return true
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+      | depth < 0 =
         return false
-      TokenKind::Kw (Keyword::Else) | depth == 0 ->
-        return false
-      TokenKind::Arrow | depth == 0 ->
-        return false
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-        return false
-      _ ->
-        ()
+    | &tok.kind is TokenKind::AndAnd or TokenKind::OrOr && depth == 0 && one_operand =
+      return false
+    | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0 =
+      return false
+    | &tok.kind is TokenKind::Arrow && depth == 0 =
+      return false
+    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      return false
+    | _ =
+      ()
     i += 1
   false
 
 export(crate) modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, ParseError>
 modified_block p kw start =
   p.advance ()
-  is_move = case kw of
-    Keyword::Async ->
+  is_move =
+    | kw is Keyword::Async =
       p.eat_keyword Keyword::Move
-    _ ->
+    | _ =
       false
   | is_move && !p.check (&TokenKind::Newline) =
     return Err $ ParseError::expected "expected a line break and an indented body after `async move`" (p.peek_span ())
   word = kw.text ()
   body = (p.statement_block (&format! \-> "expected an indented `#{word}` body"))?
   span = (start, p.prev_span ().1)
-  case kw of
-    Keyword::Async ->
-      Ok (Expr::AsyncBlock {
-        body,
-        is_move,
-        span,
-      })
-    Keyword::Unsafe ->
-      Ok (Expr::UnsafeBlock {
-        body,
-        span,
-      })
-    Keyword::Try ->
-      Ok (Expr::TryBlock {
-        body,
-        span,
-      })
-    _ ->
-      unreachable! \-> "only `try`, `async` and `unsafe` modify a block"
+  | kw is Keyword::Async =
+    Ok (Expr::AsyncBlock {
+      body,
+      is_move,
+      span,
+    })
+  | kw is Keyword::Unsafe =
+    Ok (Expr::UnsafeBlock {
+      body,
+      span,
+    })
+  | kw is Keyword::Try =
+    Ok (Expr::TryBlock {
+      body,
+      span,
+    })
+  | _ =
+    unreachable! \-> "only `try`, `async` and `unsafe` modify a block"
 
 export(crate) qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError>
 qualifiers p =
   mut found = Vec::new ()
   loop
-    named = case p.peek ().kind of
-      TokenKind::Ident _ ->
+    named =
+      | p.peek ().kind is TokenKind::Ident _ =
         true
-      _ ->
+      | _ =
         false
     is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::In)
     | is_draw =
@@ -469,21 +430,20 @@ reaches_a_draw_arrow p =
   mut i = 0
   loop
     Some tok = p.peek_at i else break
-    case &tok.kind of
-      TokenKind::DrawArrow | depth == 0 ->
-        return true
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-        | depth < 0 =
-          return false
-      TokenKind::Eq | depth == 0 ->
+    | &tok.kind is TokenKind::DrawArrow && depth == 0 =
+      return true
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+      | depth < 0 =
         return false
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-        return false
-      _ ->
-        ()
+    | &tok.kind is TokenKind::Eq && depth == 0 =
+      return false
+    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      return false
+    | _ =
+      ()
     i += 1
   false
 
@@ -493,21 +453,20 @@ reaches_a_fat_arrow p =
   mut i = 0
   loop
     Some tok = p.peek_at i else break
-    case &tok.kind of
-      TokenKind::FatArrow | depth == 0 ->
-        return Some tok.span
-      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-        depth += 1
-      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-        depth -= 1
-        | depth < 0 =
-          return None
-      TokenKind::Eq | depth == 0 ->
+    | &tok.kind is TokenKind::FatArrow && depth == 0 =
+      return Some tok.span
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+      | depth < 0 =
         return None
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-        return None
-      _ ->
-        ()
+    | &tok.kind is TokenKind::Eq && depth == 0 =
+      return None
+    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      return None
+    | _ =
+      ()
     i += 1
   None
 

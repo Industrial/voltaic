@@ -27,11 +27,11 @@ in_condition =
     0
 
 in_case : Option<u8> -> u8
-in_case held = case held of
-  Some n ->
+in_case held =
+  | held is Some n =
     println! \-> "#{n}"
     n
-  None ->
+  | held is None =
     0
 
 in_comprehension : Vec<String> -> Vec<bool>

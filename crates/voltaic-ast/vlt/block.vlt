@@ -8,10 +8,10 @@ export data Block {
   deriving (Debug, Clone, PartialEq, Eq)
 
 export sole_expression : &self -> Option<&Expr>
-sole_expression (self Block) = case self.stmts.as_slice () of
-  [stmt] | !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () ->
+sole_expression (self Block) =
+  | self.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
     Some $ &stmt.expr
-  _ ->
+  | _ =
     None
 
 export data Stmt {
@@ -22,20 +22,18 @@ export data Stmt {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 export where_entry_name : &self -> Option<String>
-where_entry_name (self Stmt) = case &self.expr of
-  Expr::Binding b ->
-    case b.pattern.binders ().as_slice () of
-      [one] ->
-        Some $ one.clone ()
-      _ ->
-        None
-  Expr::Item { item, .. } ->
-    case item.as_ref () of
-      Item::Fn decl ->
-        Some $ decl.name.text.clone ()
-      _ ->
-        None
-  _ ->
+where_entry_name (self Stmt) =
+  | &self.expr is Expr::Binding b =
+    | b.pattern.binders ().as_slice () is [one] =
+      Some $ one.clone ()
+    | _ =
+      None
+  | &self.expr is Expr::Item { item, .. } =
+    | item.as_ref () is Item::Fn decl =
+      Some $ decl.name.text.clone ()
+    | _ =
+      None
+  | _ =
     None
 
 export data Binding {
@@ -61,18 +59,17 @@ export sources : &self -> Vec<&Expr>
 sources (self Condition) =
   mut found = Vec::new ()
   for operand in self.operands.iter ()
-    case operand of
-      ConditionOperand::Expr held ->
-        found.push held
-      ConditionOperand::Pattern { source, .. } ->
-        found.push source
+    | operand is ConditionOperand::Expr held =
+      found.push held
+    | operand is ConditionOperand::Pattern { source, .. } =
+      found.push source
   found
 
 export has_pattern : &self -> bool
-has_pattern (self Condition) = self.operands.iter ().any (\o -> case o of
-  ConditionOperand::Pattern { .. } ->
+has_pattern (self Condition) = self.operands.iter ().any (\o ->
+  | o is ConditionOperand::Pattern { .. } =
     true
-  _ ->
+  | _ =
     false)
 
 export data ConditionOperand

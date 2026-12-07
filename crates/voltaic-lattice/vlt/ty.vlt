@@ -22,13 +22,13 @@ export Ty::hole : Variable -> Self
 Ty::hole v = Ty::Hole v
 
 export drawn : &self -> Option<Ty>
-drawn (self Ty) = case self of
-  Ty::Con { name, args, .. } | args.len () == 1 && DRAWN.contains (&name.as_str ()) ->
+drawn (self Ty) =
+  | self is Ty::Con { name, args, .. } && args.len () == 1 && DRAWN.contains (&name.as_str ()) =
     Some $ args[0].clone ()
-  Ty::Con { name, args, .. } | args.len () == 1 && (name == "&" || name == "&mut") ->
+  | self is Ty::Con { name, args, .. } && args.len () == 1 && (name == "&" || name == "&mut") =
     inner = args[0].drawn ()?
     Some $ Ty::applied name (vec! \-> inner)
-  _ ->
+  | _ =
     None
 
 export Ty::named : &str -> Self
@@ -65,21 +65,21 @@ export Ty::unit : Self
 Ty::unit = Ty::Nil
 
 export is_arrow : &self -> bool
-is_arrow (self Ty) = case self of
-  Ty::Con { name, args, .. } ->
+is_arrow (self Ty) =
+  | self is Ty::Con { name, args, .. } =
     name == ARROW && args.len () == 2
-  _ ->
+  | _ =
     false
 
 export is_resolved : &self -> bool
-is_resolved (self Ty) = case self of
-  Ty::Hole _ ->
+is_resolved (self Ty) =
+  | self is Ty::Hole _ =
     false
-  Ty::Con { args, .. } ->
+  | self is Ty::Con { args, .. } =
     args.iter ().all (\a -> a.is_resolved ())
-  Ty::Nil ->
+  | self is Ty::Nil =
     true
-  Ty::Apply { .. } ->
+  | self is Ty::Apply { .. } =
     false
 
 export holes : &self -> Vec<Variable>
@@ -90,20 +90,19 @@ holes (self Ty) =
 
 collect_holes : &mut Vec<Variable> -> &self -> ()
 collect_holes out (self Ty) =
-  case self of
-    Ty::Hole v ->
-      | !out.contains v =
-        out.push (*v)
-    Ty::Con { args, .. } ->
-      for a in args.iter ()
-        a.collect_holes out
-    Ty::Nil ->
-      ()
-    Ty::Apply { head, args, .. } ->
-      | !out.contains head =
-        out.push (*head)
-      for a in args.iter ()
-        a.collect_holes out
+  | self is Ty::Hole v =
+    | !out.contains v =
+      out.push (*v)
+  | self is Ty::Con { args, .. } =
+    for a in args.iter ()
+      a.collect_holes out
+  | self is Ty::Nil =
+    ()
+  | self is Ty::Apply { head, args, .. } =
+    | !out.contains head =
+      out.push (*head)
+    for a in args.iter ()
+      a.collect_holes out
   ()
 
 export congruent : &Ty -> &Ty -> bool
@@ -131,12 +130,12 @@ same_name left right =
 
 instance Display Ty
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Ty::Hole v ->
+  fmt self f =
+    | self is Ty::Hole v =
       write! \-> f \-> "#{v}"
-    Ty::Nil ->
+    | self is Ty::Nil =
       write! \-> f \-> "()"
-    Ty::Con { name, args, .. } ->
+    | self is Ty::Con { name, args, .. } =
       | name == ARROW && args.len () == 2 =
         | args[0].is_arrow () =
           return write! \-> f \-> "(#{args[0]}) -> #{args[1]}"
@@ -162,7 +161,7 @@ instance Display Ty
       | args.len () == 1 && crate::annotation::impl_bound name is Some bound =
         return write! \-> f \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
-    Ty::Apply { head, args, .. } ->
+    | self is Ty::Apply { head, args, .. } =
       shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
       write! \-> f \-> "#{head}<#{(.join ", " (.as_slice shown))}>"
 

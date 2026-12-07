@@ -14,53 +14,53 @@ export data Effect
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
 export label : &self -> &'static str
-label (self Effect) = case self of
-  Effect::Fails _ ->
+label (self Effect) =
+  | self is Effect::Fails _ =
     "fail"
-  Effect::Absent ->
+  | self is Effect::Absent =
     "none"
-  Effect::Suspends ->
+  | self is Effect::Suspends =
     "async"
-  Effect::Performs ->
+  | self is Effect::Performs =
     "io"
-  Effect::Mutates _ ->
+  | self is Effect::Mutates _ =
     "mut"
-  Effect::Panics ->
+  | self is Effect::Panics =
     "panic"
-  Effect::Diverges ->
+  | self is Effect::Diverges =
     "diverge"
 
 export is_fallible : &self -> bool
-is_fallible (self Effect) = case self of
-  Effect::Fails _ ->
+is_fallible (self Effect) =
+  | self is Effect::Fails _ =
     true
-  Effect::Absent ->
+  | self is Effect::Absent =
     true
-  _ ->
+  | _ =
     false
 
 export error_type : &self -> Option<&Ty>
-error_type (self Effect) = case self of
-  Effect::Fails t ->
+error_type (self Effect) =
+  | self is Effect::Fails t =
     Some t
-  _ ->
+  | _ =
     None
 
 export region : &self -> Option<&str>
-region (self Effect) = case self of
-  Effect::Mutates r ->
+region (self Effect) =
+  | self is Effect::Mutates r =
     Some r
-  _ ->
+  | _ =
     None
 
 instance Display Effect
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = case self of
-    Effect::Fails t ->
+  fmt self f =
+    | self is Effect::Fails t =
       write! \-> f \-> "fail #{t}"
-    Effect::Mutates r ->
+    | self is Effect::Mutates r =
       write! \-> f \-> "mut #{r}"
-    other ->
+    | self is other =
       write! \-> f \-> "#{(.label other)}"
 
 test "every effect in the alphabet has a label"

@@ -17,10 +17,10 @@ export data Lowering
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export removes : &Effect -> &self -> bool
-removes effect (self Discharge) = case self of
-  Discharge::Handler ->
+removes effect (self Discharge) =
+  | self is Discharge::Handler =
     effect.error_type ().is_some ()
-  _ ->
+  | _ =
     effect.is_fallible ()
 
 export applied : &Row -> &self -> Row
@@ -41,19 +41,19 @@ lowering subject fallback (self Discharge) =
   layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
   | layers == 0 =
     return None
-  case self of
-    Discharge::Must ->
-      Some Lowering::Unwrap
-    Discharge::Reify ->
-      Some Lowering::Reified
-    Discharge::Fallback ->
-      | layers > 1 || fallback.holds (&Effect::Diverges) =
-        return Some Lowering::Match
 
-      | fallback.is_empty () =
-        return Some Lowering::UnwrapOr
-      Some Lowering::UnwrapOrElse
-    Discharge::Handler ->
-      | layers > 1 || fallback.holds (&Effect::Diverges) =
-        return Some Lowering::Match
-      Some Lowering::UnwrapOrElse
+  | self is Discharge::Must =
+    Some Lowering::Unwrap
+  | self is Discharge::Reify =
+    Some Lowering::Reified
+  | self is Discharge::Fallback =
+    | layers > 1 || fallback.holds (&Effect::Diverges) =
+      return Some Lowering::Match
+
+    | fallback.is_empty () =
+      return Some Lowering::UnwrapOr
+    Some Lowering::UnwrapOrElse
+  | self is Discharge::Handler =
+    | layers > 1 || fallback.holds (&Effect::Diverges) =
+      return Some Lowering::Match
+    Some Lowering::UnwrapOrElse

@@ -71,19 +71,17 @@ import_run run =
       | _ =
         0
     decl.leading := ((decl.leading.iter ().skip skip).filter (\t -> t.kind != TriviaKind::BlankLines)).cloned ().collect ()
-    case mergeable $ &decl of
-      Some split ->
-        found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
-        case found of
-          Some at ->
-            groups[at].leading.extend decl.leading
-            members[at].extend split.1
-          None ->
-            decl.path := split.0
-            groups.push decl
-            members.push split.1
-      None ->
-        kept.push decl
+    | (mergeable $ &decl) is Some split =
+      found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
+      | found is Some at =
+        groups[at].leading.extend decl.leading
+        members[at].extend split.1
+      | found is None =
+        decl.path := split.0
+        groups.push decl
+        members.push split.1
+    | (mergeable $ &decl) is None =
+      kept.push decl
   for pair in groups.iter_mut ().zip members
     pair.0.path := braced (&pair.0.path) pair.1
   kept.extend groups
@@ -95,10 +93,10 @@ import_run run =
   (kept.into_iter ().map Item::Import).collect ()
 
 export(crate) stays_on_top : &Trivia -> bool
-stays_on_top trivium = case trivium.kind of
-  TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment ->
+stays_on_top trivium =
+  | trivium.kind is TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
@@ -125,15 +123,14 @@ braced prefix names =
   mut names = names
   names.sort_by_key (\name -> (name != "self", name.clone ()))
   names.dedup ()
-  case names.as_slice () of
-    [only] | only != "self" ->
-      format! \-> "#{prefix}::#{only}"
-    _ ->
-      mut out = format! \-> "#{prefix}::"
-      out.push '{'
-      out.push_str (&names.join ", ")
-      out.push '}'
-      out
+  | names.as_slice () is [only] && only != "self" =
+    format! \-> "#{prefix}::#{only}"
+  | _ =
+    mut out = format! \-> "#{prefix}::"
+    out.push '{'
+    out.push_str (&names.join ", ")
+    out.push '}'
+    out
 
 render indent src (self Item) = item_text self indent src
 

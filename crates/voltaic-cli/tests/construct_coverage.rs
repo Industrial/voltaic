@@ -931,8 +931,11 @@ const WITNESSES: &[Covers] = &[
   // --- §1.5 Patterns ---
   Covers {
     row: "Literal and wildcard patterns",
-    spelling: "`0 -> …` and `_ -> …`",
-    witness: Witness::All(&[Witness::Toks(&["«int»", "->"]), Witness::Toks(&["_", "->"])]),
+    spelling: "`| n is 0 = …` and `| _ = …`",
+    witness: Witness::All(&[
+      Witness::Toks(&["is", "«int»", "="]),
+      Witness::Toks(&["|", "_", "="]),
+    ]),
   },
   Covers {
     row: "Identifier and binding patterns",
@@ -961,8 +964,8 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Range patterns",
-    spelling: "`18..=64 -> …`",
-    witness: Witness::Toks(&["«int»", "..=", "«int»", "->"]),
+    spelling: "`| age is 18..=64 = …`",
+    witness: Witness::Toks(&["«int»", "..=", "«int»", "="]),
   },
   // --- §1.6 Statements and control flow ---
   Covers {
@@ -1069,8 +1072,13 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "match",
-    spelling: "`case e of`",
-    witness: Witness::Toks(&["case", "«any»", "of"]),
+    // Row 99 wave 2 deleted `case … of` (Industrial/voltaic#32): rows that all
+    // test one scrutinee by pattern are the `match`, which the parser folds.
+    spelling: "`| e is P = …` rows on one scrutinee, then `| _ = …`",
+    witness: Witness::All(&[
+      Witness::Toks(&["|", "«id»", "is", "«any»", "="]),
+      Witness::Toks(&["|", "_", "="]),
+    ]),
   },
   Covers {
     row: "Guards",

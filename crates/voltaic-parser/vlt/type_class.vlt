@@ -209,11 +209,11 @@ constraints p =
     loop
       | !scanning =
         break
-      case &p.peek ().kind of
-        TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-          scanning := false
-        _ ->
-          p.advance ()
+
+      | &p.peek ().kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+        scanning := false
+      | _ =
+        p.advance ()
     return Err $ ParseError::with_help Code::BoundClauseShape "a `=>` here is a bound clause, and this is not one" "doc 18 §2.2 reads a bound as a trait and the variable it bounds, each a bare name: `Ord t =>`, or `Ord t, Clone t =>`. A trait with type arguments (`Into<String> t`), a path on the left (`Clone i::IntoIter`), a `?Sized`, and a bound between two lifetimes are all out of reach — `docs/GRAMMAR.md` grades them, and inline Rust is the hatch" span
   p.advance ()
   Ok found
@@ -235,24 +235,25 @@ angle_group p =
   mut text = String::new ()
   loop
     kind = &p.peek ().kind
-    at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    at_end =
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
     | at_end =
       return None
-    case kind of
-      TokenKind::Lt ->
-        depth += 1
-      TokenKind::Gt ->
-        depth -= 1
-      TokenKind::Shr ->
-        depth -= 2
-      TokenKind::Compose ->
-        depth -= 3
-      _ ->
-        ()
+
+    | kind is TokenKind::Lt =
+      depth += 1
+    | kind is TokenKind::Gt =
+      depth -= 1
+    | kind is TokenKind::Shr =
+      depth -= 2
+    | kind is TokenKind::Compose =
+      depth -= 3
+    | _ =
+      ()
+
     | p.peek ().ws_before && !text.is_empty () =
       text.push ' '
     text.push_str (&token_text kind)

@@ -9,48 +9,47 @@ export item_text : &Item -> usize -> &str -> String
 item_text item indent source =
   mut out = leading_text item indent
   out.push_str (&indent_text indent)
-  body = case item of
-    Item::Fn decl ->
+  body =
+    | item is Item::Fn decl =
       fn_text decl indent source
-    Item::Data decl ->
+    | item is Item::Data decl =
       data_text decl indent source
-    Item::Type decl ->
+    | item is Item::Type decl =
       generics = decl.generics.clone ().unwrap_or_default ()
       owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
       format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text}#{generics}#{owner} = #{decl.ty.text}"
-    Item::Class decl ->
+    | item is Item::Class decl =
       class_text decl indent source
-    Item::Instance decl ->
+    | item is Item::Instance decl =
       instance_text decl indent source
-    Item::Errors decl ->
+    | item is Item::Errors decl =
       errors_text decl indent
-    Item::Test decl ->
+    | item is Item::Test decl =
       format! \-> "test #{decl.description}\n#{(block_text (&decl.body) (indent + 1) source)}"
-    Item::Import decl ->
+    | item is Item::Import decl =
       alias = decl.alias.as_ref ().map_or (String::new ()) (\name -> format! \-> " as #{name.text}")
       format! \-> "#{(visibility_text (&decl.visibility))}import #{decl.path}#{alias}"
-    Item::Module decl ->
+    | item is Item::Module decl =
       header = format! \-> "#{(visibility_text (&decl.visibility))}module #{decl.name.text}"
-      case &decl.items of
-        None ->
-          header
-        Some items ->
-          merged = merged_imports items
-          printed : Vec<String> = (merged.iter ().map (\inner -> item_text inner (indent + 1) source)).collect ()
-          format! \-> "#{header}\n#{(.join "\n" printed)}"
-    Item::Const decl ->
+      | &decl.items is None =
+        header
+      | &decl.items is Some items =
+        merged = merged_imports items
+        printed : Vec<String> = (merged.iter ().map (\inner -> item_text inner (indent + 1) source)).collect ()
+        format! \-> "#{header}\n#{(.join "\n" printed)}"
+    | item is Item::Const decl =
       const_text decl source
-    Item::InlineRust decl ->
+    | item is Item::InlineRust decl =
       body : String = (decl.code.lines ().map (\line ->
         | line.trim ().is_empty () =
           String::from "\n"
         | _ =
           format! \-> "#{(indent_text (indent + 1))}#{line}\n")).collect ()
       format! \-> "rust \"\"\"\n#{body}#{(indent_text indent)}\"\"\""
-    Item::Extern decl ->
+    | item is Item::Extern decl =
       body : String = (decl.decls.iter ().map (\d -> format! \-> "#{(indent_text (indent + 1))}#{(.trim source[d.span.0..d.span.1])}\n")).collect ()
       format! \-> "extern #{decl.abi}\n#{(.trim_end body)}"
-    Item::PatternSynonym decl ->
+    | item is Item::PatternSynonym decl =
       params : Vec<String> = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
       spelled =
         | params.is_empty () =
@@ -58,7 +57,7 @@ item_text item indent source =
         | _ =
           format! \-> "#{decl.name.text} #{(.join " " params)}"
       format! \-> "pattern #{spelled} = #{(pattern_text (&decl.body))}"
-    Item::OperatorDecl decl ->
+    | item is Item::OperatorDecl decl =
       format! \-> "#{(.keyword decl.fixity)} #{decl.precedence} #{decl.spelling.text} = #{decl.target}"
   out.push_str (&body)
   out
@@ -94,12 +93,12 @@ clause_text clause name indent source =
     | _ =
       head.push_str (&pattern_argument pair.1)
   comment = (comment_text $ &clause.trailing).map_or (String::new ()) (\c -> format! \-> "  #{c}")
-  body = case &clause.body of
-    ClauseBody::Guarded guards ->
+  body =
+    | &clause.body is ClauseBody::Guarded guards =
       format! \-> "\n#{(guards_text guards indent source)}"
-    ClauseBody::Plain block | on_the_eq_line block clause ->
+    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause =
       format! \-> " = #{(inline_body block indent source)}#{comment}"
-    ClauseBody::Plain block ->
+    | &clause.body is ClauseBody::Plain block =
       format! \-> " =#{comment}\n#{(block_text block (indent + 1) source)}"
   wheres =
     | clause.wheres.is_empty () =
@@ -109,27 +108,27 @@ clause_text clause name indent source =
   format! \-> "#{head}#{body}#{wheres}"
 
 export(crate) on_the_eq_line : &Block -> &Clause -> bool
-on_the_eq_line block clause = case block.stmts.as_slice () of
-  [only] ->
+on_the_eq_line block clause =
+  | block.stmts.as_slice () is [only] =
     commented = only.trailing.is_some () && clause.trailing.is_some ()
     only.leading.is_empty () && !commented && !only.expr.is_statement_form () && !opens_a_block (&only.expr)
-  _ ->
+  | _ =
     false
 
 export(crate) opens_a_block : &Expr -> bool
-opens_a_block expr = case expr of
-  Expr::Block { label = None, .. } or Expr::Ladder { .. } ->
+opens_a_block expr =
+  | expr is Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::Case { .. } =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) guards_text : &[Guard] -> usize -> &str -> String
 guards_text guards indent source =
   pad = indent_text $ indent + 1
-  tests : Vec<String> = (guards.iter ().map (\r#guard -> case &r#guard.condition of
-    Some condition ->
+  tests : Vec<String> = (guards.iter ().map (\r#guard ->
+    | &r#guard.condition is Some condition =
       condition_text condition (indent + 1) source
-    None ->
+    | &r#guard.condition is None =
       String::from "_")).collect ()
   width = (tests.iter ().map (\t -> last_width t)).max ().unwrap_or 0
   printed : Vec<String> = ((tests.iter ().zip guards).map (\row ->
@@ -138,30 +137,29 @@ guards_text guards indent source =
   printed.join "\n"
 
 export(crate) guard_row : &Block -> usize -> &str -> String
-guard_row body indent source = case bare_block body of
-  Some inner ->
+guard_row body indent source =
+  | bare_block body is Some inner =
     format! \-> " =\n#{(block_text inner (indent + 1) source)}"
-  None ->
+  | bare_block body is None =
     format! \-> " = #{(inline_body body indent source)}"
 
 export(crate) guard_arm : &Block -> usize -> &str -> String
-guard_arm body indent source = case bare_block body of
-  Some inner ->
+guard_arm body indent source =
+  | bare_block body is Some inner =
     format! \-> " =\n#{(block_text inner (indent + 1) source)}"
-  None | continues_its_line source body.span.0 ->
+  | bare_block body is None && continues_its_line source body.span.0 =
     format! \-> " = #{(inline_body body indent source)}"
-  None ->
+  | bare_block body is None =
     format! \-> " =\n#{(block_text body (indent + 1) source)}"
 
 export(crate) bare_block : &Block -> Option<&Block>
-bare_block block = case block.stmts.as_slice () of
-  [only] ->
-    case &only.expr of
-      Expr::Block { label = None, body, .. } ->
-        Some body
-      _ ->
-        None
-  _ ->
+bare_block block =
+  | block.stmts.as_slice () is [only] =
+    | &only.expr is Expr::Block { label = None, body, .. } =
+      Some body
+    | _ =
+      None
+  | _ =
     None
 
 export(crate) inline_body : &Block -> usize -> &str -> String
@@ -187,17 +185,16 @@ const_text decl source =
 export(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =
   head = constructor_head constructor indent source
-  case &constructor.message of
-    Some shown ->
-      format! \-> "#{head} #{shown}"
-    None ->
-      head
+  | &constructor.message is Some shown =
+    format! \-> "#{head} #{shown}"
+  | &constructor.message is None =
+    head
 
 export(crate) constructor_head : &Constructor -> usize -> &str -> String
-constructor_head constructor indent source = case &constructor.fields of
-  ConstructorFields::Unit ->
+constructor_head constructor indent source =
+  | &constructor.fields is ConstructorFields::Unit =
     constructor.name.text.clone ()
-  ConstructorFields::Tuple types ->
+  | &constructor.fields is ConstructorFields::Tuple types =
     mut out = constructor.name.text.clone ()
     for pair in types.iter ().enumerate ()
       out.push ' '
@@ -208,7 +205,7 @@ constructor_head constructor indent source = case &constructor.fields of
       | _ =
         out.push_str (&format! \-> "(#{vis}#{ty})")
     out
-  ConstructorFields::Record fields ->
+  | &constructor.fields is ConstructorFields::Record fields =
     | fields.is_empty () =
       return format! \-> "#{constructor.name.text} {}"
     pad = indent_text $ indent + 1
@@ -249,12 +246,12 @@ data_text decl indent source =
     | _ =
       ""
   header = format! \-> "#{(visibility_text (&decl.visibility))}#{keyword} #{marker}#{decl.name.text}"
-  mut out = case decl.constructors.as_slice () of
-    [only] | headless only decl ->
+  mut out =
+    | decl.constructors.as_slice () is [only] && headless only decl =
       format! \-> "#{header} #{(headless_text only indent source)}"
-    [only] | same_line source decl.span.0 only.span.0 ->
+    | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0 =
       format! \-> "#{header} = #{(constructor_text only indent source)}"
-    many ->
+    | decl.constructors.as_slice () is many =
       printed : Vec<String> = (many.iter ().enumerate ().map (\pair ->
         i = pair.0
         constructor = pair.1
@@ -341,20 +338,20 @@ instance_text decl indent source =
     | _ =
       printed : Vec<String> = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
       format! \-> "#{(.join ", " printed)} => "
-  r#class = case &decl.r#class of
-    Some r#class ->
+  r#class =
+    | &decl.r#class is Some r#class =
       format! \-> "#{(target_text r#class)} "
-    None ->
+    | &decl.r#class is None =
       String::new ()
   target =
     | decl.target.args.is_empty () =
       target_text $ &decl.target
     | _ =
       format! \-> "(#{(target_text (&decl.target))})"
-  binder = case &decl.r#given of
-    Some text ->
+  binder =
+    | &decl.r#given is Some text =
       format! \-> "given #{text} "
-    None ->
+    | &decl.r#given is None =
       String::new ()
   marker =
     | decl.is_unsafe =
@@ -386,36 +383,35 @@ leading_text item indent =
 export(crate) member_text : &ClassMember -> usize -> &str -> String
 member_text member indent source =
   pad = indent_text indent
-  case member of
-    ClassMember::AssocType { name, generics, value, leading } ->
-      mut out = String::new ()
-      for trivium in leading
-        out.push_str (&trivia_text trivium indent)
-        out.push '\n'
-      params = generics.as_ref ().map_or "" String::as_str
-      defined = case value of
-        Some ty ->
-          format! \-> " = #{ty.text}"
-        None ->
-          String::new ()
-      format! \-> "#{out}#{pad}type #{name.text}#{params}#{defined}"
-    ClassMember::AssocConst { name, ty, value, visibility, leading } ->
-      mut out = String::new ()
-      for trivium in leading
-        out.push_str (&trivia_text trivium indent)
-        out.push '\n'
-      assigned = case value of
-        Some v ->
-          format! \-> " = #{(expr_text v 0 indent source)}"
-        None ->
-          String::new ()
-      format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{ty.text}#{assigned}"
-    ClassMember::Method decl ->
-      mut out = String::new ()
-      for trivium in &decl.leading
-        out.push_str (&trivia_text trivium indent)
-        out.push '\n'
-      format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
+  | member is ClassMember::AssocType { name, generics, value, leading } =
+    mut out = String::new ()
+    for trivium in leading
+      out.push_str (&trivia_text trivium indent)
+      out.push '\n'
+    params = generics.as_ref ().map_or "" String::as_str
+    defined =
+      | value is Some ty =
+        format! \-> " = #{ty.text}"
+      | value is None =
+        String::new ()
+    format! \-> "#{out}#{pad}type #{name.text}#{params}#{defined}"
+  | member is ClassMember::AssocConst { name, ty, value, visibility, leading } =
+    mut out = String::new ()
+    for trivium in leading
+      out.push_str (&trivia_text trivium indent)
+      out.push '\n'
+    assigned =
+      | value is Some v =
+        format! \-> " = #{(expr_text v 0 indent source)}"
+      | value is None =
+        String::new ()
+    format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{ty.text}#{assigned}"
+  | member is ClassMember::Method decl =
+    mut out = String::new ()
+    for trivium in &decl.leading
+      out.push_str (&trivia_text trivium indent)
+      out.push '\n'
+    format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
 
 export(crate) same_line : &str -> usize -> usize -> bool
 same_line source left right =
@@ -448,17 +444,16 @@ signature_spacing line =
   mut named = false
   mut end = 0
   for token in &tokens
-    case &token.kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
-        continue
-      _ ->
-        ()
-    pivot = case &token.kind of
-      TokenKind::Colon ->
+    | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      continue
+    | _ =
+      ()
+    pivot =
+      | &token.kind is TokenKind::Colon =
         !named
-      TokenKind::Arrow or TokenKind::FatArrow ->
+      | &token.kind is TokenKind::Arrow or TokenKind::FatArrow =
         true
-      _ ->
+      | _ =
         false
     | token.kind == TokenKind::Colon =
       named := true
@@ -475,14 +470,14 @@ signature_spacing line =
   out
 
 export(crate) visibility_text : &Visibility -> String
-visibility_text visibility = case visibility of
-  Visibility::Private ->
+visibility_text visibility =
+  | visibility is Visibility::Private =
     String::new ()
-  Visibility::Public ->
+  | visibility is Visibility::Public =
     "export ".to_string ()
-  Visibility::Crate ->
+  | visibility is Visibility::Crate =
     "export(crate) ".to_string ()
-  Visibility::Super ->
+  | visibility is Visibility::Super =
     "export(super) ".to_string ()
-  Visibility::In path ->
+  | visibility is Visibility::In path =
     format! \-> "export(in #{path}) "

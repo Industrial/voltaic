@@ -1,6 +1,6 @@
 pick : i64 -> i64
-pick n = case n of
-  0 ->
+pick n =
+  | n is 0 =
     other n
-  _ ->
+  | _ =
     probe n

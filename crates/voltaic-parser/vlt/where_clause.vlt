@@ -9,36 +9,34 @@ import voltaic_lexer::{Keyword, TokenKind}
 
 export(crate) where_entry_is_a_function : &Parser -> bool
 where_entry_is_a_function p =
-  named = case p.peek ().kind of
-    TokenKind::Ident _ ->
+  named =
+    | p.peek ().kind is TokenKind::Ident _ =
       true
-    _ ->
+    | _ =
       false
   | !named =
     return false
   Some next = p.peek_at 1 else return p.reaches_a_binding_eq ()
-  case &next.kind of
-    TokenKind::Colon ->
-      !p.reaches_a_binding_eq ()
-    TokenKind::Eq or TokenKind::LBrace ->
-      false
-    _ ->
-      p.reaches_a_binding_eq ()
+  | &next.kind is TokenKind::Colon =
+    !p.reaches_a_binding_eq ()
+  | &next.kind is TokenKind::Eq or TokenKind::LBrace =
+    false
+  | _ =
+    p.reaches_a_binding_eq ()
 
 export(crate) where_group : &[Stmt] -> &[Pattern] -> Result<(), ParseError>
 where_group entries params =
   bound : Vec<String> = (params.iter ().flat_map Pattern::binders).collect ()
   for entry in entries
-    case &entry.expr of
-      Expr::Item { .. } ->
-        continue
-      Expr::Binding b ->
-        for name in b.pattern.binders ()
-          | bound.contains (&name) =
-            message = format! \-> "`#{name}` is already a parameter of this equation, and a `where` entry may not shadow one"
-            return Err $ ParseError::with_help Code::WhereGroupShape message "a `where` group is sorted into dependency order, so a name that means the parameter in one entry and the local in another would depend on where the sort put them — rename the local" b.span
-      other ->
-        return Err $ ParseError::with_help Code::WhereGroupShape "a `where` entry defines a name, so it is a binding or a function declaration and nothing else" "an expression evaluated for its effect belongs in the body: a `where` group is a set of definitions and is emitted in dependency order, so an entry with an effect has no position to be emitted at" (other.span ())
+    | &entry.expr is Expr::Item { .. } =
+      continue
+    | &entry.expr is Expr::Binding b =
+      for name in b.pattern.binders ()
+        | bound.contains (&name) =
+          message = format! \-> "`#{name}` is already a parameter of this equation, and a `where` entry may not shadow one"
+          return Err $ ParseError::with_help Code::WhereGroupShape message "a `where` group is sorted into dependency order, so a name that means the parameter in one entry and the local in another would depend on where the sort put them — rename the local" b.span
+    | &entry.expr is other =
+      return Err $ ParseError::with_help Code::WhereGroupShape "a `where` entry defines a name, so it is a binding or a function declaration and nothing else" "an expression evaluated for its effect belongs in the body: a `where` group is a set of definitions and is emitted in dependency order, so an entry with an effect has no position to be emitted at" (other.span ())
   | where_cycle entries is Some names =
     joined = names.join ", "
     message = format! \-> "these `where` bindings depend on each other in a cycle: #{joined}"
@@ -97,10 +95,10 @@ where_predicates p =
   mut last = TokenKind::Eof
   loop
     kind = &p.peek ().kind
-    at_end = case kind of
-      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    at_end =
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
         true
-      _ ->
+      | _ =
         false
     | at_end =
       break

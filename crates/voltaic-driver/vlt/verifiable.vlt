@@ -13,16 +13,15 @@ export data Flavour
 export verifiable : &mut Program -> ()
 verifiable program =
   for item in program.items.iter_mut ()
-    case item of
-      Item::Fn f ->
-        lower_fn f
-      Item::Instance block ->
-        for member in block.members.iter_mut ()
-          | member is ClassMember::Method f =
-            lower_fn f
-        ()
-      _ ->
-        ()
+    | item is Item::Fn f =
+      lower_fn f
+    | item is Item::Instance block =
+      for member in block.members.iter_mut ()
+        | member is ClassMember::Method f =
+          lower_fn f
+      ()
+    | _ =
+      ()
   ()
 
 lower_fn : &mut FnDecl -> ()
@@ -44,12 +43,12 @@ flavour_of f =
   None
 
 export(crate) is_boundary : &Expr -> bool
-is_boundary e = case e of
-  Expr::Lambda { .. } or Expr::TryBlock { .. } or Expr::AsyncBlock { .. } or Expr::Item { .. } ->
+is_boundary e =
+  | e is Expr::Lambda { .. } or Expr::TryBlock { .. } or Expr::AsyncBlock { .. } or Expr::Item { .. } =
     true
-  Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Comprehension { .. } or Expr::Section { .. } ->
+  | e is Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Comprehension { .. } or Expr::Section { .. } =
     true
-  _ ->
+  | _ =
     false
 
 export(crate) lower_try : &mut Expr -> Flavour -> ()
@@ -59,10 +58,10 @@ lower_try e flavour =
   held = std::mem::replace (inner.as_mut ()) (Expr::Unit {
     span = at,
   })
-  *e := case flavour of
-    Flavour::Optional ->
+  *e :=
+    | flavour is Flavour::Optional =
       option_match held at
-    Flavour::Fallible ->
+    | flavour is Flavour::Fallible =
       result_match held at
   ()
 

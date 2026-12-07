@@ -13,10 +13,10 @@ data Parser {
 }
 
 and_then : self -> impl FnOnce(a) -> Parser<b> -> Parser<b>
-and_then (self Parser<a>) f = case self.value of
-  Some v ->
+and_then (self Parser<a>) f =
+  | self.value is Some v =
     f v
-  None ->
+  | self.value is None =
     Parser {
       value = None,
     }

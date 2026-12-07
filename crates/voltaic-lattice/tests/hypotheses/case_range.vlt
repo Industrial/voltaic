@@ -1,6 +1,6 @@
 grade : i64 -> i64
-grade n = case n of
-  1..=9 ->
+grade n =
+  | n is 1..=9 =
     probe n
-  _ ->
+  | _ =
     other n

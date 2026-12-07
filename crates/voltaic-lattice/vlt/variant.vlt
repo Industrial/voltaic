@@ -88,8 +88,8 @@ named_by variants path record =
   Some $ matching[0].clone ()
 
 export(crate) declares_constructor : &Program -> &str -> bool
-declares_constructor program name = program.items.iter ().any (\item -> case item of
-  Item::Data d ->
+declares_constructor program name = program.items.iter ().any (\item ->
+  | item is Item::Data d =
     d.constructors.iter ().any (\c -> c.name.text == name)
-  _ ->
+  | _ =
     false)

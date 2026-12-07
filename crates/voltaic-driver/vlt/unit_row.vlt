@@ -26,24 +26,24 @@ unit_rows body =
   found
 
 unit_name : &Expr -> Option<String>
-unit_name e = case e of
-  Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. } ->
+unit_name e =
+  | e is Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. } =
     bare = name.trim_end_matches '!'
     | UNIT_MACROS.contains (&bare) =
       return Some $ format! \-> "`#{bare}!`"
     None
-  Expr::Unit { .. } ->
+  | e is Expr::Unit { .. } =
     Some $ "`()`".to_string ()
-  Expr::If { then_block, r#otherwise = Some other, .. } | unit_block then_block && unit_block other ->
+  | e is Expr::If { then_block, r#otherwise = Some other, .. } && unit_block then_block && unit_block other =
     Some $ "an `if` whose branches have no value".to_string ()
-  _ ->
+  | _ =
     None
 
 unit_block : &Block -> bool
-unit_block body = case body.stmts.last () of
-  Some last ->
+unit_block body =
+  | body.stmts.last () is Some last =
     (unit_name $ &last.expr).is_some () || last.expr.is_statement_form ()
-  None ->
+  | body.stmts.last () is None =
     true
 
 test "the printing and asserting macros are the unit ones this knows"

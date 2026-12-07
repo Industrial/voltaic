@@ -89,25 +89,24 @@ step (self Lexer<'a>) =
   | opens_a_rust_block =
     base = *self.indents.last ().expect "the base level is never popped"
     body_start = self.cur.pos ()
-    case scan_rust_block (&mut self.cur) base of
-      Some code ->
-        self.push (TokenKind::RustBlock code) (body_start, self.cur.pos ()) true
-      None ->
-        ()
+    | scan_rust_block (&mut self.cur) base is Some code =
+      self.push (TokenKind::RustBlock code) (body_start, self.cur.pos ()) true
+    | scan_rust_block (&mut self.cur) base is None =
+      ()
   Ok ()
 
 scan_macro_body : &mut self -> Result<(), LexError>
 scan_macro_body (self Lexer<'a>) =
   mark = self.cur.mark ()
   spaced = self.cur.eat_spaces () > 0
-  opener = case self.cur.peek () of
-    Some '{' ->
+  opener =
+    | self.cur.peek () is Some '{' =
       Some '{'
-    Some '(' ->
+    | self.cur.peek () is Some '(' =
       Some '('
-    Some '[' ->
+    | self.cur.peek () is Some '[' =
       Some '['
-    _ ->
+    | _ =
       None
   | opener is Some open =
     at = self.cur.pos ()
@@ -154,10 +153,10 @@ scan_token (self Lexer<'a>) =
 
   | ch == 'r' && self.cur.peek_at 1 == Some '"' =
     return scan_raw_string $ &mut self.cur
-  byte_prefix = case self.cur.peek_at 1 of
-    Some '"' or Some '\'' ->
+  byte_prefix =
+    | self.cur.peek_at 1 is Some '"' or Some '\'' =
       true
-    _ ->
+    | _ =
       false
   | ch == 'b' && byte_prefix =
     return scan_byte $ &mut self.cur
@@ -168,18 +167,17 @@ scan_token (self Lexer<'a>) =
   | is_ident_start ch =
     span = self.cur.eat_while is_ident_continue
     text = self.cur.slice span
-    word = case Keyword::from_text text of
-      Some kw ->
+    word =
+      | Keyword::from_text text is Some kw =
         TokenKind::Kw kw
-      None ->
+      | Keyword::from_text text is None =
         TokenKind::Ident $ text.to_string ()
     return Ok word
 
-  case scan_operator $ &mut self.cur of
-    Some kind ->
-      return Ok kind
-    None ->
-      ()
+  | (scan_operator $ &mut self.cur) is Some kind =
+    return Ok kind
+  | (scan_operator $ &mut self.cur) is None =
+    ()
 
   start = self.cur.pos ()
   self.cur.bump ()
@@ -209,23 +207,22 @@ scan_hash (self Lexer<'a>) =
     loop
       | !(depth > 0) =
         break
-      ch = case self.cur.bump () of
-        Some c ->
+      ch =
+        | self.cur.bump () is Some c =
           c
-        None ->
+        | self.cur.bump () is None =
           return Err (LexError {
             code = Code::UnterminatedAttribute,
             help = None,
             message = "unterminated attribute; expected `]`".to_string (),
             span = (start, self.cur.pos ()),
           })
-      case ch of
-        '[' ->
-          depth += 1
-        ']' ->
-          depth -= 1
-        _ ->
-          ()
+      | ch is '[' =
+        depth += 1
+      | ch is ']' =
+        depth -= 1
+      | _ =
+        ()
     text = (self.cur.slice (body_start, self.cur.pos () - 1)).to_string ()
     marker =
       | inner =
@@ -271,10 +268,10 @@ scan_dashes (self Lexer<'a>) =
     self.pending.push (Trivia::comment TriviaKind::FencedComment text (start, self.cur.pos ()))
     return Ok true
 
-  found = case scan_comment $ self.cur.rest () of
-    Some pair ->
+  found =
+    | (scan_comment $ self.cur.rest ()) is Some pair =
       pair
-    None ->
+    | (scan_comment $ self.cur.rest ()) is None =
       return Ok false
   kind = found.0
   marker = found.1
@@ -293,22 +290,21 @@ scan_dashes (self Lexer<'a>) =
 
 track_delims : &TokenKind -> usize -> &mut self -> ()
 track_delims kind start (self Lexer<'a>) =
-  case kind of
-    TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
-      self.open_delims.push (start, self.indents.len ())
-    TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
-      mark = case self.open_delims.pop () of
-        Some opened ->
-          opened.1
-        None ->
-          return ()
-      loop
-        | !(self.indents.len () > mark) =
-          break
-        self.indents.pop ()
-        self.push TokenKind::Dedent (start, start) false
-    _ ->
-      ()
+  | kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+    self.open_delims.push (start, self.indents.len ())
+  | kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+    mark =
+      | self.open_delims.pop () is Some opened =
+        opened.1
+      | self.open_delims.pop () is None =
+        return ()
+    loop
+      | !(self.indents.len () > mark) =
+        break
+      self.indents.pop ()
+      self.push TokenKind::Dedent (start, start) false
+  | _ =
+    ()
   ()
 
 next_line_continues : &mut self -> bool
@@ -348,56 +344,54 @@ start_of_line (self Lexer<'a>) =
     line_start = self.cur.pos ()
     width = self.measure_indent ()?
 
-    case self.cur.peek () of
-      None ->
-        return Ok ()
-      Some '\n' ->
-        self.cur.bump ()
-        self.push_blank line_start (self.cur.pos ())
-        continue
-      Some '\r' ->
-        self.cur.bump ()
-        continue
-      Some '#' or Some '-' or Some '{' ->
-        before = self.cur.pos ()
-        | !self.scan_dashes ()? && !self.scan_hash ()? =
-          return self.sync_indent width line_start
-
-        | self.toks.last ().is_some_and (\t -> t.span.0 >= before) =
-          return self.sync_indent width line_start
-
-        | self.cur.peek () == Some '\n' =
-          self.cur.bump ()
-        continue
-      Some _ ->
+    | self.cur.peek () is None =
+      return Ok ()
+    | self.cur.peek () is Some '\n' =
+      self.cur.bump ()
+      self.push_blank line_start (self.cur.pos ())
+      continue
+    | self.cur.peek () is Some '\r' =
+      self.cur.bump ()
+      continue
+    | self.cur.peek () is Some '#' or Some '-' or Some '{' =
+      before = self.cur.pos ()
+      | !self.scan_dashes ()? && !self.scan_hash ()? =
         return self.sync_indent width line_start
+
+      | self.toks.last ().is_some_and (\t -> t.span.0 >= before) =
+        return self.sync_indent width line_start
+
+      | self.cur.peek () == Some '\n' =
+        self.cur.bump ()
+      continue
+    | self.cur.peek () is Some _ =
+      return self.sync_indent width line_start
 
 measure_indent : &mut self -> Result<usize, LexError>
 measure_indent (self Lexer<'a>) =
   mut width : usize = 0
   loop
-    case self.cur.peek () of
-      Some ' ' ->
-        self.cur.bump ()
-        width += 1
-      Some '\t' ->
-        start = self.cur.pos ()
-        self.cur.bump ()
-        return Err (LexError {
-          code = Code::TabIndent,
-          help = Some $ "indent with spaces".to_string (),
-          message = "tab in indentation; Voltaic indents with spaces".to_string (),
-          span = (start, self.cur.pos ()),
-        })
-      _ ->
-        return Ok width
+    | self.cur.peek () is Some ' ' =
+      self.cur.bump ()
+      width += 1
+    | self.cur.peek () is Some '\t' =
+      start = self.cur.pos ()
+      self.cur.bump ()
+      return Err (LexError {
+        code = Code::TabIndent,
+        help = Some $ "indent with spaces".to_string (),
+        message = "tab in indentation; Voltaic indents with spaces".to_string (),
+        span = (start, self.cur.pos ()),
+      })
+    | _ =
+      return Ok width
 
 sync_indent : usize -> usize -> &mut self -> Result<(), LexError>
 sync_indent width line_start (self Lexer<'a>) =
-  closes = case self.cur.peek () of
-    Some ')' or Some ']' or Some '}' ->
+  closes =
+    | self.cur.peek () is Some ')' or Some ']' or Some '}' =
       true
-    _ ->
+    | _ =
       false
   | !self.open_delims.is_empty () && closes =
     return Ok ()
@@ -426,17 +420,16 @@ sync_indent width line_start (self Lexer<'a>) =
 
 finish : &mut self -> Result<(), LexError>
 finish (self Lexer<'a>) =
-  case self.open_delims.first () of
-    Some opened ->
-      pos = opened.0
-      return Err (LexError {
-        code = Code::UnbalancedDelimiter,
-        help = Some $ "add the closing delimiter".to_string (),
-        message = "unbalanced delimiter: this is never closed".to_string (),
-        span = (pos, pos + 1),
-      })
-    None ->
-      ()
+  | self.open_delims.first () is Some opened =
+    pos = opened.0
+    return Err (LexError {
+      code = Code::UnbalancedDelimiter,
+      help = Some $ "add the closing delimiter".to_string (),
+      message = "unbalanced delimiter: this is never closed".to_string (),
+      span = (pos, pos + 1),
+    })
+  | self.open_delims.first () is None =
+    ()
 
   self.end_of_line ()
   end = self.cur.pos ()
@@ -468,9 +461,8 @@ push kind span ws_before (self Lexer<'a>) =
 
 push_blank : usize -> usize -> &mut self -> ()
 push_blank start end (self Lexer<'a>) =
-  case self.pending.last_mut () of
-    Some t | t.kind == TriviaKind::BlankLines ->
-      t.span.1 := end
-    _ ->
-      self.pending.push (Trivia::blank (start, end))
+  | self.pending.last_mut () is Some t && t.kind == TriviaKind::BlankLines =
+    t.span.1 := end
+  | _ =
+    self.pending.push (Trivia::blank (start, end))
   ()

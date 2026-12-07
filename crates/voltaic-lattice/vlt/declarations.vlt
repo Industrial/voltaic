@@ -28,26 +28,25 @@ export Requirement::of_class : &ClassDecl -> Vec<Self>
 Requirement::of_class c =
   mut found = Vec::new ()
   for member in c.members.iter ()
-    case member of
-      ClassMember::Method f ->
-        stated = c.heads.iter ().rev ().find (\pair -> pair.0 == f.name.text)
-        found.push (Requirement {
-          class_name = c.name.text.clone (),
-          name = f.name.text.clone (),
-          head = stated.map (\pair -> pair.1.clone ()),
-          defaulted = !f.clauses.is_empty (),
-        })
-        ()
-      ClassMember::AssocConst { name, value, .. } ->
-        found.push (Requirement {
-          class_name = c.name.text.clone (),
-          name = name.text.clone (),
-          head = None,
-          defaulted = value.is_some (),
-        })
-        ()
-      ClassMember::AssocType { .. } ->
-        ()
+    | member is ClassMember::Method f =
+      stated = c.heads.iter ().rev ().find (\pair -> pair.0 == f.name.text)
+      found.push (Requirement {
+        class_name = c.name.text.clone (),
+        name = f.name.text.clone (),
+        head = stated.map (\pair -> pair.1.clone ()),
+        defaulted = !f.clauses.is_empty (),
+      })
+      ()
+    | member is ClassMember::AssocConst { name, value, .. } =
+      found.push (Requirement {
+        class_name = c.name.text.clone (),
+        name = name.text.clone (),
+        head = None,
+        defaulted = value.is_some (),
+      })
+      ()
+    | member is ClassMember::AssocType { .. } =
+      ()
   found
 
 export data Alias {
@@ -133,14 +132,14 @@ missing owner class_name (self Declarations) =
   absent
 
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty
-expand_within t known seen = case t of
-  Ty::Con { name, args, .. } ->
+expand_within t known seen =
+  | t is Ty::Con { name, args, .. } =
     | args.is_empty () && !seen.contains name && known.alias name is Some defined =
       mut deeper = seen.clone ()
       deeper.push (name.clone ())
       return expand_within defined known deeper
     Ty::applied name ((args.iter ().map (\a -> expand_within a known (seen.clone ()))).collect ())
-  _ ->
+  | _ =
     t.clone ()
 
 export collect : &Program -> Declarations
@@ -150,64 +149,62 @@ collect program =
     | item is Item::Class c && crate::kind::is_higher_kinded c =
       found.kinded.push (c.name.text.clone ())
   for item in program.items.iter ()
-    case item of
-      Item::Data d ->
-        found.types.push (d.name.text.clone ())
-        for constructor in d.constructors.iter ()
-          case &constructor.fields of
-            ConstructorFields::Record fields ->
-              for field in fields.iter ()
-                found.members.push (Member {
-                  owner = d.name.text.clone (),
-                  name = field.name.text.clone (),
-                  ty = annotation::read $ &field.ty,
-                  kind = MemberKind::Field,
-                })
-              ()
-            ConstructorFields::Tuple every ->
-              for pair in every.iter ().enumerate ()
-                found.members.push (Member {
-                  owner = d.name.text.clone (),
-                  name = (format! \-> "#{pair.0}").to_string (),
-                  ty = annotation::read pair.1,
-                  kind = MemberKind::Field,
-                })
-              ()
-            ConstructorFields::Unit ->
-              ()
-        ()
-      Item::Class c ->
-        found.types.push (c.name.text.clone ())
-        found.requirements.extend (Requirement::of_class c)
-        ()
-      Item::Instance block ->
-        owner = block.target.head.text.clone ()
-        kinded = block.r#class.as_ref ().is_some_and (\named -> found.is_higher_kinded (&named.head.text))
-        for member in block.members.iter ()
-          | !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written =
+    | item is Item::Data d =
+      found.types.push (d.name.text.clone ())
+      for constructor in d.constructors.iter ()
+        | &constructor.fields is ConstructorFields::Record fields =
+          for field in fields.iter ()
             found.members.push (Member {
-              owner = owner.clone (),
-              name = f.name.text.clone (),
-              ty = annotation::read written,
-              kind = MemberKind::Method,
+              owner = d.name.text.clone (),
+              name = field.name.text.clone (),
+              ty = annotation::read $ &field.ty,
+              kind = MemberKind::Field,
             })
+          ()
+        | &constructor.fields is ConstructorFields::Tuple every =
+          for pair in every.iter ().enumerate ()
+            found.members.push (Member {
+              owner = d.name.text.clone (),
+              name = (format! \-> "#{pair.0}").to_string (),
+              ty = annotation::read pair.1,
+              kind = MemberKind::Field,
+            })
+          ()
+        | &constructor.fields is ConstructorFields::Unit =
+          ()
+      ()
+    | item is Item::Class c =
+      found.types.push (c.name.text.clone ())
+      found.requirements.extend (Requirement::of_class c)
+      ()
+    | item is Item::Instance block =
+      owner = block.target.head.text.clone ()
+      kinded = block.r#class.as_ref ().is_some_and (\named -> found.is_higher_kinded (&named.head.text))
+      for member in block.members.iter ()
+        | !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written =
+          found.members.push (Member {
+            owner = owner.clone (),
+            name = f.name.text.clone (),
+            ty = annotation::read written,
+            kind = MemberKind::Method,
+          })
 
-          | !kinded && member is ClassMember::AssocConst { name, ty, .. } =
-            found.members.push (Member {
-              owner = owner.clone (),
-              name = name.text.clone (),
-              ty = annotation::read ty,
-              kind = MemberKind::Constant,
-            })
-        ()
-      Item::Type a ->
-        found.aliases.push (Alias {
-          name = a.name.text.clone (),
-          ty = annotation::read $ &a.ty,
-        })
-        ()
-      _ ->
-        ()
+        | !kinded && member is ClassMember::AssocConst { name, ty, .. } =
+          found.members.push (Member {
+            owner = owner.clone (),
+            name = name.text.clone (),
+            ty = annotation::read ty,
+            kind = MemberKind::Constant,
+          })
+      ()
+    | item is Item::Type a =
+      found.aliases.push (Alias {
+        name = a.name.text.clone (),
+        ty = annotation::read $ &a.ty,
+      })
+      ()
+    | _ =
+      ()
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"

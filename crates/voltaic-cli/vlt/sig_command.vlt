@@ -194,16 +194,15 @@ export(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_d
 sidecar_disagreement input source =
   target = sidecar_path input
   shown = target.display ().to_string ()
-  case std::fs::read_to_string $ &target of
-    Ok recorded ->
-      expected = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &(built input)?) input
-      | recorded == expected =
-        return Ok None
-      Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} disagrees with its source")
-    Err _ ->
-      | !publishes input =
-        return Ok None
-      Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} is missing")
+  | (std::fs::read_to_string $ &target) is Ok recorded =
+    expected = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &(built input)?) input
+    | recorded == expected =
+      return Ok None
+    Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} disagrees with its source")
+  | (std::fs::read_to_string $ &target) is Err _ =
+    | !publishes input =
+      return Ok None
+    Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} is missing")
 
 export(crate) publishes : &Path -> bool
 publishes input = input.parent ().is_some_and (\dir -> dir.components ().any (\part -> part.as_os_str () == "vlt"))

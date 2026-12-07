@@ -14,8 +14,8 @@ Instantiation::at span constructor = Instantiation {
 }
 
 export is_ground : &self -> bool
-is_ground (self Instantiation) = case &self.constructor of
-  Ty::Con { name, .. } ->
+is_ground (self Instantiation) =
+  | &self.constructor is Ty::Con { name, .. } =
     name != crate::ty::ARROW && self.constructor.is_resolved ()
-  _ ->
+  | _ =
     false

@@ -79,16 +79,15 @@ parse_fmt_args args =
   mut plain = false
 
   for arg in args
-    case arg.as_str () of
-      "--check" ->
-        check := true
-      "--plain" ->
-        plain := true
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        inputs.push (PathBuf::from path)
+    | arg.as_str () is "--check" =
+      check := true
+    | arg.as_str () is "--plain" =
+      plain := true
+    | arg.as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | arg.as_str () is path =
+      inputs.push (PathBuf::from path)
 
   | inputs.is_empty () =
     help = usage ()

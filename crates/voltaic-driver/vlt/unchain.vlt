@@ -36,22 +36,21 @@ unchain_block block returns_vec =
   mut fresh : Vec<Stmt> = Vec::new ()
   for pair in old.into_iter ().enumerate ()
     at_tail = returns_vec && pair.0 + 1 == count
-    case replacement (&pair.1) at_tail of
-      Some stmts ->
-        fresh.extend stmts
-      None ->
-        fresh.push pair.1
+    | replacement (&pair.1) at_tail is Some stmts =
+      fresh.extend stmts
+    | replacement (&pair.1) at_tail is None =
+      fresh.push pair.1
   block.stmts := fresh
   ()
 
 replacement : &Stmt -> bool -> Option<Vec<Stmt>>
-replacement stmt at_tail = case &stmt.expr of
-  Expr::Binding binding ->
+replacement stmt at_tail =
+  | &stmt.expr is Expr::Binding binding =
     | !wants_vec binding =
       return None
     chain = (chain_of $ &binding.value)?
     Some $ looped chain stmt.span (Some binding)
-  other ->
+  | &stmt.expr is other =
     | !at_tail =
       return None
     chain = (chain_of other)?
@@ -60,10 +59,10 @@ replacement stmt at_tail = case &stmt.expr of
 wants_vec : &Binding -> bool
 wants_vec binding =
   typed = binding.ty.as_ref ().is_some_and (\ty -> ty.text.trim ().starts_with "Vec<")
-  simple = case &binding.pattern of
-    Pattern::Binding _ ->
+  simple =
+    | &binding.pattern is Pattern::Binding _ =
       true
-    _ ->
+    | _ =
       false
   typed && simple && binding.r#otherwise.is_none ()
 
@@ -109,28 +108,28 @@ leaves body =
   shown.contains "Try {" || shown.contains "Return {" || shown.contains "Await {" || shown.contains "Break {" || shown.contains "Continue {"
 
 bare : &Expr -> &Expr
-bare expr = case expr of
-  Expr::Paren { inner, .. } ->
+bare expr =
+  | expr is Expr::Paren { inner, .. } =
     bare inner
-  other ->
+  | expr is other =
     other
 
 real : &[Expr] -> &[Expr]
-real args = case args of
-  [Expr::Unit { .. }] ->
+real args =
+  | args is [Expr::Unit { .. }] =
     (args.split_at 0).0
-  other ->
+  | args is other =
     other
 
 method_call : &Expr -> Option<(&str, &Expr, &[Expr])>
-method_call expr = case expr of
-  Expr::Dot { recv, name, args, .. } ->
+method_call expr =
+  | expr is Expr::Dot { recv, name, args, .. } =
     Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
-  Expr::Call { callee, args, .. } ->
+  | expr is Expr::Call { callee, args, .. } =
     Expr::MethodRef { name, .. } = bare callee else return None
     split = args.split_last ()?
     Some (name.text.as_str (), split.0, split.1)
-  _ ->
+  | _ =
     None
 
 looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt>
@@ -153,8 +152,8 @@ looped chain at binding =
     label = None,
     span = at,
   }) at
-  closing = case binding of
-    Some held ->
+  closing =
+    | binding is Some held =
       stmt (Expr::Binding $ Box::new (Binding {
         pattern = held.pattern.clone (),
         ty = held.ty.clone (),
@@ -163,13 +162,13 @@ looped chain at binding =
         r#otherwise = None,
         span = at,
       })) at
-    None ->
+    | binding is None =
       stmt (named OUT at) at
   vec! \-> opening \-> walk \-> closing
 
 stage_block : &[Stage] -> usize -> Expr -> Span -> Block
-stage_block stages index current at = case stages.get index of
-  None ->
+stage_block stages index current at =
+  | stages.get index is None =
     pushed = Expr::Dot {
       recv = Box::new $ named OUT at,
       name = ident "push" at,
@@ -177,7 +176,7 @@ stage_block stages index current at = case stages.get index of
       span = at,
     }
     block (vec! \-> stmt pushed at) at
-  Some (Stage::Keep { binder, check }) ->
+  | stages.get index is Some (Stage::Keep { binder, check }) =
     borrowed = Expr::Unary {
       op = UnaryOp::Ref,
       operand = Box::new $ current.clone (),
@@ -191,7 +190,7 @@ stage_block stages index current at = case stages.get index of
       span = at,
     }
     block (vec! \-> stmt (bound binder borrowed at) at \-> stmt guarded at) at
-  Some (Stage::Turn { binder, value }) ->
+  | stages.get index is Some (Stage::Turn { binder, value }) =
     step = format! \-> "__vlt_step_#{index}"
     inner = stage_block stages (index + 1) (named (&step) at) at
     mut stmts : Vec<Stmt> = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (value.clone ()) at) at

@@ -37,20 +37,19 @@ parse_gen_args args =
   mut rustfmt = false
   mut plain = false
   for arg in args
-    case arg.as_str () of
-      "--workspace" ->
-        workspace := true
-      "--check" ->
-        check := true
-      "--rustfmt" ->
-        rustfmt := true
-      "--plain" ->
-        plain := true
-      flag | flag.starts_with '-' ->
-        help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
-      path ->
-        paths.push (PathBuf::from path)
+    | arg.as_str () is "--workspace" =
+      workspace := true
+    | arg.as_str () is "--check" =
+      check := true
+    | arg.as_str () is "--rustfmt" =
+      rustfmt := true
+    | arg.as_str () is "--plain" =
+      plain := true
+    | arg.as_str () is flag && flag.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+    | arg.as_str () is path =
+      paths.push (PathBuf::from path)
   | workspace =
     | !paths.is_empty () =
       return Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string ()
@@ -98,12 +97,11 @@ gen_command args =
         shown = target.display ().to_string ()
         return Err $ format! \-> "error: refusing to overwrite #{shown}: it has no .rs.map beside it, so voltaic did not write it"
       label = shown_under (&source) (job.base.as_deref ())
-      case voltaic_driver::emit_file (&source) (&label) of
-        Err found ->
-          diagnostics.extend found
-        Ok emitted ->
-          warnings.extend (emitted.warnings.clone ())
-          (write_pair (&target) (&emitted) parsed.rustfmt parsed.check (&mut tally))?
+      | voltaic_driver::emit_file (&source) (&label) is Err found =
+        diagnostics.extend found
+      | voltaic_driver::emit_file (&source) (&label) is Ok emitted =
+        warnings.extend (emitted.warnings.clone ())
+        (write_pair (&target) (&emitted) parsed.rustfmt parsed.check (&mut tally))?
 
   | !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain

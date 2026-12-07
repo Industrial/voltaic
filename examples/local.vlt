@@ -42,10 +42,10 @@ describe n =
 
   instance Named Shade
     name : &self -> &'static str
-    name self = case self of
-      Deep ->
+    name self =
+      | self is Deep =
         "deep"
-      _ ->
+      | _ =
         "pale"
 
   const LIMIT : i32 = 5

@@ -37,33 +37,32 @@ emit_class out c indent =
 export(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
 
 export(crate) supported : &str -> Option<&'static [&'static str]>
-supported text = case text.trim () of
-  "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" ->
+supported text =
+  | text.trim () is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" =
     Some ALL_DERIVES
-  "&str" or "&'static str" ->
+  | text.trim () is "&str" or "&'static str" =
     Some ALL_DERIVES
-  "f32" or "f64" ->
+  | text.trim () is "f32" or "f64" =
     Some $ &["Debug", "Clone", "Copy", "PartialEq", "PartialOrd"]
-  "String" ->
+  | text.trim () is "String" =
     Some $ &["Debug", "Clone", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
-  _ ->
+  | _ =
     None
 
 export(crate) field_types : &DataDecl -> Vec<String>
 field_types d =
   mut found = Vec::new ()
   for c in d.constructors.iter ()
-    case &c.fields of
-      ConstructorFields::Unit ->
-        ()
-      ConstructorFields::Tuple types ->
-        for t in types
-          found.push (t.text.clone ())
-        ()
-      ConstructorFields::Record fields ->
-        for f in fields
-          found.push (f.ty.text.clone ())
-        ()
+    | &c.fields is ConstructorFields::Unit =
+      ()
+    | &c.fields is ConstructorFields::Tuple types =
+      for t in types
+        found.push (t.text.clone ())
+      ()
+    | &c.fields is ConstructorFields::Record fields =
+      for f in fields
+        found.push (f.ty.text.clone ())
+      ()
   found
 
 export(crate) writes_its_own_derives : &DataDecl -> bool
@@ -104,10 +103,10 @@ export(crate) is_error_type : &DataDecl -> bool
 is_error_type d = d.constructors.iter ().any (\c -> c.message.is_some ())
 
 export(crate) payload_types : &ConstructorFields -> Vec<TypeExpr>
-payload_types fields = case fields of
-  ConstructorFields::Tuple types ->
+payload_types fields =
+  | fields is ConstructorFields::Tuple types =
     types.as_slice ().to_vec ()
-  _ ->
+  | _ =
     Vec::new ()
 
 export(crate) as_variant : &Constructor -> voltaic_ast::ErrorVariant
@@ -150,12 +149,12 @@ emit_data out d indent =
     joined = builtin.join ", "
     pad out indent
     out.push_str (&format! \-> "\#[derive(#{joined})]\n")
-  as_struct = case d.constructors.as_slice () of
-    [only] ->
+  as_struct =
+    | d.constructors.as_slice () is [only] =
       only.name.text == d.name.text
-    [] ->
+    | d.constructors.as_slice () is [] =
       true
-    _ ->
+    | _ =
       false
   params =
     | d.generics.is_empty () =
@@ -176,10 +175,10 @@ emit_data out d indent =
       | _ =
         "struct"
     out.push_str (&format! \-> "#{vis}#{keyword} #{(voltaic_ast::rust_word (&d.name.text))}#{params}")
-    shown : &[Visibility] = case d.constructors.first () of
-      Some c ->
+    shown : &[Visibility] =
+      | d.constructors.first () is Some c =
         c.field_visibility.as_slice ()
-      None ->
+      | d.constructors.first () is None =
         &[]
     emit_fields out fields shown indent true
     return ()
@@ -321,65 +320,63 @@ unparenthesised text =
     return text
   mut depth : i32 = 0
   for ch in inner.chars ()
-    case ch of
-      '(' or '<' or '[' ->
-        depth += 1
-      ')' or '>' or ']' ->
-        depth -= 1
-        | depth < 0 =
-          return text
-      _ | ch == ',' && depth == 0 ->
+    | ch is '(' or '<' or '[' =
+      depth += 1
+    | ch is ')' or '>' or ']' =
+      depth -= 1
+      | depth < 0 =
         return text
-      _ ->
-        ()
+    | ch is _ && ch == ',' && depth == 0 =
+      return text
+    | _ =
+      ()
   inner
 
 export(crate) emit_fields : &mut Sink<'_> -> &ConstructorFields -> &[Visibility] -> usize -> bool -> ()
 emit_fields out fields visibilities indent top =
-  case fields of
-    ConstructorFields::Unit ->
-      closer =
-        | top =
-          ";\n"
-        | _ =
-          ",\n"
-      out.push_str closer
-    ConstructorFields::Tuple types ->
-      texts : Vec<String> = (types.iter ().enumerate ().map (\pair ->
-        vis = (visibilities.get pair.0).map_or (String::new ()) Visibility::rust_text
-        format! \-> "#{vis}#{(unparenthesised (&pair.1.text))}")).collect ()
-      joined = texts.join ", "
-      out.push_str (&format! \-> "(#{joined})")
-      closer =
-        | top =
-          ";\n"
-        | _ =
-          ",\n"
-      out.push_str closer
-    ConstructorFields::Record decls ->
-      texts : Vec<String> = (decls.iter ().map (\f ->
-        vis = f.visibility.rust_text ()
-        format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text}")).collect ()
-      joined = texts.join ", "
-      documented = decls.iter ().any (\f -> !f.leading.is_empty ())
-      | !top && !documented && joined.len () <= STRUCT_VARIANT_WIDTH =
-        out.push_str (&format! \-> " { #{joined} },\n")
-        return ()
-      out.push_str " {\n"
-      for f in decls
-        out.mark f.span
-        emit_trivia out (&f.leading) (indent + RUST_INDENT)
-        pad out (indent + RUST_INDENT)
-        vis = f.visibility.rust_text ()
-        out.push_str (&format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text},\n")
-      out.unmark ()
-      pad out indent
-      closer =
-        | top =
-          "}\n"
-        | _ =
-          "},\n"
-      out.push_str closer
+  | fields is ConstructorFields::Unit =
+    closer =
+      | top =
+        ";\n"
+      | _ =
+        ",\n"
+    out.push_str closer
+  | fields is ConstructorFields::Tuple types =
+    texts : Vec<String> = (types.iter ().enumerate ().map (\pair ->
+      vis = (visibilities.get pair.0).map_or (String::new ()) Visibility::rust_text
+      format! \-> "#{vis}#{(unparenthesised (&pair.1.text))}")).collect ()
+    joined = texts.join ", "
+    out.push_str (&format! \-> "(#{joined})")
+    closer =
+      | top =
+        ";\n"
+      | _ =
+        ",\n"
+    out.push_str closer
+  | fields is ConstructorFields::Record decls =
+    texts : Vec<String> = (decls.iter ().map (\f ->
+      vis = f.visibility.rust_text ()
+      format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text}")).collect ()
+    joined = texts.join ", "
+    documented = decls.iter ().any (\f -> !f.leading.is_empty ())
+    | !top && !documented && joined.len () <= STRUCT_VARIANT_WIDTH =
+      out.push_str (&format! \-> " { #{joined} },\n")
+      return ()
+    out.push_str " {\n"
+    for f in decls
+      out.mark f.span
+      emit_trivia out (&f.leading) (indent + RUST_INDENT)
+      pad out (indent + RUST_INDENT)
+      vis = f.visibility.rust_text ()
+      out.push_str (&format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text},\n")
+    out.unmark ()
+    pad out indent
+    closer =
+      | top =
+        "}\n"
+      | _ =
+        "},\n"
+    out.push_str closer
   ()
 
 export(crate) emit_instance : &mut Sink<'_> -> &InstanceDecl -> usize -> ()
@@ -410,77 +407,76 @@ emit_instance out i indent =
 
 export(crate) emit_member : &mut Sink<'_> -> &ClassMember -> usize -> ()
 emit_member out m indent =
-  case m of
-    ClassMember::AssocType { name, generics, value, leading } ->
-      out.unmark ()
-      emit_trivia out leading indent
-      out.mark name.span
-      pad out indent
-      params = generics.as_ref ().map_or "" String::as_str
-      out.push_str (&format! \-> "type #{(voltaic_ast::rust_word (&name.text))}#{params}")
-      | value is Some ty =
-        out.push_str (&format! \-> " = #{ty.text}")
-      out.push_str ";\n"
-    ClassMember::AssocConst { name, ty, value, visibility, leading } ->
-      out.unmark ()
-      emit_trivia out leading indent
-      out.mark name.span
-      pad out indent
-      vis = visibility.rust_text ()
-      out.push_str (&format! \-> "#{vis}const #{(voltaic_ast::rust_word (&name.text))}: #{ty.text}")
-      | value is Some v =
-        out.push_str (&format! \-> " = #{emit_expr v indent}")
-      out.push_str ";\n"
-    ClassMember::Method f ->
-      out.unmark ()
-      emit_trivia out (&f.leading) indent
-      out.mark f.span
-      pad out indent
-      sig = signature (&f.sig) indent
-      vis = f.visibility.rust_text ()
-      const_marker =
-        | f.sig.is_const =
-          "const "
-        | _ =
-          ""
-      async_marker =
-        | f.sig.is_async =
-          "async "
-        | _ =
-          ""
-      out.push_str (&format! \-> "#{vis}#{const_marker}#{async_marker}fn #{(member_word (&f.name.text))}#{sig}")
-      | f.clauses.is_empty () =
-        out.push_str ";\n"
-        return ()
-
-      | sig.contains '\n' =
-        out.push '\n'
-        pad out indent
+  | m is ClassMember::AssocType { name, generics, value, leading } =
+    out.unmark ()
+    emit_trivia out leading indent
+    out.mark name.span
+    pad out indent
+    params = generics.as_ref ().map_or "" String::as_str
+    out.push_str (&format! \-> "type #{(voltaic_ast::rust_word (&name.text))}#{params}")
+    | value is Some ty =
+      out.push_str (&format! \-> " = #{ty.text}")
+    out.push_str ";\n"
+  | m is ClassMember::AssocConst { name, ty, value, visibility, leading } =
+    out.unmark ()
+    emit_trivia out leading indent
+    out.mark name.span
+    pad out indent
+    vis = visibility.rust_text ()
+    out.push_str (&format! \-> "#{vis}const #{(voltaic_ast::rust_word (&name.text))}: #{ty.text}")
+    | value is Some v =
+      out.push_str (&format! \-> " = #{emit_expr v indent}")
+    out.push_str ";\n"
+  | m is ClassMember::Method f =
+    out.unmark ()
+    emit_trivia out (&f.leading) indent
+    out.mark f.span
+    pad out indent
+    sig = signature (&f.sig) indent
+    vis = f.visibility.rust_text ()
+    const_marker =
+      | f.sig.is_const =
+        "const "
       | _ =
-        out.push ' '
-      out.push_str "{\n"
-      emit_clauses out f indent
-      out.unmark ()
+        ""
+    async_marker =
+      | f.sig.is_async =
+        "async "
+      | _ =
+        ""
+    out.push_str (&format! \-> "#{vis}#{const_marker}#{async_marker}fn #{(member_word (&f.name.text))}#{sig}")
+    | f.clauses.is_empty () =
+      out.push_str ";\n"
+      return ()
+
+    | sig.contains '\n' =
+      out.push '\n'
       pad out indent
-      out.push_str "}\n"
+    | _ =
+      out.push ' '
+    out.push_str "{\n"
+    emit_clauses out f indent
+    out.unmark ()
+    pad out indent
+    out.push_str "}\n"
   ()
 
 export(crate) names_a_constructor : &Expr -> bool
 names_a_constructor head =
-  name = case head of
-    Expr::Ident i ->
+  name =
+    | head is Expr::Ident i =
       i.text.as_str ()
-    Expr::Path { text, .. } ->
+    | head is Expr::Path { text, .. } =
       (text.rsplit "::").next ().unwrap_or text
-    _ ->
+    | _ =
       return false
   name.chars ().next ().is_some_and char::is_uppercase
 
 export(crate) one_field : &FieldInit -> usize -> String
-one_field f indent = case &f.value of
-  Some _ ->
+one_field f indent =
+  | &f.value is Some _ =
     format! \-> "#{(member_word (&f.name.text))}: #{field_value f indent}"
-  None ->
+  | &f.value is None =
     member_word $ &f.name.text
 
 export(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> String

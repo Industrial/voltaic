@@ -84,6 +84,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- **`case … of` is deleted; rows on one scrutinee are the `match`** (Industrial/voltaic#32,
+  plan 99 wave 2). Each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is
+  `| e is P && g =`, and `_ ->` is `| _ =`. Two or more rows that all test one scrutinee
+  by pattern, the last optionally `_`, fold into the node `case` built, so they lower to a
+  `match` and rustc still checks exhaustiveness. That includes ladders written as `if let …
+  else` chains before: 29 of them in the compiler now emit `match`, and a statement chain
+  with no `_` row needs one (one compiler site). `case … of` is `VLT0118`. A lone arm is a
+  binding (`(a, b) = pair n`), and an arm's `: T` ascription is a typed binding at the top
+  of the row. A bracketed `||` joined to a pattern test now keeps its brackets in the Rust.
+  The g2 seed is refreshed through an intermediate blob (`seed/SEED.md`). 45 → 43 keywords.
 - **`if` is deleted; the ladder is the conditional** (Industrial/voltaic#32, plan 99
   wave 2). A ladder written where a statement is, `| c =` rows with `| _ =` as the
   `else`, replaces `if … else if … else`; as a value it is indented under `x =`, as

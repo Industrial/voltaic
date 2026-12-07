@@ -30,10 +30,10 @@ mapped : Vec<Option<u8>> -> Option<char> -> Vec<Option<(u8, char)>>
 mapped xs y = (xs.into_iter ().map (\x -> both x y)).collect ()
 
 chosen : bool -> Option<u8> -> Option<char> -> Option<(u8, char)>
-chosen flag x y = case flag of
-  true ->
+chosen flag x y =
+  | flag is true =
     both x y
-  false ->
+  | flag is false =
     None
 
 main : ()

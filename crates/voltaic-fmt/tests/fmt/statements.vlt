@@ -44,18 +44,17 @@ everything o =
   Some v = o else
     return 0
   for c in 1 .. 5
-    case c of
-      1 -> continue
-      2 -> break
-      3 -> return c
-      _ -> ()
+    | c is 1 = continue
+    | c is 2 = break
+    | c is 3 = return c
+    | _ = ()
   assert! \-> total > 0
-  kind = case o of
+  kind =
     -- The literals first.
-    Some 1 or Some 2 -> "small"
+    | o is Some 1 or Some 2 = "small"
     #[allow(unused_variables)]
-    Some v | v > 9 -> "big"   -- a guard
-    _ -> "none"
+    | o is Some v && v > 9 = "big"   -- a guard
+    | _ = "none"
   nested = 'search
     for c in 1 .. 20
       break 'search c

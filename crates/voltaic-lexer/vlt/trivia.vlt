@@ -35,8 +35,8 @@ export data TriviaKind
   deriving (Debug, Clone, PartialEq, Eq)
 
 export is_doc : &self -> bool
-is_doc (self TriviaKind) = case self of
-  DocComment or InnerDocComment ->
+is_doc (self TriviaKind) =
+  | self is DocComment or InnerDocComment =
     true
-  _ ->
+  | _ =
     false

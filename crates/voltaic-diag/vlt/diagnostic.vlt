@@ -10,17 +10,17 @@ export data Severity
   deriving (Debug, Clone, Copy, PartialEq, Eq, Default)
 
 export is_fatal : self -> bool
-is_fatal (self Severity) = case self of
-  Severity::Error ->
+is_fatal (self Severity) =
+  | self is Severity::Error =
     true
-  _ ->
+  | _ =
     false
 
 export to_miette : self -> miette::Severity
-to_miette (self Severity) = case self of
-  Severity::Error ->
+to_miette (self Severity) =
+  | self is Severity::Error =
     miette::Severity::Error
-  Severity::Warning ->
+  | self is Severity::Warning =
     miette::Severity::Warning
 
 export data Diagnostic {
