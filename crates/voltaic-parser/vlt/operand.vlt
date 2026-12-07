@@ -202,7 +202,7 @@ lambda p =
       span = at,
     })
   (p.expect (&TokenKind::Arrow) "expected `->` after the lambda's parameters")?
-  body = (parse_expr p 0)?
+  body = lambda_ladder (parse_expr p 0)?
   span = (start, body.span ().1)
   Ok (Expr::Lambda {
     params,
@@ -210,6 +210,13 @@ lambda p =
     is_move,
     span,
   })
+
+lambda_ladder : Expr -> Expr
+lambda_ladder body = case body of
+  Expr::Block { label = None, body = block, .. } | block.stmts.len () == 1 && block.stmts[0].leading.is_empty () && block.stmts[0].trailing.is_none () && block.stmts[0].expr is Expr::Case { .. } ->
+    block.stmts[0].expr.clone ()
+  other ->
+    other
 
 export(crate) macro_call : &mut Parser -> Result<Expr, ParseError>
 macro_call p =
@@ -602,6 +609,8 @@ unit_tail name block =
   Some last = block.stmts.last () else return Ok ()
   spells_unit = case last.expr of
     Expr::Unit { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } ->
+      true
+    Expr::Case { .. } | block.stmts.len () == 1 ->
       true
     _ ->
       false

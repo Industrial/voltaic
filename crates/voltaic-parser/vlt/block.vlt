@@ -185,7 +185,7 @@ case_arm p =
     trailing = settled.1,
   })
 
-settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
+export(crate) settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
 settle_arm body trailing = case body of
   Expr::Block { label = None, body = block, span } | settles (&block) (&trailing) ->
     only = block.stmts[0].clone ()
