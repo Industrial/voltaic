@@ -42,6 +42,7 @@ const FIXTURES: &[&str] = &[
   "named_function_argument",
   "parameter_form",
   "iterator_form",
+  "effect_form",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -529,6 +530,17 @@ fn the_source_map_points_a_copy_at_its_template() {
     }
   }
   assert!(mapped >= 3, "only {mapped} lines of the copy are mapped");
+}
+
+/// Doc 103 §6.5: a `static` closure instance lowers a `do` at a concrete type
+/// exactly as `closure` does; `static` adds only the borrow check.
+#[test]
+fn a_static_instance_binds_through_its_named_method() {
+  let text = code("effect_form");
+  assert!(
+    text.contains("load().flat_map(move |a| fetch(a).flat_map(move |b| Effect {"),
+    "{text}"
+  );
 }
 
 /// Doc 103 §6.3: a `parameter` instance's type is never a Rust value. Each

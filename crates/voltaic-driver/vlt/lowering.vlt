@@ -255,8 +255,8 @@ modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
 modifiers_of form words at =
   mut found = Vec::new ()
   for word in words
-    if form != "closure" || *word != "repeated" || found.contains (&word.to_string ())
-      return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once", at)
+    if form != "closure" || *word != "repeated" && *word != "static" || found.contains (&word.to_string ())
+      return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
     found.push (word.to_string ())
   Ok found
 

@@ -161,6 +161,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   span. The first code in doc 87 §17's `03xx` name-resolution band, pinned by
   `tests/ui/reserved_identifier.vlt`.
 
+- **Specialised classes: an `Effect` instance in closure form** (Industrial/voltaic#78,
+  child of #60, doc 103 §6.5). The new `closure, static` modifier says a bind's
+  continuation must be `'static`, as id_effect's `flat_map` requires. A `do` at a concrete
+  `Effect<…>` lowers to the `.flat_map(move |a| …)` chain; a name whose written type is a
+  non-`'static` reference, used after the first row, is `VLT0134 ContinuationCapture`
+  instead of rustc's `E0521`; and a template is not copied at a `static` instance
+  (`VLT0131`), because its copy would need `Send + 'static` bounds nothing writes.
+
 - **Specialised classes: an `Iterator` instance in closure form** (Industrial/voltaic#77,
   child of #60, doc 103 §6.4). `instance Monad Iterator` with `bind m f = m.flat_map f`
   lowers a `do` to a `.flat_map(move |a| …)` chain, and a template copied at it writes
