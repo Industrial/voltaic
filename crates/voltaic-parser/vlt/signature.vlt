@@ -126,6 +126,7 @@ clause row name returns_unit p =
       span = (start, p.prev_span ().1),
       trailing = None,
       leading = Vec::new (),
+      refinements = Vec::new (),
     })
   (p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list")?
   if !p.check (&TokenKind::Newline)
@@ -139,6 +140,7 @@ clause row name returns_unit p =
       span = (start, p.prev_span ().1),
       trailing,
       leading = Vec::new (),
+      refinements = Vec::new (),
     })
   after = (p.newline_with_trailing "expected a line break after `=`")?
   (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body")?
@@ -159,6 +161,7 @@ clause row name returns_unit p =
     span = (start, p.prev_span ().1),
     trailing,
     leading = Vec::new (),
+    refinements = Vec::new (),
   })
 
 export(crate) settle_rung : Guard -> Guard

@@ -47,15 +47,28 @@ gate path original migrated = case transpile path original of
           problems,
         }
       Ok after ->
-        case first_difference (&before) (&after) of
-          Some found ->
-            Gate::Differs {
-              line = found.0,
-              was = found.1,
-              now = found.2,
-            }
-          None ->
-            Gate::Identical
+        compare (&before) (&after)
+
+export gate_recorded : &Path -> &str -> &str -> Gate
+gate_recorded path recorded migrated = case transpile path migrated of
+  Err problems ->
+    Gate::Unreadable {
+      side = Side::Migrated,
+      problems,
+    }
+  Ok after ->
+    compare recorded (&after)
+
+export compare : &str -> &str -> Gate
+compare before after = case first_difference before after of
+  Some found ->
+    Gate::Differs {
+      line = found.0,
+      was = found.1,
+      now = found.2,
+    }
+  None ->
+    Gate::Identical
 
 export first_difference : &str -> &str -> Option<(usize, String, String)>
 first_difference before after =
@@ -77,6 +90,13 @@ instance Gate
   passed self = case self of
     Gate::Identical ->
       true
+    _ ->
+      false
+
+  export original_unreadable : &self -> bool
+  original_unreadable self = case self of
+    Gate::Unreadable { side, .. } ->
+      *side == Side::Original
     _ ->
       false
 
@@ -121,6 +141,17 @@ test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
   after = "pick : u64 -> u64\npick n = .max 3 n\n"
   (gate (Path::new "probe.vlt") before after).passed ()
+
+test "a recorded generation-one output stands in for an original the tree cannot read"
+  source = "twice : u64 -> u64\ntwice n = n + n\n"
+  recorded = (transpile (Path::new "probe.vlt") source).expect "should transpile"
+  assert! \-> (gate_recorded (Path::new "probe.vlt") (&recorded) source).passed ()
+  assert! \-> !(gate_recorded (Path::new "probe.vlt") "fn other() {}\n" source).passed ()
+
+test "only an unreadable original asks for the recorded output"
+  before = "twice : u64 -> u64\ntwice n = n + n\n"
+  assert! \-> (gate (Path::new "probe.vlt") "twice n = = =\n" before).original_unreadable ()
+  assert! \-> !(gate (Path::new "probe.vlt") before "twice n = = =\n").original_unreadable ()
 
 test "source the compiler cannot read is rejected, not compared"
   before = "twice : u64 -> u64\ntwice n = n + n\n"

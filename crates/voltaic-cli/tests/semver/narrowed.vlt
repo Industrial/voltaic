@@ -1,0 +1,8 @@
+data Counter {
+  n u64,
+}
+
+export bump : &mut Counter -> ()
+bump c =
+  c.n := c.n + 1
+  ()

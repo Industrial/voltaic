@@ -1,6 +1,6 @@
 import std::path::{Path, PathBuf}
 import std::time::Duration
-import voltaic_bench::throughput
+import voltaic_bench::{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements, throughput}
 
 const RUNS : u32 = 200
 
@@ -25,7 +25,9 @@ main =
 
   rows.sort_by_key (\r -> std::cmp::Reverse r.2)
 
-  report = render (&rows) total_bytes total_time (&machine ())
+  refined_corpus = (sources $ &(root ()).join "tests/refine")?
+  refined = (refinements (refined_corpus.as_slice ()) (&(std::env::temp_dir ()).join "voltaic-bench-refine"))?
+  report = render (&rows) total_bytes total_time (&machine ()) (&refined)
   path = .join "benchmarks/REPORT.md" $ root ()
   ((std::fs::write (&path) report).map_err (\e -> e.to_string ()))?
   shown = path.canonicalize ().ok ().unwrap_or (path.clone ())
@@ -64,8 +66,8 @@ model_name body =
   split = (line.split_once ": ")?
   Some $ split.1.trim ().to_string ()
 
-render : &[(String, usize, Duration)] -> usize -> Duration -> &str -> String
-render rows total_bytes total_time machine_text =
+render : &[(String, usize, Duration)] -> usize -> Duration -> &str -> &Refinements -> String
+render rows total_bytes total_time machine_text refined =
   mut out = String::new ()
   out.push_str HEADER
   out.push_str (&format! \-> "## Machine\n\n#{machine_text}\n\n")
@@ -91,8 +93,29 @@ render rows total_bytes total_time machine_text =
     us = row.2.as_secs_f64 () * 1000000.0
     out.push_str (&format! \-> "| `#{name}` | #{bytes} | #{us:.1} µs |\n")
 
+  out.push_str (&refinement_section refined)
   out.push_str CLOSER
   out
+
+refinement_section : &Refinements -> String
+refinement_section refined =
+  transpile_ms = refined.transpile.as_secs_f64 () * 1000.0
+  cold_ms = refined.cold.as_secs_f64 () * 1000.0
+  warm_ms = refined.warm.as_secs_f64 () * 1000.0
+  ratio = if transpile_ms > 0.0
+    cold_ms / transpile_ms
+  else
+    0.0
+  warm_ratio = if transpile_ms > 0.0
+    warm_ms / transpile_ms
+  else
+    0.0
+  edited = hit_rate refined.edited_queries * 100.0
+  warm_rate = hit_rate refined.warm_queries * 100.0
+  asked = refined.cold_queries.asked
+  edited_asked = refined.edited_queries.asked
+  files = refined.files
+  format! \-> "\n## Refinements\n\nPlan 97 (`docs/95 - 97 - Refinements.md`) leaf 3, and doc 88 §4.2's two thresholds, over the #{files} programs in `tests/refine/` with the pinned solver (`docs/COMPILER.md` §6). Reported, not asserted. The compiler's own crates and `examples/` hold no refinement, so for them the stage asks nothing and costs nothing.\n\n| Measure | Value | Threshold |\n|---|---:|---|\n| transpile, sum of means | #{transpile_ms:.3} ms | |\n| cold solve (#{asked} queries, empty cache) | #{cold_ms:.1} ms | |\n| cold solve / transpile | **#{ratio:.0}×** | 10× is a design failure |\n| warm solve (all remembered) | #{warm_ms:.3} ms, #{warm_ratio:.1}× transpile | |\n| hit rate, warm rebuild | #{warm_rate:.0}% | |\n| hit rate after editing one literal (`#{EDIT_FROM}` to `#{EDIT_TO}`), #{edited_asked} asked | **#{edited:.0}%** | below 80% means the context hash is too fine |\n\nEach query starts a Z3 process, about 10 ms of which is startup (`docs/COMPILER.md` §6), against a transpile measured in microseconds. That is why the cold ratio is what it is; doc 95 §10 records it.\n"
 
 const HEADER : &str = "# Benchmarks\n\nPlan 44 (`docs/38 - 44 - Zero-cost Benchmarks.md`) leaf 2. Regenerate with:\n\n```bash\ncargo run -p voltaic-bench\n```\n\n## What is here, and what is not\n\n**The zero-cost claim is not in this document.** It is asserted in the gate, as identical optimised LLVM IR, by `crates/voltaic-bench/tests/zero_cost.rs`. §1.2 explains why it is not a timing: a timing assertion is a flaky gate, and three rows of this project have already written *unexplained* into their results because a gate failed for a load-dependent reason.\n\nWhat *is* here is the measurement that cannot be made exact — how fast transpiling is. It is **reported, not asserted**, for the same reason, and because a threshold would encode one machine's speed into the repository.\n\n"
 

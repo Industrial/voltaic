@@ -1,0 +1,18 @@
+-- Row 99 wave 3 deleted plan 66's composition operators, `>>>` and `<<<`
+-- (doc 87 §5.3). Their replacement is a lambda that applies both functions:
+-- `f >>> g` and `g <<< f` are each a lambda over `x` whose body is `g (f x)`.
+--
+-- The `>>>` token survives, because it is also a triple type closer, which
+-- the signature below pins: it reports nothing. Used as an operator it is
+-- `VLT0118`, naming the replacement, rather than whatever error the token
+-- after it would otherwise cause.
+wrap : &str -> String
+wrap s = "[#{s}]"
+
+widths : Vec<Vec<Vec<i32>>> -> usize
+widths rows = rows.len ()
+
+shouted : &str -> String
+shouted s =
+  loud = wrap >>> .to_uppercase
+  loud s

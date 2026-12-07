@@ -1,6 +1,6 @@
 import std::path::{Path, PathBuf}
 import voltaic_ast::{Item, Program}
-import voltaic_lattice::{Declarations, MemberKind}
+import voltaic_lattice::{Declarations, MemberKind, Requirement}
 
 export const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 
@@ -73,6 +73,77 @@ upstream program from =
         if !known.types.as_slice ().contains (&m.owner.clone ())
           known.types.push (m.owner.clone ())
   known
+
+export upstream_requirements : &Program -> &Path -> Vec<Requirement>
+upstream_requirements program from =
+  mut found = Vec::new ()
+  for path in requirement_sidecars program from
+    Ok text = std::fs::read_to_string $ &path else continue
+    published = voltaic_lattice::read_sidecar $ &text
+    for r in published.requirements.iter ()
+      head = r.signature.as_deref ().and_then (\written -> head_of (&r.class_name) (&r.name) written)
+      found.push (Requirement {
+        class_name = r.class_name.clone (),
+        name = r.name.clone (),
+        head,
+      })
+  found
+
+head_of : &str -> &str -> &str -> Option<voltaic_ast::SignatureHead>
+head_of class_name name written =
+  source = format! \-> "class #{class_name}\n  #{name} : #{written}\n"
+  Ok program = voltaic_parser::parse_source $ &source else return None
+  for item in program.items.iter ()
+    Item::Class c = item else continue
+    for r in Requirement::of_class c
+      if r.name == name
+        return r.head
+  None
+
+requirement_sidecars : &Program -> &Path -> Vec<PathBuf>
+requirement_sidecars program from =
+  mut found = Vec::new ()
+  mut seen : Vec<String> = Vec::new ()
+  own = own_sidecar from
+  root = workspace_above from
+  for item in program.items.iter ()
+    Item::Import decl = item else continue
+    head = (decl.path.split_once "::").map_or (decl.path.as_str ()) (\pair -> pair.0)
+    if head == "crate"
+      if seen.as_slice ().contains (&head.to_string ())
+        continue
+      seen.push (head.to_string ())
+      Some dir = vlt_above from else continue
+      gather (&dir) (&mut found)
+      continue
+    Some named = crate_of $ decl.path.as_str () else continue
+    if seen.as_slice ().contains (&named)
+      continue
+    seen.push (named.clone ())
+    if &root is Some at
+      found.extend (sidecars_of at (named.as_str ()))
+  found.retain (\p -> p != &own)
+  found.sort ()
+  found
+
+own_sidecar : &Path -> PathBuf
+own_sidecar from =
+  mut shown = (from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())).into_os_string ()
+  shown.push ".sig"
+  PathBuf::from shown
+
+vlt_above : &Path -> Option<PathBuf>
+vlt_above from =
+  mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
+  mut climbed = 0
+  loop
+    if !(climbed < 8)
+      break
+    here := here.parent ()? .to_path_buf ()
+    if here.file_name ().is_some_and (\n -> n == "vlt")
+      return Some here
+    climbed += 1
+  None
 
 test "an import names a candidate crate unless its head is one of Rust's own roots"
   assert_eq! \-> crate_of "voltaic_ast::TypeExpr" \-> Some $ "voltaic-ast".to_string ()

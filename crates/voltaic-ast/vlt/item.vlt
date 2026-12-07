@@ -96,6 +96,15 @@ export data Clause {
   export span Span,
   export trailing Option<Trivia>,
   export leading Vec<Trivia>,
+  export refinements Vec<Refinement>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export data Refinement {
+  export param usize,
+  export name Ident,
+  export predicate Expr,
+  export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 

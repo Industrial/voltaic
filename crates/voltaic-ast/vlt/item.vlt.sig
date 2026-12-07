@@ -40,6 +40,11 @@ Clause.wheres field
 Clause.span field
 Clause.trailing field
 Clause.leading field
+Clause.refinements field
+Refinement.param field
+Refinement.name field
+Refinement.predicate field
+Refinement.span field
 ClauseBody.0 field
 ClauseBody.plain method
 ConstDecl.name field

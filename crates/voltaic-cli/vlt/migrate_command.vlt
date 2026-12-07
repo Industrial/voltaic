@@ -1,0 +1,270 @@
+import crate::run::usage
+import crate::sig_command::built_from
+import std::path::{Path, PathBuf}
+import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded, rewrite_program}
+
+export(crate) const REMOVED_IN : &str = "2.1.0"
+
+export(crate) data MigrateArgs {
+  export(crate) inputs Vec<PathBuf>,
+  export(crate) dry_run bool,
+  export(crate) simplify bool,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export(crate) migrate_command : &[String] -> Result<(), String>
+migrate_command args =
+  parsed = (parse_migrate_args args)?
+  if parsed.simplify
+    return Err $ String::from "error: `migrate --simplify` is not implemented yet — it is pass 2, plan 103 leaf 7 (docs/MIGRATION.md §1.1); run pass 1 without it"
+  files = (sources $ &parsed.inputs)?
+  if files.is_empty ()
+    return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
+
+  mut tally = Tally::new ()
+  mut written = 0
+  mut refused : Vec<String> = Vec::new ()
+  for path in files.iter ()
+    shown = path.display ().to_string ()
+    source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+    verdict = classify_code $ &source
+    tally.record verdict.kind
+    report path (&verdict)
+    if parsed.dry_run
+      continue
+    case migrate_one path (&source) (&verdict) of
+      Ok changed ->
+        if changed
+          written += 1
+      Err reason ->
+        println! \-> "  refused: #{reason}"
+        refused.push shown
+
+  auto = tally.count Class::Auto
+  review = tally.count Class::Review
+  manual = tally.count Class::Manual
+  total = tally.files
+  println! \-> "#{total} files: #{auto} auto, #{review} review, #{manual} manual"
+  if parsed.dry_run
+    println! \-> "dry run: nothing was written"
+    return Ok ()
+  turned_away = refused.len ()
+  println! \-> "#{written} written, #{turned_away} refused and left untouched"
+  if refused.is_empty ()
+    return Ok ()
+  Err $ format! \-> "error: not migrated: #{turned_away}"
+
+report : &Path -> &Verdict -> ()
+report path verdict =
+  shown = path.display ().to_string ()
+  kind = verdict.kind
+  println! \-> "#{shown}: #{kind}"
+  for finding in verdict.findings.iter ()
+    if finding.kind == Class::Auto
+      continue
+    line = finding.line
+    found = finding.kind
+    construct = finding.construct.as_str ()
+    println! \-> "  #{shown}:#{line}: #{found}: #{construct}"
+  ()
+
+migrate_one : &Path -> &str -> &Verdict -> Result<bool, String>
+migrate_one path source verdict =
+  if verdict.kind == Class::Manual
+    return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
+  shown = path.display ().to_string ()
+  migrated = (rewritten path source)?
+  target = path.with_extension "vlt"
+  renaming = target.as_path () != path
+  if migrated == source && !renaming
+    return Ok false
+  if renaming && target.exists ()
+    taken = target.display ().to_string ()
+    return Err $ format! \-> "#{taken} already exists"
+  noted = ((judged path source (&migrated)).map_err (\reason -> unformatted path source reason))?
+  if noted is Some note
+    println! \-> "  review: #{note}"
+  (replace (&target) (&migrated))?
+  if (crate::sig_command::sidecar_path path).exists ()
+    (crate::sig_command::write_sidecar $ &target)?
+  if renaming
+    ((std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove #{shown}: #{e}"))?
+  Ok true
+
+export(crate) rewritten : &Path -> &str -> Result<String, String>
+rewritten path source =
+  respelled = voltaic_driver::respell source
+  mut program = ((voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure)))?
+  rewrite_program (&mut program) Pass::Pipelines
+  Ok $ voltaic_fmt::format (&program) (&respelled)
+
+unformatted : &Path -> &str -> String -> String
+unformatted path source reason =
+  Ok program = voltaic_parser::parse_source source else return reason
+  canonical = voltaic_fmt::format (&program) source
+  if canonical == source
+    return reason
+  verdict = gate path source (&canonical)
+  if verdict.passed ()
+    return reason
+  explained = verdict.explain ()
+  format! \-> "the file is not in `voltaic fmt`'s canonical form, and formatting alone changes its generated Rust — #{explained}\n  run `voltaic fmt` on it, review and commit that, then migrate"
+
+unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String
+unreadable path source failure =
+  rendered = voltaic_diag::render (&voltaic_driver::diagnose path source failure) true
+  format! \-> "the compiler cannot read it, so pass 1 cannot translate it:\n#{rendered}"
+
+export(crate) judged : &Path -> &str -> &str -> Result<Option<String>, String>
+judged path original migrated =
+  if !settled migrated
+    return Err $ String::from "the migrated source is not a formatter fixpoint"
+  verdict = gate path original migrated
+  if verdict.original_unreadable ()
+    (recorded_gate path migrated)?
+    return Ok None
+  if !verdict.passed ()
+    return Err $ verdict.explain ()
+  sidecar_change path original migrated
+
+settled : &str -> bool
+settled text = case voltaic_parser::parse_source text of
+  Ok program ->
+    voltaic_fmt::format (&program) text == text
+  Err _ ->
+    false
+
+sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
+sidecar_change path original migrated =
+  shown = path.display ().to_string ()
+  before = (built_from (&shown) original)?
+  after = (built_from (&shown) migrated)?
+  was = voltaic_lattice::render_sidecar $ &before
+  now = voltaic_lattice::render_sidecar $ &after
+  Some found = voltaic_driver::first_difference (&was) (&now) else return Ok None
+  line = found.0
+  earlier = found.1
+  later = found.2
+  Ok $ Some $ format! \-> "the Rust is identical, but the inferred signature changes at line #{line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: #{earlier}\n    now: #{later}"
+
+recorded_gate : &Path -> &str -> Result<(), String>
+recorded_gate path migrated =
+  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated"
+  shown = record.display ().to_string ()
+  before = ((std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
+  verdict = gate_recorded path (&before) migrated
+  if verdict.passed ()
+    return Ok ()
+  explained = verdict.explain ()
+  Err $ format! \-> "against #{shown}: #{explained}"
+
+export(crate) recorded_beside : &Path -> Option<PathBuf>
+recorded_beside path =
+  for extension in ["xrs", "vrs"]
+    candidate = path.with_extension extension
+    if candidate.is_file ()
+      return Some candidate
+  None
+
+replace : &Path -> &str -> Result<(), String>
+replace target text =
+  mut staged = target.as_os_str ().to_os_string ()
+  staged.push ".migrating"
+  temporary = PathBuf::from staged
+  shown = target.display ().to_string ()
+  ((std::fs::write (&temporary) text).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
+  ((std::fs::rename (&temporary) target).map_err (\e -> format! \-> "cannot move the migration into #{shown}: #{e}"))?
+  Ok ()
+
+export(crate) sources : &[PathBuf] -> Result<Vec<PathBuf>, String>
+sources inputs =
+  mut found = Vec::new ()
+  for input in inputs
+    if input.is_dir ()
+      (walk_into input (&mut found))?
+      continue
+    found.push (input.clone ())
+  found.sort ()
+  found.dedup ()
+  Ok found
+
+walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String>
+walk_into dir found =
+  shown = dir.display ().to_string ()
+  entries = ((std::fs::read_dir dir).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+  for entry in entries.filter_map Result::ok
+    path = entry.path ()
+    hidden = path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.')
+    if hidden
+      continue
+    if path.is_dir ()
+      (walk_into (&path) found)?
+      continue
+    if is_source $ &path
+      found.push path
+  Ok ()
+
+export(crate) is_source : &Path -> bool
+is_source path = path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
+
+export(crate) sdx_note : &Path -> Option<String>
+sdx_note path =
+  if !path.extension ().is_some_and (\e -> e == "sdx")
+    return None
+  shown = path.display ().to_string ()
+  Some $ format! \-> "warning: `.sdx` is deprecated, and Voltaic #{REMOVED_IN} stops reading it; `voltaic migrate #{shown}` renames it to `.vlt` and migrates it"
+
+export(crate) parse_migrate_args : &[String] -> Result<MigrateArgs, String>
+parse_migrate_args args =
+  mut inputs = Vec::new ()
+  mut dry_run = false
+  mut simplify = false
+
+  for arg in args
+    case arg.as_str () of
+      "--dry-run" ->
+        dry_run := true
+      "--simplify" ->
+        simplify := true
+      flag | flag.starts_with '-' ->
+        help = usage ()
+        return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+      path ->
+        inputs.push (PathBuf::from path)
+
+  if inputs.is_empty ()
+    help = usage ()
+    return Err $ format! \-> "error: migrate needs a .vlt, a .sdx or a directory\n\n#{help}"
+
+  Ok (MigrateArgs {
+    inputs,
+    dry_run,
+    simplify,
+  })
+
+test "migrate needs an input"
+  empty : Vec<String> = Vec::new ()
+  err = (parse_migrate_args $ &empty).expect_err "should fail"
+  assert! \-> err.contains "needs a .vlt" \-> "#{err}"
+
+test "the dry run and the simplify flags are read"
+  args = ["--dry-run".to_string (), "src".to_string (), "--simplify".to_string ()]
+  parsed = (parse_migrate_args $ &args).expect "should parse"
+  assert! \-> parsed.dry_run && parsed.simplify
+  assert_eq! \-> parsed.inputs \-> vec! \-> PathBuf::from "src"
+
+test "an unknown flag is refused"
+  args = ["--force".to_string ()]
+  err = (parse_migrate_args $ &args).expect_err "should fail"
+  assert! \-> err.contains "unknown flag" \-> "#{err}"
+
+test "only a .sdx earns the deprecation note, and it names the release that removes it"
+  assert! \-> (sdx_note $ Path::new "main.vlt").is_none ()
+  note = (sdx_note $ Path::new "main.sdx").expect "a .sdx is deprecated"
+  assert! \-> note.contains REMOVED_IN \-> "#{note}"
+  assert! \-> note.contains "voltaic migrate main.sdx" \-> "#{note}"
+
+test "both generations' extensions are sources"
+  assert! \-> is_source $ Path::new "a/b.vlt"
+  assert! \-> is_source $ Path::new "a/b.sdx"
+  assert! \-> !(is_source $ Path::new "a/b.vrs")

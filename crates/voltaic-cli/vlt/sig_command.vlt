@@ -164,8 +164,15 @@ export(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
 built input =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
-  voltaic_driver::settle_members $ &mut program
+  built_at input (&shown) (&source)
+
+export(crate) built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String>
+built_from shown source = built_at (Path::new "") shown source
+
+built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String>
+built_at at shown source =
+  mut program = ((parse_source source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  voltaic_driver::settle_members_at (&mut program) at
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   Ok $ voltaic_lattice::of_report (&found) (&outcome)
@@ -177,6 +184,37 @@ write_sidecar input =
   text = voltaic_lattice::render_sidecar $ &sidecar
   ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
   Ok ()
+
+export(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
+sidecar_disagreement input source =
+  target = sidecar_path input
+  shown = target.display ().to_string ()
+  case std::fs::read_to_string $ &target of
+    Ok recorded ->
+      expected = voltaic_lattice::render_sidecar $ &(built input)?
+      if recorded == expected
+        return Ok None
+      Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} disagrees with its source")
+    Err _ ->
+      if !publishes input
+        return Ok None
+      Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} is missing")
+
+export(crate) publishes : &Path -> bool
+publishes input = input.parent ().is_some_and (\dir -> dir.components ().any (\part -> part.as_os_str () == "vlt"))
+
+stale_sidecar : &Path -> &str -> String -> voltaic_diag::Diagnostic
+stale_sidecar input source message = voltaic_diag::Diagnostic {
+  code = voltaic_diag::DiagnosticCode::from voltaic_diag::Code::StaleSidecar,
+  severity = voltaic_diag::Severity::Error,
+  message,
+  span = (0, 0),
+  related = Vec::new (),
+  notes = Vec::new (),
+  help = Some $ "run `voltaic fmt` on this file to regenerate its sidecar".to_string (),
+  path = input.display ().to_string (),
+  source = source.to_string (),
+}
 
 emit_one : &PathBuf -> Result<(), String>
 emit_one input =

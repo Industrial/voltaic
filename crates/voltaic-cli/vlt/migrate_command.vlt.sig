@@ -1,0 +1,22 @@
+# voltaic 2 signature sidecar — generated, do not edit
+migrate_command : &[String] -> Result<(), String> ! fail String + io @ args shared
+report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
+migrate_one : &Path -> &str -> &Verdict -> Result<bool, String> ! fail String + io @ path shared, source shared, verdict shared
+rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
+unformatted : &Path -> &str -> String -> String @ path shared, source shared, reason owned
+unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String @ path shared, source shared, failure shared
+judged : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path owned, original owned, migrated owned
+settled : &str -> bool @ text shared
+sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
+recorded_gate : &Path -> &str -> Result<(), String> ! fail String @ path shared, migrated shared
+recorded_beside : &Path -> Option<PathBuf> ! none @ path shared
+replace : &Path -> &str -> Result<(), String> ! fail String + io @ target shared, text shared
+sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String @ inputs shared
+walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String @ dir shared, found shared
+is_source : &Path -> bool @ path shared
+sdx_note : &Path -> Option<String> ! none @ path shared
+parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String @ args shared
+REMOVED_IN : &str
+MigrateArgs.inputs field
+MigrateArgs.dry_run field
+MigrateArgs.simplify field

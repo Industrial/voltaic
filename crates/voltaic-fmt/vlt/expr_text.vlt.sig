@@ -19,8 +19,6 @@ is_hole : &Expr -> bool @ expr shared
 leads_a_chain : &Expr -> bool @ expr shared
 takes_a_dollar : &Expr -> &[Expr] -> bool @ callee shared, args shared
 is_compound : &Expr -> bool @ expr shared
-section_operand : BinaryOp -> &Expr -> usize -> &str -> String ! none @ op shared, operand owned, indent owned, source owned
-is_compose : BinaryOp -> bool @ op shared
 unparen : &Expr -> &Expr @ expr shared
 field_callee_text : &Expr -> usize -> &str -> Option<String> ! none @ callee shared, indent shared, source shared
 field_read : &Expr -> bool @ expr shared

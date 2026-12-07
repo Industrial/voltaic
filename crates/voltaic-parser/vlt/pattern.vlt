@@ -1,8 +1,9 @@
 import crate::ParseError
+import crate::expr::parse_expr
 import crate::operand::{constructor_path, range_or_literal}
 import crate::parser::Parser
 import crate::token::token_text
-import voltaic_ast::{Ident, Pattern, RecordPatternField}
+import voltaic_ast::{Ident, Pattern, RecordPatternField, Refinement}
 import voltaic_lexer::{Keyword, TokenKind}
 
 export(crate) pattern : &mut Parser -> Result<Pattern, ParseError>
@@ -133,14 +134,38 @@ pattern_series p close =
     p.skip_layout ()
   Ok items
 
-export(crate) patterns : &mut Parser -> Result<Vec<Pattern>, ParseError>
-patterns p =
+export(crate) head_patterns : &mut Parser -> Result<(Vec<Pattern>, Vec<Refinement>), ParseError>
+head_patterns p =
   mut found = Vec::new ()
+  mut refined = Vec::new ()
   loop
     if !(!p.at_eof () && !p.check (&TokenKind::Eq) && !p.check (&TokenKind::Newline))
       break
-    found.push (pattern p)?
-  Ok found
+    if opens_a_refinement p
+      start = p.peek_span ().0
+      p.advance ()
+      name = (p.ident "expected the refined parameter's name")?
+      p.advance ()
+      predicate = (parse_expr p 0)?
+      (p.expect (&TokenKind::RParen) "expected `)` to close the refined parameter")?
+      refined.push (Refinement {
+        param = found.len (),
+        name = name.clone (),
+        predicate,
+        span = (start, p.prev_span ().1),
+      })
+      found.push (Pattern::Binding name)
+    else
+      found.push (pattern p)?
+  Ok (found, refined)
+
+opens_a_refinement : &Parser -> bool
+opens_a_refinement p =
+  if !p.check (&TokenKind::LParen)
+    return false
+  if p.peek_at 1 is Some first && &first.kind is TokenKind::Ident _
+    return (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Where)
+  false
 
 export(crate) record_pattern : &mut Parser -> String -> usize -> Result<Pattern, ParseError>
 record_pattern p head start =

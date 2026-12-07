@@ -42,6 +42,12 @@ inputs:
     description: Install cargo-nextest.
     required: false
     default: "false"
+  install-solver:
+    description: >
+      Install the pinned Z3, the refinement solver (doc 95 leaf 2, docs/COMPILER.md §6). `voltaic-lattice`'s `solver.rs` needs it and fails without it rather than skipping, so any job running the full suite needs it.
+
+    required: false
+    default: "false"
   bootstrap:
     description: >
       Run ./bootstrap.sh. Only set false for a job that does not invoke cargo.
@@ -94,6 +100,24 @@ runs:
         tar -xJf "$RUNNER_TEMP/$archive" -C "$HOME/.wasmtime/bin" --strip-components=1 \
           "wasmtime-v${WASMTIME_VERSION}-x86_64-linux/wasmtime"
         echo "$HOME/.wasmtime/bin" >> "$GITHUB_PATH"
+    # Kept equal to ci.yml's Z3_VERSION / Z3_SHA256 and to devenv.nix's pkgs.z3.
+    - name: Install Z3 (the refinement solver, pinned release, sha256-checked)
+      if: inputs.install-solver == 'true'
+      shell: bash
+      env:
+        Z3_VERSION: "4.16.0"
+        Z3_SHA256: 7288c49a5bd6dbafd7b0b0d1f65956b91672da24b08f09242919af159be3418e
+      run: |
+        set -euo pipefail
+        archive=z3-${Z3_VERSION}-x64-glibc-2.39.zip
+        curl -fsSLo "$RUNNER_TEMP/$archive" \
+          "https://github.com/Z3Prover/z3/releases/download/z3-${Z3_VERSION}/$archive"
+        echo "${Z3_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+        mkdir -p "$HOME/.z3/bin"
+        unzip -j -o "$RUNNER_TEMP/$archive" "z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" -d "$HOME/.z3/bin"
+        chmod +x "$HOME/.z3/bin/z3"
+        echo "$HOME/.z3/bin" >> "$GITHUB_PATH"
+        "$HOME/.z3/bin/z3" -version
     - name: Install tree-sitter (pinned release, sha256-checked)
       if: inputs.install-tree-sitter == 'true'
       shell: bash

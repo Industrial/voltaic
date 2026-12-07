@@ -1,0 +1,153 @@
+import voltaic_lexer::{Keyword, Token, TokenKind}
+
+export respell : &str -> String
+respell source =
+  Ok tokens = voltaic_lexer::lex source else return source.to_string ()
+  mut edits : Vec<(usize, usize, String)> = Vec::new ()
+  mut i = 0
+  loop
+    if !(i < tokens.len ())
+      break
+    if catch_all (&tokens) i
+      edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
+      edits.push edit
+    if until_loop source (&tokens) i is Some edit
+      edits.push edit
+    if guard_statement source (&tokens) i is Some edit
+      edits.push edit
+    i += 1
+  spliced source (&edits)
+
+spliced : &str -> &[(usize, usize, String)] -> String
+spliced source edits =
+  mut out = String::new ()
+  mut at = 0
+  for edit in edits
+    if edit.0 < at
+      continue
+    out.push_str (&source[at..edit.0])
+    out.push_str (&edit.2)
+    at := edit.1
+  out.push_str (&source[at..source.len ()])
+  out
+
+names : &Token -> &str -> bool
+names token word = case &token.kind of
+  TokenKind::Ident text | text == word ->
+    true
+  _ ->
+    false
+
+opens_statement : &[Token] -> usize -> bool
+opens_statement tokens i =
+  if i == 0
+    return true
+  case &tokens[i - 1].kind of
+    TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent ->
+      true
+    _ ->
+      false
+
+ends_line : &Token -> bool
+ends_line token = case &token.kind of
+  TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+    true
+  _ ->
+    false
+
+line_end : &[Token] -> usize -> usize
+line_end tokens from =
+  mut j = from
+  loop
+    if !(j < tokens.len () && !ends_line (&tokens[j]))
+      break
+    j += 1
+  j
+
+catch_all : &[Token] -> usize -> bool
+catch_all tokens i =
+  if i == 0 || i + 1 >= tokens.len ()
+    return false
+  names (&tokens[i]) "otherwise" && tokens[i - 1].kind == TokenKind::Or && tokens[i + 1].kind == TokenKind::Eq
+
+until_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+until_loop source tokens i =
+  if !names (&tokens[i]) "until" || !opens_statement tokens i
+    return None
+  end = line_end tokens (i + 1)
+  if end <= i + 1 || binds (&tokens[i + 1])
+    return None
+  start = tokens[i].span.0
+  first = tokens[i + 1].span.0
+  last = tokens[end - 1].span.1
+  condition = &source[first..last]
+  head = &source[0..start]
+  pad = case head.rfind '\n' of
+    Some at ->
+      &head[at + 1..head.len ()]
+    None ->
+      head
+  Some (start, last, format! \-> "loop\n#{pad}  if !!(#{condition})\n#{pad}    break")
+
+binds : &Token -> bool
+binds token = case &token.kind of
+  TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon ->
+    true
+  _ ->
+    false
+
+guard_statement : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+guard_statement source tokens i =
+  if !names (&tokens[i]) "guard" || !opens_statement tokens i
+    return None
+  mut depth : i32 = 0
+  mut tested = None
+  mut j = i + 1
+  loop
+    if !(j < tokens.len ())
+      break
+    case &tokens[j].kind of
+      TokenKind::Kw (Keyword::Is) | depth == 0 && tested.is_none () ->
+        tested := Some j
+      TokenKind::Kw (Keyword::Else) | depth == 0 ->
+        is_at = tested?
+        if is_at == i + 1 || j == is_at + 1
+          return None
+        scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
+        pattern = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
+        return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "#{pattern} = #{scrutinee} ")
+      TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace ->
+        depth += 1
+      TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace ->
+        depth -= 1
+      TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof ->
+        return None
+      _ ->
+        ()
+    j += 1
+  None
+
+test "otherwise as a ladder's catch-all becomes the wildcard"
+  assert_eq! \-> respell "tier n\n  | n > 9 = 1\n  | otherwise = 0\n" \-> "tier n\n  | n > 9 = 1\n  | _ = 0\n"
+
+test "a binding named otherwise is left alone"
+  assert_eq! \-> respell "f x =\n  otherwise = x\n  otherwise\n" \-> "f x =\n  otherwise = x\n  otherwise\n"
+
+test "a guard statement becomes a binding with an else tail"
+  assert_eq! \-> respell "f xs =\n  guard xs.first () is Some head else\n    return 0\n  *head\n" \-> "f xs =\n  Some head = xs.first () else\n    return 0\n  *head\n"
+
+test "a guard with its tail on the line keeps the tail"
+  assert_eq! \-> respell "f xs =\n  guard (xs.get 0) is Some (a, b) else return 0\n  a\n" \-> "f xs =\n  Some (a, b) = (xs.get 0) else return 0\n  a\n"
+
+test "a binding named guard is left alone"
+  assert_eq! \-> respell "f xs =\n  guard = xs.is_empty ()\n  guard\n" \-> "f xs =\n  guard = xs.is_empty ()\n  guard\n"
+
+test "an until loop becomes a loop that leaves when the condition holds"
+  assert_eq! \-> respell "f n =\n  mut i = 0\n  until i >= n\n    i += 1\n  i\n" \-> "f n =\n  mut i = 0\n  loop\n    if !!(i >= n)\n      break\n    i += 1\n  i\n"
+
+test "a binding named until is left alone"
+  assert_eq! \-> respell "f n =\n  until = n\n  until\n" \-> "f n =\n  until = n\n  until\n"
+
+test "source with no retired spelling is unchanged"
+  source = "twice : u64 -> u64\ntwice n = n + n\n"
+  assert_eq! \-> respell source \-> source

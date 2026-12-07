@@ -8,6 +8,7 @@ export data Pass
   | Substitute &'a crate::specialise::Argument
   | Binders &'a RefCell<Vec<(String, voltaic_ast::Span)>>
   | Verifiable crate::verifiable::Flavour
+  | Uses &'a RefCell<Vec<crate::refine::Use>>
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -160,7 +161,7 @@ descend e step = case e of
     rewrite_block body step
   Expr::Do { body, .. } ->
     rewrite_block body step
-  Expr::Ascribe { inner, .. } ->
+  Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } ->
     rewrite_expr inner step
   Expr::StrInterp { parts, .. } ->
     for p in parts.iter_mut ()
@@ -258,6 +259,8 @@ apply_pass e pass = case pass of
     crate::specialise::bound_site e names
   Pass::Verifiable flavour ->
     crate::verifiable::lower_try e flavour
+  Pass::Uses found ->
+    crate::refine::record e found
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

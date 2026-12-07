@@ -128,6 +128,13 @@ operator_chains p spelling = case &p.peek ().kind of
   _ ->
     false
 
+export(crate) retired_composition : &Parser -> Option<ParseError>
+retired_composition p = case &p.peek ().kind of
+  TokenKind::Compose or TokenKind::ComposeBack ->
+    Some $ ParseError::with_help Code::RetiredSpelling ("`>>>` and `<<<` are no longer operators".to_string ()) "write the composition as a lambda that applies both functions: `f >>> g` and `g <<< f` are each a lambda over `x` whose body is `g (f x)`. Row 99 wave 3 deleted both operators: a lambda says the same thing in the spelling every other function uses" (p.peek_span ())
+  _ ->
+    None
+
 export(crate) parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError>
 parse_expr p min =
   mut lhs = (application p)?
@@ -173,6 +180,8 @@ parse_expr p min =
       }
       continue
     Some rung = binary_power $ &p.peek ().kind else
+      if retired_composition p is Some retired
+        return Err retired
       if &p.peek ().kind is TokenKind::UserOp spelling
         return Err $ ParseError::with_help Code::UndeclaredOperator (format! \-> "`#{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 #{spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" (p.peek_span ())
       return Ok lhs
@@ -251,7 +260,30 @@ postfix p lhs =
       name,
       span = (start, p.prev_span ().1),
     })
+  if p.check (&TokenKind::At) && !p.peek ().ws_before && glued_mode p is Some mode
+    p.advance ()
+    p.advance ()
+    span = (start, mode.span.1)
+    return Ok $ Ok (Expr::ModeAscribe {
+      inner = Box::new lhs,
+      mode,
+      span,
+    })
   Ok $ Err lhs
+
+export(crate) const MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
+
+glued_mode : &Parser -> Option<Ident>
+glued_mode p =
+  next = (p.peek_at 1)?
+  if next.ws_before
+    return None
+  if &next.kind is TokenKind::Ident text && MODE_NAMES.contains (&text.as_str ())
+    return Some (Ident {
+      text = text.clone (),
+      span = next.span,
+    })
+  None
 
 export(crate) prefix : &mut Parser -> Result<Expr, ParseError>
 prefix p =

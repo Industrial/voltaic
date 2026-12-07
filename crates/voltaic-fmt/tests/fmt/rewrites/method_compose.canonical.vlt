@@ -1,9 +1,0 @@
--- E4 does not reach an operand of `>>>` or `<<<`, nor a composed section. Each
--- is a function applied later, so `.max 1` there waits for its receiver.
-
-method_compose : Vec<u32> -> Vec<u32>
-method_compose xs =
-  bounded = xs.into_iter ().map (.max 1 >>> .min 9)
-  lowered = .min 9 <<< .max 1
-  sectioned = (>>> .min 9)
-  bounded.collect ()

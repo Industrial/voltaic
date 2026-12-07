@@ -54,11 +54,6 @@ expr_text expr required indent source = case expr of
       format! \-> "#{left} #{spelling} #{right}"
     else
       format! \-> "#{left}#{spelling}#{right}"
-  Expr::Binary { op, lhs, rhs, .. } | is_compose $ *op ->
-    power = op.power ()
-    left = (function_text lhs power indent source).unwrap_or_else (\-> operand lhs power indent source)
-    right = (function_text rhs (power + 1) indent source).unwrap_or_else (\-> operand rhs (power + 1) indent source)
-    format! \-> "#{left} #{(.voltaic_text op)} #{right}"
   Expr::Binary { op, lhs, rhs, .. } ->
     power = op.power ()
     format! \-> "#{(operand lhs power indent source)} #{(.voltaic_text op)} #{(operand rhs (power + 1) indent source)}"
@@ -97,6 +92,8 @@ expr_text expr required indent source = case expr of
     macro_verbatim_text name (*open) body (*indented) indent
   Expr::Ascribe { inner, ty, .. } ->
     format! \-> "#{(operand inner 0 indent source)} : #{ty.text}"
+  Expr::ModeAscribe { inner, mode, .. } ->
+    format! \-> "#{(operand inner u8::MAX indent source)}@#{mode.text}"
   Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. } ->
     literal_text expr source
   Expr::Tuple { items, .. } ->
@@ -361,15 +358,6 @@ is_compound expr = case expr of
   _ ->
     false
 
-export(crate) section_operand : BinaryOp -> &Expr -> usize -> &str -> String
-section_operand op operand indent source =
-  if is_compose op
-    return (function_text operand 0 indent source).unwrap_or_else (\-> expr_text operand 0 indent source)
-  expr_text operand 0 indent source
-
-export(crate) is_compose : BinaryOp -> bool
-is_compose op = op == BinaryOp::Compose || op == BinaryOp::ComposeBack
-
 export(crate) unparen : &Expr -> &Expr
 unparen expr = case expr of
   Expr::Paren { inner, .. } ->
@@ -514,7 +502,7 @@ power_of expr = case expr of
     Some 0
   Expr::MacroCall { .. } or Expr::MacroVerbatim { .. } or Expr::RustHatch { .. } ->
     Some u8::MAX
-  Expr::Field { .. } or Expr::Index { .. } or Expr::Unary { .. } or Expr::Try { .. } or Expr::MethodRef { .. } ->
+  Expr::Field { .. } or Expr::Index { .. } or Expr::Unary { .. } or Expr::Try { .. } or Expr::MethodRef { .. } or Expr::ModeAscribe { .. } ->
     Some u8::MAX
   Expr::Path { .. } or Expr::Ident _ or Expr::SelfField { .. } or Expr::SelfType { .. } ->
     Some u8::MAX
@@ -595,7 +583,7 @@ no_real_arguments args =
 
 export(crate) takes_a_postfix : &Expr -> bool
 takes_a_postfix expr = case expr of
-  Expr::Ident _ or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::Comprehension { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } ->
+  Expr::Ident _ or Expr::ModeAscribe { .. } or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::Comprehension { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } ->
     true
   Expr::Dot { args, .. } | !no_real_arguments args ->
     false
@@ -665,9 +653,9 @@ macro_verbatim_text name open body indented indent =
 export(crate) section_text : &Section -> usize -> &str -> String
 section_text section indent source = case section of
   Section::Right { op, operand } ->
-    format! \-> "(#{(.voltaic_text (*op))} #{(section_operand (*op) operand indent source)})"
+    format! \-> "(#{(.voltaic_text (*op))} #{(expr_text operand 0 indent source)})"
   Section::Left { op, operand } ->
-    format! \-> "(#{(section_operand (*op) operand indent source)} #{(.voltaic_text (*op))})"
+    format! \-> "(#{(expr_text operand 0 indent source)} #{(.voltaic_text (*op))})"
   Section::Field path ->
     joined : Vec<&str> = (path.iter ().map (\n -> n.text.as_str ())).collect ()
     format! \-> "(.#{(.join "." joined)})"

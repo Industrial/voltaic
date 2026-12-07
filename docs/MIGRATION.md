@@ -33,6 +33,28 @@ Every file is classified, and the class determines what happens:
 A `manual` file is left untouched. A half-migrated file that compiles is worse than one
 that was skipped, which is why the tool refuses rather than guesses.
 
+**What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
+command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
+built. The rewrites it carries are the `|>` collapse (§3.5) and the three wave-2
+deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, `until c`
+to `while !(c)` — plus the canonical form `voltaic fmt` prints. The other rows of §3
+gain their transform as plan 99 deletes each construct, and until then a file the
+compiler can no longer read is refused with the parser's diagnostic. A file holding a
+deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or
+`.vrs`), because no current compiler reads it; without one it is refused. `--simplify` is registered and says it is not built yet.
+
+The classes are counted from the code: string literals are blanked first, so a
+construct a string only names is not a finding. A nested optional written as an
+explicit type is `review`, not `manual` — pass 1 keeps the type exactly as written,
+so nothing flattens — and the note is there so pass 2 leaves it alone.
+
+The gate has three parts. The rewrite must be a formatter fixpoint. Its generated Rust
+must be byte-identical to the original's, which comes from the compiler when it can
+read the original and otherwise from the `.xrs` or `.vrs` beside it. And its inferred
+signatures are compared with the original's: a difference does not refuse the file,
+because the Rust already proves the program unchanged, but it is printed as
+`review:` with both lines, since one of the two spellings was inferred wrongly.
+
 ### 1.1 It migrates in two passes, and so should you
 
 Pass 1 translates and **keeps your explicit types and modes as ascriptions**. The
@@ -61,8 +83,8 @@ you can review.
 | signature sidecar | — | `.vlt.sig` |
 
 `.sdx` is **accepted for one release**, with a deprecation note naming
-`voltaic migrate`. It is removed in the release after the one that ships generation 2;
-`CHANGELOG.md` names which.
+`voltaic migrate`. It is removed in the release after the one that ships generation 2:
+**2.1.0**, which `build` and `check` name in the note itself.
 
 Two renames reach your output rather than your source:
 
@@ -332,19 +354,23 @@ Voltaic 2 solves where Voltaic 1 only transcribed. Three of the four stages are 
 by construction — effect rows in at most 7 iterations per binding, modes in at most 2,
 types linear in program size. The fourth, refinements, is the one with a policy.
 
-**Refinements are not shipped yet.** Plan 97 (`docs/95 - 97 - Refinements.md`) has built
-the engine half — the fragment check and the path constraints a branch contributes — but
-there is no `where` on a parameter, no solver, no `VLT08xx` diagnostic and no
-`--no-refine` flag today. What follows is the **planned** policy, so you know what to
-expect when the stage lands:
+**Refinements ship in Voltaic 2** (plan 97, `docs/95 - 97 - Refinements.md`). A
+parameter may carry a predicate, `head (xs where xs.len > 0) = xs[0]`, which every call
+site must establish at compile time and which leaves no trace in the generated Rust. The
+stage needs **Z3** (`z3` on `PATH`, or `VOLTAIC_SOLVER`; `docs/COMPILER.md` §6 has the
+pinned version). Its policy:
 
-- the solver will run **only** on definitions with a refinement in scope, so a crate
-  with no refinements pays nothing;
-- queries will be cached;
-- a timeout will be a **diagnostic** (planned as `VLT0802`), never a pass;
-- a planned `voltaic check --no-refine` will skip the stage for a fast local loop.
+- the solver runs **only** where a refined function is called, so a crate with no
+  refinements pays nothing and needs no Z3;
+- every answered query is cached by its whole SMT-LIB2 script (`VOLTAIC_REFINE_CACHE`,
+  else `~/.cache/voltaic/refine`), so a rebuild asks again only where something changed;
+- a predicate outside the fragment is `VLT0801`, a query the solver cannot answer in
+  time (or a missing solver) is **`VLT0802`, never a pass**, and a call that does not
+  establish the predicate is `VLT0803`;
+- `voltaic build --no-refine` skips the stage for a fast local loop.
 
-Until then a slow build is not refinements: none of your code reaches a solver.
+*Corrected 2026-12-07 (#30): this section said refinements were not shipped and named the
+flag `voltaic check --no-refine`. The flag landed on `voltaic build`.*
 
 ---
 

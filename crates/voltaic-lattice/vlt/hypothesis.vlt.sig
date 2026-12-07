@@ -6,6 +6,8 @@ holds : &Block -> usize -> bool @ block shared, at shared
 source_of : &ConditionOperand -> &Expr @ operand shared
 within : &Condition -> usize -> bool @ condition shared, at shared
 in_block : &Block -> usize -> &mut Vec<Predicate> -> bool @ block shared, at owned, held owned
+after_binding : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
+listed : &Expr -> Option<i64> ! none @ e shared
 after_exit : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
 leaves : &Block -> bool @ block shared
 exits : &Expr -> bool @ e shared
@@ -30,6 +32,7 @@ forget : &mut Vec<Predicate> -> &Expr -> () @ held shared, e shared
 forget_block : &mut Vec<Predicate> -> &Block -> () @ held shared, block shared
 forget_condition : &mut Vec<Predicate> -> &Condition -> () @ held shared, condition shared
 operands : &Expr -> Option<Vec<&Expr>> ! none @ e shared
+interpolated : &[StrInterpPart] -> Vec<&Expr> @ parts shared
 name_root : &Expr -> &mut Vec<String> -> () @ e shared, out shared
 passed : &[Expr] -> &mut Vec<String> -> bool @ args shared, out shared
 touch_block : &Block -> &mut Vec<String> -> bool @ block shared, out shared

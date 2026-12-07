@@ -528,6 +528,12 @@ with the theory of arrays** — QF_ALIA — restricted to:
 - comparison and the boolean connectives
 - `.len` and indexing of built-in sequences and maps
 
+> **Narrowed 2026-12-07 to QF_LIA plus `.len`** (Industrial/voltaic#30, the owner's
+> decision on its question 2). Indexing — the "A" — is not admitted in generation 2: no
+> proof target of doc 95 §3 needs it, and it goes to #134 with the rest of the wider
+> fragment. The third bullet above therefore reads "`.len` of built-in sequences"; an
+> indexed subterm is `VLT0801` like any other shape outside the fragment.
+
 Nothing else. No multiplication of two variables, no quantifiers, no user function
 calls in a predicate, no recursion. A predicate outside the fragment is **`VLT0801`:
 refinement outside the decidable fragment**, naming the offending subterm and the
@@ -587,7 +593,9 @@ committed rather than cached.
 
 A sidecar that disagrees with the source is **`VLT0901`**, with the fix named:
 re-run the formatter. A sidecar whose published types *narrow* is a breaking change
-and `voltaic check --semver` says so — a thing Rust cannot do at all, and the one
+and `voltaic sig --semver` says so *(corrected 2026-12-07: written here as
+`voltaic check --semver`; the flag shipped on `sig`, beside the sidecar it reads,
+and the owner kept it there — Industrial/voltaic#33 Q1, doc 98 §10.15)* — a thing Rust cannot do at all, and the one
 place where inferring the API is better than writing it.
 
 ### 8.4 Lints survive
@@ -690,6 +698,41 @@ depends on no inference at all.
 The charter line holds. Voltaic does not judge the model: Lean accepts it or
 rejects it, as rustc does the emitted Rust. `--prelude` prints the one Lean file
 a model imports.
+
+### 8.8 A generation is crossed in one command
+
+```
+voltaic migrate [--dry-run] [--simplify] <file-or-dir>…
+```
+
+`migrate` rewrites generation-1 source as generation 2 in place, and proves each
+rewrite before it writes it (plan 103, `docs/101 - 103 - The Generation
+Migrator.md`; Industrial/voltaic#35). Every `.vlt` and `.sdx` under the paths is
+classified `auto`, `review` or `manual` by construct, with string literals
+blanked so a construct a string only *names* is not counted. Each finding that is
+not `auto` is printed with its line.
+
+- A **`manual`** file is refused and left untouched. The count of outstanding
+  `manual` files is the number doc 89's milestone 17 asks to reach zero.
+- Otherwise the file is parsed, rewritten (one transform per deletion of row 99,
+  then the canonical form `voltaic fmt` prints) and **gated before it is
+  written**: the rewrite must be a formatter fixpoint, and its generated Rust must
+  be byte-identical to the original's. The original's Rust comes from the tree's
+  compiler when it can read the original, and otherwise from the `.xrs` or `.vrs`
+  recorded beside it; with neither, the file is refused.
+- A file whose Rust is identical but whose inferred signature changes is written
+  and reported for review: one of the two spellings' inference is wrong, and that
+  is a Lattice bug a reviewer has to see (plan 103 §10.15). A committed
+  `.vlt.sig` beside it is regenerated.
+- A `.sdx` is written as the `.vlt` beside it and then removed.
+
+`--dry-run` classifies and writes nothing, and exits 0. Otherwise the exit is 1
+when any file was refused. `--simplify` is pass 2 (plan 103 leaf 7), which
+deletes the ascriptions the solver infers identically; it is registered and
+answers that it is not built yet.
+
+Until the release that removes it, `build` and `check` print a deprecation note
+for a `.sdx` input naming `voltaic migrate` and that release, **2.1.0**.
 
 ---
 
