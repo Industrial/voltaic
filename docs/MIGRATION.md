@@ -35,10 +35,13 @@ that was skipped, which is why the tool refuses rather than guesses.
 
 **What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
 command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
-built. The rewrite it carries is the `|>` collapse (§3.5) plus the canonical form
-`voltaic fmt` prints; the other rows of §3 gain their transform as plan 99 deletes
-each construct, and until then a file the compiler can no longer read is refused with
-the parser's diagnostic. `--simplify` is registered and says it is not built yet.
+built. The rewrites it carries are the `|>` collapse (§3.5) and the three wave-2
+deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, `until c`
+to `while !(c)` — plus the canonical form `voltaic fmt` prints. The other rows of §3
+gain their transform as plan 99 deletes each construct, and until then a file the
+compiler can no longer read is refused with the parser's diagnostic. A file holding a
+deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or
+`.vrs`), because no current compiler reads it; without one it is refused. `--simplify` is registered and says it is not built yet.
 
 The classes are counted from the code: string literals are blanked first, so a
 construct a string only names is not a finding. A nested optional written as an

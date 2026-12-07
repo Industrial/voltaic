@@ -15,6 +15,7 @@ export data Unresolved {
   export shown String,
   export span voltaic_ast::Span,
   export code Code,
+  export related Vec<(Span, String)>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -53,6 +54,7 @@ analyse_at program from =
       })
   mut open = crate::lowering::kind_refusals program
   open.extend unmet
+  open.extend (pinned_below program (found.definitions.as_slice ()))
   read = crate::lowering::oracles program
   open.extend read.1
   instances = read.0
@@ -76,6 +78,7 @@ analyse_at program from =
               shown = whole.to_string (),
               span = f.span,
               code = Code::SignatureNotInferred,
+              related = Vec::new (),
             })
         else
           open.push (Unresolved {
@@ -83,12 +86,29 @@ analyse_at program from =
             shown = "?".to_string (),
             span = f.span,
             code = Code::SignatureNotInferred,
+            related = Vec::new (),
           })
   Analysis {
     open,
     methods,
     instances,
   }
+
+pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved>
+pinned_below program definitions =
+  mut found = Vec::new ()
+  for conflict in voltaic_lattice::mode_conflicts program definitions
+    written = conflict.written.emits ().trim ()
+    demanded = conflict.demanded.emits ().trim ()
+    note = format! \-> "`#{conflict.binder}` is pinned #{conflict.written} here"
+    found.push (Unresolved {
+      name = conflict.name.clone (),
+      shown = format! \-> "`#{conflict.name}` writes `#{conflict.binder}` as `#{written}` (#{conflict.written}), and this use needs `#{demanded}` (#{conflict.demanded})",
+      span = conflict.used,
+      code = Code::ModeConflict,
+      related = vec! \-> (conflict.pinned, note),
+    })
+  found
 
 export settle_members : &mut Program -> ()
 settle_members program =
@@ -115,6 +135,7 @@ settle program =
       shown = format! \-> "`#{block.target}` is missing #{(.join ", " named)}, which `#{class_name}` requires",
       span = block.span,
       code = Code::MissingMember,
+      related = Vec::new (),
     })
   unmet
 
@@ -283,7 +304,7 @@ refusals path source open =
       severity = Severity::Error,
       message = refusal_message one,
       span = one.span,
-      related = Vec::new (),
+      related = one.related.clone (),
       notes = Vec::new (),
       help = Some $ refusal_help one,
       path = shown.clone (),
@@ -295,7 +316,7 @@ refusal_message : &Unresolved -> String
 refusal_message one = case one.code of
   Code::InstanceUnresolved | one.shown.is_empty () ->
     "cannot resolve which instance this `do` binds through".to_string ()
-  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::MissingMember ->
+  Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ModeConflict or Code::MissingMember ->
     one.shown.clone ()
   _ ->
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -318,6 +339,8 @@ refusal_help one = case one.code of
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
   Code::MissingMember ->
     format! \-> "an equation whose receiver pattern names a type attaches to `#{one.name}`, because `#{one.name}` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5)."
+  Code::ModeConflict ->
+    "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   Code::LoweringShape ->
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, or `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
   _ ->
