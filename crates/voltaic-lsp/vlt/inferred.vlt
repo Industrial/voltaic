@@ -1,0 +1,104 @@
+import crate::serve::{offset_of, position_of}
+import lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, InlayHint, InlayHintKind, InlayHintLabel, Range, TextEdit, Uri, WorkspaceEdit}
+import std::collections::HashMap
+import voltaic_ast::{Item, Program, Span}
+
+export(crate) data Unsigned {
+  export(crate) name String,
+  export(crate) judgement String,
+  export(crate) writable Option<String>,
+  export(crate) item Span,
+  export(crate) named Span,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+export(crate) unsigned : &str -> Vec<Unsigned>
+unsigned source =
+  Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  found = voltaic_lattice::walk $ &program
+  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  mut listed = Vec::new ()
+  for definition in found.definitions.iter ()
+    if definition.written.is_some () || definition.owner.is_some ()
+      continue
+    if declaration (&program) (&definition.name) is Some spans
+      typed = definition.judged (&outcome)
+      writable = if typed.holes ().is_empty ()
+        Some $ typed.to_string ()
+      else
+        None
+      listed.push (Unsigned {
+        name = definition.name.clone (),
+        judgement = voltaic_lattice::judgement_of definition (&outcome),
+        writable,
+        item = spans.0,
+        named = spans.1,
+      })
+  listed
+
+export(crate) declaration : &Program -> &str -> Option<(Span, Span)>
+declaration program name =
+  for item in program.items.iter ()
+    if item is Item::Fn decl && decl.name.text == name
+      return Some (decl.span, decl.name.span)
+  None
+
+export(crate) hints : &str -> Range -> Vec<InlayHint>
+hints source within =
+  low = offset_of source within.start
+  high = offset_of source within.end
+  mut found = Vec::new ()
+  for one in unsigned source
+    at = one.named.1
+    if at < low || at > high
+      continue
+    found.push (InlayHint {
+      position = position_of source at,
+      label = InlayHintLabel::String $ format! \-> ": #{one.judgement}",
+      kind = Some InlayHintKind::TYPE,
+      text_edits = None,
+      tooltip = None,
+      padding_left = Some true,
+      padding_right = None,
+      r#data = None,
+    })
+  found
+
+#[allow(clippy::mutable_key_type, reason = "WorkspaceEdit's changes are keyed by Uri, the type lsp-types itself uses for that map")]
+export(crate) actions : &str -> &Uri -> Range -> Vec<CodeActionOrCommand>
+actions source uri within =
+  low = offset_of source within.start
+  high = offset_of source within.end
+  mut found = Vec::new ()
+  for one in unsigned source
+    if high < one.item.0 || low > one.item.1
+      continue
+    if &one.writable is Some written
+      at = position_of source one.named.0
+      edit = TextEdit {
+        range = Range {
+          start = at,
+          end = at,
+        },
+        new_text = format! \-> "#{one.name} : #{written}\n",
+      }
+      edits = vec! \-> edit
+      mut changes = HashMap::new ()
+      changes.insert (uri.clone ()) edits
+      found.push (CodeActionOrCommand::CodeAction (CodeAction {
+        title = format! \-> "Write the inferred signature of `#{one.name}`",
+        kind = Some CodeActionKind::REFACTOR_REWRITE,
+        diagnostics = None,
+        edit = Some (WorkspaceEdit {
+          changes = Some changes,
+          document_changes = None,
+          change_annotations = None,
+        }),
+        command = None,
+        is_preferred = None,
+        disabled = None,
+        r#data = None,
+      }))
+  found

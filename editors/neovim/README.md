@@ -39,6 +39,7 @@ No plugin manager, and no `nvim-treesitter`.
 | `parser` | `<grammar_dir>/voltaic.so` | where the compiled parser is |
 | `server` | `{ 'voltaic-lsp' }` | the language-server command |
 | `lsp` | `true` | set `false` to skip the server |
+| `inlay_hints` | `true` | show each unsigned definition's inferred judgement beside its name (nvim 0.10+); set `false` to leave them off |
 | `format` | `true` | set `false` to leave `formatexpr` and the indent options alone |
 
 `.vlt` becomes filetype `voltaic`. **`.vrs` becomes filetype `rust`** — it is
@@ -49,6 +50,13 @@ The three queries are read from `grammar_dir` at setup time rather than copied
 here. nvim looks for `queries/<lang>/<name>.scm` and the grammar ships
 `queries/<name>.scm`, so the layouts do not line up — and a copy would be a
 second set of queries drifting from plan 41's.
+
+## Inferred signatures
+
+With `inlay_hints` on, every definition with no written signature shows its
+inferred judgement beside its name — the line `voltaic sig` prints for it.
+`vim.lsp.buf.code_action()` on such a definition offers *Write the inferred
+signature*, which writes its type above it as `name : <type>`.
 
 ## Formatting
 

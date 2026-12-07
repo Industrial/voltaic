@@ -42,6 +42,7 @@ M.queries = { 'highlights', 'injections', 'locals' }
 ---                `<grammar_dir>/voltaic.so`
 ---   server       the `voltaic-lsp` command; defaults to `{ 'voltaic-lsp' }`
 ---   lsp          set false to skip the language server
+---   inlay_hints  set false to keep the server's inferred-signature hints off
 ---   format       set false to skip the formatter wiring
 function M.setup(opts)
   opts = opts or {}
@@ -87,6 +88,13 @@ function M.setup(opts)
           cmd = cmd,
           root_dir = vim.fs.root(args.buf, { 'Cargo.toml', '.git' }) or vim.fn.getcwd(),
         }, { bufnr = args.buf })
+        -- Plan 100 leaf 7: each unsigned definition's inferred judgement,
+        -- beside its name. The flag is per buffer and takes effect when a
+        -- client that offers inlay hints attaches. `vim.lsp.inlay_hint` is
+        -- 0.10 or newer, so an older nvim simply goes without.
+        if opts.inlay_hints ~= false and vim.lsp.inlay_hint then
+          vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
+        end
       end,
     })
   end

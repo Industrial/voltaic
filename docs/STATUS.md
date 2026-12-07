@@ -44,11 +44,11 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lattice` | 8967 | 3020 |
 | `voltaic-lean` | 1816 | 142 |
 | `voltaic-lexer` | 2394 | 1312 |
-| `voltaic-lsp` | 790 | 756 |
+| `voltaic-lsp` | 949 | 1011 |
 | `voltaic-mcp` | 419 | 776 |
 | `voltaic-parser` | 6161 | 1056 |
 | `voltaic-seed` | 134 | 1130 |
-| **total** | **39102** | **34679** |
+| **total** | **39261** | **34934** |
 
 ---
 

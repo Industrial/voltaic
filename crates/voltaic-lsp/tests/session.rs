@@ -173,10 +173,19 @@ fn fixture(name: &str) -> String {
 /// over an AST that already carries spans, and `capabilities.vlt`'s own doc
 /// comment carries the table of what each one never does.
 ///
+/// # Seven became nine
+///
+/// Plan 100 leaf 7 (Industrial/voltaic#220) added `inlayHint` and `codeAction`:
+/// the inferred judgement beside each unsigned definition, and the action that
+/// writes its type as a signature. Neither needs the scope tree — both read
+/// Lattice's judgements of one file, the ones `voltaic sig` prints. This test
+/// used to assert `code_action_provider.is_none()`; it now also asserts the
+/// exact key set the server sends, which is the count the heading promised.
+///
 /// What stays declined is below, and the reason is unchanged: `completion`,
 /// `references` and `rename` each need the scope tree.
 #[test]
-fn capabilities_are_exactly_the_seven_implemented() {
+fn capabilities_are_exactly_the_nine_implemented() {
   let advertised = voltaic_lsp::capabilities();
   assert!(advertised.text_document_sync.is_some(), "sync");
   assert!(advertised.document_symbol_provider.is_some(), "symbols");
@@ -188,13 +197,38 @@ fn capabilities_are_exactly_the_seven_implemented() {
   assert!(advertised.hover_provider.is_some(), "hover");
   assert!(advertised.definition_provider.is_some(), "definition");
   assert!(advertised.folding_range_provider.is_some(), "folding");
+  assert!(advertised.inlay_hint_provider.is_some(), "inlay hints");
+  assert!(advertised.code_action_provider.is_some(), "code actions");
 
   // Still declined, each because it would need the scope tree that AGENTS.md
   // forbids Voltaic from building.
   assert!(advertised.completion_provider.is_none(), "no completion");
   assert!(advertised.references_provider.is_none(), "no references");
   assert!(advertised.rename_provider.is_none(), "no rename");
-  assert!(advertised.code_action_provider.is_none(), "no code actions");
+
+  let sent = serde_json::to_value(&advertised).expect("capabilities serialise");
+  let mut keys: Vec<&str> = sent
+    .as_object()
+    .expect("an object")
+    .keys()
+    .map(String::as_str)
+    .collect();
+  keys.sort_unstable();
+  assert_eq!(
+    keys,
+    [
+      "codeActionProvider",
+      "definitionProvider",
+      "documentFormattingProvider",
+      "documentSymbolProvider",
+      "foldingRangeProvider",
+      "hoverProvider",
+      "inlayHintProvider",
+      "semanticTokensProvider",
+      "textDocumentSync",
+    ],
+    "exactly the nine implemented, and nothing else"
+  );
 }
 
 /// Criterion 2: a syntax error is reported against the `.vlt`, with its `VLT`
@@ -752,5 +786,226 @@ fn position_of(source: &str, needle: &str) -> Position {
   Position {
     line: u32::try_from(line).unwrap_or(u32::MAX),
     character: u32::try_from(character).unwrap_or(u32::MAX),
+  }
+}
+
+/// Plan 100 leaf 7's fixture: signed and unsigned definitions side by side.
+const INFERRED: &str = "crates/voltaic-lsp/tests/inferred/signatures.vlt";
+
+/// What `voltaic sig` prints for [`INFERRED`], captured beside it. The hints
+/// must show these judgements and no others, so the server cannot drift from
+/// the command line.
+const LISTING: &str = "crates/voltaic-lsp/tests/inferred/signatures.listing";
+
+/// The whole document, as a range.
+fn everything(source: &str) -> lsp_types::Range {
+  lsp_types::Range {
+    start: Position {
+      line: 0,
+      character: 0,
+    },
+    end: Position {
+      line: u32::try_from(source.lines().count()).unwrap_or(u32::MAX),
+      character: 0,
+    },
+  }
+}
+
+fn hints_of(session: &Session, id: i32, uri: &Uri, source: &str) -> Vec<lsp_types::InlayHint> {
+  let value = session.request(
+    id,
+    lsp_types::request::InlayHintRequest::METHOD,
+    &lsp_types::InlayHintParams {
+      work_done_progress_params: WorkDoneProgressParams::default(),
+      text_document: TextDocumentIdentifier { uri: uri.clone() },
+      range: everything(source),
+    },
+  );
+  let answer: Option<Vec<lsp_types::InlayHint>> =
+    serde_json::from_value(value).expect("an inlay hint response");
+  answer.unwrap_or_default()
+}
+
+fn actions_at(session: &Session, id: i32, at: Position) -> Vec<lsp_types::CodeActionOrCommand> {
+  let value = session.request(
+    id,
+    lsp_types::request::CodeActionRequest::METHOD,
+    &lsp_types::CodeActionParams {
+      text_document: TextDocumentIdentifier { uri: uri() },
+      range: lsp_types::Range { start: at, end: at },
+      context: lsp_types::CodeActionContext::default(),
+      work_done_progress_params: WorkDoneProgressParams::default(),
+      partial_result_params: PartialResultParams::default(),
+    },
+  );
+  let answer: Option<Vec<lsp_types::CodeActionOrCommand>> =
+    serde_json::from_value(value).expect("a code action response");
+  answer.unwrap_or_default()
+}
+
+/// The identifier that ends at `at`, read back out of the document.
+fn name_before(source: &str, at: Position) -> String {
+  let line = source
+    .lines()
+    .nth(at.line as usize)
+    .expect("the hint is on a line of the document");
+  let head = &line[..at.character as usize];
+  let start = head
+    .rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+    .map_or(0, |i| i + 1);
+  head[start..].to_string()
+}
+
+/// The byte offset of an LSP position, for the ASCII fixture.
+fn offset_in(source: &str, at: Position) -> usize {
+  let mut offset = 0;
+  for (index, line) in source.split_inclusive('\n').enumerate() {
+    if index == at.line as usize {
+      return offset + at.character as usize;
+    }
+    offset += line.len();
+  }
+  source.len()
+}
+
+/// Apply the one action's edits to `source`, as an editor would.
+fn applied(source: &str, action: &lsp_types::CodeActionOrCommand) -> String {
+  let lsp_types::CodeActionOrCommand::CodeAction(action) = action else {
+    panic!("the server answers with code actions, not commands");
+  };
+  assert_eq!(
+    action.kind,
+    Some(lsp_types::CodeActionKind::REFACTOR_REWRITE)
+  );
+  let edits = action
+    .edit
+    .as_ref()
+    .and_then(|edit| edit.changes.as_ref())
+    .and_then(|changes| changes.get(&uri()))
+    .expect("the action carries an edit to this document");
+  let mut text = source.to_string();
+  let mut ordered = edits.clone();
+  ordered.sort_by_key(|edit| std::cmp::Reverse(offset_in(source, edit.range.start)));
+  for edit in ordered {
+    let start = offset_in(source, edit.range.start);
+    let end = offset_in(source, edit.range.end);
+    text.replace_range(start..end, &edit.new_text);
+  }
+  text
+}
+
+/// The type half of a `voltaic sig` line: everything before its row and modes.
+fn type_half(judgement: &str) -> &str {
+  let end = [" ! ", " @ "]
+    .iter()
+    .filter_map(|mark| judgement.find(mark))
+    .min()
+    .unwrap_or(judgement.len());
+  &judgement[..end]
+}
+
+/// The listing's judgement of `name`.
+fn listed(name: &str) -> String {
+  let listing = fixture(LISTING);
+  let prefix = format!("{name} : ");
+  listing
+    .lines()
+    .find_map(|line| line.strip_prefix(&prefix))
+    .unwrap_or_else(|| panic!("`voltaic sig` lists `{name}`"))
+    .to_string()
+}
+
+/// Plan 100 leaf 7: every unsigned definition shows its inferred judgement
+/// beside its name — the text `voltaic sig` prints — and a signed one shows
+/// nothing, because its signature is already on the page.
+#[test]
+fn inlay_hints_show_each_unsigned_definitions_judgement() {
+  let session = Session::start();
+  let source = fixture(INFERRED);
+  session.open(&uri(), &source);
+
+  let hints = hints_of(&session, 1, &uri(), &source);
+  let listing = fixture(LISTING);
+  let mut named = Vec::new();
+  for hint in &hints {
+    let lsp_types::InlayHintLabel::String(label) = &hint.label else {
+      panic!("a hint is one string");
+    };
+    let name = name_before(&source, hint.position);
+    assert!(
+      listing
+        .lines()
+        .any(|line| line == format!("{name} {label}")),
+      "`{name} {label}` should be a line `voltaic sig` prints:\n{listing}"
+    );
+    assert_eq!(hint.kind, Some(lsp_types::InlayHintKind::TYPE));
+    named.push(name);
+  }
+  named.sort();
+  assert_eq!(
+    named,
+    ["doubled", "loose", "shown"],
+    "one hint per unsigned definition, none for `label` or `scaled`"
+  );
+}
+
+/// Plan 100 leaf 7's code action: on an unsigned definition it writes the
+/// inferred type above the equation, moving `export` onto the signature line
+/// — a signature cannot sit above `export shown p = …` (VLT0105). The result
+/// parses, and the definition no longer gets a hint, because it is signed.
+#[test]
+fn the_code_action_writes_the_inferred_type_as_a_signature() {
+  let source = fixture(INFERRED);
+  for (equation, visibility, name) in [
+    ("export shown p", "export ", "shown"),
+    ("export(crate) doubled n", "export(crate) ", "doubled"),
+  ] {
+    let session = Session::start();
+    session.open(&uri(), &source);
+    let found = actions_at(&session, 1, position_of(&source, equation));
+    assert_eq!(found.len(), 1, "one action at `{equation}`, got {found:?}");
+    let edited = applied(&source, &found[0]);
+
+    let judgement = listed(name);
+    let written = type_half(&judgement);
+    let parameter = equation.rsplit(' ').next().expect("a parameter");
+    let expected = format!("{visibility}{name} : {written}\n{name} {parameter} =");
+    assert!(
+      edited.contains(&expected),
+      "the action should write `{name} : {written}` above the equation:\n{edited}"
+    );
+    assert!(
+      voltaic_parser::parse_source(&edited).is_ok(),
+      "the edited document should parse:\n{edited}"
+    );
+
+    let signed = Uri::from_str("file:///signed.vlt").expect("a literal URI should parse");
+    session.open(&signed, &edited);
+    let after = hints_of(&session, 2, &signed, &edited);
+    assert!(
+      after
+        .iter()
+        .all(|hint| name_before(&edited, hint.position) != name),
+      "`{name}` is signed now, so it gets no hint"
+    );
+    assert_eq!(after.len(), 2, "the other two stay unsigned");
+  }
+}
+
+/// No action where there is nothing to write: a definition already signed,
+/// and one whose inferred type still has holes (`?N`), which has no Rust
+/// spelling and could not be written as a signature.
+#[test]
+fn no_code_action_on_a_signed_or_unfinished_definition() {
+  let session = Session::start();
+  let source = fixture(INFERRED);
+  session.open(&uri(), &source);
+  assert!(
+    listed("loose").contains('?'),
+    "the fixture's `loose` should still have a hole"
+  );
+  for (id, equation) in [(1, "scaled n = n * 2"), (2, "loose p")] {
+    let found = actions_at(&session, id, position_of(&source, equation));
+    assert!(found.is_empty(), "no action at `{equation}`, got {found:?}");
   }
 }
