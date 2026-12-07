@@ -308,6 +308,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `|__vlt_1| …` lowering byte for byte, so the file is named with its line and
   left for a person (`docs/MIGRATION.md` §6.4). A `>>>` that closes nested
   generics is not counted.
+- **`voltaic migrate --simplify`, pass 2** (Industrial/voltaic#35, plan 103
+  leaf 7): deletes each signature line whose absence leaves the generated Rust
+  byte-identical, moves its `export` to the first equation, and reports how many
+  were load-bearing. Over the compiler: 125 of 1,732 deletable, 93%
+  load-bearing. **`--review <file>`** writes a `- [ ]` checklist of every
+  construct a person still has to read (leaf 4).
 - **`voltaic migrate` respells `while`** (Industrial/voltaic#35, after #253):
   `while c` becomes a `loop` whose first statement is `if !(c)` and `break`,
   and `while e is p` becomes `loop` then `p = e else break`; the emitter's fold
