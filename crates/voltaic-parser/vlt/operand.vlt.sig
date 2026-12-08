@@ -11,7 +11,7 @@ lambda_ladder : Expr -> Expr @ body shared
 macro_call : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through @ p shared
 method_call_syntax : &str -> Span -> ParseError @ name shared, span owned
 for_class : &[Ident] -> MethodContext @ params shared
-for_instance : Option<&str> -> &str -> MethodContext @ var shared, subject shared
+for_instance : &[&str] -> MethodContext @ names shared
 reserved : MethodContext -> Vec<String> @ self shared
 opens_a_section : &TokenKind -> bool @ kind shared
 opens_an_over : &Parser -> bool @ p shared

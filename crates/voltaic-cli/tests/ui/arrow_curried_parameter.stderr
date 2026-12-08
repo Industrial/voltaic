@@ -1,0 +1,7 @@
+error[VLT0136]: `u8 -> u8 -> u8` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position
+  --> arrow_curried_parameter.vlt:1:13
+  |
+1 | fold_with : (u8 -> u8 -> u8) -> u8
+  |             ^^^^^^^^^^^^^^^^
+  = help: an arrow type has a Rust spelling only as a parameter, where it becomes `impl Fn(A) -> B`. Elsewhere write the Rust type, such as `Box<dyn Fn(A) -> B>` or `fn(A) -> B`, or take a generic with a bound, as in `given <F: Fn(A) -> B>`. A parameter that takes a function returning a function is not lowered: write `impl Fn(A) -> Box<dyn Fn(B) -> C>`.
+

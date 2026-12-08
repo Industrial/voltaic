@@ -1,0 +1,2 @@
+adder : u8 -> (u8 -> u8)
+adder a = \b -> a + b
