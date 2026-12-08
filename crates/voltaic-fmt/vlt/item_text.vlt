@@ -510,17 +510,15 @@ export(crate) spaced : Vec<(String, Option<String>, Option<String>)> -> String
 spaced pieces =
   mut out = String::new ()
   mut previous : Option<String> = None
-  mut index = 0
   mut it = pieces.into_iter ()
   loop
     Some piece = it.next () else break
-    | index > 0 =
+    | !out.is_empty () =
       out.push '\n'
       | !(piece.1.is_some () && piece.1 == previous) =
         out.push '\n'
     out.push_str (&piece.0)
     previous := piece.2
-    index += 1
   out
 
 export(crate) items_text : &[Item] -> usize -> &str -> String
