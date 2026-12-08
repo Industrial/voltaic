@@ -396,7 +396,7 @@ operands : &Expr -> Option<Vec<&Expr>>
 operands e =
   | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
     Some $ Vec::new ()
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     Some ([inner.as_ref ()] : Vec<&Expr>)
   | e is Expr::Field { recv, .. } =
     Some ([recv.as_ref ()] : Vec<&Expr>)
@@ -498,7 +498,7 @@ touch : &Expr -> &mut Vec<String> -> bool
 touch e out =
   | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
     true
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     touch inner out
   | e is Expr::Field { recv, .. } =
     touch recv out

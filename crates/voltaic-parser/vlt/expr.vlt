@@ -11,6 +11,7 @@ import crate::support::{PREFIX_POWER, binary_power}
 import crate::token::{member_name, rust_hatch, rust_string_body}
 
 export(crate) const ABOVE_AND_AND : u8 = 10
+export(crate) const CAST_POWER : u8 = 24
 
 export(crate) application : &mut Parser -> Result<Expr, ParseError>
 application p =
@@ -143,6 +144,17 @@ parse_expr p min =
       ty = (capture_type p "expected a type after `:`" TypeStop::Greedy)?
       at = (lhs.span ().0, ty.span.1)
       lhs := Expr::Ascribe {
+        inner = Box::new lhs,
+        ty,
+        span = at,
+      }
+      continue
+
+    | min <= CAST_POWER && p.check (&TokenKind::Kw Keyword::As) =
+      p.advance ()
+      ty = (capture_type p "expected a type after `as`" TypeStop::Atom)?
+      at = (lhs.span ().0, ty.span.1)
+      lhs := Expr::Cast {
         inner = Box::new lhs,
         ty,
         span = at,

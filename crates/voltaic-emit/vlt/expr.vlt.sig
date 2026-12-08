@@ -26,6 +26,8 @@ receiver : &Expr -> usize -> String ! none + mut chain + mut taken @ e shared, i
 emit_section : &Section -> usize -> String ! mut chain + mut taken @ section shared, indent shared
 sole_expression : &Guard -> usize -> Option<String> ! none @ row shared, indent shared
 parenthesised_field : &Expr -> bool @ callee shared
+ends_in_cast : &Expr -> bool @ e shared
+left_of : &BinaryOp -> &Expr -> usize -> String ! none + mut chain + mut taken @ op shared, lhs owned, indent owned
 unparen : &Expr -> &Expr @ expr shared
 ident : &str -> Expr @ text shared
 paren : Expr -> Expr @ inner owned

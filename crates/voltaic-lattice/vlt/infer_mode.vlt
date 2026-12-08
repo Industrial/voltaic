@@ -77,7 +77,7 @@ collect_calls e found =
       collect_calls a found
   | e is Expr::Paren { inner, .. } =
     collect_calls inner found
-  | e is Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } =
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } =
     collect_calls inner found
   | e is Expr::Binary { lhs, rhs, .. } =
     collect_calls lhs found
@@ -220,7 +220,7 @@ walk_expr e found escaping =
     walk_expr index found false
   | e is Expr::Paren { inner, .. } =
     walk_expr inner found escaping
-  | e is Expr::Ascribe { inner, .. } =
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } =
     walk_expr inner found escaping
   | e is Expr::ModeAscribe { inner, mode, span } =
     | mode.text == "unique" && root_name inner is Some name =

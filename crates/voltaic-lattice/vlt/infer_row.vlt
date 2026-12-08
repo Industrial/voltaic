@@ -122,7 +122,7 @@ expr_row_with e known =
     (expr_row_with recv known).join (&expr_row_with index known)
   | e is Expr::Paren { inner, .. } =
     expr_row_with inner known
-  | e is Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } =
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } =
     expr_row_with inner known
   | e is Expr::Block { body, .. } =
     block_row_with body known

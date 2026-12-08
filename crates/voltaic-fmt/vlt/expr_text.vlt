@@ -96,6 +96,8 @@ expr_text expr required indent source =
     macro_verbatim_text name (*open) body (*indented) indent
   | expr is Expr::Ascribe { inner, ty, .. } =
     format! \-> "#{(operand inner 0 indent source)} : #{ty.text}"
+  | expr is Expr::Cast { inner, ty, .. } =
+    format! \-> "#{(operand inner 24 indent source)} as #{ty.text}"
   | expr is Expr::ModeAscribe { inner, mode, .. } =
     format! \-> "#{(operand inner u8::MAX indent source)}@#{mode.text}"
   | expr is Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. } =
@@ -509,6 +511,8 @@ power_of expr =
     Some u8::MAX
   | expr is Expr::Binary { op, .. } =
     Some $ op.power ()
+  | expr is Expr::Cast { .. } =
+    Some 24
   | expr is Expr::UserBinary { fixity, precedence, .. } =
     powers = (*fixity).powers (*precedence)
     Some powers.0

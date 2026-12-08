@@ -181,7 +181,7 @@ descend e step =
     rewrite_block body step
   | e is Expr::Do { body, .. } =
     rewrite_block body step
-  | e is Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } =
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } =
     rewrite_expr inner step
   | e is Expr::StrInterp { parts, .. } =
     mut it = parts.iter_mut ()
