@@ -55,7 +55,7 @@ use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 15] = [
+const DECISIONS: [&str; 16] = [
   "item_spacing",
   "attached_comments",
   "body_spacing",
@@ -71,6 +71,7 @@ const DECISIONS: [&str; 15] = [
   "one_expression_bodies",
   "guard_rows",
   "head_comments",
+  "lambda_tuple",
 ];
 
 fn fixtures() -> PathBuf {

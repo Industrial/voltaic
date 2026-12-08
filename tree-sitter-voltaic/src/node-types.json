@@ -5142,6 +5142,10 @@
           {
             "type": "identifier",
             "named": true
+          },
+          {
+            "type": "parenthesized_pattern",
+            "named": true
           }
         ]
       },

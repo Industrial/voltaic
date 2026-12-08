@@ -7,7 +7,7 @@ import crate::block::{qualifiers, reaches_a_draw_arrow}
 import crate::expr::{atom, binary_op, parse_expr, retired_composition}
 import crate::item::retired_spelling
 import crate::parser::Parser
-import crate::pattern::pattern_alt
+import crate::pattern::{pattern, pattern_alt}
 import crate::signature::{TypeStop, capture_type, rust_generic}
 import crate::support::above_bitor
 import crate::token::{expr_from_tokens, member_name, rust_string_body, token_text}
@@ -180,6 +180,7 @@ lambda p =
     | !(!p.check (&TokenKind::Arrow) && !p.at_eof ()) =
       break
     unit = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
+    tuple = p.check (&TokenKind::LParen)
     name =
       | unit =
         opened = p.peek_span ().0
@@ -189,6 +190,16 @@ lambda p =
           text = String::from "()",
           span = (opened, p.prev_span ().1),
         }
+      | tuple =
+        opened = p.peek_span ().0
+        pat = (pattern p)?
+        | pat is Pattern::Tuple { .. } =
+          Ident {
+            text = pat.rust_text (),
+            span = (opened, p.prev_span ().1),
+          }
+        | _ =
+          return Err $ ParseError::r#with Code::ExpectedName "expected a tuple pattern" (opened, p.prev_span ().1)
       | _ =
         (p.ident "expected a lambda parameter name")?
     ty =
