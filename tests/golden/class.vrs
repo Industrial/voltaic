@@ -24,7 +24,9 @@ struct Circle {
 trait Shape {
     // A comment above an associated constant reaches the trait.
     const SIDES: u32;
+
     fn area(&self) -> f64;
+
     // A default method, which is an ordinary equation: anything a function's
     // body can be, this can be.
     fn describe(&self) -> &'static str {
@@ -34,9 +36,11 @@ trait Shape {
 
 impl Shape for Square {
     const SIDES: u32 = 4;
+
     fn area(&self) -> f64 {
         self.side * self.side
     }
+
     fn describe(&self) -> &'static str {
         "a square"
     }
@@ -45,6 +49,7 @@ impl Shape for Square {
 impl Shape for Circle {
     // No `describe`, so the class's default is used.
     const SIDES: u32 = 0;
+
     fn area(&self) -> f64 {
         3.0 * self.radius * self.radius
     }
@@ -56,14 +61,18 @@ impl Shape for Circle {
 trait Container {
     /// What the container holds.
     type Item;
+
     type Pair<T>;
+
     fn first(&self) -> Self::Item;
 }
 
 impl Container for Square {
     /// A square holds its side.
     type Item = f64;
+
     type Pair<T> = (T, T);
+
     fn first(&self) -> Self::Item {
         self.side
     }
@@ -77,6 +86,7 @@ impl Square {
     /// How many corners a square has.
     #[doc(alias = "vertices")]
     pub const CORNERS: u32 = 4;
+
     pub fn perimeter(&self) -> f64 {
         4.0 * self.side
     }

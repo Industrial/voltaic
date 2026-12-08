@@ -1,15 +1,13 @@
-import crate::predicate::{Comparison, LEN, Predicate, Term}
 import std::io::{Read, Write}
 import std::path::PathBuf
 import std::process::{Command, Stdio}
 import std::time::{Duration, Instant}
 
+import crate::predicate::{Comparison, LEN, Predicate, Term}
+
 export const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
-
 export const DEFAULT_SOLVER : &str = "z3"
-
 export const TIMEOUT_MS : u64 = 2000
-
 export const GRACE_MS : u64 = 1000
 
 export data Verdict

@@ -1,14 +1,14 @@
-import crate::tools::{BuildRequest, CheckRequest, FormatRequest, SourceMapRequest}
 import rmcp::handler::server::wrapper::Parameters
 import rmcp::model::{CallToolResult, ServerCapabilities, ServerConfig}
 import rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router}
 import serde::Serialize
 
+import crate::tools::{BuildRequest, CheckRequest, FormatRequest, SourceMapRequest}
+
 export data Server = Server
   deriving (Clone, Copy, Default)
 
 #[tool_router]
-
 instance Server
   #[must_use]
   export new : Self

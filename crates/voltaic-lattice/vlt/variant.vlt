@@ -1,6 +1,7 @@
+import voltaic_ast::{ConstructorFields, Item, Program}
+
 import crate::annotation
 import crate::ty::Ty
-import voltaic_ast::{ConstructorFields, Item, Program}
 
 export(crate) data Variant {
   export(crate) name String,

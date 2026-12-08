@@ -1,5 +1,6 @@
-import crate::reason::Reason
 import voltaic_ast::Span
+
+import crate::reason::Reason
 
 export data Provenance {
   export span Span,

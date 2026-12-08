@@ -1,8 +1,9 @@
+import voltaic_diag::Code
+
 import crate::cursor::Cursor
 import crate::keyword::Keyword
 import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
-import voltaic_diag::Code
 
 export lex : &str -> Result<Vec<Token>, LexError>
 lex src = (Lexer::new src).run ()

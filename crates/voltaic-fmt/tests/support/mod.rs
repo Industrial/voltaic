@@ -192,7 +192,13 @@ fn normalise(node: Node) -> Node {
       }
     }
     Node::Tuple(name, items) => Node::Tuple(name, items.into_iter().map(normalise).collect()),
-    Node::List(items) => Node::List(fold_imports(items.into_iter().map(normalise).collect())),
+    Node::List(items) => Node::List(fold_imports(
+      items
+        .into_iter()
+        .filter(|item| !is_blank_trivia(item))
+        .map(normalise)
+        .collect(),
+    )),
     atom => atom,
   }
 }
@@ -358,4 +364,16 @@ fn print_list(items: &[Node], out: &mut String) {
     }
     print(item, out);
   }
+}
+
+/// A `BlankLines` trivium. Blank lines between items are the formatter's
+/// decision now (#130), so a program and its formatting differ in them.
+fn is_blank_trivia(node: &Node) -> bool {
+  let Node::Struct(name, fields) = node else {
+    return false;
+  };
+  name == "Trivia"
+    && fields.iter().any(|(field, value)| {
+      field == "kind" && matches!(value, Node::Atom(kind) if kind == "BlankLines")
+    })
 }

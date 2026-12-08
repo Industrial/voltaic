@@ -1,11 +1,12 @@
-import crate::throughput::throughput
 import std::path::Path
 import std::time::{Duration, Instant}
+
 import voltaic_driver::{Queries, refine_in}
 import voltaic_lattice::Solver
 
-export const EDIT_FROM : &str = "[4, 5, 6]"
+import crate::throughput::throughput
 
+export const EDIT_FROM : &str = "[4, 5, 6]"
 export const EDIT_TO : &str = "[4, 5, 6, 7]"
 
 export data Refinements {

@@ -12,12 +12,14 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 -- Closure form: each row nests one `.and_then(move |a| …)`.
 #[voltaic::lowering(closure)]
 instance Monad (Result e)
   pure a = Ok a
+
   bind m f = m.and_then f
 
 -- A trait instance: `m<x>` is `impl Iterator<Item = X>`, and `repeated` says
@@ -25,6 +27,7 @@ instance Monad (Result e)
 #[voltaic::lowering(closure, repeated)]
 instance Monad Iterator
   pure a = std::iter::once a
+
   bind m f = m.flat_map f
 
 -- Parameter form: a `Counter` value is never built; a function returning it
@@ -32,6 +35,7 @@ instance Monad Iterator
 #[voltaic::lowering(parameter, mut)]
 instance Monad (Counter s)
   pure a = a
+
   bind m f = f m
 
 -- A template: copied as `__vlt_both_option` and `__vlt_both_result`.

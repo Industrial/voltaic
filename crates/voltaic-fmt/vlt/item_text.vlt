@@ -1,13 +1,17 @@
+import voltaic_ast::{Block, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FnDecl, Guard, InstanceDecl, Item, TypeApp, TypeExpr, Visibility}
+import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
+
 import crate::expr_text::expr_text
-import crate::format::merged_imports
+import crate::format::{import_group, merged_imports}
 import crate::pattern_text::{pattern_argument, pattern_text}
 import crate::stmt_text::{block_text, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
-import voltaic_ast::{Block, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FnDecl, Guard, InstanceDecl, Item, TypeApp, TypeExpr, Visibility}
-import voltaic_lexer::{TokenKind, TriviaKind}
 
 export item_text : &Item -> usize -> &str -> String
-item_text item indent source =
-  mut out = leading_text item indent
+item_text item indent source = item_text_led item (voltaic_ast::leading item) indent source
+
+export(crate) item_text_led : &Item -> &[Trivia] -> usize -> &str -> String
+item_text_led item lead indent source =
+  mut out = leading_lines lead indent
   out.push_str (&indent_text indent)
   body =
     | item is Item::Fn decl =
@@ -35,8 +39,7 @@ item_text item indent source =
         header
       | &decl.items is Some items =
         merged = merged_imports items
-        printed : Vec<String> = (merged.iter ().map (\inner -> item_text inner (indent + 1) source)).collect ()
-        format! \-> "#{header}\n#{(.join "\n" printed)}"
+        format! \-> "#{header}\n#{(items_text (&merged) (indent + 1) source)}"
     | item is Item::Const decl =
       const_text decl source
     | item is Item::InlineRust decl =
@@ -80,8 +83,7 @@ class_text decl indent source =
   header = format! \-> "#{vis}#{marker}class #{supers}#{decl.name.text}#{params}"
   | decl.members.is_empty () =
     return header
-  printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
-  format! \-> "#{header}\n#{(.join "\n" printed)}"
+  format! \-> "#{header}\n#{(members_text (&decl.members) (indent + 1) source)}"
 
 export(crate) clause_text : &Clause -> &str -> usize -> &str -> String
 clause_text clause name indent source =
@@ -377,8 +379,7 @@ instance_text decl indent source =
   header = format! \-> "#{marker}instance #{binder}#{constraints}#{r#class}#{target}"
   | decl.members.is_empty () =
     return header
-  printed : Vec<String> = (decl.members.iter ().map (\member -> member_text member (indent + 1) source)).collect ()
-  format! \-> "#{header}\n#{(.join "\n" printed)}"
+  format! \-> "#{header}\n#{(members_text (&decl.members) (indent + 1) source)}"
 
 export(crate) target_text : &TypeApp -> String
 target_text target =
@@ -390,26 +391,174 @@ target_text target =
     out.push_str (&arg.text)
   out
 
-export(crate) leading_text : &Item -> usize -> String
-leading_text item indent =
+export(crate) leading_lines : &[Trivia] -> usize -> String
+leading_lines lead indent =
   mut out = String::new ()
-  mut it = (voltaic_ast::leading item).into_iter ()
+  mut it = lead.iter ()
   loop
     Some trivium = it.next () else break
     out.push_str (&trivia_text trivium indent)
     out.push '\n'
   out
 
-export(crate) member_text : &ClassMember -> usize -> &str -> String
-member_text member indent source =
-  pad = indent_text indent
-  | member is ClassMember::AssocType { name, generics, value, leading } =
-    mut out = String::new ()
-    mut it = leading.into_iter ()
-    loop
-      Some trivium = it.next () else break
-      out.push_str (&trivia_text trivium indent)
+export(crate) blank_trivium : usize -> Trivia
+blank_trivium _at = Trivia {
+  kind = TriviaKind::BlankLines,
+  text = String::new (),
+  span = (0, 0),
+}
+
+export(crate) is_inner : &Trivia -> bool
+is_inner trivium =
+  | trivium.kind is TriviaKind::InnerAttribute or TriviaKind::InnerDocComment =
+    true
+  | _ =
+    false
+
+export(crate) is_detaching : &Trivia -> bool
+is_detaching trivium =
+  | trivium.kind is TriviaKind::LineComment or TriviaKind::DocComment or TriviaKind::InnerDocComment or TriviaKind::FencedComment or TriviaKind::InnerAttribute =
+    true
+  | _ =
+    false
+
+export(crate) settled_leading : &[Trivia] -> Vec<Trivia>
+settled_leading lead =
+  mut out : Vec<Trivia> = Vec::new ()
+  mut pending = false
+  mut it = lead.iter ()
+  loop
+    Some trivium = it.next () else break
+    | trivium.kind is TriviaKind::BlankLines =
+      pending := true
+    | _ =
+      | out.last ().is_some_and (\prev -> pending && is_detaching prev || is_inner prev && !is_inner trivium) =
+        out.push $ blank_trivium 0
+      pending := false
+      out.push (trivium.clone ())
+  | out.last ().is_some_and (\prev -> pending && is_detaching prev || is_inner prev) =
+    out.push $ blank_trivium 0
+  out
+
+export(crate) split_visibility : &str -> (String, String)
+split_visibility text =
+  | !text.starts_with "export" =
+    return (String::new (), text.to_string ())
+  end =
+    | text.starts_with "export(" =
+      (text.find ") ").map_or 7 (\at -> at + 2)
+    | _ =
+      7
+  (text[0..end].to_string (), text[end..text.len ()].to_string ())
+
+export(crate) tight_word : &str -> Option<String>
+tight_word text =
+  trimmed = text.trim_start ()
+  parts = split_visibility trimmed
+  word = parts.1.split_whitespace ().next ().unwrap_or ""
+  | ["type", "const", "data", "newtype", "infixl", "infixr", "infix", "module"].contains (&word) =
+    Some $ format! \-> "#{word} #{parts.0}"
+  | _ =
+    None
+
+export(crate) signature_key : &str -> String
+signature_key text =
+  parts = split_visibility $ text.trim_start ()
+  format! \-> "sig #{parts.0}"
+
+export(crate) tight_shape : &[Trivia] -> &str -> bool
+tight_shape lead text =
+  detached = lead.last ().is_none_or (\t -> t.kind == TriviaKind::BlankLines)
+  detached && text.lines ().count () == lead.len () + 1
+
+export(crate) body_line : &str -> String
+body_line text = text.lines ().last ().map_or (String::new ()) (\l -> l.to_string ())
+
+export(crate) keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>)
+keyed key lead =
+  | lead.is_empty () =
+    (key.clone (), key)
+  | _ =
+    (None, key)
+
+export(crate) item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+item_keys item lead text =
+  | item is Item::Import decl =
+    key = Some $ format! \-> "import #{(import_group decl)}"
+    (key.clone (), key)
+  | !tight_shape lead text =
+    (None, None)
+  | item is Item::Fn decl && !decl.clauses.is_empty () =
+    (None, None)
+  | item is Item::Fn _ =
+    keyed (Some $ signature_key $ &body_line text) lead
+  | _ =
+    keyed (tight_word $ &body_line text) lead
+
+export(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+member_keys member lead text =
+  | !tight_shape lead text =
+    (None, None)
+  | member is ClassMember::Method decl && !decl.clauses.is_empty () =
+    (None, None)
+  | member is ClassMember::Method _ =
+    keyed (Some $ signature_key $ &body_line text) lead
+  | _ =
+    keyed (tight_word $ &body_line text) lead
+
+export(crate) spaced : Vec<(String, Option<String>, Option<String>)> -> String
+spaced pieces =
+  mut out = String::new ()
+  mut previous : Option<String> = None
+  mut it = pieces.into_iter ()
+  loop
+    Some piece = it.next () else break
+    | !out.is_empty () =
       out.push '\n'
+      | !(piece.1.is_some () && piece.1 == previous) =
+        out.push '\n'
+    out.push_str (&piece.0)
+    previous := piece.2
+  out
+
+export(crate) items_text : &[Item] -> usize -> &str -> String
+items_text items indent source =
+  mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    lead = settled_leading $ voltaic_ast::leading item
+    text = item_text_led item (&lead) indent source
+    keys = item_keys item (&lead) (&text)
+    pieces.push $ (text, keys.0, keys.1)
+  spaced pieces
+
+export(crate) members_text : &[ClassMember] -> usize -> &str -> String
+members_text members indent source =
+  mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
+  mut it = members.iter ()
+  loop
+    Some member = it.next () else break
+    lead = settled_leading $ member_leading member
+    text = member_text_led member (&lead) indent source
+    keys = member_keys member (&lead) (&text)
+    pieces.push $ (text, keys.0, keys.1)
+  spaced pieces
+
+export(crate) member_leading : &ClassMember -> &[Trivia]
+member_leading member =
+  | member is ClassMember::AssocType { leading, .. } =
+    leading
+  | member is ClassMember::AssocConst { leading, .. } =
+    leading
+  | member is ClassMember::Method decl =
+    &decl.leading
+
+export(crate) member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String
+member_text_led member lead indent source =
+  pad = indent_text indent
+  out = leading_lines lead indent
+  | member is ClassMember::AssocType { name, generics, value, .. } =
     params = generics.as_ref ().map_or "" String::as_str
     defined =
       | value is Some ty =
@@ -417,13 +566,7 @@ member_text member indent source =
       | value is None =
         String::new ()
     format! \-> "#{out}#{pad}type #{name.text}#{params}#{defined}"
-  | member is ClassMember::AssocConst { name, ty, value, visibility, leading } =
-    mut out = String::new ()
-    mut it = leading.into_iter ()
-    loop
-      Some trivium = it.next () else break
-      out.push_str (&trivia_text trivium indent)
-      out.push '\n'
+  | member is ClassMember::AssocConst { name, ty, value, visibility, .. } =
     assigned =
       | value is Some v =
         format! \-> " = #{(expr_text v 0 indent source)}"
@@ -431,12 +574,6 @@ member_text member indent source =
         String::new ()
     format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{ty.text}#{assigned}"
   | member is ClassMember::Method decl =
-    mut out = String::new ()
-    mut it = (&decl.leading).into_iter ()
-    loop
-      Some trivium = it.next () else break
-      out.push_str (&trivia_text trivium indent)
-      out.push '\n'
     format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
 
 export(crate) same_line : &str -> usize -> usize -> bool

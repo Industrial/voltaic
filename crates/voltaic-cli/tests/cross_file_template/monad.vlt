@@ -7,6 +7,7 @@ export class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 export both : Monad m => m<a> -> m<b> -> m<(a, b)>

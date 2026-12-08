@@ -1,6 +1,7 @@
-import crate::attach::{Known, attaching_class, published, requirements_of}
 import voltaic_ast::{ClassMember, ConstDecl, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TriviaKind, TypeAlias, TypeApp, TypeExpr, Visibility}
 import voltaic_lattice::Requirement
+
+import crate::attach::{Known, attaching_class, published, requirements_of}
 
 export data Header
   = Goes

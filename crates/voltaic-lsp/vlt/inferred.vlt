@@ -1,7 +1,9 @@
-import crate::serve::{offset_of, position_of}
-import lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, InlayHint, InlayHintKind, InlayHintLabel, Range, TextEdit, Uri, WorkspaceEdit}
 import std::collections::HashMap
+
+import lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, InlayHint, InlayHintKind, InlayHintLabel, Range, TextEdit, Uri, WorkspaceEdit}
 import voltaic_ast::{ClassMember, Item, Program, Span}
+
+import crate::serve::{offset_of, position_of}
 
 export(crate) data Unsigned {
   export(crate) name String,

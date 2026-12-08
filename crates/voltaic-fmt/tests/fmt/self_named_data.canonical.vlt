@@ -13,7 +13,6 @@ export data Account {
   deriving (Debug, Clone)
 
 data Meters f64
-
 data Marker = Marker
 
 -- A constructor named differently keeps its name, so it keeps its `=`.

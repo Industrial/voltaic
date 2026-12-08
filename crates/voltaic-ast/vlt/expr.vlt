@@ -1,6 +1,7 @@
+import voltaic_lexer::Span
+
 import crate::Pattern
 import crate::section::{Qualifier, Section}
-import voltaic_lexer::Span
 
 export data Expr
   = Call {
@@ -262,6 +263,7 @@ export data Expr
     span Span,
   }
   deriving (Debug, Clone, PartialEq, Eq)
+
 export span : &self -> Span
 span (self Expr) =
   | self is Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or Cast { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } =
@@ -326,6 +328,7 @@ export data BinaryOp
   | Catch
   | Pipeline
   deriving (Debug, Clone, Copy, PartialEq, Eq)
+
 export rust_text : self -> Option<&'static str>
 rust_text (self BinaryOp) =
   | self is Coalesce or Catch or Pipeline =

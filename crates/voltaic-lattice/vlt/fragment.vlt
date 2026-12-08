@@ -1,5 +1,6 @@
-import crate::predicate::{Comparison, Predicate, Term}
 import voltaic_ast::{BinaryOp, Expr, UnaryOp}
+
+import crate::predicate::{Comparison, Predicate, Term}
 
 export data Refusal {
   export subterm String,
@@ -9,11 +10,8 @@ export data Refusal {
   deriving (Debug, Clone, PartialEq, Eq)
 
 export const RULE_PRODUCT : &str = "two variables may not be multiplied: the fragment is linear"
-
 export const RULE_DIVISION : &str = "division is outside the fragment"
-
 export const RULE_CALL : &str = "a predicate may not call a function"
-
 export const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fields and `.len` is admitted"
 
 export read : &Expr -> Result<Predicate, Refusal>

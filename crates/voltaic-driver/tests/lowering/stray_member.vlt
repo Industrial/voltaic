@@ -6,5 +6,7 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
+
   fmap f m = m.map f

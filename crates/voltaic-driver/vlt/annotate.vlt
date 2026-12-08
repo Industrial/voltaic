@@ -1,4 +1,5 @@
 import std::path::Path
+
 import voltaic_ast::{ClassMember, FnDecl, Item, Program, Span, TypeApp, TypeExpr}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
 import voltaic_lattice::{Declarations, Mode, Obligation, Outcome, Requirement, Store, Ty}

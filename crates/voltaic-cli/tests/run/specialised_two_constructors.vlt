@@ -10,11 +10,13 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
   pure a = Ok a
+
   bind m f = f m?
 
 zipped : Monad m, Monad n => m<a> -> m<b> -> n<c> -> (m<(a, b)>, n<c>)

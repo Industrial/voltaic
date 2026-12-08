@@ -1,7 +1,8 @@
+import voltaic_ast::{ClassMember, ConstructorFields, DataDecl, InstanceDecl, Item, Program}
+
 import crate::datatype::{alias_text, const_text, data_text}
 import crate::function::{Definition, function_key, function_text}
 import crate::scope::Scope
-import voltaic_ast::{ClassMember, ConstructorFields, DataDecl, InstanceDecl, Item, Program}
 
 export const PRELUDE : &str = include_str! \-> "../prelude/Voltaic.lean"
 

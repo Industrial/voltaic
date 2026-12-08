@@ -1,6 +1,7 @@
+import voltaic_ast::{BinaryOp, Expr, FieldInit, Ident, Param, Qualifier, Section}
+
 import crate::item_text::guard_arm
 import crate::stmt_text::{block_text, case_text, code_text, condition_text, indent_text, ladder_text}
-import voltaic_ast::{BinaryOp, Expr, FieldInit, Ident, Param, Qualifier, Section}
 
 export expr_text : &Expr -> u8 -> usize -> &str -> String
 expr_text expr required indent source =

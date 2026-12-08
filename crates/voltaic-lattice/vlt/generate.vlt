@@ -1,3 +1,5 @@
+import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
+
 import crate::annotation
 import crate::constraint::Obligation
 import crate::driver::{arrow_of, borrowed_numeric}
@@ -8,7 +10,6 @@ import crate::store::Store
 import crate::ty::Ty
 import crate::variable::Variable
 import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
-import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 export data Inferred {
   export name String,

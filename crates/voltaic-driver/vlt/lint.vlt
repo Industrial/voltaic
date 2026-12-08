@@ -1,4 +1,5 @@
 import std::path::Path
+
 import voltaic_ast::{Binding, ClassMember, ClauseBody, Expr, Ident, Item, Pattern, Program, Stmt}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Lint, Severity, Span}
 import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
@@ -158,7 +159,6 @@ instance ProgramWalk PragmaWalk
 
 export(crate) class ProgramWalk
   item : &mut self -> &Item -> ()
-
   stmts : &mut self -> &[Stmt] -> ()
 
 export(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"

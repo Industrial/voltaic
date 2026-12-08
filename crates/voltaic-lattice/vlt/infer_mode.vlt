@@ -1,5 +1,6 @@
-import crate::mode::Mode
 import voltaic_ast::{Block, ClauseBody, Expr}
+
+import crate::mode::Mode
 
 export data Demand {
   export name String,

@@ -1,5 +1,6 @@
-import crate::ty::Ty
 import voltaic_ast::Span
+
+import crate::ty::Ty
 
 export data Instantiation {
   export span Span,

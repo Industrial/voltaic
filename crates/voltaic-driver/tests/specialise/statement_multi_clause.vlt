@@ -10,6 +10,7 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 added : u8 -> Option<u8> -> Option<u8> -> Option<u8>

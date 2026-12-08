@@ -5,4 +5,5 @@ data Circle {
 }
 
 area (self Circle) = 3.0 * self.radius * self.radius
+
 describe (self Circle) = "a circle"

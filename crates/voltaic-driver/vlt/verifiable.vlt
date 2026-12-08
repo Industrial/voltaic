@@ -1,8 +1,8 @@
-import crate::visit::{Pass, rewrite_fn}
 import voltaic_ast::{CaseArm, ClassMember, Expr, FnDecl, Ident, Item, Pattern, Program, Span}
 
-const HELD : &str = "__vlt_held"
+import crate::visit::{Pass, rewrite_fn}
 
+const HELD : &str = "__vlt_held"
 const FAILED : &str = "__vlt_failed"
 
 export data Flavour
