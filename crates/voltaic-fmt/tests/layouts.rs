@@ -55,7 +55,7 @@ use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 12] = [
+const DECISIONS: [&str; 13] = [
   "comprehension",
   "ranges",
   "else_if",
@@ -68,6 +68,7 @@ const DECISIONS: [&str; 12] = [
   "one_expression_bodies",
   "guard_rows",
   "head_comments",
+  "lambda_tuple",
 ];
 
 fn fixtures() -> PathBuf {

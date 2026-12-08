@@ -1451,7 +1451,11 @@ module.exports = grammar({
 		// parameter, the same rule a constructor's juxtaposed arguments use.
 		// Issue #123.
 		typed_parameter: ($) =>
-			seq(field("name", $.identifier), ":", field("type", $.type_expression)),
+			seq(
+				field("name", choice($.identifier, $.parenthesized_pattern)),
+				":",
+				field("type", $.type_expression),
+			),
 
 		comprehension: ($) =>
 			seq(

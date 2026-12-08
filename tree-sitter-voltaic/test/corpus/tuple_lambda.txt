@@ -1,0 +1,43 @@
+================================================================
+a lambda parameter that destructures a tuple
+================================================================
+
+p = \(a, b) -> a
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (lambda
+      (parenthesized_pattern
+        (pattern_run
+          (identifier))
+        (pattern_run
+          (identifier)))
+      (identifier))))
+
+================================================================
+a tuple parameter ascribed as a whole
+================================================================
+
+q = \(a, b) : (u32, u32) -> a
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (lambda
+      (typed_parameter
+        (parenthesized_pattern
+          (pattern_run
+            (identifier))
+          (pattern_run
+            (identifier)))
+        (type_expression
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier))))
+      (identifier))))
