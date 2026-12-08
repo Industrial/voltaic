@@ -517,6 +517,9 @@ expr_type e store env =
       right = declared.clone (),
     }) (*span) Reason::Ascribed
     declared
+  | e is Expr::Cast { inner, ty, .. } =
+    _seen = expr_type inner store env
+    annotation::read ty
   | e is Expr::ModeAscribe { inner, mode, .. } =
     seen = expr_type inner store env
     | mode.text.as_str () is "shared" =

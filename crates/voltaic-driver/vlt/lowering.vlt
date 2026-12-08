@@ -478,7 +478,7 @@ uses e name =
     uses recv name
   | e is Expr::Unary { operand, .. } =
     uses operand name
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     uses inner name
   | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
     all_uses (items.as_slice ()) name
