@@ -373,7 +373,7 @@ fn is_blank_trivia(node: &Node) -> bool {
     return false;
   };
   name == "Trivia"
-    && fields
-      .iter()
-      .any(|(field, value)| field == "kind" && matches!(value, Node::Atom(kind) if kind == "BlankLines"))
+    && fields.iter().any(|(field, value)| {
+      field == "kind" && matches!(value, Node::Atom(kind) if kind == "BlankLines")
+    })
 }
