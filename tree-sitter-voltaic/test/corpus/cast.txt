@@ -1,0 +1,25 @@
+================================================================
+an `as` cast is a flat run with no ERROR
+================================================================
+
+narrow n = n as u8
+
+sum a b = a as u64 + b as u64
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (identifier)))

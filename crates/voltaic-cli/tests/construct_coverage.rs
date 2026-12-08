@@ -620,6 +620,12 @@ const WITNESSES: &[Covers] = &[
       has_receiver_pattern,
     ),
   },
+  // --- #133: `as` casts ---
+  Covers {
+    row: "as casts",
+    spelling: "`n as u8`",
+    witness: Witness::Toks(&["«id»", "as", "«id»"]),
+  },
   // --- plan 90's operator declarations ---
   //
   // Three tokens, which is the same three `Parser::item`'s dispatch reads: the
