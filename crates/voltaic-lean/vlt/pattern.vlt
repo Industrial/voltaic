@@ -1,6 +1,7 @@
+import voltaic_ast::Pattern
+
 import crate::name::lean_name
 import crate::scope::Scope
-import voltaic_ast::Pattern
 
 export pattern_text : &Pattern -> &Scope -> bool -> Result<String, String>
 pattern_text pattern scope top =

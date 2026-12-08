@@ -17,18 +17,23 @@ data Gauge {
 first (self Gauge) =
   self.second ()
   ()
+
 second (self Gauge) =
   self.third ()
   ()
+
 third (self Gauge) =
   self.fourth ()
   ()
+
 fourth (self Gauge) =
   self.fifth ()
   ()
+
 fifth (self Gauge) =
   self.sixth ()
   ()
+
 sixth (self Gauge) =
   self.value += 1
   ()

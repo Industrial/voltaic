@@ -326,6 +326,8 @@ regraded by row 104, not here.
 > tree, refresh the seed in the same commit. Wave 9 and the other additive leaves
 > (multi-line `.` chains, the statement-position ladder, the folds of §10.51) are
 > in Voltaic 2, not a generation 3.
+>
+> **Landed 2026-12-08 as a 2.x minor (#133), additive.** `as` is a contextual postfix in the expression loop, at a power between multiplication and prefix operators, with the type read as one atom; no existing program changes its generated Rust. The witness is `tests/run/cast.vlt`, not `examples/`, so no seed refresh was needed: the compiler's own `.vlt` does not use `as`, and the g2 blob is only asked to compile `examples/`.
 
 ---
 

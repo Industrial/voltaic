@@ -1,3 +1,7 @@
+import voltaic_ast::{ClassDecl, ClassMember, Constraint, FnDecl, Ident, InstanceDecl, Item, SignatureHead, TypeApp, Visibility}
+import voltaic_diag::Code
+import voltaic_lexer::{Keyword, TokenKind, Trivia}
+
 import crate::ParseError
 import crate::block::reaches_a_fat_arrow
 import crate::datatype::generalise
@@ -7,9 +11,6 @@ import crate::operand::{MethodContext, receiver}
 import crate::parser::Parser
 import crate::signature::{TypeStop, capture_type, type_app}
 import crate::token::{substitute_var, token_text}
-import voltaic_ast::{ClassDecl, ClassMember, Constraint, FnDecl, Ident, InstanceDecl, Item, SignatureHead, TypeApp, Visibility}
-import voltaic_diag::Code
-import voltaic_lexer::{Keyword, TokenKind, Trivia}
 
 export(crate) type ClassBody = (Vec<ClassMember>, Vec<(String, SignatureHead)>)
 

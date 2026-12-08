@@ -1,5 +1,6 @@
-import crate::{Block, Expr, Ident, Pattern, TypeExpr}
 import voltaic_lexer::{Span, Trivia}
+
+import crate::{Block, Expr, Ident, Pattern, TypeExpr}
 
 export data Program {
   export items Vec<Item>,
@@ -24,6 +25,7 @@ export data Item
   | PatternSynonym PatternSynonym
   | OperatorDecl OperatorDecl
   deriving (Debug, Clone, PartialEq, Eq)
+
 export span : &self -> Span
 span (self Item) =
   | self is Item::Fn f =
@@ -108,6 +110,7 @@ export data ClauseBody
   = Plain Block
   | Guarded Vec<Guard>
   deriving (Debug, Clone, PartialEq, Eq)
+
 export plain : &self -> Option<&Block>
 plain (self ClauseBody) =
   | self is Plain block =
@@ -392,6 +395,7 @@ export data Signature {
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq, Default)
+
 export returns_unit : &self -> bool
 returns_unit (self Signature) = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
@@ -420,6 +424,7 @@ export data TypeApp {
   export span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
+
 export rust_text : &self -> String
 rust_text (self TypeApp) =
   | self.args.is_empty () =
@@ -463,6 +468,7 @@ export data Visibility
   | Super
   | In String
   deriving (Debug, Clone, PartialEq, Eq, Default)
+
 export rust_text : &self -> String
 rust_text (self Visibility) =
   | self is Private =

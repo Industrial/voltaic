@@ -5,4 +5,5 @@ data Square {
 }
 
 area (self Square) = self.side * self.side
+
 describe (self Square) = "a square"

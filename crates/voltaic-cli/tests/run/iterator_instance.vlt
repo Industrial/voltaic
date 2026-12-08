@@ -11,6 +11,7 @@ class Monad m
 #[voltaic::lowering(closure, repeated)]
 instance Monad Iterator
   pure a = std::iter::once a
+
   bind m f = m.flat_map f
 
 pairs : u32 -> impl Iterator<Item = (u32, u32)>

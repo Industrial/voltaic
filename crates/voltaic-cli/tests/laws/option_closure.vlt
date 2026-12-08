@@ -12,6 +12,7 @@ class Monad m
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
+
   bind m f = m.and_then f
 
 left_bound : Monad m => u8 -> (impl Fn(u8) -> m<u8>) -> m<u8>

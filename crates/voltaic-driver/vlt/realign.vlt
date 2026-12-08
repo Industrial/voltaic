@@ -1,7 +1,6 @@
 import voltaic_diag::{Origin, SourceMap}
 
 const WINDOW : usize = 48
-
 const AGREE : usize = 6
 
 data Mark {

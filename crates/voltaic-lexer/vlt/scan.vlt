@@ -1,9 +1,10 @@
+import voltaic_diag::Code
+
 import crate::cursor::Cursor
 import crate::layout::{dedent_block, lex_fragment}
 import crate::token::StrPart
 import crate::trivia::TriviaKind
 import crate::{LexError, TokenKind}
-import voltaic_diag::Code
 
 export const ASSIGNABLE_OPERATORS : &[&str] = &["<+>", "<->", "<*>", "</>", "<%>", "<|>", "<&>", "<^>", "<=>", "<~>", "<$>", "<?>"]
 

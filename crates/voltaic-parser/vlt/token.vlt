@@ -1,11 +1,12 @@
+import voltaic_ast::{Expr, Ident, InlineRust, Signature, Stmt}
+import voltaic_diag::Code
+import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia, verbatim_triple}
+
 import crate::ParseError
 import crate::block::block_expr
 import crate::expr::parse_expr
 import crate::item::rewritten
 import crate::parser::Parser
-import voltaic_ast::{Expr, Ident, InlineRust, Signature, Stmt}
-import voltaic_diag::Code
-import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia, verbatim_triple}
 
 export(crate) expr_from_tokens : &[Token] -> Span -> Result<Expr, ParseError>
 expr_from_tokens tokens span =

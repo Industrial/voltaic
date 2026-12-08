@@ -1,7 +1,9 @@
+import std::path::{Path, PathBuf}
+
+import voltaic_diag::Diagnostic
+
 import crate::check::{diagnose, io_diagnostic}
 import crate::compile_dir::Compiled
-import std::path::{Path, PathBuf}
-import voltaic_diag::Diagnostic
 
 export data Emitted {
   export r#rust String,

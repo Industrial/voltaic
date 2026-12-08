@@ -1,10 +1,11 @@
+import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, ConstDecl, Constraint, DataDecl, ErrorsDecl, Expr, ExternBlock, FnDecl, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, Param, Signature, Stmt, TestDecl, TypeAlias, TypeApp}
+
 import crate::binding::{BindingKind, BindingScope, emit_statement_do, emit_where_locals, statement_do}
 import crate::control::{emit_arm, emit_guards, emit_stmts}
 import crate::datatype::{emit_class, emit_data, emit_errors, emit_instance, emit_member}
 import crate::expr::emit_expr
 import crate::pattern::pattern_text
 import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, pad}
-import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, ConstDecl, Constraint, DataDecl, ErrorsDecl, Expr, ExternBlock, FnDecl, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, Param, Signature, Stmt, TestDecl, TypeAlias, TypeApp}
 
 export(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =
@@ -333,6 +334,42 @@ shared_const decl =
     leading = decl.leading.clone (),
   })
 
+arrow_at : &str -> Option<usize>
+arrow_at text =
+  mut depth = 0
+  mut index = 0
+  bytes = text.as_bytes ()
+  loop
+    | !(index + 1 < bytes.len ()) =
+      break
+    byte = bytes[index]
+    | byte == b'<' || byte == b'(' || byte == b'[' =
+      depth += 1
+
+    | byte == b'>' && index > 0 && bytes[index - 1] != b'-' =
+      depth -= 1
+
+    | byte == b')' || byte == b']' =
+      depth -= 1
+
+    | depth == 0 && byte == b'-' && bytes[index + 1] == b'>' =
+      return Some index
+    index += 1
+  None
+
+param_type : &str -> String
+param_type text =
+  Some at = arrow_at text else return text.to_string ()
+  left = text[0..at].trim ()
+  right = text[at + 2..text.len ()].trim ()
+  | left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(" =
+    text.to_string ()
+  | left.starts_with '(' && left.ends_with ')' =
+    inner = left[1..left.len () - 1].trim ()
+    format! \-> "impl Fn(#{inner}) -> #{right}"
+  | _ =
+    format! \-> "impl Fn(#{left}) -> #{right}"
+
 export(crate) signature : &Signature -> usize -> String
 signature sig indent =
   generic_list =
@@ -351,7 +388,8 @@ signature sig indent =
     mut text = voltaic_ast::rust_word $ &p.name.text
     | &p.ty is Some ty =
       text.push_str ": "
-      text.push_str (&ty.text)
+      spelled = param_type $ &ty.text
+      text.push_str (&spelled)
     text)).collect ()
   joined = params.join ", "
   mut out = format! \-> "#{generic_list}(#{joined})"

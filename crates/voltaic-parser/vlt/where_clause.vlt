@@ -1,11 +1,12 @@
+import voltaic_ast::{Expr, Item, Pattern, Stmt, where_cycle}
+import voltaic_diag::Code
+import voltaic_lexer::{Keyword, TokenKind}
+
 import crate::ParseError
 import crate::block::stmt
 import crate::parser::Parser
 import crate::signature::can_end_a_type
 import crate::token::token_text
-import voltaic_ast::{Expr, Item, Pattern, Stmt, where_cycle}
-import voltaic_diag::Code
-import voltaic_lexer::{Keyword, TokenKind}
 
 export(crate) where_entry_is_a_function : &Parser -> bool
 where_entry_is_a_function p =

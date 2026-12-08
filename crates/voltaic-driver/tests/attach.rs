@@ -42,6 +42,14 @@ fn rust(name: &str) -> String {
   transpile(&path, &source).unwrap_or_else(|e| panic!("{name} should transpile, got {e:?}"))
 }
 
+fn without_blank_lines(text: String) -> String {
+  text
+    .lines()
+    .filter(|line| !line.trim().is_empty())
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
 fn instances(program: &Program) -> Vec<&InstanceDecl> {
   program
     .items
@@ -135,8 +143,8 @@ fn of_two_classes_requiring_a_name_the_later_one_takes_it() {
 #[test]
 fn adjacent_equations_for_different_receivers_split_into_their_impls() {
   assert_eq!(
-    rust("adjacent_receivers.vlt"),
-    rust("adjacent_instances.vlt")
+    without_blank_lines(rust("adjacent_receivers.vlt")),
+    without_blank_lines(rust("adjacent_instances.vlt"))
   );
   assert_eq!(
     heads(&settled("adjacent_receivers.vlt")),

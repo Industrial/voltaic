@@ -1,3 +1,5 @@
+import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
+
 import crate::annotation
 import crate::constraint::Obligation
 import crate::driver::{arrow_of, borrowed_numeric}
@@ -8,7 +10,6 @@ import crate::store::Store
 import crate::ty::Ty
 import crate::variable::Variable
 import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
-import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 export data Inferred {
   export name String,
@@ -517,6 +518,9 @@ expr_type e store env =
       right = declared.clone (),
     }) (*span) Reason::Ascribed
     declared
+  | e is Expr::Cast { inner, ty, .. } =
+    _seen = expr_type inner store env
+    annotation::read ty
   | e is Expr::ModeAscribe { inner, mode, .. } =
     seen = expr_type inner store env
     | mode.text.as_str () is "shared" =

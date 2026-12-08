@@ -1,27 +1,24 @@
-import crate::expr_text::expr_text
-import crate::item_text::{item_text, visibility_text}
-import crate::pattern_text::pattern_text
-import crate::stmt_text::{stmt_text, trivia_text}
 import voltaic_ast::{Expr, ImportDecl, Item, Pattern, Program, Stmt}
 import voltaic_lexer::{Trivia, TriviaKind}
+
+import crate::expr_text::expr_text
+import crate::item_text::{item_text, items_text, settled_leading, visibility_text}
+import crate::pattern_text::pattern_text
+import crate::stmt_text::{stmt_text, trivia_text}
 
 export class Render
   render : usize -> &str -> &self -> String
 
 export format : &Program -> &str -> String
 format program source =
-  mut out = String::new ()
-  mut first = true
-  mut it = (&merged_imports (&program.items)).into_iter ()
-  loop
-    Some item = it.next () else break
-    mut text = item.render 0 source
-    | first =
-      first := false
-      text := String::from $ text.trim_start_matches '\n'
-    out.push_str (&text)
+  merged = merged_imports $ &program.items
+  mut out = items_text (&merged) 0 source
+  trailing = settled_leading $ &program.trailing
+  | !out.is_empty () =
     out.push '\n'
-  mut it = (&program.trailing).into_iter ()
+    | !trailing.is_empty () =
+      out.push '\n'
+  mut it = (&trailing).into_iter ()
   loop
     Some trivium = it.next () else break
     out.push_str (&trivia_text trivium 0)
@@ -95,7 +92,7 @@ import_run run =
     Some pair = it.next () else break
     pair.0.path := braced (&pair.0.path) pair.1
   kept.extend groups
-  kept.sort_by_key (\d -> (d.path.clone (), visibility_text $ &d.visibility))
+  kept.sort_by_key (\d -> (import_group d, d.path.clone (), visibility_text $ &d.visibility))
   | kept.first_mut () is Some top =
     mut leading = head
     leading.append (&mut top.leading)
@@ -149,3 +146,13 @@ render indent src (self Stmt) = stmt_text self indent src
 render indent src (self Expr) = expr_text self 0 indent src
 
 render _indent _src (self Pattern) = pattern_text self
+
+export(crate) import_group : &ImportDecl -> u8
+import_group decl =
+  first = (decl.path.split "::").next ().unwrap_or ""
+  | first == "std" || first == "core" || first == "alloc" =
+    1
+  | first == "crate" || first == "super" || first == "self" =
+    3
+  | _ =
+    2

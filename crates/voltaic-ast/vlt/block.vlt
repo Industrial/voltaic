@@ -1,5 +1,6 @@
-import crate::{Expr, Item, Pattern, TypeExpr}
 import voltaic_lexer::{Span, Trivia}
+
+import crate::{Expr, Item, Pattern, TypeExpr}
 
 export data Block {
   export stmts Vec<Stmt>,
@@ -21,6 +22,7 @@ export data Stmt {
   export trailing Option<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
+
 export where_entry_name : &self -> Option<String>
 where_entry_name (self Stmt) =
   | &self.expr is Expr::Binding b =
@@ -50,6 +52,7 @@ export data Condition {
   export operands Vec<crate::ConditionOperand>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
+
 export Condition::plain : Expr -> Self
 Condition::plain expr = Condition {
   operands = [ConditionOperand::Expr expr] : Vec<ConditionOperand>,

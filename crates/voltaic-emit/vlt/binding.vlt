@@ -1,11 +1,13 @@
+import std::cell::{Cell, RefCell}
+import std::collections::BTreeMap
+
+import voltaic_ast::{Binding, Block, Clause, ClauseBody, DoForm, Expr, FnDecl, Ident, Item, Pattern, Stmt, where_edges}
+
 import crate::control::emit_stmts
 import crate::expr::{emit_expr, receiver, unparen}
 import crate::item::is_shareable
 import crate::pattern::pattern_text
 import crate::sink::{Sink, emit_trivia}
-import std::cell::{Cell, RefCell}
-import std::collections::BTreeMap
-import voltaic_ast::{Binding, Block, Clause, ClauseBody, DoForm, Expr, FnDecl, Ident, Item, Pattern, Stmt, where_edges}
 
 export(crate) annotated_binding : &Binding -> (Option<String>, &Expr)
 annotated_binding b =

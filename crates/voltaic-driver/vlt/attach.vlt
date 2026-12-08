@@ -1,6 +1,7 @@
-import crate::visit::Pass
 import voltaic_ast::{ClassDecl, ClassMember, Clause, ClauseBody, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, TypeApp, TypeExpr, Visibility}
 import voltaic_lattice::Requirement
+
+import crate::visit::Pass
 
 export data Rename {
   export binder String,

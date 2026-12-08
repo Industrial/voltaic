@@ -1,10 +1,12 @@
-import crate::annotate::Unresolved
-import crate::lowering::{Lowering, Oracle, Pure}
-import crate::visit::Pass
 import std::cell::RefCell
+
 import voltaic_ast::{Binding, Block, ClassMember, Clause, ClauseBody, DoForm, Expr, FnDecl, Ident, Item, Pattern, Program, Span, Stmt, TriviaKind}
 import voltaic_diag::Code
 import voltaic_lattice::{Declarations, Instantiation, Outcome, Store, Ty}
+
+import crate::annotate::Unresolved
+import crate::lowering::{Lowering, Oracle, Pure}
+import crate::visit::Pass
 
 export const MAX_PAIRS : usize = 64
 

@@ -12,6 +12,7 @@ class Shape
 
 area (self Square) = self.side * self.side
 area (self Circle) = 3.0 * self.radius * self.radius
+
 sides (self Circle) = 0
 sides (self Square) = 4
 

@@ -55,7 +55,10 @@ use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 13] = [
+const DECISIONS: [&str; 16] = [
+  "item_spacing",
+  "attached_comments",
+  "body_spacing",
   "comprehension",
   "ranges",
   "else_if",

@@ -1,6 +1,7 @@
-import crate::annotate::Unresolved
 import voltaic_ast::{Block, Expr}
 import voltaic_diag::Code
+
+import crate::annotate::Unresolved
 
 export const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"]
 

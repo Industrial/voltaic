@@ -9,11 +9,13 @@ class Monad m
 #[voltaic::lowering(parameter, ref)]
 instance Monad (Reader r)
   pure a = a
+
   bind m f = f m
 
 #[voltaic::lowering(parameter, mut)]
 instance Monad (Writer w)
   pure a = a
+
   bind m f = f m
 
 data Config {

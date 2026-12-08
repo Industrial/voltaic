@@ -11,11 +11,13 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
   pure a = Ok a
+
   bind m f = f m?
 
 #[voltaic::lowering(closure)]
 instance Monad Option
   pure a = Some a
+
   bind m f = m.and_then f
 
 gate : Monad m => m<b> -> m<a> -> m<a>

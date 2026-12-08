@@ -1,8 +1,10 @@
-import crate::run::usage
-import serde_json::{Map, Value}
 import std::path::{Path, PathBuf}
+
+import serde_json::{Map, Value}
 import voltaic_lattice::walk
 import voltaic_parser::parse_source
+
+import crate::run::usage
 
 export(crate) data SigArgs {
   export(crate) inputs Vec<PathBuf>,

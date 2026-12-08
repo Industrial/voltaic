@@ -1,9 +1,10 @@
+import voltaic_ast::Span
+
 import crate::constraint::{Constraint, Obligation}
 import crate::provenance::Provenance
 import crate::reason::Reason
 import crate::ty::Ty
 import crate::variable::Variable
-import voltaic_ast::Span
 
 export data Store {
   constraints Vec<Constraint>,

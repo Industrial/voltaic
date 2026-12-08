@@ -1,6 +1,7 @@
-import crate::annotate::Unresolved
 import voltaic_ast::{ClassMember, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, Trivia, TriviaKind, TypeApp}
 import voltaic_diag::Code
+
+import crate::annotate::Unresolved
 
 export data Lowering
   = Statement
@@ -301,6 +302,7 @@ modifiers_of form words at =
       return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
     found.push (word.to_string ())
   Ok found
+
 stacked : Access -> &str -> Lowering
 stacked access base = Lowering::Stacked {
   access,
@@ -401,6 +403,7 @@ is_awaited_bind body m k =
   | &args[0] is Expr::Field { recv, name, .. } =
     return name.text == "await" && names_local recv m
   false
+
 is_applied_bind : &Expr -> &str -> &str -> bool
 is_applied_bind body m k =
   Expr::Call { callee, args, .. } = body else return false
@@ -478,7 +481,7 @@ uses e name =
     uses recv name
   | e is Expr::Unary { operand, .. } =
     uses operand name
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     uses inner name
   | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
     all_uses (items.as_slice ()) name

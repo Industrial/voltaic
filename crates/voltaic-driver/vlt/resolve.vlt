@@ -1,4 +1,5 @@
 import std::path::{Path, PathBuf}
+
 import voltaic_ast::{Item, Program}
 import voltaic_lattice::{Declarations, MemberKind, Requirement}
 

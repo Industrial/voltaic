@@ -1,7 +1,9 @@
+import std::path::{Path, PathBuf}
+
+import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded, rewrite_program}
+
 import crate::run::usage
 import crate::sig_command::built_from
-import std::path::{Path, PathBuf}
-import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded, rewrite_program}
 
 export(crate) const REMOVED_IN : &str = "2.1.0"
 

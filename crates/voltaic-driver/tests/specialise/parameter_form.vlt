@@ -10,6 +10,7 @@ class Monad m
 #[voltaic::lowering(parameter, mut)]
 instance Monad (State s)
   pure a = a
+
   bind m f = f m
 
 data Counter {

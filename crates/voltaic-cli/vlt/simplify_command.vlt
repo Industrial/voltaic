@@ -1,5 +1,6 @@
-import crate::migrate_command::{replace, settled}
 import std::path::{Path, PathBuf}
+
+import crate::migrate_command::{replace, settled}
 
 export(crate) data Simplified {
   export(crate) text String,

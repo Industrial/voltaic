@@ -1,7 +1,9 @@
-import crate::annotate::Unresolved
 import std::path::{Path, PathBuf}
+
 import voltaic_ast::{ImportDecl, Item, Program, Span, TriviaKind, Visibility}
 import voltaic_diag::Code
+
+import crate::annotate::Unresolved
 
 export data Imported {
   export items Vec<Item>,

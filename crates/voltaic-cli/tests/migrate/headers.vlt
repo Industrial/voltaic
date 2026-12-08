@@ -10,12 +10,15 @@ data Circle {
 
 class Shape
   area : &self -> f64
+
   describe : &self -> &'static str
   describe self = "a shape"
 
 class Container
   type Item
+
   const SLOTS : usize
+
   first : &self -> Self::Item
 
 -- The square's shape.
@@ -30,7 +33,9 @@ instance Shape Circle
 
 instance Container Square
   type Item = f64
+
   const SLOTS : usize = 1
+
   first self = self.side
 
 instance Square

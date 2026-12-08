@@ -1,0 +1,38 @@
+class Container
+  type Item
+  type Pair<T>
+
+  const SIDES : u32
+  const SIZE : u32
+
+  first : &self -> Self::Item
+  second : &self -> Self::Item
+
+  describe : &self -> &'static str
+  describe self = "a container"
+
+  -- | The last one.
+  last : &self -> Self::Item
+
+data Square {
+  side f64,
+}
+
+type Item Square = f64
+type Pair<T> Square = (T, T)
+
+const SIDES Square : u32 = 4
+
+first (self Square) = self.side
+
+module inner
+  type A = u8
+  type B = u8
+
+  const C : u32 = 1
+
+  helper : u32 -> u32
+  helper n = n
+
+  other : u32 -> u32
+  other n = n

@@ -1,11 +1,13 @@
-import crate::annotate::Unresolved
-import crate::visit::{Pass, rewrite_item}
 import std::cell::RefCell
 import std::collections::BTreeMap
 import std::path::{Path, PathBuf}
+
 import voltaic_ast::{ClassMember, Clause, Expr, FnDecl, Item, Pattern, Program, Span, UnaryOp}
 import voltaic_diag::Code
 import voltaic_lattice::{LEN, Predicate, Solver, Term, Verdict, encode, hypotheses, read_predicate, term_of}
+
+import crate::annotate::Unresolved
+import crate::visit::{Pass, rewrite_item}
 
 export data Use {
   export name String,
@@ -24,9 +26,7 @@ export data Refined {
   deriving (Debug, Clone, PartialEq, Eq)
 
 export const RULE_PARAMETER : &str = "a predicate may mention only the parameters of the function it refines"
-
 export const RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
-
 export const CACHE_VARIABLE : &str = "VOLTAIC_REFINE_CACHE"
 
 export data Queries {
@@ -128,7 +128,6 @@ remembered_verdict solver held goal cache queries =
   verdict
 
 const PROVED : &str = "proved"
-
 const REFUTED : &str = "refuted"
 
 export(crate) record : &mut Expr -> &RefCell<Vec<Use>> -> ()

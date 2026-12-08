@@ -1,6 +1,7 @@
+import voltaic_ast::{FnDecl, Param, Program, Span}
+
 import crate::generate::Inferred
 import crate::mode::Mode
-import voltaic_ast::{FnDecl, Param, Program, Span}
 
 export data ModeConflict {
   export name String,

@@ -1,4 +1,5 @@
 import std::path::Path
+
 import voltaic_ast::{Program, Span}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
 import voltaic_lattice::{Inferred, Obligation, Reason}

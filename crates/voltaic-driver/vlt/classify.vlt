@@ -1,5 +1,6 @@
 import std::collections::BTreeMap
 import std::fmt::{Display, Formatter, Result}
+
 import voltaic_lexer::TokenKind
 
 export data Class
