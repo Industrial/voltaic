@@ -11,11 +11,14 @@ Shadowing a name with `=` is a warning (`VLT1003`), suppressed with
 `#[voltaic::allow(shadow)]` on the line above — the attribute is consumed by
 the compiler and never reaches rustc.
 
-## `guard`
+## The early exit is the binding's `else` tail
 
-The early-return form. A `guard` whose condition fails runs its `else` branch,
-which must diverge. It is the construct that keeps the happy path at one
-indentation level instead of nesting every precondition.
+There is no `guard` keyword: it is deleted, and `guard e is p else` is
+`VLT0118`, which names the replacement. The early-return form is a binding with
+an `else` tail, shown in [A binding with an `else` tail](#a-binding-with-an-else-tail)
+below. A pattern that does not match runs the tail, which must diverge, so the
+happy path stays at one indentation level instead of nesting every
+precondition. `voltaic migrate` respells `guard` for you.
 
 ## The guard ladder
 
@@ -36,7 +39,8 @@ bracket nor keyword here.
 ```
 
 A ladder arm may be a **pattern row** — `| held is Some _n = "some"` — which is
-what an inline `case` was for. Multi-clause definitions already give you
+what an inline `case … of` was for (`case` and `of` are deleted, each `VLT0118`).
+Two or more rows on one scrutinee fold into a `match`. Multi-clause definitions already give you
 pattern rows on a function's parameters; this is the same dispatch in the
 middle of a body, where multi-clause dispatch cannot reach.
 
@@ -50,6 +54,12 @@ middle of a body, where multi-clause dispatch cannot reach.
 like everything else Voltaic emits. The tail takes any diverging statement, and
 `return` is the one that makes this the form for an early exit:
 `Some head = .first xs else return None`.
+
+The same tail is the loop. There is no `for`, `while` or `until` (each is
+`VLT0118`): a cursor loop, `Some p = it.next () else break` as the first
+statement of a `loop`, is the `for`, and the emitter folds it back into Rust's
+`for`. A loop's condition is a ladder row at the top of the `loop` that
+`break`s.
 
 ## `with` — receiver-implicit mutation
 

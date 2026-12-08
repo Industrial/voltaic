@@ -7,16 +7,20 @@ match arm.
 {{#include ../../../examples/case.vlt}}
 ```
 
-## `case … of`
+## Pattern rows fold into `match`
 
-The multi-arm form, shown above. Arms are indented under the scrutinee and the
+The multi-arm form, shown above, is a column of **pattern rows**, `| age is
+13 or 14 or 15 =`, one per arm. `case` and `of` are deleted keywords and each
+is `VLT0118`, naming the rows. The rows are indented under the binding and the
 off-side rule ends the construct — there is no closing brace and no comma
-between arms.
+between arms. **Two or more pattern rows on one scrutinee fold into a single
+Rust `match`**, so rustc checks them for exhaustiveness. A lone row is an
+`if let`.
 
-For the same dispatch **in the middle of a body**, a guard ladder arm may be a
-pattern row: see [Bindings and control flow](bindings.md). Multi-clause
-definitions are pattern rows on a function's parameters, and have lowered to a
-`match` since generation 1.
+The same rows work **in the middle of a body**, as an arm of a ladder: see
+[Bindings and control flow](bindings.md). Multi-clause definitions are pattern
+rows on a function's parameters, and have lowered to a `match` since
+generation 1. `voltaic migrate` respells `case … of` as rows.
 
 ## Relational and logical patterns
 
@@ -54,8 +58,9 @@ written-out pattern.
 
 ## Exhaustiveness is rustc's
 
-Voltaic does not check that a `case` covers its scrutinee, and will not grow a
-checker that does. Generation 2 added an inference engine, which computes what
+Voltaic does not check that a set of pattern rows covers its scrutinee, and
+will not grow a checker that does: rows on one scrutinee fold into a `match`
+and **rustc checks that `match` for exhaustiveness**. Generation 2 added an inference engine, which computes what
 the emitter writes down; deciding whether a program is *well-typed* stays
 rustc's, and so does exhaustiveness. Rust already errors on a non-exhaustive
 match, against your `.vlt` through the diagnostic remap, so a second checker

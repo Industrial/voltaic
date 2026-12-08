@@ -70,10 +70,13 @@ verifies its own ref.
 
 ## What gets published, and what does not
 
-Nine crates: `voltaic-diag`, `voltaic-lexer`, `voltaic-ast`, `voltaic-emit`,
-`voltaic-fmt`, `voltaic-lattice`, `voltaic-parser`, `voltaic-driver` and
-`voltaic-cli`, in that order. **`voltaic-lattice` is new in 0.2.0** — it did not
-exist at 0.1.1 — so that release is the one that creates it on crates.io.
+Ten crates: `voltaic-diag`, `voltaic-lexer`, `voltaic-ast`, `voltaic-emit`,
+`voltaic-fmt`, `voltaic-lattice`, `voltaic-lean`, `voltaic-parser`,
+`voltaic-driver` and `voltaic-cli`, in that order. **`voltaic-lattice` is new in
+0.2.0** — it did not exist at 0.1.1 — so that release is the one that creates it
+on crates.io. `voltaic-lean`, the Lean backend, is a dependency of `voltaic-cli`, so it
+is published too; it sorts after `voltaic-lattice` because it
+needs only `voltaic-ast` at runtime (`voltaic-parser` is a dev-dependency).
 Don't take the count from here: `./scripts/validate-crate-packaging.sh
 --print-order` derives it, and this sentence is a second copy free to drift,
 which it did once already.
@@ -90,8 +93,8 @@ builds them, and the editor clients run them as processes. If
 free on crates.io — unlike the pre-rename `redox-lsp`, which belongs to an
 unrelated project.
 
-Only `voltaic-cli` carries a `readme`. The seven libraries deliberately do not:
-there is one README in this repository, a per-crate copy of it would be seven
+Only `voltaic-cli` carries a `readme`. The eight libraries deliberately do not:
+there is one README in this repository, a per-crate copy of it would be eight
 copies of one paragraph, and `description` plus `repository` plus docs.rs is
 what a library's crates.io page actually needs.
 
