@@ -1,6 +1,7 @@
+import voltaic_ast::{ClassMember, Item, Program}
+
 import crate::generate::Inferred
 import crate::ty::Ty
-import voltaic_ast::{ClassMember, Item, Program}
 
 export(crate) raise_receivers : &mut [Inferred] -> &Program -> ()
 raise_receivers definitions program =

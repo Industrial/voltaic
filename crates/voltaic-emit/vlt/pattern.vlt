@@ -1,4 +1,5 @@
 import std::cell::RefCell
+
 import voltaic_ast::{Item, Pattern, PatternSynonym}
 
 export(crate) pattern_text : &Pattern -> String

@@ -12,10 +12,12 @@ class Shape
 
 instance Shape Square
   area self = self.side * self.side
+
   sides self = 4
 
 instance Shape Circle
   area self = 3.0 * self.radius * self.radius
+
   sides self = 0
 
 class Describe

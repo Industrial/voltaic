@@ -1,17 +1,26 @@
--- D5: one brace group per module path, sorted. This header comment stays at
--- the top of the run, because a blank line separates it from the imports.
+-- D5: one brace group per module path, sorted, in three groups (D6.4). This
+-- header comment stays at the top of the run, because a blank line separates it
+-- from the imports.
 
 import std::collections::HashMap
 import crate::shapes::Shape
+import serde::Serialize
 -- BTreeMap keeps the keys ordered.
 import std::collections::BTreeMap
+
 export import crate::shapes::Circle
+import voltaic_ast::Item
 import std::fmt::{Write, Display}
 import std::fmt as formatting
+export import serde::Deserialize
+import serde::Serialize as Ser
 import std::io::Write as _
 export import crate::shapes::Square
+import super::Helper
 import std::collections::HashMap
 import crate::shapes::{self, Area}
+import voltaic_ast::{Expr, Item}
+import crate as root
 
 main : ()
 main = ()

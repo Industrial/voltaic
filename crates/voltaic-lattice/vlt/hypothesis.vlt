@@ -1,6 +1,7 @@
+import voltaic_ast::{BinaryOp, Block, CaseArm, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, Pattern, Span, StrInterpPart, UnaryOp}
+
 import crate::fragment::{no_arguments, read, term_of}
 import crate::predicate::{Comparison, LEN, Predicate, Term}
-import voltaic_ast::{BinaryOp, Block, CaseArm, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, Pattern, Span, StrInterpPart, UnaryOp}
 
 export hypotheses : &FnDecl -> usize -> Vec<Predicate>
 hypotheses declaration at =

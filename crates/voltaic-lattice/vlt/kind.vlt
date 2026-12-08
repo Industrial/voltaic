@@ -1,4 +1,5 @@
 import std::fmt::{Display, Formatter, Result}
+
 import voltaic_ast::{ClassDecl, ClassMember, ConstructorFields, DataDecl, FnDecl, Item, Program, Signature, Span, TypeApp, TypeExpr}
 
 export data KindFault

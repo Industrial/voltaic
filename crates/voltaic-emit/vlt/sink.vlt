@@ -1,7 +1,9 @@
-import crate::expr::{chain, emit_expr, receiver, unparen}
 import std::fmt::Write
+
 import voltaic_ast::{Expr, StrInterpPart, Trivia, TriviaKind}
 import voltaic_diag::{Lint, Origin, SourceMap, Span}
+
+import crate::expr::{chain, emit_expr, receiver, unparen}
 
 export(crate) double_braces : &str -> String
 double_braces literal = (literal.replace '{' "{{").replace '}' "}}"
@@ -250,7 +252,6 @@ test "a one-line body keeps its bracket and its spacing"
   assert_eq! \-> macro_verbatim "m" '(' "a" false 0 0 \-> "m!(a)"
 
 export(crate) const LINE_ORIGIN : char = '\u{E000}'
-
 export(crate) const LINE_ORIGIN_END : char = '\u{E001}'
 
 export(crate) line_origin : usize -> usize -> String

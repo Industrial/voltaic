@@ -1,13 +1,15 @@
+import std::cell::RefCell
+import std::collections::BTreeMap
+
+import voltaic_ast::{BinaryOp, Expr, FieldInit, Guard, Ident, Item, Program, Section}
+import voltaic_diag::SourceMap
+
 import crate::binding::{BindMode, BindScope, BindingScope, BindingTable, bind_block, binding_text, do_block, member_word}
 import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
 import crate::pattern::{SynonymScope, SynonymTable}
 import crate::sink::{RUST_INDENT, Sink, double_braces, emit_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
-import std::cell::RefCell
-import std::collections::BTreeMap
-import voltaic_ast::{BinaryOp, Expr, FieldInit, Guard, Ident, Item, Program, Section}
-import voltaic_diag::SourceMap
 
 export(crate) fill_holes : &[Expr] -> &[String] -> Vec<Expr>
 fill_holes args params =

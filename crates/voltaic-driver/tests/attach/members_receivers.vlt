@@ -13,12 +13,14 @@ class Sided
 class Container
   type Item
   type Pair<T>
+
   first : &self -> Self::Item
 
 SIDES Square = 4
 
 type Item Square = f64
 type Pair<T> Square = (T, T)
+
 first (s Square) = s.side
 
 -- | How many corners a square has.

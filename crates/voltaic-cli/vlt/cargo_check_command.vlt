@@ -1,6 +1,7 @@
-import serde_json::Value
 import std::path::{Path, PathBuf}
 import std::process::Command
+
+import serde_json::Value
 import voltaic_diag::{Diagnostic, DiagnosticCode}
 import voltaic_driver::{RustcMessage, map_beside}
 

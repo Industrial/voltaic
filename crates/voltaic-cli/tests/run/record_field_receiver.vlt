@@ -23,6 +23,7 @@ total p = p.left + p.right
 bump (self Counter) =
   self.value += 1
   self.value
+
 in_record (self Counter) = total (Pair {
   left = self.bump (),
   right = 1,

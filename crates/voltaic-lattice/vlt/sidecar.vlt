@@ -1,6 +1,7 @@
+import std::fmt::{Display, Formatter, Result}
+
 import crate::generate::Report
 import crate::ty::Ty
-import std::fmt::{Display, Formatter, Result}
 
 export const HEADER : &str = "# voltaic 2 signature sidecar — generated, do not edit"
 

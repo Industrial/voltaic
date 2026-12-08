@@ -1,5 +1,6 @@
-import crate::specialise::Rewrites
 import voltaic_ast::{Block, ClauseBody, Expr, FnDecl, Ident, Pattern, Stmt, TypeExpr}
+
+import crate::specialise::Rewrites
 
 export const LAST : &str = "__vlt_last"
 

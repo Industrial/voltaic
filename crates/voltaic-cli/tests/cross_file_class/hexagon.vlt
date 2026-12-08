@@ -5,4 +5,5 @@ data Hexagon {
 }
 
 area (h Hexagon) = 2.6 * h.side * h.side
+
 describe (h Hexagon) = "a hexagon"

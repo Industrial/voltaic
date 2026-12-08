@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-item_text : &Item -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ item shared, indent shared, source shared
-class_text : &ClassDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
+item_text : &Item -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ item owned, indent owned, source owned
+item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ item shared, lead shared, indent shared, source shared
+class_text : &ClassDecl -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ decl shared, indent shared, source shared
 clause_text : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
 on_the_eq_line : &Block -> &Clause -> bool @ block shared, clause shared
 opens_a_block : &Expr -> bool @ expr shared
@@ -17,14 +18,28 @@ headless_text : &Constructor -> usize -> &str -> String @ constructor shared, in
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
-fn_text : &FnDecl -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ decl shared, indent shared, source shared
+fn_text : &FnDecl -> usize -> &str -> String ! mut end + mut index + mut named + mut previous + mut spaced + mut vis @ decl shared, indent shared, source shared
 owned_signature : &FnDecl -> String -> String @ decl shared, signature owned
-instance_text : &InstanceDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
+instance_text : &InstanceDecl -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ decl shared, indent shared, source shared
 target_text : &TypeApp -> String @ target shared
-leading_text : &Item -> usize -> String @ item shared, indent shared
-member_text : &ClassMember -> usize -> &str -> String ! mut end + mut named + mut spaced + mut vis @ member shared, indent shared, source shared
+leading_lines : &[Trivia] -> usize -> String @ lead shared, indent shared
+blank_trivium : usize -> Trivia @ _at shared
+is_inner : &Trivia -> bool @ trivium shared
+is_detaching : &Trivia -> bool @ trivium shared
+settled_leading : &[Trivia] -> Vec<Trivia> ! mut pending @ lead shared
+split_visibility : &str -> (String, String) @ text shared
+tight_word : &str -> Option<String> ! none @ text shared
+signature_key : &str -> String @ text shared
+item_key : &Item -> &[Trivia] -> &str -> Option<String> ! none @ item shared, lead shared, text owned
+member_key : &ClassMember -> &[Trivia] -> &str -> Option<String> ! none @ member shared, lead shared, text owned
+spaced : Vec<(String, Option<String>)> -> String ! mut index + mut previous @ pieces shared
+items_text : &[Item] -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ items shared, indent shared, source shared
+members_text : &[ClassMember] -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ members shared, indent shared, source shared
+member_leading : &ClassMember -> &[Trivia] @ member shared
+member_text : &ClassMember -> usize -> &str -> String ! mut end + mut index + mut named + mut previous + mut spaced + mut vis @ member owned, indent owned, source owned
+member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut end + mut index + mut named + mut previous + mut spaced + mut vis @ member shared, lead shared, indent shared, source shared
 same_line : &str -> usize -> usize -> bool @ source shared, left shared, right shared
 continues_its_line : &str -> usize -> bool @ source shared, at shared
-signature_line : &FnDecl -> &str -> Option<String> ! none + mut end + mut named + mut spaced @ decl shared, source shared
-signature_spacing : &str -> String ! mut end + mut named + mut spaced @ line shared
+signature_line : &FnDecl -> &str -> Option<String> ! none + mut end + mut index + mut named + mut previous + mut spaced @ decl shared, source shared
+signature_spacing : &str -> String ! mut end + mut index + mut named + mut previous + mut spaced @ line shared
 visibility_text : &Visibility -> String @ visibility shared

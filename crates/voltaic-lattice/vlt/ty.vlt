@@ -1,8 +1,8 @@
-import crate::variable::Variable
 import std::fmt::{Display, Formatter, Result}
 
-export const ARROW : &str = "->"
+import crate::variable::Variable
 
+export const ARROW : &str = "->"
 export const TUPLE : &str = "(,)"
 
 export data Ty

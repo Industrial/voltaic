@@ -13,6 +13,7 @@ class Sided
 class Container
   type Item
   type Pair<T>
+
   first : &self -> Self::Item
 
 instance Sided Square
@@ -21,6 +22,7 @@ instance Sided Square
 instance Container Square
   type Item = f64
   type Pair<T> = (T, T)
+
   first self = self.side
 
 instance Square

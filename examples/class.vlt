@@ -22,18 +22,23 @@ data Circle {
 class Shape
   -- A comment above an associated constant reaches the trait.
   const SIDES : u32
+
   area : &self -> f64
+
   -- A default method, which is an ordinary equation: anything a function's
   -- body can be, this can be.
   describe : &self -> &'static str
   describe self = "a shape"
 
 const SIDES Square : u32 = 4
+
 area (self Square) = self.side * self.side
+
 describe (self Square) = "a square"
 
 -- No `describe`, so the class's default is used.
 const SIDES Circle : u32 = 0
+
 area (self Circle) = 3.0 * self.radius * self.radius
 
 -- A class can leave a type for its instances to choose, and a type chooses
@@ -42,12 +47,16 @@ area (self Circle) = 3.0 * self.radius * self.radius
 class Container
   -- | What the container holds.
   type Item
+
   type Pair<T>
+
   first : &self -> Self::Item
 
 -- | A square holds its side.
 type Item Square = f64
+
 type Pair<T> Square = (T, T)
+
 first (self Square) = self.side
 
 -- A member no class requires goes to the inherent impl, so no `for`. The receiver
@@ -57,6 +66,7 @@ first (self Square) = self.side
 -- | How many corners a square has.
 #[doc(alias = "vertices")]
 export const CORNERS Square : u32 = 4
+
 export perimeter : &self -> f64
 perimeter (self Square) = 4.0 * self.side
 

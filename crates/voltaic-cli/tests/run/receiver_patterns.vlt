@@ -8,19 +8,25 @@ data Circle {
 
 class Shape
   area : &self -> f64
+
   describe : &self -> &'static str
   describe self = "a shape"
+
   scaled : &self -> f64 -> f64
 
 -- The square's area.
 area (s Square) = s.side * s.side
+
 describe (s Square) = "a square"
+
 scaled (s Square) k = k * s.side
 
 area (c Circle) = 3.0 * c.radius * c.radius
+
 scaled (self Circle) k = k * self.radius
 
 export perimeter (s Square) = 4.0 * s.side
+
 shadowed (s Square) k =
   w = s.side + k
   s = w

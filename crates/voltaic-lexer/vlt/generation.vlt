@@ -1,5 +1,4 @@
 export const ACCEPTS : &str = "g2"
-
 export const GENERATIONS : &[&str] = &["g1", "g2"]
 
 export is_generation : &str -> bool

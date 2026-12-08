@@ -5,6 +5,7 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 inc : u32 -> u32

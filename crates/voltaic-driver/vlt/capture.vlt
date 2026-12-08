@@ -1,6 +1,8 @@
-import crate::visit::Pass
 import std::cell::RefCell
+
 import voltaic_ast::{Block, Expr, Item, Pattern, Span}
+
+import crate::visit::Pass
 
 export(crate) captured_sources : &Block -> Vec<(String, Span)>
 captured_sources body =

@@ -22,17 +22,22 @@ data Counter {
 class Debug => Tally
   -- All three receivers, from the prefix on the marker and nothing else.
   current : &self -> u32
+
   bump : &mut self -> ()
   total : self -> u32
+
   -- Two arguments with the receiver **first**, which is Rust's order.
   plus : &self -> u32 -> u32
+
   -- Two arguments with the receiver **last**, which is the order plan 57's
   -- call reads: `.minus 1 c`. Both emit `fn …(&self, n: u32) -> u32`, so
   -- position carries no meaning and an author writes whichever reads better.
   minus : u32 -> &self -> u32
+
   -- No `self` in any type, so no receiver at all: an associated function,
   -- reached through the type rather than through a value.
   start : u32 -> Self
+
   -- A body that **applies** something to `self`, which is the one position
   -- plan 68 found unreachable: `starts_argument` listed every token that can
   -- begin a juxtaposed argument and `self` was not among them, so
@@ -44,20 +49,26 @@ class Debug => Tally
 
 current : &self -> u32
 current (self Counter) = self.value
+
 bump : &mut self -> ()
 bump (self Counter) =
   self.value += 1
   ()
+
 total : self -> u32
 total (self Counter) = self.value
+
 plus : &self -> u32 -> u32
 plus (self Counter) n = self.value + n
+
 minus : u32 -> &self -> u32
 minus n (self Counter) = self.value - n
+
 Counter::start : u32 -> Self
 Counter::start n = Counter {
   value = n,
 }
+
 label : &self -> String
 label (self Counter) = self.value.to_string ()
 

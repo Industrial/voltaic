@@ -1,8 +1,9 @@
+import voltaic_ast::{ClassDecl, ClassMember, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FieldInit, InstanceDecl, TypeApp, TypeExpr, Visibility}
+
 import crate::binding::member_word
 import crate::expr::{emit_expr, field_value, unparen}
 import crate::item::{emit_clauses, generics, signature}
 import crate::sink::{RUST_INDENT, Sink, emit_trivia, pad}
-import voltaic_ast::{ClassDecl, ClassMember, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FieldInit, InstanceDecl, TypeApp, TypeExpr, Visibility}
 
 export(crate) emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> ()
 emit_class out c indent =
@@ -544,5 +545,4 @@ emit_record head fields rest indent =
   text
 
 export(crate) const STRUCT_LIT_WIDTH : usize = 18
-
 export(crate) const STRUCT_VARIANT_WIDTH : usize = 34

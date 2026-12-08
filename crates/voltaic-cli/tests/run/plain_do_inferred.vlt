@@ -11,6 +11,7 @@ class Monad m
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 first_doubled : Vec<u8> -> Option<u8>

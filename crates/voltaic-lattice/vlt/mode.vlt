@@ -1,5 +1,6 @@
-import crate::ty::Ty
 import std::fmt::{Display, Formatter, Result}
+
+import crate::ty::Ty
 
 export data Mode
   #[default]

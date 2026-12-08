@@ -1,5 +1,6 @@
-import crate::name::lean_name
 import voltaic_ast::Expr
+
+import crate::name::lean_name
 
 export data Scope {
   export types Vec<String>,

@@ -1,3 +1,7 @@
+import voltaic_ast::{Block, Condition, ConditionOperand, DoForm, Expr, Ident, Pattern, Program, Qualifier, Stmt}
+import voltaic_diag::Code
+import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
+
 import crate::ParseError
 import crate::expr::{ABOVE_AND_AND, parse_expr}
 import crate::item::{local_test, starts_a_declaration, walk_item_for_tails}
@@ -5,9 +9,6 @@ import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
 import crate::parser::Parser
 import crate::pattern::pattern_alt
 import crate::token::{reserved_word, scan_run}
-import voltaic_ast::{Block, Condition, ConditionOperand, DoForm, Expr, Ident, Pattern, Program, Qualifier, Stmt}
-import voltaic_diag::Code
-import voltaic_lexer::{Keyword, Span, TokenKind, Trivia}
 
 names_the_retired_until : &Parser -> bool
 names_the_retired_until p =

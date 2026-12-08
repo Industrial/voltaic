@@ -1,7 +1,9 @@
+import std::path::PathBuf
+
+import voltaic_driver::{CheckOutcome, diagnose}
+
 import crate::build_command::parse_build_args
 import crate::run::usage
-import std::path::PathBuf
-import voltaic_driver::{CheckOutcome, diagnose}
 
 export(crate) check_command : &[String] -> Result<(), String>
 check_command args =

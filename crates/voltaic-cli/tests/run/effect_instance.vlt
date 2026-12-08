@@ -27,6 +27,7 @@ instance Monad (Effect e)
   pure a = Effect {
     value = Ok a,
   }
+
   bind m f = m.flat_map f
 
 load : Effect<u32, String>
