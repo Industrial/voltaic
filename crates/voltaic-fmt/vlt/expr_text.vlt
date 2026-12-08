@@ -263,7 +263,11 @@ list_text items indent source =
 
 export(crate) dollar_text : &Expr -> &Expr -> usize -> &str -> String
 dollar_text callee arg indent source =
-  left = (field_callee_text callee indent source).unwrap_or_else (\-> (function_text callee 0 indent source).unwrap_or_else (\-> expr_text callee 0 indent source))
+  left =
+    | callee is Expr::Call { is_dollar = false, .. } && (method_parts callee).is_none () =
+      head_text callee indent source
+    | _ =
+      (field_callee_text callee indent source).unwrap_or_else (\-> (function_text callee 0 indent source).unwrap_or_else (\-> expr_text callee 0 indent source))
   right = expr_text arg 0 indent source
   format! \-> "#{left} $ #{right}"
 
