@@ -207,6 +207,8 @@ emit_expr e indent =
     bare = unparen inner
     value = (ascribed_list bare ty (indent + RUST_INDENT)).unwrap_or_else (\-> emit_expr bare (indent + RUST_INDENT))
     format! \-> "{\n#{inner_pad}let __vlt_t: #{ty.text} = #{value};\n#{inner_pad}__vlt_t\n#{close_pad}}"
+  | e is Expr::Cast { inner, ty, .. } =
+    format! \-> "#{(emit_expr inner indent)} as #{ty.text}"
   | e is Expr::ModeAscribe { inner, mode, .. } =
     emit_mode inner (&mode.text) indent
   | e is Expr::Section { section, .. } =
@@ -301,7 +303,7 @@ emit_expr e indent =
       right = emit_expr rhs indent
       format! \-> "#{left}#{text}#{right}"
     | op.rust_text () is Some text =
-      left = emit_expr lhs indent
+      left = left_of op lhs indent
       right = emit_expr rhs indent
       format! \-> "#{left} #{text} #{right}"
     | op.rust_text () is None =
@@ -543,6 +545,24 @@ parenthesised_field callee =
   | _ =
     false
 
+ends_in_cast : &Expr -> bool
+ends_in_cast e =
+  | e is Expr::Cast { .. } =
+    true
+  | e is Expr::Binary { rhs, .. } =
+    ends_in_cast rhs
+  | e is Expr::Unary { operand, .. } =
+    ends_in_cast operand
+  | _ =
+    false
+
+left_of : &BinaryOp -> &Expr -> usize -> String
+left_of op lhs indent =
+  | (*op == BinaryOp::Lt || *op == BinaryOp::Shl) && ends_in_cast lhs =
+    format! \-> "(#{(emit_expr lhs indent)})"
+  | _ =
+    emit_expr lhs indent
+
 export(crate) unparen : &Expr -> &Expr
 unparen expr =
   | expr is Expr::Paren { inner, .. } =
@@ -622,7 +642,7 @@ wraps_as_receiver e =
   | e is Expr::Call { callee, args, .. } =
     return (missing_arity callee args).is_some ()
 
-  | e is Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::ModeAscribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } =
+  | e is Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::Cast { .. } or Expr::ModeAscribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } =
     true
   | _ =
     false

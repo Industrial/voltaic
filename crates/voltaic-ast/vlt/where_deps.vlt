@@ -72,7 +72,7 @@ operands e =
     [lhs.as_ref (), rhs.as_ref ()] : Vec<&Expr>
   | e is Expr::Unary { operand, .. } =
     [operand.as_ref ()] : Vec<&Expr>
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
     [inner.as_ref ()] : Vec<&Expr>
   | e is Expr::Field { recv, .. } =
     [recv.as_ref ()] : Vec<&Expr>

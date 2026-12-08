@@ -312,7 +312,6 @@ not find.
 |---|---|---|
 | `macro` definitions | `UNREACHABLE` | **Not declined.** Doc 87 §22.4 lists it in the §22 table and then says so in as many words: the `rust` block already reaches macro *use*, and a Voltaic surface for macro *definition* is a generation of its own. It is the named venue for declaration reflection, so declining it would close that venue by implication |
 | Or-pattern `\|` | `UNREACHABLE` | **The capability is not absent — the punctuation is.** `\| age is 13 or 14 or 15 = "young"` works today and lowers to Rust's `13 \| 14 \| 15 =>`; `examples/case.vlt` is the witness. `\|` opens a pattern row since row 99 wave 2 deleted `case` (#32), so freeing the punctuation is **row 99 wave 9's** (#32), which #32 Q1 put back in scope on 2026-12-07. Recorded here because `tests/unreachable/or_pattern.vlt` claimed the capability was missing for four plans and nothing went red, since the fixture fails either way |
-| `as` casts | `UNREACHABLE` | `as` is reserved for `import … as`, and row 99 wave 6 deletes imports. Not declined; blocked on a keyword. **Row 99 wave 9** (#32) closes it, and #133 settles the spelling |
 | `ref` / `ref mut` patterns | `UNREACHABLE` | `ref` is not a reserved word, and reserving it costs every program using it as an identifier — a reference, a bibliography entry, a git ref. Row 99 wave 4 decided the keyword set without reserving it. Match ergonomics cover the common case, which is why nobody noticed. **Row 99 wave 9** (#32) owns the spelling |
 | Raw borrows `&raw const`, `&raw mut` | `UNREACHABLE` | **The capability is not absent — the operator is.** `std::ptr::addr_of!` reaches the same place, and `raw` is an ordinary identifier, so `&raw const n` is `VLT0101`. Not in row 99 wave 9's list, which predates the row; **#284**, filed 2026-12-07 as #44's successor (#36 Q2) |
 
@@ -365,8 +364,6 @@ Worth stating, because the difference is the whole point of this document being 
 - **Macro definition** is **both**, and is the one construct in that position: doc 03 §23 item
   3 declines it explicitly — *"accept permanently that Voltaic macros require inline Rust"* —
   and it is also unreachable. It appears in both documents, deliberately.
-- **`as` casts** are a gap nobody decided on. It is in `docs/GRAMMAR.md`, not here, and
-  since 2026-12-07 it has owners: row 99 wave 9 (#32) and #133.
-  `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with it until
+- **Formerly gaps, now reachable:** `as` casts (#133, `n as u8`) closed at Voltaic 2.x. `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with them until
   issue #44 made them reachable as `unsafe class`, `unsafe instance` and an `extern "C"`
   signature marker.

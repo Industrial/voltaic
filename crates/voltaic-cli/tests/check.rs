@@ -201,6 +201,29 @@ fn assigning_to_an_immutable_binding_is_rustcs_error() {
   );
 }
 
+/// #133: an ascription never converts. `n : u8` on an `i32` is rustc's `E0308`;
+/// the converting spelling is `n as u8`.
+#[test]
+fn an_ascription_never_inserts_a_conversion() {
+  if support::skip_without_rustc("an_ascription_never_inserts_a_conversion") {
+    return;
+  }
+  let checked = check("ascription_does_not_convert");
+  assert!(!checked.success);
+  assert!(
+    checked.stderr.contains("error[E0308]"),
+    "rustc's mismatched-types error, not a silent conversion:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("ascription_does_not_convert.vlt:9:"),
+    "reported against the ascription on line 9 of the .vlt:\n{}",
+    checked.stderr
+  );
+}
+
 /// Leaf v5 (gap G4): an equation cannot read a name only another equation
 /// binds, even though the parameter now takes source names from the equations.
 ///
