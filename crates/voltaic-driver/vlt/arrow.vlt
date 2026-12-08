@@ -9,7 +9,7 @@ import crate::visit::Pass
 
 export(crate) arrows : &mut Program -> Vec<Unresolved>
 arrows program =
-  found = RefCell::new (Vec::new ())
+  found = RefCell::new $ Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -39,7 +39,7 @@ refusal span text curried =
 
 note : &RefCell<Vec<(Span, String, bool)>> -> &TypeExpr -> ()
 note found ty =
-  | voltaic_arrow (&ty.text) =
+  | voltaic_arrow $ &ty.text =
     found.borrow_mut ().push (ty.span, ty.text.clone (), false)
   ()
 

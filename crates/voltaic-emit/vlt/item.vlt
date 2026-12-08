@@ -368,7 +368,7 @@ curried_arrow text =
   Some at = arrow_at text else return false
   | !voltaic_arrow text =
     return false
-  (arrow_at (text[at + 2..text.len ()].trim ())).is_some ()
+  (arrow_at $ text[at + 2..text.len ()].trim ()).is_some ()
 
 param_type : &str -> String
 param_type text =
