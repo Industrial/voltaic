@@ -30,13 +30,15 @@ settled_leading : &[Trivia] -> Vec<Trivia> ! mut pending @ lead shared
 split_visibility : &str -> (String, String) @ text shared
 tight_word : &str -> Option<String> ! none @ text shared
 signature_key : &str -> String @ text shared
-item_key : &Item -> &[Trivia] -> &str -> Option<String> ! none @ item shared, lead shared, text owned
-member_key : &ClassMember -> &[Trivia] -> &str -> Option<String> ! none @ member shared, lead shared, text owned
-spaced : Vec<(String, Option<String>)> -> String ! mut index + mut previous @ pieces shared
+tight_shape : &[Trivia] -> &str -> bool @ lead shared, text shared
+body_line : &str -> String @ text shared
+keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>) @ key owned, lead shared
+item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ item shared, lead owned, text shared
+member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ member shared, lead owned, text shared
+spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut index + mut previous @ pieces shared
 items_text : &[Item] -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ items shared, indent shared, source shared
 members_text : &[ClassMember] -> usize -> &str -> String ! mut end + mut index + mut named + mut pending + mut previous + mut spaced + mut vis @ members shared, indent shared, source shared
 member_leading : &ClassMember -> &[Trivia] @ member shared
-member_text : &ClassMember -> usize -> &str -> String ! mut end + mut index + mut named + mut previous + mut spaced + mut vis @ member owned, indent owned, source owned
 member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut end + mut index + mut named + mut previous + mut spaced + mut vis @ member shared, lead shared, indent shared, source shared
 same_line : &str -> usize -> usize -> bool @ source shared, left shared, right shared
 continues_its_line : &str -> usize -> bool @ source shared, at shared

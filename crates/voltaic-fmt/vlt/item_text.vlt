@@ -466,31 +466,47 @@ signature_key text =
   parts = split_visibility $ text.trim_start ()
   format! \-> "sig #{parts.0}"
 
-export(crate) item_key : &Item -> &[Trivia] -> &str -> Option<String>
-item_key item lead text =
+export(crate) tight_shape : &[Trivia] -> &str -> bool
+tight_shape lead text =
+  detached = lead.last ().is_none_or (\t -> t.kind == TriviaKind::BlankLines)
+  detached && text.lines ().count () == lead.len () + 1
+
+export(crate) body_line : &str -> String
+body_line text = text.lines ().last ().map_or (String::new ()) (\l -> l.to_string ())
+
+export(crate) keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>)
+keyed key lead =
+  | lead.is_empty () =
+    (key.clone (), key)
+  | _ =
+    (None, key)
+
+export(crate) item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+item_keys item lead text =
   | item is Item::Import decl =
-    Some $ format! \-> "import #{(import_group decl)}"
-  | !lead.is_empty () || text.contains '\n' =
-    None
+    key = Some $ format! \-> "import #{(import_group decl)}"
+    (key.clone (), key)
+  | !tight_shape lead text =
+    (None, None)
   | item is Item::Fn decl && !decl.clauses.is_empty () =
-    None
+    (None, None)
   | item is Item::Fn _ =
-    Some $ signature_key text
+    keyed (Some $ signature_key $ &body_line text) lead
   | _ =
-    tight_word text
+    keyed (tight_word $ &body_line text) lead
 
-export(crate) member_key : &ClassMember -> &[Trivia] -> &str -> Option<String>
-member_key member lead text =
-  | !lead.is_empty () || text.contains '\n' =
-    None
+export(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+member_keys member lead text =
+  | !tight_shape lead text =
+    (None, None)
   | member is ClassMember::Method decl && !decl.clauses.is_empty () =
-    None
+    (None, None)
   | member is ClassMember::Method _ =
-    Some $ signature_key text
+    keyed (Some $ signature_key $ &body_line text) lead
   | _ =
-    tight_word text
+    keyed (tight_word $ &body_line text) lead
 
-export(crate) spaced : Vec<(String, Option<String>)> -> String
+export(crate) spaced : Vec<(String, Option<String>, Option<String>)> -> String
 spaced pieces =
   mut out = String::new ()
   mut previous : Option<String> = None
@@ -503,32 +519,32 @@ spaced pieces =
       | !(piece.1.is_some () && piece.1 == previous) =
         out.push '\n'
     out.push_str (&piece.0)
-    previous := piece.1
+    previous := piece.2
     index += 1
   out
 
 export(crate) items_text : &[Item] -> usize -> &str -> String
 items_text items indent source =
-  mut pieces : Vec<(String, Option<String>)> = Vec::new ()
+  mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
   mut it = items.iter ()
   loop
     Some item = it.next () else break
     lead = settled_leading $ voltaic_ast::leading item
     text = item_text_led item (&lead) indent source
-    key = item_key item (&lead) (&text)
-    pieces.push $ (text, key)
+    keys = item_keys item (&lead) (&text)
+    pieces.push $ (text, keys.0, keys.1)
   spaced pieces
 
 export(crate) members_text : &[ClassMember] -> usize -> &str -> String
 members_text members indent source =
-  mut pieces : Vec<(String, Option<String>)> = Vec::new ()
+  mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
   mut it = members.iter ()
   loop
     Some member = it.next () else break
     lead = settled_leading $ member_leading member
     text = member_text_led member (&lead) indent source
-    key = member_key member (&lead) (&text)
-    pieces.push $ (text, key)
+    keys = member_keys member (&lead) (&text)
+    pieces.push $ (text, keys.0, keys.1)
   spaced pieces
 
 export(crate) member_leading : &ClassMember -> &[Trivia]
@@ -539,9 +555,6 @@ member_leading member =
     leading
   | member is ClassMember::Method decl =
     &decl.leading
-
-export(crate) member_text : &ClassMember -> usize -> &str -> String
-member_text member indent source = member_text_led member (member_leading member) indent source
 
 export(crate) member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String
 member_text_led member lead indent source =

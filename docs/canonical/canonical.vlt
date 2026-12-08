@@ -8,7 +8,14 @@
 import std::collections::{BTreeMap, HashMap}
 import std::fmt::{Display, Write}
 
+import serde::Serialize
+import voltaic_ast::{Expr, Item}
+
+import crate::shapes::Shape
+import super::Helper
+
 -- Constants and aliases
+
 type Grid = Vec<Vec<u8>>
 type Depth = f64
 
@@ -90,13 +97,16 @@ corner p =
 -- Class and instance, with receiver patterns
 class Shape
   const SIDES : u32
+
   perimeter : &self -> f64
+
   describe : &self -> &'static str
   describe self = "a shape"
 
 class Container
   type Item
   type Pair<T>
+
   first : &self -> Self::Item
 
 data Square {
@@ -104,10 +114,12 @@ data Square {
 }
 
 const SIDES Square : u32 = 4
+
 perimeter (self Square) = self.side * 4.0
 
 type Item Square = f64
 type Pair<T> Square = (T, T)
+
 first (self Square) = self.side
 
 -- Application, `$` for the final compound argument
