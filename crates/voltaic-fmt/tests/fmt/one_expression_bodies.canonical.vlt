@@ -33,3 +33,9 @@ pick b =
 
 inline : u32 -> u32
 inline n = n - 1
+
+-- A definition with no parameters and no signature keeps its body on its own
+-- line. On the `=` line it is a module-scope binding, which needs `const` or
+-- `static` and a type (VLT0106; Industrial/voltaic#251).
+greeting =
+  "hello"

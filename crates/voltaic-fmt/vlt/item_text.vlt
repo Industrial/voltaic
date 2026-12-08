@@ -85,8 +85,8 @@ class_text decl indent source =
     return header
   format! \-> "#{header}\n#{(members_text (&decl.members) (indent + 1) source)}"
 
-export(crate) clause_text : &Clause -> &str -> usize -> &str -> String
-clause_text clause name indent source =
+export(crate) clause_text : &Clause -> &str -> bool -> usize -> &str -> String
+clause_text clause name signed indent source =
   mut head = name.to_string ()
   mut it = clause.patterns.iter ().enumerate ()
   loop
@@ -100,7 +100,7 @@ clause_text clause name indent source =
   body =
     | &clause.body is ClauseBody::Guarded guards =
       format! \-> "\n#{(guards_text guards indent source)}"
-    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause =
+    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed =
       format! \-> " = #{(inline_body block indent source)}#{comment}"
     | &clause.body is ClauseBody::Plain block =
       format! \-> " =#{comment}\n#{(block_text block (indent + 1) source)}"
@@ -111,8 +111,10 @@ clause_text clause name indent source =
       format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
   format! \-> "#{head}#{body}#{wheres}"
 
-export(crate) on_the_eq_line : &Block -> &Clause -> bool
-on_the_eq_line block clause =
+export(crate) on_the_eq_line : &Block -> &Clause -> bool -> bool
+on_the_eq_line block clause signed =
+  | !signed && clause.patterns.is_empty () =
+    false
   | block.stmts.as_slice () is [only] =
     commented = only.trailing.is_some () && clause.trailing.is_some ()
     only.leading.is_empty () && !commented && !only.expr.is_statement_form () && !opens_a_block (&only.expr)
@@ -325,6 +327,7 @@ fn_text decl indent source =
     lines.push (owned_signature decl signature)
     vis := String::new ()
   named = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
+  signed = (signature_line decl source).is_some ()
   mut it = (&decl.clauses).into_iter ()
   loop
     Some clause = it.next () else break
@@ -332,7 +335,7 @@ fn_text decl indent source =
     loop
       Some trivium = it1.next () else break
       lines.push (trivia_text trivium 0)
-    lines.push (format! \-> "#{vis}#{(clause_text clause (&named) indent source)}")
+    lines.push (format! \-> "#{vis}#{(clause_text clause (&named) signed indent source)}")
     vis := String::new ()
   lines.join (&format! \-> "\n#{pad}")
 
