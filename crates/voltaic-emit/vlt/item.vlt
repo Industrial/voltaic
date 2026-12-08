@@ -360,11 +360,11 @@ param_type : &str -> String
 param_type text =
   Some at = arrow_at text else return text.to_string ()
   left = text[0..at].trim ()
-  right = text[(at + 2)..text.len ()].trim ()
-  | (left.contains "Fn(") || (left.contains "FnMut(") || (left.contains "FnOnce(") || (left.contains "fn(") =
+  right = text[at + 2..text.len ()].trim ()
+  | left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(" =
     text.to_string ()
   | left.starts_with '(' && left.ends_with ')' =
-    inner = left[1..(left.len () - 1)].trim ()
+    inner = left[1..left.len () - 1].trim ()
     format! \-> "impl Fn(#{inner}) -> #{right}"
   | _ =
     format! \-> "impl Fn(#{left}) -> #{right}"
@@ -387,7 +387,7 @@ signature sig indent =
     mut text = voltaic_ast::rust_word $ &p.name.text
     | &p.ty is Some ty =
       text.push_str ": "
-      spelled = param_type (&ty.text)
+      spelled = param_type $ &ty.text
       text.push_str (&spelled)
     text)).collect ()
   joined = params.join ", "

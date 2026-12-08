@@ -5,7 +5,7 @@ apply : (u8 -> u8) -> u8 -> u8
 apply f x = f x
 
 twice : (u8 -> u8) -> u8 -> u8
-twice f x = f (f x)
+twice f x = f $ f x
 
 bump : u8 -> u8
 bump n = n + 1
