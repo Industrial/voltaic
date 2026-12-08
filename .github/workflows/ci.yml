@@ -201,6 +201,8 @@ jobs:
         run: moon run :test
       - name: 'moon run :vlt-format-check (needs the compiler the gates just built)'
         run: moon run :vlt-format-check
+      - name: 'docs/canonical/check.sh (the reference corpus is a fixed point; its variants fold back)'
+        run: docs/canonical/check.sh
   # ──────────────────────────────────────────────────────────────────────────
   # treefmt, whose formatters come from nixpkgs rather than cargo
   # ──────────────────────────────────────────────────────────────────────────

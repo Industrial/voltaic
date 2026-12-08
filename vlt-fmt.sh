@@ -62,7 +62,11 @@ cd "$(dirname "$0")"
 # `crates/voltaic-cli/tests/require_signatures/` was excluded until #170 was
 # fixed, because `voltaic fmt` dropped `export` from an unsigned definition and
 # would have turned that positive control into a private method.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|retired|composition|unspellable)\.vlt$'
+# - `docs/canonical/variants.vlt` — the reference corpus rewritten into the
+#   layouts `voltaic fmt` must fold back; `docs/canonical/check.sh` formats a
+#   copy of it and compares the result to `canonical.vlt`, which is in the
+#   corpus above.
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|retired|composition|unspellable)\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

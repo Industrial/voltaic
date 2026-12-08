@@ -1,0 +1,171 @@
+-- ! The canonical layout of every Voltaic construct, one way each.
+-- !
+-- ! `voltaic fmt` leaves this file unchanged, and `variants.vlt` formats to it
+-- ! byte for byte. Industrial/voltaic#21 lists the decisions.
+
+#![allow(dead_code)]
+
+import std::collections::{BTreeMap, HashMap}
+import std::fmt::{Display, Write}
+
+-- Constants and aliases
+type Grid = Vec<Vec<u8>>
+type Depth = f64
+
+const LIMIT : u32 = 10
+const MAX : u32 = 99
+
+-- Data
+data Point {
+  x i32,
+  y i32,
+}
+  deriving (Debug, Clone, PartialEq)
+
+data Marker = Marker
+
+newtype Meters = Meters f64
+
+data Celsius f64
+
+data Event
+  = Click
+  | Close
+  | Key {
+    code u32,
+    shift bool,
+  }
+  deriving (Debug)
+
+union Bits {
+  whole u32,
+  half [u16; 2],
+}
+
+-- Signatures and one-expression bodies
+add : u32 -> u32 -> u32
+add a b = a + b
+
+twice : (u32 -> u32) -> u32 -> u32
+twice f x = f $ f x
+
+describe : Show a => a -> String
+describe x = x.show ()
+
+-- Guard rows align their equals signs
+sign : i32 -> i32
+sign n
+  | n > 0 = 1
+  | n < 0 = -1
+  | _     = 0
+
+-- A multi-statement body stays indented
+area : &Point -> i32
+area p =
+  w = p.x * 2
+  h = p.y * 2
+  w * h
+
+-- Ladders as values
+clamp : i32 -> i32
+clamp n =
+  capped =
+    | n > 100 = 100
+    | _ = n
+  capped
+
+-- Pattern rows
+label : Event -> &'static str
+label e =
+  | e is Click = "click"
+  | e is Key { code = 13, .. } = "enter"
+  | _ = "other"
+
+-- Record patterns, one field per line
+corner : &Point -> i32
+corner p =
+  | p is Point { x = 0, y, .. } = *y
+  | _ = 0
+
+-- Class and instance, with receiver patterns
+class Shape
+  const SIDES : u32
+  perimeter : &self -> f64
+  describe : &self -> &'static str
+  describe self = "a shape"
+
+class Container
+  type Item
+  type Pair<T>
+  first : &self -> Self::Item
+
+data Square {
+  side f64,
+}
+
+const SIDES Square : u32 = 4
+perimeter (self Square) = self.side * 4.0
+
+type Item Square = f64
+type Pair<T> Square = (T, T)
+first (self Square) = self.side
+
+-- Application, `$` for the final compound argument
+shout : String -> String
+shout s = format! \-> "#{s}!"
+
+nested : Vec<u32> -> usize
+nested xs = std::cmp::max 1 $ xs.len ()
+
+-- Receiver first, and pipelines
+total : Vec<u32> -> u32
+total xs = xs.iter ()
+  |> .sum
+
+pipeline : Vec<u32> -> Vec<u32>
+pipeline xs = xs
+  |> .iter
+  |> .map (\x -> x * 2)
+  |> .collect
+
+-- Comprehensions and ranges
+evens : Vec<u32> -> Vec<u32>
+evens xs = [x * 2 | x in xs, x > 1]
+
+spread : usize -> Vec<usize>
+spread n = [i | i in 0..n]
+
+inclusive : usize -> Vec<usize>
+inclusive n = [i | i in 0..=n]
+
+-- Records
+origin : Point
+origin = Point {
+  x = 0,
+  y = 0,
+}
+
+moved : Point -> Point
+moved p = p {
+  x = 1,
+}
+
+-- Else tails, trailing comments and where
+parse : &str -> u32
+parse s =
+  Ok n = s.parse () else return 0
+  n
+
+lookup : HashMap<String, u32> -> u32
+lookup m =
+  first = m.get "a"    -- the first key
+  second = m.get "bb"  -- the second key
+  third = 3            -- a constant
+  total + third
+  where
+    total = 1 + 2
+
+main : ()
+main =
+  println! \-> "#{(add 1 2)}"
+  ()
