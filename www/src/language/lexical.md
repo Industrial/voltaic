@@ -28,7 +28,9 @@ about six, so the budget was spent deliberately.
 ## Operators are declared, not discovered
 
 The operator table is closed, and a longest-match rule orders it so that `>>>`
-is tried before `>>` before `>`. That ordering is load-bearing and is asserted
+is tried before `>>` before `>`. The function-composition operators `>>>` and
+`<<<` are **removed** (each is `VLT0118`); the lexer still produces `>>>`, to
+close three nested generics as in `Vec<Vec<Vec<i32>>>`. That ordering is load-bearing and is asserted
 by a test inside the lexer rather than by the grammar, because the grammar's
 flat alternation would accept `>>` followed by `>` without complaint.
 

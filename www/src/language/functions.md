@@ -29,14 +29,15 @@ a type. Each unsigned definition has to reach a *written* type somewhere. Above,
 anywhere is `VLT0128`, *"cannot infer a signature"* — not a gap, because rustc
 needs an annotation to break the same cycle.
 
-An **inherent `instance` member** may omit its signature too, receiver mode
-included: `current self = self.value` emits `fn current(&self) -> u32`, and
-`bump self = self.value += 1` emits `fn bump(&mut self)`. A member of a *class*
-instance instead takes its signature from the class declaration — but only
-when **the `instance` sits in the same file as its `class`**, because the parser
-learns the member's shape there and each file gets a fresh parser. In another
-file the member is inferred from its body alone, which fails with `VLT0128` or
-disagrees with the class where the body does not settle the type.
+A **method** is a receiver pattern, with no `instance` header: `current (self
+Counter) = self.value` is an inherent method, and `Counter::start n = …` is an
+associated function with no receiver. The receiver's mode may be left to
+inference, which writes `fn current(&self) -> u32`. A member of a *class* takes
+its signature from the class declaration; the equation is attached to the class
+by its name and receiver type, and the header that used to say so is gone
+(`VLT0118`; `voltaic migrate --headers` removes it). Where the class is in
+another file, the parser reads it through the class's sidecar. A member whose
+body does not settle its type is `VLT0128`.
 
 ## Multi-clause definitions
 
@@ -67,7 +68,8 @@ collide.
 ```
 
 `x.f y` is `f(x, y)` — **the receiver first** — so a chain reads left to right
-and needs none of `|>`, `>>>`, `<<<` or `$`. Three forms, and position decides
+and needs none of `|>` or `$`. (`>>>` and `<<<`, function composition, are removed
+and are `VLT0118`; write a lambda.) Three forms, and position decides
 which: `recv.name` with nothing after it is a **field read**; `recv.name args`
 is a method call; `recv.name ()` is a method call taking **no** arguments, the
 parentheses being the whole difference from the field read, since `h.items.len`

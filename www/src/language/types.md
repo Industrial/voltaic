@@ -65,20 +65,19 @@ lowercase atoms are ordinary verbatim Rust types. That is what makes the `N` in
 {{#include ../../../examples/class.vlt}}
 ```
 
-`class` is `trait` and `instance` is `impl`. The one rule that is not Rust's:
-**keep an `instance` in the same file as its `class`.** The parser records a
-class's member signatures when it parses the declaration and reads them back
-when it parses an instance member, and each file gets a fresh parser. An
-instance elsewhere still parses, but its unsigned members are inferred from
-their bodies without the class: one whose body does not settle its type is
-`VLT0128`, *"cannot infer a signature"*, and one inferred differently from the
-class (`&str` for a `&'static str`) is rustc's signature mismatch. Writing the
-member's signature out works in either file.
+`class` is `trait`. A Voltaic class has **no `instance` header**: each member is
+an equation whose **receiver pattern** names the type, `area (self Square) = …`,
+and a member with no receiver is written the way it is called,
+`Counter::start n = …`. The same notation serves an inherent block, with an
+associated constant or type owned by its type: `const SIDES Square : u32 = 4`,
+`type Item Square = f64`. The old `instance C T` header for a Voltaic class or an
+inherent block is `VLT0118`, and `voltaic migrate --headers` removes it.
 
-It is a constraint rather than a defect: the parser needs a member's *shape*,
-not its types. An **inherent** `instance` has no class to read, so its members
-infer instead and may omit their signatures entirely — see
-[Functions](functions.md).
+The header stays where nothing else can say what it says: a trait named by path
+such as `std::fmt::Display`, a `* -> *` class such as `Monad`, a class with more
+than one parameter, `unsafe instance`, and a constrained or attributed block. A
+member whose body does not settle its type is `VLT0128`, *"cannot infer a
+signature"*; see [Functions](functions.md).
 
 ## Specialised classes
 

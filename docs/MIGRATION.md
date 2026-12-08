@@ -1,11 +1,19 @@
 # Migrating from Voltaic 1 to Voltaic 2
 
-The language is still Voltaic. What changed is its generation, and the change is large:
-new file extensions, 74 keywords down to 11, no signature lines, no `&`, no `?`, no
-imports.
+The language is still Voltaic. What changed is its generation: new file extensions, 41
+keywords (the nine control keywords `otherwise`, `until`, `when`, `guard`, `while`, `if`,
+`case`, `of` and `for` are deleted), signature lines optional, receiver patterns in place
+of the `instance` header, and `>>>`/`<<<` deleted.
+
+**Voltaic 2.0.0 is the first half of the surface contraction.** What it ships is stated
+in §3. The rest (`|>` deleted, no `pub`, `else`/`.must`/`~` replacing `try`/`catch`/`?`/
+`??`/`<-`, inferred borrows, or-patterns, `as` casts and `ref`, and the cut to 11
+keywords) is **Voltaic 3** (Industrial/voltaic#289), and is collected in §3.11. Code
+written for 2.0.0 keeps compiling in the meantime, because none of those constructs is
+deleted yet.
 
 **Most of it is mechanical.** `voltaic migrate` does the mechanical part, refuses what
-it cannot do, and proves its own work by generating byte-identical Rust. Four
+it cannot do, and proves its own work by generating byte-identical Rust. Some
 constructs have no mechanical answer and §6 is the whole list.
 
 - Normative: `docs/86 - Voltaic 2.md` (the language), `docs/87 - Voltaic 2 Surface
@@ -20,7 +28,14 @@ constructs have no mechanical answer and §6 is the whole list.
 ```bash
 voltaic migrate src/            # classify and rewrite
 voltaic migrate --dry-run src/  # classify only, write nothing
+voltaic migrate --simplify src/ # pass 2: delete the signature lines inference reproduces (§1.1)
+voltaic migrate --headers src/  # remove the `instance` header (§1.2)
+voltaic migrate --review r.md src/  # write a checklist of what a person still reads
 ```
+
+The respell transforms run in the default pass: `otherwise`, `guard`, `until`, `while`,
+`if`, `case`/`of` and `for` each become the spelling 2.0.0 reads, listed under
+"What ships today" below. Each deleted spelling is `VLT0118`, naming its replacement.
 
 Every file is classified, and the class determines what happens:
 
@@ -35,7 +50,7 @@ that was skipped, which is why the tool refuses rather than guesses.
 
 **What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
 command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
-built. The rewrites it carries are the `|>` collapse (§3.5) and the six wave-2
+built. The rewrites it carries are the `|>` collapse (§3.11; `|>` itself is still accepted) and the six wave-2
 deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, a
 statement `if c` / `else if d` / `else` to the rows `| c =` / `| d =` / `| _ =`, a value
 `x = if c` to `x =` over the same rows two columns further in (a trailing comment moves
@@ -47,8 +62,8 @@ canonical form `voltaic fmt` prints. Two adjacent `else`-less `if`s need a blank
 between their ladders, and that line reaches the generated Rust, so such a file is
 refused: add the blank line, review, and migrate the rest. The same holds for a
 statement `case` beside another ladder. An `if` inside an argument, an `if` whose
-condition spans lines and a one-arm `case` are `manual` (§6.5, §6.6). The other rows of §3
-gain their transform as plan 99 deletes each construct, and until then a file the
+condition spans lines and a one-arm `case` are `manual` (§6.5, §6.6). The constructs of §3.11
+gain their transform in Voltaic 3 (#289), when each is deleted. Until then a file the
 compiler can no longer read is refused with the parser's diagnostic. A file holding a
 deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or
 `.vrs`), because no current compiler reads it; without one it is refused. `--simplify` is pass 2
@@ -146,148 +161,110 @@ Two renames reach your output rather than your source:
 
 ## 3. The construct table
 
-Everything that changed, with what it becomes. The **Class** column is the migrator's.
+What 2.0.0 does with each Voltaic 1 construct. The **Class** column is the migrator's.
+Anything 2.0.0 does **not** change is marked *unchanged*, and the constructs that wait
+for Voltaic 3 are in §3.11, not here.
 
 ### 3.1 Definitions
 
-| Voltaic 1 | Voltaic 2 | Class |
+| Voltaic 1 | Voltaic 2.0.0 | Class |
 |---|---|---|
-| `f : T -> U` on its own line | **deleted** — inferred. `voltaic sig` prints it; the LSP shows it inline | auto |
+| `f : T -> U` on its own line | **optional** — inferred when inference reaches a written type; `VLT0128` when it reaches none. `voltaic sig` prints it; `--simplify` deletes the lines inference reproduces | auto |
 | `f x = …` | unchanged | — |
 | multiple equations | unchanged | — |
 | `\| guard = …` | unchanged | — |
-| `otherwise` | `_` | auto |
+| `otherwise` | `_` (`VLT0118`) | auto |
 | `where` group | unchanged | — |
-| `name = expr` as a local | unchanged | — |
-| `mut name = expr` | unchanged | — |
+| `name = expr`, `mut name = expr` | unchanged | — |
 
-### 3.2 Control flow — eleven keywords become the ladder
+### 3.2 Control flow — nine keywords deleted
 
-| Voltaic 1 | Voltaic 2 | Class |
+| Voltaic 1 | Voltaic 2.0.0 | Class |
 |---|---|---|
-| `if` / `else` / `else if` | a guard ladder | auto |
-| `case x of` | pattern rows, or an inline ladder | auto |
-| `cond`, `switch`, `switched`, `when`, `iff`, `unless`, `then`, `guard` | the ladder | auto |
-| `for x in xs` | a comprehension or `xs.each` | auto |
-| `for p in e` | `mut it = e.into_iter ()` and `loop` with `Some p = it.next () else break` | auto |
-| `while c`, `until c` | `loop` with `break`, or an iterator method | auto |
-| `loop`, `break`, `continue` | `loop`, `break` kept; `continue` deleted — restructure the guard | review |
+| `if` / `else` / `else if` (statement) | ladder rows `\| c =` / `\| d =` / `\| _ =` | auto |
+| `x = if c …` | `x =` over the same rows, two columns further in | auto |
+| `if` inside an argument, or over a multi-line condition | bind the ladder first. §6.5 | **manual** |
+| `case x of` | pattern rows `\| x is P =`; two or more rows on one scrutinee fold into a `match`, which rustc checks for exhaustiveness | auto |
+| `case` with one arm | a binding, `(P) = e`. §6.6 | **manual** |
+| `guard e is p else r` | the binding's `else` tail, `p = e else r` | auto |
+| `when`, `until c` | a row `\| !!(c) =` and `break` in a `loop` | auto |
+| `while c` | `loop` whose first statement is the row `\| !(c) =` and `break`; `while e is p` is `loop` then `p = e else break` | auto |
+| `for p in e` | the cursor loop: `mut it = (e).into_iter ()`, then `loop` with `Some p = it.next () else break` (the emitter folds it back into Rust's `for`) | auto |
+| `cond`, `switch`, `iff`, `unless`, `then` | the ladder | auto |
+| `loop`, `break`, `continue` | unchanged | — |
 
-### 3.3 Effects — nine constructs become one row
+Each deleted spelling is `VLT0118`, and its message names the replacement. `in` is
+contextual now: it is a keyword only as the generator word of a comprehension.
 
-| Voltaic 1 | Voltaic 2 | Class |
+### 3.3 Effects — *unchanged* in 2.0.0
+
+`Result<T, E>`, `Option<T>`, `x?`, `try`, `catch`, `??`, `do .and_then` with `<-`,
+`async` and `.await`, and `.unwrap` all keep their Voltaic 1 spelling and meaning. The
+one change here is `errors E`, which is now `data E` with a display string per variant:
+
+| Voltaic 1 | Voltaic 2.0.0 | Class |
 |---|---|---|
-| `Result<T, E>` in a signature | `! fail E` in the row, usually inferred | auto |
-| `Option<T>` in a signature | `?T` | auto |
-| `x?` | **deleted** — propagation is implicit | auto |
-| `try` block | **deleted** — the row propagates | auto |
-| `e catch v` | `e else v` | auto |
-| `e catch (\err -> …)` | `e else err -> …` | auto |
-| `a ?? b` | `a else b` | auto |
-| `async` block modifier | **deleted** — the `async` effect is inferred | auto |
-| `.await` | **deleted** — the call is the await | auto |
-| `.map_err (\e -> …)` for conversion | **deleted** — `From` applies on row join | auto |
-| `errors E` with a `from … as …` row | `data E` with display strings; the `from` row is deleted | auto |
-| `do .and_then` over `Option`/`Result`/iterators | **deleted** — the row does it | review |
-| `do .and_then` over **your own type** | **no mechanical answer.** §6.1 | **manual** |
-| `u?.a?.b` → `try` + `&` + `.as_ref` + `?` | `u.a.b` | auto |
-| nested `Option<Option<T>>` | **flattens.** §6.2 | **manual** |
-| `.unwrap` with `#[voltaic::allow(unwrap)]` | `.must` with `#[voltaic::allow(must)]` | auto |
+| `errors E` | `data E` with a display string per variant | auto |
+| `errors` positional `#{0}` | named payloads: `Missing (key String)` with `"{key}"` | auto |
 
-The third-from-last row is the generation's single biggest saving. Voltaic 1:
+The `else`/`.must`/`~` replacements, and the deletion of `try`/`catch`/`?`/`??`/`<-`,
+are Voltaic 3 (§3.11).
 
-```
-first_name : &Option<User> -> Option<&String>
-first_name u = try
-  profile = &(.as_ref u)? .profile
-  Some (&(.as_ref profile)? .name)
-```
+### 3.4 Ownership — *unchanged* in 2.0.0
 
-Voltaic 2:
-
-```
-first_name u = u.profile.name
-```
-
-### 3.4 Ownership — four token classes deleted
-
-| Voltaic 1 | Voltaic 2 | Class |
-|---|---|---|
-| `&self`, `&mut self`, `self` in a signature | **deleted** — inferred | auto |
-| `&T`, `&mut T` | **deleted** — inferred | auto |
-| `'a` and every other lifetime | **deleted** — elided, or emitted as `'__vlt_a` | auto |
-| `.clone()` | `x@clone`, and only where you meant it | review |
-| `.as_ref`, `.to_owned`, `.borrow` | **deleted** where they were there to satisfy a borrow | auto |
-| `Box::new`, `Rc::new` | kept — they are `std` constructors, not modes | — |
-
-If no mode assignment works, you get `VLT0601` naming the conflicting uses. **Voltaic
-never inserts a clone for you.**
+A receiver's mode may be left to inference (`self` in a receiver pattern), but `&T`,
+`&mut T`, lifetimes and `.clone()` are written exactly as before. Inferred
+non-receiver borrows are Voltaic 3 (§3.11).
 
 ### 3.5 Application order — the one that changes how code reads
 
-| Voltaic 1 | Voltaic 2 | Class |
+| Voltaic 1 | Voltaic 2.0.0 | Class |
 |---|---|---|
 | `f x` | unchanged | — |
-| `.trim raw` (receiver last) | `raw.trim` | auto |
-| `.insert k v m` | `m.insert k v` | auto |
-| `raw \|> .trim \|> .len` | `raw.trim.len`, or a `.` chain across lines | auto |
-| `f >>> g` | a lambda: `\x -> g (f x)`. §6.4 | **manual** |
-| `g <<< f` | the same lambda. §6.4 | **manual** |
-| `.ok $ read path` | `read(path).ok` | auto |
+| `.trim raw` (receiver last) | still accepted in head position; `raw.trim` is the canonical form | auto |
+| `.insert k v m` | still accepted; `m.insert k v` | auto |
+| `raw \|> .trim \|> .len` | **unchanged** — `\|>` is still there. `raw.trim.len` works too. Deleted in Voltaic 3 (§3.11) | — |
+| `f >>> g` | **deleted.** A lambda: `\x -> g (f x)`. §6.4 | **manual** |
+| `g <<< f` | **deleted.** The same lambda. §6.4 | **manual** |
+| `.ok $ read path` | unchanged | — |
 | `.insert k _ m` (a hole) | `m.insert k _` — **the hole's position moves** | review |
-| `(.name)` as a field selector | `(.name)` — unchanged, and the Voltaic 1 selector-vs-method trap is gone | auto |
-| `(> 0)` lowering to `x.gt(&0)` | `(> 0)` — the solver picks the form | review |
+| `(.name)` as a field selector | `(.name)` — unchanged | — |
 
 The hole row is `review` because the hole marks a *position*, and reversing the
 receiver order moves it. The migrator gets it right; you want to look.
 
 ### 3.6 Declarations
 
-| Voltaic 1 | Voltaic 2 | Class |
+| Voltaic 1 | Voltaic 2.0.0 | Class |
 |---|---|---|
 | `data P { x : f64 }` | `data P { x f64 }` — juxtaposition, no `:` | auto |
-| `newtype Tag = Tag String` | `data Tag String` | auto |
-| `deriving (Debug, Clone, Copy)` | **deleted** — computed from the fields | auto |
+| `deriving (Debug, Clone, Copy)` | computed from the fields; an explicit list is still accepted | — |
 | a type that must **not** be `Copy` | `data !Copy P { … }` | review |
 | `deriving (serde::Serialize)` | `#[derive(serde::Serialize)]` — a dependency's derive stays an attribute | auto |
-| `errors E` | `data E` with a display string per variant | auto |
-| `errors` positional `#{0}` | named payloads: `Missing (key String)` with `"{key}"` | auto |
+| `deriving template` | **deleted.** §3.7, §6.3 | see §3.7 |
+| `P : T ->` arm ascription | **deleted** (`VLT0118`) | auto |
 
 ### 3.7 Classes
 
-| Voltaic 1 | Voltaic 2 | Class |
+| Voltaic 1 | Voltaic 2.0.0 | Class |
 |---|---|---|
-| `class C` with signatures | unchanged — the one place a signature is still written | — |
-| `instance C T` header | **deleted** | auto |
-| a member signature restated inside an instance | **deleted** | auto |
-| `instance T` (inherent) | an equation with a receiver pattern: `area (s T) = …` | auto |
-| `class Debug => C` | a constraint list on the class | auto |
-| an instance in a different file from its class | **now legal.** Voltaic 1 failed with `RDX0101` on every name in the line | auto |
+| `class C` with signatures | unchanged | — |
+| `instance C T` header, for a class declared in Voltaic | **deleted** (`VLT0118`) — each member is an equation with a receiver pattern, `area (self Square) = …` | auto (`--headers`) |
+| `instance T` (inherent) | the same receiver equations; a member with no receiver is `Square::unit = …`; `const X Square : t = v`; `type I Square = t` | auto (`--headers`) |
+| a member signature restated inside an instance | kept as the equation's signature line | — |
+| `instance Display T`, `* -> *`, multi-parameter, `unsafe`, constrained or attributed blocks | the header **stays** | — |
+| an instance in a different file from its class | legal where the class publishes its `.vlt.sig` sidecar; the old `RDX0101` trap is gone | auto |
 | `deriving template` whose body is the same for every type | a class-constraint receiver, `describe (s impl Display) = …`, when one blanket impl serves every type | review |
 | `deriving template` forwarding to a field (`Field0`, `Fields`, `FieldNames`) | **no mechanical answer.** §6.3 | **manual** |
 
-### 3.8 Modules
+### 3.8 Modules — *unchanged* in 2.0.0
 
-| Voltaic 1 | Voltaic 2 | Class |
-|---|---|---|
-| `import std::iter::once` | **deleted** — names resolve against your dependencies | auto |
-| `use`, `mod`, `module`, `island` | **deleted** | auto |
-| `export` | `pub` | auto |
-| `export(crate)` | nothing — a definition is visible in its file and its directory's descendants | auto |
-| `pub(super)`, `pub(in path)` | the module tree, or a `rust` block | review |
+`import`, `use`, `mod`, `export` and `export(crate)` are as in Voltaic 1. No `pub`,
+and no import deletion, until Voltaic 3 (§3.11).
 
-On an ambiguous name you get `VLT0501`, naming every candidate and the dependency each
-came from. Resolve it by writing the path in full.
+### 3.9 Strings, macros, tests — *unchanged* in 2.0.0
 
-### 3.9 Strings, macros, tests
-
-| Voltaic 1 | Voltaic 2 | Class |
-|---|---|---|
-| `println! \-> "#{name}"` | `say "{name}"` | auto |
-| `"#{x}"` | `"{x}"` | auto |
-| `\->` nullary lambda | **deleted** — `say` is a function, and macros take expressions | auto |
-| `assert! \-> cond` | `assert! cond` | auto |
-| `test "name"` block | unchanged, and the tail expression is now the assertion | auto |
+`println! \-> "#{name}"`, `"#{x}"`, `\->` and `assert! \-> cond` are as in Voltaic 1.
 
 ### 3.10 Kept exactly
 
@@ -295,18 +272,38 @@ Sections `(+ 1)`. Holes `_`. Pattern synonyms. `over` and `:=`. `infixl 6 <+> = 
 Attributes. `rust` blocks. Comments as trivia, preserved into the output. The off-side
 rule. Comprehensions, with `in` as the generator word.
 
+### 3.11 Coming in Voltaic 3 (#289)
+
+None of this is in 2.0.0. It is listed so the 2.0.0 tables above are not read as
+promising it; the plan is `docs/97 - 99 - The Surface Contraction.md`, and each wave
+ships its own `voltaic migrate` transform.
+
+| Wave | What Voltaic 3 does | Today (2.0.0) |
+|---|---|---|
+| 3 | delete `\|>`; multi-line `.` chains | `\|>` works |
+| 6 | no `pub` (`export` becomes the only marker); `VLT0501` on an ambiguous name; manifests; imports resolved against dependencies, so `import std::iter::once` is deleted | `import`, `export` as in Voltaic 1 |
+| 7 | `else` as an infix (`e else v`, `e else err -> …`), `.must` and `~` wired to `voltaic_lattice::{Discharge, Lowering}`; `try`, `catch`, `?`, `??` and `<-` deleted; the `07xx` codes; `x?` propagation implicit | all of them still written; `.unwrap` with `#[voltaic::allow(unwrap)]` |
+| 8 | inferred non-receiver borrows (non-`Copy`) with a call-site `&`; `.as_ref`, `.to_owned`, `.borrow` and `'a` deleted where inferred; `&self` deleted from `cursor.vlt` | `&T`, `&mut T` and lifetimes written |
+| 9 | or-patterns, `as` casts, `ref` / `ref mut` patterns | declined; written as a ladder, `: T` ascription and a binding |
+| 4 | the cut to 11 construct-spelling keywords, with an eleven-keyword assertion | 41 keywords |
+
+Two further Voltaic 2 ideas ride on these waves: the nested-optional flattening of §6.2
+(`~` recovers the shape) and the `with M` replacement for `do` over a user type (§6.1).
+
 ---
 
 ## 4. What you gain
 
-Three things Voltaic 1 could not express, and one Rust cannot:
+What 2.0.0 gives you that Voltaic 1 could not express, and one thing Rust cannot:
 
 | | |
 |---|---|
-| **or-patterns** | `is_space ' ' \| '\t' \| '\n' = true`. Voltaic 1 graded this `UNREACHABLE`: `\|` was the guard token in the same position |
-| **`as` casts** | `x : u8` — the solver knows whether it is a coercion or a cast |
-| **`ref` / `ref mut` patterns** | a pattern binding's mode is inferred like any other |
+| **pattern rows folded into `match`** | `case` is gone, and two rows on one scrutinee are checked for exhaustiveness by rustc (§3.2) |
+| **receiver patterns** | `area (self Square) = …` attaches a method to a class or a type with no `instance` header, and a class's equations may sit in another file (§3.7) |
 | **refinements** | `head (xs [a] where xs.len > 0) = xs.0` — checked at compile time, erased at runtime, and `head []` does not compile. Rust cannot say this |
+
+Or-patterns (`is_space ' ' \| '\t' \| '\n' = true`), `as` casts and `ref` / `ref mut`
+patterns are **Voltaic 3** (§3.11); 2.0.0 still declines them.
 
 And one tool with no Rust equivalent: `voltaic check --semver` diffs your crate's
 inferred API against a previous version's and tells you what narrowed. A written
@@ -325,12 +322,12 @@ voltaic sig --why peek               # why `shared` and not `unique`
 ```
 
 - **`<file>.vlt.sig`** is generated by `voltaic fmt`, committed, and diffed in review.
-  A change to a `pub` definition's inferred type is a one-line diff in your pull
+  A change to an `export`ed definition's inferred type is a one-line diff in your pull
   request. It is also what downstream crates compile against — there is no cross-crate
   inference.
 - **The LSP** shows every inferred judgement as an inlay hint, `--why` on hover, and a
   code action that writes an inferred signature into the source as an ascription.
-- **`voltaic check --require-signatures`** demands a written ascription on every `pub`
+- **`voltaic check --require-signatures`** demands a written ascription on every `export`ed
   definition, checked against inference. Off by default. Voltaic's own crates turn it
   on, and that is the recommendation for a published library: infer internally, state
   your API.
@@ -339,11 +336,16 @@ voltaic sig --why peek               # why `shared` and not `unique`
 
 ## 6. The constructs with no mechanical answer
 
-These are the `manual` class. The first three are losses recorded in the specification
-rather than discovered by the tool; composition (§6.4) and the one-arm `case` (§6.6) were
+These are the `manual` class. §6.1 and §6.2 are **Coming in Voltaic 3 (#289)**:
+they describe the effect-row surface (§3.11, wave 7), which 2.0.0 does not have, so in
+2.0.0 `do` and nested optionals are unchanged and the migrator refuses nothing for them.
+§6.3 is a loss recorded in the specification rather than discovered by the tool; composition (§6.4) and the one-arm `case` (§6.6) were
 found by the gate, and §6.5's two `if` shapes have no ladder spelling where they stand.
 
-### 6.1 `do` over your own type
+### 6.1 `do` over your own type — Coming in Voltaic 3 (#289)
+
+*Not in 2.0.0: `do .and_then` over a user type still works. The rest of this section
+describes the wave 7 surface.*
 
 Voltaic 1's `do .and_then` works over **any** type with an `and_then`-shaped method.
 Voltaic 2's effect row has a closed alphabet — `fail`, `none`, `async`, `io`, `mut`,
@@ -366,7 +368,10 @@ the specification says so: doc 86 §5.6 records it as a debt rather than a decis
 doc 93 §6 names the venue — a `with M` block modifier that names the type rather than
 the method.
 
-### 6.2 Nested optionals
+### 6.2 Nested optionals — Coming in Voltaic 3 (#289)
+
+*Not in 2.0.0: `Option<Option<T>>` is not flattened and `~` is not wired. The rest of
+this section describes the wave 7 surface.*
 
 Voltaic 1 deliberately does not flatten `Option<Option<T>>`. An effect cannot nest, so
 Voltaic 2 does flatten, and `~` recovers the shape:
