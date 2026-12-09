@@ -4,7 +4,7 @@ import voltaic_diag::Diagnostic
 
 import crate::check::diagnose
 
-export transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
+pub transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =
   mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
   analysis = crate::annotate::analyse_at (&mut program) path
@@ -22,12 +22,12 @@ transpile path text =
   drop scope
   Ok emitted.0
 
-export data Side
+pub data Side
   = Original
   | Migrated
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data Gate
+pub data Gate
   = Identical
   | Differs {
     line usize,
@@ -40,10 +40,10 @@ export data Gate
   }
   deriving (Debug, Clone)
 
-export gate : &Path -> &str -> &str -> Gate
+pub gate : &Path -> &str -> &str -> Gate
 gate path original migrated = gate_with true path original migrated
 
-export gate_with : bool -> &Path -> &str -> &str -> Gate
+pub gate_with : bool -> &Path -> &str -> &str -> Gate
 gate_with strict path original migrated =
   | transpile path original is Err problems =
     Gate::Unreadable {
@@ -59,10 +59,10 @@ gate_with strict path original migrated =
     | transpile path migrated is Ok after =
       compare_with strict (&before) (&after)
 
-export gate_recorded : &Path -> &str -> &str -> Gate
+pub gate_recorded : &Path -> &str -> &str -> Gate
 gate_recorded path recorded migrated = gate_recorded_with true path recorded migrated
 
-export gate_recorded_with : bool -> &Path -> &str -> &str -> Gate
+pub gate_recorded_with : bool -> &Path -> &str -> &str -> Gate
 gate_recorded_with strict path recorded migrated =
   | transpile path migrated is Err problems =
     Gate::Unreadable {
@@ -72,14 +72,14 @@ gate_recorded_with strict path recorded migrated =
   | transpile path migrated is Ok after =
     compare_with strict recorded (&after)
 
-export compare_with : bool -> &str -> &str -> Gate
+pub compare_with : bool -> &str -> &str -> Gate
 compare_with strict before after =
   | !strict && normalised before == normalised after =
     Gate::Identical
   | _ =
     compare before after
 
-export normalised : &str -> String
+pub normalised : &str -> String
 normalised text =
   mut uses : Vec<String> = Vec::new ()
   mut rest : Vec<char> = Vec::new ()
@@ -158,7 +158,7 @@ split_top text =
     parts.push current
   parts
 
-export compare : &str -> &str -> Gate
+pub compare : &str -> &str -> Gate
 compare before after =
   | first_difference before after is Some found =
     Gate::Differs {
@@ -169,7 +169,7 @@ compare before after =
   | first_difference before after is None =
     Gate::Identical
 
-export first_difference : &str -> &str -> Option<(usize, String, String)>
+pub first_difference : &str -> &str -> Option<(usize, String, String)>
 first_difference before after =
   mine : Vec<&str> = before.lines ().collect ()
   theirs : Vec<&str> = after.lines ().collect ()
@@ -184,21 +184,21 @@ first_difference before after =
     i += 1
   None
 
-export passed : &self -> bool
+pub passed : &self -> bool
 passed (self Gate) =
   | self is Gate::Identical =
     true
   | _ =
     false
 
-export original_unreadable : &self -> bool
+pub original_unreadable : &self -> bool
 original_unreadable (self Gate) =
   | self is Gate::Unreadable { side, .. } =
     *side == Side::Original
   | _ =
     false
 
-export explain : &self -> String
+pub explain : &self -> String
 explain (self Gate) =
   | self is Gate::Identical =
     "the generated Rust is byte-identical".to_string ()
@@ -212,7 +212,7 @@ explain (self Gate) =
         "the migrated source"
     format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
 
-export apply : &Path -> &str -> Result<Gate, String>
+pub apply : &Path -> &str -> Result<Gate, String>
 apply path migrated =
   shown = path.display ().to_string ()
   original = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?

@@ -5,14 +5,14 @@ import voltaic_lattice::Mode
 
 import crate::visit::Pass
 
-export data Counts {
+pub data Counts {
   names Vec<String>,
   arities Vec<usize>,
   found RefCell<Vec<(usize, usize)>>,
 }
   deriving (Debug, PartialEq, Eq)
 
-export data Sites {
+pub data Sites {
   rows Vec<(String, Vec<bool>)>,
   held RefCell<Vec<String>>,
 }
@@ -28,7 +28,7 @@ candidates program =
       found.push (f.name.text.clone (), f.sig.params.len (), f.span)
   found
 
-export(crate) eligible : &mut Program -> Vec<Span>
+pub(crate) eligible : &mut Program -> Vec<Span>
 eligible program =
   named = candidates program
   zeros : Vec<(usize, usize)> = (named.iter ().map (\_ -> (0, 0))).collect ()
@@ -47,7 +47,7 @@ eligible program =
       spans.push pair.0.2
   spans
 
-export(crate) tally_site : &mut Expr -> &Counts -> ()
+pub(crate) tally_site : &mut Expr -> &Counts -> ()
 tally_site e counts =
   tally_mention e counts
   tally_call e counts
@@ -65,7 +65,7 @@ tally_call e counts =
     counts.found.borrow_mut ()[at].1 += 1
   ()
 
-export(crate) owned_types : &Program -> Vec<String>
+pub(crate) owned_types : &Program -> Vec<String>
 owned_types program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -75,7 +75,7 @@ owned_types program =
       found.push (d.name.text.clone ())
   found
 
-export(crate) borrowable : &str -> &[String] -> bool
+pub(crate) borrowable : &str -> &[String] -> bool
 borrowable text owned =
   shown = text.trim ()
   | shown.contains '&' || shown.contains '(' || shown.contains "->" || shown.contains "impl" || shown.contains "dyn" || shown.contains '\'' =
@@ -83,7 +83,7 @@ borrowable text owned =
   head = (shown.split '<').next ().unwrap_or ""
   head == "String" || head == "Vec" || head == "HashMap" || head == "HashSet" || head == "BTreeMap" || head == "BTreeSet" || head == "VecDeque" || head == "PathBuf" || owned.iter ().any (\n -> n == head)
 
-export(crate) mode_of : &[(String, Mode)] -> &str -> Mode
+pub(crate) mode_of : &[(String, Mode)] -> &str -> Mode
 mode_of modes binder =
   mut it = modes.iter ()
   loop
@@ -92,7 +92,7 @@ mode_of modes binder =
       return row.1
   Mode::Owned
 
-export(crate) apply : &mut Program -> Vec<(String, Vec<bool>)> -> ()
+pub(crate) apply : &mut Program -> Vec<(String, Vec<bool>)> -> ()
 apply program rows =
   | rows.is_empty () =
     return ()
@@ -130,7 +130,7 @@ is_borrow e =
     return *op == UnaryOp::Ref
   false
 
-export(crate) deref_in : &mut FnDecl -> &[String] -> ()
+pub(crate) deref_in : &mut FnDecl -> &[String] -> ()
 deref_in f names =
   | names.is_empty () =
     return ()
@@ -140,7 +140,7 @@ deref_in f names =
 is_comparison : &BinaryOp -> bool
 is_comparison op = *op == BinaryOp::Eq || *op == BinaryOp::Ne || *op == BinaryOp::Lt || *op == BinaryOp::Gt || *op == BinaryOp::Le || *op == BinaryOp::Ge
 
-export(crate) deref_site : &mut Expr -> &[String] -> ()
+pub(crate) deref_site : &mut Expr -> &[String] -> ()
 deref_site e names =
   | e is Expr::Binary { op, lhs, rhs, .. } && is_comparison op =
     deref_operand (lhs.as_mut ()) names
@@ -161,7 +161,7 @@ deref_operand operand names =
     }
   ()
 
-export(crate) borrow_site : &mut Expr -> &Sites -> ()
+pub(crate) borrow_site : &mut Expr -> &Sites -> ()
 borrow_site e sites =
   | e is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::Ident id && sites.rows.iter ().find (\row -> row.0 == id.text) is Some row && row.1.len () == args.len () =
     mut it = args.iter_mut ().enumerate ()

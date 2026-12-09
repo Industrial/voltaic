@@ -5,7 +5,7 @@ import voltaic_diag::{Lint, Origin, SourceMap, Span}
 
 import crate::expr::{chain, emit_expr, receiver, unparen}
 
-export(crate) double_braces : &str -> String
+pub(crate) double_braces : &str -> String
 double_braces literal = (literal.replace '{' "{{").replace '}' "}}"
 
 test "doubles a brace so it prints as itself"
@@ -21,7 +21,7 @@ test "doubles each brace independently"
 test "handles an empty literal"
   assert_eq! \-> double_braces "" \-> ""
 
-export(crate) format_template : &[StrInterpPart] -> usize -> (String, Vec<String>)
+pub(crate) format_template : &[StrInterpPart] -> usize -> (String, Vec<String>)
 format_template parts indent =
   mut template = String::new ()
   mut args = Vec::new ()
@@ -52,12 +52,12 @@ format_template parts indent =
         args.push emitted
   (template, args)
 
-export(crate) inlinable : &str -> bool
+pub(crate) inlinable : &str -> bool
 inlinable text =
   starts_well = text.chars ().next ().is_some_and (\c -> c.is_alphabetic () || c == '_')
   starts_well && text != "self" && text != "_" && text.chars ().all (\c -> c.is_alphanumeric () || c == '_')
 
-export(crate) holes : &[Expr] -> Vec<usize>
+pub(crate) holes : &[Expr] -> Vec<usize>
 holes args =
   mut found : Vec<usize> = Vec::new ()
   mut it = args.iter ().enumerate ()
@@ -72,7 +72,7 @@ holes args =
       found.push pair.0
   found
 
-export(crate) emit_inline_comment : &mut Sink<'_> -> Option<&Trivia> -> ()
+pub(crate) emit_inline_comment : &mut Sink<'_> -> Option<&Trivia> -> ()
 emit_inline_comment out trivia =
   | trivia is Some t && t.kind == TriviaKind::LineComment =
     | t.text.is_empty () =
@@ -81,7 +81,7 @@ emit_inline_comment out trivia =
       _dropped = write! \-> out \-> " // #{t.text}"
   ()
 
-export(crate) nest : &[(&str, &Expr)] -> &[String] -> &str -> usize -> bool -> (String, Vec<String>)
+pub(crate) nest : &[(&str, &Expr)] -> &[String] -> &str -> usize -> bool -> (String, Vec<String>)
 nest draws guards item base nested =
   head = draws.split_first ().expect "the caller checked that there is at least one generator"
   first = head.0
@@ -118,7 +118,7 @@ nest draws guards item base nested =
   flat = format! \-> ".flat_map(#{arg})"
   (receiver source base, vec! \-> ".into_iter()".to_string () \-> flat)
 
-export(crate) pad : &mut Sink<'_> -> usize -> ()
+pub(crate) pad : &mut Sink<'_> -> usize -> ()
 pad out n =
   mut it = (0..n).into_iter ()
   loop
@@ -126,7 +126,7 @@ pad out n =
     out.push ' '
   ()
 
-export(crate) pad_to : &mut String -> usize -> ()
+pub(crate) pad_to : &mut String -> usize -> ()
 pad_to out n =
   mut it = (0..n).into_iter ()
   loop
@@ -134,7 +134,7 @@ pad_to out n =
     out.push ' '
   ()
 
-export(crate) rust_escapes : &str -> String
+pub(crate) rust_escapes : &str -> String
 rust_escapes raw =
   mut out = String::with_capacity $ raw.len ()
   mut chars = raw.chars ()
@@ -173,7 +173,7 @@ test "leaves text with no escapes alone"
 test "survives a trailing backslash"
   assert_eq! \-> rust_escapes r"a\" \-> r"a\"
 
-export(crate) rust_hatch_text : &str -> usize -> String
+pub(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
   padding = " ".repeat (indent + RUST_INDENT)
   mut out = String::new ()
@@ -189,7 +189,7 @@ rust_hatch_text code indent =
     out.push_str text
   out
 
-export(crate) macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String
+pub(crate) macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String
 macro_verbatim name open body indented at indent =
   close =
     | open is '(' =
@@ -251,13 +251,13 @@ test "a one-line body keeps its bracket and its spacing"
   assert_eq! \-> macro_verbatim "vec" '[' "1, 2" false 0 0 \-> "vec![1, 2]"
   assert_eq! \-> macro_verbatim "m" '(' "a" false 0 0 \-> "m!(a)"
 
-export(crate) const LINE_ORIGIN : char = '\u{E000}'
-export(crate) const LINE_ORIGIN_END : char = '\u{E001}'
+pub(crate) const LINE_ORIGIN : char = '\u{E000}'
+pub(crate) const LINE_ORIGIN_END : char = '\u{E001}'
 
-export(crate) line_origin : usize -> usize -> String
+pub(crate) line_origin : usize -> usize -> String
 line_origin at breaks = format! \-> "#{LINE_ORIGIN}#{at}:#{breaks}#{LINE_ORIGIN_END}"
 
-export(crate) resolve_origin : &str -> &str -> Option<usize>
+pub(crate) resolve_origin : &str -> &str -> Option<usize>
 resolve_origin source marker =
   parts : Vec<&str> = (marker.split ':').collect ()
   first = parts.first ()?
@@ -287,9 +287,9 @@ test "a body line resolves to its first non-space"
   assert_eq! \-> resolve_origin "x { a\n    b\n}" "2:2" \-> Some 12
   assert_eq! \-> resolve_origin "x { a" "2:1" \-> None
 
-export(crate) const RUST_INDENT : usize = 4
+pub(crate) const RUST_INDENT : usize = 4
 
-export(crate) data Sink {
+pub(crate) data Sink {
   out String,
   source &'a str,
   current Option<Span>,
@@ -298,7 +298,7 @@ export(crate) data Sink {
   pinned Option<usize>,
 }
 
-export(crate) Sink::new : &'a str -> Self
+pub(crate) Sink::new : &'a str -> Self
 Sink::new source = Sink {
   out = String::new (),
   source,
@@ -308,7 +308,7 @@ Sink::new source = Sink {
   pinned = None,
 }
 
-export(crate) Sink::nested : &'a str -> Self
+pub(crate) Sink::nested : &'a str -> Self
 Sink::nested source = Sink {
   out = String::new (),
   source,
@@ -318,40 +318,40 @@ Sink::nested source = Sink {
   pinned = None,
 }
 
-export(crate) mark : Span -> &mut self -> ()
+pub(crate) mark : Span -> &mut self -> ()
 mark span (self Sink<'a>) =
   self.current := Some span
   ()
 
-export(crate) unmark : &mut self -> ()
+pub(crate) unmark : &mut self -> ()
 unmark (self Sink<'a>) =
   self.current := None
   ()
 
-export(crate) push : char -> &mut self -> ()
+pub(crate) push : char -> &mut self -> ()
 push ch (self Sink<'a>) =
   self.write_text (&ch.to_string ())
   ()
 
-export(crate) push_str : &str -> &mut self -> ()
+pub(crate) push_str : &str -> &mut self -> ()
 push_str s (self Sink<'a>) =
   self.write_text s
   ()
 
-export(crate) pop : &mut self -> Option<char>
+pub(crate) pop : &mut self -> Option<char>
 pop (self Sink<'a>) =
   ch = self.out.pop ()
   | ch == Some '\n' =
     self.origins.pop ()
   ch
 
-export(crate) ends_with : &str -> &self -> bool
+pub(crate) ends_with : &str -> &self -> bool
 ends_with s (self Sink<'a>) = self.out.ends_with s
 
-export(crate) is_empty : &self -> bool
+pub(crate) is_empty : &self -> bool
 is_empty (self Sink<'a>) = self.out.is_empty ()
 
-export(crate) finish : &str -> mut self -> (String, SourceMap)
+pub(crate) finish : &str -> mut self -> (String, SourceMap)
 finish source_path (self Sink<'a>) =
   | !self.out.is_empty () && !self.out.ends_with '\n' =
     self.close_line ()
@@ -478,7 +478,7 @@ test "pop removes the line it removes"
   assert_eq! \-> finished.0 \-> "one\n"
   assert_eq! \-> finished.1.len () \-> 1
 
-export(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
+pub(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
 emit_trivia out trivia indent =
   mut it = trivia.into_iter ()
   loop
@@ -519,7 +519,7 @@ emit_trivia out trivia indent =
         out.push '\n'
   ()
 
-export(crate) line : &mut Sink<'_> -> usize -> &str -> &str -> ()
+pub(crate) line : &mut Sink<'_> -> usize -> &str -> &str -> ()
 line out indent marker text =
   pad out indent
   | text.is_empty () =

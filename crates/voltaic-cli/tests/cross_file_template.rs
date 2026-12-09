@@ -91,9 +91,9 @@ fn the_sidecar_publishes_the_classes_instances_and_templates_verbatim() {
     String::from_utf8_lossy(&run.stderr)
   );
   for line in [
-    "| export class Monad m",
+    "| pub class Monad m",
     "| #[voltaic::lowering(statement)]\n| instance Monad Option",
-    "| export both : Monad m => m<a> -> m<b> -> m<(a, b)>",
+    "| pub both : Monad m => m<a> -> m<b> -> m<(a, b)>",
   ] {
     assert!(sidecar.contains(line), "{line:?} in:\n{sidecar}");
   }

@@ -17,9 +17,9 @@ static GREETING : &'static str = "hello"
 
 -- The visibility markers are doc 03 §9.6's, unchanged — they go before the
 -- binding's keyword, as they do before every other declaration's.
-export const LIMIT : usize = 8
+pub const LIMIT : usize = 8
 
-export(crate) const SCALE : u32 = 3
+pub(crate) const SCALE : u32 = 3
 
 -- §13.4's "the uppercase-name convention is a lint, not semantics" cannot be
 -- shown here: a lowercase `const` is legal Voltaic and legal Rust, and rustc

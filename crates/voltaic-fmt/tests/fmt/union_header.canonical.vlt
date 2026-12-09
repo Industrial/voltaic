@@ -5,7 +5,7 @@ union Bits {
   bytes [u8; 4],
 }
 
-export union Wide {
+pub union Wide {
   value u64,
   halves [u32; 2],
 }

@@ -164,8 +164,8 @@ fn pasted(source: &str, suggested: &[(usize, String, String)]) -> String {
     let line = &lines[at - 1];
     let indent: String = line.chars().take_while(|c| c.is_whitespace()).collect();
     let name_at = line
-      .find(&format!("export {name} "))
-      .map(|i| i + "export ".len())
+      .find(&format!("pub {name} "))
+      .map(|i| i + "pub ".len())
       .unwrap_or_else(|| panic!("line {at} should define `{name}`: {line:?}"));
     lines[at - 1] = format!(
       "{}{name} : {ty}\n{indent}{}",

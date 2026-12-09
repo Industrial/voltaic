@@ -2,6 +2,6 @@
 -- gap: G8
 -- Variant docs on the error-data shape survive.
 -- | Errors.
-export data ApiError
+pub data ApiError
   -- | Not found.
   = NotFound u64 "no row #{0}"

@@ -4,15 +4,15 @@ import voltaic_lexer::{Keyword, LexError, Token, TokenKind}
 
 import crate::parse
 
-export data ParseError {
-  export code Code,
-  export message String,
-  export span Span,
-  export help Option<String>,
+pub data ParseError {
+  pub code Code,
+  pub message String,
+  pub span Span,
+  pub help Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) ParseError::expected : impl Into<String> -> Span -> Self
+pub(crate) ParseError::expected : impl Into<String> -> Span -> Self
 ParseError::expected message span = ParseError {
   code = Code::ExpectedToken,
   message = message.into (),
@@ -20,7 +20,7 @@ ParseError::expected message span = ParseError {
   help = None,
 }
 
-export(crate) ParseError::r#with : Code -> impl Into<String> -> Span -> Self
+pub(crate) ParseError::r#with : Code -> impl Into<String> -> Span -> Self
 ParseError::r#with code message span = ParseError {
   code,
   message = message.into (),
@@ -28,7 +28,7 @@ ParseError::r#with code message span = ParseError {
   help = None,
 }
 
-export(crate) ParseError::with_help : Code -> impl Into<String> -> impl Into<String> -> Span -> Self
+pub(crate) ParseError::with_help : Code -> impl Into<String> -> impl Into<String> -> Span -> Self
 ParseError::with_help code message help span = ParseError {
   code,
   message = message.into (),
@@ -36,14 +36,14 @@ ParseError::with_help code message help span = ParseError {
   help = Some $ help.into (),
 }
 
-export data ParseFailure
+pub data ParseFailure
   = Lex LexError
   | Parse Vec<ParseError>
   deriving (Debug, Clone, PartialEq, Eq)
 
-export const MAX_NESTING : usize = 16
+pub const MAX_NESTING : usize = 16
 
-export(crate) nesting_depth : &[Token] -> usize
+pub(crate) nesting_depth : &[Token] -> usize
 nesting_depth toks =
   mut depth : usize = 0
   mut deepest : usize = 0
@@ -59,7 +59,7 @@ nesting_depth toks =
       ()
   deepest
 
-export(crate) reserved_prefix_uses : &[Token] -> Vec<ParseError>
+pub(crate) reserved_prefix_uses : &[Token] -> Vec<ParseError>
 reserved_prefix_uses toks =
   mut found = Vec::new ()
   mut it = toks.into_iter ()
@@ -76,12 +76,12 @@ reserved_prefix_uses toks =
       found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`#{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
   found
 
-export(crate) above_bitor : u8
+pub(crate) above_bitor : u8
 above_bitor =
   found = .expect "`|` is in the precedence table" $ binary_power $ &TokenKind::Or
   found.1 + 1
 
-export(crate) binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)>
+pub(crate) binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)>
 binary_power kind =
   op =
     | kind is TokenKind::Kw (Keyword::Else) =
@@ -171,9 +171,9 @@ test "maps tokens to their operators"
   assert_eq! \-> (binary_power $ &TokenKind::Plus).map (\pair -> pair.0) \-> Some BinaryOp::Add
   assert_eq! \-> (binary_power $ &TokenKind::DotDot).map (\pair -> pair.0) \-> Some BinaryOp::Range \-> "`..` is exclusive (doc 03 §4.2)"
 
-export(crate) const PREFIX_POWER : u8 = 25
+pub(crate) const PREFIX_POWER : u8 = 25
 
-export parse_source : &str -> Result<Program, ParseFailure>
+pub parse_source : &str -> Result<Program, ParseFailure>
 parse_source src =
   toks = ((voltaic_lexer::lex src).map_err ParseFailure::Lex)?
   .map_err ParseFailure::Parse $ parse (&toks) (src.len ())

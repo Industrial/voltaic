@@ -8,7 +8,7 @@ import crate::parser::Parser
 import crate::signature::can_end_a_type
 import crate::token::token_text
 
-export(crate) where_entry_is_a_function : &Parser -> bool
+pub(crate) where_entry_is_a_function : &Parser -> bool
 where_entry_is_a_function p =
   named =
     | p.peek ().kind is TokenKind::Ident _ =
@@ -25,7 +25,7 @@ where_entry_is_a_function p =
   | _ =
     p.reaches_a_binding_eq ()
 
-export(crate) where_group : &[Stmt] -> &[Pattern] -> Result<(), ParseError>
+pub(crate) where_group : &[Stmt] -> &[Pattern] -> Result<(), ParseError>
 where_group entries params =
   bound : Vec<String> = (params.iter ().flat_map Pattern::binders).collect ()
   mut it = entries.into_iter ()
@@ -49,7 +49,7 @@ where_group entries params =
     return Err $ ParseError::with_help Code::WhereGroupShape message "Rust `let` bindings are evaluated in order, so a cycle among values has no order to emit. Haskell accepts this and diverges; give one of them a parameter, which makes it a nested function and lets the cycle be recursion" blame
   Ok ()
 
-export(super) where_locals : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
+pub(super) where_locals : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
 where_locals params p =
   opens = p.check (&TokenKind::Indent) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Where)
   | !opens =
@@ -57,7 +57,7 @@ where_locals params p =
   p.advance ()
   where_body params p
 
-export(super) where_body : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
+pub(super) where_body : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
 where_body params p =
   p.advance ()
   (p.newline_with_trailing "expected a line break after `where`")?
@@ -90,7 +90,7 @@ where_body params p =
   (where_group (&locals) params)?
   Ok locals
 
-export(crate) where_predicates : &mut Parser -> Result<Option<String>, ParseError>
+pub(crate) where_predicates : &mut Parser -> Result<Option<String>, ParseError>
 where_predicates p =
   | !p.check (&TokenKind::Kw Keyword::Where) =
     return Ok None

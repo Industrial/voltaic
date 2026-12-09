@@ -6,63 +6,63 @@ import crate::reason::Reason
 import crate::ty::Ty
 import crate::variable::Variable
 
-export data Store {
+pub data Store {
   constraints Vec<Constraint>,
   next u32,
   sites Vec<crate::instantiation::Instantiation>,
 }
   deriving (Debug, Clone, Default)
 
-export Store::new : Self
+pub Store::new : Self
 Store::new = Store {
   constraints = Vec::new (),
   next = 0,
   sites = Vec::new (),
 }
 
-export fresh : &mut self -> Variable
+pub fresh : &mut self -> Variable
 fresh (self Store) =
   v = Variable::new self.next
   self.next += 1
   v
 
-export fresh_hole : &mut self -> Ty
+pub fresh_hole : &mut self -> Ty
 fresh_hole (self Store) = Ty::hole $ self.fresh ()
 
-export push : Obligation -> Provenance -> &mut self -> usize
+pub push : Obligation -> Provenance -> &mut self -> usize
 push obligation provenance (self Store) =
   at = self.constraints.len ()
   self.constraints.push (Constraint::new obligation provenance)
   at
 
-export require : Obligation -> Span -> Reason -> &mut self -> usize
+pub require : Obligation -> Span -> Reason -> &mut self -> usize
 require obligation span reason (self Store) = self.push obligation (Provenance::at span reason)
 
-export require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
+pub require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
 require_from parent obligation span reason (self Store) = self.push obligation (Provenance::from parent span reason)
 
-export len : &self -> usize
+pub len : &self -> usize
 len (self Store) = self.constraints.len ()
 
-export is_empty : &self -> bool
+pub is_empty : &self -> bool
 is_empty (self Store) = self.constraints.is_empty ()
 
-export variables : &self -> u32
+pub variables : &self -> u32
 variables (self Store) = self.next
 
-export at : usize -> &self -> Option<&Constraint>
+pub at : usize -> &self -> Option<&Constraint>
 at index (self Store) = self.constraints.get index
 
-export all : &self -> &[Constraint]
+pub all : &self -> &[Constraint]
 all (self Store) = self.constraints.as_slice ()
 
-export site : Span -> Ty -> &mut self -> ()
+pub site : Span -> Ty -> &mut self -> ()
 site span constructor (self Store) = self.sites.push (crate::instantiation::Instantiation::at span constructor)
 
-export sites : &self -> &[crate::instantiation::Instantiation]
+pub sites : &self -> &[crate::instantiation::Instantiation]
 sites (self Store) = self.sites.as_slice ()
 
-export chain : usize -> &self -> Vec<Provenance>
+pub chain : usize -> &self -> Vec<Provenance>
 chain index (self Store) =
   mut walked = Vec::new ()
   mut it = (self.chain_indices index).into_iter ()
@@ -72,7 +72,7 @@ chain index (self Store) =
       walked.push c.provenance
   walked
 
-export chain_indices : usize -> &self -> Vec<usize>
+pub chain_indices : usize -> &self -> Vec<usize>
 chain_indices index (self Store) =
   mut walked = Vec::new ()
   mut cursor = Some index

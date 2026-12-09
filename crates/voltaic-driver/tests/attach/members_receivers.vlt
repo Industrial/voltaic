@@ -25,7 +25,7 @@ first (s Square) = s.side
 
 -- | How many corners a square has.
 #[doc(alias = "vertices")]
-export const CORNERS Square : u32 = 4
+pub const CORNERS Square : u32 = 4
 
 Reader::over : &'a str -> Self
 Reader::over src = Reader {
@@ -35,7 +35,7 @@ Reader::over src = Reader {
 
 rest (r Reader<'a>) = r.src.len () - r.pos
 
-export Square::unit : Self
+pub Square::unit : Self
 Square::unit = Square {
   side = 1.0,
 }

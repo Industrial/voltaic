@@ -265,11 +265,11 @@ fn mutual_recursion_reaches_a_fixed_point() {
 /// that changes a published row is not a respelling, whatever the Rust says.
 #[test]
 fn a_receiver_first_call_propagates_its_callees_row() {
-  let source = "data T = T { export trailing : Option<u8> }\n\ndata H = H { export items : Vec<T> }\n\
+  let source = "data T = T { pub trailing : Option<u8> }\n\ndata H = H { pub items : Vec<T> }\n\
                 \n\ninstance H\n  inner : &mut self -> ()\n  inner self =\n    \
                 last = self.items.last_mut ().expect \"nonempty\"\n    last.trailing := None\n    ()\n\n  \
-                export outer_last : &mut self -> ()\n  outer_last self =\n    .inner self\n    ()\n\n  \
-                export outer_dot : &mut self -> ()\n  outer_dot self =\n    self.inner ()\n    ()\n";
+                pub outer_last : &mut self -> ()\n  outer_last self =\n    .inner self\n    ()\n\n  \
+                pub outer_dot : &mut self -> ()\n  outer_dot self =\n    self.inner ()\n    ()\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
   let rows: Vec<String> = ["inner", "outer_last", "outer_dot"]
@@ -313,9 +313,9 @@ fn a_receiver_first_call_propagates_its_callees_row() {
 /// narrow, not a wholesale under-report.
 #[test]
 fn a_field_read_keeps_its_receivers_effects() {
-  let source = "data T = T { export mark : u8 }\n\ndata H = H { export items : Vec<T> }\n\
+  let source = "data T = T { pub mark : u8 }\n\ndata H = H { pub items : Vec<T> }\n\
                 \n\ninstance H\n  inner : &self -> &T\n  inner self = .expect \"nonempty\" (.first self.items)\n\n  \
-                export via_field : &self -> u8\n  via_field self = self.inner ().mark\n";
+                pub via_field : &self -> u8\n  via_field self = self.inner ().mark\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
   for name in ["inner", "via_field"] {

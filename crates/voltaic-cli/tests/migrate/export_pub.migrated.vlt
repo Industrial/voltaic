@@ -1,0 +1,12 @@
+-- `export` became `pub` (#348): `voltaic migrate` respells every visibility form.
+pub limit : u32
+limit = 8
+
+pub(crate) double : u32 -> u32
+double n = n * 2
+
+pub(super) triple : u32 -> u32
+triple n = n * 3
+
+pub(in crate::deep) quad : u32 -> u32
+quad n = n * 4

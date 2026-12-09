@@ -32,7 +32,7 @@ unsafe instance Plain Rgb
 an exported unsafe class
 ================================================================
 
-export unsafe class Plain
+pub unsafe class Plain
 
 ----------------------------------------------------------------
 

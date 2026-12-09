@@ -8,9 +8,9 @@ import crate::annotate::Unresolved
 import crate::lowering::Oracle
 import crate::visit::Pass
 
-export const STATE : &str = "__vlt_state"
+pub const STATE : &str = "__vlt_state"
 
-export data Threads {
+pub data Threads {
   stateful Vec<(String, usize, String)>,
   named RefCell<Vec<(Span, String)>>,
   called RefCell<Vec<Span>>,
@@ -80,7 +80,7 @@ finish (self Threads) =
       open.push (stray (&named.1) named.0)
   open
 
-export thread : &mut Program -> &[Oracle] -> Vec<Unresolved>
+pub thread : &mut Program -> &[Oracle] -> Vec<Unresolved>
 thread program oracles =
   carriers : Vec<&Oracle> = (oracles.iter ().filter (\o -> o.lowering.access ().is_some ())).collect ()
   | carriers.is_empty () =
@@ -274,7 +274,7 @@ stray name at = Unresolved {
   related = Vec::new (),
 }
 
-export(crate) stray_site : &mut Expr -> &Threads -> ()
+pub(crate) stray_site : &mut Expr -> &Threads -> ()
 stray_site e threads =
   | e is Expr::Ident id =
     | (threads.arity (&id.text)).is_some () =
@@ -289,7 +289,7 @@ stray_site e threads =
   | _ =
     ()
 
-export(crate) arguments : &str -> Vec<String>
+pub(crate) arguments : &str -> Vec<String>
 arguments text =
   trimmed = text.trim ()
   Some open = trimmed.find '<' else return Vec::new ()
@@ -324,7 +324,7 @@ arguments text =
   found.push (current.trim ().to_string ())
   found
 
-export(crate) mentions : &str -> &str -> bool
+pub(crate) mentions : &str -> &str -> bool
 mentions text head =
   mut it = text.match_indices head
   loop

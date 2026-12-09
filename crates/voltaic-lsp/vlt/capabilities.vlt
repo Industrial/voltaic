@@ -1,6 +1,6 @@
 import lsp_types::{CodeActionKind, CodeActionOptions, CodeActionProviderCapability, FoldingRangeProviderCapability, HoverProviderCapability, OneOf, SemanticTokenType, SemanticTokensFullOptions, SemanticTokensLegend, SemanticTokensOptions, SemanticTokensServerCapabilities, ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions}
 
-export capabilities : ServerCapabilities
+pub capabilities : ServerCapabilities
 capabilities =
   base = ServerCapabilities::default ()
   base {
@@ -27,8 +27,8 @@ capabilities =
     }),
   }
 
-export(crate) token_types : Vec<SemanticTokenType>
+pub(crate) token_types : Vec<SemanticTokenType>
 token_types = vec! \-> SemanticTokenType::KEYWORD \-> SemanticTokenType::TYPE \-> SemanticTokenType::FUNCTION \-> SemanticTokenType::VARIABLE \-> SemanticTokenType::NUMBER \-> SemanticTokenType::STRING \-> SemanticTokenType::OPERATOR \-> SemanticTokenType::COMMENT
 
-export(crate) action_kinds : Vec<CodeActionKind>
+pub(crate) action_kinds : Vec<CodeActionKind>
 action_kinds = vec! \-> CodeActionKind::REFACTOR_REWRITE

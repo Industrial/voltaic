@@ -4,7 +4,7 @@ import voltaic_ast::{Program, Span}
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
 import voltaic_lattice::{Inferred, Obligation, Reason}
 
-export judge : &Path -> &str -> &Program -> Vec<Diagnostic>
+pub judge : &Path -> &str -> &Program -> Vec<Diagnostic>
 judge path source program =
   shown = path.display ().to_string ()
   found = voltaic_lattice::walk program
@@ -121,7 +121,7 @@ advice owner obligation provenance outcome =
     return format! \-> "#{reason}. Either change `#{(.resolved right outcome)}` in the ascription to `#{(.resolved left outcome)}`, or change the expression it pins to a value of type `#{(.resolved right outcome)}`. #{why}"
   format! \-> "#{reason}. #{why}"
 
-export judgements : &Program -> Vec<(String, String)>
+pub judgements : &Program -> Vec<(String, String)>
 judgements program =
   found = voltaic_lattice::walk program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)

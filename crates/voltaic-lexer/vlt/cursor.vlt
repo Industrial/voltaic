@@ -1,41 +1,41 @@
 import crate::Span
 
-export(crate) data Cursor {
+pub(crate) data Cursor {
   src &'a str,
   pos usize,
 }
 
-export(crate) Cursor::new : &'a str -> Self
+pub(crate) Cursor::new : &'a str -> Self
 Cursor::new src = Cursor {
   src,
   pos = 0,
 }
 
-export(crate) pos : &self -> usize
+pub(crate) pos : &self -> usize
 pos (self Cursor<'a>) = self.pos
 
-export(crate) is_eof : &self -> bool
+pub(crate) is_eof : &self -> bool
 is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
 
-export(crate) peek : &self -> Option<char>
+pub(crate) peek : &self -> Option<char>
 peek (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
 
-export(crate) peek_at : usize -> &self -> Option<char>
+pub(crate) peek_at : usize -> &self -> Option<char>
 peek_at n (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n
 
-export(crate) starts_with : &str -> &self -> bool
+pub(crate) starts_with : &str -> &self -> bool
 starts_with s (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").starts_with s
 
-export(crate) rest : &self -> &'a str
+pub(crate) rest : &self -> &'a str
 rest (self Cursor<'a>) = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
 
-export(crate) bump : &mut self -> Option<char>
+pub(crate) bump : &mut self -> Option<char>
 bump (self Cursor<'a>) =
   ch = self.peek ()?
   self.pos += ch.len_utf8 ()
   Some ch
 
-export(crate) eat : &str -> &mut self -> bool
+pub(crate) eat : &str -> &mut self -> bool
 eat s (self Cursor<'a>) =
   | !self.starts_with s =
     return false
@@ -45,7 +45,7 @@ eat s (self Cursor<'a>) =
     self.bump ()
   true
 
-export(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
+pub(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
 eat_while pred (self Cursor<'a>) =
   start = self.pos
   loop
@@ -54,7 +54,7 @@ eat_while pred (self Cursor<'a>) =
     self.bump ()
   (start, self.pos)
 
-export(crate) eat_spaces : &mut self -> usize
+pub(crate) eat_spaces : &mut self -> usize
 eat_spaces (self Cursor<'a>) =
   mut n = 0
   loop
@@ -64,15 +64,15 @@ eat_spaces (self Cursor<'a>) =
     n += 1
   n
 
-export(crate) slice : Span -> &self -> &'a str
+pub(crate) slice : Span -> &self -> &'a str
 slice span (self Cursor<'a>) = (self.src.get (span.0..span.1)).unwrap_or ""
 
-export(crate) reset_to : usize -> &mut self -> ()
+pub(crate) reset_to : usize -> &mut self -> ()
 reset_to at (self Cursor<'a>) =
   self.pos := at
   ()
 
-export(crate) mark : &self -> usize
+pub(crate) mark : &self -> usize
 mark (self Cursor<'a>) = self.pos
 
 test "eat matches only an exact prefix"

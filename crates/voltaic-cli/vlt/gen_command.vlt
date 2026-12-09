@@ -7,31 +7,31 @@ import voltaic_driver::{Emitted, map_beside}
 import crate::run::usage
 import crate::sig_command::{built, sidecar_path}
 
-export(crate) data GenArgs {
-  export(crate) dirs Option<(PathBuf, PathBuf)>,
-  export(crate) workspace bool,
-  export(crate) check bool,
-  export(crate) rustfmt bool,
-  export(crate) plain bool,
+pub(crate) data GenArgs {
+  pub(crate) dirs Option<(PathBuf, PathBuf)>,
+  pub(crate) workspace bool,
+  pub(crate) check bool,
+  pub(crate) rustfmt bool,
+  pub(crate) plain bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) data Job {
-  export(crate) src PathBuf,
-  export(crate) out PathBuf,
-  export(crate) base Option<PathBuf>,
+pub(crate) data Job {
+  pub(crate) src PathBuf,
+  pub(crate) out PathBuf,
+  pub(crate) base Option<PathBuf>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) data Tally {
-  export(crate) written usize,
-  export(crate) removed usize,
-  export(crate) unchanged usize,
-  export(crate) drift Vec<String>,
+pub(crate) data Tally {
+  pub(crate) written usize,
+  pub(crate) removed usize,
+  pub(crate) unchanged usize,
+  pub(crate) drift Vec<String>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-export(crate) parse_gen_args : &[String] -> Result<GenArgs, String>
+pub(crate) parse_gen_args : &[String] -> Result<GenArgs, String>
 parse_gen_args args =
   mut paths : Vec<PathBuf> = Vec::new ()
   mut workspace = false
@@ -76,7 +76,7 @@ parse_gen_args args =
     plain,
   })
 
-export(crate) gen_command : &[String] -> Result<(), String>
+pub(crate) gen_command : &[String] -> Result<(), String>
 gen_command args =
   parsed = (parse_gen_args args)?
   planned = (jobs $ &parsed)?
@@ -148,7 +148,7 @@ summary tally check =
   listed = indented.join "\n"
   Err $ format! \-> "error: #{count} generated path(s) out of date:\n#{listed}\nrun `voltaic gen` without --check to update them"
 
-export(crate) jobs : &GenArgs -> Result<Vec<Job>, String>
+pub(crate) jobs : &GenArgs -> Result<Vec<Job>, String>
 jobs parsed =
   | parsed.dirs.clone () is Some pair =
     return Ok $ vec! \-> Job {
@@ -160,7 +160,7 @@ jobs parsed =
   root = ((voltaic_driver::workspace_above $ &here).ok_or_else (\-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string ()))?
   workspace_jobs $ &root
 
-export(crate) workspace_jobs : &Path -> Result<Vec<Job>, String>
+pub(crate) workspace_jobs : &Path -> Result<Vec<Job>, String>
 workspace_jobs root =
   listing = root.join "crates"
   shown = listing.display ().to_string ()

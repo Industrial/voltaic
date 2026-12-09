@@ -3,7 +3,7 @@ import voltaic_diag::Code
 
 import crate::annotate::Unresolved
 
-export data Lowering
+pub data Lowering
   = Statement
   | Closure Ident
   | Awaited
@@ -14,7 +14,7 @@ export data Lowering
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export access : &self -> Option<Access>
+pub access : &self -> Option<Access>
 access (self Lowering) =
   | self is Lowering::Parameter held =
     Some $ *held
@@ -23,60 +23,60 @@ access (self Lowering) =
   | _ =
     None
 
-export base : &self -> Option<&str>
+pub base : &self -> Option<&str>
 base (self Lowering) =
   | self is Lowering::Stacked { base, .. } =
     Some $ base.as_str ()
   | _ =
     None
 
-export data Access
+pub data Access
   = Exclusive
   | Borrowed
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export reference : self -> &'static str
+pub reference : self -> &'static str
 reference (self Access) =
   | self is Access::Exclusive =
     "&mut "
   | self is Access::Borrowed =
     "&"
 
-export data Pure {
-  export param String,
-  export body Expr,
+pub data Pure {
+  pub param String,
+  pub body Expr,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Oracle {
-  export r#class String,
-  export constructor String,
-  export rest Vec<String>,
-  export lowering Lowering,
-  export pure Option<Pure>,
-  export modifiers Vec<String>,
-  export span Span,
+pub data Oracle {
+  pub r#class String,
+  pub constructor String,
+  pub rest Vec<String>,
+  pub lowering Lowering,
+  pub pure Option<Pure>,
+  pub modifiers Vec<String>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
+pub const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
 
-export trait_constructor : &str -> String
+pub trait_constructor : &str -> String
 trait_constructor name =
   | voltaic_lattice::impl_bound name is Some bound && (bound.0.strip_prefix "impl ").is_some_and (\t -> trait_bound (t.trim ()) == Some bound.1) =
     return bound.0[5..bound.0.len ()].trim ().to_string ()
   name.to_string ()
 
-export trait_bound : &str -> Option<&'static str>
+pub trait_bound : &str -> Option<&'static str>
 trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
 
-export has : &str -> &self -> bool
+pub has : &str -> &self -> bool
 has word (self Oracle) = self.modifiers.iter ().any (\m -> m == word)
 
-export Oracle::lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
+pub Oracle::lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
 Oracle::lookup constructor table = table.iter ().find (\o -> o.constructor == constructor)
 
-export kind_refusals : &Program -> Vec<Unresolved>
+pub kind_refusals : &Program -> Vec<Unresolved>
 kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e -> Unresolved {
   name = e.name.clone (),
   shown = e.to_string (),
@@ -85,7 +85,7 @@ kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e 
   related = Vec::new (),
 })).collect ()
 
-export oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>)
+pub oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>)
 oracles program =
   kinded = kinded_classes program
   mut found : Vec<Oracle> = Vec::new ()
@@ -103,7 +103,7 @@ oracles program =
         refused.push (shape_refusal problem.0 problem.1)
   (found, refused)
 
-export(crate) declared_instances : &Program -> Vec<(String, String)>
+pub(crate) declared_instances : &Program -> Vec<(String, String)>
 declared_instances program =
   kinded = kinded_classes program
   mut found = Vec::new ()
@@ -114,7 +114,7 @@ declared_instances program =
       found.push (owner, block.target.head.text.clone ())
   found
 
-export erase : &mut Program -> ()
+pub erase : &mut Program -> ()
 erase program =
   kinded = kinded_classes program
   | !kinded.is_empty () =
@@ -140,7 +140,7 @@ erase_from program kinded =
     program.trailing := carried
   ()
 
-export(crate) kinded_classes : &Program -> Vec<String>
+pub(crate) kinded_classes : &Program -> Vec<String>
 kinded_classes program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -157,7 +157,7 @@ kinded_class block kinded =
     return Some $ named.head.text.clone ()
   None
 
-export(crate) erased : &Item -> &[String] -> bool
+pub(crate) erased : &Item -> &[String] -> bool
 erased item kinded =
   | item is Item::Fn f =
     !(voltaic_lattice::constructor_variables (&f.sig) kinded).is_empty ()
@@ -223,7 +223,7 @@ leading_mut item =
   | item is Item::OperatorDecl o =
     &mut o.leading
 
-export(crate) read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
+pub(crate) read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
 read block owner =
   attribute = (lowering_of (&block.leading) block.target.span owner)?
   words : Vec<&str> = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()

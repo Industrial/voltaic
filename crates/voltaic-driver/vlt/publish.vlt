@@ -5,15 +5,15 @@ import voltaic_diag::Code
 
 import crate::annotate::Unresolved
 
-export data Imported {
-  export items Vec<Item>,
-  export erased Vec<String>,
-  export refused Vec<Unresolved>,
-  export text String,
+pub data Imported {
+  pub items Vec<Item>,
+  pub erased Vec<String>,
+  pub refused Vec<Unresolved>,
+  pub text String,
 }
   deriving (Debug, Clone)
 
-export published_source : &Program -> &str -> String
+pub published_source : &Program -> &str -> String
 published_source program source =
   kinded = crate::lowering::kinded_classes program
   | kinded.is_empty () =
@@ -33,7 +33,7 @@ published_source program source =
       out.push_str "\n\n"
   out
 
-export sidecar_text : String -> &Path -> String
+pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
   Ok source = std::fs::read_to_string input else return rendered
   Ok program = voltaic_parser::parse_source $ &source else return rendered
@@ -70,7 +70,7 @@ slice source at =
   | text.find "\n#[" is None =
     text
 
-export import_templates : &Program -> &Path -> Imported
+pub import_templates : &Program -> &Path -> Imported
 import_templates program from =
   mut found = Imported {
     items = Vec::new (),
@@ -136,7 +136,7 @@ import_templates program from =
     found.items.extend parsed.items
   found
 
-export inject : &mut Program -> &Path -> Vec<Unresolved>
+pub inject : &mut Program -> &Path -> Vec<Unresolved>
 inject program from =
   imported = import_templates program from
   | imported.items.is_empty () =

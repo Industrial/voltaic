@@ -6,9 +6,9 @@ data Point {
 label : &Point -> &String
 label p = &p.name
 
-export shown p = label p
+pub shown p = label p
 
-export(crate) doubled n = scaled n
+pub(crate) doubled n = scaled n
 
 scaled : u64 -> u64
 scaled n = n * 2

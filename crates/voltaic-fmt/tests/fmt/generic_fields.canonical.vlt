@@ -3,8 +3,8 @@
 -- uppercased the variable, and the struct lost its type parameter
 -- (Industrial/voltaic#18). Records, tuple fields and nested types alike.
 
-export data Def {
-  export value t,
+pub data Def {
+  pub value t,
 }
 
 data Store {

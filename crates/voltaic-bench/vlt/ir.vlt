@@ -2,17 +2,17 @@ import std::path::Path
 
 import voltaic_driver::rustc_path
 
-export function_ir : &str -> &str -> &Path -> Option<String>
+pub function_ir : &str -> &str -> &Path -> Option<String>
 function_ir source name scratch =
   text = (compiled source name scratch "llvm-ir" "ll")?
   Some $ alpha_renamed $ &body_of (&text) name
 
-export function_asm : &str -> &str -> &Path -> Option<String>
+pub function_asm : &str -> &str -> &Path -> Option<String>
 function_asm source name scratch =
   text = (compiled source name scratch "asm" "s")?
   Some $ labels_renamed $ &listing_of (&text) name
 
-export(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option<String>
+pub(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option<String>
 compiled source name scratch emit extension =
   rustc = (rustc_path ())?
   (std::fs::create_dir_all scratch).ok ()?
@@ -26,7 +26,7 @@ compiled source name scratch emit extension =
 
   (std::fs::read_to_string $ &output).ok ()
 
-export(crate) listing_of : &str -> &str -> String
+pub(crate) listing_of : &str -> &str -> String
 listing_of text name =
   label = format! \-> "#{name}:"
   mut out = String::new ()
@@ -48,14 +48,14 @@ listing_of text name =
     out.push '\n'
   out
 
-export(crate) strip_asm_comment : &str -> &str
+pub(crate) strip_asm_comment : &str -> &str
 strip_asm_comment line =
   | line.find '#' is Some at =
     (line.get (0..at)).unwrap_or line
   | line.find '#' is None =
     line
 
-export(crate) labels_renamed : &str -> String
+pub(crate) labels_renamed : &str -> String
 labels_renamed listing =
   mut names : Vec<String> = Vec::new ()
   mut out = String::with_capacity $ listing.len ()
@@ -82,7 +82,7 @@ labels_renamed listing =
   out.push_str rest
   out
 
-export(crate) alpha_renamed : &str -> String
+pub(crate) alpha_renamed : &str -> String
 alpha_renamed body =
   mut names : Vec<String> = Vec::new ()
   mut out = String::with_capacity $ body.len ()
@@ -113,7 +113,7 @@ alpha_renamed body =
   out.push_str rest
   out
 
-export(crate) body_of : &str -> &str -> String
+pub(crate) body_of : &str -> &str -> String
 body_of text name =
   mut out = String::new ()
   mut inside = false
@@ -135,7 +135,7 @@ body_of text name =
       out.push '\n'
   out
 
-export(crate) mark_target : &str -> &str -> String
+pub(crate) mark_target : &str -> &str -> String
 mark_target source name =
   signature = format! \-> "fn #{name}("
   pub_signature = format! \-> "pub #{signature}"
@@ -155,7 +155,7 @@ mark_target source name =
       parts.push (line.to_string ())
   parts.join "\n"
 
-export(crate) strip_debug : &str -> &str
+pub(crate) strip_debug : &str -> &str
 strip_debug line =
   | line.find ", !dbg" is Some at =
     (line.get (0..at)).unwrap_or line

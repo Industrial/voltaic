@@ -1,7 +1,7 @@
-export const ACCEPTS : &str = "g2"
-export const GENERATIONS : &[&str] = &["g1", "g2"]
+pub const ACCEPTS : &str = "g2"
+pub const GENERATIONS : &[&str] = &["g1", "g2"]
 
-export is_generation : &str -> bool
+pub is_generation : &str -> bool
 is_generation named = GENERATIONS.contains (&named)
 
 test "the accepted generation is one of the two"

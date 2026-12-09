@@ -5,17 +5,17 @@ import voltaic_diag::Diagnostic
 import crate::check::{diagnose, io_diagnostic}
 import crate::compile_dir::Compiled
 
-export data Emitted {
-  export r#rust String,
-  export map String,
-  export warnings Vec<Diagnostic>,
+pub data Emitted {
+  pub r#rust String,
+  pub map String,
+  pub warnings Vec<Diagnostic>,
 }
   deriving (Debug, Clone)
 
-export emit_file : &Path -> &str -> Result<Emitted, Vec<Diagnostic>>
+pub emit_file : &Path -> &str -> Result<Emitted, Vec<Diagnostic>>
 emit_file source label = emit_file_with source label false
 
-export emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>>
+pub emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>>
 emit_file_with source label for_verifier =
   text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic label (format! \-> "cannot read #{label}: #{e}")))?
   mut program = ((voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure)))?
@@ -34,7 +34,7 @@ emit_file_with source label for_verifier =
     warnings,
   })
 
-export compile_tree : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
+pub compile_tree : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
 compile_tree src out =
   mut compiled = Compiled::default ()
   mut diagnostics = Vec::new ()
@@ -70,16 +70,16 @@ settle target emitted =
   ((write_changed (&sidecar) (&emitted.map)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{sidecar_shown}: #{e}")))?
   Ok ()
 
-export map_beside : &Path -> PathBuf
+pub map_beside : &Path -> PathBuf
 map_beside target =
   mut name = target.as_os_str ().to_os_string ()
   name.push ".map"
   PathBuf::from name
 
-export differs : &Path -> &str -> bool
+pub differs : &Path -> &str -> bool
 differs target content = !(std::fs::read target).is_ok_and (\old -> old == content.as_bytes ())
 
-export write_changed : &Path -> &str -> std::io::Result<bool>
+pub write_changed : &Path -> &str -> std::io::Result<bool>
 write_changed target content =
   | !differs target content =
     return Ok false
@@ -89,7 +89,7 @@ write_changed target content =
   (std::fs::write target content)?
   Ok true
 
-export vlt_tree : &Path -> Vec<PathBuf>
+pub vlt_tree : &Path -> Vec<PathBuf>
 vlt_tree root =
   mut found = Vec::new ()
   mut files = Vec::new ()
@@ -102,7 +102,7 @@ vlt_tree root =
   found.sort ()
   found
 
-export orphans : &Path -> &Path -> Vec<PathBuf>
+pub orphans : &Path -> &Path -> Vec<PathBuf>
 orphans src out =
   mut maps = Vec::new ()
   gather out ".rs.map" (&mut maps)
@@ -121,14 +121,14 @@ orphans src out =
     found.push (map.clone ())
   found
 
-export orphan_sidecars : &Path -> Vec<PathBuf>
+pub orphan_sidecars : &Path -> Vec<PathBuf>
 orphan_sidecars src =
   mut sigs = Vec::new ()
   gather src ".vlt.sig" (&mut sigs)
   sigs.sort ()
   (sigs.into_iter ().filter (\p -> !(p.with_extension "").is_file ())).collect ()
 
-export prune : &Path -> &Path -> ()
+pub prune : &Path -> &Path -> ()
 prune root removed =
   mut dir = removed.to_path_buf ()
   loop

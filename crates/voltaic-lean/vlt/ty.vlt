@@ -1,7 +1,7 @@
 import crate::name::{argument, lean_name}
 import crate::scope::Scope
 
-export lean_type : &str -> &Scope -> Result<String, String>
+pub lean_type : &str -> &Scope -> Result<String, String>
 lean_type text scope =
   trimmed = text.trim ()
   | trimmed.strip_prefix '&' is Some rest =
@@ -101,7 +101,7 @@ atom text scope =
   | text is name =
     Err $ format! \-> "type `#{name}` has no model"
 
-export(crate) split_top : &str -> Vec<String>
+pub(crate) split_top : &str -> Vec<String>
 split_top text =
   mut parts : Vec<String> = Vec::new ()
   mut current = String::new ()

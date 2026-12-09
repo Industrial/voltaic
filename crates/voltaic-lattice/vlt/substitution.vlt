@@ -3,34 +3,34 @@ import std::collections::BTreeMap
 import crate::ty::Ty
 import crate::variable::Variable
 
-export data Substitution {
+pub data Substitution {
   bound BTreeMap<Variable, Ty>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-export Substitution::new : Self
+pub Substitution::new : Self
 Substitution::new = Substitution {
   bound = BTreeMap::new (),
 }
 
-export len : &self -> usize
+pub len : &self -> usize
 len (self Substitution) = self.bound.len ()
 
-export is_empty : &self -> bool
+pub is_empty : &self -> bool
 is_empty (self Substitution) = self.bound.is_empty ()
 
-export get : &Variable -> &self -> Option<&Ty>
+pub get : &Variable -> &self -> Option<&Ty>
 get v (self Substitution) = self.bound.get v
 
-export bind : Variable -> Ty -> &mut self -> ()
+pub bind : Variable -> Ty -> &mut self -> ()
 bind v t (self Substitution) =
   self.bound.insert v t
   ()
 
-export bound_variables : &self -> Vec<Variable>
+pub bound_variables : &self -> Vec<Variable>
 bound_variables (self Substitution) = self.bound.keys ().copied ().collect ()
 
-export resolve : &Ty -> &self -> Ty
+pub resolve : &Ty -> &self -> Ty
 resolve t (self Substitution) =
   | t is Ty::Hole v =
     | self.get v is Some found =

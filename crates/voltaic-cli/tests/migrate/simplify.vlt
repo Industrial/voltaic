@@ -8,7 +8,7 @@ answer = 42
 twice : u64 -> u64
 twice n = n + n
 
-export label : &str -> String
+pub label : &str -> String
 label s = s.to_string ()
 
 data Point {
@@ -17,5 +17,5 @@ data Point {
 }
 
 instance Point
-  export depth : &self -> f64
+  pub depth : &self -> f64
   depth self = self.y

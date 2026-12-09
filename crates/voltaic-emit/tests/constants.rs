@@ -29,11 +29,11 @@ fn a_static_differs_by_one_keyword() {
 #[test]
 fn every_visibility_scope_applies_to_a_binding() {
   for (marker, want) in [
-    ("export", "pub const LIMIT: usize = 8;"),
-    ("export(crate)", "pub(crate) const LIMIT: usize = 8;"),
-    ("export(super)", "pub(super) const LIMIT: usize = 8;"),
+    ("pub", "pub const LIMIT: usize = 8;"),
+    ("pub(crate)", "pub(crate) const LIMIT: usize = 8;"),
+    ("pub(super)", "pub(super) const LIMIT: usize = 8;"),
     (
-      "export(in crate::deep)",
+      "pub(in crate::deep)",
       "pub(in crate::deep) const LIMIT: usize = 8;",
     ),
   ] {
@@ -77,7 +77,7 @@ fn the_const_marker_never_reaches_a_type() {
 /// it is read between them and the spine.
 #[test]
 fn a_const_fn_composes_with_the_rest_of_a_signature() {
-  let out = vrs("export square : const u32 -> u32\nsquare n = n * n\n");
+  let out = vrs("pub square : const u32 -> u32\nsquare n = n * n\n");
   assert!(out.contains("pub const fn square("), "{out}");
 }
 

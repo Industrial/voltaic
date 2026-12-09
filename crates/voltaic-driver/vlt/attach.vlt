@@ -3,25 +3,25 @@ import voltaic_lattice::Requirement
 
 import crate::visit::Pass
 
-export data Rename {
-  export binder String,
-  export shadowed Vec<Span>,
+pub data Rename {
+  pub binder String,
+  pub shadowed Vec<Span>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Attached {
+pub data Attached {
   at usize,
-  export class_name Option<String>,
-  export target String,
-  export owner String,
-  export blanket bool,
-  export span Span,
+  pub class_name Option<String>,
+  pub target String,
+  pub owner String,
+  pub blanket bool,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) data Known {
-  export(crate) class_name String,
-  export(crate) names Vec<String>,
+pub(crate) data Known {
+  pub(crate) class_name String,
+  pub(crate) names Vec<String>,
   constants Vec<(String, TypeExpr)>,
 }
   deriving (Debug, Clone)
@@ -34,10 +34,10 @@ data Placed {
   span Span,
 }
 
-export attach : &mut Program -> &[Requirement] -> Vec<Attached>
+pub attach : &mut Program -> &[Requirement] -> Vec<Attached>
 attach program upstream = attach_items (&mut program.items) (published upstream)
 
-export(crate) published : &[Requirement] -> Vec<Known>
+pub(crate) published : &[Requirement] -> Vec<Known>
 published upstream =
   mut classes : Vec<Known> = Vec::new ()
   mut it = upstream.into_iter ()
@@ -190,7 +190,7 @@ place items blocks classes placed =
   items.push (Item::Instance block)
   ()
 
-export receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
+pub receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
 receiver_of f =
   first = f.clauses.first ()?
   mut it = first.patterns.iter ().enumerate ()
@@ -245,7 +245,7 @@ constant_type classes name =
       return Some $ pair.1.clone ()
   None
 
-export(crate) requirements_of : &ClassDecl -> Known
+pub(crate) requirements_of : &ClassDecl -> Known
 requirements_of c =
   mut names = Vec::new ()
   mut constants = Vec::new ()
@@ -266,7 +266,7 @@ requirements_of c =
     constants,
   }
 
-export(crate) attaching_class : &[Known] -> &str -> Option<String>
+pub(crate) attaching_class : &[Known] -> &str -> Option<String>
 attaching_class classes member =
   mut it = classes.iter ().rev ()
   loop
@@ -340,7 +340,7 @@ rename_receivers decl binders =
     crate::visit::rewrite_fn decl (Pass::Receiver $ &rename)
   ()
 
-export rename_site : &mut Expr -> &Rename -> ()
+pub rename_site : &mut Expr -> &Rename -> ()
 rename_site e rename =
   | e is Expr::Ident id && id.text == rename.binder && !rename.shadowed.iter ().any (\s -> s.0 <= id.span.0 && id.span.1 <= s.1) =
     id.text := "self".to_string ()
@@ -367,7 +367,7 @@ instance_of class_name target span member =
     leading = Vec::new (),
   }
 
-export split_receivers : FnDecl -> Vec<FnDecl>
+pub split_receivers : FnDecl -> Vec<FnDecl>
 split_receivers f =
   starts = group_starts $ &f
   | starts.len () < 2 =

@@ -1,6 +1,6 @@
 import voltaic_lexer::{Keyword, Token, TokenKind}
 
-export respell : &str -> String
+pub respell : &str -> String
 respell source =
   piped = unpiped source
   lifted = crate::ladder::value_ifs $ &piped
@@ -15,6 +15,10 @@ respelled_tokens source =
   loop
     | !(i < tokens.len ()) =
       break
+
+    | names (&tokens[i]) "export" && i + 1 < tokens.len () && tokens[i + 1].kind != TokenKind::Eq && tokens[i + 1].kind != TokenKind::ColonEq && tokens[i + 1].kind != TokenKind::Colon && tokens[i + 1].kind != TokenKind::Newline =
+      edit = (tokens[i].span.0, tokens[i].span.1, "pub".to_string ())
+      edits.push edit
 
     | catch_all (&tokens) i =
       edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
@@ -435,6 +439,12 @@ test "a catch or a coalesce becomes an else, parenthesised after a binding"
   assert_eq! \-> respell "f m = m ?? 0\n" \-> "f m = (m else 0)\n"
   assert_eq! \-> respell "f r = r catch 0\n" \-> "f r = (r else 0)\n"
 
+test "export becomes pub, in every visibility form"
+  assert_eq! \-> respell "export f : u64\nexport(crate) g : u64\nexport(in a::b) h : u64\n" \-> "pub f : u64\npub(crate) g : u64\npub(in a::b) h : u64\n"
+
+test "a binding named export is left alone"
+  assert_eq! \-> respell "f x =\n  export = x\n  export\n" \-> "f x =\n  export = x\n  export\n"
+
 test "a binding named catch is left alone"
   assert_eq! \-> respell "f x =\n  catch = x\n  catch\n" \-> "f x =\n  catch = x\n  catch\n"
 
@@ -442,7 +452,7 @@ test "source with no retired spelling is unchanged"
   source = "twice : u64 -> u64\ntwice n = n + n\n"
   assert_eq! \-> respell source \-> source
 
-export unpiped : &str -> String
+pub unpiped : &str -> String
 unpiped source =
   mut text = source.to_string ()
   mut rounds = 0

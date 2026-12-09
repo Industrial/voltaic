@@ -1,2 +1,2 @@
-export scaled : u64 -> u64
+pub scaled : u64 -> u64
 scaled n = n * 2

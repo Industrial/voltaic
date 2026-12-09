@@ -49,7 +49,7 @@ names_the_retired_while p =
   | p.peek_at 1 is None =
     false
 
-export(crate) names_the_retired_if : &Parser -> bool
+pub(crate) names_the_retired_if : &Parser -> bool
 names_the_retired_if p =
   opens =
     | &p.peek ().kind is TokenKind::Ident text && text == "if" =
@@ -67,7 +67,7 @@ names_the_retired_if p =
   | p.peek_at 1 is None =
     false
 
-export(crate) retired_if : &Parser -> ParseError
+pub(crate) retired_if : &Parser -> ParseError
 retired_if p = ParseError::with_help Code::RetiredSpelling ("`if` is no longer a keyword".to_string ()) "write a ladder: `if c` is the row `| c =`, each `else if d` is a further row `| d =`, and `else` is the row `| _ =`, with the bodies indented under them as before. A ladder binds like any value (`x =` with the rows indented under it), and a blank line ends one. Row 99 wave 2 deleted the keyword: the ladder lowers to the same Rust `if`, and one construct is one spelling" (p.peek_span ())
 
 names_the_retired_guard : &Parser -> bool
@@ -99,7 +99,7 @@ names_the_retired_guard p =
     i += 1
   false
 
-export(crate) arm_body : &mut Parser -> Result<Expr, ParseError>
+pub(crate) arm_body : &mut Parser -> Result<Expr, ParseError>
 arm_body p =
   start = p.peek_span ().0
   | (inline_exit p)? is Some exit =
@@ -131,7 +131,7 @@ inline_exit p =
     return control_flow p
   Ok None
 
-export(crate) bind_block : &mut Parser -> usize -> Result<Expr, ParseError>
+pub(crate) bind_block : &mut Parser -> usize -> Result<Expr, ParseError>
 bind_block p start =
   opens_a_block = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Newline)
   | opens_a_block =
@@ -155,7 +155,7 @@ bind_block p start =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError>
+pub(crate) block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError>
 block_expr p label start =
   body = (p.statement_block "expected an indented block")?
   Ok (Expr::Block {
@@ -164,7 +164,7 @@ block_expr p label start =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
+pub(crate) settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
 settle_arm body trailing =
   | body is Expr::Block { label = None, body = block, span } && settles (&block) (&trailing) =
     only = block.stmts[0].clone ()
@@ -201,7 +201,7 @@ collapses expr =
   | expr is other =
     !other.is_statement_form ()
 
-export(crate) names_the_retired_case : &Parser -> bool
+pub(crate) names_the_retired_case : &Parser -> bool
 names_the_retired_case p =
   opens =
     | &p.peek ().kind is TokenKind::Ident text && text == "case" =
@@ -226,10 +226,10 @@ names_the_retired_case p =
       return last_of && i > 2
     i += 1
 
-export(crate) retired_case : &Parser -> ParseError
+pub(crate) retired_case : &Parser -> ParseError
 retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is no longer a construct".to_string ()) "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" (p.peek_span ())
 
-export(crate) check_callback_tails : &Program -> Vec<ParseError>
+pub(crate) check_callback_tails : &Program -> Vec<ParseError>
 check_callback_tails program =
   mut found = Vec::new ()
   mut it = (&program.items).into_iter ()
@@ -238,7 +238,7 @@ check_callback_tails program =
     walk_item_for_tails item (&mut found)
   found
 
-export(crate) ladder_condition : &mut Parser -> Result<Condition, ParseError>
+pub(crate) ladder_condition : &mut Parser -> Result<Condition, ParseError>
 ladder_condition p =
   | !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is) =
     return Ok $ Condition::plain (parse_expr p 0)?
@@ -254,7 +254,7 @@ ladder_condition p =
     operands,
   }
 
-export(crate) condition_operand : &mut Parser -> Result<ConditionOperand, ParseError>
+pub(crate) condition_operand : &mut Parser -> Result<ConditionOperand, ParseError>
 condition_operand p =
   | !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is) =
     return Ok $ ConditionOperand::Expr (parse_expr p ABOVE_AND_AND)?
@@ -265,7 +265,7 @@ condition_operand p =
     source,
   })
 
-export(crate) control_flow : &mut Parser -> Result<Option<Expr>, ParseError>
+pub(crate) control_flow : &mut Parser -> Result<Option<Expr>, ParseError>
 control_flow p =
   start = p.peek_span ().0
   label =
@@ -344,7 +344,7 @@ control_flow p =
     return p.ladder ().map Some
   Ok None
 
-export(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool
+pub(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool
 holds_a_pattern_test p one_operand marker =
   mut depth : i32 = 0
   mut i = 0
@@ -371,7 +371,7 @@ holds_a_pattern_test p one_operand marker =
     i += 1
   false
 
-export(crate) modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, ParseError>
+pub(crate) modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, ParseError>
 modified_block p kw start =
   p.advance ()
   is_move =
@@ -403,7 +403,7 @@ modified_block p kw start =
   | _ =
     unreachable! \-> "only `try`, `async` and `unsafe` modify a block"
 
-export(crate) qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError>
+pub(crate) qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError>
 qualifiers p =
   mut found = Vec::new ()
   loop
@@ -430,7 +430,7 @@ qualifiers p =
     p.skip_layout ()
   Ok found
 
-export(crate) reaches_a_draw_arrow : &Parser -> bool
+pub(crate) reaches_a_draw_arrow : &Parser -> bool
 reaches_a_draw_arrow p =
   mut depth : i32 = 0
   mut i = 0
@@ -453,7 +453,7 @@ reaches_a_draw_arrow p =
     i += 1
   false
 
-export(crate) reaches_a_fat_arrow : &Parser -> Option<Span>
+pub(crate) reaches_a_fat_arrow : &Parser -> Option<Span>
 reaches_a_fat_arrow p =
   mut depth : i32 = 0
   mut i = 0
@@ -476,13 +476,13 @@ reaches_a_fat_arrow p =
     i += 1
   None
 
-export(crate) return_in_tail : &Block -> Vec<ParseError>
+pub(crate) return_in_tail : &Block -> Vec<ParseError>
 return_in_tail block =
   mut found = Vec::new ()
   scan_run (&block.stmts) false (&mut found)
   found
 
-export(super) stmt : &mut Parser -> Result<Stmt, ParseError>
+pub(super) stmt : &mut Parser -> Result<Stmt, ParseError>
 stmt p =
   leading = p.peek_leading ()
   start = p.peek_span ().0
@@ -558,7 +558,7 @@ stmt p =
     trailing,
   })
 
-export(crate) fold_cursor_loops : Vec<Stmt> -> &Parser -> Vec<Stmt>
+pub(crate) fold_cursor_loops : Vec<Stmt> -> &Parser -> Vec<Stmt>
 fold_cursor_loops stmts p =
   mut out = Vec::new ()
   mut i = 0

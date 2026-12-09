@@ -7,7 +7,7 @@ import crate::expr::emit_expr
 import crate::pattern::pattern_text
 import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, pad}
 
-export(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
+pub(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =
   Some split = stmts.split_last () else return stmts
   last = split.0
@@ -25,7 +25,7 @@ without_unit_tail stmts tail =
     return stmts
   split.1
 
-export(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool -> ()
+pub(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool -> ()
 emit_body out body indent tail joinable =
   | body is ClauseBody::Plain block =
     | tail && statement_do (&block.stmts) is Some found =
@@ -36,7 +36,7 @@ emit_body out body indent tail joinable =
     emit_guards out guards indent tail joinable
   ()
 
-export(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
+pub(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
 emit_clauses out f base =
   tail = !f.sig.returns_unit ()
   simple = f.clauses.len () == 1 && f.clauses[0].patterns.iter ().all voltaic_ast::Pattern::is_irrefutable
@@ -68,7 +68,7 @@ emit_clauses out f base =
   out.push_str "}\n"
   ()
 
-export(crate) emit_const : &mut Sink<'_> -> &ConstDecl -> usize -> ()
+pub(crate) emit_const : &mut Sink<'_> -> &ConstDecl -> usize -> ()
 emit_const out c indent =
   out.unmark ()
   emit_trivia out (&c.leading) indent
@@ -85,7 +85,7 @@ emit_const out c indent =
   out.push_str (&format! \-> "#{vis}#{keyword} #{name}: #{c.ty.text} = #{value};\n")
   ()
 
-export(crate) emit_fn : &mut Sink<'_> -> &FnDecl -> usize -> ()
+pub(crate) emit_fn : &mut Sink<'_> -> &FnDecl -> usize -> ()
 emit_fn out f indent =
   out.unmark ()
   emit_trivia out (&f.leading) indent
@@ -122,7 +122,7 @@ emit_fn out f indent =
   out.push_str "}\n"
   ()
 
-export(crate) emit_extern_block : &mut Sink<'_> -> &ExternBlock -> usize -> ()
+pub(crate) emit_extern_block : &mut Sink<'_> -> &ExternBlock -> usize -> ()
 emit_extern_block out e indent =
   out.mark e.span
   emit_trivia out (&e.leading) indent
@@ -143,7 +143,7 @@ emit_extern_block out e indent =
   out.push_str "}\n"
   ()
 
-export(crate) generics : &TypeApp -> &[Constraint] -> String
+pub(crate) generics : &TypeApp -> &[Constraint] -> String
 generics target constraints =
   vars = target.vars ()
   | vars.is_empty () =
@@ -159,7 +159,7 @@ generics target constraints =
   joined = params.join ", "
   format! \-> "<#{joined}>"
 
-export(crate) emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> ()
+pub(crate) emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> ()
 emit_import out i indent =
   out.unmark ()
   emit_trivia out (&i.leading) indent
@@ -172,7 +172,7 @@ emit_import out i indent =
   out.push_str ";\n"
   ()
 
-export(crate) emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> ()
+pub(crate) emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> ()
 emit_inline_rust out r indent =
   emit_trivia out (&r.leading) indent
   out.mark r.span
@@ -187,7 +187,7 @@ emit_inline_rust out r indent =
     out.push '\n'
   ()
 
-export(crate) is_shareable : &Expr -> bool
+pub(crate) is_shareable : &Expr -> bool
 is_shareable body =
   | body is Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. } =
     true
@@ -200,10 +200,10 @@ is_shareable body =
   | _ =
     false
 
-export(crate) class Emit
+pub(crate) class Emit
   emit : &mut Sink<'_> -> usize -> &self -> ()
 
-export(crate) emit_item : &mut Sink<'_> -> &Item -> usize -> ()
+pub(crate) emit_item : &mut Sink<'_> -> &Item -> usize -> ()
 emit_item out item indent =
   | item is Item::Fn f && BindingScope::kind_of (&f.name.text) == Some BindingKind::Shared =
     | shared_const f is Some c =
@@ -268,7 +268,7 @@ emit out indent (self InlineRust) = emit_inline_rust out self indent
 
 emit out indent (self ExternBlock) = emit_extern_block out self indent
 
-export(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
+pub(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =
   tests : Vec<&TestDecl> = (items.iter ().filter_map (\item ->
     | item is Item::Test t =
@@ -299,7 +299,7 @@ emit_items out items indent =
     emit_tests_module out (&tests) indent
   ()
 
-export(crate) emit_module : &mut Sink<'_> -> &ModuleDecl -> usize -> ()
+pub(crate) emit_module : &mut Sink<'_> -> &ModuleDecl -> usize -> ()
 emit_module out m indent =
   out.unmark ()
   emit_trivia out (&m.leading) indent
@@ -317,7 +317,7 @@ emit_module out m indent =
   out.push_str "}\n"
   ()
 
-export(crate) shared_const : &FnDecl -> Option<ConstDecl>
+pub(crate) shared_const : &FnDecl -> Option<ConstDecl>
 shared_const decl =
   ty = decl.sig.ret.clone ()?
   [clause] = decl.clauses.as_slice () else return None
@@ -357,13 +357,13 @@ arrow_at text =
     index += 1
   None
 
-export voltaic_arrow : &str -> bool
+pub voltaic_arrow : &str -> bool
 voltaic_arrow text =
   Some at = arrow_at text else return false
   left = text[0..at].trim ()
   !(left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(")
 
-export curried_arrow : &str -> bool
+pub curried_arrow : &str -> bool
 curried_arrow text =
   Some at = arrow_at text else return false
   | !voltaic_arrow text =
@@ -383,7 +383,7 @@ param_type text =
   | _ =
     format! \-> "impl Fn(#{left}) -> #{right}"
 
-export(crate) signature : &Signature -> usize -> String
+pub(crate) signature : &Signature -> usize -> String
 signature sig indent =
   generic_list =
     | &sig.r#given is Some text =
@@ -423,7 +423,7 @@ signature sig indent =
     out.push_str (&format! \-> "\n#{padding}where\n#{padding}    #{text},")
   out
 
-export(crate) test_slug : &str -> String
+pub(crate) test_slug : &str -> String
 test_slug description =
   text = description.trim_matches '"'
   mut out = String::with_capacity $ text.len ()
@@ -442,7 +442,7 @@ test_slug description =
     return format! \-> "_#{trimmed}"
   trimmed
 
-export(crate) emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> ()
+pub(crate) emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> ()
 emit_tests_module out tests indent =
   | tests.is_empty () =
     return ()
@@ -482,7 +482,7 @@ emit_tests_module out tests indent =
   out.push_str "}\n"
   ()
 
-export(crate) emit_type_alias : &mut Sink<'_> -> &TypeAlias -> usize -> ()
+pub(crate) emit_type_alias : &mut Sink<'_> -> &TypeAlias -> usize -> ()
 emit_type_alias out a indent =
   out.mark a.span
   emit_trivia out (&a.leading) indent

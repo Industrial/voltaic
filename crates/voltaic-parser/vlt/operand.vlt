@@ -12,7 +12,7 @@ import crate::signature::{TypeStop, capture_type, rust_generic}
 import crate::support::above_bitor
 import crate::token::{expr_from_tokens, member_name, rust_string_body, token_text}
 
-export(crate) assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError>
+pub(crate) assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError>
 assign_tail p target start =
   op =
     | p.check (&TokenKind::ColonEq) =
@@ -29,7 +29,7 @@ assign_tail p target start =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) bracketed : &mut Parser -> Result<Expr, ParseError>
+pub(crate) bracketed : &mut Parser -> Result<Expr, ParseError>
 bracketed p =
   start = p.peek_span ().0
   (p.expect (&TokenKind::LBracket) "expected `[`")?
@@ -81,7 +81,7 @@ bracketed p =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) byte_literal : u8 -> String
+pub(crate) byte_literal : u8 -> String
 byte_literal value =
   | value is b'\\' =
     "b'\\\\'".to_string ()
@@ -92,7 +92,7 @@ byte_literal value =
   | _ =
     format! \-> "b'\\x#{value:02X}'"
 
-export(crate) compound_assign : &mut Parser -> Option<BinaryOp>
+pub(crate) compound_assign : &mut Parser -> Option<BinaryOp>
 compound_assign p =
   op =
     | p.peek ().kind is TokenKind::PlusEq =
@@ -120,7 +120,7 @@ compound_assign p =
   p.advance ()
   Some op
 
-export(crate) constructor_path : &mut Parser -> Option<String>
+pub(crate) constructor_path : &mut Parser -> Option<String>
 constructor_path p =
   TokenKind::Ident first = &p.peek ().kind else return None
   | !first.chars ().next ().is_some_and char::is_uppercase =
@@ -136,7 +136,7 @@ constructor_path p =
     text.push_str (&next.text)
   Some text
 
-export(crate) field_init : &mut Parser -> Result<FieldInit, ParseError>
+pub(crate) field_init : &mut Parser -> Result<FieldInit, ParseError>
 field_init p =
   start = p.peek_span ().0
   name = (p.ident "expected a field name")?
@@ -152,7 +152,7 @@ field_init p =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError>
+pub(crate) interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError>
 interpolated_string parts span =
   mut out = Vec::with_capacity $ parts.len ()
   mut it = parts.into_iter ()
@@ -170,7 +170,7 @@ interpolated_string parts span =
     span,
   })
 
-export(crate) lambda : &mut Parser -> Result<Expr, ParseError>
+pub(crate) lambda : &mut Parser -> Result<Expr, ParseError>
 lambda p =
   start = p.peek_span ().0
   is_move = p.eat_keyword Keyword::Move
@@ -224,14 +224,14 @@ lambda p =
     span,
   })
 
-export(crate) handler_head : &Parser -> bool
+pub(crate) handler_head : &Parser -> bool
 handler_head p =
   | &p.peek ().kind is TokenKind::Ident _ =
     (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Arrow)
   | _ =
     false
 
-export(crate) handler : &mut Parser -> Result<Expr, ParseError>
+pub(crate) handler : &mut Parser -> Result<Expr, ParseError>
 handler p =
   start = p.peek_span ().0
   name = (p.ident "expected the error's name after `else`")?
@@ -257,7 +257,7 @@ lambda_ladder body =
   | body is other =
     other
 
-export(crate) macro_call : &mut Parser -> Result<Expr, ParseError>
+pub(crate) macro_call : &mut Parser -> Result<Expr, ParseError>
 macro_call p =
   head = (path_or_ident p)?
   | !p.check (&TokenKind::Bang) || p.peek ().ws_before =
@@ -298,40 +298,40 @@ macro_call p =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) method_call_syntax : &str -> Span -> ParseError
+pub(crate) method_call_syntax : &str -> Span -> ParseError
 method_call_syntax name span =
   help = format! \-> "application is juxtaposition, so write `recv.#{name} args` with no parentheses and no commas. Doc 87 §1.2: `x.f y` is `f(x, y)`, the receiver first — row 99 wave 3 inverted the `.` that plan 57 §1.1 had made field-access-only, and the parenthesised form is the one spelling it did not take"
   ParseError::with_help Code::MethodCallSyntax "method-call syntax is retired" help span
 
-export(crate) data MethodContext {
-  export vars Vec<(String, String)>,
+pub(crate) data MethodContext {
+  pub vars Vec<(String, String)>,
 }
 
-export(crate) MethodContext::for_class : &[Ident] -> Self
+pub(crate) MethodContext::for_class : &[Ident] -> Self
 MethodContext::for_class params =
   vars = (params.iter ().map (\param -> (param.text.clone (), rust_generic $ &param.text))).collect ()
   MethodContext {
     vars,
   }
 
-export(crate) MethodContext::for_instance : &[&str] -> Self
+pub(crate) MethodContext::for_instance : &[&str] -> Self
 MethodContext::for_instance names =
   vars = (names.iter ().map (\found -> (found.to_string (), TypeApp::rust_name found))).collect ()
   MethodContext {
     vars,
   }
 
-export(crate) reserved : &self -> Vec<String>
+pub(crate) reserved : &self -> Vec<String>
 reserved (self MethodContext) = (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
 
-export(crate) opens_a_section : &TokenKind -> bool
+pub(crate) opens_a_section : &TokenKind -> bool
 opens_a_section kind =
   | kind is TokenKind::Minus or TokenKind::Amp or TokenKind::Star or TokenKind::Bang =
     false
   | _ =
     true
 
-export(crate) opens_an_over : &Parser -> bool
+pub(crate) opens_an_over : &Parser -> bool
 opens_an_over p =
   word_is_over =
     | &p.peek ().kind is TokenKind::Ident text =
@@ -344,10 +344,10 @@ opens_an_over p =
   selects = (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Dot)
   opens && selects
 
-export(crate) optional_chaining : Span -> ParseError
+pub(crate) optional_chaining : Span -> ParseError
 optional_chaining span = ParseError::with_help Code::OptionalChaining "`?.` is retired" "write the `?` run its own lowering always was — `try` with `Some (&u.as_ref ()? .profile.as_ref ()? .name)` — and keep the `&`, because a field selector moves (plan 57 §11.4). `x? .name`, with a space, is `?` and then a field" span
 
-export(crate) over_update : &mut Parser -> usize -> Result<Expr, ParseError>
+pub(crate) over_update : &mut Parser -> usize -> Result<Expr, ParseError>
 over_update p start =
   p.advance ()
   at_selector = p.peek_span ()
@@ -363,7 +363,7 @@ over_update p start =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) path_or_ident : &mut Parser -> Result<Expr, ParseError>
+pub(crate) path_or_ident : &mut Parser -> Result<Expr, ParseError>
 path_or_ident p =
   first = (p.ident "expected a name")?
   | !p.check (&TokenKind::ColonColon) =
@@ -387,12 +387,12 @@ path_or_ident p =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) pipeline_section : &str -> Span -> ParseError
+pub(crate) pipeline_section : &str -> Span -> ParseError
 pipeline_section name span =
   help = format! \-> "write `.#{name}` — a method is a function awaiting its receiver, and it lowers to the closure this spelled. `(.#{name})` still selects a *field* (plan 57 §1.3)"
   ParseError::with_help Code::PipelineSection "the `(|> name)` method reference is retired" help span
 
-export(crate) range_or_literal : &mut Parser -> String -> Span -> Pattern
+pub(crate) range_or_literal : &mut Parser -> String -> Span -> Pattern
 range_or_literal p lo span =
   inclusive =
     | &p.peek ().kind is TokenKind::DotDotEq =
@@ -415,19 +415,19 @@ range_or_literal p lo span =
     span = (span.0, end),
   }
 
-export(crate) is_receiver : &Param -> bool
+pub(crate) is_receiver : &Param -> bool
 is_receiver param =
   | param.ty.as_ref ().is_some_and (\ty -> (receiver_text $ &ty.text).is_some ()) =
     return true
   param.ty.is_none () && param.name.text == "self"
 
-export(crate) receiver_name : &Param -> String
+pub(crate) receiver_name : &Param -> String
 receiver_name param =
   Some ty = param.ty.as_ref () else return "self".to_string ()
   Some text = receiver_text $ &ty.text else return "self".to_string ()
   text
 
-export(crate) receiver : &mut Signature -> ()
+pub(crate) receiver : &mut Signature -> ()
 receiver sig =
   Some at = sig.params.iter ().position is_receiver else return ()
   text = receiver_name $ &sig.params[at]
@@ -455,7 +455,7 @@ receiver sig =
         *name := format! \-> "__vlt_a#{rust_at}"
   ()
 
-export(crate) receiver_text : &str -> Option<String>
+pub(crate) receiver_text : &str -> Option<String>
 receiver_text ty =
   split =
     | ty.strip_prefix "&mut " is Some rest =
@@ -471,7 +471,7 @@ receiver_text ty =
   prefix = split.0
   Some $ format! \-> "#{prefix}self"
 
-export(crate) record_literal : &mut Parser -> Expr -> Result<Expr, ParseError>
+pub(crate) record_literal : &mut Parser -> Expr -> Result<Expr, ParseError>
 record_literal p head =
   start = head.span ().0
   (p.expect (&TokenKind::LBrace) "expected `{` to open a record")?
@@ -507,7 +507,7 @@ record_literal p head =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) section : &mut Parser -> usize -> Result<Option<Expr>, ParseError>
+pub(crate) section : &mut Parser -> usize -> Result<Option<Expr>, ParseError>
 section p start =
   mark = p.position ()
   names_a_field =
@@ -569,7 +569,7 @@ section p start =
   p.rewind mark
   Ok None
 
-export(crate) try_await : &mut Parser -> Result<Option<Expr>, ParseError>
+pub(crate) try_await : &mut Parser -> Result<Option<Expr>, ParseError>
 try_await p =
   start = p.peek_span ().0
   | p.check (&TokenKind::DrawArrow) =
@@ -592,7 +592,7 @@ try_await p =
     span = (start, p.prev_span ().1),
   }
 
-export(crate) ungrouped : &str -> String
+pub(crate) ungrouped : &str -> String
 ungrouped text =
   Some inner = (text.strip_prefix '(').and_then (\t -> t.strip_suffix ')') else return text.to_string ()
   chars : Vec<char> = inner.chars ().collect ()
@@ -644,7 +644,7 @@ test "an unparenthesised type is untouched"
   assert_eq! \-> ungrouped "Vec<Vec<u8>>" \-> "Vec<Vec<u8>>"
   assert_eq! \-> ungrouped "&'a str" \-> "&'a str"
 
-export(crate) unit_tail : &Ident -> &Block -> Result<(), ParseError>
+pub(crate) unit_tail : &Ident -> &Block -> Result<(), ParseError>
 unit_tail name block =
   Some last = block.stmts.last () else return Ok ()
   spells_unit =

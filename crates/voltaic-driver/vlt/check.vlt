@@ -7,7 +7,7 @@ import voltaic_parser::ParseFailure
 import crate::remap
 import crate::remap::RustcMessage
 
-export check : &Path -> &str -> Result<CheckOutcome, String>
+pub check : &Path -> &str -> Result<CheckOutcome, String>
 check path source =
   vlt_path = path.display ().to_string ()
 
@@ -59,15 +59,15 @@ check path source =
     failed,
   })
 
-export data CheckOutcome {
-  export diagnostics Vec<Diagnostic>,
-  export failed bool,
+pub data CheckOutcome {
+  pub diagnostics Vec<Diagnostic>,
+  pub failed bool,
 }
   deriving (Debug, Clone, Default)
 
-export(crate) data ScratchDir PathBuf
+pub(crate) data ScratchDir PathBuf
 
-export(crate) ScratchDir::new : &str -> Result<Self, String>
+pub(crate) ScratchDir::new : &str -> Result<Self, String>
 ScratchDir::new tag =
   n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
   pid = std::process::id ()
@@ -76,7 +76,7 @@ ScratchDir::new tag =
   ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
   Ok $ ScratchDir dir
 
-export(crate) path : &self -> &Path
+pub(crate) path : &self -> &Path
 path (self ScratchDir) = &self.0
 
 instance Drop ScratchDir
@@ -98,9 +98,9 @@ test "two directories do not collide"
   b = .expect "should create" $ ScratchDir::new "test"
   assert_ne! \-> a.path () \-> b.path ()
 
-export(crate) static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
+pub(crate) static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
 
-export diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic>
+pub diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic>
 diagnose path source failure =
   shown = path.display ().to_string ()
   | failure is ParseFailure::Lex e =
@@ -145,7 +145,7 @@ test "reports every recovered parse error"
   assert! \-> count >= 2 \-> "expected a diagnostic per error, got #{count}"
   assert! \-> diagnostics.iter ().all (\d -> d.source == source)
 
-export(crate) io_diagnostic : &str -> String -> Diagnostic
+pub(crate) io_diagnostic : &str -> String -> Diagnostic
 io_diagnostic path message = Diagnostic {
   code = DiagnosticCode::Foreign $ "io".to_string (),
   severity = voltaic_diag::Severity::Error,
@@ -166,7 +166,7 @@ test "renders without a snippet"
   assert! \-> out.contains "cannot read" \-> "#{out}"
   assert! \-> !out.contains "  |" \-> "no snippet should be drawn:\n#{out}"
 
-export rustc_path : Option<PathBuf>
+pub rustc_path : Option<PathBuf>
 rustc_path =
   from_path = (std::env::var_os "PATH").into_iter ().flat_map (\paths ->
     dirs : Vec<PathBuf> = ((std::env::split_paths $ &paths).map (\dir -> dir.join "rustc")).collect ()
@@ -181,7 +181,7 @@ test "finds a rustc"
   shown = found.display ()
   assert! \-> is_real_rustc $ &found \-> "#{shown} is not rustc"
 
-export(crate) is_real_rustc : &Path -> bool
+pub(crate) is_real_rustc : &Path -> bool
 is_real_rustc candidate =
   | !candidate.is_file () =
     return false

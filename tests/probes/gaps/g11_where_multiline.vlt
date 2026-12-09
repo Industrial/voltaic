@@ -1,7 +1,7 @@
 -- leaf: v9
 -- gap: G11
 -- `where` after a multi-line body.
-export ratio : u64 -> u64 -> Option<u64>
+pub ratio : u64 -> u64 -> Option<u64>
 ratio num den =
   | den == 0 =
     return None

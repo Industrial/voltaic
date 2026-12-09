@@ -5,12 +5,12 @@ import crate::visit::{Pass, rewrite_fn}
 const HELD : &str = "__vlt_held"
 const FAILED : &str = "__vlt_failed"
 
-export data Flavour
+pub data Flavour
   = Optional
   | Fallible
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export verifiable : &mut Program -> ()
+pub verifiable : &mut Program -> ()
 verifiable program =
   mut it = program.items.iter_mut ()
   loop
@@ -35,7 +35,7 @@ lower_fn f =
   rewrite_fn f (Pass::Verifiable flavour)
   ()
 
-export(crate) flavour_of : &FnDecl -> Option<Flavour>
+pub(crate) flavour_of : &FnDecl -> Option<Flavour>
 flavour_of f =
   ret = f.sig.ret.as_ref ()?
   text = ret.text.trim ()
@@ -46,7 +46,7 @@ flavour_of f =
     return Some Flavour::Fallible
   None
 
-export(crate) is_boundary : &Expr -> bool
+pub(crate) is_boundary : &Expr -> bool
 is_boundary e =
   | e is Expr::Lambda { .. } or Expr::TryBlock { .. } or Expr::AsyncBlock { .. } or Expr::Item { .. } =
     true
@@ -55,7 +55,7 @@ is_boundary e =
   | _ =
     false
 
-export(crate) lower_try : &mut Expr -> Flavour -> ()
+pub(crate) lower_try : &mut Expr -> Flavour -> ()
 lower_try e flavour =
   Expr::Try { inner, span } = e else return ()
   at = *span

@@ -7,7 +7,7 @@ import voltaic_emit::{curried_arrow, voltaic_arrow}
 import crate::annotate::Unresolved
 import crate::visit::Pass
 
-export(crate) arrows : &mut Program -> Vec<Unresolved>
+pub(crate) arrows : &mut Program -> Vec<Unresolved>
 arrows program =
   found = RefCell::new $ Vec::new ()
   mut it = program.items.iter ()
@@ -106,7 +106,7 @@ item_arrows item found =
   | _ =
     ()
 
-export(crate) arrow_site : &mut Expr -> &RefCell<Vec<(Span, String, bool)>> -> ()
+pub(crate) arrow_site : &mut Expr -> &RefCell<Vec<(Span, String, bool)>> -> ()
 arrow_site e found =
   | e is Expr::Binding b =
     | &b.ty is Some ty =

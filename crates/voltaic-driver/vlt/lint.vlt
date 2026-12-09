@@ -4,7 +4,7 @@ import voltaic_ast::{Binding, ClassMember, ClauseBody, Expr, Ident, Item, Patter
 import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Lint, Severity, Span}
 import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
 
-export lint : &Path -> &str -> Option<&Program> -> Vec<Diagnostic>
+pub lint : &Path -> &str -> Option<&Program> -> Vec<Diagnostic>
 lint path source program =
   shown = path.display ().to_string ()
   warning = \code message span help -> Diagnostic {
@@ -41,10 +41,10 @@ lint path source program =
   found.sort_by_key (\d -> d.span)
   found
 
-export(crate) allow_pragma : &Trivia -> Lint -> bool
+pub(crate) allow_pragma : &Trivia -> Lint -> bool
 allow_pragma trivium lint = attribute_pragma trivium == Some lint || comment_pragma trivium == Some lint
 
-export(crate) attribute_pragma : &Trivia -> Option<Lint>
+pub(crate) attribute_pragma : &Trivia -> Option<Lint>
 attribute_pragma trivium_attribute_pragma =
   | trivium_attribute_pragma.kind is TriviaKind::Attribute =
     Lint::from_allow_attribute $ trivium_attribute_pragma.text.trim ()
@@ -77,14 +77,14 @@ test "whitespace inside the brackets is not normalised"
 test "an inner attribute does not suppress"
   assert_eq! \-> attribute_pragma $ &trivium_attribute_pragma TriviaKind::InnerAttribute "voltaic::allow(unwrap)" \-> None
 
-export(crate) binding_name : &Binding -> Option<&Ident>
+pub(crate) binding_name : &Binding -> Option<&Ident>
 binding_name binding =
   | &binding.pattern is Pattern::Binding ident =
     Some ident
   | &binding.pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::RefBinding { .. } or Pattern::Or _ or Pattern::Receiver { .. } =
     None
 
-export(crate) comment_pragma : &Trivia -> Option<Lint>
+pub(crate) comment_pragma : &Trivia -> Option<Lint>
 comment_pragma trivium_comment_pragma =
   | trivium_comment_pragma.kind is TriviaKind::LineComment =
     Lint::from_allow_comment $ trivium_comment_pragma.text.trim ()
@@ -111,7 +111,7 @@ test "an unrelated comment does not suppress"
 test "a doc comment does not suppress"
   assert_eq! \-> comment_pragma $ &trivium_comment_pragma TriviaKind::DocComment "voltaic: allow unwrap" \-> None
 
-export(crate) comment_pragma_message : Lint -> String
+pub(crate) comment_pragma_message : Lint -> String
 comment_pragma_message lint =
   comment = lint.allow_comment ()
   attribute = lint.allow_attribute ()
@@ -125,20 +125,20 @@ test "each lint gets its own spellings"
   assert! \-> text.contains "-- voltaic: allow shadow"
   assert! \-> text.contains "\#[voltaic::allow(shadow)]"
 
-export(crate) comment_pragma_sites : &str -> Vec<(Span, Lint)>
+pub(crate) comment_pragma_sites : &str -> Vec<(Span, Lint)>
 comment_pragma_sites source =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
 
   ((tokens.iter ().flat_map (\t -> t.leading.iter ().chain (t.trailing.as_ref ()))).filter_map (\trivium -> (comment_pragma trivium).map (\lint -> (trivium.span, lint)))).collect ()
 
-export(crate) line_of : &str -> usize -> usize
+pub(crate) line_of : &str -> usize -> usize
 line_of source offset =
   end = offset.min (source.len ())
   (source[0..end].matches '\n').count () + 1
 
-export(crate) data PragmaWalk {
-  export(crate) lint Lint,
-  export(crate) found Vec<Span>,
+pub(crate) data PragmaWalk {
+  pub(crate) lint Lint,
+  pub(crate) found Vec<Span>,
 }
 
 instance ProgramWalk PragmaWalk
@@ -157,19 +157,19 @@ instance ProgramWalk PragmaWalk
         self.found.push stmt.span
     ()
 
-export(crate) class ProgramWalk
+pub(crate) class ProgramWalk
   item : &mut self -> &Item -> ()
   stmts : &mut self -> &[Stmt] -> ()
 
-export(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
+pub(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
 
-export(crate) shadow_message : &str -> String
+pub(crate) shadow_message : &str -> String
 shadow_message name = format! \-> "`#{name}` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)"
 
 test "it names the shadowed binding"
   assert! \-> (shadow_message "cursor").starts_with "`cursor` is already bound"
 
-export(crate) shadow_sites : &Program -> Vec<(Span, String)>
+pub(crate) shadow_sites : &Program -> Vec<(Span, String)>
 shadow_sites program =
   mut walk = ShadowWalk {
     found = Vec::new (),
@@ -181,8 +181,8 @@ shadow_sites program =
     span = pair.0
     !ranges.iter ().any (\r -> r.0 <= span.0 && span.1 <= r.1))).collect ()
 
-export(crate) data ShadowWalk {
-  export(crate) found Vec<(Span, String)>,
+pub(crate) data ShadowWalk {
+  pub(crate) found Vec<(Span, String)>,
 }
 
 item : &mut self -> &Item -> ()
@@ -204,7 +204,7 @@ stmts (self ShadowWalk) stmts =
     bound.push (&ident.text)
   ()
 
-export(crate) suppressed_spans : &Program -> Lint -> Vec<Span>
+pub(crate) suppressed_spans : &Program -> Lint -> Vec<Span>
 suppressed_spans program lint =
   mut walk = PragmaWalk {
     lint,
@@ -213,7 +213,7 @@ suppressed_spans program lint =
   walk_program program (&mut walk)
   walk.found
 
-export(crate) unwrap_call_sites : &str -> Option<&Program> -> Vec<Span>
+pub(crate) unwrap_call_sites : &str -> Option<&Program> -> Vec<Span>
 unwrap_call_sites source program =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
 
@@ -227,9 +227,9 @@ unwrap_call_sites source program =
     | _ =
       None)).filter (\span -> !suppressed.contains (&line_of source span.0))).filter (\span -> !ranges.iter ().any (\r -> r.0 <= span.0 && span.1 <= r.1))).collect ()
 
-export(crate) const UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
+pub(crate) const UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
 
-export(crate) walk_item : &Item -> &mut dyn ProgramWalk -> ()
+pub(crate) walk_item : &Item -> &mut dyn ProgramWalk -> ()
 walk_item item walk =
   walk.item item
 
@@ -266,13 +266,13 @@ walk_item item walk =
     ()
   ()
 
-export(crate) walk_member : &ClassMember -> &mut dyn ProgramWalk -> ()
+pub(crate) walk_member : &ClassMember -> &mut dyn ProgramWalk -> ()
 walk_member member walk =
   | member is ClassMember::Method decl =
     walk_item (&Item::Fn (decl.clone ())) walk
   ()
 
-export(crate) walk_program : &Program -> &mut dyn ProgramWalk -> ()
+pub(crate) walk_program : &Program -> &mut dyn ProgramWalk -> ()
 walk_program program walk =
   mut it = (&program.items).into_iter ()
   loop
@@ -280,7 +280,7 @@ walk_program program walk =
     walk_item item walk
   ()
 
-export(crate) walk_stmts : &[Stmt] -> &mut dyn ProgramWalk -> ()
+pub(crate) walk_stmts : &[Stmt] -> &mut dyn ProgramWalk -> ()
 walk_stmts stmts walk =
   walk.stmts stmts
 

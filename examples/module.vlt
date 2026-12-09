@@ -20,12 +20,12 @@ import std::fmt::{self, Write}
 -- near-universal test-module convention". Members need `export` to be
 -- reachable from outside, exactly as in Rust.
 module inner
-  export hello : &'static str
+  pub hello : &'static str
   hello = "hi"
 
   -- Modules nest, because nothing in Rust stops them either.
-  export module deeper
-    export deep : u32
+  pub module deeper
+    pub deep : u32
     deep = 1
 
   -- A `test` block inside a module body lands in **that** module's test

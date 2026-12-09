@@ -15,7 +15,7 @@ import voltaic_lexer::TokenKind
 import crate::serve::position_of as to_position
 import crate::serve::range_of as to_range
 
-export serve : &Connection -> Result<(), String>
+pub serve : &Connection -> Result<(), String>
 serve connection =
   mut documents = Documents::new ()
   mut it = (&connection.receiver).into_iter ()
@@ -36,7 +36,7 @@ serve connection =
       ()
   Ok ()
 
-export(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
+pub(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
 absorb notification documents =
   method = notification.method.as_str ()
   | method == DidOpenTextDocument::METHOD =
@@ -59,7 +59,7 @@ absorb notification documents =
 
   None
 
-export(crate) answer : &Request -> &Documents -> Response
+pub(crate) answer : &Request -> &Documents -> Response
 answer request documents =
   id = request.id.clone ()
   method = request.method.as_str ()
@@ -113,12 +113,12 @@ answer request documents =
     response_result = Ok serde_json::Value::Null,
   }
 
-export(crate) cast : DeserializeOwned p => &Request -> &str -> Result<p, ExtractError<Request>>
+pub(crate) cast : DeserializeOwned p => &Request -> &str -> Result<p, ExtractError<Request>>
 cast request method =
   extracted = request.clone ().extract method
   extracted.map (\pair -> pair.1)
 
-export(crate) declared : &Item -> Option<(&'static str, String)>
+pub(crate) declared : &Item -> Option<(&'static str, String)>
 declared item =
   | item is Item::Fn decl =
     Some ("fn", decl.name.text.clone ())
@@ -150,7 +150,7 @@ declared item =
   | item is Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ =
     None
 
-export(crate) definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse>
+pub(crate) definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse>
 definition source uri at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
@@ -166,7 +166,7 @@ definition source uri at =
       })
   None
 
-export(crate) word_at : &str -> usize -> Option<String>
+pub(crate) word_at : &str -> usize -> Option<String>
 word_at source offset =
   chars : Vec<(usize, char)> = source.char_indices ().collect ()
   is_word : fn(char) -> bool = \ch -> ch.is_ascii_alphanumeric () || ch == '_'
@@ -217,7 +217,7 @@ test "a number is not an identifier"
 test "a path reads its last segment"
   assert_eq! \-> word_at "BTreeSet::union" 12 \-> Some $ "union".to_string ()
 
-export(crate) diagnostics : &Uri -> &str -> Vec<Diagnostic>
+pub(crate) diagnostics : &Uri -> &str -> Vec<Diagnostic>
 diagnostics uri source =
   path = path_of uri
   mut found : Vec<Diagnostic> = Vec::new ()
@@ -237,7 +237,7 @@ diagnostics uri source =
     found.push (convert (&diagnostic) source)
   found
 
-export(crate) convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic
+pub(crate) convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic
 convert diagnostic source =
   mut message = diagnostic.message.clone ()
   mut it = diagnostic.notes.iter ()
@@ -263,33 +263,33 @@ convert diagnostic source =
     r#data = None,
   }
 
-export(crate) path_of : &Uri -> std::path::PathBuf
+pub(crate) path_of : &Uri -> std::path::PathBuf
 path_of uri =
   text = uri.as_str ()
   (Path::new $ .unwrap_or text $ text.strip_prefix "file://").to_path_buf ()
 
-export(crate) data Documents {
+pub(crate) data Documents {
   open HashMap<Uri, String>,
 }
   deriving (Debug, Default)
 
-export(crate) Documents::new : Self
+pub(crate) Documents::new : Self
 Documents::new = Documents::default ()
 
-export(crate) set : Uri -> String -> &mut self -> ()
+pub(crate) set : Uri -> String -> &mut self -> ()
 set uri text (self Documents) =
   self.open.insert uri text
   ()
 
-export(crate) close : &Uri -> &mut self -> ()
+pub(crate) close : &Uri -> &mut self -> ()
 close uri (self Documents) =
   self.open.remove uri
   ()
 
-export(crate) text : &Uri -> &self -> Option<&str>
+pub(crate) text : &Uri -> &self -> Option<&str>
 text uri (self Documents) = (self.open.get uri).map String::as_str
 
-export(crate) folding : &str -> Vec<FoldingRange>
+pub(crate) folding : &str -> Vec<FoldingRange>
 folding source =
   Ok toks = voltaic_lexer::lex source else return Vec::new ()
   mut found = Vec::new ()
@@ -317,7 +317,7 @@ folding source =
       last := line
   found
 
-export(crate) formatting : &str -> Option<Vec<TextEdit>>
+pub(crate) formatting : &str -> Option<Vec<TextEdit>>
 formatting source =
   program = (voltaic_parser::parse_source source).ok ()?
   formatted = voltaic_fmt::format (&program) source
@@ -335,7 +335,7 @@ formatting source =
   }
   Some $ vec! \-> edit
 
-export(crate) hover : &str -> Position -> Option<Hover>
+pub(crate) hover : &str -> Position -> Option<Hover>
 hover source at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
@@ -357,7 +357,7 @@ hover source at =
     range = Some $ to_range source span,
   })
 
-export(crate) innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))>
+pub(crate) innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))>
 innermost items offset =
   mut best : Option<(&'static str, String, (usize, usize))> = None
   mut it = items.into_iter ()
@@ -374,7 +374,7 @@ innermost items offset =
       best := Some (pair.0, pair.1, span)
   best
 
-export(crate) offset_of : &str -> Position -> usize
+pub(crate) offset_of : &str -> Position -> usize
 offset_of source at =
   wanted_line = at.line : u32
   mut offset = 0 : usize
@@ -400,7 +400,7 @@ offset_of source at =
     offset += text.len ()
   source.len ()
 
-export(crate) position_of : &str -> usize -> Position
+pub(crate) position_of : &str -> usize -> Position
 position_of source offset =
   at = offset.min (source.len ())
   before = (source.get (0..at)).unwrap_or ""
@@ -412,13 +412,13 @@ position_of source offset =
     character = (u32::try_from character).ok ().unwrap_or u32::MAX,
   }
 
-export(crate) range_of : &str -> (usize, usize) -> Range
+pub(crate) range_of : &str -> (usize, usize) -> Range
 range_of source span = Range {
   start = position_of source span.0,
   end = position_of source span.1,
 }
 
-export(crate) publish : &Connection -> &Uri -> &Documents -> Result<(), String>
+pub(crate) publish : &Connection -> &Uri -> &Documents -> Result<(), String>
 publish connection uri documents =
   source = (documents.text uri).unwrap_or_default ()
   params = PublishDiagnosticsParams {
@@ -433,7 +433,7 @@ publish connection uri documents =
   })
   (connection.sender.send message).map_err (\e -> e.to_string ())
 
-export(crate) reply : Serialize t => RequestId -> Result<p, ExtractError<Request>> -> (impl FnOnce(p) -> t) -> Response
+pub(crate) reply : Serialize t => RequestId -> Result<p, ExtractError<Request>> -> (impl FnOnce(p) -> t) -> Response
 reply id params handle =
   | params is Ok got =
     Response {
@@ -446,7 +446,7 @@ reply id params handle =
       response_result = Ok serde_json::Value::Null,
     }
 
-export(crate) semantic_tokens : &str -> SemanticTokensResult
+pub(crate) semantic_tokens : &str -> SemanticTokensResult
 semantic_tokens source =
   tokens =
     | voltaic_lexer::lex source is Ok lexed =
@@ -493,7 +493,7 @@ semantic_tokens source =
     r#data = collected,
   })
 
-export(crate) token_index : &TokenKind -> Option<u32>
+pub(crate) token_index : &TokenKind -> Option<u32>
 token_index kind =
   | kind is TokenKind::Kw _ =
     Some 0
@@ -510,7 +510,7 @@ token_index kind =
   | _ =
     Some 6
 
-export(crate) symbols : &str -> DocumentSymbolResponse
+pub(crate) symbols : &str -> DocumentSymbolResponse
 symbols source =
   program =
     | voltaic_parser::parse_source source is Ok parsed =
@@ -521,7 +521,7 @@ symbols source =
   DocumentSymbolResponse::Nested found
 
 #[allow(deprecated, reason = "the field is required by the struct literal")]
-export(crate) symbol_of : &Item -> &str -> DocumentSymbol
+pub(crate) symbol_of : &Item -> &str -> DocumentSymbol
 symbol_of item source =
   range = to_range source (item.span ())
   described =

@@ -6,8 +6,8 @@ data Point {
   y i32,
 }
 
-export data Account {
-  export owner String,
+pub data Account {
+  pub owner String,
   balance i64,
 }
   deriving (Debug, Clone)

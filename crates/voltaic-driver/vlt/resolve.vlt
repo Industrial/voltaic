@@ -3,9 +3,9 @@ import std::path::{Path, PathBuf}
 import voltaic_ast::{Item, Program}
 import voltaic_lattice::{Declarations, MemberKind, Requirement}
 
-export const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
+pub const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 
-export crate_of : &str -> Option<String>
+pub crate_of : &str -> Option<String>
 crate_of path =
   pair = (path.split_once "::").unwrap_or (path, "")
   head = pair.0
@@ -13,7 +13,7 @@ crate_of path =
     return None
   Some $ head.replace "_" "-"
 
-export workspace_above : &Path -> Option<PathBuf>
+pub workspace_above : &Path -> Option<PathBuf>
 workspace_above from =
   mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
@@ -27,7 +27,7 @@ workspace_above from =
     climbed += 1
   None
 
-export sidecars_of : &Path -> &str -> Vec<PathBuf>
+pub sidecars_of : &Path -> &str -> Vec<PathBuf>
 sidecars_of root named =
   mut found = Vec::new ()
   dir = ((root.join "crates").join named).join "vlt"
@@ -50,7 +50,7 @@ gather dir into =
       into.push path
   ()
 
-export upstream : &Program -> &Path -> Declarations
+pub upstream : &Program -> &Path -> Declarations
 upstream program from =
   mut known = Declarations::empty ()
   Some root = workspace_above from else return known
@@ -86,7 +86,7 @@ upstream program from =
           known.types.push (m.owner.clone ())
   known
 
-export upstream_requirements : &Program -> &Path -> Vec<Requirement>
+pub upstream_requirements : &Program -> &Path -> Vec<Requirement>
 upstream_requirements program from =
   mut found = Vec::new ()
   mut it = (requirement_sidecars program from).into_iter ()

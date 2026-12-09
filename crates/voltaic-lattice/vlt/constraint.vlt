@@ -2,7 +2,7 @@ import crate::provenance::Provenance
 import crate::ty::Ty
 import crate::variable::Variable
 
-export data Obligation
+pub data Obligation
   = Unify {
     left Ty,
     right Ty,
@@ -34,26 +34,26 @@ export data Obligation
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export is_written : &self -> bool
+pub is_written : &self -> bool
 is_written (self Obligation) =
   | self is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
     true
   | _ =
     false
 
-export data Constraint {
-  export obligation Obligation,
-  export provenance Provenance,
+pub data Constraint {
+  pub obligation Obligation,
+  pub provenance Provenance,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export Constraint::new : Obligation -> Provenance -> Self
+pub Constraint::new : Obligation -> Provenance -> Self
 Constraint::new obligation provenance = Constraint {
   obligation,
   provenance,
 }
 
-export holes : &self -> Vec<Variable>
+pub holes : &self -> Vec<Variable>
 holes (self Constraint) =
   mut found = Vec::new ()
   mut it = self.types ().into_iter ()
@@ -66,7 +66,7 @@ holes (self Constraint) =
         found.push v
   found
 
-export types : &self -> Vec<&Ty>
+pub types : &self -> Vec<&Ty>
 types (self Constraint) =
   | &self.obligation is Obligation::Unify { left, right, .. } =
     vec! \-> left \-> right

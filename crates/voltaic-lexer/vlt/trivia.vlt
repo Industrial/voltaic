@@ -1,30 +1,30 @@
 import crate::Span
 
-export data Trivia {
-  export kind TriviaKind,
-  export text String,
-  export span Span,
+pub data Trivia {
+  pub kind TriviaKind,
+  pub text String,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
+pub(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
 Trivia::comment kind text span = Trivia {
   kind,
   text,
   span,
 }
 
-export(crate) Trivia::blank : Span -> Self
+pub(crate) Trivia::blank : Span -> Self
 Trivia::blank span = Trivia {
   kind = TriviaKind::BlankLines,
   text = String::new (),
   span,
 }
 
-export is_opaque : &self -> bool
+pub is_opaque : &self -> bool
 is_opaque (self Trivia) = self.kind == TriviaKind::Attribute && self.text.trim () == "voltaic::opaque"
 
-export data TriviaKind
+pub data TriviaKind
   = LineComment
   | DocComment
   | InnerDocComment
@@ -34,7 +34,7 @@ export data TriviaKind
   | BlankLines
   deriving (Debug, Clone, PartialEq, Eq)
 
-export is_doc : &self -> bool
+pub is_doc : &self -> bool
 is_doc (self TriviaKind) =
   | self is DocComment or InnerDocComment =
     true

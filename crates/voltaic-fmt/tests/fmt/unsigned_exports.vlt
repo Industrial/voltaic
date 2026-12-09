@@ -9,18 +9,18 @@ data Point {
   y f64,
 }
 
-export depth (self Point) = self.y
+pub depth (self Point) = self.y
 
-export(crate) width (self Point) = self.x
+pub(crate) width (self Point) = self.x
 
-export across : &self -> f64
+pub across : &self -> f64
 across (self Point) = self.x
 
-export   next n = n + 1
+pub   next n = n + 1
 
-export(crate) twice n =   n * 2
+pub(crate) twice n =   n * 2
 
-export count 0 = 1
+pub count 0 = 1
 count n = n * count (n - 1)
 
 hidden n = n

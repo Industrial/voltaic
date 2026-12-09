@@ -24,7 +24,7 @@ fn the_enum_derives_debug_and_takes_its_marker() {
   );
   assert!(private.contains("    Missing(String),"), "{private}");
 
-  let public = vrs("export errors E\n  Missing String \"missing: #{0}\"\n");
+  let public = vrs("pub errors E\n  Missing String \"missing: #{0}\"\n");
   assert!(
     public.starts_with("#[derive(Debug)]\npub enum E {\n"),
     "{public}"

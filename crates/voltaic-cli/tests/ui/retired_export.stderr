@@ -1,0 +1,14 @@
+error[VLT0118]: `export` is no longer a keyword
+  --> retired_export.vlt:4:1
+  |
+4 | export limit : u32
+  | ^^^^^^
+  = help: write `pub`: `export x` is `pub x`, and `export(crate)`, `export(super)` and `export(in path)` are `pub(crate)`, `pub(super)` and `pub(in path)`. `voltaic migrate` respells them. Row 99 wave 6 renamed the keyword (Industrial/voltaic#348): one visibility is one spelling
+
+error[VLT0118]: `export` is no longer a keyword
+  --> retired_export.vlt:7:1
+  |
+7 | export(crate) double : u32 -> u32
+  | ^^^^^^
+  = help: write `pub`: `export x` is `pub x`, and `export(crate)`, `export(super)` and `export(in path)` are `pub(crate)`, `pub(super)` and `pub(in path)`. `voltaic migrate` respells them. Row 99 wave 6 renamed the keyword (Industrial/voltaic#348): one visibility is one spelling
+

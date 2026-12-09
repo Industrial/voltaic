@@ -30,7 +30,7 @@ fn every_import_form_emits_its_use() {
     ),
     ("import crate::models::*", "use crate::models::*;"),
     (
-      "export import crate::models::User",
+      "pub import crate::models::User",
       "pub use crate::models::User;",
     ),
   ] {
@@ -51,7 +51,7 @@ fn a_nested_tree_keeps_rusts_spacing() {
 #[test]
 fn a_bodiless_module_emits_a_semicolon() {
   assert_eq!(vrs("module config\n"), "mod config;\n");
-  assert_eq!(vrs("export module parser\n"), "pub mod parser;\n");
+  assert_eq!(vrs("pub module parser\n"), "pub mod parser;\n");
 }
 
 /// A body emits braces, and the two are different Rust — which is why

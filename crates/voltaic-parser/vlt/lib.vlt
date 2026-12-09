@@ -11,6 +11,6 @@ module token
 module type_class
 module where_clause
 
-export import parser::parse
-export import support::{MAX_NESTING, ParseError, ParseFailure, parse_source}
-export import type_class::{as_method, sign_member}
+pub import parser::parse
+pub import support::{MAX_NESTING, ParseError, ParseFailure, parse_source}
+pub import type_class::{as_method, sign_member}

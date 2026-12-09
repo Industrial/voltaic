@@ -6,35 +6,35 @@ import voltaic_parser::parse_source
 
 import crate::run::usage
 
-export(crate) data SigArgs {
-  export(crate) inputs Vec<PathBuf>,
-  export(crate) why Option<String>,
-  export(crate) verify bool,
-  export(crate) emit bool,
-  export(crate) require bool,
-  export(crate) against Option<PathBuf>,
-  export(crate) json bool,
-  export(crate) deny Vec<String>,
+pub(crate) data SigArgs {
+  pub(crate) inputs Vec<PathBuf>,
+  pub(crate) why Option<String>,
+  pub(crate) verify bool,
+  pub(crate) emit bool,
+  pub(crate) require bool,
+  pub(crate) against Option<PathBuf>,
+  pub(crate) json bool,
+  pub(crate) deny Vec<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) const DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "panic", "diverge"]
+pub(crate) const DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "panic", "diverge"]
 
-export(crate) data Agreement {
-  export(crate) checked usize,
-  export(crate) agreed usize,
-  export(crate) differed Vec<(String, String, String)>,
+pub(crate) data Agreement {
+  pub(crate) checked usize,
+  pub(crate) agreed usize,
+  pub(crate) differed Vec<(String, String, String)>,
 }
   deriving (Debug, Clone, Default)
 
-export(crate) Agreement::new : Self
+pub(crate) Agreement::new : Self
 Agreement::new = Agreement {
   checked = 0,
   agreed = 0,
   differed = Vec::new (),
 }
 
-export(crate) absorb : &Agreement -> &mut self -> ()
+pub(crate) absorb : &Agreement -> &mut self -> ()
 absorb other (self Agreement) =
   self.checked += other.checked
   self.agreed += other.agreed
@@ -44,7 +44,7 @@ absorb other (self Agreement) =
     self.differed.push (row.clone ())
   ()
 
-export(crate) parse_sig_args : &[String] -> Result<SigArgs, String>
+pub(crate) parse_sig_args : &[String] -> Result<SigArgs, String>
 parse_sig_args args =
   mut inputs = Vec::new ()
   mut why = None
@@ -124,7 +124,7 @@ parse_sig_args args =
     deny,
   })
 
-export(crate) sig_command : &[String] -> Result<(), String>
+pub(crate) sig_command : &[String] -> Result<(), String>
 sig_command args =
   parsed = (parse_sig_args args)?
   | parsed.against is Some older =
@@ -175,19 +175,19 @@ sig_command args =
     (report input (parsed.why.as_deref ()))?
   Ok ()
 
-export(crate) sidecar_path : &Path -> PathBuf
+pub(crate) sidecar_path : &Path -> PathBuf
 sidecar_path input =
   mut shown = input.as_os_str ().to_os_string ()
   shown.push ".sig"
   PathBuf::from shown
 
-export(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
+pub(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
 built input =
   shown = input.display ().to_string ()
   source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
   built_at input (&shown) (&source)
 
-export(crate) built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String>
+pub(crate) built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String>
 built_from shown source = built_at (Path::new "") shown source
 
 built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String>
@@ -198,7 +198,7 @@ built_at at shown source =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   Ok $ voltaic_lattice::of_report (&found) (&outcome)
 
-export(crate) write_sidecar : &PathBuf -> Result<(), String>
+pub(crate) write_sidecar : &PathBuf -> Result<(), String>
 write_sidecar input =
   sidecar = (built input)?
   target = sidecar_path input
@@ -206,7 +206,7 @@ write_sidecar input =
   ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
   Ok ()
 
-export(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
+pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
 sidecar_disagreement input source =
   target = sidecar_path input
   shown = target.display ().to_string ()
@@ -220,7 +220,7 @@ sidecar_disagreement input source =
       return Ok None
     Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} is missing")
 
-export(crate) publishes : &Path -> bool
+pub(crate) publishes : &Path -> bool
 publishes input = input.parent ().is_some_and (\dir -> dir.components ().any (\part -> part.as_os_str () == "vlt"))
 
 stale_sidecar : &Path -> &str -> String -> voltaic_diag::Diagnostic

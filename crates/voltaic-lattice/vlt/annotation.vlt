@@ -3,7 +3,7 @@ import voltaic_ast::TypeExpr
 import crate::ty::Ty
 import crate::variable::Variable
 
-export write_type : &Ty -> Option<String>
+pub write_type : &Ty -> Option<String>
 write_type t =
   | t is Ty::Nil =
     Some $ "()".to_string ()
@@ -45,7 +45,7 @@ write_type t =
       return Some $ format! \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
     Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
 
-export type_variables : &voltaic_ast::Signature -> Vec<String>
+pub type_variables : &voltaic_ast::Signature -> Vec<String>
 type_variables sig =
   mut found : Vec<String> = (sig.generics.iter ().filter (\g -> !g.starts_with '\'')).cloned ().collect ()
   mut depth : i32 = 0
@@ -72,7 +72,7 @@ type_variables sig =
     previous := c
   found
 
-export with_owner : &Ty -> &str -> Ty
+pub with_owner : &Ty -> &str -> Ty
 with_owner t owner =
   | t is Ty::Con { name, args, .. } =
     resolved =
@@ -86,18 +86,18 @@ with_owner t owner =
   | _ =
     t.clone ()
 
-export read : &TypeExpr -> Ty
+pub read : &TypeExpr -> Ty
 read written = from_text $ written.text.trim ()
 
-export read_under : &TypeExpr -> &[(String, Variable)] -> Ty
+pub read_under : &TypeExpr -> &[(String, Variable)] -> Ty
 read_under written constructors = from_text_under (written.text.trim ()) constructors
 
-export from_text : &str -> Ty
+pub from_text : &str -> Ty
 from_text text =
   trimmed = text.trim ()
   from_text_under trimmed (&[])
 
-export from_text_under : &str -> &[(String, Variable)] -> Ty
+pub from_text_under : &str -> &[(String, Variable)] -> Ty
 from_text_under text constructors =
   trimmed = text.trim ()
   | trimmed.is_empty () || trimmed == "()" =
@@ -150,7 +150,7 @@ associated body =
     return None
   Some (name, pair.1.trim ())
 
-export impl_bound : &str -> Option<(&str, &str)>
+pub impl_bound : &str -> Option<(&str, &str)>
 impl_bound name =
   | !name.starts_with "impl " || !name.ends_with '>' =
     return None

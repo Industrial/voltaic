@@ -6,10 +6,10 @@ import crate::format::{import_group, merged_imports}
 import crate::pattern_text::{pattern_argument, pattern_text}
 import crate::stmt_text::{block_text, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
 
-export item_text : &Item -> usize -> &str -> String
+pub item_text : &Item -> usize -> &str -> String
 item_text item indent source = item_text_led item (voltaic_ast::leading item) indent source
 
-export(crate) item_text_led : &Item -> &[Trivia] -> usize -> &str -> String
+pub(crate) item_text_led : &Item -> &[Trivia] -> usize -> &str -> String
 item_text_led item lead indent source =
   mut out = leading_lines lead indent
   out.push_str (&indent_text indent)
@@ -65,7 +65,7 @@ item_text_led item lead indent source =
   out.push_str (&body)
   out
 
-export(crate) class_text : &ClassDecl -> usize -> &str -> String
+pub(crate) class_text : &ClassDecl -> usize -> &str -> String
 class_text decl indent source =
   supers =
     | decl.supers.is_empty () =
@@ -85,7 +85,7 @@ class_text decl indent source =
     return header
   format! \-> "#{header}\n#{(members_text (&decl.members) (indent + 1) source)}"
 
-export(crate) clause_text : &Clause -> &str -> bool -> usize -> &str -> String
+pub(crate) clause_text : &Clause -> &str -> bool -> usize -> &str -> String
 clause_text clause name signed indent source =
   mut head = name.to_string ()
   mut it = clause.patterns.iter ().enumerate ()
@@ -111,7 +111,7 @@ clause_text clause name signed indent source =
       format! \-> "\n#{(indent_text (indent + 1))}where\n#{(stmts_text (&clause.wheres) (indent + 2) source)}"
   format! \-> "#{head}#{body}#{wheres}"
 
-export(crate) on_the_eq_line : &Block -> &Clause -> bool -> bool
+pub(crate) on_the_eq_line : &Block -> &Clause -> bool -> bool
 on_the_eq_line block clause signed =
   | !signed && clause.patterns.is_empty () =
     false
@@ -121,14 +121,14 @@ on_the_eq_line block clause signed =
   | _ =
     false
 
-export(crate) opens_a_block : &Expr -> bool
+pub(crate) opens_a_block : &Expr -> bool
 opens_a_block expr =
   | expr is Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::Case { .. } =
     true
   | _ =
     false
 
-export(crate) guards_text : &[Guard] -> usize -> &str -> String
+pub(crate) guards_text : &[Guard] -> usize -> &str -> String
 guards_text guards indent source =
   pad = indent_text $ indent + 1
   tests : Vec<String> = (guards.iter ().map (\r#guard ->
@@ -142,14 +142,14 @@ guards_text guards indent source =
     format! \-> "#{pad}| #{row.0}#{gap}#{(guard_row (&row.1.body) (indent + 1) source)}")).collect ()
   printed.join "\n"
 
-export(crate) guard_row : &Block -> usize -> &str -> String
+pub(crate) guard_row : &Block -> usize -> &str -> String
 guard_row body indent source =
   | bare_block body is Some inner =
     format! \-> " =\n#{(block_text inner (indent + 1) source)}"
   | bare_block body is None =
     format! \-> " = #{(inline_body body indent source)}"
 
-export(crate) guard_arm : &Block -> usize -> &str -> String
+pub(crate) guard_arm : &Block -> usize -> &str -> String
 guard_arm body indent source =
   | bare_block body is Some inner =
     format! \-> " =\n#{(block_text inner (indent + 1) source)}"
@@ -158,7 +158,7 @@ guard_arm body indent source =
   | bare_block body is None =
     format! \-> " =\n#{(block_text body (indent + 1) source)}"
 
-export(crate) bare_block : &Block -> Option<&Block>
+pub(crate) bare_block : &Block -> Option<&Block>
 bare_block block =
   | block.stmts.as_slice () is [only] =
     | &only.expr is Expr::Block { label = None, body, .. } =
@@ -168,7 +168,7 @@ bare_block block =
   | _ =
     None
 
-export(crate) inline_body : &Block -> usize -> &str -> String
+pub(crate) inline_body : &Block -> usize -> &str -> String
 inline_body block indent source =
   pad = indent_text indent
   parts : Vec<String> = (block.stmts.iter ().map (\stmt ->
@@ -176,7 +176,7 @@ inline_body block indent source =
     ((text.strip_prefix (&pad)).unwrap_or (&text)).to_string ())).collect ()
   parts.join "\n"
 
-export(crate) const_text : &ConstDecl -> &str -> String
+pub(crate) const_text : &ConstDecl -> &str -> String
 const_text decl source =
   keyword =
     | decl.is_static =
@@ -188,7 +188,7 @@ const_text decl source =
   owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
   format! \-> "#{vis}#{keyword} #{decl.name.text}#{owner} : #{decl.ty.text} = #{value}"
 
-export(crate) constructor_text : &Constructor -> usize -> &str -> String
+pub(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =
   head = constructor_head constructor indent source
   | &constructor.message is Some shown =
@@ -196,7 +196,7 @@ constructor_text constructor indent source =
   | &constructor.message is None =
     head
 
-export(crate) constructor_head : &Constructor -> usize -> &str -> String
+pub(crate) constructor_head : &Constructor -> usize -> &str -> String
 constructor_head constructor indent source =
   | &constructor.fields is ConstructorFields::Unit =
     constructor.name.text.clone ()
@@ -229,7 +229,7 @@ constructor_head constructor indent source =
       lines.push (format! \-> "#{pad}#{vis}#{field.name.text} #{(written (&field.ty) source)},")
     format! \-> "#{constructor.name.text} {\n#{(.join "\n" lines)}\n#{(indent_text indent)}}"
 
-export(crate) written : &TypeExpr -> &str -> String
+pub(crate) written : &TypeExpr -> &str -> String
 written ty source =
   n = source.len ()
   words : Vec<&str> = source[n.min ty.span.0..n.min ty.span.1].split_whitespace ().collect ()
@@ -237,12 +237,12 @@ written ty source =
     return ty.text.clone ()
   words.join " "
 
-export(crate) headless_text : &Constructor -> usize -> &str -> String
+pub(crate) headless_text : &Constructor -> usize -> &str -> String
 headless_text constructor indent source =
   whole = constructor_text constructor indent source
   ((whole.strip_prefix (constructor.name.text.as_str ())).unwrap_or (&whole)).trim_start ().to_string ()
 
-export(crate) data_text : &DataDecl -> usize -> &str -> String
+pub(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
   keyword =
     | decl.is_union =
@@ -285,12 +285,12 @@ data_text decl indent source =
     out.push_str (&format! \-> "\n#{pad}deriving (#{(.join ", " names)})")
   out
 
-export(crate) headless : &Constructor -> &DataDecl -> bool
+pub(crate) headless : &Constructor -> &DataDecl -> bool
 headless only decl =
   commented = only.leading.iter ().any (\t -> t.kind != TriviaKind::BlankLines)
   only.name.text == decl.name.text && !decl.is_newtype && !(only.fields == ConstructorFields::Unit) && !commented
 
-export(crate) errors_text : &ErrorsDecl -> usize -> String
+pub(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =
   pad = indent_text $ indent + 1
   header = format! \-> "#{(visibility_text (&decl.visibility))}errors #{decl.name.text}"
@@ -318,7 +318,7 @@ errors_text decl indent =
     format! \-> "#{pad}#{head}#{gap}  #{variant.message}")).collect ()
   format! \-> "#{header}\n#{(.join "\n" rows)}"
 
-export(crate) fn_text : &FnDecl -> usize -> &str -> String
+pub(crate) fn_text : &FnDecl -> usize -> &str -> String
 fn_text decl indent source =
   pad = indent_text indent
   mut lines : Vec<String> = Vec::new ()
@@ -339,7 +339,7 @@ fn_text decl indent source =
     vis := String::new ()
   lines.join (&format! \-> "\n#{pad}")
 
-export(crate) owned_signature : &FnDecl -> String -> String
+pub(crate) owned_signature : &FnDecl -> String -> String
 owned_signature decl signature =
   Some owner = &decl.owner else return signature
   named = format! \-> "#{owner.text}::#{decl.name.text}"
@@ -351,7 +351,7 @@ owned_signature decl signature =
   after = &signature[at..signature.len ()]
   format! \-> "#{before}#{owner.text}::#{after}"
 
-export(crate) instance_text : &InstanceDecl -> usize -> &str -> String
+pub(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =
   constraints =
     | decl.constraints.is_empty () =
@@ -384,7 +384,7 @@ instance_text decl indent source =
     return header
   format! \-> "#{header}\n#{(members_text (&decl.members) (indent + 1) source)}"
 
-export(crate) target_text : &TypeApp -> String
+pub(crate) target_text : &TypeApp -> String
 target_text target =
   mut out = target.head.text.clone ()
   mut it = (&target.args).into_iter ()
@@ -394,7 +394,7 @@ target_text target =
     out.push_str (&arg.text)
   out
 
-export(crate) leading_lines : &[Trivia] -> usize -> String
+pub(crate) leading_lines : &[Trivia] -> usize -> String
 leading_lines lead indent =
   mut out = String::new ()
   mut it = lead.iter ()
@@ -404,28 +404,28 @@ leading_lines lead indent =
     out.push '\n'
   out
 
-export(crate) blank_trivium : usize -> Trivia
+pub(crate) blank_trivium : usize -> Trivia
 blank_trivium _at = Trivia {
   kind = TriviaKind::BlankLines,
   text = String::new (),
   span = (0, 0),
 }
 
-export(crate) is_inner : &Trivia -> bool
+pub(crate) is_inner : &Trivia -> bool
 is_inner trivium =
   | trivium.kind is TriviaKind::InnerAttribute or TriviaKind::InnerDocComment =
     true
   | _ =
     false
 
-export(crate) is_detaching : &Trivia -> bool
+pub(crate) is_detaching : &Trivia -> bool
 is_detaching trivium =
   | trivium.kind is TriviaKind::LineComment or TriviaKind::DocComment or TriviaKind::InnerDocComment or TriviaKind::FencedComment or TriviaKind::InnerAttribute =
     true
   | _ =
     false
 
-export(crate) settled_leading : &[Trivia] -> Vec<Trivia>
+pub(crate) settled_leading : &[Trivia] -> Vec<Trivia>
 settled_leading lead =
   mut out : Vec<Trivia> = Vec::new ()
   mut pending = false
@@ -443,18 +443,21 @@ settled_leading lead =
     out.push $ blank_trivium 0
   out
 
-export(crate) split_visibility : &str -> (String, String)
+pub(crate) split_visibility : &str -> (String, String)
 split_visibility text =
-  | !text.starts_with "export" =
-    return (String::new (), text.to_string ())
-  end =
-    | text.starts_with "export(" =
-      (text.find ") ").map_or 7 (\at -> at + 2)
+  word =
+    | text.starts_with "pub " || text.starts_with "pub(" =
+      3
     | _ =
-      7
+      return (String::new (), text.to_string ())
+  end =
+    | text[word..text.len ()].starts_with "(" =
+      (text.find ") ").map_or (word + 1) (\at -> at + 2)
+    | _ =
+      word + 1
   (text[0..end].to_string (), text[end..text.len ()].to_string ())
 
-export(crate) tight_word : &str -> Option<String>
+pub(crate) tight_word : &str -> Option<String>
 tight_word text =
   trimmed = text.trim_start ()
   parts = split_visibility trimmed
@@ -464,27 +467,27 @@ tight_word text =
   | _ =
     None
 
-export(crate) signature_key : &str -> String
+pub(crate) signature_key : &str -> String
 signature_key text =
   parts = split_visibility $ text.trim_start ()
   format! \-> "sig #{parts.0}"
 
-export(crate) tight_shape : &[Trivia] -> &str -> bool
+pub(crate) tight_shape : &[Trivia] -> &str -> bool
 tight_shape lead text =
   detached = lead.last ().is_none_or (\t -> t.kind == TriviaKind::BlankLines)
   detached && text.lines ().count () == lead.len () + 1
 
-export(crate) body_line : &str -> String
+pub(crate) body_line : &str -> String
 body_line text = text.lines ().last ().map_or (String::new ()) (\l -> l.to_string ())
 
-export(crate) keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>)
+pub(crate) keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>)
 keyed key lead =
   | lead.is_empty () =
     (key.clone (), key)
   | _ =
     (None, key)
 
-export(crate) item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+pub(crate) item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>)
 item_keys item lead text =
   | item is Item::Import decl =
     key = Some $ format! \-> "import #{(import_group decl)}"
@@ -498,7 +501,7 @@ item_keys item lead text =
   | _ =
     keyed (tight_word $ &body_line text) lead
 
-export(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+pub(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>)
 member_keys member lead text =
   | !tight_shape lead text =
     (None, None)
@@ -509,7 +512,7 @@ member_keys member lead text =
   | _ =
     keyed (tight_word $ &body_line text) lead
 
-export(crate) spaced : Vec<(String, Option<String>, Option<String>)> -> String
+pub(crate) spaced : Vec<(String, Option<String>, Option<String>)> -> String
 spaced pieces =
   mut out = String::new ()
   mut previous : Option<String> = None
@@ -524,7 +527,7 @@ spaced pieces =
     previous := piece.2
   out
 
-export(crate) items_text : &[Item] -> usize -> &str -> String
+pub(crate) items_text : &[Item] -> usize -> &str -> String
 items_text items indent source =
   mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
   mut it = items.iter ()
@@ -536,7 +539,7 @@ items_text items indent source =
     pieces.push $ (text, keys.0, keys.1)
   spaced pieces
 
-export(crate) members_text : &[ClassMember] -> usize -> &str -> String
+pub(crate) members_text : &[ClassMember] -> usize -> &str -> String
 members_text members indent source =
   mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
   mut it = members.iter ()
@@ -548,7 +551,7 @@ members_text members indent source =
     pieces.push $ (text, keys.0, keys.1)
   spaced pieces
 
-export(crate) member_leading : &ClassMember -> &[Trivia]
+pub(crate) member_leading : &ClassMember -> &[Trivia]
 member_leading member =
   | member is ClassMember::AssocType { leading, .. } =
     leading
@@ -557,7 +560,7 @@ member_leading member =
   | member is ClassMember::Method decl =
     &decl.leading
 
-export(crate) member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String
+pub(crate) member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String
 member_text_led member lead indent source =
   pad = indent_text indent
   out = leading_lines lead indent
@@ -579,19 +582,19 @@ member_text_led member lead indent source =
   | member is ClassMember::Method decl =
     format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
 
-export(crate) same_line : &str -> usize -> usize -> bool
+pub(crate) same_line : &str -> usize -> usize -> bool
 same_line source left right =
   lo = right.min left
   hi = right.max left
   n = source.len ()
   !source[n.min lo..n.min hi].contains '\n'
 
-export(crate) continues_its_line : &str -> usize -> bool
+pub(crate) continues_its_line : &str -> usize -> bool
 continues_its_line source at =
   before = source[0..source.len ().min at].trim_end_matches ' '
   !before.is_empty () && !before.ends_with '\n'
 
-export(crate) signature_line : &FnDecl -> &str -> Option<String>
+pub(crate) signature_line : &FnDecl -> &str -> Option<String>
 signature_line decl source =
   start = decl.span.0
   n = source.len ()
@@ -602,7 +605,7 @@ signature_line decl source =
     return None
   Some $ signature_spacing $ &line
 
-export(crate) signature_spacing : &str -> String
+pub(crate) signature_spacing : &str -> String
 signature_spacing line =
   Ok tokens = voltaic_lexer::lex line else return line.to_string ()
   mut out = String::new ()
@@ -637,15 +640,15 @@ signature_spacing line =
     out.push_str rest
   out
 
-export(crate) visibility_text : &Visibility -> String
+pub(crate) visibility_text : &Visibility -> String
 visibility_text visibility =
   | visibility is Visibility::Private =
     String::new ()
   | visibility is Visibility::Public =
-    "export ".to_string ()
+    "pub ".to_string ()
   | visibility is Visibility::Crate =
-    "export(crate) ".to_string ()
+    "pub(crate) ".to_string ()
   | visibility is Visibility::Super =
-    "export(super) ".to_string ()
+    "pub(super) ".to_string ()
   | visibility is Visibility::In path =
-    format! \-> "export(in #{path}) "
+    format! \-> "pub(in #{path}) "

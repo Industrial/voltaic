@@ -6,17 +6,17 @@ import crate::token::StrPart
 import crate::trivia::TriviaKind
 import crate::{LexError, TokenKind}
 
-export const ASSIGNABLE_OPERATORS : &[&str] = &["<+>", "<->", "<*>", "</>", "<%>", "<|>", "<&>", "<^>", "<=>", "<~>", "<$>", "<?>"]
+pub const ASSIGNABLE_OPERATORS : &[&str] = &["<+>", "<->", "<*>", "</>", "<%>", "<|>", "<&>", "<^>", "<=>", "<~>", "<$>", "<?>"]
 
-export(crate) is_ident_continue : char -> bool
+pub(crate) is_ident_continue : char -> bool
 is_ident_continue c = c.is_ascii_alphanumeric () || c == '_'
 
-export(crate) is_ident_start : char -> bool
+pub(crate) is_ident_start : char -> bool
 is_ident_start c = c.is_ascii_alphabetic () || c == '_'
 
-export(crate) const OPERATOR_TABLE : &[(&str, TokenKind)] = &[("...", TokenKind::DotDotDot), ("..=", TokenKind::DotDotEq), ("??=", TokenKind::CoalesceEq), (">>>", TokenKind::Compose), ("<<<", TokenKind::ComposeBack), ("<<=", TokenKind::ShlEq), (">>=", TokenKind::ShrEq), ("..", TokenKind::DotDot), (".(", TokenKind::DotParen), (".+", TokenKind::DotPlus), (".-", TokenKind::DotMinus), (".*", TokenKind::DotStar), ("./", TokenKind::DotSlash), (".%", TokenKind::DotPercent), ("??", TokenKind::Coalesce), ("&:", TokenKind::AmpColon), ("@@", TokenKind::AtAt), ("::", TokenKind::ColonColon), (":=", TokenKind::ColonEq), ("->", TokenKind::Arrow), ("<-", TokenKind::DrawArrow), ("=>", TokenKind::FatArrow), ("==", TokenKind::EqEq), ("!=", TokenKind::Ne), ("<=", TokenKind::Le), (">=", TokenKind::Ge), ("&&", TokenKind::AndAnd), ("||", TokenKind::OrOr), ("+=", TokenKind::PlusEq), ("-=", TokenKind::MinusEq), ("*=", TokenKind::StarEq), ("/=", TokenKind::SlashEq), ("%=", TokenKind::PercentEq), ("^=", TokenKind::CaretEq), ("&=", TokenKind::AmpEq), ("|=", TokenKind::OrEq), ("<<", TokenKind::Shl), (">>", TokenKind::Shr), ("(", TokenKind::LParen), (")", TokenKind::RParen), ("[", TokenKind::LBracket), ("]", TokenKind::RBracket), ("{", TokenKind::LBrace), ("}", TokenKind::RBrace), ("@", TokenKind::At), ("?", TokenKind::Question), (":", TokenKind::Colon), ("\\", TokenKind::Backslash), ("$", TokenKind::Dollar), (",", TokenKind::Comma), (".", TokenKind::Dot), (";", TokenKind::Semi), ("=", TokenKind::Eq), ("+", TokenKind::Plus), ("-", TokenKind::Minus), ("*", TokenKind::Star), ("/", TokenKind::Slash), ("%", TokenKind::Percent), ("<", TokenKind::Lt), (">", TokenKind::Gt), ("!", TokenKind::Bang), ("&", TokenKind::Amp), ("|", TokenKind::Or), ("^", TokenKind::Caret), ("~", TokenKind::Tilde)]
+pub(crate) const OPERATOR_TABLE : &[(&str, TokenKind)] = &[("...", TokenKind::DotDotDot), ("..=", TokenKind::DotDotEq), ("??=", TokenKind::CoalesceEq), (">>>", TokenKind::Compose), ("<<<", TokenKind::ComposeBack), ("<<=", TokenKind::ShlEq), (">>=", TokenKind::ShrEq), ("..", TokenKind::DotDot), (".(", TokenKind::DotParen), (".+", TokenKind::DotPlus), (".-", TokenKind::DotMinus), (".*", TokenKind::DotStar), ("./", TokenKind::DotSlash), (".%", TokenKind::DotPercent), ("??", TokenKind::Coalesce), ("&:", TokenKind::AmpColon), ("@@", TokenKind::AtAt), ("::", TokenKind::ColonColon), (":=", TokenKind::ColonEq), ("->", TokenKind::Arrow), ("<-", TokenKind::DrawArrow), ("=>", TokenKind::FatArrow), ("==", TokenKind::EqEq), ("!=", TokenKind::Ne), ("<=", TokenKind::Le), (">=", TokenKind::Ge), ("&&", TokenKind::AndAnd), ("||", TokenKind::OrOr), ("+=", TokenKind::PlusEq), ("-=", TokenKind::MinusEq), ("*=", TokenKind::StarEq), ("/=", TokenKind::SlashEq), ("%=", TokenKind::PercentEq), ("^=", TokenKind::CaretEq), ("&=", TokenKind::AmpEq), ("|=", TokenKind::OrEq), ("<<", TokenKind::Shl), (">>", TokenKind::Shr), ("(", TokenKind::LParen), (")", TokenKind::RParen), ("[", TokenKind::LBracket), ("]", TokenKind::RBracket), ("{", TokenKind::LBrace), ("}", TokenKind::RBrace), ("@", TokenKind::At), ("?", TokenKind::Question), (":", TokenKind::Colon), ("\\", TokenKind::Backslash), ("$", TokenKind::Dollar), (",", TokenKind::Comma), (".", TokenKind::Dot), (";", TokenKind::Semi), ("=", TokenKind::Eq), ("+", TokenKind::Plus), ("-", TokenKind::Minus), ("*", TokenKind::Star), ("/", TokenKind::Slash), ("%", TokenKind::Percent), ("<", TokenKind::Lt), (">", TokenKind::Gt), ("!", TokenKind::Bang), ("&", TokenKind::Amp), ("|", TokenKind::Or), ("^", TokenKind::Caret), ("~", TokenKind::Tilde)]
 
-export(crate) scan_byte : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_byte : &mut Cursor -> Result<TokenKind, LexError>
 scan_byte cur =
   start = cur.pos ()
 
@@ -85,7 +85,7 @@ scan_byte cur =
     span = (start, cur.pos ()),
   })
 
-export(crate) scan_comment : &str -> Option<(TriviaKind, usize)>
+pub(crate) scan_comment : &str -> Option<(TriviaKind, usize)>
 scan_comment rest =
   after = (rest.strip_prefix "--")?
 
@@ -131,7 +131,7 @@ test "text that is not dashes is not a comment"
   assert_eq! \-> scan_comment "hello" \-> None
   assert_eq! \-> scan_comment "" \-> None
 
-export(crate) scan_cstring : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_cstring : &mut Cursor -> Result<TokenKind, LexError>
 scan_cstring cur =
   start = cur.pos ()
   cur.bump ()
@@ -158,7 +158,7 @@ scan_cstring cur =
   cur.eat "\""
   Ok $ TokenKind::CStr text
 
-export(crate) scan_escape : &mut Cursor -> Result<char, LexError>
+pub(crate) scan_escape : &mut Cursor -> Result<char, LexError>
 scan_escape cur =
   start = cur.pos ().saturating_sub 1
 
@@ -255,7 +255,7 @@ test "rejects a malformed escape"
   assert! \-> (decode "u41").is_err () \-> "missing brace should fail"
   assert! \-> (decode "u{D800}").is_err () \-> "a surrogate is not a scalar value"
 
-export(crate) scan_number : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_number : &mut Cursor -> Result<TokenKind, LexError>
 scan_number cur =
   start = cur.pos ()
 
@@ -390,7 +390,7 @@ test "rejects a radix prefix with no digits"
   mut cur = Cursor::new "0x"
   assert! \-> (scan_number $ &mut cur).is_err ()
 
-export(crate) scan_operator : &mut Cursor -> Option<TokenKind>
+pub(crate) scan_operator : &mut Cursor -> Option<TokenKind>
 scan_operator cur =
   mut it = ASSIGNABLE_OPERATORS.into_iter ()
   loop
@@ -495,7 +495,7 @@ test "scans every assignable operator whole"
     Some spelling = it.next () else break
     assert_eq! \-> scan_operator_probe spelling \-> (Some $ TokenKind::UserOp $ spelling.to_string (), 3) \-> "`#{spelling}` should scan_operator_probe as one token"
 
-export(crate) scan_quote : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_quote : &mut Cursor -> Result<TokenKind, LexError>
 scan_quote cur =
   start = cur.pos ()
   mark = cur.mark ()
@@ -528,7 +528,7 @@ scan_quote cur =
     })
   Ok $ TokenKind::Label name
 
-export(crate) scan_raw_ident : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_raw_ident : &mut Cursor -> Result<TokenKind, LexError>
 scan_raw_ident cur =
   start = cur.pos ()
   cur.bump ()
@@ -536,7 +536,7 @@ scan_raw_ident cur =
   cur.eat_while is_ident_continue
   Ok $ TokenKind::Ident $ (cur.slice (start, cur.pos ())).to_string ()
 
-export(crate) scan_raw_string : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_raw_string : &mut Cursor -> Result<TokenKind, LexError>
 scan_raw_string cur =
   start = cur.pos ()
   cur.bump ()
@@ -573,7 +573,7 @@ scan_raw_string cur =
     hashes,
   })
 
-export(crate) scan_rust_block : &mut Cursor<'_> -> usize -> Option<String>
+pub(crate) scan_rust_block : &mut Cursor<'_> -> usize -> Option<String>
 scan_rust_block cur base =
   mark = cur.mark ()
   cur.eat_spaces ()
@@ -602,7 +602,7 @@ scan_rust_block cur base =
   cur.reset_to stop
   Some $ dedent_block $ cur.slice (body_start, stop)
 
-export(crate) scan_token_tree : &mut Cursor<'_> -> Result<(), LexError>
+pub(crate) scan_token_tree : &mut Cursor<'_> -> Result<(), LexError>
 scan_token_tree cur =
   start = cur.pos ()
   mut closers : Vec<char> = Vec::new ()
@@ -749,7 +749,7 @@ skip_rust_word cur start =
       })
   Ok ()
 
-export(crate) scan_string : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_string : &mut Cursor -> Result<TokenKind, LexError>
 scan_string cur =
   start = cur.pos ()
 
@@ -808,7 +808,7 @@ scan_string cur =
     raw,
   })
 
-export(crate) split_parts : &str -> usize -> Result<Vec<StrPart>, LexError>
+pub(crate) split_parts : &str -> usize -> Result<Vec<StrPart>, LexError>
 split_parts body base =
   mut parts = Vec::new ()
   mut text = String::new ()
@@ -847,7 +847,7 @@ split_parts body base =
     parts.push (StrPart::Text text)
   Ok parts
 
-export(crate) skip_interpolation : &mut Cursor -> usize -> Result<(usize, usize), LexError>
+pub(crate) skip_interpolation : &mut Cursor -> usize -> Result<(usize, usize), LexError>
 skip_interpolation cur base =
   start = cur.pos ()
   cur.eat "\#{"
@@ -891,7 +891,7 @@ skip_interpolation cur base =
       ()
   Ok (body_start, cur.pos () - 1)
 
-export(crate) split_format_spec : &str -> (&str, Option<&str>)
+pub(crate) split_format_spec : &str -> (&str, Option<&str>)
 split_format_spec body =
   bytes = body.as_bytes ()
   mut depth : i32 = 0
@@ -939,7 +939,7 @@ test "keeps a nested colon intact"
 test "takes the first eligible colon"
   assert_eq! \-> split_format_spec "a:>8:x" \-> ("a", Some ">8:x")
 
-export(crate) trim_comment : &str -> String
+pub(crate) trim_comment : &str -> String
 trim_comment rest = ((rest.strip_prefix ' ').unwrap_or rest).to_string ()
 
 test "strips one leading space and no more"
@@ -948,13 +948,13 @@ test "strips one leading space and no more"
   assert_eq! \-> trim_comment "  text" \-> " text"
   assert_eq! \-> trim_comment "" \-> ""
 
-export verbatim_triple : &str -> Option<String>
+pub verbatim_triple : &str -> Option<String>
 verbatim_triple raw =
   opened = (raw.strip_prefix "\"\"\"")?
   body = (opened.strip_suffix "\"\"\"")?
   Some $ dedent_triple_body body
 
-export(crate) dedent_triple_body : &str -> String
+pub(crate) dedent_triple_body : &str -> String
 dedent_triple_body body =
   inner = (body.strip_prefix '\n').unwrap_or body
   trimmed = inner.trim_end_matches ' '

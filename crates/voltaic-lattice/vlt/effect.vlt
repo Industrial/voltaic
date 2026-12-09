@@ -2,9 +2,9 @@ import std::fmt::{Display, Formatter, Result}
 
 import crate::ty::Ty
 
-export const ALPHABET : usize = 7
+pub const ALPHABET : usize = 7
 
-export data Effect
+pub data Effect
   = Fails Ty
   | Absent
   | Suspends
@@ -14,7 +14,7 @@ export data Effect
   | Diverges
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
-export label : &self -> &'static str
+pub label : &self -> &'static str
 label (self Effect) =
   | self is Effect::Fails _ =
     "fail"
@@ -31,7 +31,7 @@ label (self Effect) =
   | self is Effect::Diverges =
     "diverge"
 
-export is_fallible : &self -> bool
+pub is_fallible : &self -> bool
 is_fallible (self Effect) =
   | self is Effect::Fails _ =
     true
@@ -40,14 +40,14 @@ is_fallible (self Effect) =
   | _ =
     false
 
-export error_type : &self -> Option<&Ty>
+pub error_type : &self -> Option<&Ty>
 error_type (self Effect) =
   | self is Effect::Fails t =
     Some t
   | _ =
     None
 
-export region : &self -> Option<&str>
+pub region : &self -> Option<&str>
 region (self Effect) =
   | self is Effect::Mutates r =
     Some r

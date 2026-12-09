@@ -1,44 +1,44 @@
-export data Entry {
-  export key u32,
-  export weight u32,
+pub data Entry {
+  pub key u32,
+  pub weight u32,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data Table {
-  export rows Vec<Option<Entry>>,
+pub data Table {
+  pub rows Vec<Option<Entry>>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Table
-  export size : &self -> usize
+  pub size : &self -> usize
   size self = self.rows.len ()
 
-  export row : &self -> usize -> Option<&Entry>
+  pub row : &self -> usize -> Option<&Entry>
   row self line =
     at = (line.checked_sub 1)?
     slot = (self.rows.get at)?
     slot.as_ref ()
 
-  export weight_of : &self -> usize -> Option<u32>
+  pub weight_of : &self -> usize -> Option<u32>
   weight_of self line =
     found = (self.row line)?
     Some found.weight
 
-  export has : &self -> usize -> bool
+  pub has : &self -> usize -> bool
   has self line =
     | self.row line is Some _ =
       true
     | self.row line is None =
       false
 
-  export weight_or : &self -> usize -> u32 -> u32
+  pub weight_or : &self -> usize -> u32 -> u32
   weight_or self line fallback =
     | self.weight_of line is Some weight =
       weight
     | self.weight_of line is None =
       fallback
 
-  export doubled_weight : &self -> usize -> u32 -> u32
+  pub doubled_weight : &self -> usize -> u32 -> u32
   doubled_weight self line fallback =
     | self.weight_of line is Some weight =
       weight + weight

@@ -2,6 +2,6 @@ module diagnostic
 module server
 module tools
 
-export import diagnostic::Diagnostic
-export import server::Server
-export import tools::{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, SourceMapRequest, SourceMapResponse, build, check, format, source_map}
+pub import diagnostic::Diagnostic
+pub import server::Server
+pub import tools::{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, SourceMapRequest, SourceMapResponse, build, check, format, source_map}

@@ -1,4 +1,4 @@
-export data Reason
+pub data Reason
   = ParameterUse
   | FieldAccess
   | CallCallee
@@ -15,7 +15,7 @@ export data Reason
   | FieldValue
   deriving (Debug, Clone, Copy, PartialEq, Eq, Hash)
 
-export label : self -> &'static str
+pub label : self -> &'static str
 label (self Reason) =
   | self is ParameterUse =
     "a parameter is used here"
@@ -46,14 +46,14 @@ label (self Reason) =
   | self is FieldValue =
     "a record's field is given here"
 
-export phrasing : self -> String
+pub phrasing : self -> String
 phrasing (self Reason) =
   | self is CallArgument n =
     format! \-> "passed as argument #{n + 1} here"
   | _ =
     self.label ().to_string ()
 
-export argument_index : self -> Option<u32>
+pub argument_index : self -> Option<u32>
 argument_index (self Reason) =
   | self is CallArgument n =
     Some n

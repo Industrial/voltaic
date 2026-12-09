@@ -4,7 +4,7 @@ import voltaic_ast::{Block, Expr, Item, Pattern, Span}
 
 import crate::visit::Pass
 
-export(crate) captured_sources : &Block -> Vec<(String, Span)>
+pub(crate) captured_sources : &Block -> Vec<(String, Span)>
 captured_sources body =
   mut found = Vec::new ()
   mut previous : Vec<String> = Vec::new ()
@@ -34,7 +34,7 @@ bare e =
   | _ =
     e
 
-export(crate) borrowed_in : &Item -> Vec<(String, String)>
+pub(crate) borrowed_in : &Item -> Vec<(String, String)>
 borrowed_in item =
   mut found = Vec::new ()
   Item::Fn f = item else return found
@@ -51,7 +51,7 @@ is_short_borrow text =
   trimmed = text.trim ()
   trimmed.starts_with '&' && !trimmed.starts_with "&'static"
 
-export(crate) borrowed_captures : &Block -> &[(String, String)] -> Vec<(String, Span, String)>
+pub(crate) borrowed_captures : &Block -> &[(String, String)] -> Vec<(String, Span, String)>
 borrowed_captures body borrowed =
   mut live : Vec<(String, String)> = borrowed.to_vec ()
   mut found = Vec::new ()
@@ -77,7 +77,7 @@ borrowed_captures body borrowed =
       live.retain (\b -> !rebound.contains (&b.0))
   found
 
-export(crate) mention_site : &mut Expr -> &RefCell<Vec<(String, Span)>> -> ()
+pub(crate) mention_site : &mut Expr -> &RefCell<Vec<(String, Span)>> -> ()
 mention_site e names =
   | e is Expr::Ident id =
     names.borrow_mut ().push (id.text.clone (), id.span)

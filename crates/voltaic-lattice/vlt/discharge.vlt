@@ -1,14 +1,14 @@
 import crate::effect::Effect
 import crate::row::Row
 
-export data Discharge
+pub data Discharge
   = Fallback
   | Handler
   | Must
   | Reify
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data Lowering
+pub data Lowering
   = UnwrapOr
   | UnwrapOrElse
   | Match
@@ -16,14 +16,14 @@ export data Lowering
   | Reified
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export removes : &Effect -> &self -> bool
+pub removes : &Effect -> &self -> bool
 removes effect (self Discharge) =
   | self is Discharge::Handler =
     effect.error_type ().is_some ()
   | _ =
     effect.is_fallible ()
 
-export applied : &Row -> &self -> Row
+pub applied : &Row -> &self -> Row
 applied subject (self Discharge) =
   mut kept = Vec::new ()
   mut it = subject.effects ().into_iter ()
@@ -40,7 +40,7 @@ applied subject (self Discharge) =
     found := found.join (&Row::variable (v.clone ()))
   found
 
-export lowering : &Row -> &Row -> &self -> Option<Lowering>
+pub lowering : &Row -> &Row -> &self -> Option<Lowering>
 lowering subject fallback (self Discharge) =
   layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
   | layers == 0 =

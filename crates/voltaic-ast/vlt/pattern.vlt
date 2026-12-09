@@ -3,7 +3,7 @@ import voltaic_lexer::Span
 import crate::Ident
 import crate::rust_word::rust_word
 
-export data Pattern
+pub data Pattern
   = Binding crate::Ident
   | Literal {
     text String,
@@ -58,7 +58,7 @@ export data Pattern
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export span : &self -> Span
+pub span : &self -> Span
 span (self Pattern) =
   | self is Binding ident =
     ident.span
@@ -69,14 +69,14 @@ span (self Pattern) =
     hi = alts.last ().map_or 0 (\a -> a.span ().1)
     (lo, hi)
 
-export is_irrefutable : &self -> bool
+pub is_irrefutable : &self -> bool
 is_irrefutable (self Pattern) =
   | self is Binding _ or Wildcard _ =
     true
   | _ =
     false
 
-export rust_text : &self -> String
+pub rust_text : &self -> String
 rust_text (self Pattern) =
   | self is Binding ident =
     rust_word $ &ident.text
@@ -124,7 +124,7 @@ rust_text (self Pattern) =
   | self is Receiver { .. } =
     "self".to_string ()
 
-export binders : &self -> Vec<String>
+pub binders : &self -> Vec<String>
 binders (self Pattern) =
   mut names = Vec::new ()
   self.collect_binders (&mut names)
@@ -164,13 +164,13 @@ collect_binders (self Pattern) into =
     ()
   ()
 
-export data RecordPatternField {
-  export name Ident,
-  export pattern Option<Pattern>,
+pub data RecordPatternField {
+  pub name Ident,
+  pub pattern Option<Pattern>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export rust_text : &self -> String
+pub rust_text : &self -> String
 rust_text (self RecordPatternField) =
   | &self.pattern is Some pattern =
     format! \-> "#{self.name.text}: #{(.rust_text pattern)}"

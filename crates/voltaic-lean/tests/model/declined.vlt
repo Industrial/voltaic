@@ -1,21 +1,21 @@
-export data Tally {
-  export total u32,
+pub data Tally {
+  pub total u32,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 instance Tally
-  export bump : &mut self -> ()
+  pub bump : &mut self -> ()
   bump self =
     self.total := self.total + 1
     ()
 
-  export doubled : &self -> u32
+  pub doubled : &self -> u32
   doubled self = self.total * 2
 
-  export described : &self -> String
+  pub described : &self -> String
   described self = format! \-> "total #{self.total}"
 
-export sum : &[u32] -> u32
+pub sum : &[u32] -> u32
 sum numbers =
   mut total = 0
   mut it = numbers.into_iter ()
@@ -24,16 +24,16 @@ sum numbers =
     total := total + n
   total
 
-export parse : &str -> Result<u32, String>
+pub parse : &str -> Result<u32, String>
 parse text = text.parse ().map_err (\_ -> String::from "not a number")
 
-export twice_doubled : &Tally -> u32
+pub twice_doubled : &Tally -> u32
 twice_doubled tally = tally.doubled () + tally.doubled ()
 
-export through_sum : &[u32] -> u32
+pub through_sum : &[u32] -> u32
 through_sum numbers = sum numbers + 1
 
-export factorial : u32 -> u32
+pub factorial : u32 -> u32
 factorial n =
   | n == 0 =
     1

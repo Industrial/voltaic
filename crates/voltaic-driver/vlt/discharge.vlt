@@ -7,14 +7,14 @@ import voltaic_lattice::{Declarations, Discharge, Effect, Lowering, MemberKind, 
 import crate::annotate::Unresolved
 import crate::visit::Pass
 
-export data Plan {
-  export known Vec<(String, bool)>,
-  export methods Vec<(String, u8)>,
-  export found RefCell<Vec<(Span, Code, String)>>,
+pub data Plan {
+  pub known Vec<(String, bool)>,
+  pub methods Vec<(String, u8)>,
+  pub found RefCell<Vec<(Span, Code, String)>>,
 }
   deriving (Debug, PartialEq, Eq)
 
-export(crate) discharge : &mut Program -> &Declarations -> Vec<Unresolved>
+pub(crate) discharge : &mut Program -> &Declarations -> Vec<Unresolved>
 discharge program declared =
   plan = Plan {
     known = known_in program,
@@ -117,7 +117,7 @@ note plan span code text =
   plan.found.borrow_mut ().push (span, code, text)
   ()
 
-export(crate) discharge_site : &mut Expr -> &Plan -> ()
+pub(crate) discharge_site : &mut Expr -> &Plan -> ()
 discharge_site e plan =
   at = e.span ()
   | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Reify =

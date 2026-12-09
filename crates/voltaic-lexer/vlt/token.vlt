@@ -1,16 +1,16 @@
 import crate::keyword::Keyword
 import crate::{Span, Trivia}
 
-export data Token {
-  export kind TokenKind,
-  export span Span,
-  export ws_before bool,
-  export leading Vec<Trivia>,
-  export trailing Option<Trivia>,
+pub data Token {
+  pub kind TokenKind,
+  pub span Span,
+  pub ws_before bool,
+  pub leading Vec<Trivia>,
+  pub trailing Option<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data TokenKind
+pub data TokenKind
   = Ident String
   | Kw Keyword
   | Label String
@@ -109,28 +109,28 @@ export data TokenKind
   | Shr
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) is_structural : &self -> bool
+pub(crate) is_structural : &self -> bool
 is_structural (self TokenKind) =
   | self is Indent or Dedent or Newline =
     true
   | _ =
     false
 
-export(crate) is_ident : &self -> bool
+pub(crate) is_ident : &self -> bool
 is_ident (self TokenKind) =
   | self is Ident _ =
     true
   | _ =
     false
 
-export(crate) ends_expression : &self -> bool
+pub(crate) ends_expression : &self -> bool
 ends_expression (self TokenKind) =
   | self is Ident _ or Int _ or Float _ or Str { .. } or RawStr { .. } or ByteStr _ or CStr _ or Char _ or Byte _ or RParen or RBracket or RBrace or Question =
     true
   | _ =
     false
 
-export(crate) continues_line : &self -> bool
+pub(crate) continues_line : &self -> bool
 continues_line (self TokenKind) =
   | self is ComposeBack or Comma or Plus or Minus or Slash or Percent or EqEq or Ne or Lt or Le or Ge or AndAnd or OrOr or Amp or Or or Caret or Shl or Coalesce or DotDot or DotDotEq =
     true
@@ -139,7 +139,7 @@ continues_line (self TokenKind) =
   | _ =
     false
 
-export data StrPart
+pub data StrPart
   = Text String
   | Interp {
     tokens Vec<Token>,

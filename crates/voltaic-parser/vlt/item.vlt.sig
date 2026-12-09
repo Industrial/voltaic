@@ -14,5 +14,6 @@ rewritten : &str -> &str -> &str -> String @ text shared, var shared, subject sh
 starts_a_declaration : &Parser -> bool @ p shared
 test_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<TestDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned
 type_alias : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<TypeAlias, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
+retired_export : &Parser -> ParseError @ p shared
 visibility : &mut Parser -> Result<Visibility, ParseError> ! fail ParseError + panic @ p shared
 walk_item_for_tails : &Item -> &mut Vec<ParseError> -> () @ item shared, problems shared

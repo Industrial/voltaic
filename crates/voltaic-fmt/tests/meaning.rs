@@ -144,7 +144,7 @@ fn a_data_fields_type_variable_keeps_its_spelling() {
     );
   }
   assert!(
-    code.iter().any(|l| l.contains("export value t,")),
+    code.iter().any(|l| l.contains("pub value t,")),
     "the record field `value t` should survive as written:\n{printed}"
   );
 }
@@ -159,13 +159,13 @@ fn an_unsigned_definition_keeps_its_export() {
     text
       .lines()
       .map(str::trim_start)
-      .filter(|l| l.starts_with("export"))
+      .filter(|l| l.starts_with("pub"))
       .map(|l| l.split_whitespace().take(2).collect::<Vec<_>>().join(" "))
       .collect()
   };
   assert_eq!(
     exports(&source),
     exports(&printed),
-    "formatting dropped or changed an `export`:\n{printed}"
+    "formatting dropped or changed an `pub`:\n{printed}"
   );
 }

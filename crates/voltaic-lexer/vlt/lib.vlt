@@ -7,10 +7,10 @@ module scan
 module token
 module trivia
 
-export import generation::{ACCEPTS, GENERATIONS, is_generation}
-export import keyword::Keyword
-export import lex::{LexError, lex}
-export import scan::{ASSIGNABLE_OPERATORS, verbatim_triple}
-export import token::{StrPart, Token, TokenKind}
-export import trivia::{Trivia, TriviaKind}
-export import voltaic_diag::Span
+pub import generation::{ACCEPTS, GENERATIONS, is_generation}
+pub import keyword::Keyword
+pub import lex::{LexError, lex}
+pub import scan::{ASSIGNABLE_OPERATORS, verbatim_triple}
+pub import token::{StrPart, Token, TokenKind}
+pub import trivia::{Trivia, TriviaKind}
+pub import voltaic_diag::Span

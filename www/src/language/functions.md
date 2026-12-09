@@ -22,7 +22,7 @@ main : () ! io
 — with the parameter modes after `@` and the effect row after `!`.
 
 What decides whether you may omit one is **inferability, not visibility**: an
-`export`ed definition needs no signature either, so long as inference can reach
+`pub` definition needs no signature either, so long as inference can reach
 a type. Each unsigned definition has to reach a *written* type somewhere. Above,
 `scaled` is annotated, so `doubled` learns `u64 -> u64` from the call alone and
 `quadrupled` learns it from `doubled`. A definition that reaches no written type

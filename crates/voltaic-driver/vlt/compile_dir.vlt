@@ -5,10 +5,10 @@ import voltaic_diag::Diagnostic
 import crate::cache::{CacheReporter, Cached, Fingerprint, Silent, Store, cache_key}
 import crate::check::{diagnose, io_diagnostic}
 
-export compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
+pub compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
 compile_dir src out = compile_dir_with src out (&Silent)
 
-export(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result<Outcome, Vec<Diagnostic>>
+pub(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result<Outcome, Vec<Diagnostic>>
 compile_file source out store fingerprint =
   path = source.display ().to_string ()
   text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read #{path}: #{e}")))?
@@ -45,13 +45,13 @@ compile_file source out store fingerprint =
     was_cached = false,
   })
 
-export(crate) data Outcome {
-  export(crate) written PathBuf,
-  export(crate) was_cached bool,
+pub(crate) data Outcome {
+  pub(crate) written PathBuf,
+  pub(crate) was_cached bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result<PathBuf, Vec<Diagnostic>>
+pub(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result<PathBuf, Vec<Diagnostic>>
 write_outputs source out path content =
   stem = source.file_stem ().map_or_else (\-> "generated".to_string ()) (\s -> s.to_string_lossy ().to_string ())
   target = out.join (format! \-> "#{stem}.rs")
@@ -69,18 +69,18 @@ write_outputs source out path content =
 
   Ok target
 
-export data Compiled {
-  export inputs Vec<PathBuf>,
-  export outputs Vec<PathBuf>,
+pub data Compiled {
+  pub inputs Vec<PathBuf>,
+  pub outputs Vec<PathBuf>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-export rerun_directives : &self -> Vec<String>
+pub rerun_directives : &self -> Vec<String>
 rerun_directives (self Compiled) = (self.inputs.iter ().map (\p ->
   shown = p.display ()
   format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
 
-export is_empty : &self -> bool
+pub is_empty : &self -> bool
 is_empty (self Compiled) = self.inputs.is_empty ()
 
 test "names every input for cargo"
@@ -96,7 +96,7 @@ test "an empty run asks for no reruns"
   assert! \-> directives.is_empty ()
   assert! \-> empty.is_empty ()
 
-export(crate) vlt_in : &Path -> Vec<PathBuf>
+pub(crate) vlt_in : &Path -> Vec<PathBuf>
 vlt_in dir =
   Ok entries = std::fs::read_dir dir else return Vec::new ()
   mut found : Vec<PathBuf> = (((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).collect ()
@@ -148,7 +148,7 @@ test "yields nothing for an empty directory"
   found = vlt_in $ &dir.0
   assert! \-> found.is_empty ()
 
-export compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>>
+pub compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>>
 compile_dir_with src out reporter =
   store = Store::new out
   fingerprint = Fingerprint::current ()

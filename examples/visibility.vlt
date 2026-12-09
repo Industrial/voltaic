@@ -16,23 +16,23 @@
 
 -- Per-field visibility, which is the half doc 01 §22 could not express at
 -- all.
-export data Point {
-  export x f64,
+pub data Point {
+  pub x f64,
   y f64,
 }
   deriving (Debug)
 
 -- A tuple field takes its marker inside parentheses, and a parenthesised
 -- field type is emitted without the parentheses rustc would warn about.
-export newtype Qid = Qid (export u64)
+pub newtype Qid = Qid (pub u64)
 
-export newtype Label = Label (Box<str>)
+pub newtype Label = Label (Box<str>)
 
-export(crate) type Depth = f64
+pub(crate) type Depth = f64
 
 -- The marker belongs to the **declaration**, so it goes on the signature
 -- line and the equations below it carry none.
-export(crate) area : &Point -> Depth
+pub(crate) area : &Point -> Depth
 area p = p.x * p.y
 
 -- No marker is private, which is Rust's default and has no spelling.

@@ -20,7 +20,7 @@ data Chain {
 }
   deriving (Debug, Clone)
 
-export(crate) unchain_fn : &mut FnDecl -> ()
+pub(crate) unchain_fn : &mut FnDecl -> ()
 unchain_fn f =
   returns_vec = f.sig.ret.as_ref ().is_some_and (\ret -> ret.text.trim ().starts_with "Vec<")
   mut it = f.clauses.iter_mut ()

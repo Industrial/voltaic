@@ -3,25 +3,25 @@ import crate::substitution::Substitution
 import crate::ty::Ty
 import crate::variable::Variable
 
-export data Scheme {
-  export quantified Vec<Variable>,
-  export body Ty,
+pub data Scheme {
+  pub quantified Vec<Variable>,
+  pub body Ty,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export Scheme::monomorphic : Ty -> Self
+pub Scheme::monomorphic : Ty -> Self
 Scheme::monomorphic body = Scheme {
   quantified = Vec::new (),
   body,
 }
 
-export is_polymorphic : &self -> bool
+pub is_polymorphic : &self -> bool
 is_polymorphic (self Scheme) = !self.quantified.is_empty ()
 
-export arity : &self -> usize
+pub arity : &self -> usize
 arity (self Scheme) = self.quantified.len ()
 
-export generalise : &Ty -> &[Variable] -> Scheme
+pub generalise : &Ty -> &[Variable] -> Scheme
 generalise t bound_outside =
   quantified = (t.holes ().into_iter ().filter (\v -> !bound_outside.contains v)).collect ()
   Scheme {
@@ -29,10 +29,10 @@ generalise t bound_outside =
     body = t.clone (),
   }
 
-export instantiate : &Scheme -> &mut Store -> Ty
+pub instantiate : &Scheme -> &mut Store -> Ty
 instantiate scheme store = (instantiate_with scheme store).0
 
-export instantiate_with : &Scheme -> &mut Store -> (Ty, Substitution)
+pub instantiate_with : &Scheme -> &mut Store -> (Ty, Substitution)
 instantiate_with scheme store =
   mut fresh = Substitution::new ()
   mut it = scheme.quantified.iter ()

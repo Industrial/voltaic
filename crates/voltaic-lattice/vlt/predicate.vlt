@@ -1,21 +1,21 @@
 import std::collections::BTreeMap
 import std::fmt::{Display, Formatter, Result}
 
-export const LEN : &str = "len "
+pub const LEN : &str = "len "
 
-export data Term {
-  export weights BTreeMap<String, i64>,
-  export constant i64,
+pub data Term {
+  pub weights BTreeMap<String, i64>,
+  pub constant i64,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-export Term::literal : i64 -> Self
+pub Term::literal : i64 -> Self
 Term::literal constant = Term {
   weights = BTreeMap::new (),
   constant,
 }
 
-export Term::variable : &str -> Self
+pub Term::variable : &str -> Self
 Term::variable name =
   mut weights = BTreeMap::new ()
   weights.insert (name.to_string ()) 1
@@ -24,13 +24,13 @@ Term::variable name =
     constant = 0,
   }
 
-export Term::length_of : &str -> Self
+pub Term::length_of : &str -> Self
 Term::length_of name = Term::variable $ &format! \-> "#{LEN}#{name}"
 
-export is_constant : &self -> bool
+pub is_constant : &self -> bool
 is_constant (self Term) = self.weights.is_empty ()
 
-export plus : &Term -> &self -> Self
+pub plus : &Term -> &self -> Self
 plus other (self Term) =
   mut weights = self.weights.clone ()
   mut it = other.weights.iter ()
@@ -48,7 +48,7 @@ plus other (self Term) =
     constant = self.constant + other.constant,
   }
 
-export scaled : i64 -> &self -> Self
+pub scaled : i64 -> &self -> Self
 scaled factor (self Term) =
   | factor == 0 =
     return Term::literal 0
@@ -63,10 +63,10 @@ scaled factor (self Term) =
     constant = self.constant * factor,
   }
 
-export minus : &Term -> &self -> Self
+pub minus : &Term -> &self -> Self
 minus other (self Term) = self.plus (&other.scaled (-1))
 
-export mentions : &self -> Vec<&String>
+pub mentions : &self -> Vec<&String>
 mentions (self Term) = self.weights.keys ().collect ()
 
 instance Display Term
@@ -86,7 +86,7 @@ instance Display Term
       parts.push (format! \-> "#{self.constant}")
     write! \-> f \-> "#{(.join " + " (.as_slice parts))}"
 
-export data Comparison
+pub data Comparison
   = Below
   | AtMost
   | Same
@@ -95,7 +95,7 @@ export data Comparison
   | Above
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export label : self -> &'static str
+pub label : self -> &'static str
 label (self Comparison) =
   | self is Comparison::Below =
     "<"
@@ -110,7 +110,7 @@ label (self Comparison) =
   | self is Comparison::Above =
     ">"
 
-export negated : self -> Self
+pub negated : self -> Self
 negated (self Comparison) =
   | self is Comparison::Below =
     Comparison::AtLeast
@@ -125,7 +125,7 @@ negated (self Comparison) =
   | self is Comparison::Above =
     Comparison::AtMost
 
-export data Predicate
+pub data Predicate
   = Compare {
     left Term,
     op Comparison,
@@ -135,20 +135,20 @@ export data Predicate
   | Any Vec<Predicate>
   deriving (Debug, Clone, PartialEq, Eq)
 
-export Predicate::always : Self
+pub Predicate::always : Self
 Predicate::always = Predicate::All $ Vec::new ()
 
-export Predicate::never : Self
+pub Predicate::never : Self
 Predicate::never = Predicate::Any $ Vec::new ()
 
-export Predicate::compare : Term -> Comparison -> Term -> Self
+pub Predicate::compare : Term -> Comparison -> Term -> Self
 Predicate::compare left op right = Predicate::Compare {
   left,
   op,
   right,
 }
 
-export negated : &self -> Self
+pub negated : &self -> Self
 negated (self Predicate) =
   | self is Predicate::Compare { left, op, right } =
     Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
@@ -157,7 +157,7 @@ negated (self Predicate) =
   | self is Predicate::Any every =
     Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
-export mentions : &self -> Vec<String>
+pub mentions : &self -> Vec<String>
 mentions (self Predicate) =
   mut found = Vec::new ()
   self.collect_mentions (&mut found)

@@ -1,6 +1,6 @@
 import voltaic_ast::{Pattern, RecordPatternField}
 
-export pattern_text : &Pattern -> String
+pub pattern_text : &Pattern -> String
 pattern_text pattern =
   | pattern is Pattern::Binding ident =
     ident.text.clone ()
@@ -57,26 +57,26 @@ pattern_text pattern =
   | pattern is Pattern::Receiver { binder, ty, .. } =
     format! \-> "(#{binder.text} #{ty.text})"
 
-export(crate) beside_a_keyword : &Pattern -> String
+pub(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern =
   | pattern is Pattern::Or _ =
     format! \-> "(#{(pattern_text pattern)})"
   | pattern is other =
     pattern_text other
 
-export(crate) joined : &[Pattern] -> String
+pub(crate) joined : &[Pattern] -> String
 joined items =
   parts : Vec<String> = (items.iter ().map pattern_text).collect ()
   parts.join ", "
 
-export(crate) pattern_argument : &Pattern -> String
+pub(crate) pattern_argument : &Pattern -> String
 pattern_argument pattern =
   | stands_alone pattern =
     pattern_text pattern
   | _ =
     format! \-> "(#{(pattern_text pattern)})"
 
-export(crate) stands_alone : &Pattern -> bool
+pub(crate) stands_alone : &Pattern -> bool
 stands_alone pattern =
   | pattern is Pattern::Apply { path, args, .. } =
     args.is_empty () && !path.contains "::"
@@ -87,7 +87,7 @@ stands_alone pattern =
   | pattern is Pattern::Range { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Or _ =
     false
 
-export(crate) record_field_text : &RecordPatternField -> String
+pub(crate) record_field_text : &RecordPatternField -> String
 record_field_text field =
   | &field.pattern is Some pattern =
     format! \-> "#{field.name.text} = #{(pattern_text pattern)}"

@@ -6,10 +6,10 @@ import crate::item_text::{item_text, items_text, settled_leading, visibility_tex
 import crate::pattern_text::pattern_text
 import crate::stmt_text::{stmt_text, trivia_text}
 
-export class Render
+pub class Render
   render : usize -> &str -> &self -> String
 
-export format : &Program -> &str -> String
+pub format : &Program -> &str -> String
 format program source =
   merged = merged_imports $ &program.items
   mut out = items_text (&merged) 0 source
@@ -25,7 +25,7 @@ format program source =
     out.push '\n'
   trimmed_tail out
 
-export format_items : &[Item] -> &str -> String
+pub format_items : &[Item] -> &str -> String
 format_items items source =
   program = Program {
     items = items.to_vec (),
@@ -34,7 +34,7 @@ format_items items source =
   }
   format (&program) source
 
-export(crate) trimmed_tail : String -> String
+pub(crate) trimmed_tail : String -> String
 trimmed_tail text =
   mut text = text
   loop
@@ -43,7 +43,7 @@ trimmed_tail text =
     text.pop ()
   text
 
-export(crate) merged_imports : &[Item] -> Vec<Item>
+pub(crate) merged_imports : &[Item] -> Vec<Item>
 merged_imports items =
   mut out : Vec<Item> = Vec::new ()
   mut run : Vec<ImportDecl> = Vec::new ()
@@ -58,7 +58,7 @@ merged_imports items =
   out.extend (import_run run)
   out
 
-export(crate) import_run : Vec<ImportDecl> -> Vec<Item>
+pub(crate) import_run : Vec<ImportDecl> -> Vec<Item>
 import_run run =
   Some first = run.first () else return Vec::new ()
   cut = (first.leading.iter ().rposition stays_on_top).map_or 0 (\at -> at + 1)
@@ -99,14 +99,14 @@ import_run run =
     top.leading := leading
   (kept.into_iter ().map Item::Import).collect ()
 
-export(crate) stays_on_top : &Trivia -> bool
+pub(crate) stays_on_top : &Trivia -> bool
 stays_on_top trivium =
   | trivium.kind is TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment =
     true
   | _ =
     false
 
-export(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
+pub(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
 mergeable decl =
   attributed = decl.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
   | decl.alias.is_some () || attributed || decl.path.contains " as " =
@@ -125,7 +125,7 @@ mergeable decl =
     return None
   Some (split.0.to_string (), vec! \-> split.1.to_string ())
 
-export(crate) braced : &str -> Vec<String> -> String
+pub(crate) braced : &str -> Vec<String> -> String
 braced prefix names =
   mut names = names
   names.sort_by_key (\name -> (name != "self", name.clone ()))
@@ -147,7 +147,7 @@ render indent src (self Expr) = expr_text self 0 indent src
 
 render _indent _src (self Pattern) = pattern_text self
 
-export(crate) import_group : &ImportDecl -> u8
+pub(crate) import_group : &ImportDecl -> u8
 import_group decl =
   first = (decl.path.split "::").next ().unwrap_or ""
   | first == "std" || first == "core" || first == "alloc" =

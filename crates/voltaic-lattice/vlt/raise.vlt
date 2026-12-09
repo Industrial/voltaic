@@ -3,7 +3,7 @@ import voltaic_ast::{ClassMember, Item, Program}
 import crate::generate::Inferred
 import crate::ty::Ty
 
-export(crate) raise_receivers : &mut [Inferred] -> &Program -> ()
+pub(crate) raise_receivers : &mut [Inferred] -> &Program -> ()
 raise_receivers definitions program =
   calls = call_edges program
   bound = calls.len () * 2 + 1
@@ -21,7 +21,7 @@ raise_receivers definitions program =
         changed := true
   ()
 
-export(crate) raise_rows : &mut [Inferred] -> &Program -> &crate::driver::Outcome -> ()
+pub(crate) raise_rows : &mut [Inferred] -> &Program -> &crate::driver::Outcome -> ()
 raise_rows definitions program outcome =
   bound = definitions.len () + 1
   mut rounds = 0
@@ -48,7 +48,7 @@ raise_rows definitions program outcome =
           changed := true
   ()
 
-export(crate) effect_parameters : &[Inferred] -> &Program -> &crate::driver::Outcome -> Vec<(String, Vec<(String, crate::row::Row)>)>
+pub(crate) effect_parameters : &[Inferred] -> &Program -> &crate::driver::Outcome -> Vec<(String, Vec<(String, crate::row::Row)>)>
 effect_parameters definitions program outcome =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -121,7 +121,7 @@ call_edges program =
         found.push (call.0, f.name.text.clone (), call.1)
   found
 
-export(crate) methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
+pub(crate) methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
 methods_of item =
   mut found = Vec::new ()
   | item is Item::Fn f =

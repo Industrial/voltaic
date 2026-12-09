@@ -2,14 +2,14 @@ import voltaic_lexer::{Span, Trivia}
 
 import crate::{Block, Expr, Ident, Pattern, TypeExpr}
 
-export data Program {
-  export items Vec<Item>,
-  export span Span,
-  export trailing Vec<Trivia>,
+pub data Program {
+  pub items Vec<Item>,
+  pub span Span,
+  pub trailing Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Item
+pub data Item
   = Fn FnDecl
   | Data DataDecl
   | Type TypeAlias
@@ -26,7 +26,7 @@ export data Item
   | OperatorDecl OperatorDecl
   deriving (Debug, Clone, PartialEq, Eq)
 
-export span : &self -> Span
+pub span : &self -> Span
 span (self Item) =
   | self is Item::Fn f =
     f.span
@@ -57,20 +57,20 @@ span (self Item) =
   | self is Item::OperatorDecl o =
     o.span
 
-export data ClassDecl {
-  export name Ident,
-  export params Vec<Ident>,
-  export supers Vec<Ident>,
-  export members Vec<ClassMember>,
-  export heads Vec<(String, SignatureHead)>,
-  export visibility Visibility,
-  export is_unsafe bool,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ClassDecl {
+  pub name Ident,
+  pub params Vec<Ident>,
+  pub supers Vec<Ident>,
+  pub members Vec<ClassMember>,
+  pub heads Vec<(String, SignatureHead)>,
+  pub visibility Visibility,
+  pub is_unsafe bool,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ClassMember
+pub data ClassMember
   = AssocType {
     name Ident,
     generics Option<String>,
@@ -87,141 +87,141 @@ export data ClassMember
   | Method FnDecl
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Clause {
-  export patterns Vec<Pattern>,
-  export body ClauseBody,
-  export wheres Vec<crate::Stmt>,
-  export span Span,
-  export trailing Option<Trivia>,
-  export leading Vec<Trivia>,
-  export refinements Vec<Refinement>,
+pub data Clause {
+  pub patterns Vec<Pattern>,
+  pub body ClauseBody,
+  pub wheres Vec<crate::Stmt>,
+  pub span Span,
+  pub trailing Option<Trivia>,
+  pub leading Vec<Trivia>,
+  pub refinements Vec<Refinement>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Refinement {
-  export param usize,
-  export name Ident,
-  export predicate Expr,
-  export span Span,
+pub data Refinement {
+  pub param usize,
+  pub name Ident,
+  pub predicate Expr,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ClauseBody
+pub data ClauseBody
   = Plain Block
   | Guarded Vec<Guard>
   deriving (Debug, Clone, PartialEq, Eq)
 
-export plain : &self -> Option<&Block>
+pub plain : &self -> Option<&Block>
 plain (self ClauseBody) =
   | self is Plain block =
     Some block
   | self is Guarded _ =
     None
 
-export data ConstDecl {
-  export name Ident,
-  export owner Option<Ident>,
-  export ty TypeExpr,
-  export value Expr,
-  export is_static bool,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ConstDecl {
+  pub name Ident,
+  pub owner Option<Ident>,
+  pub ty TypeExpr,
+  pub value Expr,
+  pub is_static bool,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Constraint {
-  export trait_name Ident,
-  export var Ident,
-  export span Span,
+pub data Constraint {
+  pub trait_name Ident,
+  pub var Ident,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data SignatureHead {
-  export types Vec<TypeExpr>,
-  export bounds Vec<Constraint>,
-  export r#given Option<String>,
-  export predicates Option<String>,
-  export is_const bool,
-  export is_async bool,
-  export is_unsafe bool,
-  export abi Option<String>,
+pub data SignatureHead {
+  pub types Vec<TypeExpr>,
+  pub bounds Vec<Constraint>,
+  pub r#given Option<String>,
+  pub predicates Option<String>,
+  pub is_const bool,
+  pub is_async bool,
+  pub is_unsafe bool,
+  pub abi Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Constructor {
-  export name Ident,
-  export fields ConstructorFields,
-  export field_visibility Vec<Visibility>,
-  export message Option<String>,
-  export leading Vec<Trivia>,
-  export span Span,
+pub data Constructor {
+  pub name Ident,
+  pub fields ConstructorFields,
+  pub field_visibility Vec<Visibility>,
+  pub message Option<String>,
+  pub leading Vec<Trivia>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ConstructorFields
+pub data ConstructorFields
   = Unit
   | Tuple Vec<TypeExpr>
   | Record Vec<FieldDecl>
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data DataDecl {
-  export name Ident,
-  export generics Vec<String>,
-  export constructors Vec<Constructor>,
-  export derives Vec<Ident>,
-  export no_copy bool,
-  export is_newtype bool,
-  export is_union bool,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data DataDecl {
+  pub name Ident,
+  pub generics Vec<String>,
+  pub constructors Vec<Constructor>,
+  pub derives Vec<Ident>,
+  pub no_copy bool,
+  pub is_newtype bool,
+  pub is_union bool,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ErrorVariant {
-  export name Ident,
-  export fields Vec<TypeExpr>,
-  export from bool,
-  export message String,
-  export leading Vec<Trivia>,
-  export span Span,
+pub data ErrorVariant {
+  pub name Ident,
+  pub fields Vec<TypeExpr>,
+  pub from bool,
+  pub message String,
+  pub leading Vec<Trivia>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ErrorsDecl {
-  export name Ident,
-  export variants Vec<ErrorVariant>,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ErrorsDecl {
+  pub name Ident,
+  pub variants Vec<ErrorVariant>,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ExternBlock {
-  export abi String,
-  export decls Vec<ForeignFn>,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ExternBlock {
+  pub abi String,
+  pub decls Vec<ForeignFn>,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data FieldDecl {
-  export name Ident,
-  export ty TypeExpr,
-  export visibility Visibility,
-  export leading Vec<Trivia>,
-  export span Span,
+pub data FieldDecl {
+  pub name Ident,
+  pub ty TypeExpr,
+  pub visibility Visibility,
+  pub leading Vec<Trivia>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Fixity
+pub data Fixity
   = LeftAssoc
   | RightAssoc
   | NonAssoc
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export powers : u8 -> self -> (u8, u8)
+pub powers : u8 -> self -> (u8, u8)
 powers precedence (self Fixity) =
   left = 2 * precedence + 2
   | self is Fixity::LeftAssoc or Fixity::NonAssoc =
@@ -229,7 +229,7 @@ powers precedence (self Fixity) =
   | self is Fixity::RightAssoc =
     (left, left)
 
-export keyword : self -> &'static str
+pub keyword : self -> &'static str
 keyword (self Fixity) =
   | self is Fixity::LeftAssoc =
     "infixl"
@@ -238,7 +238,7 @@ keyword (self Fixity) =
   | self is Fixity::NonAssoc =
     "infix"
 
-export Fixity::from_keyword : &str -> Option<Self>
+pub Fixity::from_keyword : &str -> Option<Self>
 Fixity::from_keyword word =
   | word is "infixl" =
     Some Fixity::LeftAssoc
@@ -249,62 +249,62 @@ Fixity::from_keyword word =
   | _ =
     None
 
-export data FnDecl {
-  export name Ident,
-  export owner Option<Ident>,
-  export sig Signature,
-  export clauses Vec<Clause>,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
-  export trailing Option<Trivia>,
+pub data FnDecl {
+  pub name Ident,
+  pub owner Option<Ident>,
+  pub sig Signature,
+  pub clauses Vec<Clause>,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
+  pub trailing Option<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ForeignFn {
-  export name Ident,
-  export sig Signature,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ForeignFn {
+  pub name Ident,
+  pub sig Signature,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Guard {
-  export condition Option<crate::Condition>,
-  export body Block,
-  export span Span,
+pub data Guard {
+  pub condition Option<crate::Condition>,
+  pub body Block,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data ImportDecl {
-  export path String,
-  export alias Option<Ident>,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ImportDecl {
+  pub path String,
+  pub alias Option<Ident>,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data InlineRust {
-  export code String,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data InlineRust {
+  pub code String,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data InstanceDecl {
-  export r#class Option<TypeApp>,
-  export target TypeApp,
-  export constraints Vec<Constraint>,
-  export r#given Option<String>,
-  export members Vec<ClassMember>,
-  export is_unsafe bool,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data InstanceDecl {
+  pub r#class Option<TypeApp>,
+  pub target TypeApp,
+  pub constraints Vec<Constraint>,
+  pub r#given Option<String>,
+  pub members Vec<ClassMember>,
+  pub is_unsafe bool,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export leading : &Item -> &[Trivia]
+pub leading : &Item -> &[Trivia]
 leading item =
   | item is Item::Fn f =
     &f.leading
@@ -335,42 +335,42 @@ leading item =
   | item is Item::OperatorDecl o =
     &o.leading
 
-export data ModuleDecl {
-  export name Ident,
-  export items Option<Vec<crate::Item>>,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data ModuleDecl {
+  pub name Ident,
+  pub items Option<Vec<crate::Item>>,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data OperatorDecl {
-  export spelling Ident,
-  export fixity Fixity,
-  export precedence u8,
-  export target String,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data OperatorDecl {
+  pub spelling Ident,
+  pub fixity Fixity,
+  pub precedence u8,
+  pub target String,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Param {
-  export name Ident,
-  export ty Option<TypeExpr>,
-  export span Span,
+pub data Param {
+  pub name Ident,
+  pub ty Option<TypeExpr>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data PatternSynonym {
-  export name Ident,
-  export params Vec<Ident>,
-  export body Pattern,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data PatternSynonym {
+  pub name Ident,
+  pub params Vec<Ident>,
+  pub body Pattern,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export primitive_type : &str -> bool
+pub primitive_type : &str -> bool
 primitive_type name =
   | name is "i8" or "i16" or "i32" or "i64" or "i128" or "isize" =
     true
@@ -381,58 +381,58 @@ primitive_type name =
   | _ =
     false
 
-export data Signature {
-  export params Vec<Param>,
-  export ret Option<TypeExpr>,
-  export generics Vec<String>,
-  export bounds Vec<(String, String)>,
-  export r#given Option<String>,
-  export predicates Option<String>,
-  export is_const bool,
-  export is_async bool,
-  export is_unsafe bool,
-  export abi Option<String>,
-  export span Span,
+pub data Signature {
+  pub params Vec<Param>,
+  pub ret Option<TypeExpr>,
+  pub generics Vec<String>,
+  pub bounds Vec<(String, String)>,
+  pub r#given Option<String>,
+  pub predicates Option<String>,
+  pub is_const bool,
+  pub is_async bool,
+  pub is_unsafe bool,
+  pub abi Option<String>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq, Default)
 
-export returns_unit : &self -> bool
+pub returns_unit : &self -> bool
 returns_unit (self Signature) = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
-export data TestDecl {
-  export description String,
-  export body Block,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data TestDecl {
+  pub description String,
+  pub body Block,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data TypeAlias {
-  export name Ident,
-  export generics Option<String>,
-  export owner Option<Ident>,
-  export ty TypeExpr,
-  export visibility Visibility,
-  export span Span,
-  export leading Vec<Trivia>,
+pub data TypeAlias {
+  pub name Ident,
+  pub generics Option<String>,
+  pub owner Option<Ident>,
+  pub ty TypeExpr,
+  pub visibility Visibility,
+  pub span Span,
+  pub leading Vec<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data TypeApp {
-  export head Ident,
-  export args Vec<Ident>,
-  export span Span,
+pub data TypeApp {
+  pub head Ident,
+  pub args Vec<Ident>,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export rust_text : &self -> String
+pub rust_text : &self -> String
 rust_text (self TypeApp) =
   | self.args.is_empty () =
     return self.head.text.clone ()
   args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
   format! \-> "#{self.head.text}<#{(.join ", " args)}>"
 
-export vars : &self -> Vec<&str>
+pub vars : &self -> Vec<&str>
 vars (self TypeApp) =
   mut seen : Vec<&str> = Vec::new ()
   mut it = (&self.args).into_iter ()
@@ -442,16 +442,16 @@ vars (self TypeApp) =
       seen.push (&a.text)
   seen
 
-export TypeApp::is_lifetime : &str -> bool
+pub TypeApp::is_lifetime : &str -> bool
 TypeApp::is_lifetime text = text.starts_with '\'' && text != "'static" && text != "'_"
 
-export TypeApp::is_var : &str -> bool
+pub TypeApp::is_var : &str -> bool
 TypeApp::is_var text =
   | TypeApp::is_lifetime text =
     return true
   text.chars ().next ().is_some_and char::is_lowercase && !primitive_type text
 
-export TypeApp::rust_name : &str -> String
+pub TypeApp::rust_name : &str -> String
 TypeApp::rust_name text =
   | text.starts_with '\'' =
     return text.to_string ()
@@ -460,7 +460,7 @@ TypeApp::rust_name text =
     return text.to_uppercase ()
   text.to_string ()
 
-export data Visibility
+pub data Visibility
   #[default]
   = Private
   | Public
@@ -469,7 +469,7 @@ export data Visibility
   | In String
   deriving (Debug, Clone, PartialEq, Eq, Default)
 
-export rust_text : &self -> String
+pub rust_text : &self -> String
 rust_text (self Visibility) =
   | self is Private =
     String::new ()

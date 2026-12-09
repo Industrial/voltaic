@@ -2,7 +2,7 @@ import std::fmt::{Display, Formatter, Result}
 
 import voltaic_ast::{ClassDecl, ClassMember, ConstructorFields, DataDecl, FnDecl, Item, Program, Signature, Span, TypeApp, TypeExpr}
 
-export data KindFault
+pub data KindFault
   = Arity
   | Bare
   | FieldEscape
@@ -10,10 +10,10 @@ export data KindFault
   | ManyParameters
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data KindError {
-  export fault KindFault,
-  export name String,
-  export span Span,
+pub data KindError {
+  pub fault KindFault,
+  pub name String,
+  pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -38,14 +38,14 @@ instance Display KindError
     | self.fault is KindFault::ManyParameters =
       write! \-> f \-> "`#{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
 
-export is_higher_kinded : &ClassDecl -> bool
+pub is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
   | declared.params.len () != 1 =
     return false
   parameter = TypeApp::rust_name $ &declared.params[0].text
   applies declared (&parameter) && !(methods_of declared).iter ().any (\f -> takes_receiver f)
 
-export constructor_variables : &Signature -> &[String] -> Vec<String>
+pub constructor_variables : &Signature -> &[String] -> Vec<String>
 constructor_variables sig kinded =
   mut found = Vec::new ()
   mut it = sig.bounds.iter ()
@@ -55,7 +55,7 @@ constructor_variables sig kinded =
       found.push (bound.0.clone ())
   found
 
-export check : &Program -> Vec<KindError>
+pub check : &Program -> Vec<KindError>
 check program =
   mut found = Vec::new ()
   mut kinded = Vec::new ()

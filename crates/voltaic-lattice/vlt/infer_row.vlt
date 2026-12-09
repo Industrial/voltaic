@@ -4,15 +4,15 @@ import crate::effect::Effect
 import crate::row::Row
 import crate::ty::Ty
 
-export const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
-export const IO_PATHS : &[&str] = &["std::fs", "std::net", "std::process::Command", "std::process::Child", "std::env::args", "std::env::args_os", "std::env::current_dir", "std::env::current_exe", "std::env::home_dir", "std::env::remove_var", "std::env::set_current_dir", "std::env::set_var", "std::env::temp_dir", "std::env::var", "std::env::var_os", "std::env::vars", "std::env::vars_os", "std::io::stdin", "std::io::stdout", "std::io::stderr", "std::thread::sleep", "std::time::Instant::now", "std::time::SystemTime::now", "tokio::fs", "tokio::net", "tokio::process", "tokio::io::stdin", "tokio::io::stdout", "tokio::io::stderr", "tokio::time::sleep", "tokio::time::Instant::now"]
-export const PANICKING : &[&str] = &["unwrap", "expect", "unwrap_err", "must"]
-export const NO_CALLEES : &[(String, Row)] = &[]
+pub const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
+pub const IO_PATHS : &[&str] = &["std::fs", "std::net", "std::process::Command", "std::process::Child", "std::env::args", "std::env::args_os", "std::env::current_dir", "std::env::current_exe", "std::env::home_dir", "std::env::remove_var", "std::env::set_current_dir", "std::env::set_var", "std::env::temp_dir", "std::env::var", "std::env::var_os", "std::env::vars", "std::env::vars_os", "std::io::stdin", "std::io::stdout", "std::io::stderr", "std::thread::sleep", "std::time::Instant::now", "std::time::SystemTime::now", "tokio::fs", "tokio::net", "tokio::process", "tokio::io::stdin", "tokio::io::stdout", "tokio::io::stderr", "tokio::time::sleep", "tokio::time::Instant::now"]
+pub const PANICKING : &[&str] = &["unwrap", "expect", "unwrap_err", "must"]
+pub const NO_CALLEES : &[(String, Row)] = &[]
 
-export clause_row : &[voltaic_ast::Clause] -> Row
+pub clause_row : &[voltaic_ast::Clause] -> Row
 clause_row clauses = clause_row_with clauses NO_CALLEES
 
-export clause_row_with : &[voltaic_ast::Clause] -> &[(String, Row)] -> Row
+pub clause_row_with : &[voltaic_ast::Clause] -> &[(String, Row)] -> Row
 clause_row_with clauses known =
   mut found = Row::empty ()
   mut it = clauses.iter ()
@@ -33,10 +33,10 @@ clause_row_with clauses known =
         found := found.join (&block_row_with (&arm.body) known)
   found
 
-export block_row : &Block -> Row
+pub block_row : &Block -> Row
 block_row block = block_row_with block NO_CALLEES
 
-export block_row_with : &Block -> &[(String, Row)] -> Row
+pub block_row_with : &Block -> &[(String, Row)] -> Row
 block_row_with block known =
   mut found = Row::empty ()
   mut it = block.stmts.iter ()
@@ -45,10 +45,10 @@ block_row_with block known =
     found := found.join (&expr_row_with (&stmt.expr) known)
   found
 
-export expr_row : &Expr -> Row
+pub expr_row : &Expr -> Row
 expr_row e = expr_row_with e NO_CALLEES
 
-export expr_row_with : &Expr -> &[(String, Row)] -> Row
+pub expr_row_with : &Expr -> &[(String, Row)] -> Row
 expr_row_with e known =
   | e is Expr::Try { inner, .. } =
     (expr_row_with inner known).discharge_fallible ()
@@ -287,7 +287,7 @@ called name known =
       return pair.1.clone ()
   Row::empty ()
 
-export io_path : &str -> bool
+pub io_path : &str -> bool
 io_path text =
   bare = text.trim_start_matches "::"
   IO_PATHS.iter ().any (\entry -> under bare entry)
@@ -307,7 +307,7 @@ imported_io text known =
       return true
   false
 
-export io_imports : &Program -> Vec<(String, Row)>
+pub io_imports : &Program -> Vec<(String, Row)>
 io_imports program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -415,7 +415,7 @@ root_of target =
   | _ =
     "?".to_string ()
 
-export fail_of : &Ty -> Option<Effect>
+pub fail_of : &Ty -> Option<Effect>
 fail_of declared =
   | declared is Ty::Con { name, args, .. } =
     | name == "Result" && args.len () == 2 =

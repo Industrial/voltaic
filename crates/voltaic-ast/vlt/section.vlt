@@ -1,6 +1,6 @@
 import crate::{BinaryOp, Expr, Ident}
 
-export data Qualifier
+pub data Qualifier
   = Draw {
     name Ident,
     source Expr,
@@ -8,7 +8,7 @@ export data Qualifier
   | Guard Expr
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Section
+pub data Section
   = Right {
     op BinaryOp,
     operand Box<Expr>,

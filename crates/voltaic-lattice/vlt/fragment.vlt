@@ -2,19 +2,19 @@ import voltaic_ast::{BinaryOp, Expr, UnaryOp}
 
 import crate::predicate::{Comparison, Predicate, Term}
 
-export data Refusal {
-  export subterm String,
-  export rule &'static str,
-  export span voltaic_ast::Span,
+pub data Refusal {
+  pub subterm String,
+  pub rule &'static str,
+  pub span voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export const RULE_PRODUCT : &str = "two variables may not be multiplied: the fragment is linear"
-export const RULE_DIVISION : &str = "division is outside the fragment"
-export const RULE_CALL : &str = "a predicate may not call a function"
-export const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fields and `.len` is admitted"
+pub const RULE_PRODUCT : &str = "two variables may not be multiplied: the fragment is linear"
+pub const RULE_DIVISION : &str = "division is outside the fragment"
+pub const RULE_CALL : &str = "a predicate may not call a function"
+pub const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fields and `.len` is admitted"
 
-export read : &Expr -> Result<Predicate, Refusal>
+pub read : &Expr -> Result<Predicate, Refusal>
 read e =
   | e is Expr::Paren { inner, .. } =
     read inner
@@ -45,7 +45,7 @@ read e =
       span = e.span (),
     })
 
-export term_of : &Expr -> Result<Term, Refusal>
+pub term_of : &Expr -> Result<Term, Refusal>
 term_of e =
   | e is Expr::Paren { inner, .. } =
     term_of inner
@@ -143,7 +143,7 @@ path_of e =
       span = e.span (),
     })
 
-export no_arguments : &[Expr] -> bool
+pub no_arguments : &[Expr] -> bool
 no_arguments args =
   | args is [] =
     true

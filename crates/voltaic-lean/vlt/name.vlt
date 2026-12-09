@@ -1,4 +1,4 @@
-export lean_name : &str -> String
+pub lean_name : &str -> String
 lean_name text =
   plain = (text.strip_prefix "r#").unwrap_or text
   | reserved plain =
@@ -6,12 +6,12 @@ lean_name text =
   | _ =
     plain.to_string ()
 
-export lean_path : &str -> String
+pub lean_path : &str -> String
 lean_path key =
   parts : Vec<String> = ((key.split '.').map lean_name).collect ()
   parts.join "."
 
-export(crate) reserved : &str -> bool
+pub(crate) reserved : &str -> bool
 reserved text =
   | text is "Type" or "Sort" or "Prop" =
     true
@@ -36,7 +36,7 @@ reserved text =
   | _ =
     false
 
-export(crate) argument : &str -> String
+pub(crate) argument : &str -> String
 argument text =
   bare = !text.contains ' '
   closed = text.starts_with '(' || text.starts_with '"' || text.starts_with '{' || text.starts_with '['
@@ -45,14 +45,14 @@ argument text =
   | _ =
     format! \-> "(#{text})"
 
-export(crate) applied : &str -> &[String] -> String
+pub(crate) applied : &str -> &[String] -> String
 applied head parts =
   | parts.is_empty () =
     return head.to_string ()
   spaced : Vec<String> = (parts.iter ().map (\part -> argument part)).collect ()
   format! \-> "(#{head} #{(.join " " spaced)})"
 
-export(crate) unwrapped : &str -> String
+pub(crate) unwrapped : &str -> String
 unwrapped text =
   Some inner = (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') else return text.to_string ()
   | inner.is_empty () || inner.starts_with "← " || inner.starts_with '\n' =
@@ -73,10 +73,10 @@ unwrapped text =
       return text.to_string ()
   inner.to_string ()
 
-export(crate) effectful : &str -> bool
+pub(crate) effectful : &str -> bool
 effectful text = text.contains "← "
 
-export(crate) enclosed_action : &str -> Option<String>
+pub(crate) enclosed_action : &str -> Option<String>
 enclosed_action text =
   inner = ((text.strip_prefix "(← ")? .strip_suffix ')')?
   mut depth : usize = 0
@@ -92,7 +92,7 @@ enclosed_action text =
       depth -= 1
   Some $ inner.to_string ()
 
-export(crate) returned : &str -> String
+pub(crate) returned : &str -> String
 returned text =
   | enclosed_action text is Some inner =
     inner

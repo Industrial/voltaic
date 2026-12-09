@@ -5,7 +5,7 @@ import voltaic_driver::{CheckOutcome, diagnose}
 import crate::build_command::parse_build_args
 import crate::run::usage
 
-export(crate) check_command : &[String] -> Result<(), String>
+pub(crate) check_command : &[String] -> Result<(), String>
 check_command args =
   parsed = (parse_build_args args)?
   | parsed.verifiable =
@@ -19,7 +19,7 @@ check_command args =
   outcome = (voltaic_driver::check (&parsed.input) (&source))?
   report (&outcome) parsed.plain
 
-export(crate) report : &CheckOutcome -> bool -> Result<(), String>
+pub(crate) report : &CheckOutcome -> bool -> Result<(), String>
 report outcome plain =
   | outcome.diagnostics.is_empty () =
     return Ok ()
@@ -29,7 +29,7 @@ report outcome plain =
   eprintln! \-> "#{rendered}"
   Ok ()
 
-export(crate) fmt_command : &[String] -> Result<(), String>
+pub(crate) fmt_command : &[String] -> Result<(), String>
 fmt_command args =
   parsed = (parse_fmt_args args)?
   mut unformatted : Vec<String> = Vec::new ()
@@ -69,14 +69,14 @@ fmt_command args =
   listed = indented.join "\n"
   Err $ format! \-> "error: not formatted:\n#{listed}\nrun `voltaic fmt` on them\n"
 
-export(crate) data FmtArgs {
-  export(crate) inputs Vec<PathBuf>,
-  export(crate) check bool,
-  export(crate) plain bool,
+pub(crate) data FmtArgs {
+  pub(crate) inputs Vec<PathBuf>,
+  pub(crate) check bool,
+  pub(crate) plain bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) parse_fmt_args : &[String] -> Result<FmtArgs, String>
+pub(crate) parse_fmt_args : &[String] -> Result<FmtArgs, String>
 parse_fmt_args args =
   mut inputs = Vec::new ()
   mut check = false

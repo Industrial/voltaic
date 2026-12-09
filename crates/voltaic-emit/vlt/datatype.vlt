@@ -5,7 +5,7 @@ import crate::expr::{emit_expr, field_value, unparen}
 import crate::item::{emit_clauses, generics, signature}
 import crate::sink::{RUST_INDENT, Sink, emit_trivia, pad}
 
-export(crate) emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> ()
+pub(crate) emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> ()
 emit_class out c indent =
   out.unmark ()
   emit_trivia out (&c.leading) indent
@@ -37,9 +37,9 @@ emit_class out c indent =
   out.push_str "}\n"
   ()
 
-export(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
+pub(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
 
-export(crate) supported : &str -> Option<&'static [&'static str]>
+pub(crate) supported : &str -> Option<&'static [&'static str]>
 supported text =
   | text.trim () is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" =
     Some ALL_DERIVES
@@ -52,7 +52,7 @@ supported text =
   | _ =
     None
 
-export(crate) field_types : &DataDecl -> Vec<String>
+pub(crate) field_types : &DataDecl -> Vec<String>
 field_types d =
   mut found = Vec::new ()
   mut it = d.constructors.iter ()
@@ -74,10 +74,10 @@ field_types d =
       ()
   found
 
-export(crate) writes_its_own_derives : &DataDecl -> bool
+pub(crate) writes_its_own_derives : &DataDecl -> bool
 writes_its_own_derives d = d.leading.iter ().any (\t -> t.text.as_str ().trim ().starts_with "derive(")
 
-export(crate) writes_derive : &DataDecl -> &str -> bool
+pub(crate) writes_derive : &DataDecl -> &str -> bool
 writes_derive d name =
   mut found = false
   mut it = (&d.leading).into_iter ()
@@ -87,7 +87,7 @@ writes_derive d name =
       found := true
   found
 
-export(crate) error_derives : &DataDecl -> Vec<&str>
+pub(crate) error_derives : &DataDecl -> Vec<&str>
 error_derives d =
   mut names : Vec<&str> = Vec::new ()
   | !writes_derive d "Debug" =
@@ -100,7 +100,7 @@ error_derives d =
       names.push name
   names
 
-export(crate) computed_derives : &DataDecl -> Vec<&'static str>
+pub(crate) computed_derives : &DataDecl -> Vec<&'static str>
 computed_derives d =
   | d.is_union || writes_its_own_derives d =
     return Vec::new ()
@@ -114,20 +114,20 @@ computed_derives d =
     kept.retain (\name -> *name != "Copy")
   kept
 
-export is_copy : &DataDecl -> bool
+pub is_copy : &DataDecl -> bool
 is_copy d = d.derives.iter ().any (\i -> i.text == "Copy") || (computed_derives d).contains (&"Copy")
 
-export(crate) is_error_type : &DataDecl -> bool
+pub(crate) is_error_type : &DataDecl -> bool
 is_error_type d = d.constructors.iter ().any (\c -> c.message.is_some ())
 
-export(crate) payload_types : &ConstructorFields -> Vec<TypeExpr>
+pub(crate) payload_types : &ConstructorFields -> Vec<TypeExpr>
 payload_types fields =
   | fields is ConstructorFields::Tuple types =
     types.as_slice ().to_vec ()
   | _ =
     Vec::new ()
 
-export(crate) as_variant : &Constructor -> voltaic_ast::ErrorVariant
+pub(crate) as_variant : &Constructor -> voltaic_ast::ErrorVariant
 as_variant c =
   shown = c.message.as_ref ().cloned ().unwrap_or_default ()
   voltaic_ast::ErrorVariant {
@@ -139,7 +139,7 @@ as_variant c =
     span = c.span,
   }
 
-export(crate) as_errors : &DataDecl -> ErrorsDecl
+pub(crate) as_errors : &DataDecl -> ErrorsDecl
 as_errors d =
   variants : Vec<voltaic_ast::ErrorVariant> = (d.constructors.iter ().map as_variant).collect ()
   ErrorsDecl {
@@ -150,7 +150,7 @@ as_errors d =
     leading = d.leading.clone (),
   }
 
-export(crate) emit_data : &mut Sink<'_> -> &DataDecl -> usize -> ()
+pub(crate) emit_data : &mut Sink<'_> -> &DataDecl -> usize -> ()
 emit_data out d indent =
   | is_error_type d =
     emit_errors out (&as_errors d) ((error_derives d).as_slice ()) indent
@@ -222,7 +222,7 @@ emit_data out d indent =
   out.push_str (&format! \-> "use #{type_name}::*;\n")
   ()
 
-export(crate) error_message : &str -> (String, Vec<String>)
+pub(crate) error_message : &str -> (String, Vec<String>)
 error_message raw =
   text = raw.trim_matches '"'
   mut template = String::with_capacity $ text.len ()
@@ -253,7 +253,7 @@ error_message raw =
     i += 1
   (template, args)
 
-export(crate) emit_errors : &mut Sink<'_> -> &ErrorsDecl -> &[&str] -> usize -> ()
+pub(crate) emit_errors : &mut Sink<'_> -> &ErrorsDecl -> &[&str] -> usize -> ()
 emit_errors out d derives indent =
   out.unmark ()
   emit_trivia out (&d.leading) indent
@@ -340,7 +340,7 @@ emit_errors out d derives indent =
   out.unmark ()
   ()
 
-export(crate) unparenthesised : &str -> &str
+pub(crate) unparenthesised : &str -> &str
 unparenthesised text =
   Some rest = text.strip_prefix "(" else return text
   Some inner = rest.strip_suffix ")" else return text
@@ -362,7 +362,7 @@ unparenthesised text =
       ()
   inner
 
-export(crate) emit_fields : &mut Sink<'_> -> &ConstructorFields -> &[Visibility] -> usize -> bool -> ()
+pub(crate) emit_fields : &mut Sink<'_> -> &ConstructorFields -> &[Visibility] -> usize -> bool -> ()
 emit_fields out fields visibilities indent top =
   | fields is ConstructorFields::Unit =
     closer =
@@ -411,7 +411,7 @@ emit_fields out fields visibilities indent top =
     out.push_str closer
   ()
 
-export(crate) emit_instance : &mut Sink<'_> -> &InstanceDecl -> usize -> ()
+pub(crate) emit_instance : &mut Sink<'_> -> &InstanceDecl -> usize -> ()
 emit_instance out i indent =
   out.unmark ()
   emit_trivia out (&i.leading) indent
@@ -439,7 +439,7 @@ emit_instance out i indent =
   out.push_str "}\n"
   ()
 
-export(crate) emit_member : &mut Sink<'_> -> &ClassMember -> usize -> ()
+pub(crate) emit_member : &mut Sink<'_> -> &ClassMember -> usize -> ()
 emit_member out m indent =
   | m is ClassMember::AssocType { name, generics, value, leading } =
     out.unmark ()
@@ -495,7 +495,7 @@ emit_member out m indent =
     out.push_str "}\n"
   ()
 
-export(crate) names_a_constructor : &Expr -> bool
+pub(crate) names_a_constructor : &Expr -> bool
 names_a_constructor head =
   name =
     | head is Expr::Ident i =
@@ -506,14 +506,14 @@ names_a_constructor head =
       return false
   name.chars ().next ().is_some_and char::is_uppercase
 
-export(crate) one_field : &FieldInit -> usize -> String
+pub(crate) one_field : &FieldInit -> usize -> String
 one_field f indent =
   | &f.value is Some _ =
     format! \-> "#{(member_word (&f.name.text))}: #{field_value f indent}"
   | &f.value is None =
     member_word $ &f.name.text
 
-export(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> String
+pub(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> String
 emit_record head fields rest indent =
   inner_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
@@ -547,5 +547,5 @@ emit_record head fields rest indent =
   text.push_str (&format! \-> "#{close_pad}}")
   text
 
-export(crate) const STRUCT_LIT_WIDTH : usize = 18
-export(crate) const STRUCT_VARIANT_WIDTH : usize = 34
+pub(crate) const STRUCT_LIT_WIDTH : usize = 18
+pub(crate) const STRUCT_VARIANT_WIDTH : usize = 34

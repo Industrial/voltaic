@@ -11,18 +11,18 @@ rust """
   }
 """
 
-export data MethodScope {
+pub data MethodScope {
   previous MethodTable,
 }
 
-export MethodScope::enter : MethodTable -> Self
+pub MethodScope::enter : MethodTable -> Self
 MethodScope::enter table =
   previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
   MethodScope {
     previous,
   }
 
-export(crate) MethodScope::is_method : Span -> bool
+pub(crate) MethodScope::is_method : Span -> bool
 MethodScope::is_method at = IN_SCOPE.with_borrow (\table -> table.holds at)
 
 instance Drop MethodScope
@@ -32,23 +32,23 @@ instance Drop MethodScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-export data MethodTable {
+pub data MethodTable {
   spans BTreeSet<Span>,
 }
   deriving (Debug, Clone, Default)
 
-export MethodTable::from_spans : &[Span] -> Self
+pub MethodTable::from_spans : &[Span] -> Self
 MethodTable::from_spans every = MethodTable {
   spans = every.iter ().copied ().collect (),
 }
 
-export(crate) holds : Span -> &self -> bool
+pub(crate) holds : Span -> &self -> bool
 holds at (self MethodTable) = self.spans.contains (&at)
 
-export len : &self -> usize
+pub len : &self -> usize
 len (self MethodTable) = self.spans.len ()
 
-export is_empty : &self -> bool
+pub is_empty : &self -> bool
 is_empty (self MethodTable) = self.spans.is_empty ()
 
 test "an empty table holds nothing, so a dot stays a field access"

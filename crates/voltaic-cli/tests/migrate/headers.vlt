@@ -40,14 +40,14 @@ instance Container Square
 
 instance Square
   -- | How many corners a square has.
-  export const CORNERS : u32 = 4
+  pub const CORNERS : u32 = 4
 
-  export unit : Self
+  pub unit : Self
   unit = Square {
     side = 1.0,
   }
 
-  export perimeter : &self -> f64
+  pub perimeter : &self -> f64
   perimeter self = 4.0 * self.side
 
 instance Display Square

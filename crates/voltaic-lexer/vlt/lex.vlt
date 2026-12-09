@@ -5,23 +5,23 @@ import crate::keyword::Keyword
 import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 
-export lex : &str -> Result<Vec<Token>, LexError>
+pub lex : &str -> Result<Vec<Token>, LexError>
 lex src = (Lexer::new src).run ()
 
-export data LexError {
-  export code Code,
-  export message String,
-  export span Span,
-  export help Option<String>,
+pub data LexError {
+  pub code Code,
+  pub message String,
+  pub span Span,
+  pub help Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) offset_by : usize -> mut self -> Self
+pub(crate) offset_by : usize -> mut self -> Self
 offset_by base (self LexError) =
   self.span := (self.span.0 + base, self.span.1 + base)
   self
 
-export(crate) data Lexer {
+pub(crate) data Lexer {
   cur Cursor<'a>,
   toks Vec<Token>,
   indents Vec<usize>,
@@ -31,7 +31,7 @@ export(crate) data Lexer {
   at_line_start bool,
 }
 
-export(crate) Lexer::new : &'a str -> Self
+pub(crate) Lexer::new : &'a str -> Self
 Lexer::new src = Lexer {
   cur = Cursor::new src,
   toks = Vec::new (),
@@ -42,7 +42,7 @@ Lexer::new src = Lexer {
   at_line_start = true,
 }
 
-export(crate) run : mut self -> Result<Vec<Token>, LexError>
+pub(crate) run : mut self -> Result<Vec<Token>, LexError>
 run (self Lexer<'a>) =
   self.start_of_line ()?
   loop

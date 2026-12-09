@@ -5,7 +5,7 @@ import crate::name::{argument, effectful, lean_name, unwrapped}
 import crate::scope::Scope
 import crate::ty::lean_type
 
-export data_text : &DataDecl -> &Scope -> Result<String, String>
+pub data_text : &DataDecl -> &Scope -> Result<String, String>
 data_text decl scope =
   | !decl.generics.is_empty () =
     return Err $ String::from "a generic type has no model"
@@ -130,12 +130,12 @@ mentions_itself decl =
         found := true
   found
 
-export alias_text : &TypeAlias -> &Scope -> Result<String, String>
+pub alias_text : &TypeAlias -> &Scope -> Result<String, String>
 alias_text decl scope =
   ty = (lean_type (&decl.ty.text) scope)?
   Ok $ format! \-> "abbrev #{(lean_name (&decl.name.text))} := #{ty}"
 
-export const_text : &ConstDecl -> &Scope -> Result<String, String>
+pub const_text : &ConstDecl -> &Scope -> Result<String, String>
 const_text decl scope =
   ty = (lean_type (&decl.ty.text) scope)?
   held = (value (&decl.value) scope 1)?

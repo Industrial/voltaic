@@ -11,7 +11,7 @@ import crate::item::emit_items
 import crate::pattern::{SynonymScope, SynonymTable}
 import crate::sink::{RUST_INDENT, Sink, double_braces, emit_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
 
-export(crate) fill_holes : &[Expr] -> &[String] -> Vec<Expr>
+pub(crate) fill_holes : &[Expr] -> &[String] -> Vec<Expr>
 fill_holes args params =
   mut filled : Vec<Expr> = Vec::new ()
   mut taken = 0
@@ -33,7 +33,7 @@ fill_holes args params =
       filled.push (arg.clone ())
   filled
 
-export(crate) emit_dot : &Expr -> &Ident -> &[Expr] -> usize -> String
+pub(crate) emit_dot : &Expr -> &Ident -> &[Expr] -> usize -> String
 emit_dot recv name args indent =
   at = holes args
   | !at.is_empty () =
@@ -44,7 +44,7 @@ emit_dot recv name args indent =
   listed = expr_list args indent
   format! \-> "#{head}.#{(member_word (&name.text))}(#{listed})"
 
-export(crate) emit_application : &Expr -> &[Expr] -> usize -> String
+pub(crate) emit_application : &Expr -> &[Expr] -> usize -> String
 emit_application callee args indent =
   at = holes args
   | !at.is_empty () =
@@ -98,18 +98,18 @@ rust """
   }
 """
 
-export(crate) data ArityScope {
+pub(crate) data ArityScope {
   previous ArityTable,
 }
 
-export(crate) ArityScope::enter : ArityTable -> Self
+pub(crate) ArityScope::enter : ArityTable -> Self
 ArityScope::enter table =
   previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
   ArityScope {
     previous,
   }
 
-export(crate) ArityScope::arity_of : &str -> Option<usize>
+pub(crate) ArityScope::arity_of : &str -> Option<usize>
 ArityScope::arity_of name = IN_SCOPE.with_borrow (\table -> table.arity_of name)
 
 instance Drop ArityScope
@@ -119,12 +119,12 @@ instance Drop ArityScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-export(crate) data ArityTable {
+pub(crate) data ArityTable {
   arities BTreeMap<String, usize>,
 }
   deriving (Debug, Clone, Default)
 
-export(crate) ArityTable::from_items : &[Item] -> Self
+pub(crate) ArityTable::from_items : &[Item] -> Self
 ArityTable::from_items items =
   mut table = ArityTable::default ()
   mut ambiguous = Vec::new ()
@@ -152,10 +152,10 @@ gather items ambiguous (self ArityTable) =
       ()
   ()
 
-export(crate) arity_of : &str -> &self -> Option<usize>
+pub(crate) arity_of : &str -> &self -> Option<usize>
 arity_of name (self ArityTable) = (self.arities.get name).copied ()
 
-export(crate) chain : &str -> &[String] -> usize -> String
+pub(crate) chain : &str -> &[String] -> usize -> String
 chain receiver segments base =
   joined : String = segments.concat ()
   | joined.len () <= CHAIN_WIDTH && !joined.contains '\n' =
@@ -169,17 +169,17 @@ chain receiver segments base =
     out.push_str segment
   out
 
-export(crate) const CHAIN_WIDTH : usize = 60
+pub(crate) const CHAIN_WIDTH : usize = 60
 
-export(crate) closure : &[String] -> &str -> String
+pub(crate) closure : &[String] -> &str -> String
 closure params body =
   joined = params.join ", "
   format! \-> "|#{joined}| #{body}"
 
-export(crate) closure_param : usize -> String
+pub(crate) closure_param : usize -> String
 closure_param index = format! \-> "__vlt_#{index + 1}"
 
-export(crate) coalesce : &Expr -> &Expr -> usize -> String
+pub(crate) coalesce : &Expr -> &Expr -> usize -> String
 coalesce lhs rhs indent =
   arm_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
@@ -187,7 +187,7 @@ coalesce lhs rhs indent =
   fallback = emit_expr (unparen rhs) (indent + RUST_INDENT)
   format! \-> "match #{scrutinee} {\n#{arm_pad}Some(__vlt_v) => __vlt_v,\n#{arm_pad}None => #{fallback},\n#{close_pad}}"
 
-export(crate) emit_expr : &Expr -> usize -> String
+pub(crate) emit_expr : &Expr -> usize -> String
 emit_expr e indent =
   | e is Expr::Lambda { params, body, is_move, .. } =
     binders : Vec<String> = (params.iter ().map (\param ->
@@ -379,7 +379,7 @@ emit_expr e indent =
   | e is Expr::Await { pattern = Some _, .. } =
     unlowerable "an `await` that binds"
 
-export(crate) expr_list : &[Expr] -> usize -> String
+pub(crate) expr_list : &[Expr] -> usize -> String
 expr_list args indent =
   lone_unit =
     | args is [Expr::Unit { .. }] =
@@ -391,16 +391,16 @@ expr_list args indent =
   parts : Vec<String> = (args.iter ().map (\e -> emit_expr (unparen e) indent)).collect ()
   parts.join ", "
 
-export(crate) field_value : &FieldInit -> usize -> String
+pub(crate) field_value : &FieldInit -> usize -> String
 field_value f indent =
   | &f.value is Some e =
     emit_expr (unparen e) indent
   | &f.value is None =
     voltaic_ast::rust_word $ &f.name.text
 
-export(crate) const FN_CALL_WIDTH : usize = 60
+pub(crate) const FN_CALL_WIDTH : usize = 60
 
-export(crate) macro_call : &str -> &[Expr] -> usize -> String
+pub(crate) macro_call : &str -> &[Expr] -> usize -> String
 macro_call name args indent =
   | name == "assert" && args.len () == 1 =
     rewritten = assert_call (&args[0]) indent
@@ -421,7 +421,7 @@ macro_call name args indent =
   spread = parts.join (&separator)
   format! \-> "#{name}!(\n#{inner_pad}#{spread}\n#{close_pad})"
 
-export(crate) macro_argument : &Expr -> usize -> Vec<String>
+pub(crate) macro_argument : &Expr -> usize -> Vec<String>
 macro_argument arg indent =
   | unparen arg is Expr::StrLit { value, .. } =
     vec! \-> double_braces $ &rust_escapes value
@@ -433,7 +433,7 @@ macro_argument arg indent =
   | unparen arg is other =
     vec! \-> emit_expr other indent
 
-export(crate) method_ref : &Ident -> &[Expr] -> usize -> String
+pub(crate) method_ref : &Ident -> &[Expr] -> usize -> String
 method_ref name args indent =
   Some split = args.split_last () else
     param = closure_param 0
@@ -443,7 +443,7 @@ method_ref name args indent =
   rest = expr_list split.1 indent
   format! \-> "#{recv}.#{(member_word (&name.text))}(#{rest})"
 
-export(crate) missing_arity : &Expr -> &[Expr] -> Option<usize>
+pub(crate) missing_arity : &Expr -> &[Expr] -> Option<usize>
 missing_arity callee args =
   Expr::Ident name = unparen callee else return None
   arity = (ArityScope::arity_of $ &name.text)?
@@ -456,7 +456,7 @@ missing_arity callee args =
     return None
   (args.len () < arity).then (\-> arity - args.len ())
 
-export(crate) emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String
+pub(crate) emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String
 emit_over selector function place indent =
   mut chain = place.clone ()
   mut it = selector.into_iter ()
@@ -477,7 +477,7 @@ emit_over selector function place indent =
   value = emit_expr (&applied) indent
   format! \-> "#{target} = #{value}"
 
-export(crate) receiver : &Expr -> usize -> String
+pub(crate) receiver : &Expr -> usize -> String
 receiver e indent =
   bare = unparen e
   text = emit_expr bare indent
@@ -485,7 +485,7 @@ receiver e indent =
     return format! \-> "(#{text})"
   text
 
-export(crate) emit_section : &Section -> usize -> String
+pub(crate) emit_section : &Section -> usize -> String
 emit_section section indent =
   param = closure_param 0
   body =
@@ -508,10 +508,10 @@ emit_section section indent =
         format! \-> "#{value} #{spelling} #{param}"
   closure (&[param]) (&body)
 
-export(crate) sole_expression : &Guard -> usize -> Option<String>
+pub(crate) sole_expression : &Guard -> usize -> Option<String>
 sole_expression row indent = .map (\e -> emit_expr (unparen e) indent) $ row.body.sole_expression ()
 
-export(crate) parenthesised_field : &Expr -> bool
+pub(crate) parenthesised_field : &Expr -> bool
 parenthesised_field callee =
   | callee is Expr::Paren { inner, .. } =
     | unparen inner is Expr::Field { .. } =
@@ -539,7 +539,7 @@ left_of op lhs indent =
   | _ =
     emit_expr lhs indent
 
-export(crate) unparen : &Expr -> &Expr
+pub(crate) unparen : &Expr -> &Expr
 unparen expr =
   | expr is Expr::Paren { inner, .. } =
     unparen inner
@@ -569,7 +569,7 @@ test "strips every layer"
 test "leaves an unparenthesised expression alone"
   assert_eq! \-> unparen $ &ident "x" \-> &ident "x"
 
-export emit_with_map : &Program -> &str -> &str -> (String, SourceMap)
+pub emit_with_map : &Program -> &str -> &str -> (String, SourceMap)
 emit_with_map program source source_path =
   _arity = ArityScope::enter $ ArityTable::from_items $ &program.items
   _bindings = BindingScope::enter $ BindingTable::from_items $ &program.items
@@ -602,7 +602,7 @@ emit_mode inner mode indent =
   | _ =
     held
 
-export(crate) wraps_as_receiver : &Expr -> bool
+pub(crate) wraps_as_receiver : &Expr -> bool
 wraps_as_receiver e =
   | e is Expr::Try { .. } =
     return false

@@ -5,18 +5,18 @@ import serde_json::Value
 import voltaic_diag::{Diagnostic, DiagnosticCode}
 import voltaic_driver::{RustcMessage, map_beside}
 
-export(crate) data CargoCheckArgs {
-  export(crate) forwarded Vec<String>,
-  export(crate) plain bool,
+pub(crate) data CargoCheckArgs {
+  pub(crate) forwarded Vec<String>,
+  pub(crate) plain bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) data Reported
+pub(crate) data Reported
   = Located Diagnostic
   | Loose String
   deriving (Debug, Clone)
 
-export(crate) parse_cargo_check_args : &[String] -> CargoCheckArgs
+pub(crate) parse_cargo_check_args : &[String] -> CargoCheckArgs
 parse_cargo_check_args args =
   plain = args.iter ().any (\a -> a == "--plain")
   forwarded : Vec<String> = (args.iter ().filter (\a -> a.as_str () != "--plain")).cloned ().collect ()
@@ -25,7 +25,7 @@ parse_cargo_check_args args =
     plain,
   }
 
-export(crate) cargo_check_command : &[String] -> Result<(), String>
+pub(crate) cargo_check_command : &[String] -> Result<(), String>
 cargo_check_command args =
   parsed = parse_cargo_check_args args
   cargo = ((cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ()))?
@@ -69,7 +69,7 @@ cargo_check_command args =
     return Ok ()
   std::process::exit $ out.status.code ().unwrap_or 1
 
-export(crate) compiler_message : &str -> &Path -> Option<Reported>
+pub(crate) compiler_message : &str -> &Path -> Option<Reported>
 compiler_message line here =
   value : Value = (serde_json::from_str line).ok ()?
   | (text_at (&value) "reason").as_deref () != Some "compiler-message" =
@@ -146,7 +146,7 @@ help_of message =
   found = (children.iter ().find (\c -> (text_at c "level").as_deref () == Some "help"))?
   text_at found "message"
 
-export(crate) resolve_rust : &str -> Option<&Path> -> &Path -> PathBuf
+pub(crate) resolve_rust : &str -> Option<&Path> -> &Path -> PathBuf
 resolve_rust file manifest here =
   named = Path::new file
   | named.is_absolute () =
@@ -169,7 +169,7 @@ mapped message generated here =
   vlt_source = (std::fs::read_to_string $ &vlt).ok ()?
   voltaic_driver::remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
 
-export(crate) source_of : &str -> &Path -> &Path -> Option<PathBuf>
+pub(crate) source_of : &str -> &Path -> &Path -> Option<PathBuf>
 source_of recorded generated here =
   named = Path::new recorded
   mut it = generated.ancestors ().skip 1
@@ -189,7 +189,7 @@ shown path here =
     return rel.display ().to_string ()
   path.display ().to_string ()
 
-export(crate) cargo_path : Option<PathBuf>
+pub(crate) cargo_path : Option<PathBuf>
 cargo_path =
   from_env = ((std::env::var_os "CARGO").map PathBuf::from).into_iter ()
   sibling = ((voltaic_driver::rustc_path ()).and_then (\r -> r.parent ().map (\d -> d.join "cargo"))).into_iter ()
@@ -198,7 +198,7 @@ cargo_path =
     dirs)
   ((from_env.chain sibling).chain from_path).find (\candidate -> is_real_cargo candidate)
 
-export(crate) is_real_cargo : &Path -> bool
+pub(crate) is_real_cargo : &Path -> bool
 is_real_cargo candidate =
   | !candidate.is_file () =
     return false

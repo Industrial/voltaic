@@ -1,53 +1,53 @@
-export type Span = (usize, usize)
+pub type Span = (usize, usize)
 
-export const VERSION : u32 = 2
+pub const VERSION : u32 = 2
 
-export data Origin {
-  export span Span,
-  export src_line usize,
-  export src_col usize,
-  export gen_col usize,
+pub data Origin {
+  pub span Span,
+  pub src_line usize,
+  pub src_col usize,
+  pub gen_col usize,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export map_col : &self -> usize -> usize
+pub map_col : &self -> usize -> usize
 map_col (self Origin) gen_col =
   shift = gen_col.saturating_sub self.gen_col
   self.src_col.saturating_add shift
 
-export data SourceMap {
-  export source_path String,
+pub data SourceMap {
+  pub source_path String,
   origins Vec<Option<Origin>>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-export SourceMap::new : impl Into<String> -> Vec<Option<Origin>> -> Self
+pub SourceMap::new : impl Into<String> -> Vec<Option<Origin>> -> Self
 SourceMap::new source_path origins = SourceMap {
   source_path = source_path.into (),
   origins,
 }
 
-export len : &self -> usize
+pub len : &self -> usize
 len (self SourceMap) = self.origins.len ()
 
-export is_empty : &self -> bool
+pub is_empty : &self -> bool
 is_empty (self SourceMap) = self.origins.is_empty ()
 
-export origin : &self -> usize -> Option<&Origin>
+pub origin : &self -> usize -> Option<&Origin>
 origin (self SourceMap) gen_line =
   at = (gen_line.checked_sub 1)?
   slot = (self.origins.get at)?
   slot.as_ref ()
 
-export resolve : &self -> usize -> usize -> Option<(usize, usize)>
+pub resolve : &self -> usize -> usize -> Option<(usize, usize)>
 resolve (self SourceMap) gen_line gen_col = do .map
   found <- self.origin gen_line
   (found.src_line, found.map_col gen_col)
 
-export synthetic_lines : &self -> Vec<usize>
+pub synthetic_lines : &self -> Vec<usize>
 synthetic_lines (self SourceMap) = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
-export render_map : &SourceMap -> String
+pub render_map : &SourceMap -> String
 render_map map =
   rows : Vec<String> = ((1..=map.len ()).map (\n ->
     | map.origin n is Some o =
@@ -92,7 +92,7 @@ unescape_path written =
       return None
   Some out
 
-export parse_map : &str -> Result<SourceMap, String>
+pub parse_map : &str -> Result<SourceMap, String>
 parse_map text =
   mut lines = text.lines ()
   header = (lines.next ().ok_or "the map is empty")?

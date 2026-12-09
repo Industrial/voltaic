@@ -5,7 +5,7 @@ import voltaic_lean::Model
 
 import crate::run::usage
 
-export(crate) lean_command : &[String] -> Result<(), String>
+pub(crate) lean_command : &[String] -> Result<(), String>
 lean_command args =
   parsed = (parse_lean_args args)?
   | parsed.prelude =
@@ -27,7 +27,7 @@ lean_command args =
   eprintln! \-> "#{(summary (&result))}"
   Ok ()
 
-export(crate) namespace_of : &Path -> String
+pub(crate) namespace_of : &Path -> String
 namespace_of path =
   stem = (path.file_stem ().and_then (\s -> s.to_str ())).unwrap_or "Model"
   mut out = String::new ()
@@ -45,7 +45,7 @@ test "names the namespace after the file"
   assert_eq! \-> namespace_of $ Path::new "crates/x/vlt/source.vlt" \-> "Source"
   assert_eq! \-> namespace_of $ Path::new "scan_number.vlt" \-> "ScanNumber"
 
-export(crate) summary : &Model -> String
+pub(crate) summary : &Model -> String
 summary result =
   mut out = format! \-> "lean: #{(.modelled result)} modelled, #{(.skipped result)} not modelled"
   mut it = (&result.outcomes).into_iter ()
@@ -57,15 +57,15 @@ summary result =
       ()
   out
 
-export(crate) data LeanArgs {
-  export(crate) input Option<PathBuf>,
-  export(crate) out Option<PathBuf>,
-  export(crate) plain bool,
-  export(crate) prelude bool,
+pub(crate) data LeanArgs {
+  pub(crate) input Option<PathBuf>,
+  pub(crate) out Option<PathBuf>,
+  pub(crate) plain bool,
+  pub(crate) prelude bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) parse_lean_args : &[String] -> Result<LeanArgs, String>
+pub(crate) parse_lean_args : &[String] -> Result<LeanArgs, String>
 parse_lean_args args =
   mut input : Option<PathBuf> = None
   mut out : Option<PathBuf> = None
