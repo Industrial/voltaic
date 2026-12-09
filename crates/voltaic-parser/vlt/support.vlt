@@ -90,6 +90,8 @@ binary_power kind =
       BinaryOp::Coalesce
     | kind is TokenKind::Kw (Keyword::Catch) =
       BinaryOp::Catch
+    | kind is TokenKind::Kw (Keyword::Else) =
+      BinaryOp::Else
     | kind is TokenKind::DotDot =
       BinaryOp::Range
     | kind is TokenKind::DotDotEq =

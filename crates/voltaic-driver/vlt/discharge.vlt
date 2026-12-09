@@ -1,0 +1,199 @@
+import std::cell::RefCell
+
+import voltaic_ast::{BinaryOp, Expr, Ident, Item, Param, Program, Span, UnaryOp}
+import voltaic_diag::Code
+import voltaic_lattice::{Discharge, Effect, Lowering, Row, Ty}
+
+import crate::annotate::Unresolved
+import crate::visit::Pass
+
+export data Plan {
+  export known Vec<(String, bool)>,
+  export found RefCell<Vec<(Span, Code, String)>>,
+}
+  deriving (Debug, PartialEq, Eq)
+
+export(crate) discharge : &mut Program -> Vec<Unresolved>
+discharge program =
+  plan = Plan {
+    known = known_in program,
+    found = RefCell::new $ Vec::new (),
+  }
+  crate::visit::rewrite_program program (Pass::Discharge $ &plan)
+  mut open : Vec<Unresolved> = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
+  open.sort_by_key (\u -> u.span)
+  open
+
+refusal : Span -> Code -> String -> Unresolved
+refusal span code shown = Unresolved {
+  name = "else".to_string (),
+  shown,
+  span,
+  code,
+  related = Vec::new (),
+}
+
+known_in : &Program -> Vec<(String, bool)>
+known_in program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f =
+      | &f.sig.ret is Some ret =
+        text = ret.text.trim ()
+        | text.starts_with "Result<" =
+          found.push (f.name.text.clone (), true)
+        | text.starts_with "Option<" =
+          found.push (f.name.text.clone (), false)
+    | _ =
+      ()
+  found
+
+rows_of : &[(String, bool)] -> Vec<(String, Row)>
+rows_of known =
+  mut found = Vec::new ()
+  mut it = known.iter ()
+  loop
+    Some k = it.next () else break
+    row =
+      | k.1 =
+        Row::single $ Effect::Fails $ Ty::named "_"
+      | _ =
+        Row::single Effect::Absent
+    found.push (k.0.clone (), row)
+  found
+
+note : &Plan -> Span -> Code -> String -> ()
+note plan span code text =
+  plan.found.borrow_mut ().push (span, code, text)
+  ()
+
+export(crate) discharge_site : &mut Expr -> &Plan -> ()
+discharge_site e plan =
+  at = e.span ()
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Reify =
+    held = std::mem::replace (operand.as_mut ()) (Expr::Unit {
+      span = at,
+    })
+    *e := held
+    ()
+  | e is Expr::Field { recv, name, .. } && name.text == "must" =
+    held = std::mem::replace (recv.as_mut ()) (Expr::Unit {
+      span = at,
+    })
+    *e := Expr::Dot {
+      recv = Box::new held,
+      name = Ident {
+        text = "unwrap".to_string (),
+        span = at,
+      },
+      args = Vec::new (),
+      span = at,
+    }
+    ()
+  | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Else =
+    lower_else e plan
+  | _ =
+    ()
+  ()
+
+lower_else : &mut Expr -> &Plan -> ()
+lower_else e plan =
+  at = e.span ()
+  Expr::Binary { lhs, rhs, .. } = e else return ()
+  handler =
+    | rhs.as_ref () is Expr::Lambda { params, .. } =
+      params.len () == 1
+    | _ =
+      false
+  known = rows_of $ plan.known.as_slice ()
+  subject = voltaic_lattice::expr_row_with (lhs.as_ref ()) (known.as_slice ())
+  spoken = voltaic_lattice::expr_row_with (rhs.as_ref ()) (known.as_slice ())
+  fallback =
+    | rhs.as_ref () is Expr::Return { .. } =
+      spoken.join (&Row::single Effect::Diverges)
+    | _ =
+      spoken
+  form =
+    | handler =
+      Discharge::Handler
+    | _ =
+      Discharge::Fallback
+  layers = (subject.effects ().iter ().filter (\f -> form.removes f)).count ()
+  fails = subject.effects ().iter ().any (\f -> f.error_type ().is_some ())
+  absent = subject.effects ().iter ().any (\f -> f.is_fallible () && f.error_type ().is_none ())
+  | layers == 0 && handler && absent =
+    note plan at Code::HandlerWithoutError ("this value can be absent but cannot fail, so there is no error for `else` to name".to_string ())
+    return ()
+  | layers == 0 =
+    note plan at Code::NothingToDischarge ("this `else` has nothing to discharge: the value on its left is not known to fail or to be absent".to_string ())
+    return ()
+  | layers > 1 =
+    note plan at Code::TwoLayers ("this value can fail in more than one way, and one `else` discharges one layer".to_string ())
+    return ()
+  Some picked = form.lowering (&subject) (&fallback) else return ()
+  held = std::mem::replace (lhs.as_mut ()) (Expr::Unit {
+    span = at,
+  })
+  spare = std::mem::replace (rhs.as_mut ()) (Expr::Unit {
+    span = at,
+  })
+  *e :=
+    | picked is Lowering::UnwrapOr =
+      Expr::Dot {
+        recv = Box::new held,
+        name = Ident {
+          text = "unwrap_or".to_string (),
+          span = at,
+        },
+        args = vec! \-> spare,
+        span = at,
+      }
+    | picked is Lowering::UnwrapOrElse =
+      closure =
+        | handler =
+          spare
+        | fails =
+          Expr::Lambda {
+            params = vec! \-> Param {
+              name = Ident {
+                text = "_".to_string (),
+                span = at,
+              },
+              ty = None,
+              span = at,
+            },
+            body = Box::new spare,
+            is_move = false,
+            span = at,
+          }
+        | _ =
+          Expr::Lambda {
+            params = Vec::new (),
+            body = Box::new spare,
+            is_move = false,
+            span = at,
+          }
+      Expr::Dot {
+        recv = Box::new held,
+        name = Ident {
+          text = "unwrap_or_else".to_string (),
+          span = at,
+        },
+        args = vec! \-> closure,
+        span = at,
+      }
+    | _ =
+      joint =
+        | fails =
+          BinaryOp::Catch
+        | _ =
+          BinaryOp::Coalesce
+      Expr::Binary {
+        op = joint,
+        lhs = Box::new held,
+        rhs = Box::new spare,
+        span = at,
+      }
+  ()

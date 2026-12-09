@@ -1815,6 +1815,38 @@ fn main() {
     println!("{:?}", total().value);
     println!("{:?}", measured("abc").value);
 }
+=== crates/voltaic-cli/tests/run/else_forms.vlt
+// #289 wave 7, run. `e else v`, `e else x -> body`, `.must` and `~e` are
+// the surface of row 95's discharge: each lowers by the row of the value on
+// its left, and the old `try`, `catch` and `??` still work beside them.
+fn port(text: &str) -> Result<u16, String> {
+    if text == "80" {
+        Ok(80)
+    } else {
+        Err("no port".to_string())
+    }
+}
+
+fn first(text: &str) -> Option<u16> {
+    if text == "a" { Some(7) } else { None }
+}
+
+fn main() {
+    println!("{} {}", port("80").unwrap_or(1), port("x").unwrap_or(1));
+    println!("{}", port("x").unwrap_or_else(|e| e.len() as u16));
+    println!("{} {}", first("a").unwrap_or(9), first("b").unwrap_or(9));
+    println!("{}", port("80").unwrap());
+    let bad = port("x");
+    let kept = bad;
+    println!("{}", kept.is_err());
+    println!(
+        "{}",
+        match port("x") {
+            Ok(__vlt_v) => __vlt_v,
+            Err(_) => 2,
+        }
+    );
+}
 === crates/voltaic-cli/tests/run/erased_comments.vlt
 // Doc 103 §3.4, run. The class, the instance and the template below emit no
 // Rust item of their own, and their comments are trivia all the same (doc 02
@@ -3717,6 +3749,12 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0129
 === crates/voltaic-cli/tests/ui/deriving_template_retired.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/discharge_handler_absent.vlt
+!! rejected VLT0703
+=== crates/voltaic-cli/tests/ui/discharge_nothing.vlt
+!! rejected VLT0701
+=== crates/voltaic-cli/tests/ui/discharge_two_layers.vlt
+!! rejected VLT0702
 === crates/voltaic-cli/tests/ui/double_operator.vlt
 !! rejected VLT0102
 === crates/voltaic-cli/tests/ui/ellipsis_rest_pattern.vlt

@@ -425,7 +425,7 @@ unary_value op operand scope indent =
   | op is UnaryOp::Not =
     held = (value operand scope indent)?
     Ok $ format! \-> "(!#{(argument (&held))})"
-  | op is UnaryOp::Ref or UnaryOp::Deref =
+  | op is UnaryOp::Ref or UnaryOp::Deref or UnaryOp::Reify =
     value operand scope indent
   | op is UnaryOp::RefMut =
     Err $ String::from "a `&mut` borrow has no model"

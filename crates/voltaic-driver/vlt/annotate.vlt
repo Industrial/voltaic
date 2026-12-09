@@ -73,6 +73,7 @@ analyse_with program from refining =
   open.extend (crate::specialise::specialise program (&found.store) (&outcome) (&published) (instances.as_slice ()))
   open.extend (crate::parameter::thread program (instances.as_slice ()))
   open.extend (crate::arrow::arrows program)
+  open.extend (crate::discharge::discharge program)
   | refining =
     open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program
@@ -381,7 +382,7 @@ refusal_message : &Unresolved -> String
 refusal_message one =
   | one.code is Code::InstanceUnresolved && one.shown.is_empty () =
     "cannot resolve which instance this `do` binds through".to_string ()
-  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape =
+  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape =
     one.shown.clone ()
   | _ =
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -414,6 +415,12 @@ refusal_help one =
     "the refinement solver is Z3 (`z3` on `PATH`, or `VOLTAIC_SOLVER`). A refinement it cannot answer within its time limit, or a solver that will not start, fails the build rather than passing it; `--no-refine` skips the stage (doc 95 §1.4).".to_string ()
   | one.code is Code::RefinementUnproved =
     "guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).".to_string ()
+  | one.code is Code::NothingToDischarge =
+    "`else` discharges a value that can fail or be absent, and here nothing says it can: a call to a function declared `-> Result<..>` or `-> Option<..>` does. Write the fallible call on the left, as in `port = parse_port text else 80`, or delete the `else` (doc 93 §10.13).".to_string ()
+  | one.code is Code::TwoLayers =
+    "one `else` discharges one layer, so a value that can both fail and be absent needs two: discharge the inner one first, as in `(first else x -> 0) else 1`, and keep the fallbacks apart (doc 93 §10.13).".to_string ()
+  | one.code is Code::HandlerWithoutError =
+    "`else x -> body` binds the error, and an absent value carries none. Drop the name, as in `value else 0`, or return a `Result` so there is an error to bind (doc 93 §10.13).".to_string ()
   | one.code is Code::ModeConflict =
     "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   | one.code is Code::LoweringShape && one.shown.starts_with "this row is" =

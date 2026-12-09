@@ -326,12 +326,13 @@ export data BinaryOp
   | RangeInclusive
   | Coalesce
   | Catch
+  | Else
   | Pipeline
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rust_text : self -> Option<&'static str>
 rust_text (self BinaryOp) =
-  | self is Coalesce or Catch or Pipeline =
+  | self is Coalesce or Catch or Else or Pipeline =
     None
   | self is Add =
     Some "+"
@@ -380,6 +381,8 @@ voltaic_text (self BinaryOp) =
     "??"
   | self is Catch =
     "catch"
+  | self is Else =
+    "else"
   | self is Pipeline =
     "|>"
   | self is other =
@@ -392,7 +395,7 @@ export power : self -> u8
 power (self BinaryOp) =
   | self is Pipeline =
     1
-  | self is Coalesce or Catch =
+  | self is Coalesce or Catch or Else =
     3
   | self is Range or RangeInclusive =
     5
@@ -505,6 +508,7 @@ export data UnaryOp
   | Ref
   | RefMut
   | Deref
+  | Reify
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rust_text : self -> &'static str
@@ -519,3 +523,5 @@ rust_text (self UnaryOp) =
     "&mut "
   | self is Deref =
     "*"
+  | self is Reify =
+    "~"

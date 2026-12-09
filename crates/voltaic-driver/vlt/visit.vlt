@@ -14,6 +14,7 @@ export data Pass
   | Uses &'a RefCell<Vec<crate::refine::Use>>
   | Mentions &'a RefCell<Vec<(String, voltaic_ast::Span)>>
   | Arrows &'a RefCell<Vec<(voltaic_ast::Span, String, bool)>>
+  | Discharge &'a crate::discharge::Plan
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -306,6 +307,8 @@ apply_pass e pass =
     crate::capture::mention_site e names
   | pass is Pass::Arrows found =
     crate::arrow::arrow_site e found
+  | pass is Pass::Discharge plan =
+    crate::discharge::discharge_site e plan
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =
