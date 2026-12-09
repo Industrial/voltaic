@@ -634,12 +634,12 @@ fn imports_deletes_only_the_imports_the_resolver_proves() {
   std::fs::remove_dir_all(&root).ok();
   let vlt = root.join("crates/demo/vlt");
   std::fs::create_dir_all(&vlt).expect("should create a crate");
-  std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the workspace");
-  std::fs::write(
+  std::fs::copy(fixture("imports.workspace.toml"), root.join("Cargo.toml")).expect("should copy");
+  std::fs::copy(
+    fixture("imports.crate.toml"),
     root.join("crates/demo/Cargo.toml"),
-    "[package]\nname = \"demo\"\n\n[dependencies]\n",
   )
-  .expect("should write the manifest");
+  .expect("should copy");
   std::fs::copy(fixture("shapes.vlt"), vlt.join("shapes.vlt")).expect("should copy");
   std::fs::copy(fixture("imports.vlt"), vlt.join("imports.vlt")).expect("should copy");
   let out = voltaic(&["migrate", "--imports", "imports.vlt"], &vlt);
