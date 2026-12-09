@@ -1,13 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
 stmt_text : &Stmt -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ stmt owned, indent owned, source owned
 stmts_text : &[Stmt] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ stmts shared, indent shared, source shared
-binding_run_head : &Stmt -> &str -> Option<usize> ! none @ stmt shared, printed shared
+binding_run_head : &Stmt -> &str -> &str -> Option<usize> ! none @ stmt shared, printed shared, source shared
 column_targets : &[Option<usize>] -> Vec<usize> ! mut at + mut end + mut j + mut out @ heads shared
 stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>) ! none + mut at + mut end + mut i + mut j + mut out + mut widest @ stmt shared, indent owned, source owned
 comment_text : &Option<Trivia> -> Option<String> ! none @ trailing shared
 aligned_text : &[(String, Option<String>)] -> String ! mut widest @ lines shared
 last_width : &str -> usize @ text shared
-binding_head : &Binding -> String @ binding shared
+binding_head : &Binding -> &str -> String @ binding shared, source shared
 binding_text : &Binding -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ binding shared, indent shared, source shared
 bracketed_binder : &str -> bool @ text shared
 block_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ block shared, indent owned, source owned

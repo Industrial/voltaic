@@ -251,6 +251,15 @@ written ty source =
     return ty.text.clone ()
   words.join " "
 
+pub(crate) type_text : &TypeExpr -> &str -> String
+type_text ty source =
+  as_written = written ty source
+  | as_written == ty.text =
+    return as_written
+  | same_words (&as_written) (&ty.text) =
+    return as_written
+  ty.text.clone ()
+
 pub(crate) headless_text : &Constructor -> usize -> &str -> String
 headless_text constructor indent source =
   whole = constructor_text constructor indent source
@@ -675,3 +684,9 @@ visibility_text visibility =
     "pub(super) ".to_string ()
   | visibility is Visibility::In path =
     format! \-> "pub(in #{path}) "
+
+same_words : &str -> &str -> bool
+same_words a b = word_chars a == word_chars b
+
+word_chars : &str -> String
+word_chars s = (s.chars ().filter (\c -> c.is_alphanumeric () || *c == '_' || *c == '&' || *c == '\'')).collect ()
