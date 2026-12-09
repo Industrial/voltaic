@@ -75,6 +75,9 @@ capture_type p message stop =
       | ends =
         break
 
+    | kind is TokenKind::Dollar =
+      return Err $ ParseError::with_help Code::ExpectedType "`$` has no place in a type" "a type is Rust's own spelling, and `$name` is a macro variable that only a `macro_rules!` body can hold. Write the type itself, such as `&str`" (p.peek_span ())
+
     | kind is TokenKind::LParen =
       | depth == 0 =
         group_followed_a_name := prev_was_a_name

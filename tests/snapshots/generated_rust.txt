@@ -3772,6 +3772,8 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0702
 === crates/voltaic-cli/tests/ui/discharge_unknown_method.vlt
 !! rejected VLT0704
+=== crates/voltaic-cli/tests/ui/dollar_in_type.vlt
+!! rejected VLT0104
 === crates/voltaic-cli/tests/ui/double_operator.vlt
 !! rejected VLT0102
 === crates/voltaic-cli/tests/ui/ellipsis_rest_pattern.vlt

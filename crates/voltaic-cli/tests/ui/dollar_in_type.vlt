@@ -1,0 +1,3 @@
+data Holder {
+  name $str,
+}
