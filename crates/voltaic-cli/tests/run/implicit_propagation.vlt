@@ -11,12 +11,10 @@ parse text =
     Err $ "bad".to_string ()
 
 sum : &str -> &str -> Result<i32, String>
-sum a b =
-  Ok $ parse a + parse b
+sum a b = Ok $ parse a + parse b
 
 negated : &str -> Result<i32, String>
-negated a =
-  Ok $ - parse a
+negated a = Ok $ -parse a
 
 first : &str -> Option<u32>
 first text =
@@ -26,19 +24,16 @@ first text =
     None
 
 both : &str -> &str -> Option<u32>
-both a b =
-  Some $ first a * first b
+both a b = Some $ first a * first b
 
 narrow : i64 -> Result<i32, std::num::TryFromIntError>
 narrow n = n.try_into ()
 
 widen : i64 -> Result<i32, Box<dyn std::error::Error>>
-widen n =
-  Ok $ narrow n + 1
+widen n = Ok $ narrow n + 1
 
 explicit : &str -> Result<i32, String>
-explicit a =
-  Ok $ (parse a)? + 10
+explicit a = Ok $ (parse a)? + 10
 
 main : ()
 main =
