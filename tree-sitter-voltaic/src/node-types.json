@@ -279,6 +279,10 @@
             "named": true
           },
           {
+            "type": "ref_pattern",
+            "named": true
+          },
+          {
             "type": "rest_pattern",
             "named": true
           },
@@ -2121,6 +2125,10 @@
             "named": true
           },
           {
+            "type": "ref_pattern",
+            "named": true
+          },
+          {
             "type": "rest_pattern",
             "named": true
           },
@@ -3835,6 +3843,10 @@
           "named": true
         },
         {
+          "type": "ref_pattern",
+          "named": true
+        },
+        {
           "type": "rest_pattern",
           "named": true
         },
@@ -3891,6 +3903,10 @@
           },
           {
             "type": "record_pattern",
+            "named": true
+          },
+          {
+            "type": "ref_pattern",
             "named": true
           },
           {
@@ -4401,6 +4417,10 @@
             "named": true
           },
           {
+            "type": "ref_pattern",
+            "named": true
+          },
+          {
             "type": "rest_pattern",
             "named": true
           },
@@ -4518,6 +4538,22 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "ref_pattern",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -5630,6 +5666,10 @@
   {
     "type": "raw_string",
     "named": true
+  },
+  {
+    "type": "ref",
+    "named": false
   },
   {
     "type": "reserved_word",

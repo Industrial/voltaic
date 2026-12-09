@@ -626,6 +626,20 @@ const WITNESSES: &[Covers] = &[
     spelling: "`n as u8`",
     witness: Witness::Toks(&["«id»", "as", "«id»"]),
   },
+  // --- #289 wave 9: `ref` binders and `|` or-patterns ---
+  Covers {
+    row: "ref and ref mut",
+    spelling: "`(ref a, _) = pair` and `(ref mut a, _) = t`",
+    witness: Witness::All(&[
+      Witness::Toks(&["ref", "«id»", ","]),
+      Witness::Toks(&["ref", "mut", "«id»"]),
+    ]),
+  },
+  Covers {
+    row: "| or-patterns",
+    spelling: "`| n is 1 | 2 = true`",
+    witness: Witness::Toks(&["is", "«int»", "|", "«int»"]),
+  },
   // --- #284: raw borrows ---
   Covers {
     row: "Raw borrows &raw const, &raw mut",

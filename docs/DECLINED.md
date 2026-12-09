@@ -311,8 +311,6 @@ not find.
 | Construct | Status | Where it stands |
 |---|---|---|
 | `macro` definitions | `UNREACHABLE` | **Not declined.** Doc 87 §22.4 lists it in the §22 table and then says so in as many words: the `rust` block already reaches macro *use*, and a Voltaic surface for macro *definition* is a generation of its own. It is the named venue for declaration reflection, so declining it would close that venue by implication |
-| Or-pattern `\|` | `UNREACHABLE` | **The capability is not absent — the punctuation is.** `\| age is 13 or 14 or 15 = "young"` works today and lowers to Rust's `13 \| 14 \| 15 =>`; `examples/case.vlt` is the witness. `\|` opens a pattern row since row 99 wave 2 deleted `case` (#32), so freeing the punctuation is **row 99 wave 9's** (#32), which #32 Q1 put back in scope on 2026-12-07. Recorded here because `tests/unreachable/or_pattern.vlt` claimed the capability was missing for four plans and nothing went red, since the fixture fails either way |
-| `ref` / `ref mut` patterns | `UNREACHABLE` | `ref` is not a reserved word, and reserving it costs every program using it as an identifier — a reference, a bibliography entry, a git ref. Row 99 wave 4 decided the keyword set without reserving it. Match ergonomics cover the common case, which is why nobody noticed. **Row 99 wave 9** (#32) owns the spelling |
 
 ## Declined on a compiled measurement
 

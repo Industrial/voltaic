@@ -1,0 +1,107 @@
+================================================================
+an inline or-pattern after a guard row's `is`
+================================================================
+
+small : i32 -> bool
+small n =
+  | n is 1 | 2 | 3 = true
+  | _ = false
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (ladder_statement
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (number)
+              (number)
+              (number))))
+        (identifier))
+      (guard
+        (identifier)))))
+
+================================================================
+ref and ref mut binders in a tuple pattern
+================================================================
+
+len_of : (String, u32) -> usize
+len_of pair =
+  (ref a, _) = pair
+  a.len ()
+
+grow : String -> String
+grow s =
+  mut t = (s, 1)
+  (ref mut a, _) = t
+  a.push_str "!"
+  t.0
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (parenthesized_pattern
+          (pattern_run
+            (ref_pattern
+              (identifier)))
+          (pattern_run
+            (wildcard))))
+      (identifier))
+    (expression_statement
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized)))
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (type_identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (number)))
+    (binding
+      (pattern_run
+        (parenthesized_pattern
+          (pattern_run
+            (ref_pattern
+              (identifier)))
+          (pattern_run
+            (wildcard))))
+      (identifier))
+    (expression_statement
+      (identifier)
+      (operator)
+      (identifier)
+      (string))
+    (expression_statement
+      (identifier)
+      (operator)
+      (number))))

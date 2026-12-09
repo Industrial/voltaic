@@ -81,7 +81,7 @@ export(crate) binding_name : &Binding -> Option<&Ident>
 binding_name binding =
   | &binding.pattern is Pattern::Binding ident =
     Some ident
-  | &binding.pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Or _ or Pattern::Receiver { .. } =
+  | &binding.pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::RefBinding { .. } or Pattern::Or _ or Pattern::Receiver { .. } =
     None
 
 export(crate) comment_pragma : &Trivia -> Option<Lint>

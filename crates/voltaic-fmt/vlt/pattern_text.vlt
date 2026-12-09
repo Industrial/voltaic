@@ -46,6 +46,11 @@ pattern_text pattern =
     String::from ".."
   | pattern is Pattern::NamedRest { name, .. } =
     format! \-> "#{name.text} @ .."
+  | pattern is Pattern::RefBinding { name, mutable, .. } =
+    | *mutable =
+      format! \-> "ref mut #{name.text}"
+    | _ =
+      format! \-> "ref #{name.text}"
   | pattern is Pattern::Or alts =
     printed : Vec<String> = (alts.iter ().map beside_a_keyword).collect ()
     printed.join " or "
@@ -77,7 +82,7 @@ stands_alone pattern =
     args.is_empty () && !path.contains "::"
   | pattern is Pattern::Binding ident =
     !ident.text.contains "::"
-  | pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::Receiver { .. } =
+  | pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::RefBinding { .. } or Pattern::Receiver { .. } =
     true
   | pattern is Pattern::Range { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Or _ =
     false
