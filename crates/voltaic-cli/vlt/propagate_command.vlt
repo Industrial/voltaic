@@ -29,7 +29,7 @@ propagate_command files dry_run =
 pub(crate) reified : &Path -> &str -> (String, usize, usize)
 reified path source =
   Ok program = voltaic_parser::parse_source source else return (source.to_string (), 0, 0)
-  mut sites = voltaic_driver::propagation_sites (&program)
+  mut sites = voltaic_driver::propagation_sites $ &program
   sites.reverse ()
   | sites.is_empty () =
     return (source.to_string (), 0, 0)
@@ -43,7 +43,7 @@ reified path source =
   mut text = source.to_string ()
   mut added = 0
   mut kept = 0
-  mut again = voltaic_driver::propagation_sites (&program)
+  mut again = voltaic_driver::propagation_sites $ &program
   again.reverse ()
   mut walk = again.iter ()
   loop
