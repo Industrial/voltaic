@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub data Refusal {
   pub subterm String,
   pub rule &'static str,
@@ -13,18 +15,18 @@ pub const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fi
 pub read : &Expr -> Result<Predicate, Refusal>
 read e =
   | e is Expr::Paren { inner, .. } =
-    read inner
+    ~read inner
   | e is Expr::Binary { op, lhs, rhs, span, .. } =
     | comparison_of (*op) is Some relation =
-      left = (term_of lhs)?
-      right = (term_of rhs)?
+      left = term_of lhs
+      right = term_of rhs
       return Ok $ Predicate::compare left relation right
 
     | *op == BinaryOp::And =
-      return Ok $ Predicate::All $ vec! \-> (read lhs)? \-> (read rhs)?
+      return Ok $ Predicate::All $ vec! \-> read lhs \-> read rhs
 
     | *op == BinaryOp::Or =
-      return Ok $ Predicate::Any $ vec! \-> (read lhs)? \-> (read rhs)?
+      return Ok $ Predicate::Any $ vec! \-> read lhs \-> read rhs
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -44,9 +46,9 @@ read e =
 pub term_of : &Expr -> Result<Term, Refusal>
 term_of e =
   | e is Expr::Paren { inner, .. } =
-    term_of inner
+    ~term_of inner
   | e is Expr::Num { text, span, .. } =
-    parsed = text.parse () : Result<i64, std::num::ParseIntError>
+    parsed = ~text.parse () : Result<i64, std::num::ParseIntError>
     | parsed is Ok value =
       return Ok $ Term::literal value
     Err (Refusal {
@@ -57,21 +59,21 @@ term_of e =
   | e is Expr::Ident name =
     Ok $ Term::variable $ &name.text
   | e is Expr::Field { recv, name, .. } =
-    root = (path_of recv)?
+    root = path_of recv
     | name.text == "len" =
       return Ok $ Term::length_of $ &root
     Ok $ Term::variable $ &format! \-> "#{root}.#{name.text}"
   | e is Expr::Unary { op, operand, .. } =
     | *op == UnaryOp::Neg =
-      return Ok $ (term_of operand)? .scaled (-1)
+      return Ok $ (term_of operand).scaled (-1)
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
       span = e.span (),
     })
   | e is Expr::Binary { op, lhs, rhs, span, .. } =
-    left = (term_of lhs)?
-    right = (term_of rhs)?
+    left = term_of lhs
+    right = term_of rhs
     | *op == BinaryOp::Add =
       return Ok $ left.plus (&right)
 
@@ -102,7 +104,7 @@ term_of e =
       span = *span,
     })
   | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args =
-    root = (path_of recv)?
+    root = path_of recv
     Ok $ Term::length_of $ &root
   | e is Expr::Call { span, .. } =
     Err (Refusal {
@@ -128,9 +130,9 @@ path_of e =
   | e is Expr::Ident name =
     Ok $ name.text.clone ()
   | e is Expr::Paren { inner, .. } =
-    path_of inner
+    ~path_of inner
   | e is Expr::Field { recv, name, .. } =
-    root = (path_of recv)?
+    root = path_of recv
     Ok $ format! \-> "#{root}.#{name.text}"
   | _ =
     Err (Refusal {

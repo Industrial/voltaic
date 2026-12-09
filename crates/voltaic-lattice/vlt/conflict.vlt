@@ -68,7 +68,7 @@ mutated_at f binder definitions =
   mut it = (crate::infer_mode::calls_on $ f.clauses.as_slice ()).into_iter ()
   loop
     Some call = it.next () else break
-    | call.1 == binder && receiver_of definitions (&call.0) == Some Mode::Unique =
+    | call.1 == binder && ~receiver_of definitions (&call.0) == Some Mode::Unique =
       return Some call.2
   None
 

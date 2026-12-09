@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Pattern
 
 import crate::expr::{TRY_REASON, block_lines}
@@ -24,16 +26,16 @@ function_text decl owner scope =
 
   | decl.sig.is_async || decl.sig.is_unsafe =
     return Err $ String::from "an `async` or `unsafe` function has no model"
-  body = (sole_body decl)?
+  body = sole_body decl
   key = function_key decl owner
   mut local = scope.clone ()
   local.owner := owner.map String::from
   local.current := Some $ key.clone ()
   local.params := declared decl
-  binders = (parameters decl (&local))?
+  binders = parameters decl (&local)
   ret =
     | &decl.sig.ret is Some ty =
-      (lean_type (&ty.text) (&local))?
+      lean_type (&ty.text) (&local)
     | &decl.sig.ret is None =
       String::from "Unit"
   head = format! \-> "def #{(lean_path (&key))}#{binders}"
@@ -43,14 +45,14 @@ function_text decl owner scope =
       fallible = false,
     })
   | block_lines body (&local) 1 None is Ok _ =
-    lines = (block_lines body (&local) 1 (Some true))?
+    lines = block_lines body (&local) 1 (Some true)
     Ok (Definition {
       text = format! \-> "#{head} : Voltaic.Run #{(crate::name::argument (&ret))} := do\n#{lines}",
       fallible = true,
     })
   | block_lines body (&local) 1 None is Err reason && reason == TRY_REASON && ret.starts_with "Option " =
     local.short := true
-    lines = (block_lines body (&local) 1 (Some false))?
+    lines = block_lines body (&local) 1 (Some false)
     Ok (Definition {
       text = format! \-> "#{head} : #{ret} := do\n#{lines}",
       fallible = false,
@@ -100,9 +102,9 @@ parameters decl scope =
     Some param = it.next () else break
     name = &param.name.text
     | &param.ty is Some ty =
-      shown = (lean_type (&ty.text) scope)?
+      shown = lean_type (&ty.text) scope
       out.push_str (&format! \-> " (#{(lean_name name)} : #{shown})")
     | &param.ty is None =
-      owner = (receiver_owner name scope)?
+      owner = receiver_owner name scope
       out.push_str (&format! \-> " (self : #{(lean_name (&owner))})")
   Ok out

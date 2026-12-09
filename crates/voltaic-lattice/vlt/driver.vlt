@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 
 import crate::ty::Ty
@@ -212,7 +214,7 @@ tuple_element resolved field bound =
   | (name == "&" || name == "&mut") && args.len () == 1 =
     | bound && !is_tuple (&args[0]) =
       return None
-    element = (tuple_element (&args[0]) field false)?
+    element = tuple_element (&args[0]) field false
     | bound =
       return Some $ Ty::applied name (vec! \-> element)
     return Some element
@@ -235,17 +237,17 @@ receiver_owner store outcome at =
   loop
     Some c = it.next () else break
     | &c.obligation is Obligation::Member { recv, .. } && c.provenance.span == at =
-      return owner_of $ &outcome.resolved recv
+      return ~owner_of $ &outcome.resolved recv
   None
 
 pub owner_of : &Ty -> Option<String>
 owner_of resolved =
   | resolved is Ty::Con { name, args, .. } =
     | name == "&" && args.len () == 1 =
-      return owner_of $ &args[0]
+      return ~owner_of $ &args[0]
 
     | name == "&mut" && args.len () == 1 =
-      return owner_of $ &args[0]
+      return ~owner_of $ &args[0]
 
     | name == crate::ty::TUPLE =
       return None

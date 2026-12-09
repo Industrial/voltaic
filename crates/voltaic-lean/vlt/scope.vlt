@@ -118,7 +118,7 @@ bare (self Scope) name =
     | pair.0 == name =
       found.push (joined (&pair.1) (&pair.0))
   | found.len () == 1 =
-    found.pop ()
+    ~found.pop ()
   | _ =
     None
 

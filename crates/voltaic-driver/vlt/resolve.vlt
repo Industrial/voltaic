@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 
 pub crate_of : &str -> Option<String>
@@ -99,9 +101,9 @@ upstream program from =
 
 fallible_shape : &str -> Option<u8>
 fallible_shape judgement =
-  head = (judgement.split " @ ").next ()?
+  head = (judgement.split " @ ").next ()
   mut parts = head.split " ! "
-  typed = parts.next ()?
+  typed = parts.next ()
   row = parts.next ().unwrap_or ""
   ret = (typed.rsplit " -> ").next ().unwrap_or typed
   text = ret.trim ()
@@ -229,4 +231,4 @@ import_crate path =
   | head == "crate" =
     Some $ "crate".to_string ()
   | _ =
-    crate_of path
+    ~crate_of path

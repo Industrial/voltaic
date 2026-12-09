@@ -1,10 +1,12 @@
+#![voltaic::propagate]
+
 import voltaic_driver::diagnose
 
 import crate::run::usage
 
 pub(crate) build_command : &[String] -> Result<(), String>
 build_command args =
-  parsed = (parse_build_args args)?
+  parsed = parse_build_args args
   | crate::migrate_command::sdx_note (&parsed.input) is Some note =
     eprintln! \-> "#{note}"
   shown = parsed.input.display ().to_string ()

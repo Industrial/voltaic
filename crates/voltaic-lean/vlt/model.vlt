@@ -159,15 +159,15 @@ every_method program =
 attempt : &Program -> &Candidate -> &Scope -> Result<Definition, String>
 attempt program candidate scope =
   | &program.items[candidate.item] is Item::Data decl =
-    plain $ data_text decl scope
+    ~plain $ ~data_text decl scope
   | &program.items[candidate.item] is Item::Type decl =
-    plain $ alias_text decl scope
+    ~plain $ ~alias_text decl scope
   | &program.items[candidate.item] is Item::Const decl =
-    plain $ const_text decl scope
+    ~plain $ ~const_text decl scope
   | &program.items[candidate.item] is Item::Fn decl =
-    function_text decl None scope
+    ~function_text decl None scope
   | &program.items[candidate.item] is Item::Instance decl =
-    member_attempt decl candidate scope
+    ~member_attempt decl candidate scope
   | &program.items[candidate.item] is Item::Class _ =
     Err $ String::from "a class has no model"
   | &program.items[candidate.item] is Item::Errors _ =
@@ -190,7 +190,7 @@ member_attempt decl candidate scope =
     return Err $ String::from "a member of a generic type has no model"
   at = (candidate.member.ok_or (String::from "this member has no model"))?
   | &decl.members[at] is ClassMember::Method held =
-    function_text held (Some $ decl.target.head.text.as_str ()) scope
+    ~function_text held (Some $ decl.target.head.text.as_str ()) scope
   | _ =
     Err $ String::from "an associated type or constant has no model"
 

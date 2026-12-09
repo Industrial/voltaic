@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import std::io::Write as _
 import std::process::{Command, Stdio}
 
@@ -77,8 +79,8 @@ parse_gen_args args =
 
 pub(crate) gen_command : &[String] -> Result<(), String>
 gen_command args =
-  parsed = (parse_gen_args args)?
-  planned = (jobs $ &parsed)?
+  parsed = parse_gen_args args
+  planned = jobs $ &parsed
   mut tally = Tally::default ()
 
   mut it = (&planned).into_iter ()
@@ -88,13 +90,13 @@ gen_command args =
     loop
       Some rel = it1.next () else break
       source = job.src.join rel
-      sidecar = (built $ &source)?
+      sidecar = built $ &source
       text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) (&source)
-      (settle (&sidecar_path (&source)) (&text) parsed.check (&mut tally))?
+      settle (&sidecar_path (&source)) (&text) parsed.check (&mut tally)
     mut it1 = (voltaic_driver::orphan_sidecars $ &job.src).into_iter ()
     loop
       Some stale = it1.next () else break
-      (sweep (&job.src) (&stale) parsed.check (&mut tally))?
+      sweep (&job.src) (&stale) parsed.check (&mut tally)
 
   mut diagnostics = Vec::new ()
   mut warnings = Vec::new ()
@@ -114,7 +116,7 @@ gen_command args =
         diagnostics.extend found
       | voltaic_driver::emit_file (&source) (&label) is Ok emitted =
         warnings.extend (emitted.warnings.clone ())
-        (write_pair (&target) (&emitted) parsed.rustfmt parsed.check (&mut tally))?
+        write_pair (&target) (&emitted) parsed.rustfmt parsed.check (&mut tally)
 
   | !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain
@@ -129,9 +131,9 @@ gen_command args =
     mut it1 = (voltaic_driver::orphans (&job.src) (&job.out)).into_iter ()
     loop
       Some stale = it1.next () else break
-      (sweep (&job.out) (&stale) parsed.check (&mut tally))?
+      sweep (&job.out) (&stale) parsed.check (&mut tally)
 
-  summary tally parsed.check
+  ~summary tally parsed.check
 
 summary : Tally -> bool -> Result<(), String>
 summary tally check =
@@ -157,7 +159,7 @@ jobs parsed =
     }
   here = ((std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}"))?
   root = ((voltaic_driver::workspace_above $ &here).ok_or_else (\-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string ()))?
-  workspace_jobs $ &root
+  ~workspace_jobs $ &root
 
 pub(crate) workspace_jobs : &Path -> Result<Vec<Job>, String>
 workspace_jobs root =
@@ -195,13 +197,13 @@ shown_under source base =
 write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String>
 write_pair target emitted rustfmt check tally =
   | !rustfmt =
-    (settle target (&emitted.r#rust) check tally)?
-    return settle (&map_beside target) (&emitted.map) check tally
-  pretty = (formatted target (&emitted.r#rust))?
+    settle target (&emitted.r#rust) check tally
+    return ~settle (&map_beside target) (&emitted.map) check tally
+  pretty = formatted target (&emitted.r#rust)
   shown = target.display ().to_string ()
   map = ((voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse"))?
-  (settle target (&pretty) check tally)?
-  settle (&map_beside target) (&map) check tally
+  settle target (&pretty) check tally
+  ~settle (&map_beside target) (&map) check tally
 
 settle : &Path -> &str -> bool -> &mut Tally -> Result<(), String>
 settle target content check tally =

@@ -36,7 +36,7 @@ pub(crate) reified : &Path -> &str -> (String, usize, usize, usize, usize)
 reified path source =
   Ok program = voltaic_parser::parse_source source else return (source.to_string (), 0, 0, 0, 0)
   edits = voltaic_driver::propagation_edits (&program) path
-  armed = source.contains "#![voltaic::propagate]"
+  armed = source.lines ().any (\l -> l.trim () == "#![voltaic::propagate]")
   mut marked = (source.to_string (), 0)
   | !armed =
     marked := marking path source edits.marks

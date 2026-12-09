@@ -47,7 +47,7 @@ pub variables : &self -> u32
 variables (self Store) = self.next
 
 pub at : usize -> &self -> Option<&Constraint>
-at index (self Store) = self.constraints.get index
+at index (self Store) = ~self.constraints.get index
 
 pub all : &self -> &[Constraint]
 all (self Store) = self.constraints.as_slice ()

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import lsp_server::{Connection, ExtractError, Message, Notification, Request, RequestId, Response}
 import lsp_types::notification::Notification as NotificationTrait
 import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, PublishDiagnostics}
@@ -24,7 +26,7 @@ serve connection =
       ((connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ()))?
     | message is Message::Notification notification =
       | absorb (&notification) (&mut documents) is Some uri =
-        (publish connection (&uri) (&documents))?
+        publish connection (&uri) (&documents)
       | absorb (&notification) (&mut documents) is None =
         ()
     | message is Message::Response _ =
@@ -42,7 +44,7 @@ absorb notification documents =
 
   | method == DidChangeTextDocument::METHOD =
     params : lsp_types::DidChangeTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
-    last_change = params.content_changes.into_iter ().last ()?
+    last_change = params.content_changes.into_iter ().last ()
     uri = params.text_document.uri.clone ()
     documents.set (uri.clone ()) last_change.text
     return Some uri
@@ -149,7 +151,7 @@ pub(crate) definition : &str -> &Uri -> Position -> Option<GotoDefinitionRespons
 definition source uri at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
-  wanted = (word_at source offset)?
+  wanted = word_at source offset
   mut it = (&program.items).into_iter ()
   loop
     Some item = it.next () else break
@@ -174,7 +176,7 @@ word_at source offset =
       index := pair.0
       break
   | index >= chars.len () || !is_word chars[index].1 =
-    index := (index.checked_sub 1)?
+    index := index.checked_sub 1
 
   | index >= chars.len () || !is_word chars[index].1 =
     return None
@@ -334,7 +336,7 @@ pub(crate) hover : &str -> Position -> Option<Hover>
 hover source at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
-  found = (innermost (&program.items) offset)?
+  found = innermost (&program.items) offset
   heading = found.0
   name = found.1
   span = found.2

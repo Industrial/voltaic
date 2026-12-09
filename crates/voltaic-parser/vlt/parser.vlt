@@ -695,7 +695,7 @@ value_or_ladder (self Parser<'a>) =
   | !self.opens_a_guard_list () =
     outer = self.bare_else
     self.bare_else := true
-    parsed = parse_expr self 0
+    parsed = ~parse_expr self 0
     self.bare_else := outer
     return parsed
   self.advance ()
@@ -882,13 +882,13 @@ reaches_a_binding_eq (self Parser<'a>) =
   false
 
 pub(crate) type_expr : &str -> &mut self -> Result<TypeExpr, ParseError>
-type_expr message (self Parser<'a>) = capture_type self message TypeStop::Greedy
+type_expr message (self Parser<'a>) = ~capture_type self message TypeStop::Greedy
 
 pub(crate) peek : &self -> &'a Token
 peek (self Parser<'a>) = (self.toks.get self.pos).unwrap_or_else (\-> self.toks.last ().expect "the token stream always contains at least Eof")
 
 pub(crate) peek_at : usize -> &self -> Option<&'a Token>
-peek_at n (self Parser<'a>) = self.toks.get (self.pos + n)
+peek_at n (self Parser<'a>) = ~self.toks.get (self.pos + n)
 
 pub(crate) peek_span : &self -> Span
 peek_span (self Parser<'a>) = self.peek ().span

@@ -4,8 +4,8 @@ absorb : &Agreement -> Agreement -> () ! mut self @ other shared, self unique
 parse_sig_args : &[String] -> Result<SigArgs, String> ! fail String + mut against + mut emit + mut index + mut json + mut require + mut verify + mut why @ args shared
 sig_command : &[String] -> Result<(), String> ! fail String + io + mut against + mut contradictions + mut emit + mut index + mut json + mut missing + mut offending + mut require + mut self + mut tally + mut verify + mut why + panic @ args shared
 sidecar_path : &Path -> PathBuf @ input shared
-built : &PathBuf -> Result<voltaic_lattice::Sidecar, String> ! fail String + io @ input owned
-built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String @ shown owned, source owned
+built : &PathBuf -> Result<voltaic_lattice::Sidecar, String> ! fail String + io @ input shared
+built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String @ shown shared, source shared
 built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String @ at shared, shown shared, source shared
 write_sidecar : &PathBuf -> Result<(), String> ! fail String + io @ input shared
 sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String> ! fail String + io @ input owned, source owned

@@ -18,7 +18,7 @@ scan_token_tree : &mut Cursor<'_> -> Result<(), LexError> ! fail LexError + mut 
 skip_rust_string : &mut Cursor<'_> -> usize -> Result<(), LexError> ! fail LexError @ cur shared, start owned
 skip_rust_quote : &mut Cursor<'_> -> () @ cur shared
 skip_rust_block_comment : &mut Cursor<'_> -> usize -> Result<(), LexError> ! fail LexError + mut depth @ cur shared, start owned
-skip_rust_word : &mut Cursor<'_> -> usize -> Result<(), LexError> ! fail LexError + mut hashes @ cur owned, start owned
+skip_rust_word : &mut Cursor<'_> -> usize -> Result<(), LexError> ! fail LexError + mut hashes @ cur shared, start owned
 scan_string : &mut Cursor -> Result<TokenKind, LexError> ! fail LexError + mut depth + mut i + panic @ cur shared
 split_parts : &str -> usize -> Result<Vec<StrPart>, LexError> ! fail LexError + mut depth + mut i + panic @ body shared, base shared
 skip_interpolation : &mut Cursor -> usize -> Result<(usize, usize), LexError> ! fail LexError + mut depth @ cur shared, base shared

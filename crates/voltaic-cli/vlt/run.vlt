@@ -35,23 +35,23 @@ run args =
     println! \-> "voltaic #{version}"
     Ok ()
   | command.name is "build" =
-    build_command rest
+    ~build_command rest
   | command.name is "cargo-check" =
-    cargo_check_command rest
+    ~cargo_check_command rest
   | command.name is "check" =
-    check_command rest
+    ~check_command rest
   | command.name is "fmt" =
-    fmt_command rest
+    ~fmt_command rest
   | command.name is "gen" =
-    gen_command rest
+    ~gen_command rest
   | command.name is "lean" =
-    lean_command rest
+    ~lean_command rest
   | command.name is "migrate" =
-    migrate_command rest
+    ~migrate_command rest
   | command.name is "sig" =
-    sig_command rest
+    ~sig_command rest
   | command.name is "watch" =
-    watch_command rest
+    ~watch_command rest
   | command.name is other =
     unreachable! \-> "`#{other}` is Ready in COMMANDS but has no dispatch arm"
 
@@ -193,7 +193,7 @@ test "the surface has eleven entries"
   assert_eq! \-> COMMANDS.len () \-> 11 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean` and §8.8 adds `migrate` (Industrial/voltaic#35); adding a twelfth is a decision, not a patch"
 
 pub(crate) lookup : &str -> Option<&'static Command>
-lookup arg = COMMANDS.iter ().find (\c -> c.matches arg)
+lookup arg = ~COMMANDS.iter ().find (\c -> c.matches arg)
 
 test "every declared command is reachable by its own name"
   mut it = COMMANDS.into_iter ()

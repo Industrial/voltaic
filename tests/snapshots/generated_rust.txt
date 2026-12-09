@@ -1565,6 +1565,23 @@ fn patterned(n: i64) -> Result<i64, String> {
     };
     Ok(v)
 }
+=== crates/voltaic-cli/tests/migrate/propagate_literal.vlt
+fn half(n: i64) -> Result<i64, String> {
+    Ok(n / 2)
+}
+
+fn banner(__vlt_a0: ()) -> String {
+    match __vlt_a0 {
+        () => "#![voltaic::propagate]".to_string(),
+    }
+}
+
+fn run(n: i64) -> Result<(), String> {
+    if n > 0 {
+        half(n)?;
+    }
+    Ok(())
+}
 === crates/voltaic-cli/tests/migrate/retired.migrated.vlt
 // Seven spellings row 99 deleted: `otherwise`, `guard`, `until`, `while`, `for`, `if`
 // (as a statement and as a value), and `case`/`of`. The tree can no longer read this

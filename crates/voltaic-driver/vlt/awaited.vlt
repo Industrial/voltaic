@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub const LAST : &str = "__vlt_last"
 
 pub(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()
@@ -62,7 +64,7 @@ awaited_rows body =
 pub(crate) output_of : &str -> Option<String>
 output_of text =
   inner = ((text.trim ().strip_prefix "impl Future<").and_then (\t -> t.strip_suffix '>'))?
-  pair = (inner.split_once '=')?
+  pair = inner.split_once '='
   | pair.0.trim () != "Output" =
     return None
   Some $ pair.1.trim ().to_string ()

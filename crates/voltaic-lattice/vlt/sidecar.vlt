@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import std::fmt::{Display, Formatter, Result}
 
 import crate::ty::Ty
@@ -45,7 +47,7 @@ pub is_empty : &self -> bool
 is_empty (self Sidecar) = self.published.is_empty ()
 
 pub find : &str -> &self -> Option<&Published>
-find name (self Sidecar) = self.published.iter ().find (\row -> row.name == name)
+find name (self Sidecar) = ~self.published.iter ().find (\row -> row.name == name)
 
 pub data Change
   = Added String
@@ -179,7 +181,7 @@ narrows before after =
   false
 
 pub member : &str -> &str -> &self -> Option<&Member>
-member owner name (self Sidecar) = self.members.iter ().find (\m -> m.owner == owner && m.name == name)
+member owner name (self Sidecar) = ~self.members.iter ().find (\m -> m.owner == owner && m.name == name)
 
 pub declares : &str -> &self -> bool
 declares owner (self Sidecar) = self.members.iter ().any (\m -> m.owner == owner)
@@ -235,7 +237,7 @@ signature_of definition outcome =
   typed = definition.judged outcome
   | !typed.holes ().is_empty () =
     return None
-  receiver = definition.modes.iter ().find (\m -> m.0 == "self")
+  receiver = ~definition.modes.iter ().find (\m -> m.0 == "self")
   | definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. } =
     return Some $ format! \-> "#{held.1.emits ()}self -> #{args[1]}"
   Some $ typed.to_string ()
@@ -366,8 +368,8 @@ read_sidecar text =
 
 required_line : &str -> Option<Required>
 required_line line =
-  halves = (line.split_once ' ')?
-  path = (halves.0.split_once '.')?
+  halves = line.split_once ' '
+  path = halves.0.split_once '.'
   rest = halves.1.trim ()
   | rest == "requires" =
     return Some (Required {
@@ -375,7 +377,7 @@ required_line line =
       name = path.1.to_string (),
       signature = None,
     })
-  written = (rest.strip_prefix "requires ")?
+  written = rest.strip_prefix "requires "
   Some (Required {
     class_name = path.0.to_string (),
     name = path.1.to_string (),

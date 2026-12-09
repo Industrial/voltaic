@@ -6,11 +6,11 @@ receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError> ! fail Pa
 names_its_type : &str -> bool @ text shared
 is_type_argument : &str -> bool @ arg shared
 pattern_alt : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p shared
-pattern_alt_item : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p owned
+pattern_alt_item : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p shared
 starts_a_ref_pattern : &Parser -> bool @ p shared
 is_binder_name : &TokenKind -> bool @ kind shared
 ref_pattern : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError @ p shared
-pattern_app : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p owned
+pattern_app : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + panic @ p shared
 pattern_series : &mut Parser -> &TokenKind -> Result<Vec<Pattern>, ParseError> ! fail ParseError + mut rest + panic @ p shared, close shared
 head_patterns : &mut Parser -> Result<(Vec<Pattern>, Vec<Refinement>), ParseError> ! fail ParseError + mut rest + panic @ p shared
 opens_a_refinement : &Parser -> bool @ p shared

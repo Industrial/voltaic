@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::name::{applied, argument, effectful, enclosed_action, lean_name, lean_path, returned, unwrapped}
 import crate::pattern::pattern_text
 import crate::ty::lean_type
@@ -7,76 +9,76 @@ pub const TRY_REASON : &str = "uses `?` outside a function that returns `Option`
 pub value : &Expr -> &Scope -> usize -> Result<String, String>
 value expr scope indent =
   | expr is Expr::Ident ident =
-    identifier (&ident.text) scope
+    ~identifier (&ident.text) scope
   | expr is Expr::Path { text, .. } =
-    path_value text scope
+    ~path_value text scope
   | expr is Expr::SelfType { name, .. } =
-    path_value (&format! \-> "Self::#{name.text}") scope
+    ~path_value (&format! \-> "Self::#{name.text}") scope
   | expr is Expr::Num { text, .. } =
-    number text
+    ~number text
   | expr is Expr::StrLit { value = held, .. } =
-    string_literal held
+    ~string_literal held
   | expr is Expr::Bool { value = held, .. } =
     Ok $ held.to_string ()
   | expr is Expr::Char { value = held, .. } =
-    character $ *held
+    ~character $ *held
   | expr is Expr::Unit { .. } =
     Ok $ String::from "()"
   | expr is Expr::Paren { inner, .. } =
-    value inner scope indent
+    ~value inner scope indent
   | expr is Expr::Tuple { items, .. } =
-    parts = (values items scope indent)?
+    parts = values items scope indent
     Ok $ format! \-> "(#{(.join ", " parts)})"
   | expr is Expr::List { items, .. } =
-    parts = (values items scope indent)?
+    parts = values items scope indent
     Ok $ format! \-> "[#{(.join ", " parts)}]"
   | expr is Expr::Field { recv, name, .. } =
-    base = (value recv scope indent)?
+    base = value recv scope indent
     Ok $ format! \-> "#{(argument (&base))}.#{(member (&name.text))}"
   | expr is Expr::SelfField { name, .. } =
     Ok $ format! \-> "self.#{(member (&name.text))}"
   | expr is Expr::Index { recv, index, .. } =
-    index_value recv index scope indent
+    ~index_value recv index scope indent
   | expr is Expr::Call { callee, args, .. } =
-    call_value callee args scope indent
+    ~call_value callee args scope indent
   | expr is Expr::Dot { recv, name, args, .. } =
-    method_value (&name.text) recv args scope indent
+    ~method_value (&name.text) recv args scope indent
   | expr is Expr::Binary { op, lhs, rhs, .. } =
-    binary_value (*op) lhs rhs scope indent
+    ~binary_value (*op) lhs rhs scope indent
   | expr is Expr::Unary { op, operand, .. } =
-    unary_value (*op) operand scope indent
+    ~unary_value (*op) operand scope indent
   | expr is Expr::If { condition, then_block, r#otherwise, .. } =
-    if_text condition then_block (r#otherwise.as_ref ()) scope indent false
+    ~if_text condition then_block (r#otherwise.as_ref ()) scope indent false
   | expr is Expr::Case { scrutinee, arms, .. } =
-    case_text scrutinee arms scope indent false
+    ~case_text scrutinee arms scope indent false
   | expr is Expr::Block { body, .. } =
-    block_value body scope indent
+    ~block_value body scope indent
   | expr is Expr::Try { inner, .. } =
-    try_value inner scope indent
+    ~try_value inner scope indent
   | expr is Expr::Ascribe { inner, ty, .. } =
-    held = (value inner scope indent)?
-    shown = (lean_type (&ty.text) scope)?
+    held = value inner scope indent
+    shown = lean_type (&ty.text) scope
     Ok $ format! \-> "(#{held} : #{shown})"
   | expr is Expr::ModeAscribe { inner, .. } =
-    value inner scope indent
+    ~value inner scope indent
   | expr is Expr::Record { head, fields, base, .. } =
-    record_value head fields (base.is_some ()) scope indent
+    ~record_value head fields (base.is_some ()) scope indent
   | expr is other =
     Err $ unsupported other
 
 pub tail : &Expr -> &Scope -> usize -> bool -> Result<String, String>
 tail expr scope indent wrap =
   | expr is Expr::Paren { inner, .. } =
-    tail inner scope indent wrap
+    ~tail inner scope indent wrap
   | expr is Expr::If { condition, then_block, r#otherwise, .. } =
-    if_text condition then_block (r#otherwise.as_ref ()) scope indent true
+    ~if_text condition then_block (r#otherwise.as_ref ()) scope indent true
   | expr is Expr::Case { scrutinee, arms, .. } =
-    case_text scrutinee arms scope indent true
+    ~case_text scrutinee arms scope indent true
   | expr is Expr::Block { body, .. } =
-    lines = (block_lines body scope indent (Some wrap))?
+    lines = block_lines body scope indent (Some wrap)
     Ok $ String::from $ lines.trim_start ()
   | expr is other =
-    text = (value other scope indent)?
+    text = value other scope indent
     | wrap =
       Ok $ returned $ &text
     | _ =
@@ -95,23 +97,23 @@ block_lines block scope indent ending =
     held = &pair.1.expr
     line =
       | pair.0 + 1 < count =
-        (statement held scope indent)?
+        statement held scope indent
       | _ =
-        (closing held scope indent ending)?
+        closing held scope indent ending
     lines.push (format! \-> "#{pad}#{(unwrapped (&line))}")
   Ok $ lines.join "\n"
 
 closing : &Expr -> &Scope -> usize -> Option<bool> -> Result<String, String>
 closing expr scope indent ending =
   | ending is Some wrap =
-    tail expr scope indent wrap
+    ~tail expr scope indent wrap
   | ending is None =
-    value expr scope indent
+    ~value expr scope indent
 
 statement : &Expr -> &Scope -> usize -> Result<String, String>
 statement expr scope indent =
   | expr is Expr::Binding binding =
-    binding_line binding scope indent
+    ~binding_line binding scope indent
   | _ =
     Err $ String::from "a statement that is not a binding has no model"
 
@@ -122,11 +124,11 @@ binding_line binding scope indent =
 
   | binding.r#otherwise.is_some () =
     return Err $ String::from "a binding with an `else` has no model"
-  name = (pattern_text (&binding.pattern) scope false)?
-  held = (value (&binding.value) scope indent)?
+  name = pattern_text (&binding.pattern) scope false
+  held = value (&binding.value) scope indent
   typed =
     | &binding.ty is Some ty =
-      shown = (lean_type (&ty.text) scope)?
+      shown = lean_type (&ty.text) scope
       format! \-> " : #{shown}"
     | &binding.ty is None =
       String::new ()
@@ -137,24 +139,24 @@ binding_line binding scope indent =
 
 block_value : &Block -> &Scope -> usize -> Result<String, String>
 block_value block scope indent =
-  plain = (block_lines block scope (indent + 1) None)?
+  plain = block_lines block scope (indent + 1) None
   | !effectful (&plain) =
     return Ok $ format! \-> "(\n#{plain})"
-  lines = (block_lines block scope (indent + 1) (Some true))?
+  lines = block_lines block scope (indent + 1) (Some true)
   Ok $ format! \-> "(← (do\n#{lines}))"
 
 if_text : &Condition -> &Block -> Option<&Block> -> &Scope -> usize -> bool -> Result<String, String>
 if_text condition then_block otherwise scope indent ending =
-  check = (condition_value condition scope indent)?
+  check = condition_value condition scope indent
   other = (otherwise.ok_or (String::from "an `if` with no `else` has no model"))?
   pad = "  ".repeat indent
-  yes = (block_lines then_block scope (indent + 1) None)?
-  no = (block_lines other scope (indent + 1) None)?
+  yes = block_lines then_block scope (indent + 1) None
+  no = block_lines other scope (indent + 1) None
   | !ending && !effectful (&yes) && !effectful (&no) =
     return Ok $ format! \-> "(if #{check} then\n#{yes}\n#{pad}else\n#{no})"
   wrap = !ending || !scope.short
-  yes_run = (block_lines then_block scope (indent + 1) (Some wrap))?
-  no_run = (block_lines other scope (indent + 1) (Some wrap))?
+  yes_run = block_lines then_block scope (indent + 1) (Some wrap)
+  no_run = block_lines other scope (indent + 1) (Some wrap)
   body = format! \-> "if #{check} then do\n#{yes_run}\n#{pad}else do\n#{no_run}"
   | ending =
     Ok body
@@ -164,18 +166,18 @@ if_text condition then_block otherwise scope indent ending =
 condition_value : &Condition -> &Scope -> usize -> Result<String, String>
 condition_value condition scope indent =
   | condition.operands.as_slice () is [ConditionOperand::Expr held] =
-    value held scope indent
+    ~value held scope indent
   | _ =
     Err $ String::from "a condition that matches a pattern has no model"
 
 case_text : &Expr -> &[CaseArm] -> &Scope -> usize -> bool -> Result<String, String>
 case_text scrutinee arms scope indent ending =
-  subject = (value scrutinee scope indent)?
-  plain = (arm_lines arms scope indent None)?
+  subject = value scrutinee scope indent
+  plain = arm_lines arms scope indent None
   | !ending && !effectful (&plain) =
     return Ok $ format! \-> "(match #{subject} with#{plain})"
   wrap = !ending || !scope.short
-  run = (arm_lines arms scope indent (Some wrap))?
+  run = arm_lines arms scope indent (Some wrap)
   body = format! \-> "match #{subject} with#{run}"
   | ending =
     Ok body
@@ -192,12 +194,12 @@ arm_lines arms scope indent ending =
     Some arm = it.next () else break
     | arm.r#guard.is_some () =
       return Err $ String::from "a guarded arm has no model"
-    shape = (pattern_text (&arm.pattern) scope true)?
+    shape = pattern_text (&arm.pattern) scope true
     | ending is Some wrap =
-      body = (tail (&arm.body) scope (indent + 2) wrap)?
+      body = tail (&arm.body) scope (indent + 2) wrap
       out.push_str (&format! \-> "\n#{pad}| #{shape} => do\n#{deep}#{(unwrapped (&body))}")
     | ending is None =
-      body = (value (&arm.body) scope (indent + 2))?
+      body = value (&arm.body) scope (indent + 2)
       out.push_str (&format! \-> "\n#{pad}| #{shape} => #{(unwrapped (&body))}")
   Ok out
 
@@ -207,7 +209,7 @@ values items scope indent =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    part = (value item scope indent)?
+    part = value item scope indent
     parts.push part
   Ok parts
 
@@ -264,33 +266,33 @@ index_value : &Expr -> &Expr -> &Scope -> usize -> Result<String, String>
 index_value recv index scope indent =
   | scope.short =
     return Err $ String::from "mixes `?` with indexing that can panic"
-  base = (value recv scope indent)?
-  at = (value index scope indent)?
+  base = value recv scope indent
+  at = value index scope indent
   Ok $ format! \-> "(← Voltaic.index #{(argument (&base))} #{(argument (&at))})"
 
 call_value : &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String>
 call_value callee args scope indent =
   | callee is Expr::MethodRef { name, .. } =
     | args.split_last () is Some pair =
-      method_value (&name.text) pair.0 pair.1 scope indent
+      ~method_value (&name.text) pair.0 pair.1 scope indent
     | args.split_last () is None =
       Err $ String::from "a method called with no receiver has no model"
   | callee is Expr::Ident ident =
-    named_call (&ident.text) args scope indent
+    ~named_call (&ident.text) args scope indent
   | callee is Expr::Path { text, .. } =
-    named_call text args scope indent
+    ~named_call text args scope indent
   | callee is Expr::SelfType { name, .. } =
-    named_call (&format! \-> "Self::#{name.text}") args scope indent
+    ~named_call (&format! \-> "Self::#{name.text}") args scope indent
   | _ =
     Err $ String::from "a call to a computed function has no model"
 
 named_call : &str -> &[Expr] -> &Scope -> usize -> Result<String, String>
 named_call name args scope indent =
-  parts = (values (real_arguments args) scope indent)?
+  parts = values (real_arguments args) scope indent
   | scope.constructor name is Some found =
     return Ok $ applied (&found) (&parts)
   target = ((scope.function name).ok_or (format! \-> "calls `#{name}`, which has no model"))?
-  invoke (&target) (&parts) scope
+  ~invoke (&target) (&parts) scope
 
 invoke : &str -> &[String] -> &Scope -> Result<String, String>
 invoke target parts scope =
@@ -314,12 +316,12 @@ real_arguments args =
 
 method_value : &str -> &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String>
 method_value name recv args scope indent =
-  subject = (value recv scope indent)?
-  rest = (values (real_arguments args) scope indent)?
+  subject = value recv scope indent
+  rest = values (real_arguments args) scope indent
   owners = scope.method_owners name
   known = standard name (rest.len ())
   | scope.hint recv is Some owner && owners.contains (&owner) =
-    user_method (&owner) name (&subject) (&rest) scope
+    ~user_method (&owner) name (&subject) (&rest) scope
   | scope.hint recv is Some owner && scope.knows_type (&owner) =
     Err $ format! \-> "calls `#{owner}.#{name}`, which has no model"
   | scope.hint recv is Some _ && known =
@@ -327,7 +329,7 @@ method_value name recv args scope indent =
   | scope.hint recv is Some _ =
     Err $ format! \-> "calls method `.#{name}`, which has no model"
   | scope.hint recv is None =
-    unhinted name (&owners) known (&subject) (&rest) scope
+    ~unhinted name (&owners) known (&subject) (&rest) scope
 
 unhinted : &str -> &[String] -> bool -> &str -> &[String] -> &Scope -> Result<String, String>
 unhinted name owners known subject rest scope =
@@ -338,7 +340,7 @@ unhinted name owners known subject rest scope =
     return Err $ format! \-> "`.#{name}` is a method of this file and of the standard library, and the receiver's type is not written"
 
   | owners is [only] =
-    user_method only name subject rest scope
+    ~user_method only name subject rest scope
   | owners is [] =
     Err $ format! \-> "calls method `.#{name}`, which has no model"
   | _ =
@@ -352,7 +354,7 @@ user_method owner name subject rest scope =
   mut parts : Vec<String> = Vec::new ()
   parts.push (subject.to_string ())
   parts.extend (rest.iter ().cloned ())
-  invoke (&key) (&parts) scope
+  ~invoke (&key) (&parts) scope
 
 standard : &str -> usize -> bool
 standard name count =
@@ -374,18 +376,18 @@ standard_text name subject rest =
 
 binary_value : BinaryOp -> &Expr -> &Expr -> &Scope -> usize -> Result<String, String>
 binary_value op lhs rhs scope indent =
-  left = (value lhs scope indent)?
-  right = (value rhs scope indent)?
+  left = value lhs scope indent
+  right = value rhs scope indent
   | op is BinaryOp::Add =
-    arithmetic "add" (&left) (&right) scope
+    ~arithmetic "add" (&left) (&right) scope
   | op is BinaryOp::Sub =
-    arithmetic "sub" (&left) (&right) scope
+    ~arithmetic "sub" (&left) (&right) scope
   | op is BinaryOp::Mul =
-    arithmetic "mul" (&left) (&right) scope
+    ~arithmetic "mul" (&left) (&right) scope
   | op is BinaryOp::Div =
-    arithmetic "div" (&left) (&right) scope
+    ~arithmetic "div" (&left) (&right) scope
   | op is BinaryOp::Rem =
-    arithmetic "rem" (&left) (&right) scope
+    ~arithmetic "rem" (&left) (&right) scope
   | op is BinaryOp::Eq =
     Ok $ format! \-> "(#{left} == #{right})"
   | op is BinaryOp::Ne =
@@ -399,9 +401,9 @@ binary_value op lhs rhs scope indent =
   | op is BinaryOp::Ge =
     Ok $ format! \-> "(#{left} >= #{right})"
   | op is BinaryOp::And =
-    lazy "&&" (&left) (&right)
+    ~lazy "&&" (&left) (&right)
   | op is BinaryOp::Or =
-    lazy "||" (&left) (&right)
+    ~lazy "||" (&left) (&right)
   | op is other =
     Err $ format! \-> "operator `#{(.voltaic_text other)}` has no model"
 
@@ -420,10 +422,10 @@ lazy symbol left right =
 unary_value : UnaryOp -> &Expr -> &Scope -> usize -> Result<String, String>
 unary_value op operand scope indent =
   | op is UnaryOp::Not =
-    held = (value operand scope indent)?
+    held = value operand scope indent
     Ok $ format! \-> "(!#{(argument (&held))})"
   | op is UnaryOp::Ref or UnaryOp::Deref or UnaryOp::Reify =
-    value operand scope indent
+    ~value operand scope indent
   | op is UnaryOp::RefMut =
     Err $ String::from "a `&mut` borrow has no model"
   | op is UnaryOp::RawConst or UnaryOp::RawMut =
@@ -435,7 +437,7 @@ try_value : &Expr -> &Scope -> usize -> Result<String, String>
 try_value inner scope indent =
   | !scope.short =
     return Err $ String::from TRY_REASON
-  held = (value inner scope indent)?
+  held = value inner scope indent
   Ok $ format! \-> "(← #{held})"
 
 record_value : &Expr -> &[FieldInit] -> bool -> &Scope -> usize -> Result<String, String>
@@ -459,7 +461,7 @@ record_value head fields has_base scope indent =
     label = lean_name $ &field.name.text
     held =
       | &field.value is Some supplied =
-        (value supplied scope indent)?
+        value supplied scope indent
       | &field.value is None =
         label.clone ()
     parts.push (format! \-> "#{label} := #{held}")

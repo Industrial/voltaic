@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 -- Doc 03 §12.5's `errors` declaration, kept by doc 18 §8 — the one Voltaic
 -- construct that generates more than one Rust item, and the only one whose
 -- output is "the boilerplate every Rust project either writes by hand or
@@ -28,7 +30,7 @@ errors ConfigError
 retries : &str -> Result<u32, ConfigError>
 retries raw = Ok n
   where
-    n = raw.parse ()?
+    n = raw.parse ()
 
 describe : &ConfigError -> String
 describe e = e.to_string ()

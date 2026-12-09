@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_lexer::{Span, Trivia}
 
 import crate::ParseError
@@ -8,8 +10,8 @@ pub(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Con
 constructor p leading =
   start = p.peek_span ().0
   name = (p.ident "expected a constructor name")?
-  shape = (constructor_fields p)?
-  message = (trailing_message p)?
+  shape = constructor_fields p
+  message = trailing_message p
   Ok (Constructor {
     name,
     fields = shape.0,
@@ -37,7 +39,7 @@ constructor_fields p =
       p.skip_layout ()
       | p.check (&TokenKind::RBrace) =
         break
-      fields.push (field_decl p)?
+      fields.push (field_decl p)
       p.skip_layout ()
       | !p.check (&TokenKind::Comma) =
         break
@@ -53,12 +55,12 @@ constructor_fields p =
     marked = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub)
     | marked =
       p.advance ()
-      visibilities.push (visibility p)?
-      types.push (capture_type p "expected a field type" TypeStop::Greedy)?
+      visibilities.push (visibility p)
+      types.push (capture_type p "expected a field type" TypeStop::Greedy)
       (p.expect (&TokenKind::RParen) "expected `)` to close the field")?
     | _ =
       visibilities.push Visibility::Private
-      types.push (capture_type p "expected a field type" TypeStop::Atom)?
+      types.push (capture_type p "expected a field type" TypeStop::Atom)
   | types.is_empty () =
     return Ok (ConstructorFields::Unit, visibilities)
   Ok (ConstructorFields::Tuple types, visibilities)
@@ -88,7 +90,7 @@ data_decl p leading start visibility =
 
     | constructors.is_empty () && starts_a_field_type (&p.peek ().kind) =
       row_leading = p.peek_leading ()
-      shape = (constructor_fields p)?
+      shape = constructor_fields p
       constructors.push (Constructor {
         name = name.clone (),
         fields = shape.0,
@@ -101,7 +103,7 @@ data_decl p leading start visibility =
 
     | p.check (&TokenKind::LBrace) && constructors.is_empty () =
       row_leading = p.peek_leading ()
-      shape = (constructor_fields p)?
+      shape = constructor_fields p
       constructors.push (Constructor {
         name = name.clone (),
         fields = shape.0,
@@ -115,11 +117,11 @@ data_decl p leading start visibility =
     | p.check (&TokenKind::Eq) || p.check (&TokenKind::Or) =
       row_leading = p.peek_leading ()
       p.advance ()
-      constructors.push (constructor p row_leading)?
+      constructors.push (constructor p row_leading)
       continue
 
     | p.check (&TokenKind::Kw Keyword::Deriving) =
-      derives := (r#deriving p)?
+      derives := r#deriving p
       continue
     break
   mut it = (0..depth).into_iter ()
@@ -140,7 +142,7 @@ data_decl p leading start visibility =
     leading,
   }
   generalise_data $ &mut decl
-  (newtype_shape $ &decl)?
+  newtype_shape $ &decl
   Ok decl
 
 pub(crate) r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError>
@@ -182,7 +184,7 @@ error_variant p =
   read =
     | is_from =
       p.advance ()
-      ty = (capture_type p "expected a type after `from`" TypeStop::Greedy)?
+      ty = capture_type p "expected a type after `from`" TypeStop::Greedy
       (p.expect (&TokenKind::Kw Keyword::As) "expected `as` between the type and the variant's name")?
       named = (p.ident "expected the variant's name after `as`")?
       (named, vec! \-> ty, true)
@@ -192,7 +194,7 @@ error_variant p =
       loop
         | !(starts_a_field_type $ &p.peek ().kind) =
           break
-        payload.push (capture_type p "expected a payload type" TypeStop::Atom)?
+        payload.push (capture_type p "expected a payload type" TypeStop::Atom)
       (named, payload, false)
   message =
     | &p.peek ().kind is TokenKind::Str { raw, .. } =
@@ -221,7 +223,7 @@ errors_decl p leading start visibility =
     p.skip_separators ()
     | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
-    variants.push (error_variant p)?
+    variants.push (error_variant p)
   (p.expect (&TokenKind::Dedent) "expected the error variants to end")?
   | variants.is_empty () =
     return Err $ ParseError::r#with Code::EmptyBody "an `errors` declaration must have at least one variant" (start, p.prev_span ().1)
@@ -237,11 +239,11 @@ pub(crate) field_decl : &mut Parser -> Result<FieldDecl, ParseError>
 field_decl p =
   start = p.peek_span ().0
   leading = p.peek_leading ()
-  marker = (visibility p)?
+  marker = visibility p
   name = (p.ident "expected a field name")?
   | p.check (&TokenKind::Colon) =
     p.advance ()
-    ty = (capture_type p "expected a field type" TypeStop::Greedy)?
+    ty = capture_type p "expected a field type" TypeStop::Greedy
     return Ok (FieldDecl {
       name,
       ty,
@@ -249,7 +251,7 @@ field_decl p =
       leading,
       span = (start, p.prev_span ().1),
     })
-  ty = (capture_type p "expected a field type" TypeStop::Atom)?
+  ty = capture_type p "expected a field type" TypeStop::Atom
   Ok (FieldDecl {
     name,
     ty,

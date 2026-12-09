@@ -169,7 +169,7 @@ rustc_path =
   baked = std::iter::once $ PathBuf::from $ env! \-> "VOLTAIC_RUSTC"
   from_env = ((std::env::var_os "RUSTC").map PathBuf::from).into_iter ()
 
-  ((from_path.chain baked).chain from_env).find (\candidate -> is_real_rustc candidate)
+  ~((from_path.chain baked).chain from_env).find (\candidate -> is_real_rustc candidate)
 
 test "finds a rustc"
   found = .expect "the toolchain should provide a rustc" $ rustc_path ()

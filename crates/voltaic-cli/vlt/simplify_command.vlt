@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::migrate_command::{replace, settled}
 
 pub(crate) data Simplified {
@@ -34,7 +36,7 @@ simplify_command files dry_run =
       held = result.written - result.deleted
       println! \-> "#{shown}: #{removed} signature lines deleted, #{held} load-bearing"
       | !dry_run && result.deleted > 0 =
-        (replace path (&result.text))?
+        replace path (&result.text)
         | (crate::sig_command::sidecar_path path).exists () =
           (crate::sig_command::write_sidecar path)?
   load = written - deleted
@@ -80,7 +82,7 @@ keeps_the_rust path before candidate =
 pub(crate) signature_at : &str -> usize -> Option<usize>
 signature_at text from =
   lines : Vec<&str> = text.lines ().collect ()
-  (from..lines.len ()).find (\index -> is_signature (&lines) (*index))
+  ~(from..lines.len ()).find (\index -> is_signature (&lines) (*index))
 
 is_signature : &[&str] -> usize -> bool
 is_signature lines index =

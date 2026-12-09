@@ -8,7 +8,7 @@ pub data Emitted {
   deriving (Debug, Clone)
 
 pub emit_file : &Path -> &str -> Result<Emitted, Vec<Diagnostic>>
-emit_file source label = emit_file_with source label false
+emit_file source label = ~emit_file_with source label false
 
 pub emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>>
 emit_file_with source label for_verifier =

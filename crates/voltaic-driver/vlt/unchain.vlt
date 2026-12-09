@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 
 const OUT : &str = "__vlt_out"
@@ -51,12 +53,12 @@ replacement stmt at_tail =
   | &stmt.expr is Expr::Binding binding =
     | !wants_vec binding =
       return None
-    chain = (chain_of $ &binding.value)?
+    chain = chain_of $ &binding.value
     Some $ looped chain stmt.span (Some binding)
   | &stmt.expr is other =
     | !at_tail =
       return None
-    chain = (chain_of other)?
+    chain = chain_of other
     Some $ looped chain stmt.span None
 
 wants_vec : &Binding -> bool
@@ -71,7 +73,7 @@ wants_vec binding =
 
 chain_of : &Expr -> Option<Chain>
 chain_of expr =
-  outer = (method_call $ bare expr)?
+  outer = method_call $ bare expr
   | outer.0 != "collect" || !(real outer.2).is_empty () =
     return None
   mut stages : Vec<Stage> = Vec::new ()

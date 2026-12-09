@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::where_cycle
 
 import crate::ParseError
@@ -52,7 +54,7 @@ where_locals params p =
   | !opens =
     return Ok $ Vec::new ()
   p.advance ()
-  where_body params p
+  ~where_body params p
 
 pub(super) where_body : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
 where_body params p =
@@ -80,11 +82,11 @@ where_body params p =
         trailing = None,
       })
       continue
-    locals.push (stmt p)?
+    locals.push (stmt p)
   (p.expect (&TokenKind::Dedent) "expected the `where` bindings to end")?
   p.skip_separators ()
   (p.expect (&TokenKind::Dedent) "expected the `where` clause to end")?
-  (where_group (&locals) params)?
+  where_group (&locals) params
   Ok locals
 
 pub(crate) where_predicates : &mut Parser -> Result<Option<String>, ParseError>

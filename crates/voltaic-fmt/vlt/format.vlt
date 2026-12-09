@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
@@ -112,8 +114,8 @@ mergeable decl =
     return None
   path = decl.path.as_str ()
   | path.ends_with '}' =
-    open = (path.find '{')?
-    prefix = (path[0..open].strip_suffix "::")?
+    open = path.find '{'
+    prefix = path[0..open].strip_suffix "::"
     inner = &path[open + 1..path.len () - 1]
     | prefix.is_empty () || inner.contains '{' =
       return None

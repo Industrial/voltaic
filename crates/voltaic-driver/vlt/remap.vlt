@@ -46,7 +46,7 @@ pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnosti
 remap_file message map vlt_path vlt_source =
   origin = (map.origin message.line)?
   shifted = origin.map_col message.col
-  offset = .unwrap_or_else (\-> (char_offset vlt_source origin.src_line 1).unwrap_or 0) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ char_offset vlt_source origin.src_line shifted
+  offset = .unwrap_or_else (\-> (char_offset vlt_source origin.src_line 1).unwrap_or 0) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ ~char_offset vlt_source origin.src_line shifted
   n = vlt_source.len ()
   width = vlt_source[offset..n].chars ().next ().map_or 0 char::len_utf8
   Some (Diagnostic {
@@ -261,7 +261,7 @@ RustcMessage::parse line =
   labelled = (rest.split_once ": ")?
   label = labelled.0
   message = labelled.1
-  bracketed = label.split_once '['
+  bracketed = ~label.split_once '['
   level = bracketed.as_ref ().map_or label (\parts -> parts.0)
   code = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
   | level != "error" && level != "warning" =

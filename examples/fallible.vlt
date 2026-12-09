@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 -- Doc 03 §12's constructs — `else` and `try` blocks. Plan 28, and plan 57
 -- for the third: `?.` is **retired**.
 --
@@ -37,7 +39,7 @@ data User {
 -- which one.
 parse_it : &str -> Result<i32, String>
 parse_it s =
-  n = s.parse () : Result<i32, core::num::ParseIntError>
+  n = ~s.parse () : Result<i32, core::num::ParseIntError>
   n.map_err (\e -> e.to_string ())
 
 -- `catch` takes the `Ok` value when there is one and the fallback when there
@@ -103,8 +105,8 @@ nickname_of u = try
 -- without qualification.
 attempt : &str -> &str -> Result<i32, String>
 attempt x y = try
-  a = (parse_it x)?
-  b = (parse_it y)?
+  a = parse_it x
+  b = parse_it y
   Ok $ a + b
 
 -- `print_outcome`'s parameter is what pins the `try` block's error type

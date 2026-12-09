@@ -2,7 +2,7 @@
 new : Substitution
 len : Substitution -> usize @ self shared
 is_empty : Substitution -> bool @ self shared
-get : &Variable -> Substitution -> Option<&Ty> ! none @ v owned, self shared
+get : &Variable -> Substitution -> Option<&Ty> ! none @ v shared, self shared
 bind : Variable -> Ty -> Substitution -> () @ v shared, t shared, self shared
 bound_variables : Substitution -> Vec<Variable> @ self shared
 resolve : &Ty -> Substitution -> Ty @ t shared, self owned

@@ -11,7 +11,7 @@ watch_command args =
   target = (Target::resolve $ Path::new input)?
   plain = args.iter ().any (== "--plain")
 
-  report (&target) plain
+  ~report (&target) plain
 
   channel = mpsc::channel ()
   tx = channel.0
@@ -29,7 +29,7 @@ watch_command args =
     Some received = it.next () else break
     | received is Ok event =
       | is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p) =
-        report (&target) plain
+        ~report (&target) plain
     | received is Err e =
       eprintln! \-> "error: the file watcher reported: #{e}"
 

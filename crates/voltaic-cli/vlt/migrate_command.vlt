@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import std::path::Path
 import std::process::Command
 
@@ -23,8 +25,8 @@ pub(crate) data MigrateArgs {
 
 pub(crate) migrate_command : &[String] -> Result<(), String>
 migrate_command args =
-  parsed = (parse_migrate_args args)?
-  files = (sources $ &parsed.inputs)?
+  parsed = parse_migrate_args args
+  files = sources $ &parsed.inputs
   | files.is_empty () =
     return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
 
@@ -38,7 +40,7 @@ migrate_command args =
     return crate::propagate_command::propagate_command (&files) parsed.dry_run
 
   | parsed.headers =
-    return unheader_files (files.as_slice ()) parsed.dry_run
+    return ~unheader_files (files.as_slice ()) parsed.dry_run
 
   mut tally = Tally::new ()
   mut written = 0
@@ -51,7 +53,7 @@ migrate_command args =
     source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
     verdict = classify_code $ &source
     tally.record verdict.kind
-    report path (&verdict)
+    ~report path (&verdict)
     checklist.push_str (&checked path (&verdict))
     | parsed.dry_run =
       continue
@@ -119,7 +121,7 @@ migrate_one path source verdict strict original =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
   shown = path.display ().to_string ()
-  migrated = (rewritten path source)?
+  migrated = rewritten path source
   target = path.with_extension "vlt"
   renaming = target.as_path () != path
   | migrated == source && !renaming =
@@ -131,7 +133,7 @@ migrate_one path source verdict strict original =
   noted = ((judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason))?
   | noted is Some note =
     println! \-> "  review: #{note}"
-  (replace (&target) (&migrated))?
+  replace (&target) (&migrated)
   | (crate::sig_command::sidecar_path path).exists () =
     (crate::sig_command::write_sidecar $ &target)?
 
@@ -188,14 +190,14 @@ unheader_one path dry_run =
 
   | comment_lines (&source) != comment_lines (&migrated) =
     return Err $ String::from "a comment inside an `instance` block did not survive the rewrite"
-  noted = (compared path (&source) (&migrated))?
+  noted = compared path (&source) (&migrated)
   | noted is Some note =
     println! \-> "#{shown}: review: #{note}"
 
   | dry_run =
     println! \-> "#{shown}: would rewrite"
     return Ok true
-  (replace path (&migrated))?
+  replace path (&migrated)
   | (crate::sig_command::sidecar_path path).exists () =
     (crate::sig_command::write_sidecar path)?
   println! \-> "#{shown}: rewritten"
@@ -304,7 +306,7 @@ judged path original migrated strict binary =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
   verdict = gate_with strict path original migrated
   | verdict.original_unreadable () =
-    return recorded_gate path migrated strict binary
+    return ~recorded_gate path migrated strict binary
 
   | !verdict.passed () =
     return Err $ verdict.explain ()
@@ -328,14 +330,14 @@ settled text =
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
 sidecar_change path original migrated =
   shown = path.display ().to_string ()
-  before = (built_from (&shown) original)?
+  before = built_from (&shown) original
   was = voltaic_lattice::render_sidecar $ &before
-  sidecar_difference path (&was) migrated
+  ~sidecar_difference path (&was) migrated
 
 sidecar_difference : &Path -> &str -> &str -> Result<Option<String>, String>
 sidecar_difference path was migrated =
   shown = path.display ().to_string ()
-  after = (built_from (&shown) migrated)?
+  after = built_from (&shown) migrated
   now = voltaic_lattice::render_sidecar $ &after
   Some found = voltaic_driver::first_difference was (&now) else return Ok None
   line = found.0
@@ -361,19 +363,19 @@ recorded_sidecar path = (std::fs::read_to_string $ crate::sig_command::sidecar_p
 staged_sidecar : &Path -> &Path -> &Path -> Option<String>
 staged_sidecar binary path staged =
   ran = ((((Command::new binary).arg "sig").arg "--emit").arg staged).output ()
-  Ok output = ran else return recorded_sidecar path
+  Ok output = ran else return ~recorded_sidecar path
   read = std::fs::read_to_string $ crate::sig_command::sidecar_path staged
   | !output.status.success () =
-    recorded_sidecar path
+    ~recorded_sidecar path
   | read is Ok text =
     Some text
   | _ =
-    recorded_sidecar path
+    ~recorded_sidecar path
 
 recorded_note : &Path -> &str -> Option<String> -> Result<Option<String>, String>
 recorded_note path migrated sidecar =
   Some text = sidecar else return Ok None
-  sidecar_difference path (&rendered_part (&text)) migrated
+  ~sidecar_difference path (&rendered_part (&text)) migrated
 
 original_record binary path =
   shown = binary.display ().to_string ()
@@ -406,7 +408,7 @@ recorded_gate path migrated strict original =
     named = binary.display ().to_string ()
     verdict = gate_recorded_with strict path (&built.0) migrated
     | verdict.passed () =
-      return recorded_note path migrated built.1
+      return ~recorded_note path migrated built.1
     explained = verdict.explain ()
     return Err $ format! \-> "against the Rust #{named} builds: #{explained}"
   Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the 0.3.0 voltaic binary>` to build it"
@@ -414,7 +416,7 @@ recorded_gate path migrated strict original =
   before = ((std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
   verdict = gate_recorded_with strict path (&before) migrated
   | verdict.passed () =
-    return recorded_note path migrated (recorded_sidecar path)
+    return ~recorded_note path migrated (recorded_sidecar path)
   explained = verdict.explain ()
   Err $ format! \-> "against #{shown}: #{explained}"
 
@@ -445,7 +447,7 @@ sources inputs =
   loop
     Some input = it.next () else break
     | input.is_dir () =
-      (walk_into input (&mut found))?
+      walk_into input (&mut found)
       continue
     found.push (input.clone ())
   found.sort ()
@@ -465,7 +467,7 @@ walk_into dir found =
       continue
 
     | path.is_dir () =
-      (walk_into (&path) found)?
+      walk_into (&path) found
       continue
 
     | is_source $ &path =

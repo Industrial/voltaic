@@ -261,10 +261,10 @@ pub allow_comment : self -> String
 allow_comment (self Lint) = format! \-> "voltaic: allow #{(.name self)}"
 
 pub Lint::from_allow_attribute : &str -> Option<Self>
-Lint::from_allow_attribute text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
+Lint::from_allow_attribute text = ~(Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
 
 pub Lint::from_allow_comment : &str -> Option<Self>
-Lint::from_allow_comment text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
+Lint::from_allow_comment text = ~(Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
 
 test "every code is unique"
   numbers : std::collections::BTreeSet<u16> = ((Code::all ()).iter ().map (\c -> c.number ())).collect ()

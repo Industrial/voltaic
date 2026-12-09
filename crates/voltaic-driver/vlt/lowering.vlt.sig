@@ -38,7 +38,7 @@ method_ref : &Expr -> Option<Ident> ! none @ e shared
 names_local : &Expr -> &str -> bool @ e shared, name shared
 pure_shape : &FnDecl -> Result<Pure, (String, Span)> ! fail (String, Span) + mut total @ f shared
 equation : &FnDecl -> Option<(Vec<&str>, &Expr)> ! none @ f shared
-uses : &Expr -> &str -> Option<usize> ! none + mut total @ e shared, name owned
+uses : &Expr -> &str -> Option<usize> ! none + mut total @ e shared, name shared
 all_uses : &[Expr] -> &str -> Option<usize> ! none + mut total @ items shared, name shared
 shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 TRAITS : &[(&str, &str)]

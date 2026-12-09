@@ -1,10 +1,12 @@
+#![voltaic::propagate]
+
 import voltaic_driver::diagnose
 
 import crate::run::usage
 
 pub(crate) lean_command : &[String] -> Result<(), String>
 lean_command args =
-  parsed = (parse_lean_args args)?
+  parsed = parse_lean_args args
   | parsed.prelude =
     print! \-> "#{voltaic_lean::PRELUDE}"
     return Ok ()
@@ -21,7 +23,7 @@ lean_command args =
     ((std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write #{written}: #{e}"))?
   | &parsed.out is None =
     print! \-> "#{result.text}"
-  eprintln! \-> "#{(summary (&result))}"
+  eprintln! \-> "#{(~summary (&result))}"
   Ok ()
 
 pub(crate) namespace_of : &Path -> String

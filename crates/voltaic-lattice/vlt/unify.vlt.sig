@@ -3,12 +3,12 @@ between : &Ty -> &Ty -> Mismatch @ left shared, right shared
 cycle : Variable -> &Ty -> Mismatch @ v owned, right shared
 is_cycle : Mismatch -> bool @ self shared
 is_ground_conflict : Mismatch -> bool @ self shared
-unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left owned, right owned, subst owned
+unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left shared, right shared, subst shared
 may_alias : &Ty -> &Ty -> bool @ seen shared, named shared
 rename : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ side shared, named shared, subst shared
-root : &Ty -> &Substitution -> Option<Variable> ! none @ t shared, subst owned
+root : &Ty -> &Substitution -> Option<Variable> ! none @ t shared, subst shared
 bind : Variable -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ v owned, t owned, subst shared
-unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ head shared, args owned, other owned, subst owned
+unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ head shared, args shared, other owned, subst shared
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ l owned, r owned, subst shared
 unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left shared, right shared, subst shared
 Mismatch.left field

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_lexer::Trivia
 
 import crate::ParseError
@@ -24,7 +26,7 @@ class_body p ctx =
     p.skip_separators ()
     | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
-    parsed = (class_member p ctx)?
+    parsed = class_member p ctx
     members.push parsed.0
     | parsed.1 is Some stated =
       heads.push stated
@@ -34,14 +36,14 @@ class_body p ctx =
 pub(crate) class_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ClassDecl, ParseError>
 class_decl p leading start visibility =
   (p.expect (&TokenKind::Kw Keyword::Class) "expected `class`")?
-  supers = (class_supers p)?
+  supers = class_supers p
   name = (p.ident "expected the class's name")?
   mut params = Vec::new ()
   loop
     Some param = p.try_ident () else break
     params.push param
   ctx = MethodContext::for_class $ &params
-  body = (class_body p (&ctx))?
+  body = class_body p (&ctx)
   Ok (ClassDecl {
     name,
     params,
@@ -58,7 +60,7 @@ pub(crate) class_member : &mut Parser -> &MethodContext -> Result<(ClassMember, 
 class_member p ctx =
   leading = p.peek_leading ()
   start = p.peek_span ().0
-  member_visibility = (visibility p)?
+  member_visibility = visibility p
   | p.check (&TokenKind::Kw Keyword::Type) =
     p.advance ()
     assoc = (p.ident "expected a name after `type`")?
@@ -72,7 +74,7 @@ class_member p ctx =
     value =
       | p.check (&TokenKind::Eq) =
         p.advance ()
-        Some (capture_type p "expected the associated type's definition" TypeStop::Greedy)?
+        Some $ capture_type p "expected the associated type's definition" TypeStop::Greedy
       | _ =
         None
     (p.newline_with_trailing "expected a line break after the associated type")?
@@ -87,11 +89,11 @@ class_member p ctx =
     p.advance ()
     assoc = (p.ident "expected a name after `const`")?
     (p.expect (&TokenKind::Colon) "expected `:` after the constant's name")?
-    ty = (capture_type p "expected the constant's type" TypeStop::Greedy)?
+    ty = capture_type p "expected the constant's type" TypeStop::Greedy
     value =
       | p.check (&TokenKind::Eq) =
         p.advance ()
-        Some (parse_expr p 0)?
+        Some $ parse_expr p 0
       | _ =
         None
     (p.newline_with_trailing "expected a line break after the associated constant")?
@@ -267,19 +269,19 @@ angle_group p =
 pub(crate) instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError>
 instance_decl p leading start =
   (p.expect (&TokenKind::Kw Keyword::Instance) "expected `instance`")?
-  binder = (given_clause p)?
+  binder = given_clause p
   limits =
     | binder.is_some () =
       Vec::new ()
     | _ =
-      (constraints p)?
+      constraints p
   grouped = p.check (&TokenKind::LParen)
-  first = (type_app p)?
+  first = type_app p
   split =
     | grouped =
       (None, first)
     | p.check (&TokenKind::LParen) =
-      (Some first, (type_app p)?)
+      (Some first, type_app p)
     | first.args.is_empty () =
       (None, first)
     | _ =
@@ -300,7 +302,7 @@ instance_decl p leading start =
   implemented = split.0
   target = split.1
   ctx = MethodContext::for_instance $ &target.vars ()
-  body = (class_body p (&ctx))?
+  body = class_body p (&ctx)
   members = body.0
   Ok (InstanceDecl {
     r#class = implemented,

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::primitive_type
 import voltaic_diag::Span
 import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
@@ -122,7 +124,7 @@ clause row name returns_unit p =
     p.advance ()
     rungs : Vec<Guard> = (p.guards ()? .into_iter ().map settle_rung).collect ()
     (p.expect (&TokenKind::Dedent) "expected the guard list to end")?
-    wheres = (where_locals (&row) p)?
+    wheres = where_locals (&row) p
     return Ok (Clause {
       patterns = row,
       body = ClauseBody::Guarded rungs,
@@ -136,7 +138,7 @@ clause row name returns_unit p =
   | !p.check (&TokenKind::Newline) =
     body = p.inline_body ()?
     trailing = (p.newline_with_trailing "expected a line break after the body")?
-    wheres = (where_locals (&row) p)?
+    wheres = where_locals (&row) p
     return Ok (Clause {
       patterns = row,
       body = ClauseBody::Plain body,
@@ -153,12 +155,12 @@ clause row name returns_unit p =
   block = settled.0
   trailing = settled.1
   | returns_unit && p.r#errors.len () == reported =
-    (unit_tail name (&block))?
+    unit_tail name (&block)
   wheres =
     | p.check (&TokenKind::Kw Keyword::Where) =
-      (where_body (&row) p)?
+      where_body (&row) p
     | _ =
-      (where_locals (&row) p)?
+      where_locals (&row) p
   Ok (Clause {
     patterns = row,
     body = ClauseBody::Plain $ block.clone (),

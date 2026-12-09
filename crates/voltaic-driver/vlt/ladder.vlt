@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
 pub(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
 pub(crate) const CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"
@@ -240,7 +242,7 @@ case_head line =
   | !body.ends_with " of" || ind + 3 > body.len () =
     return None
   rest = &body[ind..body.len () - 3]
-  at = (word_at rest "case ")?
+  at = word_at rest "case "
   pre = &rest[0..at]
   scrutinee = rest[at + 5..rest.len ()].trim ()
   | scrutinee.is_empty () || (pre.matches '"').count () % 2 == 1 || (top_at pre "--").is_some () =
@@ -357,7 +359,7 @@ after_rows lines at ind =
   j > 0 && !lines[j - 1].trim ().is_empty () && indent (&lines[j - 1]) == ind && lines[j - 1].trim_start ().starts_with "| "
 
 next_filled : &[String] -> usize -> Option<&String>
-next_filled region from = region[from..region.len ()].iter ().find (\l -> !l.trim ().is_empty ())
+next_filled region from = ~region[from..region.len ()].iter ().find (\l -> !l.trim ().is_empty ())
 
 arm_rows : &str -> &(String, Option<String>, String) -> usize -> Option<Vec<String>>
 arm_rows scrutinee parts width =
@@ -369,7 +371,7 @@ arm_rows scrutinee parts width =
       return None
     pattern = parts.0[0..colon].trim_end ()
     kind = parts.0[colon + 3..parts.0.len ()].trim ()
-    name = (last_name pattern)?
+    name = last_name pattern
     made.push (format! \-> "#{pad}| #{scrutinee} is #{pattern} =")
     made.push (format! \-> "#{inner}#{name} : #{kind} = #{name}")
     | !parts.2.is_empty () =

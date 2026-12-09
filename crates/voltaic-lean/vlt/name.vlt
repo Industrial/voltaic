@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub lean_name : &str -> String
 lean_name text =
   plain = (text.strip_prefix "r#").unwrap_or text
@@ -78,7 +80,7 @@ effectful text = text.contains "← "
 
 pub(crate) enclosed_action : &str -> Option<String>
 enclosed_action text =
-  inner = ((text.strip_prefix "(← ")? .strip_suffix ')')?
+  inner = (text.strip_prefix "(← ")? .strip_suffix ')'
   mut depth : usize = 0
   mut it = inner.chars ()
   loop

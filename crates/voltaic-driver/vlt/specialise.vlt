@@ -129,7 +129,7 @@ oracle : Option<&str> -> &str -> &self -> Option<&Oracle>
 oracle wanted constructor (self Rewrites) =
   mut found = self.candidates wanted constructor
   | found.len () == 1 =
-    return found.pop ()
+    return ~found.pop ()
   None
 
 candidates : Option<&str> -> &str -> &self -> Vec<&Oracle>
@@ -163,7 +163,7 @@ context_at constructor (self Rewrites) =
     | bound.1 == constructor && !found.iter ().any (\c -> *c == bound.0) =
       found.push (bound.0.as_str ())
   | found.len () == 1 =
-    return found.pop ()
+    return ~found.pop ()
   None
 
 shown_inside : &self -> String
