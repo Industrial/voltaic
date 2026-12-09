@@ -639,6 +639,10 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     // a `grammar.js` literal and still coloured, and a binding named `in` is
     // legal and mis-coloured, `from`'s cost again.
     "in",
+    // `ref`, the ninth (#289 wave 9): a binder marker only where a pattern
+    // starts with `ref` and a name or `mut`; a variable called `ref` elsewhere
+    // is unaffected.
+    "ref",
   ];
 
   // The oracle's own floor: a `from_text` that stopped matching would
