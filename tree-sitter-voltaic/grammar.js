@@ -1526,7 +1526,20 @@ module.exports = grammar({
 		ascription: ($) => seq(":", $.type_expression),
 
 		parenthesized: ($) =>
-			seq("(", optional(sep1($._expression, ",")), optional(","), ")"),
+			seq(
+				"(",
+				optional(sep1(seq($._expression, optional($.else_clause)), ",")),
+				optional(","),
+				")",
+			),
+		// Wave 7 (#289): `else` inside parentheses is the infix discharge, with
+		// an optional binder for the handler form `e else x -> body`.
+		else_clause: ($) =>
+			seq(
+				"else",
+				optional(seq(field("binder", $.identifier), "->")),
+				$._expression,
+			),
 		list: ($) =>
 			seq(
 				"[",

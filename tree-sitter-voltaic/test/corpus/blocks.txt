@@ -141,8 +141,8 @@ main =
         (identifier)
         (identifier)
         (number)
-        (identifier)
-        (number)))
+        (else_clause
+          (number))))
     body: (expression_statement
       (macro_call
         name: (identifier)

@@ -1,0 +1,52 @@
+================================================================
+else, else with a binder, .must and ~ (wave 7)
+================================================================
+
+main : ()
+main =
+  a = (port "x" else 1)
+  b = (first "x" else e -> 2)
+  c = (port "80").must
+  d = ~a
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type))
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (string)
+        (else_clause
+          (number))))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (string)
+        (else_clause
+          (identifier)
+          (number))))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (string))
+      (operator)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (operator)
+      (identifier))
+    (expression_statement
+      (parenthesized))))

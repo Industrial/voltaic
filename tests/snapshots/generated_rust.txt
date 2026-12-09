@@ -1847,6 +1847,31 @@ fn main() {
         }
     );
 }
+=== crates/voltaic-cli/tests/run/else_methods.vlt
+// #289 wave 7 slice 6b-1, run. A method call on the left of `else` takes its row from
+// the method: `.parse` is a standard fallible one. `else` inside parentheses in a
+// binding's value is the infix form, not the binding's own tail.
+fn port(text: &str) -> Result<u16, String> {
+    if text == "80" {
+        Ok(80)
+    } else {
+        Err("no port".to_string())
+    }
+}
+
+fn first(text: &str) -> Option<u16> {
+    if text == "a" { Some(7) } else { None }
+}
+
+fn parsed(text: &str) -> u16 {
+    text.parse().unwrap_or(0)
+}
+
+fn main() {
+    println!("{} {}", parsed("12"), parsed("x"));
+    let total = (port("x").unwrap_or(1)) + (first("b").unwrap_or(2));
+    println!("{total}");
+}
 === crates/voltaic-cli/tests/run/erased_comments.vlt
 // Doc 103 §3.4, run. The class, the instance and the template below emit no
 // Rust item of their own, and their comments are trivia all the same (doc 02
@@ -3755,6 +3780,8 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0701
 === crates/voltaic-cli/tests/ui/discharge_two_layers.vlt
 !! rejected VLT0702
+=== crates/voltaic-cli/tests/ui/discharge_unknown_method.vlt
+!! rejected VLT0704
 === crates/voltaic-cli/tests/ui/double_operator.vlt
 !! rejected VLT0102
 === crates/voltaic-cli/tests/ui/ellipsis_rest_pattern.vlt
@@ -5327,6 +5354,10 @@ fn evens(xs: Vec<u32>) -> usize {
         .collect();
     pairs.len()
 }
+=== crates/voltaic-fmt/tests/fmt/discharge_forms.canonical.vlt
+!! rejected VLT0703
+=== crates/voltaic-fmt/tests/fmt/discharge_forms.vlt
+!! rejected VLT0703
 === crates/voltaic-fmt/tests/fmt/dollar.canonical.vlt
 // Doc 18 §2.1's `$`, written in the spellings the formatter must keep apart.
 // `dollar.canonical.vlt` is this file formatted, compared as whole files — so

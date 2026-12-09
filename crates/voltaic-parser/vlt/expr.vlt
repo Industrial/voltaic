@@ -438,54 +438,17 @@ prefix p =
       span,
     })
   | p.peek ().kind.clone () is TokenKind::LBracket =
-    bracketed p
+    outer = p.bare_else
+    p.bare_else := false
+    held = bracketed p
+    p.bare_else := outer
+    held
   | p.peek ().kind.clone () is TokenKind::LParen =
-    p.advance ()
-    p.skip_layout ()
-    | p.check (&TokenKind::RParen) =
-      p.advance ()
-      return Ok (Expr::Unit {
-        span = (start, p.prev_span ().1),
-      })
-    full_range = p.check (&TokenKind::DotDot) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
-    | full_range =
-      dots = p.peek_span ()
-      p.advance ()
-      p.advance ()
-      everything = Expr::RawLit {
-        text = "..".to_string (),
-        span = dots,
-      }
-      return Ok (Expr::Paren {
-        inner = Box::new everything,
-        span = (start, p.prev_span ().1),
-      })
-    sectioned = (section p start)?
-    | sectioned is Some found =
-      return Ok found
-    inner = (parse_expr p 0)?
-    p.skip_layout ()
-    | p.check (&TokenKind::Comma) =
-      mut items = vec! \-> inner
-      loop
-        | !p.check (&TokenKind::Comma) =
-          break
-        p.advance ()
-        p.skip_layout ()
-        | p.check (&TokenKind::RParen) =
-          break
-        items.push (parse_expr p 0)?
-        p.skip_layout ()
-      (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
-      return Ok (Expr::Tuple {
-        items,
-        span = (start, p.prev_span ().1),
-      })
-    (p.expect (&TokenKind::RParen) "expected `)` to close the group")?
-    Ok (Expr::Paren {
-      inner = Box::new inner,
-      span = (start, p.prev_span ().1),
-    })
+    outer = p.bare_else
+    p.bare_else := false
+    held = group p start
+    p.bare_else := outer
+    held
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Rust) =
     p.advance ()
     hatched = (rust_hatch p)?
@@ -575,3 +538,52 @@ user_rung p =
     span = p.peek_span (),
   }
   Some (spelling, fixity, powers.0, powers.1, declared.2.clone (), precedence)
+
+group : &mut Parser -> usize -> Result<Expr, ParseError>
+group p start =
+  p.advance ()
+  p.skip_layout ()
+  | p.check (&TokenKind::RParen) =
+    p.advance ()
+    return Ok (Expr::Unit {
+      span = (start, p.prev_span ().1),
+    })
+  full_range = p.check (&TokenKind::DotDot) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
+  | full_range =
+    dots = p.peek_span ()
+    p.advance ()
+    p.advance ()
+    everything = Expr::RawLit {
+      text = "..".to_string (),
+      span = dots,
+    }
+    return Ok (Expr::Paren {
+      inner = Box::new everything,
+      span = (start, p.prev_span ().1),
+    })
+  sectioned = (section p start)?
+  | sectioned is Some found =
+    return Ok found
+  inner = (parse_expr p 0)?
+  p.skip_layout ()
+  | p.check (&TokenKind::Comma) =
+    mut items = vec! \-> inner
+    loop
+      | !p.check (&TokenKind::Comma) =
+        break
+      p.advance ()
+      p.skip_layout ()
+      | p.check (&TokenKind::RParen) =
+        break
+      items.push (parse_expr p 0)?
+      p.skip_layout ()
+    (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
+    return Ok (Expr::Tuple {
+      items,
+      span = (start, p.prev_span ().1),
+    })
+  (p.expect (&TokenKind::RParen) "expected `)` to close the group")?
+  Ok (Expr::Paren {
+    inner = Box::new inner,
+    span = (start, p.prev_span ().1),
+  })

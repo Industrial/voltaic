@@ -58,6 +58,10 @@ expr_text expr required indent source =
       format! \-> "#{left} #{spelling} #{right}"
     | _ =
       format! \-> "#{left}#{spelling}#{right}"
+  | expr is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Else && rhs.as_ref () is Expr::Lambda { params, .. } && params.len () == 1 =
+    Expr::Lambda { params, body, .. } = rhs.as_ref () else return String::new ()
+    power = op.power ()
+    format! \-> "#{(operand lhs power indent source)} else #{(params[0].name.text.clone ())} -> #{(expr_text body 0 indent source)}"
   | expr is Expr::Binary { op, lhs, rhs, .. } =
     power = op.power ()
     format! \-> "#{(operand lhs power indent source)} #{(.voltaic_text op)} #{(operand rhs (power + 1) indent source)}"
@@ -231,7 +235,11 @@ opens_a_chain expr =
     false
 
 export(crate) can_drop_paren : &Expr -> u8 -> bool
-can_drop_paren inner required = (power_of inner).is_some_and (>= required)
+can_drop_paren inner required =
+  | inner is Expr::Binary { op, .. } && *op == BinaryOp::Else =
+    false
+  | _ =
+    (power_of inner).is_some_and (>= required)
 
 export(crate) comma_list : &[Expr] -> usize -> &str -> String
 comma_list items indent source =
