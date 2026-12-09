@@ -1118,7 +1118,11 @@ module.exports = grammar({
 				$.record_pattern,
 				$.parenthesized_pattern,
 				$.receiver_pattern,
+				$.ref_pattern,
 			),
+
+		ref_pattern: ($) =>
+			prec(3, seq("ref", optional("mut"), field("name", $.identifier))),
 
 		wildcard: (_) => "_",
 		rest_pattern: (_) => "..",
@@ -1183,7 +1187,12 @@ module.exports = grammar({
 		// wins, which is the reading a reader has — `Some (Some v)` is one
 		// pattern and not two sitting beside each other.
 		pattern_run: ($) =>
-			prec.left(repeat1(choice($._pattern, "or", "@", "..="))),
+			prec.left(
+				seq(
+					choice($._pattern, "or", "@", "..="),
+					repeat(choice($._pattern, "or", "|", "@", "..=")),
+				),
+			),
 
 		// ---------------------------------------------------------- expressions
 
