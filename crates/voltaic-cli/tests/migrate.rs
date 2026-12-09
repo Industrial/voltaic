@@ -437,3 +437,25 @@ fn by_default_an_import_reordering_passes_the_gate_with_a_note() {
   assert!(shown.contains("in spelling only"), "{shown}");
   assert!(shown.contains("--strict"), "{shown}");
 }
+
+/// Industrial/voltaic#310: a `|>` chain inside an `if` condition, and a `case` whose
+/// scrutinee holds an interpolated string, beside `Ok`. The rows of the migrated ladder
+/// repeat the scrutinee; the parser folds them into one `match` only when the copies
+/// are equal, and an interpolation holds spanned tokens, so they never were. The
+/// recorded Rust (ladder_pipe.vrs) is what voltaic 0.3.0 generated.
+#[test]
+fn a_pipe_in_a_ladder_condition_and_an_interpolated_scrutinee_migrate_under_the_gate() {
+  let dir = scratch(
+    "ladder-pipe",
+    &[
+      ("ladder_pipe.vlt", "ladder_pipe.vlt"),
+      ("ladder_pipe.vrs", "ladder_pipe.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "ladder_pipe.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("ladder_pipe.vlt")),
+    read(&fixture("ladder_pipe.migrated.vlt"))
+  );
+}
