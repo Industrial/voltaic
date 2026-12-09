@@ -626,6 +626,15 @@ const WITNESSES: &[Covers] = &[
     spelling: "`n as u8`",
     witness: Witness::Toks(&["«id»", "as", "«id»"]),
   },
+  // --- #284: raw borrows ---
+  Covers {
+    row: "Raw borrows &raw const, &raw mut",
+    spelling: "`&raw const n` and `&raw mut n`",
+    witness: Witness::All(&[
+      Witness::Toks(&["&", "raw", "const"]),
+      Witness::Toks(&["&", "raw", "mut"]),
+    ]),
+  },
   // --- plan 90's operator declarations ---
   //
   // Three tokens, which is the same three `Parser::item`'s dispatch reads: the

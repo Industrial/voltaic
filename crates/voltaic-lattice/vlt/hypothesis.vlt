@@ -496,7 +496,7 @@ touch e out =
   | e is Expr::Field { recv, .. } =
     touch recv out
   | e is Expr::Unary { op, operand, .. } =
-    | *op == UnaryOp::RefMut =
+    | *op == UnaryOp::RefMut || *op == UnaryOp::RawMut =
       name_root operand out
     touch operand out
   | e is Expr::Binary { lhs, rhs, .. } =
