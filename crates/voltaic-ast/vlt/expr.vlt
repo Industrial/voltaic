@@ -502,6 +502,8 @@ export data UnaryOp
   | Not
   | Ref
   | RefMut
+  | RawConst
+  | RawMut
   | Deref
   | Reify
   deriving (Debug, Clone, Copy, PartialEq, Eq)
@@ -516,6 +518,10 @@ rust_text (self UnaryOp) =
     "&"
   | self is RefMut =
     "&mut "
+  | self is RawConst =
+    "&raw const "
+  | self is RawMut =
+    "&raw mut "
   | self is Deref =
     "*"
   | self is Reify =

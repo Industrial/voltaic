@@ -1,0 +1,25 @@
+================================================================
+a raw borrow is a flat run with no ERROR
+================================================================
+
+read_back n = &raw const n
+
+bump n = &raw mut n
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (identifier)
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (identifier)
+    body: (identifier)))

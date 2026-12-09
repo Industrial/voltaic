@@ -550,6 +550,14 @@ unary_op p =
       UnaryOp::Reify
     | p.peek ().kind is TokenKind::Amp =
       p.advance ()
+      | p.peek ().kind == TokenKind::Ident ("raw".to_string ()) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Const) =
+        p.advance ()
+        p.advance ()
+        return Some UnaryOp::RawConst
+      | p.peek ().kind == TokenKind::Ident ("raw".to_string ()) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Mut) =
+        p.advance ()
+        p.advance ()
+        return Some UnaryOp::RawMut
       | p.eat_keyword Keyword::Mut =
         return Some UnaryOp::RefMut
       return Some UnaryOp::Ref
