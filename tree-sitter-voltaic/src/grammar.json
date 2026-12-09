@@ -3854,10 +3854,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "try_block"
-        },
-        {
-          "type": "SYMBOL",
           "name": "bind_block"
         }
       ]
@@ -3952,19 +3948,6 @@
         {
           "type": "STRING",
           "value": "unsafe"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "statement_block"
-        }
-      ]
-    },
-    "try_block": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "try"
         },
         {
           "type": "SYMBOL",

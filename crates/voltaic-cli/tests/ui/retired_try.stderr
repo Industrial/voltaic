@@ -1,0 +1,13 @@
+error[VLT0118]: `try` is no longer a block keyword
+  --> retired_try.vlt:7:7
+  |
+7 |   r = try
+  |       ^^^
+  = help: let `?` return from a function: a function whose body is `try` over an indented body is the same function with the `try` removed, and a `try` bound to a name is a helper function that returns the `Option` or `Result`, called for its value. `voltaic migrate` respells the function-tail form. Row 95 section 10 deleted the block: `?` stays, and so does propagation by `~` (docs/DECLINED.md)
+
+error[VLT0102]: expected an expression
+  --> retired_try.vlt:8:5
+  |
+8 |     n = inner?
+  |     ^
+

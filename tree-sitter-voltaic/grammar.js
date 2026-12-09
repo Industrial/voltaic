@@ -1255,7 +1255,7 @@ module.exports = grammar({
 		// reached only where a **value** is wanted. `binding` is that position
 		// here.
 		_block_expression: ($) =>
-			choice($.async_block, $.unsafe_block, $.try_block, $.bind_block),
+			choice($.async_block, $.unsafe_block, $.bind_block),
 
 		// Doc 87 §5.7: §2.2's ladder, admissible wherever a value is. The shape is
 		// the equation's own — `_indent`, the ladder, `_dedent` — minus the
@@ -1291,7 +1291,6 @@ module.exports = grammar({
 		async_block: ($) => seq("async", optional("move"), $.statement_block),
 		// Plan 45 leaf 2. The fourth construct of this shape.
 		unsafe_block: ($) => seq("unsafe", $.statement_block),
-		try_block: ($) => seq("try", $.statement_block),
 		// Plan 86's named bind — the fifth construct of this shape, and the only
 		// one whose modifier carries more than a word.
 		//

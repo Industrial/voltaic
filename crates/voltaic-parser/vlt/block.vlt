@@ -395,13 +395,8 @@ modified_block p kw start =
       body,
       span,
     })
-  | kw is Keyword::Try =
-    Ok (Expr::TryBlock {
-      body,
-      span,
-    })
   | _ =
-    unreachable! \-> "only `try`, `async` and `unsafe` modify a block"
+    unreachable! \-> "only `async` and `unsafe` modify a block"
 
 pub(crate) qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError>
 qualifiers p =

@@ -20,6 +20,9 @@ respelled_tokens source =
       edit = (tokens[i].span.0, tokens[i].span.1, "pub".to_string ())
       edits.push edit
 
+    | try_tail (&tokens) source i is Some edit =
+      edits.push edit
+
     | catch_all (&tokens) i =
       edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
       edits.push edit
@@ -59,6 +62,17 @@ spliced source edits =
     at := edit.1
   out.push_str (&source[at..source.len ()])
   out
+
+at_top_level : &str -> usize -> bool
+at_top_level source at =
+  !(indent_of source at).starts_with " "
+
+try_tail : &[Token] -> &str -> usize -> Option<(usize, usize, String)>
+try_tail tokens source i =
+  | tokens[i].kind == TokenKind::Eq && i + 2 < tokens.len () && tokens[i + 1].kind == TokenKind::Kw (voltaic_lexer::Keyword::Try) && tokens[i + 2].kind == TokenKind::Newline && at_top_level source tokens[i].span.0 =
+    Some (tokens[i].span.1, tokens[i + 1].span.1, String::new ())
+  | _ =
+    None
 
 names : &Token -> &str -> bool
 names token word =

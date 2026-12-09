@@ -66,7 +66,7 @@ cd "$(dirname "$0")"
 #   layouts `voltaic fmt` must fold back; `docs/canonical/check.sh` formats a
 #   copy of it and compares the result to `canonical.vlt`, which is in the
 #   corpus above.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern)\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|export_pub|retired|retired_else|composition|unspellable|ladder_pipe|multi_pipe|pipeline)\.vlt$'
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern)\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|export_pub|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|pipeline)\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

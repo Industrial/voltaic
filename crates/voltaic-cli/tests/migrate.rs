@@ -175,6 +175,25 @@ fn catch_and_coalesce_are_respelled_against_the_recorded_rust() {
   );
 }
 
+/// `try` (#332 PR 3) loses its keyword at a function's tail, where the block's return and the
+/// function's are the same return.
+#[test]
+fn a_function_tail_try_is_respelled_against_the_recorded_rust() {
+  let dir = scratch(
+    "retired_try",
+    &[
+      ("retired_try.vlt", "retired_try.vlt"),
+      ("retired_try.vrs", "retired_try.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "retired_try.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("retired_try.vlt")),
+    read(&fixture("retired_try.migrated.vlt"))
+  );
+}
+
 /// `export` (#348) is respelled to `pub`, in all four visibility forms.
 #[test]
 fn export_is_respelled_to_pub_against_the_recorded_rust() {

@@ -139,6 +139,9 @@ at_pipe p =
 pub(crate) retired_pipe : &Parser -> ParseError
 retired_pipe p = ParseError::with_help Code::RetiredSpelling ("`|>` is no longer an operator".to_string ()) "write the stage as a method call on its receiver: `x |> .max 3` is `x.max 3`, and a chain continues on the next line with a leading `.name` indented deeper. `voltaic migrate` rewrites the old spelling. Row 99 wave 3 deleted the pipeline: the `.` chain says the same thing" (p.peek_span ())
 
+pub(crate) retired_try : &Parser -> ParseError
+retired_try p = ParseError::with_help Code::RetiredSpelling ("`try` is no longer a block keyword".to_string ()) "let `?` return from a function: a function whose body is `try` over an indented body is the same function with the `try` removed, and a `try` bound to a name is a helper function that returns the `Option` or `Result`, called for its value. `voltaic migrate` respells the function-tail form. Row 95 section 10 deleted the block: `?` stays, and so does propagation by `~` (docs/DECLINED.md)" (p.peek_span ())
+
 pub(crate) retired_composition : &Parser -> Option<ParseError>
 retired_composition p =
   | &p.peek ().kind is TokenKind::Compose or TokenKind::ComposeBack =
@@ -430,7 +433,7 @@ prefix p =
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Unsafe) =
     ~modified_block p Keyword::Unsafe start
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Try) =
-    ~modified_block p Keyword::Try start
+    Err $ retired_try p
   | p.peek ().kind.clone () is TokenKind::Char value =
     span = p.peek_span ()
     p.advance ()

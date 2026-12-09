@@ -1,0 +1,10 @@
+-- `try` deleted (#332 PR 3): `voltaic migrate` drops the keyword from a function-tail `try`,
+-- where `?` returning from the block and `?` returning from the function are the same return.
+-- retired_try.vrs records the Rust of the migrated form.
+port : &str -> Result<i32, String>
+port s = Ok 80
+
+twice : &str -> Result<i32, String>
+twice s = try
+  a = (port s)?
+  Ok $ a + a

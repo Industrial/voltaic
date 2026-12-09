@@ -896,11 +896,6 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["unsafe", "«nl»"]),
   },
   Covers {
-    row: "try blocks",
-    spelling: "`try` with an indented body",
-    witness: Witness::Toks(&["try"]),
-  },
-  Covers {
     row: "? operator",
     spelling: "`(parse_it x)?`",
     witness: Witness::Toks(&["?"]),
