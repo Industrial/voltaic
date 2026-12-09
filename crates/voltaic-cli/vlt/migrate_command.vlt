@@ -354,7 +354,7 @@ built_in binary path scratch =
   | !output.status.success () =
     detail = String::from_utf8_lossy $ &output.stderr
     return Err $ format! \-> "#{shown} build failed on the original:\n#{detail}"
-  (std::fs::read_to_string $ &staged.with_extension "vrs").map_err (\e -> format! \-> "#{shown} build wrote no .vrs: #{e}")
+  (std::fs::read_to_string $ staged.with_extension "vrs").map_err (\e -> format! \-> "#{shown} build wrote no .vrs: #{e}")
 
 recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<(), String>
 recorded_gate path migrated strict original =
