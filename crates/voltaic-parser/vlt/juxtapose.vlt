@@ -69,10 +69,10 @@ is_head t =
   Some first = t.text.chars ().next () else return false
   (first.is_alphabetic () || first == '_') && !is_keyword (&t.text)
 
-starts_arg : &Vec<Tok> -> usize -> usize -> bool
+starts_arg : &[Tok] -> usize -> usize -> bool
 starts_arg toks k hi = k < hi && toks[k].spaced && (is_open (&toks[k]) || is_word (&toks[k]) && !is_keyword (&toks[k].text))
 
-close_of : &Vec<Tok> -> usize -> usize -> usize
+close_of : &[Tok] -> usize -> usize -> usize
 close_of toks open hi =
   mut depth : i32 = 0
   mut i           = open
@@ -90,7 +90,7 @@ close_of toks open hi =
     i += 1
   hi
 
-is_single : &Vec<Tok> -> usize -> usize -> bool
+is_single : &[Tok] -> usize -> usize -> bool
 is_single toks lo hi =
   | lo >= hi =
     return false
@@ -114,7 +114,7 @@ is_single toks lo hi =
     i += 1
   true
 
-render : &Vec<Tok> -> usize -> usize -> String
+render : &[Tok] -> usize -> usize -> String
 render toks lo hi =
   mut out = String::new ()
   mut i   = lo
@@ -176,7 +176,7 @@ juxtapose text =
     return whole
   wrapped        = toks[0].text == "(" && close_of (&toks) 0 n == n - 1 && is_single (&toks) 1 (n - 1)
   inner_first    = toks.get 1
-  holds_a_prefix = inner_first.map_or false (\t -> t.text == "dyn" || t.text == "impl" || t.text == "for")
+  holds_a_prefix = inner_first.is_some_and (\t -> t.text == "dyn" || t.text == "impl" || t.text == "for")
   | wrapped && !holds_a_prefix =
     return render (&toks) 1 (n - 1)
   whole

@@ -254,8 +254,6 @@ written ty source =
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
   as_written = written ty source
-  | as_written == ty.text =
-    return as_written
   | same_words (&as_written) (&ty.text) =
     return as_written
   ty.text.clone ()
