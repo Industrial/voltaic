@@ -2,8 +2,8 @@
 
 pub data Refusal {
   pub subterm String,
-  pub rule &'static str,
-  pub span voltaic_ast::Span,
+  pub rule    &'static str,
+  pub span    voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -18,7 +18,7 @@ read e =
     ~read inner
   | e is Expr::Binary { op, lhs, rhs, span, .. } =
     | comparison_of (*op) is Some relation =
-      left = term_of lhs
+      left  = term_of lhs
       right = term_of rhs
       return Ok $ Predicate::compare left relation right
 
@@ -72,7 +72,7 @@ term_of e =
       span = e.span (),
     })
   | e is Expr::Binary { op, lhs, rhs, span, .. } =
-    left = term_of lhs
+    left  = term_of lhs
     right = term_of rhs
     | *op == BinaryOp::Add =
       return Ok $ left.plus (&right)

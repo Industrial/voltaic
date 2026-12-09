@@ -106,8 +106,8 @@ items_until_dedent (self Parser<'a>) =
 pub(crate) item : &mut self -> Result<Item, ParseError>
 item (self Parser<'a>) =
   leading = self.peek_leading ()
-  start = self.peek_span ().0
-  marker = visibility self
+  start   = self.peek_span ().0
+  marker  = visibility self
   | self.check (&TokenKind::Kw Keyword::Data) || self.check (&TokenKind::Kw Keyword::Newtype) || self.check (&TokenKind::Kw Keyword::Union) =
     decl = data_decl self leading start marker
     (self.newline_with_trailing "expected a line break after the declaration")?
@@ -200,21 +200,21 @@ item (self Parser<'a>) =
 pub(crate) function : &[String] -> &mut self -> Result<FnDecl, ParseError>
 function reserved (self Parser<'a>) =
   leading = self.peek_leading ()
-  start = self.peek_span ().0
-  owner = self.owner_path ()
+  start   = self.peek_span ().0
+  owner   = self.owner_path ()
   | owner.is_some () =
     self.advance ()
     self.advance ()
   self.owner := owner.as_ref ().map (\o -> o.text.clone ())
   | !self.signed () =
-    name = self.peeked_name "expected a name to begin a declaration"
+    name      = self.peeked_name "expected a name to begin a declaration"
     mut found = ~self.unsigned_equations name leading start reserved false
     self.owner := None
     | &mut found is Ok decl =
       decl.owner := owner
     return found
-  name = self.ident "expected a name to begin a declaration"
-  head = self.signature_head (&name)
+  name  = self.ident "expected a name to begin a declaration"
+  head  = self.signature_head (&name)
   found = ~self.equations (name.clone ()) leading start (&head) reserved true
   self.owner := None
   mut decl = found?
@@ -227,7 +227,7 @@ function reserved (self Parser<'a>) =
 pub(crate) where_function : &mut self -> Result<FnDecl, ParseError>
 where_function (self Parser<'a>) =
   leading = self.peek_leading ()
-  start = self.peek_span ().0
+  start   = self.peek_span ().0
   | !self.signed () =
     name = self.peeked_name "expected a name to begin a declaration"
     return ~self.unsigned_equations name leading start (&[]) true
@@ -311,11 +311,11 @@ signature_head name (self Parser<'a>) =
       Vec::new ()
     | _ =
       constraints self
-  is_const = self.eat_keyword Keyword::Const
-  is_async = self.eat_keyword Keyword::Async
-  is_unsafe = self.eat_keyword Keyword::Unsafe
-  abi = self.signature_abi ()
-  spine = parse_spine self
+  is_const   = self.eat_keyword Keyword::Const
+  is_async   = self.eat_keyword Keyword::Async
+  is_unsafe  = self.eat_keyword Keyword::Unsafe
+  abi        = self.signature_abi ()
+  spine      = parse_spine self
   predicates = where_predicates self
   (self.newline_with_trailing "expected a line break after the signature")?
   Ok (SignatureHead {
@@ -343,11 +343,11 @@ signature_abi (self Parser<'a>) =
 
 pub(crate) equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> &mut self -> Result<FnDecl, ParseError>
 equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) =
-  spine = &head.types
-  bounds = &head.bounds
+  spine       = &head.types
+  bounds      = &head.bounds
   mut clauses = Vec::new ()
-  mut ranges = Vec::new ()
-  mut sig = None
+  mut ranges  = Vec::new ()
+  mut sig     = None
   loop
     self.skip_owner (&name.text)
     is_equation =
@@ -368,14 +368,14 @@ equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) 
     | ends_on_a_new_name && !same_name =
       break
     equation_leading = self.peek_leading ()
-    again = self.ident "expected the equation to repeat the name"
+    again            = self.ident "expected the equation to repeat the name"
     | again.text != name.text =
       message = format! \-> "this equation defines `#{again.text}`, but the signature above it is for `#{name.text}`"
       return Err $ ParseError::r#with Code::ExpectedName message again.span
-    from = self.position ()
-    headed = head_patterns self
-    row = headed.0
-    built = signature_from spine (&row) (again.span.0, self.prev_span ().1)
+    from         = self.position ()
+    headed       = head_patterns self
+    row          = headed.0
+    built        = signature_from spine (&row) (again.span.0, self.prev_span ().1)
     returns_unit = built.returns_unit ()
     | sig.is_none () =
       sig := Some built
@@ -395,7 +395,7 @@ equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) 
   settled.is_async := head.is_async
   settled.is_unsafe := head.is_unsafe
   settled.abi := head.abi.clone ()
-  end = self.prev_span ().1
+  end      = self.prev_span ().1
   trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
   Ok (FnDecl {
     name,
@@ -414,8 +414,8 @@ unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'
     message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
     return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
   mut clauses = Vec::new ()
-  mut ranges = Vec::new ()
-  mut sig = None
+  mut ranges  = Vec::new ()
+  mut sig     = None
   loop
     self.skip_owner (&name.text)
     is_equation =
@@ -444,9 +444,9 @@ unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'
     | again.text != name.text =
       message = format! \-> "this equation defines `#{again.text}`, but the one above it defines `#{name.text}`"
       return Err $ ParseError::r#with Code::ExpectedName message again.span
-    from = self.position ()
+    from   = self.position ()
     headed = head_patterns self
-    row = headed.0
+    row    = headed.0
     | self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty () && self.owner.is_none () =
       message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
       return Err $ ParseError::r#with Code::ModuleScopeBinding message again.span
@@ -462,7 +462,7 @@ unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'
   mut settled = sig.unwrap_or_else (\-> signature_unsigned (&[]) (name.span.0, self.prev_span ().1))
   lend_names (&mut settled) (&clauses) (&ranges) self
   generalise (&mut settled) (&[]) reserved
-  end = self.prev_span ().1
+  end      = self.prev_span ().1
   trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
   Ok (FnDecl {
     name,
@@ -477,7 +477,7 @@ unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'
 
 pub(crate) statements : &mut self -> Result<Block, ParseError>
 statements (self Parser<'a>) =
-  start = self.peek_span ().0
+  start     = self.peek_span ().0
   mut stmts = Vec::new ()
   loop
     self.skip_separators ()
@@ -508,7 +508,7 @@ indented_block code message (self Parser<'a>) =
 
 pub(crate) statement_block : &str -> &mut self -> Result<Block, ParseError>
 statement_block message (self Parser<'a>) =
-  opening = self.newline_with_trailing "expected a line break before the body"
+  opening   = self.newline_with_trailing "expected a line break before the body"
   mut block = self.indented_block Code::EmptyBody message
   | opening is Some comment && !block.stmts.is_empty () =
     block.stmts[0].leading.insert 0 comment
@@ -521,7 +521,7 @@ pub(crate) inline_body : &mut self -> Result<Block, ParseError>
 inline_body (self Parser<'a>) =
   start = self.peek_span ().0
   value = parse_expr self 0
-  end = self.prev_span ().1
+  end   = self.prev_span ().1
   only = Stmt {
     expr = value,
     span = (start, end),
@@ -557,7 +557,7 @@ guards (self Parser<'a>) =
     (self.expect (&TokenKind::Eq) "expected `=` after a guard's condition")?
     body =
       | self.check (&TokenKind::Newline) =
-        opened = self.peek_span ().0
+        opened   = self.peek_span ().0
         indented = block_expr self None opened
         self.one_statement indented opened
       | _ =
@@ -573,8 +573,8 @@ guards (self Parser<'a>) =
 
 tests_on_equals (self Parser<'a>) =
   mut depth : i32 = 0
-  mut i = 0
-  mut equals = 0
+  mut i           = 0
+  mut equals      = 0
   loop
     Some tok = self.peek_at i else break
     | &tok.kind is TokenKind::Kw (Keyword::Is) && depth == 0 =
@@ -640,7 +640,7 @@ try_binding (self Parser<'a>) =
     | _ =
       None
   (self.expect (&TokenKind::Eq) "expected `=` in a binding")?
-  value = self.value_or_ladder ()
+  value    = self.value_or_ladder ()
   fallback = self.else_tail ()
   Ok $ Some $ Binding {
     pattern = bound,
@@ -742,7 +742,7 @@ ladder_from first (self Parser<'a>) =
     inline = !self.check (&TokenKind::Newline)
     mut body =
       | inline =
-        opened = self.peek_span ().0
+        opened  = self.peek_span ().0
         written = arm_body self
         | written is Expr::Block { label = None, body = exit, .. } =
           exit
@@ -768,11 +768,11 @@ ladder_from first (self Parser<'a>) =
   | one_scrutinee (&heads) (&rows) =
     return Ok $ match_rows rows end
   mut fallback : Option<Block> = None
-  mut chained : Option<Expr> = None
+  mut chained : Option<Expr>   = None
   mut it = rows.into_iter ().enumerate ().rev ()
   loop
     Some pair = it.next () else break
-    at = pair.0
+    at  = pair.0
     row = pair.1
     Some cond = row.0 else
       | at == 0 =
@@ -805,8 +805,8 @@ scrutinee_tokens from cond (self Parser<'a>) =
   Some held = cond else return None
   Some (ConditionOperand::Pattern { .. }) = held.operands.first () else return None
   mut depth : i32 = 0
-  mut i = from
-  mut kinds = Vec::new ()
+  mut i           = from
+  mut kinds       = Vec::new ()
   loop
     | i >= self.toks.len () =
       return None
@@ -841,8 +841,8 @@ looks_like_a_binding (self Parser<'a>) =
 pub(crate) reaches_an_else_tail : &self -> bool
 reaches_an_else_tail (self Parser<'a>) =
   mut depth : i32 = 0
-  mut i = 0
-  mut past_eq = false
+  mut i           = 0
+  mut past_eq     = false
   loop
     Some tok = self.peek_at i else break
     | &tok.kind is TokenKind::Eq && depth == 0 =
@@ -865,7 +865,7 @@ reaches_an_else_tail (self Parser<'a>) =
 pub(crate) reaches_a_binding_eq : &self -> bool
 reaches_a_binding_eq (self Parser<'a>) =
   mut depth : i32 = 0
-  mut i = 0
+  mut i           = 0
   loop
     Some tok = self.peek_at i else break
     | &tok.kind is TokenKind::Eq && depth == 0 =
@@ -1034,7 +1034,7 @@ eof_trivia (self Parser<'a>) =
 
 recover_to_item (self Parser<'a>) =
   mut depth : usize = 0
-  mut running = true
+  mut running       = true
   loop
     | !running =
       break
@@ -1055,7 +1055,7 @@ recover_to_item (self Parser<'a>) =
 
 recover_to_stmt (self Parser<'a>) =
   mut depth : usize = 0
-  mut running = true
+  mut running       = true
   loop
     | !running =
       break
@@ -1113,12 +1113,12 @@ match_rows rows end =
   mut it = rows.into_iter ()
   loop
     Some row = it.next () else break
-    at = row.2
+    at        = row.2
     body_span = row.1.span
     tested =
       | row.0 is Some cond =
         mut operands = cond.operands
-        first = operands.remove 0
+        first        = operands.remove 0
         ConditionOperand::Pattern { pattern, source } = first else unreachable! \-> "a folded row opens on a pattern test"
         | scrutinee.is_none () =
           scrutinee := Some source

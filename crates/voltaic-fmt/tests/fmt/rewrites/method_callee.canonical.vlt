@@ -4,6 +4,6 @@
 
 method_callee : u32 -> std::collections::HashSet<u32> -> bool
 method_callee k m =
-  first = (.insert k) m
+  first  = (.insert k) m
   second = .insert k $ m
   first && second

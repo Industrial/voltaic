@@ -2,7 +2,8 @@
 item_text : &Item -> usize -> &str -> String ! mut end + mut named + mut pending + mut previous + mut spaced + mut vis @ item owned, indent owned, source owned
 item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut end + mut named + mut pending + mut previous + mut spaced + mut vis @ item shared, lead shared, indent shared, source shared
 class_text : &ClassDecl -> usize -> &str -> String ! mut end + mut named + mut pending + mut previous + mut spaced + mut vis @ decl shared, indent shared, source shared
-clause_text : &Clause -> &str -> bool -> usize -> &str -> String @ clause shared, name shared, signed shared, indent shared, source shared
+clause_head : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
+clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String @ clause shared, name shared, signed shared, width shared, indent shared, source shared
 on_the_eq_line : &Block -> &Clause -> bool -> bool @ block shared, clause shared, signed shared
 opens_a_block : &Expr -> bool @ expr shared
 guards_text : &[Guard] -> usize -> &str -> String @ guards shared, indent shared, source shared

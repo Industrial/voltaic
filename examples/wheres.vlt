@@ -20,7 +20,7 @@ area : f64 -> f64
 area w = scaled
   where
     scaled = base * 2.0
-    base = w * w
+    base   = w * w
 
 -- A three-binding chain, written backwards. §3 case 1, and the case that
 -- tells a topological sort from a single-pass "move it earlier" heuristic:
@@ -81,7 +81,7 @@ const OFFSET : u64 = 10
 offsets : u64 -> u64
 offsets n = total
   where
-    total = shifted + OFFSET
+    total   = shifted + OFFSET
     shifted = n + OFFSET
 
 -- A `where` after a **multi-line** body, at the body's own indentation. The
@@ -94,7 +94,7 @@ clamped n =
   n + margin
   where
     ceiling = 100
-    margin = 1
+    margin  = 1
 
 main : ()
 main =

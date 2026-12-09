@@ -1,16 +1,16 @@
 pub data Step {
-  pub depth usize,
+  pub depth    usize,
   pub phrasing String,
-  pub summary String,
-  pub span voltaic_ast::Span,
+  pub summary  String,
+  pub span     voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub steps : usize -> &Store -> Vec<Step>
 steps index store =
-  walked = store.chain_indices index
+  walked    = store.chain_indices index
   mut found = Vec::new ()
-  total = walked.len ()
+  total     = walked.len ()
   mut it = walked.iter ().copied ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -104,7 +104,7 @@ test "a step's depth counts down to the root, so the root is one"
 
 test "a rendered chain gives line and column rather than byte offsets"
   source = "a : u64\na = 1\nb = a\n"
-  mut s = Store::new ()
+  mut s  = Store::new ()
   root = s.require (Obligation::Unify {
     left = crate::ty::Ty::named "u64",
     right = crate::ty::Ty::named "u64",

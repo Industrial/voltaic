@@ -8,10 +8,10 @@ pub lex : &str -> Result<Vec<Token>, LexError>
 lex src = ~(Lexer::new src).run ()
 
 pub data LexError {
-  pub code Code,
+  pub code    Code,
   pub message String,
-  pub span Span,
-  pub help Option<String>,
+  pub span    Span,
+  pub help    Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -21,12 +21,12 @@ offset_by base (self LexError) =
   self
 
 pub(crate) data Lexer {
-  cur Cursor<'a>,
-  toks Vec<Token>,
-  indents Vec<usize>,
-  pending Vec<Trivia>,
-  open_delims Vec<(usize, usize)>,
-  trailing Option<Trivia>,
+  cur           Cursor<'a>,
+  toks          Vec<Token>,
+  indents       Vec<usize>,
+  pending       Vec<Trivia>,
+  open_delims   Vec<(usize, usize)>,
+  trailing      Option<Trivia>,
   at_line_start bool,
 }
 
@@ -87,7 +87,7 @@ step (self Lexer<'a>) =
     return ~self.scan_macro_body ()
 
   | opens_a_rust_block =
-    base = *self.indents.last ().expect "the base level is never popped"
+    base       = *self.indents.last ().expect "the base level is never popped"
     body_start = self.cur.pos ()
     | scan_rust_block (&mut self.cur) base is Some code =
       self.push (TokenKind::RustBlock code) (body_start, self.cur.pos ()) true
@@ -97,7 +97,7 @@ step (self Lexer<'a>) =
 
 scan_macro_body : &mut self -> Result<(), LexError>
 scan_macro_body (self Lexer<'a>) =
-  mark = self.cur.mark ()
+  mark   = self.cur.mark ()
   spaced = self.cur.eat_spaces () > 0
   opener =
     | self.cur.peek () is Some '{' =
@@ -111,7 +111,7 @@ scan_macro_body (self Lexer<'a>) =
   | opener is Some open =
     at = self.cur.pos ()
     (scan_token_tree $ &mut self.cur)?
-    end = self.cur.pos ()
+    end  = self.cur.pos ()
     text = self.cur.slice (at, end)
     code = ((text.get (1..text.len () - 1)).unwrap_or "").to_string ()
     self.push (TokenKind::MacroBody {
@@ -121,7 +121,7 @@ scan_macro_body (self Lexer<'a>) =
     }) (at, end) spaced
     return Ok ()
   self.cur.reset_to mark
-  base = *self.indents.last ().expect "the base level is never popped"
+  base       = *self.indents.last ().expect "the base level is never popped"
   body_start = self.cur.pos ()
   | scan_rust_block (&mut self.cur) base is Some code =
     self.push (TokenKind::MacroBody {
@@ -202,7 +202,7 @@ scan_hash (self Lexer<'a>) =
       | _ =
         "\#["
     self.cur.eat opener
-    body_start = self.cur.pos ()
+    body_start      = self.cur.pos ()
     mut depth : i32 = 1
     loop
       | !(depth > 0) =
@@ -240,7 +240,7 @@ scan_dashes (self Lexer<'a>) =
 
   | self.cur.starts_with "{-" =
     self.cur.eat "{-"
-    body_start = self.cur.pos ()
+    body_start      = self.cur.pos ()
     mut depth : i32 = 1
     loop
       | !(depth > 0) =
@@ -263,7 +263,7 @@ scan_dashes (self Lexer<'a>) =
           message = "unterminated `{- -}` comment".to_string (),
           span = (start, self.cur.pos ()),
         })
-    end = self.cur.pos () - 2
+    end  = self.cur.pos () - 2
     text = (self.cur.slice (body_start, end)).trim ().to_string ()
     self.pending.push (Trivia::comment TriviaKind::FencedComment text (start, self.cur.pos ()))
     return Ok true
@@ -273,7 +273,7 @@ scan_dashes (self Lexer<'a>) =
       pair
     | (scan_comment $ self.cur.rest ()) is None =
       return Ok false
-  kind = found.0
+  kind   = found.0
   marker = found.1
   mut it = (0..marker).into_iter ()
   loop
@@ -281,7 +281,7 @@ scan_dashes (self Lexer<'a>) =
     self.cur.bump ()
 
   body = self.cur.eat_while (!= '\n')
-  text = trim_comment $ self.cur.slice body
+  text    = trim_comment $ self.cur.slice body
   trivium = Trivia::comment kind text (start, self.cur.pos ())
 
   | !self.at_line_start && self.toks.last ().is_some_and (\t -> !t.kind.is_structural ()) =
@@ -330,7 +330,7 @@ next_line_continues (self Lexer<'a>) =
     width := self.cur.eat_spaces ()
 
   after_dot = self.cur.peek_at 1
-  dot_link = self.cur.peek () == Some '.' && after_dot.is_some_and (\c -> c.is_alphabetic () || c == '_')
+  dot_link  = self.cur.peek () == Some '.' && after_dot.is_some_and (\c -> c.is_alphabetic () || c == '_')
   continues = leading.iter ().any (\op -> self.cur.starts_with op) || after_expression && width > top && dot_link
   self.cur.reset_to mark
   continues
@@ -344,7 +344,7 @@ end_of_line (self Lexer<'a>) =
     at = (self.cur.pos (), self.cur.pos ())
     self.push TokenKind::Newline at false
     trailing = self.trailing.take ()
-    last = self.toks.last_mut ().expect "a Newline was just pushed"
+    last     = self.toks.last_mut ().expect "a Newline was just pushed"
     last.trailing := trailing
   ()
 
@@ -352,7 +352,7 @@ start_of_line : &mut self -> Result<(), LexError>
 start_of_line (self Lexer<'a>) =
   loop
     line_start = self.cur.pos ()
-    width = self.measure_indent ()
+    width      = self.measure_indent ()
 
     | self.cur.peek () is None =
       return Ok ()

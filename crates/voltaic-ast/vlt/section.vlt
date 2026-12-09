@@ -2,7 +2,7 @@ import crate::{BinaryOp, Expr, Ident}
 
 pub data Qualifier
   = Draw {
-    name Ident,
+    name   Ident,
     source Expr,
   }
   | Guard Expr
@@ -10,11 +10,11 @@ pub data Qualifier
 
 pub data Section
   = Right {
-    op BinaryOp,
+    op      BinaryOp,
     operand Box<Expr>,
   }
   | Left {
-    op BinaryOp,
+    op      BinaryOp,
     operand Box<Expr>,
   }
   | Field Vec<Ident>

@@ -118,7 +118,7 @@ settle =
 -- `p = e else break` into `while let`.
 countdown : i32 -> i32
 countdown start =
-  mut n = start
+  mut n     = start
   mut steps = 0
   loop
     | !(n > 0) =
@@ -247,7 +247,7 @@ places =
   mut v = [1, 2, 3].to_vec ()
   v[0] := 9
   mut n = 0
-  r = &mut n
+  r     = &mut n
   *r := 4
   v[0] + n
 

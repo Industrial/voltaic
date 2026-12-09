@@ -14,7 +14,7 @@
 advance : u64
 advance =
   mut cursor = 0
-  cursor = 7
+  cursor     = 7
   cursor
 
 -- Criterion 5, the half that must stay **silent**. A nested block is a

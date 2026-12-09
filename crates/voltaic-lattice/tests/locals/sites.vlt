@@ -10,7 +10,7 @@ whered name = held
 
 whered_chain name = second
   where
-    first = name
+    first  = name
     second = keep first
 
 whered_tuple n = flag

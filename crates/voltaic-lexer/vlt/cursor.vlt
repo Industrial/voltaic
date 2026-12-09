@@ -85,13 +85,13 @@ test "eat matches only an exact prefix"
 
 test "eat while returns the consumed span"
   mut c = Cursor::new "abc123"
-  span = c.eat_while (\ch -> ch.is_ascii_alphabetic ())
+  span  = c.eat_while (\ch -> ch.is_ascii_alphabetic ())
   assert_eq! \-> span \-> (0, 3)
   assert_eq! \-> c.slice span \-> "abc"
 
 test "mark and reset restore the position"
   mut c = Cursor::new "a\nb"
-  mark = c.mark ()
+  mark  = c.mark ()
   c.bump ()
   c.bump ()
   assert_eq! \-> c.pos () \-> 2

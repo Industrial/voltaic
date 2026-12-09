@@ -3,7 +3,7 @@
 pub(crate) cache_key : &str -> &Fingerprint -> blake3::Hash
 cache_key source fingerprint =
   mut hasher = blake3::Hasher::new ()
-  length = .unwrap_or u64::MAX $ u64::try_from $ source.len ()
+  length     = .unwrap_or u64::MAX $ u64::try_from $ source.len ()
   hasher.update (&length.to_le_bytes ())
   hasher.update (source.as_bytes ())
   hasher.update (fingerprint.as_bytes ())
@@ -103,14 +103,14 @@ Store::new out = Store {
 paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
 paths key (self Store) =
   rust_path = self.dir.join (format! \-> "#{key}.rs")
-  map_path = self.dir.join (format! \-> "#{key}.rs.map")
+  map_path  = self.dir.join (format! \-> "#{key}.rs.map")
   (rust_path, map_path)
 
 pub(crate) get : &blake3::Hash -> &self -> Option<Cached>
 get key (self Store) =
   found = self.paths key
-  text = (std::fs::read_to_string found.0).ok ()
-  map = (std::fs::read_to_string found.1).ok ()
+  text  = (std::fs::read_to_string found.0).ok ()
+  map   = (std::fs::read_to_string found.1).ok ()
   (voltaic_diag::parse_map $ &map).ok ()?
   Some (Cached {
     r#rust = text,
@@ -139,7 +139,7 @@ data Dir std::path::PathBuf
 instance Dir
   new : &str -> Self
   new tag =
-    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
+    n   = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
     dir = (std::env::temp_dir ()).join (format! \-> "voltaic-store-#{tag}-#{pid}-#{n}")
     .expect "should create" $ std::fs::create_dir_all $ &dir
@@ -160,23 +160,23 @@ entry = Cached {
 }
 
 test "a stored entry comes back"
-  dir = Dir::new "roundtrip"
+  dir   = Dir::new "roundtrip"
   store = Store::new $ &dir.0
-  key = blake3::hash b"k"
+  key   = blake3::hash b"k"
   assert_eq! \-> store.get (&key) \-> None \-> "nothing is cached yet"
   store.put (&key) (&entry ())
   assert_eq! \-> store.get (&key) \-> Some $ entry ()
 
 test "an unknown key is a miss"
-  dir = Dir::new "unknown"
+  dir   = Dir::new "unknown"
   store = Store::new $ &dir.0
   store.put (&blake3::hash b"a") (&entry ())
   assert_eq! \-> store.get (&blake3::hash b"b") \-> None
 
 test "a corrupt map is a miss"
-  dir = Dir::new "corrupt"
+  dir   = Dir::new "corrupt"
   store = Store::new $ &dir.0
-  key = blake3::hash b"k"
+  key   = blake3::hash b"k"
   store.put (&key) (&entry ())
 
   found = store.paths (&key)
@@ -184,9 +184,9 @@ test "a corrupt map is a miss"
   assert_eq! \-> store.get (&key) \-> None
 
 test "a half written entry is a miss"
-  dir = Dir::new "half"
+  dir   = Dir::new "half"
   store = Store::new $ &dir.0
-  key = blake3::hash b"k"
+  key   = blake3::hash b"k"
   store.put (&key) (&entry ())
 
   found = store.paths (&key)
@@ -195,12 +195,12 @@ test "a half written entry is a miss"
 
 test "an unwritable store is simply always a miss"
   store = Store::new $ std::path::Path::new "/proc/nonexistent-voltaic"
-  key = blake3::hash b"k"
+  key   = blake3::hash b"k"
   store.put (&key) (&entry ())
   assert_eq! \-> store.get (&key) \-> None
 
 pub(crate) data Cached {
   pub(crate) r#rust String,
-  pub(crate) map String,
+  pub(crate) map    String,
 }
   deriving (Debug, Clone, PartialEq, Eq)

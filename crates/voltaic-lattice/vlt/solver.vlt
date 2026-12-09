@@ -20,7 +20,7 @@ pub is_proved : &self -> bool
 is_proved (self Verdict) = *self == Verdict::Proved
 
 pub data Solver {
-  pub program PathBuf,
+  pub program    PathBuf,
   pub timeout_ms u64,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -38,7 +38,7 @@ prove held goal (self Solver) = self.ask $ &encode held goal
 
 pub ask : &str -> &self -> Verdict
 ask script (self Solver) =
-  shown = self.program.display ().to_string ()
+  shown   = self.program.display ().to_string ()
   spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
   mut child =
     | spawned is Ok started =

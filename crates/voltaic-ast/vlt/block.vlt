@@ -2,7 +2,7 @@ import crate::{Expr, Item, Pattern, TypeExpr}
 
 pub data Block {
   pub stmts Vec<Stmt>,
-  pub span Span,
+  pub span  Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -14,9 +14,9 @@ sole_expression (self Block) =
     None
 
 pub data Stmt {
-  pub expr Expr,
-  pub span Span,
-  pub leading Vec<Trivia>,
+  pub expr     Expr,
+  pub span     Span,
+  pub leading  Vec<Trivia>,
   pub trailing Option<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -37,12 +37,12 @@ where_entry_name (self Stmt) =
     None
 
 pub data Binding {
-  pub pattern Pattern,
-  pub ty Option<TypeExpr>,
-  pub value Expr,
-  pub is_mut bool,
+  pub pattern     Pattern,
+  pub ty          Option<TypeExpr>,
+  pub value       Expr,
+  pub is_mut      bool,
   pub r#otherwise Option<Block>,
-  pub span Span,
+  pub span        Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -79,6 +79,6 @@ pub data ConditionOperand
   = Expr crate::Expr
   | Pattern {
     pattern crate::Pattern,
-    source crate::Expr,
+    source  crate::Expr,
   }
   deriving (Debug, Clone, PartialEq, Eq)

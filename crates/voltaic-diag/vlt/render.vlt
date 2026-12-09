@@ -28,7 +28,7 @@ anchor_span source span =
 
 clamped_width source span column =
   wanted = caret_width source span
-  at = line_col source span.0
+  at     = line_col source span.0
   | source.lines ().nth (at.0 - 1) is Some text =
     width = text.chars ().count () + 1
     | column >= width =
@@ -44,9 +44,9 @@ caret_width source span = (source.get (span.0..span.1)).map_or 1 (\text -> text.
 pub line_col : &str -> usize -> (usize, usize)
 line_col source offset =
   clamped = offset.min (source.len ())
-  before = &source[0..clamped]
-  line = (before.matches '\n').count () + 1
-  col = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
+  before  = &source[0..clamped]
+  line    = (before.matches '\n').count () + 1
+  col     = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
   (line, col)
 
 snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)>
@@ -66,42 +66,42 @@ snippet_line source line col =
 
 plain_one : &Diagnostic -> String
 plain_one d =
-  at = line_col (&d.source) d.span.0
+  at   = line_col (&d.source) d.span.0
   line = at.0
-  col = at.1
+  col  = at.1
   level =
     | d.severity is Severity::Error =
       "error"
     | d.severity is Severity::Warning =
       "warning"
   mut out = format! \-> "#{level}[#{(.text d.code)}]: #{d.message}\n"
-  _ = writeln! \-> out \-> "  --> #{d.path}:#{line}:#{col}"
+  _       = writeln! \-> out \-> "  --> #{d.path}:#{line}:#{col}"
   | snippet_line (&d.source) line col is Some found =
-    shown = found.0
-    text = found.1
-    caret = found.2
+    shown  = found.0
+    text   = found.1
+    caret  = found.2
     gutter = " ".repeat (shown.to_string ().len ())
-    _ = writeln! \-> out \-> "#{gutter} |"
-    _ = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
-    pad = " ".repeat (caret - 1)
+    _      = writeln! \-> out \-> "#{gutter} |"
+    _      = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
+    pad    = " ".repeat (caret - 1)
     carets = "^".repeat (clamped_width (&d.source) d.span caret)
-    _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets}"
+    _      = writeln! \-> out \-> "#{gutter} | #{pad}#{carets}"
   mut it = d.related.iter ()
   loop
     Some other = it.next () else break
     where_other = other.0
-    at_other = line_col (&d.source) where_other.0
-    _ = writeln! \-> out \-> "  --> #{d.path}:#{at_other.0}:#{at_other.1}"
+    at_other    = line_col (&d.source) where_other.0
+    _           = writeln! \-> out \-> "  --> #{d.path}:#{at_other.0}:#{at_other.1}"
     | snippet_line (&d.source) at_other.0 at_other.1 is Some found =
-      shown = found.0
-      text = found.1
-      caret = found.2
+      shown  = found.0
+      text   = found.1
+      caret  = found.2
       gutter = " ".repeat (shown.to_string ().len ())
-      _ = writeln! \-> out \-> "#{gutter} |"
-      _ = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
-      pad = " ".repeat (caret - 1)
+      _      = writeln! \-> out \-> "#{gutter} |"
+      _      = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
+      pad    = " ".repeat (caret - 1)
       carets = "^".repeat (clamped_width (&d.source) where_other caret)
-      _ = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
+      _      = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
   mut it = d.notes.iter ()
   loop
     Some note = it.next () else break
@@ -124,11 +124,11 @@ graphical_one : &Diagnostic -> String
 graphical_one d = format! \-> "#{(miette::Report::new (Reportable::new d)):?}"
 
 data Reportable {
-  message String,
-  code String,
-  help Option<String>,
-  span (usize, usize),
-  source miette::NamedSource<String>,
+  message  String,
+  code     String,
+  help     Option<String>,
+  span     (usize, usize),
+  source   miette::NamedSource<String>,
   severity Severity,
 }
 

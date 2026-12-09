@@ -14,7 +14,7 @@ instance Monad Option
   bind m f = f m?
 
 added : u8 -> Option<u8> -> Option<u8> -> Option<u8>
-added 0 ma _ = do
+added 0 ma _  = do
   a <- ma
   pure a
 added n ma mb = do
@@ -23,7 +23,7 @@ added n ma mb = do
   pure $ n + a + b
 
 paired : Monad m => u8 -> m<u8> -> m<u8> -> m<u8>
-paired 0 ma _ = do
+paired 0 ma _  = do
   a <- ma
   pure a
 paired n ma mb = do

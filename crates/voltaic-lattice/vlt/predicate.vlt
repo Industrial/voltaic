@@ -3,7 +3,7 @@ import std::fmt::{Display, Formatter, Result}
 pub const LEN : &str = "len "
 
 pub data Term {
-  pub weights BTreeMap<String, i64>,
+  pub weights  BTreeMap<String, i64>,
   pub constant i64,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
@@ -36,7 +36,7 @@ plus other (self Term) =
   loop
     Some pair = it.next () else break
     running = (weights.get pair.0).copied ().unwrap_or 0
-    total = running + *pair.1
+    total   = running + *pair.1
     | total == 0 =
       weights.remove pair.0
     | _ =
@@ -126,8 +126,8 @@ negated (self Comparison) =
 
 pub data Predicate
   = Compare {
-    left Term,
-    op Comparison,
+    left  Term,
+    op    Comparison,
     right Term,
   }
   | All Vec<Predicate>
@@ -257,14 +257,14 @@ test "an empty conjunction is true and an empty disjunction is false"
   assert_eq! \-> (Predicate::never ()).to_string () \-> "false"
 
 test "a predicate reports every name it mentions, once each"
-  p = Predicate::All $ vec! \-> Predicate::compare (Term::variable "i") Comparison::Below (Term::length_of "xs") \-> Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 0)
+  p     = Predicate::All $ vec! \-> Predicate::compare (Term::variable "i") Comparison::Below (Term::length_of "xs") \-> Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 0)
   named = p.mentions ()
   assert_eq! \-> named.len () \-> 2
   assert! \-> named.contains (&"i".to_string ())
   assert! \-> named.contains (&"len xs".to_string ())
 
 test "there is no negation constructor, because comparisons are closed under it"
-  p = Predicate::compare (Term::variable "i") Comparison::Below (Term::literal 3)
+  p       = Predicate::compare (Term::variable "i") Comparison::Below (Term::literal 3)
   flipped = Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 3)
   assert_eq! \-> flipped.to_string () \-> "i >= 3"
   assert! \-> p != flipped

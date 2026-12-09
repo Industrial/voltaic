@@ -10,7 +10,65 @@ stmt_text stmt indent source = stmts_text (std::slice::from_ref stmt) indent sou
 pub(crate) stmts_text : &[Stmt] -> usize -> &str -> String
 stmts_text stmts indent source =
   lines : Vec<(String, Option<String>)> = (stmts.iter ().map (\stmt -> stmt_parts stmt indent source)).collect ()
-  aligned_text $ &lines
+  heads : Vec<Option<usize>> = ((stmts.iter ().zip (&lines)).map (\row -> binding_run_head row.0 (&row.1.0))).collect ()
+  targets = column_targets $ &heads
+  start = (indent_text indent).len ()
+  mut padded : Vec<(String, Option<String>)> = Vec::new ()
+  mut i = 0
+  loop
+    | i >= lines.len () =
+      break
+    | heads[i].is_some () && targets[i] > 0 =
+      Some stmt = stmts.get i else break
+      Expr::Binding binding = &stmt.expr else break
+      head = binding_head binding
+      gap  = " ".repeat (targets[i] - head.chars ().count ())
+      cut  = lines[i].0.split_at (start + head.len ())
+      padded.push (format! \-> "#{cut.0}#{gap}#{cut.1}", lines[i].1.clone ())
+      i := i.saturating_add 1
+    | _ =
+      padded.push (lines[i].clone ())
+      i := i.saturating_add 1
+  aligned_text $ &padded
+
+pub(crate) binding_run_head : &Stmt -> &str -> Option<usize>
+binding_run_head stmt printed =
+  Expr::Binding binding = &stmt.expr else return None
+  | !stmt.leading.is_empty () || binding.r#otherwise.is_some () || printed.contains '\n' =
+    return None
+  | &binding.value is Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::If { .. } or Expr::Case { .. } =
+    return None
+  Some $ (binding_head binding).chars ().count ()
+
+pub(crate) column_targets : &[Option<usize>] -> Vec<usize>
+column_targets heads =
+  mut out : Vec<usize> = (heads.iter ().map (\_h -> 0)).collect ()
+  mut at = 0
+  loop
+    | at >= heads.len () =
+      break
+    | heads[at].is_none () =
+      at := at.saturating_add 1
+    | _ =
+      mut end = at
+      loop
+        | end < heads.len () && heads[end].is_some () =
+          end := end.saturating_add 1
+        | _ =
+          break
+      widths : Vec<usize> = (heads[at..end].iter ().map (\h -> h.unwrap_or 0)).collect ()
+      widest = widths.iter ().copied ().max ().unwrap_or 0
+      narrowest = widths.iter ().copied ().min ().unwrap_or 0
+      | widest - narrowest <= 12 =
+        mut j = at
+        loop
+          | j >= end =
+            break
+          | _ =
+            out[j] := widest
+            j := j.saturating_add 1
+      at := end
+  out
 
 pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
 stmt_parts stmt indent source =
@@ -48,8 +106,8 @@ last_width text =
   last = (text.rsplit '\n').next ().unwrap_or ""
   last.chars ().count ()
 
-pub(crate) binding_text : &Binding -> usize -> &str -> String
-binding_text binding indent source =
+pub(crate) binding_head : &Binding -> String
+binding_head binding =
   prefix =
     | binding.is_mut =
       "mut "
@@ -60,6 +118,17 @@ binding_text binding indent source =
       format! \-> " : #{ty.text}"
     | &binding.ty is None =
       String::new ()
+  shown = pattern_text $ &binding.pattern
+  pattern =
+    | binding.r#otherwise.is_none () && bracketed_binder (&shown) =
+      format! \-> "(#{shown})"
+    | _ =
+      shown
+  format! \-> "#{prefix}#{pattern}#{ty}"
+
+pub(crate) binding_text : &Binding -> usize -> &str -> String
+binding_text binding indent source =
+  head = binding_head binding
   separator =
     | &binding.value is Expr::Block { label = None, .. } =
       "=\n"
@@ -67,12 +136,6 @@ binding_text binding indent source =
       "=\n"
     | _ =
       "= "
-  shown = pattern_text $ &binding.pattern
-  pattern =
-    | binding.r#otherwise.is_none () && bracketed_binder (&shown) =
-      format! \-> "(#{shown})"
-    | _ =
-      shown
   value = expr_text (&binding.value) 0 indent source
   fallback =
     | &binding.r#otherwise is Some block && block.stmts.len () == 1 =
@@ -81,7 +144,7 @@ binding_text binding indent source =
       format! \-> " else\n#{(block_text block (indent + 1) source)}"
     | &binding.r#otherwise is None =
       String::new ()
-  format! \-> "#{prefix}#{pattern}#{ty} #{separator}#{value}#{fallback}"
+  format! \-> "#{head} #{separator}#{value}#{fallback}"
 
 bracketed_binder : &str -> bool
 bracketed_binder text =
@@ -102,7 +165,7 @@ case_text scrutinee arms indent source =
   mut it = arms.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    at = pair.0
+    at  = pair.0
     arm = pair.1
     mut it1 = (&arm.leading).into_iter ()
     loop

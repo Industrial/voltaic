@@ -8,11 +8,11 @@ const ITEM : &str = "__vlt_item"
 data Stage
   = Keep {
     binder Ident,
-    check Expr,
+    check  Expr,
   }
   | Turn {
     binder Ident,
-    value Expr,
+    value  Expr,
   }
   deriving (Debug, Clone)
 
@@ -77,7 +77,7 @@ chain_of expr =
   | outer.0 != "collect" || !(real outer.2).is_empty () =
     return None
   mut stages : Vec<Stage> = Vec::new ()
-  mut current = bare outer.1
+  mut current             = bare outer.1
   loop
     Some inner = method_call current else break
     | inner.0 != "filter" && inner.0 != "map" =

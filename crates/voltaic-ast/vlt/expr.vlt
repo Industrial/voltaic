@@ -3,10 +3,10 @@ import crate::section::Section
 
 pub data Expr
   = Call {
-    callee Box<Expr>,
-    args Vec<Expr>,
+    callee    Box<Expr>,
+    args      Vec<Expr>,
     is_dollar bool,
-    span Span,
+    span      Span,
   }
   | Field {
     recv Box<Expr>,
@@ -20,58 +20,58 @@ pub data Expr
     span Span,
   }
   | Index {
-    recv Box<Expr>,
+    recv  Box<Expr>,
     index Box<Expr>,
-    span Span,
+    span  Span,
   }
   | Binary {
-    op BinaryOp,
-    lhs Box<Expr>,
-    rhs Box<Expr>,
+    op   BinaryOp,
+    lhs  Box<Expr>,
+    rhs  Box<Expr>,
     span Span,
   }
   | UserBinary {
-    spelling Ident,
-    fixity crate::Fixity,
+    spelling   Ident,
+    fixity     crate::Fixity,
     precedence u8,
-    target String,
-    lhs Box<Expr>,
-    rhs Box<Expr>,
-    span Span,
+    target     String,
+    lhs        Box<Expr>,
+    rhs        Box<Expr>,
+    span       Span,
   }
   | Over {
     selector Vec<Ident>,
     function Box<Expr>,
-    place Box<Expr>,
-    span Span,
+    place    Box<Expr>,
+    span     Span,
   }
   | Unary {
-    op UnaryOp,
+    op      UnaryOp,
     operand Box<Expr>,
-    span Span,
+    span    Span,
   }
   | Paren {
     inner Box<Expr>,
-    span Span,
+    span  Span,
   }
   | Path {
     text String,
     span Span,
   }
   | Lambda {
-    params Vec<crate::Param>,
-    body Box<Expr>,
+    params  Vec<crate::Param>,
+    body    Box<Expr>,
     is_move bool,
-    span Span,
+    span    Span,
   }
   | MethodRef {
     name Ident,
     span Span,
   }
   | AsyncBlock {
-    body crate::Block,
+    body    crate::Block,
     is_move bool,
-    span Span,
+    span    Span,
   }
   | UnsafeBlock {
     body crate::Block,
@@ -83,8 +83,8 @@ pub data Expr
   }
   | BindBlock {
     method crate::Ident,
-    body crate::Block,
-    span Span,
+    body   crate::Block,
+    span   Span,
   }
   | Do {
     body crate::Block,
@@ -93,81 +93,81 @@ pub data Expr
   }
   | Ascribe {
     inner Box<Expr>,
-    ty TypeExpr,
-    span Span,
+    ty    TypeExpr,
+    span  Span,
   }
   | Cast {
     inner Box<Expr>,
-    ty TypeExpr,
-    span Span,
+    ty    TypeExpr,
+    span  Span,
   }
   | ModeAscribe {
     inner Box<Expr>,
-    mode Ident,
-    span Span,
+    mode  Ident,
+    span  Span,
   }
   | StrLit {
     value String,
-    span Span,
+    span  Span,
   }
   | StrInterp {
     parts Vec<crate::StrInterpPart>,
-    span Span,
+    span  Span,
   }
   | Tuple {
     items Vec<Expr>,
-    span Span,
+    span  Span,
   }
   | ArrayRepeat {
     value Box<Expr>,
     count Box<Expr>,
-    span Span,
+    span  Span,
   }
   | RawLit {
     text String,
     span Span,
   }
   | Record {
-    head Box<Expr>,
+    head   Box<Expr>,
     fields Vec<FieldInit>,
-    base Option<Box<Expr>>,
-    span Span,
+    base   Option<Box<Expr>>,
+    span   Span,
   }
   | List {
     items Vec<Expr>,
-    span Span,
+    span  Span,
   }
   | Comprehension {
-    element Box<Expr>,
+    element    Box<Expr>,
     qualifiers Vec<Qualifier>,
-    span Span,
+    span       Span,
   }
   | If {
-    condition crate::Condition,
-    then_block crate::Block,
+    condition   crate::Condition,
+    then_block  crate::Block,
     r#otherwise Option<crate::Block>,
-    span Span,
+    span        Span,
   }
   | Block {
     label Option<String>,
-    body crate::Block,
-    span Span,
+    body  crate::Block,
+    span  Span,
   }
   | Try {
     inner Box<Expr>,
-    span Span,
+    span  Span,
   }
   | Unit {
     span Span,
   }
   | Section {
     section Section,
-    span Span,
+    span    Span,
   }
   | Case {
     scrutinee Box<Expr>,
-    arms Vec<CaseArm>,
-    span Span,
+    arms      Vec<CaseArm>,
+    span      Span,
   }
   | Ladder {
     rows Vec<crate::Guard>,
@@ -179,11 +179,11 @@ pub data Expr
   }
   | Bool {
     value bool,
-    span Span,
+    span  Span,
   }
   | Char {
     value char,
-    span Span,
+    span  Span,
   }
   | SelfField {
     name Ident,
@@ -202,46 +202,46 @@ pub data Expr
   }
   | Return {
     value Option<Box<Expr>>,
-    span Span,
+    span  Span,
   }
   | Draw {
-    name Ident,
+    name  Ident,
     value Box<Expr>,
-    span Span,
+    span  Span,
   }
   | Await {
     pattern Option<crate::Pattern>,
-    value Box<Expr>,
-    span Span,
+    value   Box<Expr>,
+    span    Span,
   }
   | Assign {
     target Box<Expr>,
-    op Option<BinaryOp>,
-    value Box<Expr>,
-    span Span,
+    op     Option<BinaryOp>,
+    value  Box<Expr>,
+    span   Span,
   }
   | For {
-    binder Ident,
-    source Box<Expr>,
-    body crate::Block,
-    label Option<String>,
-    cursor Option<Ident>,
+    binder    Ident,
+    source    Box<Expr>,
+    body      crate::Block,
+    label     Option<String>,
+    cursor    Option<Ident>,
     into_iter bool,
-    span Span,
+    span      Span,
   }
   | Loop {
-    body crate::Block,
+    body  crate::Block,
     label Option<String>,
-    span Span,
+    span  Span,
   }
   | Break {
     label Option<String>,
     value Option<Box<Expr>>,
-    span Span,
+    span  Span,
   }
   | Continue {
     label Option<String>,
-    span Span,
+    span  Span,
   }
   | RustHatch {
     code String,
@@ -253,12 +253,12 @@ pub data Expr
     span Span,
   }
   | MacroVerbatim {
-    name String,
-    open char,
-    body String,
-    indented bool,
+    name      String,
+    open      char,
+    body      String,
+    indented  bool,
     body_span Span,
-    span Span,
+    span      Span,
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -458,20 +458,20 @@ pub data DoForm
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub data CaseArm {
-  pub pattern Pattern,
-  pub ty Option<crate::TypeExpr>,
-  pub r#guard Option<crate::Condition>,
-  pub body Expr,
-  pub span Span,
-  pub leading Vec<voltaic_lexer::Trivia>,
+  pub pattern  Pattern,
+  pub ty       Option<crate::TypeExpr>,
+  pub r#guard  Option<crate::Condition>,
+  pub body     Expr,
+  pub span     Span,
+  pub leading  Vec<voltaic_lexer::Trivia>,
   pub trailing Option<voltaic_lexer::Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data FieldInit {
-  pub name Ident,
+  pub name  Ident,
   pub value Option<Expr>,
-  pub span Span,
+  pub span  Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 

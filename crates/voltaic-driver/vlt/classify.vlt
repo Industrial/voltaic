@@ -23,10 +23,10 @@ pub data Position
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub data Marker {
-  pub needle String,
+  pub needle    String,
   pub construct String,
-  pub kind Class,
-  pub position Position,
+  pub kind      Class,
+  pub position  Position,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -80,14 +80,14 @@ at into needle construct kind position =
   ()
 
 pub data Finding {
-  pub line usize,
+  pub line      usize,
   pub construct String,
-  pub kind Class,
+  pub kind      Class,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Verdict {
-  pub kind Class,
+  pub kind     Class,
   pub findings Vec<Finding>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -97,9 +97,9 @@ of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == 
 
 pub classify : &str -> Verdict
 classify source =
-  table = markers ()
+  table        = markers ()
   mut findings = Vec::new ()
-  mut worst = Class::Auto
+  mut worst    = Class::Auto
   mut it = source.lines ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -126,10 +126,10 @@ pub const KEPT_AS_WRITTEN : &str = "a nested optional, kept as written: pass 2 m
 
 pub classify_code : &str -> Verdict
 classify_code source =
-  blanked = code_only source
-  found = classify $ &blanked
+  blanked      = code_only source
+  found        = classify $ &blanked
   mut findings = Vec::new ()
-  mut worst = Class::Auto
+  mut worst    = Class::Auto
   mut it = found.findings.iter ()
   loop
     Some finding = it.next () else break
@@ -168,7 +168,7 @@ composed source =
       continue
 
     | tokens.get (pair.0 + 1) is Some next && opens_an_operand (&next.kind) =
-      at = pair.1.span.0
+      at   = pair.1.span.0
       line = (source[0..at].matches '\n').count () + 1
       found.push (Finding {
         line,
@@ -210,8 +210,8 @@ code_only source =
     Some token = it.next () else break
     | !is_literal (&token.kind) =
       continue
-    last = token.span.1
-    end = last.min (bytes.len ())
+    last  = token.span.1
+    end   = last.min (bytes.len ())
     mut i = token.span.0
     loop
       | !(i < end) =
@@ -243,11 +243,11 @@ hits text marker =
 pub opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =
   needle = raw.trim ()
-  body = text.trim_start ()
+  body   = text.trim_start ()
   | !body.starts_with needle =
     return false
   start = needle.len ()
-  end = body.len ()
+  end   = body.len ()
   start >= end || !is_word_byte (&body[start..start + 1])
 
 pub mentions : &str -> &str -> bool
@@ -258,10 +258,10 @@ mentions text raw =
   mut it = text.match_indices needle
   loop
     Some hit = it.next () else break
-    start = hit.0
-    end = start + needle.len ()
+    start     = hit.0
+    end       = start + needle.len ()
     before_ok = start == 0 || !is_word_byte (&text[start - 1..start])
-    after_ok = end >= text.len () || !is_word_byte (&text[end..end + 1])
+    after_ok  = end >= text.len () || !is_word_byte (&text[end..end + 1])
     | before_ok && after_ok =
       return true
   false
@@ -276,7 +276,7 @@ is_comment : &str -> bool
 is_comment text = text.trim_start ().starts_with "--"
 
 pub data Tally {
-  pub files usize,
+  pub files    usize,
   pub by_class BTreeMap<Class, usize>,
 }
   deriving (Debug, Clone, Default)

@@ -58,6 +58,6 @@ main =
 -- printed as `h.f 7`, which changed the program.
 apply : Holder -> i32
 apply h =
-  called = (h.f) 7
+  called   = (h.f) 7
   dollared = (h.f) $ add 1 2
   called + dollared

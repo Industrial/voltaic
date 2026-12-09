@@ -13,7 +13,7 @@
 -- `while let`, and the emitter writes it that way (row 99 wave 2, #191).
 summed : Vec<u64> -> u64
 summed xs =
-  mut rest = xs
+  mut rest  = xs
   mut total = 0
   loop
     Some v = (&mut rest).pop () else break

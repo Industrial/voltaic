@@ -6,24 +6,24 @@ import crate::migrate_command::replace
 
 pub(crate) propagate_command : &[PathBuf] -> bool -> Result<(), String>
 propagate_command files dry_run =
-  mut added = 0
-  mut kept = 0
+  mut added   = 0
+  mut kept    = 0
   mut dropped = 0
-  mut stayed = 0
+  mut stayed  = 0
   mut it = files.iter ()
   loop
     Some path = it.next () else break
-    shown = path.display ().to_string ()
+    shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
     result = reified path (&source)
     added += result.1
     kept += result.2
     dropped += result.3
     stayed += result.4
-    gone = result.1
-    held = result.2
+    gone    = result.1
+    held    = result.2
     removed = result.3
-    left = result.4
+    left    = result.4
     println! \-> "#{shown}: #{gone} calls reified with `~`, #{held} kept, #{removed} `?` dropped, #{left} `?` kept"
     | !dry_run && result.1 + result.3 > 0 =
       (replace path (&result.0))?
@@ -37,8 +37,8 @@ propagate_command files dry_run =
 pub(crate) reified : &Path -> &str -> (String, usize, usize, usize, usize)
 reified path source =
   Ok program = voltaic_parser::parse_source source else return (source.to_string (), 0, 0, 0, 0)
-  edits = voltaic_driver::propagation_edits (&program) path
-  armed = source.lines ().any (\l -> l.trim () == "#![voltaic::propagate]")
+  edits   = voltaic_driver::propagation_edits (&program) path
+  armed   = source.lines ().any (\l -> l.trim () == "#![voltaic::propagate]")
   settled = armed && !edits.drops.iter ().any (\s -> s.1 > s.0 && chained (&source[s.0..s.1]))
   marked =
     | settled =
@@ -72,12 +72,12 @@ marking path source found armed =
     return (all, sites.len ())
   | tried path source (all.as_str ()) is Some accepted =
     return (accepted, sites.len ())
-  mut text = source.to_string ()
+  mut text  = source.to_string ()
   mut added = 0
   mut walk = sites.iter ()
   loop
     Some site = walk.next () else break
-    plain = spelled (text.as_str ()) site.0 site.1 false
+    plain   = spelled (text.as_str ()) site.0 site.1 false
     wrapped = spelled (text.as_str ()) site.0 site.1 true
     | (tried path (text.as_str ()) (plain.as_str ())).is_some () =
       text := plain
@@ -106,13 +106,13 @@ dropping path text added =
     all := cut (all.as_str ()) site.0 site.1 true
   | tried_on path text (all.as_str ()) is Some accepted =
     return (accepted, added, uncovered, sites.len (), 0)
-  mut now = text.to_string ()
+  mut now     = text.to_string ()
   mut dropped = 0
-  mut stayed = 0
+  mut stayed  = 0
   mut walk = sites.iter ()
   loop
     Some site = walk.next () else break
-    bare = cut (now.as_str ()) site.0 site.1 true
+    bare  = cut (now.as_str ()) site.0 site.1 true
     plain = cut (now.as_str ()) site.0 site.1 false
     | (tried_on path text (bare.as_str ())).is_some () =
       now := bare
@@ -128,9 +128,9 @@ dropping path text added =
 cut : &str -> usize -> usize -> bool -> String
 cut text start end unwrap =
   | unwrap && &text[start..start + 1] == "(" && &text[end - 2..end - 1] == ")" =
-    head = &text[0..start]
+    head  = &text[0..start]
     inner = &text[start + 1..end - 2]
-    tail = &text[end..text.len ()]
+    tail  = &text[end..text.len ()]
     return format! \-> "#{head}#{inner}#{tail}"
   head = &text[0..end - 1]
   tail = &text[end..text.len ()]
@@ -157,7 +157,7 @@ tried_on : &Path -> &str -> &str -> Option<String>
 tried_on path before trial =
   Ok program = voltaic_parser::parse_source trial else return None
   formatted = voltaic_fmt::format (&program) trial
-  armed = format! \-> "#![voltaic::propagate]\n#{trial}"
+  armed     = format! \-> "#![voltaic::propagate]\n#{trial}"
   | (gate_with false path before (armed.as_str ())).passed () =
     return Some formatted
   None

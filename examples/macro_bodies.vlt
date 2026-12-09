@@ -12,10 +12,10 @@ main : ()
 main =
   -- The bracket kind is preserved: `vec![…]`, `matches!(…)`, `format! {…}`.
   sizes = vec![1, 2, 3]
-  ready = matches!(Some(3), Some(n) if n > 2)
+  ready  = matches!(Some(3), Some(n) if n > 2)
   braced = format! { "{}{}", 4, 5 }
-  n = sizes.len ()
-  m = braced.len ()
+  n      = sizes.len ()
+  m      = braced.len ()
   println! \-> "#{n} #{ready} #{m}"
 
   -- An item, which `\->` cannot carry because an argument is an expression.

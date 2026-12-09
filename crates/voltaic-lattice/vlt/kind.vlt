@@ -12,8 +12,8 @@ pub data KindFault
 
 pub data KindError {
   pub fault KindFault,
-  pub name String,
-  pub span Span,
+  pub name  String,
+  pub span  Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -57,7 +57,7 @@ constructor_variables sig kinded =
 
 pub check : &Program -> Vec<KindError>
 check program =
-  mut found = Vec::new ()
+  mut found  = Vec::new ()
   mut kinded = Vec::new ()
   mut it = program.items.iter ()
   loop
@@ -100,7 +100,7 @@ check_class declared =
 
 check_signature : &Signature -> &[String] -> Vec<KindError>
 check_signature sig kinded =
-  written = written_types sig
+  written   = written_types sig
   mut found = Vec::new ()
   mut it = (constructor_variables sig kinded).into_iter ()
   loop
@@ -213,7 +213,7 @@ uses text name =
         break
       i += 1
     word : String = chars[start..i].iter ().collect ()
-    after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
+    after_colons  = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
     | word != name || after_colons =
       continue
 
@@ -227,7 +227,7 @@ arity_at : &[char] -> usize -> usize
 arity_at chars open =
   mut depth = 0
   mut count = 1
-  mut i = open + 1
+  mut i     = open + 1
   loop
     | !(i < chars.len ()) =
       break

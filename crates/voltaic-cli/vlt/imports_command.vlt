@@ -7,11 +7,11 @@ import crate::migrate_command::replace
 pub(crate) imports_command : &[PathBuf] -> bool -> Result<(), String>
 imports_command files dry_run =
   mut removed = 0
-  mut kept = 0
+  mut kept    = 0
   mut it = files.iter ()
   loop
     Some path = it.next () else break
-    shown = path.display ().to_string ()
+    shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
     result = thinned path (&source)
     removed += result.1
@@ -30,10 +30,10 @@ imports_command files dry_run =
 
 pub(crate) thinned : &Path -> &str -> (String, usize, usize)
 thinned path source =
-  mut text = source.to_string ()
+  mut text    = source.to_string ()
   mut removed = 0
-  mut kept = 0
-  mut nth = 0
+  mut kept    = 0
+  mut nth     = 0
   loop
     Some line = nth_import (text.as_str ()) nth else break
     parts = split_import $ line.as_str ()
@@ -42,7 +42,7 @@ thinned path source =
       nth += 1
       continue
     mut left = parts.1.clone ()
-    mut j = 0
+    mut j    = 0
     loop
       | j >= left.len () =
         break

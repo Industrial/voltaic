@@ -23,7 +23,7 @@ emit_class out c indent =
 
   | !c.supers.is_empty () =
     names : Vec<&str> = (c.supers.iter ().map (\s -> s.text.as_str ())).collect ()
-    joined = names.join " + "
+    joined            = names.join " + "
     out.push_str (&format! \-> ": #{joined}")
   out.push_str " {\n"
   mut it = (&c.members).into_iter ()
@@ -199,7 +199,7 @@ emit_data out d indent =
     emit_fields out fields shown indent true
     return ()
   pad out indent
-  vis = d.visibility.rust_text ()
+  vis       = d.visibility.rust_text ()
   type_name = voltaic_ast::rust_word $ &d.name.text
   out.push_str (&format! \-> "#{vis}enum #{type_name}#{params} {\n")
   mut it = (&d.constructors).into_iter ()
@@ -232,7 +232,7 @@ error_message raw =
       break
 
     | chars[i] == '#' && chars.get (i + 1) == Some (&'{') =
-      mut j = i + 2
+      mut j      = i + 2
       mut digits = String::new ()
       loop
         | !(j < chars.len () && chars[j].is_ascii_digit ()) =
@@ -274,7 +274,7 @@ emit_errors out d derives indent =
     out.push_str (&variant)
     | !v.fields.is_empty () =
       texts : Vec<&str> = (v.fields.iter ().map (\t -> t.text.as_str ())).collect ()
-      joined = texts.join ", "
+      joined            = texts.join ", "
       out.push_str (&format! \-> "(#{joined})")
     out.push_str ",\n"
   out.unmark ()
@@ -385,7 +385,7 @@ emit_fields out fields visibilities indent top =
     texts : Vec<String> = (decls.iter ().map (\f ->
       vis = f.visibility.rust_text ()
       format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text}")).collect ()
-    joined = texts.join ", "
+    joined     = texts.join ", "
     documented = decls.iter ().any (\f -> !f.leading.is_empty ())
     | !top && !documented && joined.len () <= STRUCT_VARIANT_WIDTH =
       out.push_str (&format! \-> " { #{joined} },\n")
@@ -516,7 +516,7 @@ emit_record head fields rest indent =
   inner_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
   | !names_a_constructor head && rest.is_none () =
-    base = emit_expr (unparen head) (indent + RUST_INDENT)
+    base        = emit_expr (unparen head) (indent + RUST_INDENT)
     mut updated = format! \-> "{\n#{inner_pad}let mut __vlt_r = #{base};\n"
     mut it = fields.into_iter ()
     loop

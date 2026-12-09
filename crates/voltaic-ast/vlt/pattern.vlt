@@ -9,10 +9,10 @@ pub data Pattern
   }
   | Wildcard Span
   | Range {
-    lo String,
-    hi String,
+    lo        String,
+    hi        String,
     inclusive bool,
-    span Span,
+    span      Span,
   }
   | Apply {
     path String,
@@ -21,22 +21,22 @@ pub data Pattern
   }
   | Tuple {
     items Vec<Pattern>,
-    span Span,
+    span  Span,
   }
   | Slice {
     items Vec<Pattern>,
-    span Span,
+    span  Span,
   }
   | Record {
-    path String,
+    path   String,
     fields Vec<crate::RecordPatternField>,
-    rest bool,
-    span Span,
+    rest   bool,
+    span   Span,
   }
   | As {
-    name crate::Ident,
+    name  crate::Ident,
     inner Box<Pattern>,
-    span Span,
+    span  Span,
   }
   | Rest Span
   | NamedRest {
@@ -44,15 +44,15 @@ pub data Pattern
     span Span,
   }
   | RefBinding {
-    name crate::Ident,
+    name    crate::Ident,
     mutable bool,
-    span Span,
+    span    Span,
   }
   | Or Vec<Pattern>
   | Receiver {
     binder crate::Ident,
-    ty crate::TypeExpr,
-    span Span,
+    ty     crate::TypeExpr,
+    span   Span,
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -163,7 +163,7 @@ collect_binders (self Pattern) into =
   ()
 
 pub data RecordPatternField {
-  pub name Ident,
+  pub name    Ident,
   pub pattern Option<Pattern>,
 }
   deriving (Debug, Clone, PartialEq, Eq)

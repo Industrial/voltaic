@@ -95,11 +95,11 @@ extern_block p leading start =
     | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
     decl_leading = p.peek_leading ()
-    decl_start = p.peek_span ().0
-    name = p.ident "expected a foreign function's name"
+    decl_start   = p.peek_span ().0
+    name         = p.ident "expected a foreign function's name"
     (p.expect (&TokenKind::Colon) "expected `:` after the foreign function's name")?
     spine = parse_spine p
-    span = (decl_start, p.prev_span ().1)
+    span  = (decl_start, p.prev_span ().1)
     decls.push (ForeignFn {
       name,
       sig = signature_only (&spine) span,
@@ -135,9 +135,9 @@ import_decl p leading start visibility =
 
 pub(crate) import_path : &mut Parser -> Result<String, ParseError>
 import_path p =
-  start = p.peek_span ()
+  start           = p.peek_span ()
   mut depth : i32 = 0
-  mut text = String::new ()
+  mut text        = String::new ()
   loop
     kind = &p.peek ().kind
     ends =
@@ -183,14 +183,14 @@ pub(crate) local_test : &mut Parser -> Result<(), ParseError>
 local_test p =
   | !p.check (&TokenKind::Kw Keyword::Test) =
     return Ok ()
-  keyword = p.peek_span ()
+  keyword  = p.peek_span ()
   _dropped = ~test_decl p (Vec::new ()) keyword.0
   Err $ ParseError::with_help Code::LocalTest "a `test` declaration belongs at module scope, and this one is inside a body" "move it out to the left margin: rustc does not collect a nested `#[test]` — it warns `cannot test inner items` and the test silently never runs (plan 55 §1.5)" keyword
 
 pub(crate) module_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ModuleDecl, ParseError>
 module_decl p leading start visibility =
   (p.expect (&TokenKind::Kw Keyword::Module) "expected `module`")?
-  name = p.ident "expected the module's name"
+  name     = p.ident "expected the module's name"
   has_body = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
   | !has_body =
     return Ok (ModuleDecl {
@@ -242,7 +242,7 @@ operator_decl p leading start =
 pub(crate) pattern_synonym : &mut Parser -> Vec<Trivia> -> usize -> Result<PatternSynonym, ParseError>
 pattern_synonym p leading start =
   p.advance ()
-  name = p.ident "expected a name for the pattern synonym"
+  name       = p.ident "expected a name for the pattern synonym"
   mut params = Vec::new ()
   loop
     Some param = p.try_ident () else break
@@ -287,7 +287,7 @@ retired_spelling name =
 
 pub(crate) rewritten : &str -> &str -> &str -> String
 rewritten text var subject =
-  mut out = String::with_capacity $ text.len ()
+  mut out  = String::with_capacity $ text.len ()
   mut word = String::new ()
   mut it = text.chars ()
   loop

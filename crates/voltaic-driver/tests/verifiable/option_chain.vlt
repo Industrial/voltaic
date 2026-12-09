@@ -4,7 +4,7 @@ pub data Table {
 
 pub cell : &self -> usize -> Option<u32>
 cell (self Table) line =
-  at = (line.checked_sub 1)?
+  at   = (line.checked_sub 1)?
   slot = (self.rows.get at)?
   *slot
 

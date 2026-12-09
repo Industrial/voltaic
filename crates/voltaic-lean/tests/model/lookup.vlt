@@ -1,5 +1,5 @@
 pub data Entry {
-  pub key u32,
+  pub key    u32,
   pub weight u32,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
@@ -15,7 +15,7 @@ instance Table
 
   pub row : &self -> usize -> Option<&Entry>
   row self line =
-    at = (line.checked_sub 1)?
+    at   = (line.checked_sub 1)?
     slot = (self.rows.get at)?
     slot.as_ref ()
 

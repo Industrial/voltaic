@@ -36,7 +36,7 @@ emit_body out body indent tail joinable =
 
 pub(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
 emit_clauses out f base =
-  tail = !f.sig.returns_unit ()
+  tail   = !f.sig.returns_unit ()
   simple = f.clauses.len () == 1 && f.clauses[0].patterns.iter ().all voltaic_ast::Pattern::is_irrefutable
   | simple =
     emit_trivia out (&f.clauses[0].leading) (base + RUST_INDENT)
@@ -77,9 +77,9 @@ emit_const out c indent =
       "static"
     | _ =
       "const"
-  vis = c.visibility.rust_text ()
+  vis   = c.visibility.rust_text ()
   value = emit_expr (&c.value) indent
-  name = voltaic_ast::rust_word $ &c.name.text
+  name  = voltaic_ast::rust_word $ &c.name.text
   out.push_str (&format! \-> "#{vis}#{keyword} #{name}: #{c.ty.text} = #{value};\n")
   ()
 
@@ -133,7 +133,7 @@ emit_extern_block out e indent =
     out.mark decl.span
     emit_trivia out (&decl.leading) inner
     pad out inner
-    sig = signature (&decl.sig) inner
+    sig  = signature (&decl.sig) inner
     name = voltaic_ast::rust_word $ &decl.name.text
     out.push_str (&format! \-> "fn #{name}#{sig};\n")
   out.unmark ()
@@ -336,7 +336,7 @@ arrow_at : &str -> Option<usize>
 arrow_at text =
   mut depth = 0
   mut index = 0
-  bytes = text.as_bytes ()
+  bytes     = text.as_bytes ()
   loop
     | !(index + 1 < bytes.len ()) =
       break
@@ -371,7 +371,7 @@ curried_arrow text =
 param_type : &str -> String
 param_type text =
   Some at = arrow_at text else return text.to_string ()
-  left = text[0..at].trim ()
+  left  = text[0..at].trim ()
   right = text[at + 2..text.len ()].trim ()
   | left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(" =
     text.to_string ()
@@ -402,7 +402,7 @@ signature sig indent =
       spelled = param_type $ &ty.text
       text.push_str (&spelled)
     text)).collect ()
-  joined = params.join ", "
+  joined  = params.join ", "
   mut out = format! \-> "#{generic_list}(#{joined})"
   | &sig.ret is Some ret && !sig.returns_unit () =
     out.push_str " -> "
@@ -423,7 +423,7 @@ signature sig indent =
 
 pub(crate) test_slug : &str -> String
 test_slug description =
-  text = description.trim_matches '"'
+  text    = description.trim_matches '"'
   mut out = String::with_capacity $ text.len ()
   mut it = text.chars ()
   loop
@@ -455,8 +455,8 @@ emit_tests_module out tests indent =
   mut it = tests.into_iter ()
   loop
     Some t = it.next () else break
-    base = test_slug $ &t.description
-    mut name = base.clone ()
+    base      = test_slug $ &t.description
+    mut name  = base.clone ()
     mut index = 2
     loop
       | !used.contains (&name) =

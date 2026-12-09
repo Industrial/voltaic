@@ -16,8 +16,8 @@ pub(crate) type ClassBody = (Vec<ClassMember>, Vec<(String, SignatureHead)>)
 pub(crate) class_body : &mut Parser -> &MethodContext -> Result<ClassBody, ParseError>
 class_body p ctx =
   mut members = Vec::new ()
-  mut heads = Vec::new ()
-  opens = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
+  mut heads   = Vec::new ()
+  opens       = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
   | !opens =
     return Ok (members, heads)
   p.advance ()
@@ -36,13 +36,13 @@ class_body p ctx =
 pub(crate) class_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ClassDecl, ParseError>
 class_decl p leading start visibility =
   (p.expect (&TokenKind::Kw Keyword::Class) "expected `class`")?
-  supers = class_supers p
-  name = p.ident "expected the class's name"
+  supers     = class_supers p
+  name       = p.ident "expected the class's name"
   mut params = Vec::new ()
   loop
     Some param = p.try_ident () else break
     params.push param
-  ctx = MethodContext::for_class $ &params
+  ctx  = MethodContext::for_class $ &params
   body = class_body p (&ctx)
   Ok (ClassDecl {
     name,
@@ -58,8 +58,8 @@ class_decl p leading start visibility =
 
 pub(crate) class_member : &mut Parser -> &MethodContext -> Result<(ClassMember, Option<(String, SignatureHead)>), ParseError>
 class_member p ctx =
-  leading = p.peek_leading ()
-  start = p.peek_span ().0
+  leading           = p.peek_leading ()
+  start             = p.peek_span ().0
   member_visibility = visibility p
   | p.check (&TokenKind::Kw Keyword::Type) =
     p.advance ()
@@ -112,13 +112,13 @@ class_member p ctx =
   }
   has_signature = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
   | !has_signature =
-    taken = p.peeked_name "expected a member's name"
+    taken        = p.peeked_name "expected a member's name"
     mut inferred = p.unsigned_equations taken leading start (&reserved) false
     inferred.visibility := member_visibility
     receiver $ &mut inferred.sig
     return Ok (ClassMember::Method inferred, None)
   declared = p.ident "expected a member's name"
-  head = p.signature_head (&declared)
+  head     = p.signature_head (&declared)
   mut decl = p.equations name leading start (&head) (&reserved) true
   decl.visibility := member_visibility
   receiver $ &mut decl.sig
@@ -164,8 +164,8 @@ sign_member head target decl =
 
 pub(crate) class_supers : &mut Parser -> Result<Vec<Ident>, ParseError>
 class_supers p =
-  mark = p.position ()
-  mut found = Vec::new ()
+  mark          = p.position ()
+  mut found     = Vec::new ()
   parenthesised = p.check (&TokenKind::LParen)
   | parenthesised =
     p.advance ()
@@ -186,8 +186,8 @@ class_supers p =
 
 pub(crate) constraints : &mut Parser -> Result<Vec<Constraint>, ParseError>
 constraints p =
-  mark = p.position ()
-  mut found = Vec::new ()
+  mark          = p.position ()
+  mut found     = Vec::new ()
   parenthesised = p.check (&TokenKind::LParen)
   | parenthesised =
     p.advance ()
@@ -236,7 +236,7 @@ given_clause p =
 pub(crate) angle_group : &mut Parser -> Option<String>
 angle_group p =
   mut depth : i32 = 0
-  mut text = String::new ()
+  mut text        = String::new ()
   loop
     kind = &p.peek ().kind
     at_end =
@@ -276,7 +276,7 @@ instance_decl p leading start =
     | _ =
       constraints p
   grouped = p.check (&TokenKind::LParen)
-  first = type_app p
+  first   = type_app p
   split =
     | grouped =
       (None, first)
@@ -285,8 +285,8 @@ instance_decl p leading start =
     | first.args.is_empty () =
       (None, first)
     | _ =
-      mut args = first.args.clone ()
-      head = args.pop ().expect "the argument list is not empty"
+      mut args  = first.args.clone ()
+      head      = args.pop ().expect "the argument list is not empty"
       class_end = args.last ().map_or first.head.span.1 (\a -> a.span.1)
       class_app = TypeApp {
         head = first.head.clone (),
@@ -300,10 +300,10 @@ instance_decl p leading start =
       }
       (Some class_app, target_app)
   implemented = split.0
-  target = split.1
-  ctx = MethodContext::for_instance $ &target.vars ()
-  body = class_body p (&ctx)
-  members = body.0
+  target      = split.1
+  ctx         = MethodContext::for_instance $ &target.vars ()
+  body        = class_body p (&ctx)
+  members     = body.0
   Ok (InstanceDecl {
     r#class = implemented,
     target,

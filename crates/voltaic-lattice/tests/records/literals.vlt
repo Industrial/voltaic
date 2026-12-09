@@ -3,9 +3,9 @@ data Named {
 }
 
 data Pair {
-  first a,
+  first  a,
   second a,
-  count u32,
+  count  u32,
 }
 
 data Shape
@@ -19,7 +19,7 @@ data Shape
 
 data Outer {
   inner Named,
-  size u32,
+  size  u32,
 }
 
 punned label = Named {

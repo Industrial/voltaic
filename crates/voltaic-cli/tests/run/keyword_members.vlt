@@ -24,7 +24,7 @@ rust """
 
 main : ()
 main =
-  e = Effect
+  e     = Effect
   total = e.catch () + e.with () + e.union ()
   println! \-> "#{total}"
   typed = e.type ()

@@ -10,13 +10,13 @@ twice n = n * 2
 
 final_dollar : Holder -> Vec<i32> -> i32 -> Option<i32>
 final_dollar h xs n =
-  called = twice $ twice n
-  nested = twice $ twice $ twice n
-  summed = twice $ n + 1
-  negated = twice $ -n
+  called   = twice $ twice n
+  nested   = twice $ twice $ twice n
+  summed   = twice $ n + 1
+  negated  = twice $ -n
   measured = twice $ n.abs ()
-  field = (h.f) $ twice n
-  wrapped = Some $ format! \-> "#{n}"
-  mapped = Some $ \x -> x + 1
+  field    = (h.f) $ twice n
+  wrapped  = Some $ format! \-> "#{n}"
+  mapped   = Some $ \x -> x + 1
   println! \-> "#{called} #{nested} #{summed} #{negated} #{measured} #{field}"
   Some $ twice n

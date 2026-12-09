@@ -35,7 +35,7 @@ pattern Both a b = (Some a, Some b)
 -- a bare constructor as a clause's whole pattern.
 describe : (i32, i32) -> &'static str
 describe Origin = "the origin"
-describe _ = "elsewhere"
+describe _      = "elsewhere"
 
 -- A synonym in a **pattern row**, which is the other position it has to reach.
 -- `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving

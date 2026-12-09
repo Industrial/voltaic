@@ -4,7 +4,7 @@ import voltaic_diag::Span
 
 pub remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic
 remap message map vlt_path vlt_source vrs_path vrs_source =
-  code = code_of message
+  code     = code_of message
   severity = severity_of message
 
   | map.origin message.line is Some origin =
@@ -22,7 +22,7 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
     }
   | map.origin message.line is None =
     offset = generated_offset vrs_source message.line message.col
-    note = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see #{vrs_path}:#{message.line}:#{message.col}"
+    note   = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see #{vrs_path}:#{message.line}:#{message.col}"
     Diagnostic {
       code,
       severity,
@@ -46,11 +46,11 @@ severity_of message =
 
 pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic>
 remap_file message map vlt_path vlt_source =
-  origin = map.origin message.line
+  origin  = map.origin message.line
   shifted = origin.map_col message.col
-  offset = .unwrap_or_else (\-> (char_offset vlt_source origin.src_line 1).unwrap_or 0) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ ~char_offset vlt_source origin.src_line shifted
-  n = vlt_source.len ()
-  width = vlt_source[offset..n].chars ().next ().map_or 0 char::len_utf8
+  offset  = .unwrap_or_else (\-> (char_offset vlt_source origin.src_line 1).unwrap_or 0) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ ~char_offset vlt_source origin.src_line shifted
+  n       = vlt_source.len ()
+  width   = vlt_source[offset..n].chars ().next ().map_or 0 char::len_utf8
   Some (Diagnostic {
     code = code_of message,
     severity = severity_of message,
@@ -153,7 +153,7 @@ char_offset source line col =
   mut it = source.lines ().enumerate ()
   loop
     Some pair = it.next () else break
-    n = pair.0
+    n    = pair.0
     text = pair.1
     | n + 1 == line =
       | text.chars ().count () < col - 1 =
@@ -209,7 +209,7 @@ narrow span source line col =
   Some offset = char_offset source line col else return span
   | offset < span.0 || offset >= span.1 =
     return span
-  n = source.len ()
+  n     = source.len ()
   width = source[offset..n].chars ().next ().map_or 1 char::len_utf8
   (offset, offset + width)
 
@@ -233,39 +233,39 @@ test "keeps the span when the line does not exist"
   assert_eq! \-> narrow SPAN SRC_NARROW 99 1 \-> SPAN
 
 test "narrows to a whole multibyte character"
-  src = "x : ()\nx =\n  é\n"
+  src  = "x : ()\nx =\n  é\n"
   span = (13, 15)
   assert_eq! \-> &src[span.0..span.1] \-> "é" \-> "the premise of this test"
   got = narrow span src 3 3
   assert_eq! \-> &src[got.0..got.1] \-> "é"
 
 pub data RustcMessage {
-  pub path String,
-  pub line usize,
-  pub col usize,
-  pub level String,
-  pub code Option<String>,
+  pub path    String,
+  pub line    usize,
+  pub col     usize,
+  pub level   String,
+  pub code    Option<String>,
   pub message String,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub RustcMessage::parse : &str -> Option<Self>
 RustcMessage::parse line =
-  head = line.split_once ": "
+  head     = line.split_once ": "
   position = head.0
-  rest = head.1
+  rest     = head.1
 
   tail = (position.rsplit_once ':')?
-  col : usize = tail.1.parse ().ok ()
-  stem = (tail.0.rsplit_once ':')?
+  col : usize     = tail.1.parse ().ok ()
+  stem            = (tail.0.rsplit_once ':')?
   line_no : usize = stem.1.parse ().ok ()
 
   labelled = rest.split_once ": "
-  label = labelled.0
-  message = labelled.1
+  label     = labelled.0
+  message   = labelled.1
   bracketed = ~label.split_once '['
-  level = bracketed.as_ref ().map_or label (\parts -> parts.0)
-  code = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
+  level     = bracketed.as_ref ().map_or label (\parts -> parts.0)
+  code      = bracketed.as_ref ().map (\parts -> (parts.1.trim_end_matches ']').to_string ())
   | level != "error" && level != "warning" =
     return None
 

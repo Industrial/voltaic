@@ -13,7 +13,7 @@
 -- field", and the emitted Rust keeps them: `(op.f)(x)`. It used to drop them,
 -- which rustc reports as `E0599`, no method named `f`.
 data Op {
-  f fn(t) -> t,
+  f    fn(t) -> t,
   seed t,
 }
 

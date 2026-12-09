@@ -42,9 +42,9 @@ infix 4 <=> = u32::max
 
 pub main : ()
 main =
-  a = set $ &[1, 2]
-  b = set $ &[2, 3]
-  c = set $ &[9]
+  a      = set $ &[1, 2]
+  b      = set $ &[2, 3]
+  c      = set $ &[9]
   joined = a <+> b <+> c
   println! \-> "#{joined:?}"
   -- `9 <-> 4 <-> 2` right-associates to `diff 9 (diff 4 2)` = 7. The

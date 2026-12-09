@@ -9,7 +9,7 @@ build_command args =
   parsed = parse_build_args args
   | crate::migrate_command::sdx_note (&parsed.input) is Some note =
     eprintln! \-> "#{note}"
-  shown = parsed.input.display ().to_string ()
+  shown  = parsed.input.display ().to_string ()
   source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
 
   mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain)
@@ -37,11 +37,11 @@ build_command args =
   Ok ()
 
 pub(crate) data BuildArgs {
-  pub(crate) input PathBuf,
-  pub(crate) output PathBuf,
-  pub(crate) plain bool,
+  pub(crate) input      PathBuf,
+  pub(crate) output     PathBuf,
+  pub(crate) plain      bool,
   pub(crate) verifiable bool,
-  pub(crate) refine bool,
+  pub(crate) refine     bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -122,7 +122,7 @@ parse_build_args args =
 
 test "rejects an unknown flag"
   args = ["--nope".to_string ()]
-  err = .expect_err "should fail" $ parse_build_args $ &args
+  err  = .expect_err "should fail" $ parse_build_args $ &args
   assert! \-> err.contains "unknown flag" \-> "#{err}"
 
 test "rejects a missing input"
@@ -132,17 +132,17 @@ test "rejects a missing input"
 
 test "rejects a second input"
   args = ["a.vlt".to_string (), "b.vlt".to_string ()]
-  err = .expect_err "should fail" $ parse_build_args $ &args
+  err  = .expect_err "should fail" $ parse_build_args $ &args
   assert! \-> err.contains "second input" \-> "#{err}"
 
 test "rejects a dangling output flag"
   args = ["-o".to_string ()]
-  err = .expect_err "should fail" $ parse_build_args $ &args
+  err  = .expect_err "should fail" $ parse_build_args $ &args
   assert! \-> err.contains "requires a path" \-> "#{err}"
 
 test "accepts the plain flag before or after the input"
   before = ["--plain".to_string (), "a.vlt".to_string ()]
-  after = ["a.vlt".to_string (), "--plain".to_string ()]
+  after  = ["a.vlt".to_string (), "--plain".to_string ()]
   mut it = [before, after].into_iter ()
   loop
     Some args = it.next () else break
@@ -151,18 +151,18 @@ test "accepts the plain flag before or after the input"
     assert_eq! \-> parsed.input.to_str () \-> Some "a.vlt"
 
 test "the verifier lowering is opt-in"
-  plain = ["a.vlt".to_string ()]
+  plain   = ["a.vlt".to_string ()]
   flagged = ["a.vlt".to_string (), "--verifiable".to_string ()]
   assert! \-> !(.expect "should parse" $ parse_build_args $ &plain).verifiable
   assert! \-> (.expect "should parse" $ parse_build_args $ &flagged).verifiable
 
 test "refinements are checked unless the stage is skipped"
-  plain = ["a.vlt".to_string ()]
+  plain   = ["a.vlt".to_string ()]
   skipped = ["a.vlt".to_string (), "--no-refine".to_string ()]
   assert! \-> (.expect "should parse" $ parse_build_args $ &plain).refine
   assert! \-> !(.expect "should parse" $ parse_build_args $ &skipped).refine
 
 test "defaults to graphical rendering"
-  args = ["a.vlt".to_string ()]
+  args   = ["a.vlt".to_string ()]
   parsed = .expect "should parse" $ parse_build_args $ &args
   assert! \-> !parsed.plain

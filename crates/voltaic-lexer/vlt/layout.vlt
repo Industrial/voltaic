@@ -12,7 +12,7 @@ dedent_block body =
   mut it = lines.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    i = pair.0
+    i    = pair.0
     line = pair.1
     | i > 0 =
       out.push '\n'

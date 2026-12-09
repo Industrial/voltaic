@@ -39,8 +39,8 @@ run =
 pub(crate) arguments : Option<(PathBuf, PathBuf)>
 arguments =
   mut args = (std::env::args_os ()).skip 1
-  src = args.next ()
-  out = args.next ()
+  src      = args.next ()
+  out      = args.next ()
   | args.next ().is_some () =
     return None
   Some (PathBuf::from src, PathBuf::from out)
@@ -65,7 +65,7 @@ tidy dir =
 pub(crate) walk : &Path -> &Path -> Vec<(PathBuf, PathBuf)>
 walk src out =
   mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
-  mut at = 0
+  mut at    = 0
   loop
     | !(at < pairs.len ()) =
       break
@@ -85,7 +85,7 @@ walk src out =
   pairs
 
 test "it mirrors a nested tree"
-  pid = std::process::id ()
+  pid  = std::process::id ()
   root = (std::env::temp_dir ()).join (format! \-> "voltaic-seed-walk-#{pid}")
   .expect "should create" $ std::fs::create_dir_all $ root.join "inner/deeper"
 

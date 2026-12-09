@@ -4,5 +4,5 @@
 method_section : Vec<String> -> Vec<String>
 method_section xs =
   trimmed = xs.iter ().map (.trim _)
-  pushed = .push _ (Vec::new ())
+  pushed  = .push _ (Vec::new ())
   trimmed.collect ()

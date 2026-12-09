@@ -3,9 +3,9 @@ pub const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "a
 pub unit_rows : &Block -> Vec<Unresolved>
 unit_rows body =
   mut found = Vec::new ()
-  rows = voltaic_emit::sequenced body
-  n = rows.stmts.len ()
-  mut at = 0
+  rows      = voltaic_emit::sequenced body
+  n         = rows.stmts.len ()
+  mut at    = 0
   loop
     | !(at + 1 < n) =
       break

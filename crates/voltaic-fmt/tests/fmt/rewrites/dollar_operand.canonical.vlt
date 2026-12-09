@@ -6,7 +6,7 @@ twice n = n * 2
 
 dollar_operand : i32 -> bool
 dollar_operand n =
-  added = n + twice (twice n)
+  added    = n + twice (twice n)
   compared = twice (n + 1) == 4
-  negated = -twice (twice n)
+  negated  = -twice (twice n)
   added > 0 && compared && negated < 0

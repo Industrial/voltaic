@@ -5763,6 +5763,14 @@ pub fn described(text: &str) -> Result<String, String> {
 !! rejected VLT0130
 === crates/voltaic-emit/tests/statement_do/then_await.vlt
 !! rejected VLT0130
+=== crates/voltaic-fmt/tests/fmt/alignment.canonical.vlt
+!! rejected VLT0128
+=== crates/voltaic-fmt/tests/fmt/alignment.vlt
+!! rejected VLT0128
+=== crates/voltaic-fmt/tests/fmt/alignment_cap.canonical.vlt
+!! rejected VLT0128
+=== crates/voltaic-fmt/tests/fmt/alignment_cap.vlt
+!! rejected VLT0128
 === crates/voltaic-fmt/tests/fmt/attached_comments.canonical.vlt
 //! Header.
 
@@ -8880,6 +8888,28 @@ fn lookup(m: HashMap<String, u32>) -> u32 {
 fn main() {
     println!("{}", add(1, 2));
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct AlignedReading {
+    id: u32,
+    label: String,
+    mut_flag: bool,
+}
+
+fn align_name(other_numbers: u8) -> &str {
+    match other_numbers {
+        0 => "none",
+        1 => "one",
+        other_numbers => "many",
+    }
+}
+
+fn align_run() -> i32 {
+    let a = 1;
+    let total = 2;
+    let mut third = 3;
+    a + total + third
+}
 === docs/canonical/variants.vlt
 //! The canonical layout of every Voltaic construct, one way each.
 //!
@@ -9109,6 +9139,28 @@ fn lookup(m: HashMap<String, u32>) -> u32 {
 
 fn main() {
     println!("{}", add(1, 2));
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct AlignedReading {
+    id: u32,
+    label: String,
+    mut_flag: bool,
+}
+
+fn align_name(other_numbers: u8) -> &str {
+    match other_numbers {
+        0 => "none",
+        1 => "one",
+        other_numbers => "many",
+    }
+}
+
+fn align_run() -> i32 {
+    let a = 1;
+    let total = 2;
+    let mut third = 3;
+    a + total + third
 }
 === tests/probes/dioxus/cfg_wasm.vlt
 // leaf: v5

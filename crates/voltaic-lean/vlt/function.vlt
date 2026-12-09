@@ -7,7 +7,7 @@ import crate::name::{effectful, lean_name, lean_path}
 import crate::ty::lean_type
 
 pub data Definition {
-  pub text String,
+  pub text     String,
   pub fallible bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -26,8 +26,8 @@ function_text decl owner scope =
 
   | decl.sig.is_async || decl.sig.is_unsafe =
     return Err $ String::from "an `async` or `unsafe` function has no model"
-  body = sole_body decl
-  key = function_key decl owner
+  body      = sole_body decl
+  key       = function_key decl owner
   mut local = scope.clone ()
   local.owner := owner.map String::from
   local.current := Some $ key.clone ()

@@ -41,8 +41,8 @@ refusals source =
 if_refusals : &str -> Vec<(usize, String)>
 if_refusals source =
   lines : Vec<&str> = (source.split '\n').collect ()
-  mut found = Vec::new ()
-  mut i = 0
+  mut found         = Vec::new ()
+  mut i             = 0
   loop
     | !(i < lines.len ()) =
       break
@@ -51,7 +51,7 @@ if_refusals source =
     | is_blank_or_comment line =
       continue
     body = line.trim_start ()
-    ind = indent line
+    ind  = indent line
     | value_if_head line is Some head =
       | !head.4 =
         note (&mut found) (i - 1) MULTI_LINE
@@ -71,9 +71,9 @@ if_refusals source =
 
 if_inside : &str -> usize -> bool
 if_inside line ind =
-  bytes = line.as_bytes ()
+  bytes   = line.as_bytes ()
   scanned = outside line
-  mut k = 0
+  mut k   = 0
   loop
     | !(k < scanned.len ()) =
       break
@@ -98,11 +98,11 @@ value_if_head line =
   | is_blank_or_comment line =
     return None
   scanned = outside line
-  mut k = 0
+  mut k   = 0
   loop
     | !(k < scanned.len ()) =
       break
-    at = scanned[k].0
+    at    = scanned[k].0
     depth = scanned[k].1
     k += 1
     | depth == 0 && starts_at line at "--" =
@@ -134,10 +134,10 @@ lift lines at head =
   ind = head.0
   | !head.4 =
     return ()
-  mut end = at + 1
-  mut j = at + 1
+  mut end    = at + 1
+  mut j      = at + 1
   mut closed = false
-  opened = first_code lines (at + 1)
+  opened     = first_code lines (at + 1)
   | opened >= lines.len () || indent (&lines[opened]) <= ind =
     return ()
   loop
@@ -220,9 +220,9 @@ else_row line =
 
 split_comment : &str -> (String, String, bool)
 split_comment text =
-  scanned = outside text
+  scanned         = outside text
   mut depth : i32 = 0
-  mut k = 0
+  mut k           = 0
   loop
     | !(k < scanned.len ()) =
       break
@@ -238,12 +238,12 @@ case_head line =
   | is_comment line =
     return None
   body = line.trim_end ()
-  ind = indent line
+  ind  = indent line
   | !body.ends_with " of" || ind + 3 > body.len () =
     return None
-  rest = &body[ind..body.len () - 3]
-  at = word_at rest "case "
-  pre = &rest[0..at]
+  rest      = &body[ind..body.len () - 3]
+  at        = word_at rest "case "
+  pre       = &rest[0..at]
   scrutinee = rest[at + 5..rest.len ()].trim ()
   | scrutinee.is_empty () || (pre.matches '"').count () % 2 == 1 || (top_at pre "--").is_some () =
     return None
@@ -251,7 +251,7 @@ case_head line =
 
 ladder : &mut Vec<String> -> usize -> &(usize, String, String) -> &mut Vec<(usize, String)> -> ()
 ladder lines at head refused =
-  ind = head.0
+  ind     = head.0
   mut end = at + 1
   loop
     | !(end < lines.len () && (lines[end].trim ().is_empty () || indent (&lines[end]) > ind)) =
@@ -328,8 +328,8 @@ ladder lines at head refused =
       continue
     out.push text
   | !stmt =
-    pad = " ".repeat ind
-    prefix = head.1.trim_end ()
+    pad      = " ".repeat ind
+    prefix   = head.1.trim_end ()
     mut tail = lines.split_off end
     lines.truncate at
     lines.push (format! \-> "#{pad}#{prefix}")
@@ -363,15 +363,15 @@ next_filled region from = ~region[from..region.len ()].iter ().find (\l -> !l.tr
 
 arm_rows : &str -> &(String, Option<String>, String) -> usize -> Option<Vec<String>>
 arm_rows scrutinee parts width =
-  pad = " ".repeat width
-  inner = " ".repeat (width + 2)
+  pad      = " ".repeat width
+  inner    = " ".repeat (width + 2)
   mut made = Vec::new ()
   | top_at (&parts.0) " : " is Some colon =
     | parts.1.is_some () =
       return None
     pattern = parts.0[0..colon].trim_end ()
-    kind = parts.0[colon + 3..parts.0.len ()].trim ()
-    name = last_name pattern
+    kind    = parts.0[colon + 3..parts.0.len ()].trim ()
+    name    = last_name pattern
     made.push (format! \-> "#{pad}| #{scrutinee} is #{pattern} =")
     made.push (format! \-> "#{inner}#{name} : #{kind} = #{name}")
     | !parts.2.is_empty () =
@@ -401,10 +401,10 @@ last_name pattern =
 
 arm_parts : &str -> Option<(String, Option<String>, String)>
 arm_parts text =
-  bytes = text.as_bytes ()
-  scanned = outside text
+  bytes     = text.as_bytes ()
+  scanned   = outside text
   mut arrow = None
-  mut k = 0
+  mut k     = 0
   loop
     | !(k < scanned.len ()) =
       break
@@ -413,9 +413,9 @@ arm_parts text =
     | scanned[k - 1].1 == 0 && starts_at text at "->" && (at + 2 == bytes.len () || bytes[at + 2] == b' ') && (at == 0 || bytes[at - 1] == b' ') =
       arrow := Some at
       break
-  split = arrow?
-  mut head = text[0..split].trim_end ().to_string ()
-  body = text[split + 2..text.len ()].trim ().to_string ()
+  split     = arrow?
+  mut head  = text[0..split].trim_end ().to_string ()
+  body      = text[split + 2..text.len ()].trim ().to_string ()
   mut guard = None
   | guard_bar (&head) is Some bar =
     guard := Some $ head[bar + 1..head.len ()].trim ().to_string ()
@@ -427,8 +427,8 @@ arm_parts text =
 
 guard_bar : &str -> Option<usize>
 guard_bar head =
-  bytes = head.as_bytes ()
-  mut k = 0
+  bytes   = head.as_bytes ()
+  mut k   = 0
   scanned = outside head
   loop
     | !(k < scanned.len ()) =
@@ -484,7 +484,7 @@ outside text =
 top_at : &str -> &str -> Option<usize>
 top_at text needle =
   scanned = outside text
-  mut k = 0
+  mut k   = 0
   loop
     | !(k < scanned.len ()) =
       break
@@ -607,7 +607,7 @@ test "a typed arm binds its name with the type as the row's first line"
 
 test "a case the migration cannot spell is left and refused at its line"
   mut refused = Vec::new ()
-  source = "f t =\n  case t of\n    (a, b) -> a + b\n  x = case t of\n  Some y -> y\n"
+  source      = "f t =\n  case t of\n    (a, b) -> a + b\n  x = case t of\n  Some y -> y\n"
   assert_eq! \-> case_ladders source (&mut refused) \-> source
   assert_eq! \-> refused.len () \-> 2
   assert_eq! \-> refused[0].0 \-> 4

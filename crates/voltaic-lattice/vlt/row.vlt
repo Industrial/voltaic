@@ -1,7 +1,7 @@
 import std::fmt::{Display, Formatter, Result}
 
 pub data Row {
-  effects BTreeSet<Effect>,
+  effects   BTreeSet<Effect>,
   variables BTreeSet<EffectVariable>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)
@@ -143,7 +143,7 @@ test "an effect variable prints after the effects and keeps the row from being p
   assert_eq! \-> (v.join (&Row::single Effect::Performs)).to_string () \-> "io + e"
 
 test "instantiating a variable replaces it with its argument's row"
-  v = (Row::variable $ EffectVariable::of_parameter "map" 0 0).join (&Row::single Effect::Panics)
+  v        = (Row::variable $ EffectVariable::of_parameter "map" 0 0).join (&Row::single Effect::Panics)
   argument = Row::single Effect::Performs
   assert_eq! \-> (v.instantiated "map" (&[argument])).to_string () \-> "io + panic"
   assert_eq! \-> (v.instantiated "map" (&[])).to_string () \-> "panic"
@@ -166,8 +166,8 @@ test "a single-effect row holds exactly that effect"
   assert_eq! \-> r.to_string () \-> "io"
 
 test "join is union and is idempotent"
-  a = Row::single Effect::Performs
-  b = Row::single Effect::Suspends
+  a      = Row::single Effect::Performs
+  b      = Row::single Effect::Suspends
   joined = a.join (&b)
   assert_eq! \-> joined.len () \-> 2
   assert_eq! \-> joined.join (&joined) \-> joined
@@ -183,7 +183,7 @@ test "the pure row is the identity for join"
   assert_eq! \-> (Row::empty ()).join (&a) \-> a
 
 test "a row is a subrow of its join with anything"
-  a = Row::single Effect::Performs
+  a      = Row::single Effect::Performs
   joined = a.join (&Row::single Effect::Suspends)
   assert! \-> a.is_subrow_of (&joined)
   assert! \-> !joined.is_subrow_of (&a)
@@ -197,7 +197,7 @@ test "a duplicate effect does not grow the row"
   assert_eq! \-> r.len () \-> 2
 
 test "discharging the fallible effects leaves the rest"
-  r = Row::from_effects $ vec! \-> Effect::Fails $ crate::ty::Ty::named "String" \-> Effect::Absent \-> Effect::Performs
+  r    = Row::from_effects $ vec! \-> Effect::Fails $ crate::ty::Ty::named "String" \-> Effect::Absent \-> Effect::Performs
   left = r.discharge_fallible ()
   assert_eq! \-> left.len () \-> 1
   assert! \-> left.holds (&Effect::Performs)

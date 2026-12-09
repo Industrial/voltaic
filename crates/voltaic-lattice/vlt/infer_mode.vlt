@@ -7,7 +7,7 @@ pub data Demand {
 
 pub mode_of : &str -> &[voltaic_ast::Clause] -> Mode
 mode_of name clauses =
-  wanted = binder_of name
+  wanted    = binder_of name
   mut found = Mode::least ()
   mut it = (demands_of clauses).into_iter ()
   loop
@@ -178,7 +178,7 @@ demands_of clauses =
 
 walk_block : &Block -> &mut Vec<Demand> -> bool -> ()
 walk_block block found escaping =
-  n = block.stmts.len ()
+  n         = block.stmts.len ()
   mut index = 0
   mut it = block.stmts.iter ()
   loop

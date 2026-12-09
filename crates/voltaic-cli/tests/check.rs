@@ -243,7 +243,7 @@ fn an_equation_cannot_see_a_name_another_equation_binds() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("clause_scope.vlt:15:12"),
+    checked.stderr.contains("clause_scope.vlt:15:16"),
     "reported against the equation that mentions `count` on line 15:\n{}",
     checked.stderr
   );

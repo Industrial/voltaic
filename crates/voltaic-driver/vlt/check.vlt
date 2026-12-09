@@ -33,13 +33,13 @@ check path source =
   rustc = (rustc_path ()).ok_or_else (\-> "error: no rustc found. `voltaic check` compiles the generated Rust, so it needs the Rust toolchain on PATH.".to_string ())
 
   dir = (ScratchDir::new "check")?
-  vrs = dir.path ().join "check.vrs"
+  vrs      = dir.path ().join "check.vrs"
   vrs_path = vrs.display ().to_string ()
   ((std::fs::write (&vrs) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write #{vrs_path}: #{e}"))?
 
   rustc_shown = rustc.display ().to_string ()
   invoked = (((((Command::new $ &rustc).args (["--edition", "2024", "--error-format=short", "--emit=metadata"])).arg "-o").arg (dir.path ().join "check.rmeta")).arg (&vrs)).output ()
-  out = invoked.map_err (\e -> format! \-> "error: cannot run #{rustc_shown}: #{e}")
+  out     = invoked.map_err (\e -> format! \-> "error: cannot run #{rustc_shown}: #{e}")
 
   stderr = String::from_utf8_lossy $ &out.stderr
   messages : Vec<RustcMessage> = (stderr.lines ().filter_map RustcMessage::parse).collect ()
@@ -58,7 +58,7 @@ check path source =
 
 pub data CheckOutcome {
   pub diagnostics Vec<Diagnostic>,
-  pub failed bool,
+  pub failed      bool,
 }
   deriving (Debug, Clone, Default)
 
@@ -66,9 +66,9 @@ pub(crate) data ScratchDir PathBuf
 
 pub(crate) ScratchDir::new : &str -> Result<Self, String>
 ScratchDir::new tag =
-  n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
-  pid = std::process::id ()
-  dir = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
+  n     = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
+  pid   = std::process::id ()
+  dir   = (std::env::temp_dir ()).join (format! \-> "voltaic-#{tag}-#{pid}-#{n}")
   shown = dir.display ().to_string ()
   ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create #{shown}: #{e}"))?
   Ok $ ScratchDir dir
@@ -84,7 +84,7 @@ instance Drop ScratchDir
 
 test "creates and removes itself"
   gone =
-    dir = .expect "should create" $ ScratchDir::new "test"
+    dir  = .expect "should create" $ ScratchDir::new "test"
     live = dir.path ().to_path_buf ()
     assert! \-> live.is_dir ()
     live
@@ -126,8 +126,8 @@ diagnose path source failure =
     })).collect ()
 
 test "carries a lex errors code and help across"
-  source = "main : ()\nmain =\n\tprint 1\n"
-  failure = .expect_err "a tab is an error" $ voltaic_parser::parse_source source
+  source      = "main : ()\nmain =\n\tprint 1\n"
+  failure     = .expect_err "a tab is an error" $ voltaic_parser::parse_source source
   diagnostics = diagnose (Path::new "a.vlt") source (&failure)
   assert_eq! \-> diagnostics.len () \-> 1
   assert_eq! \-> diagnostics[0].code.text () \-> "VLT0001"
@@ -135,10 +135,10 @@ test "carries a lex errors code and help across"
   assert! \-> diagnostics[0].help.is_some () \-> "the lexer's help survives"
 
 test "reports every recovered parse error"
-  source = "a : ()\na =\n  + 1\n\nb : ()\nb =\n  * \n"
-  failure = .expect_err "should fail" $ voltaic_parser::parse_source source
+  source      = "a : ()\na =\n  + 1\n\nb : ()\nb =\n  * \n"
+  failure     = .expect_err "should fail" $ voltaic_parser::parse_source source
   diagnostics = diagnose (Path::new "a.vlt") source (&failure)
-  count = diagnostics.len ()
+  count       = diagnostics.len ()
   assert! \-> count >= 2 \-> "expected a diagnostic per error, got #{count}"
   assert! \-> diagnostics.iter ().all (\d -> d.source == source)
 
@@ -168,7 +168,7 @@ rustc_path =
   from_path = (std::env::var_os "PATH").into_iter ().flat_map (\paths ->
     dirs : Vec<PathBuf> = ((std::env::split_paths $ &paths).map (\dir -> dir.join "rustc")).collect ()
     dirs)
-  baked = std::iter::once $ PathBuf::from $ env! \-> "VOLTAIC_RUSTC"
+  baked    = std::iter::once $ PathBuf::from $ env! \-> "VOLTAIC_RUSTC"
   from_env = ((std::env::var_os "RUSTC").map PathBuf::from).into_iter ()
 
   ~((from_path.chain baked).chain from_env).find (\candidate -> is_real_rustc candidate)

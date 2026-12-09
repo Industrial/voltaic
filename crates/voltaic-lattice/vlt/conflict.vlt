@@ -3,12 +3,12 @@ import voltaic_ast::Span
 import crate::mode::Mode
 
 pub data ModeConflict {
-  pub name String,
-  pub binder String,
-  pub written Mode,
+  pub name     String,
+  pub binder   String,
+  pub written  Mode,
   pub demanded Mode,
-  pub pinned Span,
-  pub used Span,
+  pub pinned   Span,
+  pub used     Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 

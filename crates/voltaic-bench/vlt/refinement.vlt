@@ -8,12 +8,12 @@ pub const EDIT_FROM : &str = "[4, 5, 6]"
 pub const EDIT_TO : &str = "[4, 5, 6, 7]"
 
 pub data Refinements {
-  pub files usize,
-  pub transpile Duration,
-  pub cold Duration,
-  pub warm Duration,
-  pub cold_queries Queries,
-  pub warm_queries Queries,
+  pub files          usize,
+  pub transpile      Duration,
+  pub cold           Duration,
+  pub warm           Duration,
+  pub cold_queries   Queries,
+  pub warm_queries   Queries,
   pub edited_queries Queries,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -21,7 +21,7 @@ pub data Refinements {
 pub refinements : &[(String, String)] -> &Path -> Result<Refinements, String>
 refinements corpus cache =
   solver = Solver::discover ()
-  _ = ~std::fs::remove_dir_all cache
+  _      = ~std::fs::remove_dir_all cache
   mut out = Refinements {
     files = corpus.len (),
     transpile = Duration::ZERO,
@@ -37,19 +37,19 @@ refinements corpus cache =
     out.transpile += (throughput (&entry.1) 20).1
     program = (voltaic_parser::parse_source $ &entry.1).map_err (\_ -> format! \-> "#{entry.0} does not parse")
     started = Instant::now ()
-    cold = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
+    cold    = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
     out.cold += started.elapsed ()
     again = Instant::now ()
-    warm = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
+    warm  = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
     out.warm += again.elapsed ()
     out.cold_queries := added out.cold_queries cold.1
     out.warm_queries := added out.warm_queries warm.1
   mut it = corpus.iter ()
   loop
     Some entry = it.next () else break
-    edited = entry.1.replace EDIT_FROM EDIT_TO
+    edited  = entry.1.replace EDIT_FROM EDIT_TO
     program = (voltaic_parser::parse_source $ &edited).map_err (\_ -> format! \-> "#{entry.0} does not parse once edited")
-    after = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
+    after   = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
     out.edited_queries := added out.edited_queries after.1
   _ = ~std::fs::remove_dir_all cache
   Ok out
@@ -65,6 +65,6 @@ hit_rate queries =
   total = queries.asked + queries.remembered
   | total == 0 =
     return 1.0
-  numerator = f64::from $ (u32::try_from queries.remembered).unwrap_or u32::MAX
+  numerator   = f64::from $ (u32::try_from queries.remembered).unwrap_or u32::MAX
   denominator = f64::from $ (u32::try_from total).unwrap_or u32::MAX
   numerator / denominator

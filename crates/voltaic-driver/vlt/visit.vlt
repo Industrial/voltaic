@@ -63,7 +63,7 @@ rewrite_fn f step =
 
 pub rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
-  last = block.stmts.len ()
+  last   = block.stmts.len ()
   mut at = 0
   mut it = block.stmts.iter_mut ()
   loop
@@ -339,7 +339,7 @@ test "a leaf has no children, so descending it is a no-op"
   assert_eq! \-> e \-> before
 
 test "the traversal reaches a numeral in every expression position"
-  source = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec<u64>\n  | m is 4 = 5\n  | _ = m * 6\n"
+  source      = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec<u64>\n  | m is 4 = 5\n  | _ = m * 6\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"
@@ -349,7 +349,7 @@ test "the traversal reaches a numeral in every expression position"
     assert! \-> !shown.as_str ().contains (*digit)
 
 test "a numeral in a pattern is left alone, because a pass must not change what matches"
-  source = "f : u64 -> u64\nf n =\n  | n is 4 = 5\n  | _ = 6\n"
+  source      = "f : u64 -> u64\nf n =\n  | n is 4 = 5\n  | _ = 6\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"
@@ -358,9 +358,9 @@ test "a numeral in a pattern is left alone, because a pass must not change what 
   assert! \-> !shown.as_str ().contains "\"6\""
 
 test "a numeral the traversal cannot reach would survive, which is what this pins"
-  source = "f : u64 -> u64\nf n = n + 7\n"
+  source      = "f : u64 -> u64\nf n = n + 7\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
-  before = format! \-> "#{program:?}"
+  before      = format! \-> "#{program:?}"
   assert! \-> before.as_str ().contains "\"7\""
   rewrite_program (&mut program) Pass::BlankNumbers
   after = format! \-> "#{program:?}"

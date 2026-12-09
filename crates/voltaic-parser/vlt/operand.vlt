@@ -139,7 +139,7 @@ constructor_path p =
 pub(crate) field_init : &mut Parser -> Result<FieldInit, ParseError>
 field_init p =
   start = p.peek_span ().0
-  name = p.ident "expected a field name"
+  name  = p.ident "expected a field name"
   value =
     | p.check (&TokenKind::Eq) =
       p.advance ()
@@ -172,14 +172,14 @@ interpolated_string parts span =
 
 pub(crate) lambda : &mut Parser -> Result<Expr, ParseError>
 lambda p =
-  start = p.peek_span ().0
+  start   = p.peek_span ().0
   is_move = p.eat_keyword Keyword::Move
   (p.expect (&TokenKind::Backslash) "expected `\\` to open a lambda")?
   mut params = Vec::new ()
   loop
     | !(!p.check (&TokenKind::Arrow) && !p.at_eof ()) =
       break
-    unit = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
+    unit  = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
     tuple = p.check (&TokenKind::LParen)
     name =
       | unit =
@@ -192,7 +192,7 @@ lambda p =
         }
       | tuple =
         opened = p.peek_span ().0
-        pat = pattern p
+        pat    = pattern p
         | pat is Pattern::Tuple { .. } =
           Ident {
             text = pat.rust_text (),
@@ -234,8 +234,8 @@ handler_head p =
 pub(crate) handler : &mut Parser -> Result<Expr, ParseError>
 handler p =
   start = p.peek_span ().0
-  name = p.ident "expected the error's name after `else`"
-  at = name.span
+  name  = p.ident "expected the error's name after `else`"
+  at    = name.span
   (p.expect (&TokenKind::Arrow) "expected `->` after the error's name")?
   body = parse_expr p 0
   span = (start, body.span ().1)
@@ -340,7 +340,7 @@ opens_an_over p =
       false
   | !word_is_over =
     return false
-  opens = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::LParen)
+  opens   = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::LParen)
   selects = (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Dot)
   opens && selects
 
@@ -355,7 +355,7 @@ over_update p start =
   Some selected = (section p at_selector.0)? else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
   Expr::Section { section = Section::Field path, .. } = selected else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
   function = atom p
-  place = atom p
+  place    = atom p
   Ok (Expr::Over {
     selector = path,
     function = Box::new function,
@@ -368,8 +368,8 @@ path_or_ident p =
   first = p.ident "expected a name"
   | !p.check (&TokenKind::ColonColon) =
     return Ok $ Expr::Ident first
-  start = first.span.0
-  mut text = first.text
+  start             = first.span.0
+  mut text          = first.text
   mut tight_through = first.span.1
   loop
     | !p.check (&TokenKind::ColonColon) =
@@ -405,7 +405,7 @@ range_or_literal p lo span =
         span,
       }
   p.advance ()
-  hi = token_text $ &p.peek ().kind
+  hi  = token_text $ &p.peek ().kind
   end = p.peek_span ().1
   p.advance ()
   Pattern::Range {
@@ -449,8 +449,8 @@ receiver sig =
     loop
       Some pair = it.next () else break
       rust_at = pair.0
-      from = pair.1
-      name = &mut sig.params[from].name.text
+      from    = pair.1
+      name    = &mut sig.params[from].name.text
       | name.starts_with "__vlt_a" =
         *name := format! \-> "__vlt_a#{rust_at}"
   ()

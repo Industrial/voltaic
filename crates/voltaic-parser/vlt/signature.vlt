@@ -136,9 +136,9 @@ clause row name returns_unit p =
     })
   (p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list")?
   | !p.check (&TokenKind::Newline) =
-    body = p.inline_body ()
+    body     = p.inline_body ()
     trailing = p.newline_with_trailing "expected a line break after the body"
-    wheres = where_locals (&row) p
+    wheres   = where_locals (&row) p
     return Ok (Clause {
       patterns = row,
       body = ClauseBody::Plain body,
@@ -151,8 +151,8 @@ clause row name returns_unit p =
   after = p.newline_with_trailing "expected a line break after `=`"
   (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body")?
   reported = p.r#errors.len ()
-  settled = settle_comment (p.statements ()) after
-  block = settled.0
+  settled  = settle_comment (p.statements ()) after
+  block    = settled.0
   trailing = settled.1
   | returns_unit && p.r#errors.len () == reported =
     unit_tail name (&block)
@@ -206,7 +206,7 @@ settle_comment block trailing =
   | !moves =
     return (block, trailing)
   mut block = block
-  comment = block.stmts[0].trailing.take ()
+  comment   = block.stmts[0].trailing.take ()
   (block, comment)
 
 pub(crate) rust_generic : &str -> String
@@ -217,11 +217,11 @@ rust_generic name =
 
 pub(crate) signature_from : &[TypeExpr] -> &[Pattern] -> Span -> Result<Signature, ParseError>
 signature_from spine bound span =
-  split = spine.split_last ().expect "parse_spine returns at least one type"
-  ret = split.0
+  split       = spine.split_last ().expect "parse_spine returns at least one type"
+  ret         = split.0
   arrow_types = split.1
-  arrows = arrow_types.len ()
-  names = bound.len ()
+  arrows      = arrow_types.len ()
+  names       = bound.len ()
   | arrows != names =
     detail =
       | names < arrows =
@@ -234,10 +234,10 @@ signature_from spine bound span =
   mut it = (bound.iter ().zip arrow_types).enumerate ()
   loop
     Some entry = it.next () else break
-    i = entry.0
-    row = entry.1
+    i      = entry.0
+    row    = entry.1
     binder = row.0
-    ty = row.1
+    ty     = row.1
     lends_its_name =
       | binder is Pattern::Binding ident =
         !ident.text.chars ().next ().is_some_and char::is_uppercase
@@ -310,7 +310,7 @@ lendable name i clauses ranges p =
   loop
     Some pair = it.next () else break
     clause = pair.0
-    range = pair.1
+    range  = pair.1
     binds =
       | clause.patterns.get i is Some (Pattern::Binding ident) =
         ident.text == name
@@ -326,7 +326,7 @@ signature_unsigned bound span =
   mut it = bound.iter ().enumerate ()
   loop
     Some entry = it.next () else break
-    i = entry.0
+    i      = entry.0
     binder = entry.1
     lends_its_name =
       | binder is Pattern::Binding ident =
@@ -429,7 +429,7 @@ pub(crate) signature_only : &[TypeExpr] -> Span -> Signature
 signature_only spine span =
   split = spine.split_last ().expect "parse_spine returns at least one type"
   params : Vec<Param> = (split.1.iter ().enumerate ().map (\pair ->
-    i = pair.0
+    i  = pair.0
     ty = pair.1
     Param {
       name = Ident {
@@ -464,7 +464,7 @@ starts_a_field_type kind =
 
 pub(crate) type_app : &mut Parser -> Result<TypeApp, ParseError>
 type_app p =
-  start = p.peek_span ().0
+  start   = p.peek_span ().0
   grouped = p.check (&TokenKind::LParen)
   | grouped =
     p.advance ()
@@ -508,7 +508,7 @@ pub(crate) data TypeStop
 pub(crate) type_vars : &[&str] -> Vec<String>
 type_vars types =
   mut lifetimes : Vec<String> = Vec::new ()
-  mut vars : Vec<String> = Vec::new ()
+  mut vars : Vec<String>      = Vec::new ()
   mut it = types.into_iter ()
   loop
     Some text = it.next () else break
@@ -528,8 +528,8 @@ type_vars types =
           break
         i += 1
       word : String = chars[start..i].iter ().collect ()
-      is_lifetime = start > 0 && chars[start - 1] == '\''
-      after_colons = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
+      is_lifetime   = start > 0 && chars[start - 1] == '\''
+      after_colons  = start >= 2 && chars[start - 2] == ':' && chars[start - 1] == ':'
       before_colons = chars.get i == Some (&':') && chars.get (i + 1) == Some (&':')
       names_a_macro = chars.get i == Some (&'!')
       | after_colons || before_colons || names_a_macro =
@@ -547,7 +547,7 @@ type_vars types =
         | _ =
           false
       lowercase_head = word.chars ().next ().is_some_and char::is_lowercase
-      excluded = !lowercase_head || primitive_type (&word) || word == "self" || is_type_word
+      excluded       = !lowercase_head || primitive_type (&word) || word == "self" || is_type_word
       | excluded =
         continue
 

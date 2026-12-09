@@ -1,0 +1,7 @@
+far : u8 -> u8
+far 0 = 1
+far a_very_long_parameter_name_here = 2
+
+main =
+  a = 1
+  a_binding_with_an_extremely_long_name = 2

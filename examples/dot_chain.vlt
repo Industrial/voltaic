@@ -8,7 +8,7 @@ count s = s.trim ().to_string ().len ()
 
 main : ()
 main =
-  v = vec![3, 1, 2]
+  v     = vec![3, 1, 2]
   mut w = v.clone ()
   w.sort ()
   println! \-> "#{shout " hi "} #{count " abc "} #{w.len ()}"

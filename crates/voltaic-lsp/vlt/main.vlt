@@ -13,7 +13,7 @@ main =
 
   stdio = Connection::stdio ()
   connection = stdio.0
-  threads = stdio.1
+  threads    = stdio.1
 
   advertised = (serde_json::to_value $ voltaic_lsp::capabilities ()).map_err (\e -> e.to_string ())
   params = (connection.initialize advertised).map_err (\e -> e.to_string ())

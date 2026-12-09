@@ -14,5 +14,5 @@
 advance : u64
 advance =
   mut cursor = 0
-  cursor = 7  -- voltaic: allow shadow
+  cursor     = 7  -- voltaic: allow shadow
   cursor

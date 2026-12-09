@@ -1,11 +1,11 @@
 -- D2: a `union` header is headless, like `data`.
 
 union Bits {
-  word u32,
+  word  u32,
   bytes [u8; 4],
 }
 
 pub union Wide {
-  value u64,
+  value  u64,
   halves [u32; 2],
 }

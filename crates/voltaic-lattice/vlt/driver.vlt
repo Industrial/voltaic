@@ -8,16 +8,16 @@ import crate::unify::unify
 pub const MAX_ROUNDS : u32 = 16
 
 pub data Failure {
-  pub at usize,
+  pub at       usize,
   pub mismatch Mismatch,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Outcome {
-  pub substitution Substitution,
-  pub failures Vec<Failure>,
-  pub rounds u32,
-  pub deferred Vec<usize>,
+  pub substitution   Substitution,
+  pub failures       Vec<Failure>,
+  pub rounds         u32,
+  pub deferred       Vec<usize>,
   pub instantiations Vec<crate::instantiation::Instantiation>,
 }
   deriving (Debug, Clone)
@@ -36,12 +36,12 @@ solve store = solve_with store (&crate::declarations::Declarations::empty ())
 
 pub solve_with : &Store -> &crate::declarations::Declarations -> Outcome
 solve_with store known =
-  mut subst = Substitution::new ()
+  mut subst    = Substitution::new ()
   mut failures = Vec::new ()
   mut deferred = Vec::new ()
-  mut rounds = 0
-  mut changed = true
-  mut settle = false
+  mut rounds   = 0
+  mut changed  = true
+  mut settle   = false
   loop
     | !(changed && rounds < MAX_ROUNDS) =
       break
@@ -103,7 +103,7 @@ apply at c known settle subst failures deferred =
       })
   | &c.obligation is Obligation::Member { recv, name, result, .. } =
     resolved = subst.resolve recv
-    bound = c.provenance.reason == Reason::ElementOf
+    bound    = c.provenance.reason == Reason::ElementOf
     | tuple_element (&resolved) name bound is Some element =
       | unify result (&element) subst is Err m =
         failures.push (Failure {
@@ -120,8 +120,8 @@ apply at c known settle subst failures deferred =
       deferred.push at
   | &c.obligation is Obligation::Payload { recv, shape, field, result, .. } =
     resolved = known.expand (&subst.resolve recv)
-    under = beneath $ &resolved
-    target = under.clone ().unwrap_or resolved
+    under    = beneath $ &resolved
+    target   = under.clone ().unwrap_or resolved
     | holds_shape (&target) shape =
       | unify (&target) shape subst is Err m =
         failures.push (Failure {
@@ -151,8 +151,8 @@ apply at c known settle subst failures deferred =
         mismatch = m,
       })
   | &c.obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
-    l = known.expand (&subst.resolve lhs)
-    r = known.expand (&subst.resolve rhs)
+    l       = known.expand (&subst.resolve lhs)
+    r       = known.expand (&subst.resolve rhs)
     numeric = borrowed_numeric (&l) || borrowed_numeric (&r)
     | !numeric && !settle && (pending (&l) || pending (&r)) =
       deferred.push at
@@ -274,7 +274,7 @@ arrow_of args result =
   built
 
 test "an empty store solves in one round with nothing bound"
-  s = Store::new ()
+  s       = Store::new ()
   outcome = solve $ &s
   assert! \-> outcome.is_solved ()
   assert! \-> outcome.substitution.is_empty ()
@@ -282,7 +282,7 @@ test "an empty store solves in one round with nothing bound"
 
 test "a single unify constraint is solved"
   mut s = Store::new ()
-  hole = s.fresh_hole ()
+  hole  = s.fresh_hole ()
   s.require (Obligation::Unify {
     left = hole.clone (),
     right = Ty::named "u64",
@@ -293,7 +293,7 @@ test "a single unify constraint is solved"
 
 test "a contradiction is reported against the constraint that caused it"
   mut s = Store::new ()
-  hole = s.fresh_hole ()
+  hole  = s.fresh_hole ()
   s.require (Obligation::Unify {
     left = hole.clone (),
     right = Ty::named "u64",
@@ -308,7 +308,7 @@ test "a contradiction is reported against the constraint that caused it"
   assert_eq! \-> outcome.failures[0].at \-> bad
 
 test "an arrow is built right-associated from the argument list"
-  args = vec! \-> Ty::named "u64" \-> Ty::named "bool"
+  args  = vec! \-> Ty::named "u64" \-> Ty::named "bool"
   built = arrow_of (args.as_slice ()) (&Ty::named "char")
   assert_eq! \-> built.to_string () \-> "u64 -> bool -> char"
 
@@ -317,7 +317,7 @@ test "a nullary call's expected type is just its result"
   assert_eq! \-> arrow_of (args.as_slice ()) (&Ty::named "u64") \-> Ty::named "u64"
 
 test "a callable constraint unifies the callee against the arrow its use implies"
-  mut s = Store::new ()
+  mut s  = Store::new ()
   callee = s.fresh_hole ()
   s.require (Obligation::Callable {
     callee = callee.clone (),
@@ -341,14 +341,14 @@ test "a member constraint with no declarations is deferred rather than guessed a
 
 test "a member constraint is discharged once the declarations are known"
   mut s = Store::new ()
-  slot = s.fresh_hole ()
+  slot  = s.fresh_hole ()
   s.require (Obligation::Member {
     recv = Ty::named "Point",
     name = "x".to_string (),
     result = slot.clone (),
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point { x : f64, y : f64 }\n").expect "should parse"
-  known = crate::declarations::collect $ &program
+  known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert! \-> outcome.is_solved ()
   assert! \-> outcome.deferred.is_empty () \-> "a known field must not be deferred"
@@ -362,7 +362,7 @@ test "a member a type does not have is a reported mismatch, not a silence"
     result = Ty::named "String",
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point { x : f64, y : f64 }\n").expect "should parse"
-  known = crate::declarations::collect $ &program
+  known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert! \-> !outcome.is_solved () \-> "f64 is not String"
 
@@ -373,7 +373,7 @@ test "the receiver's owner is readable at the access's span"
     name = "pos".to_string (),
     result = Ty::named "usize",
   }) (4, 11) crate::reason::Reason::FieldAccess
-  _ = at
+  _       = at
   outcome = solve $ &s
   assert_eq! \-> receiver_owner (&s) (&outcome) (4, 11) \-> Some $ "Cursor".to_string ()
 
@@ -389,7 +389,7 @@ test "a span with no member obligation has no owner"
 
 test "a receiver that never resolved has no owner, rather than a guess"
   mut s = Store::new ()
-  hole = s.fresh_hole ()
+  hole  = s.fresh_hole ()
   _ = s.require (Obligation::Member {
     recv = hole.clone (),
     name = "pos".to_string (),
@@ -414,20 +414,20 @@ test "the owner is seen through a reference, which is what owner_of is for"
 
 test "a field read through a reference resolves to the owner's field"
   mut s = Store::new ()
-  slot = s.fresh_hole ()
-  recv = Ty::applied "&" (vec! \-> Ty::named "Point")
+  slot  = s.fresh_hole ()
+  recv  = Ty::applied "&" (vec! \-> Ty::named "Point")
   s.require (Obligation::Member {
     recv,
     name = "y".to_string (),
     result = slot.clone (),
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point { x : f64, y : f64 }\n").expect "should parse"
-  known = crate::declarations::collect $ &program
+  known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert_eq! \-> outcome.resolved (&slot) \-> Ty::named "f64"
 
 test "a callable obligation on a type Lattice cannot model reports nothing"
-  mut s = Store::new ()
+  mut s  = Store::new ()
   callee = s.fresh_hole ()
   s.require (Obligation::Unify {
     left = callee.clone (),
@@ -443,8 +443,8 @@ test "a callable obligation on a type Lattice cannot model reports nothing"
   assert! \-> (outcome.contradictions (&s)).is_empty () \-> "a modelling gap is not a contradiction"
 
 test "a callable obligation whose nested comparison is ground still reports nothing"
-  mut s = Store::new ()
-  callee = s.fresh_hole ()
+  mut s   = Store::new ()
+  callee  = s.fresh_hole ()
   written = Ty::arrow (Ty::named "impl Fn(u64)") (Ty::named "Tally")
   s.require (Obligation::Unify {
     left = callee.clone (),
@@ -466,13 +466,13 @@ test "two names that are the same type through an alias do not conflict"
     right = Ty::named "f64",
   }) (0, 5) crate::reason::Reason::Ascribed
   program = (voltaic_parser::parse_source "type Depth = f64\n").expect "should parse"
-  known = crate::declarations::collect $ &program
+  known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert! \-> outcome.is_solved () \-> "an alias is transparent, as it is to rustc"
 
 test "a genuine ground conflict is reported as a contradiction"
   mut s = Store::new ()
-  hole = s.fresh_hole ()
+  hole  = s.fresh_hole ()
   s.require (Obligation::Unify {
     left = hole.clone (),
     right = Ty::named "u64",
@@ -485,7 +485,7 @@ test "a genuine ground conflict is reported as a contradiction"
   assert_eq! \-> (outcome.contradictions (&s)).len () \-> 1
 
 test "the driver never exceeds its round bound"
-  mut s = Store::new ()
+  mut s        = Store::new ()
   mut previous = s.fresh_hole ()
   mut it = (0..64).into_iter ()
   loop
@@ -500,8 +500,8 @@ test "the driver never exceeds its round bound"
   assert! \-> outcome.rounds <= MAX_ROUNDS \-> "#{outcome.rounds} rounds"
 
 test "a chain of holes collapses to the concrete type at its end"
-  mut s = Store::new ()
-  first = s.fresh_hole ()
+  mut s  = Store::new ()
+  first  = s.fresh_hole ()
   middle = s.fresh_hole ()
   s.require (Obligation::Unify {
     left = first.clone (),

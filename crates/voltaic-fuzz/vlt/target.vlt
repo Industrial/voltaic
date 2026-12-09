@@ -4,15 +4,15 @@ pub const FUZZ_TIMEOUT_MS : u64 = 200
 
 pub refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)>
 refine_program bytes =
-  text = String::from_utf8_lossy bytes
+  text    = String::from_utf8_lossy bytes
   program = (voltaic_parser::parse_source $ &text).ok ()
   solver = voltaic_lattice::Solver {
     program = (voltaic_lattice::Solver::discover ()).program,
     timeout_ms = FUZZ_TIMEOUT_MS,
   }
-  started = std::time::Instant::now ()
-  found = voltaic_driver::refine_in (&program) (&solver) None
-  took = started.elapsed ()
+  started    = std::time::Instant::now ()
+  found      = voltaic_driver::refine_in (&program) (&solver) None
+  took       = started.elapsed ()
   unanswered = found.0.iter ().any (\one -> one.code.number () == 802)
   Some (found.1.asked, took, unanswered)
 
@@ -27,39 +27,39 @@ emit_program bytes =
   analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
   | !analysis.open.is_empty () =
     return ()
-  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
+  scope    = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   _dropped = voltaic_emit::emit $ &program
   drop scope
   ()
 
 pub lex_source : &[u8] -> ()
 lex_source bytes =
-  text = String::from_utf8_lossy bytes
+  text     = String::from_utf8_lossy bytes
   _dropped = voltaic_lexer::lex $ &text
   ()
 
 pub parse_program : &[u8] -> ()
 parse_program bytes =
-  text = String::from_utf8_lossy bytes
+  text     = String::from_utf8_lossy bytes
   _dropped = voltaic_parser::parse_source $ &text
   ()
 
 pub roundtrip : &[u8] -> Option<String>
 roundtrip bytes =
-  text = String::from_utf8_lossy bytes
+  text        = String::from_utf8_lossy bytes
   mut program = (voltaic_parser::parse_source $ &text).ok ()
-  analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
+  analysis    = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
   | !analysis.open.is_empty () =
     return None
-  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
+  scope    = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   rendered = voltaic_emit::emit $ &program
   drop scope
   Some rendered
 
 pub solve_program : &[u8] -> Option<u32>
 solve_program bytes =
-  text = String::from_utf8_lossy bytes
+  text    = String::from_utf8_lossy bytes
   program = (voltaic_parser::parse_source $ &text).ok ()
-  found = voltaic_lattice::walk $ &program
+  found   = voltaic_lattice::walk $ &program
   outcome = voltaic_lattice::solve $ &found.store
   Some outcome.rounds

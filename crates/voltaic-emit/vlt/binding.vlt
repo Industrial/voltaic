@@ -32,7 +32,7 @@ bind_block method stmts indent =
   | stmts.len () == 1 =
     return emit_expr (unparen $ &stmts[0].expr) indent
   head = &stmts[0]
-  n = stmts.len ()
+  n    = stmts.len ()
   rest = bind_block method (&stmts[1..n]) indent
   name = &method.text
   | &head.expr is Expr::Await { pattern, value, .. } =
@@ -73,7 +73,7 @@ emit_statement_do out prefix stmt body indent =
   out.mark stmt.span
   emit_trivia out (&stmt.leading) indent
   _bind = BindScope::enter BindMode::Question
-  rows = sequenced body
+  rows  = sequenced body
   emit_stmts out (&rows.stmts) indent true
   ()
 
@@ -110,15 +110,15 @@ break_valued e own nested =
 pub sequenced : &Block -> Block
 sequenced body =
   mut rows = body.clone ()
-  n = rows.stmts.len ()
-  mut at = 0
+  n        = rows.stmts.len ()
+  mut at   = 0
   loop
     | !(at + 1 < n) =
       break
     row = &mut rows.stmts[at]
     | do_binds $ &row.expr =
       value = row.expr.clone ()
-      span = value.span ()
+      span  = value.span ()
       row.expr := Expr::Await {
         pattern = None,
         value = Box::new value,
@@ -199,7 +199,7 @@ pub(crate) data BindingTable {
 
 pub(crate) BindingTable::from_items : &[Item] -> Self
 BindingTable::from_items items =
-  mut table = BindingTable::default ()
+  mut table     = BindingTable::default ()
   mut ambiguous = Vec::new ()
   table.gather items (&[]) (&mut ambiguous)
   mut it = ambiguous.into_iter ()
@@ -249,7 +249,7 @@ classify decl =
     return None
   ClauseBody::Plain block = &clause.body else return Some BindingKind::Called
   attributed = decl.leading.iter ().any (\t -> t.kind == voltaic_ast::TriviaKind::Attribute)
-  shared = !attributed && clause.wheres.is_empty () && block.stmts.len () == 1 && is_shareable (&block.stmts[0].expr) && is_upper_case (&decl.name.text)
+  shared     = !attributed && clause.wheres.is_empty () && block.stmts.len () == 1 && is_shareable (&block.stmts[0].expr) && is_upper_case (&decl.name.text)
   | shared =
     return Some BindingKind::Shared
   Some BindingKind::Called
@@ -285,7 +285,7 @@ emit_bind pattern value indent =
     | BindScope::mode () is BindMode::Question =
       "?"
   inner = unparen value
-  text = receiver inner indent
+  text  = receiver inner indent
   recv =
     | inner is Expr::Loop { .. } =
       format! \-> "(#{text})"

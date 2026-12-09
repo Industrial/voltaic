@@ -1,8 +1,8 @@
 pub data Pair {
-  pub stem String,
+  pub stem     String,
   pub function String,
-  pub vlt PathBuf,
-  pub r#rust PathBuf,
+  pub vlt      PathBuf,
+  pub r#rust   PathBuf,
 }
   deriving (Debug, Clone)
 
@@ -21,7 +21,7 @@ pairs root =
   mut it = stems.into_iter ()
   loop
     Some stem = it.next () else break
-    vlt_path = dir.join (format! \-> "#{stem}.vlt")
+    vlt_path  = dir.join (format! \-> "#{stem}.vlt")
     rust_path = dir.join (format! \-> "#{stem}.rs")
     | !rust_path.is_file () =
       continue

@@ -3,34 +3,34 @@
 import voltaic_ast::Span
 
 pub data Rename {
-  pub binder String,
+  pub binder   String,
   pub shadowed Vec<Span>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Attached {
-  at usize,
+  at             usize,
   pub class_name Option<String>,
-  pub target String,
-  pub owner String,
-  pub blanket bool,
-  pub span Span,
+  pub target     String,
+  pub owner      String,
+  pub blanket    bool,
+  pub span       Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) data Known {
   pub(crate) class_name String,
-  pub(crate) names Vec<String>,
-  constants Vec<(String, TypeExpr)>,
+  pub(crate) names      Vec<String>,
+  constants             Vec<(String, TypeExpr)>,
 }
   deriving (Debug, Clone)
 
 data Placed {
-  member ClassMember,
-  name String,
-  target TypeApp,
+  member  ClassMember,
+  name    String,
+  target  TypeApp,
   r#given Option<String>,
-  span Span,
+  span    Span,
 }
 
 pub attach : &mut Program -> &[Requirement] -> Vec<Attached>
@@ -162,13 +162,13 @@ member_of f classes items =
 place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> ()
 place items blocks classes placed =
   class_name = attaching_class classes (&placed.name)
-  bound = placed.r#given.clone ().unwrap_or_default ()
-  shown = placed.target.rust_text ()
-  key = format! \-> "#{bound}#{shown}"
-  head = placed.target.head.text.clone ()
-  bare = placed.target.args.is_empty () && placed.r#given.is_none ()
-  exact = blocks.iter ().position (\b -> b.class_name == class_name && b.target == key)
-  akin = blocks.iter ().position (\b -> b.class_name == class_name && !b.blanket && b.owner == head && (bare || b.target == head))
+  bound      = placed.r#given.clone ().unwrap_or_default ()
+  shown      = placed.target.rust_text ()
+  key        = format! \-> "#{bound}#{shown}"
+  head       = placed.target.head.text.clone ()
+  bare       = placed.target.args.is_empty () && placed.r#given.is_none ()
+  exact      = blocks.iter ().position (\b -> b.class_name == class_name && b.target == key)
+  akin       = blocks.iter ().position (\b -> b.class_name == class_name && !b.blanket && b.owner == head && (bare || b.target == head))
   | exact.or akin is Some found && &mut items[blocks[found].at] is Item::Instance existing =
     existing.span := (existing.span.0, placed.span.1)
     existing.members.push placed.member
@@ -246,7 +246,7 @@ constant_type classes name =
 
 pub(crate) requirements_of : &ClassDecl -> Known
 requirements_of c =
-  mut names = Vec::new ()
+  mut names     = Vec::new ()
   mut constants = Vec::new ()
   | c.params.is_empty () =
     mut it = c.members.iter ()
@@ -395,7 +395,7 @@ split_receivers f =
 
 group_starts : &FnDecl -> Vec<usize>
 group_starts f =
-  mut starts : Vec<usize> = Vec::new ()
+  mut starts : Vec<usize>   = Vec::new ()
   mut held : Option<String> = None
   mut it = f.clauses.iter ().enumerate ()
   loop

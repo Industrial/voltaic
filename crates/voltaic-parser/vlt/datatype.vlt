@@ -8,9 +8,9 @@ import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_
 
 pub(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError>
 constructor p leading =
-  start = p.peek_span ().0
-  name = p.ident "expected a constructor name"
-  shape = constructor_fields p
+  start   = p.peek_span ().0
+  name    = p.ident "expected a constructor name"
+  shape   = constructor_fields p
   message = trailing_message p
   Ok (Constructor {
     name,
@@ -47,7 +47,7 @@ constructor_fields p =
     p.skip_layout ()
     (p.expect (&TokenKind::RBrace) "expected `}` to close the record")?
     return Ok (ConstructorFields::Record fields, Vec::new ())
-  mut types = Vec::new ()
+  mut types        = Vec::new ()
   mut visibilities = Vec::new ()
   loop
     | !(starts_a_field_type $ &p.peek ().kind) =
@@ -68,7 +68,7 @@ constructor_fields p =
 pub(crate) data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError>
 data_decl p leading start visibility =
   is_newtype = p.check (&TokenKind::Kw Keyword::Newtype)
-  is_union = p.check (&TokenKind::Kw Keyword::Union)
+  is_union   = p.check (&TokenKind::Kw Keyword::Union)
   p.advance ()
   no_copy = p.check (&TokenKind::Bang) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("Copy".to_string ()))
   | no_copy =
@@ -90,7 +90,7 @@ data_decl p leading start visibility =
 
     | constructors.is_empty () && starts_a_field_type (&p.peek ().kind) =
       row_leading = p.peek_leading ()
-      shape = constructor_fields p
+      shape       = constructor_fields p
       constructors.push (Constructor {
         name = name.clone (),
         fields = shape.0,
@@ -103,7 +103,7 @@ data_decl p leading start visibility =
 
     | p.check (&TokenKind::LBrace) && constructors.is_empty () =
       row_leading = p.peek_leading ()
-      shape = constructor_fields p
+      shape       = constructor_fields p
       constructors.push (Constructor {
         name = name.clone (),
         fields = shape.0,
@@ -189,7 +189,7 @@ error_variant p =
       named = p.ident "expected the variant's name after `as`"
       (named, vec! \-> ty, true)
     | _ =
-      named = p.ident "expected a variant name"
+      named       = p.ident "expected a variant name"
       mut payload = Vec::new ()
       loop
         | !(starts_a_field_type $ &p.peek ().kind) =
@@ -237,10 +237,10 @@ errors_decl p leading start visibility =
 
 pub(crate) field_decl : &mut Parser -> Result<FieldDecl, ParseError>
 field_decl p =
-  start = p.peek_span ().0
+  start   = p.peek_span ().0
   leading = p.peek_leading ()
-  marker = visibility p
-  name = p.ident "expected a field name"
+  marker  = visibility p
+  name    = p.ident "expected a field name"
   | p.check (&TokenKind::Colon) =
     p.advance ()
     ty = capture_type p "expected a field type" TypeStop::Greedy
@@ -300,7 +300,7 @@ generalise_data d =
     | &c.fields is ConstructorFields::Record fs =
       texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
   refs : Vec<&str> = (texts.iter ().map String::as_str).collect ()
-  found = type_vars $ &refs
+  found            = type_vars $ &refs
   | found.is_empty () =
     return ()
   d.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
@@ -343,9 +343,9 @@ newtype_shape decl =
         | &only.fields is ConstructorFields::Record field_decls =
           (field_decls.iter ().map (\f -> f.span)).collect ()
       (only.span, spans)
-  blame = shape.0
+  blame  = shape.0
   fields = shape.1
-  n = fields.len ()
+  n      = fields.len ()
   | n is 1 =
     Ok ()
   | n is 0 =

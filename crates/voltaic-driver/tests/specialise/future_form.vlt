@@ -17,8 +17,8 @@ instance Monad Future
 block_on : Future f => f -> f::Output
 block_on fut =
   mut boxed = Box::pin fut
-  waker = Waker::noop ()
-  mut cx = Context::from_waker waker
+  waker     = Waker::noop ()
+  mut cx    = Context::from_waker waker
   loop
     | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
       break v

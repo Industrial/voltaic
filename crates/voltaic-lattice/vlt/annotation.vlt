@@ -196,7 +196,7 @@ split_arrow : &str -> Option<usize>
 split_arrow text =
   mut depth = 0
   mut index = 0
-  bytes = text.as_bytes ()
+  bytes     = text.as_bytes ()
   loop
     | !(index + 1 < bytes.len ()) =
       break
@@ -221,7 +221,7 @@ split_arguments body constructors =
   mut depth = 0
   mut start = 0
   mut index = 0
-  bytes = body.as_bytes ()
+  bytes     = body.as_bytes ()
   loop
     | !(index < bytes.len ()) =
       break
@@ -244,7 +244,7 @@ has_top_comma : &str -> bool
 has_top_comma text =
   mut depth = 0
   mut index = 0
-  bytes = text.as_bytes ()
+  bytes     = text.as_bytes ()
   loop
     | !(index < bytes.len ()) =
       break
@@ -352,7 +352,7 @@ test "a lifetime is dropped, because Lattice does not infer lifetimes"
   assert_eq! \-> from_text "&'a str" \-> from_text "&str"
 
 test "an application of a named constructor variable reads as an application"
-  m = crate::variable::Variable::new 0
+  m     = crate::variable::Variable::new 0
   under = vec! \-> ("M".to_string (), m)
   assert_eq! \-> from_text_under "M<(A, B)>" (under.as_slice ()) \-> Ty::apply m (vec! \-> Ty::tuple $ vec! \-> Ty::named "A" \-> Ty::named "B")
   assert_eq! \-> from_text_under "A -> M<B>" (under.as_slice ()) \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
@@ -368,7 +368,7 @@ test "an application has no Rust spelling until its head is bound"
   assert_eq! \-> write_type $ &applied \-> None
 
 test "an impl Fn with arguments reads as the arrow it is called as"
-  m = crate::variable::Variable::new 0
+  m     = crate::variable::Variable::new 0
   under = vec! \-> ("M".to_string (), m)
   assert_eq! \-> from_text_under "impl Fn(u8) -> M<u8>" (under.as_slice ()) \-> Ty::arrow (Ty::named "u8") (Ty::apply m (vec! \-> Ty::named "u8"))
   assert_eq! \-> (from_text "impl FnOnce(A) -> Option<B>").to_string () \-> "A -> Option<B>"
