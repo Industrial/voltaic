@@ -2037,6 +2037,8 @@ and a one-line `.` chain cannot carry them: a bare `.` leads no continuation
 (§1.3). That needs multi-line `.` chains, an addition, which the owner's answer
 to #32 Q1 has now made legal at g2 with a seed refresh.
 
+**Landed 2026-12-09 (#289 wave 3, slice 7a), additive.** A line that begins `.name` and is indented deeper than the statement above continues that expression: `next_line_continues` in `lex.vlt` joins it when the previous token ends an expression (and the line is not a `with` head), so a `.` first in a block, or at the block's own indent, stays a receiver-last statement. The parser needed no change. `voltaic fmt` prints such a chain on one line (`tests/fmt/dot_chain_lines`); tree-sitter already parses it as a continuation. Witness: `tests/run/dot_chain_lines.vlt`. `|>` is still lexed; deleting it is slice 7b.
+
 ### 10.51 Wave 2's remaining deletions, measured against the blob
 
 Measured 2026-12-07 by running `seed/voltaic-g2.wasm` over a probe that writes

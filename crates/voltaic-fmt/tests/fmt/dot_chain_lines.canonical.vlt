@@ -1,0 +1,5 @@
+shout : &str -> String
+shout s = s.trim ().to_uppercase ()
+
+count : &str -> usize
+count s = s.trim ().to_string ().len ()

@@ -1763,6 +1763,23 @@ fn main() {
     (&mut g).first();
     println!("{}", g.value);
 }
+=== crates/voltaic-cli/tests/run/dot_chain_lines.vlt
+// #289 wave 3, run. A line that begins with `.` and is indented deeper than the
+// statement above continues that expression, so a chain can break across lines.
+fn shout(s: &str) -> String {
+    s.trim().to_uppercase()
+}
+
+fn count(s: &str) -> usize {
+    s.trim().to_string().len()
+}
+
+fn main() {
+    let v = vec![3, 1, 2];
+    let mut w = v.clone();
+    w.sort();
+    println!("{} {} {}", shout(" hi "), count(" abc "), w.len());
+}
 === crates/voltaic-cli/tests/run/effect_instance.vlt
 // Doc 103 §6.5, run. id_effect's `Effect` is a type constructor with its
 // element first, so the instance is ordinary closure form over `flat_map`;
@@ -5483,6 +5500,22 @@ fn apply(h: Holder) -> i32 {
     let called = (h.f)(7);
     let dollared = (h.f)(add(1, 2));
     called + dollared
+}
+=== crates/voltaic-fmt/tests/fmt/dot_chain_lines.canonical.vlt
+fn shout(s: &str) -> String {
+    s.trim().to_uppercase()
+}
+
+fn count(s: &str) -> usize {
+    s.trim().to_string().len()
+}
+=== crates/voltaic-fmt/tests/fmt/dot_chain_lines.vlt
+fn shout(s: &str) -> String {
+    s.trim().to_uppercase()
+}
+
+fn count(s: &str) -> usize {
+    s.trim().to_string().len()
 }
 === crates/voltaic-fmt/tests/fmt/else_if.canonical.vlt
 // C1: an `else` holding only an `if` is nested, never folded to `else if`.
