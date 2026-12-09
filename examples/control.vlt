@@ -326,7 +326,7 @@ shadowed =
 -- `formatting_preserves_meaning` then held the claim to the AST.
 ordered : String
 ordered =
-  mut rows = [(3, 2), (1, 2), (2, 9)] : Vec<(i32, i32)>
+  mut rows = [(3, 2), (1, 2), (2, 9)] : Vec (i32, i32)
   rows.sort_by (\a b -> (b.1.cmp (&a.1)).then (a.0.cmp (&b.0)))
   "#{rows[1].0}#{rows[2].0}"
 

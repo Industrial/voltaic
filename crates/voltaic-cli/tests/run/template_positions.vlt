@@ -2,8 +2,8 @@
 -- a binding's value, a `println!` argument, a lambda body and a `case` arm.
 -- Every call is at `Option`, so all four reach the one `__vlt_both_option`.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -17,20 +17,20 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-bound : Option<u8> -> Option<char> -> bool
+bound : Option u8 -> Option char -> bool
 bound x y =
   pair = both x y
   pair.is_some ()
 
-printed : Option<u8> -> Option<char> -> ()
+printed : Option u8 -> Option char -> ()
 printed x y =
   println! \-> "#{(both x y):?}"
   ()
 
-mapped : Vec<Option<u8>> -> Option<char> -> Vec<Option<(u8, char)>>
+mapped : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
 mapped xs y = (xs.into_iter ().map (\x -> both x y)).collect ()
 
-chosen : bool -> Option<u8> -> Option<char> -> Option<(u8, char)>
+chosen : bool -> Option u8 -> Option char -> Option (u8, char)
 chosen flag x y =
   | flag is true =
     both x y

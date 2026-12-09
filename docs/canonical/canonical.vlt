@@ -16,7 +16,7 @@ import super::Helper
 
 -- Constants and aliases
 
-type Grid = Vec<Vec<u8>>
+type Grid = Vec (Vec u8)
 type Depth = f64
 
 const LIMIT : u32 = 10
@@ -126,24 +126,24 @@ first (self Square) = self.side
 shout : String -> String
 shout s = format! \-> "#{s}!"
 
-nested : Vec<u32> -> usize
+nested : Vec u32 -> usize
 nested xs = std::cmp::max 1 $ xs.len ()
 
 -- Receiver first, and pipelines
-total : Vec<u32> -> u32
+total : Vec u32 -> u32
 total xs = xs.iter ().sum ()
 
-pipeline : Vec<u32> -> Vec<u32>
+pipeline : Vec u32 -> Vec u32
 pipeline xs = (xs.iter ().map (\x -> x * 2)).collect ()
 
 -- Comprehensions and ranges
-evens : Vec<u32> -> Vec<u32>
+evens : Vec u32 -> Vec u32
 evens xs = [x * 2 | x in xs, x > 1]
 
-spread : usize -> Vec<usize>
+spread : usize -> Vec usize
 spread n = [i | i in 0..n]
 
-inclusive : usize -> Vec<usize>
+inclusive : usize -> Vec usize
 inclusive n = [i | i in 0..=n]
 
 -- Records
@@ -164,7 +164,7 @@ parse s =
   Ok n = s.parse () else return 0
   n
 
-lookup : HashMap<String, u32> -> u32
+lookup : HashMap String u32 -> u32
 lookup m =
   first  = m.get "a"   -- the first key
   second = m.get "bb"  -- the second key

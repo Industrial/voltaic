@@ -10,7 +10,7 @@ data Mark {
 }
   deriving (Debug, Clone, Copy)
 
-marks : &str -> Vec<Mark>
+marks : &str -> Vec Mark
 marks text =
   mut found = Vec::new ()
   mut it = text.lines ().enumerate ()
@@ -43,7 +43,7 @@ agree old i new j =
     k += 1
   true
 
-resync : &[Mark] -> usize -> &[Mark] -> usize -> Option<(usize, usize)>
+resync : &[Mark] -> usize -> &[Mark] -> usize -> Option (usize, usize)
 resync old i new j =
   mut total = 1
   loop
@@ -60,7 +60,7 @@ resync old i new j =
     total += 1
   None
 
-shifted : &SourceMap -> Option<(usize, usize, usize)> -> Option<Origin>
+shifted : &SourceMap -> Option (usize, usize, usize) -> Option Origin
 shifted map entry =
   aligned = entry?
   found   = (map.origin aligned.0)?
@@ -76,12 +76,12 @@ shifted map entry =
     gen_col,
   })
 
-pub realign : &str -> &str -> &str -> Option<String>
+pub realign : &str -> &str -> &str -> Option String
 realign before after map =
   parsed = (voltaic_diag::parse_map map).ok ()
   old = marks before
   new = marks after
-  mut first : Vec<Option<(usize, usize, usize)>> = Vec::new ()
+  mut first : Vec (Option (usize, usize, usize)) = Vec::new ()
   mut i = 0
   mut j = 0
   loop
@@ -110,7 +110,7 @@ realign before after map =
     | !(first.len () < lines) =
       break
     first.push None
-  origins : Vec<Option<Origin>> = (first.into_iter ().map (\entry -> shifted (&parsed) entry)).collect ()
+  origins : Vec (Option Origin) = (first.into_iter ().map (\entry -> shifted (&parsed) entry)).collect ()
   Some $ voltaic_diag::render_map $ &SourceMap::new (parsed.source_path.clone ()) origins
 
 #[cfg(test)]

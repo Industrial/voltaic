@@ -9,7 +9,7 @@ import crate::migrate_command::migrate_command
 import crate::sig_command::sig_command
 import crate::watch_command::watch_command
 
-pub(crate) run : &[String] -> Result<(), String>
+pub(crate) run : &[String] -> Result () String
 run args =
   Some first = args.first ().map String::as_str else
     help = usage ()
@@ -71,7 +71,7 @@ matches arg (self Command) =
     return arg == "--version" || arg == "-V"
   arg == self.name
 
-pub(crate) not_yet : &self -> Option<String>
+pub(crate) not_yet : &self -> Option String
 not_yet (self Command) =
   | self.state is State::Ready =
     None
@@ -192,7 +192,7 @@ test "every command has a summary"
 test "the surface has eleven entries"
   assert_eq! \-> COMMANDS.len () \-> 11 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean` and §8.8 adds `migrate` (Industrial/voltaic#35); adding a twelfth is a decision, not a patch"
 
-pub(crate) lookup : &str -> Option<&'static Command>
+pub(crate) lookup : &str -> Option (&'static Command)
 lookup arg = ~COMMANDS.iter ().find (\c -> c.matches arg)
 
 test "every declared command is reachable by its own name"

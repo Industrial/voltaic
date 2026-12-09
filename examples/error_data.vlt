@@ -25,7 +25,7 @@ shown e = format! \-> "#{e}"
 -- The `Error` impl is what makes this usable as a `Box<dyn Error>`, and it is
 -- derived from the shape rather than written. Asserted by compiling: a missing
 -- `Error` impl does not coerce.
-boxed : ConfigError -> Box<dyn std::error::Error>
+boxed : ConfigError -> Box (dyn std::error::Error)
 boxed e = Box::new e
 
 -- A `deriving` clause on an error type is merged with the `Debug` the `Error`

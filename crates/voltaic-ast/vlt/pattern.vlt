@@ -16,26 +16,26 @@ pub data Pattern
   }
   | Apply {
     path String,
-    args Vec<Pattern>,
+    args (Vec Pattern),
     span Span,
   }
   | Tuple {
-    items Vec<Pattern>,
+    items (Vec Pattern),
     span  Span,
   }
   | Slice {
-    items Vec<Pattern>,
+    items (Vec Pattern),
     span  Span,
   }
   | Record {
     path   String,
-    fields Vec<crate::RecordPatternField>,
+    fields (Vec crate::RecordPatternField),
     rest   bool,
     span   Span,
   }
   | As {
     name  crate::Ident,
-    inner Box<Pattern>,
+    inner (Box Pattern),
     span  Span,
   }
   | Rest Span
@@ -48,7 +48,7 @@ pub data Pattern
     mutable bool,
     span    Span,
   }
-  | Or Vec<Pattern>
+  | Or (Vec Pattern)
   | Receiver {
     binder crate::Ident,
     ty     crate::TypeExpr,
@@ -90,16 +90,16 @@ rust_text (self Pattern) =
         ".."
     format! \-> "#{lo}#{marker}#{hi}"
   | self is Tuple { items, .. } =
-    inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
+    inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
     | items.len () == 1 =
       format! \-> "(#{inner},)"
     | _ =
       format! \-> "(#{inner})"
   | self is Slice { items, .. } =
-    inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
+    inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
     format! \-> "[#{inner}]"
   | self is Record { path, fields, rest, .. } =
-    mut parts : Vec<String> = (fields.iter ().map (\p -> p.rust_text ())).collect ()
+    mut parts : Vec String = (fields.iter ().map (\p -> p.rust_text ())).collect ()
     | *rest =
       parts.push ("..".to_string ())
     format! \-> "#{path} { #{(.join ", " parts)} }"
@@ -115,20 +115,20 @@ rust_text (self Pattern) =
     | _ =
       format! \-> "ref #{(rust_word (&name.text))}"
   | self is Apply { path, args, .. } =
-    inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
+    inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
     format! \-> "#{path}(#{inner})"
   | self is Or alts =
-    (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join " | "
+    (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join " | "
   | self is Receiver { .. } =
     "self".to_string ()
 
-pub binders : &self -> Vec<String>
+pub binders : &self -> Vec String
 binders (self Pattern) =
   mut names = Vec::new ()
   self.collect_binders (&mut names)
   names
 
-collect_binders : &self -> &mut Vec<String> -> ()
+collect_binders : &self -> &mut Vec String -> ()
 collect_binders (self Pattern) into =
   | self is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } =
     into.push (name.text.clone ())
@@ -164,7 +164,7 @@ collect_binders (self Pattern) into =
 
 pub data RecordPatternField {
   pub name    Ident,
-  pub pattern Option<Pattern>,
+  pub pattern (Option Pattern),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 

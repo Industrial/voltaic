@@ -24,7 +24,7 @@ sum numbers =
     total := total + n
   total
 
-pub parse : &str -> Result<u32, String>
+pub parse : &str -> Result u32 String
 parse text = text.parse ().map_err (\_ -> String::from "not a number")
 
 pub twice_doubled : &Tally -> u32

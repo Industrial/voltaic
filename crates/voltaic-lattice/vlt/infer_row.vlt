@@ -303,7 +303,7 @@ imported_io text known =
       return true
   false
 
-pub io_imports : &Program -> Vec<(String, Row)>
+pub io_imports : &Program -> Vec (String, Row)
 io_imports program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -323,7 +323,7 @@ io_imports program =
         found.push (format! \-> "::#{alias}", Row::single Effect::Performs)
   found
 
-expand : &str -> &str -> &mut Vec<(String, String)> -> ()
+expand : &str -> &str -> &mut Vec (String, String) -> ()
 expand prefix text found =
   trimmed = text.trim ()
   Some opened = trimmed.split_once '{' else
@@ -338,7 +338,7 @@ expand prefix text found =
     expand (&head) (&part) found
   ()
 
-top_level_parts : &str -> Vec<String>
+top_level_parts : &str -> Vec String
 top_level_parts text =
   mut parts       = Vec::new ()
   mut depth : i32 = 0
@@ -360,7 +360,7 @@ top_level_parts text =
   parts.push current
   parts
 
-leaf : &str -> &str -> Option<(String, String)>
+leaf : &str -> &str -> Option (String, String)
 leaf prefix text =
   | text.is_empty () || text == "*" =
     return None
@@ -382,7 +382,7 @@ joined prefix text =
 last_segment : &str -> String
 last_segment path = ((path.rsplit "::").next ().unwrap_or path).to_string ()
 
-io_aliases : &str -> &str -> Vec<String>
+io_aliases : &str -> &str -> Vec String
 io_aliases local full =
   mut found = Vec::new ()
   | io_path full =
@@ -411,7 +411,7 @@ root_of target =
   | _ =
     "?".to_string ()
 
-pub fail_of : &Ty -> Option<Effect>
+pub fail_of : &Ty -> Option Effect
 fail_of declared =
   | declared is Ty::Con { name, args, .. } =
     | name == "Result" && args.len () == 2 =

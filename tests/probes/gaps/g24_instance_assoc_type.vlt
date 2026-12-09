@@ -3,9 +3,13 @@
 -- An instance defining an associated type, `type A = Self`.
 class HasSchema
   type Schema
+
   schema : &self -> u32
 
-data User { id u32 }
+data User {
+  id u32,
+}
 
 type Schema User = Self
+
 schema (self User) = self.id

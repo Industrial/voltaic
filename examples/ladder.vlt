@@ -28,7 +28,7 @@ settled n =
 -- A pattern row in a ladder expression, so the arms are §2.2's arms unchanged
 -- and pattern matching needs no second construct — which is why `case e of` is
 -- deleted rather than respelled.
-named : Option<u64> -> &'static str
+named : Option u64 -> &'static str
 named held =
   shown =
     | held is Some _n = "some"

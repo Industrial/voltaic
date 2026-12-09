@@ -2,7 +2,7 @@
 
 pub const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 
-pub crate_of : &str -> Option<String>
+pub crate_of : &str -> Option String
 crate_of path =
   pair = (path.split_once "::").unwrap_or (path, "")
   head = pair.0
@@ -10,7 +10,7 @@ crate_of path =
     return None
   Some $ head.replace "_" "-"
 
-pub workspace_above : &Path -> Option<PathBuf>
+pub workspace_above : &Path -> Option PathBuf
 workspace_above from =
   mut here    = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
@@ -24,7 +24,7 @@ workspace_above from =
     climbed += 1
   None
 
-pub sidecars_of : &Path -> &str -> Vec<PathBuf>
+pub sidecars_of : &Path -> &str -> Vec PathBuf
 sidecars_of root named =
   mut found = Vec::new ()
   dir       = ((root.join "crates").join named).join "vlt"
@@ -32,7 +32,7 @@ sidecars_of root named =
   found.sort ()
   found
 
-gather : &Path -> &mut Vec<PathBuf> -> ()
+gather : &Path -> &mut Vec PathBuf -> ()
 gather dir into =
   Ok entries = std::fs::read_dir dir else return ()
   mut it = entries.flatten ()
@@ -51,7 +51,7 @@ pub upstream : &Program -> &Path -> Declarations
 upstream program from =
   mut known = Declarations::empty ()
   Some root = workspace_above from else return known
-  mut crates : Vec<String> = Vec::new ()
+  mut crates : Vec String = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -64,7 +64,7 @@ upstream program from =
   mut it0 = crates.into_iter ()
   loop
     Some named = it0.next () else break
-    mut paths : Vec<PathBuf> = Vec::new ()
+    mut paths : Vec PathBuf = Vec::new ()
     | named == "crate" =
       | vlt_above from is Some dir =
         gather (&dir) (&mut paths)
@@ -121,9 +121,9 @@ upstream program from =
   known.fallible.extend (qualified_in from)
   known
 
-shapes_by_name : &voltaic_lattice::Sidecar -> Vec<(String, u8)>
+shapes_by_name : &voltaic_lattice::Sidecar -> Vec (String, u8)
 shapes_by_name published =
-  mut found : Vec<(String, u8)> = Vec::new ()
+  mut found : Vec (String, u8) = Vec::new ()
   mut it = published.published.iter ()
   loop
     Some p = it.next () else break
@@ -135,7 +135,7 @@ shapes_by_name published =
       found.push (p.name.clone (), shape)
   found
 
-returned_shape : &str -> Option<u8>
+returned_shape : &str -> Option u8
 returned_shape judgement =
   head  = (judgement.split " @ ").next ()
   typed = (head.split " ! ").next ()
@@ -148,20 +148,20 @@ returned_shape judgement =
   | _ =
     None
 
-shape_named : &[(String, u8)] -> &str -> Option<u8>
+shape_named : &[(String, u8)] -> &str -> Option u8
 shape_named shapes name =
   | shapes.iter ().find (\f -> f.0 == name) is Some held && (held.1 == 1 || held.1 == 2) =
     Some held.1
   | _ =
     None
 
-pub qualified_in : &Path -> Vec<(String, u8)>
+pub qualified_in : &Path -> Vec (String, u8)
 qualified_in from =
-  mut found : Vec<(String, u8)> = Vec::new ()
+  mut found : Vec (String, u8) = Vec::new ()
   Some root = workspace_above from else return found
   own = own_sidecar from
   | vlt_above from is Some dir =
-    mut paths : Vec<PathBuf> = Vec::new ()
+    mut paths : Vec PathBuf = Vec::new ()
     gather (&dir) (&mut paths)
     paths.retain (\p -> p != &own)
     paths.sort ()
@@ -181,7 +181,7 @@ qualified_in from =
       qualify (&mut found) (&path) (head.as_str ())
   found
 
-qualify : &mut Vec<(String, u8)> -> &Path -> &str -> ()
+qualify : &mut Vec (String, u8) -> &Path -> &str -> ()
 qualify found path head =
   Ok text = std::fs::read_to_string path else return ()
   published = voltaic_lattice::read_sidecar $ &text
@@ -197,7 +197,7 @@ qualify found path head =
       found.push (format! \-> "@crate::#{stem}::#{p.name}", shape)
   ()
 
-fallible_shape : &str -> Option<u8>
+fallible_shape : &str -> Option u8
 fallible_shape judgement =
   head      = (judgement.split " @ ").next ()
   mut parts = head.split " ! "
@@ -216,7 +216,7 @@ fallible_shape judgement =
   | _ =
     None
 
-pub upstream_requirements : &Program -> &Path -> Vec<Requirement>
+pub upstream_requirements : &Program -> &Path -> Vec Requirement
 upstream_requirements program from =
   mut found = Vec::new ()
   mut it = (requirement_sidecars program from).into_iter ()
@@ -236,7 +236,7 @@ upstream_requirements program from =
       })
   found
 
-head_of : &str -> &str -> &str -> Option<voltaic_ast::SignatureHead>
+head_of : &str -> &str -> &str -> Option voltaic_ast::SignatureHead
 head_of class_name name written =
   source = format! \-> "class #{class_name}\n  #{name} : #{written}\n"
   Ok program = voltaic_parser::parse_source $ &source else return None
@@ -251,10 +251,10 @@ head_of class_name name written =
         return r.head
   None
 
-requirement_sidecars : &Program -> &Path -> Vec<PathBuf>
+requirement_sidecars : &Program -> &Path -> Vec PathBuf
 requirement_sidecars program from =
   mut found = Vec::new ()
-  mut seen : Vec<String> = Vec::new ()
+  mut seen : Vec String = Vec::new ()
   own = own_sidecar from
   root = workspace_above from
   mut it = program.items.iter ()
@@ -285,7 +285,7 @@ own_sidecar from =
   shown.push ".sig"
   PathBuf::from shown
 
-pub(crate) vlt_above : &Path -> Option<PathBuf>
+pub(crate) vlt_above : &Path -> Option PathBuf
 vlt_above from =
   mut here    = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
@@ -323,7 +323,7 @@ test "a program with no crate-qualified import resolves nothing"
   known   = upstream (&program) (Path::new "crates/voltaic-driver/vlt/resolve.vlt")
   assert! \-> known.is_empty ()
 
-import_crate : &str -> Option<String>
+import_crate : &str -> Option String
 import_crate path =
   head = (path.split_once "::").map_or path (\pair -> pair.0)
   | head == "crate" =

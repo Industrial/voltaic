@@ -7,14 +7,14 @@ import voltaic_parser::parse_source
 import crate::run::usage
 
 pub(crate) data SigArgs {
-  pub(crate) inputs  Vec<PathBuf>,
-  pub(crate) why     Option<String>,
+  pub(crate) inputs  (Vec PathBuf),
+  pub(crate) why     (Option String),
   pub(crate) verify  bool,
   pub(crate) emit    bool,
   pub(crate) require bool,
-  pub(crate) against Option<PathBuf>,
+  pub(crate) against (Option PathBuf),
   pub(crate) json    bool,
-  pub(crate) deny    Vec<String>,
+  pub(crate) deny    (Vec String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -23,7 +23,7 @@ pub(crate) const DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "p
 pub(crate) data Agreement {
   pub(crate) checked  usize,
   pub(crate) agreed   usize,
-  pub(crate) differed Vec<(String, String, String)>,
+  pub(crate) differed (Vec (String, String, String)),
 }
   deriving (Debug, Clone, Default)
 
@@ -44,7 +44,7 @@ absorb other (self Agreement) =
     self.differed.push (row.clone ())
   ()
 
-pub(crate) parse_sig_args : &[String] -> Result<SigArgs, String>
+pub(crate) parse_sig_args : &[String] -> Result SigArgs String
 parse_sig_args args =
   mut inputs  = Vec::new ()
   mut why     = None
@@ -124,7 +124,7 @@ parse_sig_args args =
     deny,
   })
 
-pub(crate) sig_command : &[String] -> Result<(), String>
+pub(crate) sig_command : &[String] -> Result () String
 sig_command args =
   parsed = parse_sig_args args
   | parsed.against is Some older =
@@ -181,16 +181,16 @@ sidecar_path input =
   shown.push ".sig"
   PathBuf::from shown
 
-pub(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
+pub(crate) built : &PathBuf -> Result voltaic_lattice::Sidecar String
 built input =
   shown  = input.display ().to_string ()
   source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   ~built_at input (&shown) (&source)
 
-pub(crate) built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String>
+pub(crate) built_from : &str -> &str -> Result voltaic_lattice::Sidecar String
 built_from shown source = ~built_at (Path::new "") shown source
 
-built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String>
+built_at : &Path -> &str -> &str -> Result voltaic_lattice::Sidecar String
 built_at at shown source =
   mut program = (parse_source source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members_at (&mut program) at
@@ -198,7 +198,7 @@ built_at at shown source =
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   Ok $ voltaic_lattice::of_report (&found) (&outcome)
 
-pub(crate) write_sidecar : &PathBuf -> Result<(), String>
+pub(crate) write_sidecar : &PathBuf -> Result () String
 write_sidecar input =
   sidecar = built input
   target  = sidecar_path input
@@ -206,7 +206,7 @@ write_sidecar input =
   ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
   Ok ()
 
-pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
+pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result (Option voltaic_diag::Diagnostic) String
 sidecar_disagreement input source =
   target = sidecar_path input
   shown  = target.display ().to_string ()
@@ -236,7 +236,7 @@ stale_sidecar input source message = voltaic_diag::Diagnostic {
   source = source.to_string (),
 }
 
-emit_one : &PathBuf -> Result<(), String>
+emit_one : &PathBuf -> Result () String
 emit_one input =
   sidecar = built input
   (write_sidecar input)?
@@ -244,7 +244,7 @@ emit_one input =
   println! \-> "#{(.display target)}: #{(.len sidecar)} published"
   Ok ()
 
-require_one : &PathBuf -> Result<usize, String>
+require_one : &PathBuf -> Result usize String
 require_one input =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
@@ -265,7 +265,7 @@ require_one input =
       eprintln! \-> "  no signature to suggest: the type still has holes, which have no Rust spelling"
   Ok $ missing.len ()
 
-deny_gate : &[PathBuf] -> &[String] -> Result<(), String>
+deny_gate : &[PathBuf] -> &[String] -> Result () String
 deny_gate inputs denied =
   mut files = Vec::new ()
   mut it = inputs.iter ()
@@ -284,7 +284,7 @@ deny_gate inputs denied =
     return Ok ()
   Err $ format! \-> "error: #{offending} definition(s) carry an effect `--deny #{shown_denied}` refuses"
 
-gather : &PathBuf -> &mut Vec<PathBuf> -> ()
+gather : &PathBuf -> &mut Vec PathBuf -> ()
 gather input found =
   | !input.is_dir () =
     found.push (input.clone ())
@@ -298,7 +298,7 @@ gather input found =
       gather (&path) found
   ()
 
-deny_one : &PathBuf -> &[String] -> Result<usize, String>
+deny_one : &PathBuf -> &[String] -> Result usize String
 deny_one input denied =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
@@ -310,7 +310,7 @@ deny_one input denied =
   loop
     Some definition = it.next () else break
     held  = definition.row.effects ()
-    named = ((held.iter ().filter (\e -> denied.contains (&e.label ().to_string ()))).map (\e -> e.to_string ())).collect () : Vec<String>
+    named = ((held.iter ().filter (\e -> denied.contains (&e.label ().to_string ()))).map (\e -> e.to_string ())).collect () : Vec String
     | named.is_empty () =
       continue
     offending += 1
@@ -319,7 +319,7 @@ deny_one input denied =
     eprintln! \-> "  row  #{definition.name} ! #{definition.row}"
   Ok offending
 
-semver : &PathBuf -> &PathBuf -> Result<(), String>
+semver : &PathBuf -> &PathBuf -> Result () String
 semver input older =
   recorded = (std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read #{(.display older)}: #{e}")
   before   = voltaic_lattice::read_sidecar $ &recorded
@@ -345,7 +345,7 @@ self_free written definition =
     return voltaic_lattice::with_owner written target
   written.clone ()
 
-verify_one : &PathBuf -> Result<Agreement, String>
+verify_one : &PathBuf -> Result Agreement String
 verify_one input =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
@@ -367,7 +367,7 @@ verify_one input =
         tally.differed.push (format! \-> "#{shown}: #{definition.name}", expanded.to_string (), inferred.to_string ())
   Ok tally
 
-report : &PathBuf -> Option<&str> -> Result<(), String>
+report : &PathBuf -> Option (&str) -> Result () String
 report input why =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
@@ -389,7 +389,7 @@ report input why =
       | definition.modes.is_empty () =
         String::new ()
       | _ =
-        every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
+        every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec String
         format! \-> " @ #{(.join ", " (.as_slice every))}"
     println! \-> "#{definition.name} : #{resolved}#{shown_row}#{shown_modes}"
 
@@ -421,7 +421,7 @@ report input why =
   | _ =
     Err $ format! \-> "error: #{shown}: #{(.len conflicting)} contradiction(s)"
 
-listing : &[PathBuf] -> Result<(), String>
+listing : &[PathBuf] -> Result () String
 listing inputs =
   mut files          = Vec::new ()
   mut contradictions = 0
@@ -441,7 +441,7 @@ listing inputs =
   | _ =
     Err $ format! \-> "error: #{contradictions} contradiction(s)"
 
-listed_one : &PathBuf -> Result<(Value, usize), String>
+listed_one : &PathBuf -> Result (Value, usize) String
 listed_one input =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
@@ -449,7 +449,7 @@ listed_one input =
   voltaic_driver::settle_members $ &mut program
   found       = walk $ &program
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
-  definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec<Value>
+  definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec Value
   conflicting = outcome.contradictions (&found.store)
   mut it = conflicting.iter ()
   loop
@@ -464,8 +464,8 @@ listed_one input =
 
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
 judgement definition outcome =
-  row       = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec<Value>
-  modes     = (definition.modes.iter ().map (\m -> parameter_mode (&m.0) (&m.1))).collect () : Vec<Value>
+  row       = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec Value
+  modes     = (definition.modes.iter ().map (\m -> parameter_mode (&m.0) (&m.1))).collect () : Vec Value
   mut entry = Map::new ()
   entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
   entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))
@@ -480,7 +480,7 @@ parameter_mode parameter mode =
   entry.insert ("mode".to_string ()) (Value::String $ mode.to_string ())
   Value::Object entry
 
-touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize>
+touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec usize
 touching definition store =
   wanted   = definition.ty.holes ()
   mut hits = Vec::new ()

@@ -3,10 +3,10 @@
 import crate::cache::cache_key
 import crate::check::{diagnose, io_diagnostic}
 
-pub compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
+pub compile_dir : &Path -> &Path -> Result Compiled (Vec Diagnostic)
 compile_dir src out = ~compile_dir_with src out (&Silent)
 
-pub(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result<Outcome, Vec<Diagnostic>>
+pub(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result Outcome (Vec Diagnostic)
 compile_file source out store fingerprint =
   path = source.display ().to_string ()
   text = (std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read #{path}: #{e}"))
@@ -49,7 +49,7 @@ pub(crate) data Outcome {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result<PathBuf, Vec<Diagnostic>>
+pub(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result PathBuf (Vec Diagnostic)
 write_outputs source out path content =
   stem   = source.file_stem ().map_or_else (\-> "generated".to_string ()) (\s -> s.to_string_lossy ().to_string ())
   target = out.join (format! \-> "#{stem}.rs")
@@ -68,12 +68,12 @@ write_outputs source out path content =
   Ok target
 
 pub data Compiled {
-  pub inputs  Vec<PathBuf>,
-  pub outputs Vec<PathBuf>,
+  pub inputs  (Vec PathBuf),
+  pub outputs (Vec PathBuf),
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-pub rerun_directives : &self -> Vec<String>
+pub rerun_directives : &self -> Vec String
 rerun_directives (self Compiled) = (self.inputs.iter ().map (\p ->
   shown = p.display ()
   format! \-> "cargo::rerun-if-changed=#{shown}")).collect ()
@@ -94,10 +94,10 @@ test "an empty run asks for no reruns"
   assert! \-> directives.is_empty ()
   assert! \-> empty.is_empty ()
 
-pub(crate) vlt_in : &Path -> Vec<PathBuf>
+pub(crate) vlt_in : &Path -> Vec PathBuf
 vlt_in dir =
   Ok entries = std::fs::read_dir dir else return Vec::new ()
-  mut found : Vec<PathBuf> = (((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).collect ()
+  mut found : Vec PathBuf = (((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).collect ()
   found.sort ()
   found
 
@@ -130,7 +130,7 @@ instance Drop Dir
 
 test "finds vlt files and sorts them"
   dir = Dir::r#with "sorted" (&["b.vlt", "a.vlt", "c.vlt"])
-  found : Vec<String> = ((vlt_in $ &dir.0).iter ().map (\p -> (p.file_name ().expect "a name").to_string_lossy ().to_string ())).collect ()
+  found : Vec String = ((vlt_in $ &dir.0).iter ().map (\p -> (p.file_name ().expect "a name").to_string_lossy ().to_string ())).collect ()
   assert_eq! \-> found \-> vec! \-> "a.vlt" \-> "b.vlt" \-> "c.vlt"
 
 test "ignores other extensions"
@@ -146,7 +146,7 @@ test "yields nothing for an empty directory"
   found = vlt_in $ &dir.0
   assert! \-> found.is_empty ()
 
-pub compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>>
+pub compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result Compiled (Vec Diagnostic)
 compile_dir_with src out reporter =
   store       = Store::new out
   fingerprint = Fingerprint::current ()

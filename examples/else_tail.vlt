@@ -11,7 +11,7 @@
 -- constructs compose with no rule saying they may. When the binding is the
 -- loop's first statement and its tail is a bare `break`, the pair is Rust's
 -- `while let`, and the emitter writes it that way (row 99 wave 2, #191).
-summed : Vec<u64> -> u64
+summed : Vec u64 -> u64
 summed xs =
   mut rest  = xs
   mut total = 0
@@ -23,7 +23,7 @@ summed xs =
 -- The tail takes any diverging statement, not only `break`. `return` is the one
 -- that makes this the replacement for an early-exit `guard`: the whole point of
 -- that keyword was to bind or leave.
-head_if_even : &[u64] -> Option<u64>
+head_if_even : &[u64] -> Option u64
 head_if_even xs =
   Some head = xs.first () else return None
   | *head % 2 == 0 =
@@ -34,7 +34,7 @@ head_if_even xs =
 -- parse, so the new spelling covers every use of the old one — and the formatter
 -- keeps the block only when it holds more than one statement, since a
 -- one-statement tail is canonically inline.
-labelled : Option<u64> -> &'static str
+labelled : Option u64 -> &'static str
 labelled held =
   Some n = held else
     println! \-> "nothing to label"
@@ -52,7 +52,7 @@ labelled held =
 -- and not specific to this construct.
 parsed : &str -> u64
 parsed text =
-  Ok n = (text.parse () : Result<u64, _>) else return 0
+  Ok n = (text.parse () : Result u64 _) else return 0
   n
 
 main : ()

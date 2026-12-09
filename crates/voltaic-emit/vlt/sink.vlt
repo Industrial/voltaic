@@ -22,7 +22,7 @@ test "doubles each brace independently"
 test "handles an empty literal"
   assert_eq! \-> double_braces "" \-> ""
 
-pub(crate) format_template : &[StrInterpPart] -> usize -> (String, Vec<String>)
+pub(crate) format_template : &[StrInterpPart] -> usize -> (String, Vec String)
 format_template parts indent =
   mut template = String::new ()
   mut args     = Vec::new ()
@@ -58,9 +58,9 @@ inlinable text =
   starts_well = text.chars ().next ().is_some_and (\c -> c.is_alphabetic () || c == '_')
   starts_well && text != "self" && text != "_" && text.chars ().all (\c -> c.is_alphanumeric () || c == '_')
 
-pub(crate) holes : &[Expr] -> Vec<usize>
+pub(crate) holes : &[Expr] -> Vec usize
 holes args =
-  mut found : Vec<usize> = Vec::new ()
+  mut found : Vec usize = Vec::new ()
   mut it = args.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -73,7 +73,7 @@ holes args =
       found.push pair.0
   found
 
-pub(crate) emit_inline_comment : &mut Sink<'_> -> Option<&Trivia> -> ()
+pub(crate) emit_inline_comment : &mut Sink<'_> -> Option (&Trivia) -> ()
 emit_inline_comment out trivia =
   | trivia is Some t && t.kind == TriviaKind::LineComment =
     | t.text.is_empty () =
@@ -82,7 +82,7 @@ emit_inline_comment out trivia =
       _dropped = write! \-> out \-> " // #{t.text}"
   ()
 
-pub(crate) nest : &[(&str, &Expr)] -> &[String] -> &str -> usize -> bool -> (String, Vec<String>)
+pub(crate) nest : &[(&str, &Expr)] -> &[String] -> &str -> usize -> bool -> (String, Vec String)
 nest draws guards item base nested =
   head   = draws.split_first ().expect "the caller checked that there is at least one generator"
   first  = head.0
@@ -217,9 +217,9 @@ macro_verbatim name open body indented at indent =
     pad_to (&mut out) indent
     out.push close
     return out
-  rows : Vec<&str> = (body.split '\n').collect ()
-  last             = rows.len () - 1
-  mut common       = usize::MAX
+  rows : Vec (&str) = (body.split '\n').collect ()
+  last = rows.len () - 1
+  mut common = usize::MAX
   mut it = rows.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -258,16 +258,16 @@ pub(crate) const LINE_ORIGIN_END : char = '\u{E001}'
 pub(crate) line_origin : usize -> usize -> String
 line_origin at breaks = format! \-> "#{LINE_ORIGIN}#{at}:#{breaks}#{LINE_ORIGIN_END}"
 
-pub(crate) resolve_origin : &str -> &str -> Option<usize>
+pub(crate) resolve_origin : &str -> &str -> Option usize
 resolve_origin source marker =
-  parts : Vec<&str> = (marker.split ':').collect ()
-  first             = parts.first ()
-  second            = parts.get 1
-  at : usize        = first.parse ().ok ()
-  breaks : usize    = second.parse ().ok ()
-  bytes             = source.as_bytes ()
-  mut pos           = at
-  mut seen          = 0
+  parts : Vec (&str) = (marker.split ':').collect ()
+  first = parts.first ()
+  second = parts.get 1
+  at : usize = first.parse ().ok ()
+  breaks : usize = second.parse ().ok ()
+  bytes = source.as_bytes ()
+  mut pos = at
+  mut seen = 0
   loop
     | !(seen < breaks && pos < bytes.len ()) =
       break
@@ -293,10 +293,10 @@ pub(crate) const RUST_INDENT : usize = 4
 pub(crate) data Sink {
   out     String,
   source  &'a str,
-  current Option<Span>,
-  origins Vec<Option<Origin>>,
+  current (Option Span),
+  origins (Vec (Option Origin)),
   nested  bool,
-  pinned  Option<usize>,
+  pinned  (Option usize),
 }
 
 pub(crate) Sink::new : &'a str -> Self
@@ -339,7 +339,7 @@ push_str s (self Sink<'a>) =
   self.write_text s
   ()
 
-pub(crate) pop : &mut self -> Option<char>
+pub(crate) pop : &mut self -> Option char
 pop (self Sink<'a>) =
   ch = ~self.out.pop ()
   | ch == Some '\n' =
@@ -367,7 +367,7 @@ close_line (self Sink<'a>) =
   self.origins.push origin
   ()
 
-origin_of : Span -> &self -> Option<Origin>
+origin_of : Span -> &self -> Option Origin
 origin_of span (self Sink<'a>) =
   | span.0 > self.source.len () =
     return None

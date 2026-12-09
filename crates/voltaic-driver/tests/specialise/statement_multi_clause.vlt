@@ -4,8 +4,8 @@
 -- `let p = e?;` statements in that clause's arm, not a `try` block, in an
 -- ordinary function and in a template's copy alike.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -13,7 +13,7 @@ instance Monad Option
 
   bind m f = f m?
 
-added : u8 -> Option<u8> -> Option<u8> -> Option<u8>
+added : u8 -> Option u8 -> Option u8 -> Option u8
 added 0 ma _  = do
   a <- ma
   pure a

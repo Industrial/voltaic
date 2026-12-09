@@ -35,7 +35,7 @@ lower_fn f =
   rewrite_fn f (Pass::Verifiable flavour)
   ()
 
-pub(crate) flavour_of : &FnDecl -> Option<Flavour>
+pub(crate) flavour_of : &FnDecl -> Option Flavour
 flavour_of f =
   ret  = f.sig.ret.as_ref ()?
   text = ret.text.trim ()
@@ -73,7 +73,7 @@ option_match : Expr -> Span -> Expr
 option_match held at =
   kept = arm (applied "Some" HELD at) (named HELD at) at
   left = arm (Pattern::Binding $ ident "None" at) (returned (named "None" at) at) at
-  arms : Vec<CaseArm> = vec! \-> kept \-> left
+  arms : Vec CaseArm = vec! \-> kept \-> left
   Expr::Case {
     scrutinee = Box::new held,
     arms,
@@ -88,7 +88,7 @@ result_match held at =
   }) (named FAILED at) at
   kept = arm (applied "Ok" HELD at) (named HELD at) at
   left = arm (applied "Err" FAILED at) (returned (call (named "Err" at) converted at) at) at
-  arms : Vec<CaseArm> = vec! \-> kept \-> left
+  arms : Vec CaseArm = vec! \-> kept \-> left
   Expr::Case {
     scrutinee = Box::new held,
     arms,
@@ -106,7 +106,7 @@ named text at = Expr::Ident $ ident text at
 
 call : Expr -> Expr -> Span -> Expr
 call callee argument at =
-  args : Vec<Expr> = vec! \-> argument
+  args : Vec Expr = vec! \-> argument
   Expr::Call {
     callee = Box::new callee,
     args,
@@ -122,7 +122,7 @@ returned value at = Expr::Return {
 
 applied : &str -> &str -> Span -> Pattern
 applied constructor binder at =
-  args : Vec<Pattern> = vec! \-> Pattern::Binding $ ident binder at
+  args : Vec Pattern = vec! \-> Pattern::Binding $ ident binder at
   Pattern::Apply {
     path = constructor.to_string (),
     args,

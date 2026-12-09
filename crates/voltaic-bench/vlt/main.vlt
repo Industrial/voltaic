@@ -7,10 +7,10 @@ const RUNS : u32 = 200
 root : PathBuf
 root = .join "../.." $ Path::new $ env! \-> "CARGO_MANIFEST_DIR"
 
-main : Result<(), String>
+main : Result () String
 main =
   corpus = sources $ &(root ()).join "examples"
-  mut rows : Vec<(String, usize, Duration)> = Vec::new ()
+  mut rows : Vec (String, usize, Duration) = Vec::new ()
   mut total_bytes : usize = 0
   mut total_time = Duration::ZERO
 
@@ -36,12 +36,12 @@ main =
   println! \-> "wrote #{(.display shown)}"
   Ok ()
 
-sources : &Path -> Result<Vec<(String, String)>, String>
+sources : &Path -> Result (Vec (String, String)) String
 sources dir =
-  mut found : Vec<(String, String)> = Vec::new ()
+  mut found : Vec (String, String) = Vec::new ()
   shown = dir.display ()
   entries = (std::fs::read_dir dir).map_err (\e -> format! \-> "#{shown}: #{e}")
-  mut paths : Vec<PathBuf> = (((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> path.extension ().is_some_and (\x -> x == "vlt"))).collect ()
+  mut paths : Vec PathBuf = (((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> path.extension ().is_some_and (\x -> x == "vlt"))).collect ()
   paths.sort ()
   mut it = paths.into_iter ()
   loop
@@ -65,7 +65,7 @@ machine =
       "release"
   format! \-> "#{cpu}, #{profile} build"
 
-model_name : &str -> Option<String>
+model_name : &str -> Option String
 model_name body =
   line  = body.lines ().find (\l -> l.starts_with "model name")
   split = line.split_once ": "

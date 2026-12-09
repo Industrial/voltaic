@@ -444,13 +444,13 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Turbofish x.parse::<T>()",
-    spelling: "`owned : Vec<String> = .collect made` — the ascription does the turbofish's job",
+    spelling: "`owned : Vec String = .collect made` — the ascription does the turbofish's job",
     // The ascription itself, which is the whole construct: a binder whose type
     // names a generic container, standing where Rust needs `::<T>`. A first
     // attempt also demanded `.collect` and failed — the lexer does not spell a
     // receiver-last call as one token — and the extra clause was incidental
     // anyway: what makes this row true is the *ascription*, not what it pins.
-    witness: Witness::Toks(&[":", "Vec", "<", "String", ">", "="]),
+    witness: Witness::Toks(&[":", "Vec", "String", "="]),
   },
   Covers {
     row: "let … else",

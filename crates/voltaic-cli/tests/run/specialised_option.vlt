@@ -4,8 +4,8 @@
 -- block. Both stop at the first `None`, which the second and fourth lines
 -- show: `summed` returns early, and `described` falls to its `None` arm.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -19,13 +19,13 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-summed : Option<u8> -> Option<u8> -> Option<u8>
+summed : Option u8 -> Option u8 -> Option u8
 summed ma mb = do
   a <- ma
   b <- mb
   pure $ a + b
 
-described : Option<u8> -> Option<u8> -> String
+described : Option u8 -> Option u8 -> String
 described ma mb =
   total = do
     a <- ma
@@ -36,7 +36,7 @@ described ma mb =
   | total is None =
     String::from "nothing"
 
-paired : Option<u8> -> Option<char> -> Option<(u8, char)>
+paired : Option u8 -> Option char -> Option (u8, char)
 paired x y = both x y
 
 main : ()

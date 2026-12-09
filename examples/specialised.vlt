@@ -5,8 +5,8 @@
 -- `do` below is the `?` statements, closure chain or plain calls a Rust author
 -- would write by hand.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 -- Statement form: each row is `let a = row?;`.
 #[voltaic::lowering(statement)]
@@ -45,15 +45,15 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-paired : Option<u8> -> Option<char> -> Option<(u8, char)>
+paired : Option u8 -> Option char -> Option (u8, char)
 paired x y = both x y
 
-checked : Result<u8, String> -> Result<u8, String> -> Result<(u8, u8), String>
+checked : Result u8 String -> Result u8 String -> Result (u8, u8) String
 checked x y = both x y
 
 -- A comprehension draw takes its source's element type, so `x` is an
 -- `Option<u8>` and `both x x` is the `Option` copy.
-doubled : Vec<Option<u8>> -> Vec<Option<(u8, u8)>>
+doubled : Vec (Option u8) -> Vec (Option (u8, u8))
 doubled xs = [both x x | x in xs]
 
 pairs : u32 -> impl Iterator<Item = (u32, u32)>
@@ -62,15 +62,15 @@ pairs n = do
   b <- 0..a
   pure (a, b)
 
-pair_list : u32 -> Vec<(u32, u32)>
+pair_list : u32 -> Vec (u32, u32)
 pair_list n = (pairs n).collect ()
 
-tick : Counter<u32, u32>
+tick : Counter u32 u32
 tick = \count ->
   *count += 1
   *count
 
-twice : Counter<(u32, u32), u32>
+twice : Counter (u32, u32) u32
 twice = do
   a <- tick
   b <- tick

@@ -35,7 +35,7 @@ is_ground_conflict (self Mismatch) =
     return left_args.is_empty () && right_args.is_empty () && left_name != right_name
   false
 
-pub unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+pub unify : &Ty -> &Ty -> &mut Substitution -> Result () Mismatch
 unify left right subst =
   l = subst.resolve left
   r = subst.resolve right
@@ -71,13 +71,13 @@ may_alias seen named =
       return (args.iter ().zip (rest.iter ())).all (\p -> p.0 == p.1 || may_alias p.0 p.1)
   false
 
-rename : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+rename : &Ty -> &Ty -> &mut Substitution -> Result () Mismatch
 rename side named subst =
   | root side subst is Some v && !named.holes ().contains (&v) =
     subst.bind v (named.clone ())
   Ok ()
 
-root : &Ty -> &Substitution -> Option<Variable>
+root : &Ty -> &Substitution -> Option Variable
 root t subst =
   | t is Ty::Hole v =
     | subst.get v is Some next && next is Ty::Hole _ && next != t =
@@ -85,14 +85,14 @@ root t subst =
     return Some $ *v
   None
 
-bind : Variable -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+bind : Variable -> &Ty -> &mut Substitution -> Result () Mismatch
 bind v t subst =
   | t.holes ().contains (&v) =
     return Err $ Mismatch::cycle v t
   subst.bind v (t.clone ())
   Ok ()
 
-unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result () Mismatch
 unify_applied head args other subst =
   arity = args.len ()
   | other is Ty::Con { name, args = rest, .. } =
@@ -110,7 +110,7 @@ unify_applied head args other subst =
   | _ =
     Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
 
-unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch>
+unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result () Mismatch
 unify_constructors l r subst =
   | l is Ty::Con { name = left_name, args = left_args, .. } && r is Ty::Con { name = right_name, args = right_args, .. } =
     | left_name != right_name || left_args.len () != right_args.len () =
@@ -122,7 +122,7 @@ unify_constructors l r subst =
     return Ok ()
   Err $ Mismatch::between l r
 
-pub unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result<(), Mismatch>
+pub unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result () Mismatch
 unify_all left right subst =
   | left.len () != right.len () =
     return Err $ Mismatch::between (&Ty::applied "..." (left.to_vec ())) (&Ty::applied "..." (right.to_vec ()))

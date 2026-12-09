@@ -8,7 +8,7 @@ data Holder {
 twice : i32 -> i32
 twice n = n * 2
 
-final_dollar : Holder -> Vec<i32> -> i32 -> Option<i32>
+final_dollar : Holder -> Vec i32 -> i32 -> Option i32
 final_dollar h xs n =
   called   = twice $ twice n
   nested   = twice $ twice $ twice n

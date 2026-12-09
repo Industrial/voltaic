@@ -2,8 +2,8 @@
 -- function and the function `over` applies. Each call is lowered to the copy
 -- and prints what the template would.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -24,20 +24,20 @@ kept ma mb = do
   pure a
 
 data Slot {
-  held Option<u8>,
+  held (Option u8),
 }
   deriving (Debug)
 
-paired : Vec<Option<u8>> -> Option<char> -> Vec<Option<(u8, char)>>
-paired xs y = [both x y | x in xs] : Vec<Option<(u8, char)>>
+paired : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
+paired xs y = [both x y | x in xs] : Vec (Option (u8, char))
 
-same : Vec<Option<(u8, char)>> -> Option<u8> -> Option<char> -> bool
+same : Vec (Option (u8, char)) -> Option u8 -> Option char -> bool
 same xs a b = xs.into_iter ().any (== both a b)
 
-joined : Option<u8> -> Option<char> -> Option<(u8, char)>
+joined : Option u8 -> Option char -> Option (u8, char)
 joined x y = inner x y
   where
-    inner : Option<u8> -> Option<char> -> Option<(u8, char)>
+    inner : Option u8 -> Option char -> Option (u8, char)
     inner a b = both a b
 
 refill : &mut Slot -> ()

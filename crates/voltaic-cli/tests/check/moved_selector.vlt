@@ -22,11 +22,11 @@ data Profile {
   tag Tag,
 }
 
-tags : &Vec<Profile> -> Vec<Tag>
+tags : &Vec Profile -> Vec Tag
 tags ps = (ps.iter ().map (.tag)).collect ()
 
 main : ()
 main =
-  ps = [] : Vec<Profile>
+  ps = [] : Vec Profile
   println! \-> "#{(.len (tags (&ps)))}"
   ()

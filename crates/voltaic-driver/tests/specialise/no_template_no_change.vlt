@@ -1,6 +1,6 @@
 -- Doc 103 §3: a program with no higher-kinded class is returned by the
 -- specialiser exactly as it came in. `do .and_then` keeps its own node.
-first_word : &str -> Option<&str>
+first_word : &str -> Option (&str)
 first_word s = do .and_then
   t <- Some $ s.trim ()
   w <- t.split_whitespace ().next ()

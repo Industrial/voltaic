@@ -32,19 +32,19 @@ emit_arm out clause arm indent tail =
   out.push_str "}\n"
   ()
 
-pub(crate) ascribed_arm : &Pattern -> &str -> Option<String>
+pub(crate) ascribed_arm : &Pattern -> &str -> Option String
 ascribed_arm pattern ty =
   binder = sole_binder pattern
   Some $ format! \-> "let #{binder}: #{ty} = #{binder};"
 
-pub(crate) sole_binder : &Pattern -> Option<String>
+pub(crate) sole_binder : &Pattern -> Option String
 sole_binder pattern =
   | pattern.binders ().as_slice () is [one] =
     Some $ one.clone ()
   | _ =
     None
 
-pub(crate) ascribed_list : &Expr -> &TypeExpr -> usize -> Option<String>
+pub(crate) ascribed_list : &Expr -> &TypeExpr -> usize -> Option String
 ascribed_list inner ty indent =
   Expr::List { items, .. } = unparen inner else return None
   head   = ((ty.text.split '<').next ().unwrap_or (&ty.text)).trim ()
@@ -169,12 +169,12 @@ catch_fallback subject fallback indent =
 
 pub(crate) emit_comprehension : &Expr -> &[Qualifier] -> usize -> String
 emit_comprehension element qualifiers indent =
-  draws : Vec<(&str, &Expr)> = (qualifiers.iter ().filter_map (\q ->
+  draws : Vec (&str, &Expr) = (qualifiers.iter ().filter_map (\q ->
     | q is Qualifier::Draw { name, source } =
       Some (name.text.as_str (), source)
     | q is Qualifier::Guard _ =
       None)).collect ()
-  guards : Vec<String> = (qualifiers.iter ().filter_map (\q ->
+  guards : Vec String = (qualifiers.iter ().filter_map (\q ->
     | q is Qualifier::Guard e =
       Some $ emit_expr (unparen e) indent
     | q is Qualifier::Draw { .. } =
@@ -229,7 +229,7 @@ control_text expr indent =
   finished = inner.finish ""
   finished.0.trim_start ().trim_end ().to_string ()
 
-pub(crate) emit_block : &Option<String> -> &Block -> usize -> String
+pub(crate) emit_block : &Option String -> &Block -> usize -> String
 emit_block label body indent =
   mut inner = Sink::nested ""
   emit_stmts (&mut inner) (&body.stmts) (indent + RUST_INDENT) true
@@ -243,8 +243,8 @@ emit_block label body indent =
 
 pub(crate) emit_condition : &Condition -> usize -> String
 emit_condition condition indent =
-  several             = condition.operands.len () > 1
-  parts : Vec<String> = (condition.operands.iter ().map (\operand -> emit_operand operand several indent)).collect ()
+  several            = condition.operands.len () > 1
+  parts : Vec String = (condition.operands.iter ().map (\operand -> emit_operand operand several indent)).collect ()
   parts.join " && "
 
 emit_operand : &ConditionOperand -> bool -> usize -> String
@@ -268,7 +268,7 @@ loose_operand e =
   | _ =
     false
 
-pub(crate) emit_while : &mut Sink<'_> -> &Option<String> -> &Condition -> &[Stmt] -> usize -> ()
+pub(crate) emit_while : &mut Sink<'_> -> &Option String -> &Condition -> &[Stmt] -> usize -> ()
 emit_while out label condition stmts indent =
   pad out indent
   out.push_str (&label_prefix label)
@@ -289,7 +289,7 @@ bare_break block =
   | _ =
     false
 
-pub(crate) negated : &Condition -> Option<Expr>
+pub(crate) negated : &Condition -> Option Expr
 negated condition =
   | condition.operands.as_slice () is [ConditionOperand::Expr (Expr::Unary { op = UnaryOp::Not, operand, .. })] =
     | operand.as_ref () is Expr::Paren { inner, .. } =
@@ -299,7 +299,7 @@ negated condition =
   | _ =
     None
 
-pub(crate) loop_head : &Block -> Option<(Condition, &[Stmt])>
+pub(crate) loop_head : &Block -> Option (Condition, &[Stmt])
 loop_head body =
   split = body.stmts.split_first ()?
   first = split.0
@@ -482,14 +482,14 @@ emit_guards out guards indent tail joinable =
   out.push_str "}\n"
   ()
 
-pub(crate) label_prefix : &Option<String> -> String
+pub(crate) label_prefix : &Option String -> String
 label_prefix label =
   | label is Some name =
     format! \-> "'#{name}: "
   | label is None =
     String::new ()
 
-pub(crate) one_line_if : &Condition -> &Block -> Option<&Block> -> usize -> Option<String>
+pub(crate) one_line_if : &Condition -> &Block -> Option (&Block) -> usize -> Option String
 one_line_if condition then_block else_block indent =
   other     = else_block?
   then_expr = then_block.sole_expression ()?
@@ -571,7 +571,7 @@ try_block body indent =
   out.push_str "})()"
   out
 
-pub(crate) two_armed : &[Guard] -> usize -> Option<String>
+pub(crate) two_armed : &[Guard] -> usize -> Option String
 two_armed guards indent =
   [first, second] = guards else return None
   condition = first.condition.as_ref ()?

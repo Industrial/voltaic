@@ -1,4 +1,4 @@
-get : Vec<i64> -> i64 -> i64
+get : Vec i64 -> i64 -> i64
 get xs i =
   | i >= 0 && i < xs.len =
     probe xs i

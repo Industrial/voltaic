@@ -8,8 +8,8 @@
 -- which `zero_cost.rs` records rather than normalises away.
 
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -23,5 +23,5 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-pair_options : Option<u32> -> Option<u32> -> Option<(u32, u32)>
+pair_options : Option u32 -> Option u32 -> Option (u32, u32)
 pair_options x y = both x y

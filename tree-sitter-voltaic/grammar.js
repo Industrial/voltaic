@@ -1604,6 +1604,21 @@ module.exports = grammar({
 					sep1($.type_expression, ","),
 					">",
 				),
+				prec.dynamic(
+					-1,
+					seq(
+						choice($.type_identifier, $.path),
+						repeat1(
+							choice(
+								$.type_identifier,
+								$.path,
+								$.identifier,
+								$.lifetime,
+								seq("(", sep1($.type_expression, ","), ")"),
+							),
+						),
+					),
+				),
 				$.type_identifier,
 				$.path,
 				$.identifier,

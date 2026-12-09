@@ -80,7 +80,7 @@ verdict_of answer =
 
 pub encode : &[Predicate] -> &Predicate -> String
 encode held goal =
-  mut names : Vec<String> = Vec::new ()
+  mut names : Vec String = Vec::new ()
   mut it = held.iter ()
   loop
     Some p = it.next () else break
@@ -151,7 +151,7 @@ joined : &str -> &[Predicate] -> &str -> String
 joined connective every empty =
   | every.is_empty () =
     return empty.to_string ()
-  mut parts = (every.iter ().map formula).collect () : Vec<String>
+  mut parts = (every.iter ().map formula).collect () : Vec String
   | parts.len () == 1 =
     return parts.remove 0
   format! \-> "(#{connective} #{(.join " " (.as_slice parts))})"

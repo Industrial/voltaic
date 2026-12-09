@@ -27,7 +27,7 @@ import std::iter::once
 -- line than Haskell needs, and the line that keeps the construct admissible.
 
 -- `and_then` over `Option`. Two binds, a written final row.
-first_word : &str -> Option<&str>
+first_word : &str -> Option (&str)
 first_word s = do .and_then
   t <- Some $ s.trim ()
   w <- ~t.split_whitespace ().next ()
@@ -37,7 +37,7 @@ first_word s = do .and_then
 -- and does not compile without it. The comprehension in
 -- `examples/comprehension.vlt` reaches this one shape too; `do` reaches every
 -- other method as well, which is §1.6's argument for keeping both.
-grid : Vec<(u64, u64)>
+grid : Vec (u64, u64)
 grid = pairs.collect ()
   where
     pairs = do .flat_map
@@ -81,7 +81,7 @@ doubled = do .and_then
 -- An **intermediate row with no binder** sequences, which is Haskell's `>>`:
 -- it lowers to the same method with a discarded binder, so the rows keep their
 -- source order.
-checked : Option<u64>
+checked : Option u64
 checked = do .and_then
   Some 1
   n <- Some 7
@@ -89,7 +89,7 @@ checked = do .and_then
 
 -- A **single-row block** — the degenerate case, which must emit one expression
 -- and no nesting at all.
-lone : Option<u64>
+lone : Option u64
 lone = do .and_then
   Some 3
 

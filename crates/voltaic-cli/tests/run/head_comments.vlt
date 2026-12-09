@@ -28,7 +28,7 @@ sign n =
     -- after `else`
     "not positive"
 
-total : Vec<u32> -> u32
+total : Vec u32 -> u32
 total xs =
   mut sum = 0
   mut it = xs.into_iter ()
@@ -47,6 +47,6 @@ main =
   up   = sign 1
   down = sign 0
   println! \-> "#{up} #{down}"
-  sum = total ([1, 2, 3] : Vec<u32>)
+  sum = total ([1, 2, 3] : Vec u32)
   println! \-> "#{sum}"
   ()

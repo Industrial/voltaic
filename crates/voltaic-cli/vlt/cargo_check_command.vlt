@@ -6,7 +6,7 @@ import serde_json::Value
 import voltaic_driver::map_beside
 
 pub(crate) data CargoCheckArgs {
-  pub(crate) forwarded Vec<String>,
+  pub(crate) forwarded (Vec String),
   pub(crate) plain     bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -19,13 +19,13 @@ pub(crate) data Reported
 pub(crate) parse_cargo_check_args : &[String] -> CargoCheckArgs
 parse_cargo_check_args args =
   plain = args.iter ().any (\a -> a == "--plain")
-  forwarded : Vec<String> = (args.iter ().filter (\a -> a.as_str () != "--plain")).cloned ().collect ()
+  forwarded : Vec String = (args.iter ().filter (\a -> a.as_str () != "--plain")).cloned ().collect ()
   CargoCheckArgs {
     forwarded,
     plain,
   }
 
-pub(crate) cargo_check_command : &[String] -> Result<(), String>
+pub(crate) cargo_check_command : &[String] -> Result () String
 cargo_check_command args =
   parsed      = parse_cargo_check_args args
   cargo       = (cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ())
@@ -35,8 +35,8 @@ cargo_check_command args =
   out         = invoked.map_err (\e -> format! \-> "error: cannot run #{shown_cargo}: #{e}")
 
   stdout = String::from_utf8_lossy $ &out.stdout
-  mut diagnostics : Vec<Diagnostic> = Vec::new ()
-  mut loose : Vec<String>           = Vec::new ()
+  mut diagnostics : Vec Diagnostic = Vec::new ()
+  mut loose : Vec String           = Vec::new ()
   mut it = stdout.lines ()
   loop
     Some line = it.next () else break
@@ -69,7 +69,7 @@ cargo_check_command args =
     return Ok ()
   std::process::exit $ out.status.code ().unwrap_or 1
 
-pub(crate) compiler_message : &str -> &Path -> Option<Reported>
+pub(crate) compiler_message : &str -> &Path -> Option Reported
 compiler_message line here =
   value : Value = (serde_json::from_str line).ok ()
   | (~text_at (&value) "reason").as_deref () != Some "compiler-message" =
@@ -131,7 +131,7 @@ compiler_message line here =
     source,
   })
 
-text_at : &Value -> &str -> Option<String>
+text_at : &Value -> &str -> Option String
 text_at value key = ((value.get key).and_then (\x -> x.as_str ())).map String::from
 
 number_at : &Value -> &str -> usize
@@ -140,13 +140,13 @@ number_at value key = .unwrap_or 0 $ .and_then (\n -> (usize::try_from n).ok ())
 is_primary : &Value -> bool
 is_primary span = (span.get "is_primary").and_then (\x -> x.as_bool ()) == Some true
 
-help_of : &Value -> Option<String>
+help_of : &Value -> Option String
 help_of message =
   children = ((message.get "children").and_then (\c -> c.as_array ()))?
   found    = children.iter ().find (\c -> (text_at c "level").as_deref () == Some "help")
   ~text_at found "message"
 
-pub(crate) resolve_rust : &str -> Option<&Path> -> &Path -> PathBuf
+pub(crate) resolve_rust : &str -> Option (&Path) -> &Path -> PathBuf
 resolve_rust file manifest here =
   named = Path::new file
   | named.is_absolute () =
@@ -161,7 +161,7 @@ resolve_rust file manifest here =
         return candidate
   here.join named
 
-mapped : &RustcMessage -> &Path -> &Path -> Option<Diagnostic>
+mapped : &RustcMessage -> &Path -> &Path -> Option Diagnostic
 mapped message generated here =
   text       = (std::fs::read_to_string $ map_beside generated).ok ()
   map        = (voltaic_diag::parse_map $ &text).ok ()
@@ -169,7 +169,7 @@ mapped message generated here =
   vlt_source = (std::fs::read_to_string $ &vlt).ok ()
   ~voltaic_driver::remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
 
-pub(crate) source_of : &str -> &Path -> &Path -> Option<PathBuf>
+pub(crate) source_of : &str -> &Path -> &Path -> Option PathBuf
 source_of recorded generated here =
   named = Path::new recorded
   mut it = generated.ancestors ().skip 1
@@ -189,12 +189,12 @@ shown path here =
     return rel.display ().to_string ()
   path.display ().to_string ()
 
-pub(crate) cargo_path : Option<PathBuf>
+pub(crate) cargo_path : Option PathBuf
 cargo_path =
   from_env = ((std::env::var_os "CARGO").map PathBuf::from).into_iter ()
   sibling  = ((voltaic_driver::rustc_path ()).and_then (\r -> r.parent ().map (\d -> d.join "cargo"))).into_iter ()
   from_path = (std::env::var_os "PATH").into_iter ().flat_map (\paths ->
-    dirs : Vec<PathBuf> = ((std::env::split_paths $ &paths).map (\dir -> dir.join "cargo")).collect ()
+    dirs : Vec PathBuf = ((std::env::split_paths $ &paths).map (\dir -> dir.join "cargo")).collect ()
     dirs)
   ~((from_env.chain sibling).chain from_path).find (\candidate -> is_real_cargo candidate)
 

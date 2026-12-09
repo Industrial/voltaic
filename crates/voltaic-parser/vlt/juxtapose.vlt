@@ -11,14 +11,14 @@ is_keyword word = word == "mut" || word == "dyn" || word == "impl" || word == "c
 is_word_char : char -> bool
 is_word_char c = c.is_alphanumeric () || c == '_' || c == '\'' || c == ':' || c == '#'
 
-tokens : &str -> Vec<Tok>
+tokens : &str -> Vec Tok
 tokens text =
-  chars : Vec<char> = text.chars ().collect ()
-  mut out : Vec<Tok> = Vec::new ()
-  mut word = String::new ()
-  mut word_spaced = false
-  mut pending = false
-  mut i = 0
+  chars : Vec char  = text.chars ().collect ()
+  mut out : Vec Tok = Vec::new ()
+  mut word          = String::new ()
+  mut word_spaced   = false
+  mut pending       = false
+  mut i             = 0
   loop
     | !(i < chars.len ()) =
       break
@@ -136,7 +136,7 @@ render toks lo hi =
       out.push_str (&toks[close].text)
       i := close + 1
     | is_head t && starts_arg toks (i + 1) hi =
-      mut args : Vec<String> = Vec::new ()
+      mut args : Vec String = Vec::new ()
       mut k = i + 1
       loop
         | !starts_arg toks k hi =
@@ -181,6 +181,123 @@ juxtapose text =
     return render (&toks) 1 (n - 1)
   whole
 
+matching : &[char] -> usize -> usize
+matching chars open =
+  mut depth : i32 = 0
+  mut i           = open
+  loop
+    | !(i < chars.len ()) =
+      break
+    c = chars[i]
+    | c == '(' || c == '[' || c == '{' || c == '<' =
+      depth += 1
+    | c == ')' || c == ']' || c == '}' =
+      depth -= 1
+      | depth == 0 =
+        return i
+    | c == '>' =
+      | !(i > open && chars[i - 1] == '-') =
+        depth -= 1
+        | depth == 0 =
+          return i
+    | _ =
+      ()
+    i += 1
+  chars.len ()
+
+split_args : &[char] -> usize -> usize -> Vec String
+split_args chars lo hi =
+  mut parts : Vec String = Vec::new ()
+  mut current = String::new ()
+  mut depth : i32 = 0
+  mut i = lo
+  loop
+    | !(i < hi) =
+      break
+    c = chars[i]
+    | c == ',' && depth == 0 =
+      parts.push (current.trim ().to_string ())
+      current.clear ()
+    | c == '(' || c == '[' || c == '{' || c == '<' =
+      depth += 1
+      current.push c
+    | c == ')' || c == ']' || c == '}' || c == '>' && !(i > lo && chars[i - 1] == '-') =
+      depth -= 1
+      current.push c
+    | _ =
+      current.push c
+    i += 1
+  parts.push (current.trim ().to_string ())
+  parts
+
+has_no_spelling : &str -> bool
+has_no_spelling arg =
+  Some first = arg.chars ().next () else return true
+  first == '\'' || first == '{' || first == '-' || first.is_ascii_digit () || arg.contains '='
+
+wrapped : &str -> String
+wrapped s =
+  chars : Vec char = s.chars ().collect ()
+  | !chars.is_empty () && chars.iter ().all (\c -> is_word_char $ *c) || (s.starts_with '(' || s.starts_with '[') && matching (&chars) 0 + 1 == chars.len () =
+    return s.to_string ()
+  format! \-> "(#{s})"
+
+is_head_word : &str -> bool
+is_head_word word =
+  Some first = word.chars ().next () else return false
+  (first.is_alphabetic () || first == '_') && !word.ends_with ':' && !is_keyword word
+
+pub(crate) spelled : &str -> String
+spelled text =
+  chars : Vec char = text.chars ().collect ()
+  mut out          = String::new ()
+  mut i            = 0
+  loop
+    | !(i < chars.len ()) =
+      break
+    c = chars[i]
+    | is_word_char c =
+      mut j = i
+      loop
+        | !(j < chars.len () && is_word_char chars[j]) =
+          break
+        j += 1
+      word : String = chars[i..j].iter ().collect ()
+      | j < chars.len () && chars[j] == '<' && is_head_word (&word) =
+        close = matching (&chars) j
+        | close < chars.len () =
+          args = split_args (&chars) (j + 1) close
+          inner : Vec String = (args.iter ().map (\a -> spelled a)).collect ()
+          | args.iter ().any (\a -> has_no_spelling a) =
+            out.push_str (&format! \-> "#{word}<#{(inner.join ", ")}>")
+          | _ =
+            out.push_str (&word)
+            mut it = inner.iter ()
+            loop
+              Some a = it.next () else break
+              out.push ' '
+              out.push_str (&wrapped a)
+          i := close + 1
+          continue
+      out.push_str (&word)
+      i := j
+    | _ =
+      out.push c
+      i += 1
+  out
+
+without_spaces : &str -> String
+without_spaces text = (text.chars ().filter (\c -> *c != ' ')).collect ()
+
+pub juxtaposed : &str -> String
+juxtaposed text =
+  | !text.contains '<' =
+    return text.to_string ()
+  candidate = spelled text
+  | without_spaces (&juxtapose (&candidate)) == without_spaces text =
+    return candidate
+  text.to_string ()
+
 test "a juxtaposed application becomes angle brackets"
   assert_eq! \-> juxtapose "Vec i32" \-> "Vec<i32>"
   assert_eq! \-> juxtapose "Map String u64" \-> "Map<String, u64>"
@@ -208,3 +325,15 @@ test "rust spellings are untouched"
   assert_eq! \-> juxtapose "dyn Display + Send" \-> "dyn Display + Send"
   assert_eq! \-> juxtapose "(dyn Display)" \-> "(dyn Display)"
   assert_eq! \-> juxtapose "i32 ! fail String" \-> "i32 ! fail String"
+
+test "an angle application is spelled by juxtaposition"
+  assert_eq! \-> juxtaposed "Vec<i32>" \-> "Vec i32"
+  assert_eq! \-> juxtaposed "HashMap<String, Vec<u8>>" \-> "HashMap String (Vec u8)"
+  assert_eq! \-> juxtaposed "Result<(), String>" \-> "Result () String"
+  assert_eq! \-> juxtaposed "Option<&str>" \-> "Option (&str)"
+  assert_eq! \-> juxtaposed "Vec<i32> -> Option<u8>" \-> "Vec i32 -> Option u8"
+
+test "forms with no juxtaposed spelling keep their angle brackets"
+  assert_eq! \-> juxtaposed "Foo<'a, T>" \-> "Foo<'a, T>"
+  assert_eq! \-> juxtaposed "impl Iterator<Item = u8>" \-> "impl Iterator<Item = u8>"
+  assert_eq! \-> juxtaposed "Buf<4>" \-> "Buf<4>"

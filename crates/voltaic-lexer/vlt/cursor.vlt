@@ -19,10 +19,10 @@ pos (self Cursor<'a>) = self.pos
 pub(crate) is_eof : &self -> bool
 is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
 
-pub(crate) peek : &self -> Option<char>
+pub(crate) peek : &self -> Option char
 peek (self Cursor<'a>) = ~((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
 
-pub(crate) peek_at : usize -> &self -> Option<char>
+pub(crate) peek_at : usize -> &self -> Option char
 peek_at n (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n
 
 pub(crate) starts_with : &str -> &self -> bool
@@ -31,7 +31,7 @@ starts_with s (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).un
 pub(crate) rest : &self -> &'a str
 rest (self Cursor<'a>) = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
 
-pub(crate) bump : &mut self -> Option<char>
+pub(crate) bump : &mut self -> Option char
 bump (self Cursor<'a>) =
   ch = self.peek ()
   self.pos += ch.len_utf8 ()

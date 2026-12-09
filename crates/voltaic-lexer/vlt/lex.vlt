@@ -4,14 +4,14 @@ import crate::keyword::Keyword
 import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 
-pub lex : &str -> Result<Vec<Token>, LexError>
+pub lex : &str -> Result (Vec Token) LexError
 lex src = ~(Lexer::new src).run ()
 
 pub data LexError {
   pub code    Code,
   pub message String,
   pub span    Span,
-  pub help    Option<String>,
+  pub help    (Option String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -22,11 +22,11 @@ offset_by base (self LexError) =
 
 pub(crate) data Lexer {
   cur           Cursor<'a>,
-  toks          Vec<Token>,
-  indents       Vec<usize>,
-  pending       Vec<Trivia>,
-  open_delims   Vec<(usize, usize)>,
-  trailing      Option<Trivia>,
+  toks          (Vec Token),
+  indents       (Vec usize),
+  pending       (Vec Trivia),
+  open_delims   (Vec (usize, usize)),
+  trailing      (Option Trivia),
   at_line_start bool,
 }
 
@@ -41,7 +41,7 @@ Lexer::new src = Lexer {
   at_line_start = true,
 }
 
-pub(crate) run : mut self -> Result<Vec<Token>, LexError>
+pub(crate) run : mut self -> Result (Vec Token) LexError
 run (self Lexer<'a>) =
   self.start_of_line ()?
   loop
@@ -51,7 +51,7 @@ run (self Lexer<'a>) =
   self.finish ()?
   Ok self.toks
 
-step : &mut self -> Result<(), LexError>
+step : &mut self -> Result () LexError
 step (self Lexer<'a>) =
   ws = self.cur.eat_spaces () > 0
 
@@ -95,7 +95,7 @@ step (self Lexer<'a>) =
       ()
   Ok ()
 
-scan_macro_body : &mut self -> Result<(), LexError>
+scan_macro_body : &mut self -> Result () LexError
 scan_macro_body (self Lexer<'a>) =
   mark   = self.cur.mark ()
   spaced = self.cur.eat_spaces () > 0
@@ -133,7 +133,7 @@ scan_macro_body (self Lexer<'a>) =
     self.cur.reset_to body_start
   Ok ()
 
-scan_token : &mut self -> Result<TokenKind, LexError>
+scan_token : &mut self -> Result TokenKind LexError
 scan_token (self Lexer<'a>) =
   ch = self.cur.peek ().expect "step checked for eof"
 
@@ -188,7 +188,7 @@ scan_token (self Lexer<'a>) =
     span = (start, self.cur.pos ()),
   })
 
-scan_hash : &mut self -> Result<bool, LexError>
+scan_hash : &mut self -> Result bool LexError
 scan_hash (self Lexer<'a>) =
   | self.cur.peek () != Some '#' =
     return Ok false
@@ -234,7 +234,7 @@ scan_hash (self Lexer<'a>) =
 
   Ok false
 
-scan_dashes : &mut self -> Result<bool, LexError>
+scan_dashes : &mut self -> Result bool LexError
 scan_dashes (self Lexer<'a>) =
   start = self.cur.pos ()
 
@@ -348,7 +348,7 @@ end_of_line (self Lexer<'a>) =
     last.trailing := trailing
   ()
 
-start_of_line : &mut self -> Result<(), LexError>
+start_of_line : &mut self -> Result () LexError
 start_of_line (self Lexer<'a>) =
   loop
     line_start = self.cur.pos ()
@@ -377,7 +377,7 @@ start_of_line (self Lexer<'a>) =
     | self.cur.peek () is Some _ =
       return ~self.sync_indent width line_start
 
-measure_indent : &mut self -> Result<usize, LexError>
+measure_indent : &mut self -> Result usize LexError
 measure_indent (self Lexer<'a>) =
   mut width : usize = 0
   loop
@@ -396,7 +396,7 @@ measure_indent (self Lexer<'a>) =
     | _ =
       return Ok width
 
-sync_indent : usize -> usize -> &mut self -> Result<(), LexError>
+sync_indent : usize -> usize -> &mut self -> Result () LexError
 sync_indent width line_start (self Lexer<'a>) =
   closes =
     | self.cur.peek () is Some ')' or Some ']' or Some '}' =
@@ -428,7 +428,7 @@ sync_indent width line_start (self Lexer<'a>) =
     })
   Ok ()
 
-finish : &mut self -> Result<(), LexError>
+finish : &mut self -> Result () LexError
 finish (self Lexer<'a>) =
   | self.open_delims.first () is Some opened =
     pos = opened.0

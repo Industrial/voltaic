@@ -6,8 +6,8 @@
 -- the class's: `bind` becomes `.and_then` and `pure` is inlined. In `armed`,
 -- the first arm binds `pure` and the second arm's `pure 0` is the class's.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(closure)]
 instance Monad Option
@@ -15,20 +15,20 @@ instance Monad Option
 
   bind m f = m.and_then f
 
-before : u8 -> Option<u8>
+before : u8 -> Option u8
 before x =
-  lifted : Option<u8> = pure x
+  lifted : Option u8 = pure x
   pure = \v -> v + 1
   lifted.map pure
 
-outside : Option<u8> -> Option<(u8, u8)>
+outside : Option u8 -> Option (u8, u8)
 outside m =
   twice = \pure bind -> (pure, bind)
-  doubled : Option<(u8, u8)> = bind m (\v -> Some $ twice v v)
-  fallback : Option<(u8, u8)> = pure (0, 0)
+  doubled : Option (u8, u8) = bind m (\v -> Some $ twice v v)
+  fallback : Option (u8, u8) = pure (0, 0)
   doubled.or fallback
 
-armed : Option<u8> -> Option<u8>
+armed : Option u8 -> Option u8
 armed m =
   | m is Some pure =
     Some $ pure + 1

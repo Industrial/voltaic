@@ -10,7 +10,7 @@ respell source =
 
 respelled_tokens source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
-  mut edits : Vec<(usize, usize, String)> = Vec::new ()
+  mut edits : Vec (usize, usize, String) = Vec::new ()
   mut i = 0
   loop
     | !(i < tokens.len ()) =
@@ -66,7 +66,7 @@ spliced source edits =
 at_top_level : &str -> usize -> bool
 at_top_level source at = !(indent_of source at).starts_with " "
 
-try_tail : &[Token] -> &str -> usize -> Option<(usize, usize, String)>
+try_tail : &[Token] -> &str -> usize -> Option (usize, usize, String)
 try_tail tokens source i =
   | tokens[i].kind == TokenKind::Eq && i + 2 < tokens.len () && names (&tokens[i + 1]) "try" && tokens[i + 2].kind == TokenKind::Newline && at_top_level source tokens[i].span.0 =
     Some (tokens[i].span.1, tokens[i + 1].span.1, String::new ())
@@ -118,7 +118,7 @@ is_else_spelling tokens i =
   | _ =
     false
 
-else_edits : &[Token] -> usize -> Vec<(usize, usize, String)>
+else_edits : &[Token] -> usize -> Vec (usize, usize, String)
 else_edits tokens i =
   mut out   = Vec::new ()
   mut start = i
@@ -146,7 +146,7 @@ catch_all tokens i =
     return false
   names (&tokens[i]) "otherwise" && tokens[i - 1].kind == TokenKind::Or && tokens[i + 1].kind == TokenKind::Eq
 
-until_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+until_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 until_loop source tokens i =
   | !names (&tokens[i]) "until" || !opens_statement tokens i =
     return None
@@ -165,7 +165,7 @@ until_loop source tokens i =
       head
   Some (start, last, format! \-> "loop\n#{pad}  | !!(#{condition}) =\n#{pad}    break")
 
-while_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+while_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 while_loop source tokens i =
   | !names (&tokens[i]) "while" || !opens_statement tokens i =
     return None
@@ -204,7 +204,7 @@ while_loop source tokens i =
   condition = &source[first..last]
   Some (start, last, format! \-> "loop\n#{pad}  | !(#{condition}) =\n#{pad}    break")
 
-for_loop : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+for_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 for_loop source tokens i =
   | !names (&tokens[i]) "for" || !opens_statement tokens i =
     return None
@@ -271,7 +271,7 @@ enclosing_fors : &str -> usize -> usize
 enclosing_fors source start =
   pad = indent_of source start
   before = &source[0..start - pad.len ()]
-  lines : Vec<&str> = before.lines ().collect ()
+  lines : Vec (&str) = before.lines ().collect ()
   mut limit = pad.len ()
   mut found = 0
   mut it = lines.iter ().rev ()
@@ -287,7 +287,7 @@ enclosing_fors source start =
         found += 1
   found
 
-if_row : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+if_row : &str -> &[Token] -> usize -> Option (usize, usize, String)
 if_row source tokens i =
   | !opens_statement tokens i =
     return None
@@ -325,9 +325,9 @@ opens_block tokens end =
 
 follows_a_ladder : &str -> usize -> &str -> bool
 follows_a_ladder source start pad =
-  line_start        = start - pad.len ()
-  before            = &source[0..line_start]
-  lines : Vec<&str> = before.lines ().collect ()
+  line_start         = start - pad.len ()
+  before             = &source[0..line_start]
+  lines : Vec (&str) = before.lines ().collect ()
   mut it = lines.iter ().rev ()
   loop
     Some line = it.next () else break
@@ -355,7 +355,7 @@ binds token =
   | _ =
     false
 
-guard_statement : &str -> &[Token] -> usize -> Option<(usize, usize, String)>
+guard_statement : &str -> &[Token] -> usize -> Option (usize, usize, String)
 guard_statement source tokens i =
   | !names (&tokens[i]) "guard" || !opens_statement tokens i =
     return None
@@ -477,7 +477,7 @@ unpiped source =
     text := next
   text
 
-unpiped_once : &str -> Option<String>
+unpiped_once : &str -> Option String
 unpiped_once source =
   Ok tokens = voltaic_lexer::lex source else return None
   mut i = 0
@@ -490,7 +490,7 @@ unpiped_once source =
     i += 1
   None
 
-pipe_edit : &str -> &[Token] -> usize -> Option<String>
+pipe_edit : &str -> &[Token] -> usize -> Option String
 pipe_edit source tokens i =
   after = tokens[i + 1].span.1
   rest  = source[after..source.len ()].trim_start_matches ' '

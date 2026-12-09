@@ -1,6 +1,6 @@
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -14,5 +14,5 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-paired : Vec<Option<u8>> -> Option<char> -> Vec<Option<(u8, char)>>
+paired : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
 paired xs y = (xs.into_iter ().map (\x -> both x y)).collect ()

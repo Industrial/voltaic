@@ -16,8 +16,8 @@
 -- identical machine code, which `zero_cost.rs` gates since #84.
 
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
@@ -31,5 +31,5 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-pair : Result<u32, String> -> Result<u32, String> -> Result<(u32, u32), String>
+pair : Result u32 String -> Result u32 String -> Result (u32, u32) String
 pair x y = both x y

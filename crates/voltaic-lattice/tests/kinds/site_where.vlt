@@ -1,6 +1,6 @@
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -14,7 +14,7 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-present : Option<u8> -> Option<char> -> bool
+present : Option u8 -> Option char -> bool
 present x y = pair.is_some ()
   where
     pair = both x y

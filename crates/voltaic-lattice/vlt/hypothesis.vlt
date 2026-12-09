@@ -5,7 +5,7 @@ import voltaic_ast::Span
 import crate::fragment::{no_arguments, read, term_of}
 import crate::predicate::LEN
 
-pub hypotheses : &FnDecl -> usize -> Vec<Predicate>
+pub hypotheses : &FnDecl -> usize -> Vec Predicate
 hypotheses declaration at =
   mut it = declaration.clauses.iter ()
   loop
@@ -25,7 +25,7 @@ hypotheses declaration at =
       return held
   Vec::new ()
 
-pub admitted : &Expr -> Option<Predicate>
+pub admitted : &Expr -> Option Predicate
 admitted e =
   | e is Expr::Paren { inner, .. } =
     ~admitted inner
@@ -55,7 +55,7 @@ source_of operand =
 within : &Condition -> usize -> bool
 within condition at = condition.operands.iter ().any (\o -> contains ((source_of o).span ()) at)
 
-in_block : &Block -> usize -> &mut Vec<Predicate> -> bool
+in_block : &Block -> usize -> &mut Vec Predicate -> bool
 in_block block at held =
   mut it = block.stmts.iter ()
   loop
@@ -67,13 +67,13 @@ in_block block at held =
     after_binding (&stmt.expr) held
   false
 
-after_binding : &Expr -> &mut Vec<Predicate> -> ()
+after_binding : &Expr -> &mut Vec Predicate -> ()
 after_binding e held =
   | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n =
     held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
   ()
 
-listed : &Expr -> Option<i64>
+listed : &Expr -> Option i64
 listed e =
   | e is Expr::List { items, .. } =
     ~(i64::try_from $ items.len ()).ok ()
@@ -82,7 +82,7 @@ listed e =
   | _ =
     None
 
-after_exit : &Expr -> &mut Vec<Predicate> -> ()
+after_exit : &Expr -> &mut Vec Predicate -> ()
 after_exit e held =
   | e is Expr::If { condition, then_block, r#otherwise, .. } && r#otherwise.is_none () && leaves then_block =
     refute condition held
@@ -103,12 +103,12 @@ exits e =
   | _ =
     false
 
-number : &str -> Option<i64>
+number : &str -> Option i64
 number text =
-  parsed = (text.replace "_" "").parse () : Result<i64, std::num::ParseIntError>
+  parsed = (text.replace "_" "").parse () : Result i64 std::num::ParseIntError
   ~parsed.ok ()
 
-matched : &Pattern -> &Term -> Option<Predicate>
+matched : &Pattern -> &Term -> Option Predicate
 matched pattern subject =
   | pattern is Pattern::Literal { text, .. } =
     value = number text
@@ -123,7 +123,7 @@ matched pattern subject =
   | _ =
     None
 
-skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> ()
+skip_arm : &CaseArm -> Option (&Term) -> &mut Vec Predicate -> ()
 skip_arm arm subject held =
   | &arm.r#guard is Some condition =
     | arm.pattern is Pattern::Wildcard _ =
@@ -136,7 +136,7 @@ skip_arm arm subject held =
     spread (p.negated ()) held
   ()
 
-range_of : &str -> &Expr -> Option<Predicate>
+range_of : &str -> &Expr -> Option Predicate
 range_of binder source =
   | source is Expr::Paren { inner, .. } =
     ~range_of binder inner
@@ -161,7 +161,7 @@ bounds_of binder source body held =
       spread bounds held
   ()
 
-in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool
+in_rows : &[Guard] -> usize -> &mut Vec Predicate -> bool
 in_rows rows at held =
   mut it = rows.iter ()
   loop
@@ -180,7 +180,7 @@ in_rows rows at held =
       return in_block (&row.body) at held
   false
 
-in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool
+in_condition : &Condition -> usize -> &mut Vec Predicate -> bool
 in_condition condition at held =
   mut it = condition.operands.iter ()
   loop
@@ -191,7 +191,7 @@ in_condition condition at held =
     assume_operand operand held
   true
 
-in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> bool
+in_arm : &CaseArm -> usize -> &mut Vec Predicate -> bool
 in_arm arm at held =
   drop_names held (&arm.pattern.binders ())
   | &arm.r#guard is Some condition =
@@ -251,7 +251,7 @@ in_expr e at held =
     true
   | e is Expr::Lambda { params, body, .. } =
     forget held body
-    names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec<String>
+    names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec String
     drop_names held (&names)
     in_expr body at held
     true
@@ -287,7 +287,7 @@ in_expr e at held =
     held.clear ()
     true
 
-assume : &Condition -> &mut Vec<Predicate> -> ()
+assume : &Condition -> &mut Vec Predicate -> ()
 assume condition held =
   mut it = condition.operands.iter ()
   loop
@@ -295,7 +295,7 @@ assume condition held =
     assume_operand operand held
   ()
 
-assume_operand : &ConditionOperand -> &mut Vec<Predicate> -> ()
+assume_operand : &ConditionOperand -> &mut Vec Predicate -> ()
 assume_operand operand held =
   | operand is ConditionOperand::Expr source =
     conjuncts source held
@@ -334,7 +334,7 @@ conjuncts e held =
       spread p held
   ()
 
-spread : Predicate -> &mut Vec<Predicate> -> ()
+spread : Predicate -> &mut Vec Predicate -> ()
 spread p held =
   | p is Predicate::All parts =
     mut it = parts.into_iter ()
@@ -356,12 +356,12 @@ root_of mention =
   head = (bare.split '.').next ()
   (head.unwrap_or bare).to_string ()
 
-drop_names : &mut Vec<Predicate> -> &[String] -> ()
+drop_names : &mut Vec Predicate -> &[String] -> ()
 drop_names held names =
   held.retain (\p -> !p.mentions ().iter ().any (\m -> names.contains (&root_of m)))
   ()
 
-settle : &mut Vec<Predicate> -> bool -> &[String] -> ()
+settle : &mut Vec Predicate -> bool -> &[String] -> ()
 settle held understood names =
   | understood =
     drop_names held names
@@ -387,28 +387,28 @@ forget_condition held condition =
   settle held understood (&names)
   ()
 
-operands : &Expr -> Option<Vec<&Expr>>
+operands : &Expr -> Option (Vec (&Expr))
 operands e =
   | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
     Some $ Vec::new ()
   | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    Some ([inner.as_ref ()] : Vec<&Expr>)
+    Some ([inner.as_ref ()] : Vec (&Expr))
   | e is Expr::Field { recv, .. } =
-    Some ([recv.as_ref ()] : Vec<&Expr>)
+    Some ([recv.as_ref ()] : Vec (&Expr))
   | e is Expr::Unary { operand, .. } =
-    Some ([operand.as_ref ()] : Vec<&Expr>)
+    Some ([operand.as_ref ()] : Vec (&Expr))
   | e is Expr::Binary { lhs, rhs, .. } =
-    Some ([lhs.as_ref (), rhs.as_ref ()] : Vec<&Expr>)
+    Some ([lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr))
   | e is Expr::Index { recv, index, .. } =
-    Some ([recv.as_ref (), index.as_ref ()] : Vec<&Expr>)
+    Some ([recv.as_ref (), index.as_ref ()] : Vec (&Expr))
   | e is Expr::Assign { target, value, .. } =
-    Some ([target.as_ref (), value.as_ref ()] : Vec<&Expr>)
+    Some ([target.as_ref (), value.as_ref ()] : Vec (&Expr))
   | e is Expr::Call { callee, args, .. } =
-    mut out = [callee.as_ref ()] : Vec<&Expr>
+    mut out = [callee.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     Some out
   | e is Expr::Dot { recv, args, .. } =
-    mut out = [recv.as_ref ()] : Vec<&Expr>
+    mut out = [recv.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     Some out
   | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
@@ -422,7 +422,7 @@ operands e =
   | _ =
     None
 
-interpolated : &[StrInterpPart] -> Vec<&Expr>
+interpolated : &[StrInterpPart] -> Vec (&Expr)
 interpolated parts =
   mut out = Vec::new ()
   mut it = parts.iter ()
@@ -432,7 +432,7 @@ interpolated parts =
       out.push expr
   out
 
-name_root : &Expr -> &mut Vec<String> -> ()
+name_root : &Expr -> &mut Vec String -> ()
 name_root e out =
   | e is Expr::Ident name =
     out.push (name.text.clone ())
@@ -446,7 +446,7 @@ name_root e out =
     ()
   ()
 
-passed : &[Expr] -> &mut Vec<String> -> bool
+passed : &[Expr] -> &mut Vec String -> bool
 passed args out =
   mut it = args.iter ()
   loop
@@ -456,7 +456,7 @@ passed args out =
       return false
   true
 
-touch_block : &Block -> &mut Vec<String> -> bool
+touch_block : &Block -> &mut Vec String -> bool
 touch_block block out =
   mut it = block.stmts.iter ()
   loop
@@ -465,7 +465,7 @@ touch_block block out =
       return false
   true
 
-touch_condition : &Condition -> &mut Vec<String> -> bool
+touch_condition : &Condition -> &mut Vec String -> bool
 touch_condition condition out =
   mut it = condition.operands.iter ()
   loop
@@ -477,7 +477,7 @@ touch_condition condition out =
       return false
   true
 
-touch_rows : &[Guard] -> &mut Vec<String> -> bool
+touch_rows : &[Guard] -> &mut Vec String -> bool
 touch_rows rows out =
   mut it = rows.iter ()
   loop
@@ -489,7 +489,7 @@ touch_rows rows out =
       return false
   true
 
-touch : &Expr -> &mut Vec<String> -> bool
+touch : &Expr -> &mut Vec String -> bool
 touch e out =
   | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
     true

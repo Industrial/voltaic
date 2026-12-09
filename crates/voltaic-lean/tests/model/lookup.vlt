@@ -5,7 +5,7 @@ pub data Entry {
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub data Table {
-  pub rows Vec<Option<Entry>>,
+  pub rows (Vec (Option Entry)),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -13,13 +13,13 @@ instance Table
   pub size : &self -> usize
   size self = self.rows.len ()
 
-  pub row : &self -> usize -> Option<&Entry>
+  pub row : &self -> usize -> Option (&Entry)
   row self line =
     at   = (line.checked_sub 1)?
     slot = (self.rows.get at)?
     slot.as_ref ()
 
-  pub weight_of : &self -> usize -> Option<u32>
+  pub weight_of : &self -> usize -> Option u32
   weight_of self line =
     found = (self.row line)?
     Some found.weight

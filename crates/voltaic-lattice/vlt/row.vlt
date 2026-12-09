@@ -1,8 +1,8 @@
 import std::fmt::{Display, Formatter, Result}
 
 pub data Row {
-  effects   BTreeSet<Effect>,
-  variables BTreeSet<EffectVariable>,
+  effects   (BTreeSet Effect),
+  variables (BTreeSet EffectVariable),
 }
   deriving (Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)
 
@@ -30,7 +30,7 @@ Row::variable held =
     variables,
   }
 
-pub Row::from_effects : Vec<Effect> -> Self
+pub Row::from_effects : Vec Effect -> Self
 Row::from_effects every =
   mut effects = BTreeSet::new ()
   mut it = every.into_iter ()
@@ -51,15 +51,15 @@ len (self Row) = self.effects.len ()
 pub holds : &Effect -> &self -> bool
 holds effect (self Row) = self.effects.contains effect
 
-pub effects : &self -> Vec<&Effect>
+pub effects : &self -> Vec (&Effect)
 effects (self Row) = self.effects.iter ().collect ()
 
-pub variables : &self -> Vec<&EffectVariable>
+pub variables : &self -> Vec (&EffectVariable)
 variables (self Row) = self.variables.iter ().collect ()
 
-pub labels : &self -> Vec<String>
+pub labels : &self -> Vec String
 labels (self Row) =
-  mut shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec<String>
+  mut shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec String
   mut it = self.variables.iter ()
   loop
     Some v = it.next () else break
@@ -125,7 +125,7 @@ instantiated owner arguments (self Row) =
       found := found.join argument
   found
 
-pub fallible : &self -> Vec<&Effect>
+pub fallible : &self -> Vec (&Effect)
 fallible (self Row) = (self.effects.iter ().filter (\e -> e.is_fallible ())).collect ()
 
 instance Display Row

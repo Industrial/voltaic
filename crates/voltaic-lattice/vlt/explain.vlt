@@ -6,7 +6,7 @@ pub data Step {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub steps : usize -> &Store -> Vec<Step>
+pub steps : usize -> &Store -> Vec Step
 steps index store =
   walked    = store.chain_indices index
   mut found = Vec::new ()
@@ -82,7 +82,7 @@ test "an explanation names one line per step, newest first"
     right = crate::ty::Ty::named "u64",
   }) (9, 12) crate::reason::Reason::ReturnPosition
   shown = explain leaf (&s)
-  lines = shown.lines ().collect () : Vec<&str>
+  lines = shown.lines ().collect () : Vec (&str)
   assert_eq! \-> lines.len () \-> 2
   assert! \-> lines[0].contains "returned from here" \-> "#{shown}"
   assert! \-> lines[1].contains "literal" \-> "#{shown}"
@@ -125,7 +125,7 @@ test "a rendered step carries its phrasing and its obligation on separate lines"
     right = crate::ty::Ty::named "bool",
   }) (0, 3) crate::reason::Reason::Ascribed
   shown = rendered at (&s) "ab\n"
-  lines = shown.lines ().collect () : Vec<&str>
+  lines = shown.lines ().collect () : Vec (&str)
   assert_eq! \-> lines.len () \-> 2
   assert_eq! \-> lines[0] \-> "1. pinned by an ascription"
   assert! \-> lines[1].contains "must equal" \-> "#{shown}"

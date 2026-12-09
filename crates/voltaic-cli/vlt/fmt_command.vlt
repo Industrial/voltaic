@@ -5,7 +5,7 @@ import voltaic_driver::diagnose
 import crate::build_command::parse_build_args
 import crate::run::usage
 
-pub(crate) check_command : &[String] -> Result<(), String>
+pub(crate) check_command : &[String] -> Result () String
 check_command args =
   parsed = parse_build_args args
   | parsed.verifiable =
@@ -19,7 +19,7 @@ check_command args =
   outcome = voltaic_driver::check (&parsed.input) (&source)
   ~report (&outcome) parsed.plain
 
-pub(crate) report : &CheckOutcome -> bool -> Result<(), String>
+pub(crate) report : &CheckOutcome -> bool -> Result () String
 report outcome plain =
   | outcome.diagnostics.is_empty () =
     return Ok ()
@@ -29,11 +29,11 @@ report outcome plain =
   eprintln! \-> "#{rendered}"
   Ok ()
 
-pub(crate) fmt_command : &[String] -> Result<(), String>
+pub(crate) fmt_command : &[String] -> Result () String
 fmt_command args =
   parsed = parse_fmt_args args
-  mut unformatted : Vec<String> = Vec::new ()
-  mut stale : Vec<voltaic_diag::Diagnostic> = Vec::new ()
+  mut unformatted : Vec String = Vec::new ()
+  mut stale : Vec voltaic_diag::Diagnostic = Vec::new ()
 
   mut it = (&parsed.inputs).into_iter ()
   loop
@@ -65,18 +65,18 @@ fmt_command args =
 
   | !stale.is_empty () =
     eprintln! \-> "#{(voltaic_diag::render (&stale) parsed.plain)}"
-  indented : Vec<String> = (unformatted.iter ().map (\p -> format! \-> "  #{p}")).collect ()
+  indented : Vec String = (unformatted.iter ().map (\p -> format! \-> "  #{p}")).collect ()
   listed = indented.join "\n"
   Err $ format! \-> "error: not formatted:\n#{listed}\nrun `voltaic fmt` on them\n"
 
 pub(crate) data FmtArgs {
-  pub(crate) inputs Vec<PathBuf>,
+  pub(crate) inputs (Vec PathBuf),
   pub(crate) check  bool,
   pub(crate) plain  bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub(crate) parse_fmt_args : &[String] -> Result<FmtArgs, String>
+pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
   mut inputs = Vec::new ()
   mut check  = false

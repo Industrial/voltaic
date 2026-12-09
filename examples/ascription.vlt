@@ -19,7 +19,7 @@ errors Oops
 -- once spelled this `Err e : Oops ->` and lowered it to the same `let`; plan 99
 -- wave 2 deleted `case`, and a row's pattern takes no type, for the reason a
 -- typed binding's pattern does not: `e : T = …` reads it through the same path.
-explain : Result<i32, Oops> -> String
+explain : Result i32 Oops -> String
 explain parsed =
   | parsed is Ok v =
     "ok #{v}"
@@ -27,7 +27,7 @@ explain parsed =
     e : Oops = e
     "error: #{e}"
 
-parse_one : &str -> Result<usize, Oops>
+parse_one : &str -> Result usize Oops
 parse_one raw = Ok $ raw.len ()
 
 -- Plan 62 leaf 4. A `try` whose `?`s widen through `From` has an ambiguous
@@ -38,7 +38,7 @@ parse_one raw = Ok $ raw.len ()
 -- Statement-level, because that is where a typed binding lives: module scope
 -- takes a signature and an equation, so `name : T = value` is not a thing an
 -- item can be.
-widened_outcome : Result<usize, Oops>
+widened_outcome : Result usize Oops
 widened_outcome =
   n = (parse_one "ok")?
   Ok $ n + 1
@@ -60,7 +60,7 @@ main =
   println! \-> "#{(i32::max 1 9)}"
   -- A generic type survives verbatim — doc 03 §14.1 — and the value is an
   -- application, because `Some 1` is juxtaposition like everything else.
-  wide = Some 1 : Option<u8>
+  wide = Some 1 : Option u8
   -- `wide` is `Some` by construction two lines up, so the panic is
   -- unreachable — doc 03 §12.7's lint is suppressed rather than argued with,
   -- and the attribute is consumed, so the `.vrs` below carries no trace of it.

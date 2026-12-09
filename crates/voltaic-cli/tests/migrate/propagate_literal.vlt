@@ -1,10 +1,10 @@
-half : i64 -> Result<i64, String>
+half : i64 -> Result i64 String
 half n = Ok $ n / 2
 
 banner : () -> String
 banner () = "#![voltaic::propagate]".to_string ()
 
-run : i64 -> Result<(), String>
+run : i64 -> Result () String
 run n =
   | n > 0 =
     (half n)?

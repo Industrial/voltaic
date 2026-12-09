@@ -4,7 +4,7 @@ import voltaic_driver::gate_with
 
 import crate::migrate_command::replace
 
-pub(crate) propagate_command : &[PathBuf] -> bool -> Result<(), String>
+pub(crate) propagate_command : &[PathBuf] -> bool -> Result () String
 propagate_command files dry_run =
   mut added   = 0
   mut kept    = 0
@@ -55,9 +55,9 @@ reified path source =
 chained : &str -> bool
 chained text = text.starts_with "std::fs::" || text.contains ".map_err" || text.contains ".ok_or" || text.contains ".ok ()"
 
-marking : &Path -> &str -> Vec<(usize, usize)> -> bool -> (String, usize)
+marking : &Path -> &str -> Vec (usize, usize) -> bool -> (String, usize)
 marking path source found armed =
-  mut sites : Vec<(usize, usize)> = found
+  mut sites : Vec (usize, usize) = found
   | armed =
     sites := (sites.iter ().filter (\s -> chained $ &source[s.0..s.1])).copied ().collect ()
   sites.reverse ()
@@ -93,7 +93,7 @@ dropping : &Path -> &str -> usize -> (String, usize, usize, usize, usize)
 dropping path text added =
   Ok program = voltaic_parser::parse_source text else return (text.to_string (), added, 0, 0, 0)
   edits = voltaic_driver::propagation_edits (&program) path
-  mut sites : Vec<(usize, usize)> = (edits.drops.iter ().filter (\s -> s.1 > s.0 && &text[s.1 - 1..s.1] == "?")).copied ().collect ()
+  mut sites : Vec (usize, usize) = (edits.drops.iter ().filter (\s -> s.1 > s.0 && &text[s.1 - 1..s.1] == "?")).copied ().collect ()
   sites.sort_by_key (\s -> s.1)
   sites.reverse ()
   uncovered = edits.marks.len ()
@@ -145,7 +145,7 @@ spelled text start end wrapped =
     return format! \-> "#{head}~(#{call})#{tail}"
   format! \-> "#{head}~#{call}#{tail}"
 
-tried : &Path -> &str -> &str -> Option<String>
+tried : &Path -> &str -> &str -> Option String
 tried path before trial =
   Ok program = voltaic_parser::parse_source trial else return None
   formatted = voltaic_fmt::format (&program) trial
@@ -153,7 +153,7 @@ tried path before trial =
     return Some formatted
   None
 
-tried_on : &Path -> &str -> &str -> Option<String>
+tried_on : &Path -> &str -> &str -> Option String
 tried_on path before trial =
   Ok program = voltaic_parser::parse_source trial else return None
   formatted = voltaic_fmt::format (&program) trial

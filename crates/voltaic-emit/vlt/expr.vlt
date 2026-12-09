@@ -6,10 +6,10 @@ import crate::datatype::emit_record
 import crate::item::emit_items
 import crate::sink::{RUST_INDENT, double_braces, emit_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
 
-pub(crate) fill_holes : &[Expr] -> &[String] -> Vec<Expr>
+pub(crate) fill_holes : &[Expr] -> &[String] -> Vec Expr
 fill_holes args params =
-  mut filled : Vec<Expr> = Vec::new ()
-  mut taken = 0
+  mut filled : Vec Expr = Vec::new ()
+  mut taken             = 0
   mut it = args.into_iter ()
   loop
     Some arg = it.next () else break
@@ -32,7 +32,7 @@ pub(crate) emit_dot : &Expr -> &Ident -> &[Expr] -> usize -> String
 emit_dot recv name args indent =
   at = holes args
   | !at.is_empty () =
-    params : Vec<String> = ((0..at.len ()).map closure_param).collect ()
+    params : Vec String = ((0..at.len ()).map closure_param).collect ()
     body = emit_dot recv name (&fill_holes args (&params)) indent
     return closure (&params) (&body)
   head   = receiver recv indent
@@ -43,7 +43,7 @@ pub(crate) emit_application : &Expr -> &[Expr] -> usize -> String
 emit_application callee args indent =
   at = holes args
   | !at.is_empty () =
-    params : Vec<String> = ((0..at.len ()).map closure_param).collect ()
+    params : Vec String = ((0..at.len ()).map closure_param).collect ()
     body = emit_application callee (&fill_holes args (&params)) indent
     return closure (&params) (&body)
 
@@ -76,7 +76,7 @@ emit_application callee args indent =
       return format! \-> "#{head}(())"
     listed = expr_list args indent
     return format! \-> "#{head}(#{listed})"
-  params : Vec<String> = ((0..missing).map closure_param).collect ()
+  params : Vec String = ((0..missing).map closure_param).collect ()
   listed = expr_list args indent
   joined = params.join ", "
   body = format! \-> "#{head}(#{listed}, #{joined})"
@@ -104,7 +104,7 @@ ArityScope::enter table =
     previous,
   }
 
-pub(crate) ArityScope::arity_of : &str -> Option<usize>
+pub(crate) ArityScope::arity_of : &str -> Option usize
 ArityScope::arity_of name = IN_SCOPE.with_borrow (\table -> table.arity_of name)
 
 instance Drop ArityScope
@@ -115,7 +115,7 @@ instance Drop ArityScope
     ()
 
 pub(crate) data ArityTable {
-  arities BTreeMap<String, usize>,
+  arities (BTreeMap String usize),
 }
   deriving (Debug, Clone, Default)
 
@@ -130,7 +130,7 @@ ArityTable::from_items items =
     table.arities.remove (&name)
   table
 
-gather : &[Item] -> &mut Vec<String> -> &mut self -> ()
+gather : &[Item] -> &mut Vec String -> &mut self -> ()
 gather items ambiguous (self ArityTable) =
   mut it = items.into_iter ()
   loop
@@ -147,7 +147,7 @@ gather items ambiguous (self ArityTable) =
       ()
   ()
 
-pub(crate) arity_of : &str -> &self -> Option<usize>
+pub(crate) arity_of : &str -> &self -> Option usize
 arity_of name (self ArityTable) = (self.arities.get name).copied ()
 
 pub(crate) chain : &str -> &[String] -> usize -> String
@@ -185,7 +185,7 @@ coalesce lhs rhs indent =
 pub(crate) emit_expr : &Expr -> usize -> String
 emit_expr e indent =
   | e is Expr::Lambda { params, body, is_move, .. } =
-    binders : Vec<String> = (params.iter ().map (\param ->
+    binders : Vec String = (params.iter ().map (\param ->
       | &param.ty is Some ty =
         format! \-> "#{(voltaic_ast::rust_word (&param.name.text))}: #{ty.text}"
       | &param.ty is None =
@@ -383,7 +383,7 @@ expr_list args indent =
       false
   | lone_unit =
     return String::new ()
-  parts : Vec<String> = (args.iter ().map (\e -> emit_expr (unparen e) indent)).collect ()
+  parts : Vec String = (args.iter ().map (\e -> emit_expr (unparen e) indent)).collect ()
   parts.join ", "
 
 pub(crate) field_value : &FieldInit -> usize -> String
@@ -401,7 +401,7 @@ macro_call name args indent =
     rewritten = assert_call (&args[0]) indent
     | !rewritten.starts_with "assert!" =
       return rewritten
-  supplied : Vec<String> = (args.iter ().flat_map (\a -> macro_argument a indent)).collect ()
+  supplied : Vec String = (args.iter ().flat_map (\a -> macro_argument a indent)).collect ()
   arguments = supplied.join ", "
   one_line = format! \-> "#{name}!(#{arguments})"
   | !arguments.contains '\n' && arguments.len () <= FN_CALL_WIDTH =
@@ -409,14 +409,14 @@ macro_call name args indent =
 
   | supplied.last ().is_some_and (\a -> a.starts_with '{') =
     return one_line
-  inner_pad = " ".repeat (indent + RUST_INDENT)
-  close_pad = " ".repeat indent
-  separator = format! \-> ",\n#{inner_pad}"
-  parts : Vec<String> = (args.iter ().flat_map (\a -> macro_argument a (indent + RUST_INDENT))).collect ()
-  spread = parts.join (&separator)
+  inner_pad          = " ".repeat (indent + RUST_INDENT)
+  close_pad          = " ".repeat indent
+  separator          = format! \-> ",\n#{inner_pad}"
+  parts : Vec String = (args.iter ().flat_map (\a -> macro_argument a (indent + RUST_INDENT))).collect ()
+  spread             = parts.join (&separator)
   format! \-> "#{name}!(\n#{inner_pad}#{spread}\n#{close_pad})"
 
-pub(crate) macro_argument : &Expr -> usize -> Vec<String>
+pub(crate) macro_argument : &Expr -> usize -> Vec String
 macro_argument arg indent =
   | unparen arg is Expr::StrLit { value, .. } =
     vec! \-> double_braces $ &rust_escapes value
@@ -438,7 +438,7 @@ method_ref name args indent =
   rest = expr_list split.1 indent
   format! \-> "#{recv}.#{(member_word (&name.text))}(#{rest})"
 
-pub(crate) missing_arity : &Expr -> &[Expr] -> Option<usize>
+pub(crate) missing_arity : &Expr -> &[Expr] -> Option usize
 missing_arity callee args =
   Expr::Ident name = unparen callee else return None
   arity = (ArityScope::arity_of $ &name.text)?
@@ -485,7 +485,7 @@ emit_section section indent =
   param = closure_param 0
   body =
     | section is Section::Field path =
-      joined : Vec<String> = (path.iter ().map (\n -> member_word $ &n.text)).collect ()
+      joined : Vec String = (path.iter ().map (\n -> member_word $ &n.text)).collect ()
       format! \-> "#{param}.#{(.join "." joined)}"
     | section is Section::Right { op, operand } =
       value = emit_expr (unparen operand) indent
@@ -503,7 +503,7 @@ emit_section section indent =
         format! \-> "#{value} #{spelling} #{param}"
   closure (&[param]) (&body)
 
-pub(crate) sole_expression : &Guard -> usize -> Option<String>
+pub(crate) sole_expression : &Guard -> usize -> Option String
 sole_expression row indent = .map (\e -> emit_expr (unparen e) indent) $ row.body.sole_expression ()
 
 pub(crate) parenthesised_field : &Expr -> bool

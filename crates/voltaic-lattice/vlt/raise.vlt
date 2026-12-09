@@ -45,7 +45,7 @@ raise_rows definitions program outcome =
           changed := true
   ()
 
-pub(crate) effect_parameters : &[Inferred] -> &Program -> &crate::driver::Outcome -> Vec<(String, Vec<(String, crate::row::Row)>)>
+pub(crate) effect_parameters : &[Inferred] -> &Program -> &crate::driver::Outcome -> Vec (String, Vec (String, crate::row::Row))
 effect_parameters definitions program outcome =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -74,7 +74,7 @@ effect_parameters definitions program outcome =
         found.push (f.name.text.clone (), entries)
   found
 
-parameters_of : &[(String, Vec<(String, crate::row::Row)>)] -> &str -> Vec<(String, crate::row::Row)>
+parameters_of : &[(String, Vec (String, crate::row::Row))] -> &str -> Vec (String, crate::row::Row)
 parameters_of parameters name =
   mut it = parameters.iter ()
   loop
@@ -83,7 +83,7 @@ parameters_of parameters name =
       return entry.1.clone ()
   Vec::new ()
 
-row_table : &[Inferred] -> Vec<(String, crate::row::Row)>
+row_table : &[Inferred] -> Vec (String, crate::row::Row)
 row_table definitions =
   mut found = Vec::new ()
   mut it = definitions.iter ()
@@ -103,7 +103,7 @@ join_into definitions name reached =
       changed := true
   changed
 
-call_edges : &Program -> Vec<(String, String, String)>
+call_edges : &Program -> Vec (String, String, String)
 call_edges program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -118,7 +118,7 @@ call_edges program =
         found.push (call.0, f.name.text.clone (), call.1)
   found
 
-pub(crate) methods_of : &Item -> Vec<&voltaic_ast::FnDecl>
+pub(crate) methods_of : &Item -> Vec (&voltaic_ast::FnDecl)
 methods_of item =
   mut found = Vec::new ()
   | item is Item::Fn f =
@@ -139,7 +139,7 @@ methods_of item =
     ()
   found
 
-receiver_mode : &[Inferred] -> &str -> Option<crate::mode::Mode>
+receiver_mode : &[Inferred] -> &str -> Option crate::mode::Mode
 receiver_mode definitions name =
   mut it = definitions.iter ()
   loop

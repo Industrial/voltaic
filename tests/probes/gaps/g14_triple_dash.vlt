@@ -5,4 +5,4 @@
 pub tier : u64 -> &'static str
 tier spend
   | spend > 1_000 = "gold"
-  | _ = "basic"
+  | _             = "basic"

@@ -24,7 +24,7 @@ count_up n =
     i += 1
   i
 
-drain : &mut Vec<u64> -> u64
+drain : &mut Vec u64 -> u64
 drain xs =
   mut total = 0
   loop
@@ -50,13 +50,13 @@ sign n =
   | _ =
     return 1
 
-describe : Option<u64> -> u64
+describe : Option u64 -> u64
 describe held =
   | held is Some n && n > 9 = n
   | held is Some n = n + 1
   | held is None = 0
 
-sized : Result<String, String> -> usize
+sized : Result String String -> usize
 sized r =
   n =
     | r is Ok v = v.len ()
@@ -77,7 +77,7 @@ clamp n =
       n
   bounded
 
-tally : &[Vec<u64>] -> u64
+tally : &[Vec u64] -> u64
 tally rows =
   mut total = 0
   mut it = rows.iter ().into_iter ()

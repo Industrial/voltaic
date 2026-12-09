@@ -27,19 +27,19 @@ newtype Tag = Tag String
 data Profile {
   name     String,
   tag      Tag,
-  nickname Option<String>,
+  nickname (Option String),
 }
 
 data User {
-  profile Option<Profile>,
+  profile (Option Profile),
 }
 
 -- The fallible operation everything below uses. `::` ascribes the parse's
 -- type, because `parse` is generic over its target and nothing else here says
 -- which one.
-parse_it : &str -> Result<i32, String>
+parse_it : &str -> Result i32 String
 parse_it s =
-  n = ~s.parse () : Result<i32, core::num::ParseIntError>
+  n = ~s.parse () : Result i32 core::num::ParseIntError
   ~n.map_err (\e -> e.to_string ())
 
 -- `catch` takes the `Ok` value when there is one and the fallback when there
@@ -61,7 +61,7 @@ fallback s = (parse_it s else 0)
 reason : &str -> String
 reason s = (parse_text s else e -> e)
 
-parse_text : &str -> Result<String, String>
+parse_text : &str -> Result String String
 parse_text s = (parse_it s).map (\n -> n.to_string ())
 
 -- What `u?.profile?.name` used to spell, written out. The construct is gone
@@ -78,14 +78,14 @@ parse_text s = (parse_it s).map (\n -> n.to_string ())
 --
 -- `? .profile` has a space, and it is not optional: `?.` glued is `VLT0117`,
 -- so the retirement cannot be escaped by writing the old spelling.
-first_name : &Option<User> -> Option<&String>
+first_name : &Option User -> Option (&String)
 first_name u =
   profile = &u.as_ref ()? .profile
   Some $ &profile.as_ref ()? .name
 
 -- The same chain ending on the non-`Clone` field. If this compiles, the chain
 -- borrows.
-first_tag : &Option<User> -> Option<&Tag>
+first_tag : &Option User -> Option (&Tag)
 first_tag u =
   profile = &u.as_ref ()? .profile
   Some $ &profile.as_ref ()? .tag
@@ -94,7 +94,7 @@ first_tag u =
 -- nothing to honour, because `?` does not flatten. A final field of type
 -- `Option<String>` yields `Option<&Option<String>>`, nested exactly once, and
 -- the property survives the respelling because it was always `?`'s.
-nickname_of : &Option<User> -> Option<&Option<String>>
+nickname_of : &Option User -> Option (&Option String)
 nickname_of u =
   profile = &u.as_ref ()? .profile
   Some $ &profile.as_ref ()? .nickname
@@ -103,7 +103,7 @@ nickname_of u =
 -- this for years and has it only unstably; the immediately-invoked closure
 -- gives it on stable today, which is doc 03 §2's reachability test answered
 -- without qualification.
-attempt : &str -> &str -> Result<i32, String>
+attempt : &str -> &str -> Result i32 String
 attempt x y =
   a = parse_it x
   b = parse_it y
@@ -112,7 +112,7 @@ attempt x y =
 -- `print_outcome`'s parameter is what pins the `try` block's error type
 -- below: the closure's return type is inferred from its tail and its `?`s, so
 -- nothing annotates it and a caller's signature is enough.
-print_outcome : Result<i32, String> -> ()
+print_outcome : Result i32 String -> ()
 print_outcome r = println! \-> "#{(.is_ok r)}"
 
 -- **The case the whole plan exists for, and it is doubly caught.**
@@ -125,7 +125,7 @@ print_outcome r = println! \-> "#{(.is_ok r)}"
 -- And at runtime, the statement after the `try` still runs: a lowering where
 -- `?` escaped the block would skip `print_outcome` and never print
 -- `"reached"`. One case, caught by compiling *and* by running.
-failed_parse : Result<i32, String>
+failed_parse : Result i32 String
 failed_parse =
   a = (parse_it "no")?
   Ok a
@@ -152,7 +152,7 @@ main =
       nickname = None,
     }),
   })
-  empty = None : Option<User>
+  empty = None : Option User
 
   println! \-> "#{(.is_some (first_name (&u)))}"
   println! \-> "#{(.is_some (first_name (&empty)))}"

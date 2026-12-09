@@ -5,15 +5,15 @@
 -- `pair_parsers`, and the two compile to the same machine code.
 
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 data Parser {
-  value Option<a>,
+  value (Option a),
 }
 
-and_then : self -> impl FnOnce(a) -> Parser<b> -> Parser<b>
-and_then (self Parser<a>) f =
+and_then : self -> impl FnOnce(a) -> Parser b -> Parser b
+and_then (self Parser a) f =
   | self.value is Some v =
     f v
   | self.value is None =
@@ -35,5 +35,5 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-pair_parsers : Parser<u32> -> Parser<u32> -> Parser<(u32, u32)>
+pair_parsers : Parser u32 -> Parser u32 -> Parser (u32, u32)
 pair_parsers x y = both x y

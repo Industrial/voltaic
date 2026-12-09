@@ -1,19 +1,19 @@
 import voltaic_ast::Span
 
 pub data Counts {
-  names   Vec<String>,
-  arities Vec<usize>,
-  found   RefCell<Vec<(usize, usize)>>,
+  names   (Vec String),
+  arities (Vec usize),
+  found   (RefCell (Vec (usize, usize))),
 }
   deriving (Debug, PartialEq, Eq)
 
 pub data Sites {
-  rows Vec<(String, Vec<bool>)>,
-  held RefCell<Vec<String>>,
+  rows (Vec (String, Vec bool)),
+  held (RefCell (Vec String)),
 }
   deriving (Debug, PartialEq, Eq)
 
-candidates : &Program -> Vec<(String, usize, Span)>
+candidates : &Program -> Vec (String, usize, Span)
 candidates program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -23,10 +23,10 @@ candidates program =
       found.push (f.name.text.clone (), f.sig.params.len (), f.span)
   found
 
-pub(crate) eligible : &mut Program -> Vec<Span>
+pub(crate) eligible : &mut Program -> Vec Span
 eligible program =
   named = candidates program
-  zeros : Vec<(usize, usize)> = (named.iter ().map (\_ -> (0, 0))).collect ()
+  zeros : Vec (usize, usize) = (named.iter ().map (\_ -> (0, 0))).collect ()
   counts = Counts {
     names = (named.iter ().map (\c -> c.0.clone ())).collect (),
     arities = (named.iter ().map (\c -> c.1)).collect (),
@@ -60,7 +60,7 @@ tally_call e counts =
     counts.found.borrow_mut ()[at].1 += 1
   ()
 
-pub(crate) owned_types : &Program -> Vec<String>
+pub(crate) owned_types : &Program -> Vec String
 owned_types program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -87,7 +87,7 @@ mode_of modes binder =
       return row.1
   Mode::Owned
 
-pub(crate) apply : &mut Program -> Vec<(String, Vec<bool>)> -> ()
+pub(crate) apply : &mut Program -> Vec (String, Vec bool) -> ()
 apply program rows =
   | rows.is_empty () =
     return ()
@@ -102,7 +102,7 @@ apply program rows =
     crate::visit::rewrite_item item (Pass::Borrow $ &sites)
   ()
 
-held_of : &Item -> &[(String, Vec<bool>)] -> Vec<String>
+held_of : &Item -> &[(String, Vec bool)] -> Vec String
 held_of item rows =
   mut held = Vec::new ()
   | item is Item::Fn f && rows.iter ().find (\row -> row.0 == f.name.text) is Some row =

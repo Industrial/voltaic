@@ -14,7 +14,8 @@ inline_body : &Block -> usize -> &str -> String @ block shared, indent shared, s
 const_text : &ConstDecl -> &str -> String @ decl shared, source shared
 constructor_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 constructor_head : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
-written : &TypeExpr -> &str -> String @ ty shared, source shared
+field_type : &TypeExpr -> &str -> String @ ty shared, source shared
+raw_words : &TypeExpr -> &str -> String @ ty shared, source shared
 type_text : &TypeExpr -> &str -> String @ ty shared, source shared
 headless_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
@@ -45,6 +46,7 @@ member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut end
 same_line : &str -> usize -> usize -> bool @ source shared, left shared, right shared
 continues_its_line : &str -> usize -> bool @ source shared, at shared
 signature_line : &FnDecl -> &str -> Option<String> ! none + mut end + mut named + mut previous + mut spaced @ decl shared, source shared
+signature_types : &str -> String @ line shared
 signature_spacing : &str -> String ! mut end + mut named + mut previous + mut spaced @ line shared
 visibility_text : &Visibility -> String @ visibility shared
 same_words : &str -> &str -> bool @ a shared, b shared

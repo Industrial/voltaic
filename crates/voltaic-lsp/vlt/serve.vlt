@@ -12,7 +12,7 @@ import serde::de::DeserializeOwned
 import crate::serve::position_of as to_position
 import crate::serve::range_of as to_range
 
-pub serve : &Connection -> Result<(), String>
+pub serve : &Connection -> Result () String
 serve connection =
   mut documents = Documents::new ()
   mut it = (&connection.receiver).into_iter ()
@@ -33,7 +33,7 @@ serve connection =
       ()
   Ok ()
 
-pub(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
+pub(crate) absorb : &Notification -> &mut Documents -> Option Uri
 absorb notification documents =
   method = notification.method.as_str ()
   | method == DidOpenTextDocument::METHOD =
@@ -62,44 +62,44 @@ answer request documents =
   method = request.method.as_str ()
 
   | method == DocumentSymbolRequest::METHOD =
-    got : Result<DocumentSymbolParams, ExtractError<Request>> = cast request DocumentSymbolRequest::METHOD
+    got : Result DocumentSymbolParams (ExtractError Request) = cast request DocumentSymbolRequest::METHOD
     return reply id got (\params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
   | method == Formatting::METHOD =
-    got : Result<DocumentFormattingParams, ExtractError<Request>> = cast request Formatting::METHOD
+    got : Result DocumentFormattingParams (ExtractError Request) = cast request Formatting::METHOD
     return reply id got (\params -> formatting $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
   | method == SemanticTokensFullRequest::METHOD =
-    got : Result<SemanticTokensParams, ExtractError<Request>> = cast request SemanticTokensFullRequest::METHOD
+    got : Result SemanticTokensParams (ExtractError Request) = cast request SemanticTokensFullRequest::METHOD
     return reply id got (\params -> semantic_tokens $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
 
   | method == HoverRequest::METHOD =
-    got : Result<HoverParams, ExtractError<Request>> = cast request HoverRequest::METHOD
+    got : Result HoverParams (ExtractError Request) = cast request HoverRequest::METHOD
     return reply id got (\params ->
       text = (documents.text (&params.text_document_position_params.text_document.uri)).unwrap_or_default ()
       hover text params.text_document_position_params.position)
 
   | method == GotoDefinition::METHOD =
-    got : Result<GotoDefinitionParams, ExtractError<Request>> = cast request GotoDefinition::METHOD
+    got : Result GotoDefinitionParams (ExtractError Request) = cast request GotoDefinition::METHOD
     return reply id got (\params ->
       uri  = params.text_document_position_params.text_document.uri.clone ()
       text = (documents.text (&uri)).unwrap_or_default ()
       definition text (&uri) params.text_document_position_params.position)
 
   | method == FoldingRangeRequest::METHOD =
-    got : Result<FoldingRangeParams, ExtractError<Request>> = cast request FoldingRangeRequest::METHOD
+    got : Result FoldingRangeParams (ExtractError Request) = cast request FoldingRangeRequest::METHOD
     return reply id got (\params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       folding text)
 
   | method == InlayHintRequest::METHOD =
-    got : Result<InlayHintParams, ExtractError<Request>> = cast request InlayHintRequest::METHOD
+    got : Result InlayHintParams (ExtractError Request) = cast request InlayHintRequest::METHOD
     return reply id got (\params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       crate::inferred::hints text params.range)
 
   | method == CodeActionRequest::METHOD =
-    got : Result<CodeActionParams, ExtractError<Request>> = cast request CodeActionRequest::METHOD
+    got : Result CodeActionParams (ExtractError Request) = cast request CodeActionRequest::METHOD
     return reply id got (\params ->
       uri  = params.text_document.uri.clone ()
       text = (documents.text (&uri)).unwrap_or_default ()
@@ -115,7 +115,7 @@ cast request method =
   extracted = request.clone ().extract method
   extracted.map (\pair -> pair.1)
 
-pub(crate) declared : &Item -> Option<(&'static str, String)>
+pub(crate) declared : &Item -> Option (&'static str, String)
 declared item =
   | item is Item::Fn decl =
     Some ("fn", decl.name.text.clone ())
@@ -147,7 +147,7 @@ declared item =
   | item is Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ =
     None
 
-pub(crate) definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse>
+pub(crate) definition : &str -> &Uri -> Position -> Option GotoDefinitionResponse
 definition source uri at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
@@ -163,9 +163,9 @@ definition source uri at =
       })
   None
 
-pub(crate) word_at : &str -> usize -> Option<String>
+pub(crate) word_at : &str -> usize -> Option String
 word_at source offset =
-  chars : Vec<(usize, char)> = source.char_indices ().collect ()
+  chars : Vec (usize, char) = source.char_indices ().collect ()
   is_word : fn(char) -> bool = \ch -> ch.is_ascii_alphanumeric () || ch == '_'
   mut index = chars.len ()
   mut it = chars.iter ().enumerate ()
@@ -214,10 +214,10 @@ test "a number is not an identifier"
 test "a path reads its last segment"
   assert_eq! \-> word_at "BTreeSet::union" 12 \-> Some $ "union".to_string ()
 
-pub(crate) diagnostics : &Uri -> &str -> Vec<Diagnostic>
+pub(crate) diagnostics : &Uri -> &str -> Vec Diagnostic
 diagnostics uri source =
   path = path_of uri
-  mut found : Vec<Diagnostic> = Vec::new ()
+  mut found : Vec Diagnostic = Vec::new ()
 
   parsed =
     | voltaic_parser::parse_source source is Ok program =
@@ -266,7 +266,7 @@ path_of uri =
   (Path::new $ .unwrap_or text $ text.strip_prefix "file://").to_path_buf ()
 
 pub(crate) data Documents {
-  open HashMap<Uri, String>,
+  open (HashMap Uri String),
 }
   deriving (Debug, Default)
 
@@ -283,15 +283,15 @@ close uri (self Documents) =
   self.open.remove uri
   ()
 
-pub(crate) text : &Uri -> &self -> Option<&str>
+pub(crate) text : &Uri -> &self -> Option (&str)
 text uri (self Documents) = (self.open.get uri).map String::as_str
 
-pub(crate) folding : &str -> Vec<FoldingRange>
+pub(crate) folding : &str -> Vec FoldingRange
 folding source =
   Ok toks = voltaic_lexer::lex source else return Vec::new ()
-  mut found           = Vec::new ()
-  mut open : Vec<u32> = Vec::new ()
-  mut last            = 0 : u32
+  mut found          = Vec::new ()
+  mut open : Vec u32 = Vec::new ()
+  mut last           = 0 : u32
   mut it = (&toks).into_iter ()
   loop
     Some tok = it.next () else break
@@ -314,7 +314,7 @@ folding source =
       last := line
   found
 
-pub(crate) formatting : &str -> Option<Vec<TextEdit>>
+pub(crate) formatting : &str -> Option (Vec TextEdit)
 formatting source =
   program   = (voltaic_parser::parse_source source).ok ()
   formatted = voltaic_fmt::format (&program) source
@@ -332,7 +332,7 @@ formatting source =
   }
   Some $ vec! \-> edit
 
-pub(crate) hover : &str -> Position -> Option<Hover>
+pub(crate) hover : &str -> Position -> Option Hover
 hover source at =
   Ok program = voltaic_parser::parse_source source else return None
   offset  = offset_of source at
@@ -354,9 +354,9 @@ hover source at =
     range = Some $ to_range source span,
   })
 
-pub(crate) innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))>
+pub(crate) innermost : &[Item] -> usize -> Option (&'static str, String, (usize, usize))
 innermost items offset =
-  mut best : Option<(&'static str, String, (usize, usize))> = None
+  mut best : Option (&'static str, String, (usize, usize)) = None
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
@@ -415,7 +415,7 @@ range_of source span = Range {
   end = position_of source span.1,
 }
 
-pub(crate) publish : &Connection -> &Uri -> &Documents -> Result<(), String>
+pub(crate) publish : &Connection -> &Uri -> &Documents -> Result () String
 publish connection uri documents =
   source = (documents.text uri).unwrap_or_default ()
   params = PublishDiagnosticsParams {
@@ -454,7 +454,7 @@ semantic_tokens source =
         r#data = Vec::new (),
       })
 
-  mut collected : Vec<SemanticToken> = Vec::new ()
+  mut collected : Vec SemanticToken = Vec::new ()
   mut last_line : u32  = 0
   mut last_start : u32 = 0
   mut it = (&tokens).into_iter ()
@@ -490,7 +490,7 @@ semantic_tokens source =
     r#data = collected,
   })
 
-pub(crate) token_index : &TokenKind -> Option<u32>
+pub(crate) token_index : &TokenKind -> Option u32
 token_index kind =
   | kind is TokenKind::Kw _ =
     Some 0
@@ -514,7 +514,7 @@ symbols source =
       parsed
     | voltaic_parser::parse_source source is Err _ =
       return DocumentSymbolResponse::Nested $ Vec::new ()
-  found : Vec<DocumentSymbol> = (program.items.iter ().map (\item -> symbol_of item source)).collect ()
+  found : Vec DocumentSymbol = (program.items.iter ().map (\item -> symbol_of item source)).collect ()
   DocumentSymbolResponse::Nested found
 
 #[allow(deprecated, reason = "the field is required by the struct literal")]
@@ -549,14 +549,14 @@ symbol_of item source =
     | item is Item::Import decl =
       (decl.path.clone (), SymbolKind::NAMESPACE, None)
     | item is Item::Module decl =
-      nested : Option<Vec<DocumentSymbol>> = decl.items.as_ref ().map (\items -> (items.iter ().map (\inner -> symbol_of inner source)).collect ())
+      nested : Option (Vec DocumentSymbol) = decl.items.as_ref ().map (\items -> (items.iter ().map (\inner -> symbol_of inner source)).collect ())
       (decl.name.text.clone (), SymbolKind::MODULE, nested)
     | item is Item::Const decl =
       (decl.name.text.clone (), SymbolKind::CONSTANT, None)
     | item is Item::InlineRust _ =
       ("rust".to_string (), SymbolKind::OBJECT, None)
     | item is Item::Extern decl =
-      declared : Vec<DocumentSymbol> = (decl.decls.iter ().map (\d -> DocumentSymbol {
+      declared : Vec DocumentSymbol = (decl.decls.iter ().map (\d -> DocumentSymbol {
         name = d.name.text.clone (),
         detail = None,
         kind = SymbolKind::FUNCTION,

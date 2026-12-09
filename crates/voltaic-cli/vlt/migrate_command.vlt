@@ -11,19 +11,19 @@ import crate::sig_command::built_from
 pub(crate) const REMOVED_IN : &str = "2.1.0"
 
 pub(crate) data MigrateArgs {
-  pub(crate) inputs    Vec<PathBuf>,
+  pub(crate) inputs    (Vec PathBuf),
   pub(crate) dry_run   bool,
   pub(crate) simplify  bool,
-  pub(crate) review    Option<PathBuf>,
+  pub(crate) review    (Option PathBuf),
   pub(crate) headers   bool,
   pub(crate) imports   bool,
   pub(crate) propagate bool,
   pub(crate) strict    bool,
-  pub(crate) original  Option<PathBuf>,
+  pub(crate) original  (Option PathBuf),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub(crate) migrate_command : &[String] -> Result<(), String>
+pub(crate) migrate_command : &[String] -> Result () String
 migrate_command args =
   parsed = parse_migrate_args args
   files  = sources $ &parsed.inputs
@@ -44,7 +44,7 @@ migrate_command args =
 
   mut tally = Tally::new ()
   mut written = 0
-  mut refused : Vec<String> = Vec::new ()
+  mut refused : Vec String = Vec::new ()
   mut checklist = String::new ()
   mut it = files.iter ()
   loop
@@ -116,7 +116,7 @@ report path verdict =
     println! \-> "  #{shown}:#{line}: #{found}: #{construct}"
   ()
 
-migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<bool, String>
+migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result bool String
 migrate_one path source verdict strict original =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
@@ -141,16 +141,16 @@ migrate_one path source verdict strict original =
     (std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove #{shown}: #{e}")
   Ok true
 
-pub(crate) rewritten : &Path -> &str -> Result<String, String>
+pub(crate) rewritten : &Path -> &str -> Result String String
 rewritten path source =
   respelled = voltaic_driver::respell source
   program   = (voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure))
   Ok $ voltaic_fmt::format (&program) (&respelled)
 
-unheader_files : &[PathBuf] -> bool -> Result<(), String>
+unheader_files : &[PathBuf] -> bool -> Result () String
 unheader_files files dry_run =
   mut written = 0
-  mut refused : Vec<String> = Vec::new ()
+  mut refused : Vec String = Vec::new ()
   mut it = files.into_iter ()
   loop
     Some path = it.next () else break
@@ -170,7 +170,7 @@ unheader_files files dry_run =
     return Ok ()
   Err $ format! \-> "error: not rewritten: #{turned_away}"
 
-pub(crate) unheader_one : &PathBuf -> bool -> Result<bool, String>
+pub(crate) unheader_one : &PathBuf -> bool -> Result bool String
 unheader_one path dry_run =
   shown    = path.display ().to_string ()
   source   = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}")
@@ -245,14 +245,14 @@ members_text : &voltaic_driver::Spread -> &str -> usize -> String
 members_text spread source column =
   printed = voltaic_fmt::format_items (&spread.items) source
   pad     = " ".repeat column
-  lines : Vec<String> = ((printed.trim_end_matches '\n').lines ().enumerate ().map (\pair ->
+  lines : Vec String = ((printed.trim_end_matches '\n').lines ().enumerate ().map (\pair ->
     | pair.0 == 0 || pair.1.is_empty () =
       pair.1.to_string ()
     | _ =
       format! \-> "#{pad}#{pair.1}")).collect ()
   lines.join "\n"
 
-compared : &Path -> &str -> &str -> Result<Option<String>, String>
+compared : &Path -> &str -> &str -> Result (Option String) String
 compared path original migrated =
   Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile, so no generated Rust was compared"
   after = (voltaic_driver::transpile path migrated).map_err (\problems -> format! \-> "the rewritten source does not compile: #{(.len problems)} diagnostics")
@@ -266,9 +266,9 @@ compared path original migrated =
     return Ok $ Some $ String::from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
   Err $ (voltaic_driver::compare (&before) (&after)).explain ()
 
-regrouped : &str -> Vec<String>
+regrouped : &str -> Vec String
 regrouped text =
-  mut kept : Vec<String> = Vec::new ()
+  mut kept : Vec String = Vec::new ()
   mut it = text.lines ()
   loop
     Some line = it.next () else break
@@ -280,7 +280,7 @@ regrouped text =
 
 uncommented : &str -> String
 uncommented text =
-  kept : Vec<&str> = (text.lines ().filter (\line -> !line.trim_start ().starts_with "//")).collect ()
+  kept : Vec (&str) = (text.lines ().filter (\line -> !line.trim_start ().starts_with "//")).collect ()
   kept.join "\n"
 
 unformatted : &Path -> &str -> String -> String
@@ -300,7 +300,7 @@ unreadable path source failure =
   rendered = voltaic_diag::render (&voltaic_driver::diagnose path source failure) true
   format! \-> "the compiler cannot read it, so pass 1 cannot translate it:\n#{rendered}"
 
-pub(crate) judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String>
+pub(crate) judged : &Path -> &str -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 judged path original migrated strict binary =
   | !settled migrated =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
@@ -313,7 +313,7 @@ judged path original migrated strict binary =
   Some note = (sidecar_change path original migrated)? else return Ok $ spelling_note path original migrated strict
   Ok $ Some note
 
-spelling_note : &Path -> &str -> &str -> bool -> Option<String>
+spelling_note : &Path -> &str -> &str -> bool -> Option String
 spelling_note path original migrated strict =
   | strict || (gate path original migrated).passed () =
     None
@@ -327,14 +327,14 @@ settled text =
   | voltaic_parser::parse_source text is Err _ =
     false
 
-sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
+sidecar_change : &Path -> &str -> &str -> Result (Option String) String
 sidecar_change path original migrated =
   shown  = path.display ().to_string ()
   before = built_from (&shown) original
   was    = voltaic_lattice::render_sidecar $ &before
   ~sidecar_difference path (&was) migrated
 
-sidecar_difference : &Path -> &str -> &str -> Result<Option<String>, String>
+sidecar_difference : &Path -> &str -> &str -> Result (Option String) String
 sidecar_difference path was migrated =
   shown = path.display ().to_string ()
   after = built_from (&shown) migrated
@@ -357,10 +357,10 @@ rendered_part text =
     out.push '\n'
   out
 
-recorded_sidecar : &Path -> Option<String>
+recorded_sidecar : &Path -> Option String
 recorded_sidecar path = ~(std::fs::read_to_string $ crate::sig_command::sidecar_path path).ok ()
 
-staged_sidecar : &Path -> &Path -> &Path -> Option<String>
+staged_sidecar : &Path -> &Path -> &Path -> Option String
 staged_sidecar binary path staged =
   ran = ((((Command::new binary).arg "sig").arg "--emit").arg staged).output ()
   Ok output = ran else return ~recorded_sidecar path
@@ -372,7 +372,7 @@ staged_sidecar binary path staged =
   | _ =
     ~recorded_sidecar path
 
-recorded_note : &Path -> &str -> Option<String> -> Result<Option<String>, String>
+recorded_note : &Path -> &str -> Option String -> Result (Option String) String
 recorded_note path migrated sidecar =
   Some text = sidecar else return Ok None
   ~sidecar_difference path (&rendered_part (&text)) migrated
@@ -386,7 +386,7 @@ original_record binary path =
   (std::fs::remove_dir_all $ &scratch).ok ()
   built
 
-built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String>
+built_in : &Path -> &Path -> &Path -> Result (String, Option String) String
 built_in binary path scratch =
   shown = binary.display ().to_string ()
   Some name = path.file_name () else return Err $ String::from "cannot name the file to build"
@@ -401,7 +401,7 @@ built_in binary path scratch =
   recorded = ~(std::fs::read_to_string $ staged.with_extension "vrs").map_err (\e -> format! \-> "#{shown} build wrote no .vrs: #{e}")
   Ok (recorded?, staged_sidecar binary path (&staged))
 
-recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String>
+recorded_gate : &Path -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 recorded_gate path migrated strict original =
   | original is Some binary =
     built   = (original_record binary path)?
@@ -420,7 +420,7 @@ recorded_gate path migrated strict original =
   explained = verdict.explain ()
   Err $ format! \-> "against #{shown}: #{explained}"
 
-pub(crate) recorded_beside : &Path -> Option<PathBuf>
+pub(crate) recorded_beside : &Path -> Option PathBuf
 recorded_beside path =
   mut it = ["xrs", "vrs"].into_iter ()
   loop
@@ -430,7 +430,7 @@ recorded_beside path =
       return Some candidate
   None
 
-pub(crate) replace : &Path -> &str -> Result<(), String>
+pub(crate) replace : &Path -> &str -> Result () String
 replace target text =
   mut staged = target.as_os_str ().to_os_string ()
   staged.push ".migrating"
@@ -440,7 +440,7 @@ replace target text =
   ((std::fs::rename (&temporary) target).map_err (\e -> format! \-> "cannot move the migration into #{shown}: #{e}"))?
   Ok ()
 
-pub(crate) sources : &[PathBuf] -> Result<Vec<PathBuf>, String>
+pub(crate) sources : &[PathBuf] -> Result (Vec PathBuf) String
 sources inputs =
   mut found = Vec::new ()
   mut it = inputs.into_iter ()
@@ -454,7 +454,7 @@ sources inputs =
   found.dedup ()
   Ok found
 
-walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String>
+walk_into : &Path -> &mut Vec PathBuf -> Result () String
 walk_into dir found =
   shown   = dir.display ().to_string ()
   entries = (std::fs::read_dir dir).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
@@ -477,14 +477,14 @@ walk_into dir found =
 pub(crate) is_source : &Path -> bool
 is_source path = path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
 
-pub(crate) sdx_note : &Path -> Option<String>
+pub(crate) sdx_note : &Path -> Option String
 sdx_note path =
   | !path.extension ().is_some_and (\e -> e == "sdx") =
     return None
   shown = path.display ().to_string ()
   Some $ format! \-> "warning: `.sdx` is deprecated, and Voltaic #{REMOVED_IN} stops reading it; `voltaic migrate #{shown}` renames it to `.vlt` and migrates it"
 
-pub(crate) parse_migrate_args : &[String] -> Result<MigrateArgs, String>
+pub(crate) parse_migrate_args : &[String] -> Result MigrateArgs String
 parse_migrate_args args =
   mut inputs         = Vec::new ()
   mut dry_run        = false
@@ -556,7 +556,7 @@ parse_migrate_args args =
   })
 
 test "migrate needs an input"
-  empty : Vec<String> = Vec::new ()
+  empty : Vec String = Vec::new ()
   err = (parse_migrate_args $ &empty).expect_err "should fail"
   assert! \-> err.contains "needs a .vlt" \-> "#{err}"
 

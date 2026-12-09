@@ -2,7 +2,7 @@
 
 pub const FUZZ_TIMEOUT_MS : u64 = 200
 
-pub refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)>
+pub refine_program : &[u8] -> Option (usize, std::time::Duration, bool)
 refine_program bytes =
   text    = String::from_utf8_lossy bytes
   program = (voltaic_parser::parse_source $ &text).ok ()
@@ -44,7 +44,7 @@ parse_program bytes =
   _dropped = voltaic_parser::parse_source $ &text
   ()
 
-pub roundtrip : &[u8] -> Option<String>
+pub roundtrip : &[u8] -> Option String
 roundtrip bytes =
   text        = String::from_utf8_lossy bytes
   mut program = (voltaic_parser::parse_source $ &text).ok ()
@@ -56,7 +56,7 @@ roundtrip bytes =
   drop scope
   Some rendered
 
-pub solve_program : &[u8] -> Option<u32>
+pub solve_program : &[u8] -> Option u32
 solve_program bytes =
   text    = String::from_utf8_lossy bytes
   program = (voltaic_parser::parse_source $ &text).ok ()

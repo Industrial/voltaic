@@ -8,7 +8,7 @@ import crate::operand::{constructor_path, range_or_literal}
 import crate::signature::capture_type
 import crate::token::token_text
 
-pub(crate) pattern : &mut Parser -> Result<Pattern, ParseError>
+pub(crate) pattern : &mut Parser -> Result Pattern ParseError
 pattern p =
   span = p.peek_span ()
   | &p.peek ().kind is TokenKind::Ident text && text == "_" =
@@ -110,7 +110,7 @@ names_a_type kind =
   | _ =
     false
 
-pub(crate) receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError>
+pub(crate) receiver_pattern : &mut Parser -> usize -> Result Pattern ParseError
 receiver_pattern p start =
   binder =
     | p.check (&TokenKind::Kw Keyword::SelfValue) =
@@ -145,7 +145,7 @@ is_type_argument arg =
   word = (arg.strip_prefix '\'').unwrap_or arg
   !word.is_empty () && word.chars ().all (\c -> c.is_alphanumeric () || c == '_')
 
-pub(crate) pattern_alt : &mut Parser -> Result<Pattern, ParseError>
+pub(crate) pattern_alt : &mut Parser -> Result Pattern ParseError
 pattern_alt p =
   first = pattern_alt_item p
   | !p.check (&TokenKind::Kw Keyword::Or) && !p.check (&TokenKind::Or) =
@@ -159,7 +159,7 @@ pattern_alt p =
     alts.push (pattern_alt_item p)
   Ok $ Pattern::Or alts
 
-pattern_alt_item : &mut Parser -> Result<Pattern, ParseError>
+pattern_alt_item : &mut Parser -> Result Pattern ParseError
 pattern_alt_item p =
   | starts_a_ref_pattern p =
     return ~ref_pattern p
@@ -175,7 +175,7 @@ is_binder_name kind =
   | _ =
     false
 
-ref_pattern : &mut Parser -> Result<Pattern, ParseError>
+ref_pattern : &mut Parser -> Result Pattern ParseError
 ref_pattern p =
   start = p.peek_span ().0
   p.advance ()
@@ -187,7 +187,7 @@ ref_pattern p =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) pattern_app : &mut Parser -> Result<Pattern, ParseError>
+pub(crate) pattern_app : &mut Parser -> Result Pattern ParseError
 pattern_app p =
   start = p.peek_span ().0
   Some path = constructor_path p else return ~pattern p
@@ -209,7 +209,7 @@ pattern_app p =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) pattern_series : &mut Parser -> &TokenKind -> Result<Vec<Pattern>, ParseError>
+pub(crate) pattern_series : &mut Parser -> &TokenKind -> Result (Vec Pattern) ParseError
 pattern_series p close =
   mut items = Vec::new ()
   p.skip_layout ()
@@ -224,7 +224,7 @@ pattern_series p close =
     p.skip_layout ()
   Ok items
 
-pub(crate) head_patterns : &mut Parser -> Result<(Vec<Pattern>, Vec<Refinement>), ParseError>
+pub(crate) head_patterns : &mut Parser -> Result (Vec Pattern, Vec Refinement) ParseError
 head_patterns p =
   mut found   = Vec::new ()
   mut refined = Vec::new ()
@@ -259,7 +259,7 @@ opens_a_refinement p =
     return (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Where)
   false
 
-pub(crate) record_pattern : &mut Parser -> String -> usize -> Result<Pattern, ParseError>
+pub(crate) record_pattern : &mut Parser -> String -> usize -> Result Pattern ParseError
 record_pattern p head start =
   mut path = head
   loop

@@ -8,11 +8,11 @@ pub data ParseError {
   pub code    Code,
   pub message String,
   pub span    Span,
-  pub help    Option<String>,
+  pub help    (Option String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub(crate) ParseError::expected : impl Into<String> -> Span -> Self
+pub(crate) ParseError::expected : impl Into String -> Span -> Self
 ParseError::expected message span = ParseError {
   code = Code::ExpectedToken,
   message = message.into (),
@@ -20,7 +20,7 @@ ParseError::expected message span = ParseError {
   help = None,
 }
 
-pub(crate) ParseError::r#with : Code -> impl Into<String> -> Span -> Self
+pub(crate) ParseError::r#with : Code -> impl Into String -> Span -> Self
 ParseError::r#with code message span = ParseError {
   code,
   message = message.into (),
@@ -28,7 +28,7 @@ ParseError::r#with code message span = ParseError {
   help = None,
 }
 
-pub(crate) ParseError::with_help : Code -> impl Into<String> -> impl Into<String> -> Span -> Self
+pub(crate) ParseError::with_help : Code -> impl Into String -> impl Into String -> Span -> Self
 ParseError::with_help code message help span = ParseError {
   code,
   message = message.into (),
@@ -38,7 +38,7 @@ ParseError::with_help code message help span = ParseError {
 
 pub data ParseFailure
   = Lex LexError
-  | Parse Vec<ParseError>
+  | Parse (Vec ParseError)
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub const MAX_NESTING : usize = 16
@@ -59,7 +59,7 @@ nesting_depth toks =
       ()
   deepest
 
-pub(crate) reserved_prefix_uses : &[Token] -> Vec<ParseError>
+pub(crate) reserved_prefix_uses : &[Token] -> Vec ParseError
 reserved_prefix_uses toks =
   mut found = Vec::new ()
   mut it = toks.into_iter ()
@@ -81,7 +81,7 @@ above_bitor =
   found = .expect "`|` is in the precedence table" $ binary_power $ &TokenKind::Or
   found.1 + 1
 
-pub(crate) binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)>
+pub(crate) binary_power : &TokenKind -> Option (BinaryOp, u8, u8)
 binary_power kind =
   op =
     | kind is TokenKind::Kw (Keyword::Else) =
@@ -173,7 +173,7 @@ test "maps tokens to their operators"
 
 pub(crate) const PREFIX_POWER : u8 = 25
 
-pub parse_source : &str -> Result<Program, ParseFailure>
+pub parse_source : &str -> Result Program ParseFailure
 parse_source src =
   toks = (voltaic_lexer::lex src).map_err ParseFailure::Lex
   .map_err ParseFailure::Parse $ ~parse (&toks) (src.len ())

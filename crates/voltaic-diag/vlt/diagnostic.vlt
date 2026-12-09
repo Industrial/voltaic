@@ -26,9 +26,9 @@ pub data Diagnostic {
   pub severity Severity,
   pub message  String,
   pub span     Span,
-  pub related  Vec<(Span, String)>,
-  pub notes    Vec<String>,
-  pub help     Option<String>,
+  pub related  (Vec (Span, String)),
+  pub notes    (Vec String),
+  pub help     (Option String),
   pub path     String,
   pub source   String,
 }

@@ -1,6 +1,6 @@
 -- `wrap n` is `Option<u8>`, and the ascription says `Option<bool>`.
-wrap : a -> Option<a>
+wrap : a -> Option a
 wrap x = Some x
 
-wrong : u8 -> Option<bool>
+wrong : u8 -> Option bool
 wrong n = wrap n

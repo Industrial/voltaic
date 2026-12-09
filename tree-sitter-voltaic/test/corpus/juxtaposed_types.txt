@@ -1,0 +1,54 @@
+==================
+Juxtaposed type arguments
+==================
+
+data Person = Person {
+  nickname (Option String),
+  ages Vec u32,
+}
+
+tally : u8 -> u8
+tally x =
+  counts : HashMap (&str) i32 = HashMap::new ()
+  x
+
+---
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (constructor
+      (type_identifier)
+      (record_fields
+        (field_declaration
+          (identifier)
+          (type_expression
+            (type_expression
+              (type_identifier)
+              (type_identifier))))
+        (field_declaration
+          (identifier)
+          (type_expression
+            (type_identifier)
+            (identifier))))))
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_expression
+        (type_identifier)
+        (type_expression
+          (type_expression
+            (identifier)))
+        (identifier))
+      (path)
+      (parenthesized))
+    (expression_statement
+      (identifier))))

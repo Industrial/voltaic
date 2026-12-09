@@ -2,15 +2,15 @@
 -- `do` becomes the `do .and_then` block, so its Rust is the same
 -- `.and_then(move |a| …)` chain `tests/golden/bind.vrs` holds.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 data Parser {
-  value Option<a>,
+  value (Option a),
 }
 
-and_then : self -> impl FnOnce(a) -> Parser<b> -> Parser<b>
-and_then (self Parser<a>) f =
+and_then : self -> impl FnOnce(a) -> Parser b -> Parser b
+and_then (self Parser a) f =
   | self.value is Some v =
     f v
   | self.value is None =
@@ -32,7 +32,7 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-paired : Parser<(u8, char)>
+paired : Parser (u8, char)
 paired = both (Parser {
   value = Some 1,
 }) (Parser {

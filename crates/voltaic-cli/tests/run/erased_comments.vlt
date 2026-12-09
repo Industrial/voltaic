@@ -6,8 +6,8 @@
 
 -- | erased class: `Monad` names a shape the specialiser reads, not a trait.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 -- erased instance: its members are the lowering, and are inlined.
 #[voltaic::lowering(statement)]
@@ -24,7 +24,7 @@ both ma mb = do
   pure (a, b)
 
 -- kept: an ordinary function, which the comments above now precede.
-paired : Option<u8> -> Option<char> -> Option<(u8, char)>
+paired : Option u8 -> Option char -> Option (u8, char)
 paired x y = both x y
 
 main : ()

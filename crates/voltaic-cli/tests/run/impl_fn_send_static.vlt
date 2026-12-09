@@ -2,12 +2,12 @@
 -- block that keeps its header, declares only the method's own type variables:
 -- `E` belongs to the impl and must not be declared again on the method.
 data Effect {
-  value Result<a, e>,
+  value (Result a e),
 }
 
 #[allow(dead_code)]
 instance (Effect a e)
-  flat_map : self -> impl FnOnce(a) -> Effect<b, e> + Send + 'static -> Effect<b, e>
+  flat_map : self -> impl FnOnce(a) -> Effect b e + Send + 'static -> Effect b e
   flat_map self f =
     | self.value is Ok v =
       f v
@@ -18,7 +18,7 @@ instance (Effect a e)
 
 main : ()
 main =
-  start : Effect<u32, String> = Effect {
+  start : Effect u32 String = Effect {
     value = Ok 40,
   }
   next = start.flat_map (\n -> Effect {

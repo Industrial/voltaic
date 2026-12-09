@@ -4,7 +4,7 @@ import crate::expr::value
 import crate::name::{argument, effectful, lean_name, unwrapped}
 import crate::ty::lean_type
 
-pub data_text : &DataDecl -> &Scope -> Result<String, String>
+pub data_text : &DataDecl -> &Scope -> Result String String
 data_text decl scope =
   | !decl.generics.is_empty () =
     return Err $ String::from "a generic type has no model"
@@ -28,7 +28,7 @@ data_text decl scope =
     body = inductive (&name) decl (&local) (&suffix)
     Ok $ format! \-> "#{body}#{(ordering (&name) decl)}"
 
-field_lines : &[FieldDecl] -> &Scope -> Result<String, String>
+field_lines : &[FieldDecl] -> &Scope -> Result String String
 field_lines fields scope =
   mut out = String::new ()
   mut it = fields.into_iter ()
@@ -38,7 +38,7 @@ field_lines fields scope =
     out.push_str (&format! \-> "\n  #{(lean_name (&field.name.text))} : #{ty}")
   Ok out
 
-position_lines : &[TypeExpr] -> &Scope -> Result<String, String>
+position_lines : &[TypeExpr] -> &Scope -> Result String String
 position_lines types scope =
   mut out = String::new ()
   mut it = types.iter ().enumerate ()
@@ -58,7 +58,7 @@ ordering name decl =
 is_ordered : &DataDecl -> bool
 is_ordered decl = decl.derives.iter ().any (\d -> d.text == "PartialOrd" || d.text == "Ord")
 
-inductive : &str -> &DataDecl -> &Scope -> &str -> Result<String, String>
+inductive : &str -> &DataDecl -> &Scope -> &str -> Result String String
 inductive name decl scope suffix =
   | decl.constructors.is_empty () =
     return Err $ String::from "a type with no constructors has no model"
@@ -71,7 +71,7 @@ inductive name decl scope suffix =
   out.push_str suffix
   Ok out
 
-constructor_line : &str -> &Constructor -> &Scope -> Result<String, String>
+constructor_line : &str -> &Constructor -> &Scope -> Result String String
 constructor_line owner constructor scope =
   head = lean_name $ &constructor.name.text
   | &constructor.fields is ConstructorFields::Unit =
@@ -97,7 +97,7 @@ derived_classes : &DataDecl -> String
 derived_classes decl =
   | mentions_itself decl =
     return String::new ()
-  mut classes : Vec<&str> = Vec::new ()
+  mut classes : Vec (&str) = Vec::new ()
   | decl.derives.iter ().any (\d -> d.text == "PartialEq" || d.text == "Eq") =
     classes.push "DecidableEq"
 
@@ -129,12 +129,12 @@ mentions_itself decl =
         found := true
   found
 
-pub alias_text : &TypeAlias -> &Scope -> Result<String, String>
+pub alias_text : &TypeAlias -> &Scope -> Result String String
 alias_text decl scope =
   ty = lean_type (&decl.ty.text) scope
   Ok $ format! \-> "abbrev #{(lean_name (&decl.name.text))} := #{ty}"
 
-pub const_text : &ConstDecl -> &Scope -> Result<String, String>
+pub const_text : &ConstDecl -> &Scope -> Result String String
 const_text decl scope =
   ty   = lean_type (&decl.ty.text) scope
   held = value (&decl.value) scope 1

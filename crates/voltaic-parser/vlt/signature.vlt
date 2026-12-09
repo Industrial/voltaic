@@ -19,7 +19,7 @@ can_end_a_type kind =
   | _ =
     false
 
-pub(crate) capture_type : &mut Parser -> &str -> TypeStop -> Result<TypeExpr, ParseError>
+pub(crate) capture_type : &mut Parser -> &str -> TypeStop -> Result TypeExpr ParseError
 capture_type p message stop =
   start = p.peek_span ().0
   mut depth : i32 = 0
@@ -117,13 +117,13 @@ capture_type p message stop =
     span = (start, p.prev_span ().1),
   })
 
-pub(super) clause : Vec<Pattern> -> &Ident -> bool -> &mut Parser -> Result<Clause, ParseError>
+pub(super) clause : Vec Pattern -> &Ident -> bool -> &mut Parser -> Result Clause ParseError
 clause row name returns_unit p =
   start = row.first ().map_or (p.peek_span ().0) (\first -> first.span ().0)
   | p.opens_a_guard_list () =
     p.advance ()
     p.advance ()
-    rungs : Vec<Guard> = (p.guards ().into_iter ().map settle_rung).collect ()
+    rungs : Vec Guard = (p.guards ().into_iter ().map settle_rung).collect ()
     (p.expect (&TokenKind::Dedent) "expected the guard list to end")?
     wheres = where_locals (&row) p
     return Ok (Clause {
@@ -187,7 +187,7 @@ settle_rung rung =
   | settled is None =
     rung
 
-pub(crate) lone_expression : &Block -> Option<Block>
+pub(crate) lone_expression : &Block -> Option Block
 lone_expression block =
   | block.stmts.as_slice () is [only] && only.leading.is_empty () && only.trailing.is_none () && !only.expr.is_statement_form () =
     Some (Block {
@@ -197,7 +197,7 @@ lone_expression block =
   | _ =
     None
 
-pub(crate) settle_comment : Block -> Option<Trivia> -> (Block, Option<Trivia>)
+pub(crate) settle_comment : Block -> Option Trivia -> (Block, Option Trivia)
 settle_comment block trailing =
   moves =
     | block.stmts.as_slice () is [only] =
@@ -216,7 +216,7 @@ rust_generic name =
     return name.to_string ()
   name.to_uppercase ()
 
-pub(crate) signature_from : &[TypeExpr] -> &[Pattern] -> Span -> Result<Signature, ParseError>
+pub(crate) signature_from : &[TypeExpr] -> &[Pattern] -> Span -> Result Signature ParseError
 signature_from spine bound span =
   split       = spine.split_last ().expect "parse_spine returns at least one type"
   ret         = split.0
@@ -279,7 +279,7 @@ signature_from spine bound span =
 
 pub(crate) lend_names : &mut Signature -> &[Clause] -> &[(usize, usize)] -> &Parser -> ()
 lend_names sig clauses ranges p =
-  mut taken : Vec<String> = Vec::new ()
+  mut taken : Vec String = Vec::new ()
   mut it = (0..sig.params.len ()).into_iter ()
   loop
     Some i = it.next () else break
@@ -294,7 +294,7 @@ lend_names sig clauses ranges p =
     sig.params[i].name.text := chosen
   ()
 
-pub(crate) sole_equation_attributes : &[Clause] -> Result<(), ParseError>
+pub(crate) sole_equation_attributes : &[Clause] -> Result () ParseError
 sole_equation_attributes clauses =
   [only] = clauses else return Ok ()
   | !only.patterns.iter ().all Pattern::is_irrefutable =
@@ -429,7 +429,7 @@ test "a zero parameter function can still return something"
 pub(crate) signature_only : &[TypeExpr] -> Span -> Signature
 signature_only spine span =
   split = spine.split_last ().expect "parse_spine returns at least one type"
-  params : Vec<Param> = (split.1.iter ().enumerate ().map (\pair ->
+  params : Vec Param = (split.1.iter ().enumerate ().map (\pair ->
     i  = pair.0
     ty = pair.1
     Param {
@@ -463,7 +463,7 @@ starts_a_field_type kind =
   | _ =
     false
 
-pub(crate) type_app : &mut Parser -> Result<TypeApp, ParseError>
+pub(crate) type_app : &mut Parser -> Result TypeApp ParseError
 type_app p =
   start   = p.peek_span ().0
   grouped = p.check (&TokenKind::LParen)
@@ -506,14 +506,14 @@ pub(crate) data TypeStop
   | Atom
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-pub(crate) type_vars : &[&str] -> Vec<String>
+pub(crate) type_vars : &[&str] -> Vec String
 type_vars types =
-  mut lifetimes : Vec<String> = Vec::new ()
-  mut vars : Vec<String>      = Vec::new ()
+  mut lifetimes : Vec String = Vec::new ()
+  mut vars : Vec String      = Vec::new ()
   mut it = types.into_iter ()
   loop
     Some text = it.next () else break
-    chars : Vec<char> = text.chars ().collect ()
+    chars : Vec char = text.chars ().collect ()
     mut i = 0
     n = chars.len ()
     loop

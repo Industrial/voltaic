@@ -5,7 +5,7 @@ pub data Colour
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 instance Colour
-  pub from_text : &str -> Option<Self>
+  pub from_text : &str -> Option Self
   from_text text =
     | text is "red" =
       Some Red

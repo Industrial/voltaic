@@ -10,7 +10,7 @@ lean_name text =
 
 pub lean_path : &str -> String
 lean_path key =
-  parts : Vec<String> = ((key.split '.').map lean_name).collect ()
+  parts : Vec String = ((key.split '.').map lean_name).collect ()
   parts.join "."
 
 pub(crate) reserved : &str -> bool
@@ -51,7 +51,7 @@ pub(crate) applied : &str -> &[String] -> String
 applied head parts =
   | parts.is_empty () =
     return head.to_string ()
-  spaced : Vec<String> = (parts.iter ().map (\part -> argument part)).collect ()
+  spaced : Vec String = (parts.iter ().map (\part -> argument part)).collect ()
   format! \-> "(#{head} #{(.join " " spaced)})"
 
 pub(crate) unwrapped : &str -> String
@@ -78,7 +78,7 @@ unwrapped text =
 pub(crate) effectful : &str -> bool
 effectful text = text.contains "← "
 
-pub(crate) enclosed_action : &str -> Option<String>
+pub(crate) enclosed_action : &str -> Option String
 enclosed_action text =
   inner             = (text.strip_prefix "(← ").strip_suffix ')'
   mut depth : usize = 0

@@ -44,7 +44,7 @@ severity_of message =
     return voltaic_diag::Severity::Warning
   voltaic_diag::Severity::Error
 
-pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic>
+pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option Diagnostic
 remap_file message map vlt_path vlt_source =
   origin  = map.origin message.line
   shifted = origin.map_col message.col
@@ -145,7 +145,7 @@ test "falls back to the level when rustc gave no code"
   m.level := "warning".to_string ()
   assert_eq! \-> (run $ &m).code.text () \-> "warning"
 
-pub(crate) char_offset : &str -> usize -> usize -> Option<usize>
+pub(crate) char_offset : &str -> usize -> usize -> Option usize
 char_offset source line col =
   | line == 0 || col == 0 =
     return None
@@ -244,12 +244,12 @@ pub data RustcMessage {
   pub line    usize,
   pub col     usize,
   pub level   String,
-  pub code    Option<String>,
+  pub code    (Option String),
   pub message String,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub RustcMessage::parse : &str -> Option<Self>
+pub RustcMessage::parse : &str -> Option Self
 RustcMessage::parse line =
   head     = line.split_once ": "
   position = head.0

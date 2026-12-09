@@ -22,10 +22,10 @@ main =
 -- suffix, so the unit expression is what makes a no-argument call writable at
 -- all — juxtaposition needs something to juxtapose. A lone `()` argument
 -- *is* the empty argument list, so `none_str ()` is `none_str()`.
-some_str : Option<&'static str>
+some_str : Option (&'static str)
 some_str = Some "found"
 
-none_str : Option<&'static str>
+none_str : Option (&'static str)
 none_str = None
 
 expensive : &'static str

@@ -15,10 +15,10 @@ pub data Failure {
 
 pub data Outcome {
   pub substitution   Substitution,
-  pub failures       Vec<Failure>,
+  pub failures       (Vec Failure),
   pub rounds         u32,
-  pub deferred       Vec<usize>,
-  pub instantiations Vec<crate::instantiation::Instantiation>,
+  pub deferred       (Vec usize),
+  pub instantiations (Vec crate::instantiation::Instantiation),
 }
   deriving (Debug, Clone)
 
@@ -28,7 +28,7 @@ is_solved (self Outcome) = self.failures.is_empty ()
 pub resolved : &Ty -> &self -> Ty
 resolved t (self Outcome) = self.substitution.resolve t
 
-pub contradictions : &Store -> &self -> Vec<&Failure>
+pub contradictions : &Store -> &self -> Vec (&Failure)
 contradictions store (self Outcome) = (self.failures.iter ().filter (\f -> is_contradiction store f)).collect ()
 
 pub solve : &Store -> Outcome
@@ -69,7 +69,7 @@ solve_with store known =
     instantiations,
   }
 
-grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation>
+grounded : &Store -> &Substitution -> Vec crate::instantiation::Instantiation
 grounded store subst =
   mut found = Vec::new ()
   mut it = store.sites ().into_iter ()
@@ -86,7 +86,7 @@ is_arithmetic store at =
     return true
   false
 
-apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> ()
+apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec Failure -> &mut Vec usize -> ()
 apply at c known settle subst failures deferred =
   | &c.obligation is Obligation::Unify { left, right, .. } =
     | unify (&known.expand left) (&known.expand right) subst is Err m =
@@ -179,7 +179,7 @@ apply at c known settle subst failures deferred =
       })
   ()
 
-beneath : &Ty -> Option<Ty>
+beneath : &Ty -> Option Ty
 beneath t =
   Ty::Con { name, args, .. } = t else return None
   | name == "&" && args.len () == 1 =
@@ -208,7 +208,7 @@ holds_shape resolved shape =
   Ty::Con { name = expected, args = wanted, .. } = shape else return false
   name == expected && args.len () == wanted.len ()
 
-tuple_element : &Ty -> &str -> bool -> Option<Ty>
+tuple_element : &Ty -> &str -> bool -> Option Ty
 tuple_element resolved field bound =
   Ty::Con { name, args, .. } = resolved else return None
   | (name == "&" || name == "&mut") && args.len () == 1 =
@@ -231,7 +231,7 @@ is_tuple t =
   | _ =
     false
 
-pub receiver_owner : &Store -> &Outcome -> Span -> Option<String>
+pub receiver_owner : &Store -> &Outcome -> Span -> Option String
 receiver_owner store outcome at =
   mut it = store.all ().into_iter ()
   loop
@@ -240,7 +240,7 @@ receiver_owner store outcome at =
       return ~owner_of $ &outcome.resolved recv
   None
 
-pub owner_of : &Ty -> Option<String>
+pub owner_of : &Ty -> Option String
 owner_of resolved =
   | resolved is Ty::Con { name, args, .. } =
     | name == "&" && args.len () == 1 =
@@ -313,7 +313,7 @@ test "an arrow is built right-associated from the argument list"
   assert_eq! \-> built.to_string () \-> "u64 -> bool -> char"
 
 test "a nullary call's expected type is just its result"
-  args = Vec::new () : Vec<Ty>
+  args = Vec::new () : Vec Ty
   assert_eq! \-> arrow_of (args.as_slice ()) (&Ty::named "u64") \-> Ty::named "u64"
 
 test "a callable constraint unifies the callee against the arrow its use implies"

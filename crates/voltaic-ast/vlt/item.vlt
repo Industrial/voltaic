@@ -1,9 +1,9 @@
 import crate::{Block, Expr, Ident, Pattern, TypeExpr}
 
 pub data Program {
-  pub items    Vec<Item>,
+  pub items    (Vec Item),
   pub span     Span,
-  pub trailing Vec<Trivia>,
+  pub trailing (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -57,42 +57,42 @@ span (self Item) =
 
 pub data ClassDecl {
   pub name       Ident,
-  pub params     Vec<Ident>,
-  pub supers     Vec<Ident>,
-  pub members    Vec<ClassMember>,
-  pub heads      Vec<(String, SignatureHead)>,
+  pub params     (Vec Ident),
+  pub supers     (Vec Ident),
+  pub members    (Vec ClassMember),
+  pub heads      (Vec (String, SignatureHead)),
   pub visibility Visibility,
   pub is_unsafe  bool,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data ClassMember
   = AssocType {
     name     Ident,
-    generics Option<String>,
-    value    Option<TypeExpr>,
-    leading  Vec<Trivia>,
+    generics (Option String),
+    value    (Option TypeExpr),
+    leading  (Vec Trivia),
   }
   | AssocConst {
     name       Ident,
     ty         TypeExpr,
-    value      Option<Expr>,
+    value      (Option Expr),
     visibility Visibility,
-    leading    Vec<Trivia>,
+    leading    (Vec Trivia),
   }
   | Method FnDecl
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Clause {
-  pub patterns    Vec<Pattern>,
+  pub patterns    (Vec Pattern),
   pub body        ClauseBody,
-  pub wheres      Vec<crate::Stmt>,
+  pub wheres      (Vec crate::Stmt),
   pub span        Span,
-  pub trailing    Option<Trivia>,
-  pub leading     Vec<Trivia>,
-  pub refinements Vec<Refinement>,
+  pub trailing    (Option Trivia),
+  pub leading     (Vec Trivia),
+  pub refinements (Vec Refinement),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -106,10 +106,10 @@ pub data Refinement {
 
 pub data ClauseBody
   = Plain Block
-  | Guarded Vec<Guard>
+  | Guarded (Vec Guard)
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub plain : &self -> Option<&Block>
+pub plain : &self -> Option (&Block)
 plain (self ClauseBody) =
   | self is Plain block =
     Some block
@@ -118,13 +118,13 @@ plain (self ClauseBody) =
 
 pub data ConstDecl {
   pub name       Ident,
-  pub owner      Option<Ident>,
+  pub owner      (Option Ident),
   pub ty         TypeExpr,
   pub value      Expr,
   pub is_static  bool,
   pub visibility Visibility,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -136,71 +136,71 @@ pub data Constraint {
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data SignatureHead {
-  pub types      Vec<TypeExpr>,
-  pub bounds     Vec<Constraint>,
-  pub r#given    Option<String>,
-  pub predicates Option<String>,
+  pub types      (Vec TypeExpr),
+  pub bounds     (Vec Constraint),
+  pub r#given    (Option String),
+  pub predicates (Option String),
   pub is_const   bool,
   pub is_async   bool,
   pub is_unsafe  bool,
-  pub abi        Option<String>,
+  pub abi        (Option String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Constructor {
   pub name             Ident,
   pub fields           ConstructorFields,
-  pub field_visibility Vec<Visibility>,
-  pub message          Option<String>,
-  pub leading          Vec<Trivia>,
+  pub field_visibility (Vec Visibility),
+  pub message          (Option String),
+  pub leading          (Vec Trivia),
   pub span             Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data ConstructorFields
   = Unit
-  | Tuple Vec<TypeExpr>
-  | Record Vec<FieldDecl>
+  | Tuple (Vec TypeExpr)
+  | Record (Vec FieldDecl)
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data DataDecl {
   pub name         Ident,
-  pub generics     Vec<String>,
-  pub constructors Vec<Constructor>,
-  pub derives      Vec<Ident>,
+  pub generics     (Vec String),
+  pub constructors (Vec Constructor),
+  pub derives      (Vec Ident),
   pub no_copy      bool,
   pub is_newtype   bool,
   pub is_union     bool,
   pub visibility   Visibility,
   pub span         Span,
-  pub leading      Vec<Trivia>,
+  pub leading      (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data ErrorVariant {
   pub name    Ident,
-  pub fields  Vec<TypeExpr>,
+  pub fields  (Vec TypeExpr),
   pub from    bool,
   pub message String,
-  pub leading Vec<Trivia>,
+  pub leading (Vec Trivia),
   pub span    Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data ErrorsDecl {
   pub name       Ident,
-  pub variants   Vec<ErrorVariant>,
+  pub variants   (Vec ErrorVariant),
   pub visibility Visibility,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data ExternBlock {
   pub abi     String,
-  pub decls   Vec<ForeignFn>,
+  pub decls   (Vec ForeignFn),
   pub span    Span,
-  pub leading Vec<Trivia>,
+  pub leading (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -208,7 +208,7 @@ pub data FieldDecl {
   pub name       Ident,
   pub ty         TypeExpr,
   pub visibility Visibility,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
   pub span       Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -236,7 +236,7 @@ keyword (self Fixity) =
   | self is Fixity::NonAssoc =
     "infix"
 
-pub Fixity::from_keyword : &str -> Option<Self>
+pub Fixity::from_keyword : &str -> Option Self
 Fixity::from_keyword word =
   | word is "infixl" =
     Some Fixity::LeftAssoc
@@ -249,13 +249,13 @@ Fixity::from_keyword word =
 
 pub data FnDecl {
   pub name       Ident,
-  pub owner      Option<Ident>,
+  pub owner      (Option Ident),
   pub sig        Signature,
-  pub clauses    Vec<Clause>,
+  pub clauses    (Vec Clause),
   pub visibility Visibility,
   pub span       Span,
-  pub leading    Vec<Trivia>,
-  pub trailing   Option<Trivia>,
+  pub leading    (Vec Trivia),
+  pub trailing   (Option Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -263,12 +263,12 @@ pub data ForeignFn {
   pub name    Ident,
   pub sig     Signature,
   pub span    Span,
-  pub leading Vec<Trivia>,
+  pub leading (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Guard {
-  pub condition Option<crate::Condition>,
+  pub condition (Option crate::Condition),
   pub body      Block,
   pub span      Span,
 }
@@ -276,29 +276,29 @@ pub data Guard {
 
 pub data ImportDecl {
   pub path       String,
-  pub alias      Option<Ident>,
+  pub alias      (Option Ident),
   pub visibility Visibility,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data InlineRust {
   pub code    String,
   pub span    Span,
-  pub leading Vec<Trivia>,
+  pub leading (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data InstanceDecl {
-  pub r#class     Option<TypeApp>,
+  pub r#class     (Option TypeApp),
   pub target      TypeApp,
-  pub constraints Vec<Constraint>,
-  pub r#given     Option<String>,
-  pub members     Vec<ClassMember>,
+  pub constraints (Vec Constraint),
+  pub r#given     (Option String),
+  pub members     (Vec ClassMember),
   pub is_unsafe   bool,
   pub span        Span,
-  pub leading     Vec<Trivia>,
+  pub leading     (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -335,10 +335,10 @@ leading item =
 
 pub data ModuleDecl {
   pub name       Ident,
-  pub items      Option<Vec<crate::Item>>,
+  pub items      (Option (Vec crate::Item)),
   pub visibility Visibility,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -348,23 +348,23 @@ pub data OperatorDecl {
   pub precedence u8,
   pub target     String,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Param {
   pub name Ident,
-  pub ty   Option<TypeExpr>,
+  pub ty   (Option TypeExpr),
   pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data PatternSynonym {
   pub name    Ident,
-  pub params  Vec<Ident>,
+  pub params  (Vec Ident),
   pub body    Pattern,
   pub span    Span,
-  pub leading Vec<Trivia>,
+  pub leading (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -380,16 +380,16 @@ primitive_type name =
     false
 
 pub data Signature {
-  pub params     Vec<Param>,
-  pub ret        Option<TypeExpr>,
-  pub generics   Vec<String>,
-  pub bounds     Vec<(String, String)>,
-  pub r#given    Option<String>,
-  pub predicates Option<String>,
+  pub params     (Vec Param),
+  pub ret        (Option TypeExpr),
+  pub generics   (Vec String),
+  pub bounds     (Vec (String, String)),
+  pub r#given    (Option String),
+  pub predicates (Option String),
   pub is_const   bool,
   pub is_async   bool,
   pub is_unsafe  bool,
-  pub abi        Option<String>,
+  pub abi        (Option String),
   pub span       Span,
 }
   deriving (Debug, Clone, PartialEq, Eq, Default)
@@ -401,24 +401,24 @@ pub data TestDecl {
   pub description String,
   pub body        Block,
   pub span        Span,
-  pub leading     Vec<Trivia>,
+  pub leading     (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data TypeAlias {
   pub name       Ident,
-  pub generics   Option<String>,
-  pub owner      Option<Ident>,
+  pub generics   (Option String),
+  pub owner      (Option Ident),
   pub ty         TypeExpr,
   pub visibility Visibility,
   pub span       Span,
-  pub leading    Vec<Trivia>,
+  pub leading    (Vec Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data TypeApp {
   pub head Ident,
-  pub args Vec<Ident>,
+  pub args (Vec Ident),
   pub span Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -427,12 +427,12 @@ pub rust_text : &self -> String
 rust_text (self TypeApp) =
   | self.args.is_empty () =
     return self.head.text.clone ()
-  args : Vec<String> = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
+  args : Vec String = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
   format! \-> "#{self.head.text}<#{(.join ", " args)}>"
 
-pub vars : &self -> Vec<&str>
+pub vars : &self -> Vec (&str)
 vars (self TypeApp) =
-  mut seen : Vec<&str> = Vec::new ()
+  mut seen : Vec (&str) = Vec::new ()
   mut it = (&self.args).into_iter ()
   loop
     Some a = it.next () else break

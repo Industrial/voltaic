@@ -12,14 +12,14 @@
 -- was built for `if` and the change was the type.
 
 -- A pattern row and a catch-all, which is the shape an inline `case` had.
-describe : Option<u64> -> &'static str
+describe : Option u64 -> &'static str
 describe held
   | held is Some _n = "some"
   | _               = "none"
 
 -- Rows chain, so the second is `else if let`. And a pattern row sits beside an
 -- ordinary condition in the same ladder: the arm kinds do not have to agree.
-classify : Result<u64, u64> -> u64 -> &'static str
+classify : Result u64 u64 -> u64 -> &'static str
 classify held floor
   | held is Ok _n  = "ok"
   | floor > 100    = "high floor"
@@ -27,7 +27,7 @@ classify held floor
   | _              = "neither"
 
 -- A pattern row binds, and the binding reaches the body.
-doubled : Option<u64> -> u64
+doubled : Option u64 -> u64
 doubled held
   | held is Some n = n * 2
   | _              = 0

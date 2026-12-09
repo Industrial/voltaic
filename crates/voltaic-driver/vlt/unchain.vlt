@@ -18,7 +18,7 @@ data Stage
 
 data Chain {
   source Expr,
-  stages Vec<Stage>,
+  stages (Vec Stage),
 }
   deriving (Debug, Clone)
 
@@ -36,7 +36,7 @@ unchain_block : &mut Block -> bool -> ()
 unchain_block block returns_vec =
   old = std::mem::take $ &mut block.stmts
   count = old.len ()
-  mut fresh : Vec<Stmt> = Vec::new ()
+  mut fresh : Vec Stmt = Vec::new ()
   mut it = old.into_iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -48,7 +48,7 @@ unchain_block block returns_vec =
   block.stmts := fresh
   ()
 
-replacement : &Stmt -> bool -> Option<Vec<Stmt>>
+replacement : &Stmt -> bool -> Option (Vec Stmt)
 replacement stmt at_tail =
   | &stmt.expr is Expr::Binding binding =
     | !wants_vec binding =
@@ -71,13 +71,13 @@ wants_vec binding =
       false
   typed && simple && binding.r#otherwise.is_none ()
 
-chain_of : &Expr -> Option<Chain>
+chain_of : &Expr -> Option Chain
 chain_of expr =
   outer = method_call $ bare expr
   | outer.0 != "collect" || !(real outer.2).is_empty () =
     return None
-  mut stages : Vec<Stage> = Vec::new ()
-  mut current             = bare outer.1
+  mut stages : Vec Stage = Vec::new ()
+  mut current            = bare outer.1
   loop
     Some inner = method_call current else break
     | inner.0 != "filter" && inner.0 != "map" =
@@ -126,7 +126,7 @@ real args =
   | args is other =
     other
 
-method_call : &Expr -> Option<(&str, &Expr, &[Expr])>
+method_call : &Expr -> Option (&str, &Expr, &[Expr])
 method_call expr =
   | expr is Expr::Dot { recv, name, args, .. } =
     Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
@@ -137,7 +137,7 @@ method_call expr =
   | _ =
     None
 
-looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt>
+looped : Chain -> Span -> Option (&Binding) -> Vec Stmt
 looped chain at binding =
   body = stage_block (&chain.stages) 0 (named ITEM at) at
   opening = stmt (Expr::Binding $ Box::new (Binding {
@@ -200,7 +200,7 @@ stage_block stages index current at =
   | stages.get index is Some (Stage::Turn { binder, value }) =
     step = format! \-> "__vlt_step_#{index}"
     inner = stage_block stages (index + 1) (named (&step) at) at
-    mut stmts : Vec<Stmt> = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (value.clone ()) at) at
+    mut stmts : Vec Stmt = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (value.clone ()) at) at
     stmts.extend inner.stmts
     block stmts at
 
@@ -214,7 +214,7 @@ bound binder value at = Expr::Binding $ Box::new (Binding {
   span = at,
 })
 
-block : Vec<Stmt> -> Span -> Block
+block : Vec Stmt -> Span -> Block
 block stmts at = Block {
   stmts,
   span = at,

@@ -13,7 +13,7 @@ pub data Lowering
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub access : &self -> Option<Access>
+pub access : &self -> Option Access
 access (self Lowering) =
   | self is Lowering::Parameter held =
     Some $ *held
@@ -22,7 +22,7 @@ access (self Lowering) =
   | _ =
     None
 
-pub base : &self -> Option<&str>
+pub base : &self -> Option (&str)
 base (self Lowering) =
   | self is Lowering::Stacked { base, .. } =
     Some $ base.as_str ()
@@ -50,10 +50,10 @@ pub data Pure {
 pub data Oracle {
   pub r#class     String,
   pub constructor String,
-  pub rest        Vec<String>,
+  pub rest        (Vec String),
   pub lowering    Lowering,
-  pub pure        Option<Pure>,
-  pub modifiers   Vec<String>,
+  pub pure        (Option Pure),
+  pub modifiers   (Vec String),
   pub span        Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -66,16 +66,16 @@ trait_constructor name =
     return bound.0[5..bound.0.len ()].trim ().to_string ()
   name.to_string ()
 
-pub trait_bound : &str -> Option<&'static str>
+pub trait_bound : &str -> Option (&'static str)
 trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
 
 pub has : &str -> &self -> bool
 has word (self Oracle) = self.modifiers.iter ().any (\m -> m == word)
 
-pub Oracle::lookup : &str -> &'a [Oracle] -> Option<&'a Oracle>
+pub Oracle::lookup : &str -> &'a [Oracle] -> Option (&'a Oracle)
 Oracle::lookup constructor table = ~table.iter ().find (\o -> o.constructor == constructor)
 
-pub kind_refusals : &Program -> Vec<Unresolved>
+pub kind_refusals : &Program -> Vec Unresolved
 kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e -> Unresolved {
   name = e.name.clone (),
   shown = e.to_string (),
@@ -84,10 +84,10 @@ kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e 
   related = Vec::new (),
 })).collect ()
 
-pub oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>)
+pub oracles : &Program -> (Vec Oracle, Vec Unresolved)
 oracles program =
   kinded = kinded_classes program
-  mut found : Vec<Oracle> = Vec::new ()
+  mut found : Vec Oracle = Vec::new ()
   mut refused = Vec::new ()
   mut it = program.items.iter ()
   loop
@@ -102,7 +102,7 @@ oracles program =
         refused.push (shape_refusal problem.0 problem.1)
   (found, refused)
 
-pub(crate) declared_instances : &Program -> Vec<(String, String)>
+pub(crate) declared_instances : &Program -> Vec (String, String)
 declared_instances program =
   kinded    = kinded_classes program
   mut found = Vec::new ()
@@ -139,7 +139,7 @@ erase_from program kinded =
     program.trailing := carried
   ()
 
-pub(crate) kinded_classes : &Program -> Vec<String>
+pub(crate) kinded_classes : &Program -> Vec String
 kinded_classes program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -149,7 +149,7 @@ kinded_classes program =
       found.push (declared.name.text.clone ())
   found
 
-kinded_class : &InstanceDecl -> &[String] -> Option<String>
+kinded_class : &InstanceDecl -> &[String] -> Option String
 kinded_class block kinded =
   named = block.r#class.as_ref ()?
   | kinded.contains (&named.head.text) =
@@ -167,10 +167,10 @@ erased item kinded =
   | _ =
     false
 
-relocated : &[Trivia] -> Vec<Trivia>
+relocated : &[Trivia] -> Vec Trivia
 relocated leading = (leading.iter ().filter_map relocate).collect ()
 
-relocate : &Trivia -> Option<Trivia>
+relocate : &Trivia -> Option Trivia
 relocate t =
   | t.kind is TriviaKind::Attribute or TriviaKind::InnerAttribute =
     None
@@ -183,7 +183,7 @@ relocate t =
   | _ =
     Some $ t.clone ()
 
-prepend : &mut Item -> Vec<Trivia> -> ()
+prepend : &mut Item -> Vec Trivia -> ()
 prepend item carried =
   slot       = leading_mut item
   mut joined = carried
@@ -191,7 +191,7 @@ prepend item carried =
   std::mem::swap slot (&mut joined)
   ()
 
-leading_mut : &mut Item -> &mut Vec<Trivia>
+leading_mut : &mut Item -> &mut Vec Trivia
 leading_mut item =
   | item is Item::Fn f =
     &mut f.leading
@@ -222,10 +222,10 @@ leading_mut item =
   | item is Item::OperatorDecl o =
     &mut o.leading
 
-pub(crate) read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)>
+pub(crate) read : &InstanceDecl -> &str -> Result Oracle (String, Span)
 read block owner =
   attribute = lowering_of (&block.leading) block.target.span owner
-  words : Vec<&str> = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
+  words : Vec (&str) = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
   form = words[0].to_string ()
   | form != "statement" && form != "closure" && form != "parameter" =
     return Err (format! \-> "`#{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
@@ -274,7 +274,7 @@ stacked_refusal form read_as message =
     return "a `parameter` instance that names a base stacks over that base in statement form, so its `bind` reads exactly `bind m f = f m?`; a base in closure or parameter form is not admitted".to_string ()
   message
 
-access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)>
+access_of : &str -> &[&str] -> Span -> Result (Option Lowering) (String, Span)
 access_of form modifiers at =
   | (form, modifiers) is ("parameter", ["mut"]) =
     Ok $ Some $ Lowering::Parameter Access::Exclusive
@@ -291,7 +291,7 @@ access_of form modifiers at =
   | _ =
     Err (format! \-> "`#{form}` lowering takes no modifier", at)
 
-modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)>
+modifiers_of : &str -> &[&str] -> Span -> Result (Vec String) (String, Span)
 modifiers_of form words at =
   mut found = Vec::new ()
   mut it = words.into_iter ()
@@ -311,7 +311,7 @@ stacked access base = Lowering::Stacked {
 is_name : &str -> bool
 is_name word = word.chars ().next ().is_some_and (\c -> c.is_alphabetic ()) && word.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':')
 
-lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)>
+lowering_of : &[Trivia] -> Span -> &str -> Result (String, Span) (String, Span)
 lowering_of leading at owner =
   mut found = Vec::new ()
   mut it = leading.into_iter ()
@@ -324,7 +324,7 @@ lowering_of leading at owner =
   Some one = found.pop () else return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
   Ok one
 
-lowering_word : &str -> Option<String>
+lowering_word : &str -> Option String
 lowering_word text =
   rest = text.strip_prefix "voltaic::lowering"
   | rest.chars ().next ().is_some_and (\c -> c.is_alphanumeric () || c == '_') =
@@ -333,7 +333,7 @@ lowering_word text =
   inner   = ((trimmed.strip_prefix '(').and_then (\r -> r.strip_suffix ')')).unwrap_or trimmed
   Some $ inner.trim ().to_string ()
 
-stray_member : &InstanceDecl -> Option<Ident>
+stray_member : &InstanceDecl -> Option Ident
 stray_member block =
   mut it = block.members.iter ()
   loop
@@ -345,7 +345,7 @@ stray_member block =
       return Some $ name.clone ()
   None
 
-member : &'a InstanceDecl -> &str -> Option<&'a FnDecl>
+member : &'a InstanceDecl -> &str -> Option (&'a FnDecl)
 member block name =
   mut it = block.members.iter ()
   loop
@@ -354,7 +354,7 @@ member block name =
       return Some f
   None
 
-bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)>
+bind_shape : &FnDecl -> &str -> Result Lowering (String, Span)
 bind_shape f form =
   Some shape = equation f else return Err (bind_refused form, f.name.span)
   names = shape.0
@@ -408,7 +408,7 @@ is_applied_bind body m k =
   Expr::Call { callee, args, .. } = body else return false
   names_local callee k && args.len () == 1 && names_local (&args[0]) m
 
-closure_method : &Expr -> &str -> &str -> Option<Ident>
+closure_method : &Expr -> &str -> &str -> Option Ident
 closure_method body m k =
   | body is Expr::Dot { recv, name, args, .. } && args.len () == 1 && names_local (&args[0]) k && names_local recv m =
     Some $ name.clone ()
@@ -417,7 +417,7 @@ closure_method body m k =
   | _ =
     None
 
-method_ref : &Expr -> Option<Ident>
+method_ref : &Expr -> Option Ident
 method_ref e =
   | e is Expr::MethodRef { name, .. } =
     return Some $ name.clone ()
@@ -429,7 +429,7 @@ names_local e name =
     return id.text == name
   false
 
-pure_shape : &FnDecl -> Result<Pure, (String, Span)>
+pure_shape : &FnDecl -> Result Pure (String, Span)
 pure_shape f =
   Some shape = equation f else return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
   | shape.0.len () != 1 =
@@ -443,7 +443,7 @@ pure_shape f =
     body = shape.1.clone (),
   })
 
-equation : &FnDecl -> Option<(Vec<&str>, &Expr)>
+equation : &FnDecl -> Option (Vec (&str), &Expr)
 equation f =
   | f.clauses.len () != 1 =
     return None
@@ -462,7 +462,7 @@ equation f =
   | _ =
     None
 
-uses : &Expr -> &str -> Option<usize>
+uses : &Expr -> &str -> Option usize
 uses e name =
   | e is Expr::Ident id =
     Some $ usize::from $ id.text == name
@@ -499,7 +499,7 @@ uses e name =
   | _ =
     None
 
-all_uses : &[Expr] -> &str -> Option<usize>
+all_uses : &[Expr] -> &str -> Option usize
 all_uses items name =
   mut total = 0
   mut it = items.into_iter ()

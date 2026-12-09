@@ -12,7 +12,7 @@ pub data Obligation
   }
   | Callable {
     callee Ty,
-    args   Vec<Ty>,
+    args   (Vec Ty),
     result Ty,
   }
   | Payload {
@@ -51,7 +51,7 @@ Constraint::new obligation provenance = Constraint {
   provenance,
 }
 
-pub holes : &self -> Vec<Variable>
+pub holes : &self -> Vec Variable
 holes (self Constraint) =
   mut found = Vec::new ()
   mut it = self.types ().into_iter ()
@@ -64,7 +64,7 @@ holes (self Constraint) =
         found.push v
   found
 
-pub types : &self -> Vec<&Ty>
+pub types : &self -> Vec (&Ty)
 types (self Constraint) =
   | &self.obligation is Obligation::Unify { left, right, .. } =
     vec! \-> left \-> right

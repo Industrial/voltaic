@@ -3,31 +3,31 @@ import crate::section::Section
 
 pub data Expr
   = Call {
-    callee    Box<Expr>,
-    args      Vec<Expr>,
+    callee    (Box Expr),
+    args      (Vec Expr),
     is_dollar bool,
     span      Span,
   }
   | Field {
-    recv Box<Expr>,
+    recv (Box Expr),
     name Ident,
     span Span,
   }
   | Dot {
-    recv Box<Expr>,
+    recv (Box Expr),
     name Ident,
-    args Vec<Expr>,
+    args (Vec Expr),
     span Span,
   }
   | Index {
-    recv  Box<Expr>,
-    index Box<Expr>,
+    recv  (Box Expr),
+    index (Box Expr),
     span  Span,
   }
   | Binary {
     op   BinaryOp,
-    lhs  Box<Expr>,
-    rhs  Box<Expr>,
+    lhs  (Box Expr),
+    rhs  (Box Expr),
     span Span,
   }
   | UserBinary {
@@ -35,23 +35,23 @@ pub data Expr
     fixity     crate::Fixity,
     precedence u8,
     target     String,
-    lhs        Box<Expr>,
-    rhs        Box<Expr>,
+    lhs        (Box Expr),
+    rhs        (Box Expr),
     span       Span,
   }
   | Over {
-    selector Vec<Ident>,
-    function Box<Expr>,
-    place    Box<Expr>,
+    selector (Vec Ident),
+    function (Box Expr),
+    place    (Box Expr),
     span     Span,
   }
   | Unary {
     op      UnaryOp,
-    operand Box<Expr>,
+    operand (Box Expr),
     span    Span,
   }
   | Paren {
-    inner Box<Expr>,
+    inner (Box Expr),
     span  Span,
   }
   | Path {
@@ -59,8 +59,8 @@ pub data Expr
     span Span,
   }
   | Lambda {
-    params  Vec<crate::Param>,
-    body    Box<Expr>,
+    params  (Vec crate::Param),
+    body    (Box Expr),
     is_move bool,
     span    Span,
   }
@@ -92,17 +92,17 @@ pub data Expr
     span Span,
   }
   | Ascribe {
-    inner Box<Expr>,
+    inner (Box Expr),
     ty    TypeExpr,
     span  Span,
   }
   | Cast {
-    inner Box<Expr>,
+    inner (Box Expr),
     ty    TypeExpr,
     span  Span,
   }
   | ModeAscribe {
-    inner Box<Expr>,
+    inner (Box Expr),
     mode  Ident,
     span  Span,
   }
@@ -111,16 +111,16 @@ pub data Expr
     span  Span,
   }
   | StrInterp {
-    parts Vec<crate::StrInterpPart>,
+    parts (Vec crate::StrInterpPart),
     span  Span,
   }
   | Tuple {
-    items Vec<Expr>,
+    items (Vec Expr),
     span  Span,
   }
   | ArrayRepeat {
-    value Box<Expr>,
-    count Box<Expr>,
+    value (Box Expr),
+    count (Box Expr),
     span  Span,
   }
   | RawLit {
@@ -128,33 +128,33 @@ pub data Expr
     span Span,
   }
   | Record {
-    head   Box<Expr>,
-    fields Vec<FieldInit>,
-    base   Option<Box<Expr>>,
+    head   (Box Expr),
+    fields (Vec FieldInit),
+    base   (Option (Box Expr)),
     span   Span,
   }
   | List {
-    items Vec<Expr>,
+    items (Vec Expr),
     span  Span,
   }
   | Comprehension {
-    element    Box<Expr>,
-    qualifiers Vec<Qualifier>,
+    element    (Box Expr),
+    qualifiers (Vec Qualifier),
     span       Span,
   }
   | If {
     condition   crate::Condition,
     then_block  crate::Block,
-    r#otherwise Option<crate::Block>,
+    r#otherwise (Option crate::Block),
     span        Span,
   }
   | Block {
-    label Option<String>,
+    label (Option String),
     body  crate::Block,
     span  Span,
   }
   | Try {
-    inner Box<Expr>,
+    inner (Box Expr),
     span  Span,
   }
   | Unit {
@@ -165,12 +165,12 @@ pub data Expr
     span    Span,
   }
   | Case {
-    scrutinee Box<Expr>,
-    arms      Vec<CaseArm>,
+    scrutinee (Box Expr),
+    arms      (Vec CaseArm),
     span      Span,
   }
   | Ladder {
-    rows Vec<crate::Guard>,
+    rows (Vec crate::Guard),
     span Span,
   }
   | Num {
@@ -195,52 +195,52 @@ pub data Expr
   }
   | Ident Ident
 
-  | Binding Box<crate::Binding>
+  | Binding (Box crate::Binding)
   | Item {
-    item Box<crate::Item>,
+    item (Box crate::Item),
     span Span,
   }
   | Return {
-    value Option<Box<Expr>>,
+    value (Option (Box Expr)),
     span  Span,
   }
   | Draw {
     name  Ident,
-    value Box<Expr>,
+    value (Box Expr),
     span  Span,
   }
   | Await {
-    pattern Option<crate::Pattern>,
-    value   Box<Expr>,
+    pattern (Option crate::Pattern),
+    value   (Box Expr),
     span    Span,
   }
   | Assign {
-    target Box<Expr>,
-    op     Option<BinaryOp>,
-    value  Box<Expr>,
+    target (Box Expr),
+    op     (Option BinaryOp),
+    value  (Box Expr),
     span   Span,
   }
   | For {
     binder    Ident,
-    source    Box<Expr>,
+    source    (Box Expr),
     body      crate::Block,
-    label     Option<String>,
-    cursor    Option<Ident>,
+    label     (Option String),
+    cursor    (Option Ident),
     into_iter bool,
     span      Span,
   }
   | Loop {
     body  crate::Block,
-    label Option<String>,
+    label (Option String),
     span  Span,
   }
   | Break {
-    label Option<String>,
-    value Option<Box<Expr>>,
+    label (Option String),
+    value (Option (Box Expr)),
     span  Span,
   }
   | Continue {
-    label Option<String>,
+    label (Option String),
     span  Span,
   }
   | RustHatch {
@@ -249,7 +249,7 @@ pub data Expr
   }
   | MacroCall {
     name String,
-    args Vec<Expr>,
+    args (Vec Expr),
     span Span,
   }
   | MacroVerbatim {
@@ -287,15 +287,15 @@ is_control_flow (self Expr) =
   | _ =
     false
 
-pub statement_blocks : &self -> Vec<&crate::Block>
+pub statement_blocks : &self -> Vec (&crate::Block)
 statement_blocks (self Expr) =
   | self is If { then_block, r#otherwise, .. } =
     | r#otherwise is Some other =
-      [then_block, other] : Vec<&crate::Block>
+      [then_block, other] : Vec (&crate::Block)
     | r#otherwise is None =
-      [then_block] : Vec<&crate::Block>
+      [then_block] : Vec (&crate::Block)
   | self is For { body, .. } or Loop { body, .. } =
-    [body] : Vec<&crate::Block>
+    [body] : Vec (&crate::Block)
   | self is Binding b =
     b.r#otherwise.iter ().collect ()
   | self is Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or Cast { .. } or ModeAscribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr::Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ =
@@ -327,7 +327,7 @@ pub data BinaryOp
   | Else
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-pub rust_text : self -> Option<&'static str>
+pub rust_text : self -> Option (&'static str)
 rust_text (self BinaryOp) =
   | self is Coalesce or Catch or Else =
     None
@@ -418,7 +418,7 @@ is_range (self BinaryOp) =
   | _ =
     false
 
-pub compare_method : self -> Option<&'static str>
+pub compare_method : self -> Option (&'static str)
 compare_method (self BinaryOp) =
   | self is Eq =
     Some "eq"
@@ -435,7 +435,7 @@ compare_method (self BinaryOp) =
   | _ =
     None
 
-pub flipped : self -> Option<Self>
+pub flipped : self -> Option Self
 flipped (self BinaryOp) =
   | self is Eq =
     Some Eq
@@ -459,18 +459,18 @@ pub data DoForm
 
 pub data CaseArm {
   pub pattern  Pattern,
-  pub ty       Option<crate::TypeExpr>,
-  pub r#guard  Option<crate::Condition>,
+  pub ty       (Option crate::TypeExpr),
+  pub r#guard  (Option crate::Condition),
   pub body     Expr,
   pub span     Span,
-  pub leading  Vec<voltaic_lexer::Trivia>,
-  pub trailing Option<voltaic_lexer::Trivia>,
+  pub leading  (Vec voltaic_lexer::Trivia),
+  pub trailing (Option voltaic_lexer::Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data FieldInit {
   pub name  Ident,
-  pub value Option<Expr>,
+  pub value (Option Expr),
   pub span  Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -485,7 +485,7 @@ pub data StrInterpPart
   = Text String
   | Interp {
     expr crate::Expr,
-    spec Option<String>,
+    spec (Option String),
   }
   deriving (Debug, Clone, PartialEq, Eq)
 

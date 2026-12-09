@@ -53,7 +53,7 @@ phrasing (self Reason) =
   | _ =
     self.label ().to_string ()
 
-pub argument_index : self -> Option<u32>
+pub argument_index : self -> Option u32
 argument_index (self Reason) =
   | self is CallArgument n =
     Some n

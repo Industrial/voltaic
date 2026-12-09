@@ -5,8 +5,8 @@
 -- statement form writes `(loop { … })?;`, at a function's tail and inside a
 -- `try` block alike, and the four lines agree.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
@@ -27,22 +27,22 @@ gate g ma = do
   a <- ma
   pure a
 
-checked : Result<u8, String> -> Result<u8, String> -> bool
+checked : Result u8 String -> Result u8 String -> bool
 checked g ma =
-  found : Result<u8, String> = do
+  found : Result u8 String = do
     loop
       break g
     a <- ma
     pure a
   found.is_ok ()
 
-shut : Result<u8, String>
+shut : Result u8 String
 shut = Err $ String::from "shut"
 
-open : Result<u8, String>
+open : Result u8 String
 open = Ok 0
 
-closed : Option<u8>
+closed : Option u8
 closed = None
 
 main : ()

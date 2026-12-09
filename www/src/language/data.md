@@ -4,6 +4,15 @@
 {{#include ../../../examples/data.vlt}}
 ```
 
+## Type arguments by juxtaposition
+
+```voltaic
+{{#include ../../../examples/juxtaposed_types.vlt}}
+```
+
+`Vec i32` is `Vec<i32>`, and `Map String (Vec u8)` is `Map<String, Vec<u8>>`.
+`voltaic fmt` prints this spelling in every type position.
+
 ## Fields are `name Type`
 
 ```voltaic

@@ -17,12 +17,12 @@ pub data Inferred {
   pub name          String,
   pub ty            Ty,
   pub row           crate::row::Row,
-  pub modes         Vec<(String, crate::mode::Mode)>,
-  pub written       Option<Ty>,
-  pub written_modes Vec<(String, crate::mode::Mode)>,
+  pub modes         (Vec (String, crate::mode::Mode)),
+  pub written       (Option Ty),
+  pub written_modes (Vec (String, crate::mode::Mode)),
   pub published     bool,
   pub opaque        bool,
-  pub owner         Option<String>,
+  pub owner         (Option String),
   pub span          voltaic_ast::Span,
 }
   deriving (Debug, Clone)
@@ -30,7 +30,7 @@ pub data Inferred {
 pub judged : &crate::driver::Outcome -> &self -> Ty
 judged outcome (self Inferred) = self_free (&outcome.resolved (&self.ty)) self
 
-pub declared : &self -> Option<Ty>
+pub declared : &self -> Option Ty
 declared (self Inferred) =
   written = self.written.as_ref ()?
   Some $ self_free written self
@@ -38,7 +38,7 @@ declared (self Inferred) =
 self_free : &Ty -> &Inferred -> Ty
 self_free t definition = owned t (definition.owner.as_deref ())
 
-owned : &Ty -> Option<&str> -> Ty
+owned : &Ty -> Option (&str) -> Ty
 owned t owner =
   | owner is Some target =
     return annotation::with_owner t target
@@ -46,13 +46,13 @@ owned t owner =
 
 pub data Report {
   pub store       Store,
-  pub definitions Vec<Inferred>,
+  pub definitions (Vec Inferred),
   pub known       crate::declarations::Declarations,
-  pub constants   Vec<(String, Ty)>,
+  pub constants   (Vec (String, Ty)),
 }
   deriving (Debug, Clone)
 
-pub find : &str -> &self -> Option<&Inferred>
+pub find : &str -> &self -> Option (&Inferred)
 find name (self Report) = ~self.definitions.iter ().find (\d -> d.name == name)
 
 pub const GLOBAL_ROUNDS : u32 = 4
@@ -61,7 +61,7 @@ pub walk : &Program -> Report
 walk program =
   known = crate::declarations::collect program
   schematic = templates program (&known)
-  mut skipped : Vec<String> = (schematic.iter ().map (\t -> t.0.clone ())).collect ()
+  mut skipped : Vec String = (schematic.iter ().map (\t -> t.0.clone ())).collect ()
   generic = generic_functions program (skipped.as_slice ())
   skipped.extend (generic.iter ().map (\g -> g.0.clone ()))
   mut globals = written_globals program (skipped.as_slice ())
@@ -90,7 +90,7 @@ walk program =
     constants,
   }
 
-published_constants : &Program -> Vec<(String, Ty)>
+published_constants : &Program -> Vec (String, Ty)
 published_constants program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -101,15 +101,15 @@ published_constants program =
   found
 
 data Scope {
-  values   Vec<(String, Ty)>,
-  schemes  Vec<(String, Scheme, Vec<Variable>)>,
-  generic  Vec<(String, Scheme)>,
-  variants std::rc::Rc<Vec<Variant>>,
+  values   (Vec (String, Ty)),
+  schemes  (Vec (String, Scheme, Vec Variable)),
+  generic  (Vec (String, Scheme)),
+  variants (std::rc::Rc (Vec Variant)),
   deep     bool,
 }
   deriving (Debug, Clone)
 
-infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>)
+infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec Inferred)
 infer_all program globals schematic generic known =
   mut store = Store::new ()
   mut scope = scope_of schematic globals (!known.kinded.is_empty ()) (&mut store)
@@ -141,7 +141,7 @@ infer_all program globals schematic generic known =
       ()
   (store, definitions)
 
-prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)>
+prelude_constructors : &Program -> &mut Store -> Vec (String, Scheme)
 prelude_constructors program store =
   value     = store.fresh_hole ()
   error     = store.fresh_hole ()
@@ -156,7 +156,7 @@ prelude_constructors program store =
       found.push (pair.0.to_string (), crate::scheme::generalise (&pair.1) (&[]))
   found
 
-templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)>
+templates : &Program -> &crate::declarations::Declarations -> Vec (String, Signature, Vec String)
 templates program known =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -180,7 +180,7 @@ templates program known =
       ()
   found
 
-scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
+scope_of : &[(String, Signature, Vec String)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
 scope_of schematic globals deep store =
   mut schemes = Vec::new ()
   mut it = schematic.iter ()
@@ -191,8 +191,8 @@ scope_of schematic globals deep store =
     loop
       Some name = it1.next () else break
       under.push (name.clone (), store.fresh ())
-    heads : Vec<Variable> = (under.iter ().map (\u -> u.1)).collect ()
-    mut params            = Vec::new ()
+    heads : Vec Variable = (under.iter ().map (\u -> u.1)).collect ()
+    mut params           = Vec::new ()
     mut it1 = held.1.params.iter ()
     loop
       Some p = it1.next () else break
@@ -219,7 +219,7 @@ scope_of schematic globals deep store =
     deep,
   }
 
-generic_functions : &Program -> &[String] -> Vec<(String, Signature)>
+generic_functions : &Program -> &[String] -> Vec (String, Signature)
 generic_functions program skipped =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -229,7 +229,7 @@ generic_functions program skipped =
       found.push (f.name.text.clone (), f.sig.clone ())
   found
 
-generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme)>
+generic_schemes : &[(String, Signature)] -> &mut Store -> Vec (String, Scheme)
 generic_schemes generic store =
   mut found = Vec::new ()
   mut it = generic.iter ()
@@ -275,7 +275,7 @@ mentions text word = (text.split separates).any (\piece -> piece == word)
 
 separates c = !c.is_alphanumeric () && c != '_'
 
-constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)>
+constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec (String, Variable)
 constructors_under sig known store =
   mut found = Vec::new ()
   mut it = (known.constructors_of sig).into_iter ()
@@ -284,7 +284,7 @@ constructors_under sig known store =
     found.push (name, store.fresh ())
   found
 
-grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)>
+grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec (String, Ty)
 grown_globals definitions outcome globals skipped =
   mut found = globals.to_vec ()
   mut it = definitions.iter ()
@@ -300,7 +300,7 @@ grown_globals definitions outcome globals skipped =
       found.push (definition.name.clone (), resolved)
   found
 
-written_globals : &Program -> &[String] -> Vec<(String, Ty)>
+written_globals : &Program -> &[String] -> Vec (String, Ty)
 written_globals program skipped =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -310,7 +310,7 @@ written_globals program skipped =
       found.push (f.name.text.clone (), written)
   found
 
-one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred
+one : &voltaic_ast::FnDecl -> Option (&str) -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred
 one f owner store scope under =
   mut env    = scope.clone ()
   mut params = Vec::new ()
@@ -359,7 +359,7 @@ is_published visibility =
   | _ =
     true
 
-modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)>
+modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec (String, crate::mode::Mode)
 modes_of sig clauses =
   mut found = Vec::new ()
   mut it = sig.params.iter ()
@@ -368,7 +368,7 @@ modes_of sig clauses =
     found.push ((crate::infer_mode::binder_of $ &p.name.text).to_string (), crate::infer_mode::mode_of (&p.name.text) clauses)
   found
 
-written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)>
+written_modes_of : &voltaic_ast::Signature -> Vec (String, crate::mode::Mode)
 written_modes_of sig =
   mut found = Vec::new ()
   mut it = sig.params.iter ()
@@ -391,7 +391,7 @@ row_of sig clauses =
     found := found.join (&crate::row::Row::single raised)
   found
 
-signature_type : &voltaic_ast::Signature -> Option<&str> -> Option<Ty>
+signature_type : &voltaic_ast::Signature -> Option (&str) -> Option Ty
 signature_type sig owner =
   declared   = sig.ret.as_ref ()?
   mut params = Vec::new ()
@@ -571,7 +571,7 @@ expr_type e store env =
   | _ =
     store.fresh_hole ()
 
-record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty>
+record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option (&Expr) -> Span -> &mut Store -> &Scope -> Option Ty
 record_type head fields base span store env =
   | constructor_path head is Some path =
     held = record_of (env.variants.as_slice ()) path
@@ -615,7 +615,7 @@ field_type field store env =
     return expr_type held store env
   lookup (&field.name.text) field.name.span store env
 
-constructor_path : &Expr -> Option<&str>
+constructor_path : &Expr -> Option (&str)
 constructor_path head =
   text =
     | head is Expr::Ident name =

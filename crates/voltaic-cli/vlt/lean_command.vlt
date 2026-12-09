@@ -4,7 +4,7 @@ import voltaic_driver::diagnose
 
 import crate::run::usage
 
-pub(crate) lean_command : &[String] -> Result<(), String>
+pub(crate) lean_command : &[String] -> Result () String
 lean_command args =
   parsed = parse_lean_args args
   | parsed.prelude =
@@ -57,17 +57,17 @@ summary result =
   out
 
 pub(crate) data LeanArgs {
-  pub(crate) input   Option<PathBuf>,
-  pub(crate) out     Option<PathBuf>,
+  pub(crate) input   (Option PathBuf),
+  pub(crate) out     (Option PathBuf),
   pub(crate) plain   bool,
   pub(crate) prelude bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub(crate) parse_lean_args : &[String] -> Result<LeanArgs, String>
+pub(crate) parse_lean_args : &[String] -> Result LeanArgs String
 parse_lean_args args =
-  mut input : Option<PathBuf> = None
-  mut out : Option<PathBuf> = None
+  mut input : Option PathBuf = None
+  mut out : Option PathBuf = None
   mut plain = false
   mut prelude = false
   mut wants_out = false

@@ -12,7 +12,7 @@ pub data ModeConflict {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub mode_conflicts : &Program -> &[Inferred] -> Vec<ModeConflict>
+pub mode_conflicts : &Program -> &[Inferred] -> Vec ModeConflict
 mode_conflicts program definitions =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -24,7 +24,7 @@ mode_conflicts program definitions =
       found.extend (conflicts_in f definitions)
   found
 
-conflicts_in : &FnDecl -> &[Inferred] -> Vec<ModeConflict>
+conflicts_in : &FnDecl -> &[Inferred] -> Vec ModeConflict
 conflicts_in f definitions =
   mut found = Vec::new ()
   mut it = f.sig.params.iter ()
@@ -45,7 +45,7 @@ conflicts_in f definitions =
       })
   found
 
-written_pin : &Param -> Option<Mode>
+written_pin : &Param -> Option Mode
 written_pin p =
   | Mode::of_receiver (&p.name.text) is Some receiver =
     return Some receiver
@@ -58,7 +58,7 @@ pin_span f p =
     return written.span
   f.name.span
 
-mutated_at : &FnDecl -> &str -> &[Inferred] -> Option<Span>
+mutated_at : &FnDecl -> &str -> &[Inferred] -> Option Span
 mutated_at f binder definitions =
   mut it = (crate::infer_mode::demands_of $ f.clauses.as_slice ()).into_iter ()
   loop
@@ -72,7 +72,7 @@ mutated_at f binder definitions =
       return Some call.2
   None
 
-receiver_of : &[Inferred] -> &str -> Option<Mode>
+receiver_of : &[Inferred] -> &str -> Option Mode
 receiver_of definitions name =
   mut it = definitions.iter ()
   loop

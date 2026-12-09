@@ -8,7 +8,7 @@ import crate::visit::rewrite_item
 pub data Use {
   pub name String,
   pub span Span,
-  pub args Option<Vec<Expr>>,
+  pub args (Option (Vec Expr)),
   pub at   usize,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -16,8 +16,8 @@ pub data Use {
 pub data Refined {
   pub name    String,
   pub arity   usize,
-  pub goals   Vec<Predicate>,
-  pub written Vec<String>,
+  pub goals   (Vec Predicate),
+  pub written (Vec String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -31,7 +31,7 @@ pub data Queries {
 }
   deriving (Debug, Clone, Copy, Default, PartialEq, Eq)
 
-pub cache_dir : Option<PathBuf>
+pub cache_dir : Option PathBuf
 cache_dir =
   | std::env::var_os CACHE_VARIABLE is Some dir =
     return Some $ PathBuf::from dir
@@ -40,14 +40,14 @@ cache_dir =
     return Some $ (PathBuf::from dir).join "voltaic/refine"
   (std::env::var_os "HOME").map (\home -> (PathBuf::from home).join ".cache/voltaic/refine")
 
-pub refine : &Program -> &Solver -> Vec<Unresolved>
+pub refine : &Program -> &Solver -> Vec Unresolved
 refine program solver = (refine_in program solver (cache_dir ())).0
 
-pub refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries)
+pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
 refine_in program solver cache =
   mut queries = Queries::default ()
   mut open = Vec::new ()
-  mut table : BTreeMap<String, Refined> = BTreeMap::new ()
+  mut table : BTreeMap String Refined = BTreeMap::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -85,7 +85,7 @@ refine_in program solver cache =
         Some f
       | _ =
         None
-    called : Vec<Span> = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
+    called : Vec Span = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
     mut it1 = uses.iter ()
     loop
       Some one = it1.next () else break
@@ -97,7 +97,7 @@ refine_in program solver cache =
         open.push problem
   (open, queries)
 
-remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option<&Path> -> &mut Queries -> Verdict
+remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option (&Path) -> &mut Queries -> Verdict
 remembered_verdict solver held goal cache queries =
   script = encode held goal
   key    = (blake3::hash $ script.as_bytes ()).to_string ()
@@ -126,7 +126,7 @@ remembered_verdict solver held goal cache queries =
 const PROVED : &str = "proved"
 const REFUTED : &str = "refuted"
 
-pub(crate) record : &mut Expr -> &RefCell<Vec<Use>> -> ()
+pub(crate) record : &mut Expr -> &RefCell (Vec Use) -> ()
 record e found =
   | e is Expr::Call { callee, args, span, .. } =
     | callee.as_ref () is Expr::Ident name =
@@ -149,7 +149,7 @@ record e found =
     ()
   ()
 
-declared : &FnDecl -> &mut Vec<Unresolved> -> Option<Refined>
+declared : &FnDecl -> &mut Vec Unresolved -> Option Refined
 declared f open =
   mut goals   = Vec::new ()
   mut written = Vec::new ()
@@ -204,7 +204,7 @@ reroot mention to =
     return format! \-> "#{LEN}#{to}#{rest}"
   format! \-> "#{to}#{rest}"
 
-placed : &Clause -> &Predicate -> Option<Predicate>
+placed : &Clause -> &Predicate -> Option Predicate
 placed clause predicate =
   mut map = BTreeMap::new ()
   mut it = predicate.mentions ().into_iter ()
@@ -221,7 +221,7 @@ placed clause predicate =
     map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&placeholder index))
   Some $ substituted predicate (&map)
 
-substituted : &Predicate -> &BTreeMap<String, Term> -> Predicate
+substituted : &Predicate -> &BTreeMap String Term -> Predicate
 substituted predicate map =
   | predicate is Predicate::Compare { left, op, right } =
     Predicate::compare (rewritten left map) (*op) (rewritten right map)
@@ -230,7 +230,7 @@ substituted predicate map =
   | predicate is Predicate::Any every =
     Predicate::Any $ (every.iter ().map (\p -> substituted p map)).collect ()
 
-rewritten : &Term -> &BTreeMap<String, Term> -> Term
+rewritten : &Term -> &BTreeMap String Term -> Term
 rewritten term map =
   mut out = Term::literal term.constant
   mut it = term.weights.iter ()
@@ -240,7 +240,7 @@ rewritten term map =
     out := out.plus (&replacement.scaled (*pair.1))
   out
 
-path_of : &Expr -> Option<String>
+path_of : &Expr -> Option String
 path_of e =
   | e is Expr::Ident name =
     Some $ name.text.clone ()
@@ -254,7 +254,7 @@ path_of e =
   | _ =
     None
 
-length_of : &Expr -> Option<i64>
+length_of : &Expr -> Option i64
 length_of e =
   | e is Expr::Paren { inner, .. } =
     ~length_of inner
@@ -277,7 +277,7 @@ argument mention arg index fresh =
     return term
   Term::variable $ &reroot mention (&format! \-> "__vlt_c#{fresh}_#{index}")
 
-checked : &Use -> &Refined -> Option<&FnDecl> -> &Solver -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved>
+checked : &Use -> &Refined -> Option (&FnDecl) -> &Solver -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
 checked one refined owner solver fresh cache queries =
   Some args = &one.args else return Some $ unchecked one refined
   | args.len () < refined.arity =
@@ -293,7 +293,7 @@ checked one refined owner solver fresh cache queries =
     mut it1 = goal.mentions ().into_iter ()
     loop
       Some mention = it1.next () else break
-      index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse () : Result<usize, std::num::ParseIntError>
+      index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse () : Result usize std::num::ParseIntError
       Ok at = index else continue
       Some arg = args.get at else continue
       map.insert (mention.clone ()) (argument (&mention) arg at fresh)

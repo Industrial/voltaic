@@ -1,9 +1,9 @@
 import voltaic_ast::Span
 
-pub(crate) captured_sources : &Block -> Vec<(String, Span)>
+pub(crate) captured_sources : &Block -> Vec (String, Span)
 captured_sources body =
   mut found = Vec::new ()
-  mut previous : Vec<String> = Vec::new ()
+  mut previous : Vec String = Vec::new ()
   mut at = 0
   mut it = body.stmts.iter ()
   loop
@@ -30,7 +30,7 @@ bare e =
   | _ =
     e
 
-pub(crate) borrowed_in : &Item -> Vec<(String, String)>
+pub(crate) borrowed_in : &Item -> Vec (String, String)
 borrowed_in item =
   mut found = Vec::new ()
   Item::Fn f = item else return found
@@ -47,9 +47,9 @@ is_short_borrow text =
   trimmed = text.trim ()
   trimmed.starts_with '&' && !trimmed.starts_with "&'static"
 
-pub(crate) borrowed_captures : &Block -> &[(String, String)] -> Vec<(String, Span, String)>
+pub(crate) borrowed_captures : &Block -> &[(String, String)] -> Vec (String, Span, String)
 borrowed_captures body borrowed =
-  mut live : Vec<(String, String)> = borrowed.to_vec ()
+  mut live : Vec (String, String) = borrowed.to_vec ()
   mut found = Vec::new ()
   mut at = 0
   mut it = body.stmts.iter ()
@@ -73,7 +73,7 @@ borrowed_captures body borrowed =
       live.retain (\b -> !rebound.contains (&b.0))
   found
 
-pub(crate) mention_site : &mut Expr -> &RefCell<Vec<(String, Span)>> -> ()
+pub(crate) mention_site : &mut Expr -> &RefCell (Vec (String, Span)) -> ()
 mention_site e names =
   | e is Expr::Ident id =
     names.borrow_mut ().push (id.text.clone (), id.span)

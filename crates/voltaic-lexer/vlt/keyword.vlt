@@ -40,7 +40,7 @@ pub data Keyword
   | Union
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-pub Keyword::from_text : &str -> Option<Self>
+pub Keyword::from_text : &str -> Option Self
 Keyword::from_text text =
   | text is "mut" =
     Some Mut

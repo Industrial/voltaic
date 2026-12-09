@@ -13,13 +13,13 @@ make n = Rect 1.0 n
 pick : &Shape -> &Shape
 pick s = s
 
-tag : u32 -> Tagged<bool>
+tag : u32 -> Tagged bool
 tag n = Tagged (n > 2) n
 
-found : u32 -> Option<u32>
+found : u32 -> Option u32
 found n = Some n
 
-parsed : u32 -> Result<u32, bool>
+parsed : u32 -> Result u32 bool
 parsed n = Ok n
 
 guarded n

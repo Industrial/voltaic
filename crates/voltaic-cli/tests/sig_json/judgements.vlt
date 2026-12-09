@@ -17,12 +17,12 @@ greet name =
   println! \-> "hello #{name}"
   ()
 
-parsed : &str -> Result<u64, String>
+parsed : &str -> Result u64 String
 parsed text =
   value = (text.parse ().map_err (\e -> format! \-> "#{e}"))?
   Ok value
 
-shown : &str -> Result<u64, String>
+shown : &str -> Result u64 String
 shown text =
   value = (parsed text)?
   println! \-> "#{value}"

@@ -2,7 +2,7 @@
 
 import geo::lib::parse_num
 
-double : &str -> Result<i32, String>
+double : &str -> Result i32 String
 double a =
   n = parse_num a
   Ok $ n * 2

@@ -29,7 +29,7 @@ binder_of name =
     return trimmed[4..trimmed.len ()].trim ()
   trimmed
 
-pub calls_on : &[voltaic_ast::Clause] -> Vec<(String, String, voltaic_ast::Span)>
+pub calls_on : &[voltaic_ast::Clause] -> Vec (String, String, voltaic_ast::Span)
 calls_on clauses =
   mut found = Vec::new ()
   mut it = clauses.iter ()
@@ -45,7 +45,7 @@ calls_on clauses =
         collect_calls_block (&arm.body) (&mut found)
   found
 
-collect_calls_block : &Block -> &mut Vec<(String, String, voltaic_ast::Span)> -> ()
+collect_calls_block : &Block -> &mut Vec (String, String, voltaic_ast::Span) -> ()
 collect_calls_block block found =
   mut it = block.stmts.iter ()
   loop
@@ -53,7 +53,7 @@ collect_calls_block block found =
     collect_calls (&stmt.expr) found
   ()
 
-collect_calls : &Expr -> &mut Vec<(String, String, voltaic_ast::Span)> -> ()
+collect_calls : &Expr -> &mut Vec (String, String, voltaic_ast::Span) -> ()
 collect_calls e found =
   | e is Expr::Call { callee, args, span, .. } =
     | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder =
@@ -155,7 +155,7 @@ collect_calls e found =
     ()
   ()
 
-pub demands_of : &[voltaic_ast::Clause] -> Vec<Demand>
+pub demands_of : &[voltaic_ast::Clause] -> Vec Demand
 demands_of clauses =
   mut found = Vec::new ()
   mut it = clauses.iter ()
@@ -176,7 +176,7 @@ demands_of clauses =
         walk_block (&arm.body) (&mut found) true
   found
 
-walk_block : &Block -> &mut Vec<Demand> -> bool -> ()
+walk_block : &Block -> &mut Vec Demand -> bool -> ()
 walk_block block found escaping =
   n         = block.stmts.len ()
   mut index = 0
@@ -188,7 +188,7 @@ walk_block block found escaping =
     walk_expr (&stmt.expr) found tail
   ()
 
-walk_expr : &Expr -> &mut Vec<Demand> -> bool -> ()
+walk_expr : &Expr -> &mut Vec Demand -> bool -> ()
 walk_expr e found escaping =
   | e is Expr::Ident name =
     mode =
@@ -330,7 +330,7 @@ is_method_ref e =
   | _ =
     false
 
-root_name : &Expr -> Option<String>
+root_name : &Expr -> Option String
 root_name target =
   | target is Expr::Ident name =
     Some $ name.text.clone ()

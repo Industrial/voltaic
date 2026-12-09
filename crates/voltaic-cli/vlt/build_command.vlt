@@ -4,7 +4,7 @@ import voltaic_driver::diagnose
 
 import crate::run::usage
 
-pub(crate) build_command : &[String] -> Result<(), String>
+pub(crate) build_command : &[String] -> Result () String
 build_command args =
   parsed = parse_build_args args
   | crate::migrate_command::sdx_note (&parsed.input) is Some note =
@@ -75,10 +75,10 @@ test "keeps the directory"
 test "handles a name with no extension"
   assert_eq! \-> map_path $ Path::new "out/main" \-> Path::new "out/main.map"
 
-pub(crate) parse_build_args : &[String] -> Result<BuildArgs, String>
+pub(crate) parse_build_args : &[String] -> Result BuildArgs String
 parse_build_args args =
-  mut input : Option<PathBuf> = None
-  mut output : Option<PathBuf> = None
+  mut input : Option PathBuf = None
+  mut output : Option PathBuf = None
   mut plain = false
   mut verifiable = false
   mut refine = true
@@ -126,7 +126,7 @@ test "rejects an unknown flag"
   assert! \-> err.contains "unknown flag" \-> "#{err}"
 
 test "rejects a missing input"
-  empty : Vec<String> = Vec::new ()
+  empty : Vec String = Vec::new ()
   err = .expect_err "should fail" $ parse_build_args $ &empty
   assert! \-> err.contains "no input file" \-> "#{err}"
 

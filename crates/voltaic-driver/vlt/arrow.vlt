@@ -1,7 +1,7 @@
 import voltaic_ast::Span
 import voltaic_emit::{curried_arrow, voltaic_arrow}
 
-pub(crate) arrows : &mut Program -> Vec<Unresolved>
+pub(crate) arrows : &mut Program -> Vec Unresolved
 arrows program =
   found = RefCell::new $ Vec::new ()
   mut it = program.items.iter ()
@@ -9,7 +9,7 @@ arrows program =
     Some item = it.next () else break
     item_arrows item (&found)
   crate::visit::rewrite_program program (Pass::Arrows $ &found)
-  mut open : Vec<Unresolved> = (found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
+  mut open : Vec Unresolved = (found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
   open.sort_by_key (\u -> u.span)
   open
 
@@ -31,13 +31,13 @@ refusal span text curried =
     related = Vec::new (),
   }
 
-note : &RefCell<Vec<(Span, String, bool)>> -> &TypeExpr -> ()
+note : &RefCell (Vec (Span, String, bool)) -> &TypeExpr -> ()
 note found ty =
   | voltaic_arrow $ &ty.text =
     found.borrow_mut ().push (ty.span, ty.text.clone (), false)
   ()
 
-fn_arrows : &FnDecl -> &RefCell<Vec<(Span, String, bool)>> -> ()
+fn_arrows : &FnDecl -> &RefCell (Vec (Span, String, bool)) -> ()
 fn_arrows f found =
   mut it = f.sig.params.iter ()
   loop
@@ -48,7 +48,7 @@ fn_arrows f found =
     note found ret
   ()
 
-item_arrows : &Item -> &RefCell<Vec<(Span, String, bool)>> -> ()
+item_arrows : &Item -> &RefCell (Vec (Span, String, bool)) -> ()
 item_arrows item found =
   | item is Item::Fn f =
     fn_arrows f found
@@ -100,7 +100,7 @@ item_arrows item found =
   | _ =
     ()
 
-pub(crate) arrow_site : &mut Expr -> &RefCell<Vec<(Span, String, bool)>> -> ()
+pub(crate) arrow_site : &mut Expr -> &RefCell (Vec (Span, String, bool)) -> ()
 arrow_site e found =
   | e is Expr::Binding b =
     | &b.ty is Some ty =

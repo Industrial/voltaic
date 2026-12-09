@@ -5,14 +5,14 @@ import crate::check::{diagnose, io_diagnostic}
 pub data Emitted {
   pub r#rust   String,
   pub map      String,
-  pub warnings Vec<Diagnostic>,
+  pub warnings (Vec Diagnostic),
 }
   deriving (Debug, Clone)
 
-pub emit_file : &Path -> &str -> Result<Emitted, Vec<Diagnostic>>
+pub emit_file : &Path -> &str -> Result Emitted (Vec Diagnostic)
 emit_file source label = ~emit_file_with source label false
 
-pub emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>>
+pub emit_file_with : &Path -> &str -> bool -> Result Emitted (Vec Diagnostic)
 emit_file_with source label for_verifier =
   text        = (std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic label (format! \-> "cannot read #{label}: #{e}"))
   mut program = (voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure))
@@ -31,7 +31,7 @@ emit_file_with source label for_verifier =
     warnings,
   })
 
-pub compile_tree : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
+pub compile_tree : &Path -> &Path -> Result Compiled (Vec Diagnostic)
 compile_tree src out =
   mut compiled    = Compiled::default ()
   mut diagnostics = Vec::new ()
@@ -58,7 +58,7 @@ compile_tree src out =
     prune out (&stale)
   Ok compiled
 
-settle : &Path -> &Emitted -> Result<(), Vec<Diagnostic>>
+settle : &Path -> &Emitted -> Result () (Vec Diagnostic)
 settle target emitted =
   shown = target.display ().to_string ()
   ((write_changed target (&emitted.r#rust)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{shown}: #{e}")))?
@@ -76,7 +76,7 @@ map_beside target =
 pub differs : &Path -> &str -> bool
 differs target content = !(std::fs::read target).is_ok_and (\old -> old == content.as_bytes ())
 
-pub write_changed : &Path -> &str -> std::io::Result<bool>
+pub write_changed : &Path -> &str -> std::io::Result bool
 write_changed target content =
   | !differs target content =
     return Ok false
@@ -86,7 +86,7 @@ write_changed target content =
   (std::fs::write target content)?
   Ok true
 
-pub vlt_tree : &Path -> Vec<PathBuf>
+pub vlt_tree : &Path -> Vec PathBuf
 vlt_tree root =
   mut found = Vec::new ()
   mut files = Vec::new ()
@@ -99,7 +99,7 @@ vlt_tree root =
   found.sort ()
   found
 
-pub orphans : &Path -> &Path -> Vec<PathBuf>
+pub orphans : &Path -> &Path -> Vec PathBuf
 orphans src out =
   mut maps = Vec::new ()
   gather out ".rs.map" (&mut maps)
@@ -118,7 +118,7 @@ orphans src out =
     found.push (map.clone ())
   found
 
-pub orphan_sidecars : &Path -> Vec<PathBuf>
+pub orphan_sidecars : &Path -> Vec PathBuf
 orphan_sidecars src =
   mut sigs = Vec::new ()
   gather src ".vlt.sig" (&mut sigs)
@@ -139,7 +139,7 @@ prune root removed =
       return ()
   ()
 
-gather : &Path -> &str -> &mut Vec<PathBuf> -> ()
+gather : &Path -> &str -> &mut Vec PathBuf -> ()
 gather dir suffix into =
   Ok entries = std::fs::read_dir dir else return ()
   mut it = entries.flatten ()

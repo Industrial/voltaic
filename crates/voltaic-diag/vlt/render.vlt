@@ -7,7 +7,7 @@ import crate::diagnostic::Diagnostic
 
 pub render : &[Diagnostic] -> bool -> String
 render diagnostics plain =
-  parts : Vec<String> =
+  parts : Vec String =
     | plain =
       (diagnostics.iter ().map plain_one).collect ()
     | _ =
@@ -49,7 +49,7 @@ line_col source offset =
   col     = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
   (line, col)
 
-snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)>
+snippet_line : &str -> usize -> usize -> Option (usize, &str, usize)
 snippet_line source line col =
   text = (source.lines ().nth (line - 1)).unwrap_or ""
   | !text.is_empty () =
@@ -110,7 +110,7 @@ plain_one d =
     _ = writeln! \-> out \-> "  = help: #{help}"
   out
 
-explained : &Diagnostic -> Option<String>
+explained : &Diagnostic -> Option String
 explained d =
   mut lines = d.notes.clone ()
   | &d.help is Some help =
@@ -126,9 +126,9 @@ graphical_one d = format! \-> "#{(miette::Report::new (Reportable::new d)):?}"
 data Reportable {
   message  String,
   code     String,
-  help     Option<String>,
+  help     (Option String),
   span     (usize, usize),
-  source   miette::NamedSource<String>,
+  source   (miette::NamedSource String),
   severity Severity,
 }
 
@@ -153,16 +153,16 @@ instance Debug Reportable
 instance Error Reportable
 
 instance MietteDiagnostic Reportable
-  code : &self -> Option<Box<dyn Display + '_>>
+  code : &self -> Option (Box (dyn Display + '_))
   code self = Some $ Box::new $ &self.code
 
-  severity : &self -> Option<miette::Severity>
+  severity : &self -> Option miette::Severity
   severity self = Some $ self.severity.to_miette ()
 
-  help : &self -> Option<Box<dyn Display + '_>>
-  help self = self.help.as_ref ().map (\h -> Box::new h : Box<dyn Display>)
+  help : &self -> Option (Box (dyn Display + '_))
+  help self = self.help.as_ref ().map (\h -> Box::new h : Box (dyn Display))
 
-  source_code : &self -> Option<&dyn miette::SourceCode>
+  source_code : &self -> Option (&dyn miette::SourceCode)
   source_code self = Some $ &self.source
 
   labels : &self -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>>
