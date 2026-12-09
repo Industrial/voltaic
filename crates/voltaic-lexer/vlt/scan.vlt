@@ -772,7 +772,7 @@ scan_string cur =
       break
 
     | cur.starts_with "\#{" =
-      skip_interpolation cur 0
+      (skip_interpolation cur 0)?
       continue
 
     | cur.peek () == Some '\\' =

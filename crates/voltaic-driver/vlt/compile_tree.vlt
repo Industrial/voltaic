@@ -61,10 +61,10 @@ compile_tree src out =
 settle : &Path -> &Emitted -> Result<(), Vec<Diagnostic>>
 settle target emitted =
   shown = target.display ().to_string ()
-  (write_changed target (&emitted.r#rust)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{shown}: #{e}"))
+  ((write_changed target (&emitted.r#rust)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{shown}: #{e}")))?
   sidecar = map_beside target
   sidecar_shown = sidecar.display ().to_string ()
-  (write_changed (&sidecar) (&emitted.map)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{sidecar_shown}: #{e}"))
+  ((write_changed (&sidecar) (&emitted.map)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{sidecar_shown}: #{e}")))?
   Ok ()
 
 pub map_beside : &Path -> PathBuf

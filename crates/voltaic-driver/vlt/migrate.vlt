@@ -219,7 +219,7 @@ apply path migrated =
   verdict = gate path (&original) migrated
   | !verdict.passed () =
     return Ok verdict
-  (std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}")
+  ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
   Ok verdict
 
 test "an unchanged file passes the gate"

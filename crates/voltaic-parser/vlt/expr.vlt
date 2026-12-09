@@ -285,7 +285,7 @@ postfix p lhs =
     p.skip_layout ()
     index = parse_expr p 0
     p.skip_layout ()
-    p.expect (&TokenKind::RBracket) "expected `]` to close the index"
+    (p.expect (&TokenKind::RBracket) "expected `]` to close the index")?
     return Ok $ Ok (Expr::Index {
       recv = Box::new lhs,
       index = Box::new index,
@@ -616,12 +616,12 @@ group p start =
         break
       items.push (parse_expr p 0)
       p.skip_layout ()
-    p.expect (&TokenKind::RParen) "expected `)` to close the tuple"
+    (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
     return Ok (Expr::Tuple {
       items,
       span = (start, p.prev_span ().1),
     })
-  p.expect (&TokenKind::RParen) "expected `)` to close the group"
+  (p.expect (&TokenKind::RParen) "expected `)` to close the group")?
   Ok (Expr::Paren {
     inner = Box::new inner,
     span = (start, p.prev_span ().1),

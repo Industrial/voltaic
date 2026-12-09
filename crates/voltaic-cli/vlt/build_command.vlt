@@ -29,11 +29,11 @@ build_command args =
   drop scope
 
   out_shown = parsed.output.display ().to_string ()
-  (std::fs::write (&parsed.output) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write #{out_shown}: #{e}")
+  ((std::fs::write (&parsed.output) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write #{out_shown}: #{e}"))?
 
   sidecar = map_path $ &parsed.output
   sidecar_shown = sidecar.display ().to_string ()
-  (std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write #{sidecar_shown}: #{e}")
+  ((std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write #{sidecar_shown}: #{e}"))?
   Ok ()
 
 pub(crate) data BuildArgs {

@@ -63,9 +63,14 @@ rewrite_fn f step =
 
 pub rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
+  last = block.stmts.len ()
+  mut at = 0
   mut it = block.stmts.iter_mut ()
   loop
     Some stmt = it.next () else break
+    at := at + 1
+    | at < last =
+      crate::discharge::cover_source (&stmt.expr) step
     rewrite_stmt stmt step
   ()
 

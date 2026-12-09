@@ -123,7 +123,7 @@ clause row name returns_unit p =
     p.advance ()
     p.advance ()
     rungs : Vec<Guard> = (p.guards ().into_iter ().map settle_rung).collect ()
-    p.expect (&TokenKind::Dedent) "expected the guard list to end"
+    (p.expect (&TokenKind::Dedent) "expected the guard list to end")?
     wheres = where_locals (&row) p
     return Ok (Clause {
       patterns = row,
@@ -134,7 +134,7 @@ clause row name returns_unit p =
       leading = Vec::new (),
       refinements = Vec::new (),
     })
-  p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list"
+  (p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list")?
   | !p.check (&TokenKind::Newline) =
     body = p.inline_body ()
     trailing = p.newline_with_trailing "expected a line break after the body"
@@ -149,7 +149,7 @@ clause row name returns_unit p =
       refinements = Vec::new (),
     })
   after = p.newline_with_trailing "expected a line break after `=`"
-  p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body"
+  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body")?
   reported = p.r#errors.len ()
   settled = settle_comment (p.statements ()) after
   block = settled.0
