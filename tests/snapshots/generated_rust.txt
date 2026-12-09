@@ -8292,17 +8292,23 @@ fn main() {
 
 #![allow(dead_code)]
 
-use std::collections::{BTreeMap, HashMap};
+use std::fmt::Write;
 
-use std::fmt::{Display, Write};
+use std::collections::HashMap;
 
-use serde::Serialize;
+use std::fmt::Display;
 
-use voltaic_ast::{Expr, Item};
+use std::collections::BTreeMap;
+
+use super::Helper;
+
+use voltaic_ast::Item;
 
 use crate::shapes::Shape;
 
-use super::Helper;
+use serde::Serialize;
+
+use voltaic_ast::Expr;
 
 // Constants and aliases
 
@@ -8415,8 +8421,8 @@ trait Shape {
 
 trait Container {
     type Item;
-    type Pair<T>;
 
+    type Pair<T>;
     fn first(&self) -> Self::Item;
 }
 
