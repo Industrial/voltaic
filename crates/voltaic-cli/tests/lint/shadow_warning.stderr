@@ -1,7 +1,7 @@
 warning[VLT1003]: `cursor` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)
   --> shadow_warning.vlt:17:3
    |
-17 |   cursor = 7
+17 |   cursor     = 7
    |   ^^^^^^
   = help: to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`
 
