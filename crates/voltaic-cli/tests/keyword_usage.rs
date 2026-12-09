@@ -168,11 +168,12 @@ fn consumed_by_the_parser() -> Vec<String> {
 #[test]
 fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
-  assert!(
-    spellings.len() > 39,
-    "the set is 40 and shrinking toward eleven; parsed only {} spellings, so \
-     the textual read has stopped working",
-    spellings.len()
+  assert_eq!(
+    spellings.len(),
+    39,
+    "the keyword count is 39, not doc 97's eleven (docs/DECLINED.md, #289 wave 4): every \
+     remaining keyword spells a construct the parser reads, and the decisions that keep \
+     them are recorded; a cull or an addition changes this number on purpose"
   );
   let consumed = consumed_by_the_parser();
 

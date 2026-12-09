@@ -19,7 +19,6 @@ pub data Keyword
   | Continue
   | Return
   | Is
-  | Try
   | Where
   | Given
   | Or
@@ -83,8 +82,6 @@ Keyword::from_text text =
     Some Return
   | text is "is" =
     Some Is
-  | text is "try" =
-    Some Try
   | text is "where" =
     Some Where
   | text is "given" =
@@ -168,8 +165,6 @@ text (self Keyword) =
     "return"
   | self is Is =
     "is"
-  | self is Try =
-    "try"
   | self is Where =
     "where"
   | self is Given =
