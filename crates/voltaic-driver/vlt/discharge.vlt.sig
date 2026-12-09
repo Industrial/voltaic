@@ -15,12 +15,20 @@ propagate : &mut Program -> Vec<Unresolved> @ program owned
 fn_shape : &FnDecl -> u8 @ f shared
 callee_name : &Expr -> Option<String> ! none @ e shared
 propagate_site : &mut Expr -> &Propagation -> () ! mut ? @ e shared, plan shared
+rewrite_site : &mut Expr -> &Propagation -> () ! mut ? @ e shared, plan shared
 lift : &mut Expr -> &Propagation -> () ! mut ? @ operand shared, plan shared
 note_not_admitted : &Propagation -> Span -> () @ plan shared, span owned
 skips : &Expr -> Pass -> bool @ e owned, step shared
+propagation_sites : &Program -> Vec<(usize, usize)> @ program owned
+bare : &Expr -> &Expr @ e owned
+fallible_here : &Expr -> &Propagation -> bool @ e shared, plan shared
+report_site : &Expr -> &Propagation -> () @ e shared, plan shared
 Plan.known field
 Plan.methods field
 Plan.found field
 Propagation.known field
 Propagation.admits field
+Propagation.report field
+Propagation.seen field
+Propagation.covered field
 Propagation.found field

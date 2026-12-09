@@ -1503,6 +1503,54 @@ fn count(s: &str) -> usize {
 fn widest(a: u64, b: u64) -> u64 {
     a.max(b)
 }
+=== crates/voltaic-cli/tests/migrate/propagate.migrated.vlt
+fn half(n: i64) -> Result<i64, String> {
+    Ok(n / 2)
+}
+
+fn kept(n: i64) -> Result<i64, String> {
+    let first = half(n);
+    match first {
+        Ok(v) => Ok(v),
+        _ => half(n),
+    }
+}
+
+fn explicit(n: i64) -> Result<i64, String> {
+    let v = half(n)?;
+    Ok(v)
+}
+
+fn plain(n: i64) -> i64 {
+    match half(n) {
+        Ok(v) => v,
+        _ => 0,
+    }
+}
+=== crates/voltaic-cli/tests/migrate/propagate.vlt
+fn half(n: i64) -> Result<i64, String> {
+    Ok(n / 2)
+}
+
+fn kept(n: i64) -> Result<i64, String> {
+    let first = half(n);
+    match first {
+        Ok(v) => Ok(v),
+        _ => half(n),
+    }
+}
+
+fn explicit(n: i64) -> Result<i64, String> {
+    let v = half(n)?;
+    Ok(v)
+}
+
+fn plain(n: i64) -> i64 {
+    match half(n) {
+        Ok(v) => v,
+        _ => 0,
+    }
+}
 === crates/voltaic-cli/tests/migrate/retired.migrated.vlt
 // Seven spellings row 99 deleted: `otherwise`, `guard`, `until`, `while`, `for`, `if`
 // (as a statement and as a value), and `case`/`of`. The tree can no longer read this
