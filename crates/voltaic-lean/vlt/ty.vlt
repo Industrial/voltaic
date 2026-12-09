@@ -2,7 +2,7 @@
 
 import crate::name::{argument, lean_name}
 
-pub lean_type : &str -> &Scope -> Result<String, String>
+pub lean_type : &str -> &Scope -> Result String String
 lean_type text scope =
   trimmed = text.trim ()
   | trimmed.strip_prefix '&' is Some rest =
@@ -37,9 +37,9 @@ owned text scope =
   | text.split_once '<' is None =
     atom text scope
 
-product : &str -> &Scope -> Result<String, String>
+product : &str -> &Scope -> Result String String
 product inner scope =
-  mut parts : Vec<String> = Vec::new ()
+  mut parts : Vec String = Vec::new ()
   mut it = (split_top inner).into_iter ()
   loop
     Some piece = it.next () else break
@@ -49,14 +49,14 @@ product inner scope =
     return Err $ String::from "a tuple of fewer than two types has no model"
   Ok $ format! \-> "(#{(.join " × " parts)})"
 
-sequence : &str -> &Scope -> Result<String, String>
+sequence : &str -> &Scope -> Result String String
 sequence inner scope =
   | inner.contains ';' =
     return Err $ String::from "a fixed-size array has no model"
   element = lean_type inner scope
   Ok $ format! \-> "List #{(argument (&element))}"
 
-generic : &str -> Option<&str> -> &Scope -> Result<String, String>
+generic : &str -> Option (&str) -> &Scope -> Result String String
 generic head inside scope =
   held  = inside.ok_or (format! \-> "type `#{head}` is not closed")
   parts = split_top held
@@ -72,7 +72,7 @@ generic head inside scope =
   | _ =
     Err $ format! \-> "generic type `#{head}` has no model"
 
-atom : &str -> &Scope -> Result<String, String>
+atom : &str -> &Scope -> Result String String
 atom text scope =
   | text is "usize" =
     Ok $ String::from "Voltaic.Usize"
@@ -102,11 +102,11 @@ atom text scope =
   | text is name =
     Err $ format! \-> "type `#{name}` has no model"
 
-pub(crate) split_top : &str -> Vec<String>
+pub(crate) split_top : &str -> Vec String
 split_top text =
-  mut parts : Vec<String> = Vec::new ()
-  mut current             = String::new ()
-  mut depth : usize       = 0
+  mut parts : Vec String = Vec::new ()
+  mut current            = String::new ()
+  mut depth : usize      = 0
   mut it = text.chars ()
   loop
     Some c = it.next () else break

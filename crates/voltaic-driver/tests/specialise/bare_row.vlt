@@ -3,8 +3,8 @@
 -- copy's body and where it is a `try` block, so a `None` there ends the block
 -- exactly as the closure form's `g.and_then(move |_| …)` does.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -18,7 +18,7 @@ gate g ma = do
   a <- ma
   pure a
 
-present : Option<u8> -> Option<u8> -> bool
+present : Option u8 -> Option u8 -> bool
 present g ma =
   found = do
     g
@@ -26,7 +26,7 @@ present g ma =
     pure a
   found.is_some ()
 
-closed : Option<u8>
+closed : Option u8
 closed = None
 
 main : ()

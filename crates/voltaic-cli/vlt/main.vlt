@@ -15,7 +15,7 @@ module watch_command
 
 main : ExitCode
 main =
-  args : Vec<String> = ((std::env::args ()).skip 1).collect ()
+  args : Vec String = ((std::env::args ()).skip 1).collect ()
   | (run::run $ &args) is Ok () =
     ExitCode::SUCCESS
   | (run::run $ &args) is Err message =

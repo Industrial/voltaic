@@ -2,7 +2,7 @@
 -- parser reads each one above `&&`, where `$` is not an operator. A plain
 -- condition takes it.
 
-halve : i32 -> Option<i32>
+halve : i32 -> Option i32
 halve n = Some $ n / 2
 
 dollar_pattern_test : i32 -> i32

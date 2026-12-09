@@ -40,14 +40,14 @@ is_fallible (self Effect) =
   | _ =
     false
 
-pub error_type : &self -> Option<&Ty>
+pub error_type : &self -> Option (&Ty)
 error_type (self Effect) =
   | self is Effect::Fails t =
     Some t
   | _ =
     None
 
-pub region : &self -> Option<&str>
+pub region : &self -> Option (&str)
 region (self Effect) =
   | self is Effect::Mutates r =
     Some r

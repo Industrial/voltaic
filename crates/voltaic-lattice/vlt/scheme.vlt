@@ -1,7 +1,7 @@
 import crate::ty::Ty
 
 pub data Scheme {
-  pub quantified Vec<Variable>,
+  pub quantified (Vec Variable),
   pub body       Ty,
 }
   deriving (Debug, Clone, PartialEq, Eq)

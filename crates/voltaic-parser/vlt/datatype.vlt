@@ -6,7 +6,7 @@ import crate::ParseError
 import crate::item::{rewritten, visibility}
 import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_vars}
 
-pub(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError>
+pub(crate) constructor : &mut Parser -> Vec voltaic_lexer::Trivia -> Result Constructor ParseError
 constructor p leading =
   start   = p.peek_span ().0
   name    = p.ident "expected a constructor name"
@@ -21,7 +21,7 @@ constructor p leading =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) trailing_message : &mut Parser -> Result<Option<String>, ParseError>
+pub(crate) trailing_message : &mut Parser -> Result (Option String) ParseError
 trailing_message p =
   | &p.peek ().kind is TokenKind::Str { raw, .. } =
     owned = raw.clone ()
@@ -30,7 +30,7 @@ trailing_message p =
   | _ =
     Ok None
 
-pub(crate) constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError>
+pub(crate) constructor_fields : &mut Parser -> Result (ConstructorFields, Vec Visibility) ParseError
 constructor_fields p =
   | p.check (&TokenKind::LBrace) =
     p.advance ()
@@ -65,7 +65,7 @@ constructor_fields p =
     return Ok (ConstructorFields::Unit, visibilities)
   Ok (ConstructorFields::Tuple types, visibilities)
 
-pub(crate) data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError>
+pub(crate) data_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result DataDecl ParseError
 data_decl p leading start visibility =
   is_newtype = p.check (&TokenKind::Kw Keyword::Newtype)
   is_union   = p.check (&TokenKind::Kw Keyword::Union)
@@ -145,7 +145,7 @@ data_decl p leading start visibility =
   (newtype_shape $ &decl)?
   Ok decl
 
-pub(crate) r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError>
+pub(crate) r#deriving : &mut Parser -> Result (Vec Ident) ParseError
 r#deriving p =
   | !p.check (&TokenKind::Kw Keyword::Deriving) =
     return Ok $ Vec::new ()
@@ -173,7 +173,7 @@ r#deriving p =
   (p.expect (&TokenKind::RParen) "expected `)` to close the `deriving` list")?
   Ok traits
 
-pub(crate) error_variant : &mut Parser -> Result<ErrorVariant, ParseError>
+pub(crate) error_variant : &mut Parser -> Result ErrorVariant ParseError
 error_variant p =
   start = p.peek_span ().0
   is_from =
@@ -212,7 +212,7 @@ error_variant p =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) errors_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ErrorsDecl, ParseError>
+pub(crate) errors_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result ErrorsDecl ParseError
 errors_decl p leading start visibility =
   (p.expect (&TokenKind::Kw Keyword::Errors) "expected `errors`")?
   name = p.ident "expected the error type's name"
@@ -235,7 +235,7 @@ errors_decl p leading start visibility =
     leading,
   })
 
-pub(crate) field_decl : &mut Parser -> Result<FieldDecl, ParseError>
+pub(crate) field_decl : &mut Parser -> Result FieldDecl ParseError
 field_decl p =
   start   = p.peek_span ().0
   leading = p.peek_leading ()
@@ -264,10 +264,10 @@ pub(crate) generalise : &mut Signature -> &[Constraint] -> &[String] -> ()
 generalise sig constraints reserved =
   | sig.r#given.is_some () =
     return ()
-  mut texts : Vec<&str> = (sig.params.iter ().filter_map (\param -> param.ty.as_ref ().map (\t -> t.text.as_str ()))).collect ()
+  mut texts : Vec (&str) = (sig.params.iter ().filter_map (\param -> param.ty.as_ref ().map (\t -> t.text.as_str ()))).collect ()
   | &sig.ret is Some ret =
     texts.push (ret.text.as_str ())
-  found : Vec<String> = ((type_vars $ &texts).into_iter ().filter (\v -> !reserved.contains v)).collect ()
+  found : Vec String = ((type_vars $ &texts).into_iter ().filter (\v -> !reserved.contains v)).collect ()
   sig.bounds := ((constraints.iter ().filter (\c -> !reserved.contains (&c.var.text))).map (\c -> (rust_generic $ &c.var.text, c.trait_name.text.clone ()))).collect ()
   | found.is_empty () =
     return ()
@@ -289,7 +289,7 @@ generalise sig constraints reserved =
 
 pub(crate) generalise_data : &mut DataDecl -> ()
 generalise_data d =
-  mut texts : Vec<String> = Vec::new ()
+  mut texts : Vec String = Vec::new ()
   mut it = (&d.constructors).into_iter ()
   loop
     Some c = it.next () else break
@@ -299,15 +299,15 @@ generalise_data d =
       texts.extend (ts.iter ().map (\t -> t.text.clone ()))
     | &c.fields is ConstructorFields::Record fs =
       texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
-  refs : Vec<&str> = (texts.iter ().map String::as_str).collect ()
-  found            = type_vars $ &refs
+  refs : Vec (&str) = (texts.iter ().map String::as_str).collect ()
+  found             = type_vars $ &refs
   | found.is_empty () =
     return ()
   d.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
   mut it = (&mut d.constructors).into_iter ()
   loop
     Some c = it.next () else break
-    types : Vec<&mut String> =
+    types : Vec (&mut String) =
       | &mut c.fields is ConstructorFields::Unit =
         Vec::new ()
       | &mut c.fields is ConstructorFields::Tuple ts =
@@ -323,7 +323,7 @@ generalise_data d =
         *text := rewritten text v (&rust_generic v)
   ()
 
-pub(crate) newtype_shape : &DataDecl -> Result<(), ParseError>
+pub(crate) newtype_shape : &DataDecl -> Result () ParseError
 newtype_shape decl =
   | !decl.is_newtype =
     return Ok ()
@@ -331,7 +331,7 @@ newtype_shape decl =
   | count > 1 =
     message = format! \-> "a `newtype` has exactly one constructor, and this declaration has #{count} — write `data` for a choice between constructors"
     return Err $ ParseError::r#with Code::NewtypeShape message decl.constructors[1].span
-  shape : (Span, Vec<Span>) =
+  shape : (Span, Vec Span) =
     | decl.constructors.first () is None =
       (decl.name.span, Vec::new ())
     | decl.constructors.first () is Some only =

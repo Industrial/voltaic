@@ -45,7 +45,7 @@ is_higher_kinded declared =
   parameter = TypeApp::rust_name $ &declared.params[0].text
   applies declared (&parameter) && !(methods_of declared).iter ().any (\f -> takes_receiver f)
 
-pub constructor_variables : &Signature -> &[String] -> Vec<String>
+pub constructor_variables : &Signature -> &[String] -> Vec String
 constructor_variables sig kinded =
   mut found = Vec::new ()
   mut it = sig.bounds.iter ()
@@ -55,7 +55,7 @@ constructor_variables sig kinded =
       found.push (bound.0.clone ())
   found
 
-pub check : &Program -> Vec<KindError>
+pub check : &Program -> Vec KindError
 check program =
   mut found  = Vec::new ()
   mut kinded = Vec::new ()
@@ -76,9 +76,9 @@ check program =
       found.extend (check_fields held)
   found
 
-check_class : &ClassDecl -> Vec<KindError>
+check_class : &ClassDecl -> Vec KindError
 check_class declared =
-  parameters : Vec<String> = (declared.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
+  parameters : Vec String = (declared.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
   | !parameters.iter ().any (\p -> applies declared p) =
     return Vec::new ()
 
@@ -98,7 +98,7 @@ check_class declared =
     found.extend (check_uses ((written_types $ &f.sig).as_slice ()) (&parameters[0]))
   found
 
-check_signature : &Signature -> &[String] -> Vec<KindError>
+check_signature : &Signature -> &[String] -> Vec KindError
 check_signature sig kinded =
   written   = written_types sig
   mut found = Vec::new ()
@@ -108,7 +108,7 @@ check_signature sig kinded =
     found.extend (check_uses (written.as_slice ()) (&name))
   found
 
-check_fields : &DataDecl -> Vec<KindError>
+check_fields : &DataDecl -> Vec KindError
 check_fields held =
   mut written = Vec::new ()
   mut it = held.constructors.iter ()
@@ -139,7 +139,7 @@ check_fields held =
         found.push (KindError::new KindFault::FieldEscape generic t.span)
   found
 
-check_uses : &[&TypeExpr] -> &str -> Vec<KindError>
+check_uses : &[&TypeExpr] -> &str -> Vec KindError
 check_uses written name =
   mut found = Vec::new ()
   mut it = written.iter ()
@@ -166,7 +166,7 @@ applies declared parameter =
         return true
   false
 
-methods_of : &ClassDecl -> Vec<&FnDecl>
+methods_of : &ClassDecl -> Vec (&FnDecl)
 methods_of declared =
   mut found = Vec::new ()
   mut it = declared.members.iter ()
@@ -179,7 +179,7 @@ methods_of declared =
 takes_receiver : &FnDecl -> bool
 takes_receiver f = f.sig.params.iter ().any (\p -> (crate::mode::Mode::of_receiver $ &p.name.text).is_some ())
 
-written_types : &Signature -> Vec<&TypeExpr>
+written_types : &Signature -> Vec (&TypeExpr)
 written_types sig =
   mut found = Vec::new ()
   mut it = sig.params.iter ()
@@ -194,9 +194,9 @@ written_types sig =
 is_applied : &str -> &str -> bool
 is_applied text name = (uses text name).iter ().any (\one -> one.is_some ())
 
-uses : &str -> &str -> Vec<Option<usize>>
+uses : &str -> &str -> Vec (Option usize)
 uses text name =
-  chars : Vec<char> = text.chars ().collect ()
+  chars : Vec char = text.chars ().collect ()
   n = chars.len ()
   mut found = Vec::new ()
   mut i = 0

@@ -1,4 +1,4 @@
-paired : Result<u8, String> -> Result<u8, String> -> Result<(u8, u8), String>
+paired : Result u8 String -> Result u8 String -> Result (u8, u8) String
 paired ma mb = do
   a <- ma
   b <- do

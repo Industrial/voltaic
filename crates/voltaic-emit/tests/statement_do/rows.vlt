@@ -1,7 +1,7 @@
-check : u8 -> Option<()>
+check : u8 -> Option ()
 check a = Some ()
 
-sum : Option<u8> -> Option<u8> -> Option<u8>
+sum : Option u8 -> Option u8 -> Option u8
 sum ma mb =
   base = 1
   -- every row binds through `?`

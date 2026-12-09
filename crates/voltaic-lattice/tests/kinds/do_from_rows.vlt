@@ -1,4 +1,4 @@
-present : Option<u8> -> Option<u8> -> bool
+present : Option u8 -> Option u8 -> bool
 present ma mb =
   found = do
     a <- ma

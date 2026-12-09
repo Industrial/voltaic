@@ -4,7 +4,7 @@ import std::process::Command
 
 import crate::remap
 
-pub check : &Path -> &str -> Result<CheckOutcome, String>
+pub check : &Path -> &str -> Result CheckOutcome String
 check path source =
   vlt_path = path.display ().to_string ()
 
@@ -42,7 +42,7 @@ check path source =
   out     = invoked.map_err (\e -> format! \-> "error: cannot run #{rustc_shown}: #{e}")
 
   stderr = String::from_utf8_lossy $ &out.stderr
-  messages : Vec<RustcMessage> = (stderr.lines ().filter_map RustcMessage::parse).collect ()
+  messages : Vec RustcMessage = (stderr.lines ().filter_map RustcMessage::parse).collect ()
   failed = messages.iter ().any RustcMessage::is_error
   remapped = messages.iter ().map (\m -> remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0))
   diagnostics.extend remapped
@@ -57,14 +57,14 @@ check path source =
   })
 
 pub data CheckOutcome {
-  pub diagnostics Vec<Diagnostic>,
+  pub diagnostics (Vec Diagnostic),
   pub failed      bool,
 }
   deriving (Debug, Clone, Default)
 
 pub(crate) data ScratchDir PathBuf
 
-pub(crate) ScratchDir::new : &str -> Result<Self, String>
+pub(crate) ScratchDir::new : &str -> Result Self String
 ScratchDir::new tag =
   n     = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
   pid   = std::process::id ()
@@ -97,7 +97,7 @@ test "two directories do not collide"
 
 pub(crate) static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
 
-pub diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic>
+pub diagnose : &Path -> &str -> &ParseFailure -> Vec Diagnostic
 diagnose path source failure =
   shown = path.display ().to_string ()
   | failure is ParseFailure::Lex e =
@@ -163,10 +163,10 @@ test "renders without a snippet"
   assert! \-> out.contains "cannot read" \-> "#{out}"
   assert! \-> !out.contains "  |" \-> "no snippet should be drawn:\n#{out}"
 
-pub rustc_path : Option<PathBuf>
+pub rustc_path : Option PathBuf
 rustc_path =
   from_path = (std::env::var_os "PATH").into_iter ().flat_map (\paths ->
-    dirs : Vec<PathBuf> = ((std::env::split_paths $ &paths).map (\dir -> dir.join "rustc")).collect ()
+    dirs : Vec PathBuf = ((std::env::split_paths $ &paths).map (\dir -> dir.join "rustc")).collect ()
     dirs)
   baked    = std::iter::once $ PathBuf::from $ env! \-> "VOLTAIC_RUSTC"
   from_env = ((std::env::var_os "RUSTC").map PathBuf::from).into_iter ()

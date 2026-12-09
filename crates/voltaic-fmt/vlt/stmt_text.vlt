@@ -9,11 +9,11 @@ stmt_text stmt indent source = stmts_text (std::slice::from_ref stmt) indent sou
 
 pub(crate) stmts_text : &[Stmt] -> usize -> &str -> String
 stmts_text stmts indent source =
-  lines : Vec<(String, Option<String>)> = (stmts.iter ().map (\stmt -> stmt_parts stmt indent source)).collect ()
-  heads : Vec<Option<usize>> = ((stmts.iter ().zip (&lines)).map (\row -> binding_run_head row.0 (&row.1.0) source)).collect ()
+  lines : Vec (String, Option String) = (stmts.iter ().map (\stmt -> stmt_parts stmt indent source)).collect ()
+  heads : Vec (Option usize) = ((stmts.iter ().zip (&lines)).map (\row -> binding_run_head row.0 (&row.1.0) source)).collect ()
   targets = column_targets $ &heads
   start = (indent_text indent).len ()
-  mut padded : Vec<(String, Option<String>)> = Vec::new ()
+  mut padded : Vec (String, Option String) = Vec::new ()
   mut i = 0
   loop
     | i >= lines.len () =
@@ -31,7 +31,7 @@ stmts_text stmts indent source =
       i := i.saturating_add 1
   aligned_text $ &padded
 
-pub(crate) binding_run_head : &Stmt -> &str -> &str -> Option<usize>
+pub(crate) binding_run_head : &Stmt -> &str -> &str -> Option usize
 binding_run_head stmt printed source =
   Expr::Binding binding = &stmt.expr else return None
   | !stmt.leading.is_empty () || binding.r#otherwise.is_some () || printed.contains '\n' =
@@ -40,9 +40,9 @@ binding_run_head stmt printed source =
     return None
   Some $ (binding_head binding source).chars ().count ()
 
-pub(crate) column_targets : &[Option<usize>] -> Vec<usize>
+pub(crate) column_targets : &[Option usize] -> Vec usize
 column_targets heads =
-  mut out : Vec<usize> = (heads.iter ().map (\_h -> 0)).collect ()
+  mut out : Vec usize = (heads.iter ().map (\_h -> 0)).collect ()
   mut at = 0
   loop
     | at >= heads.len () =
@@ -56,9 +56,9 @@ column_targets heads =
           end := end.saturating_add 1
         | _ =
           break
-      widths : Vec<usize> = (heads[at..end].iter ().map (\h -> h.unwrap_or 0)).collect ()
-      widest = widths.iter ().copied ().max ().unwrap_or 0
-      narrowest = widths.iter ().copied ().min ().unwrap_or 0
+      widths : Vec usize = (heads[at..end].iter ().map (\h -> h.unwrap_or 0)).collect ()
+      widest             = widths.iter ().copied ().max ().unwrap_or 0
+      narrowest          = widths.iter ().copied ().min ().unwrap_or 0
       | widest - narrowest <= 12 =
         mut j = at
         loop
@@ -70,10 +70,10 @@ column_targets heads =
       at := end
   out
 
-pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
+pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option String)
 stmt_parts stmt indent source =
   Expr::Item { item, .. } = &stmt.expr else
-    mut lines : Vec<String> = Vec::new ()
+    mut lines : Vec String = Vec::new ()
     mut it = (&stmt.leading).into_iter ()
     loop
       Some trivium = it.next () else break
@@ -82,10 +82,10 @@ stmt_parts stmt indent source =
     return (lines.join "\n", comment_text $ &stmt.trailing)
   (item_text item indent source, None)
 
-pub(crate) comment_text : &Option<Trivia> -> Option<String>
+pub(crate) comment_text : &Option Trivia -> Option String
 comment_text trailing = trailing.as_ref ().map (\t -> (trivia_text t 0).trim_start ().to_string ())
 
-pub(crate) aligned_text : &[(String, Option<String>)] -> String
+pub(crate) aligned_text : &[(String, Option String)] -> String
 aligned_text lines =
   mut widest = 0
   mut it = lines.into_iter ()
@@ -93,7 +93,7 @@ aligned_text lines =
     Some line = it.next () else break
     | line.1.is_some () =
       widest := (last_width $ &line.0).max widest
-  parts : Vec<String> = (lines.iter ().map (\line ->
+  parts : Vec String = (lines.iter ().map (\line ->
     | &line.1 is Some comment =
       gap = " ".repeat (widest + 2 - last_width (&line.0))
       format! \-> "#{line.0}#{gap}#{comment}"
@@ -161,7 +161,7 @@ pub(crate) case_text : &Expr -> &[CaseArm] -> usize -> &str -> String
 case_text scrutinee arms indent source =
   pad = indent_text indent
   last = arms.len () - 1
-  mut rows : Vec<String> = Vec::new ()
+  mut rows : Vec String = Vec::new ()
   mut it = arms.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -296,7 +296,7 @@ condition_text condition indent source =
       0
     | _ =
       10
-  parts : Vec<String> = (condition.operands.iter ().map (\operand ->
+  parts : Vec String = (condition.operands.iter ().map (\operand ->
     | operand is ConditionOperand::Expr expr =
       expr_text expr required indent source
     | operand is ConditionOperand::Pattern { pattern, source = from } =
@@ -305,11 +305,11 @@ condition_text condition indent source =
 
 pub(crate) ladder_text : &Expr -> usize -> &str -> String
 ladder_text expr indent source =
-  mut rows : Vec<String> = Vec::new ()
+  mut rows : Vec String = Vec::new ()
   ladder_rows expr indent source (&mut rows)
   rows.join "\n"
 
-pub(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec<String> -> ()
+pub(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec String -> ()
 ladder_rows expr indent source rows =
   Expr::If { condition, then_block, r#otherwise, .. } = expr else unreachable! \-> "a ladder row is an `if`"
   pad = indent_text indent
@@ -326,7 +326,7 @@ ladder_rows expr indent source rows =
   rows.push (format! \-> "#{pad}| _#{(guard_arm other indent source)}")
   ()
 
-pub(crate) chained_row : &Block -> Option<&Expr>
+pub(crate) chained_row : &Block -> Option (&Expr)
 chained_row block =
   | block.stmts.as_slice () is [only] && only.trailing.is_none () =
     | &only.expr is Expr::If { .. } =
@@ -339,7 +339,7 @@ chained_row block =
 pub(crate) indent_text : usize -> String
 indent_text indent = "  ".repeat indent
 
-pub(crate) label_text : &Option<String> -> String
+pub(crate) label_text : &Option String -> String
 label_text label =
   | label is Some name =
     format! \-> "'#{name} "

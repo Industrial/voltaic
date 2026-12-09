@@ -19,11 +19,11 @@ map_col (self Origin) gen_col =
 
 pub data SourceMap {
   pub source_path String,
-  origins         Vec<Option<Origin>>,
+  origins         (Vec (Option Origin)),
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-pub SourceMap::new : impl Into<String> -> Vec<Option<Origin>> -> Self
+pub SourceMap::new : impl Into String -> Vec (Option Origin) -> Self
 SourceMap::new source_path origins = SourceMap {
   source_path = source_path.into (),
   origins,
@@ -35,23 +35,23 @@ len (self SourceMap) = self.origins.len ()
 pub is_empty : &self -> bool
 is_empty (self SourceMap) = self.origins.is_empty ()
 
-pub origin : &self -> usize -> Option<&Origin>
+pub origin : &self -> usize -> Option (&Origin)
 origin (self SourceMap) gen_line =
   at   = gen_line.checked_sub 1
   slot = self.origins.get at
   slot.as_ref ()
 
-pub resolve : &self -> usize -> usize -> Option<(usize, usize)>
+pub resolve : &self -> usize -> usize -> Option (usize, usize)
 resolve (self SourceMap) gen_line gen_col = do .map
   found <- ~self.origin gen_line
   (found.src_line, found.map_col gen_col)
 
-pub synthetic_lines : &self -> Vec<usize>
+pub synthetic_lines : &self -> Vec usize
 synthetic_lines (self SourceMap) = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
 pub render_map : &SourceMap -> String
 render_map map =
-  rows : Vec<String> = ((1..=map.len ()).map (\n ->
+  rows : Vec String = ((1..=map.len ()).map (\n ->
     | map.origin n is Some o =
       format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
     | map.origin n is None =
@@ -74,7 +74,7 @@ escape_path path =
       out.push other
   out
 
-unescape_path : &str -> Option<String>
+unescape_path : &str -> Option String
 unescape_path written =
   mut out   = String::with_capacity $ written.len ()
   mut chars = written.chars ()
@@ -94,7 +94,7 @@ unescape_path written =
       return None
   Some out
 
-pub parse_map : &str -> Result<SourceMap, String>
+pub parse_map : &str -> Result SourceMap String
 parse_map text =
   mut lines = text.lines ()
   header    = lines.next ().ok_or "the map is empty"
@@ -102,11 +102,11 @@ parse_map text =
   | parts.next () != Some "voltaic-map" =
     return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
   raw = parts.next ().ok_or "the map header has no version"
-  parsed_version : Result<u32, _> = ~raw.parse ()
+  parsed_version : Result u32 _ = ~raw.parse ()
   version = parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ())
   | version != 1 && version != VERSION =
     return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
-  collected : Vec<&str> = parts.collect ()
+  collected : Vec (&str) = parts.collect ()
   written = collected.join " "
   | written.is_empty () =
     return Err $ "the map header names no source file".to_string ()
@@ -115,24 +115,24 @@ parse_map text =
       written
     | _ =
       (unescape_path $ &written).ok_or "the map header's source file has a malformed escape"
-  mut origins : Vec<Option<Origin>> = Vec::new ()
+  mut origins : Vec (Option Origin) = Vec::new ()
   mut it = lines.into_iter ()
   loop
     Some line = it.next () else break
     | line.is_empty () =
       continue
-    fields : Vec<&str> = (line.split ' ').collect ()
-    expected           = origins.len () + 1
-    gen_line : usize   = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number")
+    fields : Vec (&str) = (line.split ' ').collect ()
+    expected            = origins.len () + 1
+    gen_line : usize    = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number")
     | gen_line != expected =
       return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
 
     | fields.as_slice () is [_, "-"] =
       origins.push None
     | fields.as_slice () is [_, src_line, src_col, gen_col] =
-      parsed_src_line : Result<usize, _> = ~src_line.parse ()
-      parsed_src_col : Result<usize, _>  = ~src_col.parse ()
-      parsed_gen_col : Result<usize, _>  = ~gen_col.parse ()
+      parsed_src_line : Result usize _ = ~src_line.parse ()
+      parsed_src_col : Result usize _  = ~src_col.parse ()
+      parsed_gen_col : Result usize _  = ~gen_col.parse ()
       origin = Origin {
         span = (0, 0),
         src_line = parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"),

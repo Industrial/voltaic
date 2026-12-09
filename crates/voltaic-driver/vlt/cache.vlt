@@ -64,7 +64,7 @@ pub class CacheReporter
   report : &self -> &str -> bool -> ()
 
 #[cfg(test)]
-data Collect std::cell::RefCell<Vec<String>>
+data Collect (std::cell::RefCell (Vec String))
 
 #[cfg(test)]
 instance CacheReporter Collect
@@ -106,7 +106,7 @@ paths key (self Store) =
   map_path  = self.dir.join (format! \-> "#{key}.rs.map")
   (rust_path, map_path)
 
-pub(crate) get : &blake3::Hash -> &self -> Option<Cached>
+pub(crate) get : &blake3::Hash -> &self -> Option Cached
 get key (self Store) =
   found = self.paths key
   text  = (std::fs::read_to_string found.0).ok ()

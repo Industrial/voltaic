@@ -20,14 +20,14 @@ make n =
   | _ =
     Rect 2.0 n
 
-found : u32 -> Option<u32>
+found : u32 -> Option u32
 found n =
   | n > 2 =
     Some n
   | _ =
     None
 
-parsed : u32 -> Result<u32, bool>
+parsed : u32 -> Result u32 bool
 parsed n =
   | n > 2 =
     Ok n

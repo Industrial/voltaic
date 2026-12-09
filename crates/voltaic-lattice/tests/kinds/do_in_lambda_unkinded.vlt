@@ -1,4 +1,4 @@
-summed : Option<u8> -> Vec<Option<u8>> -> Vec<Option<u8>>
+summed : Option u8 -> Vec (Option u8) -> Vec (Option u8)
 summed y xs =
   add = \x -> do
     a <- x

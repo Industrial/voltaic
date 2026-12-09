@@ -4,7 +4,7 @@ import voltaic_driver::gate_with
 
 import crate::migrate_command::replace
 
-pub(crate) imports_command : &[PathBuf] -> bool -> Result<(), String>
+pub(crate) imports_command : &[PathBuf] -> bool -> Result () String
 imports_command files dry_run =
   mut removed = 0
   mut kept    = 0
@@ -51,7 +51,7 @@ thinned path source =
         j += 1
         continue
       skip = j
-      rest : Vec<String> = ((left.iter ().enumerate ().filter (\p -> p.0 != skip)).map (\p -> p.1.clone ())).collect ()
+      rest : Vec String = ((left.iter ().enumerate ().filter (\p -> p.0 != skip)).map (\p -> p.1.clone ())).collect ()
       trial = trial_text (text.as_str ()) nth (parts.0.as_str ()) (rest.as_slice ()) parts.2
       | tried path (text.as_str ()) (trial.as_str ()) is Some accepted =
         text := accepted
@@ -65,7 +65,7 @@ thinned path source =
     nth += 1
   (text, removed, kept)
 
-tried : &Path -> &str -> &str -> Option<String>
+tried : &Path -> &str -> &str -> Option String
 tried path before trial =
   Ok program = voltaic_parser::parse_source trial else return None
   formatted = voltaic_fmt::format (&program) trial
@@ -92,22 +92,22 @@ spelled_in_opaque_text text name =
 first_upper : &str -> bool
 first_upper word = word.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ())
 
-nth_import : &str -> usize -> Option<String>
+nth_import : &str -> usize -> Option String
 nth_import text n =
   found = (text.lines ().filter (\l -> l.starts_with "import ")).nth n
   found.map (\l -> l.to_string ())
 
-split_import : &str -> (String, Vec<String>, bool)
+split_import : &str -> (String, Vec String, bool)
 split_import line =
   body = (line.trim_start_matches "import ").trim ()
-  none : Vec<String> = Vec::new ()
+  none : Vec String = Vec::new ()
   | body.contains '*' || body.contains " as " || body.contains "self" || (body.matches '{').count () > 1 =
     return (String::new (), none, false)
   | body.find '{' is Some open =
     | !body.ends_with '}' =
       return (String::new (), none, false)
     inner = (body.split_at (open + 1)).1.trim_end_matches '}'
-    entries : Vec<String> = (((inner.split ',').map (\e -> e.trim ().to_string ())).filter (\e -> !e.is_empty ())).collect ()
+    entries : Vec String = (((inner.split ',').map (\e -> e.trim ().to_string ())).filter (\e -> !e.is_empty ())).collect ()
     return ((body.split_at open).0.to_string (), entries, true)
   | body.rsplit_once "::" is Some pair =
     return (format! \-> "#{pair.0}::", vec! \-> pair.1.to_string (), false)
@@ -115,8 +115,8 @@ split_import line =
 
 trial_text : &str -> usize -> &str -> &[String] -> bool -> String
 trial_text text nth prefix rest braced =
-  mut out : Vec<String> = Vec::new ()
-  mut seen = 0
+  mut out : Vec String = Vec::new ()
+  mut seen             = 0
   mut it = text.lines ()
   loop
     Some line = it.next () else break

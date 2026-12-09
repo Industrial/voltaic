@@ -3,7 +3,7 @@ import voltaic_ast::Span
 pub data Provenance {
   pub span         Span,
   pub reason       Reason,
-  pub derived_from Option<usize>,
+  pub derived_from (Option usize),
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 

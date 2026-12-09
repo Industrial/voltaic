@@ -2,13 +2,13 @@ import voltaic_ast::Span
 import voltaic_lattice::{Lowering, Ty}
 
 pub data Plan {
-  pub known   Vec<(String, bool)>,
-  pub methods Vec<(String, u8)>,
-  pub found   RefCell<Vec<(Span, Code, String)>>,
+  pub known   (Vec (String, bool)),
+  pub methods (Vec (String, u8)),
+  pub found   (RefCell (Vec (Span, Code, String))),
 }
   deriving (Debug, PartialEq, Eq)
 
-pub(crate) discharge : &mut Program -> &Declarations -> Vec<Unresolved>
+pub(crate) discharge : &mut Program -> &Declarations -> Vec Unresolved
 discharge program declared =
   plan = Plan {
     known = known_with program declared,
@@ -16,7 +16,7 @@ discharge program declared =
     found = RefCell::new $ Vec::new (),
   }
   crate::visit::rewrite_program program (Pass::Discharge $ &plan)
-  mut open : Vec<Unresolved> = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
+  mut open : Vec Unresolved = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
   open.sort_by_key (\u -> u.span)
   open
 
@@ -53,9 +53,9 @@ shape_of ty =
   | _ =
     0
 
-methods_in : &Declarations -> Vec<(String, u8)>
+methods_in : &Declarations -> Vec (String, u8)
 methods_in declared =
-  mut found : Vec<(String, u8)> = Vec::new ()
+  mut found : Vec (String, u8) = Vec::new ()
   mut it = declared.members.iter ()
   loop
     Some m = it.next () else break
@@ -69,7 +69,7 @@ methods_in declared =
       found.push (m.name.clone (), shape)
   found
 
-method_shape : &Plan -> &Expr -> Option<u8>
+method_shape : &Plan -> &Expr -> Option u8
 method_shape plan e =
   | e is Expr::Paren { inner, .. } =
     ~method_shape plan (inner.as_ref ())
@@ -84,7 +84,7 @@ method_shape plan e =
   | _ =
     None
 
-known_with : &Program -> &Declarations -> Vec<(String, bool)>
+known_with : &Program -> &Declarations -> Vec (String, bool)
 known_with program declared =
   mut found = known_in program
   mut it = declared.fallible.iter ()
@@ -95,7 +95,7 @@ known_with program declared =
     found.push (k.0.clone (), k.1 == 1)
   found
 
-methods_with : &Declarations -> Vec<(String, u8)>
+methods_with : &Declarations -> Vec (String, u8)
 methods_with declared =
   mut found = methods_in declared
   mut it = declared.fallible.iter ()
@@ -111,7 +111,7 @@ methods_with declared =
       found.push (name.to_string (), k.1)
   found
 
-known_in : &Program -> Vec<(String, bool)>
+known_in : &Program -> Vec (String, bool)
 known_in program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -128,7 +128,7 @@ known_in program =
       ()
   found
 
-rows_of : &[(String, bool)] -> Vec<(String, Row)>
+rows_of : &[(String, bool)] -> Vec (String, Row)
 rows_of known =
   mut found = Vec::new ()
   mut it = known.iter ()
@@ -287,26 +287,26 @@ lower_else e plan =
   ()
 
 pub data Propagation {
-  pub known      Vec<(String, bool)>,
-  pub methods    Vec<(String, u8)>,
+  pub known      (Vec (String, bool)),
+  pub methods    (Vec (String, u8)),
   pub by_default bool,
   pub strict     bool,
-  pub lift       Vec<Span>,
-  pub admits     std::cell::Cell<u8>,
+  pub lift       (Vec Span),
+  pub admits     (std::cell::Cell u8),
   pub report     bool,
-  pub seen       RefCell<Vec<Span>>,
-  pub covered    RefCell<Vec<Span>>,
-  pub tries      RefCell<Vec<Span>>,
-  pub found      RefCell<Vec<(Span, Code, String)>>,
+  pub seen       (RefCell (Vec Span)),
+  pub covered    (RefCell (Vec Span)),
+  pub tries      (RefCell (Vec Span)),
+  pub found      (RefCell (Vec (Span, Code, String))),
 }
   deriving (Debug, PartialEq, Eq)
 
-pub(crate) propagate : &mut Program -> &Declarations -> Vec<Unresolved>
+pub(crate) propagate : &mut Program -> &Declarations -> Vec Unresolved
 propagate program declared =
   known = known_with program declared
   methods = methods_with declared
   by_default = opted_in program
-  mut lift : Vec<Span> = Vec::new ()
+  mut lift : Vec Span = Vec::new ()
   | by_default =
     mut copy = program.clone ()
     survey = Propagation {
@@ -339,7 +339,7 @@ propagate program declared =
     found = RefCell::new $ Vec::new (),
   }
   walk_fns program (&plan)
-  mut open : Vec<Unresolved> = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
+  mut open : Vec Unresolved = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
   open.sort_by_key (\u -> u.span)
   open
 
@@ -378,7 +378,7 @@ fn_shape f =
   | _ =
     0
 
-callee_name : &Expr -> Option<String>
+callee_name : &Expr -> Option String
 callee_name e =
   | e is Expr::Call { callee, .. } =
     | callee.as_ref () is Expr::Ident n =
@@ -456,8 +456,8 @@ skips e step =
     false
 
 pub data Edits {
-  pub marks Vec<(usize, usize)>,
-  pub drops Vec<(usize, usize)>,
+  pub marks (Vec (usize, usize)),
+  pub drops (Vec (usize, usize)),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -486,9 +486,9 @@ propagation_edits program from =
   }
   walk_fns (&mut copy) (&plan)
   held = plan.covered.borrow ()
-  mut starts : Vec<(usize, usize)> = ((plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).map (\s -> (s.0, s.1))).collect ()
+  mut starts : Vec (usize, usize) = ((plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).map (\s -> (s.0, s.1))).collect ()
   starts.sort ()
-  mut drops : Vec<(usize, usize)> = (plan.tries.borrow ().iter ().map (\s -> (s.0, s.1))).collect ()
+  mut drops : Vec (usize, usize) = (plan.tries.borrow ().iter ().map (\s -> (s.0, s.1))).collect ()
   drops.sort ()
   Edits {
     marks = starts,
@@ -562,7 +562,7 @@ path_want plan text =
     | plan.known[at].1 =
       return 1
     return 2
-  segs : Vec<&str> = (text.split "::").collect ()
+  segs : Vec (&str) = (text.split "::").collect ()
   | segs.len () < 2 =
     return 0
   head =
@@ -572,7 +572,7 @@ path_want plan text =
       segs[0]
   last = segs[segs.len () - 1]
   owner = segs[segs.len () - 2]
-  mut keys : Vec<String> = Vec::new ()
+  mut keys : Vec String = Vec::new ()
   | head == "crate" && segs.len () >= 3 =
     keys.push $ format! \-> "@crate::#{owner}::#{last}"
   keys.push $ format! \-> "@#{head}::#{last}"
@@ -589,7 +589,7 @@ report_site : &Expr -> &Propagation -> ()
 report_site e plan =
   | fallible_here e plan =
     plan.seen.borrow_mut ().push $ e.span ()
-  mut held : Vec<&Expr> = Vec::new ()
+  mut held : Vec (&Expr) = Vec::new ()
   | e is Expr::Try { inner, .. } =
     held.push $ bare $ inner.as_ref ()
     | plan.report && plan.strict && fallible_here (bare $ inner.as_ref ()) plan =

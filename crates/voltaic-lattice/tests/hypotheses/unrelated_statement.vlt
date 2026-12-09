@@ -1,4 +1,4 @@
-grow : Vec<i64> -> usize -> i64 -> i64
+grow : Vec i64 -> usize -> i64 -> i64
 grow xs i k =
   | i < xs.len =
     m = k + 1

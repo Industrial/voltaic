@@ -2,8 +2,8 @@
 -- `impl Iterator<Item = X>` and names the copy for the trait, and a `do` is the
 -- `.flat_map` chain its `bind` names.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(closure, repeated)]
 instance Monad Iterator
@@ -22,13 +22,13 @@ flatten mma = do
   ma <- mma
   ma
 
-flat : Vec<Vec<u8>> -> impl Iterator<Item = u8>
+flat : Vec (Vec u8) -> impl Iterator<Item = u8>
 flat xs = flatten $ xs.into_iter ().map (\v -> v.into_iter ())
 
 main : ()
 main =
   println! \-> "#{(.collect (pairs 4) : Vec<(u32, u32)>):?}"
-  mut rows : Vec<Vec<u8>> = Vec::new ()
+  mut rows : Vec (Vec u8) = Vec::new ()
   rows.push (vec! \-> 1 \-> 2)
   rows.push (Vec::new ())
   rows.push (vec! \-> 3)

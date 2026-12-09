@@ -5,8 +5,8 @@
 -- anything Lattice can read: `.first` and `.checked_div` are methods, and
 -- Lattice does not type methods.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -14,14 +14,14 @@ instance Monad Option
 
   bind m f = f m?
 
-first_doubled : Vec<u8> -> Option<u8>
+first_doubled : Vec u8 -> Option u8
 first_doubled xs = do
   a <- xs.first ().copied ()
   pure $ a * 2
 
 halved : u8 -> u8 -> String
 halved n d =
-  half : Option<u8> = do
+  half : Option u8 = do
     q <- n.checked_div d
     pure $ q / 2
   format! \-> "#{half:?}"

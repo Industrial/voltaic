@@ -3,9 +3,9 @@
 import voltaic_ast::{Span, TriviaKind}
 
 pub data Imported {
-  pub items   Vec<Item>,
-  pub erased  Vec<String>,
-  pub refused Vec<Unresolved>,
+  pub items   (Vec Item),
+  pub erased  (Vec String),
+  pub refused (Vec Unresolved),
   pub text    String,
 }
   deriving (Debug, Clone)
@@ -89,8 +89,8 @@ import_templates program from =
     kinded = crate::lowering::kinded_classes $ &home
     | kinded.is_empty () =
       continue
-    templates            = templates_of (&home) (kinded.as_slice ())
-    wanted : Vec<String> = (target.1.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
+    templates           = templates_of (&home) (kinded.as_slice ())
+    wanted : Vec String = (target.1.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
     | wanted.is_empty () =
       continue
     escaped = escapes (&home) (kinded.as_slice ()) (templates.as_slice ())
@@ -133,7 +133,7 @@ import_templates program from =
     found.items.extend parsed.items
   found
 
-pub inject : &mut Program -> &Path -> Vec<Unresolved>
+pub inject : &mut Program -> &Path -> Vec Unresolved
 inject program from =
   imported = import_templates program from
   | imported.items.is_empty () =
@@ -150,12 +150,12 @@ inject program from =
   program.items.extend imported.items
   imported.refused
 
-pruned : ImportDecl -> &[String] -> Option<ImportDecl>
+pruned : ImportDecl -> &[String] -> Option ImportDecl
 pruned decl erased =
   path = decl.path.clone ()
   Some split = path.rsplit_once "::" else return Some decl
-  names = names_in split.1
-  kept : Vec<String> = (names.iter ().filter (\n -> !erased.contains n)).cloned ().collect ()
+  names             = names_in split.1
+  kept : Vec String = (names.iter ().filter (\n -> !erased.contains n)).cloned ().collect ()
   | kept.len () == names.len () =
     return Some decl
 
@@ -169,13 +169,13 @@ pruned decl erased =
       format! \-> "#{split.0}::{#{(.join ", " kept)}}"
   Some changed
 
-names_in : &str -> Vec<String>
+names_in : &str -> Vec String
 names_in tail =
   trimmed = tail.trim ()
   inner   = ((trimmed.strip_prefix '{').and_then (\t -> t.strip_suffix '}')).unwrap_or trimmed
   (((inner.split ',').map (\n -> n.trim ().to_string ())).filter (\n -> !n.is_empty ())).collect ()
 
-sibling : &Path -> &str -> Option<(PathBuf, Vec<String>)>
+sibling : &Path -> &str -> Option (PathBuf, Vec String)
 sibling root path =
   rest     = path.strip_prefix "crate::"
   split    = (rest.rsplit_once "::")?
@@ -189,7 +189,7 @@ sibling root path =
     return None
   Some (file, names_in split.1)
 
-crate_root : &Path -> Option<PathBuf>
+crate_root : &Path -> Option PathBuf
 crate_root from =
   canonical   = from.canonicalize ().ok ()
   mut here    = canonical.parent ()? .to_path_buf ()
@@ -219,7 +219,7 @@ end_of program =
     end := end.max t.span.1
   end + 1
 
-templates_of : &Program -> &[String] -> Vec<String>
+templates_of : &Program -> &[String] -> Vec String
 templates_of program kinded =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -229,9 +229,9 @@ templates_of program kinded =
       found.push (f.name.text.clone ())
   found
 
-escapes : &Program -> &[String] -> &[String] -> Vec<(String, String)>
+escapes : &Program -> &[String] -> &[String] -> Vec (String, String)
 escapes program kinded templates =
-  mut local : Vec<String> = Vec::new ()
+  mut local : Vec String = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -252,7 +252,7 @@ escapes program kinded templates =
         found.push (f.name.text.clone (), name.clone ())
   found
 
-top_name : &Item -> Option<String>
+top_name : &Item -> Option String
 top_name item =
   | item is Item::Fn f =
     Some $ f.name.text.clone ()

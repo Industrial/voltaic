@@ -50,7 +50,7 @@ summed c = c.pos + c.doubled
 -- which is `E0615`. Receiver-last `.len v` is unaffected — it was never a
 -- `Field` — so this line is the form that works today, and `v.len` is the form
 -- that waits on `std` reaching the environment. Doc 101 §10.8 records it.
-counted : &Vec<u64> -> usize
+counted : &Vec u64 -> usize
 counted v = v.len ()
 
 main : ()
@@ -59,6 +59,6 @@ main =
     pos = 7,
   }
   println! \-> "#{(held (&c))} #{(reached (&c))} #{(summed (&c))}"
-  v : Vec<u64> = Vec::new ()
+  v : Vec u64 = Vec::new ()
   println! \-> "#{(counted (&v))}"
   ()

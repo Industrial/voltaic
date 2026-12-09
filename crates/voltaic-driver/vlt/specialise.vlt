@@ -13,7 +13,7 @@ pub data Argument {
 
 pub data Pair {
   template     String,
-  constructors Vec<String>,
+  constructors (Vec String),
   span         Span,
   root         usize,
 }
@@ -26,29 +26,29 @@ data Role
 
 data Template {
   name   String,
-  bounds Vec<(String, String)>,
+  bounds (Vec (String, String)),
   decl   FnDecl,
 }
   deriving (Debug, Clone)
 
 pub data Rewrites {
-  templates Vec<(String, Vec<String>)>,
-  members   Vec<(String, String)>,
-  oracles   Vec<Oracle>,
-  declared  Vec<(String, String)>,
-  sites     Vec<(Span, Vec<Option<String>>)>,
-  inside    Option<(String, Vec<(String, String)>)>,
-  shadowed  RefCell<Vec<(String, Span)>>,
-  borrowed  RefCell<Vec<(String, String)>>,
-  pairs     RefCell<Vec<Pair>>,
-  open      RefCell<Vec<Unresolved>>,
-  named     RefCell<Vec<(Span, String)>>,
-  called    RefCell<Vec<Span>>,
-  tails     RefCell<Vec<(Span, String)>>,
+  templates (Vec (String, Vec String)),
+  members   (Vec (String, String)),
+  oracles   (Vec Oracle),
+  declared  (Vec (String, String)),
+  sites     (Vec (Span, Vec (Option String))),
+  inside    (Option (String, Vec (String, String))),
+  shadowed  (RefCell (Vec (String, Span))),
+  borrowed  (RefCell (Vec (String, String))),
+  pairs     (RefCell (Vec Pair)),
+  open      (RefCell (Vec Unresolved)),
+  named     (RefCell (Vec (Span, String))),
+  called    (RefCell (Vec Span)),
+  tails     (RefCell (Vec (Span, String))),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-Rewrites::new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Self
+Rewrites::new : Vec (String, Vec String) -> Vec (String, String) -> &[Oracle] -> Vec (String, String) -> Vec (Span, Vec (Option String)) -> Option (String, Vec (String, String)) -> Self
 Rewrites::new templates members oracles declared sites inside = Rewrites {
   templates,
   members,
@@ -65,7 +65,7 @@ Rewrites::new templates members oracles declared sites inside = Rewrites {
   tails = RefCell::new $ Vec::new (),
 }
 
-finish : self -> (Vec<Unresolved>, Vec<Pair>)
+finish : self -> (Vec Unresolved, Vec Pair)
 finish (self Rewrites) =
   called   = self.called.into_inner ()
   mut open = self.open.into_inner ()
@@ -84,17 +84,17 @@ finish (self Rewrites) =
     open.retain (\u -> u.code == Code::SpecialisationDiverges)
   (open, self.pairs.into_inner ())
 
-shadow : Vec<(String, Span)> -> &self -> ()
+shadow : Vec (String, Span) -> &self -> ()
 shadow names (self Rewrites) =
   _previous = self.shadowed.replace names
   ()
 
-borrow_from : Vec<(String, String)> -> &self -> ()
+borrow_from : Vec (String, String) -> &self -> ()
 borrow_from names (self Rewrites) =
   _previous = self.borrowed.replace names
   ()
 
-role : &str -> Span -> &self -> Option<Role>
+role : &str -> Span -> &self -> Option Role
 role name at (self Rewrites) =
   | self.shadowed.borrow ().iter ().any (\s -> s.0 == name && encloses s.1 at) =
     return None
@@ -115,10 +115,10 @@ role name at (self Rewrites) =
       return Some $ Role::Member $ m.1.clone ()
   None
 
-site : Span -> &self -> Option<Option<String>>
+site : Span -> &self -> Option (Option String)
 site span (self Rewrites) = (self.site_all span).map (\found -> found.first ().cloned ().flatten ())
 
-site_all : Span -> &self -> Option<Vec<Option<String>>>
+site_all : Span -> &self -> Option (Vec (Option String))
 site_all span (self Rewrites) =
   mut it = self.sites.iter ()
   loop
@@ -127,24 +127,24 @@ site_all span (self Rewrites) =
       return Some $ s.1.clone ()
   None
 
-oracle : Option<&str> -> &str -> &self -> Option<&Oracle>
+oracle : Option (&str) -> &str -> &self -> Option (&Oracle)
 oracle wanted constructor (self Rewrites) =
   mut found = self.candidates wanted constructor
   | found.len () == 1 =
     return ~found.pop ()
   None
 
-candidates : Option<&str> -> &str -> &self -> Vec<&Oracle>
+candidates : Option (&str) -> &str -> &self -> Vec (&Oracle)
 candidates wanted constructor (self Rewrites) = (self.oracles.iter ().filter (\o -> o.constructor == constructor && wanted.is_none_or (\c -> c == o.r#class))).collect ()
 
-declares : Option<&str> -> &str -> &self -> bool
+declares : Option (&str) -> &str -> &self -> bool
 declares wanted constructor (self Rewrites) = self.declared.iter ().any (\d -> d.1 == constructor && wanted.is_none_or (\c -> c == d.0))
 
-owners : &str -> &str -> &self -> Vec<String>
+owners : &str -> &str -> &self -> Vec String
 owners name constructor (self Rewrites) = ((self.members.iter ().filter (\m -> m.0 == name && (self.oracle (Some $ &m.1) constructor).is_some ())).map (\m -> m.1.clone ())).collect ()
 
 classes_inside (self Rewrites) =
-  mut found : Vec<&str> = Vec::new ()
+  mut found : Vec (&str) = Vec::new ()
   | &self.inside is Some inside =
     mut it = inside.1.iter ()
     loop
@@ -153,12 +153,12 @@ classes_inside (self Rewrites) =
         found.push (bound.0.as_str ())
   found
 
-context_at : &str -> &self -> Option<&str>
+context_at : &str -> &self -> Option (&str)
 context_at constructor (self Rewrites) =
   Some inside = &self.inside else return None
   | inside.1.len () == 1 =
     return Some $ inside.1[0].0.as_str ()
-  mut found : Vec<&str> = Vec::new ()
+  mut found : Vec (&str) = Vec::new ()
   mut it = inside.1.iter ()
   loop
     Some bound = it.next () else break
@@ -171,7 +171,7 @@ context_at constructor (self Rewrites) =
 shown_inside : &self -> String
 shown_inside (self Rewrites) =
   Some inside = &self.inside else return String::new ()
-  shown : Vec<&str> = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
+  shown : Vec (&str) = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
   shown.join ", "
 
 refuse : Code -> String -> Span -> &str -> &self -> ()
@@ -185,7 +185,7 @@ refuse code shown span name (self Rewrites) =
   })
   ()
 
-replacement : &Expr -> &self -> Option<Expr>
+replacement : &Expr -> &self -> Option Expr
 replacement e (self Rewrites) =
   | e is Expr::Ident id =
     | (self.role (&id.text) id.span).is_some () =
@@ -200,7 +200,7 @@ replacement e (self Rewrites) =
   | _ =
     None
 
-called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option<Expr>
+called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option Expr
 called callee args is_dollar span (self Rewrites) =
   Expr::Ident id = callee else return None
   role = self.role (&id.text) id.span
@@ -278,7 +278,7 @@ called callee args is_dollar span (self Rewrites) =
       self.refuse Code::LoweringShape (format! \-> "`#{id.text}` is a member of `#{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
       None
 
-pure_call : &Oracle -> &Ident -> &[Expr] -> &self -> Option<Expr>
+pure_call : &Oracle -> &Ident -> &[Expr] -> &self -> Option Expr
 pure_call oracle id args (self Rewrites) =
   Some pure = &oracle.pure else
     user = (self.inside.as_ref ().map (\i -> i.0.as_str ())).unwrap_or "this call"
@@ -289,7 +289,7 @@ pure_call oracle id args (self Rewrites) =
     return None
   Some $ inlined pure value
 
-bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> &self -> Option<Expr>
+bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> &self -> Option Expr
 bind_call oracle id args span (self Rewrites) =
   | &oracle.lowering is Lowering::Closure method && args.len () == 2 =
     Some (Expr::Dot {
@@ -331,7 +331,7 @@ bind_call oracle id args span (self Rewrites) =
     self.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
     None
 
-lowered : &Block -> Span -> &self -> Option<Expr>
+lowered : &Block -> Span -> &self -> Option Expr
 lowered body span (self Rewrites) =
   keyword = (span.0, span.0 + 2)
   Some (Some constructor) = self.site span else
@@ -339,7 +339,7 @@ lowered body span (self Rewrites) =
     return None
   found = self.candidates (~self.context_at (&constructor)) (&constructor)
   | found.len () > 1 =
-    classes : Vec<&str> = (found.iter ().map (\o -> o.r#class.as_str ())).collect ()
+    classes : Vec (&str) = (found.iter ().map (\o -> o.r#class.as_str ())).collect ()
     self.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could bind this `do`: #{(.join ", " classes)}") keyword "do"
     return None
   Some oracle = found.first () else
@@ -383,21 +383,21 @@ lowered body span (self Rewrites) =
       self.refuse Code::ParameterPosition (format! \-> "this `do` is at `#{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `#{constructor}<…>` has it") keyword "do"
     None
 
-pub(crate) awaited_at : Span -> Option<&str> -> &self -> bool
+pub(crate) awaited_at : Span -> Option (&str) -> &self -> bool
 awaited_at span head (self Rewrites) =
   Some (Some constructor) = self.site span else return false
   | head != Some (constructor.as_str ()) =
     return false
   (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited)
 
-statement_at : Span -> Option<&str> -> &self -> bool
+statement_at : Span -> Option (&str) -> &self -> bool
 statement_at span head (self Rewrites) =
   Some (Some constructor) = self.site span else return false
   | head != Some (constructor.as_str ()) =
     return false
   (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Statement)
 
-parameter_at : Span -> Option<&str> -> &self -> Option<String>
+parameter_at : Span -> Option (&str) -> &self -> Option String
 parameter_at span head (self Rewrites) =
   Some (Some constructor) = self.site span else return None
   | head != Some (constructor.as_str ()) =
@@ -407,7 +407,7 @@ parameter_at span head (self Rewrites) =
     return Some constructor
   None
 
-pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved>
+pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec Unresolved
 specialise program store outcome published oracles =
   kinded   = crate::lowering::kinded_classes program
   named    = templates_named program (kinded.as_slice ())
@@ -427,10 +427,10 @@ specialise program store outcome published oracles =
   loop
     Some pair = it.next () else break
     queue.push (rooted pair (queue.len ()))
-  mut grown : Vec<usize> = (std::iter::repeat_n 0 (queue.len ())).collect ()
-  mut made : Vec<(String, Vec<String>)> = Vec::new ()
-  mut copies : Vec<(String, FnDecl)> = Vec::new ()
-  mut spelled : Vec<(String, String, String, Span)> = Vec::new ()
+  mut grown : Vec usize = (std::iter::repeat_n 0 (queue.len ())).collect ()
+  mut made : Vec (String, Vec String) = Vec::new ()
+  mut copies : Vec (String, FnDecl) = Vec::new ()
+  mut spelled : Vec (String, String, String, Span) = Vec::new ()
   mut at = 0
   loop
     | !(at < queue.len ()) =
@@ -463,7 +463,7 @@ specialise program store outcome published oracles =
       })
       continue
     mut copy = copied template (chosen.as_slice ())
-    fixed : Vec<(String, String)> = (chosen.iter ().map (\o -> (o.r#class.clone (), o.constructor.clone ()))).collect ()
+    fixed : Vec (String, String) = (chosen.iter ().map (\o -> (o.r#class.clone (), o.constructor.clone ()))).collect ()
     inner = Rewrites::new (named.clone ()) (members.clone ()) oracles (declared.clone ()) (copy_sites (&pristine) template (&copy) published) (Some (template.name.clone (), fixed))
     inner.shadow (crate::scope::bound_in_fn $ &mut copy)
     mark_tail (&mut copy) (&inner)
@@ -480,7 +480,7 @@ specialise program store outcome published oracles =
   place program copies
   ordered open
 
-bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt>
+bind_rows : &Expr -> &Expr -> Span -> Vec Stmt
 bind_rows m f at =
   taken = Expr::Try {
     inner = Box::new $ m.clone (),
@@ -501,7 +501,7 @@ bind_rows m f at =
       r#otherwise = None,
       span = param.span,
     })
-    return [row bound at, row (body.as_ref ().clone ()) at] : Vec<Stmt>
+    return [row bound at, row (body.as_ref ().clone ()) at] : Vec Stmt
   applied = Expr::Call {
     callee = Box::new $ f.clone (),
     args = vec! \-> taken,
@@ -518,7 +518,7 @@ row expr at = Stmt {
   trailing = None,
 }
 
-oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option<Vec<&'a Oracle>>
+oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option (Vec (&'a Oracle))
 oracles_for template constructors oracles =
   mut found = Vec::new ()
   mut it = template.bounds.iter ().zip (constructors.iter ())
@@ -529,7 +529,7 @@ oracles_for template constructors oracles =
     found.push one
   Some found
 
-instance_clash : &Template -> &[&Oracle] -> Option<String>
+instance_clash : &Template -> &[&Oracle] -> Option String
 instance_clash template chosen =
   mut it = (0..chosen.len ()).into_iter ()
   loop
@@ -544,7 +544,7 @@ instance_clash template chosen =
         return Some $ format! \-> "`#{template.name}` at `#{earlier.constructor}` and `#{oracle.constructor}` would make one copy whose two instances share the argument `#{(.to_lowercase shared)}`, though each is free to differ"
   None
 
-collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved>
+collisions : &[(String, String, String, Span)] -> &Program -> Vec Unresolved
 collisions spelled program =
   mut found = Vec::new ()
   mut at    = 0
@@ -588,7 +588,7 @@ rooted pair root = Pair {
   root,
 }
 
-ordered : Vec<Unresolved> -> Vec<Unresolved>
+ordered : Vec Unresolved -> Vec Unresolved
 ordered found =
   mut sorted = found
   sorted.sort_by_key (\u -> u.span)
@@ -648,7 +648,7 @@ mark_tail f plan =
   crate::awaited::await_tail f (head.as_deref ()) plan
   ()
 
-mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> ()
+mark_clause : &mut Clause -> Option (&str) -> &Rewrites -> ()
 mark_clause clause head plan =
   ClauseBody::Plain block = &mut clause.body else return ()
   Some split = block.stmts.split_last_mut () else return ()
@@ -668,14 +668,14 @@ mark_clause clause head plan =
     plan.tails.borrow_mut ().push (*span, constructor)
   ()
 
-return_head : &str -> Option<String>
+return_head : &str -> Option String
 return_head text =
   | voltaic_lattice::from_text text is Ty::Con { name, .. } =
     Some $ crate::lowering::trait_constructor $ &name
   | _ =
     None
 
-templates_named : &Program -> &[String] -> Vec<(String, Vec<String>)>
+templates_named : &Program -> &[String] -> Vec (String, Vec String)
 templates_named program kinded =
   mut found = Vec::new ()
   | kinded.is_empty () =
@@ -686,7 +686,7 @@ templates_named program kinded =
     found.push (template.name, (template.bounds.into_iter ().map (\b -> b.1)).collect ())
   found
 
-templates_of : &Program -> &[String] -> Vec<Template>
+templates_of : &Program -> &[String] -> Vec Template
 templates_of program kinded =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -707,7 +707,7 @@ templates_of program kinded =
         })
   found
 
-members_of : &Program -> &[String] -> Vec<(String, String)>
+members_of : &Program -> &[String] -> Vec (String, String)
 members_of program kinded =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -721,9 +721,9 @@ members_of program kinded =
           found.push (f.name.text.clone (), declared.name.text.clone ())
   found
 
-sites_of : &Store -> &Outcome -> Vec<(Span, Vec<Option<String>>)>
+sites_of : &Store -> &Outcome -> Vec (Span, Vec (Option String))
 sites_of store outcome =
-  mut found : Vec<(Span, Vec<Option<String>>)> = Vec::new ()
+  mut found : Vec (Span, Vec (Option String)) = Vec::new ()
   mut it = store.sites ().into_iter ()
   loop
     Some site = it.next () else break
@@ -734,7 +734,7 @@ sites_of store outcome =
       found.push (site.span, vec! \-> ground_name $ &resolved)
   found
 
-ground_name : &Instantiation -> Option<String>
+ground_name : &Instantiation -> Option String
 ground_name site =
   | &site.constructor is Ty::Con { name, .. } && name != voltaic_lattice::ARROW =
     | voltaic_lattice::impl_bound name is Some bound && (bound.0.strip_prefix "impl ").is_some_and (\t -> crate::lowering::trait_bound (t.trim ()) == Some bound.1) =
@@ -743,7 +743,7 @@ ground_name site =
   | _ =
     None
 
-copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)>
+copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec (Span, Vec (Option String))
 copy_sites pristine template copy published =
   mut scratch = pristine.clone ()
   mut it = scratch.items.iter_mut ()
@@ -770,7 +770,7 @@ encloses outer inner = outer.0 <= inner.0 && inner.1 <= outer.1
 copied : &Template -> &[&Oracle] -> FnDecl
 copied template chosen =
   mut copy = template.decl.clone ()
-  constructors : Vec<String> = (chosen.iter ().map (\o -> o.constructor.clone ())).collect ()
+  constructors : Vec String = (chosen.iter ().map (\o -> o.constructor.clone ())).collect ()
   copy.name := Ident {
     text = copy_name (&template.name) (constructors.as_slice ()),
     span = template.decl.name.span,
@@ -806,10 +806,10 @@ spelled_at text variable constructor rest =
   | crate::lowering::trait_bound constructor is None =
     applied text variable constructor rest
 
-pub(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> ()
+pub(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option (&Lowering) -> ()
 at_instance f variable target lowering =
   mut constructor = target.head.text.clone ()
-  mut rest : Vec<String> = (target.args.iter ().map (\a -> voltaic_ast::TypeApp::rust_name $ &a.text)).collect ()
+  mut rest : Vec String = (target.args.iter ().map (\a -> voltaic_ast::TypeApp::rust_name $ &a.text)).collect ()
   element = lowering.is_some_and (\l -> l.access ().is_some () && l.base ().is_none ())
   | lowering.and_then (\l -> l.base ()) is Some base =
     constructor := base.to_string ()
@@ -840,8 +840,8 @@ spelled_for text variable constructor rest element =
 
 unwrapped : &str -> &str -> String
 unwrapped text variable =
-  chars : Vec<char> = text.chars ().collect ()
-  wanted : Vec<char> = variable.chars ().collect ()
+  chars : Vec char = text.chars ().collect ()
+  wanted : Vec char = variable.chars ().collect ()
   width = wanted.len ()
   n = chars.len ()
   mut out = String::new ()
@@ -861,8 +861,8 @@ unwrapped text variable =
 
 pub(crate) applied_trait : &str -> &str -> &str -> String
 applied_trait text variable opening =
-  chars : Vec<char> = text.chars ().collect ()
-  wanted : Vec<char> = variable.chars ().collect ()
+  chars : Vec char = text.chars ().collect ()
+  wanted : Vec char = variable.chars ().collect ()
   width = wanted.len ()
   n = chars.len ()
   mut out = String::new ()
@@ -882,7 +882,7 @@ applied_trait text variable opening =
       i += 1
   out
 
-place : &mut Program -> Vec<(String, FnDecl)> -> ()
+place : &mut Program -> Vec (String, FnDecl) -> ()
 place program copies =
   | copies.is_empty () =
     return ()
@@ -938,8 +938,8 @@ snake text =
 
 pub(crate) applied : &str -> &str -> &str -> &[String] -> String
 applied text variable head rest =
-  chars : Vec<char> = text.chars ().collect ()
-  wanted : Vec<char> = variable.chars ().collect ()
+  chars : Vec char = text.chars ().collect ()
+  wanted : Vec char = variable.chars ().collect ()
   width = wanted.len ()
   n = chars.len ()
   mut out = String::new ()
@@ -976,7 +976,7 @@ names_at chars at wanted =
   before = chars[at - 1]
   !(before.is_alphanumeric () || before == '_' || before == ':' || before == '\'')
 
-closing : &[char] -> usize -> Option<usize>
+closing : &[char] -> usize -> Option usize
 closing chars open =
   mut depth = 0
   mut at    = open

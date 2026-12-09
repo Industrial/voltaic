@@ -10,5 +10,13 @@ close_of : &[Tok] -> usize -> usize -> usize ! mut depth + mut i @ toks shared, 
 is_single : &[Tok] -> usize -> usize -> bool ! mut depth + mut i @ toks shared, lo shared, hi shared
 render : &[Tok] -> usize -> usize -> String ! mut depth + mut i + mut k @ toks shared, lo shared, hi shared
 juxtapose : &str -> String ! mut depth + mut i + mut k + mut pending + mut word_spaced @ text shared
+matching : &[char] -> usize -> usize ! mut depth + mut i @ chars shared, open shared
+split_args : &[char] -> usize -> usize -> Vec<String> ! mut depth + mut i @ chars shared, lo shared, hi shared
+has_no_spelling : &str -> bool @ arg shared
+wrapped : &str -> String ! mut depth + mut i @ s shared
+is_head_word : &str -> bool @ word shared
+spelled : &str -> String ! mut depth + mut i + mut j @ text shared
+without_spaces : &str -> String @ text shared
+juxtaposed : &str -> String ! mut depth + mut i + mut j + mut k + mut pending + mut word_spaced @ text shared
 Tok.text field
 Tok.spaced field

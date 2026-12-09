@@ -44,10 +44,10 @@ trimmed_tail text =
     text.pop ()
   text
 
-pub(crate) merged_imports : &[Item] -> Vec<Item>
+pub(crate) merged_imports : &[Item] -> Vec Item
 merged_imports items =
-  mut out : Vec<Item>       = Vec::new ()
-  mut run : Vec<ImportDecl> = Vec::new ()
+  mut out : Vec Item       = Vec::new ()
+  mut run : Vec ImportDecl = Vec::new ()
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
@@ -59,14 +59,14 @@ merged_imports items =
   out.extend (import_run run)
   out
 
-pub(crate) import_run : Vec<ImportDecl> -> Vec<Item>
+pub(crate) import_run : Vec ImportDecl -> Vec Item
 import_run run =
   Some first = run.first () else return Vec::new ()
   cut = (first.leading.iter ().rposition stays_on_top).map_or 0 (\at -> at + 1)
-  head : Vec<Trivia> = first.leading[0..cut].to_vec ()
-  mut groups : Vec<ImportDecl> = Vec::new ()
-  mut members : Vec<Vec<String>> = Vec::new ()
-  mut kept : Vec<ImportDecl> = Vec::new ()
+  head : Vec Trivia = first.leading[0..cut].to_vec ()
+  mut groups : Vec ImportDecl = Vec::new ()
+  mut members : Vec (Vec String) = Vec::new ()
+  mut kept : Vec ImportDecl = Vec::new ()
   mut it = run.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -107,7 +107,7 @@ stays_on_top trivium =
   | _ =
     false
 
-pub(crate) mergeable : &ImportDecl -> Option<(String, Vec<String>)>
+pub(crate) mergeable : &ImportDecl -> Option (String, Vec String)
 mergeable decl =
   attributed = decl.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
   | decl.alias.is_some () || attributed || decl.path.contains " as " =
@@ -119,14 +119,14 @@ mergeable decl =
     inner  = &path[open + 1..path.len () - 1]
     | prefix.is_empty () || inner.contains '{' =
       return None
-    names : Vec<String> = (((inner.split ',').map (\name -> name.trim ().to_string ())).filter (\name -> !name.is_empty ())).collect ()
+    names : Vec String = (((inner.split ',').map (\name -> name.trim ().to_string ())).filter (\name -> !name.is_empty ())).collect ()
     return Some (prefix.to_string (), names)
   split = (path.rsplit_once "::")?
   | split.0.is_empty () || split.1 == "*" =
     return None
   Some (split.0.to_string (), vec! \-> split.1.to_string ())
 
-pub(crate) braced : &str -> Vec<String> -> String
+pub(crate) braced : &str -> Vec String -> String
 braced prefix names =
   mut names = names
   names.sort_by_key (\name -> (name != "self", name.clone ()))

@@ -32,7 +32,7 @@ instance Drop MethodScope
     ()
 
 pub data MethodTable {
-  spans BTreeSet<Span>,
+  spans (BTreeSet Span),
 }
   deriving (Debug, Clone, Default)
 

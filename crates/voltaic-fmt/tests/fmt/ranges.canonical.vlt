@@ -3,7 +3,7 @@
 -- receiver first, so the operand that still starts with `.` is a method call
 -- whose receiver is a number, which keeps the head position.
 
-ranges : Vec<u32> -> u32 -> u32
+ranges : Vec u32 -> u32 -> u32
 ranges xs n =
   mut total = 0
   mut it = (0..10).into_iter ()

@@ -4,8 +4,8 @@ pub data Token {
   pub kind      TokenKind,
   pub span      Span,
   pub ws_before bool,
-  pub leading   Vec<Trivia>,
-  pub trailing  Option<Trivia>,
+  pub leading   (Vec Trivia),
+  pub trailing  (Option Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -18,7 +18,7 @@ pub data TokenKind
   | Int String
   | Float String
   | Str {
-    parts Vec<StrPart>,
+    parts (Vec StrPart),
     raw   String,
   }
   | RawStr {
@@ -141,7 +141,7 @@ continues_line (self TokenKind) =
 pub data StrPart
   = Text String
   | Interp {
-    tokens Vec<Token>,
-    spec   Option<String>,
+    tokens (Vec Token),
+    spec   (Option String),
   }
   deriving (Debug, Clone, PartialEq, Eq)

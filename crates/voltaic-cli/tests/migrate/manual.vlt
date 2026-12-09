@@ -1,5 +1,5 @@
 -- A `do` block has no mechanical answer (docs/MIGRATION.md §6.1), so `voltaic migrate` refuses the file.
-doubled : Option<u64> -> Option<u64>
+doubled : Option u64 -> Option u64
 doubled held = do
   n <- held
   Some $ n * 2

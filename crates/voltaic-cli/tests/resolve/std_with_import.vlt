@@ -2,5 +2,5 @@ import std::collections::HashMap
 
 size : u64 -> usize
 size n =
-  seen : HashMap<u64, u64> = HashMap::new ()
+  seen : HashMap u64 u64 = HashMap::new ()
   seen.len ()

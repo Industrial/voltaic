@@ -19,24 +19,24 @@ pub data Kept {
 
 pub data Spread {
   pub span  Span,
-  pub items Vec<Item>,
+  pub items (Vec Item),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub unheader : &Program -> &[Requirement] -> (Vec<Spread>, Vec<Kept>)
+pub unheader : &Program -> &[Requirement] -> (Vec Spread, Vec Kept)
 unheader program upstream =
   mut spreads = Vec::new ()
   mut kept    = Vec::new ()
   unheader_items (&program.items) (published upstream) (&mut spreads) (&mut kept)
   (spreads, kept)
 
-pub headers : &Program -> &[Requirement] -> Vec<(Span, Header)>
+pub headers : &Program -> &[Requirement] -> Vec (Span, Header)
 headers program upstream =
   mut found = Vec::new ()
   headers_in (&program.items) (published upstream) (&mut found)
   found
 
-headers_in : &[Item] -> Vec<Known> -> &mut Vec<(Span, Header)> -> ()
+headers_in : &[Item] -> Vec Known -> &mut Vec (Span, Header) -> ()
 headers_in items known found =
   mut classes = known
   mut it = items.into_iter ()
@@ -53,7 +53,7 @@ headers_in items known found =
       ()
   ()
 
-unheader_items : &[Item] -> Vec<Known> -> &mut Vec<Spread> -> &mut Vec<Kept> -> ()
+unheader_items : &[Item] -> Vec Known -> &mut Vec Spread -> &mut Vec Kept -> ()
 unheader_items items known spreads kept =
   mut classes = known
   mut it = items.into_iter ()
@@ -136,7 +136,7 @@ takes_self member =
   | _ =
     false
 
-self_at : &FnDecl -> Option<usize>
+self_at : &FnDecl -> Option usize
 self_at f =
   first = f.clauses.first ()
   ~first.patterns.iter ().position is_self
@@ -152,10 +152,10 @@ receiver_type : &TypeApp -> String
 receiver_type target =
   | target.args.is_empty () =
     return target.head.text.clone ()
-  args : Vec<&str> = (target.args.iter ().map (\a -> a.text.as_str ())).collect ()
+  args : Vec (&str) = (target.args.iter ().map (\a -> a.text.as_str ())).collect ()
   format! \-> "#{target.head.text}<#{(.join ", " args)}>"
 
-spread : InstanceDecl -> Vec<Item>
+spread : InstanceDecl -> Vec Item
 spread block =
   head    = block.target.head.clone ()
   shown   = receiver_type $ &block.target
@@ -166,7 +166,7 @@ spread block =
     out.extend (item_of member (&head) (&shown))
   out
 
-item_of : ClassMember -> &Ident -> &str -> Option<Item>
+item_of : ClassMember -> &Ident -> &str -> Option Item
 item_of member head shown =
   | member is ClassMember::Method f =
     Some $ Item::Fn $ unheaded f head shown
@@ -219,7 +219,7 @@ owned_by f head =
   decl.owner := Some $ head.clone ()
   decl
 
-bound_self : &Pattern -> Option<Ident>
+bound_self : &Pattern -> Option Ident
 bound_self pattern =
   | pattern is Pattern::Binding binder && binder.text == "self" =
     Some $ binder.clone ()

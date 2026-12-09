@@ -1,7 +1,7 @@
-check : u8 -> Option<()>
+check : u8 -> Option ()
 check a = Some ()
 
-gate : Option<()> -> Option<u8> -> Option<u8>
+gate : Option () -> Option u8 -> Option u8
 gate g ma = do
   -- a row with no `<-` still binds, and discards its value
   g

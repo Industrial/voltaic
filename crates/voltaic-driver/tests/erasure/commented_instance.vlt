@@ -1,8 +1,8 @@
 -- Doc 103 §3.4: a higher-kinded class has no Rust counterpart, so it is
 -- erased, and this comment moves to the next item that is emitted.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 -- Option binds with `?`, so its `do` rows become `let` statements.
 #[voltaic::lowering(statement)]

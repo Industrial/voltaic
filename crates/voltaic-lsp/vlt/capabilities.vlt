@@ -27,8 +27,8 @@ capabilities =
     }),
   }
 
-pub(crate) token_types : Vec<SemanticTokenType>
+pub(crate) token_types : Vec SemanticTokenType
 token_types = vec! \-> SemanticTokenType::KEYWORD \-> SemanticTokenType::TYPE \-> SemanticTokenType::FUNCTION \-> SemanticTokenType::VARIABLE \-> SemanticTokenType::NUMBER \-> SemanticTokenType::STRING \-> SemanticTokenType::OPERATOR \-> SemanticTokenType::COMMENT
 
-pub(crate) action_kinds : Vec<CodeActionKind>
+pub(crate) action_kinds : Vec CodeActionKind
 action_kinds = vec! \-> CodeActionKind::REFACTOR_REWRITE

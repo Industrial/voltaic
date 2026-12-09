@@ -3,9 +3,9 @@ import voltaic_ast::Span
 import crate::ty::Ty
 
 pub data Store {
-  constraints Vec<Constraint>,
+  constraints (Vec Constraint),
   next        u32,
-  sites       Vec<crate::instantiation::Instantiation>,
+  sites       (Vec crate::instantiation::Instantiation),
 }
   deriving (Debug, Clone, Default)
 
@@ -46,7 +46,7 @@ is_empty (self Store) = self.constraints.is_empty ()
 pub variables : &self -> u32
 variables (self Store) = self.next
 
-pub at : usize -> &self -> Option<&Constraint>
+pub at : usize -> &self -> Option (&Constraint)
 at index (self Store) = ~self.constraints.get index
 
 pub all : &self -> &[Constraint]
@@ -58,7 +58,7 @@ site span constructor (self Store) = self.sites.push (crate::instantiation::Inst
 pub sites : &self -> &[crate::instantiation::Instantiation]
 sites (self Store) = self.sites.as_slice ()
 
-pub chain : usize -> &self -> Vec<Provenance>
+pub chain : usize -> &self -> Vec Provenance
 chain index (self Store) =
   mut walked = Vec::new ()
   mut it = (self.chain_indices index).into_iter ()
@@ -68,7 +68,7 @@ chain index (self Store) =
       walked.push c.provenance
   walked
 
-pub chain_indices : usize -> &self -> Vec<usize>
+pub chain_indices : usize -> &self -> Vec usize
 chain_indices index (self Store) =
   mut walked = Vec::new ()
   mut cursor = Some index

@@ -2,7 +2,7 @@
 
 import crate::ty::Ty
 
-pub write_type : &Ty -> Option<String>
+pub write_type : &Ty -> Option String
 write_type t =
   | t is Ty::Nil =
     Some $ "()".to_string ()
@@ -44,12 +44,12 @@ write_type t =
       return Some $ format! \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
     Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
 
-pub type_variables : &voltaic_ast::Signature -> Vec<String>
+pub type_variables : &voltaic_ast::Signature -> Vec String
 type_variables sig =
-  mut found : Vec<String> = (sig.generics.iter ().filter (\g -> !g.starts_with '\'')).cloned ().collect ()
-  mut depth : i32 = 0
-  mut name : Option<String> = None
-  mut previous = ' '
+  mut found : Vec String   = (sig.generics.iter ().filter (\g -> !g.starts_with '\'')).cloned ().collect ()
+  mut depth : i32          = 0
+  mut name : Option String = None
+  mut previous             = ' '
   mut it = (sig.r#given.as_deref ().unwrap_or "").chars ()
   loop
     Some c = it.next () else break
@@ -139,7 +139,7 @@ from_text_under text constructors =
     return Ty::applied head args
   Ty::named trimmed
 
-associated : &str -> Option<(&str, &str)>
+associated : &str -> Option (&str, &str)
 associated body =
   | has_top_comma body =
     return None
@@ -149,14 +149,14 @@ associated body =
     return None
   Some (name, pair.1.trim ())
 
-pub impl_bound : &str -> Option<(&str, &str)>
+pub impl_bound : &str -> Option (&str, &str)
 impl_bound name =
   | !name.starts_with "impl " || !name.ends_with '>' =
     return None
   open = name.find '<'
   Some (name[0..open].trim (), name[open + 1..name.len () - 1].trim ())
 
-closure_arguments : &str -> Option<&str>
+closure_arguments : &str -> Option (&str)
 closure_arguments text =
   mut it = ["impl Fn(", "impl FnMut(", "impl FnOnce("].into_iter ()
   loop
@@ -192,7 +192,7 @@ without_lifetime text =
     return text[at + 1..text.len ()].trim ()
   text
 
-split_arrow : &str -> Option<usize>
+split_arrow : &str -> Option usize
 split_arrow text =
   mut depth = 0
   mut index = 0
@@ -215,7 +215,7 @@ split_arrow text =
     index += 1
   None
 
-split_arguments : &str -> &[(String, Variable)] -> Vec<Ty>
+split_arguments : &str -> &[(String, Variable)] -> Vec Ty
 split_arguments body constructors =
   mut parts = Vec::new ()
   mut depth = 0

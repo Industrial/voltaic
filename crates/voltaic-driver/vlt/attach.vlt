@@ -4,13 +4,13 @@ import voltaic_ast::Span
 
 pub data Rename {
   pub binder   String,
-  pub shadowed Vec<Span>,
+  pub shadowed (Vec Span),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Attached {
   at             usize,
-  pub class_name Option<String>,
+  pub class_name (Option String),
   pub target     String,
   pub owner      String,
   pub blanket    bool,
@@ -20,8 +20,8 @@ pub data Attached {
 
 pub(crate) data Known {
   pub(crate) class_name String,
-  pub(crate) names      Vec<String>,
-  constants             Vec<(String, TypeExpr)>,
+  pub(crate) names      (Vec String),
+  constants             (Vec (String, TypeExpr)),
 }
   deriving (Debug, Clone)
 
@@ -29,16 +29,16 @@ data Placed {
   member  ClassMember,
   name    String,
   target  TypeApp,
-  r#given Option<String>,
+  r#given (Option String),
   span    Span,
 }
 
-pub attach : &mut Program -> &[Requirement] -> Vec<Attached>
+pub attach : &mut Program -> &[Requirement] -> Vec Attached
 attach program upstream = attach_items (&mut program.items) (published upstream)
 
-pub(crate) published : &[Requirement] -> Vec<Known>
+pub(crate) published : &[Requirement] -> Vec Known
 published upstream =
-  mut classes : Vec<Known> = Vec::new ()
+  mut classes : Vec Known = Vec::new ()
   mut it = upstream.into_iter ()
   loop
     Some r = it.next () else break
@@ -52,11 +52,11 @@ published upstream =
     })
   classes
 
-attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached>
+attach_items : &mut Vec Item -> Vec Known -> Vec Attached
 attach_items items known =
   taken = std::mem::take items
   mut classes = known
-  mut blocks : Vec<Attached> = Vec::new ()
+  mut blocks : Vec Attached = Vec::new ()
   mut it = taken.into_iter ()
   loop
     Some item = it.next () else break
@@ -114,7 +114,7 @@ attach_items items known =
 
 unbind_target_vars : &mut InstanceDecl -> ()
 unbind_target_vars block =
-  vars : Vec<String> = (block.target.vars ().iter ().map (\v -> TypeApp::rust_name v)).collect ()
+  vars : Vec String = (block.target.vars ().iter ().map (\v -> TypeApp::rust_name v)).collect ()
   | vars.is_empty () =
     return ()
   mut it = block.members.iter_mut ()
@@ -124,7 +124,7 @@ unbind_target_vars block =
       f.sig.generics.retain (\g -> !vars.contains g)
   ()
 
-member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed>
+member_of : FnDecl -> &[Known] -> &mut Vec Item -> Option Placed
 member_of f classes items =
   mut decl = f
   | receiver_of (&decl) is Some found =
@@ -159,7 +159,7 @@ member_of f classes items =
   items.push (Item::Fn decl)
   None
 
-place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> ()
+place : &mut Vec Item -> &mut Vec Attached -> &[Known] -> Placed -> ()
 place items blocks classes placed =
   class_name = attaching_class classes (&placed.name)
   bound      = placed.r#given.clone ().unwrap_or_default ()
@@ -189,7 +189,7 @@ place items blocks classes placed =
   items.push (Item::Instance block)
   ()
 
-pub receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
+pub receiver_of : &FnDecl -> Option (usize, TypeExpr, String)
 receiver_of f =
   first = f.clauses.first ()
   mut it = first.patterns.iter ().enumerate ()
@@ -207,7 +207,7 @@ type_parameter binder =
   Some first = chars.next () else return "S".to_string ()
   format! \-> "#{(.to_uppercase first)}#{(.as_str chars)}"
 
-constant_of : &FnDecl -> &[Known] -> Option<Placed>
+constant_of : &FnDecl -> &[Known] -> Option Placed
 constant_of decl classes =
   | !is_constant_name (&decl.name.text) =
     return None
@@ -235,7 +235,7 @@ constant_of decl classes =
 is_constant_name : &str -> bool
 is_constant_name name = name.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ()) && name.chars ().all (\c -> c.is_ascii_uppercase () || c.is_ascii_digit () || c == '_')
 
-constant_type : &[Known] -> &str -> Option<TypeExpr>
+constant_type : &[Known] -> &str -> Option TypeExpr
 constant_type classes name =
   mut it = classes.iter ().rev ()
   loop
@@ -265,7 +265,7 @@ requirements_of c =
     constants,
   }
 
-pub(crate) attaching_class : &[Known] -> &str -> Option<String>
+pub(crate) attaching_class : &[Known] -> &str -> Option String
 attaching_class classes member =
   mut it = classes.iter ().rev ()
   loop
@@ -298,7 +298,7 @@ target_of text span =
 
 as_member : &mut FnDecl -> usize -> ()
 as_member decl at =
-  mut binders : Vec<String> = Vec::new ()
+  mut binders : Vec String = Vec::new ()
   mut it = decl.clauses.iter_mut ()
   loop
     Some clause = it.next () else break
@@ -345,7 +345,7 @@ rename_site e rename =
     id.text := "self".to_string ()
   ()
 
-instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl
+instance_of : Option String -> TypeApp -> Span -> ClassMember -> InstanceDecl
 instance_of class_name target span member =
   at = target.span
   InstanceDecl {
@@ -366,14 +366,14 @@ instance_of class_name target span member =
     leading = Vec::new (),
   }
 
-pub split_receivers : FnDecl -> Vec<FnDecl>
+pub split_receivers : FnDecl -> Vec FnDecl
 split_receivers f =
   starts = group_starts $ &f
   | starts.len () < 2 =
     return vec! \-> f
   mut shell = f
   clauses = std::mem::take $ &mut shell.clauses
-  mut groups : Vec<FnDecl> = Vec::new ()
+  mut groups : Vec FnDecl = Vec::new ()
   mut it = clauses.into_iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -393,10 +393,10 @@ split_receivers f =
   groups[0].span := (shell.span.0, groups[0].span.1)
   groups
 
-group_starts : &FnDecl -> Vec<usize>
+group_starts : &FnDecl -> Vec usize
 group_starts f =
-  mut starts : Vec<usize>   = Vec::new ()
-  mut held : Option<String> = None
+  mut starts : Vec usize   = Vec::new ()
+  mut held : Option String = None
   mut it = f.clauses.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -417,7 +417,7 @@ unled clause =
   bare.leading := Vec::new ()
   bare
 
-receiver_key : &Clause -> Option<String>
+receiver_key : &Clause -> Option String
 receiver_key clause =
   mut it = clause.patterns.iter ()
   loop

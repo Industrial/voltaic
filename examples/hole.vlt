@@ -45,7 +45,7 @@ main =
   -- rewrites, which `generated_rust_is_rustfmt_clean` refuses.
   borrowed = ["a", "bb"]
   made = borrowed.into_iter ().map (String::from _)
-  owned : Vec<String> = made.collect ()
+  owned : Vec String = made.collect ()
 
   -- 2. **A method awaiting its receiver**, which was unwritable before this row
   -- and is the case worth the most. `(.trim)` is *not* it: a `.name` followed by
@@ -53,12 +53,12 @@ main =
   -- rustc answers with `E0615`, *"attempted to take value of method"*. The
   -- README's own table claims `.trim` is `|x| x.trim()` and that claim is
   -- false. With a hole it is true.
-  trimmed : Vec<&str> = (owned.iter ().map (.trim _)).collect ()
+  trimmed : Vec (&str) = (owned.iter ().map (.trim _)).collect ()
 
   -- 3. **A method's middle argument.** The receiver is last (plan 57), the map
   -- is supplied, the key is supplied, and the *middle* argument is abstracted.
   -- No prefix-based mechanism can express this: currying takes a suffix.
-  mut counts : HashMap<&str, i32> = HashMap::new ()
+  mut counts : HashMap (&str) i32 = HashMap::new ()
   -- `mut`, because the closure captures `&mut counts` and so is `FnMut` —
   -- rustc judging the capture, which is plan 56 §1.3s standing position.
   mut set_a = .insert "a" _ (&mut counts)

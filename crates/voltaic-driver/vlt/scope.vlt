@@ -1,6 +1,6 @@
 import voltaic_ast::Span
 
-pub(crate) bound_in : &mut Item -> Vec<(String, Span)>
+pub(crate) bound_in : &mut Item -> Vec (String, Span)
 bound_in item =
   names = RefCell::new $ Vec::new ()
   | item is Item::Test t =
@@ -26,19 +26,19 @@ bound_in item =
     crate::visit::rewrite_item item (Pass::Binders $ &names)
   names.into_inner ()
 
-pub(crate) bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
+pub(crate) bound_in_fn : &mut FnDecl -> Vec (String, Span)
 bound_in_fn f =
   names = RefCell::new $ Vec::new ()
   bound_fn f (&names)
   names.into_inner ()
 
-bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
+bound_fn : &mut FnDecl -> &RefCell (Vec (String, Span)) -> ()
 bound_fn f names =
   clause_scopes f names
   crate::visit::rewrite_fn f (Pass::Binders names)
   ()
 
-clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> ()
+clause_scopes : &FnDecl -> &RefCell (Vec (String, Span)) -> ()
 clause_scopes f names =
   mut it = f.clauses.iter ()
   loop
@@ -75,7 +75,7 @@ clause_scopes f names =
       ()
   ()
 
-scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> ()
+scoped : Vec String -> Span -> &RefCell (Vec (String, Span)) -> ()
 scoped found within names =
   mut it = found.into_iter ()
   loop
@@ -83,7 +83,7 @@ scoped found within names =
     names.borrow_mut ().push (name, within)
   ()
 
-introduced : &Expr -> Vec<String>
+introduced : &Expr -> Vec String
 introduced e =
   | e is Expr::Binding b =
     b.pattern.binders ()
@@ -94,7 +94,7 @@ introduced e =
   | _ =
     Vec::new ()
 
-block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> ()
+block_scopes : &Block -> &RefCell (Vec (String, Span)) -> ()
 block_scopes body names =
   end = (extent body).1
   mut it = body.stmts.iter ()
@@ -110,14 +110,14 @@ extent body =
   | body.stmts.last () is None =
     body.span
 
-row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> ()
+row_scopes : &Guard -> &RefCell (Vec (String, Span)) -> ()
 row_scopes row names =
   | &row.condition is Some condition =
     condition_scopes condition (extent $ &row.body) names
   block_scopes (&row.body) names
   ()
 
-condition_scopes : &Condition -> Span -> &RefCell<Vec<(String, Span)>> -> ()
+condition_scopes : &Condition -> Span -> &RefCell (Vec (String, Span)) -> ()
 condition_scopes condition body names =
   mut it = condition.operands.iter ()
   loop
@@ -126,16 +126,16 @@ condition_scopes condition body names =
       scoped (pattern.binders ()) (source.span ().1, body.1) names
   ()
 
-owned_blocks : &Expr -> Vec<&Block>
+owned_blocks : &Expr -> Vec (&Block)
 owned_blocks e =
   | e is Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } =
-    [body] : Vec<&Block>
+    [body] : Vec (&Block)
   | e is Expr::Binding b =
     b.r#otherwise.iter ().collect ()
   | _ =
     e.statement_blocks ()
 
-pub(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
+pub(crate) bound_site : &Expr -> &RefCell (Vec (String, Span)) -> ()
 bound_site e names =
   mut it = (owned_blocks e).into_iter ()
   loop

@@ -2,7 +2,7 @@
 
 import crate::name::lean_name
 
-pub pattern_text : &Pattern -> &Scope -> bool -> Result<String, String>
+pub pattern_text : &Pattern -> &Scope -> bool -> Result String String
 pattern_text pattern scope top =
   | pattern is Pattern::Binding ident =
     ~binder (&ident.text) scope
@@ -38,7 +38,7 @@ pattern_text pattern scope top =
   | pattern is Pattern::Receiver { .. } =
     Err $ String::from "a receiver pattern outside a member has no model"
 
-binder : &str -> &Scope -> Result<String, String>
+binder : &str -> &Scope -> Result String String
 binder name scope =
   | scope.constructor name is Some found =
     return Ok found
@@ -47,7 +47,7 @@ binder name scope =
     return Err $ format! \-> "constructor `#{name}` has no model"
   Ok $ lean_name name
 
-literal : &str -> Result<String, String>
+literal : &str -> Result String String
 literal text =
   | text.starts_with '"' =
     | text.contains "\\u" || text.contains "\\0" =
@@ -61,7 +61,7 @@ literal text =
     return Ok $ text.to_string ()
   Err $ format! \-> "literal pattern `#{text}` has no model"
 
-applied_pattern : &str -> &[Pattern] -> &Scope -> Result<String, String>
+applied_pattern : &str -> &[Pattern] -> &Scope -> Result String String
 applied_pattern path args scope =
   head = (scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model")
   | args.is_empty () =
@@ -69,9 +69,9 @@ applied_pattern path args scope =
   parts = each args scope
   Ok $ format! \-> "(#{head} #{(.join " " parts)})"
 
-each : &[Pattern] -> &Scope -> Result<Vec<String>, String>
+each : &[Pattern] -> &Scope -> Result (Vec String) String
 each items scope =
-  mut parts : Vec<String> = Vec::new ()
+  mut parts : Vec String = Vec::new ()
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break

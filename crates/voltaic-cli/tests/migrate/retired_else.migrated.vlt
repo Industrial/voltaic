@@ -1,10 +1,10 @@
 -- `catch` and `??` deleted (#289): `voltaic migrate` respells both to `else`. The Rust
 -- is the `unwrap_or` family now, not a `match`, so retired_else.vrs records the Rust of
 -- the migrated form.
-port : &str -> Result<i32, String>
+port : &str -> Result i32 String
 port s = Ok 80
 
-label : () -> Option<&'static str>
+label : () -> Option (&'static str)
 label _ = None
 
 fallback : &str -> i32

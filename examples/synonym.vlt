@@ -40,7 +40,7 @@ describe _      = "elsewhere"
 -- A synonym in a **pattern row**, which is the other position it has to reach.
 -- `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving
 -- `(Some(l), Some(r))` — and `l` and `r` are bound here, at the use site.
-added : (Option<i32>, Option<i32>) -> i32
+added : (Option i32, Option i32) -> i32
 added pair =
   | pair is Both l r =
     l + r
@@ -49,7 +49,7 @@ added pair =
 
 -- A synonym **nested inside another pattern**, so the expansion has to be
 -- recursive rather than top-level only.
-holds_origin : Option<(i32, i32)> -> bool
+holds_origin : Option (i32, i32) -> bool
 holds_origin slot =
   | slot is Some Origin =
     true

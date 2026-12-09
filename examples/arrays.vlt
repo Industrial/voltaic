@@ -27,16 +27,16 @@ row = [7; WIDTH]
 -- A list literal beside them, so both bracket forms are exercised in one
 -- file and the `;` is shown to be what separates them. `:: Vec<i32>` is what
 -- makes it growable; the bare literal is an array.
-growable : Vec<i32>
-growable = [1, 2, 3] : Vec<i32>
+growable : Vec i32
+growable = [1, 2, 3] : Vec i32
 
 -- Neither nesting needs a special case, and asserting it is how plan 22 found
 -- its three-operand chain bug.
 grid : [[u8; 2]; 2]
 grid = [[1u8; 2]; 2]
 
-lists : Vec<[u8; 2]>
-lists = [[0u8; 2], [1u8; 2]] : Vec<[u8; 2]>
+lists : Vec [u8; 2]
+lists = [[0u8; 2], [1u8; 2]] : Vec [u8; 2]
 
 -- `vec![0; n]` stays available as an ordinary macro call for a growable
 -- repeat. This plan gives that no spelling of its own: `[v; n] : Vec<T>`
@@ -47,7 +47,7 @@ total = (zeros ()).len () + (row ()).len () + (growable ()).len ()
 
 -- `(..)` is the full range, an argument like any other. A link with arguments
 -- ends a method chain, so the call it continues is bracketed.
-drained : Vec<u32> -> Vec<u32>
+drained : Vec u32 -> Vec u32
 drained v =
   mut w = v
   (w.drain (..)).collect ()

@@ -4,7 +4,7 @@ import crate::{LexError, Token, TokenKind}
 
 pub(crate) dedent_block : &str -> String
 dedent_block body =
-  lines : Vec<&str> = body.lines ().collect ()
+  lines : Vec (&str) = body.lines ().collect ()
 
   common = ((lines.iter ().filter (\l -> !l.trim ().is_empty ())).map (\l -> l.len () - (l.trim_start_matches ' ').len ())).min ().unwrap_or 0
 
@@ -41,7 +41,7 @@ test "handles an empty body"
 test "strips trailing spaces from a whitespace only line"
   assert_eq! \-> dedent_block "  a\n    \n  b" \-> "a\n\nb"
 
-pub(crate) lex_fragment : &str -> usize -> Result<Vec<Token>, LexError>
+pub(crate) lex_fragment : &str -> usize -> Result (Vec Token) LexError
 lex_fragment src base =
   mut toks = (Lexer::new src).run ().map_err (\e -> e.offset_by base)
   toks.retain (\t -> !t.kind.is_structural () && t.kind != TokenKind::Eof)

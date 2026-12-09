@@ -1,4 +1,4 @@
-pick : i64 -> Option<i64> -> i64
+pick : i64 -> Option i64 -> i64
 pick n m =
   | m is Some k && k > n =
     0

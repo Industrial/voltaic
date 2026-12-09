@@ -36,7 +36,7 @@ run =
     return 1
   0
 
-pub(crate) arguments : Option<(PathBuf, PathBuf)>
+pub(crate) arguments : Option (PathBuf, PathBuf)
 arguments =
   mut args = (std::env::args_os ()).skip 1
   src      = args.next ()
@@ -62,7 +62,7 @@ tidy dir =
   _dropped = std::fs::remove_dir_all $ dir.join ".voltaic-cache"
   ()
 
-pub(crate) walk : &Path -> &Path -> Vec<(PathBuf, PathBuf)>
+pub(crate) walk : &Path -> &Path -> Vec (PathBuf, PathBuf)
 walk src out =
   mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
   mut at    = 0
@@ -74,7 +74,7 @@ walk src out =
     into = pair.1
     at += 1
     Ok entries = std::fs::read_dir $ &from else continue
-    mut children : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
+    mut children : Vec PathBuf = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
     children.sort ()
     mut it = children.into_iter ()
     loop

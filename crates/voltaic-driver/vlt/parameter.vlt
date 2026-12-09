@@ -6,14 +6,14 @@ import voltaic_lattice::Ty
 pub const STATE : &str = "__vlt_state"
 
 pub data Threads {
-  stateful Vec<(String, usize, String)>,
-  named    RefCell<Vec<(Span, String)>>,
-  called   RefCell<Vec<Span>>,
-  open     RefCell<Vec<Unresolved>>,
+  stateful (Vec (String, usize, String)),
+  named    (RefCell (Vec (Span, String))),
+  called   (RefCell (Vec Span)),
+  open     (RefCell (Vec Unresolved)),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-arity : &str -> &self -> Option<usize>
+arity : &str -> &self -> Option usize
 arity name (self Threads) =
   mut it = self.stateful.iter ()
   loop
@@ -59,12 +59,12 @@ threaded e (self Threads) =
   | _ =
     e.clone ()
 
-callee_arity : &Expr -> &self -> Option<usize>
+callee_arity : &Expr -> &self -> Option usize
 callee_arity callee (self Threads) =
   Expr::Ident id = callee else return None
   self.arity (&id.text)
 
-finish : self -> Vec<Unresolved>
+finish : self -> Vec Unresolved
 finish (self Threads) =
   called   = self.called.into_inner ()
   mut open = self.open.into_inner ()
@@ -75,9 +75,9 @@ finish (self Threads) =
       open.push (stray (&named.1) named.0)
   open
 
-pub thread : &mut Program -> &[Oracle] -> Vec<Unresolved>
+pub thread : &mut Program -> &[Oracle] -> Vec Unresolved
 thread program oracles =
-  carriers : Vec<&Oracle> = (oracles.iter ().filter (\o -> o.lowering.access ().is_some ())).collect ()
+  carriers : Vec (&Oracle) = (oracles.iter ().filter (\o -> o.lowering.access ().is_some ())).collect ()
   | carriers.is_empty () =
     return Vec::new ()
   mut stateful = Vec::new ()
@@ -116,13 +116,13 @@ thread program oracles =
       crate::visit::rewrite_item item (Pass::Thread $ &threads)
   threads.finish ()
 
-carrier : &FnDecl -> &[&'a Oracle] -> Option<&'a Oracle>
+carrier : &FnDecl -> &[&'a Oracle] -> Option (&'a Oracle)
 carrier f carriers =
   written = f.sig.ret.as_ref ()?
   head    = head_of $ &written.text
   (carriers.iter ().find (\o -> o.constructor == head)).copied ()
 
-head_of : &str -> Option<String>
+head_of : &str -> Option String
 head_of text =
   | voltaic_lattice::from_text text is Ty::Con { name, .. } =
     Some name
@@ -179,7 +179,7 @@ lower f oracle threads =
   })
   ()
 
-body_of : &mut Clause -> &Threads -> bool -> Option<String>
+body_of : &mut Clause -> &Threads -> bool -> Option String
 body_of clause threads stacked =
   ClauseBody::Plain block = &mut clause.body else return None
   Some last = block.stmts.pop () else return Some $ STATE.to_string ()
@@ -207,7 +207,7 @@ kept expr was = Stmt {
   trailing = was.trailing.clone (),
 }
 
-rows_of : &Block -> &Threads -> bool -> Vec<Stmt>
+rows_of : &Block -> &Threads -> bool -> Vec Stmt
 rows_of written threads stacked =
   body =
     | stacked =
@@ -284,17 +284,17 @@ stray_site e threads =
   | _ =
     ()
 
-pub(crate) arguments : &str -> Vec<String>
+pub(crate) arguments : &str -> Vec String
 arguments text =
   trimmed = text.trim ()
   Some open = trimmed.find '<' else return Vec::new ()
   | !trimmed.ends_with '>' =
     return Vec::new ()
-  inner : Vec<char> = trimmed[open + 1..trimmed.len () - 1].chars ().collect ()
-  mut found         = Vec::new ()
-  mut depth         = 0
-  mut current       = String::new ()
-  mut at            = 0
+  inner : Vec char = trimmed[open + 1..trimmed.len () - 1].chars ().collect ()
+  mut found        = Vec::new ()
+  mut depth        = 0
+  mut current      = String::new ()
+  mut at           = 0
   loop
     | !(at < inner.len ()) =
       break

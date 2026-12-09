@@ -21,7 +21,7 @@ item_text_led item lead indent source =
     | item is Item::Type decl =
       generics = decl.generics.clone ().unwrap_or_default ()
       owner    = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
-      format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text}#{generics}#{owner} = #{decl.ty.text}"
+      format! \-> "#{(visibility_text (&decl.visibility))}type #{decl.name.text}#{generics}#{owner} = #{(voltaic_parser::juxtaposed (&decl.ty.text))}"
     | item is Item::Class decl =
       class_text decl indent source
     | item is Item::Instance decl =
@@ -53,7 +53,7 @@ item_text_led item lead indent source =
       body : String = (decl.decls.iter ().map (\d -> format! \-> "#{(indent_text (indent + 1))}#{(.trim source[d.span.0..d.span.1])}\n")).collect ()
       format! \-> "extern #{decl.abi}\n#{(.trim_end body)}"
     | item is Item::PatternSynonym decl =
-      params : Vec<String> = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
+      params : Vec String = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
       spelled =
         | params.is_empty () =
           decl.name.text.clone ()
@@ -71,7 +71,7 @@ class_text decl indent source =
     | decl.supers.is_empty () =
       String::new ()
     | _ =
-      names : Vec<&str> = (decl.supers.iter ().map (\s -> s.text.as_str ())).collect ()
+      names : Vec (&str) = (decl.supers.iter ().map (\s -> s.text.as_str ())).collect ()
       format! \-> "#{(.join ", " names)} => "
   params : String = (decl.params.iter ().map (\p -> format! \-> " #{p.text}")).collect ()
   vis             = visibility_text $ &decl.visibility
@@ -137,13 +137,13 @@ opens_a_block expr =
 pub(crate) guards_text : &[Guard] -> usize -> &str -> String
 guards_text guards indent source =
   pad = indent_text $ indent + 1
-  tests : Vec<String> = (guards.iter ().map (\r#guard ->
+  tests : Vec String = (guards.iter ().map (\r#guard ->
     | &r#guard.condition is Some condition =
       condition_text condition (indent + 1) source
     | &r#guard.condition is None =
       String::from "_")).collect ()
   width = (tests.iter ().map (\t -> last_width t)).max ().unwrap_or 0
-  printed : Vec<String> = ((tests.iter ().zip guards).map (\row ->
+  printed : Vec String = ((tests.iter ().zip guards).map (\row ->
     gap = " ".repeat (width - last_width row.0)
     format! \-> "#{pad}| #{row.0}#{gap}#{(guard_row (&row.1.body) (indent + 1) source)}")).collect ()
   printed.join "\n"
@@ -164,7 +164,7 @@ guard_arm body indent source =
   | bare_block body is None =
     format! \-> " =\n#{(block_text body (indent + 1) source)}"
 
-pub(crate) bare_block : &Block -> Option<&Block>
+pub(crate) bare_block : &Block -> Option (&Block)
 bare_block block =
   | block.stmts.as_slice () is [only] =
     | &only.expr is Expr::Block { label = None, body, .. } =
@@ -177,7 +177,7 @@ bare_block block =
 pub(crate) inline_body : &Block -> usize -> &str -> String
 inline_body block indent source =
   pad = indent_text indent
-  parts : Vec<String> = (block.stmts.iter ().map (\stmt ->
+  parts : Vec String = (block.stmts.iter ().map (\stmt ->
     text = stmt_text stmt indent source
     ((text.strip_prefix (&pad)).unwrap_or (&text)).to_string ())).collect ()
   parts.join "\n"
@@ -192,7 +192,7 @@ const_text decl source =
   value = expr_text (&decl.value) 0 0 source
   vis   = visibility_text $ &decl.visibility
   owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " #{o.text}")
-  format! \-> "#{vis}#{keyword} #{decl.name.text}#{owner} : #{decl.ty.text} = #{value}"
+  format! \-> "#{vis}#{keyword} #{decl.name.text}#{owner} : #{(voltaic_parser::juxtaposed (&decl.ty.text))} = #{value}"
 
 pub(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =
@@ -213,7 +213,7 @@ constructor_head constructor indent source =
       Some pair = it.next () else break
       out.push ' '
       vis = (constructor.field_visibility.get pair.0).map_or (String::new ()) visibility_text
-      ty  = written pair.1 source
+      ty  = field_type pair.1 source
       | vis.is_empty () =
         out.push_str (&ty)
       | _ =
@@ -223,9 +223,9 @@ constructor_head constructor indent source =
     | fields.is_empty () =
       return format! \-> "#{constructor.name.text} {}"
     pad = indent_text $ indent + 1
-    mut lines : Vec<String> = Vec::new ()
-    names : Vec<String> = (fields.iter ().map (\f -> format! \-> "#{(visibility_text (&f.visibility))}#{f.name.text}")).collect ()
-    heads : Vec<Option<usize>> = ((fields.iter ().zip (&names)).map (\row ->
+    mut lines : Vec String = Vec::new ()
+    names : Vec String = (fields.iter ().map (\f -> format! \-> "#{(visibility_text (&f.visibility))}#{f.name.text}")).collect ()
+    heads : Vec (Option usize) = ((fields.iter ().zip (&names)).map (\row ->
       | row.0.leading.is_empty () =
         Some $ row.1.chars ().count ()
       | _ =
@@ -240,23 +240,35 @@ constructor_head constructor indent source =
         Some trivium = it1.next () else break
         lines.push (trivia_text trivium (indent + 1))
       gap = " ".repeat (targets[entry.0].saturating_sub (names[entry.0].chars ().count ()))
-      lines.push (format! \-> "#{pad}#{names[entry.0]}#{gap} #{(written (&field.ty) source)},")
+      lines.push (format! \-> "#{pad}#{names[entry.0]}#{gap} #{(field_type (&field.ty) source)},")
     format! \-> "#{constructor.name.text} {\n#{(.join "\n" lines)}\n#{(indent_text indent)}}"
 
+pub(crate) field_type : &TypeExpr -> &str -> String
+field_type ty source =
+  raw   = raw_words ty source
+  shown = voltaic_parser::juxtaposed $ &raw
+  | shown != raw =
+    format! \-> "(#{shown})"
+  | _ =
+    raw
+
 pub(crate) written : &TypeExpr -> &str -> String
-written ty source =
+written ty source = voltaic_parser::juxtaposed $ &raw_words ty source
+
+raw_words : &TypeExpr -> &str -> String
+raw_words ty source =
   n = source.len ()
-  words : Vec<&str> = source[n.min ty.span.0..n.min ty.span.1].split_whitespace ().collect ()
+  words : Vec (&str) = source[n.min ty.span.0..n.min ty.span.1].split_whitespace ().collect ()
   | words.is_empty () =
     return ty.text.clone ()
   words.join " "
 
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
-  as_written = written ty source
+  as_written = raw_words ty source
   | same_words (&as_written) (&ty.text) =
-    return as_written
-  ty.text.clone ()
+    return voltaic_parser::juxtaposed $ &as_written
+  voltaic_parser::juxtaposed $ &ty.text
 
 pub(crate) headless_text : &Constructor -> usize -> &str -> String
 headless_text constructor indent source =
@@ -285,7 +297,7 @@ data_text decl indent source =
     | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0 =
       format! \-> "#{header} = #{(constructor_text only indent source)}"
     | decl.constructors.as_slice () is many =
-      printed : Vec<String> = (many.iter ().enumerate ().map (\pair ->
+      printed : Vec String = (many.iter ().enumerate ().map (\pair ->
         i           = pair.0
         constructor = pair.1
         lead =
@@ -302,7 +314,7 @@ data_text decl indent source =
         format! \-> "#{head}#{pad}#{lead} #{(constructor_text constructor (indent + 1) source)}")).collect ()
       format! \-> "#{header}\n#{(.join "\n" printed)}"
   | !decl.derives.is_empty () =
-    names : Vec<&str> = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
+    names : Vec (&str) = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
     out.push_str (&format! \-> "\n#{pad}deriving (#{(.join ", " names)})")
   out
 
@@ -317,7 +329,7 @@ errors_text decl indent =
   header = format! \-> "#{(visibility_text (&decl.visibility))}errors #{decl.name.text}"
   | decl.variants.is_empty () =
     return header
-  heads : Vec<String> = (decl.variants.iter ().map (\variant ->
+  heads : Vec String = (decl.variants.iter ().map (\variant ->
     mut head =
       | variant.from =
         path = variant.fields.first ().map_or (String::new ()) (\ty -> ty.text.clone ())
@@ -332,7 +344,7 @@ errors_text decl indent =
         head.push_str (&ty.text)
     head)).collect ()
   width = (heads.iter ().map String::len).max ().unwrap_or 0
-  rows : Vec<String> = ((heads.iter ().zip (&decl.variants)).map (\row ->
+  rows : Vec String = ((heads.iter ().zip (&decl.variants)).map (\row ->
     head    = row.0
     variant = row.1
     gap     = " ".repeat (width - head.len ())
@@ -342,14 +354,14 @@ errors_text decl indent =
 pub(crate) fn_text : &FnDecl -> usize -> &str -> String
 fn_text decl indent source =
   pad = indent_text indent
-  mut lines : Vec<String> = Vec::new ()
+  mut lines : Vec String = Vec::new ()
   mut vis = visibility_text $ &decl.visibility
   | signature_line decl source is Some signature =
     lines.push (owned_signature decl signature)
     vis := String::new ()
   named  = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
   signed = (signature_line decl source).is_some ()
-  heads : Vec<Option<usize>> = (decl.clauses.iter ().map (\clause ->
+  heads : Vec (Option usize) = (decl.clauses.iter ().map (\clause ->
     | !clause.leading.is_empty () =
       None
     | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed =
@@ -387,7 +399,7 @@ instance_text decl indent source =
     | decl.constraints.is_empty () =
       String::new ()
     | _ =
-      printed : Vec<String> = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
+      printed : Vec String = (decl.constraints.iter ().map (\c -> format! \-> "#{c.trait_name.text} #{c.var.text}")).collect ()
       format! \-> "#{(.join ", " printed)} => "
   r#class =
     | &decl.r#class is Some r#class =
@@ -455,10 +467,10 @@ is_detaching trivium =
   | _ =
     false
 
-pub(crate) settled_leading : &[Trivia] -> Vec<Trivia>
+pub(crate) settled_leading : &[Trivia] -> Vec Trivia
 settled_leading lead =
-  mut out : Vec<Trivia> = Vec::new ()
-  mut pending           = false
+  mut out : Vec Trivia = Vec::new ()
+  mut pending          = false
   mut it = lead.iter ()
   loop
     Some trivium = it.next () else break
@@ -487,7 +499,7 @@ split_visibility text =
       word + 1
   (text[0..end].to_string (), text[end..text.len ()].to_string ())
 
-pub(crate) tight_word : &str -> Option<String>
+pub(crate) tight_word : &str -> Option String
 tight_word text =
   trimmed = text.trim_start ()
   parts   = split_visibility trimmed
@@ -510,14 +522,14 @@ tight_shape lead text =
 pub(crate) body_line : &str -> String
 body_line text = text.lines ().last ().map_or (String::new ()) (\l -> l.to_string ())
 
-pub(crate) keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>)
+pub(crate) keyed : Option String -> &[Trivia] -> (Option String, Option String)
 keyed key lead =
   | lead.is_empty () =
     (key.clone (), key)
   | _ =
     (None, key)
 
-pub(crate) item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+pub(crate) item_keys : &Item -> &[Trivia] -> &str -> (Option String, Option String)
 item_keys item lead text =
   | item is Item::Import decl =
     key = Some $ format! \-> "import #{(import_group decl)}"
@@ -531,7 +543,7 @@ item_keys item lead text =
   | _ =
     keyed (tight_word $ &body_line text) lead
 
-pub(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>)
+pub(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option String, Option String)
 member_keys member lead text =
   | !tight_shape lead text =
     (None, None)
@@ -542,10 +554,10 @@ member_keys member lead text =
   | _ =
     keyed (tight_word $ &body_line text) lead
 
-pub(crate) spaced : Vec<(String, Option<String>, Option<String>)> -> String
+pub(crate) spaced : Vec (String, Option String, Option String) -> String
 spaced pieces =
   mut out = String::new ()
-  mut previous : Option<String> = None
+  mut previous : Option String = None
   mut it = pieces.into_iter ()
   loop
     Some piece = it.next () else break
@@ -559,7 +571,7 @@ spaced pieces =
 
 pub(crate) items_text : &[Item] -> usize -> &str -> String
 items_text items indent source =
-  mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
+  mut pieces : Vec (String, Option String, Option String) = Vec::new ()
   mut it = items.iter ()
   loop
     Some item = it.next () else break
@@ -571,7 +583,7 @@ items_text items indent source =
 
 pub(crate) members_text : &[ClassMember] -> usize -> &str -> String
 members_text members indent source =
-  mut pieces : Vec<(String, Option<String>, Option<String>)> = Vec::new ()
+  mut pieces : Vec (String, Option String, Option String) = Vec::new ()
   mut it = members.iter ()
   loop
     Some member = it.next () else break
@@ -598,7 +610,7 @@ member_text_led member lead indent source =
     params = generics.as_ref ().map_or "" String::as_str
     defined =
       | value is Some ty =
-        format! \-> " = #{ty.text}"
+        format! \-> " = #{(voltaic_parser::juxtaposed (&ty.text))}"
       | value is None =
         String::new ()
     format! \-> "#{out}#{pad}type #{name.text}#{params}#{defined}"
@@ -608,7 +620,7 @@ member_text_led member lead indent source =
         format! \-> " = #{(expr_text v 0 indent source)}"
       | value is None =
         String::new ()
-    format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{ty.text}#{assigned}"
+    format! \-> "#{out}#{pad}#{(visibility_text visibility)}const #{name.text} : #{(voltaic_parser::juxtaposed (&ty.text))}#{assigned}"
   | member is ClassMember::Method decl =
     format! \-> "#{out}#{pad}#{(fn_text decl indent source)}"
 
@@ -624,16 +636,24 @@ continues_its_line source at =
   before = source[0..source.len ().min at].trim_end_matches ' '
   !before.is_empty () && !before.ends_with '\n'
 
-pub(crate) signature_line : &FnDecl -> &str -> Option<String>
+pub(crate) signature_line : &FnDecl -> &str -> Option String
 signature_line decl source =
   start = decl.span.0
   n     = source.len ()
   end   = (source[start..n].find '\n').map_or n (\at -> start + at)
   line  = source[start..end].trim_end ().to_string ()
-  Some clause = decl.clauses.first () else return Some line
+  Some clause = decl.clauses.first () else return Some $ signature_types $ &line
   | clause.span.0 <= end =
     return None
-  Some $ signature_spacing $ &line
+  Some $ signature_types $ &(signature_spacing $ &line)
+
+signature_types : &str -> String
+signature_types line =
+  Some at = line.find " : " else return line.to_string ()
+  head = &line[0..at + 3]
+  | line[at + 3..line.len ()].starts_with "given" =
+    return line.to_string ()
+  format! \-> "#{head}#{(voltaic_parser::juxtaposed (&line[at + 3..line.len ()]))}"
 
 pub(crate) signature_spacing : &str -> String
 signature_spacing line =

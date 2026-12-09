@@ -1,7 +1,7 @@
 import voltaic_diag::Span
 import voltaic_lexer::{Trivia, TriviaKind}
 
-pub lint : &Path -> &str -> Option<&Program> -> Vec<Diagnostic>
+pub lint : &Path -> &str -> Option (&Program) -> Vec Diagnostic
 lint path source program =
   shown = path.display ().to_string ()
   warning = \code message span help -> Diagnostic {
@@ -25,7 +25,7 @@ lint path source program =
     help      = format! \-> "the comment still suppresses `#{code_text}` for this milestone; the attribute is what plan 64 keeps"
     warning (DiagnosticCode::from Code::CommentAllowPragma) (comment_pragma_message named) span help)
 
-  mut found : Vec<Diagnostic> = (unwraps.chain pragmas).collect ()
+  mut found : Vec Diagnostic = (unwraps.chain pragmas).collect ()
 
   | program is Some tree =
     shadows = (shadow_sites tree).into_iter ().map (\pair ->
@@ -41,7 +41,7 @@ lint path source program =
 pub(crate) allow_pragma : &Trivia -> Lint -> bool
 allow_pragma trivium lint = attribute_pragma trivium == Some lint || comment_pragma trivium == Some lint
 
-pub(crate) attribute_pragma : &Trivia -> Option<Lint>
+pub(crate) attribute_pragma : &Trivia -> Option Lint
 attribute_pragma trivium_attribute_pragma =
   | trivium_attribute_pragma.kind is TriviaKind::Attribute =
     Lint::from_allow_attribute $ trivium_attribute_pragma.text.trim ()
@@ -74,14 +74,14 @@ test "whitespace inside the brackets is not normalised"
 test "an inner attribute does not suppress"
   assert_eq! \-> attribute_pragma $ &trivium_attribute_pragma TriviaKind::InnerAttribute "voltaic::allow(unwrap)" \-> None
 
-pub(crate) binding_name : &Binding -> Option<&Ident>
+pub(crate) binding_name : &Binding -> Option (&Ident)
 binding_name binding =
   | &binding.pattern is Pattern::Binding ident =
     Some ident
   | &binding.pattern is Pattern::Literal { .. } or Pattern::Wildcard _ or Pattern::Range { .. } or Pattern::Apply { .. } or Pattern::Tuple { .. } or Pattern::Slice { .. } or Pattern::Record { .. } or Pattern::As { .. } or Pattern::Rest _ or Pattern::NamedRest { .. } or Pattern::RefBinding { .. } or Pattern::Or _ or Pattern::Receiver { .. } =
     None
 
-pub(crate) comment_pragma : &Trivia -> Option<Lint>
+pub(crate) comment_pragma : &Trivia -> Option Lint
 comment_pragma trivium_comment_pragma =
   | trivium_comment_pragma.kind is TriviaKind::LineComment =
     Lint::from_allow_comment $ trivium_comment_pragma.text.trim ()
@@ -122,7 +122,7 @@ test "each lint gets its own spellings"
   assert! \-> text.contains "-- voltaic: allow shadow"
   assert! \-> text.contains "\#[voltaic::allow(shadow)]"
 
-pub(crate) comment_pragma_sites : &str -> Vec<(Span, Lint)>
+pub(crate) comment_pragma_sites : &str -> Vec (Span, Lint)
 comment_pragma_sites source =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
 
@@ -135,7 +135,7 @@ line_of source offset =
 
 pub(crate) data PragmaWalk {
   pub(crate) lint  Lint,
-  pub(crate) found Vec<Span>,
+  pub(crate) found (Vec Span),
 }
 
 instance ProgramWalk PragmaWalk
@@ -166,7 +166,7 @@ shadow_message name = format! \-> "`#{name}` is already bound in this block — 
 test "it names the shadowed binding"
   assert! \-> (shadow_message "cursor").starts_with "`cursor` is already bound"
 
-pub(crate) shadow_sites : &Program -> Vec<(Span, String)>
+pub(crate) shadow_sites : &Program -> Vec (Span, String)
 shadow_sites program =
   mut walk = ShadowWalk {
     found = Vec::new (),
@@ -179,7 +179,7 @@ shadow_sites program =
     !ranges.iter ().any (\r -> r.0 <= span.0 && span.1 <= r.1))).collect ()
 
 pub(crate) data ShadowWalk {
-  pub(crate) found Vec<(Span, String)>,
+  pub(crate) found (Vec (Span, String)),
 }
 
 item : &mut self -> &Item -> ()
@@ -187,7 +187,7 @@ item (self ShadowWalk) _item = ()
 
 stmts : &mut self -> &[Stmt] -> ()
 stmts (self ShadowWalk) stmts =
-  mut bound : Vec<&str> = Vec::new ()
+  mut bound : Vec (&str) = Vec::new ()
   mut it = stmts.into_iter ()
   loop
     Some stmt = it.next () else break
@@ -201,7 +201,7 @@ stmts (self ShadowWalk) stmts =
     bound.push (&ident.text)
   ()
 
-pub(crate) suppressed_spans : &Program -> Lint -> Vec<Span>
+pub(crate) suppressed_spans : &Program -> Lint -> Vec Span
 suppressed_spans program lint =
   mut walk = PragmaWalk {
     lint,
@@ -210,11 +210,11 @@ suppressed_spans program lint =
   walk_program program (&mut walk)
   walk.found
 
-pub(crate) unwrap_call_sites : &str -> Option<&Program> -> Vec<Span>
+pub(crate) unwrap_call_sites : &str -> Option (&Program) -> Vec Span
 unwrap_call_sites source program =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
 
-  suppressed : Vec<usize> = (((tokens.iter ().flat_map (\t -> t.leading.iter ().chain (t.trailing.as_ref ()))).filter (\trivium -> allow_pragma trivium Lint::Unwrap)).map (\trivium -> line_of source trivium.span.0)).collect ()
+  suppressed : Vec usize = (((tokens.iter ().flat_map (\t -> t.leading.iter ().chain (t.trailing.as_ref ()))).filter (\trivium -> allow_pragma trivium Lint::Unwrap)).map (\trivium -> line_of source trivium.span.0)).collect ()
 
   ranges = (program.map (\p -> suppressed_spans p Lint::Unwrap)).unwrap_or_default ()
 

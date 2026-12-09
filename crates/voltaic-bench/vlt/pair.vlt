@@ -6,7 +6,7 @@ pub data Pair {
 }
   deriving (Debug, Clone)
 
-pub pairs : &Path -> Vec<Pair>
+pub pairs : &Path -> Vec Pair
 pairs root =
   dir = root.join "benchmarks/pairs"
   entries =
@@ -14,7 +14,7 @@ pairs root =
       e
     | (std::fs::read_dir $ &dir) is Err _ =
       return Vec::new ()
-  mut stems : Vec<String> = ((((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> path.extension ().is_some_and (\x -> x == "vlt"))).filter_map (\path -> path.file_stem ().map (\s -> s.to_string_lossy ().into_owned ()))).collect ()
+  mut stems : Vec String = ((((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> path.extension ().is_some_and (\x -> x == "vlt"))).filter_map (\path -> path.file_stem ().map (\s -> s.to_string_lossy ().into_owned ()))).collect ()
   stems.sort ()
 
   mut found = Vec::new ()
@@ -39,7 +39,7 @@ pairs root =
     })
   found
 
-pub(crate) first_public_function : &str -> Option<String>
+pub(crate) first_public_function : &str -> Option String
 first_public_function text =
   mut it = text.lines ()
   loop

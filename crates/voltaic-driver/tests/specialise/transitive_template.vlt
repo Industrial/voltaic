@@ -2,8 +2,8 @@
 -- copied at the same constructor. Only `triple` is called from ordinary code;
 -- `__vlt_both_option` exists because `__vlt_triple_option` calls it.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -23,7 +23,7 @@ triple ma mb mc = do
   c <- mc
   pure (a, b, c)
 
-gathered : Option<(u8, u8, u8)>
+gathered : Option (u8, u8, u8)
 gathered = triple (Some 1) (Some 2) (Some 3)
 
 main : ()

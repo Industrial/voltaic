@@ -13,7 +13,7 @@ throughput source runs =
   mean  = total / runs.max 1
   (total, mean)
 
-pub(crate) transpile : &str -> Option<String>
+pub(crate) transpile : &str -> Option String
 transpile source =
   program = (voltaic_parser::parse_source source).ok ()
   Some $ voltaic_emit::emit $ &program

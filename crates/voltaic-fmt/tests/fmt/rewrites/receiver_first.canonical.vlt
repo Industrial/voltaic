@@ -1,7 +1,7 @@
 -- E4: a method call is printed receiver first. `.len xs` is `xs.len ()`, and
 -- the receiver is the call's last argument wherever it was written.
 
-receiver_first : Vec<String> -> String -> Option<u32> -> usize
+receiver_first : Vec String -> String -> Option u32 -> usize
 receiver_first xs s o =
   mut m = std::collections::HashMap::new ()
   m.insert 1 2

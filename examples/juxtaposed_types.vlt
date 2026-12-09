@@ -16,7 +16,7 @@ first_or_none xs = xs.first ().copied ()
 parsed : String -> Result i32 String
 parsed s = s.parse ().map_err (\e -> "#{e}")
 
-legacy : Vec<i32> -> Option<usize>
+legacy : Vec i32 -> Option usize
 legacy xs = Some $ xs.len ()
 
 main : ()

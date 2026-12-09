@@ -3,27 +3,27 @@
 -- #365, run. Under `#![voltaic::propagate]` a known-fallible call in
 -- statement position, its value discarded, is never propagated: it adds no
 -- early return, so the function carries on past a failure it ignored.
-parse : &str -> Result<i32, String>
+parse : &str -> Result i32 String
 parse text =
   | text == "1" =
     Ok 1
   | _ =
     Err $ "bad".to_string ()
 
-head : &str -> Option<u32>
+head : &str -> Option u32
 head text =
   | text == "a" =
     Some 7
   | _ =
     None
 
-walk : &str -> Result<i32, String>
+walk : &str -> Result i32 String
 walk a =
   #[allow(unused_must_use)]
   parse a
   Ok 5
 
-peek : &str -> Option<u32>
+peek : &str -> Option u32
 peek a =
   #[allow(unused_must_use)]
   head a

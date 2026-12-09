@@ -17,13 +17,13 @@ emit_class out c indent =
       ""
   out.push_str (&format! \-> "#{vis}#{marker}trait #{(voltaic_ast::rust_word (&c.name.text))}")
   | !c.params.is_empty () =
-    params : Vec<String> = (c.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
+    params : Vec String = (c.params.iter ().map (\p -> TypeApp::rust_name $ &p.text)).collect ()
     joined = params.join ", "
     out.push_str (&format! \-> "<#{joined}>")
 
   | !c.supers.is_empty () =
-    names : Vec<&str> = (c.supers.iter ().map (\s -> s.text.as_str ())).collect ()
-    joined            = names.join " + "
+    names : Vec (&str) = (c.supers.iter ().map (\s -> s.text.as_str ())).collect ()
+    joined             = names.join " + "
     out.push_str (&format! \-> ": #{joined}")
   out.push_str " {\n"
   mut it = (&c.members).into_iter ()
@@ -37,7 +37,7 @@ emit_class out c indent =
 
 pub(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
 
-pub(crate) supported : &str -> Option<&'static [&'static str]>
+pub(crate) supported : &str -> Option (&'static [&'static str])
 supported text =
   | text.trim () is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" =
     Some ALL_DERIVES
@@ -50,7 +50,7 @@ supported text =
   | _ =
     None
 
-pub(crate) field_types : &DataDecl -> Vec<String>
+pub(crate) field_types : &DataDecl -> Vec String
 field_types d =
   mut found = Vec::new ()
   mut it = d.constructors.iter ()
@@ -85,9 +85,9 @@ writes_derive d name =
       found := true
   found
 
-pub(crate) error_derives : &DataDecl -> Vec<&str>
+pub(crate) error_derives : &DataDecl -> Vec (&str)
 error_derives d =
-  mut names : Vec<&str> = Vec::new ()
+  mut names : Vec (&str) = Vec::new ()
   | !writes_derive d "Debug" =
     names.push "Debug"
   mut it = (&d.derives).into_iter ()
@@ -98,11 +98,11 @@ error_derives d =
       names.push name
   names
 
-pub(crate) computed_derives : &DataDecl -> Vec<&'static str>
+pub(crate) computed_derives : &DataDecl -> Vec (&'static str)
 computed_derives d =
   | d.is_union || writes_its_own_derives d =
     return Vec::new ()
-  mut kept : Vec<&'static str> = ALL_DERIVES.to_vec ()
+  mut kept : Vec (&'static str) = ALL_DERIVES.to_vec ()
   mut it = (field_types d).into_iter ()
   loop
     Some text = it.next () else break
@@ -118,7 +118,7 @@ is_copy d = d.derives.iter ().any (\i -> i.text == "Copy") || (computed_derives 
 pub(crate) is_error_type : &DataDecl -> bool
 is_error_type d = d.constructors.iter ().any (\c -> c.message.is_some ())
 
-pub(crate) payload_types : &ConstructorFields -> Vec<TypeExpr>
+pub(crate) payload_types : &ConstructorFields -> Vec TypeExpr
 payload_types fields =
   | fields is ConstructorFields::Tuple types =
     types.as_slice ().to_vec ()
@@ -139,7 +139,7 @@ as_variant c =
 
 pub(crate) as_errors : &DataDecl -> ErrorsDecl
 as_errors d =
-  variants : Vec<voltaic_ast::ErrorVariant> = (d.constructors.iter ().map as_variant).collect ()
+  variants : Vec voltaic_ast::ErrorVariant = (d.constructors.iter ().map as_variant).collect ()
   ErrorsDecl {
     name = d.name.clone (),
     variants,
@@ -156,7 +156,7 @@ emit_data out d indent =
   out.mark d.span
   emit_trivia out (&d.leading) indent
   computed = computed_derives d
-  builtin : Vec<&str> =
+  builtin : Vec (&str) =
     | d.derives.is_empty () =
       computed.as_slice ().to_vec ()
     | _ =
@@ -220,13 +220,13 @@ emit_data out d indent =
   out.push_str (&format! \-> "use #{type_name}::*;\n")
   ()
 
-pub(crate) error_message : &str -> (String, Vec<String>)
+pub(crate) error_message : &str -> (String, Vec String)
 error_message raw =
-  text = raw.trim_matches '"'
-  mut template = String::with_capacity $ text.len ()
-  mut args = Vec::new ()
-  chars : Vec<char> = text.chars ().collect ()
-  mut i = 0
+  text             = raw.trim_matches '"'
+  mut template     = String::with_capacity $ text.len ()
+  mut args         = Vec::new ()
+  chars : Vec char = text.chars ().collect ()
+  mut i            = 0
   loop
     | !(i < chars.len ()) =
       break
@@ -273,8 +273,8 @@ emit_errors out d derives indent =
     variant = voltaic_ast::rust_word $ &v.name.text
     out.push_str (&variant)
     | !v.fields.is_empty () =
-      texts : Vec<&str> = (v.fields.iter ().map (\t -> t.text.as_str ())).collect ()
-      joined            = texts.join ", "
+      texts : Vec (&str) = (v.fields.iter ().map (\t -> t.text.as_str ())).collect ()
+      joined             = texts.join ", "
       out.push_str (&format! \-> "(#{joined})")
     out.push_str ",\n"
   out.unmark ()
@@ -296,7 +296,7 @@ emit_errors out d derives indent =
     out.mark v.span
     built = error_message $ &v.message
     count = v.fields.len ()
-    binders : Vec<String> = ((0..count).map (\i -> format! \-> "_#{i}")).collect ()
+    binders : Vec String = ((0..count).map (\i -> format! \-> "_#{i}")).collect ()
     pad out (indent + RUST_INDENT * 3)
     out.push_str (&format! \-> "#{name}::#{(voltaic_ast::rust_word (&v.name.text))}")
     | !binders.is_empty () =
@@ -370,7 +370,7 @@ emit_fields out fields visibilities indent top =
         ",\n"
     out.push_str closer
   | fields is ConstructorFields::Tuple types =
-    texts : Vec<String> = (types.iter ().enumerate ().map (\pair ->
+    texts : Vec String = (types.iter ().enumerate ().map (\pair ->
       vis = (visibilities.get pair.0).map_or (String::new ()) Visibility::rust_text
       format! \-> "#{vis}#{(unparenthesised (&pair.1.text))}")).collect ()
     joined = texts.join ", "
@@ -382,7 +382,7 @@ emit_fields out fields visibilities indent top =
         ",\n"
     out.push_str closer
   | fields is ConstructorFields::Record decls =
-    texts : Vec<String> = (decls.iter ().map (\f ->
+    texts : Vec String = (decls.iter ().map (\f ->
       vis = f.visibility.rust_text ()
       format! \-> "#{vis}#{(member_word (&f.name.text))}: #{f.ty.text}")).collect ()
     joined     = texts.join ", "
@@ -511,7 +511,7 @@ one_field f indent =
   | &f.value is None =
     member_word $ &f.name.text
 
-pub(crate) emit_record : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> String
+pub(crate) emit_record : &Expr -> &[FieldInit] -> Option (&Expr) -> usize -> String
 emit_record head fields rest indent =
   inner_pad = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
@@ -528,7 +528,7 @@ emit_record head fields rest indent =
   head_text = emit_expr (unparen head) indent
   | fields.is_empty () && rest.is_none () =
     return head_text
-  mut texts : Vec<String> = (fields.iter ().map (\f -> one_field f indent)).collect ()
+  mut texts : Vec String = (fields.iter ().map (\f -> one_field f indent)).collect ()
   | rest is Some spread =
     texts.push (format! \-> "..#{(emit_expr spread indent)}")
   joined = texts.join ", "

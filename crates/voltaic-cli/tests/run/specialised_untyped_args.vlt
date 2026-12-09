@@ -3,8 +3,8 @@
 -- over all three, and its variables are instantiated at each call rather than
 -- met as rigid names, so the build prints no `VLT1004`.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
@@ -18,13 +18,13 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-parsed : &str -> &str -> Result<(u8, u8), std::num::ParseIntError>
+parsed : &str -> &str -> Result (u8, u8) std::num::ParseIntError
 parsed x y = both (x.parse ()) (y.parse ())
 
-held : &str -> &str -> Result<(u8, u16), std::num::ParseIntError>
+held : &str -> &str -> Result (u8, u16) std::num::ParseIntError
 held x y =
-  first : Result<u8, std::num::ParseIntError>   = x.parse ()
-  second : Result<u16, std::num::ParseIntError> = y.parse ()
+  first : Result u8 std::num::ParseIntError   = x.parse ()
+  second : Result u16 std::num::ParseIntError = y.parse ()
   both first second
 
 main : ()

@@ -11,19 +11,19 @@ pub data Ty
   = Hole Variable
   | Con {
     name String,
-    args Vec<Ty>,
+    args (Vec Ty),
   }
   | Nil
   | Apply {
     head Variable,
-    args Vec<Ty>,
+    args (Vec Ty),
   }
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
 pub Ty::hole : Variable -> Self
 Ty::hole v = Ty::Hole v
 
-pub drawn : &self -> Option<Ty>
+pub drawn : &self -> Option Ty
 drawn (self Ty) =
   | self is Ty::Con { name, args, .. } && args.len () == 1 && DRAWN.contains (&name.as_str ()) =
     Some $ args[0].clone ()
@@ -39,13 +39,13 @@ Ty::named name = Ty::Con {
   args = Vec::new (),
 }
 
-pub Ty::applied : &str -> Vec<Ty> -> Self
+pub Ty::applied : &str -> Vec Ty -> Self
 Ty::applied name args = Ty::Con {
   name = name.to_string (),
   args,
 }
 
-pub Ty::apply : Variable -> Vec<Ty> -> Self
+pub Ty::apply : Variable -> Vec Ty -> Self
 Ty::apply head args = Ty::Apply {
   head,
   args,
@@ -57,7 +57,7 @@ Ty::arrow from to = Ty::Con {
   args = vec! \-> from \-> to,
 }
 
-pub Ty::tuple : Vec<Ty> -> Self
+pub Ty::tuple : Vec Ty -> Self
 Ty::tuple items = Ty::Con {
   name = TUPLE.to_string (),
   args = items,
@@ -84,13 +84,13 @@ is_resolved (self Ty) =
   | self is Ty::Apply { .. } =
     false
 
-pub holes : &self -> Vec<Variable>
+pub holes : &self -> Vec Variable
 holes (self Ty) =
   mut found = Vec::new ()
   self.collect_holes (&mut found)
   found
 
-collect_holes : &mut Vec<Variable> -> &self -> ()
+collect_holes : &mut Vec Variable -> &self -> ()
 collect_holes out (self Ty) =
   | self is Ty::Hole v =
     | !out.contains v =
@@ -159,7 +159,7 @@ instance Display Ty
 
       | name == TUPLE && args.len () == 1 =
         return write! \-> f \-> "(#{args[0]},)"
-      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
+      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec String
       | name == TUPLE =
         return write! \-> f \-> "(#{(.join ", " (.as_slice shown))})"
 
@@ -170,7 +170,7 @@ instance Display Ty
         return write! \-> f \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
       write! \-> f \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
     | self is Ty::Apply { head, args, .. } =
-      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec<String>
+      shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec String
       write! \-> f \-> "#{head}<#{(.join ", " (.as_slice shown))}>"
 
 pub const DRAWN : &[&str] = &["Vec", "VecDeque", "HashSet", "BTreeSet", "Option"]

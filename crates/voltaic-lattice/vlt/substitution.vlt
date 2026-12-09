@@ -1,7 +1,7 @@
 import crate::ty::Ty
 
 pub data Substitution {
-  bound BTreeMap<Variable, Ty>,
+  bound (BTreeMap Variable Ty),
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
@@ -16,7 +16,7 @@ len (self Substitution) = self.bound.len ()
 pub is_empty : &self -> bool
 is_empty (self Substitution) = self.bound.is_empty ()
 
-pub get : &Variable -> &self -> Option<&Ty>
+pub get : &Variable -> &self -> Option (&Ty)
 get v (self Substitution) = ~self.bound.get v
 
 pub bind : Variable -> Ty -> &mut self -> ()
@@ -24,7 +24,7 @@ bind v t (self Substitution) =
   self.bound.insert v t
   ()
 
-pub bound_variables : &self -> Vec<Variable>
+pub bound_variables : &self -> Vec Variable
 bound_variables (self Substitution) = self.bound.keys ().copied ().collect ()
 
 pub resolve : &Ty -> &self -> Ty
@@ -47,7 +47,7 @@ resolve t (self Substitution) =
   | t is Ty::Apply { head, args, .. } =
     flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
 
-flatten : Variable -> Vec<Ty> -> &Substitution -> Ty
+flatten : Variable -> Vec Ty -> &Substitution -> Ty
 flatten head applied subst =
   | subst.resolve (&Ty::hole head) is Ty::Con { name, args, .. } =
     mut whole = applied

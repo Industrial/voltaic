@@ -8,7 +8,7 @@ rust """
   }
 """
 
-table : u64 -> HashMap<u64, u64>
+table : u64 -> HashMap u64 u64
 table n = HashMap::new ()
 
 wide : &Shape -> bool

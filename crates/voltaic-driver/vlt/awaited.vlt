@@ -2,7 +2,7 @@
 
 pub const LAST : &str = "__vlt_last"
 
-pub(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()
+pub(crate) await_tail : &mut FnDecl -> Option (&str) -> &Rewrites -> ()
 await_tail f head plan =
   | f.clauses.len () != 1 =
     return ()
@@ -61,7 +61,7 @@ awaited_rows body =
   })
   rows
 
-pub(crate) output_of : &str -> Option<String>
+pub(crate) output_of : &str -> Option String
 output_of text =
   inner = ((text.trim ().strip_prefix "impl Future<").and_then (\t -> t.strip_suffix '>'))?
   pair  = inner.split_once '='

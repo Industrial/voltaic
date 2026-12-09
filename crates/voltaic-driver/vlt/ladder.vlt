@@ -9,7 +9,7 @@ pub(crate) const CASE_TYPED : &str = "a typed `case` arm that also has a guard (
 
 pub(crate) value_ifs : &str -> String
 value_ifs source =
-  mut lines : Vec<String> = ((source.split '\n').map (\l -> l.to_string ())).collect ()
+  mut lines : Vec String = ((source.split '\n').map (\l -> l.to_string ())).collect ()
   mut at = lines.len ()
   loop
     | at == 0 =
@@ -19,9 +19,9 @@ value_ifs source =
       lift (&mut lines) at (&head)
   lines.join "\n"
 
-pub(crate) case_ladders : &str -> &mut Vec<(usize, String)> -> String
+pub(crate) case_ladders : &str -> &mut Vec (usize, String) -> String
 case_ladders source refused =
-  mut lines : Vec<String> = ((source.split '\n').map (\l -> l.to_string ())).collect ()
+  mut lines : Vec String = ((source.split '\n').map (\l -> l.to_string ())).collect ()
   mut at = lines.len ()
   loop
     | at == 0 =
@@ -31,18 +31,18 @@ case_ladders source refused =
       ladder (&mut lines) at (&head) refused
   lines.join "\n"
 
-pub(crate) refusals : &str -> Vec<(usize, String)>
+pub(crate) refusals : &str -> Vec (usize, String)
 refusals source =
   mut found = if_refusals source
   case_ladders source (&mut found)
   found.sort_by_key (\f -> f.0)
   found
 
-if_refusals : &str -> Vec<(usize, String)>
+if_refusals : &str -> Vec (usize, String)
 if_refusals source =
-  lines : Vec<&str> = (source.split '\n').collect ()
-  mut found         = Vec::new ()
-  mut i             = 0
+  lines : Vec (&str) = (source.split '\n').collect ()
+  mut found = Vec::new ()
+  mut i = 0
   loop
     | !(i < lines.len ()) =
       break
@@ -93,7 +93,7 @@ if_inside line ind =
     return true
   false
 
-value_if_head : &str -> Option<(usize, String, String, String, bool)>
+value_if_head : &str -> Option (usize, String, String, String, bool)
 value_if_head line =
   | is_blank_or_comment line =
     return None
@@ -129,7 +129,7 @@ assigns text =
     return head.ends_with ">>="
   true
 
-lift : &mut Vec<String> -> usize -> &(usize, String, String, String, bool) -> ()
+lift : &mut Vec String -> usize -> &(usize, String, String, String, bool) -> ()
 lift lines at head =
   ind = head.0
   | !head.4 =
@@ -160,7 +160,7 @@ lift lines at head =
       continue
     break
   pad = " ".repeat ind
-  mut out : Vec<String> = Vec::new ()
+  mut out : Vec String = Vec::new ()
   out.push (format! \-> "#{pad}#{head.1}")
   out.push (row_text (ind + 2) (&head.2) (&head.3))
   mut k = at + 1
@@ -199,7 +199,7 @@ row_text width condition comment =
     return format! \-> "#{pad}| #{condition} ="
   format! \-> "#{pad}| #{condition} = #{comment}"
 
-else_row : &str -> Option<(String, bool, bool)>
+else_row : &str -> Option (String, bool, bool)
 else_row line =
   body = line.trim_start ()
   | !body.starts_with "else" =
@@ -233,7 +233,7 @@ split_comment text =
       return (text[0..at].trim ().to_string (), text[at..text.len ()].trim_end ().to_string (), true)
   (text.trim ().to_string (), String::new (), depth == 0)
 
-case_head : &str -> Option<(usize, String, String)>
+case_head : &str -> Option (usize, String, String)
 case_head line =
   | is_comment line =
     return None
@@ -249,7 +249,7 @@ case_head line =
     return None
   Some (ind, pre.to_string (), scrutinee.to_string ())
 
-ladder : &mut Vec<String> -> usize -> &(usize, String, String) -> &mut Vec<(usize, String)> -> ()
+ladder : &mut Vec String -> usize -> &(usize, String, String) -> &mut Vec (usize, String) -> ()
 ladder lines at head refused =
   ind     = head.0
   mut end = at + 1
@@ -261,8 +261,8 @@ ladder lines at head refused =
     | !(end > at + 1 && lines[end - 1].trim ().is_empty ()) =
       break
     end -= 1
-  region : Vec<String> = lines[at + 1..end].to_vec ()
-  mut arms : Vec<usize> = Vec::new ()
+  region : Vec String = lines[at + 1..end].to_vec ()
+  mut arms : Vec usize = Vec::new ()
   mut first = None
   mut shallow = false
   mut k = 0
@@ -293,7 +293,7 @@ ladder lines at head refused =
   | arms.len () == 1 =
     note refused at CASE_LONE
     return ()
-  mut rows : Vec<(usize, Vec<String>)> = Vec::new ()
+  mut rows : Vec (usize, Vec String) = Vec::new ()
   mut a = 0
   loop
     | !(a < arms.len ()) =
@@ -310,7 +310,7 @@ ladder lines at head refused =
       note refused at CASE_TYPED
       return ()
   stmt = head.1.is_empty ()
-  mut out : Vec<String> = Vec::new ()
+  mut out : Vec String = Vec::new ()
   k := 0
   loop
     | !(k < region.len ()) =
@@ -336,10 +336,10 @@ ladder lines at head refused =
     lines.extend out
     lines.append (&mut tail)
     return ()
-  shifted : Vec<String> = (out.iter ().map (\l -> dedent l 2)).collect ()
-  sep_before = after_rows lines at ind
-  sep_after = end < lines.len () && !lines[end].trim ().is_empty () && indent (&lines[end]) == ind && lines[end].trim_start ().starts_with "| "
-  mut tail = lines.split_off end
+  shifted : Vec String = (out.iter ().map (\l -> dedent l 2)).collect ()
+  sep_before           = after_rows lines at ind
+  sep_after            = end < lines.len () && !lines[end].trim ().is_empty () && indent (&lines[end]) == ind && lines[end].trim_start ().starts_with "| "
+  mut tail             = lines.split_off end
   lines.truncate at
   | sep_before =
     lines.push (String::new ())
@@ -358,10 +358,10 @@ after_rows lines at ind =
     j -= 1
   j > 0 && !lines[j - 1].trim ().is_empty () && indent (&lines[j - 1]) == ind && lines[j - 1].trim_start ().starts_with "| "
 
-next_filled : &[String] -> usize -> Option<&String>
+next_filled : &[String] -> usize -> Option (&String)
 next_filled region from = ~region[from..region.len ()].iter ().find (\l -> !l.trim ().is_empty ())
 
-arm_rows : &str -> &(String, Option<String>, String) -> usize -> Option<Vec<String>>
+arm_rows : &str -> &(String, Option String, String) -> usize -> Option (Vec String)
 arm_rows scrutinee parts width =
   pad      = " ".repeat width
   inner    = " ".repeat (width + 2)
@@ -392,14 +392,14 @@ arm_rows scrutinee parts width =
     made.push (format! \-> "#{pad}| #{condition} = #{parts.2}")
   Some made
 
-last_name : &str -> Option<String>
+last_name : &str -> Option String
 last_name pattern =
   word = (pattern.rsplit (\c : char -> !(c.is_alphanumeric () || c == '_'))).next ().unwrap_or ""
   | word.is_empty () || !word.starts_with (\c : char -> c.is_lowercase () || c == '_') || word.len () == pattern.len () =
     return None
   Some $ word.to_string ()
 
-arm_parts : &str -> Option<(String, Option<String>, String)>
+arm_parts : &str -> Option (String, Option String, String)
 arm_parts text =
   bytes     = text.as_bytes ()
   scanned   = outside text
@@ -425,7 +425,7 @@ arm_parts text =
     return None
   Some (head, guard, body)
 
-guard_bar : &str -> Option<usize>
+guard_bar : &str -> Option usize
 guard_bar head =
   bytes   = head.as_bytes ()
   mut k   = 0
@@ -439,11 +439,11 @@ guard_bar head =
       return Some at
   None
 
-outside : &str -> Vec<(usize, i32)>
+outside : &str -> Vec (usize, i32)
 outside text =
   bytes = text.as_bytes ()
   n = bytes.len ()
-  mut out : Vec<(usize, i32)> = Vec::new ()
+  mut out : Vec (usize, i32) = Vec::new ()
   mut depth : i32 = 0
   mut i = 0
   loop
@@ -481,7 +481,7 @@ outside text =
     i += 1
   out
 
-top_at : &str -> &str -> Option<usize>
+top_at : &str -> &str -> Option usize
 top_at text needle =
   scanned = outside text
   mut k   = 0
@@ -509,7 +509,7 @@ starts_at text at needle =
   | _ =
     false
 
-word_at : &str -> &str -> Option<usize>
+word_at : &str -> &str -> Option usize
 word_at text needle =
   bytes = text.as_bytes ()
   mut i = 0
@@ -544,7 +544,7 @@ is_comment line =
   body = line.trim_start ()
   body.starts_with "--" || body.starts_with "#[" || body.starts_with ')' || body.starts_with ']' || body.starts_with '}'
 
-note : &mut Vec<(usize, String)> -> usize -> &str -> ()
+note : &mut Vec (usize, String) -> usize -> &str -> ()
 note refused at reason =
   entry = (at + 1, reason.to_string ())
   refused.push entry

@@ -1,6 +1,6 @@
 -- E5: a comprehension's brackets are tight, whatever the source wrote.
 
-evens : Vec<u32> -> usize
+evens : Vec u32 -> usize
 evens xs =
   doubled = [x * 2 | x in xs, x > 1]
   pairs   = [(a, b) | a in &doubled, b in &doubled, a < b]

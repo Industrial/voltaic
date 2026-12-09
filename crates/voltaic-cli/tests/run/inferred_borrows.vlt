@@ -14,7 +14,7 @@ data Ledger {
 label : &str -> String
 label s = s.to_string ()
 
-items : i32 -> Vec<i32>
+items : i32 -> Vec i32
 items n = vec![n, 2]
 
 is_open l = l == Ledger {

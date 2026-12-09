@@ -2,17 +2,17 @@
 
 import voltaic_driver::rustc_path
 
-pub function_ir : &str -> &str -> &Path -> Option<String>
+pub function_ir : &str -> &str -> &Path -> Option String
 function_ir source name scratch =
   text = compiled source name scratch "llvm-ir" "ll"
   Some $ alpha_renamed $ &~body_of (&text) name
 
-pub function_asm : &str -> &str -> &Path -> Option<String>
+pub function_asm : &str -> &str -> &Path -> Option String
 function_asm source name scratch =
   text = compiled source name scratch "asm" "s"
   Some $ labels_renamed $ &listing_of (&text) name
 
-pub(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option<String>
+pub(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option String
 compiled source name scratch emit extension =
   rustc = rustc_path ()
   (std::fs::create_dir_all scratch).ok ()?
@@ -57,7 +57,7 @@ strip_asm_comment line =
 
 pub(crate) labels_renamed : &str -> String
 labels_renamed listing =
-  mut names : Vec<String> = Vec::new ()
+  mut names : Vec String = Vec::new ()
   mut out = String::with_capacity $ listing.len ()
   mut rest = listing
   loop
@@ -84,7 +84,7 @@ labels_renamed listing =
 
 pub(crate) alpha_renamed : &str -> String
 alpha_renamed body =
-  mut names : Vec<String> = Vec::new ()
+  mut names : Vec String = Vec::new ()
   mut out = String::with_capacity $ body.len ()
   mut rest = body
   loop
@@ -139,7 +139,7 @@ pub(crate) mark_target : &str -> &str -> String
 mark_target source name =
   signature = format! \-> "fn #{name}("
   pub_signature = format! \-> "pub #{signature}"
-  mut parts : Vec<String> = Vec::new ()
+  mut parts : Vec String = Vec::new ()
   mut it = source.lines ()
   loop
     Some line = it.next () else break

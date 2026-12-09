@@ -3,7 +3,7 @@ import std::fmt::{Display, Formatter, Result}
 pub const LEN : &str = "len "
 
 pub data Term {
-  pub weights  BTreeMap<String, i64>,
+  pub weights  (BTreeMap String i64),
   pub constant i64,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
@@ -65,7 +65,7 @@ scaled factor (self Term) =
 pub minus : &Term -> &self -> Self
 minus other (self Term) = self.plus (&other.scaled (-1))
 
-pub mentions : &self -> Vec<&String>
+pub mentions : &self -> Vec (&String)
 mentions (self Term) = self.weights.keys ().collect ()
 
 instance Display Term
@@ -130,8 +130,8 @@ pub data Predicate
     op    Comparison,
     right Term,
   }
-  | All Vec<Predicate>
-  | Any Vec<Predicate>
+  | All (Vec Predicate)
+  | Any (Vec Predicate)
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub Predicate::always : Self
@@ -156,13 +156,13 @@ negated (self Predicate) =
   | self is Predicate::Any every =
     Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
-pub mentions : &self -> Vec<String>
+pub mentions : &self -> Vec String
 mentions (self Predicate) =
   mut found = Vec::new ()
   self.collect_mentions (&mut found)
   found
 
-collect_mentions : &mut Vec<String> -> &self -> ()
+collect_mentions : &mut Vec String -> &self -> ()
 collect_mentions out (self Predicate) =
   | self is Predicate::Compare { left, right, .. } =
     mut it = left.mentions ().into_iter ()
@@ -195,12 +195,12 @@ instance Display Predicate
     | self is Predicate::All every =
       | every.is_empty () =
         return write! \-> f \-> "true"
-      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
+      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
       write! \-> f \-> "#{(.join " and " (.as_slice shown))}"
     | self is Predicate::Any every =
       | every.is_empty () =
         return write! \-> f \-> "false"
-      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec<String>
+      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
       write! \-> f \-> "#{(.join " or " (.as_slice shown))}"
 
 test "a literal term is constant and prints as itself"

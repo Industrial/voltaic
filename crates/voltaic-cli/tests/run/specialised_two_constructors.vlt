@@ -4,8 +4,8 @@
 -- instance of the constructor it is at, so a `None` short-circuits only the
 -- `Option` half and an `Err` only the `Result` half.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -30,10 +30,10 @@ zipped ma mb nc =
     pure c
   (left, right)
 
-forward : Option<u8> -> Option<char> -> Result<i32, String> -> (Option<(u8, char)>, Result<i32, String>)
+forward : Option u8 -> Option char -> Result i32 String -> (Option (u8, char), Result i32 String)
 forward x y z = zipped x y z
 
-backward : Result<u8, String> -> Result<u8, String> -> Option<bool> -> (Result<(u8, u8), String>, Option<bool>)
+backward : Result u8 String -> Result u8 String -> Option bool -> (Result (u8, u8) String, Option bool)
 backward x y z = zipped x y z
 
 main : ()

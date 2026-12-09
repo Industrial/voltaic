@@ -23,21 +23,21 @@ shout s = s.to_uppercase ()
 -- two; the **opening** side needs nothing, because an identifier separates the
 -- angles of a nested generic and this opens as three `<` tokens. The token
 -- outlived the operator for exactly this reason.
-wide : Vec<Vec<Vec<i32>>> -> usize
+wide : Vec (Vec (Vec i32)) -> usize
 wide rows = (rows.iter ().map (\r -> r.len ())).sum ()
 
-deep : Vec<Vec<Vec<i32>>>
+deep : Vec (Vec (Vec i32))
 deep = [[[1, 2].to_vec ()].to_vec ()].to_vec ()
 
 -- Two method calls in one lambda, where plan 66 composed two method
 -- references. The lowering is the same method chain either way.
-lengths : Vec<&str> -> usize
+lengths : Vec (&str) -> usize
 lengths xs = (xs.iter ().map (\s -> s.trim ().len ())).sum ()
 
 -- Plan 66's mixed chain, `.trim >>> .len <<< .to_string`, applied
 -- `.to_string` first. A lambda states that order instead of deriving it from
 -- associativity.
-best : Option<&str> -> Option<usize>
+best : Option (&str) -> Option usize
 best v = v.map (\s -> s.to_string ().trim ().len ())
 
 main : ()

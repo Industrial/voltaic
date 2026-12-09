@@ -3,8 +3,8 @@
 -- elsewhere it is a `try` block that does. The lines show a `Some` passed
 -- through, a `None` stopping each form, and a template copy at `Option`.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -12,21 +12,21 @@ instance Monad Option
 
   bind m f = f m?
 
-lowered : u8 -> Option<u8>
+lowered : u8 -> Option u8
 lowered n = n.checked_sub 1
 
-twice : Option<u8> -> Option<u8>
+twice : Option u8 -> Option u8
 twice m = bind m lowered
 
-stepped : Option<u8> -> Option<u8>
+stepped : Option u8 -> Option u8
 stepped m = bind m (\n -> n.checked_add 1)
 
-present : Option<u8> -> bool
+present : Option u8 -> bool
 present m =
   found = bind m lowered
   found.is_some ()
 
-larger : Option<u8> -> Option<u8> -> bool
+larger : Option u8 -> Option u8 -> bool
 larger m limit =
   kept = bind m (\n -> limit.filter (\l -> n > *l))
   kept.is_some ()

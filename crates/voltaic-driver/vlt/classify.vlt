@@ -30,7 +30,7 @@ pub data Marker {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub markers : Vec<Marker>
+pub markers : Vec Marker
 markers =
   mut found = Vec::new ()
   at_end (&mut found) "do" "a `do` block" Class::Manual
@@ -69,7 +69,7 @@ at_end into needle construct kind = at into needle construct kind Position::AtEn
 
 at_start into needle construct kind = at into needle construct kind Position::AtStart
 
-at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> ()
+at : &mut Vec Marker -> &str -> &str -> Class -> Position -> ()
 at into needle construct kind position =
   into.push (Marker {
     needle = needle.to_string (),
@@ -88,11 +88,11 @@ pub data Finding {
 
 pub data Verdict {
   pub kind     Class,
-  pub findings Vec<Finding>,
+  pub findings (Vec Finding),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub of_class : Class -> &self -> Vec<&Finding>
+pub of_class : Class -> &self -> Vec (&Finding)
 of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
 
 pub classify : &str -> Verdict
@@ -157,7 +157,7 @@ classify_code source =
 
 pub const COMPOSITION : &str = "composition, which row 99 wave 3 deleted: write it as a lambda (docs/MIGRATION.md §6.4)"
 
-composed : &str -> Vec<Finding>
+composed : &str -> Vec Finding
 composed source =
   Ok tokens = voltaic_lexer::lex source else return Vec::new ()
   mut found = Vec::new ()
@@ -177,7 +177,7 @@ composed source =
       })
   found
 
-refused : &str -> Vec<Finding>
+refused : &str -> Vec Finding
 refused source = ((crate::ladder::refusals source).into_iter ().map manual_finding).collect ()
 
 manual_finding : (usize, String) -> Finding
@@ -277,7 +277,7 @@ is_comment text = text.trim_start ().starts_with "--"
 
 pub data Tally {
   pub files    usize,
-  pub by_class BTreeMap<Class, usize>,
+  pub by_class (BTreeMap Class usize),
 }
   deriving (Debug, Clone, Default)
 

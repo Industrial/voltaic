@@ -1,6 +1,6 @@
 import voltaic_ast::Span
 
-pub judge : &Path -> &str -> &Program -> Vec<Diagnostic>
+pub judge : &Path -> &str -> &Program -> Vec Diagnostic
 judge path source program =
   shown   = path.display ().to_string ()
   found   = voltaic_lattice::walk program
@@ -25,9 +25,9 @@ judge path source program =
       })
   diagnostics
 
-enclosing : &[Inferred] -> Span -> Option<&Inferred>
+enclosing : &[Inferred] -> Span -> Option (&Inferred)
 enclosing definitions at =
-  mut best : Option<&Inferred> = None
+  mut best : Option (&Inferred) = None
   mut it = definitions.iter ()
   loop
     Some definition = it.next () else break
@@ -39,13 +39,13 @@ enclosing definitions at =
         best := Some definition
   best
 
-boundary : Option<&Inferred> -> Span -> Span
+boundary : Option (&Inferred) -> Span -> Span
 boundary owner at =
   | owner is Some definition =
     return definition.span
   at
 
-stated : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Outcome -> String
+stated : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Outcome -> String
 stated owner obligation outcome =
   named =
     | owner is Some definition =
@@ -59,7 +59,7 @@ stated owner obligation outcome =
   | _ =
     format! \-> "#{named}#{(voltaic_lattice::summarise obligation)}"
 
-sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec<(Span, String)>
+sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec (Span, String)
 sides store at_index obligation outcome at =
   mut found = Vec::new ()
   | obligation is Obligation::Unify { left, right, .. } =
@@ -68,7 +68,7 @@ sides store at_index obligation outcome at =
       found.push (other.0, format! \-> "inferred #{(.resolved left outcome)} here, #{other.1}")
   found
 
-opposing : &voltaic_lattice::Store -> usize -> Option<(Span, String)>
+opposing : &voltaic_lattice::Store -> usize -> Option (Span, String)
 opposing store at_index =
   failing = (store.at at_index)?
   wanted  = failing.holes ()
@@ -98,14 +98,14 @@ signature definition outcome =
     return resolved.to_string ()
   format! \-> "#{resolved} ! #{definition.row}"
 
-inferred_signature : Option<&Inferred> -> &voltaic_lattice::Outcome -> Vec<String>
+inferred_signature : Option (&Inferred) -> &voltaic_lattice::Outcome -> Vec String
 inferred_signature owner outcome =
   mut found = Vec::new ()
   | owner is Some definition =
     found.push (format! \-> "`#{definition.name}`'s inferred signature is `#{(signature definition outcome)}`")
   found
 
-advice : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String
+advice : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String
 advice owner obligation provenance outcome =
   reason = provenance.reason.phrasing ()
   why =
@@ -117,7 +117,7 @@ advice owner obligation provenance outcome =
     return format! \-> "#{reason}. Either change `#{(.resolved right outcome)}` in the ascription to `#{(.resolved left outcome)}`, or change the expression it pins to a value of type `#{(.resolved right outcome)}`. #{why}"
   format! \-> "#{reason}. #{why}"
 
-pub judgements : &Program -> Vec<(String, String)>
+pub judgements : &Program -> Vec (String, String)
 judgements program =
   found     = voltaic_lattice::walk program
   outcome   = voltaic_lattice::solve_with (&found.store) (&found.known)

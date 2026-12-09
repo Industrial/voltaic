@@ -5,8 +5,8 @@
 -- base's. Each row passes the state on and takes the base's `?`, so the first
 -- `Err` ends the `do`, and the input stays where that row left it.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(parameter, mut, Result)]
 instance Monad (Parse s e)
@@ -15,11 +15,11 @@ instance Monad (Parse s e)
   bind m f = f m?
 
 data Input {
-  text Vec<char>,
+  text (Vec char),
   at   usize,
 }
 
-next : Parse<char, Input, String>
+next : Parse char Input String
 next = \input ->
   | input.at >= input.text.len () =
     return Err $ "end of input".to_string ()
@@ -27,7 +27,7 @@ next = \input ->
   input.at += 1
   Ok c
 
-pair : Parse<(char, char), Input, String>
+pair : Parse (char, char) Input String
 pair = do
   a <- next
   next

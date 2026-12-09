@@ -4,8 +4,8 @@
 -- fixes `both`'s constructor and the call is copied. `.map` over the same `Vec`
 -- is still `VLT0130`: that is `std`'s signature, and #45's to read.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -19,8 +19,8 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-paired : Vec<Option<u8>> -> Vec<Option<(u8, u8)>>
-paired xs = [both x x | x in xs] : Vec<Option<(u8, u8)>>
+paired : Vec (Option u8) -> Vec (Option (u8, u8))
+paired xs = [both x x | x in xs] : Vec (Option (u8, u8))
 
 main : ()
 main =

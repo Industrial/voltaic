@@ -6,8 +6,8 @@
 -- state parameter. No `State` type is declared or emitted, and nothing is
 -- cloned.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(parameter, mut)]
 instance Monad (State s)
@@ -19,16 +19,16 @@ data Counter {
   count u32,
 }
 
-tick : State<u32, Counter>
+tick : State u32 Counter
 tick = \c ->
   c.count += 1
   c.count
 
-add : u32 -> State<(), Counter>
+add : u32 -> State () Counter
 add n = \c ->
   c.count += n
 
-twice : State<(u32, u32), Counter>
+twice : State (u32, u32) Counter
 twice = do
   a <- tick
   add 10

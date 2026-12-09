@@ -2,4 +2,4 @@
 -- gap: G26
 -- A macro argument that is itself a macro call.
 pub check : ()
-check = assert_eq! \-> env! "CARGO_PKG_NAME" \-> "x"
+check = assert_eq! \-> (env! \-> "CARGO_PKG_NAME") \-> "x"

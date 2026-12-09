@@ -1,12 +1,12 @@
 import crate::{Expr, Item, Pattern, TypeExpr}
 
 pub data Block {
-  pub stmts Vec<Stmt>,
+  pub stmts (Vec Stmt),
   pub span  Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub sole_expression : &self -> Option<&Expr>
+pub sole_expression : &self -> Option (&Expr)
 sole_expression (self Block) =
   | self.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
     Some $ &stmt.expr
@@ -16,12 +16,12 @@ sole_expression (self Block) =
 pub data Stmt {
   pub expr     Expr,
   pub span     Span,
-  pub leading  Vec<Trivia>,
-  pub trailing Option<Trivia>,
+  pub leading  (Vec Trivia),
+  pub trailing (Option Trivia),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub where_entry_name : &self -> Option<String>
+pub where_entry_name : &self -> Option String
 where_entry_name (self Stmt) =
   | &self.expr is Expr::Binding b =
     | b.pattern.binders ().as_slice () is [one] =
@@ -38,25 +38,25 @@ where_entry_name (self Stmt) =
 
 pub data Binding {
   pub pattern     Pattern,
-  pub ty          Option<TypeExpr>,
+  pub ty          (Option TypeExpr),
   pub value       Expr,
   pub is_mut      bool,
-  pub r#otherwise Option<Block>,
+  pub r#otherwise (Option Block),
   pub span        Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Condition {
-  pub operands Vec<crate::ConditionOperand>,
+  pub operands (Vec crate::ConditionOperand),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub Condition::plain : Expr -> Self
 Condition::plain expr = Condition {
-  operands = [ConditionOperand::Expr expr] : Vec<ConditionOperand>,
+  operands = [ConditionOperand::Expr expr] : Vec ConditionOperand,
 }
 
-pub sources : &self -> Vec<&Expr>
+pub sources : &self -> Vec (&Expr)
 sources (self Condition) =
   mut found = Vec::new ()
   mut it = self.operands.iter ()

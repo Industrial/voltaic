@@ -12,14 +12,14 @@ pub data Definition {
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub function_key : &FnDecl -> Option<&str> -> String
+pub function_key : &FnDecl -> Option (&str) -> String
 function_key decl owner =
   | owner is Some held =
     format! \-> "#{held}.#{decl.name.text}"
   | owner is None =
     decl.name.text.clone ()
 
-pub function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
+pub function_text : &FnDecl -> Option (&str) -> &Scope -> Result Definition String
 function_text decl owner scope =
   | !decl.sig.generics.is_empty () =
     return Err $ String::from "a generic function has no model"
@@ -60,7 +60,7 @@ function_text decl owner scope =
   | block_lines body (&local) 1 None is Err reason =
     Err reason
 
-sole_body : &FnDecl -> Result<&Block, String>
+sole_body : &FnDecl -> Result (&Block) String
 sole_body decl =
   [clause] = decl.clauses.as_slice () else return Err $ String::from "a function with several clauses has no model"
   | !clause.wheres.is_empty () =
@@ -70,9 +70,9 @@ sole_body decl =
     return Err $ String::from "a function that matches on its parameters has no model"
   ~clause.body.plain ().ok_or (String::from "a guarded clause has no model")
 
-declared : &FnDecl -> Vec<(String, String)>
+declared : &FnDecl -> Vec (String, String)
 declared decl =
-  mut found : Vec<(String, String)> = Vec::new ()
+  mut found : Vec (String, String) = Vec::new ()
   mut it = (&decl.sig.params).into_iter ()
   loop
     Some param = it.next () else break
@@ -82,7 +82,7 @@ declared decl =
       ()
   found
 
-receiver_owner : &str -> &Scope -> Result<String, String>
+receiver_owner : &str -> &Scope -> Result String String
 receiver_owner name scope =
   | (name, &scope.owner) is ("self", Some owner) or ("&self", Some owner) =
     | scope.knows_type owner =
@@ -94,7 +94,7 @@ receiver_owner name scope =
   | _ =
     Err $ format! \-> "parameter `#{name}` has no type"
 
-parameters : &FnDecl -> &Scope -> Result<String, String>
+parameters : &FnDecl -> &Scope -> Result String String
 parameters decl scope =
   mut out = String::new ()
   mut it = (&decl.sig.params).into_iter ()

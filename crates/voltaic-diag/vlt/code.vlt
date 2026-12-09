@@ -260,14 +260,14 @@ allow_attribute (self Lint) = format! \-> "voltaic::allow(#{(.name self)})"
 pub allow_comment : self -> String
 allow_comment (self Lint) = format! \-> "voltaic: allow #{(.name self)}"
 
-pub Lint::from_allow_attribute : &str -> Option<Self>
+pub Lint::from_allow_attribute : &str -> Option Self
 Lint::from_allow_attribute text = ~(Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
 
-pub Lint::from_allow_comment : &str -> Option<Self>
+pub Lint::from_allow_comment : &str -> Option Self
 Lint::from_allow_comment text = ~(Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
 
 test "every code is unique"
-  numbers : std::collections::BTreeSet<u16> = ((Code::all ()).iter ().map (\c -> c.number ())).collect ()
+  numbers : std::collections::BTreeSet u16 = ((Code::all ()).iter ().map (\c -> c.number ())).collect ()
   assert_eq! \-> numbers.len () \-> (Code::all ()).len () \-> "two codes share a number; a code must never have two meanings"
 
 test "every code is in its declared range"
@@ -322,7 +322,7 @@ test "every lint round trips through both spellings"
     assert_eq! \-> Lint::from_allow_comment $ &lint.allow_comment () \-> Some $ *lint
 
 test "every name is unique"
-  mut names : Vec<&str> = ((Lint::all ()).iter ().map (\l -> l.name ())).collect ()
+  mut names : Vec (&str) = ((Lint::all ()).iter ().map (\l -> l.name ())).collect ()
   names.sort_unstable ()
   before = names.len ()
   names.dedup ()

@@ -6,13 +6,13 @@ import crate::ty::Ty
 pub(crate) data Variant {
   pub(crate) name     String,
   pub(crate) owner    String,
-  pub(crate) generics Vec<String>,
-  pub(crate) fields   Vec<Ty>,
-  pub(crate) labels   Option<Vec<String>>,
+  pub(crate) generics (Vec String),
+  pub(crate) fields   (Vec Ty),
+  pub(crate) labels   (Option (Vec String)),
 }
   deriving (Debug, Clone)
 
-pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>)
+pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec (String, Ty))
 instantiate (self Variant) store =
   mut variables = Vec::new ()
   mut it = self.generics.iter ()
@@ -22,7 +22,7 @@ instantiate (self Variant) store =
   shape = Ty::applied (&self.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
   (shape, variables)
 
-pub(crate) variants_of : &Program -> Vec<Variant>
+pub(crate) variants_of : &Program -> Vec Variant
 variants_of program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -68,30 +68,30 @@ variants_of program =
       })
   found
 
-pub(crate) variant_of : &[Variant] -> &str -> usize -> Option<Variant>
+pub(crate) variant_of : &[Variant] -> &str -> usize -> Option Variant
 variant_of variants path count =
   held = named_by variants path false
   | held.fields.len () != count =
     return None
   Some held
 
-pub(crate) record_of : &[Variant] -> &str -> Option<Variant>
+pub(crate) record_of : &[Variant] -> &str -> Option Variant
 record_of variants path =
   held = named_by variants path true
   | held.generics.iter ().any (\g -> g.starts_with '\'') =
     return None
   Some held
 
-named_by : &[Variant] -> &str -> bool -> Option<Variant>
+named_by : &[Variant] -> &str -> bool -> Option Variant
 named_by variants path record =
-  pieces : Vec<&str> = (path.split "::").collect ()
+  pieces : Vec (&str) = (path.split "::").collect ()
   named = pieces.last ().copied ()?
   owner =
     | pieces.len () > 1 =
       Some pieces[pieces.len () - 2]
     | _ =
       None
-  matching : Vec<&Variant> = (variants.iter ().filter (\v -> v.name == named && v.labels.is_some () == record && owner.is_none_or (\o -> o == v.owner || o == "Self"))).collect ()
+  matching : Vec (&Variant) = (variants.iter ().filter (\v -> v.name == named && v.labels.is_some () == record && owner.is_none_or (\o -> o == v.owner || o == "Self"))).collect ()
   | matching.len () != 1 =
     return None
   Some $ matching[0].clone ()

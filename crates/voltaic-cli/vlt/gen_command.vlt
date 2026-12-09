@@ -9,7 +9,7 @@ import crate::run::usage
 import crate::sig_command::{built, sidecar_path}
 
 pub(crate) data GenArgs {
-  pub(crate) dirs      Option<(PathBuf, PathBuf)>,
+  pub(crate) dirs      (Option (PathBuf, PathBuf)),
   pub(crate) workspace bool,
   pub(crate) check     bool,
   pub(crate) rustfmt   bool,
@@ -20,7 +20,7 @@ pub(crate) data GenArgs {
 pub(crate) data Job {
   pub(crate) src  PathBuf,
   pub(crate) out  PathBuf,
-  pub(crate) base Option<PathBuf>,
+  pub(crate) base (Option PathBuf),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -28,13 +28,13 @@ pub(crate) data Tally {
   pub(crate) written   usize,
   pub(crate) removed   usize,
   pub(crate) unchanged usize,
-  pub(crate) drift     Vec<String>,
+  pub(crate) drift     (Vec String),
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
-pub(crate) parse_gen_args : &[String] -> Result<GenArgs, String>
+pub(crate) parse_gen_args : &[String] -> Result GenArgs String
 parse_gen_args args =
-  mut paths : Vec<PathBuf> = Vec::new ()
+  mut paths : Vec PathBuf = Vec::new ()
   mut workspace = false
   mut check = false
   mut rustfmt = false
@@ -77,7 +77,7 @@ parse_gen_args args =
     plain,
   })
 
-pub(crate) gen_command : &[String] -> Result<(), String>
+pub(crate) gen_command : &[String] -> Result () String
 gen_command args =
   parsed    = parse_gen_args args
   planned   = jobs $ &parsed
@@ -135,7 +135,7 @@ gen_command args =
 
   ~summary tally parsed.check
 
-summary : Tally -> bool -> Result<(), String>
+summary : Tally -> bool -> Result () String
 summary tally check =
   | !check =
     println! \-> "gen: #{tally.written} written, #{tally.removed} removed, #{tally.unchanged} unchanged"
@@ -145,11 +145,11 @@ summary tally check =
     println! \-> "gen: up to date, #{tally.unchanged} checked"
     return Ok ()
   count = tally.drift.len ()
-  indented : Vec<String> = (tally.drift.iter ().map (\p -> format! \-> "  #{p}")).collect ()
+  indented : Vec String = (tally.drift.iter ().map (\p -> format! \-> "  #{p}")).collect ()
   listed = indented.join "\n"
   Err $ format! \-> "error: #{count} generated path(s) out of date:\n#{listed}\nrun `voltaic gen` without --check to update them"
 
-pub(crate) jobs : &GenArgs -> Result<Vec<Job>, String>
+pub(crate) jobs : &GenArgs -> Result (Vec Job) String
 jobs parsed =
   | parsed.dirs.clone () is Some pair =
     return Ok $ vec! \-> Job {
@@ -161,12 +161,12 @@ jobs parsed =
   root = (voltaic_driver::workspace_above $ &here).ok_or_else (\-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string ())
   ~workspace_jobs $ &root
 
-pub(crate) workspace_jobs : &Path -> Result<Vec<Job>, String>
+pub(crate) workspace_jobs : &Path -> Result (Vec Job) String
 workspace_jobs root =
   listing = root.join "crates"
   shown = listing.display ().to_string ()
   entries = (std::fs::read_dir $ &listing).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
-  mut crates : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
+  mut crates : Vec PathBuf = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
   crates.sort ()
   mut planned = Vec::new ()
   mut it = crates.into_iter ()
@@ -188,13 +188,13 @@ workspace_jobs root =
       })
   Ok planned
 
-shown_under : &Path -> Option<&Path> -> String
+shown_under : &Path -> Option (&Path) -> String
 shown_under source base =
   | base is Some root && source.strip_prefix root is Ok rel =
     return rel.display ().to_string ()
   source.display ().to_string ()
 
-write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String>
+write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result () String
 write_pair target emitted rustfmt check tally =
   | !rustfmt =
     (settle target (&emitted.r#rust) check tally)?
@@ -205,7 +205,7 @@ write_pair target emitted rustfmt check tally =
   (settle target (&pretty) check tally)?
   ~settle (&map_beside target) (&map) check tally
 
-settle : &Path -> &str -> bool -> &mut Tally -> Result<(), String>
+settle : &Path -> &str -> bool -> &mut Tally -> Result () String
 settle target content check tally =
   | !voltaic_driver::differs target content =
     tally.unchanged += 1
@@ -223,7 +223,7 @@ settle target content check tally =
   tally.written += 1
   Ok ()
 
-sweep : &Path -> &Path -> bool -> &mut Tally -> Result<(), String>
+sweep : &Path -> &Path -> bool -> &mut Tally -> Result () String
 sweep root stale check tally =
   shown = stale.display ().to_string ()
   | check =
@@ -234,7 +234,7 @@ sweep root stale check tally =
   tally.removed += 1
   Ok ()
 
-formatted : &Path -> &str -> Result<String, String>
+formatted : &Path -> &str -> Result String String
 formatted target text =
   parent = target.parent ().unwrap_or (Path::new "")
   dir =

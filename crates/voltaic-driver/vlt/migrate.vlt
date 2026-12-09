@@ -4,11 +4,11 @@ import std::path::Path
 
 import crate::check::diagnose
 
-pub transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
+pub transpile : &Path -> &str -> Result String (Vec Diagnostic)
 transpile path text =
   mut program = (voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure))
   analysis = crate::annotate::analyse_at (&mut program) path
-  mut open : Vec<crate::annotate::Unresolved> = Vec::new ()
+  mut open : Vec crate::annotate::Unresolved = Vec::new ()
   mut it = analysis.open.iter ()
   loop
     Some one = it.next () else break
@@ -36,7 +36,7 @@ pub data Gate
   }
   | Unreadable {
     side     Side,
-    problems Vec<Diagnostic>,
+    problems (Vec Diagnostic),
   }
   deriving (Debug, Clone)
 
@@ -81,9 +81,9 @@ compare_with strict before after =
 
 pub normalised : &str -> String
 normalised text =
-  mut uses : Vec<String> = Vec::new ()
-  mut rest : Vec<char>   = Vec::new ()
-  mut stack : Vec<usize> = Vec::new ()
+  mut uses : Vec String = Vec::new ()
+  mut rest : Vec char   = Vec::new ()
+  mut stack : Vec usize = Vec::new ()
   mut lines = text.lines ()
   loop
     Some line = lines.next () else break
@@ -111,7 +111,7 @@ normalised text =
   body : String = rest.into_iter ().collect ()
   format! \-> "#{head}\n#{body}"
 
-close_paren : &mut Vec<char> -> &mut Vec<usize> -> ()
+close_paren : &mut Vec char -> &mut Vec usize -> ()
 close_paren rest stack =
   Some open = stack.pop () else return rest.push ')'
   wraps = (rest.iter ().skip (open + 1)).any (\c -> "+-*/%&|<>=!^?:".contains (*c))
@@ -121,13 +121,13 @@ close_paren rest stack =
     rest.remove open
   ()
 
-use_paths : &str -> Vec<String>
+use_paths : &str -> Vec String
 use_paths text =
   Some open = text.find '{' else return [text.to_string ()].to_vec ()
   split = text.split_at open
   prefix = split.0
   inner : String = ((split.1.chars ().skip 1).take (split.1.len () - 2)).collect ()
-  mut out : Vec<String> = Vec::new ()
+  mut out : Vec String = Vec::new ()
   mut parts = (split_top $ &inner).into_iter ()
   loop
     Some part = parts.next () else break
@@ -137,9 +137,9 @@ use_paths text =
       out.push $ format! \-> "#{prefix}#{leaf}"
   out
 
-split_top : &str -> Vec<String>
+split_top : &str -> Vec String
 split_top text =
-  mut parts : Vec<String> = Vec::new ()
+  mut parts : Vec String = Vec::new ()
   mut current = String::new ()
   mut depth = 0
   mut chars = text.chars ()
@@ -169,10 +169,10 @@ compare before after =
   | first_difference before after is None =
     Gate::Identical
 
-pub first_difference : &str -> &str -> Option<(usize, String, String)>
+pub first_difference : &str -> &str -> Option (usize, String, String)
 first_difference before after =
-  mine : Vec<&str> = before.lines ().collect ()
-  theirs : Vec<&str> = after.lines ().collect ()
+  mine : Vec (&str) = before.lines ().collect ()
+  theirs : Vec (&str) = after.lines ().collect ()
   mut i = 0
   loop
     | !(i < mine.len () || i < theirs.len ()) =
@@ -212,7 +212,7 @@ explain (self Gate) =
         "the migrated source"
     format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
 
-pub apply : &Path -> &str -> Result<Gate, String>
+pub apply : &Path -> &str -> Result Gate String
 apply path migrated =
   shown    = path.display ().to_string ()
   original = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}")

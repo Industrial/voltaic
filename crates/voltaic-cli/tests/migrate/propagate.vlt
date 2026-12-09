@@ -1,7 +1,7 @@
-half : i64 -> Result<i64, String>
+half : i64 -> Result i64 String
 half n = Ok $ n / 2
 
-kept : i64 -> Result<i64, String>
+kept : i64 -> Result i64 String
 kept n =
   first = half n
   | first is Ok v =
@@ -9,7 +9,7 @@ kept n =
   | _ =
     half n
 
-explicit : i64 -> Result<i64, String>
+explicit : i64 -> Result i64 String
 explicit n =
   v = (half n)?
   Ok v
@@ -21,7 +21,7 @@ plain n =
   | _ =
     0
 
-patterned : i64 -> Result<i64, String>
+patterned : i64 -> Result i64 String
 patterned n =
   Ok v = half n else return Err $ "none".to_string ()
   Ok v

@@ -1,7 +1,7 @@
 -- A parenthesised `||` after an `is` test keeps its parentheses in every
 -- condition, including the else-if rows of a ladder and the multi-line form.
 
-pick : Option<i32> -> bool -> bool -> i32
+pick : Option i32 -> bool -> bool -> i32
 pick o a b =
   | o is Some 0 && (a || b) =
     1

@@ -13,7 +13,7 @@ is_ident_start c = c.is_ascii_alphabetic () || c == '_'
 
 pub(crate) const OPERATOR_TABLE : &[(&str, TokenKind)] = &[("...", TokenKind::DotDotDot), ("..=", TokenKind::DotDotEq), ("??=", TokenKind::CoalesceEq), (">>>", TokenKind::Compose), ("<<<", TokenKind::ComposeBack), ("<<=", TokenKind::ShlEq), (">>=", TokenKind::ShrEq), ("..", TokenKind::DotDot), (".(", TokenKind::DotParen), (".+", TokenKind::DotPlus), (".-", TokenKind::DotMinus), (".*", TokenKind::DotStar), ("./", TokenKind::DotSlash), (".%", TokenKind::DotPercent), ("??", TokenKind::Coalesce), ("&:", TokenKind::AmpColon), ("@@", TokenKind::AtAt), ("::", TokenKind::ColonColon), (":=", TokenKind::ColonEq), ("->", TokenKind::Arrow), ("<-", TokenKind::DrawArrow), ("=>", TokenKind::FatArrow), ("==", TokenKind::EqEq), ("!=", TokenKind::Ne), ("<=", TokenKind::Le), (">=", TokenKind::Ge), ("&&", TokenKind::AndAnd), ("||", TokenKind::OrOr), ("+=", TokenKind::PlusEq), ("-=", TokenKind::MinusEq), ("*=", TokenKind::StarEq), ("/=", TokenKind::SlashEq), ("%=", TokenKind::PercentEq), ("^=", TokenKind::CaretEq), ("&=", TokenKind::AmpEq), ("|=", TokenKind::OrEq), ("<<", TokenKind::Shl), (">>", TokenKind::Shr), ("(", TokenKind::LParen), (")", TokenKind::RParen), ("[", TokenKind::LBracket), ("]", TokenKind::RBracket), ("{", TokenKind::LBrace), ("}", TokenKind::RBrace), ("@", TokenKind::At), ("?", TokenKind::Question), (":", TokenKind::Colon), ("\\", TokenKind::Backslash), ("$", TokenKind::Dollar), (",", TokenKind::Comma), (".", TokenKind::Dot), (";", TokenKind::Semi), ("=", TokenKind::Eq), ("+", TokenKind::Plus), ("-", TokenKind::Minus), ("*", TokenKind::Star), ("/", TokenKind::Slash), ("%", TokenKind::Percent), ("<", TokenKind::Lt), (">", TokenKind::Gt), ("!", TokenKind::Bang), ("&", TokenKind::Amp), ("|", TokenKind::Or), ("^", TokenKind::Caret), ("~", TokenKind::Tilde)]
 
-pub(crate) scan_byte : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_byte : &mut Cursor -> Result TokenKind LexError
 scan_byte cur =
   start = cur.pos ()
 
@@ -82,7 +82,7 @@ scan_byte cur =
     span = (start, cur.pos ()),
   })
 
-pub(crate) scan_comment : &str -> Option<(TriviaKind, usize)>
+pub(crate) scan_comment : &str -> Option (TriviaKind, usize)
 scan_comment rest =
   after = rest.strip_prefix "--"
 
@@ -128,7 +128,7 @@ test "text that is not dashes is not a comment"
   assert_eq! \-> scan_comment "hello" \-> None
   assert_eq! \-> scan_comment "" \-> None
 
-pub(crate) scan_cstring : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_cstring : &mut Cursor -> Result TokenKind LexError
 scan_cstring cur =
   start = cur.pos ()
   cur.bump ()
@@ -155,7 +155,7 @@ scan_cstring cur =
   cur.eat "\""
   Ok $ TokenKind::CStr text
 
-pub(crate) scan_escape : &mut Cursor -> Result<char, LexError>
+pub(crate) scan_escape : &mut Cursor -> Result char LexError
 scan_escape cur =
   start = cur.pos ().saturating_sub 1
 
@@ -170,7 +170,7 @@ scan_escape cur =
         span = (start, cur.pos ()),
       })
 
-  decoded : Result<char, String> =
+  decoded : Result char String =
     | ch is 'n' =
       Ok '\n'
     | ch is 'r' =
@@ -229,7 +229,7 @@ scan_escape cur =
     })
 
 #[cfg(test)]
-decode : &str -> Result<char, String>
+decode : &str -> Result char String
 decode after_backslash =
   mut cur = Cursor::new after_backslash
   .map_err (\e -> e.message) $ ~scan_escape $ &mut cur
@@ -252,7 +252,7 @@ test "rejects a malformed escape"
   assert! \-> (decode "u41").is_err () \-> "missing brace should fail"
   assert! \-> (decode "u{D800}").is_err () \-> "a surrogate is not a scalar value"
 
-pub(crate) scan_number : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_number : &mut Cursor -> Result TokenKind LexError
 scan_number cur =
   start = cur.pos ()
 
@@ -387,7 +387,7 @@ test "rejects a radix prefix with no digits"
   mut cur = Cursor::new "0x"
   assert! \-> (scan_number $ &mut cur).is_err ()
 
-pub(crate) scan_operator : &mut Cursor -> Option<TokenKind>
+pub(crate) scan_operator : &mut Cursor -> Option TokenKind
 scan_operator cur =
   mut it = ASSIGNABLE_OPERATORS.into_iter ()
   loop
@@ -402,7 +402,7 @@ scan_operator cur =
   None
 
 #[cfg(test)]
-scan_operator_probe : &str -> (Option<TokenKind>, usize)
+scan_operator_probe : &str -> (Option TokenKind, usize)
 scan_operator_probe src =
   mut cur = Cursor::new src
   kind    = scan_operator $ &mut cur
@@ -492,7 +492,7 @@ test "scans every assignable operator whole"
     Some spelling = it.next () else break
     assert_eq! \-> scan_operator_probe spelling \-> (Some $ TokenKind::UserOp $ spelling.to_string (), 3) \-> "`#{spelling}` should scan_operator_probe as one token"
 
-pub(crate) scan_quote : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_quote : &mut Cursor -> Result TokenKind LexError
 scan_quote cur =
   start = cur.pos ()
   mark  = cur.mark ()
@@ -525,7 +525,7 @@ scan_quote cur =
     })
   Ok $ TokenKind::Label name
 
-pub(crate) scan_raw_ident : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_raw_ident : &mut Cursor -> Result TokenKind LexError
 scan_raw_ident cur =
   start = cur.pos ()
   cur.bump ()
@@ -533,7 +533,7 @@ scan_raw_ident cur =
   cur.eat_while is_ident_continue
   Ok $ TokenKind::Ident $ (cur.slice (start, cur.pos ())).to_string ()
 
-pub(crate) scan_raw_string : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_raw_string : &mut Cursor -> Result TokenKind LexError
 scan_raw_string cur =
   start = cur.pos ()
   cur.bump ()
@@ -570,7 +570,7 @@ scan_raw_string cur =
     hashes,
   })
 
-pub(crate) scan_rust_block : &mut Cursor<'_> -> usize -> Option<String>
+pub(crate) scan_rust_block : &mut Cursor<'_> -> usize -> Option String
 scan_rust_block cur base =
   mark = cur.mark ()
   cur.eat_spaces ()
@@ -599,10 +599,10 @@ scan_rust_block cur base =
   cur.reset_to stop
   Some $ dedent_block $ cur.slice (body_start, stop)
 
-pub(crate) scan_token_tree : &mut Cursor<'_> -> Result<(), LexError>
+pub(crate) scan_token_tree : &mut Cursor<'_> -> Result () LexError
 scan_token_tree cur =
   start = cur.pos ()
-  mut closers : Vec<char> = Vec::new ()
+  mut closers : Vec char = Vec::new ()
   loop
     at = cur.pos ()
     ch =
@@ -648,7 +648,7 @@ scan_token_tree cur =
     | _ =
       ()
 
-skip_rust_string : &mut Cursor<'_> -> usize -> Result<(), LexError>
+skip_rust_string : &mut Cursor<'_> -> usize -> Result () LexError
 skip_rust_string cur start =
   loop
     | cur.bump () is Some '\\' =
@@ -680,7 +680,7 @@ skip_rust_quote cur =
     cur.bump ()
   ()
 
-skip_rust_block_comment : &mut Cursor<'_> -> usize -> Result<(), LexError>
+skip_rust_block_comment : &mut Cursor<'_> -> usize -> Result () LexError
 skip_rust_block_comment cur start =
   cur.bump ()
   mut depth : i32 = 1
@@ -705,7 +705,7 @@ skip_rust_block_comment cur start =
       })
   Ok ()
 
-skip_rust_word : &mut Cursor<'_> -> usize -> Result<(), LexError>
+skip_rust_word : &mut Cursor<'_> -> usize -> Result () LexError
 skip_rust_word cur start =
   cur.eat_while is_ident_continue
   word   = cur.slice (start, cur.pos ())
@@ -746,7 +746,7 @@ skip_rust_word cur start =
       })
   Ok ()
 
-pub(crate) scan_string : &mut Cursor -> Result<TokenKind, LexError>
+pub(crate) scan_string : &mut Cursor -> Result TokenKind LexError
 scan_string cur =
   start = cur.pos ()
 
@@ -805,7 +805,7 @@ scan_string cur =
     raw,
   })
 
-pub(crate) split_parts : &str -> usize -> Result<Vec<StrPart>, LexError>
+pub(crate) split_parts : &str -> usize -> Result (Vec StrPart) LexError
 split_parts body base =
   mut parts = Vec::new ()
   mut text  = String::new ()
@@ -844,7 +844,7 @@ split_parts body base =
     parts.push (StrPart::Text text)
   Ok parts
 
-pub(crate) skip_interpolation : &mut Cursor -> usize -> Result<(usize, usize), LexError>
+pub(crate) skip_interpolation : &mut Cursor -> usize -> Result (usize, usize) LexError
 skip_interpolation cur base =
   start = cur.pos ()
   cur.eat "\#{"
@@ -888,7 +888,7 @@ skip_interpolation cur base =
       ()
   Ok (body_start, cur.pos () - 1)
 
-pub(crate) split_format_spec : &str -> (&str, Option<&str>)
+pub(crate) split_format_spec : &str -> (&str, Option (&str))
 split_format_spec body =
   bytes           = body.as_bytes ()
   mut depth : i32 = 0
@@ -945,7 +945,7 @@ test "strips one leading space and no more"
   assert_eq! \-> trim_comment "  text" \-> " text"
   assert_eq! \-> trim_comment "" \-> ""
 
-pub verbatim_triple : &str -> Option<String>
+pub verbatim_triple : &str -> Option String
 verbatim_triple raw =
   opened = raw.strip_prefix "\"\"\""
   body   = opened.strip_suffix "\"\"\""

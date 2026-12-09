@@ -42,7 +42,7 @@ emits (self Mode) =
   | self is Mode::Owned =
     ""
 
-pub Mode::of_receiver : &str -> Option<Self>
+pub Mode::of_receiver : &str -> Option Self
 Mode::of_receiver name =
   trimmed = name.trim ()
   | trimmed == "&mut self" =

@@ -26,7 +26,7 @@
 -- And the suppression story is already complete: `#[allow(unused_must_use)]`
 -- on the line above silences it, because the emitter passes an attribute that
 -- is not Voltaic's own straight through. Measured 2026-11-10.
-save : i32 -> Result<i32, String>
+save : i32 -> Result i32 String
 save n = Ok n
 
 main : ()

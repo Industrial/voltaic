@@ -1,5 +1,5 @@
 class Functor f
-  fmap : (a -> b) -> f<a> -> f<b>
+  fmap : (a -> b) -> f a -> f b
 
 data Named {
   label String,

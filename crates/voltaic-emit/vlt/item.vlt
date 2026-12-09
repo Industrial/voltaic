@@ -44,7 +44,7 @@ emit_clauses out f base =
     joinable = f.clauses[0].wheres.is_empty ()
     emit_body out (&f.clauses[0].body) (base + RUST_INDENT) tail joinable
     return ()
-  names : Vec<String> = (f.sig.params.iter ().map (\p -> voltaic_ast::rust_word $ &p.name.text)).collect ()
+  names : Vec String = (f.sig.params.iter ().map (\p -> voltaic_ast::rust_word $ &p.name.text)).collect ()
   scrutinee =
     | names.as_slice () is [one] =
       one.clone ()
@@ -55,7 +55,7 @@ emit_clauses out f base =
   mut it = (&f.clauses).into_iter ()
   loop
     Some clause = it.next () else break
-    row : Vec<String> = (clause.patterns.iter ().map pattern_text).collect ()
+    row : Vec String = (clause.patterns.iter ().map pattern_text).collect ()
     arm =
       | row.as_slice () is [one] =
         one.clone ()
@@ -146,8 +146,8 @@ generics target constraints =
   vars = target.vars ()
   | vars.is_empty () =
     return String::new ()
-  params : Vec<String> = (vars.iter ().map (\v ->
-    bounds : Vec<&str> = ((constraints.iter ().filter (\c -> c.var.text == *v)).map (\c -> c.trait_name.text.as_str ())).collect ()
+  params : Vec String = (vars.iter ().map (\v ->
+    bounds : Vec (&str) = ((constraints.iter ().filter (\c -> c.var.text == *v)).map (\c -> c.trait_name.text.as_str ())).collect ()
     name = TypeApp::rust_name v
     | bounds.is_empty () =
       name
@@ -268,7 +268,7 @@ emit out indent (self ExternBlock) = emit_extern_block out self indent
 
 pub(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =
-  tests : Vec<&TestDecl> = (items.iter ().filter_map (\item ->
+  tests : Vec (&TestDecl) = (items.iter ().filter_map (\item ->
     | item is Item::Test t =
       Some t
     | _ =
@@ -315,7 +315,7 @@ emit_module out m indent =
   out.push_str "}\n"
   ()
 
-pub(crate) shared_const : &FnDecl -> Option<ConstDecl>
+pub(crate) shared_const : &FnDecl -> Option ConstDecl
 shared_const decl =
   ty = decl.sig.ret.clone ()?
   [clause] = decl.clauses.as_slice () else return None
@@ -332,7 +332,7 @@ shared_const decl =
     leading = decl.leading.clone (),
   })
 
-arrow_at : &str -> Option<usize>
+arrow_at : &str -> Option usize
 arrow_at text =
   mut depth = 0
   mut index = 0
@@ -391,11 +391,11 @@ signature sig indent =
     | _ =
       joined = sig.generics.join ", "
       format! \-> "<#{joined}>"
-  mut ordered : Vec<&Param> = sig.params.iter ().collect ()
+  mut ordered : Vec (&Param) = sig.params.iter ().collect ()
   | ordered.iter ().position (\p -> p.ty.is_none ()) is Some at =
     marked = ordered.remove at
     ordered.insert 0 marked
-  params : Vec<String> = (ordered.iter ().map (\p ->
+  params : Vec String = (ordered.iter ().map (\p ->
     mut text = voltaic_ast::rust_word $ &p.name.text
     | &p.ty is Some ty =
       text.push_str ": "
@@ -451,7 +451,7 @@ emit_tests_module out tests indent =
   out.push_str "mod __vlt_tests {\n"
   pad out (indent + RUST_INDENT)
   out.push_str "use super::*;\n"
-  mut used : Vec<String> = Vec::new ()
+  mut used : Vec String = Vec::new ()
   mut it = tests.into_iter ()
   loop
     Some t = it.next () else break

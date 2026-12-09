@@ -12,7 +12,7 @@ import crate::token::{member_name, rust_hatch, rust_string_body}
 pub(crate) const ABOVE_AND_AND : u8 = 10
 pub(crate) const CAST_POWER : u8 = 24
 
-pub(crate) application : &mut Parser -> Result<Expr, ParseError>
+pub(crate) application : &mut Parser -> Result Expr ParseError
 application p =
   | opens_an_over p =
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
@@ -72,7 +72,7 @@ has_no_fields e =
   | _ =
     false
 
-pub(crate) field_of_a_closure : &Expr -> Option<Span>
+pub(crate) field_of_a_closure : &Expr -> Option Span
 field_of_a_closure e =
   | e is Expr::Field { recv, name, .. } =
     | has_no_fields $ recv.as_ref () =
@@ -82,7 +82,7 @@ field_of_a_closure e =
   | _ =
     None
 
-pub(crate) atom : &mut Parser -> Result<Expr, ParseError>
+pub(crate) atom : &mut Parser -> Result Expr ParseError
 atom p =
   mut expr = prefix p
   loop
@@ -91,13 +91,13 @@ atom p =
     | (postfix p expr)? is Err unchanged =
       return Ok unchanged
 
-pub(crate) binary_op : &mut Parser -> Option<BinaryOp>
+pub(crate) binary_op : &mut Parser -> Option BinaryOp
 binary_op p =
   found = binary_power $ &p.peek ().kind
   p.advance ()
   Some found.0
 
-pub(crate) digit_precedence : &str -> Option<u8>
+pub(crate) digit_precedence : &str -> Option u8
 digit_precedence text =
   | text is "0" =
     Some 0
@@ -151,28 +151,28 @@ opens_an_indented_body p =
 pub(crate) retired_try : &Parser -> ParseError
 retired_try p = ParseError::with_help Code::RetiredSpelling ("`try` is no longer a block keyword".to_string ()) "let `?` return from a function: a function whose body is `try` over an indented body is the same function with the `try` removed, and a `try` bound to a name is a helper function that returns the `Option` or `Result`, called for its value. `voltaic migrate` respells the function-tail form. Row 95 section 10 deleted the block: `?` stays, and so does propagation by `~` (docs/DECLINED.md)" (p.peek_span ())
 
-pub(crate) retired_composition : &Parser -> Option<ParseError>
+pub(crate) retired_composition : &Parser -> Option ParseError
 retired_composition p =
   | &p.peek ().kind is TokenKind::Compose or TokenKind::ComposeBack =
     Some $ ParseError::with_help Code::RetiredSpelling ("`>>>` and `<<<` are no longer operators".to_string ()) "write the composition as a lambda that applies both functions: `f >>> g` and `g <<< f` are each a lambda over `x` whose body is `g (f x)`. Row 99 wave 3 deleted both operators: a lambda says the same thing in the spelling every other function uses" (p.peek_span ())
   | _ =
     None
 
-pub(crate) retired_coalesce : &Parser -> Option<ParseError>
+pub(crate) retired_coalesce : &Parser -> Option ParseError
 retired_coalesce p =
   | &p.peek ().kind is TokenKind::Coalesce =
     Some $ ParseError::with_help Code::RetiredSpelling ("`??` is no longer an operator".to_string ()) "write `else`: `x ?? v` is `x else v`, and `x catch v` is `x else v` too. `voltaic migrate` respells both" (p.peek ().span)
   | _ =
     None
 
-pub(crate) retired_catch : &Parser -> Option<ParseError>
+pub(crate) retired_catch : &Parser -> Option ParseError
 retired_catch p =
   | &p.peek ().kind is TokenKind::Ident named && named.as_str () == "catch" =
     Some $ ParseError::with_help Code::RetiredSpelling ("`catch` is no longer an operator".to_string ()) "write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both" (p.peek ().span)
   | _ =
     None
 
-pub(crate) parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError>
+pub(crate) parse_expr : &mut Parser -> u8 -> Result Expr ParseError
 parse_expr p min =
   mut lhs = application p
   loop
@@ -263,7 +263,7 @@ parse_expr p min =
       span,
     }
 
-pub(crate) parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError>
+pub(crate) parse_spine : &mut Parser -> Result (Vec TypeExpr) ParseError
 parse_spine p =
   mut spine = vec! \-> capture_type p "expected a type after `::`" TypeStop::Greedy
   loop
@@ -274,7 +274,7 @@ parse_spine p =
   Ok spine
 
 #[allow(clippy::result_large_err)]
-pub(crate) postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError>
+pub(crate) postfix : &mut Parser -> Expr -> Result (Result Expr Expr) ParseError
 postfix p lhs =
   | p.just_dedented () =
     return Ok $ Err lhs
@@ -344,7 +344,7 @@ postfix p lhs =
 
 pub(crate) const MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
 
-glued_mode : &Parser -> Option<Ident>
+glued_mode : &Parser -> Option Ident
 glued_mode p =
   next = p.peek_at 1
   | next.ws_before =
@@ -357,7 +357,7 @@ glued_mode p =
     })
   None
 
-pub(crate) prefix : &mut Parser -> Result<Expr, ParseError>
+pub(crate) prefix : &mut Parser -> Result Expr ParseError
 prefix p =
   start = p.peek_span ().0
   | unary_op p is Some op =
@@ -550,7 +550,7 @@ starts_argument kind =
   | _ =
     false
 
-pub(crate) unary_op : &mut Parser -> Option<UnaryOp>
+pub(crate) unary_op : &mut Parser -> Option UnaryOp
 unary_op p =
   op =
     | p.peek ().kind is TokenKind::Minus =
@@ -579,7 +579,7 @@ unary_op p =
   p.advance ()
   Some op
 
-pub(crate) user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)>
+pub(crate) user_rung : &Parser -> Option (Ident, Fixity, u8, u8, String, u8)
 user_rung p =
   TokenKind::UserOp text = &p.peek ().kind else return None
   declared   = p.fixities.get (text.as_str ())
@@ -592,7 +592,7 @@ user_rung p =
   }
   Some (spelling, fixity, powers.0, powers.1, declared.2.clone (), precedence)
 
-group : &mut Parser -> usize -> Result<Expr, ParseError>
+group : &mut Parser -> usize -> Result Expr ParseError
 group p start =
   p.advance ()
   p.skip_layout ()

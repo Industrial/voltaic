@@ -1,25 +1,25 @@
 -- Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
 -- condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
 -- `voltaic migrate` gates against ladder_pipe.vrs, the Rust of the migrated file.
-cloned : std::path::PathBuf -> Result<(), String>
+cloned : std::path::PathBuf -> Result () String
 cloned repo =
   | ((std::path::Path::new $ &repo).join "HEAD").exists () =
     Ok (())
   | _ =
     Err $ String::from "no"
 
-dropped : std::path::PathBuf -> Option<String>
+dropped : std::path::PathBuf -> Option String
 dropped link =
   | (std::fs::remove_file $ &link).is_ok () =
     eprintln! \-> "dropped"
   None
 
-summarised : String -> Option<u32>
+summarised : String -> Option u32
 summarised old =
   | old.chars ().next () is None = None
   | old.chars ().next () is Some a = Some $ u32::from a
 
-read_scan : std::path::PathBuf -> Result<u64, String>
+read_scan : std::path::PathBuf -> Result u64 String
 read_scan file =
   | ((std::fs::read_to_string $ &file).map_err (\e -> "reading #{file.display ()}: #{e}")).and_then (\t -> t.trim ().parse ()) is Ok found = Ok found
   | ((std::fs::read_to_string $ &file).map_err (\e -> "reading #{file.display ()}: #{e}")).and_then (\t -> t.trim ().parse ()) is Err e = Err e

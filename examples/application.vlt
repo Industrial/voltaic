@@ -54,7 +54,7 @@ chained = (show 3).len ()
 -- So this function stays inside 60 deliberately, and the defect is recorded
 -- rather than worked around in silence — plan 58 makes long chains the normal
 -- case and is where the emitter learns to break them.
-evens_doubled : Vec<i32> -> usize
+evens_doubled : Vec i32 -> usize
 evens_doubled xs = ((xs.iter ().filter (\n -> *n % 2 == 0)).map (\n -> n * 2)).count ()
 
 main : ()

@@ -8,13 +8,13 @@ pub const PRELUDE : &str = include_str! \-> "../prelude/Voltaic.lean"
 pub data Outcome {
   pub name   String,
   pub kind   &'static str,
-  pub reason Option<String>,
+  pub reason (Option String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Model {
   pub text     String,
-  pub outcomes Vec<Outcome>,
+  pub outcomes (Vec Outcome),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -28,7 +28,7 @@ data Candidate {
   name   String,
   kind   &'static str,
   item   usize,
-  member Option<usize>,
+  member (Option usize),
   reason String,
 }
   deriving (Debug, Clone)
@@ -37,11 +37,11 @@ pub model : &Program -> &str -> Model
 model program namespace =
   mut scope = Scope::over $ every_method program
   mut pending = candidates program
-  mut emitted : Vec<String> = Vec::new ()
-  mut outcomes : Vec<Outcome> = Vec::new ()
+  mut emitted : Vec String = Vec::new ()
+  mut outcomes : Vec Outcome = Vec::new ()
   loop
     mut progressed = false
-    mut waiting : Vec<Candidate> = Vec::new ()
+    mut waiting : Vec Candidate = Vec::new ()
     mut it = pending.into_iter ()
     loop
       Some candidate = it.next () else break
@@ -93,9 +93,9 @@ assembled namespace emitted outcomes =
     out.push '\n'
   out
 
-candidates : &Program -> Vec<Candidate>
+candidates : &Program -> Vec Candidate
 candidates program =
-  mut found : Vec<Candidate> = Vec::new ()
+  mut found : Vec Candidate = Vec::new ()
   mut it = program.items.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -120,7 +120,7 @@ candidates program =
       ()
   found
 
-candidate : &str -> &'static str -> usize -> Option<usize> -> Candidate
+candidate : &str -> &'static str -> usize -> Option usize -> Candidate
 candidate name kind item member = Candidate {
   name = name.to_string (),
   kind,
@@ -140,9 +140,9 @@ member_name decl member =
       name.text.clone ()
   format! \-> "#{decl.target.head.text}.#{inner}"
 
-every_method : &Program -> Vec<(String, String)>
+every_method : &Program -> Vec (String, String)
 every_method program =
-  mut found : Vec<(String, String)> = Vec::new ()
+  mut found : Vec (String, String) = Vec::new ()
   mut it = (&program.items).into_iter ()
   loop
     Some item = it.next () else break
@@ -158,7 +158,7 @@ every_method program =
       ()
   found
 
-attempt : &Program -> &Candidate -> &Scope -> Result<Definition, String>
+attempt : &Program -> &Candidate -> &Scope -> Result Definition String
 attempt program candidate scope =
   | &program.items[candidate.item] is Item::Data decl =
     ~plain $ ~data_text decl scope
@@ -177,13 +177,13 @@ attempt program candidate scope =
   | _ =
     Err $ String::from "this declaration has no model"
 
-plain : Result<String, String> -> Result<Definition, String>
+plain : Result String String -> Result Definition String
 plain text = text.map (\held -> Definition {
   text = held,
   fallible = false,
 })
 
-member_attempt : &InstanceDecl -> &Candidate -> &Scope -> Result<Definition, String>
+member_attempt : &InstanceDecl -> &Candidate -> &Scope -> Result Definition String
 member_attempt decl candidate scope =
   | decl.r#class.is_some () =
     return Err $ String::from "a member of a class instance has no model"

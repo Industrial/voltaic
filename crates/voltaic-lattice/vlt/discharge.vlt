@@ -37,7 +37,7 @@ applied subject (self Discharge) =
     found := found.join (&Row::variable (v.clone ()))
   found
 
-pub lowering : &Row -> &Row -> &self -> Option<Lowering>
+pub lowering : &Row -> &Row -> &self -> Option Lowering
 lowering subject fallback (self Discharge) =
   layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
   | layers == 0 =

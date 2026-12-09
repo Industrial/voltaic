@@ -6,8 +6,8 @@
 -- requires to be equal. `doubled` overflows and `lowered` underflows, so the
 -- samples reach both `Ok` and `Err`.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad (Result e)
@@ -41,10 +41,10 @@ assoc_flat m f g = do
   y <- f x
   g y
 
-doubled : u8 -> Result<u8, String>
+doubled : u8 -> Result u8 String
 doubled n = (n.checked_mul 2).ok_or (String::from "overflow")
 
-lowered : u8 -> Result<u8, String>
+lowered : u8 -> Result u8 String
 lowered n = (n.checked_sub 1).ok_or (String::from "underflow")
 
 main : ()

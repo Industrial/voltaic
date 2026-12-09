@@ -1,6 +1,6 @@
 -- Verbatim macro bodies through the formatter. The body is Rust and is
 -- printed as it was written; only the gap before the bracket is canonical.
-items : Vec<u32>
+items : Vec u32
 items = vec![1, 2, 3]
 
 ready : bool

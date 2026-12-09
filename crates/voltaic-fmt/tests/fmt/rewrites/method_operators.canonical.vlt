@@ -1,7 +1,7 @@
 -- E4 under operators. A method call binds tighter than every operator in
 -- either position, so the receiver-first form needs no brackets around it.
 
-method_operators : Vec<u32> -> String -> bool
+method_operators : Vec u32 -> String -> bool
 method_operators xs s =
   longer = xs.len () + 1 > s.len ()
   empty  = !xs.is_empty () && s.trim ().is_empty ()

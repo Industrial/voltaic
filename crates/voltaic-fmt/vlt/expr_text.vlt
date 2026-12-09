@@ -15,7 +15,7 @@ expr_text expr required indent source =
     format! \-> ".#{name.text}"
   | expr is Expr::Dot { recv, name, args, .. } =
     head = receiver recv indent source
-    printed : Vec<String> = (args.iter ().map (\arg -> argument arg indent source)).collect ()
+    printed : Vec String = (args.iter ().map (\arg -> argument arg indent source)).collect ()
     gap =
       | head.ends_with '?' =
         " "
@@ -36,8 +36,8 @@ expr_text expr required indent source =
   | expr is Expr::Index { recv, index, .. } =
     format! \-> "#{(receiver recv indent source)}[#{(expr_text index 0 indent source)}]"
   | expr is Expr::Over { selector, function, place, .. } =
-    path : Vec<String> = (selector.iter ().map (\i -> i.text.clone ())).collect ()
-    spelled            = path.join "."
+    path : Vec String = (selector.iter ().map (\i -> i.text.clone ())).collect ()
+    spelled           = path.join "."
     applied =
       | (method_parts $ unparen function).is_some () =
         format! \-> "(#{(head_text (unparen function) indent source)})"
@@ -97,9 +97,9 @@ expr_text expr required indent source =
   | expr is Expr::MacroVerbatim { name, open, body, indented, .. } =
     macro_verbatim_text name (*open) body (*indented) indent
   | expr is Expr::Ascribe { inner, ty, .. } =
-    format! \-> "#{(operand inner 0 indent source)} : #{ty.text}"
+    format! \-> "#{(operand inner 0 indent source)} : #{(voltaic_parser::juxtaposed (&ty.text))}"
   | expr is Expr::Cast { inner, ty, .. } =
-    format! \-> "#{(operand inner 24 indent source)} as #{ty.text}"
+    format! \-> "#{(operand inner 24 indent source)} as #{(voltaic_parser::juxtaposed (&ty.text))}"
   | expr is Expr::ModeAscribe { inner, mode, .. } =
     format! \-> "#{(operand inner u8::MAX indent source)}@#{mode.text}"
   | expr is Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. } =
@@ -159,7 +159,7 @@ expr_text expr required indent source =
     case_text scrutinee arms (indent + 1) source
   | expr is Expr::Ladder { rows, .. } =
     pad = indent_text $ indent + 1
-    printed : Vec<String> = (rows.iter ().map (\row ->
+    printed : Vec String = (rows.iter ().map (\row ->
       r#test =
         | &row.condition is Some condition =
           condition_text condition (indent + 1) source
@@ -241,12 +241,12 @@ can_drop_paren inner required =
 
 pub(crate) comma_list : &[Expr] -> usize -> &str -> String
 comma_list items indent source =
-  parts : Vec<String> = (items.iter ().map (\item -> expr_text item 0 indent source)).collect ()
+  parts : Vec String = (items.iter ().map (\item -> expr_text item 0 indent source)).collect ()
   parts.join ", "
 
 pub(crate) comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String
 comprehension_text element qualifiers indent source =
-  printed : Vec<String> = (qualifiers.iter ().map (\qualifier ->
+  printed : Vec String = (qualifiers.iter ().map (\qualifier ->
     | qualifier is Qualifier::Draw { name, source = from } =
       format! \-> "#{name.text} in #{(expr_text from 0 indent source)}"
     | qualifier is Qualifier::Guard r#guard =
@@ -258,7 +258,7 @@ above_bitor = BinaryOp::BitOr.power () + 1
 
 pub(crate) list_text : &[Expr] -> usize -> &str -> String
 list_text items indent source =
-  parts : Vec<String> = (items.iter ().enumerate ().map (\pair ->
+  parts : Vec String = (items.iter ().enumerate ().map (\pair ->
     required =
       | pair.0 == 0 =
         above_bitor ()
@@ -296,7 +296,7 @@ head_text expr indent source =
   | _ =
     expr_text expr 0 indent source
 
-pub(crate) function_text : &Expr -> u8 -> usize -> &str -> Option<String>
+pub(crate) function_text : &Expr -> u8 -> usize -> &str -> Option String
 function_text expr required indent source =
   bare    = unparen expr
   _       = method_parts bare
@@ -306,13 +306,13 @@ function_text expr required indent source =
   | _ =
     Some $ format! \-> "(#{printed})"
 
-pub(crate) method_parts : &Expr -> Option<(&Ident, &[Expr])>
+pub(crate) method_parts : &Expr -> Option (&Ident, &[Expr])
 method_parts expr =
   Expr::Call { callee, args, .. } = expr else return None
   Expr::MethodRef { name, .. } = callee.as_ref () else return None
   Some (name, args.as_slice ())
 
-pub(crate) receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])>
+pub(crate) receiver_first : &Expr -> Option (&Ident, &Expr, &[Expr])
 receiver_first expr =
   parts = method_parts expr
   split = parts.1.split_last ()?
@@ -332,7 +332,7 @@ receiver_first_text expr indent source =
   name = &parts.0.text
   | no_real_arguments parts.2 =
     return format! \-> "#{head}#{gap}.#{name} ()"
-  printed : Vec<String> = (parts.2.iter ().map (\arg -> argument arg indent source)).collect ()
+  printed : Vec String = (parts.2.iter ().map (\arg -> argument arg indent source)).collect ()
   format! \-> "#{head}#{gap}.#{name} #{(.join " " printed)}"
 
 pub(crate) is_hole : &Expr -> bool
@@ -388,7 +388,7 @@ unparen expr =
   | expr is other =
     other
 
-pub(crate) field_callee_text : &Expr -> usize -> &str -> Option<String>
+pub(crate) field_callee_text : &Expr -> usize -> &str -> Option String
 field_callee_text callee indent source =
   | callee is Expr::Paren { inner, .. } && field_read inner =
     Some $ format! \-> "(#{(expr_text inner 0 indent source)})"
@@ -433,7 +433,10 @@ lambda_text params body is_move indent source =
 pub(crate) param_text : &Param -> String
 param_text param =
   | &param.ty is Some ty =
-    format! \-> "#{param.name.text} : #{ty.text}"
+    shown = voltaic_parser::juxtaposed $ &ty.text
+    | shown != ty.text =
+      return format! \-> "#{param.name.text} : (#{shown})"
+    format! \-> "#{param.name.text} : #{shown}"
   | &param.ty is None =
     param.name.text.clone ()
 
@@ -490,7 +493,7 @@ operand expr required indent source =
   | _ =
     format! \-> "(#{(expr_text expr 0 indent source)})"
 
-pub(crate) power_of : &Expr -> Option<u8>
+pub(crate) power_of : &Expr -> Option u8
 power_of expr =
   | expr is Expr::Call { .. } && (receiver_first expr).is_some () =
     Some u8::MAX
@@ -607,12 +610,12 @@ takes_a_postfix expr =
   | _ =
     false
 
-pub(crate) record_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String
+pub(crate) record_text : &Expr -> &[FieldInit] -> Option (&Expr) -> usize -> &str -> String
 record_text head fields base indent source =
   | fields.is_empty () && base.is_none () =
     return format! \-> "#{(receiver head indent source)} {}"
   pad = indent_text $ indent + 1
-  mut printed : Vec<String> = (fields.iter ().map (\field ->
+  mut printed : Vec String = (fields.iter ().map (\field ->
     | &field.value is Some value =
       format! \-> "#{pad}#{field.name.text} = #{(expr_text value 0 (indent + 1) source)},"
     | &field.value is None =
@@ -668,5 +671,5 @@ section_text section indent source =
   | section is Section::Left { op, operand } =
     format! \-> "(#{(expr_text operand 0 indent source)} #{(.voltaic_text (*op))})"
   | section is Section::Field path =
-    joined : Vec<&str> = (path.iter ().map (\n -> n.text.as_str ())).collect ()
+    joined : Vec (&str) = (path.iter ().map (\n -> n.text.as_str ())).collect ()
     format! \-> "(.#{(.join "." joined)})"

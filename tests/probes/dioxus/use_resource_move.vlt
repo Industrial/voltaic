@@ -13,9 +13,8 @@ rust """
   }
 """
 
-pub lengths : String -> Resource<usize>
-lengths s =
-  use_resource (move \->
-    owned = s.clone ()
-    async move
-      owned.len ())
+pub lengths : String -> Resource usize
+lengths s = use_resource (move \->
+  owned = s.clone ()
+  async move
+    owned.len ())

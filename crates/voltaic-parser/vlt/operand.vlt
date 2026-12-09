@@ -12,7 +12,7 @@ import crate::signature::{capture_type, rust_generic}
 import crate::support::above_bitor
 import crate::token::{expr_from_tokens, member_name, rust_string_body, token_text}
 
-pub(crate) assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError>
+pub(crate) assign_tail : &mut Parser -> Expr -> usize -> Result Expr ParseError
 assign_tail p target start =
   op =
     | p.check (&TokenKind::ColonEq) =
@@ -29,7 +29,7 @@ assign_tail p target start =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) bracketed : &mut Parser -> Result<Expr, ParseError>
+pub(crate) bracketed : &mut Parser -> Result Expr ParseError
 bracketed p =
   start = p.peek_span ().0
   (p.expect (&TokenKind::LBracket) "expected `[`")?
@@ -92,7 +92,7 @@ byte_literal value =
   | _ =
     format! \-> "b'\\x#{value:02X}'"
 
-pub(crate) compound_assign : &mut Parser -> Option<BinaryOp>
+pub(crate) compound_assign : &mut Parser -> Option BinaryOp
 compound_assign p =
   op =
     | p.peek ().kind is TokenKind::PlusEq =
@@ -120,7 +120,7 @@ compound_assign p =
   p.advance ()
   Some op
 
-pub(crate) constructor_path : &mut Parser -> Option<String>
+pub(crate) constructor_path : &mut Parser -> Option String
 constructor_path p =
   TokenKind::Ident first = &p.peek ().kind else return None
   | !first.chars ().next ().is_some_and char::is_uppercase =
@@ -136,7 +136,7 @@ constructor_path p =
     text.push_str (&next.text)
   Some text
 
-pub(crate) field_init : &mut Parser -> Result<FieldInit, ParseError>
+pub(crate) field_init : &mut Parser -> Result FieldInit ParseError
 field_init p =
   start = p.peek_span ().0
   name  = p.ident "expected a field name"
@@ -152,7 +152,7 @@ field_init p =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError>
+pub(crate) interpolated_string : &[StrPart] -> Span -> Result Expr ParseError
 interpolated_string parts span =
   mut out = Vec::with_capacity $ parts.len ()
   mut it = parts.into_iter ()
@@ -170,7 +170,7 @@ interpolated_string parts span =
     span,
   })
 
-pub(crate) lambda : &mut Parser -> Result<Expr, ParseError>
+pub(crate) lambda : &mut Parser -> Result Expr ParseError
 lambda p =
   start   = p.peek_span ().0
   is_move = p.eat_keyword Keyword::Move
@@ -231,7 +231,7 @@ handler_head p =
   | _ =
     false
 
-pub(crate) handler : &mut Parser -> Result<Expr, ParseError>
+pub(crate) handler : &mut Parser -> Result Expr ParseError
 handler p =
   start = p.peek_span ().0
   name  = p.ident "expected the error's name after `else`"
@@ -257,7 +257,7 @@ lambda_ladder body =
   | body is other =
     other
 
-pub(crate) macro_call : &mut Parser -> Result<Expr, ParseError>
+pub(crate) macro_call : &mut Parser -> Result Expr ParseError
 macro_call p =
   head = path_or_ident p
   | !p.check (&TokenKind::Bang) || p.peek ().ws_before =
@@ -304,7 +304,7 @@ method_call_syntax name span =
   ParseError::with_help Code::MethodCallSyntax "method-call syntax is retired" help span
 
 pub(crate) data MethodContext {
-  pub vars Vec<(String, String)>,
+  pub vars (Vec (String, String)),
 }
 
 pub(crate) MethodContext::for_class : &[Ident] -> Self
@@ -321,7 +321,7 @@ MethodContext::for_instance names =
     vars,
   }
 
-pub(crate) reserved : &self -> Vec<String>
+pub(crate) reserved : &self -> Vec String
 reserved (self MethodContext) = (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
 
 pub(crate) opens_a_section : &TokenKind -> bool
@@ -347,7 +347,7 @@ opens_an_over p =
 pub(crate) optional_chaining : Span -> ParseError
 optional_chaining span = ParseError::with_help Code::OptionalChaining "`?.` is retired" "write the `?` run its own lowering always was — `try` with `Some (&u.as_ref ()? .profile.as_ref ()? .name)` — and keep the `&`, because a field selector moves (plan 57 §11.4). `x? .name`, with a space, is `?` and then a field" span
 
-pub(crate) over_update : &mut Parser -> usize -> Result<Expr, ParseError>
+pub(crate) over_update : &mut Parser -> usize -> Result Expr ParseError
 over_update p start =
   p.advance ()
   at_selector = p.peek_span ()
@@ -363,7 +363,7 @@ over_update p start =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) path_or_ident : &mut Parser -> Result<Expr, ParseError>
+pub(crate) path_or_ident : &mut Parser -> Result Expr ParseError
 path_or_ident p =
   first = p.ident "expected a name"
   | !p.check (&TokenKind::ColonColon) =
@@ -442,7 +442,7 @@ receiver sig =
   }
   | at > 0 =
     n = sig.params.len ()
-    mut order : Vec<usize> = (0..n).collect ()
+    mut order : Vec usize = (0..n).collect ()
     order.remove at
     order.insert 0 at
     mut it = order.into_iter ().enumerate ()
@@ -455,7 +455,7 @@ receiver sig =
         *name := format! \-> "__vlt_a#{rust_at}"
   ()
 
-pub(crate) receiver_text : &str -> Option<String>
+pub(crate) receiver_text : &str -> Option String
 receiver_text ty =
   split =
     | ty.strip_prefix "&mut " is Some rest =
@@ -471,12 +471,12 @@ receiver_text ty =
   prefix = split.0
   Some $ format! \-> "#{prefix}self"
 
-pub(crate) record_literal : &mut Parser -> Expr -> Result<Expr, ParseError>
+pub(crate) record_literal : &mut Parser -> Expr -> Result Expr ParseError
 record_literal p head =
   start = head.span ().0
   (p.expect (&TokenKind::LBrace) "expected `{` to open a record")?
   mut fields = Vec::new ()
-  mut base : Option<Box<Expr>> = None
+  mut base : Option (Box Expr) = None
   loop
     p.skip_layout ()
     | p.check (&TokenKind::RBrace) =
@@ -507,7 +507,7 @@ record_literal p head =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) section : &mut Parser -> usize -> Result<Option<Expr>, ParseError>
+pub(crate) section : &mut Parser -> usize -> Result (Option Expr) ParseError
 section p start =
   mark = p.position ()
   names_a_field =
@@ -569,7 +569,7 @@ section p start =
   p.rewind mark
   Ok None
 
-pub(crate) try_await : &mut Parser -> Result<Option<Expr>, ParseError>
+pub(crate) try_await : &mut Parser -> Result (Option Expr) ParseError
 try_await p =
   start = p.peek_span ().0
   | p.check (&TokenKind::DrawArrow) =
@@ -595,7 +595,7 @@ try_await p =
 pub(crate) ungrouped : &str -> String
 ungrouped text =
   Some inner = (text.strip_prefix '(').and_then (\t -> t.strip_suffix ')') else return text.to_string ()
-  chars : Vec<char> = inner.chars ().collect ()
+  chars : Vec char = inner.chars ().collect ()
   mut depth : i32 = 0
   mut top_level_arrow = false
   mut top_level_comma = false
@@ -644,7 +644,7 @@ test "an unparenthesised type is untouched"
   assert_eq! \-> ungrouped "Vec<Vec<u8>>" \-> "Vec<Vec<u8>>"
   assert_eq! \-> ungrouped "&'a str" \-> "&'a str"
 
-pub(crate) unit_tail : &Ident -> &Block -> Result<(), ParseError>
+pub(crate) unit_tail : &Ident -> &Block -> Result () ParseError
 unit_tail name block =
   Some last = block.stmts.last () else return Ok ()
   spells_unit =

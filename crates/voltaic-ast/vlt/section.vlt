@@ -11,11 +11,11 @@ pub data Qualifier
 pub data Section
   = Right {
     op      BinaryOp,
-    operand Box<Expr>,
+    operand (Box Expr),
   }
   | Left {
     op      BinaryOp,
-    operand Box<Expr>,
+    operand (Box Expr),
   }
-  | Field Vec<Ident>
+  | Field (Vec Ident)
   deriving (Debug, Clone, PartialEq, Eq)

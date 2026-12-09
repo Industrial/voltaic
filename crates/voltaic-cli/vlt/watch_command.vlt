@@ -7,7 +7,7 @@ import notify::{EventKind, RecursiveMode, Watcher}
 
 import crate::build_command::build_command
 
-pub(crate) watch_command : &[String] -> Result<(), String>
+pub(crate) watch_command : &[String] -> Result () String
 watch_command args =
   input  = (args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ())
   target = (Target::resolve $ Path::new input)?
@@ -141,10 +141,10 @@ run_build input plain =
     eprintln! \-> "#{message}"
   ()
 
-pub(crate) sources : &Path -> Vec<String>
+pub(crate) sources : &Path -> Vec String
 sources dir =
   Ok entries = std::fs::read_dir dir else return Vec::new ()
-  mut found : Vec<String> = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).map (\p -> p.display ().to_string ())).collect ()
+  mut found : Vec String = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).map (\p -> p.display ().to_string ())).collect ()
   found.sort ()
   found
 
@@ -169,11 +169,11 @@ test "an unreadable directory yields nothing"
 
 pub(crate) data Target {
   pub(crate) dir  PathBuf,
-  pub(crate) file Option<PathBuf>,
+  pub(crate) file (Option PathBuf),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub(crate) Target::resolve : &Path -> Result<Self, String>
+pub(crate) Target::resolve : &Path -> Result Self String
 Target::resolve arg =
   | arg.is_dir () =
     return Ok (Target {

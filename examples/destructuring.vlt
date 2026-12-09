@@ -104,7 +104,7 @@ first_of (a, _) = a
 
 -- And in a `<-` condition, because the vocabulary is shared and sharing it is
 -- the point.
-has_origin : &Option<Point> -> bool
+has_origin : &Option Point -> bool
 has_origin o =
   | o is Some (Point { x = 0, y = 0, .. }) =
     return true

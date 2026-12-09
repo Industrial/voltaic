@@ -3,8 +3,8 @@
 -- them. `paired` at `Option` and `Result` is `__vlt_paired_option_result`; the
 -- `do`s and `both` calls inside it resolve each at its own constructor.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -37,13 +37,13 @@ lifted ma nb =
     pure b
   (left, right)
 
-mixed : (Option<(u8, char)>, Result<(i32, bool), String>)
+mixed : (Option (u8, char), Result (i32, bool) String)
 mixed = paired (Some 1) (Some 'x') (Ok 2) (Ok true)
 
-flipped : (Result<(u8, u8), String>, Option<(char, char)>)
+flipped : (Result (u8, u8) String, Option (char, char))
 flipped = paired (Ok 3) (Err $ String::from "no") (Some 'a') None
 
-same : (Option<u8>, Option<char>)
+same : (Option u8, Option char)
 same = lifted (Some 4) (Some 'y')
 
 main : ()

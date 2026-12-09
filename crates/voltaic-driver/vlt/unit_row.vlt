@@ -1,6 +1,6 @@
 pub const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"]
 
-pub unit_rows : &Block -> Vec<Unresolved>
+pub unit_rows : &Block -> Vec Unresolved
 unit_rows body =
   mut found = Vec::new ()
   rows      = voltaic_emit::sequenced body
@@ -21,7 +21,7 @@ unit_rows body =
     at += 1
   found
 
-unit_name : &Expr -> Option<String>
+unit_name : &Expr -> Option String
 unit_name e =
   | e is Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. } =
     bare = name.trim_end_matches '!'

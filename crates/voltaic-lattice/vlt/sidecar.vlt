@@ -22,14 +22,14 @@ pub data Member {
 pub data Required {
   pub class_name String,
   pub name       String,
-  pub signature  Option<String>,
+  pub signature  (Option String),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Sidecar {
-  pub published    Vec<Published>,
-  pub members      Vec<Member>,
-  pub requirements Vec<Required>,
+  pub published    (Vec Published),
+  pub members      (Vec Member),
+  pub requirements (Vec Required),
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
@@ -46,7 +46,7 @@ len (self Sidecar) = self.published.len ()
 pub is_empty : &self -> bool
 is_empty (self Sidecar) = self.published.is_empty ()
 
-pub find : &str -> &self -> Option<&Published>
+pub find : &str -> &self -> Option (&Published)
 find name (self Sidecar) = ~self.published.iter ().find (\row -> row.name == name)
 
 pub data Change
@@ -100,15 +100,15 @@ instance Display Change
 
 pub data Judgement {
   pub ty    String,
-  pub row   Vec<String>,
-  pub modes Vec<(String, String)>,
+  pub row   (Vec String),
+  pub modes (Vec (String, String)),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub Judgement::read : &str -> Self
 Judgement::read text =
   mut head = text.trim ()
-  mut modes : Vec<(String, String)> = Vec::new ()
+  mut modes : Vec (String, String) = Vec::new ()
   | head.split_once " @ " is Some halves =
     head := halves.0
     mut it = halves.1.split ", "
@@ -117,7 +117,7 @@ Judgement::read text =
       | part.trim ().rsplit_once ' ' is Some pair =
         modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
   mut ty = head.trim ().to_string ()
-  mut row : Vec<String> = Vec::new ()
+  mut row : Vec String = Vec::new ()
   | top_level_split head " ! " is Some halves =
     ty := halves.0.trim ().to_string ()
     effects = halves.1.split " + "
@@ -128,7 +128,7 @@ Judgement::read text =
     modes,
   }
 
-pub top_level_split : &str -> &str -> Option<(String, String)>
+pub top_level_split : &str -> &str -> Option (String, String)
 top_level_split text separator =
   mut depth : i32 = 0
   mut previous    = ' '
@@ -180,7 +180,7 @@ narrows before after =
         return true
   false
 
-pub member : &str -> &str -> &self -> Option<&Member>
+pub member : &str -> &str -> &self -> Option (&Member)
 member owner name (self Sidecar) = ~self.members.iter ().find (\m -> m.owner == owner && m.name == name)
 
 pub declares : &str -> &self -> bool
@@ -193,7 +193,7 @@ judgement_of definition outcome =
     shown.push_str (&format! \-> " ! #{definition.row}")
 
   | !definition.modes.is_empty () =
-    every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec<String>
+    every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec String
     shown.push_str (&format! \-> " @ #{(.join ", " (.as_slice every))}")
   shown
 
@@ -201,7 +201,7 @@ pub annotated : &Ty -> &crate::row::Row -> &str -> String
 annotated typed row owner =
   | !row.variables ().iter ().any (\v -> v.owner == owner) =
     return typed.to_string ()
-  mut parts : Vec<String> = Vec::new ()
+  mut parts : Vec String = Vec::new ()
   mut rest = typed.clone ()
   mut index = 0
   loop
@@ -214,7 +214,7 @@ annotated typed row owner =
   parts.push (rest.to_string ())
   parts.join " -> "
 
-marked : &crate::row::Row -> &str -> usize -> Option<String>
+marked : &crate::row::Row -> &str -> usize -> Option String
 marked row owner index =
   mut it = row.variables ().into_iter ()
   loop
@@ -223,7 +223,7 @@ marked row owner index =
       return Some $ v.name.clone ()
   None
 
-parameter_text : &Ty -> Option<String> -> String
+parameter_text : &Ty -> Option String -> String
 parameter_text param mark =
   | mark is Some name =
     return format! \-> "(#{param} ! #{name})"
@@ -232,7 +232,7 @@ parameter_text param mark =
     return format! \-> "(#{param})"
   param.to_string ()
 
-pub signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String>
+pub signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option String
 signature_of definition outcome =
   typed = definition.judged outcome
   | !typed.holes ().is_empty () =
@@ -261,7 +261,7 @@ of_report found outcome =
       name = constant.0.clone (),
       judgement = constant.1.to_string (),
     })
-  mut members : Vec<Member> = Vec::new ()
+  mut members : Vec Member = Vec::new ()
   mut it = found.known.members.iter ()
   loop
     Some m = it.next () else break
@@ -274,7 +274,7 @@ of_report found outcome =
     }
     | !members.as_slice ().contains (&row) =
       members.push row
-  mut requirements : Vec<Required> = Vec::new ()
+  mut requirements : Vec Required = Vec::new ()
   mut it = found.known.requirements.iter ()
   loop
     Some r = it.next () else break
@@ -291,15 +291,15 @@ of_report found outcome =
     requirements,
   }
 
-pub head_text : &voltaic_ast::SignatureHead -> Option<String>
+pub head_text : &voltaic_ast::SignatureHead -> Option String
 head_text head =
   | head.r#given.is_some () || head.predicates.is_some () || head.is_const || head.is_async || head.is_unsafe || head.abi.is_some () || head.types.is_empty () =
     return None
-  parts : Vec<&str> = (head.types.iter ().map (\t -> t.text.as_str ())).collect ()
-  arrows            = parts.join " -> "
+  parts : Vec (&str) = (head.types.iter ().map (\t -> t.text.as_str ())).collect ()
+  arrows             = parts.join " -> "
   | head.bounds.is_empty () =
     return Some arrows
-  bounds : Vec<String> = (head.bounds.iter ().map (\b -> format! \-> "#{b.trait_name.text} #{b.var.text}")).collect ()
+  bounds : Vec String = (head.bounds.iter ().map (\b -> format! \-> "#{b.trait_name.text} #{b.var.text}")).collect ()
   Some $ format! \-> "#{(.join ", " (.as_slice bounds))} => #{arrows}"
 
 pub render_sidecar : &Sidecar -> String
@@ -366,7 +366,7 @@ read_sidecar text =
     requirements,
   }
 
-required_line : &str -> Option<Required>
+required_line : &str -> Option Required
 required_line line =
   halves = line.split_once ' '
   path   = halves.0.split_once '.'
@@ -384,7 +384,7 @@ required_line line =
     signature = Some $ written.trim ().to_string (),
   })
 
-pub compare : &Sidecar -> &Sidecar -> Vec<Change>
+pub compare : &Sidecar -> &Sidecar -> Vec Change
 compare before after =
   mut found = Vec::new ()
   mut it = before.published.iter ()
@@ -417,12 +417,12 @@ compare before after =
 pub data Unwritten {
   pub name      String,
   pub inferred  String,
-  pub signature Option<String>,
+  pub signature (Option String),
   pub span      voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-pub unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten>
+pub unwritten : &Report -> &crate::driver::Outcome -> Vec Unwritten
 unwritten found outcome =
   mut missing = Vec::new ()
   mut it = found.definitions.iter ()

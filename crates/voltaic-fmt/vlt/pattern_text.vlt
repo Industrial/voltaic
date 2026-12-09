@@ -30,7 +30,7 @@ pattern_text pattern =
   | pattern is Pattern::Slice { items, .. } =
     format! \-> "[#{(joined items)}]"
   | pattern is Pattern::Record { path, fields, rest, .. } =
-    mut parts : Vec<String> = (fields.iter ().map record_field_text).collect ()
+    mut parts : Vec String = (fields.iter ().map record_field_text).collect ()
     | *rest =
       parts.push (String::from "..")
 
@@ -50,10 +50,10 @@ pattern_text pattern =
     | _ =
       format! \-> "ref #{name.text}"
   | pattern is Pattern::Or alts =
-    printed : Vec<String> = (alts.iter ().map beside_a_keyword).collect ()
+    printed : Vec String = (alts.iter ().map beside_a_keyword).collect ()
     printed.join " or "
   | pattern is Pattern::Receiver { binder, ty, .. } =
-    format! \-> "(#{binder.text} #{ty.text})"
+    format! \-> "(#{binder.text} #{(voltaic_parser::juxtaposed (&ty.text))})"
 
 pub(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern =
@@ -64,7 +64,7 @@ beside_a_keyword pattern =
 
 pub(crate) joined : &[Pattern] -> String
 joined items =
-  parts : Vec<String> = (items.iter ().map pattern_text).collect ()
+  parts : Vec String = (items.iter ().map pattern_text).collect ()
   parts.join ", "
 
 pub(crate) pattern_argument : &Pattern -> String

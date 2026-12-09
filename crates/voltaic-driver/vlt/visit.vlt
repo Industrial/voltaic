@@ -2,13 +2,13 @@ pub data Pass
   = BlankNumbers
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
-  | Binders &'a RefCell<Vec<(String, voltaic_ast::Span)>>
+  | Binders (&'a RefCell (Vec (String, voltaic_ast::Span)))
   | Verifiable crate::verifiable::Flavour
   | Thread &'a crate::parameter::Threads
   | Receiver &'a crate::attach::Rename
-  | Uses &'a RefCell<Vec<crate::refine::Use>>
-  | Mentions &'a RefCell<Vec<(String, voltaic_ast::Span)>>
-  | Arrows &'a RefCell<Vec<(voltaic_ast::Span, String, bool)>>
+  | Uses (&'a RefCell (Vec crate::refine::Use))
+  | Mentions (&'a RefCell (Vec (String, voltaic_ast::Span)))
+  | Arrows (&'a RefCell (Vec (voltaic_ast::Span, String, bool)))
   | Discharge &'a crate::discharge::Plan
   | Propagate &'a crate::discharge::Propagation
   | Tally &'a crate::borrow::Counts
