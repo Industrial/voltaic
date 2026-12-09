@@ -570,3 +570,38 @@ fn a_multi_line_pipe_chain_migrates_under_the_gate() {
     read(&fixture("multi_pipe.migrated.vlt"))
   );
 }
+
+/// Industrial/voltaic#338: the `--original` path compares the original's sidecar too. The
+/// stand-in answers `sig --emit <file>` with a sidecar whose signature differs from the
+/// migrated file's, so the migration is reported for review though the Rust is identical.
+#[test]
+fn original_reports_a_changed_inferred_signature_for_review() {
+  use std::os::unix::fs::PermissionsExt;
+  let dir = scratch("original-sig", &[("ladder_pipe.vlt", "ladder_pipe.vlt")]);
+  let stand_in = dir.join("voltaic-0.3.0");
+  std::fs::write(
+    &stand_in,
+    format!(
+      "#!/bin/sh\ncase \"$1\" in\nbuild) cp '{}' \"${{2%.vlt}}.vrs\" ;;\nsig) printf 'cloned : u8 -> u8\\n' > \"$3.sig\" ;;\n*) exit 2 ;;\nesac\n",
+      fixture("ladder_pipe.vrs").display()
+    ),
+  )
+  .expect("should write the stand-in");
+  std::fs::set_permissions(&stand_in, std::fs::Permissions::from_mode(0o755))
+    .expect("should chmod");
+  let out = voltaic(
+    &[
+      "migrate",
+      "--original",
+      stand_in.to_str().expect("utf-8 path"),
+      "ladder_pipe.vlt",
+    ],
+    &dir,
+  );
+  let shown = stdout(&out);
+  assert!(
+    shown.contains("review: the Rust is identical, but the inferred signature changes"),
+    "{shown}"
+  );
+  assert!(shown.contains("cloned : u8 -> u8"), "{shown}");
+}
