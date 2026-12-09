@@ -13,6 +13,7 @@ export data Pass
   | Receiver &'a crate::attach::Rename
   | Uses &'a RefCell<Vec<crate::refine::Use>>
   | Mentions &'a RefCell<Vec<(String, voltaic_ast::Span)>>
+  | Arrows &'a RefCell<Vec<(voltaic_ast::Span, String, bool)>>
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -303,6 +304,8 @@ apply_pass e pass =
     crate::refine::record e found
   | pass is Pass::Mentions names =
     crate::capture::mention_site e names
+  | pass is Pass::Arrows found =
+    crate::arrow::arrow_site e found
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

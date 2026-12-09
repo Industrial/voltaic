@@ -72,6 +72,7 @@ analyse_with program from refining =
   instances = read.0
   open.extend (crate::specialise::specialise program (&found.store) (&outcome) (&published) (instances.as_slice ()))
   open.extend (crate::parameter::thread program (instances.as_slice ()))
+  open.extend (crate::arrow::arrows program)
   | refining =
     open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program
@@ -380,7 +381,7 @@ refusal_message : &Unresolved -> String
 refusal_message one =
   | one.code is Code::InstanceUnresolved && one.shown.is_empty () =
     "cannot resolve which instance this `do` binds through".to_string ()
-  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape =
+  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape =
     one.shown.clone ()
   | _ =
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -419,6 +420,8 @@ refusal_help one =
     "each row of a `do` before the last is bound through the instance's bind, in statement form as `row?;` and in closure form as `row.method(move |_| …)`, so a row with no value is a type error in both. Write it before the `do`, or inside a row's own expression (doc 103 §10.4).".to_string ()
   | one.code is Code::LoweringShape =
     "a higher-kinded instance says how its bind is written in Rust: `\#[voltaic::lowering(statement)]` with `bind m f = f m?`, `\#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `\#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).".to_string ()
+  | one.code is Code::ArrowPosition =
+    "an arrow type has a Rust spelling only as a parameter, where it becomes `impl Fn(A) -> B`. Elsewhere write the Rust type, such as `Box<dyn Fn(A) -> B>` or `fn(A) -> B`, or take a generic with a bound, as in `given <F: Fn(A) -> B>`. A parameter that takes a function returning a function is not lowered: write `impl Fn(A) -> Box<dyn Fn(B) -> C>`.".to_string ()
   | one.code is Code::ParameterPosition =
     "under `\#[voltaic::lowering(parameter, ..)]` a function returning the instance's type gains the state as its last parameter and returns the element, so a value of that type exists only as a call: a row of the `do` that is such a function's whole body, its tail, or a call given the state as its last argument (doc 103 §6.3).".to_string ()
   | one.code is Code::ContinuationCapture =

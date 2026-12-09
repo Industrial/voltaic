@@ -1,4 +1,4 @@
-import voltaic_ast::{BinaryOp, Block, Expr, FieldInit, Ident, Param, Pattern, Section, Signature, StrInterpPart}
+import voltaic_ast::{BinaryOp, Block, Expr, FieldInit, Ident, Param, Pattern, Section, Signature, StrInterpPart, TypeApp}
 import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, StrPart, TokenKind}
 
@@ -288,9 +288,9 @@ MethodContext::for_class params =
     vars,
   }
 
-export(crate) MethodContext::for_instance : Option<&str> -> &str -> Self
-MethodContext::for_instance var subject =
-  vars = (var.map (\found -> (found.to_string (), subject.to_string ()))).into_iter ().collect ()
+export(crate) MethodContext::for_instance : &[&str] -> Self
+MethodContext::for_instance names =
+  vars = (names.iter ().map (\found -> (found.to_string (), TypeApp::rust_name found))).collect ()
   MethodContext {
     vars,
   }

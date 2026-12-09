@@ -28,6 +28,8 @@ emit_items : &mut Sink<'_> -> &[Item] -> usize -> () ! mut index + mut name + mu
 emit_module : &mut Sink<'_> -> &ModuleDecl -> usize -> () ! mut index + mut name + mut written @ out shared, m shared, indent shared
 shared_const : &FnDecl -> Option<ConstDecl> ! none @ decl shared
 arrow_at : &str -> Option<usize> ! none + mut depth + mut index @ text shared
+voltaic_arrow : &str -> bool ! mut depth + mut index @ text shared
+curried_arrow : &str -> bool ! none + mut depth + mut index @ text shared
 param_type : &str -> String ! mut depth + mut index @ text shared
 signature : &Signature -> usize -> String @ sig shared, indent shared
 test_slug : &str -> String @ description shared

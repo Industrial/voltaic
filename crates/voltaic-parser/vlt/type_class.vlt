@@ -139,9 +139,7 @@ sign_member head target decl =
   Some split = head.types.split_last () else return false
   | split.1.len () != decl.sig.params.len () =
     return false
-  var = target.vars ().first ().map (\v -> v.to_string ())
-  subject = var.as_deref ().map_or_else String::new TypeApp::rust_name
-  ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
+  ctx = MethodContext::for_instance $ &target.vars ()
   mut it = (0..decl.sig.params.len ()).into_iter ()
   loop
     Some at = it.next () else break
@@ -304,9 +302,7 @@ instance_decl p leading start =
       (Some class_app, target_app)
   implemented = split.0
   target = split.1
-  var = target.vars ().first ().map (\v -> v.to_string ())
-  subject = var.as_deref ().map_or_else String::new TypeApp::rust_name
-  ctx = MethodContext::for_instance (var.as_deref ()) (&subject)
+  ctx = MethodContext::for_instance $ &target.vars ()
   body = (class_body p (&ctx))?
   members = body.0
   Ok (InstanceDecl {

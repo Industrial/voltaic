@@ -357,6 +357,19 @@ arrow_at text =
     index += 1
   None
 
+export voltaic_arrow : &str -> bool
+voltaic_arrow text =
+  Some at = arrow_at text else return false
+  left = text[0..at].trim ()
+  !(left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(")
+
+export curried_arrow : &str -> bool
+curried_arrow text =
+  Some at = arrow_at text else return false
+  | !voltaic_arrow text =
+    return false
+  (arrow_at $ text[at + 2..text.len ()].trim ()).is_some ()
+
 param_type : &str -> String
 param_type text =
   Some at = arrow_at text else return text.to_string ()
