@@ -5,18 +5,21 @@
 
 #![allow(dead_code)]
 
-import std::collections::{BTreeMap, HashMap}
-import std::fmt::{Display, Write}
-
-import serde::Serialize
-import voltaic_ast::{Expr, Item}
-
-import crate::shapes::Shape
+import std::fmt::Write
+import std::collections::HashMap
+import std::fmt::Display
+import std::collections::BTreeMap
 import super::Helper
+import voltaic_ast::Item
+import crate::shapes::Shape
+import serde::Serialize
+import voltaic_ast::Expr
 
 -- Constants and aliases
 
 type Grid = Vec<Vec<u8>>
+
+
 type Depth = f64
 
 const LIMIT : u32 = 10
@@ -30,6 +33,8 @@ data Point {
   deriving (Debug, Clone, PartialEq)
 
 data Marker = Marker
+
+
 
 newtype Meters = Meters f64
 
@@ -50,21 +55,20 @@ union Bits {
 }
 
 -- Signatures and one-expression bodies
-add : u32 -> u32 -> u32
-add a b = a + b
-
+add   :   u32->u32  ->  u32
+add a b =
+  a + b
 twice : (u32 -> u32) -> u32 -> u32
-twice f x = f $ f x
+twice f x = f (f x)
 
 describe : Show a => a -> String
 describe x = x.show ()
-
 -- Guard rows align their equals signs
 sign : i32 -> i32
 sign n
   | n > 0 = 1
   | n < 0 = -1
-  | _     = 0
+  | _ = 0
 
 -- A multi-statement body stays indented
 area : &Point -> i32
@@ -91,7 +95,7 @@ label e =
 -- Record patterns, one field per line
 corner : &Point -> i32
 corner p =
-  | p is Point { x = 0, y, .. } = *y
+  | p is Point {x = 0, y, ..} = *y
   | _ = 0
 
 -- Class and instance, with receiver patterns
@@ -105,8 +109,8 @@ class Shape
 
 class Container
   type Item
-  type Pair<T>
 
+  type Pair<T>
   first : &self -> Self::Item
 
 data Square {
@@ -127,7 +131,7 @@ shout : String -> String
 shout s = format! \-> "#{s}!"
 
 nested : Vec<u32> -> usize
-nested xs = std::cmp::max 1 $ xs.len ()
+nested xs = std::cmp::max 1 $ .len xs
 
 -- Receiver first, and pipelines
 total : Vec<u32> -> u32
@@ -138,20 +142,17 @@ pipeline xs = (xs.iter ().map (\x -> x * 2)).collect ()
 
 -- Comprehensions and ranges
 evens : Vec<u32> -> Vec<u32>
-evens xs = [x * 2 | x in xs, x > 1]
+evens xs = [ x * 2 | x in xs, x > 1 ]
 
 spread : usize -> Vec<usize>
-spread n = [i | i in 0..n]
+spread n = [i | i in 0 .. n]
 
 inclusive : usize -> Vec<usize>
-inclusive n = [i | i in 0..=n]
+inclusive n = [i | i in 0 ..= n]
 
 -- Records
 origin : Point
-origin = Point {
-  x = 0,
-  y = 0,
-}
+origin = Point { x = 0, y = 0 }
 
 moved : Point -> Point
 moved p = p {
@@ -161,14 +162,15 @@ moved p = p {
 -- Else tails, trailing comments and where
 parse : &str -> u32
 parse s =
-  Ok n = s.parse () else return 0
+  Ok n = s.parse () else
+    return 0
   n
 
 lookup : HashMap<String, u32> -> u32
 lookup m =
-  first = m.get "a"    -- the first key
-  second = m.get "bb"  -- the second key
-  third = 3            -- a constant
+  first = m.get "a" -- the first key
+  second = m.get "bb"      -- the second key
+  third = 3 -- a constant
   total + third
   where
     total = 1 + 2

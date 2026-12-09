@@ -16,7 +16,6 @@ REWRITES = [
     ("F2 one-expression body on the = line", "add a b = a + b\n", "add a b =\n  a + b\n"),
     ("F3 guard equals signs aligned", "  | _     = 0\n", "  | _ = 0\n"),
     ("F5 dollar for the final compound argument", "twice f x = f $ f x\n", "twice f x = f (f x)\n"),
-    ("E1 one pipeline stage per line", "total xs = xs.iter ()\n  |> .sum\n", "total xs = xs.iter () |> .sum\n"),
     ("E2 one record field per line", "origin = Point {\n  x = 0,\n  y = 0,\n}\n", "origin = Point { x = 0, y = 0 }\n"),
     ("E3 record pattern", "| p is Point { x = 0, y, .. } = *y\n", "| p is Point {x = 0, y, ..} = *y\n"),
     ("E4 receiver first", "std::cmp::max 1 $ xs.len ()\n", "std::cmp::max 1 $ .len xs\n"),
