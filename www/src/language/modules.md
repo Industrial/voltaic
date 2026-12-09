@@ -18,6 +18,18 @@ first diagnostic, not the loudest run of them.
 diagnostic rather than a parse failure, because the intent is unambiguous and
 saying so is more useful than failing.
 
+## Visibility and names without imports
+
+`pub` is public, `pub(crate)` crate-visible, and `pub(in path)` path-scoped;
+`export` is removed (`VLT0118`, `voltaic migrate` respells it). See
+[Data declarations](data.md) for the example.
+
+A name no `import` brought in is **resolved** against the file's crate, its
+dependencies and the standard library, so `import` lines for types and
+constructors are no longer needed. When two candidates match at the same level
+the resolver does not guess: it is `VLT0501`, naming every candidate. `import`
+and `module` stay as keywords, and an explicit `import` wins.
+
 ## Attributes
 
 ```voltaic

@@ -34,6 +34,13 @@ close three nested generics as in `Vec<Vec<Vec<i32>>>`. That ordering is load-be
 by a test inside the lexer rather than by the grammar, because the grammar's
 flat alternation would accept `>>` followed by `>` without complaint.
 
+## Thirty-nine keywords
+
+Voltaic 3 reserves **39** words, a count a test asserts. `if`, `case`, `of`,
+`for`, `while`, `until`, `guard`, `otherwise`, `try`, `catch` and `export` are
+not among them: each is `VLT0118`, which names its replacement. `pub` took
+`export`'s place, and `ref` and `raw` are contextual, not reserved.
+
 ## `and` / `or` / `not`
 
 Words, not symbols. `&&`, `||` and `!` remain available as Rust's, but the

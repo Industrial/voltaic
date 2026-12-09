@@ -15,7 +15,7 @@ recorded with reasoning, in `docs/DECLINED.md`.
 |---|---|
 | Default arguments | Labelled arguments already cover the readable cases; defaults add an invisible second signature |
 | `...` rest patterns | Field punning and `..` cover the uses; the spelling collided with range syntax |
-| Optional chaining (`?.`) | Shipped, then retired by plan 57 — it overlapped `??` and the receiver-last method call |
+| Optional chaining (`?.`) | Shipped, then retired by plan 57 — it overlapped `??` (itself removed in 3.0) and the receiver-last method call |
 | The panic family | Shipped, then retired by plan 64 |
 | A type checker | Rust has one. Two checkers means two that can disagree |
 | A borrow checker | As above |

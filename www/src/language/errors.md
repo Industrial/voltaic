@@ -1,6 +1,6 @@
 # Errors
 
-Rust's `Result` and `Option`, with the three operators that remove the
+Rust's `Result` and `Option`, with the few operators that remove the
 boilerplate around them.
 
 ```voltaic
@@ -16,26 +16,37 @@ boilerplate around them.
 As Rust's. One trap, found the hard way: **`?` binds inside a parenthesised
 argument**, so where you put the parentheses changes what is propagated.
 
-## `??` and `??=`
+## `else`, `.must` and `~`
 
 ```voltaic
 {{#include ../../../examples/coalesce.vlt}}
 ```
 
-`a ?? b` is `a` if it is present and `b` otherwise. `??=` assigns only if
-absent. Note `Some *lint` multiplies — a prefix `*` after a constructor needs
-parentheses, which is the kind of thing the formatter will fix for you once and
-you will then never think about again.
+`e else v` is `e`'s value, or `v` when `e` is `None` or `Err`. The fallback is
+evaluated only when taken, and the row of the value on the left decides the
+lowering, so `Option` and `Result` share one spelling.
 
-## `catch`
+```voltaic
+{{#include ../../../examples/else_must.vlt}}
+```
 
-Handles an error in place, as an expression, rather than unwinding a call
-stack. Voltaic has no exceptions; `catch` is sugar over `Result`.
+`e else x -> body` also binds the error. `.must` unwraps and panics on failure.
+`~e` keeps a fallible value as a value instead of propagating it, which matters
+under implicit propagation, below.
 
-## `try` blocks
+## Implicit propagation
 
-Scope a run of `?` operations so that the first failure leaves the block rather
-than the whole function.
+```voltaic
+{{#include ../../../examples/propagate.vlt}}
+```
+
+A file that opens with `#![voltaic::propagate]` propagates a known-fallible call
+whose value is used, with no `?` written; `~` opts one call out. A call in
+statement position, its value discarded, is never propagated. Without the
+attribute nothing changes, and `?` stays valid in both modes.
+
+`catch`, `??` and `try` are **removed in 3.0**: each is `VLT0118`, and `voltaic
+migrate` respells them (see `docs/MIGRATION.md`).
 
 ## Typed domain errors are `data`
 
@@ -57,11 +68,12 @@ a *construct* and kept as a *shape*: identical output, one construct fewer. The
 keyword is still accepted while both forms are exercised, and
 `examples/errors.vlt` above is the older spelling of this same type.
 
-## `unwrap` is discouraged, not forbidden
+## `.unwrap` is discouraged, not forbidden
 
-`.unwrap` raises `VLT1001`. If the panic is intended, say so on the line above
-with `#[voltaic::allow(unwrap)]` — an attribute the compiler consumes, so it
-never reaches rustc, which would reject it as an unknown lint.
+`.unwrap` raises `VLT1001`; `.must` is the spelling that says the panic is
+intended. If you do mean `unwrap`, say so on the line above with
+`#[voltaic::allow(unwrap)]` — an attribute the compiler consumes, so it never
+reaches rustc, which would reject it as an unknown lint.
 
 ## Optional chaining and the panic family are retired
 

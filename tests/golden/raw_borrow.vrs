@@ -1,0 +1,22 @@
+// Rust's raw borrow, `&raw const` and `&raw mut`: a pointer to a place with no
+// intermediate reference. `raw` is contextual after `&` and costs no keyword;
+// `&raw` followed by anything but `const` or `mut` still reads as `&` applied
+// to the name `raw`.
+
+fn read_back(n: u64) -> u64 {
+    let p = &raw const n;
+    let v = unsafe { *p };
+    v
+}
+
+fn through_mut(start: u64) -> u64 {
+    let mut n = start;
+    let p = &raw mut n;
+    let v = unsafe { *p };
+    v + 1
+}
+
+fn main() {
+    println!("{}", read_back(7));
+    println!("{}", through_mut(41));
+}
