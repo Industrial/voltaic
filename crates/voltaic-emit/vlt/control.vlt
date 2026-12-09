@@ -201,9 +201,7 @@ condition_head keyword condition indent =
     operand = pair.1
     | i > 0 =
       out.push_str (&format! \-> "\n#{inner}&& ")
-    one = emit_condition (&Condition {
-      operands = vec! \-> operand.clone (),
-    }) indent
+    one = emit_operand operand (condition.operands.len () > 1) indent
     out.push_str (&one)
   outer = " ".repeat indent
   out.push_str (&format! \-> "\n#{outer}{\n")
@@ -244,16 +242,19 @@ emit_block label body indent =
 pub(crate) emit_condition : &Condition -> usize -> String
 emit_condition condition indent =
   several = condition.operands.len () > 1
-  parts : Vec<String> = (condition.operands.iter ().map (\operand ->
-    | operand is ConditionOperand::Expr e && several && loose_operand e =
-      emit_expr e indent
-    | operand is ConditionOperand::Expr e =
-      emit_expr (unparen e) indent
-    | operand is ConditionOperand::Pattern { pattern, source } =
-      lowered = pattern_text pattern
-      value = emit_expr (unparen source) indent
-      format! \-> "let #{lowered} = #{value}")).collect ()
+  parts : Vec<String> = (condition.operands.iter ().map (\operand -> emit_operand operand several indent)).collect ()
   parts.join " && "
+
+emit_operand : &ConditionOperand -> bool -> usize -> String
+emit_operand operand several indent =
+  | operand is ConditionOperand::Expr e && several && loose_operand e =
+    emit_expr e indent
+  | operand is ConditionOperand::Expr e =
+    emit_expr (unparen e) indent
+  | operand is ConditionOperand::Pattern { pattern, source } =
+    lowered = pattern_text pattern
+    value = emit_expr (unparen source) indent
+    format! \-> "let #{lowered} = #{value}"
 
 loose_operand : &Expr -> bool
 loose_operand e =

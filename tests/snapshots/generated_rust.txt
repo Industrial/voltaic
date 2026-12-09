@@ -2064,6 +2064,40 @@ fn main() {
     println!("{}", kept.is_err());
     println!("{}", port("x").unwrap_or(2));
 }
+=== crates/voltaic-cli/tests/run/else_if_or_parens.vlt
+// A parenthesised `||` after an `is` test keeps its parentheses in every
+// condition, including the else-if rows of a ladder and the multi-line form.
+
+fn pick(o: Option<i32>, a: bool, b: bool) -> i32 {
+    match o {
+        Some(0) if a || b => 1,
+        Some(n) if n > 5 && (a || b) => 2,
+        Some(3) if a && (b || a) => 3,
+        _ => 0,
+    }
+}
+
+fn chained(flag: bool, a: bool, b: bool) -> i32 {
+    if !flag {
+        9
+    } else if let Some(1) = Some(1)
+        && (a || b)
+    {
+        4
+    } else {
+        0
+    }
+}
+
+fn main() {
+    println!("{}", pick(Some(0), true, false));
+    println!("{}", pick(Some(0), false, false));
+    println!("{}", pick(Some(7), false, true));
+    println!("{}", pick(None, false, true));
+    println!("{}", pick(Some(3), true, false));
+    println!("{}", chained(true, false, true));
+    println!("{}", chained(true, false, false));
+}
 === crates/voltaic-cli/tests/run/else_methods.vlt
 // #289 wave 7 slice 6b-1, run. A method call on the left of `else` takes its row from
 // the method: `.parse` is a standard fallible one. `else` inside parentheses in a
