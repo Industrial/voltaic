@@ -40,13 +40,13 @@ build request =
 
   output = path.with_extension "vrs"
   out_shown = output.display ().to_string ()
-  (std::fs::write (&output) (&generated)).map_err (\e -> format! \-> "cannot write #{out_shown}: #{e}")
+  ((std::fs::write (&output) (&generated)).map_err (\e -> format! \-> "cannot write #{out_shown}: #{e}"))?
 
   mut map_name = (output.file_name ().expect "a name").to_os_string ()
   map_name.push ".map"
   map_path = output.with_file_name map_name
   map_shown = map_path.display ().to_string ()
-  (std::fs::write (&map_path) (voltaic_diag::render_map $ &map)).map_err (\e -> format! \-> "cannot write #{map_shown}: #{e}")
+  ((std::fs::write (&map_path) (voltaic_diag::render_map $ &map)).map_err (\e -> format! \-> "cannot write #{map_shown}: #{e}"))?
 
   Ok (BuildResponse {
     ok = true,

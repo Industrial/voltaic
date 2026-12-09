@@ -22,7 +22,7 @@ watch_command args =
 
   dir_shown = target.dir.display ().to_string ()
   watched = watcher.watch (&target.dir) RecursiveMode::Recursive
-  watched.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}")
+  (watched.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}"))?
 
   eprintln! \-> "watching #{dir_shown} — press ctrl-c to stop"
 

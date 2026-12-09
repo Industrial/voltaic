@@ -32,7 +32,7 @@ assign_tail p target start =
 pub(crate) bracketed : &mut Parser -> Result<Expr, ParseError>
 bracketed p =
   start = p.peek_span ().0
-  p.expect (&TokenKind::LBracket) "expected `[`"
+  (p.expect (&TokenKind::LBracket) "expected `[`")?
   p.skip_layout ()
   | p.check (&TokenKind::RBracket) =
     p.advance ()
@@ -47,7 +47,7 @@ bracketed p =
     p.skip_layout ()
     quals = qualifiers p
     p.skip_layout ()
-    p.expect (&TokenKind::RBracket) "expected `]` to close the comprehension"
+    (p.expect (&TokenKind::RBracket) "expected `]` to close the comprehension")?
     return Ok (Expr::Comprehension {
       element = Box::new first,
       qualifiers = quals,
@@ -59,7 +59,7 @@ bracketed p =
     p.skip_layout ()
     count = parse_expr p 0
     p.skip_layout ()
-    p.expect (&TokenKind::RBracket) "expected `]` to close the array repeat"
+    (p.expect (&TokenKind::RBracket) "expected `]` to close the array repeat")?
     return Ok (Expr::ArrayRepeat {
       value = Box::new first,
       count = Box::new count,
@@ -75,7 +75,7 @@ bracketed p =
       break
     items.push (parse_expr p 0)
     p.skip_layout ()
-  p.expect (&TokenKind::RBracket) "expected `]` to close the list"
+  (p.expect (&TokenKind::RBracket) "expected `]` to close the list")?
   Ok (Expr::List {
     items,
     span = (start, p.prev_span ().1),
@@ -174,7 +174,7 @@ pub(crate) lambda : &mut Parser -> Result<Expr, ParseError>
 lambda p =
   start = p.peek_span ().0
   is_move = p.eat_keyword Keyword::Move
-  p.expect (&TokenKind::Backslash) "expected `\\` to open a lambda"
+  (p.expect (&TokenKind::Backslash) "expected `\\` to open a lambda")?
   mut params = Vec::new ()
   loop
     | !(!p.check (&TokenKind::Arrow) && !p.at_eof ()) =
@@ -214,7 +214,7 @@ lambda p =
       ty,
       span = at,
     })
-  p.expect (&TokenKind::Arrow) "expected `->` after the lambda's parameters"
+  (p.expect (&TokenKind::Arrow) "expected `->` after the lambda's parameters")?
   body = lambda_ladder $ parse_expr p 0
   span = (start, body.span ().1)
   Ok (Expr::Lambda {
@@ -236,7 +236,7 @@ handler p =
   start = p.peek_span ().0
   name = p.ident "expected the error's name after `else`"
   at = name.span
-  p.expect (&TokenKind::Arrow) "expected `->` after the error's name"
+  (p.expect (&TokenKind::Arrow) "expected `->` after the error's name")?
   body = parse_expr p 0
   span = (start, body.span ().1)
   Ok (Expr::Lambda {
@@ -351,7 +351,7 @@ pub(crate) over_update : &mut Parser -> usize -> Result<Expr, ParseError>
 over_update p start =
   p.advance ()
   at_selector = p.peek_span ()
-  p.expect (&TokenKind::LParen) "expected `(` to open the selector"
+  (p.expect (&TokenKind::LParen) "expected `(` to open the selector")?
   Some selected = (section p at_selector.0)? else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
   Expr::Section { section = Section::Field path, .. } = selected else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
   function = atom p
@@ -474,7 +474,7 @@ receiver_text ty =
 pub(crate) record_literal : &mut Parser -> Expr -> Result<Expr, ParseError>
 record_literal p head =
   start = head.span ().0
-  p.expect (&TokenKind::LBrace) "expected `{` to open a record"
+  (p.expect (&TokenKind::LBrace) "expected `{` to open a record")?
   mut fields = Vec::new ()
   mut base : Option<Box<Expr>> = None
   loop
@@ -499,7 +499,7 @@ record_literal p head =
       break
     p.advance ()
   p.skip_layout ()
-  p.expect (&TokenKind::RBrace) "expected `}` to close the record"
+  (p.expect (&TokenKind::RBrace) "expected `}` to close the record")?
   Ok (Expr::Record {
     head = Box::new head,
     fields,
@@ -545,7 +545,7 @@ section p start =
   | opens_a_section $ &p.peek ().kind =
     | binary_op p is Some leading_op =
       operand = parse_expr p 0
-      p.expect (&TokenKind::RParen) "expected `)` to close the section"
+      (p.expect (&TokenKind::RParen) "expected `)` to close the section")?
       return Ok $ Some (Expr::Section {
         section = Section::Right {
           op = leading_op,
@@ -584,7 +584,7 @@ try_await p =
   | !reaches_a_draw_arrow p =
     return Ok None
   pattern = pattern_alt p
-  p.expect (&TokenKind::DrawArrow) "expected `<-`"
+  (p.expect (&TokenKind::DrawArrow) "expected `<-`")?
   value = Box::new $ parse_expr p 0
   Ok $ Some $ Expr::Await {
     pattern = Some pattern,

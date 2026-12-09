@@ -72,7 +72,7 @@ migrate_command args =
   println! \-> "#{total} files: #{auto} auto, #{review} review, #{manual} manual"
   | parsed.review is Some listed =
     named = listed.display ().to_string ()
-    (std::fs::write listed (&checklist)).map_err (\e -> format! \-> "error: cannot write #{named}: #{e}")
+    ((std::fs::write listed (&checklist)).map_err (\e -> format! \-> "error: cannot write #{named}: #{e}"))?
     println! \-> "review checklist: #{named}"
 
   | parsed.dry_run =
@@ -133,7 +133,7 @@ migrate_one path source verdict strict original =
   noted = (judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason)
   | noted is Some note =
     println! \-> "  review: #{note}"
-  replace (&target) (&migrated)
+  (replace (&target) (&migrated))?
   | (crate::sig_command::sidecar_path path).exists () =
     crate::sig_command::write_sidecar $ &target
 
@@ -197,7 +197,7 @@ unheader_one path dry_run =
   | dry_run =
     println! \-> "#{shown}: would rewrite"
     return Ok true
-  replace path (&migrated)
+  (replace path (&migrated))?
   | (crate::sig_command::sidecar_path path).exists () =
     crate::sig_command::write_sidecar path
   println! \-> "#{shown}: rewritten"
@@ -390,9 +390,9 @@ built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String>
 built_in binary path scratch =
   shown = binary.display ().to_string ()
   Some name = path.file_name () else return Err $ String::from "cannot name the file to build"
-  (std::fs::create_dir_all scratch).map_err (\e -> format! \-> "cannot make a scratch directory for #{shown}: #{e}")
+  ((std::fs::create_dir_all scratch).map_err (\e -> format! \-> "cannot make a scratch directory for #{shown}: #{e}"))?
   staged = scratch.join name
-  (std::fs::copy path (&staged)).map_err (\e -> format! \-> "cannot copy the original for #{shown}: #{e}")
+  ((std::fs::copy path (&staged)).map_err (\e -> format! \-> "cannot copy the original for #{shown}: #{e}"))?
   ran = (((Command::new binary).arg "build").arg (&staged)).output ()
   output = ran.map_err (\e -> format! \-> "cannot run #{shown}: #{e}")
   | !output.status.success () =
@@ -436,8 +436,8 @@ replace target text =
   staged.push ".migrating"
   temporary = PathBuf::from staged
   shown = target.display ().to_string ()
-  (std::fs::write (&temporary) text).map_err (\e -> format! \-> "cannot write #{shown}: #{e}")
-  (std::fs::rename (&temporary) target).map_err (\e -> format! \-> "cannot move the migration into #{shown}: #{e}")
+  ((std::fs::write (&temporary) text).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
+  ((std::fs::rename (&temporary) target).map_err (\e -> format! \-> "cannot move the migration into #{shown}: #{e}"))?
   Ok ()
 
 pub(crate) sources : &[PathBuf] -> Result<Vec<PathBuf>, String>
@@ -447,7 +447,7 @@ sources inputs =
   loop
     Some input = it.next () else break
     | input.is_dir () =
-      walk_into input (&mut found)
+      (walk_into input (&mut found))?
       continue
     found.push (input.clone ())
   found.sort ()
@@ -467,7 +467,7 @@ walk_into dir found =
       continue
 
     | path.is_dir () =
-      walk_into (&path) found
+      (walk_into (&path) found)?
       continue
 
     | is_source $ &path =

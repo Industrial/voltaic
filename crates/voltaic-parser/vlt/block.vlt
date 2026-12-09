@@ -259,7 +259,7 @@ condition_operand p =
   | !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is) =
     return Ok $ ConditionOperand::Expr $ parse_expr p ABOVE_AND_AND
   source = parse_expr p ABOVE_AND_AND
-  p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern"
+  (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
   Ok (ConditionOperand::Pattern {
     pattern = pattern_alt p,
     source,
@@ -481,7 +481,7 @@ pub(super) stmt : &mut Parser -> Result<Stmt, ParseError>
 stmt p =
   leading = p.peek_leading ()
   start = p.peek_span ().0
-  local_test p
+  (local_test p)?
   | starts_a_declaration p =
     declared = p.item ()
     end = p.prev_span ().1

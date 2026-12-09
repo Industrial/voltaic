@@ -36,7 +36,7 @@ simplify_command files dry_run =
       held = result.written - result.deleted
       println! \-> "#{shown}: #{removed} signature lines deleted, #{held} load-bearing"
       | !dry_run && result.deleted > 0 =
-        replace path (&result.text)
+        (replace path (&result.text))?
         | (crate::sig_command::sidecar_path path).exists () =
           crate::sig_command::write_sidecar path
   load = written - deleted
