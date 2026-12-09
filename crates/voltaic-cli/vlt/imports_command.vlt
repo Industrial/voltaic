@@ -22,7 +22,7 @@ imports_command files dry_run =
     | !dry_run && result.1 > 0 =
       replace path (&result.0)
       | (crate::sig_command::sidecar_path path).exists () =
-        (crate::sig_command::write_sidecar path)?
+        crate::sig_command::write_sidecar path
   println! \-> "#{removed} import names removed, #{kept} kept"
   | dry_run =
     println! \-> "dry run: nothing was written"

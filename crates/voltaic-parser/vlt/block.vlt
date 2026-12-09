@@ -136,7 +136,7 @@ bind_block p start =
   opens_a_block = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Newline)
   | opens_a_block =
     p.advance ()
-    body = (p.statement_block "expected an indented `do` body")?
+    body = p.statement_block "expected an indented `do` body"
     return Ok (Expr::Do {
       body,
       form = DoForm::Unresolved,
@@ -147,8 +147,8 @@ bind_block p start =
     return Err $ reserved_word p
   p.advance ()
   p.advance ()
-  method = (p.ident "expected a method name after `do .`")?
-  body = (p.statement_block "expected an indented `do` body")?
+  method = p.ident "expected a method name after `do .`"
+  body = p.statement_block "expected an indented `do` body"
   Ok (Expr::BindBlock {
     method,
     body,
@@ -157,7 +157,7 @@ bind_block p start =
 
 pub(crate) block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError>
 block_expr p label start =
-  body = (p.statement_block "expected an indented block")?
+  body = p.statement_block "expected an indented block"
   Ok (Expr::Block {
     label,
     body,
@@ -259,7 +259,7 @@ condition_operand p =
   | !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is) =
     return Ok $ ConditionOperand::Expr $ parse_expr p ABOVE_AND_AND
   source = parse_expr p ABOVE_AND_AND
-  (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
+  p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern"
   Ok (ConditionOperand::Pattern {
     pattern = pattern_alt p,
     source,
@@ -292,7 +292,7 @@ control_flow p =
 
   | p.check (&TokenKind::Kw Keyword::Loop) =
     p.advance ()
-    body = (p.statement_block "expected an indented loop body")?
+    body = p.statement_block "expected an indented loop body"
     return Ok $ Some (Expr::Loop {
       body,
       label,
@@ -382,7 +382,7 @@ modified_block p kw start =
   | is_move && !p.check (&TokenKind::Newline) =
     return Err $ ParseError::expected "expected a line break and an indented body after `async move`" (p.peek_span ())
   word = kw.text ()
-  body = (p.statement_block (&format! \-> "expected an indented `#{word}` body"))?
+  body = p.statement_block (&format! \-> "expected an indented `#{word}` body")
   span = (start, p.prev_span ().1)
   | kw is Keyword::Async =
     Ok (Expr::AsyncBlock {
@@ -414,7 +414,7 @@ qualifiers p =
         false
     is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
     | is_draw =
-      name = (p.ident "expected a name before `in`")?
+      name = p.ident "expected a name before `in`"
       p.advance ()
       source = parse_expr p 0
       found.push (Qualifier::Draw {
@@ -488,7 +488,7 @@ stmt p =
   start = p.peek_span ().0
   local_test p
   | starts_a_declaration p =
-    declared = p.item ()?
+    declared = p.item ()
     end = p.prev_span ().1
     trailing =
       | p.check (&TokenKind::Newline) =
@@ -511,7 +511,7 @@ stmt p =
   | opens_an_over p =
     found = over_update p start
     end = p.prev_span ().1
-    trailing = (p.newline_with_trailing "expected a line break after the statement")?
+    trailing = p.newline_with_trailing "expected a line break after the statement"
     return Ok (Stmt {
       expr = found,
       span = (start, end),
@@ -521,7 +521,7 @@ stmt p =
   flow = control_flow p
   | flow is Some found =
     end = p.prev_span ().1
-    trailing = (p.newline_with_trailing "expected a line break after the statement")?
+    trailing = p.newline_with_trailing "expected a line break after the statement"
     return Ok (Stmt {
       expr = found,
       span = (start, end),
@@ -550,7 +550,7 @@ stmt p =
       value = parse_expr p 0
       assign_tail p value start
   end = p.prev_span ().1
-  trailing = (p.newline_with_trailing "expected a line break after the statement")?
+  trailing = p.newline_with_trailing "expected a line break after the statement"
   Ok (Stmt {
     expr,
     span = (start, end),

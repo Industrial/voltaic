@@ -135,7 +135,7 @@ migrate_one path source verdict strict original =
     println! \-> "  review: #{note}"
   replace (&target) (&migrated)
   | (crate::sig_command::sidecar_path path).exists () =
-    (crate::sig_command::write_sidecar $ &target)?
+    crate::sig_command::write_sidecar $ &target
 
   | renaming =
     (std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove #{shown}: #{e}")
@@ -199,7 +199,7 @@ unheader_one path dry_run =
     return Ok true
   replace path (&migrated)
   | (crate::sig_command::sidecar_path path).exists () =
-    (crate::sig_command::write_sidecar path)?
+    crate::sig_command::write_sidecar path
   println! \-> "#{shown}: rewritten"
   Ok true
 
