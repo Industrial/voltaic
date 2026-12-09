@@ -1084,9 +1084,22 @@ one_scrutinee heads rows =
     Some at = it.next () else break
     | at + 1 == n && rows[at].0.is_none () =
       continue
-    | heads[at].as_ref () != Some first =
+    | !heads[at].as_ref ().is_some_and (\head -> same_kinds (head.as_slice ()) (first.as_slice ())) =
       return false
   true
+
+same_kinds : &[TokenKind] -> &[TokenKind] -> bool
+same_kinds a b =
+  | a.len () != b.len () =
+    return false
+  (0..a.len ()).all (\i -> same_kind (&a[i]) (&b[i]))
+
+same_kind : &TokenKind -> &TokenKind -> bool
+same_kind a b =
+  | a is TokenKind::Str { raw = x, .. } && b is TokenKind::Str { raw = y, .. } =
+    x == y
+  | _ =
+    a == b
 
 match_rows : Vec<(Option<Condition>, Block, usize, Vec<Trivia>)> -> usize -> Expr
 match_rows rows end =

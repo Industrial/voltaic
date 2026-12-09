@@ -1,0 +1,31 @@
+// Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
+// condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
+// `voltaic migrate` gates against ladder_pipe.vrs, the Rust of the migrated file.
+fn cloned(repo: std::path::PathBuf) -> Result<(), String> {
+    if std::path::Path::new(&repo).join("HEAD").exists() {
+        Ok(())
+    } else {
+        Err(String::from("no"))
+    }
+}
+
+fn dropped(link: std::path::PathBuf) -> Option<String> {
+    if std::fs::remove_file(&link).is_ok() {
+        eprintln!("dropped");
+    }
+    None
+}
+
+fn summarised(old: String) -> Option<u32> {
+    match old.chars().next() {
+        None => None,
+        Some(a) => Some(u32::from(a)),
+    }
+}
+
+fn read_scan(file: std::path::PathBuf) -> Result<u64, String> {
+    match std::fs::read_to_string(&file).map_err(|e| format!("reading {}: {e}", file.display())).and_then(|t| t.trim().parse()) {
+        Ok(found) => Ok(found),
+        Err(e) => Err(e),
+    }
+}
