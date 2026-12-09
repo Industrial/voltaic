@@ -6229,7 +6229,7 @@ fn sign(n: i32) -> i32 {
 === crates/voltaic-fmt/tests/fmt/generic_fields.canonical.vlt
 !! rejected VLT0136
 === crates/voltaic-fmt/tests/fmt/generic_fields.vlt
-!! rejected VLT0101
+!! rejected VLT0136
 === crates/voltaic-fmt/tests/fmt/guard_blocks.canonical.vlt
 // A guard whose body is an indented block keeps the block one level below its
 // `|`, in an equation's guard list and in a ladder alike. The block used to be
@@ -6957,7 +6957,42 @@ fn main() {
     println!("{}", q.x);
 }
 === crates/voltaic-fmt/tests/fmt/records.vlt
-!! rejected VLT0101
+// A record has one canonical layout: `{` on the header's line, one field per
+// line with a trailing comma, and `}` back at the header's depth. A `deriving`
+// clause stays indented beneath it.
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NarInfoFile {
+    pub info: NarInfo,
+    pub url: String,
+    pub compression: String,
+    pub file_hash: Option<String>,
+    pub file_size: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+enum Shape {
+    Circle { radius: f64 },
+    Square(f64),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Empty {
+}
+
+fn main() {
+    let p = Point { x: 3.0, y: 4.0 };
+    let q = Point { x: 1.0, ..p };
+    println!("{}", q.x);
+}
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_hole.canonical.vlt
 // F5 does not reach an argument holding a `_` hole. The hole makes that
 // argument a closure, and it stays bracketed so the closure's extent is the
