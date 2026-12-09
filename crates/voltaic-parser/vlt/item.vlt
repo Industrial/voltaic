@@ -39,7 +39,7 @@ const_decl p leading start visibility =
   name = p.ident "expected a name after `const`"
   owner =
     | !is_static && p.check_type_name () =
-      Some (p.ident "expected the type the constant belongs to")
+      Some $ p.ident "expected the type the constant belongs to"
     | _ =
       None
   p.expect (&TokenKind::Colon) "expected `:` and a type — doc 03 §13.4 requires one on a module-scope binding"
@@ -122,7 +122,7 @@ import_decl p leading start visibility =
   alias =
     | p.check (&TokenKind::Kw Keyword::As) =
       p.advance ()
-      Some (p.ident "expected a name after `as`")
+      Some $ p.ident "expected a name after `as`"
     | _ =
       None
   Ok (ImportDecl {
@@ -338,7 +338,7 @@ type_alias p leading start visibility =
       None
   owner =
     | p.check_type_name () =
-      Some (p.ident "expected the type the associated type belongs to")
+      Some $ p.ident "expected the type the associated type belongs to"
     | _ =
       None
   | generics.is_some () && owner.is_none () =

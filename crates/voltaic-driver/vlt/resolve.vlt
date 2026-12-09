@@ -150,10 +150,10 @@ returned_shape judgement =
 
 shape_named : &[(String, u8)] -> &str -> Option<u8>
 shape_named shapes name =
-  Some held = shapes.iter ().find (\f -> f.0 == name) else return None
-  | held.1 == 1 || held.1 == 2 =
-    return Some held.1
-  None
+  | shapes.iter ().find (\f -> f.0 == name) is Some held && (held.1 == 1 || held.1 == 2) =
+    Some held.1
+  | _ =
+    None
 
 pub qualified_in : &Path -> Vec<(String, u8)>
 qualified_in from =

@@ -609,10 +609,7 @@ report_site e plan =
   | e is Expr::Binary { op, lhs, rhs, .. } =
     | *op == BinaryOp::Else || *op == BinaryOp::Coalesce || *op == BinaryOp::Catch =
       held.push $ bare $ lhs.as_ref ()
-    | *op == BinaryOp::Eq || *op == BinaryOp::Ne =
-      held.push $ bare $ lhs.as_ref ()
-      held.push $ bare $ rhs.as_ref ()
-    | !plan.strict && is_arith op =
+    | *op == BinaryOp::Eq || *op == BinaryOp::Ne || !plan.strict && is_arith op =
       held.push $ bare $ lhs.as_ref ()
       held.push $ bare $ rhs.as_ref ()
     | _ =

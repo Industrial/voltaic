@@ -21,7 +21,7 @@ assign_tail p target start =
     | _ =
       Some chosen = compound_assign p else return Ok target
       Some chosen
-  value = Box::new (p.value_or_ladder ())
+  value = Box::new $ p.value_or_ladder ()
   Ok (Expr::Assign {
     target = Box::new target,
     op,
