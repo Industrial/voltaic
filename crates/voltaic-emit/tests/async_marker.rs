@@ -96,7 +96,6 @@ fn an_async_block_holds_an_await() {
 #[test]
 fn an_async_block_is_not_a_try_block() {
   assert_eq!(body("  w = async\n    1\n"), "let w = async {\n    1\n};");
-  assert_eq!(body("  w = try\n    1\n"), "let w = (|| {\n    1\n})();");
 }
 
 // --- §5.4: an await needs the marker around it ---------------------------

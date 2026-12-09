@@ -84,8 +84,8 @@ fn an_optional_chain_is_retired() {
 #[test]
 fn a_try_over_a_question_run_is_the_replacement() {
   assert_eq!(
-    body("  n = try\n    p = &(.as_ref user)? .profile\n    Some (&(.as_ref p)? .name)\n"),
-    "let n = (|| {\n    let p = &user.as_ref()?.profile;\n    Some(&p.as_ref()?.name)\n})();"
+    body("  p = &(.as_ref user)? .profile\n  Some (&(.as_ref p)? .name)\n"),
+    "let p = &user.as_ref()?.profile;\nSome(&p.as_ref()?.name);"
   );
 }
 
@@ -98,7 +98,7 @@ fn a_try_over_a_question_run_is_the_replacement() {
 /// adds **neither**.
 #[test]
 fn the_final_link_takes_no_method() {
-  let out = body("  n = try\n    Some (&(.as_ref user)? .name)\n");
+  let out = body("  Some (&(.as_ref user)? .name)\n");
   assert!(!out.contains("name.as_ref()"), "{out}");
   assert!(out.contains("Some(&user.as_ref()?.name)"), "{out}");
 }
@@ -107,7 +107,7 @@ fn the_final_link_takes_no_method() {
 /// same receiver rule every other postfix chain uses.
 #[test]
 fn a_chains_head_is_parenthesised_when_it_must_be() {
-  let out = body("  n = try\n    Some (&(.as_ref (f x))? .name)\n");
+  let out = body("  Some (&(.as_ref (f x))? .name)\n");
   assert!(out.contains("Some(&f(x).as_ref()?.name)"), "{out}");
 }
 
@@ -117,21 +117,20 @@ fn a_chains_head_is_parenthesised_when_it_must_be() {
 /// `do` is exactly the `(|| … )()` wrapper — a `try` lowered to a bare block
 /// compiles, and its `?` then returns from the enclosing function.
 #[test]
-fn try_emits_an_immediately_invoked_closure() {
-  assert_eq!(
-    body("  r = try\n    a = (parse x)?\n    Ok a\n"),
-    "let r = (|| {\n    let a = parse(x)?;\n    Ok(a)\n})();"
+fn try_is_refused_with_the_retired_spelling_code() {
+  let failure =
+    parse_source("main : ()\nmain =\n  r = try\n    a = (parse x)?\n    Ok a\n").unwrap_err();
+  assert!(
+    format!("{failure:?}").contains("RetiredSpelling"),
+    "{failure:?}"
   );
 }
 
 /// A `try` whose body is one expression works too — the block is a statement
 /// list like any other.
 #[test]
-fn a_one_statement_try_works() {
-  assert_eq!(
-    body("  r = try\n    Ok 1\n"),
-    "let r = (|| {\n    Ok(1)\n})();"
-  );
+fn a_one_statement_try_is_refused_too() {
+  assert!(parse_source("main : ()\nmain =\n  r = try\n    Ok 1\n").is_err());
 }
 
 // --- §5.9: plan 15's token is untouched -----------------------------------
