@@ -1,4 +1,5 @@
 import std::path::{Path, PathBuf}
+import std::process::Command
 
 import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with, rewrite_program}
 
@@ -14,6 +15,7 @@ export(crate) data MigrateArgs {
   export(crate) review Option<PathBuf>,
   export(crate) headers bool,
   export(crate) strict bool,
+  export(crate) original Option<PathBuf>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -46,10 +48,10 @@ migrate_command args =
     | parsed.dry_run =
       continue
 
-    | migrate_one path (&source) (&verdict) parsed.strict is Ok changed =
+    | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Ok changed =
       | changed =
         written += 1
-    | migrate_one path (&source) (&verdict) parsed.strict is Err reason =
+    | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Err reason =
       println! \-> "  refused: #{reason}"
       refused.push shown
 
@@ -104,8 +106,8 @@ report path verdict =
     println! \-> "  #{shown}:#{line}: #{found}: #{construct}"
   ()
 
-migrate_one : &Path -> &str -> &Verdict -> bool -> Result<bool, String>
-migrate_one path source verdict strict =
+migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<bool, String>
+migrate_one path source verdict strict original =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
   shown = path.display ().to_string ()
@@ -118,7 +120,7 @@ migrate_one path source verdict strict =
   | renaming && target.exists () =
     taken = target.display ().to_string ()
     return Err $ format! \-> "#{taken} already exists"
-  noted = ((judged path source (&migrated) strict).map_err (\reason -> unformatted path source reason))?
+  noted = ((judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason))?
   | noted is Some note =
     println! \-> "  review: #{note}"
   (replace (&target) (&migrated))?
@@ -289,13 +291,13 @@ unreadable path source failure =
   rendered = voltaic_diag::render (&voltaic_driver::diagnose path source failure) true
   format! \-> "the compiler cannot read it, so pass 1 cannot translate it:\n#{rendered}"
 
-export(crate) judged : &Path -> &str -> &str -> bool -> Result<Option<String>, String>
-judged path original migrated strict =
+export(crate) judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String>
+judged path original migrated strict binary =
   | !settled migrated =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
   verdict = gate_with strict path original migrated
   | verdict.original_unreadable () =
-    (recorded_gate path migrated strict)?
+    (recorded_gate path migrated strict binary)?
     return Ok None
 
   | !verdict.passed () =
@@ -330,9 +332,41 @@ sidecar_change path original migrated =
   later = found.2
   Ok $ Some $ format! \-> "the Rust is identical, but the inferred signature changes at line #{line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: #{earlier}\n    now: #{later}"
 
-recorded_gate : &Path -> &str -> bool -> Result<(), String>
-recorded_gate path migrated strict =
-  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated"
+original_record : &Path -> &Path -> Result<String, String>
+original_record binary path =
+  shown = binary.display ().to_string ()
+  | !binary.is_file () =
+    return Err $ format! \-> "--original #{shown} is not a file; pass the voltaic 0.3.0 binary"
+  scratch = (std::env::temp_dir ()).join (format! \-> "voltaic-migrate-original-#{std::process::id ()}")
+  built = built_in binary path (&scratch)
+  (std::fs::remove_dir_all $ &scratch).ok ()
+  built
+
+built_in : &Path -> &Path -> &Path -> Result<String, String>
+built_in binary path scratch =
+  shown = binary.display ().to_string ()
+  Some name = path.file_name () else return Err $ String::from "cannot name the file to build"
+  ((std::fs::create_dir_all scratch).map_err (\e -> format! \-> "cannot make a scratch directory for #{shown}: #{e}"))?
+  staged = scratch.join name
+  ((std::fs::copy path (&staged)).map_err (\e -> format! \-> "cannot copy the original for #{shown}: #{e}"))?
+  ran = (((Command::new binary).arg "build").arg (&staged)).output ()
+  output = (ran.map_err (\e -> format! \-> "cannot run #{shown}: #{e}"))?
+  | !output.status.success () =
+    detail = String::from_utf8_lossy $ &output.stderr
+    return Err $ format! \-> "#{shown} build failed on the original:\n#{detail}"
+  (std::fs::read_to_string $ &staged.with_extension "vrs").map_err (\e -> format! \-> "#{shown} build wrote no .vrs: #{e}")
+
+recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<(), String>
+recorded_gate path migrated strict original =
+  | original is Some binary =
+    built = (original_record binary path)?
+    named = binary.display ().to_string ()
+    verdict = gate_recorded_with strict path (&built) migrated
+    | verdict.passed () =
+      return Ok ()
+    explained = verdict.explain ()
+    return Err $ format! \-> "against the Rust #{named} builds: #{explained}"
+  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the 0.3.0 voltaic binary>` to build it"
   shown = record.display ().to_string ()
   before = ((std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
   verdict = gate_recorded_with strict path (&before) migrated
@@ -414,6 +448,8 @@ parse_migrate_args args =
   mut wants_review = false
   mut headers = false
   mut strict = false
+  mut original = None
+  mut wants_original = false
 
   mut it = args.into_iter ()
   loop
@@ -421,6 +457,11 @@ parse_migrate_args args =
     | wants_review =
       review := Some $ PathBuf::from arg
       wants_review := false
+      continue
+
+    | wants_original =
+      original := Some $ PathBuf::from arg
+      wants_original := false
       continue
 
     | arg.as_str () is "--dry-run" =
@@ -431,6 +472,8 @@ parse_migrate_args args =
       headers := true
     | arg.as_str () is "--simplify" =
       simplify := true
+    | arg.as_str () is "--original" =
+      wants_original := true
     | arg.as_str () is "--review" =
       wants_review := true
     | arg.as_str () is flag && flag.starts_with '-' =
@@ -441,6 +484,9 @@ parse_migrate_args args =
 
   | wants_review =
     return Err $ String::from "error: --review needs a path for the checklist"
+
+  | wants_original =
+    return Err $ String::from "error: --original needs the path of a voltaic 0.3.0 binary"
 
   | inputs.is_empty () =
     help = usage ()
@@ -453,6 +499,7 @@ parse_migrate_args args =
     review,
     headers,
     strict,
+    original,
   })
 
 test "migrate needs an input"
