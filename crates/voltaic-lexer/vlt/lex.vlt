@@ -1,9 +1,11 @@
+#![voltaic::propagate]
+
 import crate::keyword::Keyword
 import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 
 pub lex : &str -> Result<Vec<Token>, LexError>
-lex src = (Lexer::new src).run ()
+lex src = ~(Lexer::new src).run ()
 
 pub data LexError {
   pub code Code,
@@ -41,12 +43,12 @@ Lexer::new src = Lexer {
 
 pub(crate) run : mut self -> Result<Vec<Token>, LexError>
 run (self Lexer<'a>) =
-  self.start_of_line ()?
+  self.start_of_line ()
   loop
     | !!self.cur.is_eof () =
       break
-    self.step ()?
-  self.finish ()?
+    self.step ()
+  self.finish ()
   Ok self.toks
 
 step : &mut self -> Result<(), LexError>
@@ -64,25 +66,25 @@ step (self Lexer<'a>) =
       self.cur.eat_spaces ()
       return Ok ()
     self.end_of_line ()
-    self.start_of_line ()?
+    self.start_of_line ()
     return Ok ()
 
   | self.cur.peek () == Some '\r' =
     self.cur.bump ()
     return Ok ()
 
-  | self.scan_dashes ()? || self.scan_hash ()? =
+  | self.scan_dashes () || self.scan_hash () =
     return Ok ()
 
   start = self.cur.pos ()
-  kind = self.scan_token ()?
+  kind = self.scan_token ()
   opens_a_rust_block = kind == TokenKind::Kw Keyword::Rust
   opens_a_macro_body = kind == TokenKind::Bang && !ws && self.toks.last ().is_some_and (\t -> t.kind.is_ident () && t.span.1 == start)
   self.track_delims (&kind) start
   self.push kind (start, self.cur.pos ()) ws
 
   | opens_a_macro_body =
-    return self.scan_macro_body ()
+    return ~self.scan_macro_body ()
 
   | opens_a_rust_block =
     base = *self.indents.last ().expect "the base level is never popped"
@@ -108,7 +110,7 @@ scan_macro_body (self Lexer<'a>) =
       None
   | opener is Some open =
     at = self.cur.pos ()
-    (scan_token_tree $ &mut self.cur)?
+    scan_token_tree $ &mut self.cur
     end = self.cur.pos ()
     text = self.cur.slice (at, end)
     code = ((text.get (1..text.len () - 1)).unwrap_or "").to_string ()
@@ -350,7 +352,7 @@ start_of_line : &mut self -> Result<(), LexError>
 start_of_line (self Lexer<'a>) =
   loop
     line_start = self.cur.pos ()
-    width = self.measure_indent ()?
+    width = self.measure_indent ()
 
     | self.cur.peek () is None =
       return Ok ()
@@ -363,17 +365,17 @@ start_of_line (self Lexer<'a>) =
       continue
     | self.cur.peek () is Some '#' or Some '-' or Some '{' =
       before = self.cur.pos ()
-      | !self.scan_dashes ()? && !self.scan_hash ()? =
-        return self.sync_indent width line_start
+      | !self.scan_dashes () && !self.scan_hash () =
+        return ~self.sync_indent width line_start
 
       | self.toks.last ().is_some_and (\t -> t.span.0 >= before) =
-        return self.sync_indent width line_start
+        return ~self.sync_indent width line_start
 
       | self.cur.peek () == Some '\n' =
         self.cur.bump ()
       continue
     | self.cur.peek () is Some _ =
-      return self.sync_indent width line_start
+      return ~self.sync_indent width line_start
 
 measure_indent : &mut self -> Result<usize, LexError>
 measure_indent (self Lexer<'a>) =

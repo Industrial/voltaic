@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::{Span, TriviaKind}
 import voltaic_lattice::{Outcome, Store, Ty}
 
@@ -190,18 +192,18 @@ replacement e (self Rewrites) =
       self.named.borrow_mut ().push (id.span, id.text.clone ())
     None
   | e is Expr::Call { callee, args, is_dollar, span } =
-    self.called callee (args.as_slice ()) (*is_dollar) (*span)
+    ~self.called callee (args.as_slice ()) (*is_dollar) (*span)
   | e is Expr::Do { body, form, span } =
     | *form == DoForm::Statement =
       return None
-    self.lowered body (*span)
+    ~self.lowered body (*span)
   | _ =
     None
 
 called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option<Expr>
 called callee args is_dollar span (self Rewrites) =
   Expr::Ident id = callee else return None
-  role = (self.role (&id.text) id.span)?
+  role = self.role (&id.text) id.span
   self.called.borrow_mut ().push id.span
   wanted =
     | &role is Role::Template classes =
@@ -269,9 +271,9 @@ called callee args is_dollar span (self Rewrites) =
         self.refuse Code::InstanceUnresolved (format! \-> "`#{constructor}` has no instance of `#{owner}`, so `#{id.text}` has nothing to lower to") id.span (&id.text)
       return None
     | id.text.as_str () is "pure" =
-      self.pure_call oracle id args
+      ~self.pure_call oracle id args
     | id.text.as_str () is "bind" =
-      self.bind_call oracle id args span
+      ~self.bind_call oracle id args span
     | _ =
       self.refuse Code::LoweringShape (format! \-> "`#{id.text}` is a member of `#{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
       None
@@ -335,13 +337,13 @@ lowered body span (self Rewrites) =
   Some (Some constructor) = self.site span else
     self.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
     return None
-  found = self.candidates (self.context_at (&constructor)) (&constructor)
+  found = self.candidates (~self.context_at (&constructor)) (&constructor)
   | found.len () > 1 =
     classes : Vec<&str> = (found.iter ().map (\o -> o.r#class.as_str ())).collect ()
     self.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `#{constructor}` could bind this `do`: #{(.join ", " classes)}") keyword "do"
     return None
   Some oracle = found.first () else
-    | !self.declares (self.context_at (&constructor)) (&constructor) =
+    | !self.declares (~self.context_at (&constructor)) (&constructor) =
       self.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
     return None
   self.open.borrow_mut ().extend (crate::unit_row::unit_rows body)
@@ -401,7 +403,7 @@ parameter_at span head (self Rewrites) =
   | head != Some (constructor.as_str ()) =
     return None
 
-  | (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering.access ().is_some ()) =
+  | (self.oracle (~self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering.access ().is_some ()) =
     return Some constructor
   None
 

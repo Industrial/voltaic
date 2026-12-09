@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import std::fmt::{Display, Formatter, Result}
 
 import crate::variable::Variable
@@ -26,7 +28,7 @@ drawn (self Ty) =
   | self is Ty::Con { name, args, .. } && args.len () == 1 && DRAWN.contains (&name.as_str ()) =
     Some $ args[0].clone ()
   | self is Ty::Con { name, args, .. } && args.len () == 1 && (name == "&" || name == "&mut") =
-    inner = args[0].drawn ()?
+    inner = args[0].drawn ()
     Some $ Ty::applied name (vec! \-> inner)
   | _ =
     None

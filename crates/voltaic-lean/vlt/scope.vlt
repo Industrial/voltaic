@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::name::lean_name
 
 pub data Scope {
@@ -80,26 +82,26 @@ hint (self Scope) expr =
   | expr is Expr::Ident ident && ident.text == "self" =
     self.owner.clone ()
   | expr is Expr::Ident ident =
-    self.param_type (&ident.text)
+    ~self.param_type (&ident.text)
   | expr is Expr::SelfField { name, .. } =
     owner = self.owner.clone ()?
-    self.field_type (&owner) (&name.text)
+    ~self.field_type (&owner) (&name.text)
   | expr is Expr::Field { recv, name, .. } =
-    owner = (self.hint recv)?
-    self.field_type (&owner) (&name.text)
+    owner = self.hint recv
+    ~self.field_type (&owner) (&name.text)
   | expr is Expr::Paren { inner, .. } =
-    self.hint inner
+    ~self.hint inner
   | expr is Expr::Unary { operand, .. } =
-    self.hint operand
+    ~self.hint operand
   | _ =
     None
 
 pub constructor : &self -> &str -> Option<String>
 constructor (self Scope) path =
   | path.rsplit_once "::" is Some pair =
-    self.qualified pair.0 pair.1
+    ~self.qualified pair.0 pair.1
   | path.rsplit_once "::" is None =
-    self.bare path
+    ~self.bare path
 
 bare : &self -> &str -> Option<String>
 bare (self Scope) name =

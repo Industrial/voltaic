@@ -39,7 +39,7 @@ reified path source =
   Ok program = voltaic_parser::parse_source source else return (source.to_string (), 0, 0, 0, 0)
   edits = voltaic_driver::propagation_edits (&program) path
   armed = source.lines ().any (\l -> l.trim () == "#![voltaic::propagate]")
-  settled = armed && !(edits.drops.iter ().any (\s -> s.1 > s.0 && (chained (&source[s.0..s.1]))))
+  settled = armed && !edits.drops.iter ().any (\s -> s.1 > s.0 && chained (&source[s.0..s.1]))
   marked =
     | settled =
       (source.to_string (), 0)

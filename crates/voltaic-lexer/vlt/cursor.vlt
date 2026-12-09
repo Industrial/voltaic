@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::Span
 
 pub(crate) data Cursor {
@@ -31,7 +33,7 @@ rest (self Cursor<'a>) = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
 
 pub(crate) bump : &mut self -> Option<char>
 bump (self Cursor<'a>) =
-  ch = self.peek ()?
+  ch = self.peek ()
   self.pos += ch.len_utf8 ()
   Some ch
 

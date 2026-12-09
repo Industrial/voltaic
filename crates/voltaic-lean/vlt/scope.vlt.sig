@@ -9,7 +9,7 @@ method_owners : Scope -> &str -> Vec<String> @ self shared, name shared
 field_type : Scope -> &str -> &str -> Option<String> ! none @ self owned, owner shared, field shared
 param_type : Scope -> &str -> Option<String> ! none @ self owned, name shared
 hint : Scope -> &Expr -> Option<String> ! none @ self owned, expr shared
-constructor : Scope -> &str -> Option<String> ! none @ self shared, path owned
+constructor : Scope -> &str -> Option<String> ! none @ self shared, path shared
 bare : Scope -> &str -> Option<String> ! none @ self shared, name shared
 qualified : Scope -> &str -> &str -> Option<String> ! none @ self shared, head shared, name shared
 resolved : Scope -> &str -> String @ self shared, head shared
