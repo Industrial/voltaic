@@ -11,6 +11,24 @@ their maintainers, so there is no downstream bump to automate and no
 Nix delivery path, it builds from the seed, and it needs nothing from a
 release.
 
+## The translation-validation gate
+
+A silent drop of a source construct is release-blocking (#42, #329). Four
+tests stand between a change and a release, and none of them may be weakened to
+get green:
+
+- `generated_snapshot` pins the generated Rust of every `.vlt` outside
+  `examples/` and the crates' own `vlt/` in `tests/snapshots/generated_rust.txt`.
+  A diff there is a change to what the emitter writes: review it line by line,
+  and treat a vanished item, derive or clause as a bug, not as churn. Regenerate
+  with `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test generated_snapshot`
+  (the run then fails once so the diff is reviewed), and commit the file.
+- `examples` pins `tests/golden/*.vrs` the same way
+  (`VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test examples`).
+- `fmt_roundtrip` requires `build(fmt(x)) == build(x)` over the corpora.
+- `rustc_oracle` requires rustc to accept what the emitter writes for every
+  program Voltaic accepts.
+
 ## Cutting a release
 
 1. Bump `[workspace.package] version` in the root `Cargo.toml`, **and the
