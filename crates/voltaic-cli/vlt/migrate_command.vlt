@@ -1,6 +1,6 @@
 import std::path::{Path, PathBuf}
 
-import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded, rewrite_program}
+import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with, rewrite_program}
 
 import crate::run::usage
 import crate::sig_command::built_from
@@ -13,6 +13,7 @@ export(crate) data MigrateArgs {
   export(crate) simplify bool,
   export(crate) review Option<PathBuf>,
   export(crate) headers bool,
+  export(crate) strict bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -45,10 +46,10 @@ migrate_command args =
     | parsed.dry_run =
       continue
 
-    | migrate_one path (&source) (&verdict) is Ok changed =
+    | migrate_one path (&source) (&verdict) parsed.strict is Ok changed =
       | changed =
         written += 1
-    | migrate_one path (&source) (&verdict) is Err reason =
+    | migrate_one path (&source) (&verdict) parsed.strict is Err reason =
       println! \-> "  refused: #{reason}"
       refused.push shown
 
@@ -103,8 +104,8 @@ report path verdict =
     println! \-> "  #{shown}:#{line}: #{found}: #{construct}"
   ()
 
-migrate_one : &Path -> &str -> &Verdict -> Result<bool, String>
-migrate_one path source verdict =
+migrate_one : &Path -> &str -> &Verdict -> bool -> Result<bool, String>
+migrate_one path source verdict strict =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
   shown = path.display ().to_string ()
@@ -117,7 +118,7 @@ migrate_one path source verdict =
   | renaming && target.exists () =
     taken = target.display ().to_string ()
     return Err $ format! \-> "#{taken} already exists"
-  noted = ((judged path source (&migrated)).map_err (\reason -> unformatted path source reason))?
+  noted = ((judged path source (&migrated) strict).map_err (\reason -> unformatted path source reason))?
   | noted is Some note =
     println! \-> "  review: #{note}"
   (replace (&target) (&migrated))?
@@ -288,18 +289,26 @@ unreadable path source failure =
   rendered = voltaic_diag::render (&voltaic_driver::diagnose path source failure) true
   format! \-> "the compiler cannot read it, so pass 1 cannot translate it:\n#{rendered}"
 
-export(crate) judged : &Path -> &str -> &str -> Result<Option<String>, String>
-judged path original migrated =
+export(crate) judged : &Path -> &str -> &str -> bool -> Result<Option<String>, String>
+judged path original migrated strict =
   | !settled migrated =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
-  verdict = gate path original migrated
+  verdict = gate_with strict path original migrated
   | verdict.original_unreadable () =
-    (recorded_gate path migrated)?
+    (recorded_gate path migrated strict)?
     return Ok None
 
   | !verdict.passed () =
     return Err $ verdict.explain ()
-  sidecar_change path original migrated
+  Some note = (sidecar_change path original migrated)? else return Ok $ spelling_note path original migrated strict
+  Ok $ Some note
+
+spelling_note : &Path -> &str -> &str -> bool -> Option<String>
+spelling_note path original migrated strict =
+  | strict || (gate path original migrated).passed () =
+    None
+  | _ =
+    Some $ String::from "the generated Rust differs from the original in spelling only (whitespace, parentheses, braces, commas, import order); `--strict` demands byte identity"
 
 export(crate) settled : &str -> bool
 settled text =
@@ -321,12 +330,12 @@ sidecar_change path original migrated =
   later = found.2
   Ok $ Some $ format! \-> "the Rust is identical, but the inferred signature changes at line #{line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: #{earlier}\n    now: #{later}"
 
-recorded_gate : &Path -> &str -> Result<(), String>
-recorded_gate path migrated =
+recorded_gate : &Path -> &str -> bool -> Result<(), String>
+recorded_gate path migrated strict =
   Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated"
   shown = record.display ().to_string ()
   before = ((std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
-  verdict = gate_recorded path (&before) migrated
+  verdict = gate_recorded_with strict path (&before) migrated
   | verdict.passed () =
     return Ok ()
   explained = verdict.explain ()
@@ -404,6 +413,7 @@ parse_migrate_args args =
   mut review = None
   mut wants_review = false
   mut headers = false
+  mut strict = false
 
   mut it = args.into_iter ()
   loop
@@ -415,6 +425,8 @@ parse_migrate_args args =
 
     | arg.as_str () is "--dry-run" =
       dry_run := true
+    | arg.as_str () is "--strict" =
+      strict := true
     | arg.as_str () is "--headers" =
       headers := true
     | arg.as_str () is "--simplify" =
@@ -440,6 +452,7 @@ parse_migrate_args args =
     simplify,
     review,
     headers,
+    strict,
   })
 
 test "migrate needs an input"
@@ -452,6 +465,12 @@ test "the dry run and the simplify flags are read"
   parsed = (parse_migrate_args $ &args).expect "should parse"
   assert! \-> parsed.dry_run && parsed.simplify
   assert_eq! \-> parsed.inputs \-> vec! \-> PathBuf::from "src"
+
+test "--strict is off unless asked for"
+  plain = ["src".to_string ()]
+  strict = ["--strict".to_string (), "src".to_string ()]
+  assert! \-> !((parse_migrate_args $ &plain).expect "should parse").strict
+  assert! \-> ((parse_migrate_args $ &strict).expect "should parse").strict
 
 test "the review flag takes the checklist's path"
   args = ["--review".to_string (), "REVIEW.md".to_string (), "src".to_string ()]

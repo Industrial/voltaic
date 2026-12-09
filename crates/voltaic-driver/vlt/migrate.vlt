@@ -42,6 +42,10 @@ export data Gate
 
 export gate : &Path -> &str -> &str -> Gate
 gate path original migrated =
+  gate_with true path original migrated
+
+export gate_with : bool -> &Path -> &str -> &str -> Gate
+gate_with strict path original migrated =
   | transpile path original is Err problems =
     Gate::Unreadable {
       side = Side::Original,
@@ -54,17 +58,107 @@ gate path original migrated =
         problems,
       }
     | transpile path migrated is Ok after =
-      compare (&before) (&after)
+      compare_with strict (&before) (&after)
 
 export gate_recorded : &Path -> &str -> &str -> Gate
 gate_recorded path recorded migrated =
+  gate_recorded_with true path recorded migrated
+
+export gate_recorded_with : bool -> &Path -> &str -> &str -> Gate
+gate_recorded_with strict path recorded migrated =
   | transpile path migrated is Err problems =
     Gate::Unreadable {
       side = Side::Migrated,
       problems,
     }
   | transpile path migrated is Ok after =
-    compare recorded (&after)
+    compare_with strict recorded (&after)
+
+export compare_with : bool -> &str -> &str -> Gate
+compare_with strict before after =
+  | !strict && normalised before == normalised after =
+    Gate::Identical
+  | _ =
+    compare before after
+
+export normalised : &str -> String
+normalised text =
+  mut uses : Vec<String> = Vec::new ()
+  mut rest : Vec<char> = Vec::new ()
+  mut stack : Vec<usize> = Vec::new ()
+  mut lines = text.lines ()
+  loop
+    Some line = lines.next () else break
+    trimmed = line.trim ()
+    | trimmed.starts_with "use " && trimmed.ends_with ';' =
+      flat = (trimmed.trim_start_matches "use ").trim_end_matches ';'
+      squeezed : String = (flat.chars ().filter (\c -> !c.is_whitespace ())).collect ()
+      uses.extend $ use_paths (&squeezed)
+      continue
+    mut chars = trimmed.chars ()
+    loop
+      Some c = chars.next () else break
+      | c.is_whitespace () || c == '{' || c == '}' || c == ',' =
+        continue
+      | c == '(' =
+        stack.push (rest.len ())
+        rest.push c
+      | c == ')' =
+        close_paren (&mut rest) (&mut stack)
+      | _ =
+        rest.push c
+  uses.sort ()
+  uses.dedup ()
+  head = uses.join "\n"
+  body : String = rest.into_iter ().collect ()
+  format! \-> "#{head}\n#{body}"
+
+close_paren : &mut Vec<char> -> &mut Vec<usize> -> ()
+close_paren rest stack =
+  Some open = stack.pop () else return rest.push ')'
+  wraps = (rest.iter ().skip (open + 1)).any (\c -> "+-*/%&|<>=!^?:".contains (*c))
+  | wraps =
+    rest.push ')'
+  | _ =
+    rest.remove open
+  ()
+
+use_paths : &str -> Vec<String>
+use_paths text =
+  Some open = text.find '{' else return [text.to_string ()].to_vec ()
+  split = text.split_at open
+  prefix = split.0
+  inner : String = ((split.1.chars ().skip 1).take (split.1.len () - 2)).collect ()
+  mut out : Vec<String> = Vec::new ()
+  mut parts = (split_top (&inner)).into_iter ()
+  loop
+    Some part = parts.next () else break
+    mut leaves = (use_paths (&part)).into_iter ()
+    loop
+      Some leaf = leaves.next () else break
+      out.push $ format! \-> "#{prefix}#{leaf}"
+  out
+
+split_top : &str -> Vec<String>
+split_top text =
+  mut parts : Vec<String> = Vec::new ()
+  mut current = String::new ()
+  mut depth = 0
+  mut chars = text.chars ()
+  loop
+    Some c = chars.next () else break
+    | c == ',' && depth == 0 =
+      parts.push (current.clone ())
+      current := String::new ()
+      continue
+    | c == '{' =
+      depth += 1
+    | c == '}' =
+      depth -= 1
+    current.push c
+  | !current.is_empty () =
+    parts.push current
+  parts
 
 export compare : &str -> &str -> Gate
 compare before after =
