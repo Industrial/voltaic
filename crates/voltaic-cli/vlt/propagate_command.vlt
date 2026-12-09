@@ -24,7 +24,7 @@ propagate_command files dry_run =
     left = result.4
     println! \-> "#{shown}: #{gone} calls reified with `~`, #{held} kept, #{removed} `?` dropped, #{left} `?` kept"
     | !dry_run && result.1 + result.3 > 0 =
-      replace path (&result.0)
+      (replace path (&result.0))?
       | (crate::sig_command::sidecar_path path).exists () =
         (crate::sig_command::write_sidecar path)?
   println! \-> "#{added} calls reified with `~`, #{kept} kept, #{dropped} `?` dropped, #{stayed} `?` kept"
@@ -36,7 +36,7 @@ pub(crate) reified : &Path -> &str -> (String, usize, usize, usize, usize)
 reified path source =
   Ok program = voltaic_parser::parse_source source else return (source.to_string (), 0, 0, 0, 0)
   edits = voltaic_driver::propagation_edits (&program) path
-  armed = source.contains "#![voltaic::propagate]"
+  armed = source.lines ().any (\l -> l.trim () == "#![voltaic::propagate]")
   mut marked = (source.to_string (), 0)
   | !armed =
     marked := marking path source edits.marks
