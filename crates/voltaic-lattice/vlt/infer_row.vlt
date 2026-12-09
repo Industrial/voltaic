@@ -74,6 +74,13 @@ expr_row_with e known =
     ((expr_row_with target known).join (&expr_row_with value known)).join (&Row::single (Effect::Mutates region))
   | e is Expr::Binary { op, lhs, rhs, .. } =
     both = (expr_row_with lhs known).join (&expr_row_with rhs known)
+    | *op == BinaryOp::Else =
+      form =
+        | rhs.as_ref () is Expr::Lambda { .. } =
+          crate::discharge::Discharge::Handler
+        | _ =
+          crate::discharge::Discharge::Fallback
+      return (form.applied (&expr_row_with lhs known)).join (&expr_row_with rhs known)
     | *op == BinaryOp::Catch || *op == BinaryOp::Coalesce =
       return both.discharge_fallible ()
     both

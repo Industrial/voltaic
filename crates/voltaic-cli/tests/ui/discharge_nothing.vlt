@@ -1,0 +1,8 @@
+-- Doc 99 section 3 program 3 / doc 93 section 10.13: an `else` needs a value
+-- that can fail or be absent. `n` is a plain number, so VLT0701 names the
+-- `else` and suggests writing the fallible call on its left.
+main : ()
+main =
+  n = 5
+  println! \-> "#{(n else 1)}"
+  ()

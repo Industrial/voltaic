@@ -1,0 +1,7 @@
+error[VLT0701]: this `else` has nothing to discharge: the value on its left is not known to fail or to be absent
+  --> discharge_nothing.vlt:7:20
+  |
+7 |   println! \-> "#{(n else 1)}"
+  |                    ^^^^^^^^
+  = help: `else` discharges a value that can fail or be absent, and here nothing says it can: a call to a function declared `-> Result<..>` or `-> Option<..>` does. Write the fallible call on the left, as in `port = parse_port text else 80`, or delete the `else` (doc 93 §10.13).
+

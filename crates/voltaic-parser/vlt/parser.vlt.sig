@@ -72,6 +72,7 @@ Parser.pos field
 Parser.r#errors field
 Parser.fixities field
 Parser.owner field
+Parser.bare_else field
 Parser.new method
 Parser.run method
 Parser.program method

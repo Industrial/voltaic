@@ -36,6 +36,7 @@ export(crate) data Parser {
   export(crate) r#errors Vec<ParseError>,
   export(crate) fixities std::collections::BTreeMap<String, (Fixity, u8, String)>,
   export(crate) owner Option<String>,
+  export(crate) bare_else bool,
 }
 
 export(crate) Parser::new : &'a [Token] -> Self
@@ -45,6 +46,7 @@ Parser::new toks = Parser {
   r#errors = Vec::new (),
   fixities = std::collections::BTreeMap::new (),
   owner = None,
+  bare_else = false,
 }
 
 export(crate) run : usize -> mut self -> Result<Program, Vec<ParseError>>
@@ -692,7 +694,11 @@ value_or_ladder (self Parser<'a>) =
     return Err $ retired_if self
 
   | !self.opens_a_guard_list () =
-    return parse_expr self 0
+    outer = self.bare_else
+    self.bare_else := true
+    parsed = parse_expr self 0
+    self.bare_else := outer
+    return parsed
   self.advance ()
   self.advance ()
   found = (self.ladder_from (self.peek_leading ()))?

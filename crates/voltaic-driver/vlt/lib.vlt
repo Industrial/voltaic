@@ -6,6 +6,7 @@ module compile_dir
 module compile_tree
 module annotate
 module arrow
+module discharge
 module awaited
 module attach
 module judge

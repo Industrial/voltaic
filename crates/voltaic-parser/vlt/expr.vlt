@@ -4,7 +4,7 @@ import voltaic_lexer::{Keyword, Span, StrPart, TokenKind}
 
 import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
-import crate::operand::{bracketed, byte_literal, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
+import crate::operand::{handler, handler_head, bracketed, byte_literal, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
 import crate::parser::Parser
 import crate::signature::{TypeStop, capture_type}
 import crate::support::{PREFIX_POWER, binary_power}
@@ -204,8 +204,14 @@ parse_expr p min =
       return Ok lhs
     | rung.1 < min =
       return Ok lhs
+    | rung.0 == BinaryOp::Else && p.bare_else =
+      return Ok lhs
     p.advance ()
-    rhs = (parse_expr p rung.2)?
+    rhs =
+      | rung.0 == BinaryOp::Else && handler_head p =
+        (handler p)?
+      | _ =
+        (parse_expr p rung.2)?
     span = (lhs.span ().0, rhs.span ().1)
     lhs := Expr::Binary {
       op = rung.0,
@@ -547,6 +553,8 @@ unary_op p =
       UnaryOp::Not
     | p.peek ().kind is TokenKind::Star =
       UnaryOp::Deref
+    | p.peek ().kind is TokenKind::Tilde =
+      UnaryOp::Reify
     | p.peek ().kind is TokenKind::Amp =
       p.advance ()
       | p.eat_keyword Keyword::Mut =

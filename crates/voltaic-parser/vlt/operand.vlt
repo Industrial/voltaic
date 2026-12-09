@@ -224,6 +224,32 @@ lambda p =
     span,
   })
 
+export(crate) handler_head : &Parser -> bool
+handler_head p =
+  | &p.peek ().kind is TokenKind::Ident _ =
+    (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Arrow)
+  | _ =
+    false
+
+export(crate) handler : &mut Parser -> Result<Expr, ParseError>
+handler p =
+  start = p.peek_span ().0
+  name = (p.ident "expected the error's name after `else`")?
+  at = name.span
+  (p.expect (&TokenKind::Arrow) "expected `->` after the error's name")?
+  body = (parse_expr p 0)?
+  span = (start, body.span ().1)
+  Ok (Expr::Lambda {
+    params = vec! \-> Param {
+      name,
+      ty = None,
+      span = at,
+    },
+    body = Box::new body,
+    is_move = false,
+    span,
+  })
+
 lambda_ladder : Expr -> Expr
 lambda_ladder body =
   | body is Expr::Block { label = None, body = block, .. } && block.stmts.len () == 1 && block.stmts[0].leading.is_empty () && block.stmts[0].trailing.is_none () && block.stmts[0].expr is Expr::Case { .. } =
