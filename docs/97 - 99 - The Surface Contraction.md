@@ -279,6 +279,14 @@ and `bind.vlt` is the one that cannot fully port — doc 86 §5.6.
 `&`, `&mut`, lifetimes and `.clone()` deleted; `@` ascription wired to row 96.
 `benchmarks/pairs/` and the zero-cost gate are this wave's gate, not just its test.
 
+> **Wave 8 is done, 2026-12-09, with the `&` operator kept (Industrial/voltaic#289).**
+> Shipped: inferred non-receiver borrows and comparison read-through (#342). Measured: no
+> pair writes a mode on a parameter or receiver (all 13 are signed); no corpus call site
+> carries a `&` that inference now supplies. Expression `&x` / `&mut x` is still required at
+> every call to a signed function or method taking `&T`, which nothing infers, so by the
+> orchestrator decision the operator stays and so do `&` in types and `cursor.vlt`'s `&self`
+> (`require_signatures`, #170). Recorded in `docs/DECLINED.md` and doc 94 §10.11.
+
 ### Wave 9 — the three gaps
 
 Or-patterns, `as` casts, and `ref`/`ref mut` patterns become reachable. Their three

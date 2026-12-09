@@ -489,6 +489,15 @@ deletion, so both move with it:
   source is wave 8's deletion, applied to the compiler, and the owner's answer to #32's question 1 made
   the seed refresh that needs legal.
 
+**Settled 2026-12-09 (#289 wave 8, orchestrator decision, reversible).** Criterion 2 is met:
+all 13 pairs are signed and write no parameter or receiver mode, so there is nothing to infer
+away. Criterion 1's literal form is **declined**: it contradicts the published-signature rule
+(`require_signatures`, #170), a written `self` is by value, and without the signature the
+lattice has no Rust spelling for most of `cursor.vlt`'s members. Inference agreeing with every
+written mode, 14 of 14 (§10.1), is the substance of the criterion. The expression-level `&`
+stays too, because it is the only way to pass a borrow to a signed callee. See
+`docs/DECLINED.md`.
+
 With those two moved, every leaf of this row is built or assigned:
 
 | Leaf | Status |
