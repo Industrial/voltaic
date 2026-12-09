@@ -11,11 +11,9 @@ Cursor::new src = Cursor {
   pos = 0,
 }
 
-export(crate) pos : &self -> usize
-pos (self Cursor<'a>) = self.pos
+export(crate) pos (self Cursor<'a>) = self.pos
 
-export(crate) is_eof : &self -> bool
-is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
+export(crate) is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
 
 export(crate) peek : &self -> Option<char>
 peek (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
@@ -72,8 +70,7 @@ reset_to at (self Cursor<'a>) =
   self.pos := at
   ()
 
-export(crate) mark : &self -> usize
-mark (self Cursor<'a>) = self.pos
+export(crate) mark (self Cursor<'a>) = self.pos
 
 test "eat matches only an exact prefix"
   mut c = Cursor::new "...x"

@@ -16,8 +16,6 @@ mark : Cursor -> usize @ self shared
 Cursor.src field
 Cursor.pos field
 Cursor.new method
-Cursor.pos method
-Cursor.is_eof method
 Cursor.peek method
 Cursor.peek_at method
 Cursor.starts_with method
@@ -28,4 +26,3 @@ Cursor.eat_while method
 Cursor.eat_spaces method
 Cursor.slice method
 Cursor.reset_to method
-Cursor.mark method
