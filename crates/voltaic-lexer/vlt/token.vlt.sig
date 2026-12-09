@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_structural : TokenKind -> bool @ self shared
 is_ident : TokenKind -> bool @ self shared
+ends_expression : TokenKind -> bool @ self shared
 continues_line : TokenKind -> bool @ self shared
 Token.kind field
 Token.span field
@@ -17,6 +18,7 @@ TokenKind.code field
 TokenKind.indented field
 TokenKind.is_structural method
 TokenKind.is_ident method
+TokenKind.ends_expression method
 TokenKind.continues_line method
 StrPart.0 field
 StrPart.tokens field

@@ -310,20 +310,29 @@ track_delims kind start (self Lexer<'a>) =
     ()
   ()
 
+line_starts_with_with : &self -> bool
+line_starts_with_with (self Lexer<'a>) =
+  head = (self.toks.iter ().rev ().take_while (\t -> !t.kind.is_structural ())).last ()
+  head.is_some_and (\t -> t.kind == TokenKind::Kw Keyword::With)
+
 next_line_continues : &mut self -> bool
 next_line_continues (self Lexer<'a>) =
   leading : &[&str] = &[">>>", "<<<", "|>"]
+  after_expression = self.toks.last ().is_some_and (\t -> t.kind.ends_expression ()) && !self.line_starts_with_with ()
+  top = *self.indents.last ().expect "indent stack is never empty"
   mark = self.cur.mark ()
-  self.cur.eat_spaces ()
+  mut width = self.cur.eat_spaces ()
 
   loop
     | !(self.cur.starts_with "--" && !self.cur.starts_with "-- |") =
       break
     self.cur.eat_while (!= '\n')
     self.cur.bump ()
-    self.cur.eat_spaces ()
+    width := self.cur.eat_spaces ()
 
-  continues = leading.iter ().any (\op -> self.cur.starts_with op)
+  after_dot = self.cur.peek_at 1
+  dot_link = self.cur.peek () == Some '.' && after_dot.is_some_and (\c -> c.is_alphabetic () || c == '_')
+  continues = leading.iter ().any (\op -> self.cur.starts_with op) || after_expression && width > top && dot_link
   self.cur.reset_to mark
   continues
 

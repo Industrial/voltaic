@@ -1,0 +1,24 @@
+================================================================
+a deeper line that begins with a dot continues the chain
+================================================================
+
+two h = (h.s.to_string ())
+  .len ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (parenthesized
+      (identifier)
+      (operator)
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized))
+    (continuation
+      (operator)
+      (identifier)
+      (parenthesized))))

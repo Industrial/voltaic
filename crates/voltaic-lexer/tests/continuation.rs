@@ -362,3 +362,19 @@ fn a_doc_comment_between_stages_still_ends_the_pipeline() {
     "a doc comment is not a continuation"
   );
 }
+
+/// A deeper line that begins `.name` continues the expression above (#289 wave
+/// 3); a `.` first in a block is a statement.
+#[test]
+fn a_deeper_leading_dot_continues_a_chain() {
+  let chained = kinds("a = (f x)\n  .len ()\n");
+  assert!(
+    !chained.contains(&TokenKind::Indent),
+    "a continuation opens no block: {chained:?}"
+  );
+  let block = kinds("f v =\n  .push 1 v\n");
+  assert!(
+    block.contains(&TokenKind::Indent),
+    "a `.` first in a block is a statement: {block:?}"
+  );
+}

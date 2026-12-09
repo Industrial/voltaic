@@ -9,7 +9,8 @@ scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ self
 scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
 scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
 track_delims : &TokenKind -> usize -> Lexer -> () ! mut self @ kind shared, start owned, self unique
-next_line_continues : Lexer -> bool @ self shared
+line_starts_with_with : Lexer -> bool @ self shared
+next_line_continues : Lexer -> bool ! mut width + panic @ self shared
 end_of_line : Lexer -> () ! mut last + mut self + panic @ self unique
 start_of_line : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut self + mut t + mut width + panic @ self unique
 measure_indent : Lexer -> Result<usize, LexError> ! fail LexError + mut width @ self shared
@@ -37,6 +38,7 @@ Lexer.scan_token method
 Lexer.scan_hash method
 Lexer.scan_dashes method
 Lexer.track_delims method
+Lexer.line_starts_with_with method
 Lexer.next_line_continues method
 Lexer.start_of_line method
 Lexer.measure_indent method
