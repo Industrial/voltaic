@@ -429,6 +429,8 @@ unary_value op operand scope indent =
     value operand scope indent
   | op is UnaryOp::RefMut =
     Err $ String::from "a `&mut` borrow has no model"
+  | op is UnaryOp::RawConst or UnaryOp::RawMut =
+    Err $ String::from "a raw borrow has no model"
   | op is UnaryOp::Neg =
     Err $ String::from "negation has no model"
 

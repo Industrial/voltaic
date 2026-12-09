@@ -311,7 +311,6 @@ not find.
 | Construct | Status | Where it stands |
 |---|---|---|
 | `macro` definitions | `UNREACHABLE` | **Not declined.** Doc 87 §22.4 lists it in the §22 table and then says so in as many words: the `rust` block already reaches macro *use*, and a Voltaic surface for macro *definition* is a generation of its own. It is the named venue for declaration reflection, so declining it would close that venue by implication |
-| Raw borrows `&raw const`, `&raw mut` | `UNREACHABLE` | **The capability is not absent — the operator is.** `std::ptr::addr_of!` reaches the same place, and `raw` is an ordinary identifier, so `&raw const n` is `VLT0101`. Not in row 99 wave 9's list, which predates the row; **#284**, filed 2026-12-07 as #44's successor (#36 Q2) |
 
 ## Declined on a compiled measurement
 
@@ -362,6 +361,6 @@ Worth stating, because the difference is the whole point of this document being 
 - **Macro definition** is **both**, and is the one construct in that position: doc 03 §23 item
   3 declines it explicitly — *"accept permanently that Voltaic macros require inline Rust"* —
   and it is also unreachable. It appears in both documents, deliberately.
-- **Formerly gaps, now reachable:** `as` casts (#133, `n as u8`) closed at Voltaic 2.x. `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with them until
+- **Formerly gaps, now reachable:** `as` casts (#133, `n as u8`) and raw borrows (#284, `&raw const n`) closed at Voltaic 2.x. `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with them until
   issue #44 made them reachable as `unsafe class`, `unsafe instance` and an `extern "C"`
   signature marker.
