@@ -590,7 +590,7 @@ fn hover_names_the_declaration_under_the_cursor() {
   // And its first line, which for a function is the signature — the one line
   // of a Voltaic declaration that says the most.
   assert!(
-    markup.value.contains("merge : BTreeSet<u32>"),
+    markup.value.contains("merge : BTreeSet u32"),
     "and show its signature line, got {:?}",
     markup.value
   );
@@ -668,7 +668,7 @@ fn definition_finds_the_declaration_in_this_file() {
     panic!("the server replies with a single location");
   };
   assert_eq!(location.uri, uri(), "the same document");
-  let declared_at = position_of(&source, "merge : BTreeSet<u32>");
+  let declared_at = position_of(&source, "merge : BTreeSet u32");
   assert_eq!(
     location.range.start.line, declared_at.line,
     "it should point at the declaration, not at the use"

@@ -168,7 +168,7 @@ fn a_constructor_in_a_data_field_is_an_error() {
   assert_eq!(errors.len(), 1, "{errors:?}");
   assert_eq!(errors[0].fault, KindFault::FieldEscape);
   assert_eq!(errors[0].name, "M");
-  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "m<a>");
+  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "(m a)");
 }
 
 #[test]
