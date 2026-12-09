@@ -1,13 +1,10 @@
 -- #289 wave 3, run. A line that begins with `.` and is indented deeper than the
 -- statement above continues that expression, so a chain can break across lines.
 shout : &str -> String
-shout s = (s.trim ())
-  .to_uppercase ()
+shout s = s.trim ().to_uppercase ()
 
 count : &str -> usize
-count s = (s.trim ())
-  .to_string ()
-  .len ()
+count s = s.trim ().to_string ().len ()
 
 main : ()
 main =
