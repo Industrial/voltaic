@@ -202,9 +202,7 @@ parse_expr p min =
       | &p.peek ().kind is TokenKind::UserOp spelling =
         return Err $ ParseError::with_help Code::UndeclaredOperator (format! \-> "`#{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 #{spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" (p.peek_span ())
       return Ok lhs
-    | rung.1 < min =
-      return Ok lhs
-    | rung.0 == BinaryOp::Else && p.bare_else =
+    | rung.1 < min || (rung.0 == BinaryOp::Else && p.bare_else) =
       return Ok lhs
     p.advance ()
     rhs =
