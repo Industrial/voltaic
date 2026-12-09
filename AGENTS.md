@@ -352,6 +352,11 @@ VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test run       # *.stdout — what 
 An update rewrites the expectations and then fails the run, so a changed expectation is always
 reviewed rather than absorbed into a green build.
 
+A fourth, `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test generated_snapshot`, rewrites
+`tests/snapshots/generated_rust.txt`: the generated Rust of every `.vlt` outside `examples/` and the
+crates' own `vlt/` (those are `tests/golden/` and `port.rs`). A diff there is a change to the
+emitter's output and is reviewed as one (#42).
+
 A run expectation lives **beside its program**: `examples/phase1.vlt` has
 `examples/phase1.stdout`, and `tests/run/` holds cases too narrow to be an example. Never
 write an expectation as a string literal in a Rust test — `no_literal_expectations.rs`
