@@ -28,11 +28,11 @@ parse_cargo_check_args args =
 pub(crate) cargo_check_command : &[String] -> Result<(), String>
 cargo_check_command args =
   parsed = parse_cargo_check_args args
-  cargo = ((cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ()))?
-  here = ((std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}"))?
+  cargo = (cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ())
+  here = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}")
   shown_cargo = cargo.display ().to_string ()
   invoked = (((Command::new $ &cargo).args (["check", "--message-format=json"])).args (&parsed.forwarded)).output ()
-  out = (invoked.map_err (\e -> format! \-> "error: cannot run #{shown_cargo}: #{e}"))?
+  out = invoked.map_err (\e -> format! \-> "error: cannot run #{shown_cargo}: #{e}")
 
   stdout = String::from_utf8_lossy $ &out.stdout
   mut diagnostics : Vec<Diagnostic> = Vec::new ()
@@ -71,7 +71,7 @@ cargo_check_command args =
 
 pub(crate) compiler_message : &str -> &Path -> Option<Reported>
 compiler_message line here =
-  value : Value = (serde_json::from_str line).ok ()?
+  value : Value = (serde_json::from_str line).ok ()
   | (~text_at (&value) "reason").as_deref () != Some "compiler-message" =
     return None
   message = (value.get "message")?
@@ -163,10 +163,10 @@ resolve_rust file manifest here =
 
 mapped : &RustcMessage -> &Path -> &Path -> Option<Diagnostic>
 mapped message generated here =
-  text = (std::fs::read_to_string $ map_beside generated).ok ()?
-  map = (voltaic_diag::parse_map $ &text).ok ()?
+  text = (std::fs::read_to_string $ map_beside generated).ok ()
+  map = (voltaic_diag::parse_map $ &text).ok ()
   vlt = source_of (&map.source_path) generated here
-  vlt_source = (std::fs::read_to_string $ &vlt).ok ()?
+  vlt_source = (std::fs::read_to_string $ &vlt).ok ()
   voltaic_driver::remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
 
 pub(crate) source_of : &str -> &Path -> &Path -> Option<PathBuf>

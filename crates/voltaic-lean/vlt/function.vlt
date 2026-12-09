@@ -68,7 +68,7 @@ sole_body decl =
 
   | !clause.patterns.iter ().all (\p -> matches!(p, Pattern::Binding(_))) =
     return Err $ String::from "a function that matches on its parameters has no model"
-  clause.body.plain ().ok_or (String::from "a guarded clause has no model")
+  ~clause.body.plain ().ok_or (String::from "a guarded clause has no model")
 
 declared : &FnDecl -> Vec<(String, String)>
 declared decl =

@@ -1,10 +1,12 @@
+#![voltaic::propagate]
+
 import std::path::Path
 
 import crate::check::diagnose
 
 pub transpile : &Path -> &str -> Result<String, Vec<Diagnostic>>
 transpile path text =
-  mut program = ((voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure)))?
+  mut program = (voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure))
   analysis = crate::annotate::analyse_at (&mut program) path
   mut open : Vec<crate::annotate::Unresolved> = Vec::new ()
   mut it = analysis.open.iter ()
@@ -213,11 +215,11 @@ explain (self Gate) =
 pub apply : &Path -> &str -> Result<Gate, String>
 apply path migrated =
   shown = path.display ().to_string ()
-  original = ((std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
+  original = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}")
   verdict = gate path (&original) migrated
   | !verdict.passed () =
     return Ok verdict
-  ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
+  (std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}")
   Ok verdict
 
 test "an unchanged file passes the gate"

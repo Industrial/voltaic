@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import lsp_server::Connection
 import lsp_types::InitializeParams
 
@@ -13,9 +15,9 @@ main =
   connection = stdio.0
   threads = stdio.1
 
-  advertised = ((serde_json::to_value $ voltaic_lsp::capabilities ()).map_err (\e -> e.to_string ()))?
-  params = ((connection.initialize advertised).map_err (\e -> e.to_string ()))?
-  _settings : InitializeParams = ((serde_json::from_value params).map_err (\e -> e.to_string ()))?
+  advertised = (serde_json::to_value $ voltaic_lsp::capabilities ()).map_err (\e -> e.to_string ())
+  params = (connection.initialize advertised).map_err (\e -> e.to_string ())
+  _settings : InitializeParams = (serde_json::from_value params).map_err (\e -> e.to_string ())
 
   (voltaic_lsp::serve $ &connection)?
-  threads.join ().map_err (\e -> e.to_string ())
+  ~threads.join ().map_err (\e -> e.to_string ())

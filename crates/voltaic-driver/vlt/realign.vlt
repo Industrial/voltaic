@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 const WINDOW : usize = 48
 const AGREE : usize = 6
 
@@ -76,7 +78,7 @@ shifted map entry =
 
 pub realign : &str -> &str -> &str -> Option<String>
 realign before after map =
-  parsed = (voltaic_diag::parse_map map).ok ()?
+  parsed = (voltaic_diag::parse_map map).ok ()
   old = marks before
   new = marks after
   mut first : Vec<Option<(usize, usize, usize)>> = Vec::new ()

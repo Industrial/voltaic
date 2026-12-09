@@ -35,6 +35,12 @@ STD_FAILS = &["parse", "try_into", "try_from", "from_utf8", "read_to_string"]
 CARRIER_METHODS : &[&str]
 CARRIER_METHODS = &["unwrap_or", "unwrap_or_else", "unwrap_or_default", "is_some_and", "is_some", "is_none", "is_ok", "is_err", "is_ok_and", "map_or", "map_or_else", "map", "and_then", "ok_or", "ok_or_else", "ok", "err", "copied", "cloned", "expect", "unwrap", "filter", "or", "or_else", "map_err", "unwrap_err"]
 
+CHAIN_RESULT : &[&str]
+CHAIN_RESULT = &["map_err", "ok_or", "ok_or_else"]
+
+CHAIN_OPTION : &[&str]
+CHAIN_OPTION = &["ok"]
+
 STD_ABSENT : &[&str]
 STD_ABSENT = &["pop", "first", "last", "get", "find", "position", "next", "strip_prefix", "strip_suffix", "split_once", "checked_add", "checked_sub", "checked_mul", "checked_div", "to_digit"]
 
@@ -345,6 +351,13 @@ walk_fns program plan =
     | item is Item::Fn f =
       plan.admits.set $ fn_shape f
       crate::visit::rewrite_fn f (Pass::Propagate plan)
+    | item is Item::Instance block =
+      mut members = block.members.iter_mut ()
+      loop
+        Some member = members.next () else break
+        | member is ClassMember::Method f =
+          plan.admits.set $ fn_shape f
+          crate::visit::rewrite_fn f (Pass::Propagate plan)
     | _ =
       ()
   ()
@@ -497,6 +510,10 @@ method_want plan name =
     return 1
   | STD_ABSENT.contains (&name) =
     return 2
+  | CHAIN_RESULT.contains (&name) =
+    return 1
+  | CHAIN_OPTION.contains (&name) =
+    return 2
   0
 
 pub(crate) cover_source : &Expr -> Pass -> ()
@@ -519,6 +536,8 @@ fallible_here e plan =
   | plan.by_default && e is Expr::Dot { name, .. } =
     want = method_want plan (name.text.as_str ())
     return want != 0 && plan.admits.get () == want
+  | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } && text.starts_with "std::fs::" =
+    return plan.admits.get () == 1
   Some name = callee_name e else return false
   Some hit = plan.known.iter ().position (\k -> k.0 == name) else return false
   want =

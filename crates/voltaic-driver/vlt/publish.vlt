@@ -191,7 +191,7 @@ sibling root path =
 
 crate_root : &Path -> Option<PathBuf>
 crate_root from =
-  canonical = from.canonicalize ().ok ()?
+  canonical = from.canonicalize ().ok ()
   mut here = canonical.parent ()? .to_path_buf ()
   start = here.clone ()
   mut climbed = 0

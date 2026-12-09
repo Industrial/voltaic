@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import std::sync::mpsc
 
 import notify::event::ModifyKind
@@ -7,7 +9,7 @@ import crate::build_command::build_command
 
 pub(crate) watch_command : &[String] -> Result<(), String>
 watch_command args =
-  input = ((args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ()))?
+  input = (args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ())
   target = (Target::resolve $ Path::new input)?
   plain = args.iter ().any (== "--plain")
 
@@ -16,11 +18,11 @@ watch_command args =
   channel = mpsc::channel ()
   tx = channel.0
   rx = channel.1
-  mut watcher = ((notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: #{e}"))?
+  mut watcher = (notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: #{e}")
 
   dir_shown = target.dir.display ().to_string ()
   watched = watcher.watch (&target.dir) RecursiveMode::Recursive
-  (watched.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}"))?
+  watched.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}")
 
   eprintln! \-> "watching #{dir_shown} — press ctrl-c to stop"
 

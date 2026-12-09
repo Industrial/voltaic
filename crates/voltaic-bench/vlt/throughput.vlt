@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub throughput : &str -> u32 -> (Duration, Duration)
 throughput source runs =
   _warm = transpile source
@@ -13,5 +15,5 @@ throughput source runs =
 
 pub(crate) transpile : &str -> Option<String>
 transpile source =
-  program = (voltaic_parser::parse_source source).ok ()?
+  program = (voltaic_parser::parse_source source).ok ()
   Some $ voltaic_emit::emit $ &program

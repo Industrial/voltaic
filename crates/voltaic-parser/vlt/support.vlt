@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_diag::Span
 
 import crate::parse
@@ -173,5 +175,5 @@ pub(crate) const PREFIX_POWER : u8 = 25
 
 pub parse_source : &str -> Result<Program, ParseFailure>
 parse_source src =
-  toks = ((voltaic_lexer::lex src).map_err ParseFailure::Lex)?
+  toks = (voltaic_lexer::lex src).map_err ParseFailure::Lex
   .map_err ParseFailure::Parse $ ~parse (&toks) (src.len ())

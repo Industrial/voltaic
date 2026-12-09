@@ -27,7 +27,7 @@ pattern_text pattern scope top =
   | pattern is Pattern::Record { path, fields, rest, .. } =
     | !fields.is_empty () || !*rest =
       return Err $ String::from "a record pattern that names fields has no model"
-    head = ((scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model"))?
+    head = (scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model")
     Ok $ format! \-> "(#{head} ..)"
   | pattern is Pattern::As { .. } =
     Err $ String::from "an `@` pattern has no model"
@@ -63,7 +63,7 @@ literal text =
 
 applied_pattern : &str -> &[Pattern] -> &Scope -> Result<String, String>
 applied_pattern path args scope =
-  head = ((scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model"))?
+  head = (scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model")
   | args.is_empty () =
     return Ok head
   parts = each args scope

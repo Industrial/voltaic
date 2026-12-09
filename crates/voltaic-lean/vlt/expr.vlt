@@ -148,7 +148,7 @@ block_value block scope indent =
 if_text : &Condition -> &Block -> Option<&Block> -> &Scope -> usize -> bool -> Result<String, String>
 if_text condition then_block otherwise scope indent ending =
   check = condition_value condition scope indent
-  other = (otherwise.ok_or (String::from "an `if` with no `else` has no model"))?
+  other = otherwise.ok_or (String::from "an `if` with no `else` has no model")
   pad = "  ".repeat indent
   yes = block_lines then_block scope (indent + 1) None
   no = block_lines other scope (indent + 1) None
@@ -291,7 +291,7 @@ named_call name args scope indent =
   parts = values (real_arguments args) scope indent
   | scope.constructor name is Some found =
     return Ok $ applied (&found) (&parts)
-  target = ((scope.function name).ok_or (format! \-> "calls `#{name}`, which has no model"))?
+  target = (scope.function name).ok_or (format! \-> "calls `#{name}`, which has no model")
   ~invoke (&target) (&parts) scope
 
 invoke : &str -> &[String] -> &Scope -> Result<String, String>
@@ -451,7 +451,7 @@ record_value head fields has_base scope indent =
       Some $ scope.resolved text
     | _ =
       None
-  name = (named.ok_or (String::from "a record with a computed head has no model"))?
+  name = named.ok_or (String::from "a record with a computed head has no model")
   | !scope.is_record (&name) =
     return Err $ format! \-> "record `#{name}` has no model"
   mut parts : Vec<String> = Vec::new ()

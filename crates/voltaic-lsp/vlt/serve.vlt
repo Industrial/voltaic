@@ -19,11 +19,11 @@ serve connection =
   loop
     Some message = it.next () else break
     | message is Message::Request request =
-      stopping = ((connection.handle_shutdown (&request)).map_err (\e -> e.to_string ()))?
+      stopping = (connection.handle_shutdown (&request)).map_err (\e -> e.to_string ())
       | stopping =
         return Ok ()
       response = answer (&request) (&documents)
-      ((connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ()))?
+      (connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ())
     | message is Message::Notification notification =
       | absorb (&notification) (&mut documents) is Some uri =
         publish connection (&uri) (&documents)
@@ -37,20 +37,20 @@ pub(crate) absorb : &Notification -> &mut Documents -> Option<Uri>
 absorb notification documents =
   method = notification.method.as_str ()
   | method == DidOpenTextDocument::METHOD =
-    params : lsp_types::DidOpenTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
+    params : lsp_types::DidOpenTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()
     uri = params.text_document.uri.clone ()
     documents.set (uri.clone ()) params.text_document.text
     return Some uri
 
   | method == DidChangeTextDocument::METHOD =
-    params : lsp_types::DidChangeTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
+    params : lsp_types::DidChangeTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()
     last_change = params.content_changes.into_iter ().last ()
     uri = params.text_document.uri.clone ()
     documents.set (uri.clone ()) last_change.text
     return Some uri
 
   | method == DidCloseTextDocument::METHOD =
-    params : lsp_types::DidCloseTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()?
+    params : lsp_types::DidCloseTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()
     documents.close (&params.text_document.uri)
     return None
 
@@ -316,7 +316,7 @@ folding source =
 
 pub(crate) formatting : &str -> Option<Vec<TextEdit>>
 formatting source =
-  program = (voltaic_parser::parse_source source).ok ()?
+  program = (voltaic_parser::parse_source source).ok ()
   formatted = voltaic_fmt::format (&program) source
   | formatted == source =
     return Some $ Vec::new ()
@@ -423,12 +423,12 @@ publish connection uri documents =
     diagnostics = diagnostics uri source,
     version = None,
   }
-  encoded = ((serde_json::to_value params).map_err (\e -> e.to_string ()))?
+  encoded = (serde_json::to_value params).map_err (\e -> e.to_string ())
   message = Message::Notification (Notification {
     method = PublishDiagnostics::METHOD.to_string (),
     params = encoded,
   })
-  (connection.sender.send message).map_err (\e -> e.to_string ())
+  ~(connection.sender.send message).map_err (\e -> e.to_string ())
 
 pub(crate) reply : Serialize t => RequestId -> Result<p, ExtractError<Request>> -> (impl FnOnce(p) -> t) -> Response
 reply id params handle =

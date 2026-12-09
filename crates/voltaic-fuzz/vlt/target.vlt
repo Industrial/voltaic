@@ -1,9 +1,11 @@
+#![voltaic::propagate]
+
 pub const FUZZ_TIMEOUT_MS : u64 = 200
 
 pub refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)>
 refine_program bytes =
   text = String::from_utf8_lossy bytes
-  program = (voltaic_parser::parse_source $ &text).ok ()?
+  program = (voltaic_parser::parse_source $ &text).ok ()
   solver = voltaic_lattice::Solver {
     program = (voltaic_lattice::Solver::discover ()).program,
     timeout_ms = FUZZ_TIMEOUT_MS,
@@ -45,7 +47,7 @@ parse_program bytes =
 pub roundtrip : &[u8] -> Option<String>
 roundtrip bytes =
   text = String::from_utf8_lossy bytes
-  mut program = (voltaic_parser::parse_source $ &text).ok ()?
+  mut program = (voltaic_parser::parse_source $ &text).ok ()
   analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
   | !analysis.open.is_empty () =
     return None
@@ -57,7 +59,7 @@ roundtrip bytes =
 pub solve_program : &[u8] -> Option<u32>
 solve_program bytes =
   text = String::from_utf8_lossy bytes
-  program = (voltaic_parser::parse_source $ &text).ok ()?
+  program = (voltaic_parser::parse_source $ &text).ok ()
   found = voltaic_lattice::walk $ &program
   outcome = voltaic_lattice::solve $ &found.store
   Some outcome.rounds

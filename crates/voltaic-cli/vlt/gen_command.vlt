@@ -157,15 +157,15 @@ jobs parsed =
       out = pair.1,
       base = None,
     }
-  here = ((std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}"))?
-  root = ((voltaic_driver::workspace_above $ &here).ok_or_else (\-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string ()))?
+  here = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}")
+  root = (voltaic_driver::workspace_above $ &here).ok_or_else (\-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string ())
   ~workspace_jobs $ &root
 
 pub(crate) workspace_jobs : &Path -> Result<Vec<Job>, String>
 workspace_jobs root =
   listing = root.join "crates"
   shown = listing.display ().to_string ()
-  entries = ((std::fs::read_dir $ &listing).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+  entries = (std::fs::read_dir $ &listing).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut crates : Vec<PathBuf> = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
   crates.sort ()
   mut planned = Vec::new ()
@@ -201,7 +201,7 @@ write_pair target emitted rustfmt check tally =
     return ~settle (&map_beside target) (&emitted.map) check tally
   pretty = formatted target (&emitted.r#rust)
   shown = target.display ().to_string ()
-  map = ((voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse"))?
+  map = (voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse")
   settle target (&pretty) check tally
   ~settle (&map_beside target) (&map) check tally
 
@@ -219,7 +219,7 @@ settle target content check tally =
         "missing"
     tally.drift.push (format! \-> "#{state}: #{shown}")
     return Ok ()
-  ((voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}"))?
+  (voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}")
   tally.written += 1
   Ok ()
 
@@ -229,7 +229,7 @@ sweep root stale check tally =
   | check =
     tally.drift.push (format! \-> "orphaned: #{shown}")
     return Ok ()
-  ((std::fs::remove_file stale).map_err (\e -> format! \-> "error: cannot remove #{shown}: #{e}"))?
+  (std::fs::remove_file stale).map_err (\e -> format! \-> "error: cannot remove #{shown}: #{e}")
   voltaic_driver::prune root stale
   tally.removed += 1
   Ok ()
@@ -243,17 +243,17 @@ formatted target text =
     | _ =
       parent
   shown = target.display ().to_string ()
-  ((std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for #{shown}: #{e}"))?
+  (std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for #{shown}: #{e}")
   spawned = ((((((Command::new "rustfmt").args (["--edition", "2024", "--emit", "stdout"])).current_dir dir).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::piped ())).spawn ()
-  mut child = (spawned.map_err (\e -> format! \-> "error: cannot run rustfmt: #{e}"))?
-  mut pipe = (child.stdin.take ().ok_or_else (\-> "error: rustfmt took no input".to_string ()))?
-  ((pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send #{shown} to rustfmt: #{e}"))?
+  mut child = spawned.map_err (\e -> format! \-> "error: cannot run rustfmt: #{e}")
+  mut pipe = child.stdin.take ().ok_or_else (\-> "error: rustfmt took no input".to_string ())
+  (pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send #{shown} to rustfmt: #{e}")
   drop pipe
-  out = (child.wait_with_output ().map_err (\e -> format! \-> "error: rustfmt did not finish #{shown}: #{e}"))?
+  out = child.wait_with_output ().map_err (\e -> format! \-> "error: rustfmt did not finish #{shown}: #{e}")
   | !out.status.success () =
     stderr = String::from_utf8_lossy $ &out.stderr
     return Err $ format! \-> "error: rustfmt refused #{shown}:\n#{stderr}"
-  (String::from_utf8 out.stdout).map_err (\e -> format! \-> "error: rustfmt wrote something other than UTF-8 for #{shown}: #{e}")
+  ~(String::from_utf8 out.stdout).map_err (\e -> format! \-> "error: rustfmt wrote something other than UTF-8 for #{shown}: #{e}")
 
 test "gen takes a source and an output"
   args = vec! \-> "vlt".to_string () \-> "src".to_string ()

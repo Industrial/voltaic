@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::check::{diagnose, io_diagnostic}
 
 pub data Emitted {
@@ -12,8 +14,8 @@ emit_file source label = ~emit_file_with source label false
 
 pub emit_file_with : &Path -> &str -> bool -> Result<Emitted, Vec<Diagnostic>>
 emit_file_with source label for_verifier =
-  text = ((std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic label (format! \-> "cannot read #{label}: #{e}")))?
-  mut program = ((voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure)))?
+  text = (std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic label (format! \-> "cannot read #{label}: #{e}"))
+  mut program = (voltaic_parser::parse_source $ &text).map_err (\failure -> diagnose source (&text) (&failure))
   analysis = crate::annotate::analyse_at (&mut program) source
   | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals source (&text) (analysis.open.as_slice ())
@@ -59,10 +61,10 @@ compile_tree src out =
 settle : &Path -> &Emitted -> Result<(), Vec<Diagnostic>>
 settle target emitted =
   shown = target.display ().to_string ()
-  ((write_changed target (&emitted.r#rust)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{shown}: #{e}")))?
+  (write_changed target (&emitted.r#rust)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{shown}: #{e}"))
   sidecar = map_beside target
   sidecar_shown = sidecar.display ().to_string ()
-  ((write_changed (&sidecar) (&emitted.map)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{sidecar_shown}: #{e}")))?
+  (write_changed (&sidecar) (&emitted.map)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write #{sidecar_shown}: #{e}"))
   Ok ()
 
 pub map_beside : &Path -> PathBuf
