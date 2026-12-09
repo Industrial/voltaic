@@ -1565,6 +1565,44 @@ fn patterned(n: i64) -> Result<i64, String> {
     };
     Ok(v)
 }
+=== crates/voltaic-cli/tests/migrate/propagate_chain.migrated.vlt
+fn half(n: i64) -> Result<i64, i64> {
+    Ok(n / 2)
+}
+
+fn widened(n: i64) -> Result<i64, String> {
+    let v = half(n).map_err(|e| e.to_string())?;
+    Ok(v)
+}
+
+fn required(o: Option<i64>) -> Result<i64, String> {
+    let v = o.ok_or("none".to_string())?;
+    Ok(v)
+}
+
+fn held(n: i64) -> Result<i64, String> {
+    let r = half(n).map_err(|e| e.to_string());
+    r
+}
+=== crates/voltaic-cli/tests/migrate/propagate_chain.vlt
+fn half(n: i64) -> Result<i64, i64> {
+    Ok(n / 2)
+}
+
+fn widened(n: i64) -> Result<i64, String> {
+    let v = half(n).map_err(|e| e.to_string())?;
+    Ok(v)
+}
+
+fn required(o: Option<i64>) -> Result<i64, String> {
+    let v = o.ok_or("none".to_string())?;
+    Ok(v)
+}
+
+fn held(n: i64) -> Result<i64, String> {
+    let r = half(n).map_err(|e| e.to_string())?;
+    r
+}
 === crates/voltaic-cli/tests/migrate/propagate_literal.vlt
 fn half(n: i64) -> Result<i64, String> {
     Ok(n / 2)

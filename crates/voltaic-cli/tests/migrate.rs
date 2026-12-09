@@ -721,6 +721,29 @@ fn propagate_does_not_mistake_a_string_for_the_opt_in() {
   assert!(!migrated.contains("(half n)?"), "{migrated}");
 }
 
+/// Industrial/voltaic#332 PR 2e: a `?` after a chain-final `.map_err` or `.ok_or`
+/// is dropped, and a chain-final call whose Result is kept as a value gets `~`.
+/// The `?` must wrap the whole chain in parentheses: written bare, it binds to
+/// the last argument.
+#[test]
+fn propagate_drops_the_question_mark_after_a_chain_final_call() {
+  let root = scratch(
+    "propagate-chain",
+    &[("propagate_chain.vlt", "propagate_chain.vlt")],
+  );
+  let out = voltaic(&["migrate", "--propagate", "propagate_chain.vlt"], &root);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&root.join("propagate_chain.vlt")),
+    read(&fixture("propagate_chain.migrated.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("1 calls reified with `~`, 0 kept, 2 `?` dropped"),
+    "{}",
+    stdout(&out)
+  );
+}
+
 /// Industrial/voltaic#332 PR 2, step 1: `--propagate` puts `~` on a fallible call
 /// whose Result is kept as a value inside a function that could propagate it,
 /// and leaves explicit `?`, discharge forms and non-admitting functions alone.

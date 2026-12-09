@@ -1,0 +1,19 @@
+#![voltaic::propagate]
+
+half : i64 -> Result<i64, i64>
+half n = Ok $ n / 2
+
+widened : i64 -> Result<i64, String>
+widened n =
+  v = ((half n).map_err (\e -> e.to_string ()))?
+  Ok v
+
+required : Option<i64> -> Result<i64, String>
+required o =
+  v = (o.ok_or ("none".to_string ()))?
+  Ok v
+
+held : i64 -> Result<i64, String>
+held n =
+  r = (half n).map_err (\e -> e.to_string ())
+  r
