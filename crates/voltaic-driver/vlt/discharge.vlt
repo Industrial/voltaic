@@ -249,3 +249,101 @@ lower_else e plan =
         span = at,
       }
   ()
+
+pub data Propagation {
+  pub known Vec<(String, bool)>,
+  pub admits std::cell::Cell<u8>,
+  pub found RefCell<Vec<(Span, Code, String)>>,
+}
+  deriving (Debug, PartialEq, Eq)
+
+pub(crate) propagate : &mut Program -> Vec<Unresolved>
+propagate program =
+  plan = Propagation {
+    known = known_in program,
+    admits = std::cell::Cell::new 0,
+    found = RefCell::new $ Vec::new (),
+  }
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f =
+      plan.admits.set $ fn_shape f
+      crate::visit::rewrite_fn f (Pass::Propagate $ &plan)
+    | _ =
+      ()
+  mut open : Vec<Unresolved> = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
+  open.sort_by_key (\u -> u.span)
+  open
+
+fn_shape : &FnDecl -> u8
+fn_shape f =
+  | &f.sig.ret is Some ret =
+    text = ret.text.trim ()
+    | text.starts_with "Result<" =
+      1
+    | text.starts_with "Option<" =
+      2
+    | _ =
+      0
+  | _ =
+    0
+
+callee_name : &Expr -> Option<String>
+callee_name e =
+  | e is Expr::Call { callee, .. } =
+    | callee.as_ref () is Expr::Ident n =
+      Some $ n.text.clone ()
+    | _ =
+      None
+  | _ =
+    None
+
+pub(crate) propagate_site : &mut Expr -> &Propagation -> ()
+propagate_site e plan =
+  | e is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Add || *op == BinaryOp::Sub || *op == BinaryOp::Mul || *op == BinaryOp::Div || *op == BinaryOp::Rem) =
+    lift (lhs.as_mut ()) plan
+    lift (rhs.as_mut ()) plan
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Neg =
+    lift (operand.as_mut ()) plan
+  | e is Expr::Field { recv, name, .. } && name.text != "must" =
+    lift (recv.as_mut ()) plan
+  | _ =
+    ()
+  ()
+
+lift : &mut Expr -> &Propagation -> ()
+lift operand plan =
+  at = operand.span ()
+  Some name = callee_name operand else return ()
+  Some hit = plan.known.iter ().position (\k -> k.0 == name) else return ()
+  want =
+    | plan.known[hit].1 =
+      1
+    | _ =
+      2
+  | plan.admits.get () != want =
+    note_not_admitted plan at
+    return ()
+  held = std::mem::replace operand (Expr::Unit {
+    span = at,
+  })
+  *operand := Expr::Try {
+    inner = Box::new held,
+    span = at,
+  }
+  ()
+
+note_not_admitted : &Propagation -> Span -> ()
+note_not_admitted plan span =
+  plan.found.borrow_mut ().push (span, Code::EffectNotAdmitted, "this call can fail or be absent, and the function around it does not return a `Result` or `Option` that can carry that".to_string ())
+  ()
+
+pub(crate) skips : &Expr -> Pass -> bool
+skips e step =
+  | step is Pass::Verifiable _ =
+    crate::verifiable::is_boundary e
+  | step is Pass::Propagate _ && e is Expr::Lambda { .. } =
+    true
+  | _ =
+    false

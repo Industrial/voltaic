@@ -2215,6 +2215,67 @@ fn main() {
     let next = start.flat_map(|n| Effect { value: Ok(n + 2) });
     println!("{:?}", next.value);
 }
+=== crates/voltaic-cli/tests/run/implicit_propagation.vlt
+// #332 PR 1, run. A call to a function declared `-> Result<..>` or
+// `-> Option<..>`, used where a plain value is needed, inside a function that
+// returns the same kind, propagates without a `?` (doc 95 section 1.3).
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else if text == "2" {
+        Ok(2)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn sum(a: &str, b: &str) -> Result<i32, String> {
+    Ok(parse(a)? + parse(b)?)
+}
+
+fn negated(a: &str) -> Result<i32, String> {
+    Ok(-parse(a)?)
+}
+
+fn first(text: &str) -> Option<u32> {
+    if text == "a" { Some(7) } else { None }
+}
+
+fn both(a: &str, b: &str) -> Option<u32> {
+    Some(first(a)? * first(b)?)
+}
+
+fn narrow(n: i64) -> Result<i32, std::num::TryFromIntError> {
+    n.try_into()
+}
+
+fn widen(n: i64) -> Result<i32, Box<dyn std::error::Error>> {
+    Ok(narrow(n)? + 1)
+}
+
+fn explicit(a: &str) -> Result<i32, String> {
+    Ok(parse(a)? + 10)
+}
+
+fn main() {
+    println!(
+        "{} {}",
+        sum("1", "2").unwrap_or(0),
+        sum("1", "x").unwrap_or(0)
+    );
+    println!("{}", negated("2").unwrap_or(0));
+    println!(
+        "{} {}",
+        both("a", "a").unwrap_or(0),
+        both("a", "b").unwrap_or(0)
+    );
+    println!(
+        "{} {}",
+        widen(5).unwrap_or_else(|e| e.to_string().len() as i32),
+        widen(99999999999).unwrap_or_else(|e| e.to_string().len() as i32)
+    );
+    println!("{}", explicit("1").unwrap_or(0));
+}
 === crates/voltaic-cli/tests/run/inferred_borrows.vlt
 // An unsigned private function takes `&T` for a read-only non-Copy parameter,
 // and its call sites borrow. A borrowed parameter used as a value in a
@@ -4144,6 +4205,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/polymorphic_recursion.vlt
 !! rejected VLT0132
+=== crates/voltaic-cli/tests/ui/propagate_not_admitted.vlt
+!! rejected VLT0705
 === crates/voltaic-cli/tests/ui/radix_without_digits.vlt
 !! rejected VLT0010
 === crates/voltaic-cli/tests/ui/receiver_applied_type.vlt

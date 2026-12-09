@@ -1,0 +1,14 @@
+error[VLT0705]: this call can fail or be absent, and the function around it does not return a `Result` or `Option` that can carry that
+  --> propagate_not_admitted.vlt:10:13
+   |
+10 | total a b = parse a + parse b
+   |             ^^^^^^^
+  = help: a call to a function declared `-> Result<..>` or `-> Option<..>` propagates its failure up without a `?`, but only into a function whose own return type is the same kind. Declare the enclosing function `-> Result<..>` (or `-> Option<..>`), or discharge the call with `else`, as in `parse a else 0` (doc 93 section 1.3).
+
+error[VLT0705]: this call can fail or be absent, and the function around it does not return a `Result` or `Option` that can carry that
+  --> propagate_not_admitted.vlt:10:23
+   |
+10 | total a b = parse a + parse b
+   |                       ^^^^^^^
+  = help: a call to a function declared `-> Result<..>` or `-> Option<..>` propagates its failure up without a `?`, but only into a function whose own return type is the same kind. Declare the enclosing function `-> Result<..>` (or `-> Option<..>`), or discharge the call with `else`, as in `parse a else 0` (doc 93 section 1.3).
+

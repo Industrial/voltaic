@@ -11,6 +11,16 @@ rows_of : &[(String, bool)] -> Vec<(String, Row)> @ known shared
 note : &Plan -> Span -> Code -> String -> () @ plan shared, span owned, code owned, text owned
 discharge_site : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 lower_else : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
+propagate : &mut Program -> Vec<Unresolved> @ program owned
+fn_shape : &FnDecl -> u8 @ f shared
+callee_name : &Expr -> Option<String> ! none @ e shared
+propagate_site : &mut Expr -> &Propagation -> () ! mut ? @ e shared, plan shared
+lift : &mut Expr -> &Propagation -> () ! mut ? @ operand shared, plan shared
+note_not_admitted : &Propagation -> Span -> () @ plan shared, span owned
+skips : &Expr -> Pass -> bool @ e owned, step shared
 Plan.known field
 Plan.methods field
 Plan.found field
+Propagation.known field
+Propagation.admits field
+Propagation.found field
