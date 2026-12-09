@@ -2397,3 +2397,50 @@ tests (rewritten as fold tests, with one that a cursor read after the loop is no
 folded), and `examples/control.vlt`'s comments. **43 → 41 keywords.**
 `classify.vlt` keeps recognising `for`, because it classifies generation-1 sources,
 and `RUST_KEYWORDS` keeps `for` and `in`, because they are Rust keywords.
+
+### 10.56 Wave 6 measured: it is three changes, and the ticket mislabels the first
+
+Measured on `main` at 98f08f40, before any change.
+
+**`pub` is the keyword, not the thing to remove.** §1.4's list and doc 87 §8.2 name
+`pub` as the one visibility keyword; `export` is the Voltaic 1 spelling, and it is what
+every corpus file writes today. `pub` is not a Voltaic spelling yet (the only `pub` in
+any `.vlt` is a string in `RUST_KEYWORDS`). `MIGRATION.md`'s row 6 and the #289
+checklist read "no `pub` (`export` becomes the only marker)", which inverts doc 87;
+doc 87 is the surface (§10.23), so the row is corrected and the checklist item means
+"`pub` replaces `export`".
+
+| Count, 756 `.vlt` files | lines |
+|---|---|
+| `export` as a line's first word | 2,289 (2,077 in `crates/*/vlt`) |
+| of those, `export(crate)` | 891 (39%, not the 3% doc 87 §8.2 assumes) |
+| of those, `export(in …)` or `export(super)` | 9 |
+| `import` | 620 (542 in `crates/*/vlt`), in 165 files |
+| `module` | 142 |
+| `use`, `mod`, `island` as a line's first word | 0 |
+
+**Three independent changes**, in the order they can land:
+
+1. **`export` becomes `pub`.** Lexer keyword, parser, formatter, emitter, tree-sitter,
+   editors, a `voltaic migrate` transform, `export` refused as `VLT0118`, and a
+   corpus-wide respell whose generated Rust is identical. Mechanical; needs a seed
+   refresh as a recorded chain because the compiler's own `.vlt` is respelled.
+2. **`export(crate)` and `export(in …)` are deleted.** Doc 87 §8.2 maps them to "no
+   marker: visible in its own file and its directory's descendants". That is
+   `pub(super)`-shaped, not `pub(crate)`, so 891 corpus items would change their
+   generated visibility, and cross-directory users of those items would stop
+   compiling. This changes the generated Rust of existing programs and the plan's
+   97% premise is off by an order of magnitude, so it needs an owner decision
+   before any code (options: keep `pub(crate)` spelled in a `rust` block only;
+   or emit `pub(crate)` for every unmarked item, which erases the privacy the
+   marker-less default was meant to give).
+3. **No imports: resolution against the crate, `Cargo.toml` dependencies and `std`,
+   `VLT0501` on ambiguity, `import` and `module` deleted.** This is a resolver the
+   compiler does not have (Lattice has none, §10.10; the driver reads `Cargo.toml`
+   only to find the workspace root, `resolve.vlt:24`). It is the whole of the
+   18% saving, and it is its own multi-PR slice: cross-file name resolution, the
+   ambiguity diagnostic and its ui fixture, a transform that deletes the 620 imports
+   it can prove redundant, and a seed refresh.
+
+Slice 1 is the only one that is both unblocked and additive in effect; 2 waits for
+an owner decision and 3 for design of the resolver.
