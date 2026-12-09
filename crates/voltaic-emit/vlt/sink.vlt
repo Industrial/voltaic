@@ -1,7 +1,6 @@
 import std::fmt::Write
 
-import voltaic_ast::{Expr, StrInterpPart, Trivia, TriviaKind}
-import voltaic_diag::{Lint, Origin, SourceMap, Span}
+import voltaic_diag::Span
 
 import crate::expr::{chain, emit_expr, receiver, unparen}
 

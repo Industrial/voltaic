@@ -1,6 +1,4 @@
-import crate::substitution::Substitution
 import crate::ty::{ARROW, TUPLE, Ty}
-import crate::variable::Variable
 
 pub data Mismatch {
   pub left Ty,

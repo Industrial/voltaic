@@ -1,10 +1,8 @@
-import voltaic_ast::{BinaryOp, Block, CaseArm, Clause, Condition, ConditionOperand, Expr, Guard, Pattern, Qualifier, Stmt, TypeExpr, UnaryOp}
-
 import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
 import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}
 import crate::item::{emit_body, emit_item}
 import crate::pattern::pattern_text
-import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, nest, pad, pad_to}
+import crate::sink::{RUST_INDENT, emit_inline_comment, emit_trivia, nest, pad, pad_to}
 
 pub(crate) emit_arm : &mut Sink<'_> -> &Clause -> &str -> usize -> bool -> ()
 emit_arm out clause arm indent tail =

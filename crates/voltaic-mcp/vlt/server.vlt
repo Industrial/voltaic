@@ -3,8 +3,6 @@ import rmcp::model::{CallToolResult, ServerCapabilities, ServerConfig}
 import rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router}
 import serde::Serialize
 
-import crate::tools::{BuildRequest, CheckRequest, FormatRequest, SourceMapRequest}
-
 pub data Server = Server
   deriving (Clone, Copy, Default)
 

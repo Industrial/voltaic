@@ -1,12 +1,9 @@
-import voltaic_ast::{BinaryOp, Expr, Fixity, Ident, TypeExpr, UnaryOp}
-import voltaic_diag::Code
-import voltaic_lexer::{Keyword, Span, StrPart, TokenKind}
+import voltaic_lexer::Span
 
 import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
 import crate::operand::{bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
-import crate::parser::Parser
-import crate::signature::{TypeStop, capture_type}
+import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
 import crate::token::{member_name, rust_hatch, rust_string_body}
 

@@ -1,5 +1,3 @@
-import std::path::{Path, PathBuf}
-
 import crate::migrate_command::{replace, settled}
 
 pub(crate) data Simplified {

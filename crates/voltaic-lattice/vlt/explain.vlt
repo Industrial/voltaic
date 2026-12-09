@@ -1,6 +1,3 @@
-import crate::constraint::Obligation
-import crate::store::Store
-
 pub data Step {
   pub depth usize,
   pub phrasing String,

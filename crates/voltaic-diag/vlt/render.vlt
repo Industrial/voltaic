@@ -3,8 +3,7 @@ import std::fmt::{Debug, Display, Formatter, Result, Write}
 
 import miette::Diagnostic as MietteDiagnostic
 
-import crate::diagnostic::{Diagnostic, Severity}
-import crate::source::Span
+import crate::diagnostic::Diagnostic
 
 pub render : &[Diagnostic] -> bool -> String
 render diagnostics plain =

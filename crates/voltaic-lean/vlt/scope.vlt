@@ -1,5 +1,3 @@
-import voltaic_ast::Expr
-
 import crate::name::lean_name
 
 pub data Scope {

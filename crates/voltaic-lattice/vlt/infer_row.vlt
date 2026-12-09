@@ -1,7 +1,3 @@
-import voltaic_ast::{BinaryOp, Block, ClauseBody, Condition, ConditionOperand, Expr, Item, Program, Qualifier, StrInterpPart}
-
-import crate::effect::Effect
-import crate::row::Row
 import crate::ty::Ty
 
 pub const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]

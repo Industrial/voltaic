@@ -1,4 +1,3 @@
-import std::path::{Path, PathBuf}
 import std::sync::mpsc
 
 import notify::event::ModifyKind

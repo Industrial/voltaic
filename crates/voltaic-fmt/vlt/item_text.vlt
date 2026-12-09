@@ -1,5 +1,5 @@
-import voltaic_ast::{Block, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constructor, ConstructorFields, DataDecl, ErrorsDecl, Expr, FnDecl, Guard, InstanceDecl, Item, TypeApp, TypeExpr, Visibility}
-import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
+import voltaic_ast::ConstructorFields
+import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
 import crate::format::{import_group, merged_imports}

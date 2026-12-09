@@ -13,7 +13,6 @@ import std::collections::BTreeMap as Sorted
 -- Doc 03 §13.1's forms. `::` everywhere, so `.` unambiguously means field or
 -- method access — doc 01 §22's correction, whose other half shipped with doc
 -- 18 §5.2.
-import std::collections::HashMap
 import std::fmt::{self, Write}
 
 -- An inline `module` with a body, which doc 03 §13.5 calls "needed for the

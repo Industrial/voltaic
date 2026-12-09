@@ -1,7 +1,4 @@
-import voltaic_ast::TypeExpr
-
 import crate::ty::Ty
-import crate::variable::Variable
 
 pub write_type : &Ty -> Option<String>
 write_type t =

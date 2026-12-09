@@ -1,8 +1,4 @@
-import std::collections::BTreeSet
 import std::fmt::{Display, Formatter, Result}
-
-import crate::effect::Effect
-import crate::effect_variable::EffectVariable
 
 pub data Row {
   effects BTreeSet<Effect>,

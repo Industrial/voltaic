@@ -33,22 +33,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 1691 | 0 |
-| `voltaic-bench` | 545 | 362 |
-| `voltaic-cli` | 3778 | 18236 |
-| `voltaic-diag` | 1151 | 125 |
-| `voltaic-driver` | 12614 | 2001 |
-| `voltaic-emit` | 4157 | 4792 |
-| `voltaic-fmt` | 2455 | 2621 |
+| `voltaic-ast` | 1697 | 0 |
+| `voltaic-bench` | 555 | 362 |
+| `voltaic-cli` | 3828 | 18236 |
+| `voltaic-diag` | 1153 | 125 |
+| `voltaic-driver` | 13031 | 2001 |
+| `voltaic-emit` | 4303 | 4792 |
+| `voltaic-fmt` | 2526 | 2621 |
 | `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 10550 | 3481 |
-| `voltaic-lean` | 1848 | 142 |
+| `voltaic-lattice` | 10682 | 3481 |
+| `voltaic-lean` | 1888 | 142 |
 | `voltaic-lexer` | 2440 | 1333 |
-| `voltaic-lsp` | 971 | 1224 |
-| `voltaic-mcp` | 417 | 776 |
-| `voltaic-parser` | 7233 | 1055 |
-| `voltaic-seed` | 135 | 1143 |
-| **total** | **50058** | **37700** |
+| `voltaic-lsp` | 977 | 1224 |
+| `voltaic-mcp` | 425 | 776 |
+| `voltaic-parser` | 7467 | 1055 |
+| `voltaic-seed` | 141 | 1143 |
+| **total** | **51186** | **37700** |
 
 ---
 

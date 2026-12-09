@@ -1,4 +1,4 @@
-import voltaic_ast::{Binding, Block, ClauseBody, Condition, Expr, FnDecl, Ident, Pattern, Span, Stmt, UnaryOp}
+import voltaic_ast::Span
 
 const OUT : &str = "__vlt_out"
 const ITEM : &str = "__vlt_item"

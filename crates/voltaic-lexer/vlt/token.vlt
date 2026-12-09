@@ -1,4 +1,3 @@
-import crate::keyword::Keyword
 import crate::{Span, Trivia}
 
 pub data Token {

@@ -1,6 +1,3 @@
-import std::collections::HashMap
-import std::path::Path
-
 import lsp_server::{Connection, ExtractError, Message, Notification, Request, RequestId, Response}
 import lsp_types::notification::Notification as NotificationTrait
 import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, PublishDiagnostics}
@@ -9,8 +6,6 @@ import lsp_types::request::{CodeActionRequest, DocumentSymbolRequest, FoldingRan
 import lsp_types::{CodeActionParams, Diagnostic, DiagnosticSeverity, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
 import serde::Serialize
 import serde::de::DeserializeOwned
-import voltaic_ast::Item
-import voltaic_lexer::TokenKind
 
 import crate::serve::position_of as to_position
 import crate::serve::range_of as to_range

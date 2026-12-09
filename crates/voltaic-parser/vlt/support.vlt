@@ -1,6 +1,4 @@
-import voltaic_ast::{BinaryOp, Program}
-import voltaic_diag::{Code, Span}
-import voltaic_lexer::{Keyword, LexError, Token, TokenKind}
+import voltaic_diag::Span
 
 import crate::parse
 

@@ -1,5 +1,3 @@
-import std::path::Path
-
 import voltaic_driver::rustc_path
 
 pub function_ir : &str -> &str -> &Path -> Option<String>

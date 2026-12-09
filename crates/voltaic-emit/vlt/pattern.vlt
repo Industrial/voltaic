@@ -1,7 +1,5 @@
 import std::cell::RefCell
 
-import voltaic_ast::{Item, Pattern, PatternSynonym}
-
 pub(crate) pattern_text : &Pattern -> String
 pattern_text pattern = (expanded pattern 0).rust_text ()
 

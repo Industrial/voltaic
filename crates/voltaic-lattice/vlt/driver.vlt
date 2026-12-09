@@ -1,11 +1,7 @@
 import voltaic_ast::Span
 
-import crate::constraint::Obligation
-import crate::reason::Reason
-import crate::store::Store
-import crate::substitution::Substitution
 import crate::ty::Ty
-import crate::unify::{Mismatch, unify}
+import crate::unify::unify
 
 pub const MAX_ROUNDS : u32 = 16
 

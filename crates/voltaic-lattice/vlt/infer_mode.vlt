@@ -1,7 +1,3 @@
-import voltaic_ast::{Block, ClauseBody, Expr}
-
-import crate::mode::Mode
-
 pub data Demand {
   pub name String,
   pub mode Mode,

@@ -1,8 +1,5 @@
-import std::path::Path
-
-import voltaic_ast::{Binding, ClassMember, ClauseBody, Expr, Ident, Item, Pattern, Program, Stmt}
-import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Lint, Severity, Span}
-import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
+import voltaic_diag::Span
+import voltaic_lexer::{Trivia, TriviaKind}
 
 pub lint : &Path -> &str -> Option<&Program> -> Vec<Diagnostic>
 lint path source program =

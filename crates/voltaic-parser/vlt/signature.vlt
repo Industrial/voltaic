@@ -1,10 +1,9 @@
-import voltaic_ast::{Block, Clause, ClauseBody, Expr, Guard, Ident, Param, Pattern, Signature, TypeApp, TypeExpr, primitive_type}
-import voltaic_diag::{Code, Span}
-import voltaic_lexer::{Keyword, TokenKind, Trivia, TriviaKind}
+import voltaic_ast::primitive_type
+import voltaic_diag::Span
+import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
 
 import crate::ParseError
 import crate::operand::{ungrouped, unit_tail}
-import crate::parser::Parser
 import crate::token::{is_word, token_text}
 import crate::where_clause::{where_body, where_locals}
 

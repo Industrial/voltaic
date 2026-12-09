@@ -1,9 +1,4 @@
-import std::cell::RefCell
-
-import voltaic_ast::{BinaryOp, Expr, FnDecl, Item, Program, Span, UnaryOp, Visibility}
-import voltaic_lattice::Mode
-
-import crate::visit::Pass
+import voltaic_ast::Span
 
 pub data Counts {
   names Vec<String>,

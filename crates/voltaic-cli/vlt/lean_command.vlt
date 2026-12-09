@@ -1,7 +1,4 @@
-import std::path::{Path, PathBuf}
-
 import voltaic_driver::diagnose
-import voltaic_lean::Model
 
 import crate::run::usage
 

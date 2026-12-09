@@ -1,4 +1,4 @@
-import voltaic_diag::{Diagnostic, DiagnosticCode, SourceMap, Span}
+import voltaic_diag::Span
 
 pub remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic
 remap message map vlt_path vlt_source vrs_path vrs_source =

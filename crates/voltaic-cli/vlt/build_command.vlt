@@ -1,6 +1,3 @@
-import std::ffi::OsString
-import std::path::{Path, PathBuf}
-
 import voltaic_driver::diagnose
 
 import crate::run::usage

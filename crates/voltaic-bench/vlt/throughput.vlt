@@ -1,5 +1,3 @@
-import std::time::{Duration, Instant}
-
 pub throughput : &str -> u32 -> (Duration, Duration)
 throughput source runs =
   _warm = transpile source

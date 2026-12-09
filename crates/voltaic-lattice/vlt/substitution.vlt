@@ -1,7 +1,4 @@
-import std::collections::BTreeMap
-
 import crate::ty::Ty
-import crate::variable::Variable
 
 pub data Substitution {
   bound BTreeMap<Variable, Ty>,

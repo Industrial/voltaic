@@ -1,7 +1,4 @@
-import voltaic_ast::{ClassMember, Expr, FnDecl, Ident, InstanceDecl, Item, Pattern, Program, Span, Trivia, TriviaKind, TypeApp}
-import voltaic_diag::Code
-
-import crate::annotate::Unresolved
+import voltaic_ast::{Span, Trivia, TriviaKind}
 
 pub data Lowering
   = Statement

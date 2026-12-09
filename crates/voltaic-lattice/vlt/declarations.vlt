@@ -1,5 +1,3 @@
-import voltaic_ast::{ClassDecl, ClassMember, ConstructorFields, Item, Program, SignatureHead}
-
 import crate::annotation
 import crate::ty::Ty
 

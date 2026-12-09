@@ -1,12 +1,5 @@
-import std::cell::RefCell
-
-import voltaic_ast::{Binding, Block, Clause, ClauseBody, Expr, FnDecl, Ident, Item, Param, Pattern, Program, Span, Stmt, TypeExpr}
-import voltaic_diag::Code
+import voltaic_ast::Span
 import voltaic_lattice::Ty
-
-import crate::annotate::Unresolved
-import crate::lowering::Oracle
-import crate::visit::Pass
 
 pub const STATE : &str = "__vlt_state"
 

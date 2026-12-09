@@ -1,7 +1,4 @@
-import crate::store::Store
-import crate::substitution::Substitution
 import crate::ty::Ty
-import crate::variable::Variable
 
 pub data Scheme {
   pub quantified Vec<Variable>,

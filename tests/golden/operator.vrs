@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 // A declaration gives a spelling and a fixity to a function that already
 // exists — plan 90, `docs/84 - 90 - Operator Declaration.md`.
 //
@@ -12,7 +14,6 @@
 // does not follow — the surface already carries six operators Rust has no
 // counterpart for, and every one lowers to an ordinary expression. Plan 90
 // §1.1 makes the correction.
-use std::collections::BTreeSet;
 
 fn merge(a: BTreeSet<u32>, b: BTreeSet<u32>) -> BTreeSet<u32> {
     // Written out rather than piped through `.union`, because `union` is a Voltaic

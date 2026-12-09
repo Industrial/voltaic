@@ -1,5 +1,3 @@
-import voltaic_ast::{BinaryOp, Expr, FieldInit, Ident, Param, Qualifier, Section}
-
 import crate::item_text::guard_arm
 import crate::stmt_text::{block_text, case_text, code_text, condition_text, indent_text, ladder_text}
 

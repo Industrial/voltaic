@@ -1,6 +1,6 @@
-import voltaic_ast::{CaseArm, ClassMember, Expr, FnDecl, Ident, Item, Pattern, Program, Span}
+import voltaic_ast::Span
 
-import crate::visit::{Pass, rewrite_fn}
+import crate::visit::rewrite_fn
 
 const HELD : &str = "__vlt_held"
 const FAILED : &str = "__vlt_failed"

@@ -2447,3 +2447,9 @@ doc 87 is the surface (§10.23), so the row is corrected and the checklist item 
 
 Slice 1 is the only one that is both unblocked and additive in effect; 2 waits for
 an owner decision and 3 for design of the resolver.
+
+**Applied to the corpus (#350 PR 3a).** The g2 seed was refreshed as a two-link chain (`seed/SEED.md`) so the blob carries the resolver, and `voltaic migrate --imports` ran over `crates/*/vlt`, `examples` and `tests/golden`: **816 import names removed, 717 kept; import lines 562 to 338 (224 whole lines gone), 122 `.vlt` files touched.** Generated Rust is identical ignoring `use` order (`generated_snapshot` unchanged; two goldens, `module.vrs` and `operator.vrs`, moved in `use` order only). `generated_snapshot`, `port`, `examples` and `across_the_turn` pass with no skips.
+
+Why the rest stay: 141 `module` lines (not touched by `--imports`); 177 of the 338 remaining import lines name only lowercase items (functions, modules, constants), which the resolver does not look up (it resolves capitalised type names); 104 are `pub import` re-exports, which are API and not redundant; 9 are glob, `as` or `self` forms, which the migration leaves alone; and the remainder name a capitalised item that the resolver cannot prove (ambiguous at its level, or not in the dependency's root API).
+
+One resolver gap found by building the migrated tree: a name spelled only inside a `rust """` hatch or a macro argument (`thread_local!`, `matches!`) is invisible to the resolver, and removing its import broke `voltaic-emit` and `voltaic-lean`. `voltaic migrate --imports` now keeps any name spelled inside a hatch or on a macro-call line. Teaching the resolver itself to see them is a follow-up and a precondition of refusing `import` (PR 3b).
