@@ -1,0 +1,14 @@
+port : &str -> Result<u16, String>
+port text = Ok 80
+
+first : &str -> Option<u16>
+first text = Some 7
+
+main : ()
+main =
+  a = (port "x" else 1)
+  b = (first "x" else e -> 2)
+  c = (port "80").must
+  d = ~a
+  println! \-> "#{a} #{b} #{c} #{d}"
+  ()

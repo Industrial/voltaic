@@ -1,0 +1,7 @@
+error[VLT0704]: this method call has no type Lattice knows, so `else` cannot tell whether it fails or is absent
+  --> discharge_unknown_method.vlt:5:20
+  |
+5 |   println! \-> "#{(items.frobnicate () else 0)}"
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: Lattice solves a method call from a method declared in this program or one it imports, and from a few standard ones such as `.parse`. Declare the method with a return type of `Result<..>` or `Option<..>`, or write the fallible call as a function call on the left (doc 93 §10.13).
+
