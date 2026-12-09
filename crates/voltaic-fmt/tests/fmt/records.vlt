@@ -6,8 +6,8 @@ pub data NarInfoFile
   { pub info NarInfo
   , pub url String
   , pub compression String
-  , pub file_hash Option String
-  , pub file_size Option<u64>
+  , pub file_hash (Option String)
+  , pub file_size (Option u64)
   }
   deriving (Debug, Clone, PartialEq)
 

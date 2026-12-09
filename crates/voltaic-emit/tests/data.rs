@@ -135,7 +135,7 @@ fn deriving_reads_the_same_in_either_layout() {
 /// after a `)` does not end a type.
 #[test]
 fn a_type_alias_is_already_rust() {
-  let out = vrs("type Handler = Box<dyn Fn(Req) -> Res + Send>\n");
+  let out = vrs("type Handler = Box (dyn Fn(Req) -> Res + Send)\n");
   assert_eq!(
     out, "type Handler = Box<dyn Fn(Req) -> Res + Send>;\n",
     "{out}"

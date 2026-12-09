@@ -32,7 +32,7 @@ fn owners(source: &str) -> Vec<(String, Option<String>)> {
 
 #[test]
 fn a_written_signature_resolves_its_std_receiver() {
-  let seen = owners("f : &Vec<u64> -> usize\nf xs = xs.len\n");
+  let seen = owners("f : &Vec u64 -> usize\nf xs = xs.len\n");
   assert_eq!(
     seen,
     vec![("len".to_string(), Some("Vec".to_string()))],
@@ -53,7 +53,7 @@ fn a_written_string_receiver_resolves_too() {
 /// locals, so the annotation now flows through the binder.
 #[test]
 fn one_binding_between_the_signature_and_the_use_keeps_the_type() {
-  let seen = owners("f : &Vec<u64> -> usize\nf xs =\n  held = xs\n  held.len\n");
+  let seen = owners("f : &Vec u64 -> usize\nf xs =\n  held = xs\n  held.len\n");
   assert_eq!(
     seen,
     vec![("len".to_string(), Some("Vec".to_string()))],
@@ -67,7 +67,7 @@ fn one_binding_between_the_signature_and_the_use_keeps_the_type() {
 #[test]
 fn a_receiver_first_stage_asks_no_member_question() {
   assert!(
-    owners("f : &Vec<u64> -> usize\nf xs = .count (.iter xs)\n").is_empty(),
+    owners("f : &Vec u64 -> usize\nf xs = .count (.iter xs)\n").is_empty(),
     "the pipeline pass's blocker is not that Lattice lacks `Vec` — it is that \
      this shape never reaches the member solver"
   );
