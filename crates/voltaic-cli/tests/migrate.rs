@@ -660,3 +660,38 @@ fn imports_deletes_only_the_imports_the_resolver_proves() {
     stdout(&again)
   );
 }
+
+/// Industrial/voltaic#350 PR 3b: `--imports` keeps an import whose name is spelled
+/// only inside a `rust """` hatch (`HashMap`) or a macro argument (`Shape`). The
+/// resolver cannot see either, and deleting the import broke `voltaic-emit`.
+/// Removing the guard in `imports_command.vlt` makes this fail.
+#[test]
+fn imports_keeps_names_spelled_only_in_a_hatch_or_a_macro_argument() {
+  let root = std::env::temp_dir().join(format!("voltaic-migrate-opaque-{}", std::process::id()));
+  std::fs::remove_dir_all(&root).ok();
+  let vlt = root.join("crates/demo/vlt");
+  std::fs::create_dir_all(&vlt).expect("should create a crate");
+  std::fs::copy(fixture("imports.workspace.toml"), root.join("Cargo.toml")).expect("should copy");
+  std::fs::copy(
+    fixture("imports.crate.toml"),
+    root.join("crates/demo/Cargo.toml"),
+  )
+  .expect("should copy");
+  std::fs::copy(fixture("shapes.vlt"), vlt.join("shapes.vlt")).expect("should copy");
+  std::fs::copy(
+    fixture("imports_opaque.vlt"),
+    vlt.join("imports_opaque.vlt"),
+  )
+  .expect("should copy");
+  let out = voltaic(&["migrate", "--imports", "imports_opaque.vlt"], &vlt);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&vlt.join("imports_opaque.vlt")),
+    read(&fixture("imports_opaque.expected.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("0 import names removed, 2 kept"),
+    "{}",
+    stdout(&out)
+  );
+}
