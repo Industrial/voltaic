@@ -1,4 +1,6 @@
-import voltaic_lexer::{Span, TokenKind, Trivia, TriviaKind}
+import voltaic_ast::{Binding, Block, CaseArm, Condition, ConditionOperand, Expr, Fixity, FnDecl, Guard, Ident, Item, Pattern, Program, SignatureHead, Stmt, TypeExpr, Visibility}
+import voltaic_diag::Code
+import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia, TriviaKind}
 
 import crate::ParseError
 import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, fold_cursor_loops, ladder_condition, names_the_retired_if, retired_if, settle_arm, stmt}
@@ -6,7 +8,7 @@ import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
 import crate::pattern::{head_patterns, pattern_alt}
-import crate::signature::{capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
+import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
 import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses}
 import crate::token::inline_rust
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl}

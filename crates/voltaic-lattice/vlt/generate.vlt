@@ -1,10 +1,15 @@
-import voltaic_ast::{Item, Span}
+import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 import crate::annotation
+import crate::constraint::Obligation
 import crate::driver::{arrow_of, borrowed_numeric}
 import crate::raise::{raise_receivers, raise_rows}
+import crate::reason::Reason
+import crate::scheme::Scheme
+import crate::store::Store
 import crate::ty::Ty
-import crate::variant::{declares_constructor, record_of, variant_of, variants_of}
+import crate::variable::Variable
+import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
 
 pub data Inferred {
   pub name String,
