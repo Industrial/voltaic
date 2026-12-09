@@ -354,9 +354,10 @@ staged_sidecar : &Path -> &Path -> &Path -> Option<String>
 staged_sidecar binary path staged =
   ran = ((((Command::new binary).arg "sig").arg "--emit").arg staged).output ()
   Ok output = ran else return recorded_sidecar path
+  read = std::fs::read_to_string $ crate::sig_command::sidecar_path staged
   | !output.status.success () =
-    return recorded_sidecar path
-  | std::fs::read_to_string (crate::sig_command::sidecar_path staged) is Ok text =
+    recorded_sidecar path
+  | read is Ok text =
     Some text
   | _ =
     recorded_sidecar path
