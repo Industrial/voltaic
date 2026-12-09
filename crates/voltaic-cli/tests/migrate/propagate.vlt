@@ -20,3 +20,8 @@ plain n =
     v
   | _ =
     0
+
+patterned : i64 -> Result<i64, String>
+patterned n =
+  Ok v = half n else return Err $ "none".to_string ()
+  Ok v
