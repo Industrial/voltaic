@@ -68,7 +68,7 @@ at_top_level source at = !(indent_of source at).starts_with " "
 
 try_tail : &[Token] -> &str -> usize -> Option<(usize, usize, String)>
 try_tail tokens source i =
-  | tokens[i].kind == TokenKind::Eq && i + 2 < tokens.len () && tokens[i + 1].kind == TokenKind::Kw voltaic_lexer::Keyword::Try && tokens[i + 2].kind == TokenKind::Newline && at_top_level source tokens[i].span.0 =
+  | tokens[i].kind == TokenKind::Eq && i + 2 < tokens.len () && names (&tokens[i + 1]) "try" && tokens[i + 2].kind == TokenKind::Newline && at_top_level source tokens[i].span.0 =
     Some (tokens[i].span.1, tokens[i + 1].span.1, String::new ())
   | _ =
     None
