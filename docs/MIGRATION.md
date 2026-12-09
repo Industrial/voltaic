@@ -272,25 +272,103 @@ Sections `(+ 1)`. Holes `_`. Pattern synonyms. `over` and `:=`. `infixl 6 <+> = 
 Attributes. `rust` blocks. Comments as trivia, preserved into the output. The off-side
 rule. Comprehensions, with `in` as the generator word.
 
-### 3.11 Coming in Voltaic 3 (#289)
+### 3.11 Voltaic 2 → 3 (#289)
 
-**Wave 7 (#332): `try` is retired (VLT0118, #332 PR 3): a block in which `?` returns from the block is a function that returns the `Option` or `Result`. `voltaic migrate` drops the keyword from a function-tail `try`; a `try` bound to a name becomes a helper function. `?` stays legal: it is the spelling for a call whose fallibility the finder cannot see (foreign-type chains, `?` before `is`/`else`), and deleting it is declined for 3.0. Propagation stays opt-in per file (`#![voltaic::propagate]`), because defaulting it on would change the meaning of unmigrated files. `<-` stays as `do`'s bind. The `try_block` benchmark pair measured only the keyword's closure lowering and is dropped with it.**
+Voltaic 3 is the second half of the surface contraction (`docs/97 - 99 - The Surface
+Contraction.md`). Each wave below gives the old spelling, the new one and what rewrites
+it. Run `voltaic migrate src/` first (the default pass respells), then the flagged passes
+in this order: `--propagate`, `--imports`, `--simplify`, `--headers`. Fixtures named
+below live in `crates/voltaic-cli/tests/migrate/` as `<name>.vlt` beside
+`<name>.migrated.vlt`, and the migrate suite gates every pair.
 
-None of this is in 2.0.0. It is listed so the 2.0.0 tables above are not read as
-promising it; the plan is `docs/97 - 99 - The Surface Contraction.md`, and each wave
-ships its own `voltaic migrate` transform.
+| Wave | Old (2.0) | New (3) | Rewritten by |
+|---|---|---|---|
+| 3 | `.f (.g x)`, `\|>` | `x.g ().f ()`, multi-line `.` chains | default pass |
+| 4 | 41 keywords | 39 keywords | n/a (a count) |
+| 6 | `export`, `export(crate)` | `pub`, `pub(crate)` | default pass; `--imports` |
+| 7 | `try`, `catch`, `??`, hand-written `?` | `else`, `.must`, `~` | default pass; `--propagate` |
+| 8 | `&x` on a non-receiver argument | inferred | manual |
+| 9 | ladders of `\| x is A =` rows | or-patterns, `as`, `ref` | manual |
 
-| Wave | What Voltaic 3 does | Today (2.0.0) |
-|---|---|---|
-| 3 | **done**: `\|>` is deleted and refused with `VLT0118` (`voltaic migrate` rewrites it: a chain is joined upward and parenthesised, an argument-less stage gains `()`); multi-line `.` chains shipped earlier (7a) | `\|>` was removed from the grammar, the lexer, the formatter and the highlighters |
-| 6 | `export` is spelled `pub` (doc 87 §8.2; `pub` is one of the eleven keywords) and `export(crate)` and `export(in …)` are deleted; `VLT0501` on an ambiguous name; manifests; imports resolved against dependencies, so `import std::iter::once` is deleted (sliced in doc 97 §10.56). **`import` and `module` stay keywords in 3.0** (declined, `docs/DECLINED.md`): the import-free resolver (#352), `VLT0501` and `voltaic migrate --imports` (#353, #354) shipped instead, and about 340 import lines remain by design | `import`, `export` as in Voltaic 1 |
-| 7 | `else` as an infix (`e else v`, `e else err -> …`), `.must` and `~` wired to `voltaic_lattice::{Discharge, Lowering}`; `try`, `catch`, `?`, `??` and `<-` deleted; the `07xx` codes; `x?` propagation implicit | all of them still written; `.unwrap` with `#[voltaic::allow(unwrap)]` |
-| 8 | inferred non-receiver borrows (non-`Copy`) with a call-site `&`; `.as_ref`, `.to_owned`, `.borrow` and `'a` deleted where inferred; `&self` deleted from `cursor.vlt` | `&T`, `&mut T` and lifetimes written |
-| 9 | or-patterns, `as` casts, `ref` / `ref mut` patterns | declined; written as a ladder, `: T` ascription and a binding |
-| 4 | the cut to 11 construct-spelling keywords, with an eleven-keyword assertion | 41 keywords |
+#### Wave 3: `|>` deleted, multi-line `.` chains
 
-Two further Voltaic 2 ideas ride on these waves: the nested-optional flattening of §6.2
-(`~` recovers the shape) and the `with M` replacement for `do` over a user type (§6.1).
+```
+count s = .len (.trim s)      -- 2.0
+count s = s.trim ().len ()    -- 3.0
+```
+
+`|>` is `VLT0118`. The default pass joins a chain upward, parenthesises it and gives an
+argument-less stage `()`. Fixtures: `pipeline`, `multi_pipe`, `ladder_pipe`.
+
+#### Wave 4: 39 keywords, not 11
+
+`try` left the keyword list (40 to 39) and `export` became `pub` (a respell, not a
+cull). The count is asserted by the lexer's keyword test. **Why not 11 is declined**:
+doc 97 M16 and `docs/DECLINED.md` record that the other construct-spelling keywords
+(`import`, `module`, `class`, `data`, `type`, `test`, `errors`, ...) each earn a position
+a name could not, so cutting them costs more than it saves. Nothing to migrate.
+
+#### Wave 6: `pub`, no `export`, imports resolved
+
+```
+export(crate) double : u32 -> u32    -- 2.0
+pub(crate) double : u32 -> u32       -- 3.0
+```
+
+`export` is `VLT0118`; the default pass respells every visibility form (fixture
+`export_pub`). `voltaic migrate --imports` then deletes each `import` the resolver
+proves redundant, and `VLT0501` reports a bare name that is ambiguous across the crate,
+its dependencies and `std` (fixture `imports`). **Manual:** deleting `import` and
+`module` themselves is declined, so about 340 import lines stay by design.
+
+#### Wave 7: `else`, `.must` and `~` replace `try`, `catch`, `??`
+
+```
+fallback s = port s catch 0         -- 2.0
+fallback s = (port s else 0)       -- 3.0
+anonymous _ = label () ?? "anon"  -- 2.0
+anonymous _ = (label () else "anon")  -- 3.0
+```
+
+The default pass respells `catch` and `??` to `else` (fixture `retired_else`) and drops
+the `try` keyword from a function-tail block; a `try` bound to a name becomes a helper
+function (fixture `retired_try`). `voltaic migrate --propagate` adds
+`#![voltaic::propagate]`, removes the `?` it can now prove redundant and writes `~` where
+a `Result` is kept as a value (fixtures `propagate`, `propagate_chain`).
+**Manual:** a `?` the finder cannot see through (foreign-type chains, `?` before `is` or
+`else`) stays, because propagation is opt-in per file and defaulting it on would change
+the meaning of unmigrated files.
+
+#### Wave 8: inferred borrows
+
+A non-`Copy`, non-receiver parameter takes its borrow mode from the callee's signature,
+so `.as_ref`, `.to_owned`, `.borrow` and `'a` are deleted where inferred. **Manual:**
+the rewrite needs each callee's signature in scope, so `voltaic migrate --simplify`
+deletes only signature lines and leaves borrows to be read by a person.
+
+#### Wave 9: or-patterns, `as`, `ref`
+
+Or-patterns (`| age is 13 or 14 =`), `n as u8` casts (`as T` ends the cast: a trailing `*` is
+`VLT0104`), `&raw const` borrows and `ref` / `ref mut` binders are new spellings that no
+2.0 program needs. **Manual:** nothing is deleted, so there is nothing to rewrite; a
+ladder, a `: T` ascription and a binding keep working.
+
+#### Kept by decision
+
+| Kept | Why |
+|---|---|
+| `?` | the spelling for a call whose fallibility the finder cannot see; deleting it would make propagation implicit everywhere |
+| `<-` | the bind of `do`; no other spelling reads as sequencing |
+| `import` | the resolver makes it optional, and a visible dependency line is cheaper than a hidden one |
+| `&` | the call-site borrow for a signed callee; inference cannot see a callee it has no signature for (wave 8d) |
+| 39 keywords | each remaining keyword names a construct no position or name could carry (wave 4) |
+
+#### Still ahead: the surface of #321
+
+Juxtaposed type arguments (#313), bracket-chosen comprehensions (#314), interpolated
+strings and `print` (#315), `.f` and `_` (#316), `op=` (#317), `@` attributes (#318),
+off-side `data` (#319) and implicit receivers (#320, which deletes `self`) land with
+their own transforms. Until they do, 2.0 spellings still compile.
 
 ---
 
