@@ -742,6 +742,17 @@ fn propagate_drops_the_question_mark_after_a_chain_final_call() {
     "{}",
     stdout(&out)
   );
+  let again = voltaic(&["migrate", "--propagate", "propagate_chain.vlt"], &root);
+  assert!(again.status.success(), "{}", stdout(&again));
+  assert_eq!(
+    read(&root.join("propagate_chain.vlt")),
+    read(&fixture("propagate_chain.migrated.vlt"))
+  );
+  assert!(
+    stdout(&again).contains("0 calls reified with `~`") && stdout(&again).contains("0 `?` dropped"),
+    "{}",
+    stdout(&again)
+  );
 }
 
 /// Industrial/voltaic#332 PR 2, step 1: `--propagate` puts `~` on a fallible call
