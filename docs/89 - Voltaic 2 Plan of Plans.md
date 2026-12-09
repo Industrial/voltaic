@@ -302,7 +302,7 @@ all four engines, because it renders their provenance.
 | 13 — the reversal | the decision is recorded, with its evidence, everywhere it was cited | no document in the tree asserts both the old constraint and the new one |
 | 14 — nomenclature | no fossil of the pre-rename identity remains in anything a user reads | a tree-wide search for `sdx`, `xrs`, `__rdx_` and `RDX` followed by a digit is empty outside `docs/01`–`docs/85` |
 | 15 — the solver | the four engines terminate, agree, and can explain themselves | `tests/solve/` green; bench axes inside doc 88 §4.2's thresholds |
-| 16 — the surface | the language of doc 87 is the language the compiler accepts | `examples/*.vlt` green; 11 keywords in the lexer (2026-12-08: 2.0.0 ships 41 keywords; the eleven-keyword cull moved to #289, Voltaic 3); `construct_coverage` green with an empty `ALLOW` list |
+| 16 — the surface | the language of doc 87 is the language the compiler accepts | `examples/*.vlt` green; 39 keywords in the lexer, asserted (2026-12-09: #289 wave 4 measured the cull and stopped at 39, not 11; doc 97 M16 and `docs/DECLINED.md` record why); `construct_coverage` green with an empty `ALLOW` list |
 | 17 — the turn | the tree is generation 2, and a clean clone builds | `fixpoint` green on g2; `bootstrap.rs` green; `migrate` reports zero `manual` files outstanding |
 | 18 — specialised classes | a user-declared `* -> *` class costs nothing at run time and changes nothing the seed reads | the zero-cost pair for a statement-form copy; `across_the_turn` and `fixpoint` unchanged; `git diff` of `examples/`, `tests/golden/` and `seed/` empty |
 

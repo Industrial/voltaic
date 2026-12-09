@@ -4,6 +4,7 @@ Plan ID: `modes`
 Depends on: 94, 95
 Milestone: 15 — *the solver*
 Status: `done` 2026-12-07 — every leaf built or, by owner decision 1 on Industrial/voltaic#29, assigned to row 99 wave 8 (§10.11)
+Note (2026-12-09): #289 wave 8 finished the assigned leaf: inferred non-receiver borrows are built (#342, #346) and the `&` operator is kept for signed callees by decision (#344).
 
 ---
 

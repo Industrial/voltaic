@@ -5,6 +5,7 @@ Depends on: 95, 96, 98
 Milestone: 16 — *the surface*
 Status: `in-progress` — §4 is nine waves; §10 records what has landed
 Note (2026-12-08): `done` for 2.0.0, which ships waves 1–2, wave 3's `>>>`/`<<<`, part of wave 4 and wave 5 (41 keywords). Waves 3 (`|>`), 4's cull to 11, 6, 7, 8 and 9 moved to Voltaic 3 as #289.
+Note (2026-12-09): #289 is finished. Wave 3 `|>` deleted; wave 4 ends at 39 keywords, not 11; wave 6 `pub` and the import-free resolver (deleting `import` and `module` declined); wave 7 `else`/`.must`/`~` (`?` and `<-` kept); wave 8 inferred borrows (`&` kept); wave 9 `as`, raw borrows, `ref` and or-patterns.
 
 ---
 
