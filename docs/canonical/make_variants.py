@@ -29,7 +29,7 @@ REWRITES = [
     ("C4 trailing comments aligned", "  first  = m.get \"a\"   -- the first key\n  second = m.get \"bb\"  -- the second key\n  third  = 3           -- a constant\n", "  first = m.get \"a\" -- the first key\n  second = m.get \"bb\"      -- the second key\n  third = 3 -- a constant\n"),
     ("D5 imports merged into one brace group", "import std::collections::{BTreeMap, HashMap}\nimport std::fmt::{Display, Write}\n", "import std::fmt::Write\nimport std::collections::HashMap\nimport std::fmt::Display\nimport std::collections::BTreeMap\n"),
     ("D6.4 imports in std, external and crate groups", "\nimport serde::Serialize\nimport voltaic_ast::{Expr, Item}\n\nimport crate::shapes::Shape\nimport super::Helper\n", "import super::Helper\nimport voltaic_ast::Item\nimport crate::shapes::Shape\nimport serde::Serialize\nimport voltaic_ast::Expr\n"),
-    ("D6.1 a tight run broken by blank lines", "type Grid = Vec<Vec<u8>>\ntype Depth = f64\n", "type Grid = Vec<Vec<u8>>\n\n\ntype Depth = f64\n"),
+    ("D6.1 a tight run broken by blank lines", "type Grid = Vec (Vec u8)\ntype Depth = f64\n", "type Grid = Vec (Vec u8)\n\n\ntype Depth = f64\n"),
     ("D6.1 no blank line between functions", "\n\ntwice :", "\ntwice :"),
     ("D6.1 several blank lines in a row", "data Marker = Marker\n\n", "data Marker = Marker\n\n\n\n"),
     ("D6.2 a comment directly above an item belongs to it", "describe x = x.show ()\n\n-- Guard rows align their equals signs\nsign", "describe x = x.show ()\n-- Guard rows align their equals signs\nsign"),
