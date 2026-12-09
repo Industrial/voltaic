@@ -1,4 +1,5 @@
 #![voltaic::propagate]
+
 import crate::lib::{first_char, parse_num}
 
 double : &str -> Result<i32, String>
