@@ -161,9 +161,9 @@ fn a_dry_run_classifies_a_tree_and_writes_nothing() {
 /// nixos-dotfiles tools (doc 101 §10.16): 228 of 256 files. The refusal says
 /// that formatting is the cause and what to do, rather than quoting a `use` line.
 #[test]
-fn an_unformatted_file_is_refused_with_the_fix() {
+fn under_strict_an_unformatted_file_is_refused_with_the_fix() {
   let dir = scratch("unformatted", &[("unformatted.vlt", "unformatted.vlt")]);
-  let out = voltaic(&["migrate", "unformatted.vlt"], &dir);
+  let out = voltaic(&["migrate", "--strict", "unformatted.vlt"], &dir);
   assert!(!out.status.success());
   let shown = stdout(&out);
   assert!(
@@ -423,4 +423,17 @@ fn a_file_with_no_header_left_to_remove_is_left_alone() {
     "{}",
     stdout(&out)
   );
+}
+
+/// Industrial/voltaic#302 (a): by default the gate compares the generated Rust
+/// after normalising whitespace, parentheses, braces, commas and import order,
+/// so the same file that `--strict` refuses migrates, with a note to read.
+#[test]
+fn by_default_an_import_reordering_passes_the_gate_with_a_note() {
+  let dir = scratch("normalised", &[("unformatted.vlt", "unformatted.vlt")]);
+  let out = voltaic(&["migrate", "unformatted.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert!(shown.contains("in spelling only"), "{shown}");
+  assert!(shown.contains("--strict"), "{shown}");
 }
