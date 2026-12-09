@@ -163,7 +163,7 @@ export(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "migrate",
-  summary = "rewrite Voltaic 1 source as Voltaic 2, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --headers removes the `instance` header",
+  summary = "rewrite Voltaic 1 source as Voltaic 2, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --headers removes the `instance` header, --original <binary> reads Voltaic 1 input through a 0.3.0 compiler",
   state = State::Ready,
 }, Command {
   name = "sig",
