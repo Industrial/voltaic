@@ -1374,6 +1374,30 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate/headers.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/imports.migrated.vlt
+use crate::shapes::area;
+
+use std::collections::HashMap;
+
+fn table(n: u64) -> HashMap<u64, u64> {
+    HashMap::new()
+}
+
+fn square(shape: &Shape) -> u64 {
+    area(shape)
+}
+=== crates/voltaic-cli/tests/migrate/imports.vlt
+use std::collections::HashMap;
+
+use crate::shapes::{Shape, area};
+
+fn table(n: u64) -> HashMap<u64, u64> {
+    HashMap::new()
+}
+
+fn square(shape: &Shape) -> u64 {
+    area(shape)
+}
 === crates/voltaic-cli/tests/migrate/ladder_pipe.migrated.vlt
 // Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
 // condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
@@ -1555,6 +1579,15 @@ fn anonymous(__vlt_a0: ()) -> &'static str {
 }
 === crates/voltaic-cli/tests/migrate/retired_else.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/shapes.vlt
+#[derive(Debug, Clone)]
+pub struct Shape {
+    side: u64,
+}
+
+pub fn area(shape: &Shape) -> u64 {
+    shape.side * shape.side
+}
 === crates/voltaic-cli/tests/migrate/simplify.simplified.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/simplify.vlt

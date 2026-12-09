@@ -623,3 +623,40 @@ fn original_reports_a_changed_inferred_signature_for_review() {
   );
   assert!(shown.contains("cloned : u8 -> u8"), "{shown}");
 }
+
+/// Industrial/voltaic#350: `--imports` deletes an import the resolver proves
+/// redundant and keeps the rest. `HashMap` and `Shape` resolve to the paths their
+/// imports name; `area` is lowercase and stays. The generated Rust gates every
+/// deletion, and a second run changes nothing.
+#[test]
+fn imports_deletes_only_the_imports_the_resolver_proves() {
+  let root = std::env::temp_dir().join(format!("voltaic-migrate-imports-{}", std::process::id()));
+  std::fs::remove_dir_all(&root).ok();
+  let vlt = root.join("crates/demo/vlt");
+  std::fs::create_dir_all(&vlt).expect("should create a crate");
+  std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the workspace");
+  std::fs::write(
+    root.join("crates/demo/Cargo.toml"),
+    "[package]\nname = \"demo\"\n\n[dependencies]\n",
+  )
+  .expect("should write the manifest");
+  std::fs::copy(fixture("shapes.vlt"), vlt.join("shapes.vlt")).expect("should copy");
+  std::fs::copy(fixture("imports.vlt"), vlt.join("imports.vlt")).expect("should copy");
+  let out = voltaic(&["migrate", "--imports", "imports.vlt"], &vlt);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&vlt.join("imports.vlt")),
+    read(&fixture("imports.migrated.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("2 import names removed, 1 kept"),
+    "{}",
+    stdout(&out)
+  );
+  let again = voltaic(&["migrate", "--imports", "imports.vlt"], &vlt);
+  assert!(
+    stdout(&again).contains("0 import names removed, 1 kept"),
+    "{}",
+    stdout(&again)
+  );
+}

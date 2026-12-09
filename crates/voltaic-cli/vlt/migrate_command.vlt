@@ -14,6 +14,7 @@ pub(crate) data MigrateArgs {
   pub(crate) simplify bool,
   pub(crate) review Option<PathBuf>,
   pub(crate) headers bool,
+  pub(crate) imports bool,
   pub(crate) strict bool,
   pub(crate) original Option<PathBuf>,
 }
@@ -28,6 +29,9 @@ migrate_command args =
 
   | parsed.simplify =
     return crate::simplify_command::simplify_command (&files) parsed.dry_run
+
+  | parsed.imports =
+    return crate::imports_command::imports_command (&files) parsed.dry_run
 
   | parsed.headers =
     return unheader_files (files.as_slice ()) parsed.dry_run
@@ -482,6 +486,7 @@ parse_migrate_args args =
   mut review = None
   mut wants_review = false
   mut headers = false
+  mut imports = false
   mut strict = false
   mut original = None
   mut wants_original = false
@@ -507,6 +512,8 @@ parse_migrate_args args =
       headers := true
     | arg.as_str () is "--simplify" =
       simplify := true
+    | arg.as_str () is "--imports" =
+      imports := true
     | arg.as_str () is "--original" =
       wants_original := true
     | arg.as_str () is "--review" =
@@ -533,6 +540,7 @@ parse_migrate_args args =
     simplify,
     review,
     headers,
+    imports,
     strict,
     original,
   })
