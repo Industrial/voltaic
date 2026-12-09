@@ -25,6 +25,8 @@ application p =
     loop
       | !(starts_argument $ &p.peek ().kind) =
         break
+      | retired_catch p is Some retired =
+        return Err retired
       arg = (atom p)?
       | field_of_a_closure (&arg) is Some at =
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
@@ -135,6 +137,20 @@ retired_composition p =
   | _ =
     None
 
+export(crate) retired_coalesce : &Parser -> Option<ParseError>
+retired_coalesce p =
+  | &p.peek ().kind is TokenKind::Coalesce =
+    Some $ ParseError::with_help Code::RetiredSpelling ("`??` is no longer an operator".to_string ()) "write `else`: `x ?? v` is `x else v`, and `x catch v` is `x else v` too. `voltaic migrate` respells both" (p.peek ().span)
+  | _ =
+    None
+
+export(crate) retired_catch : &Parser -> Option<ParseError>
+retired_catch p =
+  | &p.peek ().kind is TokenKind::Ident named && named.as_str () == "catch" =
+    Some $ ParseError::with_help Code::RetiredSpelling ("`catch` is no longer an operator".to_string ()) "write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both" (p.peek ().span)
+  | _ =
+    None
+
 export(crate) parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError>
 parse_expr p min =
   mut lhs = (application p)?
@@ -197,6 +213,9 @@ parse_expr p min =
       return Ok lhs
     Some rung = binary_power $ &p.peek ().kind else
       | retired_composition p is Some retired =
+        return Err retired
+
+      | retired_coalesce p is Some retired =
         return Err retired
 
       | &p.peek ().kind is TokenKind::UserOp spelling =

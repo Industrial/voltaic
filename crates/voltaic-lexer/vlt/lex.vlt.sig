@@ -38,7 +38,6 @@ Lexer.scan_hash method
 Lexer.scan_dashes method
 Lexer.track_delims method
 Lexer.next_line_continues method
-Lexer.end_of_line method
 Lexer.start_of_line method
 Lexer.measure_indent method
 Lexer.sync_indent method

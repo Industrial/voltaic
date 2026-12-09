@@ -148,7 +148,6 @@ declares wanted constructor (self Rewrites) = self.declared.iter ().any (\d -> d
 owners : &str -> &str -> &self -> Vec<String>
 owners name constructor (self Rewrites) = ((self.members.iter ().filter (\m -> m.0 == name && (self.oracle (Some $ &m.1) constructor).is_some ())).map (\m -> m.1.clone ())).collect ()
 
-classes_inside : &self -> Vec<&str>
 classes_inside (self Rewrites) =
   mut found : Vec<&str> = Vec::new ()
   | &self.inside is Some inside =
@@ -806,7 +805,6 @@ copied template chosen =
 spelled : &str -> &str -> &Oracle -> String
 spelled text variable oracle = spelled_at text variable (&oracle.constructor) (oracle.rest.as_slice ())
 
-spelled_at : &str -> &str -> &str -> &[String] -> String
 spelled_at text variable constructor rest =
   | crate::lowering::trait_bound constructor is Some bound =
     applied_trait text variable (&format! \-> "impl #{constructor}<#{bound} = ")

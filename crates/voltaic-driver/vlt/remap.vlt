@@ -99,7 +99,6 @@ map_of = SourceMap::new "p.vlt" (vec! \-> Some (voltaic_diag::Origin {
 }) \-> None)
 
 #[cfg(test)]
-message_at : usize -> usize -> RustcMessage
 message_at line col = RustcMessage {
   path = "p.vrs".to_string (),
   line,

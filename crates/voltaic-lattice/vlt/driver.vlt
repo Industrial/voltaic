@@ -194,7 +194,6 @@ borrowed_numeric t =
     return true
   false
 
-pending : &Ty -> bool
 pending t =
   | t is Ty::Hole _ =
     return true

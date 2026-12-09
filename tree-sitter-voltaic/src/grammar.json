@@ -3770,10 +3770,6 @@
         },
         {
           "type": "STRING",
-          "value": "catch"
-        },
-        {
-          "type": "STRING",
           "value": "as"
         }
       ]

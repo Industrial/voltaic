@@ -1,4 +1,4 @@
-// Doc 03 §12's constructs — `catch` and `try` blocks. Plan 28, and plan 57
+// Doc 03 §12's constructs — `else` and `try` blocks. Plan 28, and plan 57
 // for the third: `?.` is **retired**.
 //
 // Both lower by handing the work to rustc, and by the same mechanism: `?`
@@ -53,20 +53,18 @@ fn parse_it(s: &str) -> Result<i32, String> {
 // terminator set, which dissolved with plan 19 — plan 28 §1.4 verified the
 // property survived rather than assuming it.
 fn fallback(s: &str) -> i32 {
-    match parse_it(s) {
-        Ok(__vlt_v) => __vlt_v,
-        Err(_) => 0,
-    }
+    parse_it(s).unwrap_or(0)
 }
 
 // The fallback may **bind** the error. The right-hand side is doc 18 §4's
 // lambda, so its parameter becomes the `Err` arm's pattern — no second syntax
 // for a shape the language already has.
 fn reason(s: &str) -> String {
-    match parse_it(s).map(|n| n.to_string()) {
-        Ok(__vlt_v) => __vlt_v,
-        Err(e) => e,
-    }
+    parse_text(s).unwrap_or_else(|e| e)
+}
+
+fn parse_text(s: &str) -> Result<String, String> {
+    parse_it(s).map(|n| n.to_string())
 }
 
 // What `u?.profile?.name` used to spell, written out. The construct is gone

@@ -569,7 +569,6 @@ guards (self Parser<'a>) =
   debug_assert! \-> !rows.is_empty () \-> "`opens_a_guard_list` guarantees a first `|`"
   Ok rows
 
-tests_on_equals : &self -> bool
 tests_on_equals (self Parser<'a>) =
   mut depth : i32 = 0
   mut i = 0
@@ -821,7 +820,6 @@ scrutinee_tokens from cond (self Parser<'a>) =
     kinds.push (kind.clone ())
     i += 1
 
-looks_like_a_binding : &self -> bool
 looks_like_a_binding (self Parser<'a>) =
   | &self.peek ().kind is TokenKind::Ident _ =
     opener =
@@ -1032,7 +1030,6 @@ eof_trivia (self Parser<'a>) =
     return Vec::new ()
   last.leading.clone ()
 
-recover_to_item : &mut self -> ()
 recover_to_item (self Parser<'a>) =
   mut depth : usize = 0
   mut running = true
@@ -1054,7 +1051,6 @@ recover_to_item (self Parser<'a>) =
       self.advance ()
   ()
 
-recover_to_stmt : &mut self -> ()
 recover_to_stmt (self Parser<'a>) =
   mut depth : usize = 0
   mut running = true

@@ -74,9 +74,10 @@ fn the_binder_is_a_pattern() {
 /// postfix uses, reached through `receiver` rather than answered twice.
 #[test]
 fn an_operator_valued_future_keeps_its_parentheses() {
-  let out = body("  n <- count () ?? 0\n");
-  assert!(out.starts_with("let n = (match count() {"), "{out}");
-  assert!(out.ends_with("}).await;"), "{out}");
+  assert_eq!(
+    body("  n <- count () + 0\n"),
+    "let n = (count() + 0).await;"
+  );
 }
 
 /// And a call needs none, which is the common case.

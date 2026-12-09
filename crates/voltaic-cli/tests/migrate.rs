@@ -177,6 +177,24 @@ fn under_strict_an_unformatted_file_is_refused_with_the_fix() {
   );
 }
 
+/// `catch` and `??` (#289) are respelled to a parenthesised `else`.
+#[test]
+fn catch_and_coalesce_are_respelled_against_the_recorded_rust() {
+  let dir = scratch(
+    "retired_else",
+    &[
+      ("retired_else.vlt", "retired_else.vlt"),
+      ("retired_else.vrs", "retired_else.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "retired_else.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("retired_else.vlt")),
+    read(&fixture("retired_else.migrated.vlt"))
+  );
+}
+
 /// Row 99 wave 2's deletions, `otherwise`, `guard`, `until`, `while`, `for`, `if` and
 /// `case`/`of`. The tree rejects them, so the original side of the gate is the recorded
 /// Rust beside the file (owner decision Q1 on #35), and `respell` carries each to

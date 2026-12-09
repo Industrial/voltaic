@@ -1224,7 +1224,6 @@ module.exports = grammar({
 				// with the literal `"as"` in the `import` rule and broke
 				// `import … as Sorted`. A keyword belongs where tree-sitter's
 				// extraction can see it as one.
-				"catch",
 				"as",
 			),
 

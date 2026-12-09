@@ -17,28 +17,19 @@ fn body(src: &str) -> String {
 /// *type* — and doc 03 §2's admission test 1 requires a lowering fixed by the
 /// source text alone.
 #[test]
-fn coalesce_lowers_to_a_match() {
-  let out = body("name = opt ?? \"anonymous\"");
-  assert!(out.contains("match opt {"), "{out}");
-  assert!(out.contains("Some(__vlt_v) => __vlt_v,"), "{out}");
-  assert!(out.contains("None => \"anonymous\","), "{out}");
-  assert!(!out.contains("unwrap_or_else"), "{out}");
-}
-
-/// The fallback's laziness is explicit in the generated code, which is the
-/// third of §12.1's reasons: the `None` arm is only evaluated when taken.
-#[test]
-fn the_fallback_sits_in_the_none_arm() {
-  let out = body("name = opt ?? expensive ()");
-  assert!(out.contains("None => expensive(),"), "{out}");
-}
-
-/// `??` is below `||` (doc 03 §4.2's precedence), so it takes the whole
-/// disjunction on its left rather than the last operand.
-#[test]
-fn coalesce_binds_looser_than_the_operators() {
-  let out = body("r = a ?? b + 1");
-  assert!(out.contains("None => b + 1,"), "{out}");
+fn coalesce_is_a_retired_spelling() {
+  for src in [
+    "name = opt ?? \"anonymous\"",
+    "name = opt ?? expensive ()",
+    "r = a ?? b + 1",
+  ] {
+    let refused =
+      parse_source(&format!("main : ()\nmain =\n  {src}\n  ()\n")).expect_err("`??` is retired");
+    assert!(
+      format!("{refused:?}").contains("RetiredSpelling"),
+      "{src}: {refused:?}"
+    );
+  }
 }
 
 /// `f ()` is doc 18 §7's replacement for doc 03 §5.2's `!` zero-argument

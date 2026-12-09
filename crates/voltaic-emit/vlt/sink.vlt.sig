@@ -49,7 +49,6 @@ Sink.pop method
 Sink.ends_with method
 Sink.is_empty method
 Sink.finish method
-Sink.close_line method
 Sink.origin_of method
 Sink.gen_col_of_current_line method
 Sink.take_origin method

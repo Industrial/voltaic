@@ -332,7 +332,6 @@ sidecar_change path original migrated =
   later = found.2
   Ok $ Some $ format! \-> "the Rust is identical, but the inferred signature changes at line #{line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: #{earlier}\n    now: #{later}"
 
-original_record : &Path -> &Path -> Result<String, String>
 original_record binary path =
   shown = binary.display ().to_string ()
   | !binary.is_file () =

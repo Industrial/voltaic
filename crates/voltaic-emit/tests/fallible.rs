@@ -39,51 +39,20 @@ fn body(src: &str) -> String {
 /// `Option` and `Result` — so a method lowering would be type-dependent and
 /// fail doc 03 §2's first admission test.
 #[test]
-fn catch_emits_a_match_on_result() {
-  assert_eq!(
-    body("  n = parse s catch 0\n"),
-    "let n = match parse(s) {\n    Ok(__vlt_v) => __vlt_v,\n    Err(_) => 0,\n};"
-  );
-}
-
-/// The fallback may bind the error, and the binder comes from doc 18 §4's
-/// lambda rather than from a second syntax.
-#[test]
-fn a_lambda_fallback_binds_the_error() {
-  assert_eq!(
-    body("  n = parse s catch (\\e -> e)\n"),
-    "let n = match parse(s) {\n    Ok(__vlt_v) => __vlt_v,\n    Err(e) => e,\n};"
-  );
-}
-
-/// A lambda of any other arity stays the arm's **value** — a closure where a
-/// value was wanted, which rustc reports. The alternative is Voltaic deciding
-/// what the author meant.
-#[test]
-fn a_two_parameter_lambda_is_not_unwrapped() {
-  let out = body("  n = parse s catch (\\a b -> a)\n");
-  assert!(out.contains("Err(_) => |a, b| a,"), "{out}");
-}
-
-/// **§1.4, verified rather than assumed.** Doc 03 §12.2 says `catch`
-/// terminates a parenless argument list by §5.1.1's terminator set — and that
-/// set dissolved with plan 19. The property survives because `catch` is a
-/// keyword and `starts_argument`'s allow-list holds no keyword but `true` and
-/// `false`. Two tokens have already had to leave `continues_line` for this
-/// class of reason, so it is checked.
-#[test]
-fn catch_needs_no_parentheses_around_a_parenless_call() {
-  let out = body("  n = parse s t catch 0\n");
-  assert!(out.starts_with("let n = match parse(s, t) {"), "{out}");
-}
-
-/// Doc 03 §4.5 places `catch` at `??`'s level, so the two group left to right
-/// at equal precedence rather than one swallowing the other.
-#[test]
-fn catch_sits_at_coalesces_precedence() {
-  let out = body("  n = a catch b ?? c\n");
-  // `(a catch b) ?? c` — the `match` on `a` is the `??`'s subject.
-  assert!(out.starts_with("let n = match match a {"), "{out}");
+fn catch_is_a_retired_spelling() {
+  for src in [
+    "  n = parse s catch 0\n",
+    "  n = parse s catch (\\e -> e)\n",
+    "  n = parse s t catch 0\n",
+    "  n = a catch b ?? c\n",
+  ] {
+    let refused =
+      parse_source(&format!("main : ()\nmain =\n{src}  ()\n")).expect_err("`catch` is retired");
+    assert!(
+      format!("{refused:?}").contains("RetiredSpelling"),
+      "{src}: {refused:?}"
+    );
+  }
 }
 
 // --- §5.5 to §5.7: the `?.` chain, retired by plan 57 ---------------------
