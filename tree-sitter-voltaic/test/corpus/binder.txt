@@ -28,7 +28,7 @@ a signature-position where, with an associated-type equality
 ================================================================
 
 total : given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone
-total xs = xs |> .into_iter |> .sum
+total xs = (xs.into_iter ()).sum ()
 
 ----------------------------------------------------------------
 
@@ -48,13 +48,14 @@ total xs = xs |> .into_iter |> .sum
   (equation
     (identifier)
     (identifier)
+    (parenthesized
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized))
+    (operator)
     (identifier)
-    (operator)
-    (operator)
-    (identifier)
-    (operator)
-    (operator)
-    (identifier)))
+    (parenthesized)))
 
 ================================================================
 a relaxed bound, whose question mark had no respelling

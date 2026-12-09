@@ -1,0 +1,8 @@
+// A multi-line `|>` chain: `voltaic migrate` joins it upward and parenthesises it.
+fn evens_doubled(xs: Vec<u32>) -> usize {
+    xs.iter().filter(|n| *n % 2 == 0).map(|n| n * 2).count()
+}
+
+fn lengths(xs: Vec<String>) -> usize {
+    xs.iter().map(|s| s.trim().len()).sum()
+}

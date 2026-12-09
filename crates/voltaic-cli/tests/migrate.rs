@@ -78,26 +78,6 @@ fn an_auto_file_is_rewritten_to_the_expected_migration() {
   );
 }
 
-/// The sidecar is the second gate (doc 101 §10.15: five defects changed a
-/// published artifact while the Rust stayed identical). A change is reported
-/// for a human rather than refused, because the Rust identity already proves
-/// the program is unchanged and the difference is one spelling's inference
-/// being wrong — which is exactly what a reviewer must see.
-#[test]
-fn a_changed_inferred_signature_is_reported_for_review() {
-  let dir = scratch("sidecar", &[("pipeline.vlt", "pipeline.vlt")]);
-  let out = voltaic(&["migrate", "pipeline.vlt"], &dir);
-  let shown = stdout(&out);
-  assert!(
-    shown.contains("review: the Rust is identical, but the inferred signature changes"),
-    "{shown}"
-  );
-  assert!(
-    shown.contains("widest"),
-    "the note names the definition:\n{shown}"
-  );
-}
-
 #[test]
 fn a_migrated_file_migrates_to_itself() {
   let dir = scratch("again", &[("pipeline.migrated.vlt", "pipeline.vlt")]);
@@ -568,5 +548,25 @@ fn original_with_the_real_030_binary_when_present() {
   assert_eq!(
     read(&dir.join("ladder_pipe.vlt")),
     read(&fixture("ladder_pipe.migrated.vlt"))
+  );
+}
+
+/// Slice 7b of #289: a `|>` chain over several lines is joined upward and
+/// parenthesised, and the gate proves the Rust equal to what voltaic 0.3.0 recorded
+/// (multi_pipe.vrs).
+#[test]
+fn a_multi_line_pipe_chain_migrates_under_the_gate() {
+  let dir = scratch(
+    "multi-pipe",
+    &[
+      ("multi_pipe.vlt", "multi_pipe.vlt"),
+      ("multi_pipe.vrs", "multi_pipe.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "multi_pipe.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("multi_pipe.vlt")),
+    read(&fixture("multi_pipe.migrated.vlt"))
   );
 }

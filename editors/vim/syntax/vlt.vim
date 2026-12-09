@@ -82,7 +82,7 @@ syn match   vltPathSep      "::"
 " Plan 66's `>>>` and `<<<` are listed **before** the shifts: Vim takes the
 " first alternative that matches at a position, so `>>` first would colour two
 " of the three characters and leave the last one to the `[<>]` class.
-syn match   vltOperator     "->\|=>\|\\\|??\||>\|>>>\|<<<\|<<\|>>\|[+*/%<>=!&|^~]\|-\(-\)\@!"
+syn match   vltOperator     "->\|=>\|\\\|??\|>>>\|<<<\|<<\|>>\|[+*/%<>=!&|^~]\|-\(-\)\@!"
 
 hi def link vltComment      Comment
 hi def link vltDocComment   SpecialComment

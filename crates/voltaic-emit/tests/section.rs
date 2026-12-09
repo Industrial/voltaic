@@ -109,14 +109,14 @@ fn a_method_takes_its_receiver_last() {
   );
 }
 
-/// `x |> .name args`, which §11.1 is the trap for: `emit/pipeline.rs`'s
+/// `x.name args`, which §11.1 is the trap for: `emit/pipeline.rs`'s
 /// `other =>` arm appends `()`, so a zero-argument `x |> .name` reaching it
 /// lowers to `x.(|__vlt_1| __vlt_1.name())()`.
 #[test]
-fn a_pipeline_feeds_a_method_its_receiver() {
-  assert!(body("f = x |> .trim").contains("let f = x.trim();"), "zero");
+fn a_dot_call_feeds_a_method_its_receiver() {
+  assert!(body("f = x.trim ()").contains("let f = x.trim();"), "zero");
   assert!(
-    body("f = x |> .cmp y").contains("let f = x.cmp(y);"),
+    body("f = x.cmp y").contains("let f = x.cmp(y);"),
     "one argument"
   );
 }
@@ -143,7 +143,7 @@ fn a_grouping_is_still_a_grouping() {
 /// A section is a value, so it is an argument with nothing added.
 #[test]
 fn a_section_is_an_argument() {
-  let out = body("r = xs |> .filter (> 0) |> .count");
+  let out = body("r = (xs.filter (> 0)).count ()");
   assert!(
     out.contains("xs.filter(|__vlt_1| __vlt_1.gt(&0)).count()"),
     "{out}"
@@ -155,6 +155,6 @@ fn a_section_is_an_argument() {
 /// rustfmt rewrites.
 #[test]
 fn a_range_is_written_tight() {
-  let out = body("r = (1 .. 4) |> .count");
+  let out = body("r = (1 .. 4).count ()");
   assert!(out.contains("(1..4).count()"), "{out}");
 }

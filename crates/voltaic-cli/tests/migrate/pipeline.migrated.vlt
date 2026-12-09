@@ -1,4 +1,4 @@
--- A Voltaic 1 pipeline: `voltaic migrate` rewrites each stage receiver-first.
+-- Receiver-last method calls: `voltaic migrate` rewrites each one receiver-first.
 count : &str -> usize
 count s = s.trim ().len ()
 
