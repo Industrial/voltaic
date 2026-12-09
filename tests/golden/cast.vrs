@@ -1,9 +1,5 @@
 // Rust's `as` cast, spelled as a contextual postfix: `n as u8`.
-//
-// `as` binds tighter than every binary operator and looser than unary and
-// application, as in Rust: `a + b as u8` is `a + (b as u8)`, and
-// `f x as u8` is `(f x) as u8`. A cast is the only place a conversion that
-// truncates is written; an ascription (`n : u8`) never converts.
+// It binds tighter than binary operators, looser than unary ones.
 
 fn narrow(n: i32) -> u8 {
     n as u8
