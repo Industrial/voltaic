@@ -5,9 +5,9 @@ import crate::pattern::pattern_text
 import crate::scope::Scope
 import crate::ty::lean_type
 
-export const TRY_REASON : &str = "uses `?` outside a function that returns `Option`"
+pub const TRY_REASON : &str = "uses `?` outside a function that returns `Option`"
 
-export value : &Expr -> &Scope -> usize -> Result<String, String>
+pub value : &Expr -> &Scope -> usize -> Result<String, String>
 value expr scope indent =
   | expr is Expr::Ident ident =
     identifier (&ident.text) scope
@@ -67,7 +67,7 @@ value expr scope indent =
   | expr is other =
     Err $ unsupported other
 
-export tail : &Expr -> &Scope -> usize -> bool -> Result<String, String>
+pub tail : &Expr -> &Scope -> usize -> bool -> Result<String, String>
 tail expr scope indent wrap =
   | expr is Expr::Paren { inner, .. } =
     tail inner scope indent wrap
@@ -85,7 +85,7 @@ tail expr scope indent wrap =
     | _ =
       Ok text
 
-export block_lines : &Block -> &Scope -> usize -> Option<bool> -> Result<String, String>
+pub block_lines : &Block -> &Scope -> usize -> Option<bool> -> Result<String, String>
 block_lines block scope indent ending =
   pad = "  ".repeat indent
   count = block.stmts.len ()

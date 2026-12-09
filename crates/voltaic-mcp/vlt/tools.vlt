@@ -2,7 +2,7 @@ import voltaic_driver::diagnose
 
 import crate::diagnostic::{Diagnostic, diagnostic_from_voltaic}
 
-export build : &BuildRequest -> Result<BuildResponse, String>
+pub build : &BuildRequest -> Result<BuildResponse, String>
 build request =
   path = std::path::Path::new $ &request.path
   shown = request.path.clone ()
@@ -53,22 +53,22 @@ build request =
     diagnostics = (diagnostics.iter ().map diagnostic_from_voltaic).collect (),
   })
 
-export data BuildRequest {
-  export path String,
+pub data BuildRequest {
+  pub path String,
 }
   deriving (Debug, Clone, serde::Deserialize, schemars::JsonSchema)
 
-export data BuildResponse {
-  export ok bool,
+pub data BuildResponse {
+  pub ok bool,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export output Option<String>,
+  pub output Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export map Option<String>,
-  export diagnostics Vec<Diagnostic>,
+  pub map Option<String>,
+  pub diagnostics Vec<Diagnostic>,
 }
   deriving (Debug, Clone, serde::Serialize, schemars::JsonSchema)
 
-export check : &CheckRequest -> Result<CheckResponse, String>
+pub check : &CheckRequest -> Result<CheckResponse, String>
 check request =
   path = std::path::Path::new $ &request.path
   shown = request.path.clone ()
@@ -80,18 +80,18 @@ check request =
     diagnostics = (outcome.diagnostics.iter ().map diagnostic_from_voltaic).collect (),
   })
 
-export data CheckRequest {
-  export path String,
+pub data CheckRequest {
+  pub path String,
 }
   deriving (Debug, Clone, serde::Deserialize, schemars::JsonSchema)
 
-export data CheckResponse {
-  export ok bool,
-  export diagnostics Vec<Diagnostic>,
+pub data CheckResponse {
+  pub ok bool,
+  pub diagnostics Vec<Diagnostic>,
 }
   deriving (Debug, Clone, serde::Serialize, schemars::JsonSchema)
 
-export format : &FormatRequest -> Result<FormatResponse, String>
+pub format : &FormatRequest -> Result<FormatResponse, String>
 format request =
   path = std::path::Path::new $ &request.path
   shown = request.path.clone ()
@@ -116,21 +116,21 @@ format request =
     diagnostics = Vec::new (),
   })
 
-export data FormatRequest {
-  export path String,
+pub data FormatRequest {
+  pub path String,
 }
   deriving (Debug, Clone, serde::Deserialize, schemars::JsonSchema)
 
-export data FormatResponse {
-  export ok bool,
+pub data FormatResponse {
+  pub ok bool,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export formatted Option<String>,
-  export changed bool,
-  export diagnostics Vec<Diagnostic>,
+  pub formatted Option<String>,
+  pub changed bool,
+  pub diagnostics Vec<Diagnostic>,
 }
   deriving (Debug, Clone, serde::Serialize, schemars::JsonSchema)
 
-export source_map : &SourceMapRequest -> Result<SourceMapResponse, String>
+pub source_map : &SourceMapRequest -> Result<SourceMapResponse, String>
 source_map request =
   vrs = std::path::Path::new $ &request.path
   shown = request.path.clone ()
@@ -169,22 +169,22 @@ source_map request =
       reason = Some $ reason.to_string (),
     })
 
-export data SourceMapRequest {
-  export path String,
-  export line usize,
+pub data SourceMapRequest {
+  pub path String,
+  pub line usize,
   #[serde(default)]
-  export column Option<usize>,
+  pub column Option<usize>,
 }
   deriving (Debug, Clone, serde::Deserialize, schemars::JsonSchema)
 
-export data SourceMapResponse {
+pub data SourceMapResponse {
   #[serde(skip_serializing_if = "Option::is_none")]
-  export source Option<String>,
+  pub source Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export line Option<usize>,
+  pub line Option<usize>,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export column Option<usize>,
+  pub column Option<usize>,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export reason Option<String>,
+  pub reason Option<String>,
 }
   deriving (Debug, Clone, serde::Serialize, schemars::JsonSchema)

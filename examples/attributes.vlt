@@ -81,7 +81,7 @@ scaled p = magnitude p * threshold
 -- The emitter consumes it, because rustc refuses an attribute in a tool
 -- namespace it does not know, so this example compiling at all is the check.
 #[voltaic::opaque]
-export across : f64 -> f64 -> f64
+pub across : f64 -> f64 -> f64
 across x y = x + y
 
 main : ()

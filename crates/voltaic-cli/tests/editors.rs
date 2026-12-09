@@ -621,7 +621,7 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
   /// `deriving template` (Industrial/voltaic#31), and the grammar and every
   /// highlighter dropped it with the construct.
   const COLOURED_BUT_NOT_A_KEYWORD: &[&str] = &[
-    "export", "Self", "from", "pattern",
+    "pub", "Self", "from", "pattern",
     // Plan 90's three fixity words, the fourth through sixth of this kind. The
     // dispatch that reads them is a **three**-token lookahead — the word, an
     // integer literal, then an assignable operator — which is what makes
@@ -714,7 +714,7 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     "a highlighter colours {} word(s) the lexer does not accept as a keyword:\n{}\n\nA dead \
      keyword tells an author the word is live, which is the opposite of what a highlighter is \
      for. Either remove it, or — if it is deliberately coloured while not being a `Keyword`, \
-     as `export` and `Self` are — add it to COLOURED_BUT_NOT_A_KEYWORD with the reason.",
+     as `pub` and `Self` are — add it to COLOURED_BUT_NOT_A_KEYWORD with the reason.",
     dead.len(),
     dead.join("\n"),
   );

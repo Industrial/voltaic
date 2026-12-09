@@ -7,36 +7,36 @@ import crate::substitution::Substitution
 import crate::ty::Ty
 import crate::unify::{Mismatch, unify}
 
-export const MAX_ROUNDS : u32 = 16
+pub const MAX_ROUNDS : u32 = 16
 
-export data Failure {
-  export at usize,
-  export mismatch Mismatch,
+pub data Failure {
+  pub at usize,
+  pub mismatch Mismatch,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Outcome {
-  export substitution Substitution,
-  export failures Vec<Failure>,
-  export rounds u32,
-  export deferred Vec<usize>,
-  export instantiations Vec<crate::instantiation::Instantiation>,
+pub data Outcome {
+  pub substitution Substitution,
+  pub failures Vec<Failure>,
+  pub rounds u32,
+  pub deferred Vec<usize>,
+  pub instantiations Vec<crate::instantiation::Instantiation>,
 }
   deriving (Debug, Clone)
 
-export is_solved : &self -> bool
+pub is_solved : &self -> bool
 is_solved (self Outcome) = self.failures.is_empty ()
 
-export resolved : &Ty -> &self -> Ty
+pub resolved : &Ty -> &self -> Ty
 resolved t (self Outcome) = self.substitution.resolve t
 
-export contradictions : &Store -> &self -> Vec<&Failure>
+pub contradictions : &Store -> &self -> Vec<&Failure>
 contradictions store (self Outcome) = (self.failures.iter ().filter (\f -> is_contradiction store f)).collect ()
 
-export solve : &Store -> Outcome
+pub solve : &Store -> Outcome
 solve store = solve_with store (&crate::declarations::Declarations::empty ())
 
-export solve_with : &Store -> &crate::declarations::Declarations -> Outcome
+pub solve_with : &Store -> &crate::declarations::Declarations -> Outcome
 solve_with store known =
   mut subst = Substitution::new ()
   mut failures = Vec::new ()
@@ -188,7 +188,7 @@ beneath t =
     return Some $ args[0].clone ()
   None
 
-export(crate) borrowed_numeric : &Ty -> bool
+pub(crate) borrowed_numeric : &Ty -> bool
 borrowed_numeric t =
   | beneath t is Some (Ty::Con { name, args, .. }) && args.is_empty () && NUMERIC.contains (&name.as_str ()) =
     return true
@@ -233,7 +233,7 @@ is_tuple t =
   | _ =
     false
 
-export receiver_owner : &Store -> &Outcome -> Span -> Option<String>
+pub receiver_owner : &Store -> &Outcome -> Span -> Option<String>
 receiver_owner store outcome at =
   mut it = store.all ().into_iter ()
   loop
@@ -242,7 +242,7 @@ receiver_owner store outcome at =
       return owner_of $ &outcome.resolved recv
   None
 
-export owner_of : &Ty -> Option<String>
+pub owner_of : &Ty -> Option<String>
 owner_of resolved =
   | resolved is Ty::Con { name, args, .. } =
     | name == "&" && args.len () == 1 =
@@ -257,7 +257,7 @@ owner_of resolved =
   | _ =
     None
 
-export is_contradiction : &Store -> &Failure -> bool
+pub is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
   | !failure.mismatch.is_ground_conflict () =
     return false
@@ -266,7 +266,7 @@ is_contradiction store failure =
     return held.obligation.is_written ()
   false
 
-export arrow_of : &[Ty] -> &Ty -> Ty
+pub arrow_of : &[Ty] -> &Ty -> Ty
 arrow_of args result =
   mut built = result.clone ()
   mut it = args.iter ().rev ()

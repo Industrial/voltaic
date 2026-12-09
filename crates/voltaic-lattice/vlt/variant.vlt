@@ -3,16 +3,16 @@ import voltaic_ast::{ConstructorFields, Item, Program}
 import crate::annotation
 import crate::ty::Ty
 
-export(crate) data Variant {
-  export(crate) name String,
-  export(crate) owner String,
-  export(crate) generics Vec<String>,
-  export(crate) fields Vec<Ty>,
-  export(crate) labels Option<Vec<String>>,
+pub(crate) data Variant {
+  pub(crate) name String,
+  pub(crate) owner String,
+  pub(crate) generics Vec<String>,
+  pub(crate) fields Vec<Ty>,
+  pub(crate) labels Option<Vec<String>>,
 }
   deriving (Debug, Clone)
 
-export(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>)
+pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>)
 instantiate (self Variant) store =
   mut variables = Vec::new ()
   mut it = self.generics.iter ()
@@ -22,7 +22,7 @@ instantiate (self Variant) store =
   shape = Ty::applied (&self.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
   (shape, variables)
 
-export(crate) variants_of : &Program -> Vec<Variant>
+pub(crate) variants_of : &Program -> Vec<Variant>
 variants_of program =
   mut found = Vec::new ()
   mut it = program.items.iter ()
@@ -68,14 +68,14 @@ variants_of program =
       })
   found
 
-export(crate) variant_of : &[Variant] -> &str -> usize -> Option<Variant>
+pub(crate) variant_of : &[Variant] -> &str -> usize -> Option<Variant>
 variant_of variants path count =
   held = (named_by variants path false)?
   | held.fields.len () != count =
     return None
   Some held
 
-export(crate) record_of : &[Variant] -> &str -> Option<Variant>
+pub(crate) record_of : &[Variant] -> &str -> Option<Variant>
 record_of variants path =
   held = (named_by variants path true)?
   | held.generics.iter ().any (\g -> g.starts_with '\'') =
@@ -96,7 +96,7 @@ named_by variants path record =
     return None
   Some $ matching[0].clone ()
 
-export(crate) declares_constructor : &Program -> &str -> bool
+pub(crate) declares_constructor : &Program -> &str -> bool
 declares_constructor program name = program.items.iter ().any (\item ->
   | item is Item::Data d =
     d.constructors.iter ().any (\c -> c.name.text == name)

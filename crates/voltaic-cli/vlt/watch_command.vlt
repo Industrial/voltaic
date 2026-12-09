@@ -6,7 +6,7 @@ import notify::{EventKind, RecursiveMode, Watcher}
 
 import crate::build_command::build_command
 
-export(crate) watch_command : &[String] -> Result<(), String>
+pub(crate) watch_command : &[String] -> Result<(), String>
 watch_command args =
   input = ((args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ()))?
   target = (Target::resolve $ Path::new input)?
@@ -36,7 +36,7 @@ watch_command args =
 
   Ok ()
 
-export(crate) is_change : &EventKind -> bool
+pub(crate) is_change : &EventKind -> bool
 is_change kind =
   | kind is EventKind::Create _ or EventKind::Remove _ =
     true
@@ -76,7 +76,7 @@ test "an unknown kind is treated as a change"
   assert! \-> is_change $ &EventKind::Any
   assert! \-> is_change $ &EventKind::Other
 
-export(crate) is_relevant : &Path -> bool
+pub(crate) is_relevant : &Path -> bool
 is_relevant path =
   Some name = path.file_name ().map (\n -> n.to_string_lossy ().to_string ()) else return false
 
@@ -116,7 +116,7 @@ test "a path with no file name is not relevant"
 test "an unfamiliar name still compiles if it is a vlt"
   assert! \-> is_relevant $ Path::new "weird-editor-artifact.vlt"
 
-export(crate) report : &Target -> bool -> ()
+pub(crate) report : &Target -> bool -> ()
 report target plain =
   | &target.file is Some file =
     shown = file.display ().to_string ()
@@ -128,7 +128,7 @@ report target plain =
       run_build (&source) plain
   ()
 
-export(crate) run_build : &str -> bool -> ()
+pub(crate) run_build : &str -> bool -> ()
 run_build input plain =
   mut args = vec! \-> input.to_string ()
   | plain =
@@ -140,7 +140,7 @@ run_build input plain =
     eprintln! \-> "#{message}"
   ()
 
-export(crate) sources : &Path -> Vec<String>
+pub(crate) sources : &Path -> Vec<String>
 sources dir =
   Ok entries = std::fs::read_dir dir else return Vec::new ()
   mut found : Vec<String> = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).map (\p -> p.display ().to_string ())).collect ()
@@ -166,13 +166,13 @@ test "an unreadable directory yields nothing"
   found = sources $ std::path::Path::new "/nonexistent/voltaic"
   assert! \-> found.is_empty ()
 
-export(crate) data Target {
-  export(crate) dir PathBuf,
-  export(crate) file Option<PathBuf>,
+pub(crate) data Target {
+  pub(crate) dir PathBuf,
+  pub(crate) file Option<PathBuf>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) Target::resolve : &Path -> Result<Self, String>
+pub(crate) Target::resolve : &Path -> Result<Self, String>
 Target::resolve arg =
   | arg.is_dir () =
     return Ok (Target {

@@ -28,7 +28,7 @@ instance Shape Circle
   scaled self k = k * self.radius
 
 instance Square
-  export perimeter self = 4.0 * self.side
+  pub perimeter self = 4.0 * self.side
 
   shadowed self k =
     w = self.side + k

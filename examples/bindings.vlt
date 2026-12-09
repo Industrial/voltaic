@@ -47,7 +47,7 @@ built =
 -- A **bodiless** module contributes nothing, because the referent is in
 -- another file and there is nothing in this `Program` to classify.
 module inner
-  export depth : u32
+  pub depth : u32
   depth = 2 + 1
 
 -- And the factory, which is the shape §11.10 resolved. A bare name is the

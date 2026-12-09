@@ -8,13 +8,13 @@ import std::fmt as formatting
 import std::fmt::{Display, Write}
 import std::io::Write as _
 
-export import serde::Deserialize
+pub import serde::Deserialize
 import serde::Serialize as Ser
 import serde::Serialize
 import voltaic_ast::{Expr, Item}
 
 import crate as root
-export import crate::shapes::{Circle, Square}
+pub import crate::shapes::{Circle, Square}
 import crate::shapes::{self, Area, Shape}
 import super::Helper
 

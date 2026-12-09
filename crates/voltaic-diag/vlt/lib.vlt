@@ -3,8 +3,8 @@ module diagnostic
 module render
 module source
 
-export import code::{Code, DiagnosticCode, Lint}
-export import diagnostic::{Diagnostic, Severity}
-export import render::{line_col, render}
-export import source::VERSION as MAP_VERSION
-export import source::{Origin, SourceMap, Span, parse_map, render_map}
+pub import code::{Code, DiagnosticCode, Lint}
+pub import diagnostic::{Diagnostic, Severity}
+pub import render::{line_col, render}
+pub import source::VERSION as MAP_VERSION
+pub import source::{Origin, SourceMap, Span, parse_map, render_map}

@@ -2,23 +2,23 @@ import voltaic_ast::Expr
 
 import crate::name::lean_name
 
-export data Scope {
-  export types Vec<String>,
-  export records Vec<String>,
-  export newtypes Vec<String>,
-  export constructors Vec<(String, String)>,
-  export fields Vec<(String, String, String)>,
-  export functions Vec<String>,
-  export fallible Vec<String>,
-  export every_method Vec<(String, String)>,
-  export owner Option<String>,
-  export current Option<String>,
-  export params Vec<(String, String)>,
-  export short bool,
+pub data Scope {
+  pub types Vec<String>,
+  pub records Vec<String>,
+  pub newtypes Vec<String>,
+  pub constructors Vec<(String, String)>,
+  pub fields Vec<(String, String, String)>,
+  pub functions Vec<String>,
+  pub fallible Vec<String>,
+  pub every_method Vec<(String, String)>,
+  pub owner Option<String>,
+  pub current Option<String>,
+  pub params Vec<(String, String)>,
+  pub short bool,
 }
   deriving (Debug, Clone)
 
-export Scope::over : Vec<(String, String)> -> Self
+pub Scope::over : Vec<(String, String)> -> Self
 Scope::over every_method = Scope {
   types = Vec::new (),
   records = Vec::new (),
@@ -34,22 +34,22 @@ Scope::over every_method = Scope {
   short = false,
 }
 
-export knows_type : &self -> &str -> bool
+pub knows_type : &self -> &str -> bool
 knows_type (self Scope) name = self.types.iter ().any (\held -> held == name)
 
-export is_record : &self -> &str -> bool
+pub is_record : &self -> &str -> bool
 is_record (self Scope) name = self.records.iter ().any (\held -> held == name)
 
-export knows_function : &self -> &str -> bool
+pub knows_function : &self -> &str -> bool
 knows_function (self Scope) key = self.functions.iter ().any (\held -> held == key)
 
-export is_fallible : &self -> &str -> bool
+pub is_fallible : &self -> &str -> bool
 is_fallible (self Scope) key = self.fallible.iter ().any (\held -> held == key)
 
-export is_current : &self -> &str -> bool
+pub is_current : &self -> &str -> bool
 is_current (self Scope) key = self.current.as_ref ().is_some_and (\held -> held == key)
 
-export method_owners : &self -> &str -> Vec<String>
+pub method_owners : &self -> &str -> Vec<String>
 method_owners (self Scope) name =
   mut owners : Vec<String> = Vec::new ()
   mut it = (&self.every_method).into_iter ()
@@ -59,7 +59,7 @@ method_owners (self Scope) name =
       owners.push (pair.1.clone ())
   owners
 
-export field_type : &self -> &str -> &str -> Option<String>
+pub field_type : &self -> &str -> &str -> Option<String>
 field_type (self Scope) owner field =
   mut it = (&self.fields).into_iter ()
   loop
@@ -68,7 +68,7 @@ field_type (self Scope) owner field =
       return Some $ type_head (&entry.2) self
   None
 
-export param_type : &self -> &str -> Option<String>
+pub param_type : &self -> &str -> Option<String>
 param_type (self Scope) name =
   mut it = (&self.params).into_iter ()
   loop
@@ -77,7 +77,7 @@ param_type (self Scope) name =
       return Some $ type_head (&pair.1) self
   None
 
-export hint : &self -> &Expr -> Option<String>
+pub hint : &self -> &Expr -> Option<String>
 hint (self Scope) expr =
   | expr is Expr::Ident ident && ident.text == "self" =
     self.owner.clone ()
@@ -96,7 +96,7 @@ hint (self Scope) expr =
   | _ =
     None
 
-export constructor : &self -> &str -> Option<String>
+pub constructor : &self -> &str -> Option<String>
 constructor (self Scope) path =
   | path.rsplit_once "::" is Some pair =
     self.qualified pair.0 pair.1
@@ -134,7 +134,7 @@ qualified (self Scope) head name =
       return Some $ joined (&pair.1) (&pair.0)
   None
 
-export resolved : &self -> &str -> String
+pub resolved : &self -> &str -> String
 resolved (self Scope) head =
   last = (head.rsplit "::").next ().unwrap_or head
   | last == "Self" =
@@ -142,7 +142,7 @@ resolved (self Scope) head =
   | _ =
     last.to_string ()
 
-export function : &self -> &str -> Option<String>
+pub function : &self -> &str -> Option<String>
 function (self Scope) path =
   key =
     | path.rsplit_once "::" is Some pair =
@@ -157,7 +157,7 @@ function (self Scope) path =
 joined : &str -> &str -> String
 joined owner name = format! \-> "#{(lean_name owner)}.#{(lean_name name)}"
 
-export(crate) type_head : &str -> &Scope -> String
+pub(crate) type_head : &str -> &Scope -> String
 type_head text scope =
   bare = ((text.trim ().trim_start_matches '&').trim ().trim_start_matches "mut ").trim ()
   head = ((bare.split '<').next ().unwrap_or bare).trim ()

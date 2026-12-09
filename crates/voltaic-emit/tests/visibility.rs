@@ -24,10 +24,10 @@ fn no_marker_is_private_with_no_prefix() {
 #[test]
 fn every_scope_has_its_spelling() {
   for (marker, want) in [
-    ("export", "pub fn f("),
-    ("export(crate)", "pub(crate) fn f("),
-    ("export(super)", "pub(super) fn f("),
-    ("export(in crate::deep)", "pub(in crate::deep) fn f("),
+    ("pub", "pub fn f("),
+    ("pub(crate)", "pub(crate) fn f("),
+    ("pub(super)", "pub(super) fn f("),
+    ("pub(in crate::deep)", "pub(in crate::deep) fn f("),
   ] {
     let out = vrs(&format!("{marker} f : i32 -> i32\nf n = n\n"));
     assert!(out.contains(want), "{marker}:\n{out}");
@@ -36,9 +36,9 @@ fn every_scope_has_its_spelling() {
 
 #[test]
 fn a_data_declaration_takes_a_marker() {
-  let as_struct = vrs("export data P = P { x : f64 }\n");
+  let as_struct = vrs("pub data P = P { x : f64 }\n");
   assert!(as_struct.contains("pub struct P {"), "{as_struct}");
-  let as_enum = vrs("export(crate) data E\n  = A\n  | B\n");
+  let as_enum = vrs("pub(crate) data E\n  = A\n  | B\n");
   assert!(as_enum.contains("pub(crate) enum E {"), "{as_enum}");
 }
 
@@ -46,7 +46,7 @@ fn a_data_declaration_takes_a_marker() {
 /// declaration body." This is the half doc 01 §22 could not express at all.
 #[test]
 fn a_record_field_takes_its_own_marker() {
-  let out = vrs("export data P = P { export x : f64, y : f64 }\n");
+  let out = vrs("pub data P = P { pub x : f64, y : f64 }\n");
   assert!(out.contains("pub x: f64,"), "{out}");
   assert!(out.contains("    y: f64,"), "{out}");
   assert!(!out.contains("pub y"), "{out}");
@@ -54,9 +54,9 @@ fn a_record_field_takes_its_own_marker() {
 
 #[test]
 fn an_alias_and_a_class_take_a_marker() {
-  let alias = vrs("export(crate) type D = f64\n");
+  let alias = vrs("pub(crate) type D = f64\n");
   assert!(alias.contains("pub(crate) type D = f64;"), "{alias}");
-  let class = vrs("export(super) class S\n  area : &self -> f64\n");
+  let class = vrs("pub(super) class S\n  area : &self -> f64\n");
   assert!(class.contains("pub(super) trait S {"), "{class}");
 }
 
@@ -67,7 +67,7 @@ fn an_alias_and_a_class_take_a_marker() {
 fn an_errors_declaration_obeys_the_marker() {
   let private = vrs("errors E\n  Bad String \"bad: #{0}\"\n");
   assert!(private.contains("\nenum E {"), "{private}");
-  let public = vrs("export errors E\n  Bad String \"bad: #{0}\"\n");
+  let public = vrs("pub errors E\n  Bad String \"bad: #{0}\"\n");
   assert!(public.contains("pub enum E {"), "{public}");
 }
 
@@ -76,6 +76,6 @@ fn an_errors_declaration_obeys_the_marker() {
 /// answer: there is one declaration and it has one visibility.
 #[test]
 fn an_equation_may_not_carry_a_marker() {
-  let failed = parse_source("export f : i32 -> i32\nexport f n = n\n");
+  let failed = parse_source("pub f : i32 -> i32\npub f n = n\n");
   assert!(failed.is_err(), "an equation's marker should be rejected");
 }

@@ -1,6 +1,6 @@
 import crate::{Expr, Stmt, StrInterpPart}
 
-export where_cycle : &[Stmt] -> Option<Vec<String>>
+pub where_cycle : &[Stmt] -> Option<Vec<String>>
 where_cycle entries =
   graph = where_edges entries
   mut state : Vec<u8> = (std::iter::repeat_n 0u8 (entries.len ())).collect ()
@@ -13,7 +13,7 @@ where_cycle entries =
       return Some $ (found.iter ().filter_map (\i -> entries[*i].where_entry_name ())).collect ()
   None
 
-export(crate) walk : usize -> &[Vec<usize>] -> &mut [u8] -> &mut Vec<usize> -> Option<Vec<usize>>
+pub(crate) walk : usize -> &[Vec<usize>] -> &mut [u8] -> &mut Vec<usize> -> Option<Vec<usize>>
 walk at graph state path =
   state[at] := 1
   path.push at
@@ -31,7 +31,7 @@ walk at graph state path =
   state[at] := 2
   None
 
-export where_edges : &[Stmt] -> Vec<Vec<usize>>
+pub where_edges : &[Stmt] -> Vec<Vec<usize>>
 where_edges entries =
   named : Vec<(usize, String)> = (entries.iter ().enumerate ().filter_map (\pair ->
     | &pair.1.expr is Expr::Binding b =
@@ -52,7 +52,7 @@ where_edges entries =
     | _ =
       Vec::new ())).collect ()
 
-export(crate) mentions : &Expr -> &[(usize, String)] -> &mut Vec<usize> -> ()
+pub(crate) mentions : &Expr -> &[(usize, String)] -> &mut Vec<usize> -> ()
 mentions e named into =
   | e is Expr::Ident name && named.iter ().find (\pair -> pair.1 == name.text) is Some found =
     into.push found.0
@@ -62,7 +62,7 @@ mentions e named into =
     mentions child named into
   ()
 
-export(crate) operands : &Expr -> Vec<&Expr>
+pub(crate) operands : &Expr -> Vec<&Expr>
 operands e =
   | e is Expr::Call { callee, args, .. } =
     mut out = [callee.as_ref ()] : Vec<&Expr>

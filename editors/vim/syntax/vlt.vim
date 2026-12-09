@@ -59,7 +59,7 @@ syn keyword vltKeyword      else in loop
 syn keyword vltKeyword      break continue return is with
 syn keyword vltKeyword      do async try mut ref move or fn
 syn keyword vltKeyword      rust unsafe extern union impl
-syn keyword vltKeyword      export
+syn keyword vltKeyword      pub
 
 " A type is any `UpperCamel` name; a syntax file carries no type information, so it
 " certainly cannot tell a type from a constructor, and colouring both the same

@@ -8,14 +8,14 @@ import serde::Serialize
 -- BTreeMap keeps the keys ordered.
 import std::collections::BTreeMap
 
-export import crate::shapes::Circle
+pub import crate::shapes::Circle
 import voltaic_ast::Item
 import std::fmt::{Write, Display}
 import std::fmt as formatting
-export import serde::Deserialize
+pub import serde::Deserialize
 import serde::Serialize as Ser
 import std::io::Write as _
-export import crate::shapes::Square
+pub import crate::shapes::Square
 import super::Helper
 import std::collections::HashMap
 import crate::shapes::{self, Area}

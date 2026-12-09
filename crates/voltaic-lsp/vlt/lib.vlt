@@ -2,5 +2,5 @@ module capabilities
 module inferred
 module serve
 
-export import capabilities::capabilities
-export import serve::serve
+pub import capabilities::capabilities
+pub import serve::serve

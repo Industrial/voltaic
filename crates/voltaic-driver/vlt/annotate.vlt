@@ -11,32 +11,32 @@ data Filled {
   modes Vec<(String, Mode)>,
 }
 
-export data Unresolved {
-  export name String,
-  export shown String,
-  export span voltaic_ast::Span,
-  export code Code,
-  export related Vec<(Span, String)>,
+pub data Unresolved {
+  pub name String,
+  pub shown String,
+  pub span voltaic_ast::Span,
+  pub code Code,
+  pub related Vec<(Span, String)>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Analysis {
-  export open Vec<Unresolved>,
-  export methods Vec<Span>,
-  export instances Vec<crate::lowering::Oracle>,
+pub data Analysis {
+  pub open Vec<Unresolved>,
+  pub methods Vec<Span>,
+  pub instances Vec<crate::lowering::Oracle>,
 }
   deriving (Debug, Clone)
 
-export annotate : &mut Program -> Vec<Unresolved>
+pub annotate : &mut Program -> Vec<Unresolved>
 annotate program = (analyse_at program (Path::new "")).open
 
-export analyse : &mut Program -> Analysis
+pub analyse : &mut Program -> Analysis
 analyse program = analyse_at program (Path::new "")
 
-export analyse_at : &mut Program -> &Path -> Analysis
+pub analyse_at : &mut Program -> &Path -> Analysis
 analyse_at program from = analyse_with program from true
 
-export analyse_with : &mut Program -> &Path -> bool -> Analysis
+pub analyse_with : &mut Program -> &Path -> bool -> Analysis
 analyse_with program from refining =
   injected = crate::publish::inject program from
   unmet = settle program from
@@ -137,12 +137,12 @@ pinned_below program definitions =
     })
   found
 
-export settle_members : &mut Program -> ()
+pub settle_members : &mut Program -> ()
 settle_members program =
   _ = settle program (Path::new "")
   ()
 
-export settle_members_at : &mut Program -> &Path -> ()
+pub settle_members_at : &mut Program -> &Path -> ()
 settle_members_at program from =
   _ = settle program from
   ()
@@ -379,7 +379,7 @@ arrow_parts held =
   | _ =
     None
 
-export refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic>
+pub refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic>
 refusals path source open =
   shown = path.display ().to_string ()
   mut diagnostics = Vec::new ()
@@ -460,7 +460,7 @@ refusal_help one =
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 
 test "the solver resolves a method and a field through an annotated receiver"
-  source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  export depth : &self -> usize\n  depth self = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"
+  source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found = voltaic_lattice::walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -476,13 +476,13 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert! \-> named.contains (&"Cursor.pos".to_string ())
 
 test "a self receiver is not resolved, so a method call on self stays a field read"
-  source = "data Cursor = Cursor { pos : usize }\n\nexport depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nexport twice : &self -> usize\ntwice (self Cursor) = self.depth\n"
+  source = "data Cursor = Cursor { pos : usize }\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\npub twice : &self -> usize\ntwice (self Cursor) = self.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   analysis = analyse $ &mut program
   assert! \-> analysis.methods.is_empty ()
 
 test "analyse reports the method call's span, which is what the emitter asks about"
-  source = "data Cursor = Cursor { pos : usize }\n\nexport depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
+  source = "data Cursor = Cursor { pos : usize }\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   analysis = analyse $ &mut program
   assert! \-> analysis.open.is_empty ()
@@ -544,7 +544,7 @@ test "annotating twice is the same as annotating once"
   _ = annotate $ &mut twice
   assert_eq! \-> once \-> twice \-> "a second pass sees signed definitions and must not re-decide"
 
-export(crate) retired_headers : &Program -> &[Requirement] -> Vec<Unresolved>
+pub(crate) retired_headers : &Program -> &[Requirement] -> Vec<Unresolved>
 retired_headers program known =
   mut found = Vec::new ()
   mut it = (crate::unheader::headers program known).into_iter ()
@@ -560,4 +560,4 @@ retired_headers program known =
       })
   found
 
-export(crate) const RETIRED_HEADER : &str = "instance"
+pub(crate) const RETIRED_HEADER : &str = "instance"

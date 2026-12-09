@@ -1,11 +1,11 @@
-export(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
-export(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
-export(crate) const CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"
-export(crate) const CASE_ARM : &str = "a `case` arm the migration cannot split into a pattern and a body (docs/MIGRATION.md §6.6)"
-export(crate) const CASE_LONE : &str = "a `case` with one arm: one row is an `if let` with no `else`, and the binding `(P) = e` turns the one-arm `match` into a `let`, so the Rust changes: write the binding and review it (docs/MIGRATION.md §6.6)"
-export(crate) const CASE_TYPED : &str = "a typed `case` arm that also has a guard (docs/MIGRATION.md §6.6)"
+pub(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
+pub(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
+pub(crate) const CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"
+pub(crate) const CASE_ARM : &str = "a `case` arm the migration cannot split into a pattern and a body (docs/MIGRATION.md §6.6)"
+pub(crate) const CASE_LONE : &str = "a `case` with one arm: one row is an `if let` with no `else`, and the binding `(P) = e` turns the one-arm `match` into a `let`, so the Rust changes: write the binding and review it (docs/MIGRATION.md §6.6)"
+pub(crate) const CASE_TYPED : &str = "a typed `case` arm that also has a guard (docs/MIGRATION.md §6.6)"
 
-export(crate) value_ifs : &str -> String
+pub(crate) value_ifs : &str -> String
 value_ifs source =
   mut lines : Vec<String> = ((source.split '\n').map (\l -> l.to_string ())).collect ()
   mut at = lines.len ()
@@ -17,7 +17,7 @@ value_ifs source =
       lift (&mut lines) at (&head)
   lines.join "\n"
 
-export(crate) case_ladders : &str -> &mut Vec<(usize, String)> -> String
+pub(crate) case_ladders : &str -> &mut Vec<(usize, String)> -> String
 case_ladders source refused =
   mut lines : Vec<String> = ((source.split '\n').map (\l -> l.to_string ())).collect ()
   mut at = lines.len ()
@@ -29,7 +29,7 @@ case_ladders source refused =
       ladder (&mut lines) at (&head) refused
   lines.join "\n"
 
-export(crate) refusals : &str -> Vec<(usize, String)>
+pub(crate) refusals : &str -> Vec<(usize, String)>
 refusals source =
   mut found = if_refusals source
   case_ladders source (&mut found)

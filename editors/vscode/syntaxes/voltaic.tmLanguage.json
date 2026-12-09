@@ -67,11 +67,11 @@
 			]
 		},
 		"keyword": {
-			"comment": "One list, three highlighters. `export` is a visibility and is matched with its optional modifier.",
+			"comment": "One list, three highlighters. `pub` is a visibility and is matched with its optional modifier.",
 			"patterns": [
 				{
 					"name": "storage.modifier.voltaic",
-					"match": "\\bexport(\\((crate|super|in [A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*)\\))?"
+					"match": "\\bpub(\\((crate|super|in [A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*)\\))?"
 				},
 				{
 					"name": "keyword.control.voltaic",

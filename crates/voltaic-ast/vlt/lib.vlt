@@ -6,11 +6,11 @@ module rust_word
 module section
 module where_deps
 
-export import block::{Binding, Block, Condition, ConditionOperand, Stmt}
-export import expr::{BinaryOp, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
-export import item::{ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Refinement, Signature, SignatureHead, TestDecl, TypeAlias, TypeApp, Visibility, leading, primitive_type}
-export import pattern::{Pattern, RecordPatternField}
-export import rust_word::rust_word
-export import section::{Qualifier, Section}
-export import voltaic_lexer::{Span, Trivia, TriviaKind}
-export import where_deps::{where_cycle, where_edges}
+pub import block::{Binding, Block, Condition, ConditionOperand, Stmt}
+pub import expr::{BinaryOp, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
+pub import item::{ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Refinement, Signature, SignatureHead, TestDecl, TypeAlias, TypeApp, Visibility, leading, primitive_type}
+pub import pattern::{Pattern, RecordPatternField}
+pub import rust_word::rust_word
+pub import section::{Qualifier, Section}
+pub import voltaic_lexer::{Span, Trivia, TriviaKind}
+pub import where_deps::{where_cycle, where_edges}

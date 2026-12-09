@@ -1,5 +1,5 @@
-export kept : u64
+pub kept : u64
 kept = 1
 
-export fresh : u64
+pub fresh : u64
 fresh = 2

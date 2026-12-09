@@ -1,22 +1,22 @@
-export data Counter {
-  export count u32,
-  export step u32,
+pub data Counter {
+  pub count u32,
+  pub step u32,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 instance Counter
-  export next : &self -> u32
+  pub next : &self -> u32
   next self = self.count + self.step
 
-  export behind : &self -> u32 -> u32
+  pub behind : &self -> u32 -> u32
   behind self target = target.saturating_sub self.count
 
-  export advance : &self -> u32 -> u32
+  pub advance : &self -> u32 -> u32
   advance self times =
     travelled = self.step * times
     self.count + travelled
 
-  export capped : &self -> u32 -> u32
+  pub capped : &self -> u32 -> u32
   capped self limit =
     reached = self.next ()
     | reached > limit =
@@ -24,23 +24,23 @@ instance Counter
     | _ =
       reached
 
-  export settle : &self -> u32 -> u32
+  pub settle : &self -> u32 -> u32
   settle self limit =
     | self.count > limit =
       self.count - limit
     | _ =
       limit - self.count
 
-export double : u32 -> u32
+pub double : u32 -> u32
 double n = n * 2
 
-export average : u32 -> u32 -> u32
+pub average : u32 -> u32 -> u32
 average a b = (a + b) / 2
 
-export within : u32 -> u32 -> u32 -> bool
+pub within : u32 -> u32 -> u32 -> bool
 within low high n = low <= n && n <= high
 
-export ratio : u32 -> u32 -> u32
+pub ratio : u32 -> u32 -> u32
 ratio whole part =
   scaled = double part
   scaled / whole

@@ -1,7 +1,7 @@
-export const RUST_KEYWORDS : &[&str] = &["abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref", "return", "static", "struct", "trait", "true", "try", "type", "typeof", "union", "unsafe", "unsized", "use", "virtual", "where", "while", "yield"]
-export const UNESCAPABLE : &[&str] = &["crate", "self", "Self", "super"]
+pub const RUST_KEYWORDS : &[&str] = &["abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref", "return", "static", "struct", "trait", "true", "try", "type", "typeof", "union", "unsafe", "unsized", "use", "virtual", "where", "while", "yield"]
+pub const UNESCAPABLE : &[&str] = &["crate", "self", "Self", "super"]
 
-export rust_word : &str -> String
+pub rust_word : &str -> String
 rust_word text =
   | UNESCAPABLE.contains (&text) =
     return text.to_string ()

@@ -2,29 +2,29 @@ import std::fmt::{Display, Formatter, Result}
 
 import crate::ty::Ty
 
-export data Mode
+pub data Mode
   #[default]
   = Shared
   | Unique
   | Owned
   deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)
 
-export Mode::least : Self
+pub Mode::least : Self
 Mode::least = Mode::Shared
 
-export Mode::greatest : Self
+pub Mode::greatest : Self
 Mode::greatest = Mode::Owned
 
-export join : Mode -> self -> Self
+pub join : Mode -> self -> Self
 join other (self Mode) =
   | other > self =
     return other
   self
 
-export permits : Mode -> self -> bool
+pub permits : Mode -> self -> bool
 permits needed (self Mode) = self >= needed
 
-export label : self -> &'static str
+pub label : self -> &'static str
 label (self Mode) =
   | self is Mode::Shared =
     "shared"
@@ -33,7 +33,7 @@ label (self Mode) =
   | self is Mode::Owned =
     "owned"
 
-export emits : self -> &'static str
+pub emits : self -> &'static str
 emits (self Mode) =
   | self is Mode::Shared =
     "&"
@@ -42,7 +42,7 @@ emits (self Mode) =
   | self is Mode::Owned =
     ""
 
-export Mode::of_receiver : &str -> Option<Self>
+pub Mode::of_receiver : &str -> Option<Self>
 Mode::of_receiver name =
   trimmed = name.trim ()
   | trimmed == "&mut self" =
@@ -55,7 +55,7 @@ Mode::of_receiver name =
     return Some Mode::Owned
   None
 
-export Mode::of_written : &Ty -> Self
+pub Mode::of_written : &Ty -> Self
 Mode::of_written written =
   | written is Ty::Con { name, args, .. } =
     | name == "&" && args.len () == 1 =

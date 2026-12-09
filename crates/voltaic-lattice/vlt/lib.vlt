@@ -30,34 +30,34 @@ module unify
 module variable
 module variant
 
-export import annotation::{from_text, from_text_under, impl_bound, read, read_under, type_variables, with_owner, write_type}
-export import conflict::{ModeConflict, mode_conflicts}
-export import constraint::{Constraint, Obligation}
-export import declarations::{Declarations, Member, MemberKind, Requirement, collect}
-export import discharge::{Discharge, Lowering}
-export import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
-export import effect::{ALPHABET, Effect}
-export import effect_variable::EffectVariable
-export import explain::{Step, explain, rendered, steps, summarise}
-export import fragment::read as read_predicate
-export import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
-export import generate::{Inferred, Report, walk}
-export import hypothesis::{admitted, hypotheses}
-export import infer_mode::{Demand, demands_of, mode_of}
-export import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path}
-export import instantiation::Instantiation
-export import kind::check as check_kinds
-export import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
-export import mode::Mode
-export import predicate::{Comparison, LEN, Predicate, Term}
-export import provenance::Provenance
-export import reason::Reason
-export import row::Row
-export import scheme::{Scheme, generalise, instantiate, instantiate_with}
-export import sidecar::{Change, Judgement, Published, Sidecar, Unwritten, annotated, breaking, compare, judgement_of, narrows, of_report, read_sidecar, render_sidecar, signature_of, unwritten}
-export import solver::{DEFAULT_SOLVER, GRACE_MS, SOLVER_VARIABLE, Solver, TIMEOUT_MS, Verdict, encode}
-export import store::Store
-export import substitution::Substitution
-export import ty::{ARROW, TUPLE, Ty, congruent}
-export import unify::{Mismatch, unify, unify_all}
-export import variable::Variable
+pub import annotation::{from_text, from_text_under, impl_bound, read, read_under, type_variables, with_owner, write_type}
+pub import conflict::{ModeConflict, mode_conflicts}
+pub import constraint::{Constraint, Obligation}
+pub import declarations::{Declarations, Member, MemberKind, Requirement, collect}
+pub import discharge::{Discharge, Lowering}
+pub import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
+pub import effect::{ALPHABET, Effect}
+pub import effect_variable::EffectVariable
+pub import explain::{Step, explain, rendered, steps, summarise}
+pub import fragment::read as read_predicate
+pub import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
+pub import generate::{Inferred, Report, walk}
+pub import hypothesis::{admitted, hypotheses}
+pub import infer_mode::{Demand, demands_of, mode_of}
+pub import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path}
+pub import instantiation::Instantiation
+pub import kind::check as check_kinds
+pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
+pub import mode::Mode
+pub import predicate::{Comparison, LEN, Predicate, Term}
+pub import provenance::Provenance
+pub import reason::Reason
+pub import row::Row
+pub import scheme::{Scheme, generalise, instantiate, instantiate_with}
+pub import sidecar::{Change, Judgement, Published, Sidecar, Unwritten, annotated, breaking, compare, judgement_of, narrows, of_report, read_sidecar, render_sidecar, signature_of, unwritten}
+pub import solver::{DEFAULT_SOLVER, GRACE_MS, SOLVER_VARIABLE, Solver, TIMEOUT_MS, Verdict, encode}
+pub import store::Store
+pub import substitution::Substitution
+pub import ty::{ARROW, TUPLE, Ty, congruent}
+pub import unify::{Mismatch, unify, unify_all}
+pub import variable::Variable

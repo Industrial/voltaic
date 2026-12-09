@@ -5,15 +5,15 @@ import crate::expr_text::expr_text
 import crate::item_text::{continues_its_line, guard_arm, inline_body, item_text}
 import crate::pattern_text::pattern_text
 
-export stmt_text : &Stmt -> usize -> &str -> String
+pub stmt_text : &Stmt -> usize -> &str -> String
 stmt_text stmt indent source = stmts_text (std::slice::from_ref stmt) indent source
 
-export(crate) stmts_text : &[Stmt] -> usize -> &str -> String
+pub(crate) stmts_text : &[Stmt] -> usize -> &str -> String
 stmts_text stmts indent source =
   lines : Vec<(String, Option<String>)> = (stmts.iter ().map (\stmt -> stmt_parts stmt indent source)).collect ()
   aligned_text $ &lines
 
-export(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
+pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>)
 stmt_parts stmt indent source =
   Expr::Item { item, .. } = &stmt.expr else
     mut lines : Vec<String> = Vec::new ()
@@ -25,10 +25,10 @@ stmt_parts stmt indent source =
     return (lines.join "\n", comment_text $ &stmt.trailing)
   (item_text item indent source, None)
 
-export(crate) comment_text : &Option<Trivia> -> Option<String>
+pub(crate) comment_text : &Option<Trivia> -> Option<String>
 comment_text trailing = trailing.as_ref ().map (\t -> (trivia_text t 0).trim_start ().to_string ())
 
-export(crate) aligned_text : &[(String, Option<String>)] -> String
+pub(crate) aligned_text : &[(String, Option<String>)] -> String
 aligned_text lines =
   mut widest = 0
   mut it = lines.into_iter ()
@@ -44,12 +44,12 @@ aligned_text lines =
       line.0.clone ())).collect ()
   parts.join "\n"
 
-export(crate) last_width : &str -> usize
+pub(crate) last_width : &str -> usize
 last_width text =
   last = (text.rsplit '\n').next ().unwrap_or ""
   last.chars ().count ()
 
-export(crate) binding_text : &Binding -> usize -> &str -> String
+pub(crate) binding_text : &Binding -> usize -> &str -> String
 binding_text binding indent source =
   prefix =
     | binding.is_mut =
@@ -92,10 +92,10 @@ bracketed_binder text =
   rest = (text.split_at (at + 1)).1
   !rest.starts_with '{'
 
-export(crate) block_text : &Block -> usize -> &str -> String
+pub(crate) block_text : &Block -> usize -> &str -> String
 block_text block indent source = stmts_text (&block.stmts) indent source
 
-export(crate) case_text : &Expr -> &[CaseArm] -> usize -> &str -> String
+pub(crate) case_text : &Expr -> &[CaseArm] -> usize -> &str -> String
 case_text scrutinee arms indent source =
   pad = indent_text indent
   last = arms.len () - 1
@@ -139,7 +139,7 @@ case_text scrutinee arms indent source =
     rows.push (format! \-> "#{pad}| #{head}#{body}#{comment}")
   rows.join "\n"
 
-export(crate) code_text : &Expr -> usize -> &str -> String
+pub(crate) code_text : &Expr -> usize -> &str -> String
 code_text expr indent source =
   inner = indent + 1
   | expr is Expr::Binding binding =
@@ -227,7 +227,7 @@ code_text expr indent source =
   | expr is value =
     expr_text value 0 indent source
 
-export(crate) condition_text : &Condition -> usize -> &str -> String
+pub(crate) condition_text : &Condition -> usize -> &str -> String
 condition_text condition indent source =
   required =
     | condition.operands.as_slice () is [ConditionOperand::Expr _] =
@@ -241,13 +241,13 @@ condition_text condition indent source =
       format! \-> "#{(expr_text from required indent source)} is #{(pattern_text pattern)}")).collect ()
   parts.join " && "
 
-export(crate) ladder_text : &Expr -> usize -> &str -> String
+pub(crate) ladder_text : &Expr -> usize -> &str -> String
 ladder_text expr indent source =
   mut rows : Vec<String> = Vec::new ()
   ladder_rows expr indent source (&mut rows)
   rows.join "\n"
 
-export(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec<String> -> ()
+pub(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec<String> -> ()
 ladder_rows expr indent source rows =
   Expr::If { condition, then_block, r#otherwise, .. } = expr else unreachable! \-> "a ladder row is an `if`"
   pad = indent_text indent
@@ -264,7 +264,7 @@ ladder_rows expr indent source rows =
   rows.push (format! \-> "#{pad}| _#{(guard_arm other indent source)}")
   ()
 
-export(crate) chained_row : &Block -> Option<&Expr>
+pub(crate) chained_row : &Block -> Option<&Expr>
 chained_row block =
   | block.stmts.as_slice () is [only] && only.trailing.is_none () =
     | &only.expr is Expr::If { .. } =
@@ -274,17 +274,17 @@ chained_row block =
   | _ =
     None
 
-export(crate) indent_text : usize -> String
+pub(crate) indent_text : usize -> String
 indent_text indent = "  ".repeat indent
 
-export(crate) label_text : &Option<String> -> String
+pub(crate) label_text : &Option<String> -> String
 label_text label =
   | label is Some name =
     format! \-> "'#{name} "
   | label is None =
     String::new ()
 
-export(crate) trivia_text : &Trivia -> usize -> String
+pub(crate) trivia_text : &Trivia -> usize -> String
 trivia_text trivium indent =
   pad = indent_text indent
   | trivium.kind is TriviaKind::BlankLines =
@@ -304,7 +304,7 @@ trivia_text trivium indent =
   | trivium.kind is TriviaKind::InnerAttribute =
     format! \-> "#{pad}#![#{trivium.text}]"
 
-export(crate) with_marker : &str -> &str -> &str -> String
+pub(crate) with_marker : &str -> &str -> &str -> String
 with_marker pad marker text =
   | text.is_empty () =
     format! \-> "#{pad}#{marker}"

@@ -4,25 +4,25 @@ import crate::datatype::{alias_text, const_text, data_text}
 import crate::function::{Definition, function_key, function_text}
 import crate::scope::Scope
 
-export const PRELUDE : &str = include_str! \-> "../prelude/Voltaic.lean"
+pub const PRELUDE : &str = include_str! \-> "../prelude/Voltaic.lean"
 
-export data Outcome {
-  export name String,
-  export kind &'static str,
-  export reason Option<String>,
+pub data Outcome {
+  pub name String,
+  pub kind &'static str,
+  pub reason Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Model {
-  export text String,
-  export outcomes Vec<Outcome>,
+pub data Model {
+  pub text String,
+  pub outcomes Vec<Outcome>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export modelled : &self -> usize
+pub modelled : &self -> usize
 modelled (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
 
-export skipped : &self -> usize
+pub skipped : &self -> usize
 skipped (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
 
 data Candidate {
@@ -34,7 +34,7 @@ data Candidate {
 }
   deriving (Debug, Clone)
 
-export model : &Program -> &str -> Model
+pub model : &Program -> &str -> Model
 model program namespace =
   mut scope = Scope::over $ every_method program
   mut pending = candidates program

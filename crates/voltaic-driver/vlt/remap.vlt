@@ -1,6 +1,6 @@
 import voltaic_diag::{Diagnostic, DiagnosticCode, SourceMap, Span}
 
-export remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic
+pub remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic
 remap message map vlt_path vlt_source vrs_path vrs_source =
   code = code_of message
   severity = severity_of message
@@ -42,7 +42,7 @@ severity_of message =
     return voltaic_diag::Severity::Warning
   voltaic_diag::Severity::Error
 
-export remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic>
+pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic>
 remap_file message map vlt_path vlt_source =
   origin = (map.origin message.line)?
   shifted = origin.map_col message.col
@@ -143,7 +143,7 @@ test "falls back to the level when rustc gave no code"
   m.level := "warning".to_string ()
   assert_eq! \-> (run $ &m).code.text () \-> "warning"
 
-export(crate) char_offset : &str -> usize -> usize -> Option<usize>
+pub(crate) char_offset : &str -> usize -> usize -> Option<usize>
 char_offset source line col =
   | line == 0 || col == 0 =
     return None
@@ -186,7 +186,7 @@ test "counts characters and returns bytes"
   assert_eq! \-> char_offset "é x\n" 1 2 \-> Some 2
   assert_eq! \-> &"é x\n"[2..3] \-> " "
 
-export(crate) generated_offset : &str -> usize -> usize -> usize
+pub(crate) generated_offset : &str -> usize -> usize -> usize
 generated_offset source line col = .unwrap_or_else (\-> source.len ().saturating_sub 1) $ char_offset source line col
 
 #[cfg(test)]
@@ -202,7 +202,7 @@ test "clamps a position past the end"
 test "survives an empty source"
   assert_eq! \-> generated_offset "" 1 1 \-> 0
 
-export(crate) narrow : Span -> &str -> usize -> usize -> Span
+pub(crate) narrow : Span -> &str -> usize -> usize -> Span
 narrow span source line col =
   Some offset = char_offset source line col else return span
   | offset < span.0 || offset >= span.1 =
@@ -237,17 +237,17 @@ test "narrows to a whole multibyte character"
   got = narrow span src 3 3
   assert_eq! \-> &src[got.0..got.1] \-> "é"
 
-export data RustcMessage {
-  export path String,
-  export line usize,
-  export col usize,
-  export level String,
-  export code Option<String>,
-  export message String,
+pub data RustcMessage {
+  pub path String,
+  pub line usize,
+  pub col usize,
+  pub level String,
+  pub code Option<String>,
+  pub message String,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export RustcMessage::parse : &str -> Option<Self>
+pub RustcMessage::parse : &str -> Option<Self>
 RustcMessage::parse line =
   head = (line.split_once ": ")?
   position = head.0
@@ -276,7 +276,7 @@ RustcMessage::parse line =
     message = message.to_string (),
   })
 
-export is_error : &self -> bool
+pub is_error : &self -> bool
 is_error (self RustcMessage) = self.level == "error"
 
 test "parses a coded error"

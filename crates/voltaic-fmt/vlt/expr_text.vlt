@@ -3,7 +3,7 @@ import voltaic_ast::{BinaryOp, Expr, FieldInit, Ident, Param, Qualifier, Section
 import crate::item_text::guard_arm
 import crate::stmt_text::{block_text, case_text, code_text, condition_text, indent_text, ladder_text}
 
-export expr_text : &Expr -> u8 -> usize -> &str -> String
+pub expr_text : &Expr -> u8 -> usize -> &str -> String
 expr_text expr required indent source =
   | expr is Expr::Call { .. } && (receiver_first expr).is_some () =
     receiver_first_text expr indent source
@@ -174,7 +174,7 @@ expr_text expr required indent source =
   | expr is Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } =
     code_text expr indent source
 
-export(crate) argument : &Expr -> usize -> &str -> String
+pub(crate) argument : &Expr -> usize -> &str -> String
 argument expr indent source =
   | expr is Expr::Paren { inner, .. } && is_unit inner =
     String::from "(())"
@@ -187,7 +187,7 @@ argument expr indent source =
   | _ =
     format! \-> "(#{(expr_text expr 0 indent source)})"
 
-export(crate) is_unit : &Expr -> bool
+pub(crate) is_unit : &Expr -> bool
 is_unit expr =
   | expr is Expr::Unit { .. } =
     true
@@ -196,7 +196,7 @@ is_unit expr =
   | _ =
     false
 
-export(crate) stands_alone : &Expr -> bool
+pub(crate) stands_alone : &Expr -> bool
 stands_alone expr =
   | expr is Expr::RawLit { text, .. } && text == ".." =
     false
@@ -217,7 +217,7 @@ stands_alone expr =
   | _ =
     false
 
-export(crate) opens_a_chain : &Expr -> bool
+pub(crate) opens_a_chain : &Expr -> bool
 opens_a_chain expr =
   | expr is Expr::Dot { .. } =
     true
@@ -232,19 +232,19 @@ opens_a_chain expr =
   | _ =
     false
 
-export(crate) can_drop_paren : &Expr -> u8 -> bool
+pub(crate) can_drop_paren : &Expr -> u8 -> bool
 can_drop_paren inner required =
   | inner is Expr::Binary { op, .. } && *op == BinaryOp::Else =
     false
   | _ =
     (power_of inner).is_some_and (>= required)
 
-export(crate) comma_list : &[Expr] -> usize -> &str -> String
+pub(crate) comma_list : &[Expr] -> usize -> &str -> String
 comma_list items indent source =
   parts : Vec<String> = (items.iter ().map (\item -> expr_text item 0 indent source)).collect ()
   parts.join ", "
 
-export(crate) comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String
+pub(crate) comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String
 comprehension_text element qualifiers indent source =
   printed : Vec<String> = (qualifiers.iter ().map (\qualifier ->
     | qualifier is Qualifier::Draw { name, source = from } =
@@ -253,10 +253,10 @@ comprehension_text element qualifiers indent source =
       expr_text r#guard 0 indent source)).collect ()
   format! \-> "[#{(expr_text element (above_bitor ()) indent source)} | #{(.join ", " printed)}]"
 
-export(crate) above_bitor : u8
+pub(crate) above_bitor : u8
 above_bitor = BinaryOp::BitOr.power () + 1
 
-export(crate) list_text : &[Expr] -> usize -> &str -> String
+pub(crate) list_text : &[Expr] -> usize -> &str -> String
 list_text items indent source =
   parts : Vec<String> = (items.iter ().enumerate ().map (\pair ->
     required =
@@ -267,7 +267,7 @@ list_text items indent source =
     expr_text pair.1 required indent source)).collect ()
   parts.join ", "
 
-export(crate) dollar_text : &Expr -> &Expr -> usize -> &str -> String
+pub(crate) dollar_text : &Expr -> &Expr -> usize -> &str -> String
 dollar_text callee arg indent source =
   left =
     | callee is Expr::Call { is_dollar = false, .. } && (method_parts callee).is_none () =
@@ -277,7 +277,7 @@ dollar_text callee arg indent source =
   right = expr_text arg 0 indent source
   format! \-> "#{left} $ #{right}"
 
-export(crate) head_text : &Expr -> usize -> &str -> String
+pub(crate) head_text : &Expr -> usize -> &str -> String
 head_text expr indent source =
   | expr is Expr::Call { callee, args, is_dollar = true, .. } && args.len () == 1 =
     dollar_text callee (&args[0]) indent source
@@ -296,7 +296,7 @@ head_text expr indent source =
   | _ =
     expr_text expr 0 indent source
 
-export(crate) function_text : &Expr -> u8 -> usize -> &str -> Option<String>
+pub(crate) function_text : &Expr -> u8 -> usize -> &str -> Option<String>
 function_text expr required indent source =
   bare = unparen expr
   _ = (method_parts bare)?
@@ -306,13 +306,13 @@ function_text expr required indent source =
   | _ =
     Some $ format! \-> "(#{printed})"
 
-export(crate) method_parts : &Expr -> Option<(&Ident, &[Expr])>
+pub(crate) method_parts : &Expr -> Option<(&Ident, &[Expr])>
 method_parts expr =
   Expr::Call { callee, args, .. } = expr else return None
   Expr::MethodRef { name, .. } = callee.as_ref () else return None
   Some (name, args.as_slice ())
 
-export(crate) receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])>
+pub(crate) receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])>
 receiver_first expr =
   parts = (method_parts expr)?
   split = parts.1.split_last ()?
@@ -320,7 +320,7 @@ receiver_first expr =
     return None
   Some (parts.0, split.0, split.1)
 
-export(crate) receiver_first_text : &Expr -> usize -> &str -> String
+pub(crate) receiver_first_text : &Expr -> usize -> &str -> String
 receiver_first_text expr indent source =
   Some parts = receiver_first expr else return head_text expr indent source
   head = receiver parts.1 indent source
@@ -335,14 +335,14 @@ receiver_first_text expr indent source =
   printed : Vec<String> = (parts.2.iter ().map (\arg -> argument arg indent source)).collect ()
   format! \-> "#{head}#{gap}.#{name} #{(.join " " printed)}"
 
-export(crate) is_hole : &Expr -> bool
+pub(crate) is_hole : &Expr -> bool
 is_hole expr =
   | expr is Expr::Ident ident =
     ident.text == "_"
   | _ =
     false
 
-export(crate) leads_a_chain : &Expr -> bool
+pub(crate) leads_a_chain : &Expr -> bool
 leads_a_chain expr =
   | unparen expr is Expr::Num { .. } or Expr::Unit { .. } or Expr::RawLit { .. } or Expr::MethodRef { .. } =
     false
@@ -351,7 +351,7 @@ leads_a_chain expr =
   | unparen expr is bare =
     (power_of bare).is_some ()
 
-export(crate) takes_a_dollar : &Expr -> &[Expr] -> bool
+pub(crate) takes_a_dollar : &Expr -> &[Expr] -> bool
 takes_a_dollar callee args =
   | args.len () != 1 =
     return false
@@ -366,7 +366,7 @@ takes_a_dollar callee args =
       false
   named && is_compound (unparen $ &args[0])
 
-export(crate) is_compound : &Expr -> bool
+pub(crate) is_compound : &Expr -> bool
 is_compound expr =
   | expr is Expr::Call { args, .. } or Expr::Dot { args, .. } =
     !args.iter ().any is_hole
@@ -381,21 +381,21 @@ is_compound expr =
   | _ =
     false
 
-export(crate) unparen : &Expr -> &Expr
+pub(crate) unparen : &Expr -> &Expr
 unparen expr =
   | expr is Expr::Paren { inner, .. } =
     unparen inner
   | expr is other =
     other
 
-export(crate) field_callee_text : &Expr -> usize -> &str -> Option<String>
+pub(crate) field_callee_text : &Expr -> usize -> &str -> Option<String>
 field_callee_text callee indent source =
   | callee is Expr::Paren { inner, .. } && field_read inner =
     Some $ format! \-> "(#{(expr_text inner 0 indent source)})"
   | _ =
     None
 
-export(crate) field_read : &Expr -> bool
+pub(crate) field_read : &Expr -> bool
 field_read expr =
   | expr is Expr::Field { .. } =
     true
@@ -404,7 +404,7 @@ field_read expr =
   | _ =
     false
 
-export(crate) lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String
+pub(crate) lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String
 lambda_text params body is_move indent source =
   mut out =
     | is_move =
@@ -430,14 +430,14 @@ lambda_text params body is_move indent source =
   out.push_str (&expr_text body 0 indent source)
   out
 
-export(crate) param_text : &Param -> String
+pub(crate) param_text : &Param -> String
 param_text param =
   | &param.ty is Some ty =
     format! \-> "#{param.name.text} : #{ty.text}"
   | &param.ty is None =
     param.name.text.clone ()
 
-export(crate) literal_text : &Expr -> &str -> String
+pub(crate) literal_text : &Expr -> &str -> String
 literal_text expr source =
   span = expr.span ()
   start = span.0
@@ -446,7 +446,7 @@ literal_text expr source =
     return source[start..end].to_string ()
   stored expr
 
-export(crate) stored : &Expr -> String
+pub(crate) stored : &Expr -> String
 stored expr =
   | expr is Expr::StrLit { value, .. } =
     value.clone ()
@@ -457,7 +457,7 @@ stored expr =
   | _ =
     String::new ()
 
-export(crate) macro_call_text : &str -> &[Expr] -> usize -> &str -> String
+pub(crate) macro_call_text : &str -> &[Expr] -> usize -> &str -> String
 macro_call_text name args indent source =
   mut out = format! \-> "#{name}!"
   mut it = args.iter ().enumerate ()
@@ -481,7 +481,7 @@ macro_call_text name args indent source =
       out.push_str (&printed)
   out
 
-export(crate) operand : &Expr -> u8 -> usize -> &str -> String
+pub(crate) operand : &Expr -> u8 -> usize -> &str -> String
 operand expr required indent source =
   | expr is Expr::Paren { .. } =
     expr_text expr required indent source
@@ -490,7 +490,7 @@ operand expr required indent source =
   | _ =
     format! \-> "(#{(expr_text expr 0 indent source)})"
 
-export(crate) power_of : &Expr -> Option<u8>
+pub(crate) power_of : &Expr -> Option<u8>
 power_of expr =
   | expr is Expr::Call { .. } && (receiver_first expr).is_some () =
     Some u8::MAX
@@ -532,7 +532,7 @@ power_of expr =
   | expr is Expr::For { .. } or Expr::Loop { .. } or Expr::Break { .. } or Expr::Continue { .. } =
     None
 
-export(crate) reaches_right : &Expr -> bool
+pub(crate) reaches_right : &Expr -> bool
 reaches_right expr =
   | expr is Expr::MacroCall { args, .. } =
     !args.is_empty ()
@@ -547,7 +547,7 @@ reaches_right expr =
   | _ =
     false
 
-export(crate) open_on_the_right : &Expr -> bool
+pub(crate) open_on_the_right : &Expr -> bool
 open_on_the_right expr =
   | expr is Expr::Call { args, is_dollar = true, .. } && args.len () == 1 =
     open_on_the_right $ &args[0]
@@ -560,21 +560,21 @@ open_on_the_right expr =
   | _ =
     reaches_right expr
 
-export(crate) deref_text : &Expr -> &'static str
+pub(crate) deref_text : &Expr -> &'static str
 deref_text e =
   | e is Expr::Unary { op, .. } =
     (*op).rust_text ()
   | _ =
     ""
 
-export(crate) receiver : &Expr -> usize -> &str -> String
+pub(crate) receiver : &Expr -> usize -> &str -> String
 receiver expr indent source =
   | takes_a_postfix expr =
     expr_text expr 0 indent source
   | _ =
     format! \-> "(#{(expr_text expr 0 indent source)})"
 
-export(crate) no_real_arguments : &[Expr] -> bool
+pub(crate) no_real_arguments : &[Expr] -> bool
 no_real_arguments args =
   | args.is_empty () =
     return true
@@ -587,7 +587,7 @@ no_real_arguments args =
   | _ =
     false
 
-export(crate) takes_a_postfix : &Expr -> bool
+pub(crate) takes_a_postfix : &Expr -> bool
 takes_a_postfix expr =
   | expr is Expr::Ident _ or Expr::ModeAscribe { .. } or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::Comprehension { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } =
     true
@@ -607,7 +607,7 @@ takes_a_postfix expr =
   | _ =
     false
 
-export(crate) record_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String
+pub(crate) record_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String
 record_text head fields base indent source =
   | fields.is_empty () && base.is_none () =
     return format! \-> "#{(receiver head indent source)} {}"
@@ -621,7 +621,7 @@ record_text head fields base indent source =
     printed.push (format! \-> "#{pad}...#{(expr_text spread 0 (indent + 1) source)}")
   format! \-> "#{(receiver head indent source)} {\n#{(.join "\n" printed)}\n#{(indent_text indent)}}"
 
-export(crate) rust_hatch_text : &str -> usize -> String
+pub(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
   pad = indent_text $ indent + 1
   mut out = String::from "rust"
@@ -634,7 +634,7 @@ rust_hatch_text code indent =
       out.push_str line
   out
 
-export(crate) macro_verbatim_text : &str -> char -> &str -> bool -> usize -> String
+pub(crate) macro_verbatim_text : &str -> char -> &str -> bool -> usize -> String
 macro_verbatim_text name open body indented indent =
   | indented =
     pad = indent_text $ indent + 1
@@ -661,7 +661,7 @@ macro_verbatim_text name open body indented indent =
       ""
   format! \-> "#{name}!#{gap}#{open}#{body}#{close}"
 
-export(crate) section_text : &Section -> usize -> &str -> String
+pub(crate) section_text : &Section -> usize -> &str -> String
 section_text section indent source =
   | section is Section::Right { op, operand } =
     format! \-> "(#{(.voltaic_text (*op))} #{(expr_text operand 0 indent source)})"

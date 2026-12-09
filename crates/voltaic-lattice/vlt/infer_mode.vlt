@@ -2,14 +2,14 @@ import voltaic_ast::{Block, ClauseBody, Expr}
 
 import crate::mode::Mode
 
-export data Demand {
-  export name String,
-  export mode Mode,
-  export span voltaic_ast::Span,
+pub data Demand {
+  pub name String,
+  pub mode Mode,
+  pub span voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export mode_of : &str -> &[voltaic_ast::Clause] -> Mode
+pub mode_of : &str -> &[voltaic_ast::Clause] -> Mode
 mode_of name clauses =
   wanted = binder_of name
   mut found = Mode::least ()
@@ -20,7 +20,7 @@ mode_of name clauses =
       found := found.join demand.mode
   found
 
-export binder_of : &str -> &str
+pub binder_of : &str -> &str
 binder_of name =
   trimmed = name.trim ()
   | trimmed.starts_with "&mut " =
@@ -33,7 +33,7 @@ binder_of name =
     return trimmed[4..trimmed.len ()].trim ()
   trimmed
 
-export calls_on : &[voltaic_ast::Clause] -> Vec<(String, String, voltaic_ast::Span)>
+pub calls_on : &[voltaic_ast::Clause] -> Vec<(String, String, voltaic_ast::Span)>
 calls_on clauses =
   mut found = Vec::new ()
   mut it = clauses.iter ()
@@ -159,7 +159,7 @@ collect_calls e found =
     ()
   ()
 
-export demands_of : &[voltaic_ast::Clause] -> Vec<Demand>
+pub demands_of : &[voltaic_ast::Clause] -> Vec<Demand>
 demands_of clauses =
   mut found = Vec::new ()
   mut it = clauses.iter ()

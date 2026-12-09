@@ -5,16 +5,16 @@ import voltaic_ast::{ClassMember, Item, Program, Span}
 
 import crate::serve::{offset_of, position_of}
 
-export(crate) data Unsigned {
-  export(crate) name String,
-  export(crate) judgement String,
-  export(crate) signature Option<String>,
-  export(crate) item Span,
-  export(crate) named Span,
+pub(crate) data Unsigned {
+  pub(crate) name String,
+  pub(crate) judgement String,
+  pub(crate) signature Option<String>,
+  pub(crate) item Span,
+  pub(crate) named Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) unsigned : &str -> Vec<Unsigned>
+pub(crate) unsigned : &str -> Vec<Unsigned>
 unsigned source =
   Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
   mut program = parsed
@@ -38,7 +38,7 @@ unsigned source =
       })
   listed
 
-export(crate) declaration : &Program -> Span -> Option<Span>
+pub(crate) declaration : &Program -> Span -> Option<Span>
 declaration program at =
   mut it = program.items.iter ()
   loop
@@ -56,13 +56,13 @@ declaration program at =
       ()
   None
 
-export(crate) indentation : &str -> usize -> String
+pub(crate) indentation : &str -> usize -> String
 indentation source at =
   before = (source.get (0..at)).unwrap_or ""
   line_start = (before.rfind '\n').map_or 0 (+ 1)
   (((before.get (line_start..before.len ())).unwrap_or "").chars ().take_while (\c -> c.is_whitespace ())).collect ()
 
-export(crate) hints : &str -> Range -> Vec<InlayHint>
+pub(crate) hints : &str -> Range -> Vec<InlayHint>
 hints source within =
   low = offset_of source within.start
   high = offset_of source within.end
@@ -86,7 +86,7 @@ hints source within =
   found
 
 #[allow(clippy::mutable_key_type, reason = "WorkspaceEdit's changes are keyed by Uri, the type lsp-types itself uses for that map")]
-export(crate) actions : &str -> &Uri -> Range -> Vec<CodeActionOrCommand>
+pub(crate) actions : &str -> &Uri -> Range -> Vec<CodeActionOrCommand>
 actions source uri within =
   low = offset_of source within.start
   high = offset_of source within.end

@@ -5,7 +5,7 @@ import voltaic_driver::diagnose
 
 import crate::run::usage
 
-export(crate) build_command : &[String] -> Result<(), String>
+pub(crate) build_command : &[String] -> Result<(), String>
 build_command args =
   parsed = (parse_build_args args)?
   | crate::migrate_command::sdx_note (&parsed.input) is Some note =
@@ -37,16 +37,16 @@ build_command args =
   ((std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write #{sidecar_shown}: #{e}"))?
   Ok ()
 
-export(crate) data BuildArgs {
-  export(crate) input PathBuf,
-  export(crate) output PathBuf,
-  export(crate) plain bool,
-  export(crate) verifiable bool,
-  export(crate) refine bool,
+pub(crate) data BuildArgs {
+  pub(crate) input PathBuf,
+  pub(crate) output PathBuf,
+  pub(crate) plain bool,
+  pub(crate) verifiable bool,
+  pub(crate) refine bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) default_output : &Path -> PathBuf
+pub(crate) default_output : &Path -> PathBuf
 default_output input =
   | input.extension ().is_some_and (\e -> e == "vlt" || e == "sdx") =
     return input.with_extension "vrs"
@@ -61,7 +61,7 @@ test "maps vlt to vrs"
 test "appends to an unexpected extension rather than replacing it"
   assert_eq! \-> default_output $ Path::new "notes.txt" \-> PathBuf::from "notes.txt.vrs"
 
-export(crate) map_path : &Path -> PathBuf
+pub(crate) map_path : &Path -> PathBuf
 map_path output =
   mut name = output.file_name ().map_or_else OsString::new OsString::from
   name.push ".map"
@@ -76,7 +76,7 @@ test "keeps the directory"
 test "handles a name with no extension"
   assert_eq! \-> map_path $ Path::new "out/main" \-> Path::new "out/main.map"
 
-export(crate) parse_build_args : &[String] -> Result<BuildArgs, String>
+pub(crate) parse_build_args : &[String] -> Result<BuildArgs, String>
 parse_build_args args =
   mut input : Option<PathBuf> = None
   mut output : Option<PathBuf> = None

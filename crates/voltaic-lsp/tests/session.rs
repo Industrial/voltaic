@@ -957,8 +957,8 @@ fn inlay_hints_show_each_unsigned_definitions_judgement() {
 fn the_code_action_writes_the_inferred_type_as_a_signature() {
   let source = fixture(INFERRED);
   for (equation, visibility, name) in [
-    ("export shown p", "export ", "shown"),
-    ("export(crate) doubled n", "export(crate) ", "doubled"),
+    ("pub shown p", "pub ", "shown"),
+    ("pub(crate) doubled n", "pub(crate) ", "doubled"),
   ] {
     let session = Session::start();
     session.open(&uri(), &source);
@@ -1098,7 +1098,7 @@ fn the_code_action_writes_a_methods_signature_with_its_receiver() {
   assert_eq!(found.len(), 1, "one action on `depth`, got {found:?}");
   let edited = applied(&source, &found[0]);
   let indent = indent_at(&source, at);
-  let expected = format!("{indent}export {name} : {ty}\n{indent}{name} (self Point) =");
+  let expected = format!("{indent}pub {name} : {ty}\n{indent}{name} (self Point) =");
   assert!(
     edited.contains(&expected),
     "the action should write `{name} : {ty}` above the member:\n{edited}"

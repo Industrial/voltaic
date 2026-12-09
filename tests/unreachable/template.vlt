@@ -32,7 +32,7 @@ deriving template Forward
 -- and each emits its own `impl` in the order written.
 deriving template Zeroed
   instance Target
-    export zero : Self
+    pub zero : Self
     zero = Target $ Default::default ()
 
 newtype Meters = Meters f64
@@ -51,15 +51,15 @@ deriving template Labelled
     labelled self = zip_pairs (&[FieldNames]) (&[Fields])
 
 data Point {
-  export x u32,
-  export y u32,
+  pub x u32,
+  pub y u32,
 }
   deriving (Debug, Clone, Labelled)
 
 data Triple {
-  export a u32,
-  export b u32,
-  export c u32,
+  pub a u32,
+  pub b u32,
+  pub c u32,
 }
   deriving (Debug, Clone, Labelled)
 
@@ -83,7 +83,7 @@ zip_pairs names values =
   pairs : Vec<String> = (paired.map one_pair).collect ()
   pairs.join ", "
 
-export main : ()
+pub main : ()
 main =
   width = Meters 2.5
   name = Label $ "hallway".to_string ()

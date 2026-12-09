@@ -2,7 +2,7 @@
 a tuple field carrying its own visibility
 ================================================================
 
-export newtype Qid = Qid (export u64)
+pub newtype Qid = Qid (pub u64)
 
 ----------------------------------------------------------------
 

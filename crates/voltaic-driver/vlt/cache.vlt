@@ -1,6 +1,6 @@
 import std::path::{Path, PathBuf}
 
-export(crate) cache_key : &str -> &Fingerprint -> blake3::Hash
+pub(crate) cache_key : &str -> &Fingerprint -> blake3::Hash
 cache_key source fingerprint =
   mut hasher = blake3::Hasher::new ()
   length = .unwrap_or u64::MAX $ u64::try_from $ source.len ()
@@ -32,10 +32,10 @@ test "renders as hex"
   assert_eq! \-> hex.len () \-> 64
   assert! \-> hex.chars ().all (\c -> c.is_ascii_hexdigit ())
 
-export newtype Fingerprint = Fingerprint blake3::Hash
+pub newtype Fingerprint = Fingerprint blake3::Hash
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export Fingerprint::current : Self
+pub Fingerprint::current : Self
 Fingerprint::current =
   | (std::env::current_exe ()).and_then std::fs::read is Ok bytes =
     Fingerprint::r#of $ &bytes
@@ -45,10 +45,10 @@ Fingerprint::current =
 Fingerprint::now : u128
 Fingerprint::now = ((std::time::SystemTime::now ()).duration_since std::time::UNIX_EPOCH).map_or 0 (\d -> d.as_nanos ())
 
-export Fingerprint::r#of : &[u8] -> Self
+pub Fingerprint::r#of : &[u8] -> Self
 Fingerprint::r#of bytes = Fingerprint $ blake3::hash bytes
 
-export(crate) as_bytes : &self -> &[u8; 32]
+pub(crate) as_bytes : &self -> &[u8; 32]
 as_bytes (self Fingerprint) = self.0.as_bytes ()
 
 test "differs for different bytes"
@@ -60,7 +60,7 @@ test "is stable for the same bytes"
 test "the current compiler has a stable fingerprint"
   assert_eq! \-> Fingerprint::current () \-> Fingerprint::current ()
 
-export class CacheReporter
+pub class CacheReporter
   report : &self -> &str -> bool -> ()
 
 #[cfg(test)]
@@ -83,7 +83,7 @@ test "a reporter sees both outcomes"
   collect.report "a.vlt" true
   assert_eq! \-> collect.0.borrow ().as_slice () \-> ["a.vlt MISS", "a.vlt HIT"]
 
-export data Silent = Silent
+pub data Silent = Silent
 
 report (self Silent) _label _hit = ()
 
@@ -91,11 +91,11 @@ test "accepts everything and says nothing"
   Silent.report "a.vlt" true
   Silent.report "a.vlt" false
 
-export(crate) data Store {
+pub(crate) data Store {
   dir PathBuf,
 }
 
-export(crate) Store::new : &Path -> Self
+pub(crate) Store::new : &Path -> Self
 Store::new out = Store {
   dir = out.join ".voltaic-cache",
 }
@@ -106,7 +106,7 @@ paths key (self Store) =
   map_path = self.dir.join (format! \-> "#{key}.rs.map")
   (rust_path, map_path)
 
-export(crate) get : &blake3::Hash -> &self -> Option<Cached>
+pub(crate) get : &blake3::Hash -> &self -> Option<Cached>
 get key (self Store) =
   found = self.paths key
   text = (std::fs::read_to_string found.0).ok ()?
@@ -117,7 +117,7 @@ get key (self Store) =
     map,
   })
 
-export(crate) put : &blake3::Hash -> &Cached -> &self -> ()
+pub(crate) put : &blake3::Hash -> &Cached -> &self -> ()
 put key cached (self Store) =
   | (std::fs::create_dir_all $ &self.dir).is_err () =
     return ()
@@ -199,8 +199,8 @@ test "an unwritable store is simply always a miss"
   store.put (&key) (&entry ())
   assert_eq! \-> store.get (&key) \-> None
 
-export(crate) data Cached {
-  export(crate) r#rust String,
-  export(crate) map String,
+pub(crate) data Cached {
+  pub(crate) r#rust String,
+  pub(crate) map String,
 }
   deriving (Debug, Clone, PartialEq, Eq)

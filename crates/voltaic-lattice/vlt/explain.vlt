@@ -1,15 +1,15 @@
 import crate::constraint::Obligation
 import crate::store::Store
 
-export data Step {
-  export depth usize,
-  export phrasing String,
-  export summary String,
-  export span voltaic_ast::Span,
+pub data Step {
+  pub depth usize,
+  pub phrasing String,
+  pub summary String,
+  pub span voltaic_ast::Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export steps : usize -> &Store -> Vec<Step>
+pub steps : usize -> &Store -> Vec<Step>
 steps index store =
   walked = store.chain_indices index
   mut found = Vec::new ()
@@ -26,7 +26,7 @@ steps index store =
       })
   found
 
-export explain : usize -> &Store -> String
+pub explain : usize -> &Store -> String
 explain index store =
   walked = steps index store
   | walked.is_empty () =
@@ -38,7 +38,7 @@ explain index store =
     out.push_str (&format! \-> "#{step.phrasing} at #{step.span.0}..#{step.span.1}\n")
   out
 
-export rendered : usize -> &Store -> &str -> String
+pub rendered : usize -> &Store -> &str -> String
 rendered index store source =
   walked = steps index store
   | walked.is_empty () =
@@ -51,7 +51,7 @@ rendered index store source =
     out.push_str (&format! \-> "#{step.depth}. #{step.phrasing}\n   #{at.0}:#{at.1}  #{step.summary}\n")
   out
 
-export summarise : &Obligation -> String
+pub summarise : &Obligation -> String
 summarise obligation =
   | obligation is Obligation::Unify { left, right, .. } =
     format! \-> "#{left} must equal #{right}"

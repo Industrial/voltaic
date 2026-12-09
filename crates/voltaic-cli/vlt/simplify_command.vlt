@@ -2,21 +2,21 @@ import std::path::{Path, PathBuf}
 
 import crate::migrate_command::{replace, settled}
 
-export(crate) data Simplified {
-  export(crate) text String,
-  export(crate) written usize,
-  export(crate) deleted usize,
+pub(crate) data Simplified {
+  pub(crate) text String,
+  pub(crate) written usize,
+  pub(crate) deleted usize,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) data Head {
-  export(crate) pad String,
-  export(crate) exported String,
-  export(crate) name String,
+pub(crate) data Head {
+  pub(crate) pad String,
+  pub(crate) exported String,
+  pub(crate) name String,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export(crate) simplify_command : &[PathBuf] -> bool -> Result<(), String>
+pub(crate) simplify_command : &[PathBuf] -> bool -> Result<(), String>
 simplify_command files dry_run =
   mut written = 0
   mut deleted = 0
@@ -50,7 +50,7 @@ simplify_command files dry_run =
   turned_away = refused.len ()
   Err $ format! \-> "error: not simplified: #{turned_away}"
 
-export(crate) simplified : &Path -> &str -> Result<Simplified, String>
+pub(crate) simplified : &Path -> &str -> Result<Simplified, String>
 simplified path source =
   before = ((voltaic_driver::transpile path source).map_err (\problems -> format! \-> "the compiler cannot read it: #{(.len problems)} diagnostics"))?
   mut current = source.to_string ()
@@ -79,7 +79,7 @@ keeps_the_rust path before candidate =
   | voltaic_driver::transpile path candidate is Err _ =
     false
 
-export(crate) signature_at : &str -> usize -> Option<usize>
+pub(crate) signature_at : &str -> usize -> Option<usize>
 signature_at text from =
   lines : Vec<&str> = text.lines ().collect ()
   (from..lines.len ()).find (\index -> is_signature (&lines) (*index))
@@ -99,13 +99,13 @@ is_signature lines index =
   rest = &next[expect.len ()..next.len ()]
   rest.starts_with ' ' && !rest.starts_with " : "
 
-export(crate) signature_parts : &str -> Option<Head>
+pub(crate) signature_parts : &str -> Option<Head>
 signature_parts line =
   body = line.trim_start ()
   pad = &line[0..line.len () - body.len ()]
   mut rest = body
   mut exported = ""
-  mut it = ["export(crate) ", "export(super) ", "export "].into_iter ()
+  mut it = ["pub(crate) ", "pub(super) ", "pub "].into_iter ()
   loop
     Some prefix = it.next () else break
     | rest.starts_with prefix =
@@ -135,10 +135,10 @@ in_instance lines index =
     line = lines[back]
     | line.trim ().is_empty () || line.starts_with ' ' || line.starts_with "--" || line.starts_with "#[" =
       continue
-    return line.starts_with "instance " || line.starts_with "export instance "
+    return line.starts_with "instance " || line.starts_with "pub instance "
   false
 
-export(crate) without_signature : &str -> usize -> String
+pub(crate) without_signature : &str -> usize -> String
 without_signature text at =
   lines : Vec<&str> = text.lines ().collect ()
   Some head = signature_parts lines[at] else return text.to_string ()

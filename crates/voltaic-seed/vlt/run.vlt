@@ -3,7 +3,7 @@ import std::path::{Path, PathBuf}
 import voltaic_diag::render
 import voltaic_driver::{Compiled, Silent, compile_dir_with}
 
-export(crate) run : i32
+pub(crate) run : i32
 run =
   Some paths = arguments () else
     eprintln! \-> "usage: voltaic-seed <src-dir> <out-dir>"
@@ -36,7 +36,7 @@ run =
     return 1
   0
 
-export(crate) arguments : Option<(PathBuf, PathBuf)>
+pub(crate) arguments : Option<(PathBuf, PathBuf)>
 arguments =
   mut args = (std::env::args_os ()).skip 1
   src = args.next ()?
@@ -48,7 +48,7 @@ arguments =
 test "it does not panic on the harness arguments"
   _dropped = arguments ()
 
-export(crate) report : &Compiled -> ()
+pub(crate) report : &Compiled -> ()
 report compiled =
   mut it = (&compiled.outputs).into_iter ()
   loop
@@ -57,12 +57,12 @@ report compiled =
     println! \-> "#{shown}"
   ()
 
-export(crate) tidy : &Path -> ()
+pub(crate) tidy : &Path -> ()
 tidy dir =
   _dropped = std::fs::remove_dir_all $ dir.join ".voltaic-cache"
   ()
 
-export(crate) walk : &Path -> &Path -> Vec<(PathBuf, PathBuf)>
+pub(crate) walk : &Path -> &Path -> Vec<(PathBuf, PathBuf)>
 walk src out =
   mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
   mut at = 0

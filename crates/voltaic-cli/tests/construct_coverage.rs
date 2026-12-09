@@ -439,8 +439,8 @@ const WITNESSES: &[Covers] = &[
   // construct, which is doc 02 §4.1's risk with nothing watching it.
   Covers {
     row: "Visibility modifiers",
-    spelling: "`export(crate)`, `export(in path::to)`",
-    witness: Witness::Toks(&["export", "(", "crate", ")"]),
+    spelling: "`pub(crate)`, `pub(in path::to)`",
+    witness: Witness::Toks(&["pub", "(", "crate", ")"]),
   },
   Covers {
     row: "Turbofish x.parse::<T>()",

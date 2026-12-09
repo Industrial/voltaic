@@ -3,7 +3,7 @@ import voltaic_ast::{BinaryOp, Block, CaseArm, ClauseBody, Condition, ConditionO
 import crate::fragment::{no_arguments, read, term_of}
 import crate::predicate::{Comparison, LEN, Predicate, Term}
 
-export hypotheses : &FnDecl -> usize -> Vec<Predicate>
+pub hypotheses : &FnDecl -> usize -> Vec<Predicate>
 hypotheses declaration at =
   mut it = declaration.clauses.iter ()
   loop
@@ -23,7 +23,7 @@ hypotheses declaration at =
       return held
   Vec::new ()
 
-export admitted : &Expr -> Option<Predicate>
+pub admitted : &Expr -> Option<Predicate>
 admitted e =
   | e is Expr::Paren { inner, .. } =
     admitted inner

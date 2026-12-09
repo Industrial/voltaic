@@ -41,7 +41,7 @@ infixr 2 <-> = diff
 -- and `tests/ui/non_associative_operator.vlt` is the fixture.
 infix 4 <=> = u32::max
 
-export main : ()
+pub main : ()
 main =
   a = set $ &[1, 2]
   b = set $ &[2, 3]

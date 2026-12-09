@@ -1,4 +1,4 @@
-export data Keyword
+pub data Keyword
   = Mut
   | Const
   | Static
@@ -29,7 +29,7 @@ export data Keyword
   | Move
   | Async
   | Import
-  | Export
+  | Pub
   | SelfValue
   | SelfType
   | True
@@ -41,7 +41,7 @@ export data Keyword
   | Union
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export Keyword::from_text : &str -> Option<Self>
+pub Keyword::from_text : &str -> Option<Self>
 Keyword::from_text text =
   | text is "mut" =
     Some Mut
@@ -103,8 +103,8 @@ Keyword::from_text text =
     Some Async
   | text is "import" =
     Some Import
-  | text is "export" =
-    Some Export
+  | text is "pub" =
+    Some Pub
   | text is "self" =
     Some SelfValue
   | text is "Self" =
@@ -126,7 +126,7 @@ Keyword::from_text text =
   | _ =
     None
 
-export text : self -> &'static str
+pub text : self -> &'static str
 text (self Keyword) =
   | self is Mut =
     "mut"
@@ -188,8 +188,8 @@ text (self Keyword) =
     "async"
   | self is Import =
     "import"
-  | self is Export =
-    "export"
+  | self is Pub =
+    "pub"
   | self is SelfValue =
     "self"
   | self is SelfType =

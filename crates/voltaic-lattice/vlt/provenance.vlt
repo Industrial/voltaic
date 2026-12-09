@@ -2,28 +2,28 @@ import voltaic_ast::Span
 
 import crate::reason::Reason
 
-export data Provenance {
-  export span Span,
-  export reason Reason,
-  export derived_from Option<usize>,
+pub data Provenance {
+  pub span Span,
+  pub reason Reason,
+  pub derived_from Option<usize>,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export Provenance::at : Span -> Reason -> Self
+pub Provenance::at : Span -> Reason -> Self
 Provenance::at span reason = Provenance {
   span,
   reason,
   derived_from = None,
 }
 
-export Provenance::from : usize -> Span -> Reason -> Self
+pub Provenance::from : usize -> Span -> Reason -> Self
 Provenance::from parent span reason = Provenance {
   span,
   reason,
   derived_from = Some parent,
 }
 
-export is_root : &self -> bool
+pub is_root : &self -> bool
 is_root (self Provenance) = self.derived_from.is_none ()
 
 test "a root provenance has no parent"

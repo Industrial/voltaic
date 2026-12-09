@@ -3,7 +3,7 @@ import std::fmt::{Display, Formatter, Result}
 
 import voltaic_lexer::TokenKind
 
-export data Class
+pub data Class
   = Auto
   | Review
   | Manual
@@ -19,21 +19,21 @@ instance Display Class
     | self is Class::Manual =
       write! \-> f \-> "manual"
 
-export data Position
+pub data Position
   = Anywhere
   | AtEnd
   | AtStart
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data Marker {
-  export needle String,
-  export construct String,
-  export kind Class,
-  export position Position,
+pub data Marker {
+  pub needle String,
+  pub construct String,
+  pub kind Class,
+  pub position Position,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export markers : Vec<Marker>
+pub markers : Vec<Marker>
 markers =
   mut found = Vec::new ()
   at_end (&mut found) "do" "a `do` block" Class::Manual
@@ -52,7 +52,7 @@ markers =
   add (&mut found) "deriving " "`deriving`" Class::Auto
   add (&mut found) "instance " "an `instance` header" Class::Auto
   add (&mut found) "import " "`import`" Class::Auto
-  add (&mut found) "export " "`export`" Class::Auto
+  add (&mut found) "pub " "`pub`" Class::Auto
   add (&mut found) "module " "`module`" Class::Auto
   add (&mut found) "async " "`async`" Class::Auto
   add (&mut found) ".await" "`await`" Class::Auto
@@ -82,23 +82,23 @@ at into needle construct kind position =
   })
   ()
 
-export data Finding {
-  export line usize,
-  export construct String,
-  export kind Class,
+pub data Finding {
+  pub line usize,
+  pub construct String,
+  pub kind Class,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Verdict {
-  export kind Class,
-  export findings Vec<Finding>,
+pub data Verdict {
+  pub kind Class,
+  pub findings Vec<Finding>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export of_class : Class -> &self -> Vec<&Finding>
+pub of_class : Class -> &self -> Vec<&Finding>
 of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
 
-export classify : &str -> Verdict
+pub classify : &str -> Verdict
 classify source =
   table = markers ()
   mut findings = Vec::new ()
@@ -125,9 +125,9 @@ classify source =
     findings,
   }
 
-export const KEPT_AS_WRITTEN : &str = "a nested optional, kept as written: pass 2 must not infer over it"
+pub const KEPT_AS_WRITTEN : &str = "a nested optional, kept as written: pass 2 must not infer over it"
 
-export classify_code : &str -> Verdict
+pub classify_code : &str -> Verdict
 classify_code source =
   blanked = code_only source
   found = classify $ &blanked
@@ -158,7 +158,7 @@ classify_code source =
     findings,
   }
 
-export const COMPOSITION : &str = "composition, which row 99 wave 3 deleted: write it as a lambda (docs/MIGRATION.md §6.4)"
+pub const COMPOSITION : &str = "composition, which row 99 wave 3 deleted: write it as a lambda (docs/MIGRATION.md §6.4)"
 
 composed : &str -> Vec<Finding>
 composed source =
@@ -204,7 +204,7 @@ opens_an_operand kind =
   | _ =
     false
 
-export code_only : &str -> String
+pub code_only : &str -> String
 code_only source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut bytes = source.as_bytes ().to_vec ()
@@ -233,7 +233,7 @@ is_literal kind =
   | _ =
     false
 
-export hits : &str -> &Marker -> bool
+pub hits : &str -> &Marker -> bool
 hits text marker =
   needle = marker.needle.as_str ()
   | marker.position is Position::AtEnd =
@@ -243,7 +243,7 @@ hits text marker =
   | marker.position is Position::Anywhere =
     mentions text needle
 
-export opens_a_statement : &str -> &str -> bool
+pub opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =
   needle = raw.trim ()
   body = text.trim_start ()
@@ -253,7 +253,7 @@ opens_a_statement text raw =
   end = body.len ()
   start >= end || !is_word_byte (&body[start..start + 1])
 
-export mentions : &str -> &str -> bool
+pub mentions : &str -> &str -> bool
 mentions text raw =
   | !is_word raw =
     return text.contains raw
@@ -278,29 +278,29 @@ is_word_byte held = held.chars ().any (\c -> c == '_' || char::is_alphanumeric c
 is_comment : &str -> bool
 is_comment text = text.trim_start ().starts_with "--"
 
-export data Tally {
-  export files usize,
-  export by_class BTreeMap<Class, usize>,
+pub data Tally {
+  pub files usize,
+  pub by_class BTreeMap<Class, usize>,
 }
   deriving (Debug, Clone, Default)
 
-export Tally::new : Self
+pub Tally::new : Self
 Tally::new = Tally {
   files = 0,
   by_class = BTreeMap::new (),
 }
 
-export record : Class -> &mut self -> ()
+pub record : Class -> &mut self -> ()
 record kind (self Tally) =
   self.files += 1
   counter = (self.by_class.entry kind).or_insert 0
   *counter += 1
   ()
 
-export count : Class -> &self -> usize
+pub count : Class -> &self -> usize
 count kind (self Tally) = (self.by_class.get (&kind)).copied ().unwrap_or 0
 
-export blocking : &self -> usize
+pub blocking : &self -> usize
 blocking (self Tally) = self.count Class::Manual
 
 test "a tail needle must end the line, because `do` introduces a block"

@@ -92,7 +92,7 @@
       "type": "TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "export(\\((crate|super|in [A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*)\\))?"
+        "value": "pub(\\((crate|super|in [A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*)\\))?"
       }
     },
     "import": {

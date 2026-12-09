@@ -81,10 +81,10 @@ fn signature_lines(text: &str) -> Vec<usize> {
   for (i, line) in lines.iter().enumerate() {
     let bare = line.trim_start();
     let body = bare
-      .strip_prefix("export ")
+      .strip_prefix("pub ")
       .or_else(|| {
         bare
-          .strip_prefix("export(")
+          .strip_prefix("pub(")
           .and_then(|rest| rest.split_once(") "))
           .map(|(_, rest)| rest)
       })

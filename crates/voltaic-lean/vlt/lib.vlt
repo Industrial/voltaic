@@ -7,4 +7,4 @@ module pattern
 module scope
 module ty
 
-export import model::{Model, Outcome, PRELUDE, model}
+pub import model::{Model, Outcome, PRELUDE, model}

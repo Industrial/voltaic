@@ -228,7 +228,7 @@ fn each_mode_lowers_to_the_rust_form_doc_86_names() {
 /// `@ source owned`; with `false`, **all 110 sidecars regenerate unchanged**.
 #[test]
 fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
-  let source = "data H = H { export items : Vec<u64> }\n\ninstance H\n  take : usize -> &self -> usize\n  take at self = self.items.len ().min at\n\n  export via_last : usize -> &self -> usize\n  via_last at self = .take at self\n\n  export via_dot : usize -> &self -> usize\n  via_dot at self = self.take at\n";
+  let source = "data H = H { pub items : Vec<u64> }\n\ninstance H\n  take : usize -> &self -> usize\n  take at self = self.items.len ().min at\n\n  pub via_last : usize -> &self -> usize\n  via_last at self = .take at self\n\n  pub via_dot : usize -> &self -> usize\n  via_dot at self = self.take at\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
   let modes = |name: &str| {

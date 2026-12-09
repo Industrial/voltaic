@@ -3,7 +3,7 @@ data Point {
   y f64,
 }
 
-export depth (self Point) = self.y
+pub depth (self Point) = self.y
 
-export across : &self -> f64
+pub across : &self -> f64
 across (self Point) = self.x

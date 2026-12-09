@@ -1,11 +1,11 @@
-export data Colour
+pub data Colour
   = Red
   | Green
   | Blue
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 instance Colour
-  export from_text : &str -> Option<Self>
+  pub from_text : &str -> Option<Self>
   from_text text =
     | text is "red" =
       Some Red
@@ -16,7 +16,7 @@ instance Colour
     | _ =
       None
 
-  export text : self -> &'static str
+  pub text : self -> &'static str
   text self =
     | self is Red =
       "red"
@@ -25,5 +25,5 @@ instance Colour
     | self is Blue =
       "blue"
 
-  export is_warm : self -> bool
+  pub is_warm : self -> bool
   is_warm self = self == Colour::Red

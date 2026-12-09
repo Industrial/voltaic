@@ -1254,6 +1254,25 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate/composition.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/export_pub.migrated.vlt
+// `export` became `pub` (#348): `voltaic migrate` respells every visibility form.
+pub fn limit() -> u32 {
+    8
+}
+
+pub(crate) fn double(n: u32) -> u32 {
+    n * 2
+}
+
+pub(super) fn triple(n: u32) -> u32 {
+    n * 3
+}
+
+pub(in crate::deep) fn quad(n: u32) -> u32 {
+    n * 4
+}
+=== crates/voltaic-cli/tests/migrate/export_pub.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.migrated.vlt
 use std::fmt::{Display, Formatter, Result};
 
@@ -4050,6 +4069,8 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/retired_catch.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_composition.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_export.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_for.vlt
 !! rejected VLT0118

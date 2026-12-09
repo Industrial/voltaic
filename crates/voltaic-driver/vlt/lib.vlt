@@ -30,23 +30,23 @@ module unit_row
 module verifiable
 module visit
 
-export import annotate::{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
-export import cache::{CacheReporter, Fingerprint, Silent}
-export import check::{CheckOutcome, check, diagnose, rustc_path}
-export import classify::{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
-export import compile_dir::{Compiled, compile_dir, compile_dir_with}
-export import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
-export import judge::{judge, judgements}
-export import lint::lint
-export import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
-export import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
-export import publish::{Imported, import_templates, inject, published_source, sidecar_text}
-export import realign::realign
-export import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
-export import remap::{RustcMessage, remap, remap_file}
-export import resolve::{upstream, upstream_requirements, workspace_above}
-export import respell::respell
-export import specialise::specialise
-export import unheader::{Header, Kept, Spread, headers, unheader}
-export import verifiable::{Flavour, verifiable}
-export import visit::{Pass, apply_pass, descend, rewrite_expr, rewrite_program}
+pub import annotate::{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
+pub import cache::{CacheReporter, Fingerprint, Silent}
+pub import check::{CheckOutcome, check, diagnose, rustc_path}
+pub import classify::{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
+pub import compile_dir::{Compiled, compile_dir, compile_dir_with}
+pub import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
+pub import judge::{judge, judgements}
+pub import lint::lint
+pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
+pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
+pub import publish::{Imported, import_templates, inject, published_source, sidecar_text}
+pub import realign::realign
+pub import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
+pub import remap::{RustcMessage, remap, remap_file}
+pub import resolve::{upstream, upstream_requirements, workspace_above}
+pub import respell::respell
+pub import specialise::specialise
+pub import unheader::{Header, Kept, Spread, headers, unheader}
+pub import verifiable::{Flavour, verifiable}
+pub import visit::{Pass, apply_pass, descend, rewrite_expr, rewrite_program}

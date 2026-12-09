@@ -9,7 +9,7 @@ import crate::item::is_shareable
 import crate::pattern::pattern_text
 import crate::sink::{Sink, emit_trivia}
 
-export(crate) annotated_binding : &Binding -> (Option<String>, &Expr)
+pub(crate) annotated_binding : &Binding -> (Option<String>, &Expr)
 annotated_binding b =
   | (&b.ty, &b.value) is (None, Expr::Ascribe { inner, ty, .. }) && !selects_a_container inner =
     (Some $ ty.text.clone (), inner.as_ref ())
@@ -18,14 +18,14 @@ annotated_binding b =
   | (&b.ty, &b.value) is (None, value) =
     (None, value)
 
-export(crate) selects_a_container : &Expr -> bool
+pub(crate) selects_a_container : &Expr -> bool
 selects_a_container inner =
   | inner is Expr::List { .. } or Expr::ArrayRepeat { .. } =
     true
   | _ =
     false
 
-export(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
+pub(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
 bind_block method stmts indent =
   | stmts.is_empty () =
     return "()".to_string ()
@@ -48,14 +48,14 @@ bind_block method stmts indent =
     recv = receiver (unparen other) indent
     format! \-> "#{recv}.#{name}(move |_| #{rest})"
 
-export(crate) do_block : DoForm -> String
+pub(crate) do_block : DoForm -> String
 do_block form =
   | form is DoForm::Unresolved =
     panic! \-> "an unresolved `do` reached the emitter: the driver's `specialise` pass resolves every `do` and `analyse_at` refuses one it cannot"
   | form is DoForm::Statement =
     panic! \-> "a statement-form `do` is emitted by `emit_body` at a function's tail; `specialise` rewrites every other one to a `try` block"
 
-export(crate) statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)>
+pub(crate) statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)>
 statement_do stmts =
   split = stmts.split_last ()?
   Expr::Do { body, form, .. } = &split.0.expr else return None
@@ -68,7 +68,7 @@ statement_do stmts =
     return None
   Some (split.1, split.0, body)
 
-export(crate) emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> ()
+pub(crate) emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> ()
 emit_statement_do out prefix stmt body indent =
   emit_stmts out prefix indent false
   out.mark stmt.span
@@ -78,7 +78,7 @@ emit_statement_do out prefix stmt body indent =
   emit_stmts out (&rows.stmts) indent true
   ()
 
-export(crate) do_binds : &Expr -> bool
+pub(crate) do_binds : &Expr -> bool
 do_binds e =
   | e is Expr::If { r#otherwise, .. } =
     r#otherwise.is_some ()
@@ -87,10 +87,10 @@ do_binds e =
   | _ =
     !e.is_statement_form ()
 
-export(crate) breaks_with_value : &Block -> Option<&str> -> bool -> bool
+pub(crate) breaks_with_value : &Block -> Option<&str> -> bool -> bool
 breaks_with_value body own nested = body.stmts.iter ().any (\s -> break_valued (&s.expr) own nested)
 
-export(crate) break_valued : &Expr -> Option<&str> -> bool -> bool
+pub(crate) break_valued : &Expr -> Option<&str> -> bool -> bool
 break_valued e own nested =
   | e is Expr::Break { label, value, .. } && value.is_some () =
     | label is Some name =
@@ -108,7 +108,7 @@ break_valued e own nested =
   | e is other =
     other.statement_blocks ().into_iter ().any (\b -> breaks_with_value b own nested)
 
-export sequenced : &Block -> Block
+pub sequenced : &Block -> Block
 sequenced body =
   mut rows = body.clone ()
   n = rows.stmts.len ()
@@ -128,7 +128,7 @@ sequenced body =
     at += 1
   rows
 
-export(crate) data BindMode
+pub(crate) data BindMode
   #[default]
   = Await
   | Question
@@ -142,16 +142,16 @@ rust """
   }
 """
 
-export(crate) data BindScope {
+pub(crate) data BindScope {
   previous BindMode,
 }
 
-export(crate) BindScope::enter : BindMode -> Self
+pub(crate) BindScope::enter : BindMode -> Self
 BindScope::enter mode = BindScope {
   previous = MODE.replace mode,
 }
 
-export(crate) BindScope::mode : BindMode
+pub(crate) BindScope::mode : BindMode
 BindScope::mode = MODE.get ()
 
 instance Drop BindScope
@@ -160,7 +160,7 @@ instance Drop BindScope
     MODE.set self.previous
     ()
 
-export(crate) data BindingKind
+pub(crate) data BindingKind
   = Shared
   | Called
   deriving (Debug, Clone, Copy, PartialEq, Eq)
@@ -172,18 +172,18 @@ rust """
   }
 """
 
-export(crate) data BindingScope {
+pub(crate) data BindingScope {
   previous BindingTable,
 }
 
-export(crate) BindingScope::enter : BindingTable -> Self
+pub(crate) BindingScope::enter : BindingTable -> Self
 BindingScope::enter table =
   previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
   BindingScope {
     previous,
   }
 
-export(crate) BindingScope::kind_of : &str -> Option<BindingKind>
+pub(crate) BindingScope::kind_of : &str -> Option<BindingKind>
 BindingScope::kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
 
 instance Drop BindingScope
@@ -193,12 +193,12 @@ instance Drop BindingScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-export(crate) data BindingTable {
+pub(crate) data BindingTable {
   kinds BTreeMap<String, BindingKind>,
 }
   deriving (Debug, Clone, Default)
 
-export(crate) BindingTable::from_items : &[Item] -> Self
+pub(crate) BindingTable::from_items : &[Item] -> Self
 BindingTable::from_items items =
   mut table = BindingTable::default ()
   mut ambiguous = Vec::new ()
@@ -238,10 +238,10 @@ insert key kind ambiguous (self BindingTable) =
     ambiguous.push key
   ()
 
-export(crate) kind_of : &str -> &self -> Option<BindingKind>
+pub(crate) kind_of : &str -> &self -> Option<BindingKind>
 kind_of name (self BindingTable) = (self.kinds.get name).copied ()
 
-export(crate) classify : &FnDecl -> Option<BindingKind>
+pub(crate) classify : &FnDecl -> Option<BindingKind>
 classify decl =
   | !decl.sig.params.is_empty () =
     return None
@@ -255,30 +255,30 @@ classify decl =
     return Some BindingKind::Shared
   Some BindingKind::Called
 
-export(crate) is_upper_case : &str -> bool
+pub(crate) is_upper_case : &str -> bool
 is_upper_case name = name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
 
-export(crate) binding_text : &str -> String
+pub(crate) binding_text : &str -> String
 binding_text name =
   | BindingScope::kind_of name is Some (BindingKind::Called) =
     format! \-> "#{(voltaic_ast::rust_word name)}()"
   | _ =
     path_word name
 
-export(crate) member_word : &str -> String
+pub(crate) member_word : &str -> String
 member_word name =
   | name == "union" =
     return name.to_string ()
   voltaic_ast::rust_word name
 
-export(crate) path_word : &str -> String
+pub(crate) path_word : &str -> String
 path_word name =
   | !name.contains "::" =
     return voltaic_ast::rust_word name
   words : Vec<String> = ((name.split "::").map member_word).collect ()
   words.join "::"
 
-export(crate) emit_bind : &Option<Pattern> -> &Expr -> usize -> String
+pub(crate) emit_bind : &Option<Pattern> -> &Expr -> usize -> String
 emit_bind pattern value indent =
   postfix =
     | BindScope::mode () is BindMode::Await =
@@ -299,7 +299,7 @@ emit_bind pattern value indent =
   | pattern is None =
     format! \-> "#{bound};"
 
-export(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
+pub(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
 emit_where_locals out wheres indent =
   | wheres.len () < 2 =
     emit_stmts out wheres indent false
@@ -308,7 +308,7 @@ emit_where_locals out wheres indent =
   emit_stmts out (&ordered) indent false
   ()
 
-export(crate) one_tail_expression : &Clause -> bool -> Option<&Stmt>
+pub(crate) one_tail_expression : &Clause -> bool -> Option<&Stmt>
 one_tail_expression clause tail =
   | !tail =
     return None
@@ -318,7 +318,7 @@ one_tail_expression clause tail =
   | _ =
     None
 
-export(crate) where_order : &[Stmt] -> Vec<usize>
+pub(crate) where_order : &[Stmt] -> Vec<usize>
 where_order entries =
   n = entries.len ()
   bindings : Vec<usize> = ((entries.iter ().enumerate ().filter (\pair ->
@@ -345,7 +345,7 @@ where_order entries =
     | _ =
       i)).collect ()
 
-export(crate) visit : usize -> &[Vec<usize>] -> &mut [bool] -> &mut [bool] -> &mut Vec<usize> -> ()
+pub(crate) visit : usize -> &[Vec<usize>] -> &mut [bool] -> &mut [bool] -> &mut Vec<usize> -> ()
 visit at graph done visiting sorted =
   | done[at] || visiting[at] =
     return ()

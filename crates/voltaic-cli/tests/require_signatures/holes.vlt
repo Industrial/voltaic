@@ -2,4 +2,4 @@ data Point {
   x f64,
 }
 
-export across p = p.x
+pub across p = p.x

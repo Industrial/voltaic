@@ -3,9 +3,9 @@ import voltaic_diag::Code
 
 import crate::annotate::Unresolved
 
-export const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"]
+pub const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"]
 
-export unit_rows : &Block -> Vec<Unresolved>
+pub unit_rows : &Block -> Vec<Unresolved>
 unit_rows body =
   mut found = Vec::new ()
   rows = voltaic_emit::sequenced body

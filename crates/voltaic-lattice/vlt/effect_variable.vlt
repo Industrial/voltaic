@@ -1,20 +1,20 @@
 import std::fmt::{Display, Formatter, Result}
 
-export data EffectVariable {
-  export owner String,
-  export index usize,
-  export name String,
+pub data EffectVariable {
+  pub owner String,
+  pub index usize,
+  pub name String,
 }
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
-export EffectVariable::of_parameter : &str -> usize -> usize -> Self
+pub EffectVariable::of_parameter : &str -> usize -> usize -> Self
 EffectVariable::of_parameter owner index rank = EffectVariable {
   owner = owner.to_string (),
   index,
   name = spelled rank,
 }
 
-export spelled : usize -> String
+pub spelled : usize -> String
 spelled rank =
   | rank == 0 =
     return "e".to_string ()

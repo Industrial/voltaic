@@ -1,2 +1,2 @@
-export kept : u64
+pub kept : u64
 kept = 1

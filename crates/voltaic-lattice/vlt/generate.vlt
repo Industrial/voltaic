@@ -11,24 +11,24 @@ import crate::ty::Ty
 import crate::variable::Variable
 import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
 
-export data Inferred {
-  export name String,
-  export ty Ty,
-  export row crate::row::Row,
-  export modes Vec<(String, crate::mode::Mode)>,
-  export written Option<Ty>,
-  export written_modes Vec<(String, crate::mode::Mode)>,
-  export published bool,
-  export opaque bool,
-  export owner Option<String>,
-  export span voltaic_ast::Span,
+pub data Inferred {
+  pub name String,
+  pub ty Ty,
+  pub row crate::row::Row,
+  pub modes Vec<(String, crate::mode::Mode)>,
+  pub written Option<Ty>,
+  pub written_modes Vec<(String, crate::mode::Mode)>,
+  pub published bool,
+  pub opaque bool,
+  pub owner Option<String>,
+  pub span voltaic_ast::Span,
 }
   deriving (Debug, Clone)
 
-export judged : &crate::driver::Outcome -> &self -> Ty
+pub judged : &crate::driver::Outcome -> &self -> Ty
 judged outcome (self Inferred) = self_free (&outcome.resolved (&self.ty)) self
 
-export declared : &self -> Option<Ty>
+pub declared : &self -> Option<Ty>
 declared (self Inferred) =
   written = self.written.as_ref ()?
   Some $ self_free written self
@@ -42,20 +42,20 @@ owned t owner =
     return annotation::with_owner t target
   t.clone ()
 
-export data Report {
-  export store Store,
-  export definitions Vec<Inferred>,
-  export known crate::declarations::Declarations,
-  export constants Vec<(String, Ty)>,
+pub data Report {
+  pub store Store,
+  pub definitions Vec<Inferred>,
+  pub known crate::declarations::Declarations,
+  pub constants Vec<(String, Ty)>,
 }
   deriving (Debug, Clone)
 
-export find : &str -> &self -> Option<&Inferred>
+pub find : &str -> &self -> Option<&Inferred>
 find name (self Report) = self.definitions.iter ().find (\d -> d.name == name)
 
-export const GLOBAL_ROUNDS : u32 = 4
+pub const GLOBAL_ROUNDS : u32 = 4
 
-export walk : &Program -> Report
+pub walk : &Program -> Report
 walk program =
   known = crate::declarations::collect program
   schematic = templates program (&known)

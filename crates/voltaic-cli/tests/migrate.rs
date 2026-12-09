@@ -175,6 +175,24 @@ fn catch_and_coalesce_are_respelled_against_the_recorded_rust() {
   );
 }
 
+/// `export` (#348) is respelled to `pub`, in all four visibility forms.
+#[test]
+fn export_is_respelled_to_pub_against_the_recorded_rust() {
+  let dir = scratch(
+    "export_pub",
+    &[
+      ("export_pub.vlt", "export_pub.vlt"),
+      ("export_pub.vrs", "export_pub.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "export_pub.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("export_pub.vlt")),
+    read(&fixture("export_pub.migrated.vlt"))
+  );
+}
+
 /// Row 99 wave 2's deletions, `otherwise`, `guard`, `until`, `while`, `for`, `if` and
 /// `case`/`of`. The tree rejects them, so the original side of the gate is the recorded
 /// Rust beside the file (owner decision Q1 on #35), and `respell` carries each to

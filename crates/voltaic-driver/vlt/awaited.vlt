@@ -2,9 +2,9 @@ import voltaic_ast::{Block, ClauseBody, Expr, FnDecl, Ident, Pattern, Stmt, Type
 
 import crate::specialise::Rewrites
 
-export const LAST : &str = "__vlt_last"
+pub const LAST : &str = "__vlt_last"
 
-export(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()
+pub(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()
 await_tail f head plan =
   | f.clauses.len () != 1 =
     return ()
@@ -34,7 +34,7 @@ await_tail f head plan =
   })
   ()
 
-export(crate) awaited_rows : &Block -> Block
+pub(crate) awaited_rows : &Block -> Block
 awaited_rows body =
   mut rows = voltaic_emit::sequenced body
   Some last = rows.stmts.pop () else return rows
@@ -63,7 +63,7 @@ awaited_rows body =
   })
   rows
 
-export(crate) output_of : &str -> Option<String>
+pub(crate) output_of : &str -> Option<String>
 output_of text =
   inner = ((text.trim ().strip_prefix "impl Future<").and_then (\t -> t.strip_suffix '>'))?
   pair = (inner.split_once '=')?

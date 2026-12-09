@@ -5,28 +5,28 @@ import std::time::{Duration, Instant}
 
 import crate::predicate::{Comparison, LEN, Predicate, Term}
 
-export const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
-export const DEFAULT_SOLVER : &str = "z3"
-export const TIMEOUT_MS : u64 = 2000
-export const GRACE_MS : u64 = 1000
+pub const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
+pub const DEFAULT_SOLVER : &str = "z3"
+pub const TIMEOUT_MS : u64 = 2000
+pub const GRACE_MS : u64 = 1000
 
-export data Verdict
+pub data Verdict
   = Proved
   | Refuted
   | Unanswered String
   | Missing String
   deriving (Debug, Clone, PartialEq, Eq)
 
-export is_proved : &self -> bool
+pub is_proved : &self -> bool
 is_proved (self Verdict) = *self == Verdict::Proved
 
-export data Solver {
-  export program PathBuf,
-  export timeout_ms u64,
+pub data Solver {
+  pub program PathBuf,
+  pub timeout_ms u64,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export Solver::discover : Self
+pub Solver::discover : Self
 Solver::discover =
   program = (std::env::var_os SOLVER_VARIABLE).map_or_else (\-> PathBuf::from DEFAULT_SOLVER) PathBuf::from
   Solver {
@@ -34,10 +34,10 @@ Solver::discover =
     timeout_ms = TIMEOUT_MS,
   }
 
-export prove : &[Predicate] -> &Predicate -> &self -> Verdict
+pub prove : &[Predicate] -> &Predicate -> &self -> Verdict
 prove held goal (self Solver) = self.ask $ &encode held goal
 
-export ask : &str -> &self -> Verdict
+pub ask : &str -> &self -> Verdict
 ask script (self Solver) =
   shown = self.program.display ().to_string ()
   spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
@@ -79,7 +79,7 @@ verdict_of answer =
   | first.trim () is other =
     Verdict::Unanswered $ format! \-> "the solver answered `#{other}`, which is not a verdict"
 
-export encode : &[Predicate] -> &Predicate -> String
+pub encode : &[Predicate] -> &Predicate -> String
 encode held goal =
   mut names : Vec<String> = Vec::new ()
   mut it = held.iter ()

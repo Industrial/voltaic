@@ -2,10 +2,10 @@ import std::cell::RefCell
 
 import voltaic_ast::{Item, Pattern, PatternSynonym}
 
-export(crate) pattern_text : &Pattern -> String
+pub(crate) pattern_text : &Pattern -> String
 pattern_text pattern = (expanded pattern 0).rust_text ()
 
-export(crate) expanded : &Pattern -> usize -> Pattern
+pub(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
   | depth >= 16 =
     return pattern.clone ()
@@ -28,7 +28,7 @@ expanded pattern depth =
   | _ =
     rebuilt pattern depth
 
-export(crate) rebuilt : &Pattern -> usize -> Pattern
+pub(crate) rebuilt : &Pattern -> usize -> Pattern
 rebuilt pattern depth =
   | pattern is Pattern::Apply { path, args, span } =
     grown : Vec<Pattern> = (args.iter ().map (\a -> expanded a (depth + 1))).collect ()
@@ -61,7 +61,7 @@ rebuilt pattern depth =
   | _ =
     pattern.clone ()
 
-export(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
+pub(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
 substituted body param actual =
   | body is Pattern::Binding name =
     | name.text == param =
@@ -110,18 +110,18 @@ rust """
   }
 """
 
-export(crate) data SynonymScope {
+pub(crate) data SynonymScope {
   previous SynonymTable,
 }
 
-export(crate) SynonymScope::enter : SynonymTable -> Self
+pub(crate) SynonymScope::enter : SynonymTable -> Self
 SynonymScope::enter table =
   previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
   SynonymScope {
     previous,
   }
 
-export(crate) SynonymScope::lookup : &str -> Option<voltaic_ast::PatternSynonym>
+pub(crate) SynonymScope::lookup : &str -> Option<voltaic_ast::PatternSynonym>
 SynonymScope::lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
 
 instance Drop SynonymScope
@@ -131,12 +131,12 @@ instance Drop SynonymScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-export(crate) data SynonymTable {
+pub(crate) data SynonymTable {
   by_name std::collections::BTreeMap<String, PatternSynonym>,
 }
   deriving (Debug, Clone, Default)
 
-export(crate) SynonymTable::from_items : &[Item] -> Self
+pub(crate) SynonymTable::from_items : &[Item] -> Self
 SynonymTable::from_items items =
   mut by_name = std::collections::BTreeMap::new ()
   mut it = items.into_iter ()
@@ -148,5 +148,5 @@ SynonymTable::from_items items =
     by_name,
   }
 
-export(crate) get : &str -> &self -> Option<PatternSynonym>
+pub(crate) get : &str -> &self -> Option<PatternSynonym>
 get name (self SynonymTable) = (self.by_name.get name).cloned ()

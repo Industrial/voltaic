@@ -36,14 +36,14 @@ const SLOTS Square : usize = 1
 first (self Square) = self.side
 
 -- | How many corners a square has.
-export const CORNERS Square : u32 = 4
+pub const CORNERS Square : u32 = 4
 
-export Square::unit : Self
+pub Square::unit : Self
 Square::unit = Square {
   side = 1.0,
 }
 
-export perimeter : &self -> f64
+pub perimeter : &self -> f64
 perimeter (self Square) = 4.0 * self.side
 
 instance Display Square

@@ -1,18 +1,18 @@
 import voltaic_diag::Severity
 
-export data Diagnostic {
-  export code String,
-  export severity String,
-  export message String,
-  export path String,
-  export line usize,
-  export column usize,
+pub data Diagnostic {
+  pub code String,
+  pub severity String,
+  pub message String,
+  pub path String,
+  pub line usize,
+  pub column usize,
   #[serde(skip_serializing_if = "Option::is_none")]
-  export help Option<String>,
+  pub help Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)
 
-export(crate) diagnostic_from_voltaic : &voltaic_diag::Diagnostic -> Diagnostic
+pub(crate) diagnostic_from_voltaic : &voltaic_diag::Diagnostic -> Diagnostic
 diagnostic_from_voltaic diagnostic =
   position = diagnostic_line_and_column (&diagnostic.source) diagnostic.span.0
   severity =
@@ -30,7 +30,7 @@ diagnostic_from_voltaic diagnostic =
     help = diagnostic.help.clone (),
   }
 
-export(crate) diagnostic_line_and_column : &str -> usize -> (usize, usize)
+pub(crate) diagnostic_line_and_column : &str -> usize -> (usize, usize)
 diagnostic_line_and_column source offset =
   at = offset.min (source.len ())
   prefix = (source.get (0..at)).unwrap_or ""

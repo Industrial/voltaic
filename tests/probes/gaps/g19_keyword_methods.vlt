@@ -10,5 +10,5 @@ rust """
   }
 """
 
-export total : S -> u32
+pub total : S -> u32
 total s = s.catch () + s.with () + s.union ()

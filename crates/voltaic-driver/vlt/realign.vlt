@@ -76,7 +76,7 @@ shifted map entry =
     gen_col,
   })
 
-export realign : &str -> &str -> &str -> Option<String>
+pub realign : &str -> &str -> &str -> Option<String>
 realign before after map =
   parsed = (voltaic_diag::parse_map map).ok ()?
   old = marks before

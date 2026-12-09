@@ -1,4 +1,4 @@
-export data Code
+pub data Code
   = TabIndent
   | InconsistentDedent
   | UnterminatedString
@@ -64,7 +64,7 @@ export data Code
   | RefinementUnproved
   deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
-export number : self -> u16
+pub number : self -> u16
 number (self Code) =
   | self is Code::TabIndent =
     1
@@ -193,29 +193,29 @@ number (self Code) =
   | self is Code::ValueUnknown =
     704
 
-export text : self -> String
+pub text : self -> String
 text (self Code) = format! \-> "VLT#{(.number self):04}"
 
-export Code::all : &'static [Code]
+pub Code::all : &'static [Code]
 Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown]
 
 #[cfg(test)]
 is_lexical : self -> bool
 is_lexical (self Code) = self.number () <= 39
 
-export data DiagnosticCode
+pub data DiagnosticCode
   = Voltaic Code
   | Foreign String
   deriving (Debug, Clone, PartialEq, Eq)
 
-export text : &self -> String
+pub text : &self -> String
 text (self DiagnosticCode) =
   | self is DiagnosticCode::Voltaic code =
     code.text ()
   | self is DiagnosticCode::Foreign text =
     text.clone ()
 
-export is_voltaic : &self -> bool
+pub is_voltaic : &self -> bool
 is_voltaic (self DiagnosticCode) =
   | self is DiagnosticCode::Voltaic _ =
     true
@@ -226,38 +226,38 @@ instance From Code DiagnosticCode
   from : Code -> Self
   from code = DiagnosticCode::Voltaic code
 
-export data Lint
+pub data Lint
   = Unwrap
   | Shadow
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export Lint::all : &'static [Lint]
+pub Lint::all : &'static [Lint]
 Lint::all = &[Lint::Unwrap, Lint::Shadow]
 
-export name : self -> &'static str
+pub name : self -> &'static str
 name (self Lint) =
   | self is Lint::Unwrap =
     "unwrap"
   | self is Lint::Shadow =
     "shadow"
 
-export code : self -> Code
+pub code : self -> Code
 code (self Lint) =
   | self is Lint::Unwrap =
     Code::UnwrapUsed
   | self is Lint::Shadow =
     Code::ShadowedBinding
 
-export allow_attribute : self -> String
+pub allow_attribute : self -> String
 allow_attribute (self Lint) = format! \-> "voltaic::allow(#{(.name self)})"
 
-export allow_comment : self -> String
+pub allow_comment : self -> String
 allow_comment (self Lint) = format! \-> "voltaic: allow #{(.name self)}"
 
-export Lint::from_allow_attribute : &str -> Option<Self>
+pub Lint::from_allow_attribute : &str -> Option<Self>
 Lint::from_allow_attribute text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
 
-export Lint::from_allow_comment : &str -> Option<Self>
+pub Lint::from_allow_comment : &str -> Option<Self>
 Lint::from_allow_comment text = (Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_comment ())
 
 test "every code is unique"

@@ -2,12 +2,12 @@
 -- line with a trailing comma, and `}` back at the header's depth. A `deriving`
 -- clause stays indented beneath it.
 
-export data NarInfoFile {
-  export info NarInfo,
-  export url String,
-  export compression String,
-  export file_hash Option<String>,
-  export file_size Option<u64>,
+pub data NarInfoFile {
+  pub info NarInfo,
+  pub url String,
+  pub compression String,
+  pub file_hash Option<String>,
+  pub file_size Option<u64>,
 }
   deriving (Debug, Clone, PartialEq)
 

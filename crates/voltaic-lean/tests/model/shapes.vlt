@@ -1,26 +1,26 @@
-export type Pair = (u32, u32)
+pub type Pair = (u32, u32)
 
-export const LIMIT : u32 = 100
+pub const LIMIT : u32 = 100
 
-export data Point {
-  export x u32,
-  export y u32,
+pub data Point {
+  pub x u32,
+  pub y u32,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data Meters u64
+pub data Meters u64
   deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
-export data Marker = Marker
+pub data Marker = Marker
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export data Level
+pub data Level
   = Low
   | Mid
   | High
   deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
-export data Shape
+pub data Shape
   = Dot
   | Circle u32
   | Rect {
@@ -29,33 +29,33 @@ export data Shape
   }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export origin : Point
+pub origin : Point
 origin = Point {
   x = 0,
   y = 0,
 }
 
-export corner : u32 -> Point
+pub corner : u32 -> Point
 corner size = Point {
   x = size,
   y = size,
 }
 
-export swap : Pair -> Pair
+pub swap : Pair -> Pair
 swap pair = (pair.1, pair.0)
 
-export raw : Meters -> u64
+pub raw : Meters -> u64
 raw distance = distance.0
 
-export at_least : Level -> Level -> bool
+pub at_least : Level -> Level -> bool
 at_least floor level = level >= floor
 
-export is_round : &Shape -> bool
+pub is_round : &Shape -> bool
 is_round shape =
   | shape is Circle _ =
     true
   | shape is Dot or Rect { .. } =
     false
 
-export unit : Marker
+pub unit : Marker
 unit = Marker

@@ -4,19 +4,19 @@ import std::fmt::{Display, Formatter, Result}
 import crate::effect::Effect
 import crate::effect_variable::EffectVariable
 
-export data Row {
+pub data Row {
   effects BTreeSet<Effect>,
   variables BTreeSet<EffectVariable>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)
 
-export Row::empty : Self
+pub Row::empty : Self
 Row::empty = Row {
   effects = BTreeSet::new (),
   variables = BTreeSet::new (),
 }
 
-export Row::single : Effect -> Self
+pub Row::single : Effect -> Self
 Row::single effect =
   mut effects = BTreeSet::new ()
   effects.insert effect
@@ -25,7 +25,7 @@ Row::single effect =
     variables = BTreeSet::new (),
   }
 
-export Row::variable : EffectVariable -> Self
+pub Row::variable : EffectVariable -> Self
 Row::variable held =
   mut variables = BTreeSet::new ()
   variables.insert held
@@ -34,7 +34,7 @@ Row::variable held =
     variables,
   }
 
-export Row::from_effects : Vec<Effect> -> Self
+pub Row::from_effects : Vec<Effect> -> Self
 Row::from_effects every =
   mut effects = BTreeSet::new ()
   mut it = every.into_iter ()
@@ -46,22 +46,22 @@ Row::from_effects every =
     variables = BTreeSet::new (),
   }
 
-export is_empty : &self -> bool
+pub is_empty : &self -> bool
 is_empty (self Row) = self.effects.is_empty () && self.variables.is_empty ()
 
-export len : &self -> usize
+pub len : &self -> usize
 len (self Row) = self.effects.len ()
 
-export holds : &Effect -> &self -> bool
+pub holds : &Effect -> &self -> bool
 holds effect (self Row) = self.effects.contains effect
 
-export effects : &self -> Vec<&Effect>
+pub effects : &self -> Vec<&Effect>
 effects (self Row) = self.effects.iter ().collect ()
 
-export variables : &self -> Vec<&EffectVariable>
+pub variables : &self -> Vec<&EffectVariable>
 variables (self Row) = self.variables.iter ().collect ()
 
-export labels : &self -> Vec<String>
+pub labels : &self -> Vec<String>
 labels (self Row) =
   mut shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec<String>
   mut it = self.variables.iter ()
@@ -70,7 +70,7 @@ labels (self Row) =
     shown.push (v.to_string ())
   shown
 
-export join : &Row -> &self -> Row
+pub join : &Row -> &self -> Row
 join other (self Row) =
   mut effects = self.effects.clone ()
   mut it = other.effects.iter ()
@@ -87,10 +87,10 @@ join other (self Row) =
     variables,
   }
 
-export is_subrow_of : &Row -> &self -> bool
+pub is_subrow_of : &Row -> &self -> bool
 is_subrow_of other (self Row) = self.effects.is_subset (&other.effects) && self.variables.is_subset (&other.variables)
 
-export without : &Effect -> &self -> Row
+pub without : &Effect -> &self -> Row
 without effect (self Row) =
   mut effects = self.effects.clone ()
   effects.remove effect
@@ -99,7 +99,7 @@ without effect (self Row) =
     variables = self.variables.clone (),
   }
 
-export discharge_fallible : &self -> Row
+pub discharge_fallible : &self -> Row
 discharge_fallible (self Row) =
   mut effects = BTreeSet::new ()
   mut it = self.effects.iter ()
@@ -112,7 +112,7 @@ discharge_fallible (self Row) =
     variables = self.variables.clone (),
   }
 
-export instantiated : &str -> &[Row] -> &self -> Row
+pub instantiated : &str -> &[Row] -> &self -> Row
 instantiated owner arguments (self Row) =
   mut found = Row {
     effects = self.effects.clone (),
@@ -129,7 +129,7 @@ instantiated owner arguments (self Row) =
       found := found.join argument
   found
 
-export fallible : &self -> Vec<&Effect>
+pub fallible : &self -> Vec<&Effect>
 fallible (self Row) = (self.effects.iter ().filter (\e -> e.is_fallible ())).collect ()
 
 instance Display Row

@@ -1,19 +1,19 @@
-export data Point {
+pub data Point {
   x f64,
   y f64,
 }
 
-export depth (self Point) = self.y
+pub depth (self Point) = self.y
 
 label : &Point -> f64
 label p = p.x
 
-export shown p = label p
+pub shown p = label p
 
 scaled : u64 -> u64
 scaled n = n * 2
 
-export applied n = scaled n
+pub applied n = scaled n
 
 main : ()
 main =

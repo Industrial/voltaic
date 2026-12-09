@@ -2,7 +2,7 @@ import std::cell::RefCell
 
 import voltaic_ast::{Block, CaseArm, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FieldInit, FnDecl, Guard, Item, Program, Qualifier, Section, Stmt, StrInterpPart}
 
-export data Pass
+pub data Pass
   = BlankNumbers
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
@@ -19,7 +19,7 @@ export data Pass
   | Derefs &'a [String]
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-export rewrite_program : &mut Program -> Pass -> ()
+pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
   mut it = program.items.iter_mut ()
   loop
@@ -27,7 +27,7 @@ rewrite_program program step =
     rewrite_item item step
   ()
 
-export rewrite_item : &mut Item -> Pass -> ()
+pub rewrite_item : &mut Item -> Pass -> ()
 rewrite_item item step =
   | item is Item::Fn f =
     rewrite_fn f step
@@ -45,7 +45,7 @@ rewrite_item item step =
   | _ =
     ()
 
-export rewrite_fn : &mut FnDecl -> Pass -> ()
+pub rewrite_fn : &mut FnDecl -> Pass -> ()
 rewrite_fn f step =
   mut it = f.clauses.iter_mut ()
   loop
@@ -64,7 +64,7 @@ rewrite_fn f step =
       rewrite_stmt stmt step
   ()
 
-export rewrite_block : &mut Block -> Pass -> ()
+pub rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
   mut it = block.stmts.iter_mut ()
   loop
@@ -72,19 +72,19 @@ rewrite_block block step =
     rewrite_stmt stmt step
   ()
 
-export rewrite_stmt : &mut Stmt -> Pass -> ()
+pub rewrite_stmt : &mut Stmt -> Pass -> ()
 rewrite_stmt stmt step =
   rewrite_expr (&mut stmt.expr) step
   ()
 
-export rewrite_guard : &mut Guard -> Pass -> ()
+pub rewrite_guard : &mut Guard -> Pass -> ()
 rewrite_guard row step =
   | &mut row.condition is Some cond =
     rewrite_condition cond step
   rewrite_block (&mut row.body) step
   ()
 
-export rewrite_condition : &mut Condition -> Pass -> ()
+pub rewrite_condition : &mut Condition -> Pass -> ()
 rewrite_condition cond step =
   mut it = cond.operands.iter_mut ()
   loop
@@ -95,34 +95,34 @@ rewrite_condition cond step =
       rewrite_expr source step
   ()
 
-export rewrite_arm : &mut CaseArm -> Pass -> ()
+pub rewrite_arm : &mut CaseArm -> Pass -> ()
 rewrite_arm arm step =
   | &mut arm.r#guard is Some cond =
     rewrite_condition cond step
   rewrite_expr (&mut arm.body) step
   ()
 
-export rewrite_field : &mut FieldInit -> Pass -> ()
+pub rewrite_field : &mut FieldInit -> Pass -> ()
 rewrite_field field step =
   | &mut field.value is Some e =
     rewrite_expr e step
   ()
 
-export rewrite_part : &mut StrInterpPart -> Pass -> ()
+pub rewrite_part : &mut StrInterpPart -> Pass -> ()
 rewrite_part part step =
   | part is StrInterpPart::Interp { expr, .. } =
     rewrite_expr expr step
   | part is StrInterpPart::Text _ =
     ()
 
-export rewrite_qualifier : &mut Qualifier -> Pass -> ()
+pub rewrite_qualifier : &mut Qualifier -> Pass -> ()
 rewrite_qualifier q step =
   | q is Qualifier::Draw { source, .. } =
     rewrite_expr source step
   | q is Qualifier::Guard e =
     rewrite_expr e step
 
-export rewrite_section : &mut Section -> Pass -> ()
+pub rewrite_section : &mut Section -> Pass -> ()
 rewrite_section s step =
   | s is Section::Right { operand, .. } =
     rewrite_expr operand step
@@ -131,7 +131,7 @@ rewrite_section s step =
   | s is Section::Field _ =
     ()
 
-export rewrite_expr : &mut Expr -> Pass -> ()
+pub rewrite_expr : &mut Expr -> Pass -> ()
 rewrite_expr e step =
   | step is Pass::Verifiable _ && crate::verifiable::is_boundary e =
     return ()
@@ -139,7 +139,7 @@ rewrite_expr e step =
   apply_pass e step
   ()
 
-export descend : &mut Expr -> Pass -> ()
+pub descend : &mut Expr -> Pass -> ()
 descend e step =
   | e is Expr::Call { callee, args, .. } =
     rewrite_expr callee step
@@ -285,7 +285,7 @@ descend e step =
   | e is Expr::Path { .. } or Expr::MethodRef { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } or Expr::Ident _ or Expr::Continue { .. } or Expr::RustHatch { .. } or Expr::MacroVerbatim { .. } =
     ()
 
-export apply_pass : &mut Expr -> Pass -> ()
+pub apply_pass : &mut Expr -> Pass -> ()
 apply_pass e pass =
   | pass is Pass::BlankNumbers =
     blank_number e
@@ -316,7 +316,7 @@ apply_pass e pass =
   | pass is Pass::Derefs names =
     crate::borrow::deref_site e names
 
-export(crate) blank_number : &mut Expr -> ()
+pub(crate) blank_number : &mut Expr -> ()
 blank_number e =
   | e is Expr::Num { text, .. } =
     *text := "9".to_string ()

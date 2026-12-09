@@ -5,20 +5,20 @@ import crate::name::{effectful, lean_name, lean_path}
 import crate::scope::Scope
 import crate::ty::lean_type
 
-export data Definition {
-  export text String,
-  export fallible bool,
+pub data Definition {
+  pub text String,
+  pub fallible bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export function_key : &FnDecl -> Option<&str> -> String
+pub function_key : &FnDecl -> Option<&str> -> String
 function_key decl owner =
   | owner is Some held =
     format! \-> "#{held}.#{decl.name.text}"
   | owner is None =
     decl.name.text.clone ()
 
-export function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
+pub function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String>
 function_text decl owner scope =
   | !decl.sig.generics.is_empty () =
     return Err $ String::from "a generic function has no model"

@@ -1,6 +1,6 @@
-export const FUZZ_TIMEOUT_MS : u64 = 200
+pub const FUZZ_TIMEOUT_MS : u64 = 200
 
-export refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)>
+pub refine_program : &[u8] -> Option<(usize, std::time::Duration, bool)>
 refine_program bytes =
   text = String::from_utf8_lossy bytes
   program = (voltaic_parser::parse_source $ &text).ok ()?
@@ -14,7 +14,7 @@ refine_program bytes =
   unanswered = found.0.iter ().any (\one -> one.code.number () == 802)
   Some (found.1.asked, took, unanswered)
 
-export emit_program : &[u8] -> ()
+pub emit_program : &[u8] -> ()
 emit_program bytes =
   text = String::from_utf8_lossy bytes
   mut program =
@@ -30,19 +30,19 @@ emit_program bytes =
   drop scope
   ()
 
-export lex_source : &[u8] -> ()
+pub lex_source : &[u8] -> ()
 lex_source bytes =
   text = String::from_utf8_lossy bytes
   _dropped = voltaic_lexer::lex $ &text
   ()
 
-export parse_program : &[u8] -> ()
+pub parse_program : &[u8] -> ()
 parse_program bytes =
   text = String::from_utf8_lossy bytes
   _dropped = voltaic_parser::parse_source $ &text
   ()
 
-export roundtrip : &[u8] -> Option<String>
+pub roundtrip : &[u8] -> Option<String>
 roundtrip bytes =
   text = String::from_utf8_lossy bytes
   mut program = (voltaic_parser::parse_source $ &text).ok ()?
@@ -54,7 +54,7 @@ roundtrip bytes =
   drop scope
   Some rendered
 
-export solve_program : &[u8] -> Option<u32>
+pub solve_program : &[u8] -> Option<u32>
 solve_program bytes =
   text = String::from_utf8_lossy bytes
   program = (voltaic_parser::parse_source $ &text).ok ()?

@@ -9,7 +9,7 @@
 -- attributes pass through verbatim, as for any other item.
 
 #[unsafe(no_mangle)]
-export voltaic_increment : extern "C" i32 -> i32
+pub voltaic_increment : extern "C" i32 -> i32
 voltaic_increment n = n + 1
 
 halve : unsafe extern "C" u32 -> u32

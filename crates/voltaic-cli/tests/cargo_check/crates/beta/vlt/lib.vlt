@@ -1,9 +1,9 @@
 import alpha::double
 
-export quadruple : i32 -> i32
+pub quadruple : i32 -> i32
 quadruple n = double $ double n
 
-export label : i32 -> String
+pub label : i32 -> String
 label n = double n
 
 rust """

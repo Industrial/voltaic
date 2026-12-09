@@ -8,15 +8,15 @@ import crate::annotate::Unresolved
 import crate::lowering::{Lowering, Oracle, Pure}
 import crate::visit::Pass
 
-export const MAX_PAIRS : usize = 64
+pub const MAX_PAIRS : usize = 64
 
-export data Argument {
+pub data Argument {
   param String,
   value Expr,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export data Pair {
+pub data Pair {
   template String,
   constructors Vec<String>,
   span Span,
@@ -36,7 +36,7 @@ data Template {
 }
   deriving (Debug, Clone)
 
-export data Rewrites {
+pub data Rewrites {
   templates Vec<(String, Vec<String>)>,
   members Vec<(String, String)>,
   oracles Vec<Oracle>,
@@ -388,7 +388,7 @@ lowered body span (self Rewrites) =
       self.refuse Code::ParameterPosition (format! \-> "this `do` is at `#{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `#{constructor}<…>` has it") keyword "do"
     None
 
-export(crate) awaited_at : Span -> Option<&str> -> &self -> bool
+pub(crate) awaited_at : Span -> Option<&str> -> &self -> bool
 awaited_at span head (self Rewrites) =
   Some (Some constructor) = self.site span else return false
   | head != Some (constructor.as_str ()) =
@@ -412,7 +412,7 @@ parameter_at span head (self Rewrites) =
     return Some constructor
   None
 
-export specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved>
+pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved>
 specialise program store outcome published oracles =
   kinded = crate::lowering::kinded_classes program
   named = templates_named program (kinded.as_slice ())
@@ -811,7 +811,7 @@ spelled_at text variable constructor rest =
   | crate::lowering::trait_bound constructor is None =
     applied text variable constructor rest
 
-export(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> ()
+pub(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> ()
 at_instance f variable target lowering =
   mut constructor = target.head.text.clone ()
   mut rest : Vec<String> = (target.args.iter ().map (\a -> voltaic_ast::TypeApp::rust_name $ &a.text)).collect ()
@@ -864,7 +864,7 @@ unwrapped text variable =
       i += 1
   out
 
-export(crate) applied_trait : &str -> &str -> &str -> String
+pub(crate) applied_trait : &str -> &str -> &str -> String
 applied_trait text variable opening =
   chars : Vec<char> = text.chars ().collect ()
   wanted : Vec<char> = variable.chars ().collect ()
@@ -914,7 +914,7 @@ place program copies =
           program.items.push (Item::Fn copy)
   ()
 
-export(crate) copy_name : &str -> &[String] -> String
+pub(crate) copy_name : &str -> &[String] -> String
 copy_name name constructors =
   mut out = format! \-> "__vlt_#{name}"
   mut it = constructors.into_iter ()
@@ -941,7 +941,7 @@ snake text =
       out.push ch
   out
 
-export(crate) applied : &str -> &str -> &str -> &[String] -> String
+pub(crate) applied : &str -> &str -> &str -> &[String] -> String
 applied text variable head rest =
   chars : Vec<char> = text.chars ().collect ()
   wanted : Vec<char> = variable.chars ().collect ()
@@ -1013,13 +1013,13 @@ inlined pure value =
   crate::visit::rewrite_expr (&mut body) (Pass::Substitute $ &argument)
   body
 
-export(crate) rewrite_site : &mut Expr -> &Rewrites -> ()
+pub(crate) rewrite_site : &mut Expr -> &Rewrites -> ()
 rewrite_site e plan =
   | plan.replacement e is Some next =
     *e := next
   ()
 
-export(crate) substitute_site : &mut Expr -> &Argument -> ()
+pub(crate) substitute_site : &mut Expr -> &Argument -> ()
 substitute_site e argument =
   | e is Expr::Ident id && id.text == argument.param =
     *e := argument.value.clone ()

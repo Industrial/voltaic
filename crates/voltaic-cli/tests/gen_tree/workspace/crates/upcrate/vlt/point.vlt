@@ -3,5 +3,5 @@ data Point {
   y f64,
 }
 
-export depth : &self -> f64
+pub depth : &self -> f64
 depth (self Point) = self.y

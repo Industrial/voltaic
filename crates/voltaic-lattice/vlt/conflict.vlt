@@ -3,17 +3,17 @@ import voltaic_ast::{FnDecl, Param, Program, Span}
 import crate::generate::Inferred
 import crate::mode::Mode
 
-export data ModeConflict {
-  export name String,
-  export binder String,
-  export written Mode,
-  export demanded Mode,
-  export pinned Span,
-  export used Span,
+pub data ModeConflict {
+  pub name String,
+  pub binder String,
+  pub written Mode,
+  pub demanded Mode,
+  pub pinned Span,
+  pub used Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
-export mode_conflicts : &Program -> &[Inferred] -> Vec<ModeConflict>
+pub mode_conflicts : &Program -> &[Inferred] -> Vec<ModeConflict>
 mode_conflicts program definitions =
   mut found = Vec::new ()
   mut it = program.items.iter ()

@@ -161,18 +161,18 @@ module.exports = grammar({
 				$.attribute,
 			),
 
-		// `export`, `export(crate)`, `export(super)`, `export(in path)`. Voltaic
-		// spells this where Rust says `pub`.
+		// `pub`, `pub(crate)`, `pub(super)`, `pub(in path)`. Voltaic
+		// spells this as Rust does.
 		//
 		// A **token**, not a rule: as a rule its optional `(crate)` competed
 		// with an equation's parenthesised parameter, and
-		// `export(crate) type Depth = f64` came out as an ERROR on `export`
+		// `pub(crate) type Depth = f64` came out as an ERROR on `pub`
 		// plus a pattern `(crate)`. Lexing it as one unit removes the ambiguity
 		// instead of declaring a conflict for it, which is the right trade for a
 		// form with no internal structure any query wants.
 		visibility: (_) =>
 			token(
-				/export(\((crate|super|in [A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*)\))?/,
+				/pub(\((crate|super|in [A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*)\))?/,
 			),
 
 		import: ($) =>
@@ -1626,7 +1626,7 @@ module.exports = grammar({
 				// A tuple type, and `()` — the unit type, and the commonest return
 				// type in the corpus.
 				seq("(", optional(sep1($.type_expression, ",")), ")"),
-				// A tuple field's own marker, `Qid (export u64)`: the parentheses
+				// A tuple field's own marker, `Qid (pub u64)`: the parentheses
 				// hold one visibility and one type.
 				seq("(", $.visibility, $.type_expression, ")"),
 				// An array or a slice: `[u8; 4]`, `[i32]`.

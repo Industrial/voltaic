@@ -6,7 +6,7 @@ import miette::Diagnostic as MietteDiagnostic
 import crate::diagnostic::{Diagnostic, Severity}
 import crate::source::Span
 
-export render : &[Diagnostic] -> bool -> String
+pub render : &[Diagnostic] -> bool -> String
 render diagnostics plain =
   parts : Vec<String> =
     | plain =
@@ -42,7 +42,7 @@ clamped_width source span column =
 caret_width : &str -> Span -> usize
 caret_width source span = (source.get (span.0..span.1)).map_or 1 (\text -> text.chars ().count ().max 1)
 
-export line_col : &str -> usize -> (usize, usize)
+pub line_col : &str -> usize -> (usize, usize)
 line_col source offset =
   clamped = offset.min (source.len ())
   before = &source[0..clamped]

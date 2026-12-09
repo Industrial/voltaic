@@ -4,7 +4,7 @@ import voltaic_ast::{Block, ClassMember, ClauseBody, Condition, ConditionOperand
 
 import crate::visit::Pass
 
-export(crate) bound_in : &mut Item -> Vec<(String, Span)>
+pub(crate) bound_in : &mut Item -> Vec<(String, Span)>
 bound_in item =
   names = RefCell::new $ Vec::new ()
   | item is Item::Test t =
@@ -30,7 +30,7 @@ bound_in item =
     crate::visit::rewrite_item item (Pass::Binders $ &names)
   names.into_inner ()
 
-export(crate) bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
+pub(crate) bound_in_fn : &mut FnDecl -> Vec<(String, Span)>
 bound_in_fn f =
   names = RefCell::new $ Vec::new ()
   bound_fn f (&names)
@@ -139,7 +139,7 @@ owned_blocks e =
   | _ =
     e.statement_blocks ()
 
-export(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
+pub(crate) bound_site : &Expr -> &RefCell<Vec<(String, Span)>> -> ()
 bound_site e names =
   mut it = (owned_blocks e).into_iter ()
   loop

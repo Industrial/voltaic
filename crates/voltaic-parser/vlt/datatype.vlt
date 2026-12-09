@@ -7,7 +7,7 @@ import crate::item::{rewritten, visibility}
 import crate::parser::Parser
 import crate::signature::{TypeStop, capture_type, rust_generic, starts_a_field_type, type_vars}
 
-export(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError>
+pub(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError>
 constructor p leading =
   start = p.peek_span ().0
   name = (p.ident "expected a constructor name")?
@@ -22,7 +22,7 @@ constructor p leading =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) trailing_message : &mut Parser -> Result<Option<String>, ParseError>
+pub(crate) trailing_message : &mut Parser -> Result<Option<String>, ParseError>
 trailing_message p =
   | &p.peek ().kind is TokenKind::Str { raw, .. } =
     owned = raw.clone ()
@@ -31,7 +31,7 @@ trailing_message p =
   | _ =
     Ok None
 
-export(crate) constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError>
+pub(crate) constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError>
 constructor_fields p =
   | p.check (&TokenKind::LBrace) =
     p.advance ()
@@ -53,7 +53,7 @@ constructor_fields p =
   loop
     | !(starts_a_field_type $ &p.peek ().kind) =
       break
-    marked = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Export)
+    marked = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub)
     | marked =
       p.advance ()
       visibilities.push (visibility p)?
@@ -66,7 +66,7 @@ constructor_fields p =
     return Ok (ConstructorFields::Unit, visibilities)
   Ok (ConstructorFields::Tuple types, visibilities)
 
-export(crate) data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError>
+pub(crate) data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError>
 data_decl p leading start visibility =
   is_newtype = p.check (&TokenKind::Kw Keyword::Newtype)
   is_union = p.check (&TokenKind::Kw Keyword::Union)
@@ -146,7 +146,7 @@ data_decl p leading start visibility =
   (newtype_shape $ &decl)?
   Ok decl
 
-export(crate) r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError>
+pub(crate) r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError>
 r#deriving p =
   | !p.check (&TokenKind::Kw Keyword::Deriving) =
     return Ok $ Vec::new ()
@@ -174,7 +174,7 @@ r#deriving p =
   (p.expect (&TokenKind::RParen) "expected `)` to close the `deriving` list")?
   Ok traits
 
-export(crate) error_variant : &mut Parser -> Result<ErrorVariant, ParseError>
+pub(crate) error_variant : &mut Parser -> Result<ErrorVariant, ParseError>
 error_variant p =
   start = p.peek_span ().0
   is_from =
@@ -213,7 +213,7 @@ error_variant p =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) errors_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ErrorsDecl, ParseError>
+pub(crate) errors_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ErrorsDecl, ParseError>
 errors_decl p leading start visibility =
   (p.expect (&TokenKind::Kw Keyword::Errors) "expected `errors`")?
   name = (p.ident "expected the error type's name")?
@@ -236,7 +236,7 @@ errors_decl p leading start visibility =
     leading,
   })
 
-export(crate) field_decl : &mut Parser -> Result<FieldDecl, ParseError>
+pub(crate) field_decl : &mut Parser -> Result<FieldDecl, ParseError>
 field_decl p =
   start = p.peek_span ().0
   leading = p.peek_leading ()
@@ -261,7 +261,7 @@ field_decl p =
     span = (start, p.prev_span ().1),
   })
 
-export(crate) generalise : &mut Signature -> &[Constraint] -> &[String] -> ()
+pub(crate) generalise : &mut Signature -> &[Constraint] -> &[String] -> ()
 generalise sig constraints reserved =
   | sig.r#given.is_some () =
     return ()
@@ -288,7 +288,7 @@ generalise sig constraints reserved =
       ret.text := rewritten (&ret.text) var (&subject)
   ()
 
-export(crate) generalise_data : &mut DataDecl -> ()
+pub(crate) generalise_data : &mut DataDecl -> ()
 generalise_data d =
   mut texts : Vec<String> = Vec::new ()
   mut it = (&d.constructors).into_iter ()
@@ -324,7 +324,7 @@ generalise_data d =
         *text := rewritten text v (&rust_generic v)
   ()
 
-export(crate) newtype_shape : &DataDecl -> Result<(), ParseError>
+pub(crate) newtype_shape : &DataDecl -> Result<(), ParseError>
 newtype_shape decl =
   | !decl.is_newtype =
     return Ok ()
@@ -355,7 +355,7 @@ newtype_shape decl =
     message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps #{n} — write `data` for a constructor with more than one field"
     Err $ ParseError::r#with Code::NewtypeShape message fields[1]
 
-export(crate) retired_template : &mut Parser -> ParseError
+pub(crate) retired_template : &mut Parser -> ParseError
 retired_template p =
   at = p.peek_span ()
   mut depth : i32 = 0
