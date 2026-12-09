@@ -54,15 +54,26 @@ upstream program from =
   loop
     Some item = it.next () else break
     Item::Import decl = item else continue
-    Some named = crate_of $ decl.path.as_str () else continue
+    Some named = import_crate $ decl.path.as_str () else continue
     | seen.as_slice ().contains (&named) =
       continue
     seen.push (named.clone ())
-    mut it1 = (sidecars_of (&root) (named.as_str ())).into_iter ()
+    mut paths : Vec<PathBuf> = Vec::new ()
+    | named == "crate" =
+      | vlt_above from is Some dir =
+        gather (&dir) (&mut paths)
+      own = own_sidecar from
+      paths.retain (\p -> p != &own)
+      paths.sort ()
+    | _ =
+      paths := sidecars_of (&root) (named.as_str ())
+    mut it1 = paths.into_iter ()
     loop
       Some path = it1.next () else break
       Ok text = std::fs::read_to_string $ &path else continue
-      published = voltaic_lattice::read_sidecar $ &text
+      mut published = voltaic_lattice::read_sidecar $ &text
+      | named == "crate" =
+        published.members.clear ()
       mut it2 = published.members.iter ()
       loop
         Some m = it2.next () else break
@@ -79,7 +90,31 @@ upstream program from =
         })
         | !known.types.as_slice ().contains (&m.owner.clone ()) =
           known.types.push (m.owner.clone ())
+      mut it3 = published.published.iter ()
+      loop
+        Some p = it3.next () else break
+        Some shape = fallible_shape $ p.judgement.as_str () else continue
+        known.fallible.push (p.name.clone (), shape)
   known
+
+fallible_shape : &str -> Option<u8>
+fallible_shape judgement =
+  head = (judgement.split " @ ").next ()?
+  mut parts = head.split " ! "
+  typed = parts.next ()?
+  row = parts.next ().unwrap_or ""
+  ret = (typed.rsplit " -> ").next ().unwrap_or typed
+  text = ret.trim ()
+  | text.starts_with "Result<" =
+    Some 1
+  | text.starts_with "Option<" =
+    Some 2
+  | row.split_whitespace ().any (\w -> w == "fail") =
+    Some 1
+  | row.split_whitespace ().any (\w -> w == "none") =
+    Some 2
+  | _ =
+    None
 
 pub upstream_requirements : &Program -> &Path -> Vec<Requirement>
 upstream_requirements program from =
@@ -187,3 +222,11 @@ test "a program with no crate-qualified import resolves nothing"
   program = (voltaic_parser::parse_source source).expect "should parse"
   known = upstream (&program) (Path::new "crates/voltaic-driver/vlt/resolve.vlt")
   assert! \-> known.is_empty ()
+
+import_crate : &str -> Option<String>
+import_crate path =
+  head = (path.split_once "::").map_or path (\pair -> pair.0)
+  | head == "crate" =
+    Some $ "crate".to_string ()
+  | _ =
+    crate_of path

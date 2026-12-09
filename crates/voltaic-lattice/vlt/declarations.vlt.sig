@@ -34,6 +34,7 @@ Declarations.requirements field
 Declarations.types field
 Declarations.aliases field
 Declarations.kinded field
+Declarations.fallible field
 Declarations.empty method
 Declarations.len method
 Declarations.is_empty method

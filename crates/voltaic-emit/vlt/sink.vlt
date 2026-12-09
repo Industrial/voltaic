@@ -490,6 +490,9 @@ emit_trivia out trivia indent =
     | is_attribute && (Lint::from_allow_attribute $ t.text.trim ()).is_some () =
       continue
 
+    | (t.kind == TriviaKind::Attribute || t.kind == TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate" =
+      continue
+
     | t.is_opaque () =
       continue
 

@@ -1,0 +1,18 @@
+#![voltaic::propagate]
+
+import crate::lib::{first_char, parse_num}
+
+double : &str -> Result<i32, String>
+double a =
+  n = parse_num a
+  Ok $ n * 2
+
+initial : &str -> Option<char>
+initial a =
+  c = first_char a
+  Some c
+
+kept : &str -> Result<i32, String>
+kept a =
+  r = ~parse_num a
+  r
