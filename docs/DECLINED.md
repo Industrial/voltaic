@@ -144,6 +144,20 @@ a feature of the compiler rather than of the language.
 > The verdict is unchanged, because it was never about the keyword: both forms are
 > method-chaining sugar, and neither has a Rust lowering of its own.
 
+## Declined because it contradicts a published rule or has nothing to infer from
+
+Recorded for row 99 wave 8 (Industrial/voltaic#289), by the orchestrator decisions
+(owner-delegated, reversible).
+
+| Construct | From | Reason |
+|---|---|---|
+| Deleting `cursor.vlt`'s written `&self` | — | `require_signatures` (#170) refuses an unsigned published compiler definition, and a written `self` is by value. Inference already agrees with every written mode, 14 of 14 (doc 94 §10.11) |
+| Deleting the expression-level `&x` / `&mut x` operator | — | inference supplies a borrow only for an unsigned, private, free function (#342). Every argument to a signed function or method taking `&T` still needs the `&` written, and nothing infers it. No corpus call site is redundant. `&` in types stays too: signed published code must spell a reference type |
+
+> The `&` operator stays for signed callees. One wart is recorded, not fixed: a borrowed
+> parameter passed on to another inferred-borrow function is emitted `f(&s)` on an `&String`,
+> which rustc accepts by deref coercion.
+
 ## Declined because it needs more than a decidable fragment
 
 Generation 2 added a refinement solver, and with it a boundary that generation 1 did not
