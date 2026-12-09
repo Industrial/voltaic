@@ -1,7 +1,7 @@
 import std::path::{Path, PathBuf}
 import std::process::Command
 
-import voltaic_driver::{Class, Pass, Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with, rewrite_program}
+import voltaic_driver::{Class, Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
 
 import crate::run::usage
 import crate::sig_command::built_from
@@ -134,8 +134,7 @@ migrate_one path source verdict strict original =
 export(crate) rewritten : &Path -> &str -> Result<String, String>
 rewritten path source =
   respelled = voltaic_driver::respell source
-  mut program = ((voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure)))?
-  rewrite_program (&mut program) Pass::Pipelines
+  program = ((voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure)))?
   Ok $ voltaic_fmt::format (&program) (&respelled)
 
 unheader_files : &[PathBuf] -> bool -> Result<(), String>

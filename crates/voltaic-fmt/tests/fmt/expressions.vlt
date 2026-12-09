@@ -42,7 +42,7 @@ main =
   -- The three operators Rust lacks keep their Voltaic spellings.
   t = (maybe else 0)
   u = (risky else 0)
-  v = xs |> len
+  v = len xs
   -- Forms printed from the tree rather than respelled.
   w = Point { x = 3.0, y = 4.0 }
   y = [ q * 2 | q in xs, q > 0 ]

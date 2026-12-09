@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-respell : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested @ source shared
+respell : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut rounds + mut start + mut tested + mut text @ source shared
 respelled_tokens : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested @ source owned
 spliced : &str -> &[(usize, usize, String)] -> String ! mut at @ source shared, edits shared
 names : &Token -> &str -> bool @ token shared, word shared
@@ -20,3 +20,9 @@ follows_a_ladder : &str -> usize -> &str -> bool @ source shared, start shared, 
 indent_of : &str -> usize -> &str @ source shared, start shared
 binds : &Token -> bool @ token shared
 guard_statement : &str -> &[Token] -> usize -> Option<(usize, usize, String)> ! none + mut depth + mut j + mut tested @ source shared, tokens shared, i shared
+unpiped : &str -> String ! mut depth + mut i + mut j + mut rounds + mut text @ source shared
+unpiped_once : &str -> Option<String> ! none + mut depth + mut i + mut j @ source shared
+pipe_edit : &str -> &[Token] -> usize -> Option<String> ! none + mut depth + mut j @ source shared, tokens shared, i shared
+takes_no_arguments : &Token -> bool @ token owned
+chain_start : &[Token] -> usize -> usize ! mut depth + mut j @ tokens shared, i shared
+stops_operand : &Token -> bool @ token shared

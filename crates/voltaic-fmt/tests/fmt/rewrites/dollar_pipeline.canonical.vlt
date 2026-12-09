@@ -1,9 +1,0 @@
--- F5 does not reach a pipeline's head or stages: `|>` binds tighter than `$`.
-
-twice : i32 -> i32
-twice n = n * 2
-
-dollar_pipeline : i32 -> i32
-dollar_pipeline n = twice (twice n)
-  |> twice
-  |> i32::max (twice n)

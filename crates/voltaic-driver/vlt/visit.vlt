@@ -1,10 +1,9 @@
 import std::cell::RefCell
 
-import voltaic_ast::{BinaryOp, Block, CaseArm, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FieldInit, FnDecl, Guard, Item, Program, Qualifier, Section, Stmt, StrInterpPart}
+import voltaic_ast::{Block, CaseArm, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FieldInit, FnDecl, Guard, Item, Program, Qualifier, Section, Stmt, StrInterpPart}
 
 export data Pass
   = BlankNumbers
-  | Pipelines
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
   | Binders &'a RefCell<Vec<(String, voltaic_ast::Span)>>
@@ -287,8 +286,6 @@ export apply_pass : &mut Expr -> Pass -> ()
 apply_pass e pass =
   | pass is Pass::BlankNumbers =
     blank_number e
-  | pass is Pass::Pipelines =
-    collapse_pipeline e
   | pass is Pass::Specialise plan =
     crate::specialise::rewrite_site e plan
   | pass is Pass::Substitute argument =
@@ -314,28 +311,6 @@ export(crate) blank_number : &mut Expr -> ()
 blank_number e =
   | e is Expr::Num { text, .. } =
     *text := "9".to_string ()
-  ()
-
-export(crate) collapse_pipeline : &mut Expr -> ()
-collapse_pipeline e =
-  Expr::Binary { op, lhs, rhs, span } = e else return ()
-  | *op != BinaryOp::Pipeline =
-    return ()
-  mut named = None
-  mut found : Vec<Expr> = Vec::new ()
-  | rhs.as_ref () is Expr::MethodRef { name, .. } =
-    named := Some $ name.clone ()
-
-  | rhs.as_ref () is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::MethodRef { name, .. } =
-    named := Some $ name.clone ()
-    found := args.as_slice ().to_vec ()
-  Some name = named else return ()
-  *e := Expr::Dot {
-    recv = lhs.clone (),
-    name,
-    args = found,
-    span = *span,
-  }
   ()
 
 test "a leaf has no children, so descending it is a no-op"
@@ -375,42 +350,3 @@ test "a numeral the traversal cannot reach would survive, which is what this pin
   after = format! \-> "#{program:?}"
   assert! \-> !after.as_str ().contains "\"7\""
 
-test "a pipeline with no arguments collapses, now that the printer writes the parentheses"
-  source = "f : &str -> usize\nf s = s |> .len\n"
-  mut program = (voltaic_parser::parse_source source).expect "should parse"
-  rewrite_program (&mut program) Pass::Pipelines
-  shown = format! \-> "#{program:?}"
-  assert! \-> !shown.as_str ().contains "Pipeline"
-  assert! \-> shown.as_str ().contains "Dot"
-
-test "a pipeline with arguments keeps them, receiver first"
-  source = "f : u64 -> u64\nf n = n |> .max 3\n"
-  mut program = (voltaic_parser::parse_source source).expect "should parse"
-  rewrite_program (&mut program) Pass::Pipelines
-  shown = format! \-> "#{program:?}"
-  assert! \-> shown.as_str ().contains "Dot"
-  assert! \-> shown.as_str ().contains "\"max\""
-  assert! \-> shown.as_str ().contains "\"3\""
-
-test "a chain collapses every stage, arguments or not"
-  source = "f : u64 -> u64\nf n = n |> .max 3 |> .min 8\n"
-  mut program = (voltaic_parser::parse_source source).expect "should parse"
-  rewrite_program (&mut program) Pass::Pipelines
-  shown = format! \-> "#{program:?}"
-  assert! \-> !shown.as_str ().contains "Pipeline"
-
-test "a mixed chain collapses both stages, the one with arguments and the one without"
-  source = "f : &str -> usize\nf s = s |> .replacen \"a\" \"b\" 1 |> .len\n"
-  mut program = (voltaic_parser::parse_source source).expect "should parse"
-  rewrite_program (&mut program) Pass::Pipelines
-  shown = format! \-> "#{program:?}"
-  assert! \-> shown.as_str ().contains "Dot"
-  assert! \-> !shown.as_str ().contains "Pipeline"
-
-test "a binary that is not a pipeline is left alone"
-  source = "f : u64 -> u64\nf n = n + 1\n"
-  mut program = (voltaic_parser::parse_source source).expect "should parse"
-  before = format! \-> "#{program:?}"
-  rewrite_program (&mut program) Pass::Pipelines
-  after = format! \-> "#{program:?}"
-  assert_eq! \-> after \-> before

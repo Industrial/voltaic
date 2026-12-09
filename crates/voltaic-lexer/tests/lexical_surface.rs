@@ -232,8 +232,8 @@ fn dedents_a_multiline_block_and_keeps_line_numbers() {
 fn lexes_the_operator_surface() {
   let src = fixture();
   assert!(
-    line_of(&src, "chain").contains(&TokenKind::Pipe),
-    "the pipeline operator"
+    line_of(&src, "chain").contains(&TokenKind::Dot),
+    "the dot chain"
   );
   assert!(
     line_of(&src, "maybe").contains(&TokenKind::Kw(Keyword::Else)),
@@ -283,7 +283,9 @@ fn lexes_the_operator_surface() {
      a sigil: {method_ref:?}"
   );
   assert!(
-    !method_ref.contains(&TokenKind::Pipe),
+    !method_ref
+      .windows(2)
+      .any(|pair| pair == [TokenKind::Or, TokenKind::Gt]),
     "`(|> name)` is retired — plan 57"
   );
 }

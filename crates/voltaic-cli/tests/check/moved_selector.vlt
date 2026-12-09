@@ -23,10 +23,7 @@ data Profile {
 }
 
 tags : &Vec<Profile> -> Vec<Tag>
-tags ps = ps
-  |> .iter
-  |> .map (.tag)
-  |> .collect
+tags ps = (ps.iter ().map (.tag)).collect ()
 
 main : ()
 main =

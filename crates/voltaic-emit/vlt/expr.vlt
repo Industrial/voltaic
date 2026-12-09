@@ -293,8 +293,6 @@ emit_expr e indent =
     left = emit_expr lhs indent
     right = emit_expr rhs indent
     format! \-> "#{target}(#{left}, #{right})"
-  | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Pipeline =
-    pipeline lhs rhs indent
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Coalesce =
     coalesce lhs rhs indent
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Catch =
@@ -479,30 +477,6 @@ emit_over selector function place indent =
   value = emit_expr (&applied) indent
   format! \-> "#{target} = #{value}"
 
-export(crate) pipeline : &Expr -> &Expr -> usize -> String
-pipeline lhs rhs indent =
-  | unparen rhs is Expr::MethodRef { name, .. } =
-    format! \-> "#{receiver lhs indent}.#{(member_word (&name.text))}()"
-  | unparen rhs is Expr::Call { callee, args, .. } =
-    | unparen callee is Expr::MethodRef { name, .. } =
-      recv = receiver lhs indent
-      listed = expr_list args indent
-      format! \-> "#{recv}.#{(member_word (&name.text))}(#{listed})"
-    | unparen callee is other =
-      mut supplied : Vec<String> = (args.iter ().map (\a -> emit_expr a indent)).collect ()
-      supplied.push (emit_expr lhs indent)
-      joined = supplied.join ", "
-      format! \-> "#{callable other indent}(#{joined})"
-  | unparen rhs is other =
-    format! \-> "#{callable other indent}(#{emit_expr lhs indent})"
-
-export(crate) callable : &Expr -> usize -> String
-callable callee indent =
-  | callee is Expr::Ident _ or Expr::Path { .. } =
-    emit_expr callee indent
-  | _ =
-    format! \-> "(#{emit_expr callee indent})"
-
 export(crate) receiver : &Expr -> usize -> String
 receiver e indent =
   bare = unparen e
@@ -630,14 +604,6 @@ emit_mode inner mode indent =
 
 export(crate) wraps_as_receiver : &Expr -> bool
 wraps_as_receiver e =
-  is_pipeline =
-    | e is Expr::Binary { op, .. } && *op == voltaic_ast::BinaryOp::Pipeline =
-      true
-    | _ =
-      false
-  | is_pipeline =
-    return false
-
   | e is Expr::Try { .. } =
     return false
 

@@ -40,7 +40,4 @@ counts : HashMap<u8, u8>
 counts = HashMap::new ()
 
 lengths : usize
-lengths = time::Duration::from_secs 1
-  |> .as_secs
-  |> .count_ones
-  |> usize::from
+lengths = usize::from $ ((time::Duration::from_secs 1).as_secs ()).count_ones ()

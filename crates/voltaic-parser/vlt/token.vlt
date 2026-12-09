@@ -224,8 +224,6 @@ token_text kind =
     "<-".to_string ()
   | kind is TokenKind::ComposeBack =
     "<<<".to_string ()
-  | kind is TokenKind::Pipe =
-    "|>".to_string ()
   | kind is TokenKind::Coalesce =
     "??".to_string ()
   | kind is TokenKind::CoalesceEq =

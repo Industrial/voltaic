@@ -799,7 +799,7 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::All(&[
       Witness::Toks(&["«id»", ".", "«id»"]),
       Witness::Toks(&["(", ".", "«id»", "«id»", ")"]),
-      Witness::Toks(&["|>", ".", "«id»"]),
+      Witness::Toks(&[".", "«id»"]),
       Witness::Any(&[
         Witness::Toks(&["(", "«int»", "<", ")"]),
         Witness::Toks(&["(", "«int»", "-", ")"]),

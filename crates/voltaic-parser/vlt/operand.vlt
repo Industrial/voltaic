@@ -535,7 +535,7 @@ section p start =
     p.rewind mark
     return Ok None
 
-  | p.check (&TokenKind::Pipe) && p.peek_at 1 is Some token && &token.kind is TokenKind::Ident named =
+  | crate::expr::at_pipe p && p.peek_at 2 is Some token && &token.kind is TokenKind::Ident named =
     end = token.span.1
     return Err $ pipeline_section named (start, end)
 

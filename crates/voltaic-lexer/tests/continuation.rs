@@ -163,20 +163,23 @@ fn a_trailing_binary_operator_continues_the_line() {
   );
 }
 
-/// Doc 03 §5.3 writes pipelines with `|>` leading each line, so continuation
-/// is also a property of the line *ahead*.
+/// `|>` was deleted by row 99 wave 3 (#289, slice 7b): it is no token, so a
+/// leading `|>` neither continues the line nor lexes as one operator.
 #[test]
-fn a_leading_pipeline_operator_continues_the_line() {
+fn a_leading_pipe_arrow_no_longer_continues_the_line() {
   let src = "result = nums\n  |> iter\n  |> sum\n";
   let toks = kinds(src);
   assert!(
-    !toks.contains(&TokenKind::Indent),
-    "a leading `|>` must not open a block: {toks:?}"
+    toks.contains(&TokenKind::Indent),
+    "a leading `|>` opens a block now: {toks:?}"
   );
   assert_eq!(
-    toks.iter().filter(|k| **k == TokenKind::Pipe).count(),
+    toks
+      .windows(2)
+      .filter(|pair| *pair == [TokenKind::Or, TokenKind::Gt])
+      .count(),
     2,
-    "both pipeline stages should be present"
+    "`|>` lexes as `|` then `>`: {toks:?}"
   );
 }
 

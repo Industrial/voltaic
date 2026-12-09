@@ -6,10 +6,12 @@ atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mu
 binary_op : &mut Parser -> Option<BinaryOp> ! none @ p shared
 digit_precedence : &str -> Option<u8> ! none @ text shared
 operator_chains : &Parser -> &Ident -> bool @ p shared, spelling shared
+at_pipe : &Parser -> bool @ p shared
+retired_pipe : &Parser -> ParseError @ p shared
 retired_composition : &Parser -> Option<ParseError> ! none @ p shared
 retired_coalesce : &Parser -> Option<ParseError> ! none @ p shared
 retired_catch : &Parser -> Option<ParseError> ! none @ p shared
-parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p shared, min shared
+parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned, min shared
 parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError @ p shared
 postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned, lhs owned
 glued_mode : &Parser -> Option<Ident> ! none @ p shared

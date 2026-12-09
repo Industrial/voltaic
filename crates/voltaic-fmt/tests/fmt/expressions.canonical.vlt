@@ -18,8 +18,7 @@ count : u64
 1..=4
 (maybe else 0)
 (risky else 0)
-xs
-  |> len
+len xs
 Point {
   x = 3.0,
   y = 4.0,
