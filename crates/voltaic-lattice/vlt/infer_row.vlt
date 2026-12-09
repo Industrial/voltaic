@@ -81,7 +81,7 @@ expr_row_with e known =
       return both.discharge_fallible ()
     both
   | e is Expr::Call { callee, args, .. } =
-    mut found = Row::empty ()
+    mut found  = Row::empty ()
     mut passed = Vec::new ()
     mut it = args.iter ()
     loop
@@ -96,7 +96,7 @@ expr_row_with e known =
       found := found.join (&expr_row_with other known)
     found
   | e is Expr::Dot { recv, name, args, .. } =
-    mut found = expr_row_with recv known
+    mut found  = expr_row_with recv known
     mut passed = vec! \-> found.clone ()
     mut it = args.iter ()
     loop
@@ -330,7 +330,7 @@ expand prefix text found =
     | leaf prefix trimmed is Some named =
       found.push named
     return ()
-  head = joined prefix (opened.0.trim_end_matches "::")
+  head  = joined prefix (opened.0.trim_end_matches "::")
   inner = (opened.1.trim_end ().strip_suffix '}').unwrap_or opened.1
   mut it = (top_level_parts inner).into_iter ()
   loop
@@ -340,9 +340,9 @@ expand prefix text found =
 
 top_level_parts : &str -> Vec<String>
 top_level_parts text =
-  mut parts = Vec::new ()
+  mut parts       = Vec::new ()
   mut depth : i32 = 0
-  mut current = String::new ()
+  mut current     = String::new ()
   mut it = text.chars ()
   loop
     Some c = it.next () else break

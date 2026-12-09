@@ -4,9 +4,9 @@ const WINDOW : usize = 48
 const AGREE : usize = 6
 
 data Mark {
-  ch char,
+  ch   char,
   line usize,
-  col usize,
+  col  usize,
 }
   deriving (Debug, Clone, Copy)
 
@@ -63,7 +63,7 @@ resync old i new j =
 shifted : &SourceMap -> Option<(usize, usize, usize)> -> Option<Origin>
 shifted map entry =
   aligned = entry?
-  found = (map.origin aligned.0)?
+  found   = (map.origin aligned.0)?
   gen_col =
     | aligned.2 + found.gen_col > aligned.1 =
       aligned.2 + found.gen_col - aligned.1
@@ -126,7 +126,7 @@ sample_map : &'static str
 sample_map = "voltaic-map 2 a.vlt\n1 1 1 1\n2 4 1 1\n"
 
 test "a line split by the formatter keeps its source line"
-  found = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) (sample_map ())
+  found  = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) (sample_map ())
   parsed = .expect "the result parses" $ voltaic_diag::parse_map $ &found
   assert_eq! \-> parsed.len () \-> 4
   assert_eq! \-> parsed.resolve 1 1 \-> Some (1, 1)
@@ -139,13 +139,13 @@ test "an unformatted text keeps its map"
 
 test "a synthetic line stays synthetic"
   synthetic = "voltaic-map 1 a.vlt\n1 -\n2 4 1 1\n"
-  found = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) synthetic
-  parsed = .expect "the result parses" $ voltaic_diag::parse_map $ &found
+  found     = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) synthetic
+  parsed    = .expect "the result parses" $ voltaic_diag::parse_map $ &found
   assert_eq! \-> parsed.synthetic_lines () \-> vec! \-> 1 \-> 2 \-> 3
 
 test "an inserted comma does not lose the alignment"
-  old = "f(a,\n  b)\ng()\n"
-  new = "f(a,\n  b,)\ng()\n"
+  old   = "f(a,\n  b)\ng()\n"
+  new   = "f(a,\n  b,)\ng()\n"
   three = "voltaic-map 2 a.vlt\n1 1 1 1\n2 2 1 1\n3 3 1 1\n"
   found = .expect "the map parses" $ realign old new three
   assert_eq! \-> found \-> three

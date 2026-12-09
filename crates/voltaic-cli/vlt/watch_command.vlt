@@ -9,15 +9,15 @@ import crate::build_command::build_command
 
 pub(crate) watch_command : &[String] -> Result<(), String>
 watch_command args =
-  input = (args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ())
+  input  = (args.iter ().find (\a -> !a.starts_with '-')).ok_or_else (\-> "error: no input file\n\n`voltaic watch` takes a .vlt file or a directory.".to_string ())
   target = (Target::resolve $ Path::new input)?
-  plain = args.iter ().any (== "--plain")
+  plain  = args.iter ().any (== "--plain")
 
   ~report (&target) plain
 
   channel = mpsc::channel ()
-  tx = channel.0
-  rx = channel.1
+  tx          = channel.0
+  rx          = channel.1
   mut watcher = (notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: #{e}")
 
   dir_shown = target.dir.display ().to_string ()
@@ -168,7 +168,7 @@ test "an unreadable directory yields nothing"
   assert! \-> found.is_empty ()
 
 pub(crate) data Target {
-  pub(crate) dir PathBuf,
+  pub(crate) dir  PathBuf,
   pub(crate) file Option<PathBuf>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -202,7 +202,7 @@ static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 instance Dir
   new : &str -> Self
   new tag =
-    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
+    n   = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
     dir = (std::env::temp_dir ()).join (format! \-> "voltaic-target-#{tag}-#{pid}-#{n}")
     .expect "should create" $ std::fs::create_dir_all $ &dir
@@ -216,13 +216,13 @@ instance Drop Dir
     ()
 
 test "a directory is watched whole"
-  dir = Dir::new "whole"
+  dir    = Dir::new "whole"
   target = .expect "should resolve" $ Target::resolve $ &dir.0
   assert_eq! \-> target.dir \-> dir.0
   assert_eq! \-> target.file \-> None \-> "a directory compiles all of itself"
 
 test "a file is watched through its parent"
-  dir = Dir::new "parent"
+  dir  = Dir::new "parent"
   file = dir.0.join "main.vlt"
   .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
 
@@ -236,7 +236,7 @@ test "a missing path is an error that says what is accepted"
   assert! \-> err.contains ".vlt file or a directory" \-> "#{err}"
 
 test "a bare filename resolves to the current directory"
-  dir = Dir::new "bare"
+  dir  = Dir::new "bare"
   file = dir.0.join "main.vlt"
   .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
 

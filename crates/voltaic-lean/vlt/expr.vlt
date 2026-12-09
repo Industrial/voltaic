@@ -56,7 +56,7 @@ value expr scope indent =
   | expr is Expr::Try { inner, .. } =
     ~try_value inner scope indent
   | expr is Expr::Ascribe { inner, ty, .. } =
-    held = value inner scope indent
+    held  = value inner scope indent
     shown = lean_type (&ty.text) scope
     Ok $ format! \-> "(#{held} : #{shown})"
   | expr is Expr::ModeAscribe { inner, .. } =
@@ -86,7 +86,7 @@ tail expr scope indent wrap =
 
 pub block_lines : &Block -> &Scope -> usize -> Option<bool> -> Result<String, String>
 block_lines block scope indent ending =
-  pad = "  ".repeat indent
+  pad   = "  ".repeat indent
   count = block.stmts.len ()
   | count == 0 =
     return Err $ String::from "an empty block has no model"
@@ -149,15 +149,15 @@ if_text : &Condition -> &Block -> Option<&Block> -> &Scope -> usize -> bool -> R
 if_text condition then_block otherwise scope indent ending =
   check = condition_value condition scope indent
   other = otherwise.ok_or (String::from "an `if` with no `else` has no model")
-  pad = "  ".repeat indent
-  yes = block_lines then_block scope (indent + 1) None
-  no = block_lines other scope (indent + 1) None
+  pad   = "  ".repeat indent
+  yes   = block_lines then_block scope (indent + 1) None
+  no    = block_lines other scope (indent + 1) None
   | !ending && !effectful (&yes) && !effectful (&no) =
     return Ok $ format! \-> "(if #{check} then\n#{yes}\n#{pad}else\n#{no})"
-  wrap = !ending || !scope.short
+  wrap    = !ending || !scope.short
   yes_run = block_lines then_block scope (indent + 1) (Some wrap)
-  no_run = block_lines other scope (indent + 1) (Some wrap)
-  body = format! \-> "if #{check} then do\n#{yes_run}\n#{pad}else do\n#{no_run}"
+  no_run  = block_lines other scope (indent + 1) (Some wrap)
+  body    = format! \-> "if #{check} then do\n#{yes_run}\n#{pad}else do\n#{no_run}"
   | ending =
     Ok body
   | _ =
@@ -173,11 +173,11 @@ condition_value condition scope indent =
 case_text : &Expr -> &[CaseArm] -> &Scope -> usize -> bool -> Result<String, String>
 case_text scrutinee arms scope indent ending =
   subject = value scrutinee scope indent
-  plain = arm_lines arms scope indent None
+  plain   = arm_lines arms scope indent None
   | !ending && !effectful (&plain) =
     return Ok $ format! \-> "(match #{subject} with#{plain})"
   wrap = !ending || !scope.short
-  run = arm_lines arms scope indent (Some wrap)
+  run  = arm_lines arms scope indent (Some wrap)
   body = format! \-> "match #{subject} with#{run}"
   | ending =
     Ok body
@@ -186,8 +186,8 @@ case_text scrutinee arms scope indent ending =
 
 arm_lines : &[CaseArm] -> &Scope -> usize -> Option<bool> -> Result<String, String>
 arm_lines arms scope indent ending =
-  pad = "  ".repeat (indent + 1)
-  deep = "  ".repeat (indent + 2)
+  pad     = "  ".repeat (indent + 1)
+  deep    = "  ".repeat (indent + 2)
   mut out = String::new ()
   mut it = arms.into_iter ()
   loop
@@ -267,7 +267,7 @@ index_value recv index scope indent =
   | scope.short =
     return Err $ String::from "mixes `?` with indexing that can panic"
   base = value recv scope indent
-  at = value index scope indent
+  at   = value index scope indent
   Ok $ format! \-> "(← Voltaic.index #{(argument (&base))} #{(argument (&at))})"
 
 call_value : &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String>
@@ -317,9 +317,9 @@ real_arguments args =
 method_value : &str -> &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String>
 method_value name recv args scope indent =
   subject = value recv scope indent
-  rest = values (real_arguments args) scope indent
-  owners = scope.method_owners name
-  known = standard name (rest.len ())
+  rest    = values (real_arguments args) scope indent
+  owners  = scope.method_owners name
+  known   = standard name (rest.len ())
   | scope.hint recv is Some owner && owners.contains (&owner) =
     ~user_method (&owner) name (&subject) (&rest) scope
   | scope.hint recv is Some owner && scope.knows_type (&owner) =
@@ -376,7 +376,7 @@ standard_text name subject rest =
 
 binary_value : BinaryOp -> &Expr -> &Expr -> &Scope -> usize -> Result<String, String>
 binary_value op lhs rhs scope indent =
-  left = value lhs scope indent
+  left  = value lhs scope indent
   right = value rhs scope indent
   | op is BinaryOp::Add =
     ~arithmetic "add" (&left) (&right) scope

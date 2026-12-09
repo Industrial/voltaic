@@ -8,7 +8,7 @@
 
 data User {
   name &'static str,
-  age u32,
+  age  u32,
 }
 
 main : ()

@@ -37,7 +37,7 @@ lower_fn f =
 
 pub(crate) flavour_of : &FnDecl -> Option<Flavour>
 flavour_of f =
-  ret = f.sig.ret.as_ref ()?
+  ret  = f.sig.ret.as_ref ()?
   text = ret.text.trim ()
   | text.starts_with "Option<" =
     return Some Flavour::Optional

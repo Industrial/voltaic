@@ -1,11 +1,11 @@
 import crate::{Span, Trivia}
 
 pub data Token {
-  pub kind TokenKind,
-  pub span Span,
+  pub kind      TokenKind,
+  pub span      Span,
   pub ws_before bool,
-  pub leading Vec<Trivia>,
-  pub trailing Option<Trivia>,
+  pub leading   Vec<Trivia>,
+  pub trailing  Option<Trivia>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -19,10 +19,10 @@ pub data TokenKind
   | Float String
   | Str {
     parts Vec<StrPart>,
-    raw String,
+    raw   String,
   }
   | RawStr {
-    text String,
+    text   String,
     hashes usize,
   }
   | ByteStr String
@@ -63,8 +63,8 @@ pub data TokenKind
   | Backslash
   | RustBlock String
   | MacroBody {
-    open char,
-    code String,
+    open     char,
+    code     String,
     indented bool,
   }
   | Dollar
@@ -142,6 +142,6 @@ pub data StrPart
   = Text String
   | Interp {
     tokens Vec<Token>,
-    spec Option<String>,
+    spec   Option<String>,
   }
   deriving (Debug, Clone, PartialEq, Eq)

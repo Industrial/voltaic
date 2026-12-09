@@ -16,7 +16,7 @@ instance Monad (Parse s e)
 
 data Input {
   text Vec<char>,
-  at usize,
+  at   usize,
 }
 
 next : Parse<char, Input, String>

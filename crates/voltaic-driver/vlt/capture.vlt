@@ -58,7 +58,7 @@ borrowed_captures body borrowed =
     at += 1
     | at > 1 =
       mentions = RefCell::new $ Vec::new ()
-      mut row = stmt.expr.clone ()
+      mut row  = stmt.expr.clone ()
       crate::visit::rewrite_expr (&mut row) (Pass::Binders $ &mentions)
       named = RefCell::new $ Vec::new ()
       crate::visit::rewrite_expr (&mut row) (Pass::Mentions $ &named)

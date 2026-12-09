@@ -13,7 +13,7 @@ data Counter {
 }
 
 data Pair {
-  left u32,
+  left  u32,
   right u32,
 }
 

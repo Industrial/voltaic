@@ -4,11 +4,11 @@ import voltaic_ast::Span
 import crate::serve::{offset_of, position_of}
 
 pub(crate) data Unsigned {
-  pub(crate) name String,
+  pub(crate) name      String,
   pub(crate) judgement String,
   pub(crate) signature Option<String>,
-  pub(crate) item Span,
-  pub(crate) named Span,
+  pub(crate) item      Span,
+  pub(crate) named     Span,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -17,8 +17,8 @@ unsigned source =
   Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
   mut program = parsed
   voltaic_driver::settle_members $ &mut program
-  found = voltaic_lattice::walk $ &program
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  found      = voltaic_lattice::walk $ &program
+  outcome    = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut listed = Vec::new ()
   mut it = found.definitions.iter ()
   loop
@@ -56,14 +56,14 @@ declaration program at =
 
 pub(crate) indentation : &str -> usize -> String
 indentation source at =
-  before = (source.get (0..at)).unwrap_or ""
+  before     = (source.get (0..at)).unwrap_or ""
   line_start = (before.rfind '\n').map_or 0 (+ 1)
   (((before.get (line_start..before.len ())).unwrap_or "").chars ().take_while (\c -> c.is_whitespace ())).collect ()
 
 pub(crate) hints : &str -> Range -> Vec<InlayHint>
 hints source within =
-  low = offset_of source within.start
-  high = offset_of source within.end
+  low       = offset_of source within.start
+  high      = offset_of source within.end
   mut found = Vec::new ()
   mut it = (unsigned source).into_iter ()
   loop
@@ -86,8 +86,8 @@ hints source within =
 #[allow(clippy::mutable_key_type, reason = "WorkspaceEdit's changes are keyed by Uri, the type lsp-types itself uses for that map")]
 pub(crate) actions : &str -> &Uri -> Range -> Vec<CodeActionOrCommand>
 actions source uri within =
-  low = offset_of source within.start
-  high = offset_of source within.end
+  low       = offset_of source within.start
+  high      = offset_of source within.end
   mut found = Vec::new ()
   mut it = (unsigned source).into_iter ()
   loop
@@ -96,7 +96,7 @@ actions source uri within =
       continue
 
     | &one.signature is Some written =
-      at = position_of source one.named.0
+      at     = position_of source one.named.0
       indent = indentation source one.named.0
       edit = TextEdit {
         range = Range {
@@ -105,7 +105,7 @@ actions source uri within =
         },
         new_text = format! \-> "#{one.name} : #{written}\n#{indent}",
       }
-      edits = vec! \-> edit
+      edits       = vec! \-> edit
       mut changes = HashMap::new ()
       changes.insert (uri.clone ()) edits
       found.push (CodeActionOrCommand::CodeAction (CodeAction {

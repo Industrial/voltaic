@@ -5,10 +5,10 @@ import voltaic_diag::Span
 import crate::parse
 
 pub data ParseError {
-  pub code Code,
+  pub code    Code,
   pub message String,
-  pub span Span,
-  pub help Option<String>,
+  pub span    Span,
+  pub help    Option<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -45,7 +45,7 @@ pub const MAX_NESTING : usize = 16
 
 pub(crate) nesting_depth : &[Token] -> usize
 nesting_depth toks =
-  mut depth : usize = 0
+  mut depth : usize   = 0
   mut deepest : usize = 0
   mut it = toks.into_iter ()
   loop

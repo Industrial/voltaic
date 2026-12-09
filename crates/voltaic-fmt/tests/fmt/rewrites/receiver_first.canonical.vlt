@@ -5,10 +5,10 @@ receiver_first : Vec<String> -> String -> Option<u32> -> usize
 receiver_first xs s o =
   mut m = std::collections::HashMap::new ()
   m.insert 1 2
-  counted = xs.len ()
-  trimmed = s.trim ().len ()
-  applied = (String::from s).len ()
+  counted   = xs.len ()
+  trimmed   = s.trim ().len ()
+  applied   = (String::from s).len ()
   unwrapped = o.unwrap_or 0
-  checked = xs.is_empty () || s.is_empty ()
+  checked   = xs.is_empty () || s.is_empty ()
   (&mut String::new ()).push_str "x"
   counted + trimmed + applied + m.len () + unwrapped.count_ones () + checked.to_string ().len ()

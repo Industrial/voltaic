@@ -9,17 +9,17 @@ pub data MemberKind
 
 pub data Member {
   pub owner String,
-  pub name String,
-  pub ty Ty,
-  pub kind MemberKind,
+  pub name  String,
+  pub ty    Ty,
+  pub kind  MemberKind,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Requirement {
   pub class_name String,
-  pub name String,
-  pub head Option<SignatureHead>,
-  pub defaulted bool,
+  pub name       String,
+  pub head       Option<SignatureHead>,
+  pub defaulted  bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -52,17 +52,17 @@ Requirement::of_class c =
 
 pub data Alias {
   pub name String,
-  pub ty Ty,
+  pub ty   Ty,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Declarations {
-  pub members Vec<Member>,
+  pub members      Vec<Member>,
   pub requirements Vec<Requirement>,
-  pub types Vec<String>,
-  pub aliases Vec<Alias>,
-  pub kinded Vec<String>,
-  pub fallible Vec<(String, u8)>,
+  pub types        Vec<String>,
+  pub aliases      Vec<Alias>,
+  pub kinded       Vec<String>,
+  pub fallible     Vec<(String, u8)>,
 }
   deriving (Debug, Clone, Default)
 
@@ -197,7 +197,7 @@ collect program =
       found.requirements.extend (Requirement::of_class c)
       ()
     | item is Item::Instance block =
-      owner = block.target.head.text.clone ()
+      owner  = block.target.head.text.clone ()
       kinded = block.r#class.as_ref ().is_some_and (\named -> found.is_higher_kinded (&named.head.text))
       mut it1 = block.members.iter ()
       loop
@@ -229,9 +229,9 @@ collect program =
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"
-  source = "data Cursor = Cursor { src : String, pos : usize }\n\ninstance Cursor\n  bump : &mut self -> usize\n  bump self = self.pos\n"
+  source  = "data Cursor = Cursor { src : String, pos : usize }\n\ninstance Cursor\n  bump : &mut self -> usize\n  bump self = self.pos\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert! \-> found.is_field "Cursor" "pos"
   assert! \-> found.is_field "Cursor" "src"
   assert! \-> found.is_method "Cursor" "bump"
@@ -245,17 +245,17 @@ test "a name the solver has never seen is neither a field nor a method"
   assert! \-> !found.is_method "Cursor" "pos"
 
 test "a tuple field is a field, addressed by its index"
-  source = "data Pair = Pair u64 u64\n"
+  source  = "data Pair = Pair u64 u64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert! \-> found.is_field "Pair" "0"
   assert! \-> found.is_field "Pair" "1"
   assert_eq! \-> found.kind_of "Pair" "2" \-> None
 
 test "a type alias is recorded and expands to its definition"
-  source = "type Depth = f64\n"
+  source  = "type Depth = f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert_eq! \-> found.alias "Depth" \-> Some $ &Ty::named "f64"
   assert_eq! \-> found.expand (&Ty::named "Depth") \-> Ty::named "f64"
 
@@ -264,64 +264,64 @@ test "a name with no alias expands to itself"
   assert_eq! \-> found.expand (&Ty::named "u64") \-> Ty::named "u64"
 
 test "an alias inside an applied type is expanded too"
-  source = "type Depth = f64\n"
+  source  = "type Depth = f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   written = Ty::applied "Vec" (vec! \-> Ty::named "Depth")
   assert_eq! \-> (found.expand (&written)).to_string () \-> "Vec<f64>"
 
 test "a chain of aliases expands all the way down"
-  source = "type Depth = Fathoms\ntype Fathoms = f64\n"
+  source  = "type Depth = Fathoms\ntype Fathoms = f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert_eq! \-> found.expand (&Ty::named "Depth") \-> Ty::named "f64"
 
 test "the same alias twice in one type expands both times"
-  source = "type Depth = f64\n"
+  source  = "type Depth = f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   written = Ty::arrow (Ty::named "Depth") (Ty::named "Depth")
   assert_eq! \-> (found.expand (&written)).to_string () \-> "f64 -> f64" \-> "the cycle guard is per-path, not per-type"
 
 test "a cyclic alias stops rather than looping"
-  source = "type Loop = Loop\n"
+  source  = "type Loop = Loop\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert_eq! \-> found.expand (&Ty::named "Loop") \-> Ty::named "Loop" \-> "rustc rejects the cycle; Lattice only has to terminate"
 
 test "a newtype is not an alias, because it is a distinct type"
-  source = "newtype Meters = Meters f64\n"
+  source  = "newtype Meters = Meters f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert_eq! \-> found.alias "Meters" \-> None
   assert_eq! \-> found.member "Meters" "0" \-> Some $ &Ty::named "f64"
 
 test "a record's fields become members of its type"
-  source = "data Point = Point { x : f64, y : f64 }\n"
+  source  = "data Point = Point { x : f64, y : f64 }\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert! \-> found.knows "Point"
   assert_eq! \-> found.member "Point" "x" \-> Some $ &Ty::named "f64"
   assert_eq! \-> found.member "Point" "y" \-> Some $ &Ty::named "f64"
   assert_eq! \-> found.member "Point" "z" \-> None
 
 test "a tuple constructor's fields are numbered"
-  source = "data Tag = Tag String\n"
+  source  = "data Tag = Tag String\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert_eq! \-> found.member "Tag" "0" \-> Some $ &Ty::named "String"
 
 test "a unit constructor contributes a type and no members"
-  source = "data Closed = Closed\n"
+  source  = "data Closed = Closed\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert! \-> found.knows "Closed"
   assert! \-> found.is_empty ()
 
 test "a class's methods become its requirements"
-  source = "class Shape\n  area : &self -> f64\n"
+  source  = "class Shape\n  area : &self -> f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = collect $ &program
+  found   = collect $ &program
   assert_eq! \-> (found.requires "Shape").len () \-> 1
   assert_eq! \-> (found.requires "Shape")[0].name \-> "area"
 

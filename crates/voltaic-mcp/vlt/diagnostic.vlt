@@ -1,10 +1,10 @@
 pub data Diagnostic {
-  pub code String,
+  pub code     String,
   pub severity String,
-  pub message String,
-  pub path String,
-  pub line usize,
-  pub column usize,
+  pub message  String,
+  pub path     String,
+  pub line     usize,
+  pub column   usize,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub help Option<String>,
 }
@@ -30,11 +30,11 @@ diagnostic_from_voltaic diagnostic =
 
 pub(crate) diagnostic_line_and_column : &str -> usize -> (usize, usize)
 diagnostic_line_and_column source offset =
-  at = offset.min (source.len ())
-  prefix = (source.get (0..at)).unwrap_or ""
+  at         = offset.min (source.len ())
+  prefix     = (source.get (0..at)).unwrap_or ""
   line_start = (prefix.rfind '\n').map_or 0 (\a -> a + '\n'.len_utf8 ())
-  line = (prefix.matches '\n').count () + 1
-  column = ((source.get (line_start..at)).unwrap_or "").chars ().count () + 1
+  line       = (prefix.matches '\n').count () + 1
+  column     = ((source.get (line_start..at)).unwrap_or "").chars ().count () + 1
   (line, column)
 
 test "the first byte is one one"
@@ -42,12 +42,12 @@ test "the first byte is one one"
 
 test "a later line counts from its own start"
   source = "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
-  at = (source.find "print").expect "should be there"
+  at     = (source.find "print").expect "should be there"
   assert_eq! \-> diagnostic_line_and_column source at \-> (3, 3)
 
 test "a column counts characters and not bytes"
   source = "-- é\nx"
-  at = (source.find 'x').expect "should be there"
+  at     = (source.find 'x').expect "should be there"
   assert_eq! \-> diagnostic_line_and_column source at \-> (2, 1)
 
   line = "aéb"

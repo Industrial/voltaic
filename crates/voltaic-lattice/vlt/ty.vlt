@@ -206,7 +206,7 @@ test "a partial segment match is not a suffix match"
   assert! \-> !congruent (&Ty::named "voltaic_diag::Diagnostic") (&Ty::named "agnostic") \-> "the boundary is `::`, not any substring"
 
 test "congruence descends into arguments"
-  left = Ty::applied "Vec" (vec! \-> Ty::named "voltaic_diag::Diagnostic")
+  left  = Ty::applied "Vec" (vec! \-> Ty::named "voltaic_diag::Diagnostic")
   right = Ty::applied "Vec" (vec! \-> Ty::named "Diagnostic")
   assert! \-> congruent (&left) (&right)
 

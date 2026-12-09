@@ -2,8 +2,8 @@ import voltaic_ast::Span
 
 pub judge : &Path -> &str -> &Program -> Vec<Diagnostic>
 judge path source program =
-  shown = path.display ().to_string ()
-  found = voltaic_lattice::walk program
+  shown   = path.display ().to_string ()
+  found   = voltaic_lattice::walk program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
   mut diagnostics = Vec::new ()
@@ -71,7 +71,7 @@ sides store at_index obligation outcome at =
 opposing : &voltaic_lattice::Store -> usize -> Option<(Span, String)>
 opposing store at_index =
   failing = (store.at at_index)?
-  wanted = failing.holes ()
+  wanted  = failing.holes ()
   mut it = store.all ().iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -119,8 +119,8 @@ advice owner obligation provenance outcome =
 
 pub judgements : &Program -> Vec<(String, String)>
 judgements program =
-  found = voltaic_lattice::walk program
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  found     = voltaic_lattice::walk program
+  outcome   = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut shown = Vec::new ()
   mut it = found.definitions.iter ()
   loop
@@ -129,95 +129,95 @@ judgements program =
   shown
 
 test "a program with no contradiction gets no judgement diagnostic"
-  source = "twice : u64 -> u64\ntwice n = n + n\n"
+  source  = "twice : u64 -> u64\ntwice n = n + n\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   assert! \-> (judge (Path::new "probe.vlt") source (&program)).is_empty ()
 
 test "a body contradicting its signature is reported as a warning, not an error"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   assert_eq! \-> found.len () \-> 1
   assert_eq! \-> found[0].severity \-> Severity::Warning \-> "rustc is the authority; Lattice advises"
 
 test "a judgement names the enclosing definition in its message"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   assert! \-> found[0].message.contains "`wrong`" \-> "#{found[0].message}"
 
 test "a judgement is reported against the definition's span, not the constraint's"
-  source = "wrong : u64\nwrong = true\n"
-  program = (voltaic_parser::parse_source source).expect "should parse"
-  tree = voltaic_lattice::walk $ &program
+  source     = "wrong : u64\nwrong = true\n"
+  program    = (voltaic_parser::parse_source source).expect "should parse"
+  tree       = voltaic_lattice::walk $ &program
   definition = (tree.find "wrong").expect "wrong"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found      = judge (Path::new "probe.vlt") source (&program)
   assert_eq! \-> found[0].span \-> definition.span
 
 test "a judgement carries two spans, because a unification failure has two sides"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   assert_eq! \-> found[0].related.len () \-> 2 \-> "one span makes inference feel arbitrary"
 
 test "the two spans are different places in the program"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   assert! \-> found[0].related[0].0 != found[0].related[1].0 \-> "#{found[0].related:?}"
 
 test "neither secondary span repeats the primary"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   mut it = found[0].related.iter ()
   loop
     Some other = it.next () else break
     assert! \-> other.0 != found[0].span \-> "a repeated snippet reads as two findings"
 
 test "the help names the definition and the command that explains it"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
-  help = found[0].help.clone ().expect "a help line"
+  found   = judge (Path::new "probe.vlt") source (&program)
+  help    = found[0].help.clone ().expect "a help line"
   assert! \-> help.contains "sig --why wrong" \-> "#{help}"
 
 test "an ascription conflict names both edits that would resolve it"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
-  help = found[0].help.clone ().expect "a help line"
+  found   = judge (Path::new "probe.vlt") source (&program)
+  help    = found[0].help.clone ().expect "a help line"
   assert! \-> help.contains "change `u64` in the ascription to `bool`" \-> "#{help}"
   assert! \-> help.contains "change the expression it pins to a value of type `u64`" \-> "#{help}"
 
 test "a judgement states the inferred signature the author did not write"
-  source = "wrong : u64\nwrong = true\n"
+  source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   assert_eq! \-> found[0].notes \-> vec! \-> "`wrong`'s inferred signature is `bool`".to_string ()
 
 test "a function's inferred signature is stated whole"
-  source = "f : u64 -> u64\nf n = true\n"
+  source  = "f : u64 -> u64\nf n = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = judge (Path::new "probe.vlt") source (&program)
+  found   = judge (Path::new "probe.vlt") source (&program)
   assert! \-> found[0].notes[0].starts_with "`f`'s inferred signature is `u64 -> bool" \-> "#{found[0].notes:?}"
 
 test "judgements are reported per definition"
-  source = "twice : u64 -> u64\ntwice n = n + n\nthrice : u64 -> u64\nthrice n = n + n + n\n"
+  source  = "twice : u64 -> u64\ntwice n = n + n\nthrice : u64 -> u64\nthrice n = n + n + n\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  named = judgements $ &program
+  named   = judgements $ &program
   assert_eq! \-> named.len () \-> 2
   assert_eq! \-> named[0].0 \-> "twice"
   assert_eq! \-> named[0].1 \-> "u64 -> u64"
 
 test "the innermost enclosing definition wins when two spans nest"
-  source = "data Box = Box { side : f64 }\nouter : &Box -> f64\nouter b = b.side\ninner : &Box -> f64\ninner b = b.side\n"
+  source  = "data Box = Box { side : f64 }\nouter : &Box -> f64\nouter b = b.side\ninner : &Box -> f64\ninner b = b.side\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  tree = voltaic_lattice::walk $ &program
-  held = (tree.find "inner").expect "inner"
+  tree    = voltaic_lattice::walk $ &program
+  held    = (tree.find "inner").expect "inner"
   assert_eq! \-> (enclosing (tree.definitions.as_slice ()) held.span).map (\d -> d.name.clone ()) \-> Some $ "inner".to_string ()
 
 test "a span inside no definition has no enclosing one"
   program = (voltaic_parser::parse_source "a : u64\na = 1\n").expect "should parse"
-  tree = voltaic_lattice::walk $ &program
+  tree    = voltaic_lattice::walk $ &program
   assert! \-> (enclosing (tree.definitions.as_slice ()) (9000, 9001)).is_none ()

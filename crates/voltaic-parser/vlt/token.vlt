@@ -18,7 +18,7 @@ expr_from_tokens tokens span =
     trailing = None,
   })
   mut p = Parser::new $ &toks
-  expr = parse_expr (&mut p) 0
+  expr  = parse_expr (&mut p) 0
   | !p.at_eof () =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}` was expected here" (p.peek_span ())
   Ok expr
@@ -119,11 +119,11 @@ scan_run stmts in_tail problems =
   mut it = stmts.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    i = pair.0
+    i    = pair.0
     stmt = pair.1
     | &stmt.expr is Expr::Draw { .. } =
       from = i + 1
-      n = stmts.len ()
+      n    = stmts.len ()
       scan_run (&stmts[from..n]) true problems
       return ()
 
@@ -158,7 +158,7 @@ token_text kind =
     format! \-> "#{c:?}"
   | kind is TokenKind::Byte b =
     value = *b
-    ch = char::from value
+    ch    = char::from value
     format! \-> "b#{ch:?}"
   | kind is TokenKind::Str { raw, .. } =
     raw.clone ()
@@ -332,7 +332,7 @@ test "respells every operator the lexer produces"
         false
     | skip =
       continue
-    slice = &SOURCE[tok.span.0..tok.span.1]
+    slice   = &SOURCE[tok.span.0..tok.span.1]
     spelled = token_text $ &tok.kind
     assert_eq! \-> spelled.as_str () \-> slice \-> "#{tok.kind:?} respells as `#{spelled}` but its source is `#{slice}` — an unlisted token answers with its own Debug name, which reaches generated Rust"
     checked += 1

@@ -80,8 +80,8 @@ names_the_retired_guard p =
   | !opens =
     return false
   mut depth : i32 = 0
-  mut i = 1
-  mut tested = false
+  mut i           = 1
+  mut tested      = false
   loop
     Some tok = p.peek_at i else break
     | &tok.kind is TokenKind::Kw (Keyword::Is) && depth == 0 =
@@ -148,7 +148,7 @@ bind_block p start =
   p.advance ()
   p.advance ()
   method = p.ident "expected a method name after `do .`"
-  body = p.statement_block "expected an indented `do` body"
+  body   = p.statement_block "expected an indented `do` body"
   Ok (Expr::BindBlock {
     method,
     body,
@@ -167,7 +167,7 @@ block_expr p label start =
 pub(crate) settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>)
 settle_arm body trailing =
   | body is Expr::Block { label = None, body = block, span } && settles (&block) (&trailing) =
-    only = block.stmts[0].clone ()
+    only    = block.stmts[0].clone ()
     comment = only.trailing.or trailing
     | collapses $ &only.expr =
       return (only.expr, comment)
@@ -210,7 +210,7 @@ names_the_retired_case p =
       false
   | !opens =
     return false
-  mut i = 1
+  mut i       = 1
   mut last_of = false
   loop
     | p.peek_at i is Some tok =
@@ -347,7 +347,7 @@ control_flow p =
 pub(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool
 holds_a_pattern_test p one_operand marker =
   mut depth : i32 = 0
-  mut i = 0
+  mut i           = 0
   loop
     Some tok = p.peek_at i else break
     | &tok.kind is kind && depth == 0 && kind == marker =
@@ -428,7 +428,7 @@ qualifiers p =
 pub(crate) reaches_a_draw_arrow : &Parser -> bool
 reaches_a_draw_arrow p =
   mut depth : i32 = 0
-  mut i = 0
+  mut i           = 0
   loop
     Some tok = p.peek_at i else break
     | &tok.kind is TokenKind::DrawArrow && depth == 0 =
@@ -451,7 +451,7 @@ reaches_a_draw_arrow p =
 pub(crate) reaches_a_fat_arrow : &Parser -> Option<Span>
 reaches_a_fat_arrow p =
   mut depth : i32 = 0
-  mut i = 0
+  mut i           = 0
   loop
     Some tok = p.peek_at i else break
     | &tok.kind is TokenKind::FatArrow && depth == 0 =
@@ -480,11 +480,11 @@ return_in_tail block =
 pub(super) stmt : &mut Parser -> Result<Stmt, ParseError>
 stmt p =
   leading = p.peek_leading ()
-  start = p.peek_span ().0
+  start   = p.peek_span ().0
   (local_test p)?
   | starts_a_declaration p =
     declared = p.item ()
-    end = p.prev_span ().1
+    end      = p.prev_span ().1
     trailing =
       | p.check (&TokenKind::Newline) =
         taken = p.peek ().trailing.clone ()
@@ -504,8 +504,8 @@ stmt p =
     })
 
   | opens_an_over p =
-    found = over_update p start
-    end = p.prev_span ().1
+    found    = over_update p start
+    end      = p.prev_span ().1
     trailing = p.newline_with_trailing "expected a line break after the statement"
     return Ok (Stmt {
       expr = found,
@@ -515,7 +515,7 @@ stmt p =
     })
   flow = control_flow p
   | flow is Some found =
-    end = p.prev_span ().1
+    end      = p.prev_span ().1
     trailing = p.newline_with_trailing "expected a line break after the statement"
     return Ok (Stmt {
       expr = found,
@@ -544,7 +544,7 @@ stmt p =
     | _ =
       value = parse_expr p 0
       assign_tail p value start
-  end = p.prev_span ().1
+  end      = p.prev_span ().1
   trailing = p.newline_with_trailing "expected a line break after the statement"
   Ok (Stmt {
     expr,
@@ -556,7 +556,7 @@ stmt p =
 pub(crate) fold_cursor_loops : Vec<Stmt> -> &Parser -> Vec<Stmt>
 fold_cursor_loops stmts p =
   mut out = Vec::new ()
-  mut i = 0
+  mut i   = 0
   loop
     | i >= stmts.len () =
       break
@@ -576,7 +576,7 @@ cursor_loop first second after p =
     return None
   Expr::Loop { body, label, span } = &second.expr else return None
   split = body.stmts.split_first ()?
-  head = split.0
+  head  = split.0
   Expr::Binding step = &head.expr else return None
   | step.is_mut || step.ty.is_some () || head.trailing.is_some () || !step.r#otherwise.as_ref ().is_some_and lone_break || !steps (&step.value) (&cursor.text) =
     return None
@@ -589,7 +589,7 @@ cursor_loop first second after p =
     moved.append (&mut rest[0].leading)
     rest[0].leading := moved
   source = unwrap_into_iter $ &held.value
-  whole = (first.span.0, span.1)
+  whole  = (first.span.0, span.1)
   Some $ Stmt {
     expr = Expr::For {
       binder,

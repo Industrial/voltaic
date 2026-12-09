@@ -37,7 +37,7 @@ expr_text expr required indent source =
     format! \-> "#{(receiver recv indent source)}[#{(expr_text index 0 indent source)}]"
   | expr is Expr::Over { selector, function, place, .. } =
     path : Vec<String> = (selector.iter ().map (\i -> i.text.clone ())).collect ()
-    spelled = path.join "."
+    spelled            = path.join "."
     applied =
       | (method_parts $ unparen function).is_some () =
         format! \-> "(#{(head_text (unparen function) indent source)})"
@@ -48,9 +48,9 @@ expr_text expr required indent source =
     powers = (*fixity).powers (*precedence)
     format! \-> "#{(operand lhs powers.0 indent source)} #{spelling.text} #{(operand rhs powers.1 indent source)}"
   | expr is Expr::Binary { op, lhs, rhs, .. } && op.is_range () =
-    power = op.power ()
-    left = operand lhs power indent source
-    right = operand rhs (power + 1) indent source
+    power    = op.power ()
+    left     = operand lhs power indent source
+    right    = operand rhs (power + 1) indent source
     spelling = op.voltaic_text ()
     | left.ends_with '.' || right.starts_with '.' && !spelling.ends_with '=' =
       format! \-> "#{left} #{spelling} #{right}"
@@ -298,8 +298,8 @@ head_text expr indent source =
 
 pub(crate) function_text : &Expr -> u8 -> usize -> &str -> Option<String>
 function_text expr required indent source =
-  bare = unparen expr
-  _ = method_parts bare
+  bare    = unparen expr
+  _       = method_parts bare
   printed = head_text bare indent source
   | can_drop_paren bare required =
     Some printed
@@ -439,9 +439,9 @@ param_text param =
 
 pub(crate) literal_text : &Expr -> &str -> String
 literal_text expr source =
-  span = expr.span ()
+  span  = expr.span ()
   start = span.0
-  end = span.1
+  end   = span.1
   | start < end && end <= source.len () =
     return source[start..end].to_string ()
   stored expr
@@ -463,7 +463,7 @@ macro_call_text name args indent source =
   mut it = args.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    arg = pair.1
+    arg  = pair.1
     more = pair.0 + 1 < args.len ()
     hangs =
       | arg is Expr::Block { label = None, .. } =
@@ -623,7 +623,7 @@ record_text head fields base indent source =
 
 pub(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
-  pad = indent_text $ indent + 1
+  pad     = indent_text $ indent + 1
   mut out = String::from "rust"
   mut it = code.lines ()
   loop
@@ -637,7 +637,7 @@ rust_hatch_text code indent =
 pub(crate) macro_verbatim_text : &str -> char -> &str -> bool -> usize -> String
 macro_verbatim_text name open body indented indent =
   | indented =
-    pad = indent_text $ indent + 1
+    pad     = indent_text $ indent + 1
     mut out = format! \-> "#{name}!"
     mut it = body.lines ()
     loop

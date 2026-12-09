@@ -10,8 +10,8 @@
 -- run time, and only on an array of more than two elements.
 
 data Point {
-  x i32,
-  y i32,
+  x     i32,
+  y     i32,
   label String,
 }
 

@@ -9,7 +9,7 @@ len_of pair =
 
 grow : String -> String
 grow s =
-  mut t = (s, 1)
+  mut t          = (s, 1)
   (ref mut a, _) = t
   a.push_str "!"
   t.0

@@ -32,7 +32,7 @@ data Address {
   deriving (Debug, Clone, Copy)
 
 data Person {
-  age u32,
+  age  u32,
   addr Address,
 }
   deriving (Debug, Clone, Copy)

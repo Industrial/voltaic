@@ -4,24 +4,24 @@ import voltaic_ast::Span
 import voltaic_lattice::{Mode, Outcome, Store, Ty}
 
 data Filled {
-  name String,
-  ty Ty,
-  span voltaic_ast::Span,
+  name  String,
+  ty    Ty,
+  span  voltaic_ast::Span,
   modes Vec<(String, Mode)>,
 }
 
 pub data Unresolved {
-  pub name String,
-  pub shown String,
-  pub span voltaic_ast::Span,
-  pub code Code,
+  pub name    String,
+  pub shown   String,
+  pub span    voltaic_ast::Span,
+  pub code    Code,
   pub related Vec<(Span, String)>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Analysis {
-  pub open Vec<Unresolved>,
-  pub methods Vec<Span>,
+  pub open      Vec<Unresolved>,
+  pub methods   Vec<Span>,
   pub instances Vec<crate::lowering::Oracle>,
 }
   deriving (Debug, Clone)
@@ -37,8 +37,8 @@ analyse_at program from = analyse_with program from true
 
 pub analyse_with : &mut Program -> &Path -> bool -> Analysis
 analyse_with program from refining =
-  injected = crate::publish::inject program from
-  unmet = settle program from
+  injected  = crate::publish::inject program from
+  unmet     = settle program from
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   mut it = published.members.iter ()
@@ -50,8 +50,8 @@ analyse_with program from refining =
     Some t = it.next () else break
     found.known.types.push (t.clone ())
   found.known.fallible.extend (published.fallible.clone ())
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
-  methods = method_spans (&found.store) (&outcome) (&found.known)
+  outcome    = voltaic_lattice::solve_with (&found.store) (&found.known)
+  methods    = method_spans (&found.store) (&outcome) (&found.known)
   mut filled = Vec::new ()
   mut it = found.definitions.iter ()
   loop
@@ -126,9 +126,9 @@ pinned_below program definitions =
   mut it = (voltaic_lattice::mode_conflicts program definitions).into_iter ()
   loop
     Some conflict = it.next () else break
-    written = conflict.written.emits ().trim ()
+    written  = conflict.written.emits ().trim ()
     demanded = conflict.demanded.emits ().trim ()
-    note = format! \-> "`#{conflict.binder}` is pinned #{conflict.written} here"
+    note     = format! \-> "`#{conflict.binder}` is pinned #{conflict.written} here"
     found.push (Unresolved {
       name = conflict.name.clone (),
       shown = format! \-> "`#{conflict.name}` writes `#{conflict.binder}` as `#{written}` (#{conflict.written}), and this use needs `#{demanded}` (#{conflict.demanded})",
@@ -150,14 +150,14 @@ settle_members_at program from =
 
 settle : &mut Program -> &Path -> Vec<Unresolved>
 settle program from =
-  mut known = crate::resolve::upstream_requirements program from
+  mut known   = crate::resolve::upstream_requirements program from
   mut retired = retired_headers program (known.as_slice ())
   retired.extend (crate::names::resolve_names program from)
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known) (&mut Vec::new ())
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
     return retired
-  declared = voltaic_lattice::collect program
+  declared  = voltaic_lattice::collect program
   mut unmet = retired
   mut it = attached.iter ()
   loop
@@ -274,7 +274,7 @@ fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> &[voltaic_ast::Span] -> &[Stri
 fill f whole modes borrowing owned_types sites =
   parts = spine_of whole (f.sig.params.len ())
   | parts is Some rows =
-    free = borrowing.contains (&f.span)
+    free      = borrowing.contains (&f.span)
     mut flags = Vec::new ()
     mut it = f.sig.params.iter_mut ().zip (rows.0.iter ())
     loop
@@ -315,7 +315,7 @@ name_lifetimes f modes =
   Some ret = &f.sig.ret else return ()
   | !ret.text.contains '&' || ret.text.contains '\'' =
     return ()
-  mut borrowed = Vec::new ()
+  mut borrowed  = Vec::new ()
   mut positions = 0
   mut it = f.sig.params.iter ().enumerate ()
   loop
@@ -361,7 +361,7 @@ spine_of : &Ty -> usize -> Option<(Vec<String>, String)>
 spine_of whole arity =
   mut cursor = whole.clone ()
   mut params = Vec::new ()
-  mut taken = 0
+  mut taken  = 0
   loop
     | !(taken < arity) =
       break
@@ -383,7 +383,7 @@ arrow_parts held =
 
 pub refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic>
 refusals path source open =
-  shown = path.display ().to_string ()
+  shown           = path.display ().to_string ()
   mut diagnostics = Vec::new ()
   mut it = open.iter ()
   loop
@@ -466,9 +466,9 @@ refusal_help one =
     format! \-> "Lattice reached `#{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why #{one.name}` shows the chain."
 
 test "the solver resolves a method and a field through an annotated receiver"
-  source = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"
+  source  = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  found = voltaic_lattice::walk $ &program
+  found   = voltaic_lattice::walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   assert! \-> found.known.is_method "Cursor" "depth"
   assert! \-> found.known.is_field "Cursor" "pos"
@@ -482,22 +482,22 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert! \-> named.contains (&"Cursor.pos".to_string ())
 
 test "a self receiver is not resolved, so a method call on self stays a field read"
-  source = "data Cursor = Cursor { pos : usize }\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\npub twice : &self -> usize\ntwice (self Cursor) = self.depth\n"
+  source      = "data Cursor = Cursor { pos : usize }\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\npub twice : &self -> usize\ntwice (self Cursor) = self.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
-  analysis = analyse $ &mut program
+  analysis    = analyse $ &mut program
   assert! \-> analysis.methods.is_empty ()
 
 test "analyse reports the method call's span, which is what the emitter asks about"
-  source = "data Cursor = Cursor { pos : usize }\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
+  source      = "data Cursor = Cursor { pos : usize }\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
-  analysis = analyse $ &mut program
+  analysis    = analyse $ &mut program
   assert! \-> analysis.open.is_empty ()
   assert_eq! \-> analysis.methods.len () \-> 1
 
 test "a program with no methods reports no spans, so the default stays field"
-  source = "data Cursor = Cursor { pos : usize }\n\nreach : &Cursor -> usize\nreach c = c.pos\n"
+  source      = "data Cursor = Cursor { pos : usize }\n\nreach : &Cursor -> usize\nreach c = c.pos\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
-  analysis = analyse $ &mut program
+  analysis    = analyse $ &mut program
   assert! \-> analysis.methods.is_empty ()
 
 test "a program whose definitions are all signed is left alone"
@@ -522,14 +522,14 @@ test "an unsigned nullary definition gains only a return type"
 
 test "a definition inference cannot reach is refused, not guessed"
   mut program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross p = p.x\n").expect "should parse"
-  open = annotate $ &mut program
+  open        = annotate $ &mut program
   assert_eq! \-> open.len () \-> 1
   assert_eq! \-> open[0].name \-> "across"
 
 test "a refusal is an error naming the type it got to and the command that explains it"
   mut program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross p = p.x\n").expect "should parse"
-  open = annotate $ &mut program
-  shown = refusals (Path::new "probe.vlt") "" (open.as_slice ())
+  open        = annotate $ &mut program
+  shown       = refusals (Path::new "probe.vlt") "" (open.as_slice ())
   assert_eq! \-> shown.len () \-> 1
   assert_eq! \-> shown[0].severity \-> Severity::Error \-> "an unemittable program must not build"
   help = shown[0].help.clone ().expect "a help line"
@@ -542,12 +542,12 @@ test "a chain of unsigned definitions resolves through the globals fixed point"
     assert_eq! \-> (f.sig.ret.as_ref ().expect "a return").text \-> "u64"
 
 test "annotating twice is the same as annotating once"
-  source = "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n"
-  mut once = (voltaic_parser::parse_source source).expect "should parse"
-  _ = annotate $ &mut once
+  source    = "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n"
+  mut once  = (voltaic_parser::parse_source source).expect "should parse"
+  _         = annotate $ &mut once
   mut twice = (voltaic_parser::parse_source source).expect "should parse"
-  _ = annotate $ &mut twice
-  _ = annotate $ &mut twice
+  _         = annotate $ &mut twice
+  _         = annotate $ &mut twice
   assert_eq! \-> once \-> twice \-> "a second pass sees signed definitions and must not re-decide"
 
 pub(crate) retired_headers : &Program -> &[Requirement] -> Vec<Unresolved>

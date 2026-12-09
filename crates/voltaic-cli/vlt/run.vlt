@@ -56,9 +56,9 @@ run args =
     unreachable! \-> "`#{other}` is Ready in COMMANDS but has no dispatch arm"
 
 pub(crate) data Command {
-  pub(crate) name &'static str,
+  pub(crate) name    &'static str,
   pub(crate) summary &'static str,
-  pub(crate) state State,
+  pub(crate) state   State,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
@@ -133,7 +133,7 @@ pub(crate) data State
   #[allow(dead_code, reason = "the next declared-before-built command uses it; see above")]
   | Planned {
     plan u32,
-    id &'static str,
+    id   &'static str,
   }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
@@ -221,7 +221,7 @@ usage =
   mut it = COMMANDS.into_iter ()
   loop
     Some command = it.next () else break
-    name = command.name
+    name     = command.name
     _dropped = write! \-> out \-> "  voltaic #{name:<width$}  #{command.summary}"
     | command.state is State::Planned { plan, id } =
       _planned = write! \-> out \-> " (plan #{plan:02}, `#{id}`)"
@@ -245,7 +245,7 @@ test "no command advertises a plan"
   assert! \-> !text.contains "plan " \-> "every command is implemented, so none should name a plan:\n#{text}"
 
 test "fits on one screen"
-  text = usage ()
+  text  = usage ()
   lines = text.lines ().count ()
   assert! \-> lines <= 24 \-> "usage is #{lines} lines, which no longer fits a terminal"
 

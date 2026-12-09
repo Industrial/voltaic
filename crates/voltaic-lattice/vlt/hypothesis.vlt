@@ -114,8 +114,8 @@ matched pattern subject =
     value = number text
     Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::literal value)
   | pattern is Pattern::Range { lo, hi, inclusive, .. } =
-    low = number lo
-    high = number hi
+    low     = number lo
+    high    = number hi
     mut top = Comparison::Below
     | *inclusive =
       top := Comparison::AtMost
@@ -141,8 +141,8 @@ range_of binder source =
   | source is Expr::Paren { inner, .. } =
     ~range_of binder inner
   | source is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Range || *op == BinaryOp::RangeInclusive) =
-    low = (term_of lhs).ok ()
-    high = (term_of rhs).ok ()
+    low    = (term_of lhs).ok ()
+    high   = (term_of rhs).ok ()
     shared = (Predicate::compare (low.clone ()) Comparison::Same (high.clone ())).mentions ()
     | shared.iter ().any (\m -> root_of m == binder) =
       return None
@@ -370,19 +370,19 @@ settle held understood names =
   ()
 
 forget held e =
-  mut names = Vec::new ()
+  mut names  = Vec::new ()
   understood = touch e (&mut names)
   settle held understood (&names)
   ()
 
 forget_block held block =
-  mut names = Vec::new ()
+  mut names  = Vec::new ()
   understood = touch_block block (&mut names)
   settle held understood (&names)
   ()
 
 forget_condition held condition =
-  mut names = Vec::new ()
+  mut names  = Vec::new ()
   understood = touch_condition condition (&mut names)
   settle held understood (&names)
   ()

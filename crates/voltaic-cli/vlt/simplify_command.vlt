@@ -3,16 +3,16 @@
 import crate::migrate_command::{replace, settled}
 
 pub(crate) data Simplified {
-  pub(crate) text String,
+  pub(crate) text    String,
   pub(crate) written usize,
   pub(crate) deleted usize,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) data Head {
-  pub(crate) pad String,
+  pub(crate) pad      String,
   pub(crate) exported String,
-  pub(crate) name String,
+  pub(crate) name     String,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -24,7 +24,7 @@ simplify_command files dry_run =
   mut it = files.iter ()
   loop
     Some path = it.next () else break
-    shown = path.display ().to_string ()
+    shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
     | simplified path (&source) is Err reason =
       println! \-> "#{shown}: refused: #{reason}"
@@ -33,13 +33,13 @@ simplify_command files dry_run =
       written += result.written
       deleted += result.deleted
       removed = result.deleted
-      held = result.written - result.deleted
+      held    = result.written - result.deleted
       println! \-> "#{shown}: #{removed} signature lines deleted, #{held} load-bearing"
       | !dry_run && result.deleted > 0 =
         (replace path (&result.text))?
         | (crate::sig_command::sidecar_path path).exists () =
           crate::sig_command::write_sidecar path
-  load = written - deleted
+  load    = written - deleted
   percent = ((load * 100).checked_div written).unwrap_or 0
   println! \-> "#{written} signature lines: #{deleted} deleted, #{load} load-bearing (#{percent}%)"
   | dry_run =
@@ -52,11 +52,11 @@ simplify_command files dry_run =
 
 pub(crate) simplified : &Path -> &str -> Result<Simplified, String>
 simplified path source =
-  before = (voltaic_driver::transpile path source).map_err (\problems -> format! \-> "the compiler cannot read it: #{(.len problems)} diagnostics")
+  before      = (voltaic_driver::transpile path source).map_err (\problems -> format! \-> "the compiler cannot read it: #{(.len problems)} diagnostics")
   mut current = source.to_string ()
   mut written = 0
   mut deleted = 0
-  mut from = 0
+  mut from    = 0
   loop
     Some at = signature_at (&current) from else break
     written += 1
@@ -101,9 +101,9 @@ is_signature lines index =
 
 pub(crate) signature_parts : &str -> Option<Head>
 signature_parts line =
-  body = line.trim_start ()
-  pad = &line[0..line.len () - body.len ()]
-  mut rest = body
+  body         = line.trim_start ()
+  pad          = &line[0..line.len () - body.len ()]
+  mut rest     = body
   mut exported = ""
   mut it = ["pub(crate) ", "pub(super) ", "pub "].into_iter ()
   loop

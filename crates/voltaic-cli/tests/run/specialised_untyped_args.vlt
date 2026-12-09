@@ -23,7 +23,7 @@ parsed x y = both (x.parse ()) (y.parse ())
 
 held : &str -> &str -> Result<(u8, u16), std::num::ParseIntError>
 held x y =
-  first : Result<u8, std::num::ParseIntError> = x.parse ()
+  first : Result<u8, std::num::ParseIntError>   = x.parse ()
   second : Result<u16, std::num::ParseIntError> = y.parse ()
   both first second
 

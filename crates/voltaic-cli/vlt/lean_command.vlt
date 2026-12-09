@@ -13,8 +13,8 @@ lean_command args =
   Some path = &parsed.input else
     help = usage ()
     return Err $ format! \-> "error: lean needs a .vlt\n\n#{help}"
-  shown = path.display ().to_string ()
-  source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  shown       = path.display ().to_string ()
+  source      = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain)
   voltaic_driver::settle_members $ &mut program
   result = voltaic_lean::model (&program) (&namespace_of path)
@@ -28,8 +28,8 @@ lean_command args =
 
 pub(crate) namespace_of : &Path -> String
 namespace_of path =
-  stem = (path.file_stem ().and_then (\s -> s.to_str ())).unwrap_or "Model"
-  mut out = String::new ()
+  stem       = (path.file_stem ().and_then (\s -> s.to_str ())).unwrap_or "Model"
+  mut out    = String::new ()
   separators = ['_', '-']
   mut it = stem.split separators
   loop
@@ -57,9 +57,9 @@ summary result =
   out
 
 pub(crate) data LeanArgs {
-  pub(crate) input Option<PathBuf>,
-  pub(crate) out Option<PathBuf>,
-  pub(crate) plain bool,
+  pub(crate) input   Option<PathBuf>,
+  pub(crate) out     Option<PathBuf>,
+  pub(crate) plain   bool,
   pub(crate) prelude bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)

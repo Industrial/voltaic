@@ -9,7 +9,7 @@
 -- only thing this lint has that `clippy::unwrap_used` does not.
 main : ()
 main =
-  raw = Some 7
+  raw  = Some 7
   port = raw.unwrap ()
   println! \-> "#{port}"
   ()

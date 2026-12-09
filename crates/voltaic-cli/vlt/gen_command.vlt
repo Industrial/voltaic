@@ -9,26 +9,26 @@ import crate::run::usage
 import crate::sig_command::{built, sidecar_path}
 
 pub(crate) data GenArgs {
-  pub(crate) dirs Option<(PathBuf, PathBuf)>,
+  pub(crate) dirs      Option<(PathBuf, PathBuf)>,
   pub(crate) workspace bool,
-  pub(crate) check bool,
-  pub(crate) rustfmt bool,
-  pub(crate) plain bool,
+  pub(crate) check     bool,
+  pub(crate) rustfmt   bool,
+  pub(crate) plain     bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) data Job {
-  pub(crate) src PathBuf,
-  pub(crate) out PathBuf,
+  pub(crate) src  PathBuf,
+  pub(crate) out  PathBuf,
   pub(crate) base Option<PathBuf>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) data Tally {
-  pub(crate) written usize,
-  pub(crate) removed usize,
+  pub(crate) written   usize,
+  pub(crate) removed   usize,
   pub(crate) unchanged usize,
-  pub(crate) drift Vec<String>,
+  pub(crate) drift     Vec<String>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
@@ -79,8 +79,8 @@ parse_gen_args args =
 
 pub(crate) gen_command : &[String] -> Result<(), String>
 gen_command args =
-  parsed = parse_gen_args args
-  planned = jobs $ &parsed
+  parsed    = parse_gen_args args
+  planned   = jobs $ &parsed
   mut tally = Tally::default ()
 
   mut it = (&planned).into_iter ()
@@ -89,9 +89,9 @@ gen_command args =
     mut it1 = (voltaic_driver::vlt_tree $ &job.src).into_iter ()
     loop
       Some rel = it1.next () else break
-      source = job.src.join rel
+      source  = job.src.join rel
       sidecar = built $ &source
-      text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) (&source)
+      text    = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) (&source)
       settle (&sidecar_path (&source)) (&text) parsed.check (&mut tally)
     mut it1 = (voltaic_driver::orphan_sidecars $ &job.src).into_iter ()
     loop
@@ -200,8 +200,8 @@ write_pair target emitted rustfmt check tally =
     (settle target (&emitted.r#rust) check tally)?
     return ~settle (&map_beside target) (&emitted.map) check tally
   pretty = formatted target (&emitted.r#rust)
-  shown = target.display ().to_string ()
-  map = (voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse")
+  shown  = target.display ().to_string ()
+  map    = (voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse")
   (settle target (&pretty) check tally)?
   ~settle (&map_beside target) (&map) check tally
 
@@ -244,9 +244,9 @@ formatted target text =
       parent
   shown = target.display ().to_string ()
   ((std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for #{shown}: #{e}"))?
-  spawned = ((((((Command::new "rustfmt").args (["--edition", "2024", "--emit", "stdout"])).current_dir dir).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::piped ())).spawn ()
+  spawned   = ((((((Command::new "rustfmt").args (["--edition", "2024", "--emit", "stdout"])).current_dir dir).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::piped ())).spawn ()
   mut child = spawned.map_err (\e -> format! \-> "error: cannot run rustfmt: #{e}")
-  mut pipe = child.stdin.take ().ok_or_else (\-> "error: rustfmt took no input".to_string ())
+  mut pipe  = child.stdin.take ().ok_or_else (\-> "error: rustfmt took no input".to_string ())
   ((pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send #{shown} to rustfmt: #{e}"))?
   drop pipe
   out = child.wait_with_output ().map_err (\e -> format! \-> "error: rustfmt did not finish #{shown}: #{e}")
@@ -256,28 +256,28 @@ formatted target text =
   ~(String::from_utf8 out.stdout).map_err (\e -> format! \-> "error: rustfmt wrote something other than UTF-8 for #{shown}: #{e}")
 
 test "gen takes a source and an output"
-  args = vec! \-> "vlt".to_string () \-> "src".to_string ()
+  args   = vec! \-> "vlt".to_string () \-> "src".to_string ()
   parsed = (parse_gen_args $ args.as_slice ()).expect "should parse"
   assert_eq! \-> parsed.dirs \-> Some (PathBuf::from "vlt", PathBuf::from "src")
   assert! \-> !parsed.check && !parsed.rustfmt && !parsed.workspace
 
 test "gen takes the workspace instead of paths"
-  args = vec! \-> "--workspace".to_string () \-> "--check".to_string () \-> "--rustfmt".to_string ()
+  args   = vec! \-> "--workspace".to_string () \-> "--check".to_string () \-> "--rustfmt".to_string ()
   parsed = (parse_gen_args $ args.as_slice ()).expect "should parse"
   assert_eq! \-> parsed.dirs \-> None
   assert! \-> parsed.workspace && parsed.check && parsed.rustfmt
 
 test "gen refuses paths beside the workspace flag"
-  args = vec! \-> "--workspace".to_string () \-> "vlt".to_string ()
+  args   = vec! \-> "--workspace".to_string () \-> "vlt".to_string ()
   parsed = parse_gen_args $ args.as_slice ()
   assert! \-> parsed.unwrap_err ().contains "takes no paths"
 
 test "gen refuses a lone directory"
-  args = vec! \-> "vlt".to_string ()
+  args   = vec! \-> "vlt".to_string ()
   parsed = parse_gen_args $ args.as_slice ()
   assert! \-> parsed.unwrap_err ().contains "needs a source directory"
 
 test "gen refuses an unknown flag"
-  args = vec! \-> "--nope".to_string ()
+  args   = vec! \-> "--nope".to_string ()
   parsed = parse_gen_args $ args.as_slice ()
   assert! \-> parsed.unwrap_err ().contains "unknown flag"

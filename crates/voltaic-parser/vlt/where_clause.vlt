@@ -42,9 +42,9 @@ where_group entries params =
     | &entry.expr is other =
       return Err $ ParseError::with_help Code::WhereGroupShape "a `where` entry defines a name, so it is a binding or a function declaration and nothing else" "an expression evaluated for its effect belongs in the body: a `where` group is a set of definitions and is emitted in dependency order, so an entry with an effect has no position to be emitted at" (other.span ())
   | where_cycle entries is Some names =
-    joined = names.join ", "
+    joined  = names.join ", "
     message = format! \-> "these `where` bindings depend on each other in a cycle: #{joined}"
-    blame = (entries.iter ().find (\e -> e.where_entry_name ().is_some_and (\binder -> names.contains (&binder)))).map_or (0, 0) (\e -> e.span)
+    blame   = (entries.iter ().find (\e -> e.where_entry_name ().is_some_and (\binder -> names.contains (&binder)))).map_or (0, 0) (\e -> e.span)
     return Err $ ParseError::with_help Code::WhereGroupShape message "Rust `let` bindings are evaluated in order, so a cycle among values has no order to emit. Haskell accepts this and diverges; give one of them a parameter, which makes it a nested function and lets the cycle be recursion" blame
   Ok ()
 
@@ -69,8 +69,8 @@ where_body params p =
 
     | where_entry_is_a_function p =
       start = p.peek_span ().0
-      decl = p.where_function ()
-      end = p.prev_span ().1
+      decl  = p.where_function ()
+      end   = p.prev_span ().1
       entry = Expr::Item {
         item = Box::new $ Item::Fn decl,
         span = (start, end),

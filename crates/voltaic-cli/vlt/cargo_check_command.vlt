@@ -7,7 +7,7 @@ import voltaic_driver::map_beside
 
 pub(crate) data CargoCheckArgs {
   pub(crate) forwarded Vec<String>,
-  pub(crate) plain bool,
+  pub(crate) plain     bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -27,16 +27,16 @@ parse_cargo_check_args args =
 
 pub(crate) cargo_check_command : &[String] -> Result<(), String>
 cargo_check_command args =
-  parsed = parse_cargo_check_args args
-  cargo = (cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ())
-  here = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}")
+  parsed      = parse_cargo_check_args args
+  cargo       = (cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ())
+  here        = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}")
   shown_cargo = cargo.display ().to_string ()
-  invoked = (((Command::new $ &cargo).args (["check", "--message-format=json"])).args (&parsed.forwarded)).output ()
-  out = invoked.map_err (\e -> format! \-> "error: cannot run #{shown_cargo}: #{e}")
+  invoked     = (((Command::new $ &cargo).args (["check", "--message-format=json"])).args (&parsed.forwarded)).output ()
+  out         = invoked.map_err (\e -> format! \-> "error: cannot run #{shown_cargo}: #{e}")
 
   stdout = String::from_utf8_lossy $ &out.stdout
   mut diagnostics : Vec<Diagnostic> = Vec::new ()
-  mut loose : Vec<String> = Vec::new ()
+  mut loose : Vec<String>           = Vec::new ()
   mut it = stdout.lines ()
   loop
     Some line = it.next () else break
@@ -75,7 +75,7 @@ compiler_message line here =
   | (~text_at (&value) "reason").as_deref () != Some "compiler-message" =
     return None
   message = value.get "message"
-  level = text_at message "level"
+  level   = text_at message "level"
   | level != "error" && level != "warning" =
     return None
 
@@ -88,9 +88,9 @@ compiler_message line here =
     return Some $ Reported::Loose rendered
 
   file = text_at span "file_name"
-  manifest = ~text_at (&value) "manifest_path"
+  manifest  = ~text_at (&value) "manifest_path"
   generated = resolve_rust (&file) (manifest.as_deref ().map Path::new) here
-  code = (message.get "code").and_then (\c -> text_at c "code")
+  code      = (message.get "code").and_then (\c -> text_at c "code")
   rustc = RustcMessage {
     path = generated.display ().to_string (),
     line = number_at span "line_start",
@@ -143,7 +143,7 @@ is_primary span = (span.get "is_primary").and_then (\x -> x.as_bool ()) == Some 
 help_of : &Value -> Option<String>
 help_of message =
   children = ((message.get "children").and_then (\c -> c.as_array ()))?
-  found = children.iter ().find (\c -> (text_at c "level").as_deref () == Some "help")
+  found    = children.iter ().find (\c -> (text_at c "level").as_deref () == Some "help")
   ~text_at found "message"
 
 pub(crate) resolve_rust : &str -> Option<&Path> -> &Path -> PathBuf
@@ -163,9 +163,9 @@ resolve_rust file manifest here =
 
 mapped : &RustcMessage -> &Path -> &Path -> Option<Diagnostic>
 mapped message generated here =
-  text = (std::fs::read_to_string $ map_beside generated).ok ()
-  map = (voltaic_diag::parse_map $ &text).ok ()
-  vlt = source_of (&map.source_path) generated here
+  text       = (std::fs::read_to_string $ map_beside generated).ok ()
+  map        = (voltaic_diag::parse_map $ &text).ok ()
+  vlt        = source_of (&map.source_path) generated here
   vlt_source = (std::fs::read_to_string $ &vlt).ok ()
   ~voltaic_driver::remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
 
@@ -192,7 +192,7 @@ shown path here =
 pub(crate) cargo_path : Option<PathBuf>
 cargo_path =
   from_env = ((std::env::var_os "CARGO").map PathBuf::from).into_iter ()
-  sibling = ((voltaic_driver::rustc_path ()).and_then (\r -> r.parent ().map (\d -> d.join "cargo"))).into_iter ()
+  sibling  = ((voltaic_driver::rustc_path ()).and_then (\r -> r.parent ().map (\d -> d.join "cargo"))).into_iter ()
   from_path = (std::env::var_os "PATH").into_iter ().flat_map (\paths ->
     dirs : Vec<PathBuf> = ((std::env::split_paths $ &paths).map (\dir -> dir.join "cargo")).collect ()
     dirs)
@@ -206,13 +206,13 @@ is_real_cargo candidate =
   probed.is_ok_and (\o -> o.status.success () && (String::from_utf8_lossy $ &o.stdout).starts_with "cargo ")
 
 test "the plain flag is voltaic's and is not forwarded"
-  args = vec! \-> "-p".to_string () \-> "beta".to_string () \-> "--plain".to_string ()
+  args   = vec! \-> "-p".to_string () \-> "beta".to_string () \-> "--plain".to_string ()
   parsed = parse_cargo_check_args $ args.as_slice ()
   assert! \-> parsed.plain
   assert_eq! \-> parsed.forwarded \-> vec! \-> "-p".to_string () \-> "beta".to_string ()
 
 test "everything else is forwarded in order"
-  args = vec! \-> "--workspace".to_string () \-> "--all-targets".to_string ()
+  args   = vec! \-> "--workspace".to_string () \-> "--all-targets".to_string ()
   parsed = parse_cargo_check_args $ args.as_slice ()
   assert! \-> !parsed.plain
   assert_eq! \-> parsed.forwarded \-> args

@@ -4,6 +4,6 @@
 method_operators : Vec<u32> -> String -> bool
 method_operators xs s =
   longer = xs.len () + 1 > s.len ()
-  empty = !xs.is_empty () && s.trim ().is_empty ()
+  empty  = !xs.is_empty () && s.trim ().is_empty ()
   sliced = &s[0..s.len ()]
   longer || empty || xs.first ().is_some ()

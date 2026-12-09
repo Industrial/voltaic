@@ -29,7 +29,7 @@ resolve_names program from =
       outside := dependency_names from (&root)
       loaded := true
     asked = name.clone ()
-    hits = hits_for asked (inside.as_slice ()) (outside.as_slice ())
+    hits  = hits_for asked (inside.as_slice ()) (outside.as_slice ())
     | hits.len () > 1 =
       open.push (ambiguity name pair.1.span hits)
       continue
@@ -68,8 +68,8 @@ bare_use : &[Token] -> usize -> Option<String>
 bare_use tokens at =
   TokenKind::Ident name = &tokens[at].kind else return None
   starts_upper = name.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ())
-  followed = at > 0 && after_step (&tokens[at - 1].kind)
-  bound = at + 1 < tokens.len () && is_equals (&tokens[at + 1].kind)
+  followed     = at > 0 && after_step (&tokens[at - 1].kind)
+  bound        = at + 1 < tokens.len () && is_equals (&tokens[at + 1].kind)
   | name.len () < 3 || !starts_upper || !name.chars ().any (\c -> c.is_ascii_lowercase ()) || followed || bound =
     return None
   Some $ name.clone ()
@@ -133,7 +133,7 @@ imported_names path =
   loop
     Some piece = it.next () else break
     named = (piece.rsplit " as ").next ().unwrap_or ""
-    word = ((named.rsplit "::").next ().unwrap_or "").trim ()
+    word  = ((named.rsplit "::").next ().unwrap_or "").trim ()
     | !word.is_empty () =
       names.push (word.to_string ())
   names
@@ -220,9 +220,9 @@ dependency_names from root =
   loop
     Some dep = it.next () else break
     named = dep.as_str ()
-    lib = (((root.join "crates").join named).join "vlt").join "lib.vlt"
+    lib   = (((root.join "crates").join named).join "vlt").join "lib.vlt"
     Ok text = std::fs::read_to_string $ &lib else continue
-    head = named.replace "-" "_"
+    head   = named.replace "-" "_"
     origin = format! \-> "dependency `#{named}`"
     mut it1 = (exported_by (text.as_str ()) true).into_iter ()
     loop
@@ -249,7 +249,7 @@ declared_dependencies from =
       listed := line == "[dependencies]" || line == "[dev-dependencies]"
       continue
     | listed && !line.starts_with "#" && line.find '=' is Some cut =
-      key = line[0..cut].trim ()
+      key  = line[0..cut].trim ()
       bare = (key.split '.').next ().unwrap_or key
       | !bare.is_empty () =
         names.push (bare.to_string ())
@@ -257,7 +257,7 @@ declared_dependencies from =
 
 manifest_above : &Path -> Option<PathBuf>
 manifest_above from =
-  mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
+  mut here    = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0
   loop
     | !(climbed < 8) =

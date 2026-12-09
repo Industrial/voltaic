@@ -13,7 +13,7 @@ check_command args =
 
   | crate::migrate_command::sdx_note (&parsed.input) is Some note =
     eprintln! \-> "#{note}"
-  shown = parsed.input.display ().to_string ()
+  shown  = parsed.input.display ().to_string ()
   source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
 
   outcome = voltaic_driver::check (&parsed.input) (&source)
@@ -38,7 +38,7 @@ fmt_command args =
   mut it = (&parsed.inputs).into_iter ()
   loop
     Some path = it.next () else break
-    shown = path.display ().to_string ()
+    shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
 
     program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain)
@@ -71,16 +71,16 @@ fmt_command args =
 
 pub(crate) data FmtArgs {
   pub(crate) inputs Vec<PathBuf>,
-  pub(crate) check bool,
-  pub(crate) plain bool,
+  pub(crate) check  bool,
+  pub(crate) plain  bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) parse_fmt_args : &[String] -> Result<FmtArgs, String>
 parse_fmt_args args =
   mut inputs = Vec::new ()
-  mut check = false
-  mut plain = false
+  mut check  = false
+  mut plain  = false
 
   mut it = args.into_iter ()
   loop

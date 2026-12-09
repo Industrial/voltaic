@@ -4,9 +4,9 @@
 -- it. id_effect's `Effect::catch` and `Schedule::union` are the same case.
 main : ()
 main =
-  first = Some 1
+  first    = Some 1
   fallback = Some 2
-  chosen = first.or fallback
+  chosen   = first.or fallback
   println! \-> "#{(chosen.unwrap ())}"
   headed = None.or fallback
   println! \-> "#{(headed.unwrap ())}"

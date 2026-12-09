@@ -204,7 +204,7 @@ scan_escape cur =
         Err $ "`\\u` must be followed by `{`".to_string ()
       | _ =
         digits = cur.eat_while (\c -> c.is_ascii_hexdigit ())
-        text = (cur.slice digits).to_string ()
+        text   = (cur.slice digits).to_string ()
         | !cur.eat "}" =
           Err $ "unterminated `\\u{…}` escape".to_string ()
         | _ =
@@ -267,7 +267,7 @@ scan_number cur =
         ("binary", \c -> c == '0' || c == '1')
       | _ =
         ("", \_c -> false)
-    name = pair.0
+    name  = pair.0
     valid = pair.1
     | !name.is_empty () =
       cur.bump ()
@@ -286,7 +286,7 @@ scan_number cur =
   cur.eat_while (\c -> c.is_ascii_digit () || c == '_')
 
   mut is_float = false
-  before = cur.slice (0, start)
+  before         = cur.slice (0, start)
   is_tuple_index = before.ends_with '.' && !before.ends_with ".."
 
   | !is_tuple_index && cur.peek () == Some '.' && (cur.peek_at 1).is_some_and (\c -> c.is_ascii_digit ()) =
@@ -329,7 +329,7 @@ scan_number cur =
 scan_number_probe : &str -> (TokenKind, usize)
 scan_number_probe src =
   mut cur = Cursor::new src
-  kind = .expect "should scan_number_probe" $ scan_number $ &mut cur
+  kind    = .expect "should scan_number_probe" $ scan_number $ &mut cur
   (kind, cur.pos ())
 
 test "scans decimal integers with separators"
@@ -405,20 +405,20 @@ scan_operator cur =
 scan_operator_probe : &str -> (Option<TokenKind>, usize)
 scan_operator_probe src =
   mut cur = Cursor::new src
-  kind = scan_operator $ &mut cur
+  kind    = scan_operator $ &mut cur
   (kind, cur.pos ())
 
 test "longer operators are tried before their prefixes"
   mut it = OPERATOR_TABLE.iter ().enumerate ()
   loop
     Some outer = it.next () else break
-    i = outer.0
+    i    = outer.0
     left = outer.1
     text = left.0
     mut it1 = OPERATOR_TABLE.iter ().enumerate ()
     loop
       Some inner = it1.next () else break
-      j = inner.0
+      j     = inner.0
       right = inner.1
       other = right.0
       | i != j && text.starts_with other && text.len () > other.len () =
@@ -495,7 +495,7 @@ test "scans every assignable operator whole"
 pub(crate) scan_quote : &mut Cursor -> Result<TokenKind, LexError>
 scan_quote cur =
   start = cur.pos ()
-  mark = cur.mark ()
+  mark  = cur.mark ()
 
   cur.bump ()
 
@@ -515,7 +515,7 @@ scan_quote cur =
   cur.reset_to mark
   cur.bump ()
   name_span = cur.eat_while (\c -> c.is_ascii_alphanumeric () || c == '_')
-  name = (cur.slice name_span).to_string ()
+  name      = (cur.slice name_span).to_string ()
   | name.is_empty () =
     return Err (LexError {
       code = Code::BadQuote,
@@ -550,7 +550,7 @@ scan_raw_string cur =
     })
 
   pad = "#".repeat hashes
-  closing = format! \-> "\"#{pad}"
+  closing    = format! \-> "\"#{pad}"
   text_start = cur.pos ()
   loop
     | !!cur.starts_with (&closing) =
@@ -708,8 +708,8 @@ skip_rust_block_comment cur start =
 skip_rust_word : &mut Cursor<'_> -> usize -> Result<(), LexError>
 skip_rust_word cur start =
   cur.eat_while is_ident_continue
-  word = cur.slice (start, cur.pos ())
-  raw = word == "r" || word == "br" || word == "cr"
+  word   = cur.slice (start, cur.pos ())
+  raw    = word == "r" || word == "br" || word == "cr"
   quoted = word == "b" || word == "c"
   | quoted && cur.eat "\"" =
     return ~skip_rust_string cur start
@@ -731,7 +731,7 @@ skip_rust_word cur start =
   loop
     Some _step = it.next () else break
     cur.bump ()
-  pad = "#".repeat hashes
+  pad     = "#".repeat hashes
   closing = format! \-> "\"#{pad}"
   loop
     | !!cur.eat (&closing) =
@@ -808,8 +808,8 @@ scan_string cur =
 pub(crate) split_parts : &str -> usize -> Result<Vec<StrPart>, LexError>
 split_parts body base =
   mut parts = Vec::new ()
-  mut text = String::new ()
-  mut cur = Cursor::new body
+  mut text  = String::new ()
+  mut cur   = Cursor::new body
 
   loop
     | !!cur.is_eof () =
@@ -820,13 +820,13 @@ split_parts body base =
         parts.push (StrPart::Text $ std::mem::take $ &mut text)
 
       bounds = skip_interpolation (&mut cur) base
-      open = bounds.0
+      open  = bounds.0
       close = bounds.1
 
       inner = (body.get (open..close)).unwrap_or ""
       split = split_format_spec inner
-      expr = split.0
-      spec = split.1
+      expr  = split.0
+      spec  = split.1
       parts.push (StrPart::Interp {
         tokens = lex_fragment expr (base + open),
         spec = spec.map str::to_string,
@@ -890,9 +890,9 @@ skip_interpolation cur base =
 
 pub(crate) split_format_spec : &str -> (&str, Option<&str>)
 split_format_spec body =
-  bytes = body.as_bytes ()
+  bytes           = body.as_bytes ()
   mut depth : i32 = 0
-  mut i : usize = 0
+  mut i : usize   = 0
 
   loop
     | !(i < bytes.len ()) =
@@ -906,7 +906,7 @@ split_format_spec body =
       | bytes.get (i + 1) == Some (&b':') =
         i += 2
         continue
-      len = body.len ()
+      len  = body.len ()
       head = (body.get (0..i)).unwrap_or ""
       tail = (body.get (i + 1..len)).unwrap_or ""
       return (head, Some tail)
@@ -948,11 +948,11 @@ test "strips one leading space and no more"
 pub verbatim_triple : &str -> Option<String>
 verbatim_triple raw =
   opened = raw.strip_prefix "\"\"\""
-  body = opened.strip_suffix "\"\"\""
+  body   = opened.strip_suffix "\"\"\""
   Some $ dedent_triple_body body
 
 pub(crate) dedent_triple_body : &str -> String
 dedent_triple_body body =
-  inner = (body.strip_prefix '\n').unwrap_or body
+  inner   = (body.strip_prefix '\n').unwrap_or body
   trimmed = inner.trim_end_matches ' '
   dedent_block $ .unwrap_or trimmed $ trimmed.strip_suffix '\n'

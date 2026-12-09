@@ -9,14 +9,14 @@ pub data Use {
   pub name String,
   pub span Span,
   pub args Option<Vec<Expr>>,
-  pub at usize,
+  pub at   usize,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Refined {
-  pub name String,
-  pub arity usize,
-  pub goals Vec<Predicate>,
+  pub name    String,
+  pub arity   usize,
+  pub goals   Vec<Predicate>,
   pub written Vec<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -26,7 +26,7 @@ pub const RULE_METHOD : &str = "a refinement may only refine a parameter of a to
 pub const CACHE_VARIABLE : &str = "VOLTAIC_REFINE_CACHE"
 
 pub data Queries {
-  pub asked usize,
+  pub asked      usize,
   pub remembered usize,
 }
   deriving (Debug, Clone, Copy, Default, PartialEq, Eq)
@@ -77,7 +77,7 @@ refine_in program solver cache =
   loop
     Some item = it.next () else break
     mut copy = item.clone ()
-    found = RefCell::new $ Vec::new ()
+    found    = RefCell::new $ Vec::new ()
     rewrite_item (&mut copy) (Pass::Uses $ &found)
     uses = found.into_inner ()
     owner =
@@ -100,7 +100,7 @@ refine_in program solver cache =
 remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option<&Path> -> &mut Queries -> Verdict
 remembered_verdict solver held goal cache queries =
   script = encode held goal
-  key = (blake3::hash $ script.as_bytes ()).to_string ()
+  key    = (blake3::hash $ script.as_bytes ()).to_string ()
   | cache is Some dir && (std::fs::read_to_string $ dir.join (&key)).ok () is Some text =
     | text == PROVED =
       queries.remembered += 1
@@ -151,9 +151,9 @@ record e found =
 
 declared : &FnDecl -> &mut Vec<Unresolved> -> Option<Refined>
 declared f open =
-  mut goals = Vec::new ()
+  mut goals   = Vec::new ()
   mut written = Vec::new ()
-  mut arity = 0
+  mut arity   = 0
   mut it = f.clauses.iter ()
   loop
     Some clause = it.next () else break
@@ -198,8 +198,8 @@ root_of mention =
 reroot : &str -> &str -> String
 reroot mention to =
   is_length = mention.starts_with LEN
-  bare = (mention.strip_prefix LEN).unwrap_or mention
-  rest = (bare.strip_prefix (root_of mention)).unwrap_or ""
+  bare      = (mention.strip_prefix LEN).unwrap_or mention
+  rest      = (bare.strip_prefix (root_of mention)).unwrap_or ""
   | is_length =
     return format! \-> "#{LEN}#{to}#{rest}"
   format! \-> "#{to}#{rest}"
@@ -210,7 +210,7 @@ placed clause predicate =
   mut it = predicate.mentions ().into_iter ()
   loop
     Some mention = it.next () else break
-    root = root_of $ &mention
+    root      = root_of $ &mention
     mut found = None
     mut it1 = clause.patterns.iter ().enumerate ()
     loop
@@ -288,7 +288,7 @@ checked one refined owner solver fresh cache queries =
   mut it = refined.goals.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    goal = pair.1
+    goal    = pair.1
     mut map = BTreeMap::new ()
     mut it1 = goal.mentions ().into_iter ()
     loop
@@ -297,7 +297,7 @@ checked one refined owner solver fresh cache queries =
       Ok at = index else continue
       Some arg = args.get at else continue
       map.insert (mention.clone ()) (argument (&mention) arg at fresh)
-    wanted = substituted goal (&map)
+    wanted  = substituted goal (&map)
     written = &refined.written[pair.0]
     | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Proved =
       ()

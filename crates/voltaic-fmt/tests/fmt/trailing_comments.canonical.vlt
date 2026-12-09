@@ -3,8 +3,8 @@
 
 tally : Vec<u32> -> u32
 tally xs =
-  mut total = 0      -- the running sum
-  count = xs.len ()  -- how many
+  mut total = 0          -- the running sum
+  count     = xs.len ()  -- how many
   mut it = xs.into_iter ()
   loop
     Some x = it.next () else break
@@ -12,4 +12,4 @@ tally xs =
   bonus =
     | count is 0 = 0  -- none
     | _ = 10
-  total + bonus      -- the answer
+  total + bonus          -- the answer

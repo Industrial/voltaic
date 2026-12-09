@@ -180,7 +180,7 @@ ref_pattern p =
   start = p.peek_span ().0
   p.advance ()
   mutable = p.eat_keyword Keyword::Mut
-  name = p.ident "expected a name after `ref`"
+  name    = p.ident "expected a name after `ref`"
   Ok (Pattern::RefBinding {
     name,
     mutable,
@@ -226,7 +226,7 @@ pattern_series p close =
 
 pub(crate) head_patterns : &mut Parser -> Result<(Vec<Pattern>, Vec<Refinement>), ParseError>
 head_patterns p =
-  mut found = Vec::new ()
+  mut found   = Vec::new ()
   mut refined = Vec::new ()
   loop
     | !(!p.at_eof () && !p.check (&TokenKind::Eq) && !p.check (&TokenKind::Newline)) =
@@ -271,7 +271,7 @@ record_pattern p head start =
     path.push_str (&segment.text)
   (p.expect (&TokenKind::LBrace) "expected `{` to open a record pattern")?
   mut fields = Vec::new ()
-  mut rest = false
+  mut rest   = false
   p.skip_layout ()
   loop
     | !!p.check (&TokenKind::RBrace) =

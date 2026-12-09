@@ -3,10 +3,10 @@
 import voltaic_ast::{Span, TriviaKind}
 
 pub data Imported {
-  pub items Vec<Item>,
-  pub erased Vec<String>,
+  pub items   Vec<Item>,
+  pub erased  Vec<String>,
   pub refused Vec<Unresolved>,
-  pub text String,
+  pub text    String,
 }
   deriving (Debug, Clone)
 
@@ -59,9 +59,9 @@ published item kinded =
 
 slice : &str -> Span -> &str
 slice source at =
-  end = at.1.min (source.len ())
+  end   = at.1.min (source.len ())
   start = at.0.min end
-  text = source[start..end].trim_end ()
+  text  = source[start..end].trim_end ()
   | text.find "\n#[" is Some cut =
     text[0..cut].trim_end ()
   | text.find "\n#[" is None =
@@ -76,8 +76,8 @@ import_templates program from =
     text = String::new (),
   }
   Some root = crate_root from else return found
-  mut offset = end_of program
-  own_kinded = crate::lowering::kinded_classes program
+  mut offset    = end_of program
+  own_kinded    = crate::lowering::kinded_classes program
   own_instances = crate::lowering::declared_instances program
   mut it = program.items.iter ()
   loop
@@ -89,7 +89,7 @@ import_templates program from =
     kinded = crate::lowering::kinded_classes $ &home
     | kinded.is_empty () =
       continue
-    templates = templates_of (&home) (kinded.as_slice ())
+    templates            = templates_of (&home) (kinded.as_slice ())
     wanted : Vec<String> = (target.1.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
     | wanted.is_empty () =
       continue
@@ -124,7 +124,7 @@ import_templates program from =
       whole = one.span ()
       text.push_str (slice (&source) whole)
       text.push_str "\n\n"
-    blank = "\n".repeat offset
+    blank  = "\n".repeat offset
     padded = format! \-> "#{blank}#{text}"
     Ok parsed = voltaic_parser::parse_source $ &padded else continue
     offset := padded.len () + 1
@@ -172,13 +172,13 @@ pruned decl erased =
 names_in : &str -> Vec<String>
 names_in tail =
   trimmed = tail.trim ()
-  inner = ((trimmed.strip_prefix '{').and_then (\t -> t.strip_suffix '}')).unwrap_or trimmed
+  inner   = ((trimmed.strip_prefix '{').and_then (\t -> t.strip_suffix '}')).unwrap_or trimmed
   (((inner.split ',').map (\n -> n.trim ().to_string ())).filter (\n -> !n.is_empty ())).collect ()
 
 sibling : &Path -> &str -> Option<(PathBuf, Vec<String>)>
 sibling root path =
-  rest = path.strip_prefix "crate::"
-  split = (rest.rsplit_once "::")?
+  rest     = path.strip_prefix "crate::"
+  split    = (rest.rsplit_once "::")?
   mut file = root.to_path_buf ()
   mut it = split.0.split "::"
   loop
@@ -191,9 +191,9 @@ sibling root path =
 
 crate_root : &Path -> Option<PathBuf>
 crate_root from =
-  canonical = from.canonicalize ().ok ()
-  mut here = canonical.parent ()? .to_path_buf ()
-  start = here.clone ()
+  canonical   = from.canonicalize ().ok ()
+  mut here    = canonical.parent ()? .to_path_buf ()
+  start       = here.clone ()
   mut climbed = 0
   loop
     | !(climbed < 8) =

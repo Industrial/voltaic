@@ -16,8 +16,8 @@ transpile path text =
       open.push (one.clone ())
   | !open.is_empty () =
     return Err $ crate::annotate::refusals path text (open.as_slice ())
-  shown = path.display ().to_string ()
-  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
+  shown   = path.display ().to_string ()
+  scope   = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) text (&shown)
   drop scope
   Ok emitted.0
@@ -31,11 +31,11 @@ pub data Gate
   = Identical
   | Differs {
     line usize,
-    was String,
-    now String,
+    was  String,
+    now  String,
   }
   | Unreadable {
-    side Side,
+    side     Side,
     problems Vec<Diagnostic>,
   }
   deriving (Debug, Clone)
@@ -82,7 +82,7 @@ compare_with strict before after =
 pub normalised : &str -> String
 normalised text =
   mut uses : Vec<String> = Vec::new ()
-  mut rest : Vec<char> = Vec::new ()
+  mut rest : Vec<char>   = Vec::new ()
   mut stack : Vec<usize> = Vec::new ()
   mut lines = text.lines ()
   loop
@@ -107,7 +107,7 @@ normalised text =
         rest.push c
   uses.sort ()
   uses.dedup ()
-  head = uses.join "\n"
+  head          = uses.join "\n"
   body : String = rest.into_iter ().collect ()
   format! \-> "#{head}\n#{body}"
 
@@ -177,7 +177,7 @@ first_difference before after =
   loop
     | !(i < mine.len () || i < theirs.len ()) =
       break
-    left = (mine.get i).copied ().unwrap_or ""
+    left  = (mine.get i).copied ().unwrap_or ""
     right = (theirs.get i).copied ().unwrap_or ""
     | left != right =
       return Some (i + 1, left.to_string (), right.to_string ())
@@ -214,9 +214,9 @@ explain (self Gate) =
 
 pub apply : &Path -> &str -> Result<Gate, String>
 apply path migrated =
-  shown = path.display ().to_string ()
+  shown    = path.display ().to_string ()
   original = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}")
-  verdict = gate path (&original) migrated
+  verdict  = gate path (&original) migrated
   | !verdict.passed () =
     return Ok verdict
   ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
@@ -228,7 +228,7 @@ test "an unchanged file passes the gate"
 
 test "a changed body fails the gate, and names the line"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
-  after = "twice : u64 -> u64\ntwice n = n * 2\n"
+  after  = "twice : u64 -> u64\ntwice n = n * 2\n"
   | gate (Path::new "probe.vlt") before after is Gate::Differs { line, .. } =
     line > 0
   | _ =
@@ -236,11 +236,11 @@ test "a changed body fails the gate, and names the line"
 
 test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
-  after = "pick : u64 -> u64\npick n = .max 3 n\n"
+  after  = "pick : u64 -> u64\npick n = .max 3 n\n"
   (gate (Path::new "probe.vlt") before after).passed ()
 
 test "a recorded generation-one output stands in for an original the tree cannot read"
-  source = "twice : u64 -> u64\ntwice n = n + n\n"
+  source   = "twice : u64 -> u64\ntwice n = n + n\n"
   recorded = (transpile (Path::new "probe.vlt") source).expect "should transpile"
   assert! \-> (gate_recorded (Path::new "probe.vlt") (&recorded) source).passed ()
   assert! \-> !(gate_recorded (Path::new "probe.vlt") "fn other() {}\n" source).passed ()

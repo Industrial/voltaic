@@ -12,10 +12,10 @@ pub data Argument {
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Pair {
-  template String,
+  template     String,
   constructors Vec<String>,
-  span Span,
-  root usize,
+  span         Span,
+  root         usize,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -25,26 +25,26 @@ data Role
   deriving (Debug, Clone, PartialEq, Eq)
 
 data Template {
-  name String,
+  name   String,
   bounds Vec<(String, String)>,
-  decl FnDecl,
+  decl   FnDecl,
 }
   deriving (Debug, Clone)
 
 pub data Rewrites {
   templates Vec<(String, Vec<String>)>,
-  members Vec<(String, String)>,
-  oracles Vec<Oracle>,
-  declared Vec<(String, String)>,
-  sites Vec<(Span, Vec<Option<String>>)>,
-  inside Option<(String, Vec<(String, String)>)>,
-  shadowed RefCell<Vec<(String, Span)>>,
-  borrowed RefCell<Vec<(String, String)>>,
-  pairs RefCell<Vec<Pair>>,
-  open RefCell<Vec<Unresolved>>,
-  named RefCell<Vec<(Span, String)>>,
-  called RefCell<Vec<Span>>,
-  tails RefCell<Vec<(Span, String)>>,
+  members   Vec<(String, String)>,
+  oracles   Vec<Oracle>,
+  declared  Vec<(String, String)>,
+  sites     Vec<(Span, Vec<Option<String>>)>,
+  inside    Option<(String, Vec<(String, String)>)>,
+  shadowed  RefCell<Vec<(String, Span)>>,
+  borrowed  RefCell<Vec<(String, String)>>,
+  pairs     RefCell<Vec<Pair>>,
+  open      RefCell<Vec<Unresolved>>,
+  named     RefCell<Vec<(Span, String)>>,
+  called    RefCell<Vec<Span>>,
+  tails     RefCell<Vec<(Span, String)>>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -67,7 +67,7 @@ Rewrites::new templates members oracles declared sites inside = Rewrites {
 
 finish : self -> (Vec<Unresolved>, Vec<Pair>)
 finish (self Rewrites) =
-  called = self.called.into_inner ()
+  called   = self.called.into_inner ()
   mut open = self.open.into_inner ()
   mut it = self.named.into_inner ().into_iter ()
   loop
@@ -228,7 +228,7 @@ called callee args is_dollar span (self Rewrites) =
     mut it = (0..wanted).into_iter ()
     loop
       Some at = it.next () else break
-      owner = &classes[at]
+      owner       = &classes[at]
       constructor = &constructors[at]
       | (self.oracle (Some $ owner.as_str ()) constructor).is_none () =
         | !self.declares (Some $ owner.as_str ()) constructor =
@@ -409,19 +409,19 @@ parameter_at span head (self Rewrites) =
 
 pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved>
 specialise program store outcome published oracles =
-  kinded = crate::lowering::kinded_classes program
-  named = templates_named program (kinded.as_slice ())
-  members = members_of program (kinded.as_slice ())
+  kinded   = crate::lowering::kinded_classes program
+  named    = templates_named program (kinded.as_slice ())
+  members  = members_of program (kinded.as_slice ())
   declared = crate::lowering::declared_instances program
-  plan = Rewrites::new (named.clone ()) (members.clone ()) oracles (declared.clone ()) (sites_of store outcome) None
+  plan     = Rewrites::new (named.clone ()) (members.clone ()) oracles (declared.clone ()) (sites_of store outcome) None
   | named.is_empty () =
     ordinary program (kinded.as_slice ()) (&plan)
     return ordered (plan.finish ().0)
-  pristine = program.clone ()
+  pristine  = program.clone ()
   templates = templates_of program (kinded.as_slice ())
   ordinary program (kinded.as_slice ()) (&plan)
-  finished = plan.finish ()
-  mut open = finished.0
+  finished  = plan.finish ()
+  mut open  = finished.0
   mut queue = Vec::new ()
   mut it = finished.1.into_iter ()
   loop
@@ -525,7 +525,7 @@ oracles_for template constructors oracles =
   loop
     Some pair = it.next () else break
     wanted = &pair.0.1
-    one = oracles.iter ().find (\o -> &o.r#class == wanted && &o.constructor == pair.1)
+    one    = oracles.iter ().find (\o -> &o.r#class == wanted && &o.constructor == pair.1)
     found.push one
   Some found
 
@@ -547,7 +547,7 @@ instance_clash template chosen =
 collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved>
 collisions spelled program =
   mut found = Vec::new ()
-  mut at = 0
+  mut at    = 0
   loop
     | !(at < spelled.len ()) =
       break
@@ -779,7 +779,7 @@ copied template chosen =
   loop
     Some pair = it.next () else break
     variable = &pair.0.0
-    oracle = *pair.1
+    oracle   = *pair.1
     mut it1 = copy.sig.params.iter_mut ()
     loop
       Some p = it1.next () else break
@@ -979,8 +979,8 @@ names_at chars at wanted =
 closing : &[char] -> usize -> Option<usize>
 closing chars open =
   mut depth = 0
-  mut at = open
-  n = chars.len ()
+  mut at    = open
+  n         = chars.len ()
   loop
     | !(at < n) =
       break

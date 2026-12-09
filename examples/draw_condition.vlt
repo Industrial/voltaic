@@ -47,7 +47,7 @@ describe o =
 total : Vec<i32> -> i32
 total xs =
   mut stack = xs
-  mut sum = 0
+  mut sum   = 0
   loop
     Some v = stack.pop () else break
     sum += v
@@ -97,7 +97,7 @@ label o =
 -- so the parentheses are required, as they are in Haskell.
 doubled : Option<i32> -> i32
 doubled (Some n) = n * 2
-doubled _ = 0
+doubled _        = 0
 
 main : ()
 main =

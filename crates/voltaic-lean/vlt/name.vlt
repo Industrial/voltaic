@@ -40,7 +40,7 @@ reserved text =
 
 pub(crate) argument : &str -> String
 argument text =
-  bare = !text.contains ' '
+  bare   = !text.contains ' '
   closed = text.starts_with '(' || text.starts_with '"' || text.starts_with '{' || text.starts_with '['
   | bare || closed =
     text.to_string ()
@@ -80,7 +80,7 @@ effectful text = text.contains "← "
 
 pub(crate) enclosed_action : &str -> Option<String>
 enclosed_action text =
-  inner = (text.strip_prefix "(← ").strip_suffix ')'
+  inner             = (text.strip_prefix "(← ").strip_suffix ')'
   mut depth : usize = 0
   mut it = inner.chars ()
   loop

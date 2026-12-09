@@ -6,8 +6,8 @@
 -- here too.
 
 data Holder {
-  ref u32,
-  box u32,
+  ref  u32,
+  box  u32,
   enum u32,
 }
 
@@ -33,7 +33,7 @@ main =
   println! \-> "#{(held.trait ())}"
   println! \-> "#{(match 4 2)}"
   doubled : Vec<u32> = ([1, 2, 3].iter ().map (\gen -> gen * 2)).collect ()
-  mut total = 0
+  mut total          = 0
   mut it = doubled.into_iter ()
   loop
     Some let = it.next () else break

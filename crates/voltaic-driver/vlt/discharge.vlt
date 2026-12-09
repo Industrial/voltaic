@@ -2,9 +2,9 @@ import voltaic_ast::Span
 import voltaic_lattice::{Lowering, Ty}
 
 pub data Plan {
-  pub known Vec<(String, bool)>,
+  pub known   Vec<(String, bool)>,
   pub methods Vec<(String, u8)>,
-  pub found RefCell<Vec<(Span, Code, String)>>,
+  pub found   RefCell<Vec<(Span, Code, String)>>,
 }
   deriving (Debug, PartialEq, Eq)
 
@@ -209,7 +209,7 @@ lower_else e plan =
     | _ =
       Discharge::Fallback
   layers = (subject.effects ().iter ().filter (\f -> form.removes f)).count ()
-  fails = subject.effects ().iter ().any (\f -> f.error_type ().is_some ())
+  fails  = subject.effects ().iter ().any (\f -> f.error_type ().is_some ())
   absent = subject.effects ().iter ().any (\f -> f.is_fallible () && f.error_type ().is_none ())
   | layers == 0 && handler && absent =
     note plan at Code::HandlerWithoutError ("this value can be absent but cannot fail, so there is no error for `else` to name".to_string ())
@@ -287,17 +287,17 @@ lower_else e plan =
   ()
 
 pub data Propagation {
-  pub known Vec<(String, bool)>,
-  pub methods Vec<(String, u8)>,
+  pub known      Vec<(String, bool)>,
+  pub methods    Vec<(String, u8)>,
   pub by_default bool,
-  pub strict bool,
-  pub lift Vec<Span>,
-  pub admits std::cell::Cell<u8>,
-  pub report bool,
-  pub seen RefCell<Vec<Span>>,
-  pub covered RefCell<Vec<Span>>,
-  pub tries RefCell<Vec<Span>>,
-  pub found RefCell<Vec<(Span, Code, String)>>,
+  pub strict     bool,
+  pub lift       Vec<Span>,
+  pub admits     std::cell::Cell<u8>,
+  pub report     bool,
+  pub seen       RefCell<Vec<Span>>,
+  pub covered    RefCell<Vec<Span>>,
+  pub tries      RefCell<Vec<Span>>,
+  pub found      RefCell<Vec<(Span, Code, String)>>,
 }
   deriving (Debug, PartialEq, Eq)
 

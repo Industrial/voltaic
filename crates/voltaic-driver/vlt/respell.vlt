@@ -2,9 +2,9 @@ import voltaic_lexer::TokenKind
 
 pub respell : &str -> String
 respell source =
-  piped = unpiped source
-  lifted = crate::ladder::value_ifs $ &piped
-  tokened = respelled_tokens $ &lifted
+  piped       = unpiped source
+  lifted      = crate::ladder::value_ifs $ &piped
+  tokened     = respelled_tokens $ &lifted
   mut refused = Vec::new ()
   crate::ladder::case_ladders (&tokened) (&mut refused)
 
@@ -51,7 +51,7 @@ respelled_tokens source =
 spliced : &str -> &[(usize, usize, String)] -> String
 spliced source edits =
   mut out = String::new ()
-  mut at = 0
+  mut at  = 0
   mut it = edits.into_iter ()
   loop
     Some edit = it.next () else break
@@ -120,13 +120,13 @@ is_else_spelling tokens i =
 
 else_edits : &[Token] -> usize -> Vec<(usize, usize, String)>
 else_edits tokens i =
-  mut out = Vec::new ()
+  mut out   = Vec::new ()
   mut start = i
   loop
     | start == 0 || ends_line (&tokens[start - 1]) =
       break
     start -= 1
-  stop = line_end tokens i
+  stop   = line_end tokens i
   mut eq = start
   loop
     | !(eq < i && tokens[eq].kind != TokenKind::Eq) =
@@ -153,11 +153,11 @@ until_loop source tokens i =
   end = line_end tokens (i + 1)
   | end <= i + 1 || binds (&tokens[i + 1]) =
     return None
-  start = tokens[i].span.0
-  first = tokens[i + 1].span.0
-  last = tokens[end - 1].span.1
+  start     = tokens[i].span.0
+  first     = tokens[i + 1].span.0
+  last      = tokens[end - 1].span.1
   condition = &source[first..last]
-  head = &source[0..start]
+  head      = &source[0..start]
   pad =
     | head.rfind '\n' is Some at =
       &head[at + 1..head.len ()]
@@ -172,14 +172,14 @@ while_loop source tokens i =
   end = line_end tokens (i + 1)
   | end <= i + 1 || binds (&tokens[i + 1]) =
     return None
-  start = tokens[i].span.0
-  first = tokens[i + 1].span.0
-  last = tokens[end - 1].span.1
-  pad = indent_of source start
+  start           = tokens[i].span.0
+  first           = tokens[i + 1].span.0
+  last            = tokens[end - 1].span.1
+  pad             = indent_of source start
   mut depth : i32 = 0
-  mut tested = None
-  mut chained = false
-  mut j = i + 1
+  mut tested      = None
+  mut chained     = false
+  mut j           = i + 1
   loop
     | !(j < end) =
       break
@@ -199,7 +199,7 @@ while_loop source tokens i =
     | chained || is_at == i + 1 || is_at + 1 >= end =
       return None
     scrutinee = &source[first..tokens[is_at - 1].span.1]
-    pattern = &source[tokens[is_at + 1].span.0..last]
+    pattern   = &source[tokens[is_at + 1].span.0..last]
     return Some (start, last, format! \-> "loop\n#{pad}  #{pattern} = #{scrutinee} else break")
   condition = &source[first..last]
   Some (start, last, format! \-> "loop\n#{pad}  | !(#{condition}) =\n#{pad}    break")
@@ -212,8 +212,8 @@ for_loop source tokens i =
   | end <= i + 1 || binds (&tokens[i + 1]) || !opens_block tokens end =
     return None
   mut depth : i32 = 0
-  mut at = None
-  mut j = i + 1
+  mut at          = None
+  mut j           = i + 1
   loop
     | !(j < end) =
       break
@@ -230,11 +230,11 @@ for_loop source tokens i =
   in_at = at?
   | in_at == i + 1 || in_at + 1 >= end =
     return None
-  start = tokens[i].span.0
-  last = tokens[end - 1].span.1
-  pad = indent_of source start
+  start   = tokens[i].span.0
+  last    = tokens[end - 1].span.1
+  pad     = indent_of source start
   pattern = &source[tokens[i + 1].span.0..tokens[in_at - 1].span.1]
-  expr = &source[tokens[in_at + 1].span.0..last]
+  expr    = &source[tokens[in_at + 1].span.0..last]
   held =
     | is_postfix_path tokens (in_at + 1) end =
       expr.to_string ()
@@ -251,7 +251,7 @@ for_loop source tokens i =
 is_postfix_path : &[Token] -> usize -> usize -> bool
 is_postfix_path tokens from end =
   mut dotted = false
-  mut j = from
+  mut j      = from
   loop
     | !(j < end) =
       break
@@ -279,7 +279,7 @@ enclosing_fors source start =
     Some line = it.next () else break
     | line.trim ().is_empty () =
       continue
-    body = line.trim_start ()
+    body  = line.trim_start ()
     width = line.len () - body.len ()
     | width < limit =
       limit := width
@@ -292,11 +292,11 @@ if_row source tokens i =
   | !opens_statement tokens i =
     return None
   start = tokens[i].span.0
-  end = line_end tokens (i + 1)
+  end   = line_end tokens (i + 1)
   | !opens_block tokens end =
     return None
   last = tokens[end - 1].span.1
-  pad = indent_of source start
+  pad  = indent_of source start
   | names (&tokens[i]) "if" && end > i + 1 && !binds (&tokens[i + 1]) =
     condition = &source[tokens[i + 1].span.0..last]
     | follows_a_ladder source start pad =
@@ -325,15 +325,15 @@ opens_block tokens end =
 
 follows_a_ladder : &str -> usize -> &str -> bool
 follows_a_ladder source start pad =
-  line_start = start - pad.len ()
-  before = &source[0..line_start]
+  line_start        = start - pad.len ()
+  before            = &source[0..line_start]
   lines : Vec<&str> = before.lines ().collect ()
   mut it = lines.iter ().rev ()
   loop
     Some line = it.next () else break
     | line.trim ().is_empty () =
       return false
-    body = line.trim_start ()
+    body  = line.trim_start ()
     width = line.len () - body.len ()
     | width > pad.len () =
       continue
@@ -360,8 +360,8 @@ guard_statement source tokens i =
   | !names (&tokens[i]) "guard" || !opens_statement tokens i =
     return None
   mut depth : i32 = 0
-  mut tested = None
-  mut j = i + 1
+  mut tested      = None
+  mut j           = i + 1
   loop
     | !(j < tokens.len ()) =
       break
@@ -373,7 +373,7 @@ guard_statement source tokens i =
       | is_at == i + 1 || j == is_at + 1 =
         return None
       scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
-      pattern = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
+      pattern   = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
       return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "#{pattern} = #{scrutinee} ")
     | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
       depth += 1
@@ -467,7 +467,7 @@ test "source with no retired spelling is unchanged"
 
 pub unpiped : &str -> String
 unpiped source =
-  mut text = source.to_string ()
+  mut text   = source.to_string ()
   mut rounds = 0
   loop
     | rounds > 10000 =
@@ -493,11 +493,11 @@ unpiped_once source =
 pipe_edit : &str -> &[Token] -> usize -> Option<String>
 pipe_edit source tokens i =
   after = tokens[i + 1].span.1
-  rest = source[after..source.len ()].trim_start_matches ' '
+  rest  = source[after..source.len ()].trim_start_matches ' '
   | !rest.starts_with '.' =
     return None
   | opens_statement tokens i =
-    head = source[0..tokens[i].span.0].trim_end ()
+    head  = source[0..tokens[i].span.0].trim_end ()
     stage = &source[tokens[i].span.0..source.len ()]
     return Some $ format! \-> "#{head} #{stage}"
   cut = source.len () - rest.len ()
@@ -525,7 +525,7 @@ takes_no_arguments token =
 chain_start : &[Token] -> usize -> usize
 chain_start tokens i =
   mut depth = 0
-  mut j = i
+  mut j     = i
   loop
     | j == 0 =
       break

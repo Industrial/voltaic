@@ -1,6 +1,6 @@
 pub parse_pair : &str -> &str -> Result<(u32, u32), std::num::ParseIntError>
 parse_pair a b =
-  left : u32 = a.parse ()?
+  left : u32  = a.parse ()?
   right : u32 = b.parse ()?
   Ok (left, right)
 

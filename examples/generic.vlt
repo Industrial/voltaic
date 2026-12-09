@@ -79,7 +79,7 @@ shown d = d.to_string ()
 area : f64 -> f64 -> f64
 area w h = scaled
   where
-    base = w * h
+    base   = w * h
     scaled = base * 2.0
 
 main : ()

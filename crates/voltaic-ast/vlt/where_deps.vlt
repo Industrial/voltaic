@@ -22,7 +22,7 @@ walk at graph state path =
     Some next = it.next () else break
     | state[*next] == 1 =
       from = (path.iter ().position (\i -> *i == *next)).unwrap_or 0
-      end = path.len ()
+      end  = path.len ()
       return Some $ path[from..end].to_vec ()
 
     | state[*next] == 0 && walk (*next) graph state path is Some found =

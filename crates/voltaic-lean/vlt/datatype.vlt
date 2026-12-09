@@ -13,7 +13,7 @@ data_text decl scope =
     return Err $ String::from "a union has no model"
   mut local = scope.clone ()
   local.types.push (decl.name.text.clone ())
-  name = lean_name $ &decl.name.text
+  name   = lean_name $ &decl.name.text
   suffix = derived_classes decl
   | decl.constructors.as_slice () is [only] && only.name.text == decl.name.text =
     lines =
@@ -114,7 +114,7 @@ derived_classes decl =
 
 mentions_itself : &DataDecl -> bool
 mentions_itself decl =
-  name = &decl.name.text
+  name      = &decl.name.text
   mut found = false
   mut it = (&decl.constructors).into_iter ()
   loop
@@ -136,7 +136,7 @@ alias_text decl scope =
 
 pub const_text : &ConstDecl -> &Scope -> Result<String, String>
 const_text decl scope =
-  ty = lean_type (&decl.ty.text) scope
+  ty   = lean_type (&decl.ty.text) scope
   held = value (&decl.value) scope 1
   | effectful $ &held =
     return Err $ String::from "a constant whose value can panic has no model"

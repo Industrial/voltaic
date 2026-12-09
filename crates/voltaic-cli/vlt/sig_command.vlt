@@ -7,22 +7,22 @@ import voltaic_parser::parse_source
 import crate::run::usage
 
 pub(crate) data SigArgs {
-  pub(crate) inputs Vec<PathBuf>,
-  pub(crate) why Option<String>,
-  pub(crate) verify bool,
-  pub(crate) emit bool,
+  pub(crate) inputs  Vec<PathBuf>,
+  pub(crate) why     Option<String>,
+  pub(crate) verify  bool,
+  pub(crate) emit    bool,
   pub(crate) require bool,
   pub(crate) against Option<PathBuf>,
-  pub(crate) json bool,
-  pub(crate) deny Vec<String>,
+  pub(crate) json    bool,
+  pub(crate) deny    Vec<String>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) const DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "panic", "diverge"]
 
 pub(crate) data Agreement {
-  pub(crate) checked usize,
-  pub(crate) agreed usize,
+  pub(crate) checked  usize,
+  pub(crate) agreed   usize,
   pub(crate) differed Vec<(String, String, String)>,
 }
   deriving (Debug, Clone, Default)
@@ -46,15 +46,15 @@ absorb other (self Agreement) =
 
 pub(crate) parse_sig_args : &[String] -> Result<SigArgs, String>
 parse_sig_args args =
-  mut inputs = Vec::new ()
-  mut why = None
-  mut verify = false
-  mut emit = false
+  mut inputs  = Vec::new ()
+  mut why     = None
+  mut verify  = false
+  mut emit    = false
   mut require = false
   mut against = None
-  mut json = false
-  mut deny = Vec::new ()
-  mut index = 0
+  mut json    = false
+  mut deny    = Vec::new ()
+  mut index   = 0
   loop
     | !(index < args.len ()) =
       break
@@ -183,7 +183,7 @@ sidecar_path input =
 
 pub(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
 built input =
-  shown = input.display ().to_string ()
+  shown  = input.display ().to_string ()
   source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   ~built_at input (&shown) (&source)
 
@@ -194,22 +194,22 @@ built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String>
 built_at at shown source =
   mut program = (parse_source source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members_at (&mut program) at
-  found = walk $ &program
+  found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   Ok $ voltaic_lattice::of_report (&found) (&outcome)
 
 pub(crate) write_sidecar : &PathBuf -> Result<(), String>
 write_sidecar input =
   sidecar = built input
-  target = sidecar_path input
-  text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
+  target  = sidecar_path input
+  text    = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
   ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
   Ok ()
 
 pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
 sidecar_disagreement input source =
   target = sidecar_path input
-  shown = target.display ().to_string ()
+  shown  = target.display ().to_string ()
   | (std::fs::read_to_string $ &target) is Ok recorded =
     expected = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &built input) input
     | recorded == expected =
@@ -246,11 +246,11 @@ emit_one input =
 
 require_one : &PathBuf -> Result<usize, String>
 require_one input =
-  shown = input.display ().to_string ()
-  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  shown       = input.display ().to_string ()
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
-  found = walk $ &program
+  found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   missing = voltaic_lattice::unwritten (&found) (&outcome)
   mut it = missing.iter ()
@@ -273,7 +273,7 @@ deny_gate inputs denied =
     Some input = it.next () else break
     gather input (&mut files)
   files.sort ()
-  shown_denied = denied.join ", "
+  shown_denied  = denied.join ", "
   mut offending = 0
   mut it = files.iter ()
   loop
@@ -300,16 +300,16 @@ gather input found =
 
 deny_one : &PathBuf -> &[String] -> Result<usize, String>
 deny_one input denied =
-  shown = input.display ().to_string ()
-  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  shown       = input.display ().to_string ()
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
-  found = walk $ &program
+  found         = walk $ &program
   mut offending = 0
   mut it = found.definitions.iter ()
   loop
     Some definition = it.next () else break
-    held = definition.row.effects ()
+    held  = definition.row.effects ()
     named = ((held.iter ().filter (\e -> denied.contains (&e.label ().to_string ()))).map (\e -> e.to_string ())).collect () : Vec<String>
     | named.is_empty () =
       continue
@@ -322,9 +322,9 @@ deny_one input denied =
 semver : &PathBuf -> &PathBuf -> Result<(), String>
 semver input older =
   recorded = (std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read #{(.display older)}: #{e}")
-  before = voltaic_lattice::read_sidecar $ &recorded
-  after = built input
-  changes = voltaic_lattice::compare (&before) (&after)
+  before   = voltaic_lattice::read_sidecar $ &recorded
+  after    = built input
+  changes  = voltaic_lattice::compare (&before) (&after)
   | changes.is_empty () =
     println! \-> "no API change"
     return Ok ()
@@ -347,12 +347,12 @@ self_free written definition =
 
 verify_one : &PathBuf -> Result<Agreement, String>
 verify_one input =
-  shown = input.display ().to_string ()
-  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  shown       = input.display ().to_string ()
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
-  found = walk $ &program
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  found     = walk $ &program
+  outcome   = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut tally = Agreement::new ()
   mut it = found.definitions.iter ()
   loop
@@ -369,11 +369,11 @@ verify_one input =
 
 report : &PathBuf -> Option<&str> -> Result<(), String>
 report input why =
-  shown = input.display ().to_string ()
-  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  shown       = input.display ().to_string ()
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
-  found = walk $ &program
+  found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
   mut it = found.definitions.iter ()
@@ -423,7 +423,7 @@ report input why =
 
 listing : &[PathBuf] -> Result<(), String>
 listing inputs =
-  mut files = Vec::new ()
+  mut files          = Vec::new ()
   mut contradictions = 0
   mut it = inputs.iter ()
   loop
@@ -443,12 +443,12 @@ listing inputs =
 
 listed_one : &PathBuf -> Result<(Value, usize), String>
 listed_one input =
-  shown = input.display ().to_string ()
-  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  shown       = input.display ().to_string ()
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
-  found = walk $ &program
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  found       = walk $ &program
+  outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
   definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec<Value>
   conflicting = outcome.contradictions (&found.store)
   mut it = conflicting.iter ()
@@ -464,8 +464,8 @@ listed_one input =
 
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
 judgement definition outcome =
-  row = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec<Value>
-  modes = (definition.modes.iter ().map (\m -> parameter_mode (&m.0) (&m.1))).collect () : Vec<Value>
+  row       = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec<Value>
+  modes     = (definition.modes.iter ().map (\m -> parameter_mode (&m.0) (&m.1))).collect () : Vec<Value>
   mut entry = Map::new ()
   entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
   entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))
@@ -482,7 +482,7 @@ parameter_mode parameter mode =
 
 touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize>
 touching definition store =
-  wanted = definition.ty.holes ()
+  wanted   = definition.ty.holes ()
   mut hits = Vec::new ()
   mut it = store.all ().iter ().enumerate ()
   loop
@@ -500,43 +500,43 @@ test "sig refuses an empty argument list"
   assert! \-> parsed.unwrap_err ().contains "at least one"
 
 test "sig takes one or more paths"
-  args = vec! \-> "a.vlt".to_string () \-> "b.vlt".to_string ()
+  args   = vec! \-> "a.vlt".to_string () \-> "b.vlt".to_string ()
   parsed = (parse_sig_args $ args.as_slice ()).expect "should parse"
   assert_eq! \-> parsed.inputs.len () \-> 2
   assert_eq! \-> parsed.why \-> None
 
 test "why takes the name after it"
-  args = vec! \-> "a.vlt".to_string () \-> "--why".to_string () \-> "peek".to_string ()
+  args   = vec! \-> "a.vlt".to_string () \-> "--why".to_string () \-> "peek".to_string ()
   parsed = (parse_sig_args $ args.as_slice ()).expect "should parse"
   assert_eq! \-> parsed.why \-> Some $ "peek".to_string ()
   assert_eq! \-> parsed.inputs.len () \-> 1
 
 test "why without a name is an error rather than a silent no-op"
-  args = vec! \-> "a.vlt".to_string () \-> "--why".to_string ()
+  args   = vec! \-> "a.vlt".to_string () \-> "--why".to_string ()
   parsed = parse_sig_args $ args.as_slice ()
   assert! \-> parsed.is_err ()
   assert! \-> parsed.unwrap_err ().contains "needs the name"
 
 test "json is a flag on the plain listing"
-  args = vec! \-> "a.vlt".to_string () \-> "--json".to_string ()
+  args   = vec! \-> "a.vlt".to_string () \-> "--json".to_string ()
   parsed = (parse_sig_args $ args.as_slice ()).expect "should parse"
   assert! \-> parsed.json
   assert_eq! \-> parsed.inputs.len () \-> 1
 
 test "json with another mode is refused rather than ignored"
-  args = vec! \-> "a.vlt".to_string () \-> "--json".to_string () \-> "--why".to_string () \-> "peek".to_string ()
+  args   = vec! \-> "a.vlt".to_string () \-> "--json".to_string () \-> "--why".to_string () \-> "peek".to_string ()
   parsed = parse_sig_args $ args.as_slice ()
   assert! \-> parsed.is_err ()
   assert! \-> parsed.unwrap_err ().contains "does not combine"
 
 test "deny takes a comma-separated list of effects"
-  args = vec! \-> "--deny".to_string () \-> "io,panic".to_string () \-> "a.vlt".to_string ()
+  args   = vec! \-> "--deny".to_string () \-> "io,panic".to_string () \-> "a.vlt".to_string ()
   parsed = (parse_sig_args $ args.as_slice ()).expect "should parse"
   assert_eq! \-> parsed.deny \-> vec! \-> "io".to_string () \-> "panic".to_string ()
   assert_eq! \-> parsed.inputs.len () \-> 1
 
 test "deny refuses a name outside the alphabet"
-  args = vec! \-> "--deny".to_string () \-> "network".to_string () \-> "a.vlt".to_string ()
+  args   = vec! \-> "--deny".to_string () \-> "network".to_string () \-> "a.vlt".to_string ()
   parsed = parse_sig_args $ args.as_slice ()
   assert! \-> parsed.is_err ()
   assert! \-> parsed.unwrap_err ().contains "is not an effect"
@@ -545,13 +545,13 @@ test "every effect in the alphabet can be denied"
   assert_eq! \-> DENIABLE.len () \-> voltaic_lattice::ALPHABET
 
 test "deny with another mode is refused rather than ignored"
-  args = vec! \-> "--deny".to_string () \-> "io".to_string () \-> "--verify".to_string () \-> "a.vlt".to_string ()
+  args   = vec! \-> "--deny".to_string () \-> "io".to_string () \-> "--verify".to_string () \-> "a.vlt".to_string ()
   parsed = parse_sig_args $ args.as_slice ()
   assert! \-> parsed.is_err ()
   assert! \-> parsed.unwrap_err ().contains "gate of its own"
 
 test "an unknown flag is refused rather than taken as a path"
-  args = vec! \-> "--nope".to_string ()
+  args   = vec! \-> "--nope".to_string ()
   parsed = parse_sig_args $ args.as_slice ()
   assert! \-> parsed.is_err ()
   assert! \-> parsed.unwrap_err ().contains "unknown flag"

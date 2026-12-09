@@ -203,7 +203,7 @@ parse_expr p min =
     | min <= 1 && p.check (&TokenKind::Dollar) =
       p.advance ()
       arg = parse_expr p 1
-      at = (lhs.span ().0, arg.span ().1)
+      at  = (lhs.span ().0, arg.span ().1)
       lhs := Expr::Call {
         callee = Box::new lhs,
         args = vec! \-> arg,
@@ -217,7 +217,7 @@ parse_expr p min =
         return Ok lhs
       spelling = declared.0
       p.advance ()
-      rhs = parse_expr p declared.3
+      rhs  = parse_expr p declared.3
       span = (lhs.span ().0, rhs.span ().1)
       | declared.1 == Fixity::NonAssoc && operator_chains p (&spelling) =
         return Err $ ParseError::with_help Code::NonAssociativeOperator (format! \-> "`#{spelling.text}` was declared `infix`, so it does not chain") "write the grouping — `(a #{spelling.text} b) #{spelling.text} c` — or declare it `infixl` or `infixr`" (p.peek_span ())
@@ -362,7 +362,7 @@ prefix p =
   start = p.peek_span ().0
   | unary_op p is Some op =
     operand = parse_expr p PREFIX_POWER
-    span = (start, operand.span ().1)
+    span    = (start, operand.span ().1)
     return Ok (Expr::Unary {
       op,
       operand = Box::new operand,
@@ -582,10 +582,10 @@ unary_op p =
 pub(crate) user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)>
 user_rung p =
   TokenKind::UserOp text = &p.peek ().kind else return None
-  declared = p.fixities.get (text.as_str ())
-  fixity = declared.0
+  declared   = p.fixities.get (text.as_str ())
+  fixity     = declared.0
   precedence = declared.1
-  powers = fixity.powers precedence
+  powers     = fixity.powers precedence
   spelling = Ident {
     text = text.clone (),
     span = p.peek_span (),

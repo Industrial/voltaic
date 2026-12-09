@@ -82,7 +82,7 @@ trimmed_width s = (s.trim ().replacen "a" "bb" 1).len ()
 bumped : u64
 bumped =
   base : u64 = 10
-  add = base.wrapping_add _
+  add        = base.wrapping_add _
   add 5
 
 main : ()

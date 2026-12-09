@@ -20,7 +20,7 @@ instance Monad (Writer w)
 
 data Config {
   scale u32,
-  name String,
+  name  String,
 }
 
 ask : Reader<&r, r>

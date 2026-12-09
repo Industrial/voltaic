@@ -21,7 +21,7 @@ extern "C"
 -- constructors, and a union is not a shape — it is a struct's shape with
 -- overlapping storage — so it takes a keyword, as `newtype` does.
 union Word {
-  whole u32,
+  whole  u32,
   halves u16,
 }
 

@@ -2,9 +2,9 @@ import crate::ty::Ty
 
 pub(crate) raise_receivers : &mut [Inferred] -> &Program -> ()
 raise_receivers definitions program =
-  calls = call_edges program
-  bound = calls.len () * 2 + 1
-  mut rounds = 0
+  calls       = call_edges program
+  bound       = calls.len () * 2 + 1
+  mut rounds  = 0
   mut changed = true
   loop
     | !(changed && rounds < bound) =
@@ -20,11 +20,11 @@ raise_receivers definitions program =
 
 pub(crate) raise_rows : &mut [Inferred] -> &Program -> &crate::driver::Outcome -> ()
 raise_rows definitions program outcome =
-  bound = definitions.len () + 1
-  mut rounds = 0
+  bound       = definitions.len () + 1
+  mut rounds  = 0
   mut changed = true
-  imported = crate::infer_row::io_imports program
-  parameters = effect_parameters definitions program outcome
+  imported    = crate::infer_row::io_imports program
+  parameters  = effect_parameters definitions program outcome
   loop
     | !(changed && rounds < bound) =
       break
@@ -55,9 +55,9 @@ effect_parameters definitions program outcome =
     loop
       Some f = it1.next () else break
       Some definition = definitions.iter ().find (\d -> d.name == f.name.text) else continue
-      mut rest = definition.judged outcome
+      mut rest    = definition.judged outcome
       mut entries = Vec::new ()
-      mut rank = 0
+      mut rank    = 0
       mut it2 = f.sig.params.iter ().enumerate ()
       loop
         Some p = it2.next () else break

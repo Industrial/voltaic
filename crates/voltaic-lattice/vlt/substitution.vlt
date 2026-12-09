@@ -97,7 +97,7 @@ test "an application whose head is another variable is renamed, not flattened"
   assert_eq! \-> s.resolve (&applied) \-> Ty::apply (Variable::new 3) (vec! \-> Ty::named "u8")
 
 test "an application whose head is unbound stays an application"
-  s = Substitution::new ()
+  s       = Substitution::new ()
   applied = Ty::apply (Variable::new 0) (vec! \-> Ty::named "u8")
   assert_eq! \-> s.resolve (&applied) \-> applied
 

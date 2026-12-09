@@ -39,14 +39,14 @@ data Event
   = Click
   | Close
   | Key {
-    code u32,
+    code  u32,
     shift bool,
   }
   deriving (Debug)
 
 union Bits {
   whole u32,
-  half [u16; 2],
+  half  [u16; 2],
 }
 
 -- Signatures and one-expression bodies
@@ -166,9 +166,9 @@ parse s =
 
 lookup : HashMap<String, u32> -> u32
 lookup m =
-  first = m.get "a"    -- the first key
+  first  = m.get "a"   -- the first key
   second = m.get "bb"  -- the second key
-  third = 3            -- a constant
+  third  = 3           -- a constant
   total + third
   where
     total = 1 + 2
@@ -177,3 +177,21 @@ main : ()
 main =
   println! \-> "#{(add 1 2)}"
   ()
+
+data AlignedReading {
+  id       u32,
+  label    String,
+  mut_flag bool,
+}
+
+align_name : u8 -> &str
+align_name 0             = "none"
+align_name 1             = "one"
+align_name other_numbers = "many"
+
+align_run : i32
+align_run =
+  a         = 1
+  total     = 2
+  mut third = 3
+  a + total + third

@@ -5,10 +5,10 @@ pub type Span = (usize, usize)
 pub const VERSION : u32 = 2
 
 pub data Origin {
-  pub span Span,
+  pub span     Span,
   pub src_line usize,
-  pub src_col usize,
-  pub gen_col usize,
+  pub src_col  usize,
+  pub gen_col  usize,
 }
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
@@ -19,7 +19,7 @@ map_col (self Origin) gen_col =
 
 pub data SourceMap {
   pub source_path String,
-  origins Vec<Option<Origin>>,
+  origins         Vec<Option<Origin>>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
 
@@ -37,7 +37,7 @@ is_empty (self SourceMap) = self.origins.is_empty ()
 
 pub origin : &self -> usize -> Option<&Origin>
 origin (self SourceMap) gen_line =
-  at = gen_line.checked_sub 1
+  at   = gen_line.checked_sub 1
   slot = self.origins.get at
   slot.as_ref ()
 
@@ -76,7 +76,7 @@ escape_path path =
 
 unescape_path : &str -> Option<String>
 unescape_path written =
-  mut out = String::with_capacity $ written.len ()
+  mut out   = String::with_capacity $ written.len ()
   mut chars = written.chars ()
   loop
     Some ch = chars.next () else break
@@ -97,7 +97,7 @@ unescape_path written =
 pub parse_map : &str -> Result<SourceMap, String>
 parse_map text =
   mut lines = text.lines ()
-  header = lines.next ().ok_or "the map is empty"
+  header    = lines.next ().ok_or "the map is empty"
   mut parts = header.split ' '
   | parts.next () != Some "voltaic-map" =
     return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
@@ -122,8 +122,8 @@ parse_map text =
     | line.is_empty () =
       continue
     fields : Vec<&str> = (line.split ' ').collect ()
-    expected = origins.len () + 1
-    gen_line : usize = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number")
+    expected           = origins.len () + 1
+    gen_line : usize   = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number")
     | gen_line != expected =
       return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
 
@@ -131,8 +131,8 @@ parse_map text =
       origins.push None
     | fields.as_slice () is [_, src_line, src_col, gen_col] =
       parsed_src_line : Result<usize, _> = ~src_line.parse ()
-      parsed_src_col : Result<usize, _> = ~src_col.parse ()
-      parsed_gen_col : Result<usize, _> = ~gen_col.parse ()
+      parsed_src_col : Result<usize, _>  = ~src_col.parse ()
+      parsed_gen_col : Result<usize, _>  = ~gen_col.parse ()
       origin = Origin {
         span = (0, 0),
         src_line = parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"),

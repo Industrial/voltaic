@@ -3,7 +3,7 @@ import std::fmt::{Display, Formatter, Result}
 pub data EffectVariable {
   pub owner String,
   pub index usize,
-  pub name String,
+  pub name  String,
 }
   deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 

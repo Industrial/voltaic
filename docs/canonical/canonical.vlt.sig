@@ -24,6 +24,8 @@ moved : Point -> Point @ p shared
 parse : &str -> u32 @ s shared
 lookup : HashMap<String, u32> -> u32 @ m shared
 main : () ! io
+align_name : u8 -> &str @ other_numbers shared
+align_run : i32
 Point.x field
 Point.y field
 Meters.0 field
@@ -35,6 +37,9 @@ Bits.half field
 Square.side field
 Square.perimeter method
 Square.first method
+AlignedReading.id field
+AlignedReading.label field
+AlignedReading.mut_flag field
 Shape.SIDES requires
 Shape.perimeter requires &self -> f64
 Shape.describe requires &self -> &'static str

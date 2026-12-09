@@ -1,0 +1,39 @@
+data Reading {
+  id u32,
+  label String,
+  mut_flag bool,
+}
+
+data Marked {
+  first u32,
+  second u32,
+
+  third u8,
+  fourth_name_is_long u8,
+}
+
+describe : u8 -> &str
+describe 0 = "none"
+describe 1 = "one"
+describe n = "many"
+
+describe_all : u8 -> &str
+describe_all 0 = "none"
+describe_all 1 = "one"
+describe_all other_numbers = "many"
+
+tier : u32 -> &str
+tier spend
+  | spend > 10_000 = "platinum"
+  | spend > 1_000 = "gold"
+  | _ = "basic"
+
+main =
+  a = 1
+  total = 2
+  mut third = 3
+  println! \-> "one"
+  b = 4
+
+  longer_name = 5
+  c = 6

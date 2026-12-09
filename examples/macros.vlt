@@ -79,7 +79,7 @@ main =
   -- and the probe answered no work: plan 55 leaf 1 made an indented block an
   -- expression, so `\->` over one needs nothing from this row.
   sum = loud! \->
-    first = a * 10
+    first  = a * 10
     second = b * 10
     first + second
   println! \-> "#{sum}"

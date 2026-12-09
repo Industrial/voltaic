@@ -13,7 +13,7 @@ read_back n =
 through_mut : u64 -> u64
 through_mut start =
   mut n = start
-  p = &raw mut n
+  p     = &raw mut n
   v = unsafe
     *p
   v + 1

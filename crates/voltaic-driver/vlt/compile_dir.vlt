@@ -28,7 +28,7 @@ compile_file source out store fingerprint =
   analysis = crate::annotate::analyse_at (&mut program) source
   | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals source (&text) (analysis.open.as_slice ())
-  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
+  scope   = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&text) (&path)
   drop scope
   fresh = Cached {
@@ -44,14 +44,14 @@ compile_file source out store fingerprint =
   })
 
 pub(crate) data Outcome {
-  pub(crate) written PathBuf,
+  pub(crate) written    PathBuf,
   pub(crate) was_cached bool,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result<PathBuf, Vec<Diagnostic>>
 write_outputs source out path content =
-  stem = source.file_stem ().map_or_else (\-> "generated".to_string ()) (\s -> s.to_string_lossy ().to_string ())
+  stem   = source.file_stem ().map_or_else (\-> "generated".to_string ()) (\s -> s.to_string_lossy ().to_string ())
   target = out.join (format! \-> "#{stem}.rs")
 
   out_shown = out.display ().to_string ()
@@ -61,14 +61,14 @@ write_outputs source out path content =
 
   mut map_name = (target.file_name ().expect "a name").to_os_string ()
   map_name.push ".map"
-  sidecar = target.with_file_name map_name
+  sidecar       = target.with_file_name map_name
   sidecar_shown = sidecar.display ().to_string ()
   ((crate::compile_tree::write_changed (&sidecar) (&content.map)).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot write #{sidecar_shown}: #{e}")))?
 
   Ok target
 
 pub data Compiled {
-  pub inputs Vec<PathBuf>,
+  pub inputs  Vec<PathBuf>,
   pub outputs Vec<PathBuf>,
 }
   deriving (Debug, Clone, Default, PartialEq, Eq)
@@ -89,7 +89,7 @@ test "names every input for cargo"
   assert_eq! \-> compiled.rerun_directives () \-> vec! \-> "cargo::rerun-if-changed=src/a.vlt" \-> "cargo::rerun-if-changed=src/b.vlt"
 
 test "an empty run asks for no reruns"
-  empty = Compiled::default ()
+  empty      = Compiled::default ()
   directives = empty.rerun_directives ()
   assert! \-> directives.is_empty ()
   assert! \-> empty.is_empty ()
@@ -111,7 +111,7 @@ data Dir std::path::PathBuf
 instance Dir
   r#with : &str -> &[&str] -> Self
   r#with tag names =
-    n = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
+    n   = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
     dir = (std::env::temp_dir ()).join (format! \-> "voltaic-vlt-in-#{tag}-#{pid}-#{n}")
     .expect "should create" $ std::fs::create_dir_all $ &dir
@@ -142,13 +142,13 @@ test "yields nothing for a missing directory"
   assert! \-> found.is_empty ()
 
 test "yields nothing for an empty directory"
-  dir = Dir::r#with "empty" (&[])
+  dir   = Dir::r#with "empty" (&[])
   found = vlt_in $ &dir.0
   assert! \-> found.is_empty ()
 
 pub compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>>
 compile_dir_with src out reporter =
-  store = Store::new out
+  store       = Store::new out
   fingerprint = Fingerprint::current ()
 
   mut compiled = Compiled::default ()

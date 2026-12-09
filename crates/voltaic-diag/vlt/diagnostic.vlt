@@ -22,15 +22,15 @@ to_miette (self Severity) =
     miette::Severity::Warning
 
 pub data Diagnostic {
-  pub code DiagnosticCode,
+  pub code     DiagnosticCode,
   pub severity Severity,
-  pub message String,
-  pub span Span,
-  pub related Vec<(Span, String)>,
-  pub notes Vec<String>,
-  pub help Option<String>,
-  pub path String,
-  pub source String,
+  pub message  String,
+  pub span     Span,
+  pub related  Vec<(Span, String)>,
+  pub notes    Vec<String>,
+  pub help     Option<String>,
+  pub path     String,
+  pub source   String,
 }
   deriving (Debug, Clone)
 

@@ -11,14 +11,14 @@ pub data Header
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Kept {
-  pub span Span,
+  pub span   Span,
   pub target String,
   pub reason String,
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub data Spread {
-  pub span Span,
+  pub span  Span,
   pub items Vec<Item>,
 }
   deriving (Debug, Clone, PartialEq, Eq)
@@ -26,7 +26,7 @@ pub data Spread {
 pub unheader : &Program -> &[Requirement] -> (Vec<Spread>, Vec<Kept>)
 unheader program upstream =
   mut spreads = Vec::new ()
-  mut kept = Vec::new ()
+  mut kept    = Vec::new ()
   unheader_items (&program.items) (published upstream) (&mut spreads) (&mut kept)
   (spreads, kept)
 
@@ -157,8 +157,8 @@ receiver_type target =
 
 spread : InstanceDecl -> Vec<Item>
 spread block =
-  head = block.target.head.clone ()
-  shown = receiver_type $ &block.target
+  head    = block.target.head.clone ()
+  shown   = receiver_type $ &block.target
   mut out = Vec::new ()
   mut it = block.members.into_iter ()
   loop

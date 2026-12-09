@@ -1,9 +1,9 @@
 import voltaic_ast::Span
 
 pub data Counts {
-  names Vec<String>,
+  names   Vec<String>,
   arities Vec<usize>,
-  found RefCell<Vec<(usize, usize)>>,
+  found   RefCell<Vec<(usize, usize)>>,
 }
   deriving (Debug, PartialEq, Eq)
 
@@ -33,7 +33,7 @@ eligible program =
     found = RefCell::new zeros,
   }
   crate::visit::rewrite_program program (Pass::Tally $ &counts)
-  tallies = counts.found.into_inner ()
+  tallies   = counts.found.into_inner ()
   mut spans = Vec::new ()
   mut it = named.iter ().zip (tallies.iter ())
   loop
