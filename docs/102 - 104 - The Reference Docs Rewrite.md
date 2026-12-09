@@ -5,6 +5,7 @@ Depends on: 103
 Milestone: 17 — *the turn*
 Status: `planned`
 Note (2026-12-08): `done` for 2.0.0 after Phase B of #36; see §10.14. Rows quoting spellings that #289 will delete are graded as they stand.
+Note (2026-12-09): #289 finished and the rows were regraded in #296: no GRAMMAR row cites #289 as pending, `construct_coverage`'s `ALLOW` is empty, and the keyword count is 39.
 
 ---
 
