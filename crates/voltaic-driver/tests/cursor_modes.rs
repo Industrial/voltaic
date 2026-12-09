@@ -1,5 +1,5 @@
 //! Ownership modes, inferred, against the modes the author wrote in the
-//! compiler's own `crates/voltaic-lexer/vlt/cursor.vlt`.
+//! compiler own cursor.vlt, frozen with its annotations as tests/key/cursor_annotated.vlt.
 //!
 //! Plan 96 (`docs/94 - 96 - Mode Inference.md`) leaves 1–3, and §3's proof
 //! target: twelve members plus two constructors, every receiver hand-annotated,
@@ -29,7 +29,7 @@ fn report_of(path: &str) -> voltaic_lattice::Report {
 /// Criterion 1: every inferred mode agrees with the one the author wrote.
 #[test]
 fn every_inferred_mode_agrees_with_cursor_vlt() {
-  let report = report_of("crates/voltaic-lexer/vlt/cursor.vlt");
+  let report = report_of("crates/voltaic-driver/tests/key/cursor_annotated.vlt");
   assert!(
     report.definitions.len() >= 14,
     "cursor.vlt should contribute at least fourteen definitions, found {}",
@@ -83,7 +83,7 @@ fn every_inferred_mode_agrees_with_cursor_vlt() {
 /// body and there is a single right answer.
 #[test]
 fn a_by_value_copy_parameter_may_legitimately_infer_shared() {
-  let report = report_of("crates/voltaic-lexer/vlt/cursor.vlt");
+  let report = report_of("crates/voltaic-driver/tests/key/cursor_annotated.vlt");
   let slice = report.find("slice").expect("slice should be found");
 
   let written = slice
@@ -117,7 +117,7 @@ fn a_by_value_copy_parameter_may_legitimately_infer_shared() {
 /// The annotations are not uniform, which is what makes the above a real test.
 #[test]
 fn the_answer_key_is_mixed_rather_than_all_one_mode() {
-  let report = report_of("crates/voltaic-lexer/vlt/cursor.vlt");
+  let report = report_of("crates/voltaic-driver/tests/key/cursor_annotated.vlt");
   let written: Vec<Mode> = report
     .definitions
     .iter()
