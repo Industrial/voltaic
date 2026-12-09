@@ -90,10 +90,10 @@ line_end tokens from =
 
 is_else_spelling tokens i =
   | i == 0 || i + 2 >= tokens.len () || opens_statement tokens i =
-    false
+    return false
 
   | tokens[i].kind == TokenKind::Coalesce =
-    true
+    return true
 
   | names (&tokens[i]) "catch" =
     !(tokens[i + 1].kind == TokenKind::LParen && tokens[i + 2].kind == TokenKind::Backslash)

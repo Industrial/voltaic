@@ -169,8 +169,8 @@ fn consumed_by_the_parser() -> Vec<String> {
 fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
   assert!(
-    spellings.len() > 40,
-    "the set is 41 and shrinking toward eleven; parsed only {} spellings, so \
+    spellings.len() > 39,
+    "the set is 40 and shrinking toward eleven; parsed only {} spellings, so \
      the textual read has stopped working",
     spellings.len()
   );

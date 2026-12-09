@@ -96,7 +96,6 @@ Parser.at_statement_end method
 Parser.inline_body method
 Parser.opens_a_guard_list method
 Parser.guards method
-Parser.tests_on_equals method
 Parser.is_wildcard method
 Parser.names_the_retired_catch_all method
 Parser.try_draw method
@@ -107,7 +106,6 @@ Parser.value_or_ladder method
 Parser.ladder method
 Parser.ladder_from method
 Parser.scrutinee_tokens method
-Parser.looks_like_a_binding method
 Parser.reaches_an_else_tail method
 Parser.reaches_a_binding_eq method
 Parser.type_expr method
@@ -134,5 +132,3 @@ Parser.just_dedented method
 Parser.skip_separators method
 Parser.skip_layout method
 Parser.eof_trivia method
-Parser.recover_to_item method
-Parser.recover_to_stmt method

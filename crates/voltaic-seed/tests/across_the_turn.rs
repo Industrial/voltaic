@@ -211,6 +211,8 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
 /// which is `seed/GENERATION`'s reason as well. It also means an example that
 /// stops compiling drops out of this corpus loudly — `examples.rs`'s
 /// `every_example_has_a_golden_expectation` fails first.
+const AFTER_THE_G2_BLOB: &[&str] = &["coalesce", "fallible"];
+
 #[test]
 fn the_g2_blob_and_the_tree_agree_on_the_examples() {
   let root = workspace_root();
@@ -230,6 +232,9 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
       .to_string_lossy()
       .to_string();
     if !root.join(format!("tests/golden/{stem}.vrs")).exists() {
+      continue;
+    }
+    if AFTER_THE_G2_BLOB.contains(&stem.as_str()) {
       continue;
     }
     std::fs::copy(&path, staged.join(format!("{stem}.vlt"))).expect("should stage an example");

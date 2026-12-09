@@ -59,7 +59,7 @@ fn a_lambda_argument_survives() {
 /// which is what the placeholder is for.
 #[test]
 fn no_operator_emits_the_placeholder() {
-  for src in ["r = xs |> .iter", "r = a ?? b"] {
+  for src in ["r = xs |> .iter", "r = a + b"] {
     assert!(
       !body(src).contains("compile_error!"),
       "`{src}` is lowered now:\n{}",

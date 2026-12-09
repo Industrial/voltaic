@@ -1504,6 +1504,27 @@ fn tally(rows: &[Vec<u64>]) -> u64 {
 }
 === crates/voltaic-cli/tests/migrate/retired.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/retired_else.migrated.vlt
+// `catch` and `??` deleted (#289): `voltaic migrate` respells both to `else`. The Rust
+// is the `unwrap_or` family now, not a `match`, so retired_else.vrs records the Rust of
+// the migrated form.
+fn port(s: &str) -> Result<i32, String> {
+    Ok(80)
+}
+
+fn label(__vlt_a0: ()) -> Option<&'static str> {
+    None
+}
+
+fn fallback(s: &str) -> i32 {
+    port(s).unwrap_or(0)
+}
+
+fn anonymous(__vlt_a0: ()) -> &'static str {
+    label().unwrap_or("anonymous")
+}
+=== crates/voltaic-cli/tests/migrate/retired_else.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/simplify.simplified.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/simplify.vlt
@@ -3851,6 +3872,8 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/reserved_identifier.vlt
 !! rejected VLT0301
 === crates/voltaic-cli/tests/ui/retired_case.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_catch.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_composition.vlt
 !! rejected VLT0118

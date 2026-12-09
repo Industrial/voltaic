@@ -1,0 +1,14 @@
+error[VLT0118]: `catch` is no longer an operator
+  --> retired_catch.vlt:8:19
+  |
+8 |   n = (s.parse () catch 0)
+  |                   ^^^^^
+  = help: write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both
+
+error[VLT0118]: `??` is no longer an operator
+  --> retired_catch.vlt:9:19
+  |
+9 |   m = (s.parse () ?? 0)
+  |                   ^^
+  = help: write `else`: `x ?? v` is `x else v`, and `x catch v` is `x else v` too. `voltaic migrate` respells both
+

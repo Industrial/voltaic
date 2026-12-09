@@ -94,7 +94,6 @@ Rewrites.oracle method
 Rewrites.candidates method
 Rewrites.declares method
 Rewrites.owners method
-Rewrites.classes_inside method
 Rewrites.context_at method
 Rewrites.shown_inside method
 Rewrites.refuse method

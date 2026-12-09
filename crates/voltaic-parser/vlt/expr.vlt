@@ -140,14 +140,14 @@ retired_composition p =
 export(crate) retired_coalesce : &Parser -> Option<ParseError>
 retired_coalesce p =
   | &p.peek ().kind is TokenKind::Coalesce =
-    Some $ ParseError::with_help Code::RetiredSpelling ("`??` is no longer an operator".to_string ()) "write `else`: `x ?? v` is `x else v`, and `x catch v` is `x else v` too. `voltaic migrate` respells both" (p.peek ()).span
+    Some $ ParseError::with_help Code::RetiredSpelling ("`??` is no longer an operator".to_string ()) "write `else`: `x ?? v` is `x else v`, and `x catch v` is `x else v` too. `voltaic migrate` respells both" (p.peek ().span)
   | _ =
     None
 
 export(crate) retired_catch : &Parser -> Option<ParseError>
 retired_catch p =
   | &p.peek ().kind is TokenKind::Ident named && named.as_str () == "catch" =
-    Some $ ParseError::with_help Code::RetiredSpelling ("`catch` is no longer an operator".to_string ()) "write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both" (p.peek ()).span
+    Some $ ParseError::with_help Code::RetiredSpelling ("`catch` is no longer an operator".to_string ()) "write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both" (p.peek ().span)
   | _ =
     None
 
