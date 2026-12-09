@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**`voltaic migrate --original <binary>` (#309).** The usage text and the changelog now name the flag that lets `voltaic migrate` read generation-1 input through a 0.3.0 compiler.
+
 **Formatting (#130).** `voltaic fmt` now decides every blank line between items: one blank line between items, a run of one-line items of the same kind and visibility stays tight, a comment directly above an item belongs to it, and the same rule holds inside `class`, `instance` and `module` bodies. Imports are printed in three groups (`std`/`core`/`alloc`, external crates, `crate`/`super`/`self`), each merged and sorted, with one blank line between groups. Layout only: every downstream `voltaic fmt --check` goes red until the consumer reformats.
 
 ## [2.0.0] - 2026-12-08
