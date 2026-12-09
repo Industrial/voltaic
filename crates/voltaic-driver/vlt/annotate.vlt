@@ -71,6 +71,7 @@ analyse_with program from refining =
   open.extend (crate::parameter::thread program (instances.as_slice ()))
   open.extend (crate::arrow::arrows program)
   open.extend (crate::discharge::discharge program (&found.known))
+  open.extend (crate::discharge::propagate program)
   | refining =
     open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program
@@ -401,7 +402,7 @@ refusal_message : &Unresolved -> String
 refusal_message one =
   | one.code is Code::InstanceUnresolved && one.shown.is_empty () =
     "cannot resolve which instance this `do` binds through".to_string ()
-  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::ValueUnknown or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::AmbiguousName or Code::TemplateEscape =
+  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::ValueUnknown or Code::EffectNotAdmitted or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::AmbiguousName or Code::TemplateEscape =
     one.shown.clone ()
   | _ =
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -444,6 +445,8 @@ refusal_help one =
     "`else x -> body` binds the error, and an absent value carries none. Drop the name, as in `value else 0`, or return a `Result` so there is an error to bind (doc 93 §10.13).".to_string ()
   | one.code is Code::ValueUnknown =
     "Lattice solves a method call from a method declared in this program or one it imports, and from a few standard ones such as `.parse`. Declare the method with a return type of `Result<..>` or `Option<..>`, or write the fallible call as a function call on the left (doc 93 §10.13).".to_string ()
+  | one.code is Code::EffectNotAdmitted =
+    "a call to a function declared `-> Result<..>` or `-> Option<..>` propagates its failure up without a `?`, but only into a function whose own return type is the same kind. Declare the enclosing function `-> Result<..>` (or `-> Option<..>`), or discharge the call with `else`, as in `parse a else 0` (doc 93 section 1.3).".to_string ()
   | one.code is Code::ModeConflict =
     "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   | one.code is Code::LoweringShape && one.shown.starts_with "this row is" =
