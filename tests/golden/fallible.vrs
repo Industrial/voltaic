@@ -1,4 +1,4 @@
-// Doc 03 §12's constructs — `catch` and `try` blocks. Plan 28, and plan 57
+// Doc 03 §12's constructs — `else` and `try` blocks. Plan 28, and plan 57
 // for the third: `?.` is **retired**.
 //
 // Both lower by handing the work to rustc, and by the same mechanism: `?`

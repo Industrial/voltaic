@@ -45,10 +45,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -145,10 +141,6 @@
           {
             "type": "boolean",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -325,10 +317,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -489,10 +477,6 @@
           {
             "type": "boolean",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -913,10 +897,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -1242,10 +1222,6 @@
           {
             "type": "boolean",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -1598,10 +1574,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -1949,10 +1921,6 @@
           {
             "type": "break_statement",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -2468,10 +2436,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -2617,10 +2581,6 @@
           {
             "type": "break_statement",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -2961,10 +2921,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -3245,10 +3201,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -3445,10 +3397,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -3549,10 +3497,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -3645,10 +3589,6 @@
           {
             "type": "boolean",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -4028,10 +3968,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -4309,10 +4245,6 @@
             "named": true
           },
           {
-            "type": "catch",
-            "named": false
-          },
-          {
             "type": "char",
             "named": true
           },
@@ -4511,10 +4443,6 @@
           {
             "type": "boolean",
             "named": true
-          },
-          {
-            "type": "catch",
-            "named": false
           },
           {
             "type": "char",
@@ -5565,10 +5493,6 @@
   },
   {
     "type": "break",
-    "named": false
-  },
-  {
-    "type": "catch",
     "named": false
   },
   {
