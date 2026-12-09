@@ -2142,7 +2142,11 @@ fn report(l: Ledger) -> bool {
 }
 
 fn both(s: &String) -> bool {
-    is_tom(&s) && s.len() == 3
+    is_tom(s) && s.len() == 3
+}
+
+fn pass_on(s: &String) -> bool {
+    both(s) && s.len() > 0
 }
 
 fn main() {
@@ -2160,7 +2164,7 @@ fn main() {
         name.len(),
         list.len()
     );
-    println!("{}", report(ledger));
+    println!("{} {}", report(ledger), pass_on(&name));
 }
 === crates/voltaic-cli/tests/run/inherent_inference.vlt
 // An inherent `instance` member needs no signature.

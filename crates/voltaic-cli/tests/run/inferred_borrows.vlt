@@ -30,6 +30,8 @@ report l = is_open l
 
 both s = is_tom s && s.len () == 3
 
+pass_on s = both s && s.len () > 0
+
 main : ()
 main =
   ledger = Ledger {
@@ -40,5 +42,5 @@ main =
   list = items 1
   println! \-> "#{(is_open ledger)} #{(is_tom name)} #{(has_two list)}"
   println! \-> "#{(both name)} #{ledger.cents} #{name.len ()} #{list.len ()}"
-  println! \-> "#{(report ledger)}"
+  println! \-> "#{(report ledger)} #{(pass_on name)}"
   ()

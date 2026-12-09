@@ -14,6 +14,7 @@ export data Counts {
 
 export data Sites {
   rows Vec<(String, Vec<bool>)>,
+  held RefCell<Vec<String>>,
 }
   deriving (Debug, PartialEq, Eq)
 
@@ -97,9 +98,31 @@ apply program rows =
     return ()
   sites = Sites {
     rows,
+    held = RefCell::new $ Vec::new (),
   }
-  crate::visit::rewrite_program program (Pass::Borrow $ &sites)
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    *sites.held.borrow_mut () := held_of item (&sites.rows)
+    crate::visit::rewrite_item item (Pass::Borrow $ &sites)
   ()
+
+held_of : &Item -> &[(String, Vec<bool>)] -> Vec<String>
+held_of item rows =
+  mut held = Vec::new ()
+  | item is Item::Fn f && rows.iter ().find (\row -> row.0 == f.name.text) is Some row =
+    mut it = f.sig.params.iter ().zip (row.1.iter ())
+    loop
+      Some pair = it.next () else break
+      | *pair.1 =
+        held.push (pair.0.name.text.clone ())
+  held
+
+is_held : &Expr -> &Sites -> bool
+is_held e sites =
+  | e is Expr::Ident id =
+    return sites.held.borrow ().contains (&id.text)
+  false
 
 is_borrow : &Expr -> bool
 is_borrow e =
@@ -144,7 +167,7 @@ borrow_site e sites =
     mut it = args.iter_mut ().enumerate ()
     loop
       Some pair = it.next () else break
-      | row.1[pair.0] && !is_borrow pair.1 =
+      | row.1[pair.0] && !is_borrow pair.1 && !is_held pair.1 sites =
         at = pair.1.span ()
         held = std::mem::replace pair.1 (Expr::Unit {
           span = at,
