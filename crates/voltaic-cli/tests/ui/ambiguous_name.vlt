@@ -1,0 +1,2 @@
+start : Span -> u64
+start s = s.0

@@ -1620,6 +1620,29 @@ impl Point {
         self.x
     }
 }
+=== crates/voltaic-cli/tests/resolve/shape.vlt
+#[derive(Debug, Clone)]
+pub struct Shape {
+    pub side: f64,
+}
+=== crates/voltaic-cli/tests/resolve/std_bare.vlt
+use std::collections::HashMap;
+
+fn size(n: u64) -> usize {
+    let seen: HashMap<u64, u64> = HashMap::new();
+    seen.len()
+}
+=== crates/voltaic-cli/tests/resolve/std_with_import.vlt
+use std::collections::HashMap;
+
+fn size(n: u64) -> usize {
+    let seen: HashMap<u64, u64> = HashMap::new();
+    seen.len()
+}
+=== crates/voltaic-cli/tests/resolve/use_shape.vlt
+fn area(s: &Shape) -> f64 {
+    s.side
+}
 === crates/voltaic-cli/tests/run/arrow_parameter.vlt
 // #113, run. A parameter written as an arrow, `(u8 -> u8)`, is not a Rust
 // type; it is emitted as `impl Fn(u8) -> u8`, which takes a named function and
@@ -3931,6 +3954,8 @@ fn shown(text: &str) -> Result<u64, String> {
 }
 === crates/voltaic-cli/tests/ui/ambiguous_instance.vlt
 !! rejected VLT0130
+=== crates/voltaic-cli/tests/ui/ambiguous_name.vlt
+!! rejected VLT0501
 === crates/voltaic-cli/tests/ui/arity_mismatch.vlt
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/arrow_curried_parameter.vlt

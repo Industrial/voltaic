@@ -150,7 +150,8 @@ settle_members_at program from =
 settle : &mut Program -> &Path -> Vec<Unresolved>
 settle program from =
   mut known = crate::resolve::upstream_requirements program from
-  retired = retired_headers program (known.as_slice ())
+  mut retired = retired_headers program (known.as_slice ())
+  retired.extend (crate::names::resolve_names program from)
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known) (&mut Vec::new ())
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
@@ -403,7 +404,7 @@ refusal_message : &Unresolved -> String
 refusal_message one =
   | one.code is Code::InstanceUnresolved && one.shown.is_empty () =
     "cannot resolve which instance this `do` binds through".to_string ()
-  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::ValueUnknown or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::TemplateEscape =
+  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::ValueUnknown or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::MissingMember or Code::AmbiguousName or Code::TemplateEscape =
     one.shown.clone ()
   | _ =
     format! \-> "cannot infer a signature for `#{one.name}`"
@@ -428,6 +429,8 @@ refusal_help one =
     "a template is copied into the file that calls it, where every name in its body is looked up again, so a template published to another file may name only its classes, their members and other published templates. Publish the helper as well, or move the template beside it into the caller (doc 103 §6.6).".to_string ()
   | one.code is Code::KindShape =
     "a higher-kinded class has exactly one parameter, every member takes no receiver, and the parameter is always applied to exactly one argument, as in `m<a>`: it is never a type on its own or a field's type (doc 103 §2).".to_string ()
+  | one.code is Code::AmbiguousName =
+    "write the path of the one meant, as in `crate::module::Name` or `dependency::Name`, or `import` it: an explicit import wins, and a name bound in this file wins over both.".to_string ()
   | one.code is Code::MissingMember =
     format! \-> "an equation whose receiver pattern names a type attaches to `#{one.name}`, because `#{one.name}` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5)."
   | one.code is Code::RefinementOutsideFragment =
