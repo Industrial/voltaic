@@ -2,7 +2,7 @@
 -- indented under it. `case`'s arms were always indented; plan 99 wave 2 deleted
 -- `case`, and the rows that replace it keep a guard row's rule.
 
-describe : Option<u32> -> u32 -> u32
+describe : Option u32 -> u32 -> u32
 describe o n =
   mut seen = 0
   label =

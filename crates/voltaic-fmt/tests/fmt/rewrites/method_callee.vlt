@@ -2,7 +2,7 @@
 -- supplies the receiver from outside the brackets, and `.insert k $ m` from
 -- the other side of `$`.
 
-method_callee : u32 -> std::collections::HashSet<u32> -> bool
+method_callee : u32 -> std::collections::HashSet u32 -> bool
 method_callee k m =
   first = (.insert k) m
   second = .insert k $ m

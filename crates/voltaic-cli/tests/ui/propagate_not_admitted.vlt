@@ -1,5 +1,5 @@
 -- VLT0705: the call can fail, and the function around it cannot carry that.
-parse : &str -> Result<i32, String>
+parse : &str -> Result i32 String
 parse text =
   | text == "1" =
     Ok 1

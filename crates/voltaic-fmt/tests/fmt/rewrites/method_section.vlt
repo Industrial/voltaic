@@ -1,7 +1,7 @@
 -- E4 does not reach a call with a `_` hole. `(.trim _)` and `.insert _ m` are
 -- sections, closures over the hole, and keep the head position.
 
-method_section : Vec<String> -> Vec<String>
+method_section : Vec String -> Vec String
 method_section xs =
   trimmed = xs.iter ().map (.trim _)
   pushed = .push _ (Vec::new ())

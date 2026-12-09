@@ -4,15 +4,15 @@
 -- call with the state as its last argument. Binding `tick` to a name here
 -- would store a value Rust has no type for.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(parameter, mut)]
 instance Monad (State s)
   pure a = a
   bind m f = f m
 
-tick : State<u32, u32>
+tick : State u32 u32
 tick = \c ->
   *c += 1
   *c

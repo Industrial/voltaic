@@ -9,7 +9,7 @@
 -- so the message cannot describe a shape the detection does not find. The
 -- depth rule is what keeps a record literal's `=` out of it.
 
-check : Option<i32> -> i32
+check : Option i32 -> i32
 check o =
   | Some v = o =
     return v

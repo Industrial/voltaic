@@ -3,8 +3,8 @@
 -- `bind` would ask for a parameter layer over a closure-form base, which is
 -- not one of the admitted stacks.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(parameter, mut, Option)]
 instance Monad (Search s)

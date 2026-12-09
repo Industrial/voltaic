@@ -5,7 +5,7 @@
 -- Voltaic cannot compute what to write either.
 --
 -- `do .and_then` with the same rows names its bind and builds today.
-both : Option<u8> -> Option<u8> -> Option<(u8, u8)>
+both : Option u8 -> Option u8 -> Option (u8, u8)
 both ma mb = do
   a <- ma
   b <- mb

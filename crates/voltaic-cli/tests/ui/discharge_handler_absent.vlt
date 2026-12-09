@@ -1,5 +1,5 @@
 -- VLT0703: `else x -> body` binds an error, and an absent value has none.
-first : &str -> Option<u16>
+first : &str -> Option u16
 first text = Some 7
 
 main : ()

@@ -11,5 +11,5 @@ show_it x = x.to_string ()
 first_of :   given <const N: usize> [u8; N]->u8
 first_of xs = xs[0]
 
-apply : fn(u32) -> u32  ->Vec<Option<u32>>->  Vec<u32>
+apply : fn(u32) -> u32  ->Vec (Option u32)->  Vec u32
 apply f xs = (xs.into_iter ().flatten ().map f).collect ()

@@ -3,15 +3,15 @@
 -- name are rustc's `E0428`; `VLT0129` refuses the second pair at the call that
 -- made it, rather than renaming a copy the author never sees.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 data PX {
-  value Option<a>,
+  value Option a,
 }
 
-and_then : self -> impl FnOnce(a) -> PX<b> -> PX<b>
-and_then (self PX<a>) f =
+and_then : self -> impl FnOnce(a) -> PX b -> PX b
+and_then (self PX a) f =
   | self.value is Some v =
     f v
   | self.value is None =
@@ -20,11 +20,11 @@ and_then (self PX<a>) f =
     }
 
 data X {
-  value Option<a>,
+  value Option a,
 }
 
-and_then : self -> impl FnOnce(a) -> X<b> -> X<b>
-and_then (self X<a>) f =
+and_then : self -> impl FnOnce(a) -> X b -> X b
+and_then (self X a) f =
   | self.value is Some v =
     f v
   | self.value is None =
@@ -46,22 +46,22 @@ instance Monad X
   }
   bind m f = m.and_then f
 
-t : Monad m => m<a> -> m<a>
+t : Monad m => m a -> m a
 t ma = do
   a <- ma
   pure a
 
-t_p : Monad m => m<a> -> m<a>
+t_p : Monad m => m a -> m a
 t_p ma = do
   a <- ma
   pure a
 
-first : PX<u8>
+first : PX u8
 first = t (PX {
   value = Some 1,
 })
 
-second : X<u8>
+second : X u8
 second = t_p (X {
   value = Some 2,
 })

@@ -11,7 +11,7 @@ instance Monad Option
 
   bind m f = f m?
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb
@@ -22,7 +22,7 @@ data Slot {
 }
   deriving (Debug)
 
-kept : Monad m => m<a> -> m<b> -> m<a>
+kept : Monad m => m a -> m b -> m a
 kept ma mb = do
   a <- ma
   _ <- mb

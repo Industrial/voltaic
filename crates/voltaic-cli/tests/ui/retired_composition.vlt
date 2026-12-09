@@ -9,7 +9,7 @@
 wrap : &str -> String
 wrap s = "[#{s}]"
 
-widths : Vec<Vec<Vec<i32>>> -> usize
+widths : Vec (Vec (Vec i32)) -> usize
 widths rows = rows.len ()
 
 shouted : &str -> String

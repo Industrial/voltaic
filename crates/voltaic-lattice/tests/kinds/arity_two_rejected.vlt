@@ -2,5 +2,5 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-swap : Monad m => m<a, b> -> m<b>
+swap : Monad m => m a b -> m b
 swap pair = pair

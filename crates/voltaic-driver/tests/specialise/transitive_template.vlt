@@ -11,13 +11,13 @@ instance Monad Option
 
   bind m f = f m?
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb
   pure (a, b)
 
-triple : Monad m => m<a> -> m<b> -> m<c> -> m<(a, b, c)>
+triple : Monad m => m a -> m b -> m c -> m (a, b, c)
 triple ma mb mc = do
   (a, b) <- both ma mb
   c <- mc

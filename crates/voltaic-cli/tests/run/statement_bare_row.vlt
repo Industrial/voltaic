@@ -19,7 +19,7 @@ instance Monad Option
 
   bind m f = m.and_then f
 
-gate : Monad m => m<b> -> m<a> -> m<a>
+gate : Monad m => m b -> m a -> m a
 gate g ma = do
   g
   a <- ma

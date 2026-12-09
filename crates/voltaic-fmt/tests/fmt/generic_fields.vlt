@@ -8,7 +8,7 @@ pub data Def {
 }
 
 data Store {
-  slot Option<t>,
+  slot Option t,
   marker PhantomData<Box<t>>,
   table BTreeMap<&'static str,   t>,
 }

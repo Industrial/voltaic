@@ -112,6 +112,8 @@ capture_type p message stop =
     p.advance ()
   | text.is_empty () =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
+  | text.contains '<' && crate::juxtapose::juxtaposed (&text) != text =
+    return Err $ ParseError::with_help Code::RetiredSpelling ("type arguments in `<…>` are no longer a spelling".to_string ()) "write the arguments by juxtaposition: `Vec<i32>` is `Vec i32`, `Map<K, V>` is `Map K V`, and a compound argument takes parentheses, as in `Vec (Vec i32)`. Lifetimes, const arguments and associated-type bindings (`Iterator<Item = X>`) have no juxtaposed spelling and keep `<…>`" (start, p.prev_span ().1)
   Ok (TypeExpr {
     text = ungrouped $ &(juxtapose $ &text),
     span = (start, p.prev_span ().1),

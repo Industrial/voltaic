@@ -39,7 +39,7 @@ instance Monad (Counter s)
   bind m f = f m
 
 -- A template: copied as `__vlt_both_option` and `__vlt_both_result`.
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb
