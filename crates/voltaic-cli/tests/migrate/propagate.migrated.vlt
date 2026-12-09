@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 half : i64 -> Result<i64, String>
 half n = Ok $ n / 2
 
@@ -11,7 +13,7 @@ kept n =
 
 explicit : i64 -> Result<i64, String>
 explicit n =
-  v = (half n)?
+  v = half n
   Ok v
 
 plain : i64 -> i64
@@ -20,3 +22,8 @@ plain n =
     v
   | _ =
     0
+
+patterned : i64 -> Result<i64, String>
+patterned n =
+  Ok v = half n else return Err $ "none".to_string ()
+  Ok v

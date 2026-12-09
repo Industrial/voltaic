@@ -248,6 +248,8 @@ descend e step =
       rewrite_guard row step
     ()
   | e is Expr::Binding b =
+    | b.pattern is Pattern::Apply { .. } =
+      crate::discharge::cover_source (&b.value) step
     rewrite_expr (&mut b.value) step
     | &mut b.r#otherwise is Some block =
       rewrite_block block step

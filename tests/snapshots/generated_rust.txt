@@ -1527,6 +1527,13 @@ fn plain(n: i64) -> i64 {
         _ => 0,
     }
 }
+
+fn patterned(n: i64) -> Result<i64, String> {
+    let Ok(v) = half(n) else {
+        return Err("none".to_string());
+    };
+    Ok(v)
+}
 === crates/voltaic-cli/tests/migrate/propagate.vlt
 fn half(n: i64) -> Result<i64, String> {
     Ok(n / 2)
@@ -1550,6 +1557,13 @@ fn plain(n: i64) -> i64 {
         Ok(v) => v,
         _ => 0,
     }
+}
+
+fn patterned(n: i64) -> Result<i64, String> {
+    let Ok(v) = half(n) else {
+        return Err("none".to_string());
+    };
+    Ok(v)
 }
 === crates/voltaic-cli/tests/migrate/retired.migrated.vlt
 // Seven spellings row 99 deleted: `otherwise`, `guard`, `until`, `while`, `for`, `if`

@@ -287,6 +287,7 @@ pub data Propagation {
   pub report bool,
   pub seen RefCell<Vec<Span>>,
   pub covered RefCell<Vec<Span>>,
+  pub tries RefCell<Vec<Span>>,
   pub found RefCell<Vec<(Span, Code, String)>>,
 }
   deriving (Debug, PartialEq, Eq)
@@ -309,6 +310,7 @@ propagate program declared =
       report = true,
       seen = RefCell::new $ Vec::new (),
       covered = RefCell::new $ Vec::new (),
+      tries = RefCell::new $ Vec::new (),
       found = RefCell::new $ Vec::new (),
     }
     walk_fns (&mut copy) (&survey)
@@ -324,6 +326,7 @@ propagate program declared =
     report = false,
     seen = RefCell::new $ Vec::new (),
     covered = RefCell::new $ Vec::new (),
+    tries = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
   walk_fns program (&plan)
@@ -436,33 +439,43 @@ skips e step =
   | _ =
     false
 
-pub propagation_sites : &Program -> Vec<(usize, usize)>
-propagation_sites program =
+pub data Edits {
+  pub marks Vec<(usize, usize)>,
+  pub drops Vec<(usize, usize)>,
+}
+  deriving (Debug, Clone, PartialEq, Eq)
+
+pub propagation_edits : &Program -> &Path -> Edits
+propagation_edits program from =
   mut copy = program.clone ()
+  mut found = voltaic_lattice::walk $ &copy
+  published = crate::resolve::upstream (&copy) from
+  found.known.members.extend (published.members.clone ())
+  found.known.types.extend (published.types.clone ())
+  found.known.fallible.extend (published.fallible.clone ())
   plan = Propagation {
-    known = known_in program,
-    methods = Vec::new (),
-    by_default = false,
-    strict = false,
+    known = known_with program (&found.known),
+    methods = methods_with $ &found.known,
+    by_default = true,
+    strict = true,
     lift = Vec::new (),
     admits = std::cell::Cell::new 0,
     report = true,
     seen = RefCell::new $ Vec::new (),
     covered = RefCell::new $ Vec::new (),
+    tries = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
-  mut it = copy.items.iter_mut ()
-  loop
-    Some item = it.next () else break
-    | item is Item::Fn f =
-      plan.admits.set $ fn_shape f
-      crate::visit::rewrite_fn f (Pass::Propagate $ &plan)
-    | _ =
-      ()
+  walk_fns (&mut copy) (&plan)
   held = plan.covered.borrow ()
   mut starts : Vec<(usize, usize)> = ((plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).map (\s -> (s.0, s.1))).collect ()
   starts.sort ()
-  starts
+  mut drops : Vec<(usize, usize)> = (plan.tries.borrow ().iter ().map (\s -> (s.0, s.1))).collect ()
+  drops.sort ()
+  Edits {
+    marks = starts,
+    drops,
+  }
 
 bare : &Expr -> &Expr
 bare e =
@@ -519,6 +532,8 @@ report_site e plan =
   mut held : Vec<&Expr> = Vec::new ()
   | e is Expr::Try { inner, .. } =
     held.push $ bare $ inner.as_ref ()
+    | plan.report && plan.strict && fallible_here (bare $ inner.as_ref ()) plan =
+      plan.tries.borrow_mut ().push $ e.span ()
   | e is Expr::Unary { op, operand, .. } && reifies op plan =
     held.push $ bare $ operand.as_ref ()
   | e is Expr::Field { recv, name, .. } && reads_field plan (name.text.as_str ()) =
