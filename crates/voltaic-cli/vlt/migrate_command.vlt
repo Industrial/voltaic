@@ -296,8 +296,7 @@ judged path original migrated strict binary =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
   verdict = gate_with strict path original migrated
   | verdict.original_unreadable () =
-    (recorded_gate path migrated strict binary)?
-    return Ok None
+    return recorded_gate path migrated strict binary
 
   | !verdict.passed () =
     return Err $ verdict.explain ()
@@ -322,14 +321,50 @@ sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String>
 sidecar_change path original migrated =
   shown = path.display ().to_string ()
   before = (built_from (&shown) original)?
-  after = (built_from (&shown) migrated)?
   was = voltaic_lattice::render_sidecar $ &before
+  sidecar_difference path (&was) migrated
+
+sidecar_difference : &Path -> &str -> &str -> Result<Option<String>, String>
+sidecar_difference path was migrated =
+  shown = path.display ().to_string ()
+  after = (built_from (&shown) migrated)?
   now = voltaic_lattice::render_sidecar $ &after
-  Some found = voltaic_driver::first_difference (&was) (&now) else return Ok None
+  Some found = voltaic_driver::first_difference was (&now) else return Ok None
   line = found.0
   earlier = found.1
   later = found.2
   Ok $ Some $ format! \-> "the Rust is identical, but the inferred signature changes at line #{line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: #{earlier}\n    now: #{later}"
+
+rendered_part : &str -> String
+rendered_part text =
+  mut out = String::new ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    | line.starts_with '|' =
+      break
+    out.push_str line
+    out.push '\n'
+  out
+
+recorded_sidecar : &Path -> Option<String>
+recorded_sidecar path = (std::fs::read_to_string $ crate::sig_command::sidecar_path path).ok ()
+
+staged_sidecar : &Path -> &Path -> &Path -> Option<String>
+staged_sidecar binary path staged =
+  ran = ((((Command::new binary).arg "sig").arg "--emit").arg staged).output ()
+  Ok output = ran else return recorded_sidecar path
+  | !output.status.success () =
+    return recorded_sidecar path
+  | std::fs::read_to_string (crate::sig_command::sidecar_path staged) is Ok text =
+    Some text
+  | _ =
+    recorded_sidecar path
+
+recorded_note : &Path -> &str -> Option<String> -> Result<Option<String>, String>
+recorded_note path migrated sidecar =
+  Some text = sidecar else return Ok None
+  sidecar_difference path (&rendered_part (&text)) migrated
 
 original_record binary path =
   shown = binary.display ().to_string ()
@@ -340,7 +375,7 @@ original_record binary path =
   (std::fs::remove_dir_all $ &scratch).ok ()
   built
 
-built_in : &Path -> &Path -> &Path -> Result<String, String>
+built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String>
 built_in binary path scratch =
   shown = binary.display ().to_string ()
   Some name = path.file_name () else return Err $ String::from "cannot name the file to build"
@@ -352,16 +387,17 @@ built_in binary path scratch =
   | !output.status.success () =
     detail = String::from_utf8_lossy $ &output.stderr
     return Err $ format! \-> "#{shown} build failed on the original:\n#{detail}"
-  (std::fs::read_to_string $ staged.with_extension "vrs").map_err (\e -> format! \-> "#{shown} build wrote no .vrs: #{e}")
+  recorded = (std::fs::read_to_string $ staged.with_extension "vrs").map_err (\e -> format! \-> "#{shown} build wrote no .vrs: #{e}")
+  Ok (recorded?, staged_sidecar binary path (&staged))
 
-recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<(), String>
+recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String>
 recorded_gate path migrated strict original =
   | original is Some binary =
     built = (original_record binary path)?
     named = binary.display ().to_string ()
-    verdict = gate_recorded_with strict path (&built) migrated
+    verdict = gate_recorded_with strict path (&built.0) migrated
     | verdict.passed () =
-      return Ok ()
+      return recorded_note path migrated built.1
     explained = verdict.explain ()
     return Err $ format! \-> "against the Rust #{named} builds: #{explained}"
   Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the 0.3.0 voltaic binary>` to build it"
@@ -369,7 +405,7 @@ recorded_gate path migrated strict original =
   before = ((std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read #{shown}: #{e}"))?
   verdict = gate_recorded_with strict path (&before) migrated
   | verdict.passed () =
-    return Ok ()
+    return recorded_note path migrated (recorded_sidecar path)
   explained = verdict.explain ()
   Err $ format! \-> "against #{shown}: #{explained}"
 
