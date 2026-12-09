@@ -1,0 +1,7 @@
+error[VLT0501]: `Span` is ambiguous: `voltaic_diag::Span` from dependency `voltaic-diag` and `voltaic_lexer::Span` from dependency `voltaic-lexer` and `voltaic_ast::Span` from dependency `voltaic-ast`
+  --> ambiguous_name.vlt:1:9
+  |
+1 | start : Span -> u64
+  |         ^^^^
+  = help: write the path of the one meant, as in `crate::module::Name` or `dependency::Name`, or `import` it: an explicit import wins, and a name bound in this file wins over both.
+

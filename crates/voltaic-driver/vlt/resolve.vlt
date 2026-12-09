@@ -155,7 +155,7 @@ own_sidecar from =
   shown.push ".sig"
   PathBuf::from shown
 
-vlt_above : &Path -> Option<PathBuf>
+pub(crate) vlt_above : &Path -> Option<PathBuf>
 vlt_above from =
   mut here = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
   mut climbed = 0

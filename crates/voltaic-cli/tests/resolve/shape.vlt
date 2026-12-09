@@ -1,0 +1,4 @@
+pub data Shape {
+  pub side f64,
+}
+  deriving (Debug, Clone)

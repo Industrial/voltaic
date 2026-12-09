@@ -1,0 +1,2 @@
+area : &Shape -> f64
+area s = s.side
