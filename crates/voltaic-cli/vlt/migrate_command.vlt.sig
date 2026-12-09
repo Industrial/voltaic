@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut last + mut review + mut simplify + mut strict + mut wants_review + mut written @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut last + mut original + mut review + mut simplify + mut strict + mut wants_original + mut wants_review + mut written @ args shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
-migrate_one : &Path -> &str -> &Verdict -> bool -> Result<bool, String> ! fail String + io @ path shared, source shared, verdict shared, strict shared
+migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<bool, String> ! fail String + io @ path shared, source shared, verdict shared, strict shared, original shared
 rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
 unheader_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut from + mut last + mut written @ files shared, dry_run shared
 unheader_one : &PathBuf -> bool -> Result<bool, String> ! fail String + io + mut at + mut from + mut last @ path shared, dry_run shared
@@ -15,18 +15,20 @@ regrouped : &str -> Vec<String> @ text shared
 uncommented : &str -> String @ text shared
 unformatted : &Path -> &str -> String -> String @ path shared, source shared, reason owned
 unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String @ path shared, source shared, failure shared
-judged : &Path -> &str -> &str -> bool -> Result<Option<String>, String> ! fail String + none + io @ path owned, original owned, migrated owned, strict owned
+judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + none + io @ path owned, original owned, migrated owned, strict owned, binary shared
 spelling_note : &Path -> &str -> &str -> bool -> Option<String> ! none @ path shared, original shared, migrated shared, strict shared
 settled : &str -> bool @ text shared
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
-recorded_gate : &Path -> &str -> bool -> Result<(), String> ! fail String + io @ path shared, migrated shared, strict shared
+original_record : &Path -> &Path -> Result<String, String> ! fail String + io @ binary shared, path shared
+built_in : &Path -> &Path -> &Path -> Result<String, String> ! fail String + io @ binary shared, path shared, scratch shared
+recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<(), String> ! fail String + io @ path shared, migrated shared, strict shared, original shared
 recorded_beside : &Path -> Option<PathBuf> ! none @ path shared
 replace : &Path -> &str -> Result<(), String> ! fail String + io @ target shared, text shared
 sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io @ inputs shared
 walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io @ dir shared, found shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
-parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut review + mut simplify + mut strict + mut wants_review @ args shared
+parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut original + mut review + mut simplify + mut strict + mut wants_original + mut wants_review @ args shared
 REMOVED_IN : &str
 MigrateArgs.inputs field
 MigrateArgs.dry_run field
@@ -34,3 +36,4 @@ MigrateArgs.simplify field
 MigrateArgs.review field
 MigrateArgs.headers field
 MigrateArgs.strict field
+MigrateArgs.original field

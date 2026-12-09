@@ -459,3 +459,96 @@ fn a_pipe_in_a_ladder_condition_and_an_interpolated_scrutinee_migrate_under_the_
     read(&fixture("ladder_pipe.migrated.vlt"))
   );
 }
+/// Industrial/voltaic#309: `--original <binary>` builds the original with a generation-1
+/// compiler and gates the migration on that Rust, so a file with no `.vrs` beside it
+/// migrates. The stand-in binary answers `build <file>` with the recorded Rust, the way
+/// voltaic 0.3.0 does; the original is built in a scratch directory, never beside itself.
+#[test]
+fn original_builds_the_recorded_rust_when_none_sits_beside_the_file() {
+  use std::os::unix::fs::PermissionsExt;
+  let dir = scratch("original", &[("ladder_pipe.vlt", "ladder_pipe.vlt")]);
+  let stand_in = dir.join("voltaic-0.3.0");
+  std::fs::write(
+    &stand_in,
+    format!(
+      "#!/bin/sh\n[ \"$1\" = build ] || exit 2\ncp '{}' \"${{2%.vlt}}.vrs\"\n",
+      fixture("ladder_pipe.vrs").display()
+    ),
+  )
+  .expect("should write the stand-in");
+  std::fs::set_permissions(&stand_in, std::fs::Permissions::from_mode(0o755))
+    .expect("should chmod");
+  let out = voltaic(
+    &[
+      "migrate",
+      "--original",
+      stand_in.to_str().expect("utf-8 path"),
+      "ladder_pipe.vlt",
+    ],
+    &dir,
+  );
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("ladder_pipe.vlt")),
+    read(&fixture("ladder_pipe.migrated.vlt"))
+  );
+  assert!(
+    !dir.join("ladder_pipe.vrs").exists(),
+    "the build must not write beside the original"
+  );
+}
+
+#[test]
+fn original_with_a_missing_binary_refuses_and_leaves_the_file() {
+  let dir = scratch(
+    "original-missing",
+    &[("ladder_pipe.vlt", "ladder_pipe.vlt")],
+  );
+  let out = voltaic(
+    &[
+      "migrate",
+      "--original",
+      "no-such-voltaic",
+      "ladder_pipe.vlt",
+    ],
+    &dir,
+  );
+  let shown = stdout(&out);
+  assert!(shown.contains("refused"), "{shown}");
+  assert!(shown.contains("is not a file"), "{shown}");
+  assert_eq!(
+    read(&dir.join("ladder_pipe.vlt")),
+    read(&fixture("ladder_pipe.vlt"))
+  );
+}
+
+#[test]
+fn without_a_record_or_original_the_refusal_names_the_flag() {
+  let dir = scratch("original-hint", &[("ladder_pipe.vlt", "ladder_pipe.vlt")]);
+  let out = voltaic(&["migrate", "ladder_pipe.vlt"], &dir);
+  assert!(stdout(&out).contains("--original"), "{}", stdout(&out));
+}
+
+/// The real voltaic 0.3.0, when `.tmp/v030/bin/voltaic` is present (it is not in CI).
+#[test]
+fn original_with_the_real_030_binary_when_present() {
+  let binary = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/v030/bin/voltaic");
+  if !binary.is_file() {
+    return;
+  }
+  let dir = scratch("original-real", &[("ladder_pipe.vlt", "ladder_pipe.vlt")]);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--original",
+      binary.to_str().expect("utf-8 path"),
+      "ladder_pipe.vlt",
+    ],
+    &dir,
+  );
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("ladder_pipe.vlt")),
+    read(&fixture("ladder_pipe.migrated.vlt"))
+  );
+}
