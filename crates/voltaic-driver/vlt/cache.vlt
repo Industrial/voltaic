@@ -111,7 +111,7 @@ get key (self Store) =
   found = self.paths key
   text = (std::fs::read_to_string found.0).ok ()
   map = (std::fs::read_to_string found.1).ok ()
-  (voltaic_diag::parse_map $ &map).ok ()
+  (voltaic_diag::parse_map $ &map).ok ()?
   Some (Cached {
     r#rust = text,
     map,

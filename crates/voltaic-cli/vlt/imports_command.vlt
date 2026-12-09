@@ -20,7 +20,7 @@ imports_command files dry_run =
     held = result.2
     println! \-> "#{shown}: #{gone} import names removed, #{held} kept"
     | !dry_run && result.1 > 0 =
-      replace path (&result.0)
+      (replace path (&result.0))?
       | (crate::sig_command::sidecar_path path).exists () =
         crate::sig_command::write_sidecar path
   println! \-> "#{removed} import names removed, #{kept} kept"

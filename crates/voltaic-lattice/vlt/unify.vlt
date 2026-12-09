@@ -98,7 +98,7 @@ unify_applied head args other subst =
   | other is Ty::Con { name, args = rest, .. } =
     | rest.len () < arity =
       return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
-    bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst
+    (bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst)?
     ~unify_all args (&rest[0..arity]) subst
   | other is Ty::Apply { head = other_head, args = other_args, .. } =
     | other_args.len () != arity =

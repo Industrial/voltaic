@@ -197,12 +197,12 @@ shown_under source base =
 write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result<(), String>
 write_pair target emitted rustfmt check tally =
   | !rustfmt =
-    settle target (&emitted.r#rust) check tally
+    (settle target (&emitted.r#rust) check tally)?
     return ~settle (&map_beside target) (&emitted.map) check tally
   pretty = formatted target (&emitted.r#rust)
   shown = target.display ().to_string ()
   map = (voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse")
-  settle target (&pretty) check tally
+  (settle target (&pretty) check tally)?
   ~settle (&map_beside target) (&map) check tally
 
 settle : &Path -> &str -> bool -> &mut Tally -> Result<(), String>
@@ -219,7 +219,7 @@ settle target content check tally =
         "missing"
     tally.drift.push (format! \-> "#{state}: #{shown}")
     return Ok ()
-  (voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}")
+  ((voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}"))?
   tally.written += 1
   Ok ()
 
@@ -229,7 +229,7 @@ sweep root stale check tally =
   | check =
     tally.drift.push (format! \-> "orphaned: #{shown}")
     return Ok ()
-  (std::fs::remove_file stale).map_err (\e -> format! \-> "error: cannot remove #{shown}: #{e}")
+  ((std::fs::remove_file stale).map_err (\e -> format! \-> "error: cannot remove #{shown}: #{e}"))?
   voltaic_driver::prune root stale
   tally.removed += 1
   Ok ()
@@ -243,11 +243,11 @@ formatted target text =
     | _ =
       parent
   shown = target.display ().to_string ()
-  (std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for #{shown}: #{e}")
+  ((std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for #{shown}: #{e}"))?
   spawned = ((((((Command::new "rustfmt").args (["--edition", "2024", "--emit", "stdout"])).current_dir dir).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::piped ())).spawn ()
   mut child = spawned.map_err (\e -> format! \-> "error: cannot run rustfmt: #{e}")
   mut pipe = child.stdin.take ().ok_or_else (\-> "error: rustfmt took no input".to_string ())
-  (pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send #{shown} to rustfmt: #{e}")
+  ((pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send #{shown} to rustfmt: #{e}"))?
   drop pipe
   out = child.wait_with_output ().map_err (\e -> format! \-> "error: rustfmt did not finish #{shown}: #{e}")
   | !out.status.success () =

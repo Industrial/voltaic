@@ -100,7 +100,7 @@ items_until_dedent (self Parser<'a>) =
     | self.item () is Err e =
       self.r#errors.push e
       self.recover_to_item ()
-  self.expect (&TokenKind::Dedent) "expected the module body to end"
+  (self.expect (&TokenKind::Dedent) "expected the module body to end")?
   Ok items
 
 pub(crate) item : &mut self -> Result<Item, ParseError>
@@ -110,37 +110,37 @@ item (self Parser<'a>) =
   marker = visibility self
   | self.check (&TokenKind::Kw Keyword::Data) || self.check (&TokenKind::Kw Keyword::Newtype) || self.check (&TokenKind::Kw Keyword::Union) =
     decl = data_decl self leading start marker
-    self.newline_with_trailing "expected a line break after the declaration"
+    (self.newline_with_trailing "expected a line break after the declaration")?
     return Ok $ Item::Data decl
 
   | self.check (&TokenKind::Kw Keyword::Type) =
     alias = type_alias self leading start marker
-    self.newline_with_trailing "expected a line break after the alias"
+    (self.newline_with_trailing "expected a line break after the alias")?
     return Ok $ Item::Type alias
 
   | self.check (&TokenKind::Kw Keyword::Const) || self.check (&TokenKind::Kw Keyword::Static) =
     decl = const_decl self leading start marker
-    self.newline_with_trailing "expected a line break after the binding"
+    (self.newline_with_trailing "expected a line break after the binding")?
     return Ok $ Item::Const decl
 
   | self.check (&TokenKind::Kw Keyword::Import) =
     decl = import_decl self leading start marker
-    self.newline_with_trailing "expected a line break after the import"
+    (self.newline_with_trailing "expected a line break after the import")?
     return Ok $ Item::Import decl
 
   | self.check (&TokenKind::Kw Keyword::Module) =
     decl = module_decl self leading start marker
-    self.newline_with_trailing "expected a line break after the module"
+    (self.newline_with_trailing "expected a line break after the module")?
     return Ok $ Item::Module decl
 
   | self.check (&TokenKind::Kw Keyword::Test) =
     decl = test_decl self leading start
-    self.newline_with_trailing "expected a line break after the test"
+    (self.newline_with_trailing "expected a line break after the test")?
     return Ok $ Item::Test decl
 
   | self.check (&TokenKind::Kw Keyword::Rust) =
     block = inline_rust self leading start
-    self.newline_with_trailing "expected a line break after the inline Rust"
+    (self.newline_with_trailing "expected a line break after the inline Rust")?
     return Ok $ Item::InlineRust block
   word_is_pattern =
     | &self.peek ().kind is TokenKind::Ident text =
@@ -174,7 +174,7 @@ item (self Parser<'a>) =
 
   | self.check (&TokenKind::Kw Keyword::Errors) =
     decl = errors_decl self leading start marker
-    self.newline_with_trailing "expected a line break after the declaration"
+    (self.newline_with_trailing "expected a line break after the declaration")?
     return Ok $ Item::Errors decl
   is_unsafe = self.check (&TokenKind::Kw Keyword::Unsafe) && (self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Class || t.kind == TokenKind::Kw Keyword::Instance)
   | is_unsafe =
@@ -183,13 +183,13 @@ item (self Parser<'a>) =
   | self.check (&TokenKind::Kw Keyword::Class) =
     mut decl = class_decl self leading start marker
     decl.is_unsafe := is_unsafe
-    self.newline_with_trailing "expected a line break after the class"
+    (self.newline_with_trailing "expected a line break after the class")?
     return Ok $ Item::Class decl
 
   | self.check (&TokenKind::Kw Keyword::Instance) =
     mut decl = instance_decl self leading start
     decl.is_unsafe := is_unsafe
-    self.newline_with_trailing "expected a line break after the instance"
+    (self.newline_with_trailing "expected a line break after the instance")?
     return Ok $ Item::Instance decl
   mut decl = self.function (&[])
   decl.leading := leading
@@ -304,7 +304,7 @@ signature_head name (self Parser<'a>) =
   | binds_on_this_line =
     message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
     return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
-  self.expect (&TokenKind::Colon) "expected `:` after the name, to begin the signature"
+  (self.expect (&TokenKind::Colon) "expected `:` after the name, to begin the signature")?
   binder = given_clause self
   bounds =
     | binder.is_some () =
@@ -317,7 +317,7 @@ signature_head name (self Parser<'a>) =
   abi = self.signature_abi ()
   spine = parse_spine self
   predicates = where_predicates self
-  self.newline_with_trailing "expected a line break after the signature"
+  (self.newline_with_trailing "expected a line break after the signature")?
   Ok (SignatureHead {
     types = spine,
     bounds,
@@ -385,7 +385,7 @@ equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) 
     clauses.push equation
     ranges.push (from, self.position ())
     self.skip_separators ()
-  sole_equation_attributes $ &clauses
+  (sole_equation_attributes $ &clauses)?
   mut settled = sig.unwrap_or_else (\-> signature_only spine (name.span.0, self.prev_span ().1))
   lend_names (&mut settled) (&clauses) (&ranges) self
   settled.r#given := head.r#given.clone ()
@@ -503,7 +503,7 @@ statements (self Parser<'a>) =
 
 pub(crate) indented_block : Code -> &str -> &mut self -> Result<Block, ParseError>
 indented_block code message (self Parser<'a>) =
-  self.expect_with code (&TokenKind::Indent) message
+  (self.expect_with code (&TokenKind::Indent) message)?
   ~self.statements ()
 
 pub(crate) statement_block : &str -> &mut self -> Result<Block, ParseError>
@@ -554,7 +554,7 @@ guards (self Parser<'a>) =
         None
       | _ =
         Some $ ladder_condition self
-    self.expect (&TokenKind::Eq) "expected `=` after a guard's condition"
+    (self.expect (&TokenKind::Eq) "expected `=` after a guard's condition")?
     body =
       | self.check (&TokenKind::Newline) =
         opened = self.peek_span ().0
@@ -562,7 +562,7 @@ guards (self Parser<'a>) =
         self.one_statement indented opened
       | _ =
         self.inline_body ()
-    self.newline_with_trailing "expected a line break after a guard's body"
+    (self.newline_with_trailing "expected a line break after a guard's body")?
     rows.push (Guard {
       condition = cond,
       body,
@@ -616,7 +616,7 @@ try_draw (self Parser<'a>) =
   start = self.peek_span ().0
   self.advance ()
   name = self.ident "expected a name after `with`"
-  self.expect (&TokenKind::Eq) "expected `=` after a `with` binder — doc 30 §3.3"
+  (self.expect (&TokenKind::Eq) "expected `=` after a `with` binder — doc 30 §3.3")?
   value = Box::new $ parse_expr self 0
   Ok $ Some $ Expr::Draw {
     name,
@@ -639,7 +639,7 @@ try_binding (self Parser<'a>) =
       Some $ self.type_expr "expected a type after `:`"
     | _ =
       None
-  self.expect (&TokenKind::Eq) "expected `=` in a binding"
+  (self.expect (&TokenKind::Eq) "expected `=` in a binding")?
   value = self.value_or_ladder ()
   fallback = self.else_tail ()
   Ok $ Some $ Binding {
@@ -704,7 +704,7 @@ value_or_ladder (self Parser<'a>) =
   self.advance ()
   found = self.ladder_from (self.peek_leading ())
   self.skip_separators ()
-  self.expect (&TokenKind::Dedent) "expected the ladder to end"
+  (self.expect (&TokenKind::Dedent) "expected the ladder to end")?
   Ok found
 
 pub(crate) ladder : &mut self -> Result<Expr, ParseError>
@@ -722,7 +722,7 @@ ladder_from first (self Parser<'a>) =
       | _ =
         self.peek_leading ()
     start = self.peek_span ().0
-    self.expect (&TokenKind::Or) "expected `|` to open a ladder row"
+    (self.expect (&TokenKind::Or) "expected `|` to open a ladder row")?
     head_at = self.pos
     | self.tests_on_equals () =
       return Err $ ParseError::r#with Code::ExpectedToken ("a pattern test is written `scrutinee is pattern` — plan 60 moved it off `=`, which now means definition and nothing else".to_string ()) (self.peek_span ())
@@ -738,7 +738,7 @@ ladder_from first (self Parser<'a>) =
         Some $ ladder_condition self
     heads.push (self.scrutinee_tokens head_at (&cond))
     closes = cond.is_none ()
-    self.expect (&TokenKind::Eq) "expected `=` after a ladder row's condition"
+    (self.expect (&TokenKind::Eq) "expected `=` after a ladder row's condition")?
     inline = !self.check (&TokenKind::Newline)
     mut body =
       | inline =

@@ -3300,6 +3300,38 @@ fn kept(a: &str) -> Result<i32, String> {
 fn main() {
     println!("{} {}", kept("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
+=== crates/voltaic-cli/tests/run/propagate_statement_discard.vlt
+// #365, run. Under `#![voltaic::propagate]` a known-fallible call in
+// statement position, its value discarded, is never propagated: it adds no
+// early return, so the function carries on past a failure it ignored.
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn head(text: &str) -> Option<u32> {
+    if text == "a" { Some(7) } else { None }
+}
+
+fn walk(a: &str) -> Result<i32, String> {
+    #[allow(unused_must_use)]
+    parse(a);
+    Ok(5)
+}
+
+fn peek(a: &str) -> Option<u32> {
+    #[allow(unused_must_use)]
+    head(a);
+    Some(9)
+}
+
+fn main() {
+    println!("{} {}", walk("1").unwrap_or(0), walk("x").unwrap_or(0));
+    println!("{} {}", peek("a").unwrap_or(0), peek("x").unwrap_or(0));
+}
 === crates/voltaic-cli/tests/run/raw_borrow.vlt
 // Rust's raw borrow, `&raw const` and `&raw mut`: a pointer to a place with no
 // intermediate reference. `raw` is contextual after `&` and costs no keyword;

@@ -203,7 +203,7 @@ write_sidecar input =
   sidecar = built input
   target = sidecar_path input
   text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
-  (std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}")
+  ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
   Ok ()
 
 pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
@@ -239,7 +239,7 @@ stale_sidecar input source message = voltaic_diag::Diagnostic {
 emit_one : &PathBuf -> Result<(), String>
 emit_one input =
   sidecar = built input
-  write_sidecar input
+  (write_sidecar input)?
   target = sidecar_path input
   println! \-> "#{(.display target)}: #{(.len sidecar)} published"
   Ok ()

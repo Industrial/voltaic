@@ -42,9 +42,9 @@ const_decl p leading start visibility =
       Some $ p.ident "expected the type the constant belongs to"
     | _ =
       None
-  p.expect (&TokenKind::Colon) "expected `:` and a type — doc 03 §13.4 requires one on a module-scope binding"
+  (p.expect (&TokenKind::Colon) "expected `:` and a type — doc 03 §13.4 requires one on a module-scope binding")?
   ty = capture_type p "expected the binding's type" TypeStop::Greedy
-  p.expect (&TokenKind::Eq) "expected `=` and a value — a module-scope binding must be initialised"
+  (p.expect (&TokenKind::Eq) "expected `=` and a value — a module-scope binding must be initialised")?
   value = parse_expr p 0
   Ok (ConstDecl {
     name,
@@ -80,16 +80,16 @@ declares_an_operator p =
 
 pub(crate) extern_block : &mut Parser -> Vec<Trivia> -> usize -> Result<ExternBlock, ParseError>
 extern_block p leading start =
-  p.expect (&TokenKind::Kw Keyword::Extern) "expected `extern`"
+  (p.expect (&TokenKind::Kw Keyword::Extern) "expected `extern`")?
   abi =
     | &p.peek ().kind is TokenKind::Str { raw, .. } =
       raw.clone ()
     | _ =
       return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (p.peek_span ())
   p.advance ()
-  p.newline_with_trailing "expected a line break after the ABI"
+  (p.newline_with_trailing "expected a line break after the ABI")?
   mut decls = Vec::new ()
-  p.expect (&TokenKind::Indent) "expected indented `extern` declarations"
+  (p.expect (&TokenKind::Indent) "expected indented `extern` declarations")?
   loop
     p.skip_separators ()
     | p.check (&TokenKind::Dedent) || p.at_eof () =
@@ -97,7 +97,7 @@ extern_block p leading start =
     decl_leading = p.peek_leading ()
     decl_start = p.peek_span ().0
     name = p.ident "expected a foreign function's name"
-    p.expect (&TokenKind::Colon) "expected `:` after the foreign function's name"
+    (p.expect (&TokenKind::Colon) "expected `:` after the foreign function's name")?
     spine = parse_spine p
     span = (decl_start, p.prev_span ().1)
     decls.push (ForeignFn {
@@ -107,7 +107,7 @@ extern_block p leading start =
       leading = decl_leading,
     })
     p.newline_with_trailing "expected a line break after the declaration"
-  p.expect (&TokenKind::Dedent) "expected the `extern` block to end"
+  (p.expect (&TokenKind::Dedent) "expected the `extern` block to end")?
   Ok (ExternBlock {
     abi,
     decls,
@@ -117,7 +117,7 @@ extern_block p leading start =
 
 pub(crate) import_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ImportDecl, ParseError>
 import_decl p leading start visibility =
-  p.expect (&TokenKind::Kw Keyword::Import) "expected `import`"
+  (p.expect (&TokenKind::Kw Keyword::Import) "expected `import`")?
   path = import_path p
   alias =
     | p.check (&TokenKind::Kw Keyword::As) =
@@ -189,7 +189,7 @@ local_test p =
 
 pub(crate) module_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ModuleDecl, ParseError>
 module_decl p leading start visibility =
-  p.expect (&TokenKind::Kw Keyword::Module) "expected `module`"
+  (p.expect (&TokenKind::Kw Keyword::Module) "expected `module`")?
   name = p.ident "expected the module's name"
   has_body = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
   | !has_body =
@@ -226,10 +226,10 @@ operator_decl p leading start =
     span = at_spelling,
   }
   p.advance ()
-  p.expect (&TokenKind::Eq) "expected `=` after the operator's spelling"
+  (p.expect (&TokenKind::Eq) "expected `=` after the operator's spelling")?
   target = alias_target p (&spelling)
   p.fixities.insert (spelling.text.clone ()) (fixity, level, target.clone ())
-  p.newline_with_trailing "expected a line break after the operator declaration"
+  (p.newline_with_trailing "expected a line break after the operator declaration")?
   Ok (OperatorDecl {
     spelling,
     fixity,
@@ -247,9 +247,9 @@ pattern_synonym p leading start =
   loop
     Some param = p.try_ident () else break
     params.push param
-  p.expect (&TokenKind::Eq) "expected `=` after the pattern synonym's name"
+  (p.expect (&TokenKind::Eq) "expected `=` after the pattern synonym's name")?
   body = pattern_alt p
-  p.newline_with_trailing "expected a line break after the pattern synonym"
+  (p.newline_with_trailing "expected a line break after the pattern synonym")?
   declared : Vec<String> = (params.iter ().map (\i -> i.text.clone ())).collect ()
   mut it = body.binders ().into_iter ()
   loop
@@ -309,14 +309,14 @@ starts_a_declaration p =
 
 pub(crate) test_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<TestDecl, ParseError>
 test_decl p leading start =
-  p.expect (&TokenKind::Kw Keyword::Test) "expected `test`"
+  (p.expect (&TokenKind::Kw Keyword::Test) "expected `test`")?
   description =
     | &p.peek ().kind is TokenKind::Str { raw, .. } =
       raw.clone ()
     | _ =
       return Err $ ParseError::expected "expected the test's description, as a string literal" (p.peek_span ())
   p.advance ()
-  p.newline_with_trailing "expected a line break after the description"
+  (p.newline_with_trailing "expected a line break after the description")?
   body = p.indented_block Code::EmptyBody "expected an indented test body"
   Ok (TestDecl {
     description,
@@ -327,7 +327,7 @@ test_decl p leading start =
 
 pub(crate) type_alias : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<TypeAlias, ParseError>
 type_alias p leading start visibility =
-  p.expect (&TokenKind::Kw Keyword::Type) "expected `type`"
+  (p.expect (&TokenKind::Kw Keyword::Type) "expected `type`")?
   name = p.ident "expected a name after `type`"
   generics =
     | p.check (&TokenKind::Lt) =
@@ -343,7 +343,7 @@ type_alias p leading start visibility =
       None
   | generics.is_some () && owner.is_none () =
     return Err $ ParseError::expected "a type alias with generic parameters names the type it belongs to, as in `type Pair<T> Square = (T, T)`" (p.peek_span ())
-  p.expect (&TokenKind::Eq) "expected `=` after the alias's name"
+  (p.expect (&TokenKind::Eq) "expected `=` after the alias's name")?
   ty = capture_type p "expected a type" TypeStop::Greedy
   Ok (TypeAlias {
     name,
@@ -397,7 +397,7 @@ visibility p =
         Visibility::Super
       | _ =
         return Err $ ParseError::expected "expected `crate`, `super` or `in` inside `pub(…)`" (p.prev_span ())
-  p.expect (&TokenKind::RParen) "expected `)` to close `pub(…)`"
+  (p.expect (&TokenKind::RParen) "expected `)` to close `pub(…)`")?
   Ok scope
 
 pub(crate) walk_item_for_tails : &Item -> &mut Vec<ParseError> -> ()

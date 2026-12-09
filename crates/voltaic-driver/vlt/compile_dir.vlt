@@ -55,15 +55,15 @@ write_outputs source out path content =
   target = out.join (format! \-> "#{stem}.rs")
 
   out_shown = out.display ().to_string ()
-  (std::fs::create_dir_all out).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot create #{out_shown}: #{e}"))
+  ((std::fs::create_dir_all out).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot create #{out_shown}: #{e}")))?
   target_shown = target.display ().to_string ()
-  (crate::compile_tree::write_changed (&target) (&content.r#rust)).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot write #{target_shown}: #{e}"))
+  ((crate::compile_tree::write_changed (&target) (&content.r#rust)).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot write #{target_shown}: #{e}")))?
 
   mut map_name = (target.file_name ().expect "a name").to_os_string ()
   map_name.push ".map"
   sidecar = target.with_file_name map_name
   sidecar_shown = sidecar.display ().to_string ()
-  (crate::compile_tree::write_changed (&sidecar) (&content.map)).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot write #{sidecar_shown}: #{e}"))
+  ((crate::compile_tree::write_changed (&sidecar) (&content.map)).map_err (\e -> vec! \-> io_diagnostic path (format! \-> "cannot write #{sidecar_shown}: #{e}")))?
 
   Ok target
 
