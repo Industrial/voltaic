@@ -97,12 +97,12 @@ compiler and has to be looked at rather than absorbed into a green build.
 
 | | |
 |---|---|
-| built from commit | **refreshed** by Industrial/voltaic#289 (6b: the `else` operator replaces `catch` and `??`, which are deleted; the previous blob cannot parse `else`, and the tree's own `.vlt` does not use it, so one build is the whole chain, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a loop over a cursor folds into a `for`, and `for` is deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: rows on one scrutinee fold into a `match`, and `case`/`of` are deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a ladder at statement position, and `if` is deleted, a chain through an intermediate blob); before that by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
+| built from commit | **refreshed** by Industrial/voltaic#289 (7b: `|>` is deleted and the parser refuses it with VLT0118; the compiler's own `.vlt` never spells it, so the previous blob bootstrapped the tree directly and one build is the whole chain); before that by Industrial/voltaic#289 (6b: the `else` operator replaces `catch` and `??`, which are deleted; the previous blob cannot parse `else`, and the tree's own `.vlt` does not use it, so one build is the whole chain, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a loop over a cursor folds into a `for`, and `for` is deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: rows on one scrutinee fold into a `match`, and `case`/`of` are deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a ladder at statement position, and `if` is deleted, a chain through an intermediate blob); before that by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
-| previous blob | `32dcfffbe56eec95b79dacf8edb078ee0d3d06b2e981340007273daf95498303` |
-| size | 1822302 bytes |
-| blake3 | `a25d5b4fecd75347dc3518c7bace0f50fb5862962cac4c52456dc3a360e4ebb6` |
+| previous blob | `95c6bf4b0bb5c7e0fb6db6d2a4c15252f519714c64abd8fce60c757a9d0d77a8` |
+| size | 1824092 bytes |
+| blake3 | `a320af578dba2296e6955bd216ed51fb2d928e829dbe34837b0724fb0c7c63f9` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -206,6 +206,8 @@ crate from the migrated tree byte for byte as the intermediate blob did from the
 unmigrated tree (doc 97 §10.55).
 
 #289's deletion of `catch` and `??` was the fourth. The compiler's own `.vlt` uses neither spelling nor `else`, so the previous blob bootstrapped the migrated tree directly, and the blob built from it (sha256 `95c6bf4b0bb5c7e0fb6db6d2a4c15252f519714c64abd8fce60c757a9d0d77a8`) is the committed one. It parses `else`, which the previous blob cannot, and it rebuilt itself twice byte for byte (the fixpoint). That is why `across_the_turn` runs the `coalesce` and `fallible` examples.
+
+#289's deletion of `|>` (slice 7b) was the fifth. The compiler's own `.vlt` spells it only inside string literals, so the previous blob (sha256 `95c6bf4b0bb5c7e0fb6db6d2a4c15252f519714c64abd8fce60c757a9d0d77a8`) bootstrapped the migrated tree directly, and the blob built from it (sha256 `1e682e029a12b053acbab461a1b6c2ed8dcb158154dc54ad9fe63022448ca72a`) is the committed one. It refuses `|>` with VLT0118, which the previous blob parses as an operator. `across_the_turn` is green with no skips.
 
 Consequence for the plans: an addition the seed cannot parse no longer needs a
 generation 3 (doc 97 wave 9's dated correction).

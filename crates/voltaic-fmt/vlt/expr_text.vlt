@@ -35,8 +35,6 @@ expr_text expr required indent source =
     format! \-> "#{head}#{gap}.#{name.text}"
   | expr is Expr::Index { recv, index, .. } =
     format! \-> "#{(receiver recv indent source)}[#{(expr_text index 0 indent source)}]"
-  | expr is Expr::Binary { op = BinaryOp::Pipeline, lhs, rhs, .. } =
-    pipeline_text lhs rhs indent source
   | expr is Expr::Over { selector, function, place, .. } =
     path : Vec<String> = (selector.iter ().map (\i -> i.text.clone ())).collect ()
     spelled = path.join "."
@@ -372,8 +370,8 @@ export(crate) is_compound : &Expr -> bool
 is_compound expr =
   | expr is Expr::Call { args, .. } or Expr::Dot { args, .. } =
     !args.iter ().any is_hole
-  | expr is Expr::Binary { op, .. } =
-    *op != BinaryOp::Pipeline
+  | expr is Expr::Binary { .. } =
+    true
   | expr is Expr::UserBinary { .. } or Expr::Unary { .. } =
     true
   | expr is Expr::MacroCall { args, .. } =
@@ -491,31 +489,6 @@ operand expr required indent source =
     expr_text expr required indent source
   | _ =
     format! \-> "(#{(expr_text expr 0 indent source)})"
-
-export(crate) pipeline_text : &Expr -> &Expr -> usize -> &str -> String
-pipeline_text lhs rhs indent source =
-  power = BinaryOp::Pipeline.power ()
-  mut stages = vec! \-> stage_text rhs (power + 1) (indent + 1) source
-  mut head = lhs
-  loop
-    Expr::Binary { op = BinaryOp::Pipeline, lhs = left, rhs = right, .. } = head else break
-    stages.push (stage_text right (power + 1) (indent + 1) source)
-    head := left
-  stages.reverse ()
-  receiver = operand head power indent source
-  pad = indent_text $ indent + 1
-  mut out = receiver
-  mut it = (&stages).into_iter ()
-  loop
-    Some stage = it.next () else break
-    out.push '\n'
-    out.push_str (&pad)
-    out.push_str "|> "
-    out.push_str stage
-  out
-
-export(crate) stage_text : &Expr -> u8 -> usize -> &str -> String
-stage_text stage required indent source = (function_text stage required indent source).unwrap_or_else (\-> operand stage required indent source)
 
 export(crate) power_of : &Expr -> Option<u8>
 power_of expr =

@@ -785,7 +785,7 @@ module.exports = grammar({
 						optional($.where_clause),
 					),
 					// The receiver on the `=` line and the pipeline's stages indented
-					// beneath it — `examples/application.vlt`'s multi-line `|>` chain,
+					// beneath it — `examples/application.vlt`'s multi-line `.` chain,
 					// and the one layout it says parses.
 					//
 					// A **pre-existing** gap, found by this row's sweep and not caused
@@ -815,7 +815,7 @@ module.exports = grammar({
 			),
 
 		// One indented continuation line of the expression above it. A run of
-		// `_expression_part`s like any other — a stage opens with `|>`, which is
+		// `_expression_part`s like any other — a stage opens with `.`, which is
 		// in the `operator` token — so it needs no shape beyond the line.
 		continuation: ($) => seq($._expression, $._newline),
 
@@ -1486,8 +1486,8 @@ module.exports = grammar({
 		// part of the form rather than grouping around it.
 		//
 		// **Two arms left with plan 57 and neither was replaced**, because the
-		// right-section arm already covers what they spelled: `.` and `|>` are
-		// both in the `operator` token and an identifier is an
+		// right-section arm already covers what they spelled: `.` is
+		// in the `operator` token and an identifier is an
 		// `_expression_part`, so `(.age)` matches `seq($.operator,
 		// $._expression_part)` without a rule of its own.
 		//
@@ -1665,7 +1665,6 @@ module.exports = grammar({
 					"..=",
 					"...",
 					"??",
-					"|>",
 					"$",
 					"?",
 					// `?.` left with optional chaining — plan 57 leaf 4. `?` and `.`

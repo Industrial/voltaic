@@ -317,7 +317,7 @@ line_starts_with_with (self Lexer<'a>) =
 
 next_line_continues : &mut self -> bool
 next_line_continues (self Lexer<'a>) =
-  leading : &[&str] = &[">>>", "<<<", "|>"]
+  leading : &[&str] = &[">>>", "<<<"]
   after_expression = self.toks.last ().is_some_and (\t -> t.kind.ends_expression ()) && !self.line_starts_with_with ()
   top = *self.indents.last ().expect "indent stack is never empty"
   mark = self.cur.mark ()

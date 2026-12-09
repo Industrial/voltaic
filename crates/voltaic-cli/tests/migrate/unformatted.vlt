@@ -2,4 +2,4 @@ import std::collections::BTreeSet
 import std::any::Any
 
 count : &str -> usize
-count s = s |> .len
+count s = .len s

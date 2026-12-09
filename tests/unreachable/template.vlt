@@ -80,9 +80,7 @@ one_pair pair = format! \-> "#{pair.0}=#{pair.1}"
 zip_pairs : &[&str] -> &[u32] -> String
 zip_pairs names values =
   paired = names.iter ().zip (values.iter ())
-  pairs : Vec<String> = paired
-    |> .map one_pair
-    |> .collect
+  pairs : Vec<String> = (paired.map one_pair).collect ()
   pairs.join ", "
 
 export main : ()

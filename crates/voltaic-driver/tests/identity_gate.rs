@@ -48,7 +48,7 @@ fn scratch(label: &str, contents: &str) -> PathBuf {
   path
 }
 
-const ORIGINAL: &str = "pick : u64 -> u64\npick n = n |> .max 3\n";
+const ORIGINAL: &str = "pick : u64 -> u64\npick n = n.max 3\n";
 
 #[test]
 fn a_migration_the_gate_accepts_is_written() {

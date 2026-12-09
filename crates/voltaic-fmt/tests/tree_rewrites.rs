@@ -10,8 +10,8 @@
 //! Every other fixture under `tests/fmt/rewrites/` is a position where one of
 //! the two rewrites would change the program, or would not parse, and so does
 //! not happen: an operand of a tighter operator, the last of several arguments,
-//! a list's first element, a condition holding a pattern test, a pipeline, an
-//! interpolation, a hole, a pipeline stage, a section, `over`'s function, a
+//! a list's first element, a condition holding a pattern test, an
+//! interpolation, a hole, a section, `over`'s function, a
 //! method call that is itself called, a composition, and a number receiver.
 //! Two more show a rewrite that does happen where it might look unsafe: inside
 //! a macro's arguments, and under operators.
@@ -41,7 +41,7 @@ fn stems() -> Vec<String> {
     .collect();
   found.sort();
   assert!(
-    found.len() >= 16,
+    found.len() >= 14,
     "expected the two rewrites and every position, found {found:?}"
   );
   found

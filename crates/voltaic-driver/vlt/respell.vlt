@@ -2,7 +2,8 @@ import voltaic_lexer::{Keyword, Token, TokenKind}
 
 export respell : &str -> String
 respell source =
-  lifted = crate::ladder::value_ifs source
+  piped = unpiped source
+  lifted = crate::ladder::value_ifs $ &piped
   tokened = respelled_tokens $ &lifted
   mut refused = Vec::new ()
   crate::ladder::case_ladders (&tokened) (&mut refused)
@@ -440,3 +441,92 @@ test "a binding named catch is left alone"
 test "source with no retired spelling is unchanged"
   source = "twice : u64 -> u64\ntwice n = n + n\n"
   assert_eq! \-> respell source \-> source
+
+export unpiped : &str -> String
+unpiped source =
+  mut text = source.to_string ()
+  mut rounds = 0
+  loop
+    | rounds > 10000 =
+      break
+    rounds += 1
+    Some next = unpiped_once $ &text else break
+    text := next
+  text
+
+unpiped_once : &str -> Option<String>
+unpiped_once source =
+  Ok tokens = voltaic_lexer::lex source else return None
+  mut i = 0
+  loop
+    | !(i + 1 < tokens.len ()) =
+      break
+
+    | tokens[i].kind == TokenKind::Or && tokens[i + 1].kind == TokenKind::Gt && tokens[i].span.1 == tokens[i + 1].span.0 && pipe_edit source (&tokens) i is Some done =
+      return Some done
+    i += 1
+  None
+
+pipe_edit : &str -> &[Token] -> usize -> Option<String>
+pipe_edit source tokens i =
+  after = tokens[i + 1].span.1
+  rest = source[after..source.len ()].trim_start_matches ' '
+  | !rest.starts_with '.' =
+    return None
+  | opens_statement tokens i =
+    head = source[0..tokens[i].span.0].trim_end ()
+    stage = &source[tokens[i].span.0..source.len ()]
+    return Some $ format! \-> "#{head} #{stage}"
+  cut = source.len () - rest.len ()
+  | !(i + 4 < tokens.len ()) || tokens[i + 2].kind != TokenKind::Dot =
+    return None
+  name_end = tokens[i + 3].span.1
+  mut tail = source[cut..name_end].to_string ()
+  | takes_no_arguments $ &tokens[i + 4] =
+    tail.push_str " ()"
+  tail.push_str (&source[name_end..source.len ()])
+  from = tokens[chain_start tokens i].span.0
+  head = &source[0..from]
+  left = source[from..tokens[i].span.0].trim_end ()
+  Some $ format! \-> "#{head}(#{left})#{tail}"
+
+takes_no_arguments : &Token -> bool
+takes_no_arguments token =
+  | ends_line token =
+    true
+  | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace or TokenKind::Colon or TokenKind::Comma or TokenKind::Or or TokenKind::Question =
+    true
+  | _ =
+    names token "of"
+
+chain_start : &[Token] -> usize -> usize
+chain_start tokens i =
+  mut depth = 0
+  mut j = i
+  loop
+    | j == 0 =
+      break
+    prev = &tokens[j - 1]
+
+    | ends_line prev =
+      break
+
+    | depth == 0 && stops_operand prev =
+      break
+
+    | &prev.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth += 1
+
+    | &prev.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      | depth == 0 =
+        break
+      depth -= 1
+    j -= 1
+  j
+
+stops_operand : &Token -> bool
+stops_operand token =
+  | &token.kind is TokenKind::Eq or TokenKind::Arrow or TokenKind::FatArrow or TokenKind::Comma or TokenKind::Or or TokenKind::Kw _ =
+    true
+  | _ =
+    names token "if" || names token "case" || names token "of" || names token "while" || names token "until" || names token "guard" || names token "for"

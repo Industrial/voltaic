@@ -223,7 +223,7 @@ non-receiver borrows are Voltaic 3 (§3.11).
 | `f x` | unchanged | — |
 | `.trim raw` (receiver last) | still accepted in head position; `raw.trim` is the canonical form | auto |
 | `.insert k v m` | still accepted; `m.insert k v` | auto |
-| `raw \|> .trim \|> .len` | **unchanged** — `\|>` is still there. `raw.trim.len` works too. Deleted in Voltaic 3 (§3.11) | — |
+| `raw \|> .trim \|> .len` | **deleted** (#289 wave 3): `VLT0118`. `(raw.trim ()).len ()` | auto |
 | `f >>> g` | **deleted.** A lambda: `\x -> g (f x)`. §6.4 | **manual** |
 | `g <<< f` | **deleted.** The same lambda. §6.4 | **manual** |
 | `.ok $ read path` | unchanged | — |
@@ -280,7 +280,7 @@ ships its own `voltaic migrate` transform.
 
 | Wave | What Voltaic 3 does | Today (2.0.0) |
 |---|---|---|
-| 3 | delete `\|>`; multi-line `.` chains | `\|>` works |
+| 3 | **done**: `\|>` is deleted and refused with `VLT0118` (`voltaic migrate` rewrites it: a chain is joined upward and parenthesised, an argument-less stage gains `()`); multi-line `.` chains shipped earlier (7a) | `\|>` was removed from the grammar, the lexer, the formatter and the highlighters |
 | 6 | no `pub` (`export` becomes the only marker); `VLT0501` on an ambiguous name; manifests; imports resolved against dependencies, so `import std::iter::once` is deleted | `import`, `export` as in Voltaic 1 |
 | 7 | `else` as an infix (`e else v`, `e else err -> …`), `.must` and `~` wired to `voltaic_lattice::{Discharge, Lowering}`; `try`, `catch`, `?`, `??` and `<-` deleted; the `07xx` codes; `x?` propagation implicit | all of them still written; `.unwrap` with `#[voltaic::allow(unwrap)]` |
 | 8 | inferred non-receiver borrows (non-`Copy`) with a call-site `&`; `.as_ref`, `.to_owned`, `.borrow` and `'a` deleted where inferred; `&self` deleted from `cursor.vlt` | `&T`, `&mut T` and lifetimes written |

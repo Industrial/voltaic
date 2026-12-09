@@ -318,7 +318,6 @@ fn token_class(kind: &TokenKind) -> Option<&'static str> {
     | TokenKind::Arrow
     | TokenKind::DrawArrow
     | TokenKind::FatArrow
-    | TokenKind::Pipe
     | TokenKind::Compose
     | TokenKind::ComposeBack
     | TokenKind::Coalesce

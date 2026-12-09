@@ -1,0 +1,13 @@
+error[VLT0118]: `|>` is no longer an operator
+  --> retired_pipe.vlt:2:13
+  |
+2 | count s = s |> .len
+  |             ^
+  = help: write the stage as a method call on its receiver: `x |> .max 3` is `x.max 3`, and a chain continues on the next line with a leading `.name` indented deeper. `voltaic migrate` rewrites the old spelling. Row 99 wave 3 deleted the pipeline: the `.` chain says the same thing
+
+error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
+  --> retired_pipe.vlt:3:1
+  |
+2 | count s = s |> .len
+  |                    ^
+

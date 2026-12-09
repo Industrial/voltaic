@@ -38,8 +38,7 @@ first_word s = do .and_then
 -- `examples/comprehension.vlt` reaches this one shape too; `do` reaches every
 -- other method as well, which is §1.6's argument for keeping both.
 grid : Vec<(u64, u64)>
-grid = pairs
-  |> .collect
+grid = pairs.collect ()
   where
     pairs = do .flat_map
       x <- 1u64..3

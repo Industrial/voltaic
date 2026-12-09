@@ -163,20 +163,23 @@ fn a_trailing_binary_operator_continues_the_line() {
   );
 }
 
-/// Doc 03 §5.3 writes pipelines with `|>` leading each line, so continuation
-/// is also a property of the line *ahead*.
+/// `|>` was deleted by row 99 wave 3 (#289, slice 7b): it is no token, so a
+/// leading `|>` neither continues the line nor lexes as one operator.
 #[test]
-fn a_leading_pipeline_operator_continues_the_line() {
+fn a_leading_pipe_arrow_no_longer_continues_the_line() {
   let src = "result = nums\n  |> iter\n  |> sum\n";
   let toks = kinds(src);
   assert!(
-    !toks.contains(&TokenKind::Indent),
-    "a leading `|>` must not open a block: {toks:?}"
+    toks.contains(&TokenKind::Indent),
+    "a leading `|>` opens a block now: {toks:?}"
   );
   assert_eq!(
-    toks.iter().filter(|k| **k == TokenKind::Pipe).count(),
+    toks
+      .windows(2)
+      .filter(|pair| *pair == [TokenKind::Or, TokenKind::Gt])
+      .count(),
     2,
-    "both pipeline stages should be present"
+    "`|>` lexes as `|` then `>`: {toks:?}"
   );
 }
 
@@ -341,24 +344,24 @@ fn a_trailing_double_angle_bracket_does_not_continue_the_line() {
 /// about what it got wrong.
 #[test]
 fn a_comment_between_stages_does_not_end_the_pipeline() {
-  let src = "x = xs\n  |> f\n  -- A comment between two stages.\n  |> g\n";
+  let src = "x = xs\n  .f ()\n  -- A comment between two stages.\n  .g ()\n";
   assert_eq!(
     structural_count(src),
-    structural_count("x = xs\n  |> f\n  |> g\n"),
+    structural_count("x = xs\n  .f ()\n  .g ()\n"),
     "the comment must not add a statement separator"
   );
 }
 
 /// A **doc** comment still ends it, which is the boundary the fix draws.
 ///
-/// `-- |` documents the item below it and no item begins with `|>`, so
+/// `-- |` documents the item below it and no item begins with a dot, so
 /// treating one as a continuation would attach documentation to an expression
 /// and hide a real mistake.
 #[test]
 fn a_doc_comment_between_stages_still_ends_the_pipeline() {
-  let src = "x = xs\n  |> f\n  -- | Documentation.\n  |> g\n";
+  let src = "x = xs\n  .f ()\n  -- | Documentation.\n  .g ()\n";
   assert!(
-    structural_count(src) > structural_count("x = xs\n  |> f\n  |> g\n"),
+    structural_count(src) > structural_count("x = xs\n  .f ()\n  .g ()\n"),
     "a doc comment is not a continuation"
   );
 }

@@ -52,7 +52,7 @@ a where after a broken pipeline, at the stages' depth
 ================================================================
 
 grid = pairs
-  |> .collect
+  .collect
   where
     pairs = 1
 
@@ -63,7 +63,6 @@ grid = pairs
     (identifier)
     (identifier)
     (continuation
-      (operator)
       (operator)
       (identifier))
     (where_clause

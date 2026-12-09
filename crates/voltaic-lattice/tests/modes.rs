@@ -228,7 +228,7 @@ fn each_mode_lowers_to_the_rust_form_doc_86_names() {
 /// `@ source owned`; with `false`, **all 110 sidecars regenerate unchanged**.
 #[test]
 fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
-  let source = "data H = H { export items : Vec<u64> }\n\ninstance H\n  take : usize -> &self -> usize\n  take at self = self.items.len ().min at\n\n  export via_last : usize -> &self -> usize\n  via_last at self = .take at self\n\n  export via_pipe : usize -> &self -> usize\n  via_pipe at self = self |> .take at\n\n  export via_dot : usize -> &self -> usize\n  via_dot at self = self.take at\n";
+  let source = "data H = H { export items : Vec<u64> }\n\ninstance H\n  take : usize -> &self -> usize\n  take at self = self.items.len ().min at\n\n  export via_last : usize -> &self -> usize\n  via_last at self = .take at self\n\n  export via_dot : usize -> &self -> usize\n  via_dot at self = self.take at\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
   let modes = |name: &str| {
@@ -252,13 +252,5 @@ fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
     modes("take"),
     "receiver-last must infer what receiver-first does, or `voltaic fmt` \
      rewrites published modes when it moves the receiver"
-  );
-  // The pipeline, pinned as the known-wrong baseline. It is not a bug this
-  // test is fixing — it is why the assertions above compare against the
-  // callee and not against a sibling spelling.
-  assert_eq!(
-    modes("via_pipe"),
-    "at shared, self shared",
-    "the pipeline under-claims the argument, because `Binary` resets `escaping`"
   );
 }

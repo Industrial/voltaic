@@ -131,14 +131,10 @@ nested xs = std::cmp::max 1 $ xs.len ()
 
 -- Receiver first, and pipelines
 total : Vec<u32> -> u32
-total xs = xs.iter ()
-  |> .sum
+total xs = xs.iter ().sum ()
 
 pipeline : Vec<u32> -> Vec<u32>
-pipeline xs = xs
-  |> .iter
-  |> .map (\x -> x * 2)
-  |> .collect
+pipeline xs = (xs.iter ().map (\x -> x * 2)).collect ()
 
 -- Comprehensions and ranges
 evens : Vec<u32> -> Vec<u32>

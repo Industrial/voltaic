@@ -38,8 +38,7 @@ data User {
 parse_it : &str -> Result<i32, String>
 parse_it s =
   n = s.parse () : Result<i32, core::num::ParseIntError>
-  n
-    |> .map_err (\e -> e.to_string ())
+  n.map_err (\e -> e.to_string ())
 
 -- `catch` takes the `Ok` value when there is one and the fallback when there
 -- is not — doc 03 §12.2. A `match`, not `unwrap_or_else`, for §12.1's
@@ -61,8 +60,7 @@ reason : &str -> String
 reason s = (parse_text s else e -> e)
 
 parse_text : &str -> Result<String, String>
-parse_text s = parse_it s
-  |> .map (\n -> n.to_string ())
+parse_text s = (parse_it s).map (\n -> n.to_string ())
 
 -- What `u?.profile?.name` used to spell, written out. The construct is gone
 -- and the lowering is not: doc 02 §6.3 always handed the whole

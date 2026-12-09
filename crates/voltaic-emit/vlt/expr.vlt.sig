@@ -20,8 +20,6 @@ macro_argument : &Expr -> usize -> Vec<String> ! none + mut chain + mut taken @ 
 method_ref : &Ident -> &[Expr] -> usize -> String ! mut chain + mut taken @ name shared, args shared, indent shared
 missing_arity : &Expr -> &[Expr] -> Option<usize> ! none @ callee shared, args shared
 emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String ! none + mut chain + mut taken @ selector shared, function shared, place shared, indent shared
-pipeline : &Expr -> &Expr -> usize -> String ! none + mut chain + mut taken @ lhs shared, rhs shared, indent shared
-callable : &Expr -> usize -> String ! none + mut chain + mut taken @ callee owned, indent owned
 receiver : &Expr -> usize -> String ! none + mut chain + mut taken @ e shared, indent shared
 emit_section : &Section -> usize -> String ! mut chain + mut taken @ section shared, indent shared
 sole_expression : &Guard -> usize -> Option<String> ! none @ row shared, indent shared

@@ -56,7 +56,7 @@ capture_type p message stop =
       ends =
         | kind is TokenKind::Comma or TokenKind::RParen or TokenKind::Eq =
           true
-        | kind is TokenKind::RBrace or TokenKind::Or or TokenKind::Pipe =
+        | kind is TokenKind::RBrace or TokenKind::Or =
           true
         | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } =
           true
