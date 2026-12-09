@@ -221,10 +221,7 @@ split_args chars lo hi =
     | c == '(' || c == '[' || c == '{' || c == '<' =
       depth += 1
       current.push c
-    | c == ')' || c == ']' || c == '}' =
-      depth -= 1
-      current.push c
-    | c == '>' && !(i > lo && chars[i - 1] == '-') =
+    | c == ')' || c == ']' || c == '}' || c == '>' && !(i > lo && chars[i - 1] == '-') =
       depth -= 1
       current.push c
     | _ =
@@ -241,9 +238,7 @@ has_no_spelling arg =
 wrapped : &str -> String
 wrapped s =
   chars : Vec char = s.chars ().collect ()
-  | !chars.is_empty () && chars.iter ().all (\c -> is_word_char $ *c) =
-    return s.to_string ()
-  | (s.starts_with '(' || s.starts_with '[') && matching (&chars) 0 + 1 == chars.len () =
+  | !chars.is_empty () && chars.iter ().all (\c -> is_word_char $ *c) || (s.starts_with '(' || s.starts_with '[') && matching (&chars) 0 + 1 == chars.len () =
     return s.to_string ()
   format! \-> "(#{s})"
 

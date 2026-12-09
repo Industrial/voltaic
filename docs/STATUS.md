@@ -39,16 +39,16 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-diag` | 1156 | 125 |
 | `voltaic-driver` | 13713 | 2001 |
 | `voltaic-emit` | 4308 | 4790 |
-| `voltaic-fmt` | 2713 | 2623 |
+| `voltaic-fmt` | 2709 | 2623 |
 | `voltaic-fuzz` | 73 | 409 |
 | `voltaic-lattice` | 10659 | 3481 |
 | `voltaic-lean` | 1888 | 142 |
 | `voltaic-lexer` | 2437 | 1333 |
 | `voltaic-lsp` | 977 | 1224 |
 | `voltaic-mcp` | 425 | 776 |
-| `voltaic-parser` | 7885 | 1055 |
+| `voltaic-parser` | 7882 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **52674** | **38271** |
+| **total** | **52667** | **38271** |
 
 ---
 

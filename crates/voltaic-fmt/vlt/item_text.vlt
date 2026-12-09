@@ -252,9 +252,6 @@ field_type ty source =
   | _ =
     raw
 
-pub(crate) written : &TypeExpr -> &str -> String
-written ty source = voltaic_parser::juxtaposed $ &raw_words ty source
-
 raw_words : &TypeExpr -> &str -> String
 raw_words ty source =
   n = source.len ()

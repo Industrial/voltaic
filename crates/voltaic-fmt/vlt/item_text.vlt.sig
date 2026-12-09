@@ -15,7 +15,6 @@ const_text : &ConstDecl -> &str -> String @ decl shared, source shared
 constructor_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 constructor_head : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 field_type : &TypeExpr -> &str -> String @ ty shared, source shared
-written : &TypeExpr -> &str -> String @ ty shared, source shared
 raw_words : &TypeExpr -> &str -> String @ ty shared, source shared
 type_text : &TypeExpr -> &str -> String @ ty shared, source shared
 headless_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared

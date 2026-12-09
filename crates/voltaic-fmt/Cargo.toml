@@ -22,7 +22,7 @@ voltaic-lexer.workspace = true
 # A type prints in its juxtaposed spelling (#313): the parser owns the grammar
 # of that spelling, so the formatter asks it, and the property tests re-parse
 # what the formatter printed.
-voltaic-parser = { path = "../voltaic-parser" }
+voltaic-parser.workspace = true
 
 
 # The five surface-fact allows — see the root manifest.
