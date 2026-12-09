@@ -37,7 +37,7 @@ flush_word out word var subject =
 
 pub(crate) inline_rust : &mut Parser -> Vec<Trivia> -> usize -> Result<InlineRust, ParseError>
 inline_rust p leading start =
-  (p.expect (&TokenKind::Kw Keyword::Rust) "expected `rust`")?
+  p.expect (&TokenKind::Kw Keyword::Rust) "expected `rust`"
   hatched = rust_hatch p
   Ok (InlineRust {
     code = hatched.0,
@@ -57,7 +57,7 @@ member_name p message =
     }
     p.advance ()
     return Ok found
-  p.ident message
+  ~p.ident message
 
 pub(crate) reserved_word : &mut Parser -> ParseError
 reserved_word p =

@@ -51,15 +51,19 @@ pub upstream : &Program -> &Path -> Declarations
 upstream program from =
   mut known = Declarations::empty ()
   Some root = workspace_above from else return known
-  mut seen : Vec<String> = Vec::new ()
+  mut crates : Vec<String> = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
     Item::Import decl = item else continue
     Some named = import_crate $ decl.path.as_str () else continue
-    | seen.as_slice ().contains (&named) =
-      continue
-    seen.push (named.clone ())
+    | !crates.contains (&named) =
+      crates.push named
+  | !crates.contains (&"crate".to_string ()) =
+    crates.push $ "crate".to_string ()
+  mut it0 = crates.into_iter ()
+  loop
+    Some named = it0.next () else break
     mut paths : Vec<PathBuf> = Vec::new ()
     | named == "crate" =
       | vlt_above from is Some dir =
@@ -74,7 +78,15 @@ upstream program from =
       Some path = it1.next () else break
       Ok text = std::fs::read_to_string $ &path else continue
       mut published = voltaic_lattice::read_sidecar $ &text
+      shapes = shapes_by_name $ &published
       | named == "crate" =
+        mut it4 = published.members.iter ()
+        loop
+          Some m = it4.next () else break
+          | m.is_field =
+            continue
+          shape = (shape_named (shapes.as_slice ()) (m.name.as_str ())).unwrap_or 0
+          known.fallible.push (format! \-> "#{m.owner}::#{m.name}", shape)
         published.members.clear ()
       mut it2 = published.members.iter ()
       loop
@@ -84,10 +96,19 @@ upstream program from =
             MemberKind::Field
           | _ =
             MemberKind::Method
+        ty =
+          | m.is_field =
+            voltaic_lattice::Ty::Nil
+          | shape_named (shapes.as_slice ()) (m.name.as_str ()) == Some 1 =
+            voltaic_lattice::Ty::named "Result"
+          | shape_named (shapes.as_slice ()) (m.name.as_str ()) == Some 2 =
+            voltaic_lattice::Ty::named "Option"
+          | _ =
+            voltaic_lattice::Ty::Nil
         known.members.push (voltaic_lattice::Member {
           owner = m.owner.clone (),
           name = m.name.clone (),
-          ty = voltaic_lattice::Ty::Nil,
+          ty,
           kind,
         })
         | !known.types.as_slice ().contains (&m.owner.clone ()) =
@@ -97,7 +118,84 @@ upstream program from =
         Some p = it3.next () else break
         Some shape = fallible_shape $ p.judgement.as_str () else continue
         known.fallible.push (p.name.clone (), shape)
+  known.fallible.extend (qualified_in from)
   known
+
+shapes_by_name : &voltaic_lattice::Sidecar -> Vec<(String, u8)>
+shapes_by_name published =
+  mut found : Vec<(String, u8)> = Vec::new ()
+  mut it = published.published.iter ()
+  loop
+    Some p = it.next () else break
+    shape = (returned_shape $ p.judgement.as_str ()).unwrap_or 0
+    | found.iter ().position (\f -> f.0 == p.name) is Some at =
+      | found[at].1 != shape =
+        found[at].1 := 3
+    | _ =
+      found.push (p.name.clone (), shape)
+  found
+
+returned_shape : &str -> Option<u8>
+returned_shape judgement =
+  head = (judgement.split " @ ").next ()
+  typed = (head.split " ! ").next ()
+  ret = (typed.rsplit " -> ").next ().unwrap_or typed
+  text = ret.trim ()
+  | text.starts_with "Result<" =
+    Some 1
+  | text.starts_with "Option<" =
+    Some 2
+  | _ =
+    None
+
+shape_named : &[(String, u8)] -> &str -> Option<u8>
+shape_named shapes name =
+  Some held = shapes.iter ().find (\f -> f.0 == name) else return None
+  | held.1 == 1 || held.1 == 2 =
+    return Some held.1
+  None
+
+pub qualified_in : &Path -> Vec<(String, u8)>
+qualified_in from =
+  mut found : Vec<(String, u8)> = Vec::new ()
+  Some root = workspace_above from else return found
+  own = own_sidecar from
+  | vlt_above from is Some dir =
+    mut paths : Vec<PathBuf> = Vec::new ()
+    gather (&dir) (&mut paths)
+    paths.retain (\p -> p != &own)
+    paths.sort ()
+    mut it = paths.into_iter ()
+    loop
+      Some path = it.next () else break
+      qualify (&mut found) (&path) "crate"
+  Ok entries = std::fs::read_dir $ root.join "crates" else return found
+  mut it1 = entries.flatten ()
+  loop
+    Some dirent = it1.next () else break
+    named = dirent.file_name ().to_string_lossy ().to_string ()
+    head = named.replace "-" "_"
+    mut it2 = (sidecars_of (&root) (named.as_str ())).into_iter ()
+    loop
+      Some path = it2.next () else break
+      qualify (&mut found) (&path) (head.as_str ())
+  found
+
+qualify : &mut Vec<(String, u8)> -> &Path -> &str -> ()
+qualify found path head =
+  Ok text = std::fs::read_to_string path else return ()
+  published = voltaic_lattice::read_sidecar $ &text
+  stem = (path.file_name ().map_or "" (\n -> n.to_str ().unwrap_or "")).trim_end_matches ".vlt.sig"
+  mut it = published.published.iter ()
+  loop
+    Some p = it.next () else break
+    Some shape = fallible_shape $ p.judgement.as_str () else continue
+    | p.name.contains "::" =
+      continue
+    found.push (format! \-> "@#{head}::#{p.name}", shape)
+    | head == "crate" =
+      found.push (format! \-> "@crate::#{stem}::#{p.name}", shape)
+  ()
 
 fallible_shape : &str -> Option<u8>
 fallible_shape judgement =

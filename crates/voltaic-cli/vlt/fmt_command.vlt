@@ -16,7 +16,7 @@ check_command args =
   shown = parsed.input.display ().to_string ()
   source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
 
-  outcome = (voltaic_driver::check (&parsed.input) (&source))?
+  outcome = voltaic_driver::check (&parsed.input) (&source)
   ~report (&outcome) parsed.plain
 
 pub(crate) report : &CheckOutcome -> bool -> Result<(), String>
@@ -48,7 +48,7 @@ fmt_command args =
       | (crate::sig_command::sidecar_disagreement path (&source))? is Some found =
         stale.push found
     | _ =
-      (crate::sig_command::write_sidecar path)?
+      crate::sig_command::write_sidecar path
     | formatted == source =
       continue
 

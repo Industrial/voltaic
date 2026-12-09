@@ -90,7 +90,7 @@ known_with program declared =
   mut it = declared.fallible.iter ()
   loop
     Some k = it.next () else break
-    | k.0.contains "::" || found.iter ().any (\f -> f.0 == k.0) =
+    | k.1 == 0 || found.iter ().any (\f -> f.0 == k.0) =
       continue
     found.push (k.0.clone (), k.1 == 1)
   found
@@ -101,7 +101,7 @@ methods_with declared =
   mut it = declared.fallible.iter ()
   loop
     Some k = it.next () else break
-    | !k.0.contains "::" =
+    | !k.0.contains "::" || k.0.starts_with "@" =
       continue
     Some name = (k.0.rsplit "::").next () else continue
     | found.iter ().position (\f -> f.0 == name) is Some at =
@@ -505,6 +505,8 @@ bare e =
 method_want : &Propagation -> &str -> u8
 method_want plan name =
   | plan.methods.iter ().find (\f -> f.0 == name) is Some held =
+    | STD_FAILS.contains (&name) && held.1 != 1 || STD_ABSENT.contains (&name) && held.1 != 2 =
+      return 0
     | held.1 == 1 || held.1 == 2 =
       return held.1
     return 0
@@ -542,6 +544,9 @@ fallible_here e plan =
     return want != 0 && plan.admits.get () == want
   | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } && text.starts_with "std::fs::" =
     return plan.admits.get () == 1
+  | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } =
+    want = path_want plan (text.as_str ())
+    return want != 0 && plan.admits.get () == want
   Some name = callee_name e else return false
   Some hit = plan.known.iter ().position (\k -> k.0 == name) else return false
   want =
@@ -550,6 +555,35 @@ fallible_here e plan =
     | _ =
       2
   plan.admits.get () == want
+
+path_want : &Propagation -> &str -> u8
+path_want plan text =
+  | plan.known.iter ().position (\k -> k.0 == text) is Some at =
+    | plan.known[at].1 =
+      return 1
+    return 2
+  segs : Vec<&str> = (text.split "::").collect ()
+  | segs.len () < 2 =
+    return 0
+  head =
+    | segs[0] == "super" =
+      "crate"
+    | _ =
+      segs[0]
+  last = segs[segs.len () - 1]
+  owner = segs[segs.len () - 2]
+  mut keys : Vec<String> = Vec::new ()
+  | head == "crate" && segs.len () >= 3 =
+    keys.push $ format! \-> "@crate::#{owner}::#{last}"
+  keys.push $ format! \-> "@#{head}::#{last}"
+  mut it = keys.iter ()
+  loop
+    Some key = it.next () else break
+    | plan.known.iter ().position (\k -> &k.0 == key) is Some at =
+      | plan.known[at].1 =
+        return 1
+      return 2
+  0
 
 report_site : &Expr -> &Propagation -> ()
 report_site e plan =
@@ -566,6 +600,8 @@ report_site e plan =
     held.push $ bare $ recv.as_ref ()
   | e is Expr::Dot { recv, name, .. } && CARRIER_METHODS.contains (&name.text.as_str ()) =
     held.push $ bare $ recv.as_ref ()
+  | e is Expr::Return { value, .. } =
+    held.push $ bare $ value.as_deref ().unwrap_or e
   | plan.strict && e is Expr::Case { scrutinee, .. } =
     held.push $ bare $ scrutinee.as_ref ()
   | plan.strict && e is Expr::Draw { value, .. } =
@@ -573,6 +609,9 @@ report_site e plan =
   | e is Expr::Binary { op, lhs, rhs, .. } =
     | *op == BinaryOp::Else || *op == BinaryOp::Coalesce || *op == BinaryOp::Catch =
       held.push $ bare $ lhs.as_ref ()
+    | *op == BinaryOp::Eq || *op == BinaryOp::Ne =
+      held.push $ bare $ lhs.as_ref ()
+      held.push $ bare $ rhs.as_ref ()
     | !plan.strict && is_arith op =
       held.push $ bare $ lhs.as_ref ()
       held.push $ bare $ rhs.as_ref ()

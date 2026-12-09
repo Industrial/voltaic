@@ -34,6 +34,7 @@ is_arith : &BinaryOp -> bool @ op shared
 reifies : &UnaryOp -> &Propagation -> bool @ op shared, plan shared
 reads_field : &Propagation -> &str -> bool @ plan shared, name shared
 fallible_here : &Expr -> &Propagation -> bool @ e shared, plan shared
+path_want : &Propagation -> &str -> u8 @ plan shared, text shared
 report_site : &Expr -> &Propagation -> () @ e shared, plan shared
 is_call_form : &Expr -> bool @ e shared
 Plan.known field

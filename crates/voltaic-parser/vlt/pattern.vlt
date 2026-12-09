@@ -15,7 +15,7 @@ pattern p =
     p.advance ()
     Ok $ Pattern::Wildcard span
   | &p.peek ().kind is TokenKind::Ident _ =
-    name = (p.ident "expected a pattern")?
+    name = p.ident "expected a pattern"
     | p.check (&TokenKind::At) =
       p.advance ()
       | p.check (&TokenKind::DotDot) =
@@ -40,7 +40,7 @@ pattern p =
   | &p.peek ().kind is TokenKind::LBracket =
     p.advance ()
     items = pattern_series p (&TokenKind::RBracket)
-    (p.expect (&TokenKind::RBracket) "expected `]` to close the slice pattern")?
+    p.expect (&TokenKind::RBracket) "expected `]` to close the slice pattern"
     Ok (Pattern::Slice {
       items,
       span = (span.0, p.prev_span ().1),
@@ -63,12 +63,12 @@ pattern p =
       p.advance ()
       mut items = vec! \-> inner
       items.extend (pattern_series p (&TokenKind::RParen))
-      (p.expect (&TokenKind::RParen) "expected `)` to close the tuple pattern")?
+      p.expect (&TokenKind::RParen) "expected `)` to close the tuple pattern"
       return Ok (Pattern::Tuple {
         items,
         span = (span.0, p.prev_span ().1),
       })
-    (p.expect (&TokenKind::RParen) "expected `)` to close a parenthesised pattern")?
+    p.expect (&TokenKind::RParen) "expected `)` to close a parenthesised pattern"
     Ok inner
   | &p.peek ().kind is TokenKind::Kw (Keyword::SelfValue) =
     p.advance ()
@@ -121,9 +121,9 @@ receiver_pattern p start =
         span = at,
       }
     | _ =
-      (p.ident "expected the receiver's name")?
+      p.ident "expected the receiver's name"
   ty = capture_type p "expected the receiver's type" TypeStop::Greedy
-  (p.expect (&TokenKind::RParen) "expected `)` to close the receiver pattern")?
+  p.expect (&TokenKind::RParen) "expected `)` to close the receiver pattern"
   | !names_its_type (&ty.text) =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedType "a receiver pattern names its type, with its type variables and lifetimes if it has any, as in `(s Square)` or `(p Parser<'a>)`: the receiver's borrow is inferred, so a `&` type, a tuple or a function type is not a receiver" ty.span
   Ok (Pattern::Receiver {
@@ -180,7 +180,7 @@ ref_pattern p =
   start = p.peek_span ().0
   p.advance ()
   mutable = p.eat_keyword Keyword::Mut
-  name = (p.ident "expected a name after `ref`")?
+  name = p.ident "expected a name after `ref`"
   Ok (Pattern::RefBinding {
     name,
     mutable,
@@ -235,10 +235,10 @@ head_patterns p =
     | opens_a_refinement p =
       start = p.peek_span ().0
       p.advance ()
-      name = (p.ident "expected the refined parameter's name")?
+      name = p.ident "expected the refined parameter's name"
       p.advance ()
       predicate = parse_expr p 0
-      (p.expect (&TokenKind::RParen) "expected `)` to close the refined parameter")?
+      p.expect (&TokenKind::RParen) "expected `)` to close the refined parameter"
       refined.push (Refinement {
         param = found.len (),
         name = name.clone (),
@@ -266,10 +266,10 @@ record_pattern p head start =
     | !p.check (&TokenKind::ColonColon) =
       break
     p.advance ()
-    segment = (p.ident "expected a name after `::`")?
+    segment = p.ident "expected a name after `::`"
     path.push_str "::"
     path.push_str (&segment.text)
-  (p.expect (&TokenKind::LBrace) "expected `{` to open a record pattern")?
+  p.expect (&TokenKind::LBrace) "expected `{` to open a record pattern"
   mut fields = Vec::new ()
   mut rest = false
   p.skip_layout ()
@@ -281,7 +281,7 @@ record_pattern p head start =
       p.advance ()
       rest := true
       break
-    name = (p.ident "expected a field name in a record pattern")?
+    name = p.ident "expected a field name in a record pattern"
     bound =
       | p.check (&TokenKind::Eq) =
         p.advance ()
@@ -297,7 +297,7 @@ record_pattern p head start =
       break
     p.advance ()
     p.skip_layout ()
-  (p.expect (&TokenKind::RBrace) "expected `}` to close the record pattern")?
+  p.expect (&TokenKind::RBrace) "expected `}` to close the record pattern"
   Ok (Pattern::Record {
     path,
     fields,

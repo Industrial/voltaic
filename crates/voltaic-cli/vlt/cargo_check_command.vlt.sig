@@ -7,7 +7,7 @@ number_at : &Value -> &str -> usize @ value shared, key owned
 is_primary : &Value -> bool @ span shared
 help_of : &Value -> Option<String> ! none @ message shared
 resolve_rust : &str -> Option<&Path> -> &Path -> PathBuf @ file shared, manifest shared, here shared
-mapped : &RustcMessage -> &Path -> &Path -> Option<Diagnostic> ! none + io @ message owned, generated shared, here shared
+mapped : &RustcMessage -> &Path -> &Path -> Option<Diagnostic> ! none + io @ message shared, generated shared, here shared
 source_of : &str -> &Path -> &Path -> Option<PathBuf> ! none @ recorded shared, generated shared, here shared
 shown : &Path -> &Path -> String @ path shared, here shared
 cargo_path : Option<PathBuf> ! none + io

@@ -50,7 +50,7 @@ written_pin p =
   | Mode::of_receiver (&p.name.text) is Some receiver =
     return Some receiver
   written = p.ty.as_ref ()?
-  Some $ Mode::of_written $ &crate::annotation::read written
+  Some $ Mode::of_written $ &~crate::annotation::read written
 
 pin_span : &FnDecl -> &Param -> Span
 pin_span f p =

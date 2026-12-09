@@ -74,7 +74,7 @@ compiler_message line here =
   value : Value = (serde_json::from_str line).ok ()
   | (~text_at (&value) "reason").as_deref () != Some "compiler-message" =
     return None
-  message = (value.get "message")?
+  message = value.get "message"
   level = text_at message "level"
   | level != "error" && level != "warning" =
     return None
@@ -167,7 +167,7 @@ mapped message generated here =
   map = (voltaic_diag::parse_map $ &text).ok ()
   vlt = source_of (&map.source_path) generated here
   vlt_source = (std::fs::read_to_string $ &vlt).ok ()
-  voltaic_driver::remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
+  ~voltaic_driver::remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
 
 pub(crate) source_of : &str -> &Path -> &Path -> Option<PathBuf>
 source_of recorded generated here =

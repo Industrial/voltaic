@@ -285,7 +285,7 @@ postfix p lhs =
     p.skip_layout ()
     index = parse_expr p 0
     p.skip_layout ()
-    (p.expect (&TokenKind::RBracket) "expected `]` to close the index")?
+    p.expect (&TokenKind::RBracket) "expected `]` to close the index"
     return Ok $ Ok (Expr::Index {
       recv = Box::new lhs,
       index = Box::new index,
@@ -332,7 +332,7 @@ pub(crate) const MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
 
 glued_mode : &Parser -> Option<Ident>
 glued_mode p =
-  next = (p.peek_at 1)?
+  next = p.peek_at 1
   | next.ws_before =
     return None
 
@@ -454,7 +454,7 @@ prefix p =
     })
   | p.peek ().kind.clone () is TokenKind::At =
     p.advance ()
-    name = (p.ident "expected a field name after `@`")?
+    name = p.ident "expected a field name after `@`"
     span = (start, name.span.1)
     Ok (Expr::SelfField {
       name,
@@ -462,7 +462,7 @@ prefix p =
     })
   | p.peek ().kind.clone () is TokenKind::AtAt =
     p.advance ()
-    name = (p.ident "expected a name after `@@`")?
+    name = p.ident "expected a name after `@@`"
     span = (start, name.span.1)
     Ok (Expr::SelfType {
       name,
@@ -616,12 +616,12 @@ group p start =
         break
       items.push (parse_expr p 0)
       p.skip_layout ()
-    (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
+    p.expect (&TokenKind::RParen) "expected `)` to close the tuple"
     return Ok (Expr::Tuple {
       items,
       span = (start, p.prev_span ().1),
     })
-  (p.expect (&TokenKind::RParen) "expected `)` to close the group")?
+  p.expect (&TokenKind::RParen) "expected `)` to close the group"
   Ok (Expr::Paren {
     inner = Box::new inner,
     span = (start, p.prev_span ().1),

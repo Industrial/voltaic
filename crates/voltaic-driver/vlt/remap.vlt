@@ -46,7 +46,7 @@ severity_of message =
 
 pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic>
 remap_file message map vlt_path vlt_source =
-  origin = (map.origin message.line)?
+  origin = map.origin message.line
   shifted = origin.map_col message.col
   offset = .unwrap_or_else (\-> (char_offset vlt_source origin.src_line 1).unwrap_or 0) $ .or_else (\-> char_offset vlt_source origin.src_line origin.src_col) $ ~char_offset vlt_source origin.src_line shifted
   n = vlt_source.len ()

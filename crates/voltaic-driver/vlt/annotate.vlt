@@ -366,10 +366,10 @@ spine_of whole arity =
     | !(taken < arity) =
       break
     next = arrow_parts $ &cursor
-    params.push (voltaic_lattice::write_type $ &next.0)?
+    params.push (voltaic_lattice::write_type $ &next.0)
     cursor := next.1
     taken += 1
-  ret = (voltaic_lattice::write_type $ &cursor)?
+  ret = voltaic_lattice::write_type $ &cursor
   Some (params, ret)
 
 arrow_parts : &Ty -> Option<(Ty, Ty)>

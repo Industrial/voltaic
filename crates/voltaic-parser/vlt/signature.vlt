@@ -122,8 +122,8 @@ clause row name returns_unit p =
   | p.opens_a_guard_list () =
     p.advance ()
     p.advance ()
-    rungs : Vec<Guard> = (p.guards ()? .into_iter ().map settle_rung).collect ()
-    (p.expect (&TokenKind::Dedent) "expected the guard list to end")?
+    rungs : Vec<Guard> = (p.guards ().into_iter ().map settle_rung).collect ()
+    p.expect (&TokenKind::Dedent) "expected the guard list to end"
     wheres = where_locals (&row) p
     return Ok (Clause {
       patterns = row,
@@ -134,10 +134,10 @@ clause row name returns_unit p =
       leading = Vec::new (),
       refinements = Vec::new (),
     })
-  (p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list")?
+  p.expect (&TokenKind::Eq) "expected `=` after the equation's parameters, or an indented `|` guard list"
   | !p.check (&TokenKind::Newline) =
-    body = p.inline_body ()?
-    trailing = (p.newline_with_trailing "expected a line break after the body")?
+    body = p.inline_body ()
+    trailing = p.newline_with_trailing "expected a line break after the body"
     wheres = where_locals (&row) p
     return Ok (Clause {
       patterns = row,
@@ -148,10 +148,10 @@ clause row name returns_unit p =
       leading = Vec::new (),
       refinements = Vec::new (),
     })
-  after = (p.newline_with_trailing "expected a line break after `=`")?
-  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body")?
+  after = p.newline_with_trailing "expected a line break after `=`"
+  p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body"
   reported = p.r#errors.len ()
-  settled = settle_comment (p.statements ()?) after
+  settled = settle_comment (p.statements ()) after
   block = settled.0
   trailing = settled.1
   | returns_unit && p.r#errors.len () == reported =
@@ -468,12 +468,12 @@ type_app p =
   grouped = p.check (&TokenKind::LParen)
   | grouped =
     p.advance ()
-  mut head = (p.ident "expected a type name")?
+  mut head = p.ident "expected a type name"
   loop
     | !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before) =
       break
     p.advance ()
-    segment = (p.ident "expected a name after `::`")?
+    segment = p.ident "expected a name after `::`"
     head.text.push_str "::"
     head.text.push_str (&segment.text)
     head.span.1 := segment.span.1
@@ -493,7 +493,7 @@ type_app p =
       continue
     break
   | grouped =
-    (p.expect (&TokenKind::RParen) "expected `)` to close the type")?
+    p.expect (&TokenKind::RParen) "expected `)` to close the type"
   Ok (TypeApp {
     head,
     args,

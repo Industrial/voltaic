@@ -525,7 +525,7 @@ oracles_for template constructors oracles =
   loop
     Some pair = it.next () else break
     wanted = &pair.0.1
-    one = (oracles.iter ().find (\o -> &o.r#class == wanted && &o.constructor == pair.1))?
+    one = oracles.iter ().find (\o -> &o.r#class == wanted && &o.constructor == pair.1)
     found.push one
   Some found
 

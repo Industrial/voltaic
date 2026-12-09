@@ -584,7 +584,7 @@ scan_rust_block cur base =
     line_mark = cur.mark ()
     | cur.peek () != Some '\n' =
       break
-    cur.bump ()
+    ~cur.bump ()
     width = cur.eat_spaces ()
     | cur.peek () == Some '\n' =
       continue

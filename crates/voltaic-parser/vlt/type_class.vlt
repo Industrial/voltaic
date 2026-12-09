@@ -30,14 +30,14 @@ class_body p ctx =
     members.push parsed.0
     | parsed.1 is Some stated =
       heads.push stated
-  (p.expect (&TokenKind::Dedent) "expected the body to end")?
+  p.expect (&TokenKind::Dedent) "expected the body to end"
   Ok (members, heads)
 
 pub(crate) class_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ClassDecl, ParseError>
 class_decl p leading start visibility =
-  (p.expect (&TokenKind::Kw Keyword::Class) "expected `class`")?
+  p.expect (&TokenKind::Kw Keyword::Class) "expected `class`"
   supers = class_supers p
-  name = (p.ident "expected the class's name")?
+  name = p.ident "expected the class's name"
   mut params = Vec::new ()
   loop
     Some param = p.try_ident () else break
@@ -63,7 +63,7 @@ class_member p ctx =
   member_visibility = visibility p
   | p.check (&TokenKind::Kw Keyword::Type) =
     p.advance ()
-    assoc = (p.ident "expected a name after `type`")?
+    assoc = p.ident "expected a name after `type`"
     generics =
       | p.check (&TokenKind::Lt) =
         opened = p.peek_span ()
@@ -77,7 +77,7 @@ class_member p ctx =
         Some $ capture_type p "expected the associated type's definition" TypeStop::Greedy
       | _ =
         None
-    (p.newline_with_trailing "expected a line break after the associated type")?
+    p.newline_with_trailing "expected a line break after the associated type"
     return Ok (ClassMember::AssocType {
       name = assoc,
       generics,
@@ -87,8 +87,8 @@ class_member p ctx =
 
   | p.check (&TokenKind::Kw Keyword::Const) =
     p.advance ()
-    assoc = (p.ident "expected a name after `const`")?
-    (p.expect (&TokenKind::Colon) "expected `:` after the constant's name")?
+    assoc = p.ident "expected a name after `const`"
+    p.expect (&TokenKind::Colon) "expected `:` after the constant's name"
     ty = capture_type p "expected the constant's type" TypeStop::Greedy
     value =
       | p.check (&TokenKind::Eq) =
@@ -96,7 +96,7 @@ class_member p ctx =
         Some $ parse_expr p 0
       | _ =
         None
-    (p.newline_with_trailing "expected a line break after the associated constant")?
+    p.newline_with_trailing "expected a line break after the associated constant"
     return Ok (ClassMember::AssocConst {
       name = assoc,
       ty,
@@ -112,14 +112,14 @@ class_member p ctx =
   }
   has_signature = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
   | !has_signature =
-    taken = (p.peeked_name "expected a member's name")?
-    mut inferred = (p.unsigned_equations taken leading start (&reserved) false)?
+    taken = p.peeked_name "expected a member's name"
+    mut inferred = p.unsigned_equations taken leading start (&reserved) false
     inferred.visibility := member_visibility
     receiver $ &mut inferred.sig
     return Ok (ClassMember::Method inferred, None)
-  declared = (p.ident "expected a member's name")?
-  head = (p.signature_head (&declared))?
-  mut decl = (p.equations name leading start (&head) (&reserved) true)?
+  declared = p.ident "expected a member's name"
+  head = p.signature_head (&declared)
+  mut decl = p.equations name leading start (&head) (&reserved) true
   decl.visibility := member_visibility
   receiver $ &mut decl.sig
   mut it = (&ctx.vars).into_iter ()
@@ -268,7 +268,7 @@ angle_group p =
 
 pub(crate) instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError>
 instance_decl p leading start =
-  (p.expect (&TokenKind::Kw Keyword::Instance) "expected `instance`")?
+  p.expect (&TokenKind::Kw Keyword::Instance) "expected `instance`"
   binder = given_clause p
   limits =
     | binder.is_some () =

@@ -59,8 +59,8 @@ where_locals params p =
 pub(super) where_body : &[Pattern] -> &mut Parser -> Result<Vec<Stmt>, ParseError>
 where_body params p =
   p.advance ()
-  (p.newline_with_trailing "expected a line break after `where`")?
-  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented `where` bindings")?
+  p.newline_with_trailing "expected a line break after `where`"
+  p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented `where` bindings"
   mut locals = Vec::new ()
   loop
     p.skip_separators ()
@@ -69,7 +69,7 @@ where_body params p =
 
     | where_entry_is_a_function p =
       start = p.peek_span ().0
-      decl = p.where_function ()?
+      decl = p.where_function ()
       end = p.prev_span ().1
       entry = Expr::Item {
         item = Box::new $ Item::Fn decl,
@@ -83,9 +83,9 @@ where_body params p =
       })
       continue
     locals.push (stmt p)
-  (p.expect (&TokenKind::Dedent) "expected the `where` bindings to end")?
+  p.expect (&TokenKind::Dedent) "expected the `where` bindings to end"
   p.skip_separators ()
-  (p.expect (&TokenKind::Dedent) "expected the `where` clause to end")?
+  p.expect (&TokenKind::Dedent) "expected the `where` clause to end"
   where_group (&locals) params
   Ok locals
 

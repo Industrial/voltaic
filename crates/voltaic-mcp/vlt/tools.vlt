@@ -76,7 +76,7 @@ check request =
   shown = request.path.clone ()
   source = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}")
 
-  outcome = (voltaic_driver::check path (&source))?
+  outcome = voltaic_driver::check path (&source)
   Ok (CheckResponse {
     ok = !outcome.failed,
     diagnostics = (outcome.diagnostics.iter ().map diagnostic_from_voltaic).collect (),

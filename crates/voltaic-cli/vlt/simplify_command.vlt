@@ -38,7 +38,7 @@ simplify_command files dry_run =
       | !dry_run && result.deleted > 0 =
         replace path (&result.text)
         | (crate::sig_command::sidecar_path path).exists () =
-          (crate::sig_command::write_sidecar path)?
+          crate::sig_command::write_sidecar path
   load = written - deleted
   percent = ((load * 100).checked_div written).unwrap_or 0
   println! \-> "#{written} signature lines: #{deleted} deleted, #{load} load-bearing (#{percent}%)"

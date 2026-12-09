@@ -9,7 +9,7 @@ import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_
 pub(crate) constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError>
 constructor p leading =
   start = p.peek_span ().0
-  name = (p.ident "expected a constructor name")?
+  name = p.ident "expected a constructor name"
   shape = constructor_fields p
   message = trailing_message p
   Ok (Constructor {
@@ -45,7 +45,7 @@ constructor_fields p =
         break
       p.advance ()
     p.skip_layout ()
-    (p.expect (&TokenKind::RBrace) "expected `}` to close the record")?
+    p.expect (&TokenKind::RBrace) "expected `}` to close the record"
     return Ok (ConstructorFields::Record fields, Vec::new ())
   mut types = Vec::new ()
   mut visibilities = Vec::new ()
@@ -57,7 +57,7 @@ constructor_fields p =
       p.advance ()
       visibilities.push (visibility p)
       types.push (capture_type p "expected a field type" TypeStop::Greedy)
-      (p.expect (&TokenKind::RParen) "expected `)` to close the field")?
+      p.expect (&TokenKind::RParen) "expected `)` to close the field"
     | _ =
       visibilities.push Visibility::Private
       types.push (capture_type p "expected a field type" TypeStop::Atom)
@@ -74,7 +74,7 @@ data_decl p leading start visibility =
   | no_copy =
     p.advance ()
     p.advance ()
-  name = (p.ident "expected a type name after `data`")?
+  name = p.ident "expected a type name after `data`"
   mut constructors = Vec::new ()
   mut derives = Vec::new ()
   mut depth : usize = 0
@@ -128,7 +128,7 @@ data_decl p leading start visibility =
   loop
     Some _closer = it.next () else break
     p.skip_separators ()
-    (p.expect (&TokenKind::Dedent) "expected the declaration to end")?
+    p.expect (&TokenKind::Dedent) "expected the declaration to end"
   mut decl = DataDecl {
     name,
     generics = Vec::new (),
@@ -150,18 +150,18 @@ r#deriving p =
   | !p.check (&TokenKind::Kw Keyword::Deriving) =
     return Ok $ Vec::new ()
   p.advance ()
-  (p.expect (&TokenKind::LParen) "expected `(` after `deriving`")?
+  p.expect (&TokenKind::LParen) "expected `(` after `deriving`"
   mut traits = Vec::new ()
   loop
     p.skip_layout ()
     | p.check (&TokenKind::RParen) =
       break
-    mut name = (p.ident "expected a trait name")?
+    mut name = p.ident "expected a trait name"
     loop
       | !p.check (&TokenKind::ColonColon) =
         break
       p.advance ()
-      segment = (p.ident "expected a name after `::`")?
+      segment = p.ident "expected a name after `::`"
       name.text.push_str "::"
       name.text.push_str (&segment.text)
       name.span.1 := segment.span.1
@@ -170,7 +170,7 @@ r#deriving p =
     | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
-  (p.expect (&TokenKind::RParen) "expected `)` to close the `deriving` list")?
+  p.expect (&TokenKind::RParen) "expected `)` to close the `deriving` list"
   Ok traits
 
 pub(crate) error_variant : &mut Parser -> Result<ErrorVariant, ParseError>
@@ -185,11 +185,11 @@ error_variant p =
     | is_from =
       p.advance ()
       ty = capture_type p "expected a type after `from`" TypeStop::Greedy
-      (p.expect (&TokenKind::Kw Keyword::As) "expected `as` between the type and the variant's name")?
-      named = (p.ident "expected the variant's name after `as`")?
+      p.expect (&TokenKind::Kw Keyword::As) "expected `as` between the type and the variant's name"
+      named = p.ident "expected the variant's name after `as`"
       (named, vec! \-> ty, true)
     | _ =
-      named = (p.ident "expected a variant name")?
+      named = p.ident "expected a variant name"
       mut payload = Vec::new ()
       loop
         | !(starts_a_field_type $ &p.peek ().kind) =
@@ -202,7 +202,7 @@ error_variant p =
     | _ =
       return Err $ ParseError::expected "expected the variant's `Display` message, as a string literal" (p.peek_span ())
   p.advance ()
-  (p.newline_with_trailing "expected a line break after the variant")?
+  p.newline_with_trailing "expected a line break after the variant"
   Ok (ErrorVariant {
     name = read.0,
     fields = read.1,
@@ -214,17 +214,17 @@ error_variant p =
 
 pub(crate) errors_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ErrorsDecl, ParseError>
 errors_decl p leading start visibility =
-  (p.expect (&TokenKind::Kw Keyword::Errors) "expected `errors`")?
-  name = (p.ident "expected the error type's name")?
-  (p.newline_with_trailing "expected a line break after the error type's name")?
-  (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented error variants")?
+  p.expect (&TokenKind::Kw Keyword::Errors) "expected `errors`"
+  name = p.ident "expected the error type's name"
+  p.newline_with_trailing "expected a line break after the error type's name"
+  p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected indented error variants"
   mut variants = Vec::new ()
   loop
     p.skip_separators ()
     | p.check (&TokenKind::Dedent) || p.at_eof () =
       break
     variants.push (error_variant p)
-  (p.expect (&TokenKind::Dedent) "expected the error variants to end")?
+  p.expect (&TokenKind::Dedent) "expected the error variants to end"
   | variants.is_empty () =
     return Err $ ParseError::r#with Code::EmptyBody "an `errors` declaration must have at least one variant" (start, p.prev_span ().1)
   Ok (ErrorsDecl {
@@ -240,7 +240,7 @@ field_decl p =
   start = p.peek_span ().0
   leading = p.peek_leading ()
   marker = visibility p
-  name = (p.ident "expected a field name")?
+  name = p.ident "expected a field name"
   | p.check (&TokenKind::Colon) =
     p.advance ()
     ty = capture_type p "expected a field type" TypeStop::Greedy
