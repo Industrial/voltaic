@@ -48,7 +48,7 @@ prev_span : Parser -> Span @ self shared
 at_eof : Parser -> bool @ self shared
 check : &TokenKind -> Parser -> bool @ kind shared, self shared
 advance : Parser -> () ! mut self @ self unique
-expect : &TokenKind -> &str -> Parser -> Result<(), ParseError> ! fail ParseError + mut self @ kind owned, message owned, self unique
+expect : &TokenKind -> &str -> Parser -> Result<(), ParseError> ! fail ParseError + mut self @ kind shared, message shared, self unique
 expect_with : Code -> &TokenKind -> &str -> Parser -> Result<(), ParseError> ! fail ParseError + mut self @ code owned, kind shared, message owned, self unique
 eat_keyword : Keyword -> Parser -> bool ! mut self @ kw shared, self unique
 mentions : &str -> (usize, usize) -> Parser -> bool ! mut i @ name shared, range shared, self shared

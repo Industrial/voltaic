@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 pub type Span = (usize, usize)
 
 pub const VERSION : u32 = 2
@@ -35,13 +37,13 @@ is_empty (self SourceMap) = self.origins.is_empty ()
 
 pub origin : &self -> usize -> Option<&Origin>
 origin (self SourceMap) gen_line =
-  at = (gen_line.checked_sub 1)?
-  slot = (self.origins.get at)?
+  at = gen_line.checked_sub 1
+  slot = self.origins.get at
   slot.as_ref ()
 
 pub resolve : &self -> usize -> usize -> Option<(usize, usize)>
 resolve (self SourceMap) gen_line gen_col = do .map
-  found <- self.origin gen_line
+  found <- ~self.origin gen_line
   (found.src_line, found.map_col gen_col)
 
 pub synthetic_lines : &self -> Vec<usize>
@@ -95,13 +97,13 @@ unescape_path written =
 pub parse_map : &str -> Result<SourceMap, String>
 parse_map text =
   mut lines = text.lines ()
-  header = (lines.next ().ok_or "the map is empty")?
+  header = lines.next ().ok_or "the map is empty"
   mut parts = header.split ' '
   | parts.next () != Some "voltaic-map" =
     return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
-  raw = (parts.next ().ok_or "the map header has no version")?
+  raw = parts.next ().ok_or "the map header has no version"
   parsed_version : Result<u32, _> = ~raw.parse ()
-  version = (parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ()))?
+  version = parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ())
   | version != 1 && version != VERSION =
     return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
   collected : Vec<&str> = parts.collect ()
@@ -112,7 +114,7 @@ parse_map text =
     | version == 1 =
       written
     | _ =
-      ((unescape_path $ &written).ok_or "the map header's source file has a malformed escape")?
+      (unescape_path $ &written).ok_or "the map header's source file has a malformed escape"
   mut origins : Vec<Option<Origin>> = Vec::new ()
   mut it = lines.into_iter ()
   loop
@@ -121,7 +123,7 @@ parse_map text =
       continue
     fields : Vec<&str> = (line.split ' ').collect ()
     expected = origins.len () + 1
-    gen_line : usize = ((fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number"))?
+    gen_line : usize = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number")
     | gen_line != expected =
       return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
 
@@ -133,9 +135,9 @@ parse_map text =
       parsed_gen_col : Result<usize, _> = ~gen_col.parse ()
       origin = Origin {
         span = (0, 0),
-        src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,
-        src_col = (parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"))?,
-        gen_col = (parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"))?,
+        src_line = parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"),
+        src_col = parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"),
+        gen_col = parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"),
       }
       | origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0 =
         return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"

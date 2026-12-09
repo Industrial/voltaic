@@ -464,6 +464,8 @@ pub data Edits {
 pub propagation_edits : &Program -> &Path -> Edits
 propagation_edits program from =
   mut copy = program.clone ()
+  known_requirements = crate::resolve::upstream_requirements (&copy) from
+  _ = crate::attach::attach (&mut copy) (known_requirements.as_slice ())
   mut found = voltaic_lattice::walk $ &copy
   published = crate::resolve::upstream (&copy) from
   found.known.members.extend (published.members.clone ())
@@ -533,7 +535,9 @@ reads_field plan name = !plan.strict || name == "must"
 
 fallible_here : &Expr -> &Propagation -> bool
 fallible_here e plan =
-  | plan.by_default && e is Expr::Dot { name, .. } =
+  | plan.by_default && e is Expr::Dot { name, args, .. } =
+    | name.text == "expect" && args.len () == 1 =
+      return false
     want = method_want plan (name.text.as_str ())
     return want != 0 && plan.admits.get () == want
   | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } && text.starts_with "std::fs::" =
