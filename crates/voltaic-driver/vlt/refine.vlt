@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 import voltaic_lattice::{LEN, Verdict, encode, hypotheses, read_predicate, term_of}
 
@@ -243,11 +245,11 @@ path_of e =
   | e is Expr::Ident name =
     Some $ name.text.clone ()
   | e is Expr::Paren { inner, .. } =
-    path_of inner
+    ~path_of inner
   | e is Expr::Unary { op, operand, .. } && (*op == UnaryOp::Ref || *op == UnaryOp::RefMut) =
-    path_of operand
+    ~path_of operand
   | e is Expr::Field { recv, name, .. } =
-    root = (path_of recv)?
+    root = path_of recv
     Some $ format! \-> "#{root}.#{name.text}"
   | _ =
     None
@@ -255,9 +257,9 @@ path_of e =
 length_of : &Expr -> Option<i64>
 length_of e =
   | e is Expr::Paren { inner, .. } =
-    length_of inner
+    ~length_of inner
   | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Ref =
-    length_of operand
+    ~length_of operand
   | e is Expr::List { items, .. } =
     (i64::try_from $ items.len ()).ok ()
   | _ =

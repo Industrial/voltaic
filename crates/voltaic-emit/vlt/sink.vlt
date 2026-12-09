@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import std::fmt::Write
 
 import voltaic_diag::Span
@@ -259,8 +261,8 @@ line_origin at breaks = format! \-> "#{LINE_ORIGIN}#{at}:#{breaks}#{LINE_ORIGIN_
 pub(crate) resolve_origin : &str -> &str -> Option<usize>
 resolve_origin source marker =
   parts : Vec<&str> = (marker.split ':').collect ()
-  first = parts.first ()?
-  second = (parts.get 1)?
+  first = parts.first ()
+  second = parts.get 1
   at : usize = first.parse ().ok ()?
   breaks : usize = second.parse ().ok ()?
   bytes = source.as_bytes ()
@@ -339,9 +341,9 @@ push_str s (self Sink<'a>) =
 
 pub(crate) pop : &mut self -> Option<char>
 pop (self Sink<'a>) =
-  ch = self.out.pop ()
+  ch = ~self.out.pop ()
   | ch == Some '\n' =
-    self.origins.pop ()
+    ~self.origins.pop ()
   ch
 
 pub(crate) ends_with : &str -> &self -> bool

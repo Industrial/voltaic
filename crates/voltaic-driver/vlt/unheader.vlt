@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::{Span, TriviaKind, TypeApp}
 
 import crate::attach::{attaching_class, published, requirements_of}
@@ -136,8 +138,8 @@ takes_self member =
 
 self_at : &FnDecl -> Option<usize>
 self_at f =
-  first = f.clauses.first ()?
-  first.patterns.iter ().position is_self
+  first = f.clauses.first ()
+  ~first.patterns.iter ().position is_self
 
 is_self : &Pattern -> bool
 is_self pattern =

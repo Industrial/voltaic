@@ -32,6 +32,9 @@ refusal span code shown = Unresolved {
 STD_FAILS : &[&str]
 STD_FAILS = &["parse", "try_into", "try_from", "from_utf8", "read_to_string"]
 
+CARRIER_METHODS : &[&str]
+CARRIER_METHODS = &["unwrap_or", "unwrap_or_else", "unwrap_or_default", "is_some_and", "is_some", "is_none", "is_ok", "is_err", "is_ok_and", "map_or", "map_or_else", "map", "and_then", "ok_or", "ok_or_else", "ok", "err", "copied", "cloned", "expect", "unwrap", "filter", "or", "or_else", "map_err", "unwrap_err"]
+
 STD_ABSENT : &[&str]
 STD_ABSENT = &["pop", "first", "last", "get", "find", "position", "next", "strip_prefix", "strip_suffix", "split_once", "checked_add", "checked_sub", "checked_mul", "checked_div", "to_digit"]
 
@@ -63,7 +66,7 @@ methods_in declared =
 method_shape : &Plan -> &Expr -> Option<u8>
 method_shape plan e =
   | e is Expr::Paren { inner, .. } =
-    method_shape plan (inner.as_ref ())
+    ~method_shape plan (inner.as_ref ())
   | e is Expr::Dot { name, .. } =
     | plan.methods.iter ().find (\f -> f.0 == name.text) is Some held =
       return Some held.1
@@ -537,6 +540,8 @@ report_site e plan =
   | e is Expr::Unary { op, operand, .. } && reifies op plan =
     held.push $ bare $ operand.as_ref ()
   | e is Expr::Field { recv, name, .. } && reads_field plan (name.text.as_str ()) =
+    held.push $ bare $ recv.as_ref ()
+  | e is Expr::Dot { recv, name, .. } && CARRIER_METHODS.contains (&name.text.as_str ()) =
     held.push $ bare $ recv.as_ref ()
   | plan.strict && e is Expr::Case { scrutinee, .. } =
     held.push $ bare $ scrutinee.as_ref ()

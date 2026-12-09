@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_bench::{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements, throughput}
 
 const RUNS : u32 = 200
@@ -7,7 +9,7 @@ root = .join "../.." $ Path::new $ env! \-> "CARGO_MANIFEST_DIR"
 
 main : Result<(), String>
 main =
-  corpus = (sources $ &(root ()).join "examples")?
+  corpus = sources $ &(root ()).join "examples"
   mut rows : Vec<(String, usize, Duration)> = Vec::new ()
   mut total_bytes : usize = 0
   mut total_time = Duration::ZERO
@@ -25,8 +27,8 @@ main =
 
   rows.sort_by_key (\r -> std::cmp::Reverse r.2)
 
-  refined_corpus = (sources $ &(root ()).join "tests/refine")?
-  refined = (refinements (refined_corpus.as_slice ()) (&(std::env::temp_dir ()).join "voltaic-bench-refine"))?
+  refined_corpus = sources $ &(root ()).join "tests/refine"
+  refined = refinements (refined_corpus.as_slice ()) (&(std::env::temp_dir ()).join "voltaic-bench-refine")
   report = render (&rows) total_bytes total_time (&machine ()) (&refined)
   path = .join "benchmarks/REPORT.md" $ root ()
   ((std::fs::write (&path) report).map_err (\e -> e.to_string ()))?
@@ -65,8 +67,8 @@ machine =
 
 model_name : &str -> Option<String>
 model_name body =
-  line = (body.lines ().find (\l -> l.starts_with "model name"))?
-  split = (line.split_once ": ")?
+  line = body.lines ().find (\l -> l.starts_with "model name")
+  split = line.split_once ": "
   Some $ split.1.trim ().to_string ()
 
 render : &[(String, usize, Duration)] -> usize -> Duration -> &str -> &Refinements -> String

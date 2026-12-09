@@ -100,7 +100,7 @@ parse_map text =
   | parts.next () != Some "voltaic-map" =
     return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string ()
   raw = (parts.next ().ok_or "the map header has no version")?
-  parsed_version : Result<u32, _> = raw.parse ()
+  parsed_version : Result<u32, _> = ~raw.parse ()
   version = (parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ()))?
   | version != 1 && version != VERSION =
     return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
@@ -128,9 +128,9 @@ parse_map text =
     | fields.as_slice () is [_, "-"] =
       origins.push None
     | fields.as_slice () is [_, src_line, src_col, gen_col] =
-      parsed_src_line : Result<usize, _> = src_line.parse ()
-      parsed_src_col : Result<usize, _> = src_col.parse ()
-      parsed_gen_col : Result<usize, _> = gen_col.parse ()
+      parsed_src_line : Result<usize, _> = ~src_line.parse ()
+      parsed_src_col : Result<usize, _> = ~src_col.parse ()
+      parsed_gen_col : Result<usize, _> = ~gen_col.parse ()
       origin = Origin {
         span = (0, 0),
         src_line = (parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"))?,

@@ -1,18 +1,20 @@
+#![voltaic::propagate]
+
 import voltaic_driver::rustc_path
 
 pub function_ir : &str -> &str -> &Path -> Option<String>
 function_ir source name scratch =
-  text = (compiled source name scratch "llvm-ir" "ll")?
-  Some $ alpha_renamed $ &body_of (&text) name
+  text = compiled source name scratch "llvm-ir" "ll"
+  Some $ alpha_renamed $ &~body_of (&text) name
 
 pub function_asm : &str -> &str -> &Path -> Option<String>
 function_asm source name scratch =
-  text = (compiled source name scratch "asm" "s")?
+  text = compiled source name scratch "asm" "s"
   Some $ labels_renamed $ &listing_of (&text) name
 
 pub(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option<String>
 compiled source name scratch emit extension =
-  rustc = (rustc_path ())?
+  rustc = rustc_path ()
   (std::fs::create_dir_all scratch).ok ()?
   input = scratch.join (format! \-> "#{name}_#{extension}_probe.rs")
   output = scratch.join (format! \-> "#{name}_#{extension}_probe.#{extension}")

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::{Span, TriviaKind}
 
 pub data Imported {
@@ -175,7 +177,7 @@ names_in tail =
 
 sibling : &Path -> &str -> Option<(PathBuf, Vec<String>)>
 sibling root path =
-  rest = (path.strip_prefix "crate::")?
+  rest = path.strip_prefix "crate::"
   split = (rest.rsplit_once "::")?
   mut file = root.to_path_buf ()
   mut it = split.0.split "::"

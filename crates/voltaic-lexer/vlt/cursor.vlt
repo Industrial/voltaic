@@ -18,7 +18,7 @@ pub(crate) is_eof : &self -> bool
 is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
 
 pub(crate) peek : &self -> Option<char>
-peek (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
+peek (self Cursor<'a>) = ~((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
 
 pub(crate) peek_at : usize -> &self -> Option<char>
 peek_at n (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n

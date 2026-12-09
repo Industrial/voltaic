@@ -5,8 +5,8 @@ names_the_retired_while : &Parser -> bool @ p shared
 names_the_retired_if : &Parser -> bool @ p shared
 retired_if : &Parser -> ParseError @ p shared
 names_the_retired_guard : &Parser -> bool ! mut depth + mut i + mut tested @ p shared
-arm_body : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut depth + mut i + mut tested @ p owned
-inline_exit : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut depth + mut i + mut tested @ p owned
+arm_body : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut depth + mut i + mut tested @ p shared
+inline_exit : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut depth + mut i + mut tested @ p shared
 bind_block : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError @ p owned, start owned
 block_expr : &mut Parser -> Option<String> -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, label owned, start owned
 settle_arm : Expr -> Option<Trivia> -> (Expr, Option<Trivia>) @ body shared, trailing owned

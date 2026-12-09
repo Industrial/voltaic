@@ -2,10 +2,11 @@
 discharge : &mut Program -> &Declarations -> Vec<Unresolved> ! mut found @ program owned, declared owned
 refusal : Span -> Code -> String -> Unresolved @ span owned, code owned, shown owned
 STD_FAILS : &[&str]
+CARRIER_METHODS : &[&str]
 STD_ABSENT : &[&str]
 shape_of : &Ty -> u8 @ ty shared
 methods_in : &Declarations -> Vec<(String, u8)> ! mut found @ declared shared
-method_shape : &Plan -> &Expr -> Option<u8> ! none @ plan owned, e shared
+method_shape : &Plan -> &Expr -> Option<u8> ! none @ plan shared, e shared
 known_with : &Program -> &Declarations -> Vec<(String, bool)> @ program shared, declared shared
 methods_with : &Declarations -> Vec<(String, u8)> ! mut found @ declared shared
 known_in : &Program -> Vec<(String, bool)> @ program shared

@@ -136,31 +136,31 @@ scan_token (self Lexer<'a>) =
   ch = self.cur.peek ().expect "step checked for eof"
 
   | ch == '"' =
-    return scan_string $ &mut self.cur
+    return ~scan_string $ &mut self.cur
 
   | ch == '\'' =
-    return scan_quote $ &mut self.cur
+    return ~scan_quote $ &mut self.cur
 
   | ch.is_ascii_digit () =
-    return scan_number $ &mut self.cur
+    return ~scan_number $ &mut self.cur
 
   | ch == 'r' && self.cur.peek_at 1 == Some '#' =
     | (self.cur.peek_at 2).is_some_and is_ident_start =
-      return scan_raw_ident $ &mut self.cur
-    return scan_raw_string $ &mut self.cur
+      return ~scan_raw_ident $ &mut self.cur
+    return ~scan_raw_string $ &mut self.cur
 
   | ch == 'r' && self.cur.peek_at 1 == Some '"' =
-    return scan_raw_string $ &mut self.cur
+    return ~scan_raw_string $ &mut self.cur
   byte_prefix =
     | self.cur.peek_at 1 is Some '"' or Some '\'' =
       true
     | _ =
       false
   | ch == 'b' && byte_prefix =
-    return scan_byte $ &mut self.cur
+    return ~scan_byte $ &mut self.cur
 
   | ch == 'c' && self.cur.peek_at 1 == Some '"' =
-    return scan_cstring $ &mut self.cur
+    return ~scan_cstring $ &mut self.cur
 
   | is_ident_start ch =
     span = self.cur.eat_while is_ident_continue

@@ -37,7 +37,7 @@ scrutinee_tokens : usize -> &Option<Condition> -> Parser -> Option<Vec<TokenKind
 looks_like_a_binding : Parser -> bool ! mut depth + mut i + mut past_eq @ self shared
 reaches_an_else_tail : Parser -> bool ! mut depth + mut i + mut past_eq @ self shared
 reaches_a_binding_eq : Parser -> bool ! mut depth + mut i @ self shared
-type_expr : &str -> Parser -> Result<TypeExpr, ParseError> ! fail ParseError @ message owned, self owned
+type_expr : &str -> Parser -> Result<TypeExpr, ParseError> ! fail ParseError @ message shared, self shared
 peek : Parser -> &Token @ self shared
 peek_at : usize -> Parser -> Option<&Token> ! none @ n shared, self shared
 peek_span : Parser -> Span @ self shared

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_diag::Code
 import voltaic_lexer::{Span, Trivia}
 
@@ -107,8 +109,8 @@ arm_body p =
       body,
       span = (start, p.prev_span ().1),
     })
-  value = (parse_expr p 0)?
-  assign_tail p value start
+  value = parse_expr p 0
+  ~assign_tail p value start
 
 inline_exit : &mut Parser -> Result<Option<Expr>, ParseError>
 inline_exit p =
@@ -119,14 +121,14 @@ inline_exit p =
       | p.at_statement_end () =
         None
       | _ =
-        Some $ Box::new (parse_expr p 0)?
+        Some $ Box::new $ parse_expr p 0
     return Ok $ Some (Expr::Return {
       value,
       span = (start, p.prev_span ().1),
     })
 
   | p.check (&TokenKind::Kw Keyword::Break) || p.check (&TokenKind::Kw Keyword::Continue) =
-    return control_flow p
+    return ~control_flow p
   Ok None
 
 pub(crate) bind_block : &mut Parser -> usize -> Result<Expr, ParseError>
@@ -239,13 +241,13 @@ check_callback_tails program =
 pub(crate) ladder_condition : &mut Parser -> Result<Condition, ParseError>
 ladder_condition p =
   | !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is) =
-    return Ok $ Condition::plain (parse_expr p 0)?
-  mut operands = vec! \-> (condition_operand p)?
+    return Ok $ Condition::plain $ parse_expr p 0
+  mut operands = vec! \-> condition_operand p
   loop
     | !p.check (&TokenKind::AndAnd) =
       break
     p.advance ()
-    operands.push (condition_operand p)?
+    operands.push (condition_operand p)
   | p.check (&TokenKind::OrOr) =
     return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" (p.peek_span ())
   Ok $ Condition {
@@ -255,11 +257,11 @@ ladder_condition p =
 pub(crate) condition_operand : &mut Parser -> Result<ConditionOperand, ParseError>
 condition_operand p =
   | !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is) =
-    return Ok $ ConditionOperand::Expr (parse_expr p ABOVE_AND_AND)?
-  source = (parse_expr p ABOVE_AND_AND)?
+    return Ok $ ConditionOperand::Expr $ parse_expr p ABOVE_AND_AND
+  source = parse_expr p ABOVE_AND_AND
   (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
   Ok (ConditionOperand::Pattern {
-    pattern = (pattern_alt p)?,
+    pattern = pattern_alt p,
     source,
   })
 
@@ -317,7 +319,7 @@ control_flow p =
       | p.at_statement_end () =
         None
       | _ =
-        Some $ Box::new (parse_expr p 0)?
+        Some $ Box::new $ parse_expr p 0
     return Ok $ Some (Expr::Break {
       label = break_label,
       value,
@@ -414,13 +416,13 @@ qualifiers p =
     | is_draw =
       name = (p.ident "expected a name before `in`")?
       p.advance ()
-      source = (parse_expr p 0)?
+      source = parse_expr p 0
       found.push (Qualifier::Draw {
         name,
         source,
       })
     | _ =
-      found.push (Qualifier::Guard (parse_expr p 0)?)
+      found.push (Qualifier::Guard $ parse_expr p 0)
     p.skip_layout ()
     | !p.check (&TokenKind::Comma) =
       break
@@ -484,7 +486,7 @@ pub(super) stmt : &mut Parser -> Result<Stmt, ParseError>
 stmt p =
   leading = p.peek_leading ()
   start = p.peek_span ().0
-  (local_test p)?
+  local_test p
   | starts_a_declaration p =
     declared = p.item ()?
     end = p.prev_span ().1
@@ -507,7 +509,7 @@ stmt p =
     })
 
   | opens_an_over p =
-    found = (over_update p start)?
+    found = over_update p start
     end = p.prev_span ().1
     trailing = (p.newline_with_trailing "expected a line break after the statement")?
     return Ok (Stmt {
@@ -516,7 +518,7 @@ stmt p =
       leading,
       trailing,
     })
-  flow = (control_flow p)?
+  flow = control_flow p
   | flow is Some found =
     end = p.prev_span ().1
     trailing = (p.newline_with_trailing "expected a line break after the statement")?
@@ -533,7 +535,7 @@ stmt p =
         | p.at_statement_end () =
           None
         | _ =
-          Some $ Box::new (parse_expr p 0)?
+          Some $ Box::new $ parse_expr p 0
       Expr::Return {
         value,
         span = (start, p.prev_span ().1),
@@ -545,8 +547,8 @@ stmt p =
     | p.try_binding ()? is Some bound =
       Expr::Binding $ Box::new bound
     | _ =
-      value = (parse_expr p 0)?
-      (assign_tail p value start)?
+      value = parse_expr p 0
+      assign_tail p value start
   end = p.prev_span ().1
   trailing = (p.newline_with_trailing "expected a line break after the statement")?
   Ok (Stmt {
@@ -583,7 +585,7 @@ cursor_loop first second after p =
   Expr::Binding step = &head.expr else return None
   | step.is_mut || step.ty.is_some () || head.trailing.is_some () || !step.r#otherwise.as_ref ().is_some_and lone_break || !steps (&step.value) (&cursor.text) =
     return None
-  binder = (next_binder $ &step.pattern)?
+  binder = next_binder $ &step.pattern
   | p.mentions_within (&cursor.text) second.span != 1 || !unused_after after (&cursor.text) p =
     return None
   mut rest = split.1.to_vec ()

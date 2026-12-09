@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
 import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}
 import crate::item::{emit_body, emit_item}
@@ -32,7 +34,7 @@ emit_arm out clause arm indent tail =
 
 pub(crate) ascribed_arm : &Pattern -> &str -> Option<String>
 ascribed_arm pattern ty =
-  binder = (sole_binder pattern)?
+  binder = sole_binder pattern
   Some $ format! \-> "let #{binder}: #{ty} = #{binder};"
 
 pub(crate) sole_binder : &Pattern -> Option<String>
@@ -312,7 +314,7 @@ loop_head body =
         },
       }
     | &first.expr is Expr::If { condition, then_block, r#otherwise = None, .. } && bare_break then_block =
-      inner = (negated condition)?
+      inner = negated condition
       Condition::plain inner
     | _ =
       return None
@@ -495,8 +497,8 @@ one_line_if condition then_block else_block indent =
   | then_expr.is_statement_form () || else_expr.is_statement_form () =
     return None
   head = emit_condition condition indent
-  a = emit_expr (unparen then_expr) indent
-  b = emit_expr (unparen else_expr) indent
+  a = ~emit_expr (unparen then_expr) indent
+  b = ~emit_expr (unparen else_expr) indent
   text = format! \-> "if #{head} { #{a} } else { #{b} }"
   | text.len () > SINGLE_LINE_IF_ELSE_MAX_WIDTH || text.contains '\n' =
     return None
@@ -575,8 +577,8 @@ two_armed guards indent =
   condition = first.condition.as_ref ()?
   | second.condition.is_some () =
     return None
-  then_text = (sole_expression first indent)?
-  else_text = (sole_expression second indent)?
+  then_text = sole_expression first indent
+  else_text = sole_expression second indent
   head = emit_condition condition indent
   text = format! \-> "if #{head} { #{then_text} } else { #{else_text} }"
   | text.len () > SINGLE_LINE_IF_ELSE_MAX_WIDTH || text.contains '\n' =

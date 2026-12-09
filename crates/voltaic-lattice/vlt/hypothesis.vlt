@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 
 import crate::fragment::{no_arguments, read, term_of}
@@ -26,11 +28,11 @@ hypotheses declaration at =
 pub admitted : &Expr -> Option<Predicate>
 admitted e =
   | e is Expr::Paren { inner, .. } =
-    admitted inner
+    ~admitted inner
   | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Not =
-    Some $ (admitted operand)? .negated ()
+    Some $ (admitted operand).negated ()
   | e is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::And || *op == BinaryOp::Or) =
-    pair = vec! \-> (admitted lhs)? \-> (admitted rhs)?
+    pair = vec! \-> admitted lhs \-> admitted rhs
     | *op == BinaryOp::And =
       return Some $ Predicate::All pair
     Some $ Predicate::Any pair
@@ -76,7 +78,7 @@ listed e =
   | e is Expr::List { items, .. } =
     (i64::try_from $ items.len ()).ok ()
   | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
-    listed inner
+    ~listed inner
   | _ =
     None
 
@@ -109,11 +111,11 @@ number text =
 matched : &Pattern -> &Term -> Option<Predicate>
 matched pattern subject =
   | pattern is Pattern::Literal { text, .. } =
-    value = (number text)?
+    value = number text
     Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::literal value)
   | pattern is Pattern::Range { lo, hi, inclusive, .. } =
-    low = (number lo)?
-    high = (number hi)?
+    low = number lo
+    high = number hi
     mut top = Comparison::Below
     | *inclusive =
       top := Comparison::AtMost
@@ -137,7 +139,7 @@ skip_arm arm subject held =
 range_of : &str -> &Expr -> Option<Predicate>
 range_of binder source =
   | source is Expr::Paren { inner, .. } =
-    range_of binder inner
+    ~range_of binder inner
   | source is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Range || *op == BinaryOp::RangeInclusive) =
     low = (term_of lhs).ok ()?
     high = (term_of rhs).ok ()?

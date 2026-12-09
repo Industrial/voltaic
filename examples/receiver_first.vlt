@@ -40,7 +40,7 @@ clamped n = n.clamp 2 8
 -- A parenthesised argument, which is ordinary grouping and not a call's
 -- parameter list. `s.find ("h")` and `s.find "h"` are the same program.
 located : &str -> Option<usize>
-located s = s.find "h"
+located s = ~s.find "h"
 
 -- A chain: each `.name` takes the expression to its left as its receiver, so a
 -- chain reads left to right and needs none of `|>`, `>>>`, `<<<` or `$` — which

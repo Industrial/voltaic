@@ -24,7 +24,7 @@ propagate_command files dry_run =
     left = result.4
     println! \-> "#{shown}: #{gone} calls reified with `~`, #{held} kept, #{removed} `?` dropped, #{left} `?` kept"
     | !dry_run && result.1 + result.3 > 0 =
-      (replace path (&result.0))?
+      replace path (&result.0)
       | (crate::sig_command::sidecar_path path).exists () =
         (crate::sig_command::write_sidecar path)?
   println! \-> "#{added} calls reified with `~`, #{kept} kept, #{dropped} `?` dropped, #{stayed} `?` kept"

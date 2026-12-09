@@ -1,22 +1,24 @@
+#![voltaic::propagate]
+
 import crate::name::lean_name
 
 pub pattern_text : &Pattern -> &Scope -> bool -> Result<String, String>
 pattern_text pattern scope top =
   | pattern is Pattern::Binding ident =
-    binder (&ident.text) scope
+    ~binder (&ident.text) scope
   | pattern is Pattern::Literal { text, .. } =
-    literal text
+    ~literal text
   | pattern is Pattern::Wildcard _ =
     Ok $ String::from "_"
   | pattern is Pattern::Apply { path, args, .. } =
-    applied_pattern path args scope
+    ~applied_pattern path args scope
   | pattern is Pattern::Tuple { items, .. } =
-    parts = (each items scope)?
+    parts = each items scope
     Ok $ format! \-> "(#{(.join ", " parts)})"
   | pattern is Pattern::Or alts =
     | !top =
       return Err $ String::from "a nested `or` pattern has no model"
-    parts = (each alts scope)?
+    parts = each alts scope
     Ok $ parts.join " | "
   | pattern is Pattern::Range { .. } =
     Err $ String::from "a range pattern has no model"
@@ -64,7 +66,7 @@ applied_pattern path args scope =
   head = ((scope.constructor path).ok_or (format! \-> "constructor `#{path}` has no model"))?
   | args.is_empty () =
     return Ok head
-  parts = (each args scope)?
+  parts = each args scope
   Ok $ format! \-> "(#{head} #{(.join " " parts)})"
 
 each : &[Pattern] -> &Scope -> Result<Vec<String>, String>
@@ -73,6 +75,6 @@ each items scope =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    part = (pattern_text item scope false)?
+    part = pattern_text item scope false
     parts.push part
   Ok parts

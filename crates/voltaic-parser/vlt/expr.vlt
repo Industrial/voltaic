@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_lexer::Span
 
 import crate::ParseError
@@ -14,7 +16,7 @@ pub(crate) application : &mut Parser -> Result<Expr, ParseError>
 application p =
   | opens_an_over p =
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
-  mut head = (atom p)?
+  mut head = atom p
   loop
     | !(!p.just_dedented () && starts_argument (&p.peek ().kind)) =
       break
@@ -24,7 +26,7 @@ application p =
         break
       | retired_catch p is Some retired =
         return Err retired
-      arg = (atom p)?
+      arg = atom p
       | field_of_a_closure (&arg) is Some at =
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
       args.push arg
@@ -76,13 +78,13 @@ field_of_a_closure e =
     | has_no_fields $ recv.as_ref () =
       Some name.span
     | _ =
-      field_of_a_closure $ recv.as_ref ()
+      ~field_of_a_closure $ recv.as_ref ()
   | _ =
     None
 
 pub(crate) atom : &mut Parser -> Result<Expr, ParseError>
 atom p =
-  mut expr = (prefix p)?
+  mut expr = prefix p
   loop
     | (postfix p expr)? is Ok grown =
       expr := grown
@@ -91,7 +93,7 @@ atom p =
 
 pub(crate) binary_op : &mut Parser -> Option<BinaryOp>
 binary_op p =
-  found = (binary_power $ &p.peek ().kind)?
+  found = binary_power $ &p.peek ().kind
   p.advance ()
   Some found.0
 
@@ -160,11 +162,11 @@ retired_catch p =
 
 pub(crate) parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError>
 parse_expr p min =
-  mut lhs = (application p)?
+  mut lhs = application p
   loop
     | min == 0 && p.check (&TokenKind::Colon) =
       p.advance ()
-      ty = (capture_type p "expected a type after `:`" TypeStop::Greedy)?
+      ty = capture_type p "expected a type after `:`" TypeStop::Greedy
       at = (lhs.span ().0, ty.span.1)
       lhs := Expr::Ascribe {
         inner = Box::new lhs,
@@ -175,7 +177,7 @@ parse_expr p min =
 
     | min <= CAST_POWER && p.check (&TokenKind::Kw Keyword::As) =
       p.advance ()
-      ty = (capture_type p "expected a type after `as`" TypeStop::Atom)?
+      ty = capture_type p "expected a type after `as`" TypeStop::Atom
       at = (lhs.span ().0, ty.span.1)
       lhs := Expr::Cast {
         inner = Box::new lhs,
@@ -186,7 +188,7 @@ parse_expr p min =
 
     | min <= 1 && p.check (&TokenKind::Dollar) =
       p.advance ()
-      arg = (parse_expr p 1)?
+      arg = parse_expr p 1
       at = (lhs.span ().0, arg.span ().1)
       lhs := Expr::Call {
         callee = Box::new lhs,
@@ -201,7 +203,7 @@ parse_expr p min =
         return Ok lhs
       spelling = declared.0
       p.advance ()
-      rhs = (parse_expr p declared.3)?
+      rhs = parse_expr p declared.3
       span = (lhs.span ().0, rhs.span ().1)
       | declared.1 == Fixity::NonAssoc && operator_chains p (&spelling) =
         return Err $ ParseError::with_help Code::NonAssociativeOperator (format! \-> "`#{spelling.text}` was declared `infix`, so it does not chain") "write the grouping — `(a #{spelling.text} b) #{spelling.text} c` — or declare it `infixl` or `infixr`" (p.peek_span ())
@@ -236,9 +238,9 @@ parse_expr p min =
     p.advance ()
     rhs =
       | rung.0 == BinaryOp::Else && handler_head p =
-        (handler p)?
+        handler p
       | _ =
-        (parse_expr p rung.2)?
+        parse_expr p rung.2
     span = (lhs.span ().0, rhs.span ().1)
     lhs := Expr::Binary {
       op = rung.0,
@@ -249,12 +251,12 @@ parse_expr p min =
 
 pub(crate) parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError>
 parse_spine p =
-  mut spine = vec! \-> (capture_type p "expected a type after `::`" TypeStop::Greedy)?
+  mut spine = vec! \-> capture_type p "expected a type after `::`" TypeStop::Greedy
   loop
     | !p.check (&TokenKind::Arrow) =
       break
     p.advance ()
-    spine.push (capture_type p "expected a type after `->`" TypeStop::Greedy)?
+    spine.push (capture_type p "expected a type after `->`" TypeStop::Greedy)
   Ok spine
 
 #[allow(clippy::result_large_err)]
@@ -281,7 +283,7 @@ postfix p lhs =
   | p.check (&TokenKind::LBracket) =
     p.advance ()
     p.skip_layout ()
-    index = (parse_expr p 0)?
+    index = parse_expr p 0
     p.skip_layout ()
     (p.expect (&TokenKind::RBracket) "expected `]` to close the index")?
     return Ok $ Ok (Expr::Index {
@@ -291,7 +293,7 @@ postfix p lhs =
     })
 
   | p.check (&TokenKind::LBrace) =
-    return Ok $ Ok (record_literal p lhs)?
+    return Ok $ Ok $ record_literal p lhs
 
   | p.check (&TokenKind::Dot) =
     p.advance ()
@@ -306,7 +308,7 @@ postfix p lhs =
         name = index_name,
         span = (start, p.prev_span ().1),
       })
-    name = (member_name p "expected a field name or a tuple index after `.`")?
+    name = member_name p "expected a field name or a tuple index after `.`"
     | p.check (&TokenKind::LParen) && !p.peek ().ws_before =
       return Err $ method_call_syntax (&name.text) (start, name.span.1)
     return Ok $ Ok (Expr::Field {
@@ -345,7 +347,7 @@ pub(crate) prefix : &mut Parser -> Result<Expr, ParseError>
 prefix p =
   start = p.peek_span ().0
   | unary_op p is Some op =
-    operand = (parse_expr p PREFIX_POWER)?
+    operand = parse_expr p PREFIX_POWER
     span = (start, operand.span ().1)
     return Ok (Expr::Unary {
       op,
@@ -372,7 +374,7 @@ prefix p =
       | _ =
         ()
     | interpolates =
-      return interpolated_string (&parts) span
+      return ~interpolated_string (&parts) span
 
     | raw.starts_with "\"\"\"" =
       mut joined = String::new ()
@@ -424,11 +426,11 @@ prefix p =
       span,
     })
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Async) =
-    modified_block p Keyword::Async start
+    ~modified_block p Keyword::Async start
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Unsafe) =
-    modified_block p Keyword::Unsafe start
+    ~modified_block p Keyword::Unsafe start
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Try) =
-    modified_block p Keyword::Try start
+    ~modified_block p Keyword::Try start
   | p.peek ().kind.clone () is TokenKind::Char value =
     span = p.peek_span ()
     p.advance ()
@@ -469,33 +471,33 @@ prefix p =
   | p.peek ().kind.clone () is TokenKind::LBracket =
     outer = p.bare_else
     p.bare_else := false
-    held = bracketed p
+    held = ~bracketed p
     p.bare_else := outer
     held
   | p.peek ().kind.clone () is TokenKind::LParen =
     outer = p.bare_else
     p.bare_else := false
-    held = group p start
+    held = ~group p start
     p.bare_else := outer
     held
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Rust) =
     p.advance ()
-    hatched = (rust_hatch p)?
+    hatched = rust_hatch p
     Ok (Expr::RustHatch {
       code = hatched.0,
       span = (start, p.prev_span ().1),
     })
   | p.peek ().kind.clone () is TokenKind::Backslash =
-    lambda p
+    ~lambda p
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Move) =
-    lambda p
+    ~lambda p
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Do) =
-    bind_block p start
+    ~bind_block p start
   | p.peek ().kind.clone () is TokenKind::Newline =
-    block_expr p None start
+    ~block_expr p None start
   | p.peek ().kind.clone () is TokenKind::Label name =
     p.advance ()
-    block_expr p (Some name) start
+    ~block_expr p (Some name) start
   | p.peek ().kind.clone () is TokenKind::Ident text && text == "case" && names_the_retired_case p =
     Err $ retired_case p
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::SelfValue) =
@@ -514,14 +516,14 @@ prefix p =
     }
   | p.peek ().kind.clone () is TokenKind::Dot =
     p.advance ()
-    name = (member_name p "expected a method name after `.`")?
+    name = member_name p "expected a method name after `.`"
     span = (start, name.span.1)
     Ok (Expr::MethodRef {
       name,
       span,
     })
   | p.peek ().kind.clone () is TokenKind::Ident _ =
-    macro_call p
+    ~macro_call p
   | _ =
     Err $ ParseError::r#with Code::ExpectedExpression "expected an expression" (p.peek_span ())
 
@@ -566,7 +568,7 @@ unary_op p =
 pub(crate) user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)>
 user_rung p =
   TokenKind::UserOp text = &p.peek ().kind else return None
-  declared = (p.fixities.get (text.as_str ()))?
+  declared = p.fixities.get (text.as_str ())
   fixity = declared.0
   precedence = declared.1
   powers = fixity.powers precedence
@@ -598,10 +600,10 @@ group p start =
       inner = Box::new everything,
       span = (start, p.prev_span ().1),
     })
-  sectioned = (section p start)?
+  sectioned = section p start
   | sectioned is Some found =
     return Ok found
-  inner = (parse_expr p 0)?
+  inner = parse_expr p 0
   p.skip_layout ()
   | p.check (&TokenKind::Comma) =
     mut items = vec! \-> inner
@@ -612,7 +614,7 @@ group p start =
       p.skip_layout ()
       | p.check (&TokenKind::RParen) =
         break
-      items.push (parse_expr p 0)?
+      items.push (parse_expr p 0)
       p.skip_layout ()
     (p.expect (&TokenKind::RParen) "expected `)` to close the tuple")?
     return Ok (Expr::Tuple {

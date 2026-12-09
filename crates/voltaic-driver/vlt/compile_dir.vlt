@@ -1,8 +1,10 @@
+#![voltaic::propagate]
+
 import crate::cache::cache_key
 import crate::check::{diagnose, io_diagnostic}
 
 pub compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>
-compile_dir src out = compile_dir_with src out (&Silent)
+compile_dir src out = ~compile_dir_with src out (&Silent)
 
 pub(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result<Outcome, Vec<Diagnostic>>
 compile_file source out store fingerprint =
@@ -16,7 +18,7 @@ compile_file source out store fingerprint =
       String::new ()
   key = cache_key (&format! \-> "#{text}#{imported}") fingerprint
   | store.get (&key) is Some hit =
-    cached = (write_outputs source out (&path) (&hit))?
+    cached = write_outputs source out (&path) (&hit)
     return Ok (Outcome {
       written = cached,
       was_cached = true,
@@ -34,7 +36,7 @@ compile_file source out store fingerprint =
     map = voltaic_diag::render_map $ &emitted.1,
   }
 
-  written = (write_outputs source out (&path) (&fresh))?
+  written = write_outputs source out (&path) (&fresh)
   store.put (&key) (&fresh)
   Ok (Outcome {
     written,

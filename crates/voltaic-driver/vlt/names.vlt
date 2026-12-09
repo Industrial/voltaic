@@ -62,7 +62,7 @@ import_of : &str -> Option<Item>
 import_of path =
   source = format! \-> "import #{path}\n"
   Ok parsed = voltaic_parser::parse_source $ &source else return None
-  parsed.items.into_iter ().next ()
+  ~parsed.items.into_iter ().next ()
 
 bare_use : &[Token] -> usize -> Option<String>
 bare_use tokens at =

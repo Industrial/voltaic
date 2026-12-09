@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::ty::{ARROW, TUPLE, Ty}
 
 pub data Mismatch {
@@ -41,23 +43,23 @@ unify left right subst =
     return Ok ()
 
   | l is Ty::Hole v =
-    return bind v (&r) subst
+    return ~bind v (&r) subst
 
   | r is Ty::Hole v =
-    return bind v (&l) subst
+    return ~bind v (&l) subst
 
   | may_alias (&l) (&r) =
-    return rename left (&r) subst
+    return ~rename left (&r) subst
 
   | may_alias (&r) (&l) =
-    return rename right (&l) subst
+    return ~rename right (&l) subst
 
   | &l is Ty::Apply { head, args, .. } =
-    return unify_applied (*head) (args.as_slice ()) (&r) subst
+    return ~unify_applied (*head) (args.as_slice ()) (&r) subst
 
   | &r is Ty::Apply { head, args, .. } =
-    return unify_applied (*head) (args.as_slice ()) (&l) subst
-  unify_constructors (&l) (&r) subst
+    return ~unify_applied (*head) (args.as_slice ()) (&l) subst
+  ~unify_constructors (&l) (&r) subst
 
 may_alias : &Ty -> &Ty -> bool
 may_alias seen named =
@@ -79,7 +81,7 @@ root : &Ty -> &Substitution -> Option<Variable>
 root t subst =
   | t is Ty::Hole v =
     | subst.get v is Some next && next is Ty::Hole _ && next != t =
-      return root next subst
+      return ~root next subst
     return Some $ *v
   None
 
@@ -96,15 +98,15 @@ unify_applied head args other subst =
   | other is Ty::Con { name, args = rest, .. } =
     | rest.len () < arity =
       return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
-    (bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst)?
-    unify_all args (&rest[0..arity]) subst
+    bind head (&Ty::applied name (rest[arity..rest.len ()].to_vec ())) subst
+    ~unify_all args (&rest[0..arity]) subst
   | other is Ty::Apply { head = other_head, args = other_args, .. } =
     | other_args.len () != arity =
       return Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
 
     | *other_head != head =
-      (bind head (&Ty::hole (*other_head)) subst)?
-    unify_all args (other_args.as_slice ()) subst
+      bind head (&Ty::hole (*other_head)) subst
+    ~unify_all args (other_args.as_slice ()) subst
   | _ =
     Err $ Mismatch::between (&Ty::apply head (args.to_vec ())) other
 
@@ -116,7 +118,7 @@ unify_constructors l r subst =
     mut it = left_args.iter ().zip (right_args.iter ())
     loop
       Some pair = it.next () else break
-      (unify pair.0 pair.1 subst)?
+      unify pair.0 pair.1 subst
     return Ok ()
   Err $ Mismatch::between l r
 
@@ -127,7 +129,7 @@ unify_all left right subst =
   mut it = left.iter ().zip (right.iter ())
   loop
     Some pair = it.next () else break
-    (unify pair.0 pair.1 subst)?
+    unify pair.0 pair.1 subst
   Ok ()
 
 test "a tuple meets a name it may be an alias of, and the name is kept"

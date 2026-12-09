@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 import voltaic_lattice::Ty
 
@@ -117,7 +119,7 @@ thread program oracles =
 carrier : &FnDecl -> &[&'a Oracle] -> Option<&'a Oracle>
 carrier f carriers =
   written = f.sig.ret.as_ref ()?
-  head = (head_of $ &written.text)?
+  head = head_of $ &written.text
   (carriers.iter ().find (\o -> o.constructor == head)).copied ()
 
 head_of : &str -> Option<String>

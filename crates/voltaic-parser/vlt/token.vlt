@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_lexer::{Span, Trivia, verbatim_triple}
 
 import crate::ParseError
@@ -16,7 +18,7 @@ expr_from_tokens tokens span =
     trailing = None,
   })
   mut p = Parser::new $ &toks
-  expr = (parse_expr (&mut p) 0)?
+  expr = parse_expr (&mut p) 0
   | !p.at_eof () =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}` was expected here" (p.peek_span ())
   Ok expr
@@ -36,7 +38,7 @@ flush_word out word var subject =
 pub(crate) inline_rust : &mut Parser -> Vec<Trivia> -> usize -> Result<InlineRust, ParseError>
 inline_rust p leading start =
   (p.expect (&TokenKind::Kw Keyword::Rust) "expected `rust`")?
-  hatched = (rust_hatch p)?
+  hatched = rust_hatch p
   Ok (InlineRust {
     code = hatched.0,
     span = (start, p.prev_span ().1),

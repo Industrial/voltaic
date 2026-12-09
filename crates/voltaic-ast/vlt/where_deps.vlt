@@ -27,7 +27,7 @@ walk at graph state path =
 
     | state[*next] == 0 && walk (*next) graph state path is Some found =
       return Some found
-  path.pop ()
+  ~path.pop ()
   state[at] := 2
   None
 

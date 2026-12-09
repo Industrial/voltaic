@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::layout::{dedent_block, lex_fragment}
 import crate::{LexError, TokenKind}
 
@@ -21,7 +23,7 @@ scan_byte cur =
     ch =
       | cur.peek () == Some '\\' =
         cur.bump ()
-        (scan_escape cur)?
+        scan_escape cur
       | _ =
         | cur.bump () is Some c =
           c
@@ -67,7 +69,7 @@ scan_byte cur =
 
       | cur.peek () == Some '\\' =
         cur.bump ()
-        text.push (scan_escape cur)?
+        text.push (scan_escape cur)
       | _ =
         text.push (cur.bump ().expect "not at eof")
     cur.eat "\""
@@ -82,7 +84,7 @@ scan_byte cur =
 
 pub(crate) scan_comment : &str -> Option<(TriviaKind, usize)>
 scan_comment rest =
-  after = (rest.strip_prefix "--")?
+  after = rest.strip_prefix "--"
 
   | (after.strip_prefix " |").is_some () =
     return Some (TriviaKind::DocComment, 4)
@@ -147,7 +149,7 @@ scan_cstring cur =
 
     | cur.peek () == Some '\\' =
       cur.bump ()
-      text.push (scan_escape cur)?
+      text.push (scan_escape cur)
     | _ =
       text.push (cur.bump ().expect "not at eof")
   cur.eat "\""
@@ -230,7 +232,7 @@ scan_escape cur =
 decode : &str -> Result<char, String>
 decode after_backslash =
   mut cur = Cursor::new after_backslash
-  .map_err (\e -> e.message) $ scan_escape $ &mut cur
+  .map_err (\e -> e.message) $ ~scan_escape $ &mut cur
 
 test "decodes the simple escapes"
   assert_eq! \-> decode "n" \-> Ok '\n'
@@ -633,16 +635,16 @@ scan_token_tree cur =
       | closers.is_empty () =
         return Ok ()
     | ch is '"' =
-      (skip_rust_string cur at)?
+      skip_rust_string cur at
     | ch is '\'' =
       skip_rust_quote cur
     | ch is '/' && cur.peek () == Some '/' =
       cur.eat_while (!= '\n')
       ()
     | ch is '/' && cur.peek () == Some '*' =
-      (skip_rust_block_comment cur at)?
+      skip_rust_block_comment cur at
     | ch is c && is_ident_start c =
-      (skip_rust_word cur at)?
+      skip_rust_word cur at
     | _ =
       ()
 
@@ -710,7 +712,7 @@ skip_rust_word cur start =
   raw = word == "r" || word == "br" || word == "cr"
   quoted = word == "b" || word == "c"
   | quoted && cur.eat "\"" =
-    return skip_rust_string cur start
+    return ~skip_rust_string cur start
 
   | word == "b" && cur.eat "'" =
     skip_rust_quote cur
@@ -770,7 +772,7 @@ scan_string cur =
       break
 
     | cur.starts_with "\#{" =
-      (skip_interpolation cur 0)?
+      skip_interpolation cur 0
       continue
 
     | cur.peek () == Some '\\' =
@@ -799,7 +801,7 @@ scan_string cur =
       body.to_string ()
 
   Ok (TokenKind::Str {
-    parts = (split_parts (&owned) body_start)?,
+    parts = split_parts (&owned) body_start,
     raw,
   })
 
@@ -817,7 +819,7 @@ split_parts body base =
       | !text.is_empty () =
         parts.push (StrPart::Text $ std::mem::take $ &mut text)
 
-      bounds = (skip_interpolation (&mut cur) base)?
+      bounds = skip_interpolation (&mut cur) base
       open = bounds.0
       close = bounds.1
 
@@ -826,7 +828,7 @@ split_parts body base =
       expr = split.0
       spec = split.1
       parts.push (StrPart::Interp {
-        tokens = (lex_fragment expr (base + open))?,
+        tokens = lex_fragment expr (base + open),
         spec = spec.map str::to_string,
       })
       continue
@@ -945,8 +947,8 @@ test "strips one leading space and no more"
 
 pub verbatim_triple : &str -> Option<String>
 verbatim_triple raw =
-  opened = (raw.strip_prefix "\"\"\"")?
-  body = (opened.strip_suffix "\"\"\"")?
+  opened = raw.strip_prefix "\"\"\""
+  body = opened.strip_suffix "\"\"\""
   Some $ dedent_triple_body body
 
 pub(crate) dedent_triple_body : &str -> String

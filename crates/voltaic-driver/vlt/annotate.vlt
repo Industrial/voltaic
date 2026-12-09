@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 import voltaic_lattice::{Mode, Outcome, Store, Ty}
 
@@ -363,7 +365,7 @@ spine_of whole arity =
   loop
     | !(taken < arity) =
       break
-    next = (arrow_parts $ &cursor)?
+    next = arrow_parts $ &cursor
     params.push (voltaic_lattice::write_type $ &next.0)?
     cursor := next.1
     taken += 1

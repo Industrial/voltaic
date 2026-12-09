@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::annotation
 import crate::ty::Ty
 
@@ -68,14 +70,14 @@ variants_of program =
 
 pub(crate) variant_of : &[Variant] -> &str -> usize -> Option<Variant>
 variant_of variants path count =
-  held = (named_by variants path false)?
+  held = named_by variants path false
   | held.fields.len () != count =
     return None
   Some held
 
 pub(crate) record_of : &[Variant] -> &str -> Option<Variant>
 record_of variants path =
-  held = (named_by variants path true)?
+  held = named_by variants path true
   | held.generics.iter ().any (\g -> g.starts_with '\'') =
     return None
   Some held

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_driver::diagnose
 
 import crate::build_command::parse_build_args
@@ -5,7 +7,7 @@ import crate::run::usage
 
 pub(crate) check_command : &[String] -> Result<(), String>
 check_command args =
-  parsed = (parse_build_args args)?
+  parsed = parse_build_args args
   | parsed.verifiable =
     return Err $ String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
 
@@ -15,7 +17,7 @@ check_command args =
   source = ((std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
 
   outcome = (voltaic_driver::check (&parsed.input) (&source))?
-  report (&outcome) parsed.plain
+  ~report (&outcome) parsed.plain
 
 pub(crate) report : &CheckOutcome -> bool -> Result<(), String>
 report outcome plain =
@@ -29,7 +31,7 @@ report outcome plain =
 
 pub(crate) fmt_command : &[String] -> Result<(), String>
 fmt_command args =
-  parsed = (parse_fmt_args args)?
+  parsed = parse_fmt_args args
   mut unformatted : Vec<String> = Vec::new ()
   mut stale : Vec<voltaic_diag::Diagnostic> = Vec::new ()
 

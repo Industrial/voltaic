@@ -335,11 +335,11 @@ root_name target =
   | target is Expr::Ident name =
     Some $ name.text.clone ()
   | target is Expr::Field { recv, .. } =
-    root_name recv
+    ~root_name recv
   | target is Expr::Index { recv, .. } =
-    root_name recv
+    ~root_name recv
   | target is Expr::Paren { inner, .. } =
-    root_name inner
+    ~root_name inner
   | _ =
     None
 

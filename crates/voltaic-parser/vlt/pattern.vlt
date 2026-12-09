@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_lexer::TokenKind
 
 import crate::ParseError
@@ -22,7 +24,7 @@ pattern p =
           name,
           span = (span.0, p.prev_span ().1),
         })
-      inner = (pattern_app p)?
+      inner = pattern_app p
       return Ok (Pattern::As {
         name,
         inner = Box::new inner,
@@ -30,14 +32,14 @@ pattern p =
       })
 
     | p.check (&TokenKind::LBrace) =
-      return record_pattern p name.text span.0
+      return ~record_pattern p name.text span.0
     Ok $ Pattern::Binding name
   | &p.peek ().kind is TokenKind::DotDot =
     p.advance ()
     Ok $ Pattern::Rest span
   | &p.peek ().kind is TokenKind::LBracket =
     p.advance ()
-    items = (pattern_series p (&TokenKind::RBracket))?
+    items = pattern_series p (&TokenKind::RBracket)
     (p.expect (&TokenKind::RBracket) "expected `]` to close the slice pattern")?
     Ok (Pattern::Slice {
       items,
@@ -55,12 +57,12 @@ pattern p =
       })
 
     | starts_a_receiver p =
-      return receiver_pattern p span.0
-    inner = (pattern_alt p)?
+      return ~receiver_pattern p span.0
+    inner = pattern_alt p
     | p.check (&TokenKind::Comma) =
       p.advance ()
       mut items = vec! \-> inner
-      items.extend (pattern_series p (&TokenKind::RParen))?
+      items.extend (pattern_series p (&TokenKind::RParen))
       (p.expect (&TokenKind::RParen) "expected `)` to close the tuple pattern")?
       return Ok (Pattern::Tuple {
         items,
@@ -120,7 +122,7 @@ receiver_pattern p start =
       }
     | _ =
       (p.ident "expected the receiver's name")?
-  ty = (capture_type p "expected the receiver's type" TypeStop::Greedy)?
+  ty = capture_type p "expected the receiver's type" TypeStop::Greedy
   (p.expect (&TokenKind::RParen) "expected `)` to close the receiver pattern")?
   | !names_its_type (&ty.text) =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedType "a receiver pattern names its type, with its type variables and lifetimes if it has any, as in `(s Square)` or `(p Parser<'a>)`: the receiver's borrow is inferred, so a `&` type, a tuple or a function type is not a receiver" ty.span
@@ -145,7 +147,7 @@ is_type_argument arg =
 
 pub(crate) pattern_alt : &mut Parser -> Result<Pattern, ParseError>
 pattern_alt p =
-  first = (pattern_alt_item p)?
+  first = pattern_alt_item p
   | !p.check (&TokenKind::Kw Keyword::Or) && !p.check (&TokenKind::Or) =
     return Ok first
   mut alts = vec! \-> first
@@ -154,14 +156,14 @@ pattern_alt p =
       p.advance ()
     | !p.eat_keyword Keyword::Or =
       break
-    alts.push (pattern_alt_item p)?
+    alts.push (pattern_alt_item p)
   Ok $ Pattern::Or alts
 
 pattern_alt_item : &mut Parser -> Result<Pattern, ParseError>
 pattern_alt_item p =
   | starts_a_ref_pattern p =
-    return ref_pattern p
-  pattern_app p
+    return ~ref_pattern p
+  ~pattern_app p
 
 starts_a_ref_pattern : &Parser -> bool
 starts_a_ref_pattern p = p.peek ().kind == TokenKind::Ident ("ref".to_string ()) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Mut || is_binder_name (&t.kind))
@@ -188,14 +190,14 @@ ref_pattern p =
 pub(crate) pattern_app : &mut Parser -> Result<Pattern, ParseError>
 pattern_app p =
   start = p.peek_span ().0
-  Some path = constructor_path p else return pattern p
+  Some path = constructor_path p else return ~pattern p
   | p.check (&TokenKind::LBrace) =
-    return record_pattern p path start
+    return ~record_pattern p path start
   mut args = Vec::new ()
   loop
     | !starts_a_pattern_argument p =
       break
-    args.push (pattern p)?
+    args.push (pattern p)
   | args.is_empty () =
     return Ok $ Pattern::Binding (Ident {
       text = path,
@@ -214,7 +216,7 @@ pattern_series p close =
   loop
     | !!p.check close =
       break
-    items.push (pattern_alt p)?
+    items.push (pattern_alt p)
     p.skip_layout ()
     | !p.check (&TokenKind::Comma) =
       break
@@ -235,7 +237,7 @@ head_patterns p =
       p.advance ()
       name = (p.ident "expected the refined parameter's name")?
       p.advance ()
-      predicate = (parse_expr p 0)?
+      predicate = parse_expr p 0
       (p.expect (&TokenKind::RParen) "expected `)` to close the refined parameter")?
       refined.push (Refinement {
         param = found.len (),
@@ -245,7 +247,7 @@ head_patterns p =
       })
       found.push (Pattern::Binding name)
     | _ =
-      found.push (pattern p)?
+      found.push (pattern p)
   Ok (found, refined)
 
 opens_a_refinement : &Parser -> bool
@@ -283,7 +285,7 @@ record_pattern p head start =
     bound =
       | p.check (&TokenKind::Eq) =
         p.advance ()
-        Some (pattern_alt p)?
+        Some $ pattern_alt p
       | _ =
         None
     fields.push (RecordPatternField {

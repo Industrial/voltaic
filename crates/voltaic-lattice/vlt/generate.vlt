@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 
 import crate::annotation
@@ -51,7 +53,7 @@ pub data Report {
   deriving (Debug, Clone)
 
 pub find : &str -> &self -> Option<&Inferred>
-find name (self Report) = self.definitions.iter ().find (\d -> d.name == name)
+find name (self Report) = ~self.definitions.iter ().find (\d -> d.name == name)
 
 pub const GLOBAL_ROUNDS : u32 = 4
 
@@ -572,7 +574,7 @@ expr_type e store env =
 record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty>
 record_type head fields base span store env =
   | constructor_path head is Some path =
-    held = (record_of (env.variants.as_slice ()) path)?
+    held = record_of (env.variants.as_slice ()) path
     labels = held.labels.clone ().unwrap_or_default ()
     (shape, variables) = held.instantiate store
     mut it = fields.iter ()
@@ -622,7 +624,7 @@ constructor_path head =
       text.as_str ()
     | _ =
       return None
-  last = (text.rsplit "::").next ()?
+  last = (text.rsplit "::").next ()
   | last.chars ().next ().is_some_and char::is_uppercase =
     return Some text
   None

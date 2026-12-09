@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::ty::Ty
 
 pub write_type : &Ty -> Option<String>
@@ -17,7 +19,7 @@ write_type t =
       mut it = args.iter ()
       loop
         Some a = it.next () else break
-        parts.push (write_type a)?
+        parts.push (write_type a)
       | parts.len () == 1 =
         return Some $ format! \-> "(#{parts[0]},)"
       return Some $ format! \-> "(#{(.join ", " (.as_slice parts))})"
@@ -26,7 +28,7 @@ write_type t =
       return Some $ name.clone ()
 
     | (name == "&" || name == "&mut") && args.len () == 1 =
-      inner = (write_type $ &args[0])?
+      inner = write_type $ &args[0]
       separator =
         | name == "&mut" =
           " "
@@ -37,7 +39,7 @@ write_type t =
     mut it = args.iter ()
     loop
       Some a = it.next () else break
-      shown.push (write_type a)?
+      shown.push (write_type a)
     | args.len () == 1 && impl_bound name is Some bound =
       return Some $ format! \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
     Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
@@ -141,7 +143,7 @@ associated : &str -> Option<(&str, &str)>
 associated body =
   | has_top_comma body =
     return None
-  pair = (body.split_once '=')?
+  pair = body.split_once '='
   name = pair.0.trim ()
   | name.is_empty () || !name.chars ().all (\c -> c.is_alphanumeric () || c == '_') || pair.1.starts_with '>' =
     return None
@@ -151,7 +153,7 @@ pub impl_bound : &str -> Option<(&str, &str)>
 impl_bound name =
   | !name.starts_with "impl " || !name.ends_with '>' =
     return None
-  open = (name.find '<')?
+  open = name.find '<'
   Some (name[0..open].trim (), name[open + 1..name.len () - 1].trim ())
 
 closure_arguments : &str -> Option<&str>

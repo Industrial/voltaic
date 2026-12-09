@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::item_text::guard_arm
 import crate::stmt_text::{block_text, case_text, code_text, condition_text, indent_text, ladder_text}
 
@@ -297,7 +299,7 @@ head_text expr indent source =
 pub(crate) function_text : &Expr -> u8 -> usize -> &str -> Option<String>
 function_text expr required indent source =
   bare = unparen expr
-  _ = (method_parts bare)?
+  _ = method_parts bare
   printed = head_text bare indent source
   | can_drop_paren bare required =
     Some printed
@@ -312,7 +314,7 @@ method_parts expr =
 
 pub(crate) receiver_first : &Expr -> Option<(&Ident, &Expr, &[Expr])>
 receiver_first expr =
-  parts = (method_parts expr)?
+  parts = method_parts expr
   split = parts.1.split_last ()?
   | parts.1.iter ().any is_hole || !leads_a_chain split.0 =
     return None
@@ -518,7 +520,7 @@ power_of expr =
   | expr is Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Unit { .. } =
     Some u8::MAX
   | expr is Expr::Paren { inner, .. } =
-    power_of inner
+    ~power_of inner
   | expr is Expr::Record { .. } or Expr::Comprehension { .. } or Expr::Section { .. } =
     Some u8::MAX
   | expr is Expr::Lambda { .. } or Expr::Ascribe { .. } or Expr::If { .. } or Expr::Block { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Do { .. } =

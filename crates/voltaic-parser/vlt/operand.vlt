@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Ident
 import voltaic_lexer::{Span, TokenKind}
 
@@ -38,12 +40,12 @@ bracketed p =
       items = Vec::new (),
       span = (start, p.prev_span ().1),
     })
-  first = (parse_expr p (above_bitor ()))?
+  first = parse_expr p (above_bitor ())
   p.skip_layout ()
   | p.check (&TokenKind::Or) =
     p.advance ()
     p.skip_layout ()
-    quals = (qualifiers p)?
+    quals = qualifiers p
     p.skip_layout ()
     (p.expect (&TokenKind::RBracket) "expected `]` to close the comprehension")?
     return Ok (Expr::Comprehension {
@@ -55,7 +57,7 @@ bracketed p =
   | p.check (&TokenKind::Semi) =
     p.advance ()
     p.skip_layout ()
-    count = (parse_expr p 0)?
+    count = parse_expr p 0
     p.skip_layout ()
     (p.expect (&TokenKind::RBracket) "expected `]` to close the array repeat")?
     return Ok (Expr::ArrayRepeat {
@@ -71,7 +73,7 @@ bracketed p =
     p.skip_layout ()
     | p.check (&TokenKind::RBracket) =
       break
-    items.push (parse_expr p 0)?
+    items.push (parse_expr p 0)
     p.skip_layout ()
   (p.expect (&TokenKind::RBracket) "expected `]` to close the list")?
   Ok (Expr::List {
@@ -141,7 +143,7 @@ field_init p =
   value =
     | p.check (&TokenKind::Eq) =
       p.advance ()
-      Some (parse_expr p 0)?
+      Some $ parse_expr p 0
     | _ =
       None
   Ok (FieldInit {
@@ -160,7 +162,7 @@ interpolated_string parts span =
       out.push (StrInterpPart::Text $ rust_string_body text)
     | part is StrPart::Interp { tokens, spec } =
       out.push (StrInterpPart::Interp {
-        expr = (expr_from_tokens tokens span)?,
+        expr = expr_from_tokens tokens span,
         spec = spec.clone (),
       })
   Ok (Expr::StrInterp {
@@ -190,7 +192,7 @@ lambda p =
         }
       | tuple =
         opened = p.peek_span ().0
-        pat = (pattern p)?
+        pat = pattern p
         | pat is Pattern::Tuple { .. } =
           Ident {
             text = pat.rust_text (),
@@ -203,7 +205,7 @@ lambda p =
     ty =
       | p.check (&TokenKind::Colon) =
         p.advance ()
-        Some (capture_type p "expected a type after `:`" TypeStop::Atom)?
+        Some $ capture_type p "expected a type after `:`" TypeStop::Atom
       | _ =
         None
     at = name.span
@@ -213,7 +215,7 @@ lambda p =
       span = at,
     })
   (p.expect (&TokenKind::Arrow) "expected `->` after the lambda's parameters")?
-  body = lambda_ladder (parse_expr p 0)?
+  body = lambda_ladder $ parse_expr p 0
   span = (start, body.span ().1)
   Ok (Expr::Lambda {
     params,
@@ -235,7 +237,7 @@ handler p =
   name = (p.ident "expected the error's name after `else`")?
   at = name.span
   (p.expect (&TokenKind::Arrow) "expected `->` after the error's name")?
-  body = (parse_expr p 0)?
+  body = parse_expr p 0
   span = (start, body.span ().1)
   Ok (Expr::Lambda {
     params = vec! \-> Param {
@@ -257,7 +259,7 @@ lambda_ladder body =
 
 pub(crate) macro_call : &mut Parser -> Result<Expr, ParseError>
 macro_call p =
-  head = (path_or_ident p)?
+  head = path_or_ident p
   | !p.check (&TokenKind::Bang) || p.peek ().ws_before =
     | &head is Expr::Ident name && retired_spelling name is Some retired =
       return Err retired
@@ -289,7 +291,7 @@ macro_call p =
       break
     p.advance ()
     p.advance ()
-    args.push (parse_expr p 0)?
+    args.push (parse_expr p 0)
   Ok (Expr::MacroCall {
     name,
     args,
@@ -352,8 +354,8 @@ over_update p start =
   (p.expect (&TokenKind::LParen) "expected `(` to open the selector")?
   Some selected = (section p at_selector.0)? else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
   Expr::Section { section = Section::Field path, .. } = selected else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
-  function = (atom p)?
-  place = (atom p)?
+  function = atom p
+  place = atom p
   Ok (Expr::Over {
     selector = path,
     function = Box::new function,
@@ -376,7 +378,7 @@ path_or_ident p =
     | separator.0 > tight_through =
       return Err $ ParseError::r#with Code::SpacedPathSeparator "`::` joins a path, so it takes no space before it — write `:` to annotate a type, or close up the `::` to name a path" separator
     p.advance ()
-    next = (member_name p "expected a name after `::`")?
+    next = member_name p "expected a name after `::`"
     text.push_str "::"
     text.push_str (&next.text)
     tight_through := next.span.1
@@ -485,13 +487,13 @@ record_literal p head =
 
     | p.check (&TokenKind::DotDotDot) || p.check (&TokenKind::DotDot) =
       p.advance ()
-      spread = (parse_expr p 0)?
+      spread = parse_expr p 0
       base := Some $ Box::new spread
       p.skip_layout ()
       | !p.check (&TokenKind::RBrace) =
         return Err $ ParseError::with_help Code::ExpectedToken "a record's spread entry must be last" "`...base` supplies every field not written before it, so it closes the record: `Point { x = 99, ...p }` (doc 03 §9.1)" (p.peek_span ())
       break
-    fields.push (field_init p)?
+    fields.push (field_init p)
     p.skip_layout ()
     | !p.check (&TokenKind::Comma) =
       break
@@ -542,7 +544,7 @@ section p start =
 
   | opens_a_section $ &p.peek ().kind =
     | binary_op p is Some leading_op =
-      operand = (parse_expr p 0)?
+      operand = parse_expr p 0
       (p.expect (&TokenKind::RParen) "expected `)` to close the section")?
       return Ok $ Some (Expr::Section {
         section = Section::Right {
@@ -572,7 +574,7 @@ try_await p =
   start = p.peek_span ().0
   | p.check (&TokenKind::DrawArrow) =
     p.advance ()
-    effect = Box::new (parse_expr p 0)?
+    effect = Box::new $ parse_expr p 0
     return Ok $ Some (Expr::Await {
       pattern = None,
       value = effect,
@@ -581,9 +583,9 @@ try_await p =
 
   | !reaches_a_draw_arrow p =
     return Ok None
-  pattern = (pattern_alt p)?
+  pattern = pattern_alt p
   (p.expect (&TokenKind::DrawArrow) "expected `<-`")?
-  value = Box::new (parse_expr p 0)?
+  value = Box::new $ parse_expr p 0
   Ok $ Some $ Expr::Await {
     pattern = Some pattern,
     value,

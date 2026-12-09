@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_ast::Span
 
 pub data Rename {
@@ -127,7 +129,7 @@ member_of f classes items =
   mut decl = f
   | receiver_of (&decl) is Some found =
     as_member (&mut decl) found.0
-    bound = found.1.text.strip_prefix "impl "
+    bound = ~found.1.text.strip_prefix "impl "
     param = type_parameter $ &found.2
     target =
       | bound.is_some () =
@@ -189,7 +191,7 @@ place items blocks classes placed =
 
 pub receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)>
 receiver_of f =
-  first = f.clauses.first ()?
+  first = f.clauses.first ()
   mut it = first.patterns.iter ().enumerate ()
   loop
     Some entry = it.next () else break
@@ -215,7 +217,7 @@ constant_of decl classes =
     return None
   ClauseBody::Plain block = &clause.body else return None
   [stmt] = block.stmts.as_slice () else return None
-  ty = (constant_type classes (&decl.name.text))?
+  ty = constant_type classes (&decl.name.text)
   Some (Placed {
     name = decl.name.text.clone (),
     target = target_of (&owner.text) owner.span,

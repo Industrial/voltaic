@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::name::{argument, lean_name}
 
 pub lean_type : &str -> &Scope -> Result<String, String>
@@ -41,7 +43,7 @@ product inner scope =
   mut it = (split_top inner).into_iter ()
   loop
     Some piece = it.next () else break
-    part = (lean_type (&piece) scope)?
+    part = lean_type (&piece) scope
     parts.push (argument $ &part)
   | parts.len () < 2 =
     return Err $ String::from "a tuple of fewer than two types has no model"
@@ -51,7 +53,7 @@ sequence : &str -> &Scope -> Result<String, String>
 sequence inner scope =
   | inner.contains ';' =
     return Err $ String::from "a fixed-size array has no model"
-  element = (lean_type inner scope)?
+  element = lean_type inner scope
   Ok $ format! \-> "List #{(argument (&element))}"
 
 generic : &str -> Option<&str> -> &Scope -> Result<String, String>
@@ -60,7 +62,7 @@ generic head inside scope =
   parts = split_top held
   | parts.len () != 1 =
     return Err $ format! \-> "type `#{head}` with #{(.len parts)} arguments has no model"
-  inner = (lean_type (&parts[0]) scope)?
+  inner = lean_type (&parts[0]) scope
   | head is "Option" =
     Ok $ format! \-> "Option #{(argument (&inner))}"
   | head is "Vec" =

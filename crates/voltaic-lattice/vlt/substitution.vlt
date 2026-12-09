@@ -17,7 +17,7 @@ pub is_empty : &self -> bool
 is_empty (self Substitution) = self.bound.is_empty ()
 
 pub get : &Variable -> &self -> Option<&Ty>
-get v (self Substitution) = self.bound.get v
+get v (self Substitution) = ~self.bound.get v
 
 pub bind : Variable -> Ty -> &mut self -> ()
 bind v t (self Substitution) =

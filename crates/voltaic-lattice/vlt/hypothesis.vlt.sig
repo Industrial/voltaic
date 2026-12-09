@@ -14,7 +14,7 @@ exits : &Expr -> bool @ e shared
 number : &str -> Option<i64> ! none @ text shared
 matched : &Pattern -> &Term -> Option<Predicate> ! none + mut top @ pattern shared, subject shared
 skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> () ! mut top + mut whole @ arm shared, subject shared, held shared
-range_of : &str -> &Expr -> Option<Predicate> ! none + mut top @ binder owned, source shared
+range_of : &str -> &Expr -> Option<Predicate> ! none + mut top @ binder shared, source shared
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> () ! mut top @ binder shared, source shared, body shared, held shared
 in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> bool ! mut top + mut whole @ rows shared, at owned, held owned
 in_condition : &Condition -> usize -> &mut Vec<Predicate> -> bool ! mut top + mut whole @ condition shared, at owned, held owned

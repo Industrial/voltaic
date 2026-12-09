@@ -8,7 +8,7 @@ require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ 
 len : Store -> usize @ self shared
 is_empty : Store -> bool @ self shared
 variables : Store -> u32 @ self shared
-at : usize -> Store -> Option<&Constraint> ! none @ index owned, self shared
+at : usize -> Store -> Option<&Constraint> ! none @ index shared, self shared
 all : Store -> &[Constraint] @ self shared
 site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, self shared
 sites : Store -> &[crate::instantiation::Instantiation] @ self shared

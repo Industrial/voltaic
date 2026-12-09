@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::expr::value
 import crate::name::{argument, effectful, lean_name, unwrapped}
 import crate::ty::lean_type
@@ -16,14 +18,14 @@ data_text decl scope =
   | decl.constructors.as_slice () is [only] && only.name.text == decl.name.text =
     lines =
       | &only.fields is ConstructorFields::Record fields =
-        (field_lines fields (&local))?
+        field_lines fields (&local)
       | &only.fields is ConstructorFields::Tuple types =
-        (position_lines types (&local))?
+        position_lines types (&local)
       | &only.fields is ConstructorFields::Unit =
         String::new ()
     Ok $ format! \-> "structure #{name} where#{lines}#{suffix}#{(ordering (&name) decl)}"
   | _ =
-    body = (inductive (&name) decl (&local) (&suffix))?
+    body = inductive (&name) decl (&local) (&suffix)
     Ok $ format! \-> "#{body}#{(ordering (&name) decl)}"
 
 field_lines : &[FieldDecl] -> &Scope -> Result<String, String>
@@ -32,7 +34,7 @@ field_lines fields scope =
   mut it = fields.into_iter ()
   loop
     Some field = it.next () else break
-    ty = (lean_type (&field.ty.text) scope)?
+    ty = lean_type (&field.ty.text) scope
     out.push_str (&format! \-> "\n  #{(lean_name (&field.name.text))} : #{ty}")
   Ok out
 
@@ -42,7 +44,7 @@ position_lines types scope =
   mut it = types.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    ty = (lean_type (&pair.1.text) scope)?
+    ty = lean_type (&pair.1.text) scope
     out.push_str (&format! \-> "\n  field#{pair.0} : #{ty}")
   Ok out
 
@@ -64,7 +66,7 @@ inductive name decl scope suffix =
   mut it = (&decl.constructors).into_iter ()
   loop
     Some constructor = it.next () else break
-    line = (constructor_line name constructor scope)?
+    line = constructor_line name constructor scope
     out.push_str (&line)
   out.push_str suffix
   Ok out
@@ -79,7 +81,7 @@ constructor_line owner constructor scope =
     mut it = types.into_iter ()
     loop
       Some ty = it.next () else break
-      held = (lean_type (&ty.text) scope)?
+      held = lean_type (&ty.text) scope
       arrows.push_str (&format! \-> "#{(argument (&held))} → ")
     Ok $ format! \-> "\n  | #{head} : #{arrows}#{owner}"
   | &constructor.fields is ConstructorFields::Record fields =
@@ -87,7 +89,7 @@ constructor_line owner constructor scope =
     mut it = fields.into_iter ()
     loop
       Some field = it.next () else break
-      held = (lean_type (&field.ty.text) scope)?
+      held = lean_type (&field.ty.text) scope
       binders.push_str (&format! \-> " (#{(lean_name (&field.name.text))} : #{held})")
     Ok $ format! \-> "\n  | #{head}#{binders}"
 
@@ -129,13 +131,13 @@ mentions_itself decl =
 
 pub alias_text : &TypeAlias -> &Scope -> Result<String, String>
 alias_text decl scope =
-  ty = (lean_type (&decl.ty.text) scope)?
+  ty = lean_type (&decl.ty.text) scope
   Ok $ format! \-> "abbrev #{(lean_name (&decl.name.text))} := #{ty}"
 
 pub const_text : &ConstDecl -> &Scope -> Result<String, String>
 const_text decl scope =
-  ty = (lean_type (&decl.ty.text) scope)?
-  held = (value (&decl.value) scope 1)?
+  ty = lean_type (&decl.ty.text) scope
+  held = value (&decl.value) scope 1
   | effectful $ &held =
     return Err $ String::from "a constant whose value can panic has no model"
   Ok $ format! \-> "def #{(lean_name (&decl.name.text))} : #{ty} := #{(unwrapped (&held))}"
