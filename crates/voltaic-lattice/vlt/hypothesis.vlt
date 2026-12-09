@@ -37,7 +37,7 @@ admitted e =
       return Some $ Predicate::All pair
     Some $ Predicate::Any pair
   | _ =
-    (read e).ok ()
+    ~(read e).ok ()
 
 contains : Span -> usize -> bool
 contains span at = span.0 <= at && at < span.1
@@ -76,7 +76,7 @@ after_binding e held =
 listed : &Expr -> Option<i64>
 listed e =
   | e is Expr::List { items, .. } =
-    (i64::try_from $ items.len ()).ok ()
+    ~(i64::try_from $ items.len ()).ok ()
   | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
     ~listed inner
   | _ =
@@ -106,7 +106,7 @@ exits e =
 number : &str -> Option<i64>
 number text =
   parsed = (text.replace "_" "").parse () : Result<i64, std::num::ParseIntError>
-  parsed.ok ()
+  ~parsed.ok ()
 
 matched : &Pattern -> &Term -> Option<Predicate>
 matched pattern subject =
@@ -141,8 +141,8 @@ range_of binder source =
   | source is Expr::Paren { inner, .. } =
     ~range_of binder inner
   | source is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Range || *op == BinaryOp::RangeInclusive) =
-    low = (term_of lhs).ok ()?
-    high = (term_of rhs).ok ()?
+    low = (term_of lhs).ok ()
+    high = (term_of rhs).ok ()
     shared = (Predicate::compare (low.clone ()) Comparison::Same (high.clone ())).mentions ()
     | shared.iter ().any (\m -> root_of m == binder) =
       return None

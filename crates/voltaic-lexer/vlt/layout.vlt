@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::{LexError, Token, TokenKind}
 
 pub(crate) dedent_block : &str -> String
@@ -41,7 +43,7 @@ test "strips trailing spaces from a whitespace only line"
 
 pub(crate) lex_fragment : &str -> usize -> Result<Vec<Token>, LexError>
 lex_fragment src base =
-  mut toks = ((Lexer::new src).run ().map_err (\e -> e.offset_by base))?
+  mut toks = (Lexer::new src).run ().map_err (\e -> e.offset_by base)
   toks.retain (\t -> !t.kind.is_structural () && t.kind != TokenKind::Eof)
   mut it = toks.iter_mut ()
   loop

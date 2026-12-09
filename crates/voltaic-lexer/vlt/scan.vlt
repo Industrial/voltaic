@@ -835,7 +835,7 @@ split_parts body base =
 
     | cur.peek () == Some '\\' =
       cur.bump ()
-      text.push ((scan_escape $ &mut cur).map_err (\e -> e.offset_by base))?
+      text.push ((scan_escape $ &mut cur).map_err (\e -> e.offset_by base))
       continue
 
     text.push (cur.bump ().expect "not at eof")

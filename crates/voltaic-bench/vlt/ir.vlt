@@ -15,16 +15,16 @@ function_asm source name scratch =
 pub(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option<String>
 compiled source name scratch emit extension =
   rustc = rustc_path ()
-  (std::fs::create_dir_all scratch).ok ()?
+  (std::fs::create_dir_all scratch).ok ()
   input = scratch.join (format! \-> "#{name}_#{extension}_probe.rs")
   output = scratch.join (format! \-> "#{name}_#{extension}_probe.#{extension}")
-  (std::fs::write (&input) (mark_target source name)).ok ()?
+  (std::fs::write (&input) (mark_target source name)).ok ()
 
-  result = ((((((((((std::process::Command::new $ &rustc).arg "-O").arg "-Ccodegen-units=1").arg (format! \-> "--emit=#{emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output ().ok ()?
+  result = ((((((((((std::process::Command::new $ &rustc).arg "-O").arg "-Ccodegen-units=1").arg (format! \-> "--emit=#{emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output ().ok ()
   | !result.status.success () =
     return None
 
-  (std::fs::read_to_string $ &output).ok ()
+  ~(std::fs::read_to_string $ &output).ok ()
 
 pub(crate) listing_of : &str -> &str -> String
 listing_of text name =

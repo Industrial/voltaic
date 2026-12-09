@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import crate::datatype::{alias_text, const_text, data_text}
 import crate::function::{function_key, function_text}
 
@@ -188,7 +190,7 @@ member_attempt decl candidate scope =
 
   | !decl.target.args.is_empty () =
     return Err $ String::from "a member of a generic type has no model"
-  at = (candidate.member.ok_or (String::from "this member has no model"))?
+  at = candidate.member.ok_or (String::from "this member has no model")
   | &decl.members[at] is ClassMember::Method held =
     ~function_text held (Some $ decl.target.head.text.as_str ()) scope
   | _ =

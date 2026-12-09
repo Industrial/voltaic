@@ -58,7 +58,7 @@ sequence inner scope =
 
 generic : &str -> Option<&str> -> &Scope -> Result<String, String>
 generic head inside scope =
-  held = (inside.ok_or (format! \-> "type `#{head}` is not closed"))?
+  held = inside.ok_or (format! \-> "type `#{head}` is not closed")
   parts = split_top held
   | parts.len () != 1 =
     return Err $ format! \-> "type `#{head}` with #{(.len parts)} arguments has no model"

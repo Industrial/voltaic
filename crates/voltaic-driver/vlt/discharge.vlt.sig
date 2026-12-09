@@ -3,6 +3,8 @@ discharge : &mut Program -> &Declarations -> Vec<Unresolved> ! mut found @ progr
 refusal : Span -> Code -> String -> Unresolved @ span owned, code owned, shown owned
 STD_FAILS : &[&str]
 CARRIER_METHODS : &[&str]
+CHAIN_RESULT : &[&str]
+CHAIN_OPTION : &[&str]
 STD_ABSENT : &[&str]
 shape_of : &Ty -> u8 @ ty shared
 methods_in : &Declarations -> Vec<(String, u8)> ! mut found @ declared shared

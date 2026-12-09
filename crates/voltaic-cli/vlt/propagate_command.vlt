@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_driver::gate_with
 
 import crate::migrate_command::replace
@@ -12,7 +14,7 @@ propagate_command files dry_run =
   loop
     Some path = it.next () else break
     shown = path.display ().to_string ()
-    source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
     result = reified path (&source)
     added += result.1
     kept += result.2
@@ -24,7 +26,7 @@ propagate_command files dry_run =
     left = result.4
     println! \-> "#{shown}: #{gone} calls reified with `~`, #{held} kept, #{removed} `?` dropped, #{left} `?` kept"
     | !dry_run && result.1 + result.3 > 0 =
-      (replace path (&result.0))?
+      replace path (&result.0)
       | (crate::sig_command::sidecar_path path).exists () =
         (crate::sig_command::write_sidecar path)?
   println! \-> "#{added} calls reified with `~`, #{kept} kept, #{dropped} `?` dropped, #{stayed} `?` kept"
@@ -37,9 +39,7 @@ reified path source =
   Ok program = voltaic_parser::parse_source source else return (source.to_string (), 0, 0, 0, 0)
   edits = voltaic_driver::propagation_edits (&program) path
   armed = source.lines ().any (\l -> l.trim () == "#![voltaic::propagate]")
-  mut marked = (source.to_string (), 0)
-  | !armed =
-    marked := marking path source edits.marks
+  marked = marking path source edits.marks armed
   result = dropping path (marked.0.as_str ()) marked.1
   | !armed && result.3 > 0 && result.2 == 0 =
     return (format! \-> "#![voltaic::propagate]\n\n#{result.0}", result.1, result.2, result.3, result.4)
@@ -47,9 +47,14 @@ reified path source =
     return (marked.0, marked.1, result.2, 0, result.4 + result.3)
   result
 
-marking : &Path -> &str -> Vec<(usize, usize)> -> (String, usize)
-marking path source found =
-  mut sites = found
+chained : &str -> bool
+chained text = text.starts_with "std::fs::" || text.contains ".map_err" || text.contains ".ok_or" || text.contains ".ok ()"
+
+marking : &Path -> &str -> Vec<(usize, usize)> -> bool -> (String, usize)
+marking path source found armed =
+  mut sites : Vec<(usize, usize)> = found
+  | armed =
+    sites := (sites.iter ().filter (\s -> chained $ &source[s.0..s.1])).copied ().collect ()
   sites.reverse ()
   | sites.is_empty () =
     return (source.to_string (), 0)
@@ -58,6 +63,8 @@ marking path source found =
   loop
     Some site = it.next () else break
     all := spelled (all.as_str ()) site.0 site.1 false
+  | armed =
+    return (all, sites.len ())
   | tried path source (all.as_str ()) is Some accepted =
     return (accepted, sites.len ())
   mut text = source.to_string ()

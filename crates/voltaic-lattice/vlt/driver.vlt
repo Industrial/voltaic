@@ -221,7 +221,7 @@ tuple_element resolved field bound =
 
   | name != crate::ty::TUPLE =
     return None
-  index : usize = field.parse ().ok ()?
+  index : usize = field.parse ().ok ()
   (args.get index).cloned ()
 
 is_tuple : &Ty -> bool

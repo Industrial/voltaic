@@ -261,7 +261,7 @@ length_of e =
   | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Ref =
     ~length_of operand
   | e is Expr::List { items, .. } =
-    (i64::try_from $ items.len ()).ok ()
+    ~(i64::try_from $ items.len ()).ok ()
   | _ =
     None
 

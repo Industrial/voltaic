@@ -184,7 +184,7 @@ sidecar_path input =
 pub(crate) built : &PathBuf -> Result<voltaic_lattice::Sidecar, String>
 built input =
   shown = input.display ().to_string ()
-  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
   ~built_at input (&shown) (&source)
 
 pub(crate) built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String>
@@ -192,7 +192,7 @@ built_from shown source = ~built_at (Path::new "") shown source
 
 built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String>
 built_at at shown source =
-  mut program = ((parse_source source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  mut program = (parse_source source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members_at (&mut program) at
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -203,7 +203,7 @@ write_sidecar input =
   sidecar = built input
   target = sidecar_path input
   text = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
-  ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
+  (std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}")
   Ok ()
 
 pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String>
@@ -247,8 +247,8 @@ emit_one input =
 require_one : &PathBuf -> Result<usize, String>
 require_one input =
   shown = input.display ().to_string ()
-  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -301,8 +301,8 @@ gather input found =
 deny_one : &PathBuf -> &[String] -> Result<usize, String>
 deny_one input denied =
   shown = input.display ().to_string ()
-  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   mut offending = 0
@@ -321,7 +321,7 @@ deny_one input denied =
 
 semver : &PathBuf -> &PathBuf -> Result<(), String>
 semver input older =
-  recorded = ((std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read #{(.display older)}: #{e}"))?
+  recorded = (std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read #{(.display older)}: #{e}")
   before = voltaic_lattice::read_sidecar $ &recorded
   after = built input
   changes = voltaic_lattice::compare (&before) (&after)
@@ -348,8 +348,8 @@ self_free written definition =
 verify_one : &PathBuf -> Result<Agreement, String>
 verify_one input =
   shown = input.display ().to_string ()
-  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -370,8 +370,8 @@ verify_one input =
 report : &PathBuf -> Option<&str> -> Result<(), String>
 report input why =
   shown = input.display ().to_string ()
-  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -434,7 +434,7 @@ listing inputs =
   mut document = Map::new ()
   document.insert ("format".to_string ()) (Value::String $ "voltaic-sig/1".to_string ())
   document.insert ("files".to_string ()) (Value::Array files)
-  text = ((serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: #{e}"))?
+  text = (serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: #{e}")
   println! \-> "#{text}"
   | contradictions == 0 =
     Ok ()
@@ -444,8 +444,8 @@ listing inputs =
 listed_one : &PathBuf -> Result<(Value, usize), String>
 listed_one input =
   shown = input.display ().to_string ()
-  source = ((std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
-  mut program = ((parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}"))?
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
   voltaic_driver::settle_members $ &mut program
   found = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)

@@ -12,7 +12,7 @@ imports_command files dry_run =
   loop
     Some path = it.next () else break
     shown = path.display ().to_string ()
-    source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}"))?
+    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
     result = thinned path (&source)
     removed += result.1
     kept += result.2

@@ -1,3 +1,5 @@
+#![voltaic::propagate]
+
 import voltaic_diag::Span
 
 pub remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic
@@ -249,16 +251,16 @@ pub data RustcMessage {
 
 pub RustcMessage::parse : &str -> Option<Self>
 RustcMessage::parse line =
-  head = (line.split_once ": ")?
+  head = line.split_once ": "
   position = head.0
   rest = head.1
 
   tail = (position.rsplit_once ':')?
-  col : usize = tail.1.parse ().ok ()?
+  col : usize = tail.1.parse ().ok ()
   stem = (tail.0.rsplit_once ':')?
-  line_no : usize = stem.1.parse ().ok ()?
+  line_no : usize = stem.1.parse ().ok ()
 
-  labelled = (rest.split_once ": ")?
+  labelled = rest.split_once ": "
   label = labelled.0
   message = labelled.1
   bracketed = ~label.split_once '['
