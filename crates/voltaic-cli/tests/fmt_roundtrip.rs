@@ -1,0 +1,209 @@
+//! `build(fmt(x)) == build(x)` for every corpus source the formatter accepts.
+//!
+//! Industrial/voltaic#329, the formatter half of #42. A formatter that changes
+//! meaning (#18) shows as a different generated Rust, so each source is built
+//! as written, formatted in a scratch copy of its directory, and built again;
+//! the two output directories must hold the same files with the same text.
+//!
+//! The corpus is the one `generated_snapshot.rs` walks plus `examples/`. The
+//! files `vlt-fmt.sh` excludes are skipped here for the same reasons (each is
+//! a deliberately non-canonical or non-parsing fixture), and a file the
+//! compiler rejects as written has no build to compare, so it is skipped too.
+//!
+//! The formatted copy lives in a hidden directory beside the original, because
+//! name resolution reads the project around a file (a bare `HashMap` gets its
+//! `use` only inside the repository), and a copy under `/tmp` builds differently
+//! for that reason alone.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const ROOTS: [&str; 5] = [
+  "tests",
+  "benchmarks",
+  "docs/canonical",
+  "crates",
+  "examples",
+];
+
+const EXCLUDED_DIRS: [&str; 6] = [
+  "crates/voltaic-cli/tests/ui/",
+  "tests/unreachable/",
+  "tests/probes/",
+  "crates/voltaic-lexer/tests/macro_body/",
+  "crates/voltaic-fmt/tests/fmt/",
+  "crates/voltaic-mcp/tests/fixtures/",
+];
+
+const EXCLUDED_FILES: [&str; 17] = [
+  "docs/canonical/variants.vlt",
+  "examples/lexical.vlt",
+  "crates/voltaic-cli/tests/check/syntax.vlt",
+  "crates/voltaic-cli/tests/run/dot_chain_lines.vlt",
+  "crates/voltaic-cli/tests/run/or_pattern.vlt",
+  "crates/voltaic-cli/tests/migrate/unformatted.vlt",
+  "crates/voltaic-cli/tests/migrate/export_pub.vlt",
+  "crates/voltaic-cli/tests/migrate/retired.vlt",
+  "crates/voltaic-cli/tests/migrate/retired_else.vlt",
+  "crates/voltaic-cli/tests/migrate/retired_try.vlt",
+  "crates/voltaic-cli/tests/migrate/composition.vlt",
+  "crates/voltaic-cli/tests/migrate/unspellable.vlt",
+  "crates/voltaic-cli/tests/migrate/ladder_pipe.vlt",
+  "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
+  "crates/voltaic-cli/tests/migrate/pipeline.vlt",
+  "",
+  "",
+];
+
+fn workspace_root() -> PathBuf {
+  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
+  let Ok(entries) = std::fs::read_dir(dir) else {
+    return;
+  };
+  for entry in entries.flatten() {
+    let path = entry.path();
+    let name = entry.file_name().to_string_lossy().to_string();
+    if path.is_dir() {
+      if name != "target" && !name.starts_with('.') {
+        collect(&path, out);
+      }
+    } else if path.extension().is_some_and(|x| x == "vlt") {
+      out.push(path);
+    }
+  }
+}
+
+fn corpus() -> Vec<String> {
+  let root = workspace_root();
+  let mut found = Vec::new();
+  for r in ROOTS {
+    collect(&root.join(r), &mut found);
+  }
+  let mut rel: Vec<String> = found
+    .iter()
+    .map(|p| {
+      p.strip_prefix(&root)
+        .expect("under the root")
+        .to_string_lossy()
+        .replace('\\', "/")
+    })
+    .filter(|p| !(p.starts_with("crates/") && p.contains("/vlt/")))
+    .collect();
+  rel.sort();
+  rel
+}
+
+fn excluded(rel: &str) -> bool {
+  EXCLUDED_DIRS.iter().any(|d| rel.starts_with(d))
+    || EXCLUDED_FILES.iter().any(|f| !f.is_empty() && *f == rel)
+}
+
+fn voltaic(args: &[&Path]) -> std::process::Output {
+  Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .args(args)
+    .output()
+    .expect("should run the voltaic binary")
+}
+
+fn build(input: &Path, out_dir: &Path) -> Option<String> {
+  std::fs::create_dir_all(out_dir).expect("should make an output directory");
+  let out = out_dir.join("out.vrs");
+  let run = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .arg("build")
+    .arg(input)
+    .arg("-o")
+    .arg(&out)
+    .output()
+    .expect("should run the voltaic binary");
+  if !run.status.success() {
+    return None;
+  }
+  let mut names: Vec<_> = std::fs::read_dir(out_dir)
+    .expect("should list the output directory")
+    .flatten()
+    .map(|e| e.path())
+    .collect();
+  names.sort();
+  let scrub = input.display().to_string();
+  let mut text = String::new();
+  for path in names {
+    let body = std::fs::read_to_string(&path).unwrap_or_default();
+    text.push_str(&format!(
+      "--- {}\n{}\n",
+      path.file_name().expect("a name").to_string_lossy(),
+      body.replace(&scrub, "<src>")
+    ));
+  }
+  Some(text)
+}
+
+fn copy_siblings(from: &Path, to: &Path) {
+  std::fs::create_dir_all(to).expect("should make the copy directory");
+  for entry in std::fs::read_dir(from)
+    .expect("should list the directory")
+    .flatten()
+  {
+    let path = entry.path();
+    if path.is_file() {
+      std::fs::copy(&path, to.join(entry.file_name())).expect("should copy a sibling");
+    }
+  }
+}
+
+#[test]
+fn building_the_formatted_source_generates_the_same_rust_as_building_the_source() {
+  let root = workspace_root();
+  let scratch = std::env::temp_dir().join(format!("voltaic-fmt-roundtrip-{}", std::process::id()));
+  std::fs::remove_dir_all(&scratch).ok();
+  let mut checked = 0usize;
+  let mut skipped: Vec<String> = Vec::new();
+  let mut broken: Vec<String> = Vec::new();
+
+  for (n, rel) in corpus().iter().enumerate() {
+    if excluded(rel) {
+      skipped.push(format!("{rel}: excluded by vlt-fmt.sh"));
+      continue;
+    }
+    let original = root.join(rel);
+    let Some(before) = build(&original, &scratch.join(format!("{n}/before-out"))) else {
+      skipped.push(format!("{rel}: the compiler rejects it as written"));
+      continue;
+    };
+    let copy_dir = original
+      .parent()
+      .expect("a parent")
+      .join(format!(".fmt-roundtrip-{}", std::process::id()));
+    copy_siblings(original.parent().expect("a parent"), &copy_dir);
+    let copy = copy_dir.join(original.file_name().expect("a file name"));
+    let formatted = voltaic(&[Path::new("fmt"), &copy]);
+    if !formatted.status.success() {
+      std::fs::remove_dir_all(&copy_dir).ok();
+      skipped.push(format!("{rel}: the formatter rejects it"));
+      continue;
+    }
+    let after = build(&copy, &scratch.join(format!("{n}/after-out")));
+    std::fs::remove_dir_all(&copy_dir).ok();
+    checked += 1;
+    if after.as_deref() != Some(before.as_str()) {
+      broken.push(rel.clone());
+    }
+  }
+  std::fs::remove_dir_all(&scratch).ok();
+
+  eprintln!("round-tripped {checked} files; skipped {}:", skipped.len());
+  for line in &skipped {
+    eprintln!("  {line}");
+  }
+  assert!(
+    checked >= 100,
+    "only {checked} files round-tripped; the corpus walk broke"
+  );
+  assert!(
+    broken.is_empty(),
+    "voltaic fmt changed what these build to (Industrial/voltaic#18):\n  {}",
+    broken.join("\n  ")
+  );
+}
