@@ -1,0 +1,9 @@
+import std::collections::HashMap
+
+import crate::shapes::{Shape, area}
+
+table : u64 -> HashMap<u64, u64>
+table n = HashMap::new ()
+
+square : &Shape -> u64
+square shape = area shape
