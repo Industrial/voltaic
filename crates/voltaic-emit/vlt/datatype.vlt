@@ -114,6 +114,9 @@ computed_derives d =
     kept.retain (\name -> *name != "Copy")
   kept
 
+export is_copy : &DataDecl -> bool
+is_copy d = d.derives.iter ().any (\i -> i.text == "Copy") || (computed_derives d).contains (&"Copy")
+
 export(crate) is_error_type : &DataDecl -> bool
 is_error_type d = d.constructors.iter ().any (\c -> c.message.is_some ())
 

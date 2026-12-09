@@ -84,6 +84,9 @@ analyse_with program from refining =
       instances,
     }
 
+  borrowing = crate::borrow::eligible program
+  owned_types = crate::borrow::owned_types program
+  mut sites : Vec<(String, Vec<bool>)> = Vec::new ()
   mut it = program.items.iter_mut ()
   loop
     Some item = it.next () else break
@@ -93,7 +96,7 @@ analyse_with program from refining =
       | f.sig.ret.is_none () =
         | written_for (&f.name.text) f.span (filled.as_slice ()) is Some whole =
           inferred_modes = modes_for (&f.name.text) f.span (filled.as_slice ())
-          | !fill f (&whole) (&inferred_modes) =
+          | !fill f (&whole) (&inferred_modes) (&borrowing) (&owned_types) (&mut sites) =
             open.push (Unresolved {
               name = f.name.text.clone (),
               shown = whole.to_string (),
@@ -109,6 +112,7 @@ analyse_with program from refining =
             code = Code::SignatureNotInferred,
             related = Vec::new (),
           })
+  crate::borrow::apply program sites
   Analysis {
     open,
     methods,
@@ -264,20 +268,31 @@ receiver_mode modes =
       return row.1
   Mode::Owned
 
-fill f whole modes =
+fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> &[voltaic_ast::Span] -> &[String] -> &mut Vec<(String, Vec<bool>)> -> bool
+fill f whole modes borrowing owned_types sites =
   parts = spine_of whole (f.sig.params.len ())
   | parts is Some rows =
+    free = borrowing.contains (&f.span)
+    mut flags = Vec::new ()
     mut it = f.sig.params.iter_mut ().zip (rows.0.iter ())
     loop
       Some pair = it.next () else break
       | Mode::of_receiver (&pair.0.name.text) is Some _written =
+        flags.push false
         prefix = (receiver_mode modes).emits ()
         pair.0.name.text := format! \-> "#{prefix}self"
       | _ =
+        borrow = free && crate::borrow::mode_of modes (&pair.0.name.text) == Mode::Shared && crate::borrow::borrowable pair.1 owned_types
+        flags.push borrow
+        mut shown = pair.1.clone ()
+        | borrow =
+          shown := format! \-> "&#{shown}"
         pair.0.ty := Some (TypeExpr {
-          text = pair.1.clone (),
+          text = shown,
           span = pair.0.span,
         })
+    | flags.iter ().any (\b -> *b) =
+      sites.push (f.name.text.clone (), flags)
     f.sig.ret := Some (TypeExpr {
       text = rows.1.clone (),
       span = f.sig.span,

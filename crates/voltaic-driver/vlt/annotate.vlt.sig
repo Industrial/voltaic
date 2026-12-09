@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-annotate : &mut Program -> Vec<Unresolved> ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut taken + mut written @ program shared
-analyse : &mut Program -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut taken + mut written @ program owned
-analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut taken + mut written @ program owned, from owned
-analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut taken + mut written @ program shared, from shared, refining shared
+annotate : &mut Program -> Vec<Unresolved> ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program shared
+analyse : &mut Program -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program owned
+analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program owned, from owned
+analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program shared, from shared, refining shared
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared
 settle_members : &mut Program -> () @ program shared
 settle_members_at : &mut Program -> &Path -> () @ program shared, from shared
@@ -14,7 +14,7 @@ methods_of : &mut Item -> Vec<&mut FnDecl> @ item shared
 written_for : &str -> voltaic_ast::Span -> &[Filled] -> Option<Ty> ! none @ name shared, span shared, filled shared
 modes_for : &str -> voltaic_ast::Span -> &[Filled] -> Vec<(String, Mode)> @ name shared, span shared, filled shared
 receiver_mode : &[(String, Mode)] -> Mode @ modes shared
-fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut taken + mut written @ f unique, whole shared, modes shared
+fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> &[voltaic_ast::Span] -> &[String] -> &mut Vec<(String, Vec<bool>)> -> bool ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ f unique, whole shared, modes shared, borrowing shared, owned_types shared, sites shared
 name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> () ! mut positions + mut reaching + mut written @ f shared, modes shared
 escapes : &str -> &[(String, Mode)] -> bool @ binder shared, modes shared
 lifetime_named : &str -> String @ text shared

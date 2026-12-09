@@ -9,6 +9,7 @@ module arrow
 module discharge
 module awaited
 module attach
+module borrow
 module judge
 module ladder
 module lint
