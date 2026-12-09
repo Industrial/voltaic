@@ -268,11 +268,11 @@ fn a_receiver_first_call_propagates_its_callees_row() {
   let source = "data T = T { export trailing : Option<u8> }\n\ndata H = H { export items : Vec<T> }\n\
                 \n\ninstance H\n  inner : &mut self -> ()\n  inner self =\n    \
                 last = self.items.last_mut ().expect \"nonempty\"\n    last.trailing := None\n    ()\n\n  \
-                export outer_pipe : &mut self -> ()\n  outer_pipe self =\n    self |> .inner\n    ()\n\n  \
+                export outer_last : &mut self -> ()\n  outer_last self =\n    .inner self\n    ()\n\n  \
                 export outer_dot : &mut self -> ()\n  outer_dot self =\n    self.inner ()\n    ()\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
-  let rows: Vec<String> = ["inner", "outer_pipe", "outer_dot"]
+  let rows: Vec<String> = ["inner", "outer_last", "outer_dot"]
     .iter()
     .map(|n| {
       found
@@ -284,12 +284,12 @@ fn a_receiver_first_call_propagates_its_callees_row() {
     .collect();
   assert_eq!(
     rows[1], rows[0],
-    "the pipeline spelling propagated `inner`'s row before this fix, and still must"
+    "the receiver-last spelling propagates `inner`'s row, and must"
   );
   assert_eq!(
     rows[2], rows[1],
     "and the receiver-first spelling must agree with it — if these differ, \
-     migrating `|>` to `.` silently rewrites every published effect row in the \
+     migrating to `.` silently rewrites every published effect row in the \
      compiler"
   );
   assert!(

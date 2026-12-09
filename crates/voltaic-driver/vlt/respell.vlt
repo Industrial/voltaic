@@ -3,7 +3,7 @@ import voltaic_lexer::{Keyword, Token, TokenKind}
 export respell : &str -> String
 respell source =
   piped = unpiped source
-  lifted = crate::ladder::value_ifs (&piped)
+  lifted = crate::ladder::value_ifs $ &piped
   tokened = respelled_tokens $ &lifted
   mut refused = Vec::new ()
   crate::ladder::case_ladders (&tokened) (&mut refused)
@@ -442,10 +442,6 @@ test "source with no retired spelling is unchanged"
   source = "twice : u64 -> u64\ntwice n = n + n\n"
   assert_eq! \-> respell source \-> source
 
--- Voltaic 1 spelled a method stage `x |> .name args`. Row 99 wave 3 deleted it,
--- so migrate respells it first, on tokens: a stage that opens its line just
--- loses the `|>` (a leading `.name` line continues the chain), and an inline
--- stage wraps everything to its left in parentheses.
 export unpiped : &str -> String
 unpiped source =
   mut text = source.to_string ()
@@ -454,7 +450,7 @@ unpiped source =
     | rounds > 10000 =
       break
     rounds += 1
-    Some next = unpiped_once (&text) else break
+    Some next = unpiped_once $ &text else break
     text := next
   text
 
@@ -486,7 +482,7 @@ pipe_edit source tokens i =
     return None
   name_end = tokens[i + 3].span.1
   mut tail = source[cut..name_end].to_string ()
-  | takes_no_arguments (&tokens[i + 4]) =
+  | takes_no_arguments $ &tokens[i + 4] =
     tail.push_str " ()"
   tail.push_str (&source[name_end..source.len ()])
   from = tokens[chain_start tokens i].span.0
@@ -532,7 +528,5 @@ stops_operand : &Token -> bool
 stops_operand token =
   | &token.kind is TokenKind::Eq or TokenKind::Arrow or TokenKind::FatArrow or TokenKind::Comma or TokenKind::Or or TokenKind::Kw _ =
     true
-  | names token "if" || names token "case" || names token "of" || names token "while" || names token "until" || names token "guard" || names token "for" =
-    true
   | _ =
-    false
+    names token "if" || names token "case" || names token "of" || names token "while" || names token "until" || names token "guard" || names token "for"

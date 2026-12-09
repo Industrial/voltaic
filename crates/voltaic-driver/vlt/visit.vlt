@@ -349,4 +349,3 @@ test "a numeral the traversal cannot reach would survive, which is what this pin
   rewrite_program (&mut program) Pass::BlankNumbers
   after = format! \-> "#{program:?}"
   assert! \-> !after.as_str ().contains "\"7\""
-

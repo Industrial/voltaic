@@ -7716,7 +7716,57 @@ fn breaks_out(xs: Vec<u64>) -> u64 {
     0
 }
 === crates/voltaic-lattice/tests/rows/io_imports.vlt
-!! rejected VLT0103
+use std::collections::HashMap;
+
+use std::env::{args as arguments, current_dir};
+
+use std::fs::read_to_string;
+
+use std::process::Command;
+
+use std::{io, time};
+
+use tokio::fs as tfs;
+
+fn reads() -> String {
+    read_to_string("/etc/hostname").unwrap_or_default()
+}
+
+fn shells() -> bool {
+    Command::new("true").status().is_ok()
+}
+
+fn asks() -> io::Stdin {
+    io::stdin()
+}
+
+fn counted() -> usize {
+    arguments().count()
+}
+
+fn here() -> bool {
+    current_dir().is_ok()
+}
+
+fn stamps() -> time::SystemTime {
+    time::SystemTime::now()
+}
+
+fn opens() -> bool {
+    tfs::File::open("x").is_some()
+}
+
+fn unrelated() -> io::Result<()> {
+    Ok(())
+}
+
+fn counts() -> HashMap<u8, u8> {
+    HashMap::new()
+}
+
+fn lengths() -> usize {
+    usize::from(time::Duration::from_secs(1).as_secs().count_ones())
+}
 === crates/voltaic-lattice/tests/rows/io_paths.vlt
 fn reads() -> String {
     std::fs::read_to_string("/etc/hostname").unwrap_or_default()
