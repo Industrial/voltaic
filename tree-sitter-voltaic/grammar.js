@@ -755,6 +755,16 @@ module.exports = grammar({
 						field("body", $._block_expression),
 						optional($.where_clause),
 					),
+					// A **labelled** block on the equation's own line (#278):
+					// `f x = 'search` with the block indented under it. It opens with
+					// a label, so it cannot be read as the clause's statement list the
+					// way an unlabelled `block_expression` could, and it ends on its
+					// own `_dedent`.
+					seq(
+						"=",
+						field("body", alias($._labelled_block, $.block_expression)),
+						optional($.where_clause),
+					),
 					// Row v2: `view = rsx!` with the body indented under it, which ends
 					// on its own `_dedent` as a block expression does.
 					seq(
@@ -1261,6 +1271,9 @@ module.exports = grammar({
 		// Reached from `binding` only, for the reason `_block_expression`
 		// records.
 		block_expression: ($) => seq(optional($.label), $.statement_block),
+
+		// `block_expression`'s labelled form alone, for `equation` (#278).
+		_labelled_block: ($) => seq($.label, $.statement_block),
 
 		// `do` — reserved, and produced only through this rule, which
 		// `bind_block` opens with. Named here because `reserved` needs a token

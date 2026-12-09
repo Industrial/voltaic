@@ -1,0 +1,62 @@
+================================================================================
+a labelled block on the equation line, its loop body opening with a non-keyword
+================================================================================
+
+first_square_over : i32 -> i32
+first_square_over limit = 'search
+  mut it = (1..20).into_iter ()
+  loop
+    Some c = it.next () else break
+    | c * c > limit =
+      break 'search c
+  0
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (block_expression
+      (label)
+      (statement_block
+        (binding
+          pattern: (pattern_run
+            (identifier))
+          value: (parenthesized
+            (number)
+            (operator)
+            (number))
+          value: (operator)
+          value: (identifier)
+          value: (parenthesized))
+        (loop_statement
+          (statement_block
+            (binding
+              pattern: (pattern_run
+                (type_identifier)
+                (identifier))
+              value: (identifier)
+              value: (operator)
+              value: (identifier)
+              value: (parenthesized)
+              value: (else_tail
+                (break_statement)))
+            (ladder_statement
+              (guard
+                condition: (condition
+                  (identifier)
+                  (operator)
+                  (identifier)
+                  (operator)
+                  (identifier))
+                body: (break_statement
+                  (label)
+                  (identifier))))))
+        (expression_statement
+          (number))))))
