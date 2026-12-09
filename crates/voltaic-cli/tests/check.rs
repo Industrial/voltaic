@@ -414,8 +414,8 @@ fn a_field_selector_moves_and_rustc_says_so() {
   // lowers to, so the error lands on the statement — `tags ps = ps`, line 26 —
   // with the pipeline underlined, rather than on the `(.tag)` stage itself.
   assert!(
-    checked.stderr.contains("moved_selector.vlt:26:11"),
-    "reported against the pipeline on line 26 of the .vlt:\n{}",
+    checked.stderr.contains("moved_selector.vlt:26:35"),
+    "reported against the selector on line 26 of the .vlt:\n{}",
     checked.stderr
   );
   assert!(

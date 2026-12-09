@@ -344,24 +344,24 @@ fn a_trailing_double_angle_bracket_does_not_continue_the_line() {
 /// about what it got wrong.
 #[test]
 fn a_comment_between_stages_does_not_end_the_pipeline() {
-  let src = "x = xs\n  |> f\n  -- A comment between two stages.\n  |> g\n";
+  let src = "x = xs\n  .f ()\n  -- A comment between two stages.\n  .g ()\n";
   assert_eq!(
     structural_count(src),
-    structural_count("x = xs\n  |> f\n  |> g\n"),
+    structural_count("x = xs\n  .f ()\n  .g ()\n"),
     "the comment must not add a statement separator"
   );
 }
 
 /// A **doc** comment still ends it, which is the boundary the fix draws.
 ///
-/// `-- |` documents the item below it and no item begins with `|>`, so
+/// `-- |` documents the item below it and no item begins with a dot, so
 /// treating one as a continuation would attach documentation to an expression
 /// and hide a real mistake.
 #[test]
 fn a_doc_comment_between_stages_still_ends_the_pipeline() {
-  let src = "x = xs\n  |> f\n  -- | Documentation.\n  |> g\n";
+  let src = "x = xs\n  .f ()\n  -- | Documentation.\n  .g ()\n";
   assert!(
-    structural_count(src) > structural_count("x = xs\n  |> f\n  |> g\n"),
+    structural_count(src) > structural_count("x = xs\n  .f ()\n  .g ()\n"),
     "a doc comment is not a continuation"
   );
 }

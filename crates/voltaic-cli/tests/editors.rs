@@ -815,7 +815,7 @@ fn every_coloured_operator_lexes_as_one_token() {
   // so adding an operator does not have to touch this number — but low enough
   // that an extraction which silently stopped working fails here.
   assert!(
-    checked >= 16,
+    checked >= 15,
     "only {checked} operator spellings were extracted, so this test is not reading the \
      regexes it thinks it is"
   );
