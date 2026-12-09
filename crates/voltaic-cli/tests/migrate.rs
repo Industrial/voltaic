@@ -695,3 +695,32 @@ fn imports_keeps_names_spelled_only_in_a_hatch_or_a_macro_argument() {
     stdout(&out)
   );
 }
+
+/// Industrial/voltaic#332 PR 2, step 1: `--propagate` puts `~` on a fallible call
+/// whose Result is kept as a value inside a function that could propagate it,
+/// and leaves explicit `?`, discharge forms and non-admitting functions alone.
+/// The generated Rust gates every insertion, and a second run changes nothing.
+#[test]
+fn propagate_reifies_the_results_a_function_keeps() {
+  let root = std::env::temp_dir().join(format!("voltaic-migrate-propagate-{}", std::process::id()));
+  std::fs::remove_dir_all(&root).ok();
+  std::fs::create_dir_all(&root).expect("should create a directory");
+  std::fs::copy(fixture("propagate.vlt"), root.join("propagate.vlt")).expect("should copy");
+  let out = voltaic(&["migrate", "--propagate", "propagate.vlt"], &root);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&root.join("propagate.vlt")),
+    read(&fixture("propagate.migrated.vlt"))
+  );
+  assert!(
+    stdout(&out).contains("2 calls reified with `~`, 0 kept"),
+    "{}",
+    stdout(&out)
+  );
+  let again = voltaic(&["migrate", "--propagate", "propagate.vlt"], &root);
+  assert!(
+    stdout(&again).contains("0 calls reified with"),
+    "{}",
+    stdout(&again)
+  );
+}
