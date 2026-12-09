@@ -1088,9 +1088,6 @@ one_scrutinee heads rows =
       return false
   true
 
--- Token kinds compare equal when they spell the same text. A string with an
--- interpolation holds the tokens inside it, spans included, so two copies of one
--- scrutinee on two rows are never `==`: `raw` is the text, which is.
 same_kinds : &[TokenKind] -> &[TokenKind] -> bool
 same_kinds a b =
   | a.len () != b.len () =
