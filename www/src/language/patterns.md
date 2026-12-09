@@ -40,8 +40,26 @@ that need a whole expression:
 
 Field punning works: naming a field binds it to a variable of the same name.
 The `...` rest pattern is **declined** — see
-[Declined and unreachable](../reference/declined.md) — as are `ref` and
-`ref mut`, and `|` or-patterns.
+[Declined and unreachable](../reference/declined.md).
+
+## Or-patterns
+
+```voltaic
+{{#include ../../../examples/or_pattern.vlt}}
+```
+
+`1 | 2` joins alternatives, at the top of a pattern or inside a tuple. A `|`
+that follows a pattern on the same line never meets the `|` that opens a ladder
+row, and `or` keeps working beside it.
+
+## `ref` and `ref mut`
+
+```voltaic
+{{#include ../../../examples/ref_pattern.vlt}}
+```
+
+`ref a` and `ref mut a` bind by reference, as in Rust. `ref` is not reserved: it
+is a binder marker only where a pattern starts with it.
 
 ## Pattern synonyms
 

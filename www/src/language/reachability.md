@@ -8,10 +8,11 @@ What a Voltaic program can express, stated as a map rather than a promise.
 
 That file is the map, it is in CI, and it is the honest answer.
 
-## Five constructs have no surface
+## Macro definitions have no surface
 
-Macro definitions, raw borrows (`&raw const`, `&raw mut`), `as` casts, `ref` and
-`ref mut`, and `|` or-patterns.
+Raw borrows, `as` casts, `ref` and `ref mut`, and `|` or-patterns used to
+be on this list; each has a surface in 3.0 (see [Expressions](expressions.md)
+and [Patterns](patterns.md)).
 
 `unsafe trait` and `unsafe impl` are `unsafe class` and `unsafe instance`:
 
@@ -36,7 +37,7 @@ see [Calling Rust](../tour/calling-rust.md).
 ## The grading
 
 `docs/GRAMMAR.md` grades every Rust construct and is the authority. Its
-`UNREACHABLE` rows are where the five above come from — this chapter does not
+`UNREACHABLE` rows are what remains out of reach — this chapter does not
 list them a second time, so the two cannot disagree.
 
 ## Minimum Rust version

@@ -1,0 +1,39 @@
+#![voltaic::propagate]
+
+-- #332 PR 2b, run. With `#![voltaic::propagate]` a known-fallible call whose
+-- value is used propagates without a `?`, a method that is known to fail does
+-- too, and `~` keeps the Result (doc 95 section 1.3).
+parse : &str -> Result<i32, String>
+parse text =
+  | text == "1" =
+    Ok 1
+  | _ =
+    Err $ "bad".to_string ()
+
+plus_one : i32 -> i32
+plus_one n = n + 1
+
+twice : &str -> Result<i32, String>
+twice a =
+  x = parse a
+  Ok $ x * 2
+
+number : &str -> Result<i32, std::num::ParseIntError>
+number text =
+  n = text.parse ()
+  Ok $ plus_one n
+
+kept : &str -> Result<i32, String>
+kept a =
+  r = ~parse a
+  | r is Ok v =
+    Ok $ v + 100
+  | _ =
+    Err $ "kept an error".to_string ()
+
+main : ()
+main =
+  println! \-> "#{(twice "1" else 0)} #{(twice "x" else 0)}"
+  println! \-> "#{(number "41" else 0)} #{(number "z" else 0)}"
+  println! \-> "#{(kept "1" else 0)} #{(kept "x" else 0)}"
+  ()

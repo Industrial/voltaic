@@ -1,0 +1,28 @@
+-- Rust's or-pattern spelling: `1 | 2` in a pattern. A `|` that follows a
+-- pattern on the same line joins alternatives, so it never meets the `|` that
+-- opens a ladder row at the start of a line. `or` keeps working and the two
+-- mix.
+
+small : i32 -> bool
+small n =
+  | n is 1 or 2 or 3 = true
+  | _ = false
+
+mixed : i32 -> bool
+mixed n =
+  | n is 1 or 2 or 3 = true
+  | _ = false
+
+inside : (i32, i32) -> bool
+inside pair =
+  | pair is (1 or 2, _) = true
+  | _ = false
+
+main : ()
+main =
+  println! \-> "#{(small 2)}"
+  println! \-> "#{(small 9)}"
+  println! \-> "#{(mixed 3)}"
+  println! \-> "#{(inside (2, 0))}"
+  println! \-> "#{(inside (5, 0))}"
+  ()

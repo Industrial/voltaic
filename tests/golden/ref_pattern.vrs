@@ -1,0 +1,20 @@
+// Rust's `ref` and `ref mut` pattern binders. `ref` is not reserved: it is a
+// binder marker only where a pattern starts with `ref` followed by a name (or
+// `mut` and a name), so a variable called `ref` elsewhere is unaffected.
+
+fn len_of(pair: (String, u32)) -> usize {
+    let (ref a, _) = pair;
+    a.len()
+}
+
+fn grow(s: String) -> String {
+    let mut t = (s, 1);
+    let (ref mut a, _) = t;
+    a.push_str("!");
+    t.0
+}
+
+fn main() {
+    println!("{}", len_of((String::from("abc"), 1)));
+    println!("{}", grow(String::from("hey")));
+}

@@ -1,0 +1,69 @@
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Circle {
+    radius: f64,
+}
+
+trait Shape {
+    fn area(&self) -> f64;
+
+    fn describe(&self) -> &'static str {
+        "a shape"
+    }
+
+    fn scaled(&self, __vlt_a1: f64) -> f64;
+}
+
+impl Shape for Square {
+    // The square's area.
+    fn area(&self) -> f64 {
+        // The square's area.
+        self.side * self.side
+    }
+
+    fn describe(&self) -> &'static str {
+        "a square"
+    }
+
+    fn scaled(&self, k: f64) -> f64 {
+        k * self.side
+    }
+}
+
+impl Shape for Circle {
+    fn area(&self) -> f64 {
+        3.0 * self.radius * self.radius
+    }
+
+    fn scaled(&self, k: f64) -> f64 {
+        k * self.radius
+    }
+}
+
+impl Square {
+    pub fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+
+    fn shadowed(&self, k: f64) -> f64 {
+        let w = self.side + k;
+        let s = w;
+        s * 2.0
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    let c = Circle { radius: 1.0 };
+    println!("{}", s.area());
+    println!("{}", s.describe());
+    println!("{}", s.scaled(3.0));
+    println!("{}", c.area());
+    println!("{}", c.describe());
+    println!("{}", s.perimeter());
+    println!("{}", s.shadowed(1.0));
+}

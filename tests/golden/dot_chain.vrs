@@ -1,0 +1,16 @@
+// #289 wave 3, run. A line that begins with `.` and is indented deeper than the
+// statement above continues that expression, so a chain can break across lines.
+fn shout(s: &str) -> String {
+    s.trim().to_uppercase()
+}
+
+fn count(s: &str) -> usize {
+    s.trim().to_string().len()
+}
+
+fn main() {
+    let v = vec![3, 1, 2];
+    let mut w = v.clone();
+    w.sort();
+    println!("{} {} {}", shout(" hi "), count(" abc "), w.len());
+}

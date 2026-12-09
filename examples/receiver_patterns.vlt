@@ -1,0 +1,50 @@
+data Square {
+  side f64,
+}
+
+data Circle {
+  radius f64,
+}
+
+class Shape
+  area : &self -> f64
+
+  describe : &self -> &'static str
+  describe self = "a shape"
+
+  scaled : &self -> f64 -> f64
+
+-- The square's area.
+area (s Square) = s.side * s.side
+
+describe (s Square) = "a square"
+
+scaled (s Square) k = k * s.side
+
+area (c Circle) = 3.0 * c.radius * c.radius
+
+scaled (self Circle) k = k * self.radius
+
+pub perimeter (s Square) = 4.0 * s.side
+
+shadowed (s Square) k =
+  w = s.side + k
+  s = w
+  s * 2.0
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  c = Circle {
+    radius = 1.0,
+  }
+  println! \-> "#{(.area s)}"
+  println! \-> "#{(.describe s)}"
+  println! \-> "#{(.scaled 3.0 s)}"
+  println! \-> "#{(.area c)}"
+  println! \-> "#{(.describe c)}"
+  println! \-> "#{(.perimeter s)}"
+  println! \-> "#{(.shadowed 1.0 s)}"
+  ()

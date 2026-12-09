@@ -1,0 +1,65 @@
+// An unsigned private function takes `&T` for a read-only non-Copy parameter,
+// and its call sites borrow. A borrowed parameter used as a value in a
+// comparison is read through (`*l == Ledger { .. }`); method calls and field
+// reads already auto-deref. A parameter that moves into a callee stays owned.
+//
+// Industrial/voltaic#289 wave 8a.
+
+#[derive(Debug, PartialEq, Eq)]
+struct Ledger {
+    owner: String,
+    cents: i64,
+}
+
+fn label(s: &str) -> String {
+    s.to_string()
+}
+
+fn items(n: i32) -> Vec<i32> {
+    vec![n, 2]
+}
+
+fn is_open(l: &Ledger) -> bool {
+    *l == Ledger {
+        owner: label("tom"),
+        cents: 0,
+    } && l.cents == 0
+}
+
+fn is_tom(s: &String) -> bool {
+    *s == label("tom")
+}
+
+fn has_two(v: &Vec<i32>) -> bool {
+    *v == items(1) && v.len() == 2
+}
+
+fn report(l: Ledger) -> bool {
+    is_open(&l)
+}
+
+fn both(s: &String) -> bool {
+    is_tom(s) && s.len() == 3
+}
+
+fn pass_on(s: &String) -> bool {
+    both(s) && s.len() > 0
+}
+
+fn main() {
+    let ledger = Ledger {
+        owner: label("tom"),
+        cents: 0,
+    };
+    let name = label("tom");
+    let list = items(1);
+    println!("{} {} {}", is_open(&ledger), is_tom(&name), has_two(&list));
+    println!(
+        "{} {} {} {}",
+        both(&name),
+        ledger.cents,
+        name.len(),
+        list.len()
+    );
+    println!("{} {}", report(ledger), pass_on(&name));
+}

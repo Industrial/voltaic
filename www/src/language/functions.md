@@ -68,8 +68,8 @@ collide.
 ```
 
 `x.f y` is `f(x, y)` — **the receiver first** — so a chain reads left to right
-and needs none of `|>` or `$`. (`>>>` and `<<<`, function composition, are removed
-and are `VLT0118`; write a lambda.) Three forms, and position decides
+and needs no pipeline operator (`|>`, `>>>` and `<<<` are removed in 3.0 and
+are `VLT0118`; write a lambda). Three forms, and position decides
 which: `recv.name` with nothing after it is a **field read**; `recv.name args`
 is a method call; `recv.name ()` is a method call taking **no** arguments, the
 parentheses being the whole difference from the field read, since `h.items.len`
@@ -111,6 +111,28 @@ reaches rustc as `r#match`, `r#ref` or `r#struct`. A Voltaic keyword as a
 written**, and the borrow prefix on the marker chooses between Rust's three
 forms — `self`, `&self`, `&mut self`. Omit the signature and the mode is
 inferred instead.
+
+## Receiver patterns
+
+```voltaic
+{{#include ../../../examples/receiver_patterns.vlt}}
+```
+
+A method is an equation whose first parameter is a receiver pattern,
+`area (s Square) = …`, attached to a class by its name and receiver type, or
+inherent when no class declares it. `Counter::start n = …` is the associated
+function with no receiver. Called as `.area s`, the receiver last.
+
+## Inferred borrows
+
+```voltaic
+{{#include ../../../examples/borrows.vlt}}
+```
+
+An unsigned private function takes `&T` for a parameter it only reads, and its
+call sites borrow; a parameter that moves into a callee stays owned. You write
+neither `&` nor a mode. `voltaic sig` prints what was inferred, and an editor's
+inlay hints show it in place. Writing `&` yourself stays valid.
 
 ## Currying
 

@@ -45,15 +45,40 @@ One limit worth knowing: this resolves for a method **declared in your
 program**. For a `std` method, write the `()` — `s.len ()` — which needs no
 solver at all.
 
-## The pipeline operator
+## Chains, and composition as a lambda
+
+```voltaic
+{{#include ../../../examples/dot_chain.vlt}}
+```
+
+A line that begins with `.` and is indented deeper than the line above
+continues that expression, so a chain breaks across lines and reads top to
+bottom. This replaces the pipeline operator `|>`, which is **removed in 3.0**,
+as are the composition operators `>>>` and `<<<` (each `VLT0118`): a
+composition is a lambda that applies both functions.
 
 ```voltaic
 {{#include ../../../examples/compose.vlt}}
 ```
 
-`x |> f` passes `x` as `f`'s **receiver**, not as its first argument. That is
-what makes a pipeline of method calls read left to right without the receiver
-jumping position at every step.
+## Casts
+
+```voltaic
+{{#include ../../../examples/cast.vlt}}
+```
+
+`n as u8` is Rust's `as`. It binds tighter than every binary operator and looser
+than unary operators and application. An ascription (`n : u8`) never converts;
+a cast is the only place a truncating conversion is written.
+
+## Raw borrows
+
+```voltaic
+{{#include ../../../examples/raw_borrow.vlt}}
+```
+
+`&raw const place` and `&raw mut place` are Rust's raw borrows. `raw` is
+contextual after `&`, so it costs no keyword.
 
 ## Operator sections
 
