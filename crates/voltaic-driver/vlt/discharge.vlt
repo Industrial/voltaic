@@ -25,14 +25,13 @@ discharge program =
   open
 
 refusal : Span -> Code -> String -> Unresolved
-refusal span code shown =
-  Unresolved {
-    name = "else".to_string (),
-    shown,
-    span,
-    code,
-    related = Vec::new (),
-  }
+refusal span code shown = Unresolved {
+  name = "else".to_string (),
+  shown,
+  span,
+  code,
+  related = Vec::new (),
+}
 
 known_in : &Program -> Vec<(String, bool)>
 known_in program =
@@ -108,7 +107,7 @@ lower_else e plan =
       params.len () == 1
     | _ =
       false
-  known = rows_of (plan.known.as_slice ())
+  known = rows_of $ plan.known.as_slice ()
   subject = voltaic_lattice::expr_row_with (lhs.as_ref ()) (known.as_slice ())
   spoken = voltaic_lattice::expr_row_with (rhs.as_ref ()) (known.as_slice ())
   fallback =

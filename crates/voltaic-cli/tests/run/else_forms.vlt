@@ -6,7 +6,7 @@ port text =
   | text == "80" =
     Ok 80
   | _ =
-    Err ("no port".to_string ())
+    Err $ "no port".to_string ()
 
 first : &str -> Option<u16>
 first text =
