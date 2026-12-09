@@ -9,7 +9,6 @@ lean_type text scope =
   | trimmed.strip_prefix '&' is None =
     owned trimmed scope
 
-referent : &str -> &Scope -> Result<String, String>
 referent text scope =
   | text.starts_with "mut " =
     return Err $ String::from "a `&mut` reference has no model"
@@ -19,7 +18,6 @@ referent text scope =
     return lean_type after scope
   lean_type text scope
 
-owned : &str -> &Scope -> Result<String, String>
 owned text scope =
   | text == "()" =
     return Ok $ String::from "Unit"

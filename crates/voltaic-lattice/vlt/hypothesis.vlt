@@ -152,7 +152,6 @@ range_of binder source =
   | _ =
     None
 
-bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> ()
 bounds_of binder source body held =
   | range_of binder source is Some bounds =
     mut names = Vec::new ()
@@ -199,7 +198,6 @@ in_arm arm at held =
     assume condition held
   in_expr (&arm.body) at held
 
-in_expr : &Expr -> usize -> &mut Vec<Predicate> -> bool
 in_expr e at held =
   | !contains (e.span ()) at =
     return false
@@ -305,7 +303,6 @@ assume_operand operand held =
     drop_names held (&pattern.binders ())
   ()
 
-refute : &Condition -> &mut Vec<Predicate> -> ()
 refute condition held =
   mut parts = Vec::new ()
   mut whole = true
@@ -324,7 +321,6 @@ refute condition held =
   forget_condition held condition
   ()
 
-conjuncts : &Expr -> &mut Vec<Predicate> -> ()
 conjuncts e held =
   | e is Expr::Paren { inner, .. } =
     conjuncts inner held
@@ -371,21 +367,18 @@ settle held understood names =
     held.clear ()
   ()
 
-forget : &mut Vec<Predicate> -> &Expr -> ()
 forget held e =
   mut names = Vec::new ()
   understood = touch e (&mut names)
   settle held understood (&names)
   ()
 
-forget_block : &mut Vec<Predicate> -> &Block -> ()
 forget_block held block =
   mut names = Vec::new ()
   understood = touch_block block (&mut names)
   settle held understood (&names)
   ()
 
-forget_condition : &mut Vec<Predicate> -> &Condition -> ()
 forget_condition held condition =
   mut names = Vec::new ()
   understood = touch_condition condition (&mut names)

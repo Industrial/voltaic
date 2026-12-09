@@ -52,13 +52,13 @@ parse_it s =
 -- terminator set, which dissolved with plan 19 — plan 28 §1.4 verified the
 -- property survived rather than assuming it.
 fallback : &str -> i32
-fallback s = parse_it s catch 0
+fallback s = (parse_it s else 0)
 
 -- The fallback may **bind** the error. The right-hand side is doc 18 §4's
 -- lambda, so its parameter becomes the `Err` arm's pattern — no second syntax
 -- for a shape the language already has.
 reason : &str -> String
-reason s = (parse_it s).map (\n -> n.to_string ()) catch (\e -> e)
+reason s = ((parse_it s).map (\n -> n.to_string ()) else e -> e)
 
 -- What `u?.profile?.name` used to spell, written out. The construct is gone
 -- and the lowering is not: doc 02 §6.3 always handed the whole

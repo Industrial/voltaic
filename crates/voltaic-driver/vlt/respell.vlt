@@ -7,7 +7,6 @@ respell source =
   mut refused = Vec::new ()
   crate::ladder::case_ladders (&tokened) (&mut refused)
 
-respelled_tokens : &str -> String
 respelled_tokens source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut edits : Vec<(usize, usize, String)> = Vec::new ()
@@ -19,6 +18,10 @@ respelled_tokens source =
     | catch_all (&tokens) i =
       edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
       edits.push edit
+
+    | is_else_spelling (&tokens) i =
+      mut made = else_edits (&tokens) i
+      edits.append (&mut made)
 
     | until_loop source (&tokens) i is Some edit =
       edits.push edit
@@ -84,6 +87,40 @@ line_end tokens from =
       break
     j += 1
   j
+
+is_else_spelling tokens i =
+  | i == 0 || i + 2 >= tokens.len () || opens_statement tokens i =
+    false
+
+  | tokens[i].kind == TokenKind::Coalesce =
+    true
+
+  | names (&tokens[i]) "catch" =
+    !(tokens[i + 1].kind == TokenKind::LParen && tokens[i + 2].kind == TokenKind::Backslash)
+  | _ =
+    false
+
+else_edits : &[Token] -> usize -> Vec<(usize, usize, String)>
+else_edits tokens i =
+  mut out = Vec::new ()
+  mut start = i
+  loop
+    | start == 0 || ends_line (&tokens[start - 1]) =
+      break
+    start -= 1
+  stop = line_end tokens i
+  mut eq = start
+  loop
+    | !(eq < i && tokens[eq].kind != TokenKind::Eq) =
+      break
+    eq += 1
+  | eq < i && eq + 1 < i =
+    out.push (tokens[eq + 1].span.0, tokens[eq + 1].span.0, "(".to_string ())
+    out.push (tokens[i].span.0, tokens[i].span.1, "else".to_string ())
+    out.push (tokens[stop - 1].span.1, tokens[stop - 1].span.1, ")".to_string ())
+    return out
+  out.push (tokens[i].span.0, tokens[i].span.1, "else".to_string ())
+  out
 
 catch_all : &[Token] -> usize -> bool
 catch_all tokens i =
@@ -392,6 +429,13 @@ test "an if keeps its trailing comment after the row's equals sign"
 
 test "a case inside an if's body becomes rows inside the row's body"
   assert_eq! \-> respell "f n s =\n  if n > 0\n    case s of\n      Some x -> say x\n      None -> ()\n" \-> "f n s =\n  | n > 0 =\n    | s is Some x = say x\n    | s is None = ()\n"
+
+test "a catch or a coalesce becomes an else, parenthesised after a binding"
+  assert_eq! \-> respell "f m = m ?? 0\n" \-> "f m = (m else 0)\n"
+  assert_eq! \-> respell "f r = r catch 0\n" \-> "f r = (r else 0)\n"
+
+test "a binding named catch is left alone"
+  assert_eq! \-> respell "f x =\n  catch = x\n  catch\n" \-> "f x =\n  catch = x\n  catch\n"
 
 test "source with no retired spelling is unchanged"
   source = "twice : u64 -> u64\ntwice n = n + n\n"

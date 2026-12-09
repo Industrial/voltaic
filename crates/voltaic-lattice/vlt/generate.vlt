@@ -271,7 +271,6 @@ quantified t variables store =
 mentions : &str -> &str -> bool
 mentions text word = (text.split separates).any (\piece -> piece == word)
 
-separates : char -> bool
 separates c = !c.is_alphanumeric () && c != '_'
 
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)>
@@ -472,14 +471,12 @@ block_type block store env =
     last := plain_statement (&stmt.expr) store (&mut inner)
   last
 
-plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty
 plain_statement e store env =
   | e is Expr::Binding b =
     bind_statement b store env
   | _ =
     expr_type e store env
 
-expr_type : &Expr -> &mut Store -> &Scope -> Ty
 expr_type e store env =
   | e is _ && env.deep && widened e =
     deeper e store env
@@ -692,7 +689,6 @@ deep_block block store env =
     last := statement_type (&stmt.expr) store (&mut inner)
   last
 
-statement_type : &Expr -> &mut Store -> &mut Scope -> Ty
 statement_type e store env =
   | e is Expr::Binding b =
     bind_statement b store env

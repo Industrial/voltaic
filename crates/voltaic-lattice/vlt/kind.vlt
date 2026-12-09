@@ -245,7 +245,6 @@ arity_at chars open =
     i += 1
   count
 
-is_word : char -> bool
 is_word c = c.is_alphanumeric () || c == '_'
 
 test "a use followed by angle brackets counts its top-level arguments"

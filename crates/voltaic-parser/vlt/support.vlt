@@ -86,10 +86,6 @@ binary_power kind =
   op =
     | kind is TokenKind::Pipe =
       BinaryOp::Pipeline
-    | kind is TokenKind::Coalesce =
-      BinaryOp::Coalesce
-    | kind is TokenKind::Kw (Keyword::Catch) =
-      BinaryOp::Catch
     | kind is TokenKind::Kw (Keyword::Else) =
       BinaryOp::Else
     | kind is TokenKind::DotDot =
@@ -152,8 +148,7 @@ test "precedence follows rust"
   assert! \-> power TokenKind::AndAnd > power TokenKind::OrOr
 
 test "the new operators sit where doc 03 places them"
-  assert! \-> power TokenKind::Coalesce < power TokenKind::OrOr
-  assert! \-> power TokenKind::Pipe < power TokenKind::Coalesce
+  assert! \-> power TokenKind::Pipe < power TokenKind::OrOr
 
 test "unary and postfix bind tighter than any binary"
   assert! \-> crate::support::PREFIX_POWER > power TokenKind::Star
@@ -170,7 +165,7 @@ test "a non operator has no precedence"
   assert! \-> (binary_power $ &TokenKind::Newline).is_none ()
 
 test "the powers come from the operator"
-  mut it = [TokenKind::Pipe, TokenKind::Coalesce, TokenKind::OrOr, TokenKind::EqEq, TokenKind::Plus, TokenKind::Percent].into_iter ()
+  mut it = [TokenKind::Pipe, TokenKind::OrOr, TokenKind::EqEq, TokenKind::Plus, TokenKind::Percent].into_iter ()
   loop
     Some kind = it.next () else break
     rung = .expect "should have a precedence" $ binary_power $ &kind

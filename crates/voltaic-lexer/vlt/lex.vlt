@@ -327,7 +327,6 @@ next_line_continues (self Lexer<'a>) =
   self.cur.reset_to mark
   continues
 
-end_of_line : &mut self -> ()
 end_of_line (self Lexer<'a>) =
   continued = self.toks.last ().is_some_and (\t -> t.kind.continues_line ())
   | continued =

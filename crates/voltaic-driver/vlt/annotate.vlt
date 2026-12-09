@@ -264,7 +264,6 @@ receiver_mode modes =
       return row.1
   Mode::Owned
 
-fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> bool
 fill f whole modes =
   parts = spine_of whole (f.sig.params.len ())
   | parts is Some rows =

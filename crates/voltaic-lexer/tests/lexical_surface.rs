@@ -236,12 +236,12 @@ fn lexes_the_operator_surface() {
     "the pipeline operator"
   );
   assert!(
-    line_of(&src, "maybe").contains(&TokenKind::Coalesce),
-    "the coalesce operator"
+    line_of(&src, "maybe").contains(&TokenKind::Kw(Keyword::Else)),
+    "`else`, which spells a fallback now"
   );
   assert!(
-    line_of(&src, "guarded").contains(&TokenKind::Kw(Keyword::Catch)),
-    "`catch` is a keyword"
+    line_of(&src, "guarded").contains(&TokenKind::Kw(Keyword::Else)),
+    "`else`, which spells a fallback now"
   );
   assert!(
     line_of(&src, "spread").contains(&TokenKind::DotDotDot),

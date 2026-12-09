@@ -40,8 +40,8 @@ main =
   r = 1 .. 4
   s = 1 ..= 4
   -- The three operators Rust lacks keep their Voltaic spellings.
-  t = maybe ?? 0
-  u = risky catch 0
+  t = (maybe else 0)
+  u = (risky else 0)
   v = xs |> len
   -- Forms printed from the tree rather than respelled.
   w = Point { x = 3.0, y = 4.0 }
@@ -87,7 +87,7 @@ main =
   aq = f (())
   ar = .push (()) xs
   -- G17: a receiver ending in `?` cannot be glued to a `.` (`?.` is retired)
-  -- or to another `?` (`??` is the coalescing operator).
+  -- or to another `?`.
   ba = ((x)?).len ()
   bb = (x?)? .len ()
   bc = (risky?)?

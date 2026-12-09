@@ -27,7 +27,6 @@ anchor_span source span =
   | trimmed.char_indices ().next_back () is None =
     span
 
-clamped_width : &str -> Span -> usize -> usize
 clamped_width source span column =
   wanted = caret_width source span
   at = line_col source span.0

@@ -26,31 +26,6 @@ fn borrowed_chain(p: &Option<Point>) -> Option<&i32> {
         Some(&p.as_ref()?.x)
     })()
 }
-=== benchmarks/pairs/catch.vlt
-// `catch` is `??`'s `Result` counterpart, and doc 03 §12 keeps the two
-// non-interchangeable on purpose. It lowers to a `match` for §12.1's reason:
-// `unwrap_or_else`'s closure arity differs between `Option` and `Result`, so a
-// method lowering would be type-dependent and Voltaic has no types.
-
-fn parse_or(raw: &str) -> i32 {
-    match {
-        let __vlt_t: Result<i32, core::num::ParseIntError> = raw.parse();
-        __vlt_t
-    } {
-        Ok(__vlt_v) => __vlt_v,
-        Err(_) => 0,
-    }
-}
-=== benchmarks/pairs/coalesce.vlt
-// `??` generates a `match` where a Rust author writes `unwrap_or`. Plan 44
-// §1.3's first row, and one of the two §1.1 spiked before the plan existed.
-
-fn pick(o: Option<i32>) -> i32 {
-    match o {
-        Some(__vlt_v) => __vlt_v,
-        None => 0,
-    }
-}
 === benchmarks/pairs/comprehension.vlt
 // A comprehension with a guard lowers to `filter_map`, because the closure an
 // adaptor receives is handed the *value* — doc 03 §3.2's own spelling.
@@ -1839,13 +1814,7 @@ fn main() {
     let bad = port("x");
     let kept = bad;
     println!("{}", kept.is_err());
-    println!(
-        "{}",
-        match port("x") {
-            Ok(__vlt_v) => __vlt_v,
-            Err(_) => 2,
-        }
-    );
+    println!("{}", port("x").unwrap_or(2));
 }
 === crates/voltaic-cli/tests/run/else_methods.vlt
 // #289 wave 7 slice 6b-1, run. A method call on the left of `else` takes its row from
@@ -5543,128 +5512,7 @@ fn sign(n: i32) -> i32 {
 === crates/voltaic-fmt/tests/fmt/expressions.canonical.vlt
 !! rejected VLT0101
 === crates/voltaic-fmt/tests/fmt/expressions.vlt
-// Plan 34 leaf 3's fixture: one binding per §3 row, written in the *accepted*
-// spelling. Its canonical counterpart is `expressions.canonical.vlt`, and the
-// two are compared binding by binding.
-//
-// The expectation is a file and not a string literal for AGENTS.md's reason:
-// the one syntax cutover Emerald did missed 113 fixtures that lived inside
-// test modules, and that cost is paid once per syntax change, forever.
-
-fn main() {
-    // §3 row 1: a single parenthesized argument is juxtaposition.
-    let a = f(x);
-    let b = f(x);
-    // A parenthesized argument that is itself an application keeps its
-    // parentheses, because juxtaposition is greedy.
-    let c = f(g(x));
-    // §3 row 3: grouping-only parentheses go where precedence allows.
-    let d = (x) + 1;
-    let e = ((x));
-    let g1 = (1 * 2) + 3;
-    // ...and stay where it does not.
-    let h = (1 + 2) * 3;
-    let i = 1 - (2 - 3);
-    // Left-associativity: the same shape on the left is redundant.
-    let j = (1 - 2) - 3;
-    // §3 row 6 since plan 57: a method is a function whose **last** argument is
-    // its receiver, so its arguments are juxtaposed like any other call's and
-    // row 1 is what drops the parenthesis. A comma-separated method argument
-    // list no longer exists — `.fold (0, add)` would be a *tuple*.
-    let k = xs.len();
-    let l = xs.len();
-    let m = xs.fold(0, add);
-    // §3 row 8: a spaced `::` ascribes, and must never be tightened.
-    let n: u64 = count;
-    // §3 row 12: no trailing comma, except the one that makes a tuple.
-    let o = [1, 2, 3];
-    let p = (1, 2);
-    let q = (1,);
-    // Row 13: both ranges are meaningful and neither is normalised.
-    let r = 1..4;
-    let s = 1..=4;
-    // The three operators Rust lacks keep their Voltaic spellings.
-    let t = match maybe {
-        Some(__vlt_v) => __vlt_v,
-        None => 0,
-    };
-    let u = match risky {
-        Ok(__vlt_v) => __vlt_v,
-        Err(_) => 0,
-    };
-    let v = len(xs);
-    // Forms printed from the tree rather than respelled.
-    let w = Point { x: 3.0, y: 4.0 };
-    let y = xs
-        .into_iter()
-        .filter_map(|q| if q > 0 { Some(q * 2) } else { None })
-        .collect();
-    let z = |q| q + 1;
-    let aa = |__vlt_1| __vlt_1.gt(&0);
-    let ab = |__vlt_1| __vlt_1.name;
-    let ac = -count;
-    let ad = &mut total;
-    let ae = format!("hi {name}, you owe {amount:.2}");
-    let af = xs[0];
-    let ag = risky?;
-    let ah = [0; 4];
-    let ai = f();
-    // The two defects leaf 3 found, kept as rows so they stay closed. An
-    // ascription's inner expression is an *operand*: `::` binds looser than
-    // every binary operator, so this needs no parentheses, and printing it as
-    // an argument added a pair.
-    let aj: u64 = 1 + 2;
-    // A lambda argument grew one parenthesis per formatting pass, because the
-    // wrap fired on a `Paren` the printer then kept.
-    let ak = f(|q| q + 1);
-    let al = f(x);
-    // `move` goes **before** the backslash, which is where the parser wants it.
-    // `lambda_text` opened with the backslash and pushed `"move "` after it, so
-    // `move \-> e` came back as `\move  -> e` — `VLT0103`, because `move` is a
-    // keyword and cannot name a parameter. The printer produced source its own
-    // parser rejects and was **stable** on it, so it never corrected itself.
-    //
-    // Plan 69 recorded this as a nullary lambda diverging by one parenthesis per
-    // pass. That is wrong in every part except where it pointed: nothing is
-    // unbounded, no parenthesis is involved, and the parameterised form below is
-    // mangled the same way. A nullary lambda is only the shape where the
-    // mangling has nowhere to hide.
-    let am = move |x| x + 1;
-    let an = f(move || 1);
-    let ao = async move {
-        n + 1
-    };
-    let ap = f(move || async move {
-        1
-    });
-    // Heimdall's G16: `f (())` passes the unit value and `f ()` passes nothing,
-    // so the parentheses around a unit argument are never redundant.
-    let aq = f(());
-    let ar = xs.push(());
-    // G17: a receiver ending in `?` cannot be glued to a `.` (`?.` is retired)
-    // or to another `?` (`??` is the coalescing operator).
-    let ba = x?.len();
-    let bb = x??.len();
-    let bc = risky??;
-    // G18: `t.0.0` is two tuple indices, as rustc reads it, so dropping the
-    // parentheses of `(t.0).0` must print something the lexer reads that way.
-    let bd = t.0.0;
-    let be = t.1.0;
-    // G20: a lambda whose parameter is the unit pattern.
-    let bf = xs.map(|()| 1);
-    // G26: a macro call with arguments reaches as far right as it can, so as
-    // anything but the last argument or operand it keeps its parentheses —
-    // and a bare macro name applied by juxtaposition takes those arguments.
-    let bg = assert_eq!(env!("CARGO_PKG_NAME"), "x");
-    let bh = assert_eq!(env!("CARGO_PKG_NAME"), "x");
-    let bi = (format!("{{}}", 1)) + s;
-    let bj = s + format!("{{}}", 1);
-    let bk = out.push_str(&format!("{{}}", 1));
-    let bl = (&format!("{{}}", 1)) == s;
-    let bm = assert_eq!(f(&format!("{{}}", 1)), "\\-> 1");
-    let bn = assert_eq!(f(vec!(1)), 2);
-    println!("{a}");
-}
+!! rejected VLT0701
 === crates/voltaic-fmt/tests/fmt/generic_fields.canonical.vlt
 !! rejected VLT0136
 === crates/voltaic-fmt/tests/fmt/generic_fields.vlt

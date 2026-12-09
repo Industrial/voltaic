@@ -233,7 +233,6 @@ expr_row_with e known =
   | _ =
     Row::empty ()
 
-argument_row : &Expr -> &[(String, Row)] -> Row
 argument_row argument known =
   | argument is Expr::Lambda { body, .. } =
     expr_row_with body known

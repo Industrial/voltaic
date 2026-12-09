@@ -357,7 +357,6 @@ finish source_path (self Sink<'a>) =
     self.close_line ()
   (self.out, SourceMap::new source_path self.origins)
 
-close_line : &mut self -> ()
 close_line (self Sink<'a>) =
   origin =
     | self.pinned.take () is Some at =
