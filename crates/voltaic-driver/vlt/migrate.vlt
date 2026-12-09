@@ -41,8 +41,7 @@ export data Gate
   deriving (Debug, Clone)
 
 export gate : &Path -> &str -> &str -> Gate
-gate path original migrated =
-  gate_with true path original migrated
+gate path original migrated = gate_with true path original migrated
 
 export gate_with : bool -> &Path -> &str -> &str -> Gate
 gate_with strict path original migrated =
@@ -61,8 +60,7 @@ gate_with strict path original migrated =
       compare_with strict (&before) (&after)
 
 export gate_recorded : &Path -> &str -> &str -> Gate
-gate_recorded path recorded migrated =
-  gate_recorded_with true path recorded migrated
+gate_recorded path recorded migrated = gate_recorded_with true path recorded migrated
 
 export gate_recorded_with : bool -> &Path -> &str -> &str -> Gate
 gate_recorded_with strict path recorded migrated =
@@ -93,7 +91,7 @@ normalised text =
     | trimmed.starts_with "use " && trimmed.ends_with ';' =
       flat = (trimmed.trim_start_matches "use ").trim_end_matches ';'
       squeezed : String = (flat.chars ().filter (\c -> !c.is_whitespace ())).collect ()
-      uses.extend $ use_paths (&squeezed)
+      uses.extend $ use_paths $ &squeezed
       continue
     mut chars = trimmed.chars ()
     loop
@@ -130,10 +128,10 @@ use_paths text =
   prefix = split.0
   inner : String = ((split.1.chars ().skip 1).take (split.1.len () - 2)).collect ()
   mut out : Vec<String> = Vec::new ()
-  mut parts = (split_top (&inner)).into_iter ()
+  mut parts = (split_top $ &inner).into_iter ()
   loop
     Some part = parts.next () else break
-    mut leaves = (use_paths (&part)).into_iter ()
+    mut leaves = (use_paths $ &part).into_iter ()
     loop
       Some leaf = leaves.next () else break
       out.push $ format! \-> "#{prefix}#{leaf}"
