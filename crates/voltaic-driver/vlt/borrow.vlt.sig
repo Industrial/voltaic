@@ -7,7 +7,9 @@ tally_call : &mut Expr -> &Counts -> () ! mut ? @ e shared, counts shared
 owned_types : &Program -> Vec<String> @ program shared
 borrowable : &str -> &[String] -> bool @ text shared, owned shared
 mode_of : &[(String, Mode)] -> &str -> Mode @ modes shared, binder shared
-apply : &mut Program -> Vec<(String, Vec<bool>)> -> () @ program shared, rows owned
+apply : &mut Program -> Vec<(String, Vec<bool>)> -> () ! mut ? @ program shared, rows owned
+held_of : &Item -> &[(String, Vec<bool>)] -> Vec<String> @ item shared, rows shared
+is_held : &Expr -> &Sites -> bool @ e shared, sites shared
 is_borrow : &Expr -> bool @ e shared
 deref_in : &mut FnDecl -> &[String] -> () @ f shared, names shared
 is_comparison : &BinaryOp -> bool @ op shared
@@ -18,3 +20,4 @@ Counts.names field
 Counts.arities field
 Counts.found field
 Sites.rows field
+Sites.held field
