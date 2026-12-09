@@ -1,6 +1,6 @@
 import std::cell::RefCell
 
-import voltaic_ast::{Expr, Item, Program, Span, UnaryOp, Visibility}
+import voltaic_ast::{BinaryOp, Expr, FnDecl, Item, Program, Span, UnaryOp, Visibility}
 import voltaic_lattice::Mode
 
 import crate::visit::Pass
@@ -106,6 +106,37 @@ is_borrow e =
   | e is Expr::Unary { op, .. } =
     return *op == UnaryOp::Ref
   false
+
+export(crate) deref_in : &mut FnDecl -> &[String] -> ()
+deref_in f names =
+  | names.is_empty () =
+    return ()
+  crate::visit::rewrite_fn f (Pass::Derefs names)
+  ()
+
+is_comparison : &BinaryOp -> bool
+is_comparison op = *op == BinaryOp::Eq || *op == BinaryOp::Ne || *op == BinaryOp::Lt || *op == BinaryOp::Gt || *op == BinaryOp::Le || *op == BinaryOp::Ge
+
+export(crate) deref_site : &mut Expr -> &[String] -> ()
+deref_site e names =
+  | e is Expr::Binary { op, lhs, rhs, .. } && is_comparison op =
+    deref_operand (lhs.as_mut ()) names
+    deref_operand (rhs.as_mut ()) names
+  ()
+
+deref_operand : &mut Expr -> &[String] -> ()
+deref_operand operand names =
+  | operand is Expr::Ident id && names.contains (&id.text) =
+    at = operand.span ()
+    held = std::mem::replace operand (Expr::Unit {
+      span = at,
+    })
+    *operand := Expr::Unary {
+      op = UnaryOp::Deref,
+      operand = Box::new held,
+      span = at,
+    }
+  ()
 
 export(crate) borrow_site : &mut Expr -> &Sites -> ()
 borrow_site e sites =

@@ -16,6 +16,7 @@ export data Pass
   | Discharge &'a crate::discharge::Plan
   | Tally &'a crate::borrow::Counts
   | Borrow &'a crate::borrow::Sites
+  | Derefs &'a [String]
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 export rewrite_program : &mut Program -> Pass -> ()
@@ -312,6 +313,8 @@ apply_pass e pass =
     crate::borrow::tally_site e tally
   | pass is Pass::Borrow sites =
     crate::borrow::borrow_site e sites
+  | pass is Pass::Derefs names =
+    crate::borrow::deref_site e names
 
 export(crate) blank_number : &mut Expr -> ()
 blank_number e =

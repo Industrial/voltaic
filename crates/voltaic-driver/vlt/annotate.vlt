@@ -292,6 +292,13 @@ fill f whole modes borrowing owned_types sites =
           span = pair.0.span,
         })
     | flags.iter ().any (\b -> *b) =
+      mut held = Vec::new ()
+      mut at = f.sig.params.iter ().zip (flags.iter ())
+      loop
+        Some pair = at.next () else break
+        | *pair.1 =
+          held.push (pair.0.name.text.clone ())
+      crate::borrow::deref_in f (&held)
       sites.push (f.name.text.clone (), flags)
     f.sig.ret := Some (TypeExpr {
       text = rows.1.clone (),

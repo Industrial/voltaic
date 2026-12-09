@@ -9,6 +9,10 @@ borrowable : &str -> &[String] -> bool @ text shared, owned shared
 mode_of : &[(String, Mode)] -> &str -> Mode @ modes shared, binder shared
 apply : &mut Program -> Vec<(String, Vec<bool>)> -> () @ program shared, rows owned
 is_borrow : &Expr -> bool @ e shared
+deref_in : &mut FnDecl -> &[String] -> () @ f shared, names shared
+is_comparison : &BinaryOp -> bool @ op shared
+deref_site : &mut Expr -> &[String] -> () ! mut ? @ e shared, names shared
+deref_operand : &mut Expr -> &[String] -> () ! mut ? @ operand shared, names shared
 borrow_site : &mut Expr -> &Sites -> () ! mut ? @ e shared, sites shared
 Counts.names field
 Counts.arities field
