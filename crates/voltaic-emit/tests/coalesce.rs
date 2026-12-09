@@ -32,12 +32,6 @@ fn coalesce_is_a_retired_spelling() {
   }
 }
 
-/// The fallback's laziness is explicit in the generated code, which is the
-/// third of §12.1's reasons: the `None` arm is only evaluated when taken.
-
-/// `??` is below `||` (doc 03 §4.2's precedence), so it takes the whole
-/// disjunction on its left rather than the last operand.
-
 /// `f ()` is doc 18 §7's replacement for doc 03 §5.2's `!` zero-argument
 /// suffix, so a lone unit argument **is** the empty argument list.
 #[test]

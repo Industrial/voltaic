@@ -55,23 +55,6 @@ fn catch_is_a_retired_spelling() {
   }
 }
 
-/// The fallback may bind the error, and the binder comes from doc 18 §4's
-/// lambda rather than from a second syntax.
-
-/// A lambda of any other arity stays the arm's **value** — a closure where a
-/// value was wanted, which rustc reports. The alternative is Voltaic deciding
-/// what the author meant.
-
-/// **§1.4, verified rather than assumed.** Doc 03 §12.2 says `catch`
-/// terminates a parenless argument list by §5.1.1's terminator set — and that
-/// set dissolved with plan 19. The property survives because `catch` is a
-/// keyword and `starts_argument`'s allow-list holds no keyword but `true` and
-/// `false`. Two tokens have already had to leave `continues_line` for this
-/// class of reason, so it is checked.
-
-/// Doc 03 §4.5 places `catch` at `??`'s level, so the two group left to right
-/// at equal precedence rather than one swallowing the other.
-
 // --- §5.5 to §5.7: the `?.` chain, retired by plan 57 ---------------------
 
 /// `?.` is **retired** — `VLT0117`, plan 57 leaf 4.
