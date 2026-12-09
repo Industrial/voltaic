@@ -190,6 +190,8 @@ parse_expr p min =
     | min <= CAST_POWER && p.check (&TokenKind::Kw Keyword::As) =
       p.advance ()
       ty = capture_type p "expected a type after `as`" TypeStop::Atom
+      | ty.text.ends_with "*" =
+        return Err $ ParseError::with_help Code::ExpectedType "a `*` cannot follow the type of a cast" "`as T` ends the cast, and `*` is Rust's raw-pointer prefix, as in `*const u8`. Put a space and an operand after the `*` to multiply, or drop it" (ty.span.0, ty.span.1)
       at = (lhs.span ().0, ty.span.1)
       lhs := Expr::Cast {
         inner = Box::new lhs,

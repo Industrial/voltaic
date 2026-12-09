@@ -1,0 +1,7 @@
+error[VLT0104]: a `*` cannot follow the type of a cast
+  --> cast_stray_star.vlt:2:17
+  |
+2 | double n = n as u8*
+  |                 ^^^
+  = help: `as T` ends the cast, and `*` is Rust's raw-pointer prefix, as in `*const u8`. Put a space and an operand after the `*` to multiply, or drop it
+
