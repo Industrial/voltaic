@@ -1,7 +1,5 @@
-import voltaic_lexer::Span
-
 import crate::Pattern
-import crate::section::{Qualifier, Section}
+import crate::section::Section
 
 pub data Expr
   = Call {

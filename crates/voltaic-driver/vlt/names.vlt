@@ -1,10 +1,4 @@
-import std::path::{Path, PathBuf}
-
-import voltaic_ast::{Item, Program}
-import voltaic_diag::{Code, Span}
-import voltaic_lexer::{Token, TokenKind}
-
-import crate::annotate::Unresolved
+import voltaic_diag::Span
 
 const DECLARERS : &[&str] = &["data", "class", "type", "errors", "newtype", "union", "const", "static", "enum", "struct", "trait"]
 const STD_NAMES : &[(&str, &str)] = &[("HashMap", "std::collections::HashMap"), ("HashSet", "std::collections::HashSet"), ("BTreeMap", "std::collections::BTreeMap"), ("BTreeSet", "std::collections::BTreeSet"), ("VecDeque", "std::collections::VecDeque"), ("BinaryHeap", "std::collections::BinaryHeap"), ("Path", "std::path::Path"), ("PathBuf", "std::path::PathBuf"), ("Rc", "std::rc::Rc"), ("Arc", "std::sync::Arc"), ("Mutex", "std::sync::Mutex"), ("RwLock", "std::sync::RwLock"), ("Cell", "std::cell::Cell"), ("RefCell", "std::cell::RefCell"), ("Duration", "std::time::Duration"), ("Instant", "std::time::Instant"), ("SystemTime", "std::time::SystemTime"), ("Cow", "std::borrow::Cow"), ("PhantomData", "std::marker::PhantomData"), ("OsString", "std::ffi::OsString")]

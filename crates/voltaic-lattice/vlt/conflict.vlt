@@ -1,6 +1,5 @@
-import voltaic_ast::{FnDecl, Param, Program, Span}
+import voltaic_ast::Span
 
-import crate::generate::Inferred
 import crate::mode::Mode
 
 pub data ModeConflict {

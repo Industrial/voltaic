@@ -1,8 +1,5 @@
-import voltaic_ast::{BinaryOp, Binding, Block, CaseArm, Condition, ConditionOperand, Expr, FieldInit, UnaryOp}
-
 import crate::name::{applied, argument, effectful, enclosed_action, lean_name, lean_path, returned, unwrapped}
 import crate::pattern::pattern_text
-import crate::scope::Scope
 import crate::ty::lean_type
 
 pub const TRY_REASON : &str = "uses `?` outside a function that returns `Option`"

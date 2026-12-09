@@ -1,8 +1,4 @@
-import std::path::Path
-
-import voltaic_ast::{Program, Span}
-import voltaic_diag::{Code, Diagnostic, DiagnosticCode, Severity}
-import voltaic_lattice::{Inferred, Obligation, Reason}
+import voltaic_ast::Span
 
 pub judge : &Path -> &str -> &Program -> Vec<Diagnostic>
 judge path source program =

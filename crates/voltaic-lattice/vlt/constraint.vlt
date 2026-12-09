@@ -1,6 +1,4 @@
-import crate::provenance::Provenance
 import crate::ty::Ty
-import crate::variable::Variable
 
 pub data Obligation
   = Unify {

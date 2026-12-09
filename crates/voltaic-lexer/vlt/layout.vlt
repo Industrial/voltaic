@@ -1,4 +1,3 @@
-import crate::lex::Lexer
 import crate::{LexError, Token, TokenKind}
 
 pub(crate) dedent_block : &str -> String

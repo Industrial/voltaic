@@ -1,9 +1,7 @@
-import std::path::{Path, PathBuf}
 import std::process::Command
 
 import serde_json::Value
-import voltaic_diag::{Diagnostic, DiagnosticCode}
-import voltaic_driver::{RustcMessage, map_beside}
+import voltaic_driver::map_beside
 
 pub(crate) data CargoCheckArgs {
   pub(crate) forwarded Vec<String>,

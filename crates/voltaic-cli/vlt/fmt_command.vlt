@@ -1,6 +1,4 @@
-import std::path::PathBuf
-
-import voltaic_driver::{CheckOutcome, diagnose}
+import voltaic_driver::diagnose
 
 import crate::build_command::parse_build_args
 import crate::run::usage

@@ -1,9 +1,6 @@
 import std::error::Error
 import std::fmt::{Display, Formatter, Result}
 
-import crate::code::DiagnosticCode
-import crate::source::Span
-
 pub data Severity
   #[default]
   = Error

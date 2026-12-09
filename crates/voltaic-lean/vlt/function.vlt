@@ -1,8 +1,7 @@
-import voltaic_ast::{Block, FnDecl, Pattern}
+import voltaic_ast::Pattern
 
 import crate::expr::{TRY_REASON, block_lines}
 import crate::name::{effectful, lean_name, lean_path}
-import crate::scope::Scope
 import crate::ty::lean_type
 
 pub data Definition {

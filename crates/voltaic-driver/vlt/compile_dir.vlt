@@ -1,8 +1,4 @@
-import std::path::{Path, PathBuf}
-
-import voltaic_diag::Diagnostic
-
-import crate::cache::{CacheReporter, Cached, Fingerprint, Silent, Store, cache_key}
+import crate::cache::cache_key
 import crate::check::{diagnose, io_diagnostic}
 
 pub compile_dir : &Path -> &Path -> Result<Compiled, Vec<Diagnostic>>

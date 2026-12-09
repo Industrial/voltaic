@@ -1,7 +1,5 @@
 import voltaic_ast::Span
 
-import crate::reason::Reason
-
 pub data Provenance {
   pub span Span,
   pub reason Reason,

@@ -1,11 +1,5 @@
-import std::cell::RefCell
-
-import voltaic_ast::{ClassMember, ConstructorFields, Expr, FnDecl, Item, Program, Span, TypeExpr}
-import voltaic_diag::Code
+import voltaic_ast::Span
 import voltaic_emit::{curried_arrow, voltaic_arrow}
-
-import crate::annotate::Unresolved
-import crate::visit::Pass
 
 pub(crate) arrows : &mut Program -> Vec<Unresolved>
 arrows program =

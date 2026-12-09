@@ -1,4 +1,3 @@
-import voltaic_ast::{Expr, ImportDecl, Item, Pattern, Program, Stmt}
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text

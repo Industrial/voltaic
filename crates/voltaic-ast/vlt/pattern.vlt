@@ -1,5 +1,3 @@
-import voltaic_lexer::Span
-
 import crate::Ident
 import crate::rust_word::rust_word
 

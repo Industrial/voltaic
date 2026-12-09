@@ -1,8 +1,4 @@
-import std::cell::RefCell
-
-import voltaic_ast::{Block, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, Item, Qualifier, Span}
-
-import crate::visit::Pass
+import voltaic_ast::Span
 
 pub(crate) bound_in : &mut Item -> Vec<(String, Span)>
 bound_in item =

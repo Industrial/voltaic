@@ -1,5 +1,4 @@
 import std::cell::RefCell
-import std::collections::BTreeSet
 
 import voltaic_ast::Span
 

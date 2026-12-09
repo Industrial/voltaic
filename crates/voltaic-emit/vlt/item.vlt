@@ -1,11 +1,9 @@
-import voltaic_ast::{ClassDecl, ClassMember, ClauseBody, ConstDecl, Constraint, DataDecl, ErrorsDecl, Expr, ExternBlock, FnDecl, ImportDecl, InlineRust, InstanceDecl, Item, ModuleDecl, Param, Signature, Stmt, TestDecl, TypeAlias, TypeApp}
-
-import crate::binding::{BindingKind, BindingScope, emit_statement_do, emit_where_locals, statement_do}
+import crate::binding::{emit_statement_do, emit_where_locals, statement_do}
 import crate::control::{emit_arm, emit_guards, emit_stmts}
 import crate::datatype::{emit_class, emit_data, emit_errors, emit_instance, emit_member}
 import crate::expr::emit_expr
 import crate::pattern::pattern_text
-import crate::sink::{RUST_INDENT, Sink, emit_inline_comment, emit_trivia, pad}
+import crate::sink::{RUST_INDENT, emit_inline_comment, emit_trivia, pad}
 
 pub(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =

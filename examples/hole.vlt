@@ -1,5 +1,4 @@
 import std::cmp::max
-import std::collections::HashMap
 
 -- Plan 85's **application hole**: `_` in an argument position is a closure
 -- parameter, so arity becomes call-site syntactic and partial application stops

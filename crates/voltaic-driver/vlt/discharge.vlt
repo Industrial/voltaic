@@ -1,11 +1,5 @@
-import std::cell::RefCell
-
-import voltaic_ast::{BinaryOp, Expr, Ident, Item, Param, Program, Span, UnaryOp}
-import voltaic_diag::Code
-import voltaic_lattice::{Declarations, Discharge, Effect, Lowering, MemberKind, Row, Ty}
-
-import crate::annotate::Unresolved
-import crate::visit::Pass
+import voltaic_ast::Span
+import voltaic_lattice::{Lowering, Ty}
 
 pub data Plan {
   pub known Vec<(String, bool)>,

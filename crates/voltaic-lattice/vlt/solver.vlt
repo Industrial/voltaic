@@ -1,9 +1,8 @@
 import std::io::{Read, Write}
-import std::path::PathBuf
 import std::process::{Command, Stdio}
-import std::time::{Duration, Instant}
+import std::time::Instant
 
-import crate::predicate::{Comparison, LEN, Predicate, Term}
+import crate::predicate::LEN
 
 pub const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
 pub const DEFAULT_SOLVER : &str = "z3"

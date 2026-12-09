@@ -1,7 +1,3 @@
-import voltaic_ast::{Block, ClauseBody, Expr, FnDecl, Ident, Pattern, Stmt, TypeExpr}
-
-import crate::specialise::Rewrites
-
 pub const LAST : &str = "__vlt_last"
 
 pub(crate) await_tail : &mut FnDecl -> Option<&str> -> &Rewrites -> ()

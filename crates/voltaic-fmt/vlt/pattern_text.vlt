@@ -1,5 +1,3 @@
-import voltaic_ast::{Pattern, RecordPatternField}
-
 pub pattern_text : &Pattern -> String
 pattern_text pattern =
   | pattern is Pattern::Binding ident =

@@ -1,5 +1,3 @@
-import voltaic_lexer::{Span, Trivia}
-
 import crate::{Expr, Item, Pattern, TypeExpr}
 
 pub data Block {

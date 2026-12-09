@@ -1,4 +1,3 @@
-import std::collections::BTreeMap
 import std::fmt::{Display, Formatter, Result}
 
 pub const LEN : &str = "len "

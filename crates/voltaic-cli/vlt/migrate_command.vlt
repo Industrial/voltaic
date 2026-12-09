@@ -1,7 +1,7 @@
-import std::path::{Path, PathBuf}
+import std::path::Path
 import std::process::Command
 
-import voltaic_driver::{Class, Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
+import voltaic_driver::{Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
 
 import crate::run::usage
 import crate::sig_command::built_from

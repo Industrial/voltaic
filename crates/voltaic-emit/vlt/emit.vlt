@@ -1,5 +1,3 @@
-import voltaic_ast::Program
-
 import crate::expr::emit_with_map
 
 pub emit : &Program -> String

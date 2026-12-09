@@ -1,4 +1,4 @@
-import voltaic_lexer::{Keyword, Token, TokenKind}
+import voltaic_lexer::TokenKind
 
 pub respell : &str -> String
 respell source =
