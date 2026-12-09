@@ -8,6 +8,7 @@ digit_precedence : &str -> Option<u8> ! none @ text shared
 operator_chains : &Parser -> &Ident -> bool @ p shared, spelling shared
 at_pipe : &Parser -> bool @ p shared
 retired_pipe : &Parser -> ParseError @ p shared
+retired_try : &Parser -> ParseError @ p shared
 retired_composition : &Parser -> Option<ParseError> ! none @ p shared
 retired_coalesce : &Parser -> Option<ParseError> ! none @ p shared
 retired_catch : &Parser -> Option<ParseError> ! none @ p shared

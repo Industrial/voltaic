@@ -82,19 +82,15 @@ fn parse_text(s: &str) -> Result<String, String> {
 // `? .profile` has a space, and it is not optional: `?.` glued is `VLT0117`,
 // so the retirement cannot be escaped by writing the old spelling.
 fn first_name(u: &Option<User>) -> Option<&String> {
-    (|| {
-        let profile = &u.as_ref()?.profile;
-        Some(&profile.as_ref()?.name)
-    })()
+    let profile = &u.as_ref()?.profile;
+    Some(&profile.as_ref()?.name)
 }
 
 // The same chain ending on the non-`Clone` field. If this compiles, the chain
 // borrows.
 fn first_tag(u: &Option<User>) -> Option<&Tag> {
-    (|| {
-        let profile = &u.as_ref()?.profile;
-        Some(&profile.as_ref()?.tag)
-    })()
+    let profile = &u.as_ref()?.profile;
+    Some(&profile.as_ref()?.tag)
 }
 
 // Nested options are **not** flattened — doc 01 §13.1 — and that costs
@@ -102,10 +98,8 @@ fn first_tag(u: &Option<User>) -> Option<&Tag> {
 // `Option<String>` yields `Option<&Option<String>>`, nested exactly once, and
 // the property survives the respelling because it was always `?`'s.
 fn nickname_of(u: &Option<User>) -> Option<&Option<String>> {
-    (|| {
-        let profile = &u.as_ref()?.profile;
-        Some(&profile.as_ref()?.nickname)
-    })()
+    let profile = &u.as_ref()?.profile;
+    Some(&profile.as_ref()?.nickname)
 }
 
 // `try` is a block in which `?` returns from the **block**. Rust has wanted
@@ -113,11 +107,9 @@ fn nickname_of(u: &Option<User>) -> Option<&Option<String>> {
 // gives it on stable today, which is doc 03 §2's reachability test answered
 // without qualification.
 fn attempt(x: &str, y: &str) -> Result<i32, String> {
-    (|| {
-        let a = parse_it(x)?;
-        let b = parse_it(y)?;
-        Ok(a + b)
-    })()
+    let a = parse_it(x)?;
+    let b = parse_it(y)?;
+    Ok(a + b)
 }
 
 // `print_outcome`'s parameter is what pins the `try` block's error type
@@ -137,12 +129,13 @@ fn print_outcome(r: Result<i32, String>) {
 // And at runtime, the statement after the `try` still runs: a lowering where
 // `?` escaped the block would skip `print_outcome` and never print
 // `"reached"`. One case, caught by compiling *and* by running.
+fn failed_parse() -> Result<i32, String> {
+    let a = parse_it("no")?;
+    Ok(a)
+}
+
 fn after_a_failed_try() -> &'static str {
-    let r = (|| {
-        let a = parse_it("no")?;
-        Ok(a)
-    })();
-    print_outcome(r);
+    print_outcome(failed_parse());
     "reached"
 }
 

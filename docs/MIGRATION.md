@@ -274,6 +274,8 @@ rule. Comprehensions, with `in` as the generator word.
 
 ### 3.11 Coming in Voltaic 3 (#289)
 
+**Wave 7 (#332): `try` is retired (VLT0118, #332 PR 3): a block in which `?` returns from the block is a function that returns the `Option` or `Result`. `voltaic migrate` drops the keyword from a function-tail `try`; a `try` bound to a name becomes a helper function. `?` stays legal: it is the spelling for a call whose fallibility the finder cannot see (foreign-type chains, `?` before `is`/`else`), and deleting it is declined for 3.0. Propagation stays opt-in per file (`#![voltaic::propagate]`), because defaulting it on would change the meaning of unmigrated files. `<-` stays as `do`'s bind. The `try_block` benchmark pair measured only the keyword's closure lowering and is dropped with it.**
+
 None of this is in 2.0.0. It is listed so the 2.0.0 tables above are not read as
 promising it; the plan is `docs/97 - 99 - The Surface Contraction.md`, and each wave
 ships its own `voltaic migrate` transform.

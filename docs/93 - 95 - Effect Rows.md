@@ -771,3 +771,7 @@ tests in `rows.rs` cover it:
 - the printed judgements are `(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64> ! e` and
   `(u64 -> u64 ! e) -> (u64 -> u64 ! e2) -> u64 -> u64 ! e + e2`;
 - a sidecar line reads back with its variable intact.
+
+### 10.16 Voltaic 3's effect surface, closed out (Industrial/voltaic#332 PR 3)
+
+`try` is retired (VLT0118, #332 PR 3): a block in which `?` returns from the block is a function that returns the `Option` or `Result`. `voltaic migrate` drops the keyword from a function-tail `try`; a `try` bound to a name becomes a helper function. `?` stays legal: it is the spelling for a call whose fallibility the finder cannot see (foreign-type chains, `?` before `is`/`else`), and deleting it is declined for 3.0. Propagation stays opt-in per file (`#![voltaic::propagate]`), because defaulting it on would change the meaning of unmigrated files. `<-` stays as `do`'s bind. The `try_block` benchmark pair measured only the keyword's closure lowering and is dropped with it. Doc 97 wave 7 records the same decision.

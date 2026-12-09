@@ -38,12 +38,13 @@ parse_one raw = Ok $ raw.len ()
 -- Statement-level, because that is where a typed binding lives: module scope
 -- takes a signature and an equation, so `name : T = value` is not a thing an
 -- item can be.
+widened_outcome : Result<usize, Oops>
+widened_outcome =
+  n = (parse_one "ok")?
+  Ok $ n + 1
+
 widened : bool
-widened = (&outcome).is_ok ()
-  where
-    outcome : Result<usize, Oops> = try
-      n = (parse_one "ok")?
-      Ok $ n + 1
+widened = (&widened_outcome).is_ok ()
 
 main : ()
 main =

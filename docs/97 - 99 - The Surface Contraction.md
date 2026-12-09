@@ -274,6 +274,8 @@ lands in row 103, not here.
 95's engine. `examples/fallible.vlt` and `examples/bind.vlt` are this wave's targets,
 and `bind.vlt` is the one that cannot fully port — doc 86 §5.6.
 
+> **Wave 7 is done, 2026-12-09 (Industrial/voltaic#332).** `catch`, `??`, `.must` and `else` landed earlier; this closes it with `try` retired (VLT0118, #332 PR 3): a block in which `?` returns from the block is a function that returns the `Option` or `Result`. `voltaic migrate` drops the keyword from a function-tail `try`; a `try` bound to a name becomes a helper function. `?` stays legal: it is the spelling for a call whose fallibility the finder cannot see (foreign-type chains, `?` before `is`/`else`), and deleting it is declined for 3.0. Propagation stays opt-in per file (`#![voltaic::propagate]`), because defaulting it on would change the meaning of unmigrated files. `<-` stays as `do`'s bind. The `try_block` benchmark pair measured only the keyword's closure lowering and is dropped with it.
+
 ### Wave 8 — modes on the surface
 
 `&`, `&mut`, lifetimes and `.clone()` deleted; `@` ascription wired to row 96.

@@ -114,8 +114,8 @@ fn a_lambda_in_a_tail_is_accepted() {
 #[test]
 fn a_return_inside_a_try_in_a_tail_is_accepted() {
   assert!(
-    codes(&tail("  r = try\n    return 1\n  Ok ()\n")).is_empty(),
-    "a `try` block is its own closure"
+    codes(&tail("  r = try\n    return 1\n  Ok ()\n")).contains(&Code::RetiredSpelling),
+    "a `try` block is refused with VLT0118 (#332 PR 3)"
   );
 }
 

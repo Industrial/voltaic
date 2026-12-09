@@ -56,12 +56,13 @@ fn parse_one(raw: &str) -> Result<usize, Oops> {
 // Statement-level, because that is where a typed binding lives: module scope
 // takes a signature and an equation, so `name : T = value` is not a thing an
 // item can be.
+fn widened_outcome() -> Result<usize, Oops> {
+    let n = parse_one("ok")?;
+    Ok(n + 1)
+}
+
 fn widened() -> bool {
-    let outcome: Result<usize, Oops> = (|| {
-        let n = parse_one("ok")?;
-        Ok(n + 1)
-    })();
-    (&outcome).is_ok()
+    (&widened_outcome()).is_ok()
 }
 
 fn main() {

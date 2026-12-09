@@ -2,6 +2,8 @@
 respell : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut rounds + mut start + mut tested + mut text @ source shared
 respelled_tokens : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested @ source owned
 spliced : &str -> &[(usize, usize, String)] -> String ! mut at @ source shared, edits shared
+at_top_level : &str -> usize -> bool @ source shared, at shared
+try_tail : &[Token] -> &str -> usize -> Option<(usize, usize, String)> ! none @ tokens shared, source shared, i shared
 names : &Token -> &str -> bool @ token shared, word shared
 opens_statement : &[Token] -> usize -> bool @ tokens shared, i shared
 ends_line : &Token -> bool @ token shared

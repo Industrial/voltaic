@@ -19,7 +19,7 @@
 data Holder = Holder { tag : String }
 
 first : &Option<Holder> -> Option<usize>
-first u = try
+first u =
   inner = .as_ref u
   spaced = .len (&inner? .tag)
   glued = &u?.tag

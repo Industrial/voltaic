@@ -79,14 +79,14 @@ parse_text s = (parse_it s).map (\n -> n.to_string ())
 -- `? .profile` has a space, and it is not optional: `?.` glued is `VLT0117`,
 -- so the retirement cannot be escaped by writing the old spelling.
 first_name : &Option<User> -> Option<&String>
-first_name u = try
+first_name u =
   profile = &u.as_ref ()? .profile
   Some $ &profile.as_ref ()? .name
 
 -- The same chain ending on the non-`Clone` field. If this compiles, the chain
 -- borrows.
 first_tag : &Option<User> -> Option<&Tag>
-first_tag u = try
+first_tag u =
   profile = &u.as_ref ()? .profile
   Some $ &profile.as_ref ()? .tag
 
@@ -95,7 +95,7 @@ first_tag u = try
 -- `Option<String>` yields `Option<&Option<String>>`, nested exactly once, and
 -- the property survives the respelling because it was always `?`'s.
 nickname_of : &Option<User> -> Option<&Option<String>>
-nickname_of u = try
+nickname_of u =
   profile = &u.as_ref ()? .profile
   Some $ &profile.as_ref ()? .nickname
 
@@ -104,7 +104,7 @@ nickname_of u = try
 -- gives it on stable today, which is doc 03 §2's reachability test answered
 -- without qualification.
 attempt : &str -> &str -> Result<i32, String>
-attempt x y = try
+attempt x y =
   a = parse_it x
   b = parse_it y
   Ok $ a + b
@@ -125,12 +125,14 @@ print_outcome r = println! \-> "#{(.is_ok r)}"
 -- And at runtime, the statement after the `try` still runs: a lowering where
 -- `?` escaped the block would skip `print_outcome` and never print
 -- `"reached"`. One case, caught by compiling *and* by running.
+failed_parse : Result<i32, String>
+failed_parse =
+  a = (parse_it "no")?
+  Ok a
+
 after_a_failed_try : &'static str
 after_a_failed_try =
-  r = try
-    a = (parse_it "no")?
-    Ok a
-  print_outcome r
+  print_outcome failed_parse
   "reached"
 
 describe_tag : &Tag -> &String
