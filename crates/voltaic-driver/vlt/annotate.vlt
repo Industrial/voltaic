@@ -47,6 +47,7 @@ analyse_with program from refining =
   loop
     Some t = it.next () else break
     found.known.types.push (t.clone ())
+  found.known.fallible.extend (published.fallible.clone ())
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   methods = method_spans (&found.store) (&outcome) (&found.known)
   mut filled = Vec::new ()
@@ -70,8 +71,8 @@ analyse_with program from refining =
   open.extend (crate::specialise::specialise program (&found.store) (&outcome) (&published) (instances.as_slice ()))
   open.extend (crate::parameter::thread program (instances.as_slice ()))
   open.extend (crate::arrow::arrows program)
+  open.extend (crate::discharge::propagate program (&found.known))
   open.extend (crate::discharge::discharge program (&found.known))
-  open.extend (crate::discharge::propagate program)
   | refining =
     open.extend (crate::refine::refine program (&voltaic_lattice::Solver::discover ()))
   crate::lowering::erase program

@@ -62,6 +62,7 @@ pub data Declarations {
   pub types Vec<String>,
   pub aliases Vec<Alias>,
   pub kinded Vec<String>,
+  pub fallible Vec<(String, u8)>,
 }
   deriving (Debug, Clone, Default)
 
@@ -72,6 +73,7 @@ Declarations::empty = Declarations {
   types = Vec::new (),
   aliases = Vec::new (),
   kinded = Vec::new (),
+  fallible = Vec::new (),
 }
 
 pub len : &self -> usize

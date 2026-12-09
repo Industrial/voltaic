@@ -11,8 +11,8 @@ pub data Plan {
 pub(crate) discharge : &mut Program -> &Declarations -> Vec<Unresolved>
 discharge program declared =
   plan = Plan {
-    known = known_in program,
-    methods = methods_in declared,
+    known = known_with program declared,
+    methods = methods_with declared,
     found = RefCell::new $ Vec::new (),
   }
   crate::visit::rewrite_program program (Pass::Discharge $ &plan)
@@ -74,6 +74,33 @@ method_shape plan e =
     Some 3
   | _ =
     None
+
+known_with : &Program -> &Declarations -> Vec<(String, bool)>
+known_with program declared =
+  mut found = known_in program
+  mut it = declared.fallible.iter ()
+  loop
+    Some k = it.next () else break
+    | k.0.contains "::" || found.iter ().any (\f -> f.0 == k.0) =
+      continue
+    found.push (k.0.clone (), k.1 == 1)
+  found
+
+methods_with : &Declarations -> Vec<(String, u8)>
+methods_with declared =
+  mut found = methods_in declared
+  mut it = declared.fallible.iter ()
+  loop
+    Some k = it.next () else break
+    | !k.0.contains "::" =
+      continue
+    Some name = (k.0.rsplit "::").next () else continue
+    | found.iter ().position (\f -> f.0 == name) is Some at =
+      | found[at].1 != k.1 =
+        found[at].1 := 3
+    | _ =
+      found.push (name.to_string (), k.1)
+  found
 
 known_in : &Program -> Vec<(String, bool)>
 known_in program =
@@ -252,6 +279,10 @@ lower_else e plan =
 
 pub data Propagation {
   pub known Vec<(String, bool)>,
+  pub methods Vec<(String, u8)>,
+  pub by_default bool,
+  pub strict bool,
+  pub lift Vec<Span>,
   pub admits std::cell::Cell<u8>,
   pub report bool,
   pub seen RefCell<Vec<Span>>,
@@ -260,27 +291,60 @@ pub data Propagation {
 }
   deriving (Debug, PartialEq, Eq)
 
-pub(crate) propagate : &mut Program -> Vec<Unresolved>
-propagate program =
+pub(crate) propagate : &mut Program -> &Declarations -> Vec<Unresolved>
+propagate program declared =
+  known = known_with program declared
+  methods = methods_with declared
+  by_default = opted_in program
+  mut lift : Vec<Span> = Vec::new ()
+  | by_default =
+    mut copy = program.clone ()
+    survey = Propagation {
+      known = known.clone (),
+      methods = methods.clone (),
+      by_default,
+      strict = true,
+      lift = Vec::new (),
+      admits = std::cell::Cell::new 0,
+      report = true,
+      seen = RefCell::new $ Vec::new (),
+      covered = RefCell::new $ Vec::new (),
+      found = RefCell::new $ Vec::new (),
+    }
+    walk_fns (&mut copy) (&survey)
+    held = survey.covered.borrow ()
+    lift := (survey.seen.borrow ().iter ().filter (\s -> !held.contains s)).copied ().collect ()
   plan = Propagation {
-    known = known_in program,
+    known,
+    methods,
+    by_default,
+    strict = false,
+    lift,
     admits = std::cell::Cell::new 0,
     report = false,
     seen = RefCell::new $ Vec::new (),
     covered = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
+  walk_fns program (&plan)
+  mut open : Vec<Unresolved> = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
+  open.sort_by_key (\u -> u.span)
+  open
+
+walk_fns : &mut Program -> &Propagation -> ()
+walk_fns program plan =
   mut it = program.items.iter_mut ()
   loop
     Some item = it.next () else break
     | item is Item::Fn f =
       plan.admits.set $ fn_shape f
-      crate::visit::rewrite_fn f (Pass::Propagate $ &plan)
+      crate::visit::rewrite_fn f (Pass::Propagate plan)
     | _ =
       ()
-  mut open : Vec<Unresolved> = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
-  open.sort_by_key (\u -> u.span)
-  open
+  ()
+
+opted_in : &Program -> bool
+opted_in program = program.items.iter ().any (\item -> (voltaic_ast::leading item).iter ().any (\t -> (t.kind == voltaic_ast::TriviaKind::Attribute || t.kind == voltaic_ast::TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate"))
 
 fn_shape : &FnDecl -> u8
 fn_shape f =
@@ -315,7 +379,17 @@ propagate_site e plan =
 
 rewrite_site : &mut Expr -> &Propagation -> ()
 rewrite_site e plan =
-  | e is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Add || *op == BinaryOp::Sub || *op == BinaryOp::Mul || *op == BinaryOp::Div || *op == BinaryOp::Rem) =
+  | plan.by_default && plan.lift.contains (&e.span ()) && is_call_form e =
+    at = e.span ()
+    held = std::mem::replace e (Expr::Unit {
+      span = at,
+    })
+    *e := Expr::Try {
+      inner = Box::new held,
+      span = at,
+    }
+    ()
+  | e is Expr::Binary { op, lhs, rhs, .. } && is_arith op =
     lift (lhs.as_mut ()) plan
     lift (rhs.as_mut ()) plan
   | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Neg =
@@ -367,6 +441,10 @@ propagation_sites program =
   mut copy = program.clone ()
   plan = Propagation {
     known = known_in program,
+    methods = Vec::new (),
+    by_default = false,
+    strict = false,
+    lift = Vec::new (),
     admits = std::cell::Cell::new 0,
     report = true,
     seen = RefCell::new $ Vec::new (),
@@ -393,8 +471,38 @@ bare e =
   | _ =
     e
 
+method_want : &Propagation -> &str -> u8
+method_want plan name =
+  | plan.methods.iter ().find (\f -> f.0 == name) is Some held =
+    | held.1 == 1 || held.1 == 2 =
+      return held.1
+    return 0
+  | STD_FAILS.contains (&name) =
+    return 1
+  | STD_ABSENT.contains (&name) =
+    return 2
+  0
+
+pub(crate) cover_source : &Expr -> Pass -> ()
+cover_source e step =
+  | step is Pass::Propagate plan && plan.strict && fallible_here (bare e) plan =
+    plan.covered.borrow_mut ().push $ (bare e).span ()
+  ()
+
+is_arith : &BinaryOp -> bool
+is_arith op = *op == BinaryOp::Add || *op == BinaryOp::Sub || *op == BinaryOp::Mul || *op == BinaryOp::Div || *op == BinaryOp::Rem
+
+reifies : &UnaryOp -> &Propagation -> bool
+reifies op plan = *op == UnaryOp::Reify || *op == UnaryOp::Neg && !plan.strict
+
+reads_field : &Propagation -> &str -> bool
+reads_field plan name = !plan.strict || name == "must"
+
 fallible_here : &Expr -> &Propagation -> bool
 fallible_here e plan =
+  | plan.by_default && e is Expr::Dot { name, .. } =
+    want = method_want plan (name.text.as_str ())
+    return want != 0 && plan.admits.get () == want
   Some name = callee_name e else return false
   Some hit = plan.known.iter ().position (\k -> k.0 == name) else return false
   want =
@@ -411,14 +519,18 @@ report_site e plan =
   mut held : Vec<&Expr> = Vec::new ()
   | e is Expr::Try { inner, .. } =
     held.push $ bare $ inner.as_ref ()
-  | e is Expr::Unary { op, operand, .. } && (*op == UnaryOp::Reify || *op == UnaryOp::Neg) =
+  | e is Expr::Unary { op, operand, .. } && reifies op plan =
     held.push $ bare $ operand.as_ref ()
-  | e is Expr::Field { recv, .. } =
+  | e is Expr::Field { recv, name, .. } && reads_field plan (name.text.as_str ()) =
     held.push $ bare $ recv.as_ref ()
+  | plan.strict && e is Expr::Case { scrutinee, .. } =
+    held.push $ bare $ scrutinee.as_ref ()
+  | plan.strict && e is Expr::Draw { value, .. } =
+    held.push $ bare $ value.as_ref ()
   | e is Expr::Binary { op, lhs, rhs, .. } =
     | *op == BinaryOp::Else || *op == BinaryOp::Coalesce || *op == BinaryOp::Catch =
       held.push $ bare $ lhs.as_ref ()
-    | *op == BinaryOp::Add || *op == BinaryOp::Sub || *op == BinaryOp::Mul || *op == BinaryOp::Div || *op == BinaryOp::Rem =
+    | !plan.strict && is_arith op =
       held.push $ bare $ lhs.as_ref ()
       held.push $ bare $ rhs.as_ref ()
     | _ =
@@ -431,3 +543,12 @@ report_site e plan =
     | fallible_here child plan =
       plan.covered.borrow_mut ().push $ child.span ()
   ()
+
+is_call_form : &Expr -> bool
+is_call_form e =
+  | e is Expr::Call { .. } =
+    true
+  | e is Expr::Dot { .. } =
+    true
+  | _ =
+    false

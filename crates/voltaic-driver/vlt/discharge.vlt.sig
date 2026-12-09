@@ -6,12 +6,16 @@ STD_ABSENT : &[&str]
 shape_of : &Ty -> u8 @ ty shared
 methods_in : &Declarations -> Vec<(String, u8)> ! mut found @ declared shared
 method_shape : &Plan -> &Expr -> Option<u8> ! none @ plan owned, e shared
+known_with : &Program -> &Declarations -> Vec<(String, bool)> @ program shared, declared shared
+methods_with : &Declarations -> Vec<(String, u8)> ! mut found @ declared shared
 known_in : &Program -> Vec<(String, bool)> @ program shared
 rows_of : &[(String, bool)] -> Vec<(String, Row)> @ known shared
 note : &Plan -> Span -> Code -> String -> () @ plan shared, span owned, code owned, text owned
 discharge_site : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 lower_else : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
-propagate : &mut Program -> Vec<Unresolved> @ program owned
+propagate : &mut Program -> &Declarations -> Vec<Unresolved> ! mut ? + mut found + mut lift @ program shared, declared shared
+walk_fns : &mut Program -> &Propagation -> () @ program shared, plan shared
+opted_in : &Program -> bool @ program shared
 fn_shape : &FnDecl -> u8 @ f shared
 callee_name : &Expr -> Option<String> ! none @ e shared
 propagate_site : &mut Expr -> &Propagation -> () ! mut ? @ e shared, plan shared
@@ -21,12 +25,22 @@ note_not_admitted : &Propagation -> Span -> () @ plan shared, span owned
 skips : &Expr -> Pass -> bool @ e owned, step shared
 propagation_sites : &Program -> Vec<(usize, usize)> @ program owned
 bare : &Expr -> &Expr @ e owned
+method_want : &Propagation -> &str -> u8 @ plan shared, name shared
+cover_source : &Expr -> Pass -> () @ e shared, step shared
+is_arith : &BinaryOp -> bool @ op shared
+reifies : &UnaryOp -> &Propagation -> bool @ op shared, plan shared
+reads_field : &Propagation -> &str -> bool @ plan shared, name shared
 fallible_here : &Expr -> &Propagation -> bool @ e shared, plan shared
 report_site : &Expr -> &Propagation -> () @ e shared, plan shared
+is_call_form : &Expr -> bool @ e shared
 Plan.known field
 Plan.methods field
 Plan.found field
 Propagation.known field
+Propagation.methods field
+Propagation.by_default field
+Propagation.strict field
+Propagation.lift field
 Propagation.admits field
 Propagation.report field
 Propagation.seen field

@@ -89,6 +89,7 @@ rewrite_condition cond step =
     | operand is ConditionOperand::Expr e =
       rewrite_expr e step
     | operand is ConditionOperand::Pattern { source, .. } =
+      crate::discharge::cover_source source step
       rewrite_expr source step
   ()
 
