@@ -1398,6 +1398,46 @@ fn table(n: u64) -> HashMap<u64, u64> {
 fn square(shape: &Shape) -> u64 {
     area(shape)
 }
+=== crates/voltaic-cli/tests/migrate/imports_opaque.expected.vlt
+use std::collections::HashMap;
+
+use crate::shapes::Shape;
+
+pub fn lookup() -> HashMap<u64, u64> {
+    HashMap::new()
+}
+
+fn table(n: u64) -> HashMap<u64, u64> {
+    HashMap::new()
+}
+
+fn wide(shape: &Shape) -> bool {
+    matches!(shape.side, 2)
+}
+
+fn same(shape: &Shape) -> bool {
+    matches!(shape, Shape { side : 2 })
+}
+=== crates/voltaic-cli/tests/migrate/imports_opaque.vlt
+use std::collections::HashMap;
+
+use crate::shapes::Shape;
+
+pub fn lookup() -> HashMap<u64, u64> {
+    HashMap::new()
+}
+
+fn table(n: u64) -> HashMap<u64, u64> {
+    HashMap::new()
+}
+
+fn wide(shape: &Shape) -> bool {
+    matches!(shape.side, 2)
+}
+
+fn same(shape: &Shape) -> bool {
+    matches!(shape, Shape { side : 2 })
+}
 === crates/voltaic-cli/tests/migrate/ladder_pipe.migrated.vlt
 // Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
 // condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
