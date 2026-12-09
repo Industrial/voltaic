@@ -68,7 +68,7 @@ rewrite_block block step =
   mut it = block.stmts.iter_mut ()
   loop
     Some stmt = it.next () else break
-    at := at + 1
+    at += 1
     | at < last =
       crate::discharge::cover_source (&stmt.expr) step
     rewrite_stmt stmt step
