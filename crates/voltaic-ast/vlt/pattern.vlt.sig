@@ -18,6 +18,7 @@ Pattern.fields field
 Pattern.rest field
 Pattern.name field
 Pattern.inner field
+Pattern.mutable field
 Pattern.binder field
 Pattern.ty field
 Pattern.span method

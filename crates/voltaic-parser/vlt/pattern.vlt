@@ -147,15 +147,45 @@ is_type_argument arg =
 
 export(crate) pattern_alt : &mut Parser -> Result<Pattern, ParseError>
 pattern_alt p =
-  first = (pattern_app p)?
-  | !p.check (&TokenKind::Kw Keyword::Or) =
+  first = (pattern_alt_item p)?
+  | !p.check (&TokenKind::Kw Keyword::Or) && !p.check (&TokenKind::Or) =
     return Ok first
   mut alts = vec! \-> first
   loop
+    | p.check (&TokenKind::Or) =
+      p.advance ()
     | !p.eat_keyword Keyword::Or =
       break
-    alts.push (pattern_app p)?
+    alts.push (pattern_alt_item p)?
   Ok $ Pattern::Or alts
+
+pattern_alt_item : &mut Parser -> Result<Pattern, ParseError>
+pattern_alt_item p =
+  | starts_a_ref_pattern p =
+    return ref_pattern p
+  pattern_app p
+
+starts_a_ref_pattern : &Parser -> bool
+starts_a_ref_pattern p = p.peek ().kind == TokenKind::Ident ("ref".to_string ()) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Mut || is_binder_name (&t.kind))
+
+is_binder_name : &TokenKind -> bool
+is_binder_name kind =
+  | kind is TokenKind::Ident name =
+    name != "in"
+  | _ =
+    false
+
+ref_pattern : &mut Parser -> Result<Pattern, ParseError>
+ref_pattern p =
+  start = p.peek_span ().0
+  p.advance ()
+  mutable = p.eat_keyword Keyword::Mut
+  name = (p.ident "expected a name after `ref`")?
+  Ok (Pattern::RefBinding {
+    name,
+    mutable,
+    span = (start, p.prev_span ().1),
+  })
 
 export(crate) pattern_app : &mut Parser -> Result<Pattern, ParseError>
 pattern_app p =

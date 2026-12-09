@@ -45,6 +45,11 @@ export data Pattern
     name crate::Ident,
     span Span,
   }
+  | RefBinding {
+    name crate::Ident,
+    mutable bool,
+    span Span,
+  }
   | Or Vec<Pattern>
   | Receiver {
     binder crate::Ident,
@@ -57,7 +62,7 @@ export span : &self -> Span
 span (self Pattern) =
   | self is Binding ident =
     ident.span
-  | self is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or Receiver { span, .. } =
+  | self is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } =
     *span
   | self is Or alts =
     lo = alts.first ().map_or 0 (\a -> a.span ().0)
@@ -106,6 +111,11 @@ rust_text (self Pattern) =
     "..".to_string ()
   | self is NamedRest { name, .. } =
     format! \-> "#{(rust_word (&name.text))} @ .."
+  | self is RefBinding { name, mutable, .. } =
+    | *mutable =
+      format! \-> "ref mut #{(rust_word (&name.text))}"
+    | _ =
+      format! \-> "ref #{(rust_word (&name.text))}"
   | self is Apply { path, args, .. } =
     inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec<String>)).join ", "
     format! \-> "#{path}(#{inner})"
@@ -122,7 +132,7 @@ binders (self Pattern) =
 
 collect_binders : &self -> &mut Vec<String> -> ()
 collect_binders (self Pattern) into =
-  | self is Binding name or NamedRest { name, .. } or Receiver { binder = name, .. } =
+  | self is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } =
     into.push (name.text.clone ())
   | self is As { name, inner, .. } =
     into.push (name.text.clone ())

@@ -34,6 +34,8 @@ pattern_text pattern scope top =
     Err $ String::from "an `@` pattern has no model"
   | pattern is Pattern::Rest _ or Pattern::NamedRest { .. } =
     Err $ String::from "a rest pattern has no model"
+  | pattern is Pattern::RefBinding { .. } =
+    Err $ String::from "a `ref` pattern has no model"
   | pattern is Pattern::Receiver { .. } =
     Err $ String::from "a receiver pattern outside a member has no model"
 

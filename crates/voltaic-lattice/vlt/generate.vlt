@@ -736,6 +736,11 @@ bind_pattern pattern seen store env =
       env.values.push (name.text.clone (), seen)
     return ()
 
+  | pattern is Pattern::RefBinding { name, .. } =
+    | binds $ &name.text =
+      env.values.push (name.text.clone (), store.fresh_hole ())
+    return ()
+
   | pattern is Pattern::As { name, inner, .. } =
     | binds $ &name.text =
       env.values.push (name.text.clone (), seen.clone ())
