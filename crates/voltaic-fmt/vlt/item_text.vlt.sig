@@ -15,6 +15,7 @@ const_text : &ConstDecl -> &str -> String @ decl shared, source shared
 constructor_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 constructor_head : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 written : &TypeExpr -> &str -> String @ ty shared, source shared
+type_text : &TypeExpr -> &str -> String @ ty shared, source shared
 headless_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
@@ -46,3 +47,5 @@ continues_its_line : &str -> usize -> bool @ source shared, at shared
 signature_line : &FnDecl -> &str -> Option<String> ! none + mut end + mut named + mut previous + mut spaced @ decl shared, source shared
 signature_spacing : &str -> String ! mut end + mut named + mut previous + mut spaced @ line shared
 visibility_text : &Visibility -> String @ visibility shared
+same_words : &str -> &str -> bool @ a shared, b shared
+word_chars : &str -> String @ s shared

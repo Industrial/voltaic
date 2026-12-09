@@ -2,6 +2,7 @@ module block
 module datatype
 module expr
 module item
+module juxtapose
 module operand
 module parser
 module pattern

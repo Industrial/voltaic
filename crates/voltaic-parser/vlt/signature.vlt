@@ -5,6 +5,7 @@ import voltaic_diag::Span
 import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
 
 import crate::ParseError
+import crate::juxtapose::juxtapose
 import crate::operand::{ungrouped, unit_tail}
 import crate::token::{is_word, token_text}
 import crate::where_clause::{where_body, where_locals}
@@ -81,7 +82,7 @@ capture_type p message stop =
 
     | kind is TokenKind::LParen =
       | depth == 0 =
-        group_followed_a_name := prev_was_a_name
+        group_followed_a_name := prev_was_a_name && !p.peek ().ws_before
       depth += 1
     | kind is TokenKind::Lt or TokenKind::LBracket or TokenKind::LBrace =
       depth += 1
@@ -112,7 +113,7 @@ capture_type p message stop =
   | text.is_empty () =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
   Ok (TypeExpr {
-    text = ungrouped $ &text,
+    text = ungrouped $ &(juxtapose $ &text),
     span = (start, p.prev_span ().1),
   })
 

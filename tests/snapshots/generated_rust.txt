@@ -9607,6 +9607,42 @@ fn main() {
     let ys = [3];
     println!("{}", first(&ys));
 }
+=== tests/run/juxtaposed_types.vlt
+// Type arguments by juxtaposition (#313): `Vec i32` is `Vec<i32>`.
+//
+// An application is a head followed by its arguments, each a single word or
+// a parenthesised group, so `Map String (Vec u8)` is `Map<String, Vec<u8>>`.
+// It binds tighter than `->`, `,` and `+`. The `<…>` spelling still parses.
+
+fn total(xs: Vec<i32>) -> i32 {
+    xs.iter().sum()
+}
+
+fn lengths(rows: Vec<Vec<i32>>) -> Vec<usize> {
+    rows.iter().map(|r| r.len()).collect()
+}
+
+fn first_or_none(xs: Vec<i32>) -> Option<i32> {
+    xs.first().copied()
+}
+
+fn parsed(s: String) -> Result<i32, String> {
+    s.parse().map_err(|e| format!("{e}"))
+}
+
+fn legacy(xs: Vec<i32>) -> Option<usize> {
+    Some(xs.len())
+}
+
+fn main() {
+    let nums: Vec<i32> = [1, 2, 3].to_vec();
+    let nested: Vec<Vec<i32>> = [[4, 5].to_vec()].to_vec();
+    println!("{}", total(nums.clone()));
+    println!("{}", lengths(nested.clone())[0]);
+    println!("{}", first_or_none(nums.clone()).unwrap());
+    println!("{}", parsed("42".to_string()).unwrap());
+    println!("{}", legacy(nums).unwrap());
+}
 === tests/unreachable/macro_def.vlt
 !! rejected VLT0101
 === tests/unreachable/template.vlt
