@@ -2434,6 +2434,9 @@ doc 87 is the surface (§10.23), so the row is corrected and the checklist item 
    before any code (options: keep `pub(crate)` spelled in a `rust` block only;
    or emit `pub(crate)` for every unmarked item, which erases the privacy the
    marker-less default was meant to give).
+   **Declined (#349, orchestrator decision, owner-delegated, reversible):** `pub(crate)`
+   stays spelled and the 891 items keep their generated visibility; doc 87 §8.2's
+   deletion of crate-visibility is declined for 3.0.
 3. **No imports: resolution against the crate, `Cargo.toml` dependencies and `std`,
    `VLT0501` on ambiguity, `import` and `module` deleted.** This is a resolver the
    compiler does not have (Lattice has none, §10.10; the driver reads `Cargo.toml`

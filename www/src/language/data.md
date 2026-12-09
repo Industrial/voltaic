@@ -78,7 +78,7 @@ still accepted. Voltaic adds no derive macros of its own.
 {{#include ../../../examples/visibility.vlt}}
 ```
 
-`export` is `pub`; `export(crate)` is `pub(crate)`. Default is private, and
+`pub` is public; `pub(crate)` is crate-visible. Default is private, and
 private means *visible in the defining module and its descendants* — the same
 rule as Rust's, which matters when flattening a module tree moves an item away
 from the code that used it.

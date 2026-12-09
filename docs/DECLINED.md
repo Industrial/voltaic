@@ -378,3 +378,4 @@ Worth stating, because the difference is the whole point of this document being 
 - **Formerly gaps, now reachable:** `as` casts (#133, `n as u8`) and raw borrows (#284, `&raw const n`) closed at Voltaic 2.x. `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with them until
   issue #44 made them reachable as `unsafe class`, `unsafe instance` and an `extern "C"`
   signature marker.
+- **Crate-visibility deletion** (doc 87 §8.2: `export(crate)` and `export(in ...)` become "no marker") is declined for 3.0 (#349). The unmarked default is `pub(super)`-shaped, so 891 corpus items would change generated visibility and cross-directory users would stop compiling. `pub(crate)` stays spelled. See doc 97 §10.56.
