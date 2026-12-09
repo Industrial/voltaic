@@ -7,29 +7,7 @@ import voltaic_lexer::{Token, TokenKind}
 import crate::annotate::Unresolved
 
 const DECLARERS : &[&str] = &["data", "class", "type", "errors", "newtype", "union", "const", "static", "enum", "struct", "trait"]
-
-const STD_NAMES : &[(&str, &str)] = &[
-  ("HashMap", "std::collections::HashMap"),
-  ("HashSet", "std::collections::HashSet"),
-  ("BTreeMap", "std::collections::BTreeMap"),
-  ("BTreeSet", "std::collections::BTreeSet"),
-  ("VecDeque", "std::collections::VecDeque"),
-  ("BinaryHeap", "std::collections::BinaryHeap"),
-  ("Path", "std::path::Path"),
-  ("PathBuf", "std::path::PathBuf"),
-  ("Rc", "std::rc::Rc"),
-  ("Arc", "std::sync::Arc"),
-  ("Mutex", "std::sync::Mutex"),
-  ("RwLock", "std::sync::RwLock"),
-  ("Cell", "std::cell::Cell"),
-  ("RefCell", "std::cell::RefCell"),
-  ("Duration", "std::time::Duration"),
-  ("Instant", "std::time::Instant"),
-  ("SystemTime", "std::time::SystemTime"),
-  ("Cow", "std::borrow::Cow"),
-  ("PhantomData", "std::marker::PhantomData"),
-  ("OsString", "std::ffi::OsString"),
-]
+const STD_NAMES : &[(&str, &str)] = &[("HashMap", "std::collections::HashMap"), ("HashSet", "std::collections::HashSet"), ("BTreeMap", "std::collections::BTreeMap"), ("BTreeSet", "std::collections::BTreeSet"), ("VecDeque", "std::collections::VecDeque"), ("BinaryHeap", "std::collections::BinaryHeap"), ("Path", "std::path::Path"), ("PathBuf", "std::path::PathBuf"), ("Rc", "std::rc::Rc"), ("Arc", "std::sync::Arc"), ("Mutex", "std::sync::Mutex"), ("RwLock", "std::sync::RwLock"), ("Cell", "std::cell::Cell"), ("RefCell", "std::cell::RefCell"), ("Duration", "std::time::Duration"), ("Instant", "std::time::Instant"), ("SystemTime", "std::time::SystemTime"), ("Cow", "std::borrow::Cow"), ("PhantomData", "std::marker::PhantomData"), ("OsString", "std::ffi::OsString")]
 
 pub resolve_names : &mut Program -> &Path -> Vec<Unresolved>
 resolve_names program from =
@@ -37,7 +15,7 @@ resolve_names program from =
   | from.as_os_str ().is_empty () =
     return open
   Ok source = std::fs::read_to_string from else return open
-  Ok tokens = voltaic_lexer::lex (source.as_str ()) else return open
+  Ok tokens = voltaic_lexer::lex $ source.as_str () else return open
   Some root = crate::resolve::workspace_above from else return open
   taken = taken_names program (source.as_str ())
   mut inside : Vec<(String, String, String)> = Vec::new ()
@@ -144,7 +122,7 @@ taken_names program source =
   loop
     Some item = it.next () else break
     Item::Import decl = item else continue
-    taken.extend (imported_names (decl.path.as_str ()))
+    taken.extend (imported_names $ decl.path.as_str ())
     | &decl.alias is Some a =
       taken.push (a.text.clone ())
   taken
@@ -172,7 +150,7 @@ declared_in source =
   mut it = source.lines ()
   loop
     Some line = it.next () else break
-    found.extend (declared_head (after_visibility line))
+    found.extend (declared_head $ after_visibility line)
   found
 
 exported_by : &str -> bool -> Vec<String>
@@ -186,7 +164,7 @@ exported_by text reexports =
     after = after_visibility line
     | after.starts_with "import " =
       | reexports =
-        found.extend (imported_names ((after.trim_start_matches "import ").trim ()))
+        found.extend (imported_names $ (after.trim_start_matches "import ").trim ())
       continue
     found.extend (declared_head after)
   found
@@ -221,14 +199,14 @@ crate_names from =
   mut found = Vec::new ()
   Some dir = crate::resolve::vlt_above from else return found
   own = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
-  Ok entries = std::fs::read_dir (&dir) else return found
+  Ok entries = std::fs::read_dir $ &dir else return found
   mut it = entries.flatten ()
   loop
     Some entry = it.next () else break
     path = entry.path ()
     | !path.extension ().is_some_and (\x -> x == "vlt") || path.canonicalize ().is_ok_and (\c -> c == own) =
       continue
-    Ok text = std::fs::read_to_string (&path) else continue
+    Ok text = std::fs::read_to_string $ &path else continue
     stem = (path.file_stem ().and_then (\s -> s.to_str ())).unwrap_or ""
     mut it1 = (exported_by (text.as_str ()) false).into_iter ()
     loop
@@ -249,7 +227,7 @@ dependency_names from root =
     Some dep = it.next () else break
     named = dep.as_str ()
     lib = (((root.join "crates").join named).join "vlt").join "lib.vlt"
-    Ok text = std::fs::read_to_string (&lib) else continue
+    Ok text = std::fs::read_to_string $ &lib else continue
     head = named.replace "-" "_"
     origin = format! \-> "dependency `#{named}`"
     mut it1 = (exported_by (text.as_str ()) true).into_iter ()
@@ -262,7 +240,7 @@ declared_dependencies : &Path -> Vec<String>
 declared_dependencies from =
   mut names = Vec::new ()
   Some manifest = manifest_above from else return names
-  Ok text = std::fs::read_to_string (&manifest) else return names
+  Ok text = std::fs::read_to_string $ &manifest else return names
   mut listed = false
   mut it = text.lines ()
   loop
@@ -292,7 +270,7 @@ manifest_above from =
       break
     here := here.parent ()? .to_path_buf ()
     manifest = here.join "Cargo.toml"
-    | manifest.is_file () && (std::fs::read_to_string (&manifest)).is_ok_and (\t -> t.contains "[package]") =
+    | manifest.is_file () && (std::fs::read_to_string $ &manifest).is_ok_and (\t -> t.contains "[package]") =
       return Some manifest
     climbed += 1
   None
