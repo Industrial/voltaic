@@ -3,6 +3,6 @@ import geo::shape::Shape
 data Circle
   radius f64
 
-area (self Circle) = 3.0 * self.radius * self.radius
+  area = 3.0 * radius * radius
 
-describe (self Circle) = "a circle"
+  describe = "a circle"

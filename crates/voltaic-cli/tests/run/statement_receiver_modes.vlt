@@ -9,19 +9,19 @@
 data Counter
   value u32
 
-bump (self Counter) =
-  self.value += 1
-  self.value
+  bump =
+    value += 1
+    value
 
-twice (self Counter) =
-  first = self.bump ()
-  first + self.value
+  twice =
+    first = self.bump ()
+    first + value
 
-over_three (self Counter) =
-  | self.bump () > 2 =
-    true
-  | _ =
-    false
+  over_three =
+    | self.bump () > 2 =
+      true
+    | _ =
+      false
 
 main : ()
 main =

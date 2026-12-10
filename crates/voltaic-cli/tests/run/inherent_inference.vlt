@@ -35,11 +35,11 @@
 data Counter
   value u32
 
-current (self Counter) = self.value
+  current = value
 
-bump (self Counter) =
-  self.value += 1
-  ()
+  bump =
+    value += 1
+    ()
 
 plus extra (self Counter) = self.value + extra
 
