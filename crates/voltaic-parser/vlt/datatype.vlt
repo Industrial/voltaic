@@ -54,7 +54,7 @@ constructor_fields p =
       p.skip_separators ()
       | p.check (&TokenKind::Dedent) =
         break
-      | p.member_owner.is_some () && member_line p =
+      | p.member_owner.is_some () && (member_line p || signature_line p) =
         lower_member p (&fields)
         continue
       fields.push (field_decl p)
@@ -436,14 +436,17 @@ retired_template p =
 
 pub(crate) member_line : &Parser -> bool
 member_line p =
-  mut i : usize = 0
+  mut start : usize = 0
+  | p.check (&TokenKind::Kw Keyword::Pub) =
+    start := 1
+  mut i : usize = start
   loop
     Some t = p.peek_at i else return false
     | t.kind == TokenKind::Newline || t.kind == TokenKind::Eof || t.kind == TokenKind::Dedent || t.kind == TokenKind::Indent =
       return false
 
     | t.kind == TokenKind::Eq =
-      return lowercase_name $ &p.peek ().kind
+      return (p.peek_at start).is_some_and (\t -> lowercase_name $ &t.kind)
     i += 1
 
 take_member : &mut Parser -> Vec Token
@@ -494,7 +497,7 @@ member_tokens taken owner fields =
     | t.kind == TokenKind::Eq =
       in_head := false
       out.push (t.clone ())
-    | named && !after_dot && !labelled && in_head =
+    | named && !after_dot && in_head =
       message = format! \-> "a parameter named like a field of `{owner}` hides it; one name, one meaning, so rename the parameter"
       return Err $ ParseError::r#with voltaic_diag::Code::ExpectedName message t.span
     | named && !after_dot && !labelled =
@@ -510,17 +513,45 @@ match_field : &TokenKind -> &[FieldDecl] -> bool
 match_field (TokenKind::Ident text) fields = fields.iter ().any (\f -> &f.name.text == text)
 match_field _ _ = false
 
+pub(crate) signature_line : &Parser -> bool
+signature_line p =
+  mut at : usize = 0
+  | p.check (&TokenKind::Kw Keyword::Pub) =
+    at := 1
+  named = (p.peek_at at).is_some_and (\t -> lowercase_name $ &t.kind)
+  named && (p.peek_at (at + 1)).is_some_and (\t -> t.kind == TokenKind::Colon)
+
 pub(crate) lower_member : &mut Parser -> &[FieldDecl] -> ()
 lower_member p fields =
   owner = p.member_owner.clone ().unwrap_or_default ()
-  taken = take_member p
+  mut head : Vec Token = Vec::new ()
+  mut public = false
+  mut public_start : usize = 0
+  | signature_line p =
+    head := take_member p
+    | head.first ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub) =
+      public_start := head[0].span.0
+      head.remove 0
+      public := true
+    p.skip_separators ()
+    | !member_line p =
+      p.r#errors.push $ ParseError::r#with Code::ExpectedName ("expected the member's equation after its signature".to_string ()) (p.peek_span ())
+      return ()
+    Some first = head.first () else return ()
+    head.push $ synthetic TokenKind::Newline first.span false
+  mut taken = take_member p
+  | taken.first ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub) =
+    public_start := taken[0].span.0
+    taken.remove 0
+    public := true
   built = member_tokens (&taken) (&owner) fields
   | built is Err e =
     p.r#errors.push (e.clone ())
     return ()
-  Ok first = built else return ()
-  mut toks = first
-  end      = taken.last ().map_or 0 (\t -> t.span.1)
+  Ok rest = built else return ()
+  mut toks = head
+  toks.extend rest
+  end = taken.last ().map_or 0 (\t -> t.span.1)
   toks.push $ synthetic TokenKind::Eof (end, end) false
   mut sub = Parser::new $ &toks
   sub.fixities := p.fixities.clone ()
@@ -529,6 +560,9 @@ lower_member p fields =
   | found is Ok decl =
     mut marked = decl.clone ()
     marked.member := true
+    | public =
+      marked.visibility := Visibility::Public
+      marked.span := (public_start, marked.span.1)
     p.queued.push $ Item::Fn marked
   | found is Err e =
     p.r#errors.push (e.clone ())

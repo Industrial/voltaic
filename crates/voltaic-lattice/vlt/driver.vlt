@@ -20,8 +20,8 @@ pub data Outcome
   pub deferred       (Vec usize)
   pub instantiations (Vec crate::instantiation::Instantiation)
 
-pub is_solved : &self -> bool
-is_solved (self Outcome) = self.failures.is_empty ()
+  pub is_solved : &self -> bool
+  is_solved = failures.is_empty ()
 
 pub resolved : &Ty -> &self -> Ty
 resolved t (self Outcome) = self.substitution.resolve t

@@ -1,10 +1,10 @@
 data Counter
   count u64
 
-pub bump : &mut self -> ()
-bump (self Counter) =
-  self.count += 1
-  ()
+  pub bump : &mut self -> ()
+  bump =
+    count += 1
+    ()
 
 pub scaled : u64 -> u64 -> u64
 scaled factor n = factor * n

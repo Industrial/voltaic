@@ -2,7 +2,7 @@ pub data Point
   x f64
   y f64
 
-pub depth (self Point) = self.y
+  pub depth = y
 
 label : &Point -> f64
 label p = p.x

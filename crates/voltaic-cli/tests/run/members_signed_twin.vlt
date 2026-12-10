@@ -1,0 +1,22 @@
+-- The receiver-equation twin of members_signed.vlt: the same program, written the long way.
+data Shape
+  w f64
+  h f64
+
+area : &self -> f64
+area (self Shape) = self.w * self.h
+
+pub grow : &self -> f64 -> f64
+grow (self Shape) k = self.w + k
+
+pub tag : &self -> i32
+tag (self Shape) = 1
+
+main : ()
+main =
+  s = Shape {
+    w = 2.0,
+    h = 1.75,
+  }
+  println! \-> "{s.grow 0.0} {s.area ()} {s.tag ()}"
+  ()
