@@ -7,7 +7,7 @@ use std::path::Path;
 
 fn code(name: &str) -> String {
   let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-    .join("tests/run")
+    .join("../../examples")
     .join(name);
   support::transpile_path(&path)
     .rust
