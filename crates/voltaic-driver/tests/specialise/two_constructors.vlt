@@ -48,7 +48,7 @@ same = lifted (Some 4) (Some 'y')
 
 main : ()
 main =
-  println! \-> "#{mixed:?}"
-  println! \-> "#{flipped:?}"
-  println! \-> "#{same:?}"
+  println! \-> "{mixed | ?}"
+  println! \-> "{flipped | ?}"
+  println! \-> "{same | ?}"
   ()

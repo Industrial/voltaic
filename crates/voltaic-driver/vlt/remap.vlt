@@ -22,7 +22,7 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
     }
   | map.origin message.line is None =
     offset = generated_offset vrs_source message.line message.col
-    note   = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see #{vrs_path}:#{message.line}:#{message.col}"
+    note   = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see {vrs_path}:{message.line}:{message.col}"
     Diagnostic {
       code,
       severity,
@@ -84,7 +84,7 @@ test "a parsed map declines a synthetic line"
 const VLT : &str = "add = (a: i32, b: i32): i32 ->\n  a + \"x\"\n"
 
 #[cfg(test)]
-const VRS : &str = "fn add(a: i32, b: i32) -> i32 {\n    a + \"x\"\n}\n"
+const VRS : &str = "fn add(a: i32, b: i32) -> i32 {{\n    a + \"x\"\n}}\n"
 
 #[cfg(test)]
 map_of : SourceMap
@@ -132,8 +132,8 @@ test "reports a synthetic line against the generated file"
   assert_eq! \-> d.path \-> "p.vrs"
   assert_eq! \-> d.source \-> VRS
   help = d.help.expect "a synthetic line should explain itself"
-  assert! \-> help.contains "Voltaic generated" \-> "#{help}"
-  assert! \-> help.contains "p.vrs:3:1" \-> "#{help}"
+  assert! \-> help.contains "Voltaic generated" \-> "{help}"
+  assert! \-> help.contains "p.vrs:3:1" \-> "{help}"
 
 test "reports an unmapped line against the generated file"
   d = run $ &message_at 99 1
@@ -192,7 +192,7 @@ pub(crate) generated_offset : &str -> usize -> usize -> usize
 generated_offset source line col = .unwrap_or_else (\-> source.len ().saturating_sub 1) $ char_offset source line col
 
 #[cfg(test)]
-const SRC_GENERATED_OFFSET : &str = "fn main() {\n}\n"
+const SRC_GENERATED_OFFSET : &str = "fn main() {{\n}}\n"
 
 test "resolves a real position"
   assert_eq! \-> generated_offset SRC_GENERATED_OFFSET 2 1 \-> 12

@@ -44,5 +44,5 @@ main =
     value = 41,
   }
   (&mut g).first ()
-  println! \-> "#{g.value}"
+  println! \-> "{g.value}"
   ()

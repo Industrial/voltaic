@@ -277,7 +277,7 @@ fn the_unwrap_lint_is_a_warning_and_the_pragma_silences_it() {
   let session = Session::start();
   session.open(
     &uri(),
-    "main : ()\nmain =\n  x = .unwrap (Some 1)\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x = .unwrap (Some 1)\n  println! \\-> \"{x}\"\n  ()\n",
   );
   let published = session.diagnostics();
   let warnings: Vec<_> = published
@@ -295,7 +295,7 @@ fn the_unwrap_lint_is_a_warning_and_the_pragma_silences_it() {
   let pragma = Session::start();
   pragma.open(
     &uri(),
-    "main : ()\nmain =\n  #[voltaic::allow(unwrap)]\n  x = .unwrap (Some 1)\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  #[voltaic::allow(unwrap)]\n  x = .unwrap (Some 1)\n  println! \\-> \"{x}\"\n  ()\n",
   );
   assert!(
     pragma.diagnostics().diagnostics.is_empty(),
@@ -305,7 +305,7 @@ fn the_unwrap_lint_is_a_warning_and_the_pragma_silences_it() {
   let deprecated = Session::start();
   deprecated.open(
     &uri(),
-    "main : ()\nmain =\n  x = .unwrap (Some 1)  -- voltaic: allow unwrap\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x = .unwrap (Some 1)  -- voltaic: allow unwrap\n  println! \\-> \"{x}\"\n  ()\n",
   );
   let published = deprecated.diagnostics();
   let codes: Vec<String> = published
@@ -367,7 +367,7 @@ fn formatting_edits_only_what_is_not_canonical() {
   // no construct to demonstrate.
   session.open(
     &uri(),
-    "main : ()\nmain =\n  println! \\-> \"#{1}\"\n  ()\n\n\n",
+    "main : ()\nmain =\n  println! \\-> \"{1}\"\n  ()\n\n\n",
   );
   let edits = formatting_of(&session, 1);
   assert_eq!(edits.len(), 1, "one full-range edit");
@@ -406,7 +406,7 @@ fn formatting_of(session: &Session, id: i32) -> Vec<lsp_types::TextEdit> {
 #[test]
 fn semantic_tokens_decode_to_the_right_places() {
   let session = Session::start();
-  let source = "main : ()\nmain =\n  println! \\-> \"#{1}\"\n  ()\n";
+  let source = "main : ()\nmain =\n  println! \\-> \"{1}\"\n  ()\n";
   session.open(&uri(), source);
 
   let tokens: SemanticTokens =
@@ -464,7 +464,7 @@ fn semantic_tokens_decode_to_the_right_places() {
 #[test]
 fn a_broken_document_answers_everything() {
   let session = Session::start();
-  session.open(&uri(), "main : ()\nmain =\n  println! \\-> \"#{(((}\"\n");
+  session.open(&uri(), "main : ()\nmain =\n  println! \\-> \"{(((}\"\n");
   // The diagnostics come first and prove the document is genuinely broken.
   assert!(!session.diagnostics().diagnostics.is_empty());
 
@@ -544,10 +544,7 @@ fn tokens_of(session: &Session, id: i32) -> serde_json::Value {
 #[test]
 fn an_unknown_method_is_answered_with_null() {
   let session = Session::start();
-  session.open(
-    &uri(),
-    "main : ()\nmain =\n  println! \\-> \"#{1}\"\n  ()\n",
-  );
+  session.open(&uri(), "main : ()\nmain =\n  println! \\-> \"{1}\"\n  ()\n");
   let _ = session.diagnostics();
   let value = session.request(1, "textDocument/hover", &serde_json::Value::Null);
   assert_eq!(value, serde_json::Value::Null);

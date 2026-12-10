@@ -50,9 +50,9 @@ main =
     side = 2.0,
   }
   r = Reader::over "abc"
-  println! \-> "#{(.first (Square::unit ()))}"
-  println! \-> "#{Square::SIDES}"
-  println! \-> "#{(.first s)}"
-  println! \-> "#{Square::CORNERS}"
-  println! \-> "#{(.rest r)}"
+  println! \-> "{(.first (Square::unit ()))}"
+  println! \-> "{Square::SIDES}"
+  println! \-> "{(.first s)}"
+  println! \-> "{Square::CORNERS}"
+  println! \-> "{(.rest r)}"
   ()

@@ -32,7 +32,7 @@ described ma mb =
     b <- mb
     pure $ a + b
   | total is Some n =
-    format! \-> "sum #{n}"
+    format! \-> "sum {n}"
   | total is None =
     String::from "nothing"
 
@@ -41,10 +41,10 @@ paired x y = both x y
 
 main : ()
 main =
-  println! \-> "#{(summed (Some 1) (Some 2)):?}"
-  println! \-> "#{(summed (Some 1) None):?}"
-  println! \-> "#{(described (Some 3) (Some 4))}"
-  println! \-> "#{(described None (Some 4))}"
-  println! \-> "#{(paired (Some 1) (Some 'x')):?}"
-  println! \-> "#{(paired None (Some 'x')):?}"
+  println! \-> "{(summed (Some 1) (Some 2)) | ?}"
+  println! \-> "{(summed (Some 1) None) | ?}"
+  println! \-> "{(described (Some 3) (Some 4))}"
+  println! \-> "{(described None (Some 4))}"
+  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
+  println! \-> "{(paired None (Some 'x')) | ?}"
   ()

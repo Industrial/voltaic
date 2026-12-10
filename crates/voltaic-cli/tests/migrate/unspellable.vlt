@@ -4,7 +4,7 @@
 -- with one arm, whose binding would turn a one-arm `match` into a `let`.
 shown : i64 -> String
 shown n =
-  format! \-> "{}" \-> (if n > 0
+  format! \-> "{{}}" \-> (if n > 0
     "up"
   else
     "down")

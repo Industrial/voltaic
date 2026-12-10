@@ -33,7 +33,7 @@ kept a =
 
 main : ()
 main =
-  println! \-> "#{(twice "1" else 0)} #{(twice "x" else 0)}"
-  println! \-> "#{(number "41" else 0)} #{(number "z" else 0)}"
-  println! \-> "#{(kept "1" else 0)} #{(kept "x" else 0)}"
+  println! \-> "{(twice "1" else 0)} {(twice "x" else 0)}"
+  println! \-> "{(number "41" else 0)} {(number "z" else 0)}"
+  println! \-> "{(kept "1" else 0)} {(kept "x" else 0)}"
   ()

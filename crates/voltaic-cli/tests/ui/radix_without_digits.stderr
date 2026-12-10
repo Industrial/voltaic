@@ -1,6 +1,6 @@
 error[VLT0010]: hexadecimal literal has no digits
-  --> radix_without_digits.vlt:3:19
+  --> radix_without_digits.vlt:3:18
   |
-3 |   println! \-> "#{0x}"
-  |                   ^^
+3 |   println! \-> "{0x}"
+  |                  ^^
 

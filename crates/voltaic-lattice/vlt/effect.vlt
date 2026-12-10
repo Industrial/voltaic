@@ -58,19 +58,19 @@ instance Display Effect
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
     | self is Effect::Fails t =
-      write! \-> f \-> "fail #{t}"
+      write! \-> f \-> "fail {t}"
     | self is Effect::Mutates r =
-      write! \-> f \-> "mut #{r}"
+      write! \-> f \-> "mut {r}"
     | self is other =
-      write! \-> f \-> "#{(.label other)}"
+      write! \-> f \-> "{(.label other)}"
 
 test "every effect in the alphabet has a label"
   every = [Effect::Fails (Ty::named "String"), Effect::Absent, Effect::Suspends, Effect::Performs, Effect::Mutates $ "self".to_string (), Effect::Panics, Effect::Diverges]
-  assert_eq! \-> every.len () \-> ALPHABET \-> "the alphabet is closed at #{ALPHABET} by doc 86 §5.1"
+  assert_eq! \-> every.len () \-> ALPHABET \-> "the alphabet is closed at {ALPHABET} by doc 86 §5.1"
   mut it = every.iter ()
   loop
     Some e = it.next () else break
-    assert! \-> !e.label ().is_empty () \-> "#{e:?} has no label"
+    assert! \-> !e.label ().is_empty () \-> "{e | ?} has no label"
 
 test "only fail and none are fallible"
   assert! \-> (Effect::Fails $ Ty::named "String").is_fallible ()

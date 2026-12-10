@@ -8,9 +8,9 @@ rust """
   where
       F: FnMut() -> Fut + 'static,
       Fut: core::future::Future<Output = T> + 'static,
-  {
+  {{
       Resource(core::marker::PhantomData)
-  }
+  }}
 """
 
 pub lengths : String -> Resource usize

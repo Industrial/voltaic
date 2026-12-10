@@ -19,5 +19,5 @@ main =
   | (run::run $ &args) is Ok () =
     ExitCode::SUCCESS
   | (run::run $ &args) is Err message =
-    eprintln! \-> "#{message}"
+    eprintln! \-> "{message}"
     ExitCode::FAILURE

@@ -11,5 +11,5 @@ narrow n = n : u8
 
 main : ()
 main =
-  println! \-> "#{(narrow 300)}"
+  println! \-> "{(narrow 300)}"
   ()

@@ -5,5 +5,5 @@ head (xs where xs.len > 0) = xs[0]
 main : ()
 main =
   ys = [4, 5, 6]
-  println! \-> "#{(head (&ys))}"
+  println! \-> "{(head (&ys))}"
   ()

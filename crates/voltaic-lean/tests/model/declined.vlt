@@ -13,7 +13,7 @@ instance Tally
   doubled self = self.total * 2
 
   pub described : &self -> String
-  described self = format! \-> "total #{self.total}"
+  described self = format! \-> "total {self.total}"
 
 pub sum : &[u32] -> u32
 sum numbers =

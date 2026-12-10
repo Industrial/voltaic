@@ -7,7 +7,7 @@
 -- `VLT0118`, naming the replacement, rather than whatever error the token
 -- after it would otherwise cause.
 wrap : &str -> String
-wrap s = "[#{s}]"
+wrap s = "[{s}]"
 
 widths : Vec (Vec (Vec i32)) -> usize
 widths rows = rows.len ()

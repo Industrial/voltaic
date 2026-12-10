@@ -18,5 +18,5 @@ pick _ n     = n
 main : ()
 main =
   x = pick 1 0
-  println! \-> "#{x}"
+  println! \-> "{x}"
   ()

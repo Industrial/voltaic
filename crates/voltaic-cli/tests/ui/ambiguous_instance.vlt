@@ -32,5 +32,5 @@ lifted x = pure x
 
 main : ()
 main =
-  println! \-> "#{(summed (Some 1) (Some 2)):?} #{(lifted 3):?}"
+  println! \-> "{(summed (Some 1) (Some 2)) | ?} {(lifted 3) | ?}"
   ()

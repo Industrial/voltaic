@@ -7,5 +7,5 @@ nested a = ((inc a, true), 'c')
 
 main : ()
 main =
-  println! \-> "#{pair 1 2:?}"
+  println! \-> "{pair 1 2 | ?}"
   ()

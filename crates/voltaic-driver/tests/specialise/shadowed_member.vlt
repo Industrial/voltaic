@@ -28,5 +28,5 @@ paired = both (Some 1) (Some 2)
 
 main : ()
 main =
-  println! \-> "#{(apply 1):?} #{paired:?}"
+  println! \-> "{(apply 1) | ?} {paired | ?}"
   ()

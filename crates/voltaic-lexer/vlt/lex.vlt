@@ -184,7 +184,7 @@ scan_token (self Lexer<'a>) =
   Err (LexError {
     code = Code::UnexpectedCharacter,
     help = None,
-    message = format! \-> "unexpected character #{ch:?}",
+    message = format! \-> "unexpected character {ch | ?}",
     span = (start, self.cur.pos ()),
   })
 
@@ -238,29 +238,29 @@ scan_dashes : &mut self -> Result bool LexError
 scan_dashes (self Lexer<'a>) =
   start = self.cur.pos ()
 
-  | self.cur.starts_with "{-" =
-    self.cur.eat "{-"
+  | self.cur.starts_with "{{-" =
+    self.cur.eat "{{-"
     body_start      = self.cur.pos ()
     mut depth : i32 = 1
     loop
       | !(depth > 0) =
         break
 
-      | self.cur.starts_with "{-" =
-        self.cur.eat "{-"
+      | self.cur.starts_with "{{-" =
+        self.cur.eat "{{-"
         depth += 1
         continue
 
-      | self.cur.starts_with "-}" =
-        self.cur.eat "-}"
+      | self.cur.starts_with "-}}" =
+        self.cur.eat "-}}"
         depth -= 1
         continue
 
       | self.cur.bump ().is_none () =
         return Err (LexError {
           code = Code::UnterminatedFence,
-          help = Some $ "close it with `-}`".to_string (),
-          message = "unterminated `{- -}` comment".to_string (),
+          help = Some $ "close it with `-}}`".to_string (),
+          message = "unterminated `{{- -}}` comment".to_string (),
           span = (start, self.cur.pos ()),
         })
     end  = self.cur.pos () - 2
@@ -423,7 +423,7 @@ sync_indent width line_start (self Lexer<'a>) =
     return Err (LexError {
       code = Code::InconsistentDedent,
       help = Some $ "match an enclosing indentation level".to_string (),
-      message = format! \-> "inconsistent dedent: #{width} spaces matches no enclosing indentation level",
+      message = format! \-> "inconsistent dedent: {width} spaces matches no enclosing indentation level",
       span = at,
     })
   Ok ()

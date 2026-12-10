@@ -294,7 +294,7 @@ fn a_signature_line_is_not_read_as_a_typed_binding() {
 /// And a typed binding still parses as one, keeping its type.
 #[test]
 fn a_typed_binding_still_parses_as_a_binding() {
-  let p = prog("main : ()\nmain =\n  total : i32 = 40 + 2\n  println! \\-> \"#{total}\"\n  ()\n");
+  let p = prog("main : ()\nmain =\n  total : i32 = 40 + 2\n  println! \\-> \"{total}\"\n  ()\n");
   let Item::Fn(f) = &p.items[0] else {
     panic!("expected a function item")
   };
@@ -344,7 +344,7 @@ fn a_spaced_colon_colon_after_a_name_is_refused() {
 /// A tight `::` is still a path, which is the half that must not regress.
 #[test]
 fn a_tight_colon_colon_is_still_a_path() {
-  let p = prog("main : ()\nmain =\n  y = x::u64\n  println! \\-> \"#{1}\"\n  ()\n");
+  let p = prog("main : ()\nmain =\n  y = x::u64\n  println! \\-> \"{1}\"\n  ()\n");
   let Item::Fn(f) = &p.items[0] else {
     panic!("expected a function item")
   };
@@ -378,13 +378,13 @@ fn a_tight_colon_colon_is_still_a_path() {
 #[test]
 fn an_if_parses_as_a_value() {
   for src in [
-    "main : ()\nmain =\n  x =\n    | 1 > 0 =\n      \"b\"\n    | _ =\n      \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x =\n    | 1 > 0 =\n      \"b\"\n    | _ =\n      \"s\"\n  println! \\-> \"{x}\"\n  ()\n",
     // An `else if` rung, which is the case that proves the chain survives
     // being read as a value.
-    "main : ()\nmain =\n  x =\n    | 1 > 0 =\n      \"b\"\n    | 1 > 2 =\n      \"m\"\n    | _ =\n      \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x =\n    | 1 > 0 =\n      \"b\"\n    | 1 > 2 =\n      \"m\"\n    | _ =\n      \"s\"\n  println! \\-> \"{x}\"\n  ()\n",
     // And nested, through a binding: doc 87 §5.7 nests a ladder the way every
     // other value nests, which replaced plan 65's parenthesised `if`.
-    "main : ()\nmain =\n  y =\n    | 1 > 0 = 2\n    | _ = 3\n  x =\n    | y > 1 = \"b\"\n    | _ = \"s\"\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  y =\n    | 1 > 0 = 2\n    | _ = 3\n  x =\n    | y > 1 = \"b\"\n    | _ = \"s\"\n  println! \\-> \"{x}\"\n  ()\n",
   ] {
     let p = prog(src);
     assert_eq!(p.items.len(), 1);
@@ -399,9 +399,9 @@ fn an_if_parses_as_a_value() {
 #[test]
 fn a_block_is_an_expression() {
   for src in [
-    "main : ()\nmain =\n  x =\n    1\n  println! \\-> \"#{x}\"\n  ()\n",
-    "main : ()\nmain =\n  x = 'search\n    1\n  println! \\-> \"#{x}\"\n  ()\n",
-    "main : ()\nmain =\n  x =\n    a = 1\n    a + 1\n  println! \\-> \"#{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x =\n    1\n  println! \\-> \"{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x = 'search\n    1\n  println! \\-> \"{x}\"\n  ()\n",
+    "main : ()\nmain =\n  x =\n    a = 1\n    a + 1\n  println! \\-> \"{x}\"\n  ()\n",
   ] {
     let p = prog(src);
     assert_eq!(p.items.len(), 1);
@@ -430,7 +430,7 @@ fn a_statement_if_needs_no_else() {
 #[test]
 fn a_field_access_may_be_a_non_final_argument() {
   let p = prog(
-    "main : ()\nmain =\n  text = String::new ()\n  n = .contains text.capacity text\n  println! \\-> \"#{n}\"\n  ()\n",
+    "main : ()\nmain =\n  text = String::new ()\n  n = .contains text.capacity text\n  println! \\-> \"{n}\"\n  ()\n",
   );
   let Item::Fn(f) = &p.items[0] else {
     panic!("expected a function item")

@@ -46,13 +46,13 @@ write_ok s = s.write_str "ok"
 
 main : ()
 main =
-  println! \-> "#{sizes}"
-  println! \-> "#{inner::hello}"
-  println! \-> "#{inner::deeper::deep}"
+  println! \-> "{sizes}"
+  println! \-> "{inner::hello}"
+  println! \-> "{inner::deeper::deep}"
   -- The `fmt` import is used by `write_ok`'s return type, and `write_ok` is
   -- called here so rustc has nothing to say about either.
   mut buffer = String::new () : String
-  println! \-> "#{(.is_ok (write_ok (&mut buffer)))}"
+  println! \-> "{(.is_ok (write_ok (&mut buffer)))}"
   ()
 
 test "the file has its own test module"

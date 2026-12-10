@@ -19,5 +19,5 @@ main =
     value = 1,
   }
   (&c).bump ()
-  println! \-> "#{c.value}"
+  println! \-> "{c.value}"
   ()

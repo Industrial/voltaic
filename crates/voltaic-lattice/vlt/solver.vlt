@@ -39,12 +39,12 @@ prove held goal (self Solver) = self.ask $ &encode held goal
 pub ask : &str -> &self -> Verdict
 ask script (self Solver) =
   shown   = self.program.display ().to_string ()
-  spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:#{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
+  spawned = (((((((Command::new $ &self.program).arg "-in").arg "-smt2").arg (format! \-> "-t:{self.timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()
   mut child =
     | spawned is Ok started =
       started
     | spawned is Err e =
-      return Verdict::Missing $ format! \-> "cannot run the solver `#{shown}`: #{e}"
+      return Verdict::Missing $ format! \-> "cannot run the solver `{shown}`: {e}"
   mut input = child.stdin.take ()
   | &mut input is Some pipe =
     _ = pipe.write_all (script.as_bytes ())
@@ -57,10 +57,10 @@ ask script (self Solver) =
       | Instant::now () >= deadline =
         _ = child.kill ()
         _ = child.wait ()
-        return Verdict::Unanswered $ format! \-> "`#{shown}` did not answer within #{self.timeout_ms} ms"
+        return Verdict::Unanswered $ format! \-> "`{shown}` did not answer within {self.timeout_ms} ms"
       std::thread::sleep $ Duration::from_millis 1
     | child.try_wait () is Err e =
-      return Verdict::Unanswered $ format! \-> "`#{shown}` did not finish: #{e}"
+      return Verdict::Unanswered $ format! \-> "`{shown}` did not finish: {e}"
   mut answer = String::new ()
   | &mut child.stdout is Some out =
     _ = out.read_to_string (&mut answer)
@@ -76,7 +76,7 @@ verdict_of answer =
   | first.trim () is "unknown" or "timeout" =
     Verdict::Unanswered $ "the solver answered `unknown` within its time limit, which is not a proof".to_string ()
   | first.trim () is other =
-    Verdict::Unanswered $ format! \-> "the solver answered `#{other}`, which is not a verdict"
+    Verdict::Unanswered $ format! \-> "the solver answered `{other}`, which is not a verdict"
 
 pub encode : &[Predicate] -> &Predicate -> String
 encode held goal =
@@ -98,23 +98,23 @@ encode held goal =
   mut it = names.iter ()
   loop
     Some name = it.next () else break
-    out.push_str (&format! \-> "(declare-const #{(symbol name)} Int)\n")
+    out.push_str (&format! \-> "(declare-const {(symbol name)} Int)\n")
     | name.starts_with LEN =
-      out.push_str (&format! \-> "(assert (>= #{(symbol name)} 0))\n")
+      out.push_str (&format! \-> "(assert (>= {(symbol name)} 0))\n")
   mut it = held.iter ()
   loop
     Some p = it.next () else break
-    out.push_str (&format! \-> "(assert #{(formula p)})\n")
-  out.push_str (&format! \-> "(assert (not #{(formula goal)}))\n(check-sat)\n")
+    out.push_str (&format! \-> "(assert {(formula p)})\n")
+  out.push_str (&format! \-> "(assert (not {(formula goal)}))\n(check-sat)\n")
   out
 
 symbol : &str -> String
-symbol name = format! \-> "|#{name}|"
+symbol name = format! \-> "|{name}|"
 
 literal : i64 -> String
 literal n =
   | n < 0 =
-    return format! \-> "(- #{(n.unsigned_abs ())})"
+    return format! \-> "(- {(n.unsigned_abs ())})"
   n.to_string ()
 
 term : &Term -> String
@@ -126,13 +126,13 @@ term t =
     | *pair.1 == 1 =
       parts.push (symbol pair.0)
     | _ =
-      parts.push (format! \-> "(* #{(literal (*pair.1))} #{(symbol pair.0)})")
+      parts.push (format! \-> "(* {(literal (*pair.1))} {(symbol pair.0)})")
   | t.constant != 0 || parts.is_empty () =
     parts.push (literal t.constant)
 
   | parts.len () == 1 =
     return parts.remove 0
-  format! \-> "(+ #{(.join " " (.as_slice parts))})"
+  format! \-> "(+ {(.join " " (.as_slice parts))})"
 
 relation : Comparison -> &'static str
 relation op =
@@ -154,14 +154,14 @@ joined connective every empty =
   mut parts = (every.iter ().map formula).collect () : Vec String
   | parts.len () == 1 =
     return parts.remove 0
-  format! \-> "(#{connective} #{(.join " " (.as_slice parts))})"
+  format! \-> "({connective} {(.join " " (.as_slice parts))})"
 
 formula : &Predicate -> String
 formula p =
   | p is Predicate::Compare { left, op, right } =
-    shown = format! \-> "(#{(relation (*op))} #{(term left)} #{(term right)})"
+    shown = format! \-> "({(relation (*op))} {(term left)} {(term right)})"
     | *op == Comparison::Different =
-      return format! \-> "(not #{shown})"
+      return format! \-> "(not {shown})"
     shown
   | p is Predicate::All every =
     joined "and" (every.as_slice ()) "true"

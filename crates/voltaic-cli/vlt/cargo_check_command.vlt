@@ -29,10 +29,10 @@ pub(crate) cargo_check_command : &[String] -> Result () String
 cargo_check_command args =
   parsed      = parse_cargo_check_args args
   cargo       = (cargo_path ()).ok_or_else (\-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string ())
-  here        = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}")
+  here        = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: {e}")
   shown_cargo = cargo.display ().to_string ()
   invoked     = (((Command::new $ &cargo).args (["check", "--message-format=json"])).args (&parsed.forwarded)).output ()
-  out         = invoked.map_err (\e -> format! \-> "error: cannot run #{shown_cargo}: #{e}")
+  out         = invoked.map_err (\e -> format! \-> "error: cannot run {shown_cargo}: {e}")
 
   stdout = String::from_utf8_lossy $ &out.stdout
   mut diagnostics : Vec Diagnostic = Vec::new ()
@@ -49,21 +49,21 @@ cargo_check_command args =
 
   | !diagnostics.is_empty () =
     rendered = voltaic_diag::render (&diagnostics) parsed.plain
-    eprintln! \-> "#{rendered}"
+    eprintln! \-> "{rendered}"
   mut it = (&loose).into_iter ()
   loop
     Some text = it.next () else break
-    eprint! \-> "#{text}"
+    eprint! \-> "{text}"
 
   stderr = String::from_utf8_lossy $ &out.stderr
   | diagnostics.is_empty () && loose.is_empty () =
-    eprint! \-> "#{stderr}"
+    eprint! \-> "{stderr}"
   | _ =
     mut it = stderr.lines ()
     loop
       Some line = it.next () else break
       | !line.starts_with ' ' =
-        eprintln! \-> "#{line}"
+        eprintln! \-> "{line}"
 
   | out.status.success () =
     return Ok ()
@@ -84,7 +84,7 @@ compiler_message line here =
     said = (text_at message "message").unwrap_or_default ()
     | said.starts_with "aborting due to" || said.ends_with "emitted" =
       return None
-    rendered = (text_at message "rendered").unwrap_or_else (\-> format! \-> "#{level}: #{said}\n")
+    rendered = (text_at message "rendered").unwrap_or_else (\-> format! \-> "{level}: {said}\n")
     return Some $ Reported::Loose rendered
 
   file = text_at span "file_name"
@@ -219,7 +219,7 @@ test "everything else is forwarded in order"
 
 test "a line that is not a compiler message is skipped"
   here = Path::new "/"
-  assert! \-> (compiler_message "{\"reason\":\"build-finished\",\"success\":false}" here).is_none ()
+  assert! \-> (compiler_message "{{\"reason\":\"build-finished\",\"success\":false}}" here).is_none ()
   assert! \-> (compiler_message "not json" here).is_none ()
 
 test "an absolute rust path is kept"

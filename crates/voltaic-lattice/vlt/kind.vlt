@@ -28,15 +28,15 @@ instance Display KindError
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
     | self.fault is KindFault::Arity =
-      write! \-> f \-> "`#{self.name}` is a type constructor of one argument, and is applied here to more than one"
+      write! \-> f \-> "`{self.name}` is a type constructor of one argument, and is applied here to more than one"
     | self.fault is KindFault::Bare =
-      write! \-> f \-> "`#{self.name}` is a type constructor, not a type, and needs its argument"
+      write! \-> f \-> "`{self.name}` is a type constructor, not a type, and needs its argument"
     | self.fault is KindFault::FieldEscape =
-      write! \-> f \-> "a field cannot hold the type constructor `#{self.name}`"
+      write! \-> f \-> "a field cannot hold the type constructor `{self.name}`"
     | self.fault is KindFault::ReceiverMember =
-      write! \-> f \-> "`#{self.name}` takes a receiver, so its class cannot apply its parameter"
+      write! \-> f \-> "`{self.name}` takes a receiver, so its class cannot apply its parameter"
     | self.fault is KindFault::ManyParameters =
-      write! \-> f \-> "`#{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
+      write! \-> f \-> "`{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
 
 pub is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =

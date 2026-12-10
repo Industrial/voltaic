@@ -29,6 +29,6 @@ main =
   mut c = Counter {
     value = 1,
   }
-  println! \-> "#{(&mut c).twice ()}"
-  println! \-> "#{(&mut c).over_three ()}"
+  println! \-> "{(&mut c).twice ()}"
+  println! \-> "{(&mut c).over_three ()}"
   ()

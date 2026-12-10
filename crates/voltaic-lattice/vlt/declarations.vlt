@@ -184,7 +184,7 @@ collect program =
             Some pair = it2.next () else break
             found.members.push (Member {
               owner = d.name.text.clone (),
-              name = (format! \-> "#{pair.0}").to_string (),
+              name = (format! \-> "{pair.0}").to_string (),
               ty = annotation::read pair.1,
               kind = MemberKind::Field,
             })
@@ -229,7 +229,7 @@ collect program =
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"
-  source  = "data Cursor = Cursor { src : String, pos : usize }\n\ninstance Cursor\n  bump : &mut self -> usize\n  bump self = self.pos\n"
+  source  = "data Cursor = Cursor {{ src : String, pos : usize }}\n\ninstance Cursor\n  bump : &mut self -> usize\n  bump self = self.pos\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = collect $ &program
   assert! \-> found.is_field "Cursor" "pos"
@@ -297,7 +297,7 @@ test "a newtype is not an alias, because it is a distinct type"
   assert_eq! \-> found.member "Meters" "0" \-> Some $ &Ty::named "f64"
 
 test "a record's fields become members of its type"
-  source  = "data Point = Point { x : f64, y : f64 }\n"
+  source  = "data Point = Point {{ x : f64, y : f64 }}\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = collect $ &program
   assert! \-> found.knows "Point"

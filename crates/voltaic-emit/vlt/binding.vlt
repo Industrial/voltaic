@@ -39,10 +39,10 @@ bind_block method stmts indent =
         pattern_text p
       | pattern is None =
         "_".to_string ()
-    format! \-> "#{recv}.#{name}(move |#{binder}| #{rest})"
+    format! \-> "{recv}.{name}(move |{binder}| {rest})"
   | &head.expr is other =
     recv = receiver (unparen other) indent
-    format! \-> "#{recv}.#{name}(move |_| #{rest})"
+    format! \-> "{recv}.{name}(move |_| {rest})"
 
 pub(crate) do_block : DoForm -> String
 do_block form =
@@ -131,11 +131,11 @@ pub(crate) data BindMode
   deriving (Debug, Clone, Copy, PartialEq, Eq, Default)
 
 rust """
-  thread_local! {
+  thread_local! {{
     /// What `<-` means right here. [`BindMode::Await`] outside any modifier,
     /// which is the meaning doc 30 gave the token and the one `async fn` keeps.
-    static MODE: Cell<BindMode> = const { Cell::new(BindMode::Await) };
-  }
+    static MODE: Cell<BindMode> = const {{ Cell::new(BindMode::Await) }};
+  }}
 """
 
 pub(crate) data BindScope {
@@ -162,10 +162,10 @@ pub(crate) data BindingKind
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 rust """
-  thread_local! {
+  thread_local! {{
     /// The table in scope, empty outside a [`BindingScope`].
     static IN_SCOPE: RefCell<BindingTable> = RefCell::new(BindingTable::default());
-  }
+  }}
 """
 
 pub(crate) data BindingScope {
@@ -257,7 +257,7 @@ is_upper_case name = name.chars ().any char::is_alphabetic && !name.chars ().any
 pub(crate) binding_text : &str -> String
 binding_text name =
   | BindingScope::kind_of name is Some (BindingKind::Called) =
-    format! \-> "#{(voltaic_ast::rust_word name)}()"
+    format! \-> "{(voltaic_ast::rust_word name)}()"
   | _ =
     path_word name
 
@@ -285,15 +285,15 @@ emit_bind pattern value indent =
   text  = receiver inner indent
   recv =
     | inner is Expr::Loop { .. } =
-      format! \-> "(#{text})"
+      format! \-> "({text})"
     | _ =
       text
-  bound = format! \-> "#{recv}#{postfix}"
+  bound = format! \-> "{recv}{postfix}"
   | pattern is Some p =
     lowered = pattern_text p
-    format! \-> "let #{lowered} = #{bound};"
+    format! \-> "let {lowered} = {bound};"
   | pattern is None =
-    format! \-> "#{bound};"
+    format! \-> "{bound};"
 
 pub(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
 emit_where_locals out wheres indent =

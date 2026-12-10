@@ -7,7 +7,7 @@ import crate::block::return_in_tail
 import crate::expr::{digit_precedence, parse_expr, parse_spine}
 import crate::pattern::pattern_alt
 import crate::signature::{capture_type, signature_only}
-import crate::token::{flush_word, token_text}
+import crate::token::{flush_word, token_text, unbrace}
 import crate::type_class::{angle_group, walk_member_for_tails}
 
 pub(crate) alias_target : &mut Parser -> &Ident -> Result String ParseError
@@ -83,7 +83,7 @@ extern_block p leading start =
   (p.expect (&TokenKind::Kw Keyword::Extern) "expected `extern`")?
   abi =
     | &p.peek ().kind is TokenKind::Str { raw, .. } =
-      raw.clone ()
+      unbrace raw
     | _ =
       return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (p.peek_span ())
   p.advance ()
@@ -255,7 +255,7 @@ pattern_synonym p leading start =
   loop
     Some bound = it.next () else break
     | !declared.contains (&bound) =
-      message = format! \-> "`#{bound}` is not a parameter of this pattern synonym, so it would introduce a name the use site never wrote"
+      message = format! \-> "`{bound}` is not a parameter of this pattern synonym, so it would introduce a name the use site never wrote"
       return Err $ ParseError::with_help Code::PatternSynonymShape message "a synonym's body may bind only its own parameters — `pattern Both a b = (Some a, Some b)` declares `a` and `b` and binds exactly those. A name from nowhere is what `docs/DECLINED.md` refuses `RecordWildCards` for" name.span
   Ok (PatternSynonym {
     name,
@@ -280,8 +280,8 @@ retired_spelling name =
       "`unreachable!`"
     | _ =
       return None
-  message = format! \-> "`#{name.text}` is not a construct any more — macros are callable, so write #{replacement}"
-  Some $ ParseError::with_help Code::RetiredSpelling message "`!` marks a macro's name and `\\->` opens each argument, so no bracket is needed: `println! \\-> \"\#{total} rows\"`" name.span
+  message = format! \-> "`{name.text}` is not a construct any more — macros are callable, so write {replacement}"
+  Some $ ParseError::with_help Code::RetiredSpelling message "`!` marks a macro's name and `\\->` opens each argument, so no bracket is needed: `println! \\-> \"#{{total}} rows\"`" name.span
 
 pub(crate) rewritten : &str -> &str -> &str -> String
 rewritten text var subject =
@@ -310,7 +310,7 @@ test_decl p leading start =
   (p.expect (&TokenKind::Kw Keyword::Test) "expected `test`")?
   description =
     | &p.peek ().kind is TokenKind::Str { raw, .. } =
-      raw.clone ()
+      unbrace raw
     | _ =
       return Err $ ParseError::expected "expected the test's description, as a string literal" (p.peek_span ())
   p.advance ()

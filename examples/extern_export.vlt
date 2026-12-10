@@ -17,8 +17,8 @@ halve n = n / 2
 
 main : ()
 main =
-  println! \-> "#{(voltaic_increment 41)}"
+  println! \-> "{(voltaic_increment 41)}"
   h = unsafe
     halve 84
-  println! \-> "#{h}"
+  println! \-> "{h}"
   ()

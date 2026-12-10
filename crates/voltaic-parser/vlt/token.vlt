@@ -20,7 +20,7 @@ expr_from_tokens tokens span =
   mut p = Parser::new $ &toks
   expr  = parse_expr (&mut p) 0
   | !p.at_eof () =
-    return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}` was expected here" (p.peek_span ())
+    return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}}` was expected here" (p.peek_span ())
   Ok expr
 
 pub(crate) flush_word : &mut String -> &mut String -> &str -> &str -> ()
@@ -85,7 +85,7 @@ rust_hatch p =
     p.advance ()
     return Ok (block_code, span)
   TokenKind::Str { raw, .. } = &p.peek ().kind else return Err $ ParseError::expected "expected a `\"\"\"` block of Rust after `rust`, or an indented block on the lines under it" span
-  literal = raw.clone ()
+  literal = unbrace raw
   p.advance ()
   ~((verbatim_triple $ &literal).map (\code -> (code, span))).ok_or_else (\-> ParseError::expected "inline Rust needs a `\"\"\"` block or an indented one: a single-quoted string cannot hold Rust's own quotes" span)
 
@@ -109,7 +109,7 @@ rust_string_body text =
       out.push_str "\\0"
     | ch is c && (c.is_ascii_control () || c == '\u{7f}') =
       point = u32::from c
-      out.push_str (&format! \-> "\\x#{point:02X}")
+      out.push_str (&format! \-> "\\x{point | 02X}")
     | _ =
       out.push ch
   out
@@ -155,15 +155,15 @@ token_text kind =
   | kind is TokenKind::Int t or TokenKind::Float t =
     t.clone ()
   | kind is TokenKind::Char c =
-    format! \-> "#{c:?}"
+    format! \-> "{c | ?}"
   | kind is TokenKind::Byte b =
     value = *b
     ch    = char::from value
-    format! \-> "b#{ch:?}"
+    format! \-> "b{ch | ?}"
   | kind is TokenKind::Str { raw, .. } =
     raw.clone ()
   | kind is TokenKind::Label name =
-    format! \-> "'#{name}"
+    format! \-> "'{name}"
   | kind is TokenKind::MacroBody { open, code, .. } =
     close =
       | open is '(' =
@@ -172,7 +172,7 @@ token_text kind =
         ']'
       | _ =
         '}'
-    format! \-> "#{open}#{code}#{close}"
+    format! \-> "{open}{code}{close}"
   | kind is TokenKind::ColonColon =
     "::".to_string ()
   | kind is TokenKind::Lt =
@@ -192,9 +192,9 @@ token_text kind =
   | kind is TokenKind::RBracket =
     "]".to_string ()
   | kind is TokenKind::LBrace =
-    "{".to_string ()
+    "{{".to_string ()
   | kind is TokenKind::RBrace =
-    "}".to_string ()
+    "}}".to_string ()
   | kind is TokenKind::Comma =
     ",".to_string ()
   | kind is TokenKind::Semi =
@@ -306,7 +306,7 @@ token_text kind =
   | kind is TokenKind::UserOp text =
     text.clone ()
   | kind is other =
-    format! \-> "#{other:?}"
+    format! \-> "{other | ?}"
 
 test "respells the tokens a type can contain"
   assert_eq! \-> token_text $ &TokenKind::Ident ("Vec".into ()) \-> "Vec"
@@ -318,7 +318,7 @@ test "respells the tokens a type can contain"
   assert_eq! \-> token_text $ &TokenKind::Label ("a".into ()) \-> "'a"
 
 test "respells every operator the lexer produces"
-  const SOURCE : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] { } @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
+  const SOURCE : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] {{ }} @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
   #[voltaic::allow(unwrap)]
   toks = (voltaic_lexer::lex SOURCE).expect "the operator source should lex"
   mut checked = 0
@@ -334,6 +334,9 @@ test "respells every operator the lexer produces"
       continue
     slice   = &SOURCE[tok.span.0..tok.span.1]
     spelled = token_text $ &tok.kind
-    assert_eq! \-> spelled.as_str () \-> slice \-> "#{tok.kind:?} respells as `#{spelled}` but its source is `#{slice}` — an unlisted token answers with its own Debug name, which reaches generated Rust"
+    assert_eq! \-> spelled.as_str () \-> slice \-> "{tok.kind | ?} respells as `{spelled}` but its source is `{slice}` — an unlisted token answers with its own Debug name, which reaches generated Rust"
     checked += 1
-  assert! \-> checked > 50 \-> "only #{checked} operators were checked, so this test is not reading the source it thinks it is"
+  assert! \-> checked > 50 \-> "only {checked} operators were checked, so this test is not reading the source it thinks it is"
+
+pub(crate) unbrace : &str -> String
+unbrace raw = (raw.replace "{{{{" "{{").replace "}}}}" "}}"

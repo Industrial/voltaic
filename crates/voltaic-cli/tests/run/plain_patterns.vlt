@@ -56,8 +56,8 @@ errored n =
 
 main : ()
 main =
-  println! \-> "#{(guarded 5)} #{(guarded 1)}"
-  println! \-> "#{(radius 5)} #{(radius 1)}"
-  println! \-> "#{(opened 7)} #{(opened 1)}"
-  println! \-> "#{(errored 1)} #{(errored 5)}"
+  println! \-> "{(guarded 5)} {(guarded 1)}"
+  println! \-> "{(radius 5)} {(radius 1)}"
+  println! \-> "{(opened 7)} {(opened 1)}"
+  println! \-> "{(errored 1)} {(errored 5)}"
   ()

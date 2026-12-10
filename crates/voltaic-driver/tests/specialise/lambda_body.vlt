@@ -22,5 +22,5 @@ paired xs y = (xs.into_iter ().map (\x -> both x y)).collect ()
 
 main : ()
 main =
-  println! \-> "#{(paired (vec! \-> Some 1 \-> None) (Some 'x')):?}"
+  println! \-> "{(paired (vec! \-> Some 1 \-> None) (Some 'x')) | ?}"
   ()

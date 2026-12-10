@@ -46,8 +46,8 @@ main =
     f = twice,
     seed = 21,
   }
-  println! \-> "#{(applied op)}"
-  println! \-> "#{(folded (Fold add) 2 3)}"
-  println! \-> "#{(folded Keep 2 3)}"
-  println! \-> "#{(lifted 4 twice)}"
+  println! \-> "{(applied op)}"
+  println! \-> "{(folded (Fold add) 2 3)}"
+  println! \-> "{(folded Keep 2 3)}"
+  println! \-> "{(lifted 4 twice)}"
   ()

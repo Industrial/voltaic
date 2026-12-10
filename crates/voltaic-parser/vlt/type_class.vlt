@@ -143,7 +143,7 @@ sign_member head target decl =
   loop
     Some at = it.next () else break
     | decl.sig.params[at].name.text.starts_with "__vlt_a" =
-      decl.sig.params[at].name.text := format! \-> "__vlt_a#{at}"
+      decl.sig.params[at].name.text := format! \-> "__vlt_a{at}"
     decl.sig.params[at].ty := Some $ split.1[at].clone ()
   decl.sig.ret := Some $ split.0.clone ()
   decl.sig.r#given := head.r#given.clone ()

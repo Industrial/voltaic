@@ -68,7 +68,7 @@ test "instantiating a polymorphic scheme hands out fresh holes"
   s         = generalise (&Ty::arrow (Ty::hole $ Variable::new 0) (Ty::hole $ Variable::new 0)) (&Vec::new ())
   first     = instantiate (&s) (&mut store)
   second    = instantiate (&s) (&mut store)
-  assert! \-> first != second \-> "#{first} and #{second} should not share a hole"
+  assert! \-> first != second \-> "{first} and {second} should not share a hole"
   assert_eq! \-> first.to_string () \-> "?0 -> ?0"
   assert_eq! \-> second.to_string () \-> "?1 -> ?1"
 

@@ -45,7 +45,7 @@ constructor_fields p =
         break
       p.advance ()
     p.skip_layout ()
-    (p.expect (&TokenKind::RBrace) "expected `}` to close the record")?
+    (p.expect (&TokenKind::RBrace) "expected `}}` to close the record")?
     return Ok (ConstructorFields::Record fields, Vec::new ())
   mut types        = Vec::new ()
   mut visibilities = Vec::new ()
@@ -329,7 +329,7 @@ newtype_shape decl =
     return Ok ()
   count = decl.constructors.len ()
   | count > 1 =
-    message = format! \-> "a `newtype` has exactly one constructor, and this declaration has #{count} — write `data` for a choice between constructors"
+    message = format! \-> "a `newtype` has exactly one constructor, and this declaration has {count} — write `data` for a choice between constructors"
     return Err $ ParseError::r#with Code::NewtypeShape message decl.constructors[1].span
   shape : (Span, Vec Span) =
     | decl.constructors.first () is None =
@@ -351,7 +351,7 @@ newtype_shape decl =
   | n is 0 =
     Err $ ParseError::r#with Code::NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
   | _ =
-    message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps #{n} — write `data` for a constructor with more than one field"
+    message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps {n} — write `data` for a constructor with more than one field"
     Err $ ParseError::r#with Code::NewtypeShape message fields[1]
 
 pub(crate) retired_template : &mut Parser -> ParseError

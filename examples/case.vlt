@@ -68,15 +68,15 @@ evens limit =
 
 main : ()
 main =
-  println! \-> "#{(label 80)}"
-  println! \-> "#{(label 30)}"
-  println! \-> "#{(label 14)}"
-  println! \-> "#{(label 5)}"
-  println! \-> "#{(label 17)}"
-  println! \-> "#{(describe 'e')}"
-  println! \-> "#{(describe 'z')}"
-  println! \-> "#{(grade 0)}"
-  println! \-> "#{(grade 10)}"
-  println! \-> "#{(grade 90)}"
-  println! \-> "#{(evens 10)}"
+  println! \-> "{(label 80)}"
+  println! \-> "{(label 30)}"
+  println! \-> "{(label 14)}"
+  println! \-> "{(label 5)}"
+  println! \-> "{(label 17)}"
+  println! \-> "{(describe 'e')}"
+  println! \-> "{(describe 'z')}"
+  println! \-> "{(grade 0)}"
+  println! \-> "{(grade 10)}"
+  println! \-> "{(grade 90)}"
+  println! \-> "{(evens 10)}"
   ()

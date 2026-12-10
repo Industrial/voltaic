@@ -71,7 +71,7 @@ labelled n =
 -- line for an indented branch to go on at any bracket depth. A conditional
 -- in an interpolation is now written as a call to one, which is what this is.
 bracketed : i32 -> String
-bracketed n = "#{tier n}"
+bracketed n = "{tier n}"
 
 -- And the same conditional reaching an argument — plan 65 made it writable as
 -- a parenthesised `if`, indented inside the brackets. Row 99 wave 2 deleted
@@ -85,7 +85,7 @@ bracketed n = "#{tier n}"
 -- built-in that took an arbitrary expression in argument position.
 show : &str -> ()
 show s =
-  println! \-> "#{s}"
+  println! \-> "{s}"
   ()
 
 bracketed_block : i32 -> ()
@@ -138,7 +138,7 @@ count_up =
   mut it = (1..4).into_iter ()
   loop
     Some c = it.next () else break
-    println! \-> "#{c}"
+    println! \-> "{c}"
   ()
 
 -- A label goes before the keyword and reaches a `break` in a nested loop —
@@ -227,7 +227,7 @@ swapped =
   mut a = 1
   mut b = 2
   (a, b) := (b, a)
-  "#{a}#{b}"
+  "{a}{b}"
 
 -- The non-numeric conditional update. `out += "big"` would append rather than
 -- replace, and no compound operator replaces — which is the half of the
@@ -328,34 +328,34 @@ ordered : String
 ordered =
   mut rows = [(3, 2), (1, 2), (2, 9)] : Vec (i32, i32)
   rows.sort_by (\a b -> (b.1.cmp (&a.1)).then (a.0.cmp (&b.0)))
-  "#{rows[1].0}#{rows[2].0}"
+  "{rows[1].0}{rows[2].0}"
 
 main : ()
 main =
   classify 3
   classify $ 0 - 3
   classify 0
-  println! \-> "#{(tier 4)}"
-  println! \-> "#{(tier 40)}"
-  println! \-> "#{(labelled 20)}"
-  println! \-> "#{(labelled 7)}"
-  println! \-> "#{(labelled 1)}"
-  println! \-> "#{(bracketed 20)}"
+  println! \-> "{(tier 4)}"
+  println! \-> "{(tier 40)}"
+  println! \-> "{(labelled 20)}"
+  println! \-> "{(labelled 7)}"
+  println! \-> "{(labelled 1)}"
+  println! \-> "{(bracketed 20)}"
   bracketed_block 20
   bracketed_block 1
-  println! \-> "#{(settle ())}"
-  println! \-> "#{(countdown 7)}"
+  println! \-> "{(settle ())}"
+  println! \-> "{(countdown 7)}"
   count_up ()
-  println! \-> "#{(nested ())}"
-  println! \-> "#{(first_square_over 30)}"
-  println! \-> "#{(first_divisor 91)}"
-  println! \-> "#{(odd_sum ())}"
-  println! \-> "#{(swapped ())}"
-  println! \-> "#{(label 50)}"
-  println! \-> "#{(label 1)}"
-  println! \-> "#{(places ())}"
-  println! \-> "#{(compounded ())}"
-  println! \-> "#{(masked ())}"
-  println! \-> "#{(shadowed ())}"
-  println! \-> "#{(ordered ())}"
+  println! \-> "{(nested ())}"
+  println! \-> "{(first_square_over 30)}"
+  println! \-> "{(first_divisor 91)}"
+  println! \-> "{(odd_sum ())}"
+  println! \-> "{(swapped ())}"
+  println! \-> "{(label 50)}"
+  println! \-> "{(label 1)}"
+  println! \-> "{(places ())}"
+  println! \-> "{(compounded ())}"
+  println! \-> "{(masked ())}"
+  println! \-> "{(shadowed ())}"
+  println! \-> "{(ordered ())}"
   ()

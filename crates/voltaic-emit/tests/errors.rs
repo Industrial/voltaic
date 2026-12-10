@@ -17,14 +17,14 @@ fn vrs(src: &str) -> String {
 /// written `export errors`.
 #[test]
 fn the_enum_derives_debug_and_takes_its_marker() {
-  let private = vrs("errors E\n  Missing String \"missing: #{0}\"\n");
+  let private = vrs("errors E\n  Missing String \"missing: {0}\"\n");
   assert!(
     private.starts_with("#[derive(Debug)]\nenum E {\n"),
     "{private}"
   );
   assert!(private.contains("    Missing(String),"), "{private}");
 
-  let public = vrs("pub errors E\n  Missing String \"missing: #{0}\"\n");
+  let public = vrs("pub errors E\n  Missing String \"missing: {0}\"\n");
   assert!(
     public.starts_with("#[derive(Debug)]\npub enum E {\n"),
     "{public}"
@@ -36,7 +36,7 @@ fn the_enum_derives_debug_and_takes_its_marker() {
 /// `String u32` as one field until the juxtaposed lists asked for an atom.
 #[test]
 fn a_juxtaposed_payload_is_several_fields() {
-  let out = vrs("errors E\n  Invalid String u32 \"bad #{0} at #{1}\"\n");
+  let out = vrs("errors E\n  Invalid String u32 \"bad {0} at {1}\"\n");
   assert!(out.contains("    Invalid(String, u32),"), "{out}");
 }
 
@@ -50,7 +50,7 @@ fn a_variant_with_no_payload_has_no_parentheses() {
 /// rather than Rust's `{0}`, because the arguments are supplied in hole order.
 #[test]
 fn the_message_holes_become_format_arguments() {
-  let out = vrs("errors E\n  Invalid String u32 \"bad #{0} at line #{1}\"\n");
+  let out = vrs("errors E\n  Invalid String u32 \"bad {0} at line {1}\"\n");
   assert!(
     out.contains("E::Invalid(_0, _1) => write!(f, \"bad {} at line {}\", _0, _1),"),
     "{out}"
@@ -85,7 +85,7 @@ fn the_error_impl_is_empty() {
 /// reason the row exists: it is what makes `?` work across the boundary.
 #[test]
 fn a_from_row_generates_a_from_impl() {
-  let out = vrs("errors E\n  from std::io::Error as Io \"io: #{0}\"\n");
+  let out = vrs("errors E\n  from std::io::Error as Io \"io: {0}\"\n");
   assert!(out.contains("    Io(std::io::Error),"), "{out}");
   assert!(out.contains("impl From<std::io::Error> for E {"), "{out}");
   assert!(
@@ -99,7 +99,7 @@ fn a_from_row_generates_a_from_impl() {
 /// mean something.
 #[test]
 fn a_plain_row_generates_no_from_impl() {
-  let out = vrs("errors E\n  Missing String \"missing: #{0}\"\n");
+  let out = vrs("errors E\n  Missing String \"missing: {0}\"\n");
   assert!(!out.contains("impl From<"), "{out}");
 }
 

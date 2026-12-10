@@ -41,5 +41,5 @@ paired = both (Parser {
 
 main : ()
 main =
-  println! \-> "#{paired.value:?}"
+  println! \-> "{paired.value | ?}"
   ()

@@ -1,7 +1,7 @@
 error[VLT0703]: this value can be absent but cannot fail, so there is no error for `else` to name
-  --> discharge_handler_absent.vlt:7:20
+  --> discharge_handler_absent.vlt:7:19
   |
-7 |   println! \-> "#{(first "a" else e -> 0)}"
-  |                    ^^^^^^^^^^^^^^^^^^^^^
+7 |   println! \-> "{(first "a" else e -> 0)}"
+  |                   ^^^^^^^^^^^^^^^^^^^^^
   = help: `else x -> body` binds the error, and an absent value carries none. Drop the name, as in `value else 0`, or return a `Result` so there is an error to bind (doc 93 §10.13).
 

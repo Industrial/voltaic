@@ -31,6 +31,6 @@ peek a =
 
 main : ()
 main =
-  println! \-> "#{(walk "1" else 0)} #{(walk "x" else 0)}"
-  println! \-> "#{(peek "a" else 0)} #{(peek "x" else 0)}"
+  println! \-> "{(walk "1" else 0)} {(walk "x" else 0)}"
+  println! \-> "{(peek "a" else 0)} {(peek "x" else 0)}"
   ()

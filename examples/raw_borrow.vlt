@@ -20,6 +20,6 @@ through_mut start =
 
 main : ()
 main =
-  println! \-> "#{(read_back 7)}"
-  println! \-> "#{(through_mut 41)}"
+  println! \-> "{(read_back 7)}"
+  println! \-> "{(through_mut 41)}"
   ()

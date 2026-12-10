@@ -28,5 +28,5 @@ present ma mb =
 
 main : ()
 main =
-  println! \-> "#{(summed (Some 1) (Some 2)):?} #{(present (Some 1) None)}"
+  println! \-> "{(summed (Some 1) (Some 2)) | ?} {(present (Some 1) None)}"
   ()

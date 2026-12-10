@@ -48,7 +48,7 @@ fn printing_is_the_io_effect() {
   let source = concat!(
     "shout : &str -> ()\n",
     "shout name =\n",
-    "  println! \\-> \"#{name}\"\n",
+    "  println! \\-> \"{name}\"\n",
     "  ()\n",
   );
   assert_eq!(row_of(source, "shout"), "io");

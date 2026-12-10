@@ -11,5 +11,5 @@ doubled n = n * 2
 
 main : ()
 main =
-  println! \-> "#{(first_word "  hello world  "):?} #{(doubled 21)}"
+  println! \-> "{(first_word "  hello world  ") | ?} {(doubled 21)}"
   ()

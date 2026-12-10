@@ -49,7 +49,7 @@ label (self Reason) =
 pub phrasing : self -> String
 phrasing (self Reason) =
   | self is CallArgument n =
-    format! \-> "passed as argument #{n + 1} here"
+    format! \-> "passed as argument {n + 1} here"
   | _ =
     self.label ().to_string ()
 
@@ -65,7 +65,7 @@ test "every reason has a label"
   mut it = reasons.into_iter ()
   loop
     Some r = it.next () else break
-    assert! \-> !r.label ().is_empty () \-> "#{r:?} has no label"
+    assert! \-> !r.label ().is_empty () \-> "{r | ?} has no label"
 
 test "a call argument's phrasing names which argument, counting from one"
   assert_eq! \-> (CallArgument 0).phrasing () \-> "passed as argument 1 here"
@@ -75,7 +75,7 @@ test "every other reason's phrasing is its label"
   mut it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue].into_iter ()
   loop
     Some r = it.next () else break
-    assert_eq! \-> r.phrasing () \-> r.label () \-> "#{r:?}"
+    assert_eq! \-> r.phrasing () \-> r.label () \-> "{r | ?}"
 
 test "only a call argument carries an index"
   assert_eq! \-> (CallArgument 2).argument_index () \-> Some 2

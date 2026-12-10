@@ -4,7 +4,7 @@ pub lean_name : &str -> String
 lean_name text =
   plain = (text.strip_prefix "r#").unwrap_or text
   | reserved plain =
-    format! \-> "«#{plain}»"
+    format! \-> "«{plain}»"
   | _ =
     plain.to_string ()
 
@@ -33,14 +33,14 @@ argument text =
   | bare || closed =
     text.to_string ()
   | _ =
-    format! \-> "(#{text})"
+    format! \-> "({text})"
 
 pub(crate) applied : &str -> &[String] -> String
 applied head parts =
   | parts.is_empty () =
     return head.to_string ()
   spaced : Vec String = (parts.iter ().map (\part -> argument part)).collect ()
-  format! \-> "(#{head} #{(.join " " spaced)})"
+  format! \-> "({head} {(.join " " spaced)})"
 
 pub(crate) unwrapped : &str -> String
 unwrapped text =
@@ -87,7 +87,7 @@ returned text =
   | enclosed_action text is Some inner =
     inner
   | enclosed_action text is None =
-    format! \-> "pure #{(argument text)}"
+    format! \-> "pure {(argument text)}"
 
 test "wraps a reserved word in guillemets"
   assert_eq! \-> lean_name "at" \-> "«at»"

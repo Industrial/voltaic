@@ -21,5 +21,5 @@ summarised old =
 
 read_scan : std::path::PathBuf -> Result u64 String
 read_scan file =
-  | ((std::fs::read_to_string $ &file).map_err (\e -> "reading #{file.display ()}: #{e}")).and_then (\t -> t.trim ().parse ()) is Ok found = Ok found
-  | ((std::fs::read_to_string $ &file).map_err (\e -> "reading #{file.display ()}: #{e}")).and_then (\t -> t.trim ().parse ()) is Err e = Err e
+  | ((std::fs::read_to_string $ &file).map_err (\e -> "reading {file.display ()}: {e}")).and_then (\t -> t.trim ().parse ()) is Ok found = Ok found
+  | ((std::fs::read_to_string $ &file).map_err (\e -> "reading {file.display ()}: {e}")).and_then (\t -> t.trim ().parse ()) is Err e = Err e

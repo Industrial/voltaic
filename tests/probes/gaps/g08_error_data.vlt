@@ -4,4 +4,4 @@
 -- | Errors.
 pub data ApiError
   -- | Not found.
-  = NotFound u64 "no row #{0}"
+  = NotFound u64 "no row {0}"

@@ -4,5 +4,5 @@ main =
        , 2
       , 3
        ]
-  println! \-> "#{xs}"
+  println! \-> "{xs}"
   ()

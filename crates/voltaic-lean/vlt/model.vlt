@@ -76,17 +76,17 @@ model program namespace =
 
 assembled : &str -> &[String] -> &[Outcome] -> String
 assembled namespace emitted outcomes =
-  mut out = format! \-> "import Voltaic\n\nnamespace #{namespace}\n"
+  mut out = format! \-> "import Voltaic\n\nnamespace {namespace}\n"
   mut it = emitted.into_iter ()
   loop
     Some piece = it.next () else break
-    out.push_str (&format! \-> "\n#{piece}\n")
-  out.push_str (&format! \-> "\nend #{namespace}\n")
+    out.push_str (&format! \-> "\n{piece}\n")
+  out.push_str (&format! \-> "\nend {namespace}\n")
   mut it = outcomes.into_iter ()
   loop
     Some outcome = it.next () else break
     | &outcome.reason is Some reason =
-      out.push_str (&format! \-> "\n-- not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
+      out.push_str (&format! \-> "\n-- not modelled: {outcome.kind} {outcome.name}: {reason}")
     | &outcome.reason is None =
       ()
   | outcomes.iter ().any (\o -> o.reason.is_some ()) =
@@ -138,7 +138,7 @@ member_name decl member =
       name.text.clone ()
     | member is ClassMember::AssocConst { name, .. } =
       name.text.clone ()
-  format! \-> "#{decl.target.head.text}.#{inner}"
+  format! \-> "{decl.target.head.text}.{inner}"
 
 every_method : &Program -> Vec (String, String)
 every_method program =

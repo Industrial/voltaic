@@ -126,7 +126,7 @@ fn an_inconsistent_dedent_is_an_error() {
   // Opens at four, then dedents to two, which matches neither 0 nor 4.
   std::fs::write(
     &path,
-    "main : ()\nmain =\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n",
+    "main : ()\nmain =\n    println! \\-> \"{1}\"\n  println! \\-> \"{2}\"\n",
   )
   .expect("should write the case");
   assert!(
@@ -139,7 +139,7 @@ fn an_inconsistent_dedent_is_an_error() {
   let nested = dir.join("nested.vlt");
   std::fs::write(
     &nested,
-    "main : ()\nmain =\n  | c =\n    println! \\-> \"#{1}\"\n  println! \\-> \"#{2}\"\n",
+    "main : ()\nmain =\n  | c =\n    println! \\-> \"{1}\"\n  println! \\-> \"{2}\"\n",
   )
   .expect("should write the case");
   assert!(

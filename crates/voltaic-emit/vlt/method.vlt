@@ -3,11 +3,11 @@ import std::cell::RefCell
 import voltaic_ast::Span
 
 rust """
-  thread_local! {
+  thread_local! {{
       /// The spans the solver resolved to **method** calls, empty outside a
       /// [`MethodScope`].
       static IN_SCOPE: RefCell<MethodTable> = RefCell::new(MethodTable::default());
-  }
+  }}
 """
 
 pub data MethodScope {

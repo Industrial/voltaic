@@ -19,5 +19,5 @@ quadrupled n = doubled $ doubled n
 
 main : ()
 main =
-  println! \-> "#{(quadrupled 3)}"
+  println! \-> "{(quadrupled 3)}"
   ()

@@ -31,5 +31,5 @@ closed = None
 
 main : ()
 main =
-  println! \-> "#{(gate closed (Some 1)):?} #{(present closed (Some 1))}"
+  println! \-> "{(gate closed (Some 1)) | ?} {(present closed (Some 1))}"
   ()

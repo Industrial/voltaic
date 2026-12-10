@@ -45,10 +45,10 @@ main =
     x = 3.0,
     y = 4.0,
   }
-  println! \-> "#{p.x}"
-  println! \-> "#{(area (&p))}"
-  println! \-> "#{(double (area (&p)))}"
+  println! \-> "{p.x}"
+  println! \-> "{(area (&p))}"
+  println! \-> "{(double (area (&p)))}"
   q = Qid 7
   l = Label $ Box::from "seven"
-  println! \-> "#{q.0} #{l.0}"
+  println! \-> "{q.0} {l.0}"
   ()

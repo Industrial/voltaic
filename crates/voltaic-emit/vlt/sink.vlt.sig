@@ -29,6 +29,7 @@ take_origin : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut se
 write_text : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut self @ s shared, self unique
 write_str : &str -> Sink -> std::fmt::Result ! none + mut pos + mut rest + mut seen + mut self @ s shared, self unique
 emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> () ! none + mut pos + mut rest + mut seen + mut self @ out unique, trivia shared, indent shared
+emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> () ! none + mut pos + mut rest + mut seen + mut self @ out shared, trivia shared
 line : &mut Sink<'_> -> usize -> &str -> &str -> () ! none + mut pos + mut rest + mut seen + mut self @ out unique, indent shared, marker shared, text shared
 LINE_ORIGIN : char
 LINE_ORIGIN_END : char

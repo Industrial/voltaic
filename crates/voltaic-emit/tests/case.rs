@@ -48,7 +48,7 @@ fn an_exclusive_range_is_not_made_inclusive() {
 #[test]
 fn a_case_is_an_expression() {
   let out = vrs(
-    "main : ()\nmain =\n  r =\n    | 1 is 1 = \"one\"\n    | _ = \"other\"\n  println! \\-> \"#{r}\"\n  ()\n",
+    "main : ()\nmain =\n  r =\n    | 1 is 1 = \"one\"\n    | _ = \"other\"\n  println! \\-> \"{r}\"\n  ()\n",
   );
   assert!(out.contains("let r = match 1 {"), "{out}");
   assert!(out.contains("1 => \"one\","), "{out}");
@@ -101,7 +101,7 @@ fn a_comment_keeps_a_one_expression_arm_braced() {
 #[test]
 fn an_assignment_is_an_arm_body() {
   let out = vrs(
-    "main : ()\nmain =\n  mut n = 0\n  | n is 0 = n += 1\n  | _ = n := 2\n  println! \\-> \"#{n}\"\n  ()\n",
+    "main : ()\nmain =\n  mut n = 0\n  | n is 0 = n += 1\n  | _ = n := 2\n  println! \\-> \"{n}\"\n  ()\n",
   );
   assert!(out.contains("0 => n += 1,"), "{out}");
   assert!(out.contains("_ => n = 2,"), "{out}");

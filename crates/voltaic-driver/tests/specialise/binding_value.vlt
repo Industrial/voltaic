@@ -25,5 +25,5 @@ present x y =
 
 main : ()
 main =
-  println! \-> "#{(present (Some 1) (Some 'x'))}"
+  println! \-> "{(present (Some 1) (Some 'x'))}"
   ()

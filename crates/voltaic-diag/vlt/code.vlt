@@ -200,7 +200,7 @@ number (self Code) =
     705
 
 pub text : self -> String
-text (self Code) = format! \-> "VLT#{(.number self):04}"
+text (self Code) = format! \-> "VLT{(.number self) | 04}"
 
 pub Code::all : &'static [Code]
 Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted]
@@ -255,10 +255,10 @@ code (self Lint) =
     Code::ShadowedBinding
 
 pub allow_attribute : self -> String
-allow_attribute (self Lint) = format! \-> "voltaic::allow(#{(.name self)})"
+allow_attribute (self Lint) = format! \-> "voltaic::allow({(.name self)})"
 
 pub allow_comment : self -> String
-allow_comment (self Lint) = format! \-> "voltaic: allow #{(.name self)}"
+allow_comment (self Lint) = format! \-> "voltaic: allow {(.name self)}"
 
 pub Lint::from_allow_attribute : &str -> Option Self
 Lint::from_allow_attribute text = ~(Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())
@@ -277,9 +277,9 @@ test "every code is in its declared range"
     Some code = it.next () else break
     n = code.number ()
     | code.is_lexical () =
-      assert! \-> (1..=39).contains (&n) \-> "#{code:?} is #{n}, outside VLT0001-0039"
+      assert! \-> (1..=39).contains (&n) \-> "{code | ?} is {n}, outside VLT0001-0039"
     | _ =
-      assert! \-> BANDS.iter ().any (\b -> b.0 <= n && n <= b.1) \-> "#{code:?} is #{n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
+      assert! \-> BANDS.iter ().any (\b -> b.0 <= n && n <= b.1) \-> "{code | ?} is {n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
@@ -289,8 +289,8 @@ test "every reserved code is one doc 03 published"
     n = code.number ()
     | !(40..=99).contains (&n) =
       continue
-    name = format! \-> "#{code:?}"
-    assert! \-> PUBLISHED.iter ().any (\p -> p.0 == n && p.1 == name) \-> "#{code:?} is #{n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"
+    name = format! \-> "{code | ?}"
+    assert! \-> PUBLISHED.iter ().any (\p -> p.0 == n && p.1 == name) \-> "{code | ?} is {n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"
 
 test "renders as a four digit code"
   assert_eq! \-> Code::TabIndent.text () \-> "VLT0001"
@@ -333,7 +333,7 @@ test "every name is one lowercase word"
   loop
     Some lint = it.next () else break
     name = lint.name ()
-    assert! \-> name.chars ().all (\c -> c.is_ascii_lowercase () || c == '_') \-> "#{name} is not a lowercase word"
+    assert! \-> name.chars ().all (\c -> c.is_ascii_lowercase () || c == '_') \-> "{name} is not a lowercase word"
 
 test "the two spellings do not cross"
   assert_eq! \-> Lint::from_allow_attribute "voltaic: allow unwrap" \-> None

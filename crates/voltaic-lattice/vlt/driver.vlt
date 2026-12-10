@@ -344,7 +344,7 @@ test "a member constraint is discharged once the declarations are known"
     name = "x".to_string (),
     result = slot.clone (),
   }) (0, 7) crate::reason::Reason::FieldAccess
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64, y : f64 }\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert! \-> outcome.is_solved ()
@@ -358,7 +358,7 @@ test "a member a type does not have is a reported mismatch, not a silence"
     name = "x".to_string (),
     result = Ty::named "String",
   }) (0, 7) crate::reason::Reason::FieldAccess
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64, y : f64 }\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert! \-> !outcome.is_solved () \-> "f64 is not String"
@@ -418,7 +418,7 @@ test "a field read through a reference resolves to the owner's field"
     name = "y".to_string (),
     result = slot.clone (),
   }) (0, 7) crate::reason::Reason::FieldAccess
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64, y : f64 }\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate::declarations::collect $ &program
   outcome = solve_with (&s) (&known)
   assert_eq! \-> outcome.resolved (&slot) \-> Ty::named "f64"
@@ -494,7 +494,7 @@ test "the driver never exceeds its round bound"
     }) (0, 1) crate::reason::Reason::EquationBody
     previous := next
   outcome = solve $ &s
-  assert! \-> outcome.rounds <= MAX_ROUNDS \-> "#{outcome.rounds} rounds"
+  assert! \-> outcome.rounds <= MAX_ROUNDS \-> "{outcome.rounds} rounds"
 
 test "a chain of holes collapses to the concrete type at its end"
   mut s  = Store::new ()

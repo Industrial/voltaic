@@ -134,7 +134,7 @@ instance Display Row
     | self.is_empty () =
       return write! \-> f \-> "pure"
     shown = self.labels ()
-    write! \-> f \-> "#{(.join " + " (.as_slice shown))}"
+    write! \-> f \-> "{(.join " + " (.as_slice shown))}"
 
 test "an effect variable prints after the effects and keeps the row from being pure"
   v = Row::variable $ EffectVariable::of_parameter "map" 0 0

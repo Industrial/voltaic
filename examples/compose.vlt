@@ -13,7 +13,7 @@ trimmed : &str -> &str
 trimmed s = s.trim ()
 
 wrap : &str -> String
-wrap s = "[#{s}]"
+wrap s = "[{s}]"
 
 shout : String -> String
 shout s = s.to_uppercase ()
@@ -43,21 +43,21 @@ best v = v.map (\s -> s.to_string ().trim ().len ())
 main : ()
 main =
   tidy = \s -> wrap $ trimmed s
-  println! \-> "#{(tidy "  hi  ")}"
+  println! \-> "{(tidy "  hi  ")}"
 
   forward = \s -> shout $ wrap s
-  println! \-> "#{(forward "  hi  ")}"
-  println! \-> "#{(forward "  hi  ")}"
+  println! \-> "{(forward "  hi  ")}"
+  println! \-> "{(forward "  hi  ")}"
 
   then_wrap = \s -> wrap $ trimmed s
   wrap_then = \s -> shout $ wrap s
-  println! \-> "#{(then_wrap "  hi  ")}"
-  println! \-> "#{(wrap_then "  hi  ")}"
+  println! \-> "{(then_wrap "  hi  ")}"
+  println! \-> "{(wrap_then "  hi  ")}"
 
   long = \s -> shout $ wrap $ trimmed s
-  println! \-> "#{(long "  hi  ")}"
+  println! \-> "{(long "  hi  ")}"
 
-  println! \-> "#{(wide (deep ()))}"
-  println! \-> "#{(lengths (.to_vec ([" a ", "bb"])))}"
-  println! \-> "#{(.unwrap_or 0 (best (Some "  hi  ")))}"
+  println! \-> "{(wide (deep ()))}"
+  println! \-> "{(lengths (.to_vec ([" a ", "bb"])))}"
+  println! \-> "{(.unwrap_or 0 (best (Some "  hi  ")))}"
   ()

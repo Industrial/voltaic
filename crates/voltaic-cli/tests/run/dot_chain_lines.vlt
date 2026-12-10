@@ -14,5 +14,5 @@ main =
   v = vec![3, 1, 2]
   mut w = v.clone ()
   w.sort ()
-  println! \-> "#{shout " hi "} #{count " abc "} #{w.len ()}"
+  println! \-> "{shout " hi "} {count " abc "} {w.len ()}"
   ()

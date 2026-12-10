@@ -62,7 +62,7 @@ term_of e =
     root = path_of recv
     | name.text == "len" =
       return Ok $ Term::length_of $ &root
-    Ok $ Term::variable $ &format! \-> "#{root}.#{name.text}"
+    Ok $ Term::variable $ &format! \-> "{root}.{name.text}"
   | e is Expr::Unary { op, operand, .. } =
     | *op == UnaryOp::Neg =
       return Ok $ (term_of operand).scaled (-1)
@@ -87,14 +87,14 @@ term_of e =
       | right.is_constant () =
         return Ok $ left.scaled right.constant
       return Err (Refusal {
-        subterm = format! \-> "#{left} * #{right}",
+        subterm = format! \-> "{left} * {right}",
         rule = RULE_PRODUCT,
         span = *span,
       })
 
     | *op == BinaryOp::Div || *op == BinaryOp::Rem =
       return Err (Refusal {
-        subterm = format! \-> "#{left} #{(divisor_label (*op))} #{right}",
+        subterm = format! \-> "{left} {(divisor_label (*op))} {right}",
         rule = RULE_DIVISION,
         span = *span,
       })
@@ -133,7 +133,7 @@ path_of e =
     ~path_of inner
   | e is Expr::Field { recv, name, .. } =
     root = path_of recv
-    Ok $ format! \-> "#{root}.#{name.text}"
+    Ok $ format! \-> "{root}.{name.text}"
   | _ =
     Err (Refusal {
       subterm = shown e,
@@ -156,7 +156,7 @@ comparison_of (BinaryOp::Gt) = Some Comparison::Above
 comparison_of _ = None
 
 shown : &Expr -> String
-shown e = format! \-> "#{(.span e).0}..#{(.span e).1}"
+shown e = format! \-> "{(.span e).0}..{(.span e).1}"
 
 divisor_label : BinaryOp -> &'static str
 divisor_label (BinaryOp::Div) = "/"

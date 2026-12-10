@@ -61,12 +61,12 @@ twice f = f () + f ()
 
 main : ()
 main =
-  println! \-> "#{LIMIT}"
-  println! \-> "#{GREETING}"
-  println! \-> "#{BANNER}"
-  println! \-> "#{block}"
-  println! \-> "#{inner::depth}"
+  println! \-> "{LIMIT}"
+  println! \-> "{GREETING}"
+  println! \-> "{BANNER}"
+  println! \-> "{block}"
+  println! \-> "{inner::depth}"
   -- The case only a run catches. `built` prints once per call, so this prints
   -- `built` **twice** and then 14; a memoised binding would print it once.
-  println! \-> "#{(twice (\ -> built))}"
+  println! \-> "{(twice (\ -> built))}"
   ()

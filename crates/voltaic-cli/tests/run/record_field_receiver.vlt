@@ -34,6 +34,6 @@ main =
   mut c = Counter {
     value = 1,
   }
-  println! \-> "#{(&mut c).in_record ()}"
-  println! \-> "#{(&mut c).in_record ()}"
+  println! \-> "{(&mut c).in_record ()}"
+  println! \-> "{(&mut c).in_record ()}"
   ()

@@ -24,7 +24,7 @@ Term::variable name =
   }
 
 pub Term::length_of : &str -> Self
-Term::length_of name = Term::variable $ &format! \-> "#{LEN}#{name}"
+Term::length_of name = Term::variable $ &format! \-> "{LEN}{name}"
 
 pub is_constant : &self -> bool
 is_constant (self Term) = self.weights.is_empty ()
@@ -72,7 +72,7 @@ instance Display Term
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
     | self.is_constant () =
-      return write! \-> f \-> "#{self.constant}"
+      return write! \-> f \-> "{self.constant}"
     mut parts = Vec::new ()
     mut it = self.weights.iter ()
     loop
@@ -80,10 +80,10 @@ instance Display Term
       | *pair.1 == 1 =
         parts.push (pair.0.clone ())
       | _ =
-        parts.push (format! \-> "#{pair.1}*#{pair.0}")
+        parts.push (format! \-> "{pair.1}*{pair.0}")
     | self.constant != 0 =
-      parts.push (format! \-> "#{self.constant}")
-    write! \-> f \-> "#{(.join " + " (.as_slice parts))}"
+      parts.push (format! \-> "{self.constant}")
+    write! \-> f \-> "{(.join " + " (.as_slice parts))}"
 
 pub data Comparison
   = Below
@@ -191,17 +191,17 @@ instance Display Predicate
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
     | self is Predicate::Compare { left, op, right } =
-      write! \-> f \-> "#{left} #{(.label (*op))} #{right}"
+      write! \-> f \-> "{left} {(.label (*op))} {right}"
     | self is Predicate::All every =
       | every.is_empty () =
         return write! \-> f \-> "true"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
-      write! \-> f \-> "#{(.join " and " (.as_slice shown))}"
+      write! \-> f \-> "{(.join " and " (.as_slice shown))}"
     | self is Predicate::Any every =
       | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
-      write! \-> f \-> "#{(.join " or " (.as_slice shown))}"
+      write! \-> f \-> "{(.join " or " (.as_slice shown))}"
 
 test "a literal term is constant and prints as itself"
   t = Term::literal 7

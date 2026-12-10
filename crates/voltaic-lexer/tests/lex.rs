@@ -155,7 +155,7 @@ fn rejects_an_inconsistent_dedent() {
 
 #[test]
 fn rejects_an_unterminated_string() {
-  let err = lex("main : ()\nmain =\n  println! \\-> \"#{\"oops}\"\n").expect_err("should fail");
+  let err = lex("main : ()\nmain =\n  println! \\-> \"{\"oops}\"\n").expect_err("should fail");
   assert!(err.message.contains("unterminated"), "{}", err.message);
 }
 
@@ -212,7 +212,7 @@ fn structural_tokens_never_claim_trivia() {
 
 #[test]
 fn handles_crlf_line_endings() {
-  let toks = kinds("main : ()\r\nmain =\r\n  println! \\-> \"#{\"x\"\r}\"\n");
+  let toks = kinds("main : ()\r\nmain =\r\n  println! \\-> \"{\"x\"\r}\"\n");
   assert!(toks.contains(&TokenKind::Indent));
   assert_eq!(toks.last(), Some(&TokenKind::Eof));
 }

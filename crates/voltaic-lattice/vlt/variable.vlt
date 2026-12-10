@@ -11,7 +11,7 @@ index (self Variable) = self.0
 
 instance Display Variable
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "?#{self.0}"
+  fmt self f = write! \-> f \-> "?{self.0}"
 
 test "a variable prints as a question mark and its index"
   assert_eq! \-> (Variable::new 3).to_string () \-> "?3"

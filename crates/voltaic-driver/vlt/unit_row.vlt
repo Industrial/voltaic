@@ -13,7 +13,7 @@ unit_rows body =
     | &rows.stmts[at].expr is Expr::Await { pattern = None, value, .. } && unit_name value is Some shown =
       found.push (Unresolved {
         name = shown.clone (),
-        shown = format! \-> "this row is #{shown}, which has no value, and every row of a `do` before the last is bound through the instance's bind, which needs one",
+        shown = format! \-> "this row is {shown}, which has no value, and every row of a `do` before the last is bound through the instance's bind, which needs one",
         span = value.span (),
         code = Code::LoweringShape,
         related = Vec::new (),
@@ -26,7 +26,7 @@ unit_name e =
   | e is Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. } =
     bare = name.trim_end_matches '!'
     | UNIT_MACROS.contains (&bare) =
-      return Some $ format! \-> "`#{bare}!`"
+      return Some $ format! \-> "`{bare}!`"
     None
   | e is Expr::Unit { .. } =
     Some $ "`()`".to_string ()

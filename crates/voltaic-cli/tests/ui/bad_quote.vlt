@@ -1,3 +1,3 @@
 main : ()
 main =
-  println! \-> "#{'ab'}"
+  println! \-> "{'ab'}"

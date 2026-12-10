@@ -90,13 +90,13 @@ instance Display Change
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f =
     | self is Change::Added n =
-      write! \-> f \-> "added    #{n}"
+      write! \-> f \-> "added    {n}"
     | self is Change::Removed n =
-      write! \-> f \-> "removed  #{n}"
+      write! \-> f \-> "removed  {n}"
     | self is Change::Widened { name, before, after, .. } =
-      write! \-> f \-> "widened  #{name}\n  was #{before}\n  now #{after}"
+      write! \-> f \-> "widened  {name}\n  was {before}\n  now {after}"
     | self is Change::Narrowed { name, before, after, .. } =
-      write! \-> f \-> "narrowed #{name}\n  was #{before}\n  now #{after}"
+      write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
 
 pub data Judgement {
   pub ty    String,
@@ -185,11 +185,11 @@ pub judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Stri
 judgement_of definition outcome =
   mut shown = annotated (&definition.judged outcome) (&definition.row) (&definition.name)
   | !definition.row.is_empty () =
-    shown.push_str (&format! \-> " ! #{definition.row}")
+    shown.push_str (&format! \-> " ! {definition.row}")
 
   | !definition.modes.is_empty () =
-    every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec String
-    shown.push_str (&format! \-> " @ #{(.join ", " (.as_slice every))}")
+    every = (definition.modes.iter ().map (\m -> format! \-> "{m.0} {m.1}")).collect () : Vec String
+    shown.push_str (&format! \-> " @ {(.join ", " (.as_slice every))}")
   shown
 
 pub annotated : &Ty -> &crate::row::Row -> &str -> String
@@ -221,10 +221,10 @@ marked row owner index =
 parameter_text : &Ty -> Option String -> String
 parameter_text param mark =
   | mark is Some name =
-    return format! \-> "(#{param} ! #{name})"
+    return format! \-> "({param} ! {name})"
 
   | param.is_arrow () =
-    return format! \-> "(#{param})"
+    return format! \-> "({param})"
   param.to_string ()
 
 pub signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option String
@@ -234,7 +234,7 @@ signature_of definition outcome =
     return None
   receiver = ~definition.modes.iter ().find (\m -> m.0 == "self")
   | definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. } =
-    return Some $ format! \-> "#{held.1.emits ()}self -> #{args[1]}"
+    return Some $ format! \-> "{held.1.emits ()}self -> {args[1]}"
   Some $ typed.to_string ()
 
 pub of_report : &Report -> &crate::driver::Outcome -> Sidecar
@@ -294,8 +294,8 @@ head_text head =
   arrows             = parts.join " -> "
   | head.bounds.is_empty () =
     return Some arrows
-  bounds : Vec String = (head.bounds.iter ().map (\b -> format! \-> "#{b.trait_name.text} #{b.var.text}")).collect ()
-  Some $ format! \-> "#{(.join ", " (.as_slice bounds))} => #{arrows}"
+  bounds : Vec String = (head.bounds.iter ().map (\b -> format! \-> "{b.trait_name.text} {b.var.text}")).collect ()
+  Some $ format! \-> "{(.join ", " (.as_slice bounds))} => {arrows}"
 
 pub render_sidecar : &Sidecar -> String
 render_sidecar sidecar =
@@ -305,7 +305,7 @@ render_sidecar sidecar =
   mut it = sidecar.published.iter ()
   loop
     Some row = it.next () else break
-    out.push_str (&format! \-> "#{row.name} : #{row.judgement}\n")
+    out.push_str (&format! \-> "{row.name} : {row.judgement}\n")
   mut it = sidecar.members.iter ()
   loop
     Some m = it.next () else break
@@ -314,14 +314,14 @@ render_sidecar sidecar =
         "field"
       | _ =
         "method"
-    out.push_str (&format! \-> "#{m.owner}.#{m.name} #{kind}\n")
+    out.push_str (&format! \-> "{m.owner}.{m.name} {kind}\n")
   mut it = sidecar.requirements.iter ()
   loop
     Some r = it.next () else break
     | &r.signature is Some written =
-      out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires #{written}\n")
+      out.push_str (&format! \-> "{r.class_name}.{r.name} requires {written}\n")
     | &r.signature is None =
-      out.push_str (&format! \-> "#{r.class_name}.#{r.name} requires\n")
+      out.push_str (&format! \-> "{r.class_name}.{r.name} requires\n")
   out
 
 pub read_sidecar : &str -> Sidecar
@@ -442,7 +442,7 @@ test "a published definition with a written signature satisfies the demand"
   assert! \-> (unwritten (&found) (&outcome)).is_empty ()
 
 test "a published definition whose type is only inferred is reported"
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\npub across p = p.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\npub across p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
@@ -460,7 +460,7 @@ test "the report names the inferred judgement, so the fix can be pasted"
   assert_eq! \-> missing[0].signature \-> Some $ "u64 -> u64".to_string () \-> "a written mode has no surface, so the pasted fix is the type alone"
 
 test "a field access on an unannotated binder does not determine the receiver"
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\npub across p = p.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\npub across p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
@@ -468,7 +468,7 @@ test "a field access on an unannotated binder does not determine the receiver"
   assert_eq! \-> missing[0].signature \-> None \-> "a hole has no Rust spelling, so there is no line to paste"
 
 test "a method's suggested signature spells its receiver the way it is borrowed"
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\n\ninstance Point\n  pub depth self = self.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\n\ninstance Point\n  pub depth self = self.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
@@ -476,13 +476,13 @@ test "a method's suggested signature spells its receiver the way it is borrowed"
   assert_eq! \-> missing[0].signature \-> Some $ "&self -> f64".to_string () \-> "the owner by value would emit `self: Point`, which consumes the receiver"
 
 test "an unsigned private definition is not reported"
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross p = p.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "the demand is on the published surface only"
 
 test "a signed private definition is not asked for anything"
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "the demand is on the published surface only"
@@ -505,7 +505,7 @@ test "the report would name the inferred judgement, so the fix can be pasted"
 
 test "a rendered sidecar starts with the header and nothing else when empty"
   shown = render_sidecar $ &Sidecar::new ()
-  assert_eq! \-> shown \-> format! \-> "#{HEADER}\n"
+  assert_eq! \-> shown \-> format! \-> "{HEADER}\n"
 
 test "a sidecar round-trips through render and read"
   mut original = Sidecar::new ()
@@ -520,7 +520,7 @@ test "a sidecar round-trips through render and read"
   assert_eq! \-> read_sidecar $ &render_sidecar (&original) \-> original
 
 test "reading ignores the header and blank lines"
-  text  = "#{HEADER}\n\nwidth : f64\n\n"
+  text  = "{HEADER}\n\nwidth : f64\n\n"
   found = read_sidecar $ &text
   assert_eq! \-> found.len () \-> 1
   assert_eq! \-> found.published[0].name \-> "width"
@@ -626,7 +626,7 @@ test "a sidecar is built from a report in source order"
   assert_eq! \-> built.published[0].judgement \-> "u64"
 
 test "a judgement carries the modes, not only the type"
-  program = (voltaic_parser::parse_source "data Point = Point { x : f64 }\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   built   = of_report (&found) (&outcome)
@@ -639,7 +639,7 @@ test "rendering is byte-identical across two runs of the same report"
   assert_eq! \-> render_sidecar $ &of_report (&found) (&outcome) \-> render_sidecar $ &of_report (&found) (&outcome) \-> "no timestamps, no hashes, no paths"
 
 test "a sidecar publishes a declaration's members, so another crate can read them"
-  source  = "data Point = Point { x : f64, y : f64 }\n\nacross : &Point -> f64\nacross p = p.x\n"
+  source  = "data Point = Point {{ x : f64, y : f64 }}\n\nacross : &Point -> f64\nacross p = p.x\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
@@ -649,7 +649,7 @@ test "a sidecar publishes a declaration's members, so another crate can read the
   assert! \-> (sidecar.member "Point" "z").is_none ()
 
 test "an instance method is published as a method, not a field"
-  source  = "data Cursor = Cursor { pos : usize }\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n"
+  source  = "data Cursor = Cursor {{ pos : usize }}\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
@@ -658,7 +658,7 @@ test "an instance method is published as a method, not a field"
   assert! \-> (sidecar.member "Cursor" "depth").is_some_and (\m -> !m.is_field)
 
 test "the members survive a round trip through the text"
-  source  = "data Point = Point { x : f64, y : f64 }\n"
+  source  = "data Point = Point {{ x : f64, y : f64 }}\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
@@ -677,7 +677,7 @@ test "an opaque definition is left out of the sidecar, and its neighbours are no
   assert! \-> (sidecar.find "shown").is_some ()
 
 test "an unsigned opaque definition is not asked for a signature"
-  source  = "data Point = Point { x : f64 }\n\n#[voltaic::opaque]\npub across p = p.x\n"
+  source  = "data Point = Point {{ x : f64 }}\n\n#[voltaic::opaque]\npub across p = p.x\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
@@ -696,11 +696,11 @@ test "a class publishes each requirement with its written signature"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   written = render_sidecar $ &of_report (&found) (&outcome)
-  assert! \-> written.contains "Shape.area requires &self -> f64\n" \-> "#{written}"
-  assert! \-> written.contains "Shape.SIDES requires\n" \-> "a requirement with no head is published bare: #{written}"
+  assert! \-> written.contains "Shape.area requires &self -> f64\n" \-> "{written}"
+  assert! \-> written.contains "Shape.SIDES requires\n" \-> "a requirement with no head is published bare: {written}"
 
 test "requirements survive a round trip, and are not read as judgements"
-  text = "#{HEADER}\nShape.area requires &self -> f64\nShape.SIDES requires\n"
+  text = "{HEADER}\nShape.area requires &self -> f64\nShape.SIDES requires\n"
   read = read_sidecar $ &text
   assert! \-> read.is_empty () \-> "a requirement line is not a published definition"
   assert_eq! \-> read.requirements.len () \-> 2
@@ -714,7 +714,7 @@ test "a bounded requirement publishes its bounds"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   written = render_sidecar $ &of_report (&found) (&outcome)
-  assert! \-> written.contains "Render.shown requires Display a => a -> String\n" \-> "#{written}"
+  assert! \-> written.contains "Render.shown requires Display a => a -> String\n" \-> "{written}"
 
 test "a sidecar with no declarations declares nothing, rather than everything"
   read = read_sidecar "# voltaic 2 signature sidecar\nf : u64 -> u64\n"

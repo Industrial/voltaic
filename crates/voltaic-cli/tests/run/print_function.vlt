@@ -5,6 +5,6 @@ main : ()
 main =
   n = 3
   print "plain"
-  print "#{n} rows"
-  print "{ braces }"
+  print "{n} rows"
+  print "{{ braces }}"
   ()

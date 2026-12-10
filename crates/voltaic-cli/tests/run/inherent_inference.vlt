@@ -50,6 +50,6 @@ main =
     value = 1,
   }
   (&mut c).bump ()
-  println! \-> "#{.current (&c)}"
-  println! \-> "#{.plus 10 (&c)}"
+  println! \-> "{.current (&c)}"
+  println! \-> "{.plus 10 (&c)}"
   ()

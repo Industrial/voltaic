@@ -14,7 +14,7 @@ main =
   raw = r#"no \escapes here"#
   cstr = c"nul terminated"
   repeated = [0u8; 4]
-  greeting = "hi #{name}, you owe #{amount:.2}"
+  greeting = "hi {name}, you owe {amount | .2}"
   block = """
     indented
       relative

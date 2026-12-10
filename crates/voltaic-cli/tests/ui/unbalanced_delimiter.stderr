@@ -1,7 +1,7 @@
 error[VLT0012]: unbalanced delimiter: this is never closed
-  --> unbalanced_delimiter.vlt:3:19
+  --> unbalanced_delimiter.vlt:3:18
   |
-3 |   println! \-> "#{(1 + 2}"
-  |                   ^
+3 |   println! \-> "{(1 + 2}"
+  |                  ^
   = help: add the closing delimiter
 

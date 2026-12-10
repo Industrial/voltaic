@@ -49,13 +49,13 @@ lowered n = n.checked_sub 1
 
 main : ()
 main =
-  println! \-> "left identity | #{(left_bound 3 doubled):?} | #{(left_applied 3 doubled):?}"
-  println! \-> "left identity | #{(left_bound 200 doubled):?} | #{(left_applied 200 doubled):?}"
-  println! \-> "left identity | #{(left_bound 0 lowered):?} | #{(left_applied 0 lowered):?}"
-  println! \-> "right identity | #{(right_bound (Some 3)):?} | #{(Some 3u8):?}"
-  println! \-> "right identity | #{(right_bound (lowered 0)):?} | #{(lowered 0):?}"
-  println! \-> "associativity | #{(assoc_nested (Some 3) doubled lowered):?} | #{(assoc_flat (Some 3) doubled lowered):?}"
-  println! \-> "associativity | #{(assoc_nested (Some 200) doubled lowered):?} | #{(assoc_flat (Some 200) doubled lowered):?}"
-  println! \-> "associativity | #{(assoc_nested (Some 0) lowered doubled):?} | #{(assoc_flat (Some 0) lowered doubled):?}"
-  println! \-> "associativity | #{(assoc_nested None doubled lowered):?} | #{(assoc_flat None doubled lowered):?}"
+  println! \-> "left identity | {(left_bound 3 doubled) | ?} | {(left_applied 3 doubled) | ?}"
+  println! \-> "left identity | {(left_bound 200 doubled) | ?} | {(left_applied 200 doubled) | ?}"
+  println! \-> "left identity | {(left_bound 0 lowered) | ?} | {(left_applied 0 lowered) | ?}"
+  println! \-> "right identity | {(right_bound (Some 3)) | ?} | {(Some 3u8) | ?}"
+  println! \-> "right identity | {(right_bound (lowered 0)) | ?} | {(lowered 0) | ?}"
+  println! \-> "associativity | {(assoc_nested (Some 3) doubled lowered) | ?} | {(assoc_flat (Some 3) doubled lowered) | ?}"
+  println! \-> "associativity | {(assoc_nested (Some 200) doubled lowered) | ?} | {(assoc_flat (Some 200) doubled lowered) | ?}"
+  println! \-> "associativity | {(assoc_nested (Some 0) lowered doubled) | ?} | {(assoc_flat (Some 0) lowered doubled) | ?}"
+  println! \-> "associativity | {(assoc_nested None doubled lowered) | ?} | {(assoc_flat None doubled lowered) | ?}"
   ()

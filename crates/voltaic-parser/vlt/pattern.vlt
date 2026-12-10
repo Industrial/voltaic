@@ -6,7 +6,7 @@ import crate::ParseError
 import crate::expr::parse_expr
 import crate::operand::{constructor_path, range_or_literal}
 import crate::signature::capture_type
-import crate::token::token_text
+import crate::token::{token_text, unbrace}
 
 pub(crate) pattern : &mut Parser -> Result Pattern ParseError
 pattern p =
@@ -81,7 +81,7 @@ pattern p =
     p.advance ()
     Ok $ range_or_literal p text span
   | &p.peek ().kind is TokenKind::Str { raw, .. } =
-    text = raw.clone ()
+    text = unbrace raw
     p.advance ()
     Ok (Pattern::Literal {
       text,
@@ -262,7 +262,7 @@ record_pattern p head start =
     segment = p.ident "expected a name after `::`"
     path.push_str "::"
     path.push_str (&segment.text)
-  (p.expect (&TokenKind::LBrace) "expected `{` to open a record pattern")?
+  (p.expect (&TokenKind::LBrace) "expected `{{` to open a record pattern")?
   mut fields = Vec::new ()
   mut rest   = false
   p.skip_layout ()
@@ -290,7 +290,7 @@ record_pattern p head start =
       break
     p.advance ()
     p.skip_layout ()
-  (p.expect (&TokenKind::RBrace) "expected `}` to close the record pattern")?
+  (p.expect (&TokenKind::RBrace) "expected `}}` to close the record pattern")?
   Ok (Pattern::Record {
     path,
     fields,

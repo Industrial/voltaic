@@ -22,8 +22,8 @@ main : ()
 main =
   #[voltaic::allow(unwrap)]
   port = (Some 7).unwrap ()
-  println! \-> "#{port}"
-  println! \-> "#{(port_of (Some 9))}"
+  println! \-> "{port}"
+  println! \-> "{(port_of (Some 9))}"
   ()
 
 #[voltaic::allow(unwrap)]

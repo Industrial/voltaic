@@ -6,5 +6,5 @@ parse_pair a b =
 
 pub described : &str -> Result String String
 described text =
-  value : u32 = (text.parse ().map_err (\e -> format! \-> "#{e}"))?
-  Ok $ format! \-> "#{value}"
+  value : u32 = (text.parse ().map_err (\e -> format! \-> "{e}"))?
+  Ok $ format! \-> "{value}"

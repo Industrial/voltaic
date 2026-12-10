@@ -11,5 +11,5 @@ first o =
 
 main : ()
 main =
-  println! \-> "#{(first (&None))}"
+  println! \-> "{(first (&None))}"
   ()

@@ -12,5 +12,5 @@ macro twice
 
 main : ()
 main =
-  println! \-> "#{1}"
+  println! \-> "{1}"
   ()

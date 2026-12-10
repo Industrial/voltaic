@@ -11,5 +11,5 @@ total a b = parse a + parse b
 
 main : ()
 main =
-  println! \-> "#{(total "1" "1")}"
+  println! \-> "{(total "1" "1")}"
   ()

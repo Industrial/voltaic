@@ -52,7 +52,7 @@ named n =
 
 main : ()
 main =
-  println! \-> "#{first 4} #{flag 1} #{flag 3}"
-  println! \-> "#{swapped 5:?} #{cased 7}"
-  println! \-> "#{deep 9:?} #{named 2:?}"
+  println! \-> "{first 4} {flag 1} {flag 3}"
+  println! \-> "{swapped 5 | ?} {cased 7}"
+  println! \-> "{deep 9 | ?} {named 2 | ?}"
   ()

@@ -18,11 +18,11 @@ pub spelled : usize -> String
 spelled rank =
   | rank == 0 =
     return "e".to_string ()
-  format! \-> "e#{rank + 1}"
+  format! \-> "e{rank + 1}"
 
 instance Display EffectVariable
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "#{self.name}"
+  fmt self f = write! \-> f \-> "{self.name}"
 
 test "the first variable is e and the next are numbered from two"
   assert_eq! \-> spelled 0 \-> "e"

@@ -7,7 +7,7 @@ import crate::block::{bind_block, block_expr, modified_block, names_the_retired_
 import crate::operand::{braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
-import crate::token::{member_name, rust_hatch, rust_string_body}
+import crate::token::{member_name, rust_hatch, rust_string_body, unbrace}
 
 pub(crate) const ABOVE_AND_AND : u8 = 10
 pub(crate) const CAST_POWER : u8 = 24
@@ -203,7 +203,7 @@ parse_expr p min =
       rhs  = parse_expr p declared.3
       span = (lhs.span ().0, rhs.span ().1)
       | declared.1 == Fixity::NonAssoc && operator_chains p (&spelling) =
-        return Err $ ParseError::with_help Code::NonAssociativeOperator (format! \-> "`#{spelling.text}` was declared `infix`, so it does not chain") "write the grouping — `(a #{spelling.text} b) #{spelling.text} c` — or declare it `infixl` or `infixr`" (p.peek_span ())
+        return Err $ ParseError::with_help Code::NonAssociativeOperator (format! \-> "`{spelling.text}` was declared `infix`, so it does not chain") "write the grouping — `(a {spelling.text} b) {spelling.text} c` — or declare it `infixl` or `infixr`" (p.peek_span ())
       lhs := Expr::UserBinary {
         spelling,
         fixity = declared.1,
@@ -228,7 +228,7 @@ parse_expr p min =
         return Err retired
 
       | &p.peek ().kind is TokenKind::UserOp spelling =
-        return Err $ ParseError::with_help Code::UndeclaredOperator (format! \-> "`#{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 #{spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" (p.peek_span ())
+        return Err $ ParseError::with_help Code::UndeclaredOperator (format! \-> "`{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 {spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" (p.peek_span ())
       return Ok lhs
     | rung.1 < min || rung.0 == BinaryOp::Else && p.bare_else =
       return Ok lhs
@@ -384,11 +384,11 @@ prefix p =
           unreachable! \-> "checked above"
       body = rust_string_body $ &joined
       return Ok (Expr::StrLit {
-        value = format! \-> "\"#{body}\"",
+        value = format! \-> "\"{body}\"",
         span,
       })
     Ok (Expr::StrLit {
-      value = raw,
+      value = unbrace $ &raw,
       span,
     })
   | p.peek ().kind.clone () is TokenKind::RawStr { text, hashes } =
@@ -396,7 +396,7 @@ prefix p =
     p.advance ()
     pad = "#".repeat hashes
     Ok $ Expr::RawLit {
-      text = format! \-> "r#{pad}\"#{text}\"#{pad}",
+      text = format! \-> "r{pad}\"{text}\"{pad}",
       span,
     }
   | p.peek ().kind.clone () is TokenKind::ByteStr text =
@@ -404,7 +404,7 @@ prefix p =
     p.advance ()
     body = rust_string_body $ &text
     Ok $ Expr::RawLit {
-      text = format! \-> "b\"#{body}\"",
+      text = format! \-> "b\"{body}\"",
       span,
     }
   | p.peek ().kind.clone () is TokenKind::CStr text =
@@ -412,7 +412,7 @@ prefix p =
     p.advance ()
     body = rust_string_body $ &text
     Ok $ Expr::RawLit {
-      text = format! \-> "c\"#{body}\"",
+      text = format! \-> "c\"{body}\"",
       span,
     }
   | p.peek ().kind.clone () is TokenKind::Byte value =

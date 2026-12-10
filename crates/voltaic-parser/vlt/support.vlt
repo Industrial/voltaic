@@ -73,7 +73,7 @@ reserved_prefix_uses toks =
       | _ =
         None
     | name is Some text && text.starts_with "__vlt_" =
-      found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`#{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
+      found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
   found
 
 pub(crate) above_bitor : u8
@@ -153,7 +153,7 @@ test "binary operators are left associative"
   loop
     Some kind = it.next () else break
     rung = .expect "should have a precedence" $ binary_power $ &kind
-    assert_eq! \-> rung.2 \-> rung.1 + 1 \-> "#{kind:?} should be left-associative"
+    assert_eq! \-> rung.2 \-> rung.1 + 1 \-> "{kind | ?} should be left-associative"
 
 test "a non operator has no precedence"
   assert! \-> (binary_power $ &TokenKind::Ident ("x".into ())).is_none ()
@@ -164,7 +164,7 @@ test "the powers come from the operator"
   loop
     Some kind = it.next () else break
     rung = .expect "should have a precedence" $ binary_power $ &kind
-    assert_eq! \-> rung.1 \-> rung.0.power () \-> "#{kind:?} reports a power of its own"
+    assert_eq! \-> rung.1 \-> rung.0.power () \-> "{kind | ?} reports a power of its own"
     assert_eq! \-> rung.2 \-> rung.0.power () + 1
 
 test "maps tokens to their operators"

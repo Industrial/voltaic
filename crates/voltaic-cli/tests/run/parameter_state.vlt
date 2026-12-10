@@ -40,6 +40,6 @@ main =
   mut c = Counter {
     count = 0,
   }
-  println! \-> "#{(twice (&mut c)):?}"
-  println! \-> "#{c.count}"
+  println! \-> "{(twice (&mut c)) | ?}"
+  println! \-> "{c.count}"
   ()

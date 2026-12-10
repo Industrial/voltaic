@@ -41,7 +41,7 @@ test "the first byte is one one"
   assert_eq! \-> diagnostic_line_and_column "abc" 0 \-> (1, 1)
 
 test "a later line counts from its own start"
-  source = "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
+  source = "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
   at     = (source.find "print").expect "should be there"
   assert_eq! \-> diagnostic_line_and_column source at \-> (3, 3)
 

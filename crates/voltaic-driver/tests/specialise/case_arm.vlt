@@ -36,5 +36,5 @@ picked flag xs =
 
 main : ()
 main =
-  println! \-> "#{(chosen true (Some 1) (Some 'x')):?} #{(picked true (vec! \-> 4)):?}"
+  println! \-> "{(chosen true (Some 1) (Some 'x')) | ?} {(picked true (vec! \-> 4)) | ?}"
   ()

@@ -36,6 +36,6 @@ pub data Diagnostic {
 
 instance Display Diagnostic
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "#{self.message}"
+  fmt self f = write! \-> f \-> "{self.message}"
 
 instance Error Diagnostic

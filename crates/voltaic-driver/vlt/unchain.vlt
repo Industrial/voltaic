@@ -109,8 +109,8 @@ chain_of expr =
 
 leaves : &Expr -> bool
 leaves body =
-  shown = format! \-> "#{body:?}"
-  shown.contains "Try {" || shown.contains "Return {" || shown.contains "Await {" || shown.contains "Break {" || shown.contains "Continue {"
+  shown = format! \-> "{body | ?}"
+  shown.contains "Try {{" || shown.contains "Return {{" || shown.contains "Await {{" || shown.contains "Break {{" || shown.contains "Continue {{"
 
 bare : &Expr -> &Expr
 bare expr =
@@ -198,7 +198,7 @@ stage_block stages index current at =
     }
     block (vec! \-> stmt (bound binder borrowed at) at \-> stmt guarded at) at
   | stages.get index is Some (Stage::Turn { binder, value }) =
-    step = format! \-> "__vlt_step_#{index}"
+    step = format! \-> "__vlt_step_{index}"
     inner = stage_block stages (index + 1) (named (&step) at) at
     mut stmts : Vec Stmt = vec! \-> stmt (bound binder current at) at \-> stmt (bound (&ident (&step) at) (value.clone ()) at) at
     stmts.extend inner.stmts

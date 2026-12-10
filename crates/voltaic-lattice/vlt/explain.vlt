@@ -32,7 +32,7 @@ explain index store =
   mut it = walked.iter ()
   loop
     Some step = it.next () else break
-    out.push_str (&format! \-> "#{step.phrasing} at #{step.span.0}..#{step.span.1}\n")
+    out.push_str (&format! \-> "{step.phrasing} at {step.span.0}..{step.span.1}\n")
   out
 
 pub rendered : usize -> &Store -> &str -> String
@@ -45,23 +45,23 @@ rendered index store source =
   loop
     Some step = it.next () else break
     at = voltaic_diag::line_col source step.span.0
-    out.push_str (&format! \-> "#{step.depth}. #{step.phrasing}\n   #{at.0}:#{at.1}  #{step.summary}\n")
+    out.push_str (&format! \-> "{step.depth}. {step.phrasing}\n   {at.0}:{at.1}  {step.summary}\n")
   out
 
 pub summarise : &Obligation -> String
 summarise obligation =
   | obligation is Obligation::Unify { left, right, .. } =
-    format! \-> "#{left} must equal #{right}"
+    format! \-> "{left} must equal {right}"
   | obligation is Obligation::Member { recv, name, result, .. } =
-    format! \-> "#{recv} must have `#{name}` of type #{result}"
+    format! \-> "{recv} must have `{name}` of type {result}"
   | obligation is Obligation::Callable { callee, args, result, .. } =
-    format! \-> "#{callee} must be callable with #{(.len args)} argument(s), returning #{result}"
+    format! \-> "{callee} must be callable with {(.len args)} argument(s), returning {result}"
   | obligation is Obligation::Payload { recv, shape, field, result, .. } =
-    format! \-> "#{recv}, if it is #{shape}, must hold #{field} as #{result}"
+    format! \-> "{recv}, if it is {shape}, must hold {field} as {result}"
   | obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
-    format! \-> "#{lhs} and #{rhs} must be one type, read through a reference for a primitive number, giving #{result}"
+    format! \-> "{lhs} and {rhs} must be one type, read through a reference for a primitive number, giving {result}"
   | obligation is Obligation::Element { collection, element, .. } =
-    format! \-> "a draw from #{collection} must be #{element}"
+    format! \-> "a draw from {collection} must be {element}"
 
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()
@@ -84,8 +84,8 @@ test "an explanation names one line per step, newest first"
   shown = explain leaf (&s)
   lines = shown.lines ().collect () : Vec (&str)
   assert_eq! \-> lines.len () \-> 2
-  assert! \-> lines[0].contains "returned from here" \-> "#{shown}"
-  assert! \-> lines[1].contains "literal" \-> "#{shown}"
+  assert! \-> lines[0].contains "returned from here" \-> "{shown}"
+  assert! \-> lines[1].contains "literal" \-> "{shown}"
 
 test "a step's depth counts down to the root, so the root is one"
   mut s = Store::new ()
@@ -114,9 +114,9 @@ test "a rendered chain gives line and column rather than byte offsets"
     right = crate::ty::Ty::named "bool",
   }) (14, 15) crate::reason::Reason::ReturnPosition
   shown = rendered leaf (&s) source
-  assert! \-> shown.contains "3:1" \-> "#{shown}"
-  assert! \-> shown.contains "2:1" \-> "#{shown}"
-  assert! \-> shown.contains "u64 must equal bool" \-> "#{shown}"
+  assert! \-> shown.contains "3:1" \-> "{shown}"
+  assert! \-> shown.contains "2:1" \-> "{shown}"
+  assert! \-> shown.contains "u64 must equal bool" \-> "{shown}"
 
 test "a rendered step carries its phrasing and its obligation on separate lines"
   mut s = Store::new ()
@@ -128,7 +128,7 @@ test "a rendered step carries its phrasing and its obligation on separate lines"
   lines = shown.lines ().collect () : Vec (&str)
   assert_eq! \-> lines.len () \-> 2
   assert_eq! \-> lines[0] \-> "1. pinned by an ascription"
-  assert! \-> lines[1].contains "must equal" \-> "#{shown}"
+  assert! \-> lines[1].contains "must equal" \-> "{shown}"
 
 test "a call argument's step says which argument"
   mut s = Store::new ()
@@ -152,7 +152,7 @@ test "a member obligation names the member"
     name = "pos".to_string (),
     result = crate::ty::Ty::named "usize",
   }
-  assert! \-> (summarise $ &o).contains "`pos`" \-> "#{(summarise (&o))}"
+  assert! \-> (summarise $ &o).contains "`pos`" \-> "{(summarise (&o))}"
 
 test "a callable obligation counts its arguments"
   o = Obligation::Callable {
@@ -160,4 +160,4 @@ test "a callable obligation counts its arguments"
     args = vec! \-> crate::ty::Ty::named "u64",
     result = crate::ty::Ty::named "u64",
   }
-  assert! \-> (summarise $ &o).contains "1 argument" \-> "#{(summarise (&o))}"
+  assert! \-> (summarise $ &o).contains "1 argument" \-> "{(summarise (&o))}"

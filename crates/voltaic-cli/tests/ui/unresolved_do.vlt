@@ -13,5 +13,5 @@ both ma mb = do
 
 main : ()
 main =
-  println! \-> "#{(both (Some 1) (Some 2)):?}"
+  println! \-> "{(both (Some 1) (Some 2)) | ?}"
   ()

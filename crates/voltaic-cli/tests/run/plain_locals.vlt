@@ -25,7 +25,7 @@ bound name =
 
 main : ()
 main =
-  println! \-> "#{(moved "abc")}"
-  println! \-> "#{(shorter "abcde")}"
-  println! \-> "#{(bound "ab")}"
+  println! \-> "{(moved "abc")}"
+  println! \-> "{(shorter "abcde")}"
+  println! \-> "{(bound "ab")}"
   ()

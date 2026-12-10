@@ -32,7 +32,7 @@ describe n =
   -- A local `errors`, with its `Display` impl and its variant glob. Three
   -- generated items from one declaration, all nested.
   errors Bad
-    Negative u32  "negative: #{0}"
+    Negative u32  "negative: {0}"
 
   -- A `class` and an `instance` for it, which is the pair that proves the
   -- `impl` lands in the right place: an `impl` emitted at module scope for a
@@ -58,10 +58,10 @@ describe n =
     | _ =
       Pale
 
-  "#{.name shade} #{LIMIT} #{Negative 2} #{shade:?}"
+  "{.name shade} {LIMIT} {Negative 2} {shade | ?}"
 
 main : ()
 main =
-  println! \-> "#{(describe 9)}"
-  println! \-> "#{(describe 1)}"
+  println! \-> "{(describe 9)}"
+  println! \-> "{(describe 1)}"
   ()

@@ -101,8 +101,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `f4a6c1350f70057fe67e79741ecdbe13ae1a5e0f908b13bd257bdb75d060fc26` |
-| size | 1873585 bytes |
-| blake3 | `d65d9a0260fa0cb1c39edc2328a15e860784a4e6e9d09f932727854b96e315af` |
+| size | 1874305 bytes |
+| blake3 | `025067341dc488c6b256832dcacdb439ae638ca9643715c906229ac235939c02` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -283,3 +283,5 @@ The output is **not** what is committed until rustfmt has run on it. Voltaic
 targets rustfmt's defaults and this repository sets `tab_spaces = 2`, so the
 pipeline is seed, then the native rustfmt with the repo's config. `bootstrap.sh`
 does both.
+
+#315 moved the interpolation marker from `#{expr:spec}` to `{expr | spec}`, with `{{` and `}}` as the escapes: a chain of two links. The previous blob (sha256 `cae68015988c096f3b40216580d78d3cf731a531a650e19c95e9438f04590495`) cannot read the new spelling, so it bootstrapped a tree carrying only the lexer and parser change in the old spelling, which built an intermediate blob B1 (sha256 `2f0bf21d4a084a12d01c0c7f9317ebf71e74d7d10cfd264d602ae72b4ed047c4`, 1,874,184 bytes, blake3 `1429a335035a4c09c7cd0eb0242d46067f0825715fd19dbffd692b1f11c686ad`). B1 bootstrapped the migrated tree and rebuilt itself byte for byte. The `errors` message holes (`{0}`) and the formatter then changed, so B1 bootstrapped the final tree into the committed blob (sha256 `758559b878c933c431e5117fb943498b2c4ce98fd1424e946371887e665c8d7e`, 1,874,305 bytes, blake3 `025067341dc488c6b256832dcacdb439ae638ca9643715c906229ac235939c02`), which rebuilt itself twice byte for byte (the fixpoint).

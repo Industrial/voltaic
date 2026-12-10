@@ -96,11 +96,11 @@ owned_len s = async move
 
 main : ()
 main =
-  println! \-> "#{(block_on (double 21))}"
-  println! \-> "#{(block_on (quadruple 2))}"
-  println! \-> "#{(block_on (combined ()))}"
-  println! \-> "#{(block_on (deferred ()))}"
+  println! \-> "{(block_on (double 21))}"
+  println! \-> "{(block_on (quadruple 2))}"
+  println! \-> "{(block_on (combined ()))}"
+  println! \-> "{(block_on (deferred ()))}"
   block_on $ announce ()
   name = String::from "voltaic"
-  println! \-> "#{(block_on (owned_len name))}"
+  println! \-> "{(block_on (owned_len name))}"
   ()

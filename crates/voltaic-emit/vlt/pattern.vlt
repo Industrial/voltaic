@@ -98,14 +98,14 @@ substituted body param actual =
     body.clone ()
 
 rust """
-  thread_local! {
+  thread_local! {{
     /// The synonym table in scope, empty outside a [`SynonymScope`].
     ///
     /// Empty is the safe default: a name no table knows is left exactly as the
     /// author wrote it, which for a pattern means rustc sees an unresolved
     /// constructor and says so. Silence would be the unsafe default here.
     static IN_SCOPE: RefCell<SynonymTable> = RefCell::new(SynonymTable::default());
-  }
+  }}
 """
 
 pub(crate) data SynonymScope {

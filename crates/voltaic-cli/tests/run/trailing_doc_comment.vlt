@@ -1,0 +1,8 @@
+-- A source that ends in a doc comment with no item after it must still emit
+-- Rust that parses (#315).
+main : ()
+main =
+  println! \-> "ok"
+  ()
+
+-- | A doc comment with no item under it.

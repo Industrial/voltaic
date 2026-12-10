@@ -54,15 +54,15 @@ drained v =
 
 main : ()
 main =
-  println! \-> "#{(.len (zeros ()))}"
+  println! \-> "{(.len (zeros ()))}"
   -- Bound rather than interpolated so the `) [ «int» ]` run stays visible to
   -- `construct_coverage` — see the note in `examples/expressions.vlt`.
   first = (row ())[0]
-  println! \-> "#{first}"
-  println! \-> "#{(.len (growable ()))}"
-  println! \-> "#{(grid ())[1][0]}"
-  println! \-> "#{(.len (lists ()))}"
-  println! \-> "#{(total ())}"
+  println! \-> "{first}"
+  println! \-> "{(.len (growable ()))}"
+  println! \-> "{(grid ())[1][0]}"
+  println! \-> "{(.len (lists ()))}"
+  println! \-> "{(total ())}"
   kept = drained $ (1..4).collect ()
-  println! \-> "#{(.len kept)}"
+  println! \-> "{(.len kept)}"
   ()

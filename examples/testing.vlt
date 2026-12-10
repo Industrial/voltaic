@@ -15,8 +15,8 @@ halve n
 
 main : ()
 main =
-  println! \-> "#{(add 1 2)}"
-  println! \-> "#{(.is_some (halve 4))}"
+  println! \-> "{(add 1 2)}"
+  println! \-> "{(.is_some (halve 4))}"
   ()
 
 -- `==` becomes `assert_eq!`, which prints both values when they differ.

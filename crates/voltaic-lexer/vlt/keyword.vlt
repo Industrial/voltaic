@@ -174,4 +174,4 @@ test "leaves ordinary identifiers alone"
   mut it = ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter ()
   loop
     Some word = it.next () else break
-    assert! \-> (Keyword::from_text word).is_none () \-> "#{word} should not reserve"
+    assert! \-> (Keyword::from_text word).is_none () \-> "{word} should not reserve"

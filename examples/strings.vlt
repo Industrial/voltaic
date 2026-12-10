@@ -17,7 +17,7 @@
 -- parser over those tokens. So arithmetic, field access and application all
 -- work, and none of them is a special case.
 sum_line : i32 -> i32 -> String
-sum_line a b = "#{a} + #{b} = #{a + b}"
+sum_line a b = "{a} + {b} = {a + b}"
 
 -- Rust's format-spec grammar is carried inside the interpolation and copied
 -- verbatim. Voltaic does not parse `.2`, does not validate it, and does not know
@@ -27,23 +27,23 @@ sum_line a b = "#{a} + #{b} = #{a + b}"
 -- `1.5` with the spec prints `1.50`; a dropped spec prints `1.5`. That is the
 -- difference the run catches and the text cannot.
 money : f64 -> String
-money amount = "total: #{amount:.2}"
+money amount = "total: {amount | .2}"
 
 -- Three specs that are not width or precision, to make the "every spec"
 -- claim mean something.
 shapes : i32 -> String
-shapes n = "|#{n:>5}|#{n:05}|#{n:#x}|"
+shapes n = "|{n | >5}|{n | 05}|{n | #x}|"
 
 -- A brace the author wrote and an interpolation in the **same** template.
 -- These are the two things the old code confused: doubling the author's brace
 -- is right, and doubling the interpolation's was the defect.
 braces : i32 -> String
-braces n = "{} is not a hole, but #{n} is"
+braces n = "{{}} is not a hole, but {n} is"
 
 -- An interpolation may hold a string literal of its own, because the lexer is
 -- recursive — `lex_fragment` runs the same scanners.
 nested : String
-nested = "outer #{String::from("inner")} done"
+nested = "outer {String::from("inner")} done"
 
 -- Doc 03 §11.2's literal kinds. `r"…"` is what makes §11.3's refusal to add
 -- regex literals honest: a regex is an ordinary crate call over a raw string,
@@ -87,18 +87,18 @@ block = """
 
 main : ()
 main =
-  println! \-> "#{(sum_line 2 3)}"
-  println! \-> "#{(money 1.5)}"
-  println! \-> "#{(shapes 42)}"
-  println! \-> "#{(braces 7)}"
-  println! \-> "#{(nested ())}"
-  println! \-> "#{(pattern_text ())}"
-  println! \-> "#{(quoted ())}"
-  println! \-> "#{(initial ())}"
-  println! \-> "#{(tag ())}"
-  println! \-> "#{(.len (magic ()))}"
-  println! \-> "#{(.count_bytes (ffi_name ()))}"
-  println! \-> "#{block}"
+  println! \-> "{(sum_line 2 3)}"
+  println! \-> "{(money 1.5)}"
+  println! \-> "{(shapes 42)}"
+  println! \-> "{(braces 7)}"
+  println! \-> "{(nested ())}"
+  println! \-> "{(pattern_text ())}"
+  println! \-> "{(quoted ())}"
+  println! \-> "{(initial ())}"
+  println! \-> "{(tag ())}"
+  println! \-> "{(.len (magic ()))}"
+  println! \-> "{(.count_bytes (ffi_name ()))}"
+  println! \-> "{block}"
   -- A string with no interpolation takes the path it always took.
   println! \-> "plain, unchanged"
   ()

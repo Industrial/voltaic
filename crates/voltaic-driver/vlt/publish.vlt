@@ -97,7 +97,7 @@ import_templates program from =
     | escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad =
       found.refused.push (Unresolved {
         name = bad.0.clone (),
-        shown = format! \-> "`#{bad.0}` is a template in `#{(home_path $ &decl.path)}`, and it names `#{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `#{bad.1}` or none",
+        shown = format! \-> "`{bad.0}` is a template in `{(home_path $ &decl.path)}`, and it names `{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `{bad.1}` or none",
         span = decl.span,
         code = Code::TemplateEscape,
         related = Vec::new (),
@@ -125,7 +125,7 @@ import_templates program from =
       text.push_str (slice (&source) whole)
       text.push_str "\n\n"
     blank  = "\n".repeat offset
-    padded = format! \-> "#{blank}#{text}"
+    padded = format! \-> "{blank}{text}"
     Ok parsed = voltaic_parser::parse_source $ &padded else continue
     offset := padded.len () + 1
     found.text.push_str (&text)
@@ -164,9 +164,9 @@ pruned decl erased =
   mut changed = decl
   changed.path :=
     | kept.len () == 1 =
-      format! \-> "#{split.0}::#{kept[0]}"
+      format! \-> "{split.0}::{kept[0]}"
     | _ =
-      format! \-> "#{split.0}::{#{(.join ", " kept)}}"
+      format! \-> "{split.0}::{{{(.join ", " kept)}}}"
   Some changed
 
 names_in : &str -> Vec String
@@ -244,11 +244,11 @@ escapes program kinded templates =
     Item::Fn f = item else continue
     | !templates.contains (&f.name.text) =
       continue
-    text = format! \-> "#{f:?}"
+    text = format! \-> "{f | ?}"
     mut it1 = local.iter ()
     loop
       Some name = it1.next () else break
-      | text.contains (&format! \-> "text: #{name:?}") =
+      | text.contains (&format! \-> "text: {name | ?}") =
         found.push (f.name.text.clone (), name.clone ())
   found
 
@@ -261,7 +261,7 @@ top_name _ = None
 
 test "an import's last segment names one item or a braced group"
   assert_eq! \-> (names_in "both").join "|" \-> "both"
-  assert_eq! \-> (names_in "{both, Monad}").join "|" \-> "both|Monad"
+  assert_eq! \-> (names_in "{{both, Monad}}").join "|" \-> "both|Monad"
 
 home_path : &str -> &str
 home_path path = ((path.rsplit_once "::").map (\pair -> pair.0)).unwrap_or path

@@ -51,7 +51,7 @@ deferred n = run $ do
 
 main : ()
 main =
-  println! \-> "#{(block_on (paired 7)):?}"
-  println! \-> "#{(block_on (summed 20))}"
-  println! \-> "#{(deferred 21)}"
+  println! \-> "{(block_on (paired 7)) | ?}"
+  println! \-> "{(block_on (summed 20))}"
+  println! \-> "{(deferred 21)}"
   ()

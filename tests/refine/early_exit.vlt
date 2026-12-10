@@ -12,5 +12,5 @@ main : ()
 main =
   ys = [7, 8]
   empty : [i64; 0] = []
-  println! \-> "#{(first_or_zero (&ys))} #{(first_or_zero (&empty))}"
+  println! \-> "{(first_or_zero (&ys))} {(first_or_zero (&empty))}"
   ()

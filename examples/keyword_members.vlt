@@ -7,9 +7,9 @@ main =
   first    = Some 1
   fallback = Some 2
   chosen   = first.or fallback
-  println! \-> "#{(chosen.unwrap ())}"
+  println! \-> "{(chosen.unwrap ())}"
   headed = None.or fallback
-  println! \-> "#{(headed.unwrap ())}"
+  println! \-> "{(headed.unwrap ())}"
   pathed = Option::or None fallback
-  println! \-> "#{(pathed.unwrap ())}"
+  println! \-> "{(pathed.unwrap ())}"
   ()

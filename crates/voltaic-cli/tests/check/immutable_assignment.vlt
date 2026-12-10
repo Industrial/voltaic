@@ -17,5 +17,5 @@ main : ()
 main =
   total = 1
   total := 2
-  println! \-> "#{total}"
+  println! \-> "{total}"
   ()

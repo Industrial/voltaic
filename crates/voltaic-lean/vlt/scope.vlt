@@ -112,7 +112,7 @@ bare (self Scope) name =
     return Some $ String::from "some"
 
   | self.newtypes.iter ().any (\held -> held == name) =
-    return Some $ format! \-> "#{(lean_name name)}.mk"
+    return Some $ format! \-> "{(lean_name name)}.mk"
   mut found : Vec String = Vec::new ()
   mut it = (&self.constructors).into_iter ()
   loop
@@ -146,7 +146,7 @@ pub function : &self -> &str -> Option String
 function (self Scope) path =
   key =
     | path.rsplit_once "::" is Some pair =
-      format! \-> "#{(.resolved pair.0 self)}.#{pair.1}"
+      format! \-> "{(.resolved pair.0 self)}.{pair.1}"
     | path.rsplit_once "::" is None =
       path.to_string ()
   | self.knows_function (&key) || self.is_current (&key) =
@@ -155,7 +155,7 @@ function (self Scope) path =
     None
 
 joined : &str -> &str -> String
-joined owner name = format! \-> "#{(lean_name owner)}.#{(lean_name name)}"
+joined owner name = format! \-> "{(lean_name owner)}.{(lean_name name)}"
 
 pub(crate) type_head : &str -> &Scope -> String
 type_head text scope =

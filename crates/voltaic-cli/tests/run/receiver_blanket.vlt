@@ -7,10 +7,10 @@ import std::fmt::Display
 class Describe
   describe : &self -> String
 
-describe (s impl Display) = format! \-> "<#{s}>"
+describe (s impl Display) = format! \-> "<{s}>"
 
 main : ()
 main =
-  println! \-> "#{(.describe 7)}"
-  println! \-> "#{(.describe "seven")}"
+  println! \-> "{(.describe 7)}"
+  println! \-> "{(.describe "seven")}"
   ()

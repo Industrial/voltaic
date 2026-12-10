@@ -48,7 +48,7 @@ perimeter (self Square) = 4.0 * self.side
 
 instance Display Square
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "square #{self.side}"
+  fmt self f = write! \-> f \-> "square {self.side}"
 
 #[cfg(test)]
 instance Circle
@@ -60,5 +60,5 @@ main =
   c = Circle {
     radius = 1.0,
   }
-  println! \-> "#{(.area s)} #{(.area c)} #{(.describe s)} #{(.first s)} #{(.perimeter s)} #{Square::CORNERS} #{Square::SLOTS} #{s}"
+  println! \-> "{(.area s)} {(.area c)} {(.describe s)} {(.first s)} {(.perimeter s)} {Square::CORNERS} {Square::SLOTS} {s}"
   ()

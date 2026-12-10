@@ -23,5 +23,5 @@ shout x = .into x
 
 main : ()
 main =
-  println! \-> "#{(shout "hi")}"
+  println! \-> "{(shout "hi")}"
   ()

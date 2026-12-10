@@ -40,7 +40,7 @@ main =
   }
   name = label "tom"
   list = items 1
-  println! \-> "#{(is_open ledger)} #{(is_tom name)} #{(has_two list)}"
-  println! \-> "#{(both name)} #{ledger.cents} #{name.len ()} #{list.len ()}"
-  println! \-> "#{(report ledger)} #{(pass_on name)}"
+  println! \-> "{(is_open ledger)} {(is_tom name)} {(has_two list)}"
+  println! \-> "{(both name)} {ledger.cents} {name.len ()} {list.len ()}"
+  println! \-> "{(report ledger)} {(pass_on name)}"
   ()

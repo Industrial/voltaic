@@ -24,7 +24,7 @@ bound x y =
 
 printed : Option u8 -> Option char -> ()
 printed x y =
-  println! \-> "#{(both x y):?}"
+  println! \-> "{(both x y) | ?}"
   ()
 
 mapped : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
@@ -39,8 +39,8 @@ chosen flag x y =
 
 main : ()
 main =
-  println! \-> "#{(bound (Some 1) (Some 'x'))} #{(bound None (Some 'x'))}"
+  println! \-> "{(bound (Some 1) (Some 'x'))} {(bound None (Some 'x'))}"
   printed (Some 2) (Some 'y')
-  println! \-> "#{(mapped (vec! \-> Some 3 \-> None) (Some 'z')):?}"
-  println! \-> "#{(chosen true (Some 4) (Some 'w')):?} #{(chosen false (Some 4) (Some 'w')):?}"
+  println! \-> "{(mapped (vec! \-> Some 3 \-> None) (Some 'z')) | ?}"
+  println! \-> "{(chosen true (Some 4) (Some 'w')) | ?} {(chosen false (Some 4) (Some 'w')) | ?}"
   ()

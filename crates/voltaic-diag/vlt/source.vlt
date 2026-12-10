@@ -53,10 +53,10 @@ pub render_map : &SourceMap -> String
 render_map map =
   rows : Vec String = ((1..=map.len ()).map (\n ->
     | map.origin n is Some o =
-      format! \-> "#{n} #{o.src_line} #{o.src_col} #{o.gen_col}\n"
+      format! \-> "{n} {o.src_line} {o.src_col} {o.gen_col}\n"
     | map.origin n is None =
-      format! \-> "#{n} -\n")).collect ()
-  format! \-> "voltaic-map #{VERSION} #{(escape_path (&map.source_path))}\n#{(.concat rows)}"
+      format! \-> "{n} -\n")).collect ()
+  format! \-> "voltaic-map {VERSION} {(escape_path (&map.source_path))}\n{(.concat rows)}"
 
 escape_path : &str -> String
 escape_path path =
@@ -105,7 +105,7 @@ parse_map text =
   parsed_version : Result u32 _ = ~raw.parse ()
   version = parsed_version.map_err (\_ -> "the map header's version is not a number".to_string ())
   | version != 1 && version != VERSION =
-    return Err $ format! \-> "this map is version #{version}; this Voltaic reads versions 1 to #{VERSION}"
+    return Err $ format! \-> "this map is version {version}; this Voltaic reads versions 1 to {VERSION}"
   collected : Vec (&str) = parts.collect ()
   written = collected.join " "
   | written.is_empty () =
@@ -123,9 +123,9 @@ parse_map text =
       continue
     fields : Vec (&str) = (line.split ' ').collect ()
     expected            = origins.len () + 1
-    gen_line : usize    = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record #{expected} does not begin with a line number")
+    gen_line : usize    = (fields.first ().and_then (\f -> f.parse ().ok ())).ok_or (format! \-> "record {expected} does not begin with a line number")
     | gen_line != expected =
-      return Err $ format! \-> "record #{expected} claims to be line #{gen_line}; the records must be in order with no gaps"
+      return Err $ format! \-> "record {expected} claims to be line {gen_line}; the records must be in order with no gaps"
 
     | fields.as_slice () is [_, "-"] =
       origins.push None
@@ -135,15 +135,15 @@ parse_map text =
       parsed_gen_col : Result usize _  = ~gen_col.parse ()
       origin = Origin {
         span = (0, 0),
-        src_line = parsed_src_line.map_err (\_ -> format! \-> "record #{expected}'s source line is not a number"),
-        src_col = parsed_src_col.map_err (\_ -> format! \-> "record #{expected}'s source column is not a number"),
-        gen_col = parsed_gen_col.map_err (\_ -> format! \-> "record #{expected}'s generated column is not a number"),
+        src_line = parsed_src_line.map_err (\_ -> format! \-> "record {expected}'s source line is not a number"),
+        src_col = parsed_src_col.map_err (\_ -> format! \-> "record {expected}'s source column is not a number"),
+        gen_col = parsed_gen_col.map_err (\_ -> format! \-> "record {expected}'s generated column is not a number"),
       }
       | origin.src_line == 0 || origin.src_col == 0 || origin.gen_col == 0 =
-        return Err $ format! \-> "record #{expected} has a zero line or column; both are 1-based"
+        return Err $ format! \-> "record {expected} has a zero line or column; both are 1-based"
       origins.push (Some origin)
     | _ =
-      return Err $ format! \-> "record #{expected} has #{(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
+      return Err $ format! \-> "record {expected} has {(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
   Ok $ SourceMap::new source_path origins
 
 #[cfg(test)]
@@ -221,28 +221,28 @@ test "round trips"
   assert_eq! \-> (parse_map $ &text).expect "should parse" \-> sample ()
 
 test "rejects a foreign file"
-  err = .expect_err "should fail" $ parse_map "{\"version\":3}\n"
-  assert! \-> err.contains "does not begin" \-> "#{err}"
+  err = .expect_err "should fail" $ parse_map "{{\"version\":3}}\n"
+  assert! \-> err.contains "does not begin" \-> "{err}"
 
 test "rejects a future version"
   err = .expect_err "should fail" $ parse_map "voltaic-map 99 a.vlt\n"
-  assert! \-> err.contains "version 99" \-> "#{err}"
+  assert! \-> err.contains "version 99" \-> "{err}"
 
 test "rejects a header with no source"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1\n"
-  assert! \-> err.contains "names no source" \-> "#{err}"
+  assert! \-> err.contains "names no source" \-> "{err}"
 
 test "rejects records out of order"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1 a.vlt\n1 1 1 1\n3 2 1 1\n"
-  assert! \-> err.contains "must be in order" \-> "#{err}"
+  assert! \-> err.contains "must be in order" \-> "{err}"
 
 test "rejects a malformed record"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1 a.vlt\n1 2 3\n"
-  assert! \-> err.contains "3 fields" \-> "#{err}"
+  assert! \-> err.contains "3 fields" \-> "{err}"
 
 test "rejects a zero column"
   err = .expect_err "should fail" $ parse_map "voltaic-map 1 a.vlt\n1 1 0 1\n"
-  assert! \-> err.contains "1-based" \-> "#{err}"
+  assert! \-> err.contains "1-based" \-> "{err}"
 
 test "parses a map with no records"
   map = .expect "should parse" $ parse_map "voltaic-map 1 a.vlt\n"

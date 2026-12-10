@@ -41,7 +41,7 @@ main : ()
 main =
   circle = Shape::Circle 2.0
   rect   = Shape::Rect 3.0 4
-  println! \-> "#{(area (&circle))} #{(area (&rect))}"
-  println! \-> "#{(width (&rect))} #{(width (&circle))}"
-  println! \-> "#{(scaled (&1.5))} #{(bumped (&41))}"
+  println! \-> "{(area (&circle))} {(area (&rect))}"
+  println! \-> "{(width (&rect))} {(width (&circle))}"
+  println! \-> "{(scaled (&1.5))} {(bumped (&41))}"
   ()

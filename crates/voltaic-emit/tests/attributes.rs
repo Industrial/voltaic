@@ -77,7 +77,7 @@ fn an_attribute_and_a_doc_comment_keep_their_order() {
 /// A statement carries `leading` too, so this needed nothing of its own.
 #[test]
 fn an_attribute_above_a_statement_stays_above_it() {
-  let out = vrs("main : ()\nmain =\n  #[allow(unused)]\n  x = 1\n  println! \\-> \"#{x}\"\n  ()\n");
+  let out = vrs("main : ()\nmain =\n  #[allow(unused)]\n  x = 1\n  println! \\-> \"{x}\"\n  ()\n");
   assert!(
     out.contains("    #[allow(unused)]\n    let x = 1;"),
     "{out}"

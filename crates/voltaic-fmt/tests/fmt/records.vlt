@@ -23,5 +23,5 @@ main : ()
 main =
   p = Point { x = 3.0, y = 4.0 }
   q = Point { x = 1.0, ...p }
-  println! \-> "#{q.x}"
+  println! \-> "{q.x}"
   ()

@@ -13,5 +13,5 @@ pick xs i =
 main : ()
 main =
   ys = [10, 20, 30]
-  println! \-> "#{(pick (&ys) 1)} #{(pick (&ys) 7)}"
+  println! \-> "{(pick (&ys) 1)} {(pick (&ys) 7)}"
   ()

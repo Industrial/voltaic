@@ -39,7 +39,7 @@ fn body(src: &str) -> String {
 #[test]
 fn an_interpolation_becomes_a_format_hole() {
   assert_eq!(
-    body("  s = \"hello #{name}\"\n"),
+    body("  s = \"hello {name}\"\n"),
     "let s = format!(\"hello {name}\");"
   );
 }
@@ -58,11 +58,11 @@ fn an_interpolation_becomes_a_format_hole() {
 #[test]
 fn an_interpolation_holds_an_expression() {
   for (vlt, want) in [
-    ("#{a + b}", "format!(\"{}\", a + b)"),
-    ("#{user.name}", "format!(\"{}\", user.name)"),
-    ("#{f x}", "format!(\"{}\", f(x))"),
-    ("#{.len xs}", "format!(\"{}\", xs.len())"),
-    ("#{tier n}", "format!(\"{}\", tier(n))"),
+    ("{a + b}", "format!(\"{}\", a + b)"),
+    ("{user.name}", "format!(\"{}\", user.name)"),
+    ("{f x}", "format!(\"{}\", f(x))"),
+    ("{.len xs}", "format!(\"{}\", xs.len())"),
+    ("{tier n}", "format!(\"{}\", tier(n))"),
   ] {
     assert_eq!(
       body(&format!("  s = \"{vlt}\"\n")),
@@ -78,7 +78,7 @@ fn an_interpolation_holds_an_expression() {
 #[test]
 fn an_interpolation_may_hold_a_string_literal() {
   assert_eq!(
-    body("  s = \"outer #{String::from(\"inner\")} done\"\n"),
+    body("  s = \"outer {String::from(\"inner\")} done\"\n"),
     "let s = format!(\"outer {} done\", String::from(\"inner\"));"
   );
 }
@@ -91,12 +91,12 @@ fn an_interpolation_may_hold_a_string_literal() {
 #[test]
 fn a_format_spec_is_copied_verbatim() {
   for (vlt, want) in [
-    ("#{x:.2}", "{x:.2}"),
-    ("#{x:?}", "{x:?}"),
-    ("#{x:>8}", "{x:>8}"),
-    ("#{x:05}", "{x:05}"),
-    ("#{x:#x}", "{x:#x}"),
-    ("#{x:+e}", "{x:+e}"),
+    ("{x | .2}", "{x:.2}"),
+    ("{x | ?}", "{x:?}"),
+    ("{x | >8}", "{x:>8}"),
+    ("{x | 05}", "{x:05}"),
+    ("{x | #x}", "{x:#x}"),
+    ("{x | +e}", "{x:+e}"),
   ] {
     assert_eq!(
       body(&format!("  s = \"{vlt}\"\n")),
@@ -111,7 +111,7 @@ fn a_format_spec_is_copied_verbatim() {
 #[test]
 fn a_nonsense_spec_is_passed_to_rustc() {
   assert_eq!(
-    body("  s = \"#{x:nonsense}\"\n"),
+    body("  s = \"{x | nonsense}\"\n"),
     "let s = format!(\"{x:nonsense}\");"
   );
 }
@@ -125,7 +125,7 @@ fn a_nonsense_spec_is_passed_to_rustc() {
 #[test]
 fn an_authors_brace_doubles_and_an_interpolation_does_not() {
   assert_eq!(
-    body("  s = \"{} is not a hole, but #{n} is\"\n"),
+    body("  s = \"{{}} is not a hole, but {n} is\"\n"),
     "let s = format!(\"{{}} is not a hole, but {n} is\");"
   );
 }
@@ -133,7 +133,7 @@ fn an_authors_brace_doubles_and_an_interpolation_does_not() {
 #[test]
 fn several_interpolations_fill_several_holes() {
   assert_eq!(
-    body("  s = \"#{a}-#{b}-#{c}\"\n"),
+    body("  s = \"{a}-{b}-{c}\"\n"),
     "let s = format!(\"{a}-{b}-{c}\");"
   );
 }
@@ -146,7 +146,7 @@ fn several_interpolations_fill_several_holes() {
 #[test]
 fn print_of_an_interpolation_is_println_with_that_template() {
   assert_eq!(
-    body("  println! \\-> \"hi #{name}\"\n"),
+    body("  println! \\-> \"hi {name}\"\n"),
     "println!(\"hi {name}\");"
   );
 }
@@ -155,7 +155,7 @@ fn print_of_an_interpolation_is_println_with_that_template() {
 /// **not** happen.
 #[test]
 fn print_does_not_double_an_interpolations_braces() {
-  let out = body("  println! \\-> \"hi #{name}\"\n");
+  let out = body("  println! \\-> \"hi {name}\"\n");
   assert!(!out.contains("#{{"), "{out}");
   assert!(!out.contains("#{name}"), "{out}");
 }
@@ -175,8 +175,8 @@ fn a_string_without_interpolation_is_unchanged() {
 /// string, which is the distinction `double_braces` calls load-bearing.
 #[test]
 fn a_brace_in_a_plain_string_doubles_only_in_a_template() {
-  assert_eq!(body("  s = \"{}\"\n"), "let s = \"{}\";");
-  assert_eq!(body("  println! \\-> \"{}\"\n"), "println!(\"{{}}\");");
+  assert_eq!(body("  s = \"{{}}\"\n"), "let s = \"{}\";");
+  assert_eq!(body("  println! \\-> \"{{}}\"\n"), "println!(\"{{}}\");");
 }
 
 // --- §5.7: the four literal kinds -----------------------------------------
@@ -239,7 +239,7 @@ fn a_triple_quoted_block_emits_one_dedented_rust_string() {
 #[test]
 fn a_triple_quoted_block_interpolates() {
   assert_eq!(
-    body("  s = \"\"\"\n    hello #{name}\n    \"\"\"\n"),
+    body("  s = \"\"\"\n    hello {name}\n    \"\"\"\n"),
     "let s = format!(\"hello {name}\");"
   );
 }
@@ -251,7 +251,7 @@ fn a_triple_quoted_block_interpolates() {
 #[test]
 fn a_triple_quoted_blocks_span_covers_it() {
   let src =
-    "main : ()\nmain =\n  s = \"\"\"\n    a\n    b\n    \"\"\"\n  println! \\-> \"#{s}\"\n  ()\n";
+    "main : ()\nmain =\n  s = \"\"\"\n    a\n    b\n    \"\"\"\n  println! \\-> \"{s}\"\n  ()\n";
   let program = parse_source(src).expect("should parse");
 
   let voltaic_ast::Item::Fn(main) = &program.items[0] else {

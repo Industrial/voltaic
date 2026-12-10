@@ -1,8 +1,8 @@
 main : ()
 main =
-  println! \-> "#{1}"
+  println! \-> "{1}"
   ()
 
 "x" : ()
 "x" =
-  println! \-> "#{2}"
+  println! \-> "{2}"

@@ -88,35 +88,35 @@ rust_text (self Pattern) =
         "..="
       | _ =
         ".."
-    format! \-> "#{lo}#{marker}#{hi}"
+    format! \-> "{lo}{marker}{hi}"
   | self is Tuple { items, .. } =
     inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
     | items.len () == 1 =
-      format! \-> "(#{inner},)"
+      format! \-> "({inner},)"
     | _ =
-      format! \-> "(#{inner})"
+      format! \-> "({inner})"
   | self is Slice { items, .. } =
     inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
-    format! \-> "[#{inner}]"
+    format! \-> "[{inner}]"
   | self is Record { path, fields, rest, .. } =
     mut parts : Vec String = (fields.iter ().map (\p -> p.rust_text ())).collect ()
     | *rest =
       parts.push ("..".to_string ())
-    format! \-> "#{path} { #{(.join ", " parts)} }"
+    format! \-> "{path} {{ {(.join ", " parts)} }}"
   | self is As { name, inner, .. } =
-    format! \-> "#{(rust_word (&name.text))} @ #{(.rust_text inner)}"
+    format! \-> "{(rust_word (&name.text))} @ {(.rust_text inner)}"
   | self is Rest _ =
     "..".to_string ()
   | self is NamedRest { name, .. } =
-    format! \-> "#{(rust_word (&name.text))} @ .."
+    format! \-> "{(rust_word (&name.text))} @ .."
   | self is RefBinding { name, mutable, .. } =
     | *mutable =
-      format! \-> "ref mut #{(rust_word (&name.text))}"
+      format! \-> "ref mut {(rust_word (&name.text))}"
     | _ =
-      format! \-> "ref #{(rust_word (&name.text))}"
+      format! \-> "ref {(rust_word (&name.text))}"
   | self is Apply { path, args, .. } =
     inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
-    format! \-> "#{path}(#{inner})"
+    format! \-> "{path}({inner})"
   | self is Or alts =
     (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join " | "
   | self is Receiver { .. } =
@@ -171,6 +171,6 @@ pub data RecordPatternField {
 pub rust_text : &self -> String
 rust_text (self RecordPatternField) =
   | &self.pattern is Some pattern =
-    format! \-> "#{self.name.text}: #{(.rust_text pattern)}"
+    format! \-> "{self.name.text}: {(.rust_text pattern)}"
   | &self.pattern is None =
     self.name.text.clone ()

@@ -95,9 +95,9 @@ lone = do .and_then
 
 main : ()
 main =
-  println! \-> "#{(first_word "  hello world  "):?}"
-  println! \-> "#{(.len grid)}"
-  println! \-> "#{doubled.value}"
-  println! \-> "#{checked:?}"
-  println! \-> "#{lone:?}"
+  println! \-> "{(first_word "  hello world  ") | ?}"
+  println! \-> "{(.len grid)}"
+  println! \-> "{doubled.value}"
+  println! \-> "{checked | ?}"
+  println! \-> "{lone | ?}"
   ()

@@ -12,18 +12,18 @@ imports_command files dry_run =
   loop
     Some path = it.next () else break
     shown  = path.display ().to_string ()
-    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
     result = thinned path (&source)
     removed += result.1
     kept += result.2
     gone = result.1
     held = result.2
-    println! \-> "#{shown}: #{gone} import names removed, #{held} kept"
+    println! \-> "{shown}: {gone} import names removed, {held} kept"
     | !dry_run && result.1 > 0 =
       (replace path (&result.0))?
       | (crate::sig_command::sidecar_path path).exists () =
         crate::sig_command::write_sidecar path
-  println! \-> "#{removed} import names removed, #{kept} kept"
+  println! \-> "{removed} import names removed, {kept} kept"
   | dry_run =
     println! \-> "dry run: nothing was written"
   Ok ()
@@ -85,7 +85,7 @@ spelled_in_opaque_text text name =
     | inside && line.trim () == "\"\"\"" =
       inside := false
       continue
-    | (inside || line.contains "!(" || line.contains "!{" || line.contains "![") && (line.split (\c : char -> !(c.is_alphanumeric () || c == '_'))).any (\w -> w == name) =
+    | (inside || line.contains "!(" || line.contains "!{{" || line.contains "![") && (line.split (\c : char -> !(c.is_alphanumeric () || c == '_'))).any (\w -> w == name) =
       return true
   false
 
@@ -110,7 +110,7 @@ split_import line =
     entries : Vec String = (((inner.split ',').map (\e -> e.trim ().to_string ())).filter (\e -> !e.is_empty ())).collect ()
     return ((body.split_at open).0.to_string (), entries, true)
   | body.rsplit_once "::" is Some pair =
-    return (format! \-> "#{pair.0}::", vec! \-> pair.1.to_string (), false)
+    return (format! \-> "{pair.0}::", vec! \-> pair.1.to_string (), false)
   (String::new (), none, false)
 
 trial_text : &str -> usize -> &str -> &[String] -> bool -> String
@@ -129,11 +129,11 @@ trial_text text nth prefix rest braced =
         continue
     out.push $ line.to_string ()
   joined = out.join "\n"
-  format! \-> "#{joined}\n"
+  format! \-> "{joined}\n"
 
 import_line : &str -> &[String] -> bool -> String
 import_line prefix rest braced =
   | braced =
     names = rest.join ", "
-    return format! \-> "import #{prefix}{#{names}}"
-  format! \-> "import #{prefix}#{rest[0]}"
+    return format! \-> "import {prefix}{{{names}}}"
+  format! \-> "import {prefix}{rest[0]}"

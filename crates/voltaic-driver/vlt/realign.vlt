@@ -115,11 +115,11 @@ realign before after map =
 
 #[cfg(test)]
 sample_before : &'static str
-sample_before = "fn f(a: u32, b: u32) -> u32 { a + b }\nfn g() {}\n"
+sample_before = "fn f(a: u32, b: u32) -> u32 {{ a + b }}\nfn g() {{}}\n"
 
 #[cfg(test)]
 sample_after : &'static str
-sample_after = "fn f(a: u32, b: u32) -> u32 {\n    a + b\n}\nfn g() {}\n"
+sample_after = "fn f(a: u32, b: u32) -> u32 {{\n    a + b\n}}\nfn g() {{}}\n"
 
 #[cfg(test)]
 sample_map : &'static str

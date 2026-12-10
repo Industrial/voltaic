@@ -29,7 +29,7 @@ held x y =
 
 main : ()
 main =
-  println! \-> "#{(parsed "4" "2"):?}"
-  println! \-> "#{(held "7" "300"):?}"
-  println! \-> "#{(.is_err (parsed "4" "x"))}"
+  println! \-> "{(parsed "4" "2") | ?}"
+  println! \-> "{(held "7" "300") | ?}"
+  println! \-> "{(.is_err (parsed "4" "x"))}"
   ()

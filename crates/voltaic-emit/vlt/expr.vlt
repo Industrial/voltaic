@@ -4,7 +4,7 @@ import crate::binding::{bind_block, binding_text, do_block, member_word}
 import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
-import crate::sink::{RUST_INDENT, double_braces, emit_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
+import crate::sink::{RUST_INDENT, double_braces, emit_trailing_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
 
 pub(crate) fill_holes : &[Expr] -> &[String] -> Vec Expr
 fill_holes args params =
@@ -37,7 +37,7 @@ emit_dot recv name args indent =
     return closure (&params) (&body)
   head   = receiver recv indent
   listed = expr_list args indent
-  format! \-> "#{head}.#{(member_word (&name.text))}(#{listed})"
+  format! \-> "{head}.{(member_word (&name.text))}({listed})"
 
 pub(crate) emit_application : &Expr -> &[Expr] -> usize -> String
 emit_application callee args indent =
@@ -62,7 +62,7 @@ emit_application callee args indent =
     return method_ref name args indent
   head =
     | parenthesised_field callee =
-      format! \-> "(#{emit_expr (unparen callee) indent})"
+      format! \-> "({emit_expr (unparen callee) indent})"
     | _ =
       receiver callee indent
   lone_unit =
@@ -73,24 +73,24 @@ emit_application callee args indent =
   unit_argument = lone_unit && (head.rsplit "::").next ().is_some_and (\seg -> seg.starts_with char::is_uppercase)
   Some missing = missing_arity callee args else
     | unit_argument =
-      return format! \-> "#{head}(())"
+      return format! \-> "{head}(())"
     listed = expr_list args indent
-    return format! \-> "#{head}(#{listed})"
+    return format! \-> "{head}({listed})"
   params : Vec String = ((0..missing).map closure_param).collect ()
   listed = expr_list args indent
   joined = params.join ", "
-  body = format! \-> "#{head}(#{listed}, #{joined})"
+  body = format! \-> "{head}({listed}, {joined})"
   closure (&params) (&body)
 
 rust """
-  thread_local! {
+  thread_local! {{
     /// The table in scope, empty outside an [`ArityScope`].
     ///
     /// Empty is the safe default and that is load-bearing: an arity nobody
     /// installed is an arity nobody knows, which is the case plan 56 §11.1
     /// settles by emitting a call.
     static IN_SCOPE: RefCell<ArityTable> = RefCell::new(ArityTable::default());
-  }
+  }}
 """
 
 pub(crate) data ArityScope {
@@ -154,7 +154,7 @@ pub(crate) chain : &str -> &[String] -> usize -> String
 chain receiver segments base =
   joined : String = segments.concat ()
   | joined.len () <= CHAIN_WIDTH && !joined.contains '\n' =
-    return format! \-> "#{receiver}#{joined}"
+    return format! \-> "{receiver}{joined}"
   mut out = receiver.to_string ()
   mut it = segments.into_iter ()
   loop
@@ -169,10 +169,10 @@ pub(crate) const CHAIN_WIDTH : usize = 60
 pub(crate) closure : &[String] -> &str -> String
 closure params body =
   joined = params.join ", "
-  format! \-> "|#{joined}| #{body}"
+  format! \-> "|{joined}| {body}"
 
 pub(crate) closure_param : usize -> String
-closure_param index = format! \-> "__vlt_#{index + 1}"
+closure_param index = format! \-> "__vlt_{index + 1}"
 
 pub(crate) coalesce : &Expr -> &Expr -> usize -> String
 coalesce lhs rhs indent =
@@ -180,14 +180,14 @@ coalesce lhs rhs indent =
   close_pad = " ".repeat indent
   scrutinee = emit_expr (unparen lhs) indent
   fallback  = emit_expr (unparen rhs) (indent + RUST_INDENT)
-  format! \-> "match #{scrutinee} {\n#{arm_pad}Some(__vlt_v) => __vlt_v,\n#{arm_pad}None => #{fallback},\n#{close_pad}}"
+  format! \-> "match {scrutinee} {{\n{arm_pad}Some(__vlt_v) => __vlt_v,\n{arm_pad}None => {fallback},\n{close_pad}}}"
 
 pub(crate) emit_expr : &Expr -> usize -> String
 emit_expr e indent =
   | e is Expr::Lambda { params, body, is_move, .. } =
     binders : Vec String = (params.iter ().map (\param ->
       | &param.ty is Some ty =
-        format! \-> "#{(voltaic_ast::rust_word (&param.name.text))}: #{ty.text}"
+        format! \-> "{(voltaic_ast::rust_word (&param.name.text))}: {ty.text}"
       | &param.ty is None =
         voltaic_ast::rust_word $ &param.name.text)).collect ()
     marker =
@@ -197,15 +197,15 @@ emit_expr e indent =
         ""
     joined = binders.join ", "
     inner  = emit_expr body indent
-    format! \-> "#{marker}|#{joined}| #{inner}"
+    format! \-> "{marker}|{joined}| {inner}"
   | e is Expr::Ascribe { inner, ty, .. } =
     inner_pad = " ".repeat (indent + RUST_INDENT)
     close_pad = " ".repeat indent
     bare      = unparen inner
     value     = (ascribed_list bare ty (indent + RUST_INDENT)).unwrap_or_else (\-> emit_expr bare (indent + RUST_INDENT))
-    format! \-> "{\n#{inner_pad}let __vlt_t: #{ty.text} = #{value};\n#{inner_pad}__vlt_t\n#{close_pad}}"
+    format! \-> "{{\n{inner_pad}let __vlt_t: {ty.text} = {value};\n{inner_pad}__vlt_t\n{close_pad}}}"
   | e is Expr::Cast { inner, ty, .. } =
-    format! \-> "#{(emit_expr inner indent)} as #{ty.text}"
+    format! \-> "{(emit_expr inner indent)} as {ty.text}"
   | e is Expr::ModeAscribe { inner, mode, .. } =
     emit_mode inner (&mode.text) indent
   | e is Expr::Section { section, .. } =
@@ -221,9 +221,9 @@ emit_expr e indent =
   | e is Expr::Unit { .. } =
     "()".to_string ()
   | e is Expr::Try { inner, .. } =
-    format! \-> "#{receiver inner indent}?"
+    format! \-> "{receiver inner indent}?"
   | e is Expr::List { items, .. } =
-    format! \-> "[#{expr_list items indent}]"
+    format! \-> "[{expr_list items indent}]"
   | e is Expr::Comprehension { element, qualifiers, container, .. } =
     emit_comprehension element qualifiers (*container) indent
   | e is Expr::StrLit { value, .. } =
@@ -231,9 +231,9 @@ emit_expr e indent =
   | e is Expr::StrInterp { parts, .. } =
     built = format_template parts indent
     | built.1.is_empty () =
-      return format! \-> "format!(\"#{built.0}\")"
+      return format! \-> "format!(\"{built.0}\")"
     joined = built.1.join ", "
-    format! \-> "format!(\"#{built.0}\", #{joined})"
+    format! \-> "format!(\"{built.0}\", {joined})"
   | e is Expr::MethodRef { name, .. } =
     method_ref name (&[]) indent
   | e is Expr::TryBlock { body, .. } =
@@ -246,7 +246,7 @@ emit_expr e indent =
         "async move"
       | _ =
         "async"
-    format! \-> "#{marker} #{emit_block (&None) body indent}"
+    format! \-> "{marker} {emit_block (&None) body indent}"
   | e is Expr::BindBlock { method, body, .. } =
     bind_block method (&body.stmts) indent
   | e is Expr::Do { form, .. } =
@@ -256,12 +256,12 @@ emit_expr e indent =
   | e is Expr::Tuple { items, .. } =
     inner = expr_list items indent
     | items.len () == 1 =
-      return format! \-> "(#{inner},)"
-    format! \-> "(#{inner})"
+      return format! \-> "({inner},)"
+    format! \-> "({inner})"
   | e is Expr::ArrayRepeat { value, count, .. } =
     v = emit_expr (unparen value) indent
     n = emit_expr (unparen count) indent
-    format! \-> "[#{v}; #{n}]"
+    format! \-> "[{v}; {n}]"
   | e is Expr::RawLit { text, .. } =
     text.clone ()
   | e is Expr::Num { text, .. } =
@@ -269,25 +269,25 @@ emit_expr e indent =
   | e is Expr::Bool { value, .. } =
     value.to_string ()
   | e is Expr::Char { value, .. } =
-    format! \-> "#{value:?}"
+    format! \-> "{value | ?}"
   | e is Expr::Ident i =
     binding_text $ &i.text
   | e is Expr::Path { text, .. } =
     binding_text text
   | e is Expr::SelfField { name, .. } =
-    format! \-> "self.#{(member_word (&name.text))}"
+    format! \-> "self.{(member_word (&name.text))}"
   | e is Expr::SelfType { name, .. } =
-    format! \-> "Self::#{(member_word (&name.text))}"
+    format! \-> "Self::{(member_word (&name.text))}"
   | e is Expr::Paren { inner, .. } =
-    format! \-> "(#{emit_expr inner indent})"
+    format! \-> "({emit_expr inner indent})"
   | e is Expr::Unary { op, operand, .. } =
-    format! \-> "#{.rust_text op}#{emit_expr operand indent}"
+    format! \-> "{.rust_text op}{emit_expr operand indent}"
   | e is Expr::Over { selector, function, place, .. } =
     emit_over selector function place indent
   | e is Expr::UserBinary { target, lhs, rhs, .. } =
     left  = emit_expr lhs indent
     right = emit_expr rhs indent
-    format! \-> "#{target}(#{left}, #{right})"
+    format! \-> "{target}({left}, {right})"
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Coalesce =
     coalesce lhs rhs indent
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Catch =
@@ -296,25 +296,25 @@ emit_expr e indent =
     | op.rust_text () is Some text && op.is_range () =
       left  = emit_expr lhs indent
       right = emit_expr rhs indent
-      format! \-> "#{left}#{text}#{right}"
+      format! \-> "{left}{text}{right}"
     | op.rust_text () is Some text =
       left  = left_of op lhs indent
       right = emit_expr rhs indent
-      format! \-> "#{left} #{text} #{right}"
+      format! \-> "{left} {text} {right}"
     | op.rust_text () is None =
-      format! \-> "compile_error!(\"`#{op:?}` is parsed but not yet lowered\")"
+      format! \-> "compile_error!(\"`{op | ?}` is parsed but not yet lowered\")"
   | e is Expr::Field { recv, name, span } =
     head = receiver recv indent
     | crate::method::MethodScope::is_method $ *span =
-      format! \-> "#{head}.#{(member_word (&name.text))}()"
+      format! \-> "{head}.{(member_word (&name.text))}()"
     | _ =
-      format! \-> "#{head}.#{(member_word (&name.text))}"
+      format! \-> "{head}.{(member_word (&name.text))}"
   | e is Expr::Dot { recv, name, args, .. } =
     emit_dot recv name args indent
   | e is Expr::Index { recv, index, .. } =
     head = receiver recv indent
     at   = emit_expr index indent
-    format! \-> "#{head}[#{at}]"
+    format! \-> "{head}[{at}]"
   | e is Expr::Call { callee, args, .. } && is_print_call (callee.as_ref ()) args =
     macro_call "println" args indent
   | e is Expr::Call { callee, args, .. } =
@@ -336,27 +336,27 @@ emit_expr e indent =
     emit_application callee args indent
   | e is Expr::Return { value, .. } =
     | value is Some v =
-      format! \-> "return #{emit_expr v indent}"
+      format! \-> "return {emit_expr v indent}"
     | value is None =
       "return".to_string ()
   | e is Expr::Break { label, value, .. } =
     mut out = "break".to_string ()
     | label is Some name =
-      out.push_str (&format! \-> " '#{name}")
+      out.push_str (&format! \-> " '{name}")
 
     | value is Some v =
-      out.push_str (&format! \-> " #{emit_expr (unparen v) indent}")
+      out.push_str (&format! \-> " {emit_expr (unparen v) indent}")
     out
   | e is Expr::Continue { label, .. } =
     | label is Some name =
-      format! \-> "continue '#{name}"
+      format! \-> "continue '{name}"
     | label is None =
       "continue".to_string ()
   | e is Expr::Assign { target, op, value, .. } =
     operator = (*op).map_or "" (\o -> o.rust_text ().unwrap_or "/* unsupported */")
     left     = emit_expr (unparen target) indent
     right    = emit_expr (unparen value) indent
-    format! \-> "#{left} #{operator}= #{right}"
+    format! \-> "{left} {operator}= {right}"
   | e is Expr::MacroCall { name, args, .. } =
     macro_call name args indent
   | e is Expr::RustHatch { code, .. } =
@@ -364,7 +364,7 @@ emit_expr e indent =
   | e is Expr::MacroVerbatim { name, open, body, indented, body_span, .. } =
     macro_verbatim name (*open) body (*indented) body_span.0 indent
   | e is Expr::Await { pattern = None, value, .. } =
-    format! \-> "#{receiver (unparen value) indent}.await"
+    format! \-> "{receiver (unparen value) indent}.await"
   | e is Expr::If { .. } or Expr::For { .. } or Expr::Loop { .. } =
     control_text e indent
   | e is Expr::Binding _ =
@@ -405,7 +405,7 @@ macro_call name args indent =
       return rewritten
   supplied : Vec String = (args.iter ().flat_map (\a -> macro_argument a indent)).collect ()
   arguments = supplied.join ", "
-  one_line = format! \-> "#{name}!(#{arguments})"
+  one_line = format! \-> "{name}!({arguments})"
   | !arguments.contains '\n' && arguments.len () <= FN_CALL_WIDTH =
     return one_line
 
@@ -413,10 +413,10 @@ macro_call name args indent =
     return one_line
   inner_pad          = " ".repeat (indent + RUST_INDENT)
   close_pad          = " ".repeat indent
-  separator          = format! \-> ",\n#{inner_pad}"
+  separator          = format! \-> ",\n{inner_pad}"
   parts : Vec String = (args.iter ().flat_map (\a -> macro_argument a (indent + RUST_INDENT))).collect ()
   spread             = parts.join (&separator)
-  format! \-> "#{name}!(\n#{inner_pad}#{spread}\n#{close_pad})"
+  format! \-> "{name}!(\n{inner_pad}{spread}\n{close_pad})"
 
 is_print_call : &Expr -> &[Expr] -> bool
 is_print_call (Expr::Ident name) args = name.text == "print" && args.len () == 1 && is_string_literal (unparen $ &args[0])
@@ -433,7 +433,7 @@ macro_argument arg indent =
     vec! \-> double_braces $ &rust_escapes value
   | unparen arg is Expr::StrInterp { parts, .. } =
     built        = format_template parts indent
-    mut supplied = vec! \-> format! \-> "\"#{built.0}\""
+    mut supplied = vec! \-> format! \-> "\"{built.0}\""
     supplied.extend built.1
     supplied
   | unparen arg is other =
@@ -443,11 +443,11 @@ pub(crate) method_ref : &Ident -> &[Expr] -> usize -> String
 method_ref name args indent =
   Some split = args.split_last () else
     param = closure_param 0
-    body  = format! \-> "#{param}.#{(member_word (&name.text))}()"
+    body  = format! \-> "{param}.{(member_word (&name.text))}()"
     return closure (&[param]) (&body)
   recv = receiver split.0 indent
   rest = expr_list split.1 indent
-  format! \-> "#{recv}.#{(member_word (&name.text))}(#{rest})"
+  format! \-> "{recv}.{(member_word (&name.text))}({rest})"
 
 pub(crate) missing_arity : &Expr -> &[Expr] -> Option usize
 missing_arity callee args =
@@ -481,14 +481,14 @@ emit_over selector function place indent =
     span = function.span (),
   }
   value = emit_expr (&applied) indent
-  format! \-> "#{target} = #{value}"
+  format! \-> "{target} = {value}"
 
 pub(crate) receiver : &Expr -> usize -> String
 receiver e indent =
   bare = unparen e
   text = emit_expr bare indent
   | wraps_as_receiver bare =
-    return format! \-> "(#{text})"
+    return format! \-> "({text})"
   text
 
 pub(crate) emit_section : &Section -> usize -> String
@@ -497,21 +497,21 @@ emit_section section indent =
   body =
     | section is Section::Field path =
       joined : Vec String = (path.iter ().map (\n -> member_word $ &n.text)).collect ()
-      format! \-> "#{param}.#{(.join "." joined)}"
+      format! \-> "{param}.{(.join "." joined)}"
     | section is Section::Right { op, operand } =
       value = emit_expr (unparen operand) indent
       | op.compare_method () is Some method =
-        format! \-> "#{param}.#{method}(&#{value})"
+        format! \-> "{param}.{method}(&{value})"
       | op.compare_method () is None =
         spelling = op.rust_text ().unwrap_or "/* unsupported */"
-        format! \-> "#{param} #{spelling} #{value}"
+        format! \-> "{param} {spelling} {value}"
     | section is Section::Left { op, operand } =
       value = emit_expr (unparen operand) indent
       | op.flipped ().and_then voltaic_ast::BinaryOp::compare_method is Some method =
-        format! \-> "#{param}.#{method}(&#{value})"
+        format! \-> "{param}.{method}(&{value})"
       | op.flipped ().and_then voltaic_ast::BinaryOp::compare_method is None =
         spelling = op.rust_text ().unwrap_or "/* unsupported */"
-        format! \-> "#{value} #{spelling} #{param}"
+        format! \-> "{value} {spelling} {param}"
   closure (&[param]) (&body)
 
 pub(crate) sole_expression : &Guard -> usize -> Option String
@@ -536,7 +536,7 @@ ends_in_cast _ = false
 left_of : &BinaryOp -> &Expr -> usize -> String
 left_of op lhs indent =
   | (*op == BinaryOp::Lt || *op == BinaryOp::Shl) && ends_in_cast lhs =
-    format! \-> "(#{(emit_expr lhs indent)})"
+    format! \-> "({(emit_expr lhs indent)})"
   | _ =
     emit_expr lhs indent
 
@@ -578,7 +578,7 @@ emit_with_map program source source_path =
   mut out   = Sink::new source
   emit_items (&mut out) (&program.items) 0
   out.unmark ()
-  emit_trivia (&mut out) (&program.trailing) 0
+  emit_trailing_trivia (&mut out) (&program.trailing)
   loop
     | !out.ends_with "\n\n" =
       break
@@ -591,15 +591,15 @@ emit_mode : &Expr -> &str -> usize -> String
 emit_mode inner mode indent =
   held =
     | wraps_as_receiver inner =
-      format! \-> "(#{emit_expr inner indent})"
+      format! \-> "({emit_expr inner indent})"
     | _ =
       emit_expr inner indent
   | mode is "clone" =
-    format! \-> "#{held}.clone()"
+    format! \-> "{held}.clone()"
   | mode is "shared" =
-    format! \-> "&#{held}"
+    format! \-> "&{held}"
   | mode is "unique" =
-    format! \-> "&mut #{held}"
+    format! \-> "&mut {held}"
   | _ =
     held
 

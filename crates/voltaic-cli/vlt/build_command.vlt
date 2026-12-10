@@ -8,9 +8,9 @@ pub(crate) build_command : &[String] -> Result () String
 build_command args =
   parsed = parse_build_args args
   | crate::migrate_command::sdx_note (&parsed.input) is Some note =
-    eprintln! \-> "#{note}"
+    eprintln! \-> "{note}"
   shown  = parsed.input.display ().to_string ()
-  source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
 
   mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain)
   analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
@@ -19,7 +19,7 @@ build_command args =
   warnings = voltaic_driver::lint (&parsed.input) (&source) (Some $ &program)
   | !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain
-    eprint! \-> "#{rendered}"
+    eprint! \-> "{rendered}"
 
   | parsed.verifiable =
     voltaic_driver::verifiable $ &mut program
@@ -29,11 +29,11 @@ build_command args =
   drop scope
 
   out_shown = parsed.output.display ().to_string ()
-  ((std::fs::write (&parsed.output) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write #{out_shown}: #{e}"))?
+  ((std::fs::write (&parsed.output) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write {out_shown}: {e}"))?
 
   sidecar = map_path $ &parsed.output
   sidecar_shown = sidecar.display ().to_string ()
-  ((std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write #{sidecar_shown}: #{e}"))?
+  ((std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write {sidecar_shown}: {e}"))?
   Ok ()
 
 pub(crate) data BuildArgs {
@@ -102,15 +102,15 @@ parse_build_args args =
       i += 1
     | args[i].as_str () is flag && flag.starts_with '-' =
       help = usage ()
-      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
     | args[i].as_str () is path =
       | input.is_some () =
-        return Err $ format! \-> "error: unexpected second input `#{path}`"
+        return Err $ format! \-> "error: unexpected second input `{path}`"
       input := Some $ PathBuf::from path
       i += 1
   Some resolved = input else
     help = usage ()
-    return Err $ format! \-> "error: no input file\n\n#{help}"
+    return Err $ format! \-> "error: no input file\n\n{help}"
   out = output.unwrap_or_else (\-> default_output $ &resolved)
   Ok (BuildArgs {
     input = resolved,
@@ -123,22 +123,22 @@ parse_build_args args =
 test "rejects an unknown flag"
   args = ["--nope".to_string ()]
   err  = .expect_err "should fail" $ parse_build_args $ &args
-  assert! \-> err.contains "unknown flag" \-> "#{err}"
+  assert! \-> err.contains "unknown flag" \-> "{err}"
 
 test "rejects a missing input"
   empty : Vec String = Vec::new ()
   err = .expect_err "should fail" $ parse_build_args $ &empty
-  assert! \-> err.contains "no input file" \-> "#{err}"
+  assert! \-> err.contains "no input file" \-> "{err}"
 
 test "rejects a second input"
   args = ["a.vlt".to_string (), "b.vlt".to_string ()]
   err  = .expect_err "should fail" $ parse_build_args $ &args
-  assert! \-> err.contains "second input" \-> "#{err}"
+  assert! \-> err.contains "second input" \-> "{err}"
 
 test "rejects a dangling output flag"
   args = ["-o".to_string ()]
   err  = .expect_err "should fail" $ parse_build_args $ &args
-  assert! \-> err.contains "requires a path" \-> "#{err}"
+  assert! \-> err.contains "requires a path" \-> "{err}"
 
 test "accepts the plain flag before or after the input"
   before = ["--plain".to_string (), "a.vlt".to_string ()]

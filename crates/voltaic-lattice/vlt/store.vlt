@@ -133,8 +133,8 @@ test "every constraint in the store carries a span and a reason"
   mut it = s.all ().into_iter ()
   loop
     Some c = it.next () else break
-    assert! \-> c.provenance.span.1 >= c.provenance.span.0 \-> "#{c:?} has no span"
-    assert! \-> !c.provenance.reason.label ().is_empty () \-> "#{c:?} has no reason"
+    assert! \-> c.provenance.span.1 >= c.provenance.span.0 \-> "{c | ?} has no span"
+    assert! \-> !c.provenance.reason.label ().is_empty () \-> "{c | ?} has no reason"
 
 test "a derived constraint's chain walks back to the root"
   mut s = Store::new ()
