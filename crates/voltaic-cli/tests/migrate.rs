@@ -512,6 +512,25 @@ fn a_pipe_in_a_ladder_condition_and_an_interpolated_scrutinee_migrate_under_the_
     read(&fixture("ladder_pipe.migrated.vlt"))
   );
 }
+/// Industrial/voltaic#317: `x := x op v` is respelled `x op= v` by the formatter, and the
+/// gate accepts it although the generated Rust changes from `x = x + v` to `x += v`
+/// (compound.vrs is the Rust of the old form).
+#[test]
+fn a_compound_assignment_is_respelled_under_the_gate() {
+  let dir = scratch(
+    "compound",
+    &[
+      ("compound.vlt", "compound.vlt"),
+      ("compound.vrs", "compound.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "compound.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("compound.vlt")),
+    read(&fixture("compound.migrated.vlt"))
+  );
+}
 /// Industrial/voltaic#309: `--original <binary>` builds the original with a generation-1
 /// compiler and gates the migration on that Rust, so a file with no `.vrs` beside it
 /// migrates. The stand-in binary answers `build <file>` with the recorded Rust, the way

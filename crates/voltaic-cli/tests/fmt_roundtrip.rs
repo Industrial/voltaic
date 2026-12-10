@@ -62,7 +62,7 @@ const EXCLUDED_FILES: [&str; 18] = [
   "crates/voltaic-cli/tests/migrate/ladder_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
-  "",
+  "crates/voltaic-cli/tests/migrate/compound.vlt",
   "",
 ];
 

@@ -5,5 +5,5 @@ walk n =
   loop
     Some i = it.next () else break
     probe i
-    m := m - 1
+    m -= 1
   0

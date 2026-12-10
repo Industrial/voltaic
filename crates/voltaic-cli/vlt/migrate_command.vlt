@@ -299,7 +299,40 @@ compared path original migrated =
 
   | regrouped (&before) == regrouped (&after) =
     return Ok $ Some $ String::from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
+  | compounded (&before) == compounded (&after) =
+    return Ok $ Some $ String::from "the generated Rust differs only in `x = x op v` becoming `x op= v`"
   Err $ (voltaic_driver::compare (&before) (&after)).explain ()
+
+compounded : &str -> String
+compounded text =
+  lines : Vec String = (text.lines ().map compound_line).collect ()
+  lines.join "\n"
+
+compound_line : &str -> String
+compound_line line =
+  trimmed = line.trim_start ()
+  indent  = (line.split_at (line.len () - trimmed.len ())).0
+  Some pair = trimmed.split_once " = " else return line.to_string ()
+  place = pair.0
+  rest  = pair.1
+  | place.contains ' ' =
+    return line.to_string ()
+  ops   = ["+", "-", "*", "/", "%", "^", "&", "|", "<<", ">>"]
+  found = ops.iter ().find_map (\op -> compound_with indent place rest op)
+  found.unwrap_or (line.to_string ())
+
+compound_with : &str -> &str -> &str -> &str -> Option String
+compound_with indent place rest op =
+  prefix = format! \-> "{place} {op} "
+  weak   = [" + ", " - ", " << ", " >> ", " & ", " | ", " ^ ", " == ", " != ", " < ", " > ", " <= ", " >= ", " && ", " || ", " as "]
+  strong = [" * ", " / ", " % "]
+  | rest.strip_prefix (prefix.as_str ()) is Some tail =
+    | weak.iter ().any (\bar -> tail.contains bar) || (op == "*" || op == "/" || op == "%") && strong.iter ().any (\bar -> tail.contains bar) =
+      None
+    | _ =
+      Some $ format! \-> "{indent}{place} {op}= {tail}"
+  | _ =
+    None
 
 regrouped : &str -> Vec String
 regrouped text =

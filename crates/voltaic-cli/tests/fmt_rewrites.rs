@@ -22,6 +22,11 @@ use std::path::PathBuf;
 /// fixture still lowers to identical Rust.
 const REWRITTEN_LADDER: &str = "ladder_equations";
 
+/// The other: `x := x op v` becomes `x op= v`, so the emitted `x = x + v`
+/// becomes `x += v` (the orchestrator's ruling on Industrial/voltaic#317,
+/// the same reasoning as #312). `.stdout` is the gate.
+const REWRITTEN_COMPOUND: &str = "compound_assignment";
+
 fn fixtures() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../voltaic-fmt/tests/fmt/rewrites")
 }
@@ -59,6 +64,19 @@ fn each_rewrite_lowers_to_the_same_rust() {
       assert!(
         after.contains("match ") && after.contains("Some(n) =>"),
         "the canonical form of {name} should lower to a match"
+      );
+      checked += 1;
+      continue;
+    }
+    if stem == REWRITTEN_COMPOUND {
+      let (before, after) = (rust_of(name), rust_of(&format!("{stem}.canonical.vlt")));
+      assert!(
+        before.contains("sum = sum + n") && !before.contains("sum += n"),
+        "{name} should lower to a plain assignment"
+      );
+      assert!(
+        after.contains("sum += n") && after.contains("shifted <<= 2"),
+        "the canonical form of {name} should lower to compound assignments"
       );
       checked += 1;
       continue;
