@@ -8,6 +8,6 @@ error[VLT0118]: `until` is no longer a loop keyword
 error[VLT0102]: expected an expression
   --> retired_until.vlt:20:5
    |
-20 |     println! \-> "#{v}"
+20 |     println! \-> "{v}"
    |     ^
 

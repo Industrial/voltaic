@@ -752,7 +752,7 @@ fn folding_a_broken_document_is_empty() {
   let session = Session::start();
   // An unterminated string: the lexer stops, so there are no indent tokens to
   // trust.
-  session.open(&uri(), "main : ()\nmain =\n  \"unterminated\"");
+  session.open(&uri(), "main : ()\nmain =\n  \"unterminated\n");
   let value = session.request(
     1,
     FoldingRangeRequest::METHOD,

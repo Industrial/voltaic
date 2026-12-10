@@ -228,8 +228,18 @@ error_message raw =
     | !(i < chars.len ()) =
       break
 
-    | chars[i] == '#' && chars.get (i + 1) == Some (&'{') =
-      mut j      = i + 2
+    | chars[i] == '{' && chars.get (i + 1) == Some (&'{') =
+      template.push_str "{{{{"
+      i += 2
+      continue
+
+    | chars[i] == '}' && chars.get (i + 1) == Some (&'}') =
+      template.push_str "}}}}"
+      i += 2
+      continue
+
+    | chars[i] == '{' =
+      mut j      = i + 1
       mut digits = String::new ()
       loop
         | !(j < chars.len () && chars[j].is_ascii_digit ()) =

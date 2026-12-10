@@ -58,11 +58,11 @@ fn an_interpolation_becomes_a_format_hole() {
 #[test]
 fn an_interpolation_holds_an_expression() {
   for (vlt, want) in [
-    ("#{a + b}", "format!(\"{}\", a + b)"),
-    ("#{user.name}", "format!(\"{}\", user.name)"),
-    ("#{f x}", "format!(\"{}\", f(x))"),
-    ("#{.len xs}", "format!(\"{}\", xs.len())"),
-    ("#{tier n}", "format!(\"{}\", tier(n))"),
+    ("{a + b}", "format!(\"{}\", a + b)"),
+    ("{user.name}", "format!(\"{}\", user.name)"),
+    ("{f x}", "format!(\"{}\", f(x))"),
+    ("{.len xs}", "format!(\"{}\", xs.len())"),
+    ("{tier n}", "format!(\"{}\", tier(n))"),
   ] {
     assert_eq!(
       body(&format!("  s = \"{vlt}\"\n")),
@@ -91,12 +91,12 @@ fn an_interpolation_may_hold_a_string_literal() {
 #[test]
 fn a_format_spec_is_copied_verbatim() {
   for (vlt, want) in [
-    ("#{x:.2}", "{x:.2}"),
-    ("#{x:?}", "{x:?}"),
-    ("#{x:>8}", "{x:>8}"),
-    ("#{x:05}", "{x:05}"),
-    ("#{x:#x}", "{x:#x}"),
-    ("#{x:+e}", "{x:+e}"),
+    ("{x | .2}", "{x:.2}"),
+    ("{x | ?}", "{x:?}"),
+    ("{x | >8}", "{x:>8}"),
+    ("{x | 05}", "{x:05}"),
+    ("{x | #x}", "{x:#x}"),
+    ("{x | +e}", "{x:+e}"),
   ] {
     assert_eq!(
       body(&format!("  s = \"{vlt}\"\n")),
@@ -175,8 +175,8 @@ fn a_string_without_interpolation_is_unchanged() {
 /// string, which is the distinction `double_braces` calls load-bearing.
 #[test]
 fn a_brace_in_a_plain_string_doubles_only_in_a_template() {
-  assert_eq!(body("  s = \"{}\"\n"), "let s = \"{}\";");
-  assert_eq!(body("  println! \\-> \"{}\"\n"), "println!(\"{{}}\");");
+  assert_eq!(body("  s = \"{{}}\"\n"), "let s = \"{}\";");
+  assert_eq!(body("  println! \\-> \"{{}}\"\n"), "println!(\"{{}}\");");
 }
 
 // --- §5.7: the four literal kinds -----------------------------------------

@@ -109,7 +109,7 @@ fn a_changed_source_misses() {
   project.write("a.vlt", SOURCE);
   let (first, _) = project.compile();
 
-  project.write("a.vlt", &SOURCE.replace("#{1}", "#{2}"));
+  project.write("a.vlt", &SOURCE.replace("{1}", "{2}"));
   let (second, hits) = project.compile();
 
   assert_eq!(hits, vec![false], "changed content must miss");
@@ -187,7 +187,7 @@ fn a_different_compiler_invalidates_the_cache() {
 fn the_cache_reports_through_the_caller_not_stdout() {
   let project = Project::new("reporter");
   project.write("a.vlt", SOURCE);
-  project.write("b.vlt", SOURCE.replace("#{1}", "#{2}").as_str());
+  project.write("b.vlt", SOURCE.replace("{1}", "{2}").as_str());
 
   let reporter = Collect::new();
   voltaic_driver::compile_dir_with(&project.src, &project.out, &reporter).expect("should compile");

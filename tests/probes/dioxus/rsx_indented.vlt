@@ -6,5 +6,5 @@ view name = rsx!
   div {
     // a Rust comment inside the body
     class: "card",
-    "hello {{name}}"
+    "hello {name}"
   }

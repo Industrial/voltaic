@@ -13,5 +13,5 @@ later : String -> Element
 later name = rsx!
   div {
     // a Rust comment, -- not a Voltaic one
-    "hello {{name}}"
+    "hello {name}"
   }

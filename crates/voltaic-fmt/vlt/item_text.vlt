@@ -47,7 +47,7 @@ item_text_led item lead indent source =
         | line.trim ().is_empty () =
           String::from "\n"
         | _ =
-          format! \-> "{(indent_text (indent + 1))}{line}\n")).collect ()
+          format! \-> "{(indent_text (indent + 1))}{((line.replace "{{" "{{{{").replace "}}" "}}}}")}\n")).collect ()
       format! \-> "rust \"\"\"\n{body}{(indent_text indent)}\"\"\""
     | item is Item::Extern decl =
       body : String = (decl.decls.iter ().map (\d -> format! \-> "{(indent_text (indent + 1))}{(.trim source[d.span.0..d.span.1])}\n")).collect ()

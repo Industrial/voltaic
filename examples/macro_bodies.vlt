@@ -13,7 +13,7 @@ main =
   -- The bracket kind is preserved: `vec![…]`, `matches!(…)`, `format! {…}`.
   sizes = vec![1, 2, 3]
   ready  = matches!(Some(3), Some(n) if n > 2)
-  braced = format! { "{{}}{{}}", 4, 5 }
+  braced = format! { "{}{}", 4, 5 }
   n      = sizes.len ()
   m      = braced.len ()
   println! \-> "{n} {ready} {m}"
@@ -26,7 +26,7 @@ main =
   -- The indented form becomes `format! { … }`, its comment kept.
   indented = format!
     // a Rust comment inside the body
-    "{{}}-{{}}",
+    "{}-{}",
     6,
     7
   k = indented.len ()

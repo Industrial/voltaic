@@ -933,7 +933,7 @@ split_format_spec body =
         len  = body.len ()
         head = (body.get (0..i)).unwrap_or ""
         tail = (body.get (i + 1..len)).unwrap_or ""
-        return (head.trim_end (), Some (tail.trim ()))
+        return (head.trim_end (), Some $ tail.trim ())
       | _ =
         ()
     | _ =

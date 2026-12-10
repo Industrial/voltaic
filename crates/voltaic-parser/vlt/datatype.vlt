@@ -3,7 +3,6 @@
 import voltaic_lexer::{Span, Trivia}
 
 import crate::ParseError
-import crate::token::unbrace
 import crate::item::{rewritten, visibility}
 import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_vars}
 
@@ -25,7 +24,7 @@ constructor p leading =
 pub(crate) trailing_message : &mut Parser -> Result (Option String) ParseError
 trailing_message p =
   | &p.peek ().kind is TokenKind::Str { raw, .. } =
-    owned = unbrace raw
+    owned = raw.clone ()
     p.advance ()
     Ok $ Some owned
   | _ =
@@ -199,7 +198,7 @@ error_variant p =
       (named, payload, false)
   message =
     | &p.peek ().kind is TokenKind::Str { raw, .. } =
-      unbrace raw
+      raw.clone ()
     | _ =
       return Err $ ParseError::expected "expected the variant's `Display` message, as a string literal" (p.peek_span ())
   p.advance ()

@@ -1,6 +1,6 @@
 error[VLT0013]: a `'` must open a character literal or name a lifetime or label
-  --> bad_quote.vlt:3:22
+  --> bad_quote.vlt:3:21
   |
-3 |   println! \-> "#{'ab'}"
-  |                      ^
+3 |   println! \-> "{'ab'}"
+  |                     ^
 

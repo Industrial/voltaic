@@ -1,7 +1,7 @@
 error[VLT0702]: this value can fail in more than one way, and one `else` discharges one layer
-  --> discharge_two_layers.vlt:11:20
+  --> discharge_two_layers.vlt:11:19
    |
-11 |   println! \-> "#{((port "a" == first "a") else 1)}"
-   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 |   println! \-> "{((port "a" == first "a") else 1)}"
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: one `else` discharges one layer, so a value that can both fail and be absent needs two: discharge the inner one first, as in `(first else x -> 0) else 1`, and keep the fallbacks apart (doc 93 §10.13).
 

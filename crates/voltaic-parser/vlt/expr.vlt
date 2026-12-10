@@ -388,7 +388,7 @@ prefix p =
         span,
       })
     Ok (Expr::StrLit {
-      value = unbrace (&raw),
+      value = unbrace $ &raw,
       span,
     })
   | p.peek ().kind.clone () is TokenKind::RawStr { text, hashes } =

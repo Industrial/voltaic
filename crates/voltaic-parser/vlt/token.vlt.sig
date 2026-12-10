@@ -10,3 +10,4 @@ rust_string_body : &str -> String @ text shared
 scan_run : &[Stmt] -> bool -> &mut Vec<ParseError> -> () @ stmts shared, in_tail shared, problems shared
 substitute_var : &mut Signature -> &str -> &str -> () ! mut ret + mut ty @ sig shared, var shared, subject shared
 token_text : &TokenKind -> String @ kind shared
+unbrace : &str -> String @ raw shared
