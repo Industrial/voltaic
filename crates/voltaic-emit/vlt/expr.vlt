@@ -315,6 +315,8 @@ emit_expr e indent =
     head = receiver recv indent
     at   = emit_expr index indent
     format! \-> "#{head}[#{at}]"
+  | e is Expr::Call { callee, args, .. } && is_print_call (callee.as_ref ()) args =
+    macro_call "println" args indent
   | e is Expr::Call { callee, args, .. } =
     lone_unit =
       | args.as_slice () is [Expr::Unit { .. }] =
@@ -415,6 +417,15 @@ macro_call name args indent =
   parts : Vec String = (args.iter ().flat_map (\a -> macro_argument a (indent + RUST_INDENT))).collect ()
   spread             = parts.join (&separator)
   format! \-> "#{name}!(\n#{inner_pad}#{spread}\n#{close_pad})"
+
+is_print_call : &Expr -> &[Expr] -> bool
+is_print_call (Expr::Ident name) args = name.text == "print" && args.len () == 1 && is_string_literal (unparen $ &args[0])
+is_print_call _ _ = false
+
+is_string_literal : &Expr -> bool
+is_string_literal (Expr::StrLit { .. }) = true
+is_string_literal (Expr::StrInterp { .. }) = true
+is_string_literal _ = false
 
 pub(crate) macro_argument : &Expr -> usize -> Vec String
 macro_argument arg indent =
