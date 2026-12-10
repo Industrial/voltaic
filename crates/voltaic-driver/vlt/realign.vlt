@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 const WINDOW : usize = 48
 const AGREE : usize = 6
@@ -113,15 +113,15 @@ realign before after map =
   origins : Vec (Option Origin) = (first.into_iter ().map (\entry -> shifted (&parsed) entry)).collect ()
   Some $ voltaic_diag::render_map $ &SourceMap::new (parsed.source_path.clone ()) origins
 
-#[cfg(test)]
+@cfg test
 sample_before : &'static str
 sample_before = "fn f(a: u32, b: u32) -> u32 {{ a + b }}\nfn g() {{}}\n"
 
-#[cfg(test)]
+@cfg test
 sample_after : &'static str
 sample_after = "fn f(a: u32, b: u32) -> u32 {{\n    a + b\n}}\nfn g() {{}}\n"
 
-#[cfg(test)]
+@cfg test
 sample_map : &'static str
 sample_map = "voltaic-map 2 a.vlt\n1 1 1 1\n2 4 1 1\n"
 

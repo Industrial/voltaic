@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 new : &str -> Cursor @ src owned
+column : Cursor -> usize @ self shared
 pos : Cursor -> usize @ self shared
 is_eof : Cursor -> bool @ self shared
 peek : Cursor -> Option<char> ! none @ self shared
@@ -16,6 +17,7 @@ mark : Cursor -> usize @ self shared
 Cursor.src field
 Cursor.pos field
 Cursor.new method
+Cursor.column method
 Cursor.pos method
 Cursor.is_eof method
 Cursor.peek method

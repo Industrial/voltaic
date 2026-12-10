@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_ast::{Container, Ident}
 import voltaic_lexer::{Span, TokenKind}

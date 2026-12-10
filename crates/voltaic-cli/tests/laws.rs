@@ -157,7 +157,9 @@ fn the_corpus_covers_both_lowering_forms() {
   for source in fixtures() {
     let text = std::fs::read_to_string(&source).expect("should read the fixture");
     for form in ["statement", "closure"] {
-      if text.contains(&format!("#[voltaic::lowering({form})]")) {
+      if text.contains(&format!("#[voltaic::lowering({form})]"))
+        || text.contains(&format!("@voltaic::lowering {form}\n"))
+      {
         forms.insert(form);
       }
     }

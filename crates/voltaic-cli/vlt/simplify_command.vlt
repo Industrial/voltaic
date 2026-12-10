@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::migrate_command::{replace, settled}
 
@@ -133,7 +133,7 @@ in_instance lines index =
   loop
     Some back = it.next () else break
     line = lines[back]
-    | line.trim ().is_empty () || line.starts_with ' ' || line.starts_with "--" || line.starts_with "#[" =
+    | line.trim ().is_empty () || line.starts_with ' ' || line.starts_with "--" || line.starts_with "#[" || line.starts_with '@' =
       continue
     return line.starts_with "instance " || line.starts_with "pub instance "
   false

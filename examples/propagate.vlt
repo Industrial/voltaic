@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 -- #332 PR 2b, run. With `#![voltaic::propagate]` a known-fallible call whose
 -- value is used propagates without a `?`, a method that is known to fail does

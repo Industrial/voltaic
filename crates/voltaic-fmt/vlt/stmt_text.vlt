@@ -1,4 +1,4 @@
-import voltaic_lexer::{Trivia, TriviaKind}
+import voltaic_lexer::{Trivia, TriviaKind, attribute_spelling}
 
 import crate::expr_text::expr_text
 import crate::item_text::{continues_its_line, guard_arm, inline_body, item_text, type_text}
@@ -395,9 +395,21 @@ trivia_text trivium indent =
   | trivium.kind is TriviaKind::FencedComment =
     format! \-> "{pad}{{- {trivium.text} -}}"
   | trivium.kind is TriviaKind::Attribute =
-    format! \-> "{pad}#[{trivium.text}]"
+    attribute_line (&pad) false (&trivium.text)
   | trivium.kind is TriviaKind::InnerAttribute =
-    format! \-> "{pad}#![{trivium.text}]"
+    attribute_line (&pad) true (&trivium.text)
+
+pub(crate) attribute_line : &str -> bool -> &str -> String
+attribute_line pad inner text =
+  bang =
+    | inner =
+      "!"
+    | _ =
+      ""
+  | attribute_spelling text is Some spelled =
+    format! \-> "{pad}@{bang}{spelled}"
+  | _ =
+    format! \-> "{pad}#{bang}[{text}]"
 
 pub(crate) with_marker : &str -> &str -> &str -> String
 with_marker pad marker text =

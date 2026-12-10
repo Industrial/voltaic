@@ -10,7 +10,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 -- erased instance: its members are the lowering, and are inlined.
-#[voltaic::lowering(statement)]
+@voltaic::lowering statement
 instance Monad Option
   pure a = Some a
 

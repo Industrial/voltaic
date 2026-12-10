@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::keyword::Keyword
 import crate::scan::{attribute_text, is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
@@ -74,6 +74,9 @@ step (self Lexer<'a>) =
     return Ok ()
 
   | self.scan_dashes () || self.scan_hash () =
+    return Ok ()
+
+  | self.at_line_start && self.cur.peek () == Some '@' && self.in_braces () && self.scan_at () =
     return Ok ()
 
   start = self.cur.pos ()
@@ -234,13 +237,17 @@ scan_hash (self Lexer<'a>) =
 
   Ok false
 
-scan_at : usize -> &mut self -> bool
-scan_at width (self Lexer<'a>) =
-  start = self.cur.pos ()
-  rest  = self.cur.rest ()
+in_braces : &self -> bool
+in_braces (self Lexer<'a>) = self.open_delims.last ().is_some_and (\d -> self.cur.slice (d.0, d.0 + 1) == "{{")
+
+scan_at : &mut self -> bool
+scan_at (self Lexer<'a>) =
+  start     = self.cur.pos ()
+  width     = self.cur.column ()
+  rest      = self.cur.rest ()
   mut lines = rest.lines ()
-  line  = lines.next ().unwrap_or ""
-  inner = line.starts_with "@!"
+  line      = lines.next ().unwrap_or ""
+  inner     = line.starts_with "@!"
   skip =
     | inner =
       2
@@ -395,7 +402,7 @@ start_of_line (self Lexer<'a>) =
     | self.cur.peek () is Some '\r' =
       self.cur.bump ()
       continue
-    | self.cur.peek () == Some '@' && self.scan_at width =
+    | self.cur.peek () == Some '@' && self.scan_at () =
       | self.cur.peek () == Some '\n' =
         self.cur.bump ()
       continue

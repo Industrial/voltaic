@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 -- Doc 03 §12's constructs — `else` and `try` blocks. Plan 28, and plan 57
 -- for the third: `?.` is **retired**.
@@ -161,12 +161,12 @@ main =
   -- know that — and the attribute is how an author says they do. It is
   -- consumed rather than emitted, so the generated Rust carries no trace of
   -- it and rustc never sees a `voltaic` it cannot resolve.
-  #[voltaic::allow(unwrap)]
+  @voltaic::allow unwrap
   println! \-> "{(describe_tag (.unwrap (first_tag (&u))))}"
-  #[voltaic::allow(unwrap)]
+  @voltaic::allow unwrap
   println! \-> "{(.is_none (.unwrap (nickname_of (&u))))}"
 
-  #[voltaic::allow(unwrap)]
+  @voltaic::allow unwrap
   println! \-> "{(.unwrap (attempt "1" "2"))}"
   println! \-> "{(.is_err (attempt "1" "no"))}"
   println! \-> "{(after_a_failed_try ())}"

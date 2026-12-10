@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::layout::{dedent_block, lex_fragment}
 import crate::{LexError, TokenKind}
@@ -228,7 +228,7 @@ scan_escape cur =
       span = (start, cur.pos ()),
     })
 
-#[cfg(test)]
+@cfg test
 decode : &str -> Result char String
 decode after_backslash =
   mut cur = Cursor::new after_backslash
@@ -325,7 +325,7 @@ scan_number cur =
     return Ok $ TokenKind::Float text
   Ok $ TokenKind::Int text
 
-#[cfg(test)]
+@cfg test
 scan_number_probe : &str -> (TokenKind, usize)
 scan_number_probe src =
   mut cur = Cursor::new src
@@ -401,7 +401,7 @@ scan_operator cur =
       return Some $ entry.1.clone ()
   None
 
-#[cfg(test)]
+@cfg test
 scan_operator_probe : &str -> (Option TokenKind, usize)
 scan_operator_probe src =
   mut cur = Cursor::new src
@@ -1029,9 +1029,9 @@ render_attribute_args toks =
   mut i : usize = 0
   loop
     Some tok = toks.get i else break
-    next = ~toks.get (i + 1)
+    next           = ~toks.get (i + 1)
     next_is_string = next.is_some_and (\n -> n.starts_with '"')
-    next_is_open = next.is_some_and (\n -> n.as_str () == "(")
+    next_is_open   = next.is_some_and (\n -> n.as_str () == "(")
     | tok.as_str () == "," =
       i += 1
       continue
@@ -1043,8 +1043,8 @@ render_attribute_args toks =
     | tok.as_str () == ")" =
       | stack.len () < 2 =
         return None
-      items = stack.pop ().unwrap_or (Vec::new ())
-      name  = names.pop ().unwrap_or (String::new ())
+      items  = stack.pop ().unwrap_or (Vec::new ())
+      name   = names.pop ().unwrap_or (String::new ())
       joined = items.join ", "
       call   = format! \-> "{name}({joined})"
       (stack.last_mut ().expect "the base group stays").push call
@@ -1089,11 +1089,42 @@ attribute_text body =
   | !tail.is_empty () && !tail.starts_with ' ' =
     return None
 
-  toks  = tokenise_attribute tail
-  items = render_attribute_args (&toks)
+  toks = tokenise_attribute tail
+  items = render_attribute_args $ &toks
   | items.is_empty () =
-    return Some (path.to_string ())
+    return Some $ path.to_string ()
   joined = items.join ", "
   | items.len () == 1 && items.first ().is_some_and (\s -> s.starts_with '"') =
     return Some $ format! \-> "{path} = {joined}"
   Some $ format! \-> "{path}({joined})"
+
+pub attribute_spelling : &str -> Option String
+attribute_spelling body =
+  path_end = (body.find (\c -> !is_path_char c)).unwrap_or (body.len ())
+  path     = (body.get (0..path_end)).unwrap_or ""
+  tail     = (body.get (path_end..body.len ())).unwrap_or ""
+  want     = Some $ body.to_string ()
+
+  | !path.chars ().next ().is_some_and is_ident_start =
+    return None
+
+  | tail.is_empty () =
+    return Some $ path.to_string ()
+
+  inner = (tail.get (1..tail.len () - 1)).unwrap_or ""
+  joined    = (inner.replace ", " " ").replace " = " " "
+  spaced    = format! \-> "{path} {joined}"
+  rest      = (tail.get (3..tail.len ())).unwrap_or ""
+  keyed     = format! \-> "{path} {rest}"
+  call      = tail.starts_with '(' && tail.ends_with ')'
+  lit       = tail.starts_with " = \""
+  spaced_ok = ~attribute_text (&spaced) == want
+  keyed_ok  = ~attribute_text (&keyed) == want
+
+  | call && spaced_ok =
+    return Some spaced
+  | call =
+    return Some $ body.to_string ()
+  | lit && keyed_ok =
+    return Some keyed
+  None

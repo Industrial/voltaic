@@ -2,7 +2,7 @@ import std::error::Error
 import std::fmt::{Display, Formatter, Result}
 
 pub data Severity
-  #[default]
+  @default
   = Error
   | Warning
   deriving (Debug, Clone, Copy, PartialEq, Eq, Default)

@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::datatype::{alias_text, const_text, data_text}
 import crate::function::{function_key, function_text}

@@ -92,7 +92,7 @@ fn the_sidecar_publishes_the_classes_instances_and_templates_verbatim() {
   );
   for line in [
     "| pub class Monad m",
-    "| #[voltaic::lowering(statement)]\n| instance Monad Option",
+    "| @voltaic::lowering statement\n| instance Monad Option",
     "| pub both : Monad m => m a -> m b -> m (a, b)",
   ] {
     assert!(sidecar.contains(line), "{line:?} in:\n{sidecar}");

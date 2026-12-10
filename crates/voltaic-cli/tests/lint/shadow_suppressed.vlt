@@ -19,11 +19,11 @@
 narrow : u64
 narrow =
   mut cursor = 0
-  #[voltaic::allow(shadow)]
+  @voltaic::allow shadow
   cursor = 7
   cursor
 
-#[voltaic::allow(shadow)]
+@voltaic::allow shadow
 widen : u64
 widen =
   mut cursor = 0

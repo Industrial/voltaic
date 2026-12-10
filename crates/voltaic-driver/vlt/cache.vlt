@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 pub(crate) cache_key : &str -> &Fingerprint -> blake3::Hash
 cache_key source fingerprint =
@@ -9,7 +9,7 @@ cache_key source fingerprint =
   hasher.update (fingerprint.as_bytes ())
   hasher.finalize ()
 
-#[cfg(test)]
+@cfg test
 fp : Fingerprint
 fp = Fingerprint::r#of b"compiler"
 
@@ -63,10 +63,10 @@ test "the current compiler has a stable fingerprint"
 pub class CacheReporter
   report : &self -> &str -> bool -> ()
 
-#[cfg(test)]
+@cfg test
 data Collect (std::cell::RefCell (Vec String))
 
-#[cfg(test)]
+@cfg test
 instance CacheReporter Collect
   report self label hit =
     outcome =
@@ -129,13 +129,13 @@ put key cached (self Store) =
     _dropped = (std::fs::remove_file $ &found.1).ok ()
   ()
 
-#[cfg(test)]
+@cfg test
 static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
 
-#[cfg(test)]
+@cfg test
 data Dir std::path::PathBuf
 
-#[cfg(test)]
+@cfg test
 instance Dir
   new : &str -> Self
   new tag =
@@ -145,14 +145,14 @@ instance Dir
     .expect "should create" $ std::fs::create_dir_all $ &dir
     Dir dir
 
-#[cfg(test)]
+@cfg test
 instance Drop Dir
   drop : &mut self -> ()
   drop self =
     _dropped = (std::fs::remove_dir_all $ &self.0).ok ()
     ()
 
-#[cfg(test)]
+@cfg test
 entry : Cached
 entry = Cached {
   r#rust = "fn main() {{}}\n".to_string (),

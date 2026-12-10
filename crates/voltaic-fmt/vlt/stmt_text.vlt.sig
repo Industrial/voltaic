@@ -23,4 +23,5 @@ chained_row : &Block -> Option<&Expr> ! none @ block shared
 indent_text : usize -> String @ indent owned
 label_text : &Option<String> -> String @ label shared
 trivia_text : &Trivia -> usize -> String @ trivium shared, indent shared
+attribute_line : &str -> bool -> &str -> String @ pad shared, inner shared, text shared
 with_marker : &str -> &str -> &str -> String @ pad shared, marker shared, text shared

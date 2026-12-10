@@ -449,7 +449,7 @@ TypeApp::rust_name text =
   text.to_string ()
 
 pub data Visibility
-  #[default]
+  @default
   = Private
   | Public
   | Crate

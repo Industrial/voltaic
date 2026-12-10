@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_diag::Span
 
@@ -131,7 +131,7 @@ binary_power kind =
   left = op.power ()
   Some (op, left, left + 1)
 
-#[cfg(test)]
+@cfg test
 power : TokenKind -> u8
 power kind = ((binary_power $ &kind).expect "should have a precedence").1
 

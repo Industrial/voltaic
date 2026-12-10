@@ -563,14 +563,14 @@ unparen expr =
   | expr is other =
     other
 
-#[cfg(test)]
+@cfg test
 ident : &str -> Expr
 ident text = Expr::Ident (voltaic_ast::Ident {
   text = text.to_string (),
   span = (0, 0),
 })
 
-#[cfg(test)]
+@cfg test
 paren : Expr -> Expr
 paren inner = Expr::Paren {
   inner = Box::new inner,

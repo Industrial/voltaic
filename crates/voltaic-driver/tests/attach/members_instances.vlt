@@ -27,7 +27,7 @@ instance Container Square
 
 instance Square
   -- | How many corners a square has.
-  #[doc(alias = "vertices")]
+  @doc alias "vertices"
   pub const CORNERS : u32 = 4
 
   pub unit : Self

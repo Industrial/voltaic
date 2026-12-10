@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_ast::{Binding, Block, CaseArm, Condition, ConditionOperand, Expr, Fixity, FnDecl, Guard, Ident, Item, Pattern, Program, SignatureHead, Stmt, TypeExpr, Visibility}
 import voltaic_diag::Code

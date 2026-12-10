@@ -32,14 +32,14 @@ and_then (self X a) f =
       value = None,
     }
 
-#[voltaic::lowering(closure)]
+@voltaic::lowering closure
 instance Monad PX
   pure a = PX {
     value = Some a,
   }
   bind m f = m.and_then f
 
-#[voltaic::lowering(closure)]
+@voltaic::lowering closure
 instance Monad X
   pure a = X {
     value = Some a,

@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 pub const FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 

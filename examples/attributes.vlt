@@ -8,12 +8,12 @@
 -- distinguishes the two. Every attribute below has an effect that rustc would
 -- complain about the absence of.
 
-#![allow(clippy::needless_return)]
+@!allow clippy::needless_return
 
 -- `#[derive(…)]` written as an attribute rather than as doc 18 §2.4's
 -- `deriving` clause. §13.2 is careful that the native spelling is "not a
 -- replacement", so both reach the same Rust.
-#[derive(Debug, Clone)]
+@derive Debug Clone
 data Point {
   x f64,
   y f64,
@@ -50,7 +50,7 @@ newtype Tally = Tally u32
 -- one declaration, emitted in source order, which is the first thing plan 18
 -- §1.3 says trivia buys.
 -- | The squared magnitude of a point.
-#[inline]
+@inline
 magnitude : &Point -> f64
 magnitude p = p.x * p.x + p.y * p.y
 
@@ -58,7 +58,7 @@ magnitude p = p.x * p.x + p.y * p.y
 -- lowercase `const` is rustc's `non_upper_case_globals`, which doc 03 §13.4
 -- says is a lint and not semantics — so this attribute is the reason the
 -- example compiles silently, and removing it breaks the build.
-#[allow(non_upper_case_globals)]
+@allow non_upper_case_globals
 const threshold : f64 = 2.0
 
 -- `Tally`'s derives are what make this line compile: `PartialEq` for the
@@ -72,7 +72,7 @@ counted n = "{Tally n == Tally 7} {.clone (Tally n) | ?}"
 -- An attribute with a string and an `=` inside it, which is the form §13.2's
 -- own `#[serde(rename = "id")]` example uses. `must_use` is in `core`, so
 -- this needs no dependency to prove the shape round-trips.
-#[must_use = "a magnitude is worth looking at"]
+@must_use "a magnitude is worth looking at"
 scaled : &Point -> f64
 scaled p = magnitude p * threshold
 
@@ -80,7 +80,7 @@ scaled p = magnitude p * threshold
 -- `pub` in the Rust and only its `.vlt.sig` line is withheld (plan 100 leaf 6).
 -- The emitter consumes it, because rustc refuses an attribute in a tool
 -- namespace it does not know, so this example compiling at all is the check.
-#[voltaic::opaque]
+@voltaic::opaque
 pub across : f64 -> f64 -> f64
 across x y = x + y
 

@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_ast::primitive_type
 import voltaic_diag::Span
@@ -380,14 +380,14 @@ test "an absent return type reads as unit, which is why annotation must precede 
   sig = signature_unsigned (&[]) (0, 0)
   assert! \-> sig.returns_unit () \-> "`returns_unit` cannot tell `()` from unknown, and the emitter asks it"
 
-#[cfg(test)]
+@cfg test
 ty : &str -> TypeExpr
 ty text = TypeExpr {
   text = text.to_string (),
   span = (0, 0),
 }
 
-#[cfg(test)]
+@cfg test
 id : &str -> Pattern
 id text = Pattern::Binding (Ident {
   text = text.to_string (),

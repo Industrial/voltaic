@@ -3,7 +3,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
   fmap : (a -> b) -> m a -> m b
 
-#[voltaic::lowering(statement)]
+@voltaic::lowering statement
 instance Monad Option
   pure a = Some a
 

@@ -1,6 +1,6 @@
 import rmcp::ServiceExt
 
-#[tokio::main]
+@tokio::main
 main : async Result () (Box (dyn std::error::Error))
 main =
   wants_version = ((std::env::args ()).skip 1).any (\arg -> arg == "--version" || arg == "-V")

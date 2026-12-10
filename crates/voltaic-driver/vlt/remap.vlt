@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_diag::Span
 
@@ -63,7 +63,7 @@ remap_file message map vlt_path vlt_source =
     source = vlt_source.to_string (),
   })
 
-#[cfg(test)]
+@cfg test
 parsed_map : SourceMap
 parsed_map = .expect "the fixture map parses" $ voltaic_diag::parse_map "voltaic-map 1 p.vlt\n1 1 1 1\n2 2 3 5\n3 -\n"
 
@@ -80,13 +80,13 @@ test "a parsed map clamps a column past the line"
 test "a parsed map declines a synthetic line"
   assert! \-> (remap_file (&message_at 3 1) (&parsed_map ()) "p.vlt" VLT).is_none ()
 
-#[cfg(test)]
+@cfg test
 const VLT : &str = "add = (a: i32, b: i32): i32 ->\n  a + \"x\"\n"
 
-#[cfg(test)]
+@cfg test
 const VRS : &str = "fn add(a: i32, b: i32) -> i32 {{\n    a + \"x\"\n}}\n"
 
-#[cfg(test)]
+@cfg test
 map_of : SourceMap
 map_of = SourceMap::new "p.vlt" (vec! \-> Some (voltaic_diag::Origin {
   span = (0, 30),
@@ -100,7 +100,7 @@ map_of = SourceMap::new "p.vlt" (vec! \-> Some (voltaic_diag::Origin {
   gen_col = 5,
 }) \-> None)
 
-#[cfg(test)]
+@cfg test
 message_at line col = RustcMessage {
   path = "p.vrs".to_string (),
   line,
@@ -110,7 +110,7 @@ message_at line col = RustcMessage {
   message = "cannot add `&str` to `i32`".to_string (),
 }
 
-#[cfg(test)]
+@cfg test
 run : &RustcMessage -> voltaic_diag::Diagnostic
 run m = remap m (&map_of ()) "p.vlt" VLT "p.vrs" VRS
 
@@ -163,7 +163,7 @@ char_offset source line col =
     offset += text.len () + 1
   None
 
-#[cfg(test)]
+@cfg test
 const SRC_CHAR_OFFSET : &str = "ab\n  cd\n"
 
 test "resolves a position"
@@ -191,7 +191,7 @@ test "counts characters and returns bytes"
 pub(crate) generated_offset : &str -> usize -> usize -> usize
 generated_offset source line col = .unwrap_or_else (\-> source.len ().saturating_sub 1) $ char_offset source line col
 
-#[cfg(test)]
+@cfg test
 const SRC_GENERATED_OFFSET : &str = "fn main() {{\n}}\n"
 
 test "resolves a real position"
@@ -213,10 +213,10 @@ narrow span source line col =
   width = source[offset..n].chars ().next ().map_or 1 char::len_utf8
   (offset, offset + width)
 
-#[cfg(test)]
+@cfg test
 const SRC_NARROW : &str = "add = (a: i32, b: i32): i32 ->\n  a + \"x\"\n"
 
-#[cfg(test)]
+@cfg test
 const SPAN : (usize, usize) = (33, 40)
 
 test "narrows to one character inside the span"

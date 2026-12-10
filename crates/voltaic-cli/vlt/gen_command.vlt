@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import std::io::Write as _
 import std::process::{Command, Stdio}

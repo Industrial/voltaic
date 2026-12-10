@@ -24,7 +24,7 @@ type Pair<T> Square = (T, T)
 first (s Square) = s.side
 
 -- | How many corners a square has.
-#[doc(alias = "vertices")]
+@doc alias "vertices"
 pub const CORNERS Square : u32 = 4
 
 Reader::over : &'a str -> Self

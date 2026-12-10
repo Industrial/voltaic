@@ -536,15 +536,7 @@ impl Square {
 // Doc 103 §6.6: a higher-kinded class, its instance and a template, published
 // in this file's `.vlt.sig` and copied by the files that import the template.
 === crates/voltaic-cli/tests/cross_file_template/user.vlt
-pub fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
-    __vlt_both_option(x, y)
-}
-
-pub fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
-    let a = ma?;
-    let b = mb?;
-    Some((a, b))
-}
+!! rejected VLT0131
 === crates/voltaic-cli/tests/deny/impure.vlt
 fn hostname() -> String {
     std::fs::read_to_string("/etc/hostname").unwrap_or_default()

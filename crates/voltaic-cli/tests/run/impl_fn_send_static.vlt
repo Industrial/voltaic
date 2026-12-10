@@ -5,7 +5,7 @@ data Effect {
   value (Result a e),
 }
 
-#[allow(dead_code)]
+@allow dead_code
 instance (Effect a e)
   flat_map : self -> impl FnOnce(a) -> Effect b e + Send + 'static -> Effect b e
   flat_map self f =

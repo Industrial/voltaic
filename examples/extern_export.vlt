@@ -8,7 +8,7 @@
 -- `#[unsafe(no_mangle)]` keeps the symbol's name, so a C caller can find it;
 -- attributes pass through verbatim, as for any other item.
 
-#[unsafe(no_mangle)]
+@unsafe no_mangle
 pub voltaic_increment : extern "C" i32 -> i32
 voltaic_increment n = n + 1
 

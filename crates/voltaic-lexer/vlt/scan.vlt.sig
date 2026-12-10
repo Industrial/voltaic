@@ -30,5 +30,6 @@ is_path_char : char -> bool @ c shared
 tokenise_attribute : &str -> Option<Vec<String>> ! none @ tail shared
 render_attribute_args : &[String] -> Option<Vec<String>> ! none + mut i + panic @ toks shared
 attribute_text : &str -> Option<String> ! none + mut i + panic @ body shared
+attribute_spelling : &str -> Option<String> ! none + mut i + panic @ body shared
 ASSIGNABLE_OPERATORS : &[&str]
 OPERATOR_TABLE : &[(&str, TokenKind)]

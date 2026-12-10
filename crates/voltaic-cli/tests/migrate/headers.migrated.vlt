@@ -50,7 +50,7 @@ instance Display Square
   fmt : &self -> &mut Formatter<'_> -> Result
   fmt self f = write! \-> f \-> "square {self.side}"
 
-#[cfg(test)]
+@cfg test
 instance Circle
   diameter self = 2.0 * self.radius
 

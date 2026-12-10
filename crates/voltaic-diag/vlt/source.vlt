@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 pub type Span = (usize, usize)
 
@@ -146,7 +146,7 @@ parse_map text =
       return Err $ format! \-> "record {expected} has {(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
   Ok $ SourceMap::new source_path origins
 
-#[cfg(test)]
+@cfg test
 sample_origin : Origin
 sample_origin = Origin {
   span = (10, 15),
@@ -155,7 +155,7 @@ sample_origin = Origin {
   gen_col = 5,
 }
 
-#[cfg(test)]
+@cfg test
 sample_map : SourceMap
 sample_map = SourceMap::new "a.vlt" (vec! \-> Some (Origin {
   span = (0, 5),
@@ -169,7 +169,7 @@ sample_map = SourceMap::new "a.vlt" (vec! \-> Some (Origin {
   gen_col = 5,
 }))
 
-#[cfg(test)]
+@cfg test
 sample : SourceMap
 sample = SourceMap::new "examples/phase1.vlt" (vec! \-> Some (Origin {
   span = (0, 0),

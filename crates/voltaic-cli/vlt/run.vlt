@@ -78,7 +78,7 @@ not_yet (self Command) =
   | self.state is State::Planned { plan, id } =
     Some $ format! \-> "error: `{self.name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
 
-#[cfg(test)]
+@cfg test
 const FMT : Command = Command {
   name = "fmt",
   summary = "format a .vlt in place",
@@ -88,7 +88,7 @@ const FMT : Command = Command {
   },
 }
 
-#[cfg(test)]
+@cfg test
 const BUILD : Command = Command {
   name = "build",
   summary = "transpile",
@@ -130,7 +130,7 @@ test "an ordinary command matches only itself"
 
 pub(crate) data State
   = Ready
-  #[allow(dead_code, reason = "the next declared-before-built command uses it; see above")]
+  @allow dead_code reason "the next declared-before-built command uses it; see above"
   | Planned {
     plan u32,
     id   &'static str,
