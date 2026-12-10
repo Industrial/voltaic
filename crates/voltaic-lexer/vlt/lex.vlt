@@ -1,7 +1,7 @@
 #![voltaic::propagate]
 
 import crate::keyword::Keyword
-import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
+import crate::scan::{attribute_text, is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 
 pub lex : &str -> Result (Vec Token) LexError
@@ -234,6 +234,38 @@ scan_hash (self Lexer<'a>) =
 
   Ok false
 
+scan_at : usize -> &mut self -> bool
+scan_at width (self Lexer<'a>) =
+  start = self.cur.pos ()
+  rest  = self.cur.rest ()
+  mut lines = rest.lines ()
+  line  = lines.next ().unwrap_or ""
+  inner = line.starts_with "@!"
+  skip =
+    | inner =
+      2
+    | _ =
+      1
+  body = (line.get (skip..line.len ())).unwrap_or ""
+  Some text = attribute_text body else return false
+  mut next_indent : Option usize = None
+  loop
+    Some following = lines.next () else break
+    | following.trim ().is_empty () || following.trim_start ().starts_with "--" =
+      continue
+    next_indent := Some $ following.len () - following.trim_start ().len ()
+    break
+  | next_indent != Some width =
+    return false
+  self.cur.eat_while (\c -> c != '\n' && c != '\r')
+  marker =
+    | inner =
+      TriviaKind::InnerAttribute
+    | _ =
+      TriviaKind::Attribute
+  self.pending.push (Trivia::comment marker text (start, self.cur.pos ()))
+  true
+
 scan_dashes : &mut self -> Result bool LexError
 scan_dashes (self Lexer<'a>) =
   start = self.cur.pos ()
@@ -362,6 +394,10 @@ start_of_line (self Lexer<'a>) =
       continue
     | self.cur.peek () is Some '\r' =
       self.cur.bump ()
+      continue
+    | self.cur.peek () == Some '@' && self.scan_at width =
+      | self.cur.peek () == Some '\n' =
+        self.cur.bump ()
       continue
     | self.cur.peek () is Some '#' or Some '-' or Some '{' =
       before = self.cur.pos ()

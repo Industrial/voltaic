@@ -26,5 +26,9 @@ split_format_spec : &str -> (&str, Option<&str>) ! mut depth + mut i @ body owne
 trim_comment : &str -> String @ rest shared
 verbatim_triple : &str -> Option<String> ! none @ raw shared
 dedent_triple_body : &str -> String @ body shared
+is_path_char : char -> bool @ c shared
+tokenise_attribute : &str -> Option<Vec<String>> ! none @ tail shared
+render_attribute_args : &[String] -> Option<Vec<String>> ! none + mut i + panic @ toks shared
+attribute_text : &str -> Option<String> ! none + mut i + panic @ body shared
 ASSIGNABLE_OPERATORS : &[&str]
 OPERATOR_TABLE : &[(&str, TokenKind)]

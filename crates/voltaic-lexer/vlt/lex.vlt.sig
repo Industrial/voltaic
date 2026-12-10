@@ -1,18 +1,19 @@
 # voltaic 2 signature sidecar — generated, do not edit
-lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ src shared
+lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut next_indent + mut self + mut t + mut width + panic @ src shared
 offset_by : usize -> LexError -> LexError ! mut self @ base shared, self owned
 new : &str -> Lexer @ src owned
-run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
-step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
+run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut next_indent + mut self + mut t + mut width + panic @ self unique
+step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut next_indent + mut self + mut t + mut width + panic @ self unique
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ self unique
 scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ self shared
 scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
+scan_at : usize -> Lexer -> bool ! mut next_indent + mut self @ width shared, self unique
 scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
 track_delims : &TokenKind -> usize -> Lexer -> () ! mut self @ kind shared, start owned, self unique
 line_starts_with_with : Lexer -> bool @ self shared
 next_line_continues : Lexer -> bool ! mut width + panic @ self shared
 end_of_line : Lexer -> () ! mut last + mut self + panic @ self unique
-start_of_line : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut self + mut t + mut width + panic @ self unique
+start_of_line : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut next_indent + mut self + mut t + mut width + panic @ self unique
 measure_indent : Lexer -> Result<usize, LexError> ! fail LexError + mut width @ self shared
 sync_indent : usize -> usize -> Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ width shared, line_start shared, self unique
 finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self + panic @ self unique
@@ -36,6 +37,7 @@ Lexer.step method
 Lexer.scan_macro_body method
 Lexer.scan_token method
 Lexer.scan_hash method
+Lexer.scan_at method
 Lexer.scan_dashes method
 Lexer.track_delims method
 Lexer.line_starts_with_with method
