@@ -29,6 +29,8 @@ receiver : &mut Signature -> () ! mut ? + mut sig @ sig unique
 receiver_text : &str -> Option<String> ! none @ ty owned
 record_literal : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + mut base + panic @ p shared, head owned
 section : &mut Parser -> usize -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared, start owned
+placeholder_ahead : &Parser -> bool @ p shared
+closes_trailing : &mut Parser -> bool @ p shared
 try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared
 ungrouped : &str -> String ! mut depth + mut i + mut top_level_arrow + mut top_level_comma @ text shared
 unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError @ name shared, block shared

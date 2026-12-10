@@ -511,7 +511,12 @@ emit_section section indent =
   body =
     | section is Section::Field path =
       joined : Vec String = (path.iter ().map (\n -> member_word $ &n.text)).collect ()
-      format! \-> "{param}.{(.join "." joined)}"
+      called =
+        | path.len () == 1 && crate::method::MemberScope::is_known (&path[0].text) =
+          "()"
+        | _ =
+          ""
+      format! \-> "{param}.{(.join "." joined)}{called}"
     | section is Section::Right { op, operand } =
       value = emit_expr (unparen operand) indent
       | op.compare_method () is Some method =
@@ -589,6 +594,7 @@ emit_with_map program source source_path =
   _arity    = ArityScope::enter $ ArityTable::from_items $ &program.items
   _bindings = BindingScope::enter $ BindingTable::from_items $ &program.items
   _synonyms = SynonymScope::enter $ SynonymTable::from_items $ &program.items
+  _members  = crate::method::MemberScope::enter $ crate::method::MemberTable::from_items $ &program.items
   mut out   = Sink::new source
   emit_items (&mut out) (&program.items) 0
   out.unmark ()

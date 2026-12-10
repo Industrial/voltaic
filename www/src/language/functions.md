@@ -151,6 +151,17 @@ currying and does not pay for it.
 an annotated binding — which is worth knowing because the Rust you are
 translating from often annotates its closure parameters for inference.
 
+## Short lambdas
+
+An operator section may name its argument with `_`: `xs.map (_ + 1)` is
+`|x| x + 1` and `xs.map (10 - _)` is `|x| 10 - x`.
+
+`(.f)` is a one-argument lambda that reads `f` off its argument. When `f` is a
+member the program declares or a standard method (`len`, `to_string`, `clone`,
+`is_empty`, `iter`, `trim` and the like) it calls it, so `xs.map (.to_string)`
+is `|x| x.to_string()`; any other name stays a field read, so `ps.map (.x)` is
+`|p| p.x`.
+
 ## Default arguments remain declined
 
 Labelled arguments exist; defaults do not. The reasoning is in
