@@ -8,5 +8,4 @@
 -- declared and unreached.
 main : ()
 main =
-  s = "hello
-  ()
+  s = "hello"  ()

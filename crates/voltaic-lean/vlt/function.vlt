@@ -15,7 +15,7 @@ pub data Definition {
 pub function_key : &FnDecl -> Option (&str) -> String
 function_key decl owner =
   | owner is Some held =
-    format! \-> "#{held}.#{decl.name.text}"
+    format! \-> "{held}.{decl.name.text}"
   | owner is None =
     decl.name.text.clone ()
 
@@ -38,23 +38,23 @@ function_text decl owner scope =
       lean_type (&ty.text) (&local)
     | &decl.sig.ret is None =
       String::from "Unit"
-  head = format! \-> "def #{(lean_path (&key))}#{binders}"
+  head = format! \-> "def {(lean_path (&key))}{binders}"
   | block_lines body (&local) 1 None is Ok text && !effectful (&text) =
     Ok (Definition {
-      text = format! \-> "#{head} : #{ret} :=\n#{text}",
+      text = format! \-> "{head} : {ret} :=\n{text}",
       fallible = false,
     })
   | block_lines body (&local) 1 None is Ok _ =
     lines = block_lines body (&local) 1 (Some true)
     Ok (Definition {
-      text = format! \-> "#{head} : Voltaic.Run #{(crate::name::argument (&ret))} := do\n#{lines}",
+      text = format! \-> "{head} : Voltaic.Run {(crate::name::argument (&ret))} := do\n{lines}",
       fallible = true,
     })
   | block_lines body (&local) 1 None is Err reason && reason == TRY_REASON && ret.starts_with "Option " =
     local.short := true
     lines = block_lines body (&local) 1 (Some false)
     Ok (Definition {
-      text = format! \-> "#{head} : #{ret} := do\n#{lines}",
+      text = format! \-> "{head} : {ret} := do\n{lines}",
       fallible = false,
     })
   | block_lines body (&local) 1 None is Err reason =
@@ -88,11 +88,11 @@ receiver_owner name scope =
     | scope.knows_type owner =
       Ok $ owner.clone ()
     | _ =
-      Err $ format! \-> "type `#{owner}` has no model"
+      Err $ format! \-> "type `{owner}` has no model"
   | (name, &scope.owner) is ("&mut self", _) =
     Err $ String::from "a `&mut self` method has no model"
   | _ =
-    Err $ format! \-> "parameter `#{name}` has no type"
+    Err $ format! \-> "parameter `{name}` has no type"
 
 parameters : &FnDecl -> &Scope -> Result String String
 parameters decl scope =
@@ -103,8 +103,8 @@ parameters decl scope =
     name = &param.name.text
     | &param.ty is Some ty =
       shown = lean_type (&ty.text) scope
-      out.push_str (&format! \-> " (#{(lean_name name)} : #{shown})")
+      out.push_str (&format! \-> " ({(lean_name name)} : {shown})")
     | &param.ty is None =
       owner = receiver_owner name scope
-      out.push_str (&format! \-> " (self : #{(lean_name (&owner))})")
+      out.push_str (&format! \-> " (self : {(lean_name (&owner))})")
   Ok out

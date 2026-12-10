@@ -16,7 +16,7 @@ final_dollar h xs n =
   negated = twice (-n)
   measured = twice (n.abs ())
   field = (h.f) (twice n)
-  wrapped = Some (format! \-> "#{n}")
+  wrapped = Some (format! \-> "{n}")
   mapped = Some (\x -> x + 1)
-  println! \-> "#{called} #{nested} #{summed} #{negated} #{measured} #{field}"
+  println! \-> "{called} {nested} {summed} {negated} {measured} {field}"
   Some (twice n)

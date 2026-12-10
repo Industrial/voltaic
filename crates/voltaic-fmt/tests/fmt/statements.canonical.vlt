@@ -34,7 +34,7 @@
   mut it = (1..4).into_iter ()
   loop
     Some c = it.next () else break
-    println! \-> "#{c}"
+    println! \-> "{c}"
   Some v = o else return 0
   mut it = (1..5).into_iter ()
   loop
@@ -67,9 +67,9 @@
       "pos"
     | _ =
       "neg"
-  println! \-> "#{kind}"
-  println! \-> "#{nested}"
-  println! \-> "#{plain}"
-  println! \-> "#{branch}"
+  println! \-> "{kind}"
+  println! \-> "{nested}"
+  println! \-> "{plain}"
+  println! \-> "{branch}"
   with drawn = o
   total

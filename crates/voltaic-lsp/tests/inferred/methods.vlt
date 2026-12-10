@@ -23,5 +23,5 @@ main =
     x = 1.0,
     y = 2.0,
   }
-  println! \-> "#{(shown (&p))} #{(.depth p)} #{(.across p)} #{(applied 3)}"
+  println! \-> "{(shown (&p))} {(.depth p)} {(.across p)} {(applied 3)}"
   ()

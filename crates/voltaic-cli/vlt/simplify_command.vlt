@@ -25,34 +25,34 @@ simplify_command files dry_run =
   loop
     Some path = it.next () else break
     shown  = path.display ().to_string ()
-    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
     | simplified path (&source) is Err reason =
-      println! \-> "#{shown}: refused: #{reason}"
+      println! \-> "{shown}: refused: {reason}"
       refused.push shown
     | simplified path (&source) is Ok result =
       written += result.written
       deleted += result.deleted
       removed = result.deleted
       held    = result.written - result.deleted
-      println! \-> "#{shown}: #{removed} signature lines deleted, #{held} load-bearing"
+      println! \-> "{shown}: {removed} signature lines deleted, {held} load-bearing"
       | !dry_run && result.deleted > 0 =
         (replace path (&result.text))?
         | (crate::sig_command::sidecar_path path).exists () =
           crate::sig_command::write_sidecar path
   load    = written - deleted
   percent = ((load * 100).checked_div written).unwrap_or 0
-  println! \-> "#{written} signature lines: #{deleted} deleted, #{load} load-bearing (#{percent}%)"
+  println! \-> "{written} signature lines: {deleted} deleted, {load} load-bearing ({percent}%)"
   | dry_run =
     println! \-> "dry run: nothing was written"
 
   | refused.is_empty () =
     return Ok ()
   turned_away = refused.len ()
-  Err $ format! \-> "error: not simplified: #{turned_away}"
+  Err $ format! \-> "error: not simplified: {turned_away}"
 
 pub(crate) simplified : &Path -> &str -> Result Simplified String
 simplified path source =
-  before      = (voltaic_driver::transpile path source).map_err (\problems -> format! \-> "the compiler cannot read it: #{(.len problems)} diagnostics")
+  before      = (voltaic_driver::transpile path source).map_err (\problems -> format! \-> "the compiler cannot read it: {(.len problems)} diagnostics")
   mut current = source.to_string ()
   mut written = 0
   mut deleted = 0
@@ -93,7 +93,7 @@ is_signature lines index =
   | !head.pad.is_empty () && !in_instance lines index =
     return false
   Some next = lines.get (index + 1) else return false
-  expect = format! \-> "#{head.pad}#{head.name}"
+  expect = format! \-> "{head.pad}{head.name}"
   | !next.starts_with (expect.as_str ()) =
     return false
   rest = &next[expect.len ()..next.len ()]

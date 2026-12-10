@@ -35,7 +35,7 @@ refinements corpus cache =
   loop
     Some entry = it.next () else break
     out.transpile += (throughput (&entry.1) 20).1
-    program = (voltaic_parser::parse_source $ &entry.1).map_err (\_ -> format! \-> "#{entry.0} does not parse")
+    program = (voltaic_parser::parse_source $ &entry.1).map_err (\_ -> format! \-> "{entry.0} does not parse")
     started = Instant::now ()
     cold    = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
     out.cold += started.elapsed ()
@@ -48,7 +48,7 @@ refinements corpus cache =
   loop
     Some entry = it.next () else break
     edited  = entry.1.replace EDIT_FROM EDIT_TO
-    program = (voltaic_parser::parse_source $ &edited).map_err (\_ -> format! \-> "#{entry.0} does not parse once edited")
+    program = (voltaic_parser::parse_source $ &edited).map_err (\_ -> format! \-> "{entry.0} does not parse once edited")
     after   = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
     out.edited_queries := added out.edited_queries after.1
   _ = ~std::fs::remove_dir_all cache

@@ -24,12 +24,12 @@ halved n d =
   half : Option u8 = do
     q <- n.checked_div d
     pure $ q / 2
-  format! \-> "#{half:?}"
+  format! \-> "{half | ?}"
 
 main : ()
 main =
-  println! \-> "#{(first_doubled (vec! \-> 4 \-> 5)):?}"
-  println! \-> "#{(first_doubled (Vec::new ())):?}"
-  println! \-> "#{(halved 12 3)}"
-  println! \-> "#{(halved 12 0)}"
+  println! \-> "{(first_doubled (vec! \-> 4 \-> 5)) | ?}"
+  println! \-> "{(first_doubled (Vec::new ())) | ?}"
+  println! \-> "{(halved 12 3)}"
+  println! \-> "{(halved 12 0)}"
   ()

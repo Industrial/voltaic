@@ -37,9 +37,9 @@ explicit a = Ok $ (parse a)? + 10
 
 main : ()
 main =
-  println! \-> "#{(sum "1" "2" else 0)} #{(sum "1" "x" else 0)}"
-  println! \-> "#{(negated "2" else 0)}"
-  println! \-> "#{(both "a" "a" else 0)} #{(both "a" "b" else 0)}"
-  println! \-> "#{(widen 5 else e -> e.to_string ().len () as i32)} #{(widen 99999999999 else e -> e.to_string ().len () as i32)}"
-  println! \-> "#{(explicit "1" else 0)}"
+  println! \-> "{(sum "1" "2" else 0)} {(sum "1" "x" else 0)}"
+  println! \-> "{(negated "2" else 0)}"
+  println! \-> "{(both "a" "a" else 0)} {(both "a" "b" else 0)}"
+  println! \-> "{(widen 5 else e -> e.to_string ().len () as i32)} {(widen 99999999999 else e -> e.to_string ().len () as i32)}"
+  println! \-> "{(explicit "1" else 0)}"
   ()

@@ -26,5 +26,5 @@ inner =
 main : ()
 main =
   mut c = 0
-  println! \-> "#{(inner (&mut c))}"
+  println! \-> "{(inner (&mut c))}"
   ()

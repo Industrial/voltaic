@@ -68,5 +68,5 @@ second = t_p (X {
 
 main : ()
 main =
-  println! \-> "#{first.value:?} #{second.value:?}"
+  println! \-> "{first.value | ?} {second.value | ?}"
   ()

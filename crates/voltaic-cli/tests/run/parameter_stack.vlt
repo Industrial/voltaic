@@ -40,6 +40,6 @@ main =
     text = "a-b".chars ().collect (),
     at = 0,
   }
-  println! \-> "#{(pair (&mut input)):?}"
-  println! \-> "#{(pair (&mut input)):?}"
+  println! \-> "{(pair (&mut input)) | ?}"
+  println! \-> "{(pair (&mut input)) | ?}"
   ()

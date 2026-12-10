@@ -4,5 +4,5 @@
 main : ()
 main =
   n = 5
-  println! \-> "#{(n else 1)}"
+  println! \-> "{(n else 1)}"
   ()

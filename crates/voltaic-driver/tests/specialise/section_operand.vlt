@@ -21,5 +21,5 @@ same xs a b = xs.into_iter ().any (== both a b)
 
 main : ()
 main =
-  println! \-> "#{(same (vec! \-> Some (1, 'x') \-> None) (Some 1) (Some 'x'))}"
+  println! \-> "{(same (vec! \-> Some (1, 'x') \-> None) (Some 1) (Some 'x'))}"
   ()

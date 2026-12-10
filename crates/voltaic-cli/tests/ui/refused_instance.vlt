@@ -40,5 +40,5 @@ y = pair (Some 3) (Some 4)
 
 main : ()
 main =
-  println! \-> "#{x:?} #{y:?}"
+  println! \-> "{x | ?} {y | ?}"
   ()

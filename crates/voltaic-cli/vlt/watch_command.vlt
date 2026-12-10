@@ -18,13 +18,13 @@ watch_command args =
   channel = mpsc::channel ()
   tx          = channel.0
   rx          = channel.1
-  mut watcher = (notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: #{e}")
+  mut watcher = (notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: {e}")
 
   dir_shown = target.dir.display ().to_string ()
   watched = watcher.watch (&target.dir) RecursiveMode::Recursive
-  (watched.map_err (\e -> format! \-> "error: cannot watch #{dir_shown}: #{e}"))?
+  (watched.map_err (\e -> format! \-> "error: cannot watch {dir_shown}: {e}"))?
 
-  eprintln! \-> "watching #{dir_shown} — press ctrl-c to stop"
+  eprintln! \-> "watching {dir_shown} — press ctrl-c to stop"
 
   mut it = rx.into_iter ()
   loop
@@ -33,7 +33,7 @@ watch_command args =
       | is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p) =
         ~report (&target) plain
     | received is Err e =
-      eprintln! \-> "error: the file watcher reported: #{e}"
+      eprintln! \-> "error: the file watcher reported: {e}"
 
   Ok ()
 
@@ -98,7 +98,7 @@ test "another extension is not"
   mut it = ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"].into_iter ()
   loop
     Some name = it.next () else break
-    assert! \-> !is_relevant (Path::new name) \-> "#{name}"
+    assert! \-> !is_relevant (Path::new name) \-> "{name}"
 
 test "the generated output is not relevant"
   assert! \-> !is_relevant (Path::new "main.vrs")
@@ -108,7 +108,7 @@ test "editor temporaries are ignored"
   mut it = ["4913", "main.vlt~", ".main.vlt.swp", ".\#main.vlt", "\#main.vlt\#", ".main.vlt"].into_iter ()
   loop
     Some name = it.next () else break
-    assert! \-> !is_relevant (Path::new name) \-> "#{name} should be ignored"
+    assert! \-> !is_relevant (Path::new name) \-> "{name} should be ignored"
 
 test "a path with no file name is not relevant"
   assert! \-> !is_relevant (Path::new "/")
@@ -136,9 +136,9 @@ run_build input plain =
     args.push ("--plain".to_string ())
 
   | (build_command $ &args) is Ok _ =
-    eprintln! \-> "built #{input}"
+    eprintln! \-> "built {input}"
   | (build_command $ &args) is Err message =
-    eprintln! \-> "#{message}"
+    eprintln! \-> "{message}"
   ()
 
 pub(crate) sources : &Path -> Vec String
@@ -150,16 +150,16 @@ sources dir =
 
 test "finds and sorts vlt files"
   pid = std::process::id ()
-  dir = (std::env::temp_dir ()).join (format! \-> "voltaic-watch-src-#{pid}")
+  dir = (std::env::temp_dir ()).join (format! \-> "voltaic-watch-src-{pid}")
   .expect "should create" $ std::fs::create_dir_all $ &dir
   mut it = ["b.vlt", "a.vlt", "ignored.rs"].into_iter ()
   loop
     Some name = it.next () else break
-    .expect "should write" $ std::fs::write (dir.join name) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
+    .expect "should write" $ std::fs::write (dir.join name) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
 
   found = sources $ &dir
-  assert_eq! \-> found.len () \-> 2 \-> "#{found:?}"
-  assert! \-> found[0].ends_with "a.vlt" && found[1].ends_with "b.vlt" \-> "#{found:?}"
+  assert_eq! \-> found.len () \-> 2 \-> "{found | ?}"
+  assert! \-> found[0].ends_with "a.vlt" && found[1].ends_with "b.vlt" \-> "{found | ?}"
 
   _dropped = (std::fs::remove_dir_all $ &dir).ok ()
 
@@ -183,7 +183,7 @@ Target::resolve arg =
 
   | !arg.exists () =
     shown = arg.display ().to_string ()
-    return Err $ format! \-> "error: #{shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
+    return Err $ format! \-> "error: {shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
 
   parent = arg.parent ().filter (\p -> !p.as_os_str ().is_empty ())
   dir = (parent.unwrap_or (Path::new ".")).to_path_buf ()
@@ -204,7 +204,7 @@ instance Dir
   new tag =
     n   = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
-    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-target-#{tag}-#{pid}-#{n}")
+    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-target-{tag}-{pid}-{n}")
     .expect "should create" $ std::fs::create_dir_all $ &dir
     Dir dir
 
@@ -224,7 +224,7 @@ test "a directory is watched whole"
 test "a file is watched through its parent"
   dir  = Dir::new "parent"
   file = dir.0.join "main.vlt"
-  .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
+  .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
 
   target = .expect "should resolve" $ Target::resolve $ &file
   assert_eq! \-> target.dir \-> dir.0 \-> "the parent directory is what is watched"
@@ -232,13 +232,13 @@ test "a file is watched through its parent"
 
 test "a missing path is an error that says what is accepted"
   err = .expect_err "should fail" $ Target::resolve $ Path::new "/nonexistent/main.vlt"
-  assert! \-> err.contains "does not exist" \-> "#{err}"
-  assert! \-> err.contains ".vlt file or a directory" \-> "#{err}"
+  assert! \-> err.contains "does not exist" \-> "{err}"
+  assert! \-> err.contains ".vlt file or a directory" \-> "{err}"
 
 test "a bare filename resolves to the current directory"
   dir  = Dir::new "bare"
   file = dir.0.join "main.vlt"
-  .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"\#{1}\"\n"
+  .expect "should write" $ std::fs::write (&file) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
 
   previous = .expect "a cwd" $ std::env::current_dir ()
   .expect "should chdir" $ std::env::set_current_dir $ &dir.0

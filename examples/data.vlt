@@ -64,10 +64,10 @@ label _ = "marker"
 
 main : ()
 main =
-  println! \-> "#{(describe Close)}"
-  println! \-> "#{(describe Click)}"
-  println! \-> "#{(depth (Meters 5.0))}"
-  println! \-> "#{(depth (Meters 1.5))}"
-  println! \-> "#{(warmer (Celsius 20.0))}"
-  println! \-> "#{(label Marker)}"
+  println! \-> "{(describe Close)}"
+  println! \-> "{(describe Click)}"
+  println! \-> "{(depth (Meters 5.0))}"
+  println! \-> "{(depth (Meters 1.5))}"
+  println! \-> "{(warmer (Celsius 20.0))}"
+  println! \-> "{(label Marker)}"
   ()

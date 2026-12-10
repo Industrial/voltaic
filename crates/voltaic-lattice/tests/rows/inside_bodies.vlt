@@ -3,7 +3,7 @@ in_for paths =
   mut it = paths.iter ()
   loop
     Some path = it.next () else break
-    println! \-> "#{path}"
+    println! \-> "{path}"
   ()
 
 in_while : bool -> ()
@@ -31,7 +31,7 @@ in_condition =
 in_case : Option u8 -> u8
 in_case held =
   | held is Some n =
-    println! \-> "#{n}"
+    println! \-> "{n}"
     n
   | held is None =
     0

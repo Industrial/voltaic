@@ -12,15 +12,15 @@
 data ConfigError
   -- | A key the configuration does not set. A variant's doc comment reaches
   -- | the enum as `///`, exactly as it does on a plain `data`.
-  = Missing String "missing key: #{0}"
-  | Invalid String u32 "invalid value #{0} at line #{1}"
+  = Missing String "missing key: {0}"
+  | Invalid String u32 "invalid value {0} at line {1}"
   | Closed "closed"
 
 -- A variant with no payload still carries its message, so the `Display` arm is
 -- a bare `write!` — which is what makes `Closed` cheaper to write here than the
 -- hand-rolled `impl` it replaces.
 shown : &ConfigError -> String
-shown e = format! \-> "#{e}"
+shown e = format! \-> "{e}"
 
 -- The `Error` impl is what makes this usable as a `Box<dyn Error>`, and it is
 -- derived from the shape rather than written. Asserted by compiling: a missing
@@ -32,7 +32,7 @@ boxed e = Box::new e
 -- impl needs, not dropped: before #15 this emitted `#[derive(Debug)]` alone, and
 -- `.clone` and `==` below were rustc errors far from the clause.
 data FetchError
-  = Timeout u32 "timed out after #{0}s"
+  = Timeout u32 "timed out after {0}s"
   | Refused "refused"
   deriving (Debug, Clone, PartialEq)
 
@@ -46,9 +46,9 @@ retried e = e.clone () == Timeout 5
 -- reaches `errors`' parity minus the `from` variants.
 main : ()
 main =
-  println! \-> "#{(shown (&Missing (String::from "root")))}"
-  println! \-> "#{(shown (&Invalid (String::from "x") 12))}"
-  println! \-> "#{(shown (&Closed))}"
-  println! \-> "#{(boxed (Closed))}"
-  println! \-> "#{(retried (&Timeout 5))} #{(retried (&Refused))} #{(Timeout 5)}"
+  println! \-> "{(shown (&Missing (String::from "root")))}"
+  println! \-> "{(shown (&Invalid (String::from "x") 12))}"
+  println! \-> "{(shown (&Closed))}"
+  println! \-> "{(boxed (Closed))}"
+  println! \-> "{(retried (&Timeout 5))} {(retried (&Refused))} {(Timeout 5)}"
   ()

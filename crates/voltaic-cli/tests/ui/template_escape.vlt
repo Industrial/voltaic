@@ -9,5 +9,5 @@ tag n = n * 100
 
 main : ()
 main =
-  println! \-> "#{(tagged (Some 1)):?}"
+  println! \-> "{(tagged (Some 1)) | ?}"
   ()

@@ -27,6 +27,6 @@ paired x y = both x y
 
 main : ()
 main =
-  println! \-> "#{(paired (Some 1) (Some 'x')):?}"
-  println! \-> "#{(paired (Some 1) None):?}"
+  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
+  println! \-> "{(paired (Some 1) None) | ?}"
   ()

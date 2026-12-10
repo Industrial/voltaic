@@ -181,14 +181,14 @@ declared f open =
 outside : &str -> &str -> &str -> Span -> Unresolved
 outside function subterm rule span = Unresolved {
   name = function.to_string (),
-  shown = format! \-> "the refinement on `#{function}` is outside the decidable fragment at `#{subterm}`: #{rule}",
+  shown = format! \-> "the refinement on `{function}` is outside the decidable fragment at `{subterm}`: {rule}",
   span,
   code = Code::RefinementOutsideFragment,
   related = Vec::new (),
 }
 
 placeholder : usize -> String
-placeholder index = format! \-> "__vlt_p#{index}"
+placeholder index = format! \-> "__vlt_p{index}"
 
 root_of : &str -> &str
 root_of mention =
@@ -201,8 +201,8 @@ reroot mention to =
   bare      = (mention.strip_prefix LEN).unwrap_or mention
   rest      = (bare.strip_prefix (root_of mention)).unwrap_or ""
   | is_length =
-    return format! \-> "#{LEN}#{to}#{rest}"
-  format! \-> "#{to}#{rest}"
+    return format! \-> "{LEN}{to}{rest}"
+  format! \-> "{to}{rest}"
 
 placed : &Clause -> &Predicate -> Option Predicate
 placed clause predicate =
@@ -250,7 +250,7 @@ path_of e =
     ~path_of operand
   | e is Expr::Field { recv, name, .. } =
     root = path_of recv
-    Some $ format! \-> "#{root}.#{name.text}"
+    Some $ format! \-> "{root}.{name.text}"
   | _ =
     None
 
@@ -275,7 +275,7 @@ argument mention arg index fresh =
 
   | !is_length && mention == placeholder index && term_of arg is Ok term =
     return term
-  Term::variable $ &reroot mention (&format! \-> "__vlt_c#{fresh}_#{index}")
+  Term::variable $ &reroot mention (&format! \-> "__vlt_c{fresh}_{index}")
 
 checked : &Use -> &Refined -> Option (&FnDecl) -> &Solver -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
 checked one refined owner solver fresh cache queries =
@@ -304,7 +304,7 @@ checked one refined owner solver fresh cache queries =
     | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Refuted =
       return Some (Unresolved {
         name = refined.name.clone (),
-        shown = format! \-> "this call does not establish `#{written}`, which `#{refined.name}` requires: what is known here does not rule out `#{(wanted.negated ())}`",
+        shown = format! \-> "this call does not establish `{written}`, which `{refined.name}` requires: what is known here does not rule out `{(wanted.negated ())}`",
         span = one.span,
         code = Code::RefinementUnproved,
         related = Vec::new (),
@@ -312,7 +312,7 @@ checked one refined owner solver fresh cache queries =
     | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
       return Some (Unresolved {
         name = refined.name.clone (),
-        shown = format! \-> "the refinement `#{written}` of `#{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: #{reason}",
+        shown = format! \-> "the refinement `{written}` of `{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: {reason}",
         span = one.span,
         code = Code::RefinementUnanswered,
         related = Vec::new (),
@@ -322,7 +322,7 @@ checked one refined owner solver fresh cache queries =
 unchecked : &Use -> &Refined -> Unresolved
 unchecked one refined = Unresolved {
   name = refined.name.clone (),
-  shown = format! \-> "`#{refined.name}` refines a parameter, so it must be called directly with all #{refined.arity} of its arguments: used any other way its refinement could not be checked",
+  shown = format! \-> "`{refined.name}` refines a parameter, so it must be called directly with all {refined.arity} of its arguments: used any other way its refinement could not be checked",
   span = one.span,
   code = Code::RefinementUnproved,
   related = Vec::new (),

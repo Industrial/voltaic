@@ -83,9 +83,9 @@ main =
   -- `generated_rust_is_rustfmt_clean` refuses it. Pre-existing, owed to a row
   -- that owns macro emission, and met here for the second time.
   mut all : Vec Person = [one, two].into_iter ().collect ()
-  println! \-> "#{(ages (&all)):?}"
-  println! \-> "#{(codes (&all)):?}"
-  println! \-> "#{(.len (zips (&all)))}"
+  println! \-> "{(ages (&all)) | ?}"
+  println! \-> "{(codes (&all)) | ?}"
+  println! \-> "{(.len (zips (&all)))}"
   -- A selector as a **sort key**, which is the position the construct is
   -- actually for: an adaptor hands the closure its argument, so the type is
   -- known and the selector needs no annotation of its own. Directly applying
@@ -93,7 +93,7 @@ main =
   -- call has nothing to infer its parameter from; that is pre-existing and
   -- true of `(.name)` too.
   (&mut all).sort_by_key (.addr.zip.code)
-  println! \-> "#{(codes (&all)):?}"
+  println! \-> "{(codes (&all)) | ?}"
   -- `over` — plan 88 leaf 3. The path is said **once**, where `:=` says it
   -- twice: `one.addr.zip.code := doubled one.addr.zip.code` is the same
   -- program, and two spellings of one path that must agree is the shape of a
@@ -104,10 +104,10 @@ main =
   -- `:=` form.
   mut target = one
   over (.addr.zip.code) doubled target
-  println! \-> "#{target.addr.zip.code}"
+  println! \-> "{target.addr.zip.code}"
   -- Depth one, and a **method** rather than a named function: the function is
   -- read as an atom, so `.saturating_add 0` would be two atoms and is not
   -- this — `succ` is.
   over (.age) succ target
-  println! \-> "#{target.age}"
+  println! \-> "{target.age}"
   ()

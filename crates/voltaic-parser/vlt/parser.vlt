@@ -12,7 +12,7 @@ import crate::item::{const_decl, declares_an_operator, extern_block, import_decl
 import crate::pattern::{head_patterns, pattern_alt}
 import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
 import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses}
-import crate::token::inline_rust
+import crate::token::{inline_rust, unbrace}
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
 import crate::where_clause::where_predicates
 
@@ -20,7 +20,7 @@ pub parse : &[Token] -> usize -> Result Program (Vec ParseError)
 parse toks src_len =
   deepest = nesting_depth toks
   | deepest > MAX_NESTING =
-    message = format! \-> "this input nests brackets #{deepest} deep, and the limit is #{MAX_NESTING}: deeper than that overflows the parser's stack"
+    message = format! \-> "this input nests brackets {deepest} deep, and the limit is {MAX_NESTING}: deeper than that overflows the parser's stack"
     return Err $ vec! \-> ParseError {
       code = Code::NestingTooDeep,
       message,
@@ -220,7 +220,7 @@ function reserved (self Parser<'a>) =
   mut decl = found?
   decl.owner := owner
   | decl.clauses.is_empty () =
-    message = format! \-> "`#{name.text}` has a signature and no equations; write its body, or delete the signature and let it be inferred"
+    message = format! \-> "`{name.text}` has a signature and no equations; write its body, or delete the signature and let it be inferred"
     return Err $ ParseError::r#with Code::EmptyBody message name.span
   Ok decl
 
@@ -302,7 +302,7 @@ pub(crate) signature_head : &Ident -> &mut self -> Result SignatureHead ParseErr
 signature_head name (self Parser<'a>) =
   binds_on_this_line = self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline)
   | binds_on_this_line =
-    message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
+    message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
     return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
   (self.expect (&TokenKind::Colon) "expected `:` after the name, to begin the signature")?
   binder = given_clause self
@@ -335,7 +335,7 @@ signature_abi (self Parser<'a>) =
     return Ok None
   abi =
     | &self.peek ().kind is TokenKind::Str { raw, .. } =
-      raw.clone ()
+      unbrace raw
     | _ =
       return Err $ ParseError::expected "expected an ABI string after `extern`, as in `extern \"C\"`" (self.peek_span ())
   self.advance ()
@@ -370,7 +370,7 @@ equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) 
     equation_leading = self.peek_leading ()
     again            = self.ident "expected the equation to repeat the name"
     | again.text != name.text =
-      message = format! \-> "this equation defines `#{again.text}`, but the signature above it is for `#{name.text}`"
+      message = format! \-> "this equation defines `{again.text}`, but the signature above it is for `{name.text}`"
       return Err $ ParseError::r#with Code::ExpectedName message again.span
     from         = self.position ()
     headed       = head_patterns self
@@ -411,7 +411,7 @@ equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) 
 pub(crate) unsigned_equations : Ident -> Vec Trivia -> usize -> &[String] -> bool -> &mut self -> Result FnDecl ParseError
 unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'a>) =
   | self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) =
-    message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
+    message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
     return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
   mut clauses = Vec::new ()
   mut ranges  = Vec::new ()
@@ -442,13 +442,13 @@ unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'
         self.peek_leading ()
     again = self.ident "expected the equation to repeat the name"
     | again.text != name.text =
-      message = format! \-> "this equation defines `#{again.text}`, but the one above it defines `#{name.text}`"
+      message = format! \-> "this equation defines `{again.text}`, but the one above it defines `{name.text}`"
       return Err $ ParseError::r#with Code::ExpectedName message again.span
     from   = self.position ()
     headed = head_patterns self
     row    = headed.0
     | self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty () && self.owner.is_none () =
-      message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const #{name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
+      message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
       return Err $ ParseError::r#with Code::ModuleScopeBinding message again.span
     built = signature_unsigned (&row) (again.span.0, self.prev_span ().1)
     | sig.is_none () =

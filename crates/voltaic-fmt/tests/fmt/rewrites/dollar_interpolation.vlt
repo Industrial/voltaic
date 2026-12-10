@@ -4,4 +4,4 @@ twice : i32 -> i32
 twice n = n * 2
 
 dollar_interpolation : i32 -> String
-dollar_interpolation n = "#{twice (twice n)} and #{(.len (twice n).to_string ())}"
+dollar_interpolation n = "{twice (twice n)} and {(.len (twice n).to_string ())}"

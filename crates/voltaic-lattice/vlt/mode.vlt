@@ -69,7 +69,7 @@ Mode::of_written written =
 
 instance Display Mode
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "#{(.label (*self))}"
+  fmt self f = write! \-> f \-> "{(.label (*self))}"
 
 test "the chain has three elements in cost order"
   assert! \-> Mode::Shared < Mode::Unique

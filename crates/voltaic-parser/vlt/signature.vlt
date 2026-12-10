@@ -40,7 +40,7 @@ capture_type p message stop =
         false
     | at_eof =
       | depth > 0 =
-        return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed" "a `<`, `(`, `[` or `{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().1)
+        return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed" "a `<`, `(`, `[` or `{{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().1)
       break
     crosses_a_line =
       | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent =
@@ -48,7 +48,7 @@ capture_type p message stop =
       | _ =
         false
     | crosses_a_line =
-      return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed on this line" "a `<`, `(`, `[` or `{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().0)
+      return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed on this line" "a `<`, `(`, `[` or `{{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().0)
 
     | depth == 0 =
       ends =
@@ -224,10 +224,10 @@ signature_from spine bound span =
   | arrows != names =
     detail =
       | names < arrows =
-        format! \-> "the signature takes #{arrows}, but this equation binds #{names}"
+        format! \-> "the signature takes {arrows}, but this equation binds {names}"
       | _ =
-        format! \-> "this equation binds #{names}, but the signature takes #{arrows}"
-    message = format! \-> "the signature and the equation disagree about arity: #{detail}"
+        format! \-> "this equation binds {names}, but the signature takes {arrows}"
+    message = format! \-> "the signature and the equation disagree about arity: {detail}"
     return Err $ ParseError::r#with Code::ExpectedName message span
   mut params = Vec::new ()
   mut it = (bound.iter ().zip arrow_types).enumerate ()
@@ -248,12 +248,12 @@ signature_from spine bound span =
           ident.clone ()
         | _ =
           Ident {
-            text = format! \-> "__vlt_a#{i}",
+            text = format! \-> "__vlt_a{i}",
             span = binder.span (),
           }
       | _ =
         Ident {
-          text = format! \-> "__vlt_a#{i}",
+          text = format! \-> "__vlt_a{i}",
           span = binder.span (),
         }
     params.push (Param {
@@ -281,7 +281,7 @@ lend_names sig clauses ranges p =
   mut it = (0..sig.params.len ()).into_iter ()
   loop
     Some i = it.next () else break
-    mut chosen = format! \-> "__vlt_a#{i}"
+    mut chosen = format! \-> "__vlt_a{i}"
     mut it1 = clauses.into_iter ()
     loop
       Some clause = it1.next () else break
@@ -338,12 +338,12 @@ signature_unsigned bound span =
           ident.clone ()
         | _ =
           Ident {
-            text = format! \-> "__vlt_a#{i}",
+            text = format! \-> "__vlt_a{i}",
             span = binder.span (),
           }
       | _ =
         Ident {
-          text = format! \-> "__vlt_a#{i}",
+          text = format! \-> "__vlt_a{i}",
           span = binder.span (),
         }
     params.push (Param {
@@ -409,14 +409,14 @@ test "a unit return is recorded and not discarded"
 
 test "too few binders is an error naming both counts"
   err = .expect_err "should fail" $ signature_from (&[ty "i32", ty "i32", ty "i32"]) (&[id "a"]) (0, 0)
-  assert! \-> err.message.contains "arity" \-> "#{err.message}"
-  assert! \-> err.message.contains "takes 2" \-> "#{err.message}"
-  assert! \-> err.message.contains "binds 1" \-> "#{err.message}"
+  assert! \-> err.message.contains "arity" \-> "{err.message}"
+  assert! \-> err.message.contains "takes 2" \-> "{err.message}"
+  assert! \-> err.message.contains "binds 1" \-> "{err.message}"
 
 test "too many binders is also an error"
   err = .expect_err "should fail" $ signature_from (&[ty "i32"]) (&[id "a"]) (0, 0)
-  assert! \-> err.message.contains "binds 1" \-> "#{err.message}"
-  assert! \-> err.message.contains "takes 0" \-> "#{err.message}"
+  assert! \-> err.message.contains "binds 1" \-> "{err.message}"
+  assert! \-> err.message.contains "takes 0" \-> "{err.message}"
 
 test "a zero parameter function can still return something"
   sig = .expect "should build" $ signature_from (&[ty "u32"]) (&[]) (0, 0)
@@ -432,7 +432,7 @@ signature_only spine span =
     ty = pair.1
     Param {
       name = Ident {
-        text = format! \-> "__vlt_a#{i}",
+        text = format! \-> "__vlt_a{i}",
         span = ty.span,
       },
       ty = Some $ ty.clone (),
@@ -480,7 +480,7 @@ type_app p =
 
     | &p.peek ().kind is TokenKind::Label name =
       arg = Ident {
-        text = format! \-> "'#{name}",
+        text = format! \-> "'{name}",
         span = p.peek_span (),
       }
       p.advance ()
@@ -532,7 +532,7 @@ type_vars types =
 
       | is_lifetime =
         | word != "static" && word != "_" =
-          named = format! \-> "'#{word}"
+          named = format! \-> "'{word}"
           | !lifetimes.contains (&named) =
             lifetimes.push named
         continue

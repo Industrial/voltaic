@@ -13,22 +13,22 @@ main =
   -- The bracket kind is preserved: `vec![…]`, `matches!(…)`, `format! {…}`.
   sizes = vec![1, 2, 3]
   ready  = matches!(Some(3), Some(n) if n > 2)
-  braced = format! { "{}{}", 4, 5 }
+  braced = format! { "{{}}{{}}", 4, 5 }
   n      = sizes.len ()
   m      = braced.len ()
-  println! \-> "#{n} #{ready} #{m}"
+  println! \-> "{n} {ready} {m}"
 
   -- An item, which `\->` cannot carry because an argument is an expression.
   thread_local! { static MODE: std::cell::Cell<u8> = const { std::cell::Cell::new(7) }; }
   mode = MODE.get ()
-  println! \-> "#{mode}"
+  println! \-> "{mode}"
 
   -- The indented form becomes `format! { … }`, its comment kept.
   indented = format!
     // a Rust comment inside the body
-    "{}-{}",
+    "{{}}-{{}}",
     6,
     7
   k = indented.len ()
-  println! \-> "#{k}"
+  println! \-> "{k}"
   ()

@@ -86,7 +86,7 @@ upstream program from =
           | m.is_field =
             continue
           shape = (shape_named (shapes.as_slice ()) (m.name.as_str ())).unwrap_or 0
-          known.fallible.push (format! \-> "#{m.owner}::#{m.name}", shape)
+          known.fallible.push (format! \-> "{m.owner}::{m.name}", shape)
         published.members.clear ()
       mut it2 = published.members.iter ()
       loop
@@ -192,9 +192,9 @@ qualify found path head =
     Some shape = fallible_shape $ p.judgement.as_str () else continue
     | p.name.contains "::" =
       continue
-    found.push (format! \-> "@#{head}::#{p.name}", shape)
+    found.push (format! \-> "@{head}::{p.name}", shape)
     | head == "crate" =
-      found.push (format! \-> "@crate::#{stem}::#{p.name}", shape)
+      found.push (format! \-> "@crate::{stem}::{p.name}", shape)
   ()
 
 fallible_shape : &str -> Option u8
@@ -238,7 +238,7 @@ upstream_requirements program from =
 
 head_of : &str -> &str -> &str -> Option voltaic_ast::SignatureHead
 head_of class_name name written =
-  source = format! \-> "class #{class_name}\n  #{name} : #{written}\n"
+  source = format! \-> "class {class_name}\n  {name} : {written}\n"
   Ok program = voltaic_parser::parse_source $ &source else return None
   mut it = program.items.iter ()
   loop
@@ -305,7 +305,7 @@ test "an import names a candidate crate unless its head is one of Rust's own roo
   mut it = FOREIGN.into_iter ()
   loop
     Some root = it.next () else break
-    assert_eq! \-> (crate_of $ &format! \-> "#{root}::Thing") \-> None
+    assert_eq! \-> (crate_of $ &format! \-> "{root}::Thing") \-> None
 
 test "the workspace is found by climbing to the directory holding crates/"
   here = (std::env::current_dir ()).expect "a test runs somewhere"

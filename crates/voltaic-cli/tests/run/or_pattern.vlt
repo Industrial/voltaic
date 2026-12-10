@@ -20,9 +20,9 @@ inside pair =
 
 main : ()
 main =
-  println! \-> "#{(small 2)}"
-  println! \-> "#{(small 9)}"
-  println! \-> "#{(mixed 3)}"
-  println! \-> "#{(inside (2, 0))}"
-  println! \-> "#{(inside (5, 0))}"
+  println! \-> "{(small 2)}"
+  println! \-> "{(small 9)}"
+  println! \-> "{(mixed 3)}"
+  println! \-> "{(inside (2, 0))}"
+  println! \-> "{(inside (5, 0))}"
   ()

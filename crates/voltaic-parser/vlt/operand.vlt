@@ -32,7 +32,7 @@ assign_tail p target start =
 pub(crate) braced : &mut Parser -> Result Expr ParseError
 braced p =
   start = p.peek_span ().0
-  (p.expect (&TokenKind::LBrace) "expected `{`")?
+  (p.expect (&TokenKind::LBrace) "expected `{{`")?
   p.skip_layout ()
   first = parse_expr p (above_bitor ())
   p.skip_layout ()
@@ -53,7 +53,7 @@ braced p =
   p.skip_layout ()
   quals = qualifiers p
   p.skip_layout ()
-  (p.expect (&TokenKind::RBrace) "expected `}` to close the comprehension")?
+  (p.expect (&TokenKind::RBrace) "expected `}}` to close the comprehension")?
   container =
     | keyed =
       Container::Map
@@ -126,9 +126,9 @@ byte_literal value =
   | value is b'\'' =
     "b'\\''".to_string ()
   | value is 0x20..=0x7E =
-    format! \-> "b'#{char::from value}'"
+    format! \-> "b'{char::from value}'"
   | _ =
-    format! \-> "b'\\x#{value:02X}'"
+    format! \-> "b'\\x{value | 02X}'"
 
 pub(crate) compound_assign : &mut Parser -> Option BinaryOp
 compound_assign p =
@@ -309,7 +309,7 @@ macro_call p =
     | &head is Expr::Path { text, .. } =
       text.clone ()
     | &head is other =
-      unreachable! \-> "a macro head is a name or a path, not #{other:?}"
+      unreachable! \-> "a macro head is a name or a path, not {other | ?}"
   start = head.span ().0
   | &p.peek ().kind is TokenKind::MacroBody { open, code, indented } =
     body_span = p.peek_span ()
@@ -338,7 +338,7 @@ macro_call p =
 
 pub(crate) method_call_syntax : &str -> Span -> ParseError
 method_call_syntax name span =
-  help = format! \-> "application is juxtaposition, so write `recv.#{name} args` with no parentheses and no commas. Doc 87 §1.2: `x.f y` is `f(x, y)`, the receiver first — row 99 wave 3 inverted the `.` that plan 57 §1.1 had made field-access-only, and the parenthesised form is the one spelling it did not take"
+  help = format! \-> "application is juxtaposition, so write `recv.{name} args` with no parentheses and no commas. Doc 87 §1.2: `x.f y` is `f(x, y)`, the receiver first — row 99 wave 3 inverted the `.` that plan 57 §1.1 had made field-access-only, and the parenthesised form is the one spelling it did not take"
   ParseError::with_help Code::MethodCallSyntax "method-call syntax is retired" help span
 
 pub(crate) data MethodContext {
@@ -424,7 +424,7 @@ path_or_ident p =
 
 pub(crate) pipeline_section : &str -> Span -> ParseError
 pipeline_section name span =
-  help = format! \-> "write `.#{name}` — a method is a function awaiting its receiver, and it lowers to the closure this spelled. `(.#{name})` still selects a *field* (plan 57 §1.3)"
+  help = format! \-> "write `.{name}` — a method is a function awaiting its receiver, and it lowers to the closure this spelled. `(.{name})` still selects a *field* (plan 57 §1.3)"
   ParseError::with_help Code::PipelineSection "the `(|> name)` method reference is retired" help span
 
 pub(crate) range_or_literal : &mut Parser -> String -> Span -> Pattern
@@ -487,7 +487,7 @@ receiver sig =
       from    = pair.1
       name    = &mut sig.params[from].name.text
       | name.starts_with "__vlt_a" =
-        *name := format! \-> "__vlt_a#{rust_at}"
+        *name := format! \-> "__vlt_a{rust_at}"
   ()
 
 pub(crate) receiver_text : &str -> Option String
@@ -504,12 +504,12 @@ receiver_text ty =
   | split.1.trim () != "self" =
     return None
   prefix = split.0
-  Some $ format! \-> "#{prefix}self"
+  Some $ format! \-> "{prefix}self"
 
 pub(crate) record_literal : &mut Parser -> Expr -> Result Expr ParseError
 record_literal p head =
   start = head.span ().0
-  (p.expect (&TokenKind::LBrace) "expected `{` to open a record")?
+  (p.expect (&TokenKind::LBrace) "expected `{{` to open a record")?
   mut fields = Vec::new ()
   mut base : Option (Box Expr) = None
   loop
@@ -518,7 +518,7 @@ record_literal p head =
       break
 
     | p.check (&TokenKind::DotDot) =
-      p.r#errors.push (ParseError::with_help Code::ExpectedToken "functional update is spelled `...base`, not `..base`" "the spread entry reuses `...`: write `P { x = 1, ...p }`, which emits Rust's `P { x: 1, ..p }` (doc 03 §9.1)" (p.peek_span ()))
+      p.r#errors.push (ParseError::with_help Code::ExpectedToken "functional update is spelled `...base`, not `..base`" "the spread entry reuses `...`: write `P {{ x = 1, ...p }}`, which emits Rust's `P {{ x: 1, ..p }}` (doc 03 §9.1)" (p.peek_span ()))
 
     | p.check (&TokenKind::DotDotDot) || p.check (&TokenKind::DotDot) =
       p.advance ()
@@ -526,7 +526,7 @@ record_literal p head =
       base := Some $ Box::new spread
       p.skip_layout ()
       | !p.check (&TokenKind::RBrace) =
-        return Err $ ParseError::with_help Code::ExpectedToken "a record's spread entry must be last" "`...base` supplies every field not written before it, so it closes the record: `Point { x = 99, ...p }` (doc 03 §9.1)" (p.peek_span ())
+        return Err $ ParseError::with_help Code::ExpectedToken "a record's spread entry must be last" "`...base` supplies every field not written before it, so it closes the record: `Point {{ x = 99, ...p }}` (doc 03 §9.1)" (p.peek_span ())
       break
     fields.push (field_init p)
     p.skip_layout ()
@@ -534,7 +534,7 @@ record_literal p head =
       break
     p.advance ()
   p.skip_layout ()
-  (p.expect (&TokenKind::RBrace) "expected `}` to close the record")?
+  (p.expect (&TokenKind::RBrace) "expected `}}` to close the record")?
   Ok (Expr::Record {
     head = Box::new head,
     fields,
@@ -691,5 +691,5 @@ unit_tail name block =
       false
   | spells_unit =
     return Ok ()
-  message = format! \-> "`#{name.text}` returns `()`, so its body must end with `()`"
+  message = format! \-> "`{name.text}` returns `()`, so its body must end with `()`"
   Err $ ParseError::with_help Code::UnitTail message "write `()` as the body's last line — plan 55 §1.6 spells a unit value rather than implying it, so a body ending in a loop, a binding or an assignment cannot become `()` by arriving last" last.span

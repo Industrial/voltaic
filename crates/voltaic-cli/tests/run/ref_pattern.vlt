@@ -16,6 +16,6 @@ grow s =
 
 main : ()
 main =
-  println! \-> "#{(len_of (String::from "abc", 1))}"
-  println! \-> "#{(grow (String::from "hey"))}"
+  println! \-> "{(len_of (String::from "abc", 1))}"
+  println! \-> "{(grow (String::from "hey"))}"
   ()

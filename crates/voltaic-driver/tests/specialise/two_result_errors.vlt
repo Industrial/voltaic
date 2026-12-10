@@ -25,6 +25,6 @@ parsed x y = both (x.parse ()) (y.parse ())
 
 main : ()
 main =
-  println! \-> "#{(named (Ok 1) (Ok 'x')):?}"
-  println! \-> "#{(parsed "4" "2"):?}"
+  println! \-> "{(named (Ok 1) (Ok 'x')) | ?}"
+  println! \-> "{(parsed "4" "2") | ?}"
   ()

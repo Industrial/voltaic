@@ -111,13 +111,13 @@ header_of block classes =
     Some member = it.next () else break
     name = member_name member
     | attaching_class classes (&name) != wanted =
-      return Header::Stuck $ format! \-> "`#{name}` would attach to a different impl without the header"
+      return Header::Stuck $ format! \-> "`{name}` would attach to a different impl without the header"
 
     | !owned && !takes_self member =
-      return Header::Stuck $ format! \-> "`#{name}` takes no `self`, and `#{block.target.head.text}` cannot be written as its owner"
+      return Header::Stuck $ format! \-> "`{name}` takes no `self`, and `{block.target.head.text}` cannot be written as its owner"
 
     | member is ClassMember::AssocConst { value = None, .. } or ClassMember::AssocType { value = None, .. } =
-      return Header::Stuck $ format! \-> "`#{name}` has no value"
+      return Header::Stuck $ format! \-> "`{name}` has no value"
     | _ =
       ()
   Header::Goes
@@ -147,7 +147,7 @@ receiver_type target =
   | target.args.is_empty () =
     return target.head.text.clone ()
   args : Vec (&str) = (target.args.iter ().map (\a -> a.text.as_str ())).collect ()
-  format! \-> "#{target.head.text}<#{(.join ", " args)}>"
+  format! \-> "{target.head.text}<{(.join ", " args)}>"
 
 spread : InstanceDecl -> Vec Item
 spread block =

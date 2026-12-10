@@ -98,11 +98,11 @@ clamped n =
 
 main : ()
 main =
-  println! \-> "#{(area 3.0)}"
-  println! \-> "#{(chain 5)}"
-  println! \-> "#{(parity 4)}"
-  println! \-> "#{(parity 5)}"
-  println! \-> "#{(mixed 10)}"
-  println! \-> "#{(offsets 1)}"
-  println! \-> "#{(clamped 7)} #{(clamped 500)}"
+  println! \-> "{(area 3.0)}"
+  println! \-> "{(chain 5)}"
+  println! \-> "{(parity 4)}"
+  println! \-> "{(parity 5)}"
+  println! \-> "{(mixed 10)}"
+  println! \-> "{(offsets 1)}"
+  println! \-> "{(clamped 7)} {(clamped 500)}"
   ()

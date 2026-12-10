@@ -9,5 +9,5 @@ first (xs where xs.len >= 1) = head xs
 main : ()
 main =
   ys = [3]
-  println! \-> "#{(first (&ys))}"
+  println! \-> "{(first (&ys))}"
   ()

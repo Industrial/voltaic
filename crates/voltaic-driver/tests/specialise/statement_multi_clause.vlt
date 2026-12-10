@@ -33,6 +33,6 @@ paired n ma mb = do
 
 main : ()
 main =
-  println! \-> "#{(added 0 (Some 1) None):?} #{(added 1 (Some 2) None):?}"
-  println! \-> "#{(paired 0 (Some 1) None):?} #{(paired 1 (Some 2) (Some 3)):?}"
+  println! \-> "{(added 0 (Some 1) None) | ?} {(added 1 (Some 2) None) | ?}"
+  println! \-> "{(paired 0 (Some 1) None) | ?} {(paired 1 (Some 2) (Some 3)) | ?}"
   ()

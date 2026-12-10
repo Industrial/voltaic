@@ -24,14 +24,14 @@ main : ()
 main =
   name = "voltaic".to_string ()
   copy = name@clone
-  println! \-> "#{name} #{copy}"
+  println! \-> "{name} {copy}"
   xs = [1, 2, 3]
-  println! \-> "#{total xs@shared}"
+  println! \-> "{total xs@shared}"
   mut t = Tally {
     count = 0,
   }
   t@unique.bump ()
   t@unique.bump ()
-  println! \-> "#{t.count}"
-  println! \-> "#{shout copy@owned}"
+  println! \-> "{t.count}"
+  println! \-> "{shout copy@owned}"
   ()

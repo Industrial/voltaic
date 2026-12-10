@@ -23,5 +23,5 @@ doubled n = n * 2
 
 main : ()
 main =
-  println! \-> "#{(doubled 21)}"
+  println! \-> "{(doubled 21)}"
   ()

@@ -161,7 +161,7 @@ lift lines at head =
     break
   pad = " ".repeat ind
   mut out : Vec String = Vec::new ()
-  out.push (format! \-> "#{pad}#{head.1}")
+  out.push (format! \-> "{pad}{head.1}")
   out.push (row_text (ind + 2) (&head.2) (&head.3))
   mut k = at + 1
   loop
@@ -174,9 +174,9 @@ lift lines at head =
       continue
 
     | !is_blank_or_comment text && indent text == ind && else_row text is Some row =
-      out.push (format! \-> "#{pad}  #{row.0}")
+      out.push (format! \-> "{pad}  {row.0}")
       continue
-    out.push (format! \-> "  #{text}")
+    out.push (format! \-> "  {text}")
   mut tail = lines.split_off end
   lines.truncate at
   lines.extend out
@@ -196,8 +196,8 @@ row_text : usize -> &str -> &str -> String
 row_text width condition comment =
   pad = " ".repeat width
   | comment.is_empty () =
-    return format! \-> "#{pad}| #{condition} ="
-  format! \-> "#{pad}| #{condition} = #{comment}"
+    return format! \-> "{pad}| {condition} ="
+  format! \-> "{pad}| {condition} = {comment}"
 
 else_row : &str -> Option (String, bool, bool)
 else_row line =
@@ -287,7 +287,7 @@ ladder lines at head refused =
     return ()
   scrutinee =
     | has_top (&head.2) (&["&&", "||", "$", "\\", " is ", "|>", " or ", ".."]) =
-      format! \-> "(#{head.2})"
+      format! \-> "({head.2})"
     | _ =
       head.2.clone ()
   | arms.len () == 1 =
@@ -332,7 +332,7 @@ ladder lines at head refused =
     prefix   = head.1.trim_end ()
     mut tail = lines.split_off end
     lines.truncate at
-    lines.push (format! \-> "#{pad}#{prefix}")
+    lines.push (format! \-> "{pad}{prefix}")
     lines.extend out
     lines.append (&mut tail)
     return ()
@@ -372,24 +372,24 @@ arm_rows scrutinee parts width =
     pattern = parts.0[0..colon].trim_end ()
     kind    = parts.0[colon + 3..parts.0.len ()].trim ()
     name    = last_name pattern
-    made.push (format! \-> "#{pad}| #{scrutinee} is #{pattern} =")
-    made.push (format! \-> "#{inner}#{name} : #{kind} = #{name}")
+    made.push (format! \-> "{pad}| {scrutinee} is {pattern} =")
+    made.push (format! \-> "{inner}{name} : {kind} = {name}")
     | !parts.2.is_empty () =
-      made.push (format! \-> "#{inner}#{parts.2}")
+      made.push (format! \-> "{inner}{parts.2}")
     return Some made
   condition =
     | parts.0 == "_" && parts.1.is_none () =
       "_".to_string ()
     | &parts.1 is Some guard && has_top guard (&["||", "$", "\\"]) =
-      format! \-> "#{scrutinee} is #{parts.0} && (#{guard})"
+      format! \-> "{scrutinee} is {parts.0} && ({guard})"
     | &parts.1 is Some guard =
-      format! \-> "#{scrutinee} is #{parts.0} && #{guard}"
+      format! \-> "{scrutinee} is {parts.0} && {guard}"
     | _ =
-      format! \-> "#{scrutinee} is #{parts.0}"
+      format! \-> "{scrutinee} is {parts.0}"
   | parts.2.is_empty () =
-    made.push (format! \-> "#{pad}| #{condition} =")
+    made.push (format! \-> "{pad}| {condition} =")
   | _ =
-    made.push (format! \-> "#{pad}| #{condition} = #{parts.2}")
+    made.push (format! \-> "{pad}| {condition} = {parts.2}")
   Some made
 
 last_name : &str -> Option String
@@ -537,7 +537,7 @@ dedent line by =
 is_blank_or_comment : &str -> bool
 is_blank_or_comment line =
   body = line.trim_start ()
-  body.is_empty () || body.starts_with "--" || body.starts_with "{-"
+  body.is_empty () || body.starts_with "--" || body.starts_with "{{-"
 
 is_comment : &str -> bool
 is_comment line =

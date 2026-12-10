@@ -81,5 +81,5 @@ main =
   -- distinction is in the corpus rather than only in a comment.
   _ := pick 1 2
 
-  println! \-> "#{(.len owned)} #{trimmed:?} #{(.get (&"a") (&counts)):?} #{(both 3 4)} #{shifted} #{(floor (-3))}"
+  println! \-> "{(.len owned)} {trimmed | ?} {(.get (&"a") (&counts)) | ?} {(both 3 4)} {shifted} {(floor (-3))}"
   ()

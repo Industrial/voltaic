@@ -12,7 +12,7 @@ pattern_text pattern =
         "..="
       | _ =
         ".."
-    format! \-> "#{lo}#{dots}#{hi}"
+    format! \-> "{lo}{dots}{hi}"
   | pattern is Pattern::Apply { path, args, .. } =
     mut out = path.clone ()
     mut it = args.into_iter ()
@@ -24,41 +24,41 @@ pattern_text pattern =
   | pattern is Pattern::Tuple { items, .. } =
     inner = joined items
     | items.len () == 1 =
-      format! \-> "(#{inner},)"
+      format! \-> "({inner},)"
     | _ =
-      format! \-> "(#{inner})"
+      format! \-> "({inner})"
   | pattern is Pattern::Slice { items, .. } =
-    format! \-> "[#{(joined items)}]"
+    format! \-> "[{(joined items)}]"
   | pattern is Pattern::Record { path, fields, rest, .. } =
     mut parts : Vec String = (fields.iter ().map record_field_text).collect ()
     | *rest =
       parts.push (String::from "..")
 
     | parts.is_empty () =
-      format! \-> "#{path} {}"
+      format! \-> "{path} {{}}"
     | _ =
-      format! \-> "#{path} { #{(.join ", " parts)} }"
+      format! \-> "{path} {{ {(.join ", " parts)} }}"
   | pattern is Pattern::As { name, inner, .. } =
-    format! \-> "#{name.text} @ #{(beside_a_keyword inner)}"
+    format! \-> "{name.text} @ {(beside_a_keyword inner)}"
   | pattern is Pattern::Rest _ =
     String::from ".."
   | pattern is Pattern::NamedRest { name, .. } =
-    format! \-> "#{name.text} @ .."
+    format! \-> "{name.text} @ .."
   | pattern is Pattern::RefBinding { name, mutable, .. } =
     | *mutable =
-      format! \-> "ref mut #{name.text}"
+      format! \-> "ref mut {name.text}"
     | _ =
-      format! \-> "ref #{name.text}"
+      format! \-> "ref {name.text}"
   | pattern is Pattern::Or alts =
     printed : Vec String = (alts.iter ().map beside_a_keyword).collect ()
     printed.join " or "
   | pattern is Pattern::Receiver { binder, ty, .. } =
-    format! \-> "(#{binder.text} #{(voltaic_parser::juxtaposed (&ty.text))})"
+    format! \-> "({binder.text} {(voltaic_parser::juxtaposed (&ty.text))})"
 
 pub(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern =
   | pattern is Pattern::Or _ =
-    format! \-> "(#{(pattern_text pattern)})"
+    format! \-> "({(pattern_text pattern)})"
   | pattern is other =
     pattern_text other
 
@@ -72,7 +72,7 @@ pattern_argument pattern =
   | stands_alone pattern =
     pattern_text pattern
   | _ =
-    format! \-> "(#{(pattern_text pattern)})"
+    format! \-> "({(pattern_text pattern)})"
 
 pub(crate) stands_alone : &Pattern -> bool
 stands_alone pattern =
@@ -88,6 +88,6 @@ stands_alone pattern =
 pub(crate) record_field_text : &RecordPatternField -> String
 record_field_text field =
   | &field.pattern is Some pattern =
-    format! \-> "#{field.name.text} = #{(pattern_text pattern)}"
+    format! \-> "{field.name.text} = {(pattern_text pattern)}"
   | &field.pattern is None =
     field.name.text.clone ()

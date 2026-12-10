@@ -46,17 +46,17 @@ main =
   b      = set $ &[2, 3]
   c      = set $ &[9]
   joined = a <+> b <+> c
-  println! \-> "#{joined:?}"
+  println! \-> "{joined | ?}"
   -- `9 <-> 4 <-> 2` right-associates to `diff 9 (diff 4 2)` = 7. The
   -- left-associative reading would be `diff (diff 9 4) 2` = 3.
   stepped = 9 <-> 4 <-> 2
-  println! \-> "#{stepped}"
+  println! \-> "{stepped}"
   -- Every user operator binds looser than arithmetic — `Fixity::powers` has
   -- the interleave table — so this is `diff 9 (2 + 3)` = 4, not
   -- `diff 9 2 + 3` = 10.
   mixed = 9 <-> 2 + 3
-  println! \-> "#{mixed}"
+  println! \-> "{mixed}"
   -- Non-associative, used once, which is legal.
   larger = 7 <=> 4
-  println! \-> "#{larger}"
+  println! \-> "{larger}"
   ()

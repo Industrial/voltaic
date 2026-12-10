@@ -3,7 +3,7 @@ map_all f xs = [f x | x in xs]
 
 shout : u64 -> u64
 shout n =
-  println! \-> "#{n}"
+  println! \-> "{n}"
   n
 
 quiet : u64 -> u64

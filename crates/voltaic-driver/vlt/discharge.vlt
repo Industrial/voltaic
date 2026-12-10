@@ -574,8 +574,8 @@ path_want plan text =
   owner = segs[segs.len () - 2]
   mut keys : Vec String = Vec::new ()
   | head == "crate" && segs.len () >= 3 =
-    keys.push $ format! \-> "@crate::#{owner}::#{last}"
-  keys.push $ format! \-> "@#{head}::#{last}"
+    keys.push $ format! \-> "@crate::{owner}::{last}"
+  keys.push $ format! \-> "@{head}::{last}"
   mut it = keys.iter ()
   loop
     Some key = it.next () else break

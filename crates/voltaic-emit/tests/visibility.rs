@@ -65,9 +65,9 @@ fn an_alias_and_a_class_take_a_marker() {
 /// suspended for one construct.
 #[test]
 fn an_errors_declaration_obeys_the_marker() {
-  let private = vrs("errors E\n  Bad String \"bad: #{0}\"\n");
+  let private = vrs("errors E\n  Bad String \"bad: {0}\"\n");
   assert!(private.contains("\nenum E {"), "{private}");
-  let public = vrs("pub errors E\n  Bad String \"bad: #{0}\"\n");
+  let public = vrs("pub errors E\n  Bad String \"bad: {0}\"\n");
   assert!(public.contains("pub enum E {"), "{public}");
 }
 

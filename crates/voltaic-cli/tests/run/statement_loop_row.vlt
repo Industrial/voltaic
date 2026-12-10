@@ -47,8 +47,8 @@ closed = None
 
 main : ()
 main =
-  println! \-> "#{(gate shut (Ok 1)):?}"
-  println! \-> "#{(gate open (Ok 1)):?}"
-  println! \-> "#{(gate closed (Some 1)):?}"
-  println! \-> "#{(checked shut (Ok 1))}"
+  println! \-> "{(gate shut (Ok 1)) | ?}"
+  println! \-> "{(gate open (Ok 1)) | ?}"
+  println! \-> "{(gate closed (Some 1)) | ?}"
+  println! \-> "{(checked shut (Ok 1))}"
   ()

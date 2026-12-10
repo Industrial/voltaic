@@ -66,26 +66,26 @@ raw_pattern = r#"back\slash"#
 -- verbatim, undecoded: the `\n` below stays two characters, where a decoded
 -- string would put a real newline inside a Rust literal and fail to compile.
 rust """
-  pub fn escaped() -> String {
+  pub fn escaped() -> String {{
       String::from("two\nlines")
-  }
+  }}
 """
 
 main : ()
 main =
-  println! \-> "#{(low_half 65537)}"
+  println! \-> "{(low_half 65537)}"
   n = unsafe
     unsafe_double 21
-  println! \-> "#{n}"
-  println! \-> "#{(read_through (&mut 200))}"
-  println! \-> "#{(r#type ())}"
-  println! \-> "#{(raw_pattern ())}"
+  println! \-> "{n}"
+  println! \-> "{(read_through (&mut 200))}"
+  println! \-> "{(r#type ())}"
+  println! \-> "{(raw_pattern ())}"
   -- `escaped ().len ()` used to read as `escaped(().len())`: the argument of
   -- a parenless call extends as far as it can. Plan 57 §1.1 counts that among
   -- the four defects a receiver-last method deletes — there is no `()` left in
   -- the spelling to be ambiguous about.
-  println! \-> "#{(.len (escaped ()))}"
+  println! \-> "{(.len (escaped ()))}"
   d = unsafe
     abs $ -7
-  println! \-> "#{d}"
+  println! \-> "{d}"
   ()

@@ -19,7 +19,7 @@ sides (self Square) = 4
 class Describe
   describe : &self -> String
 
-describe (self u8) = format! \-> "byte #{self}"
+describe (self u8) = format! \-> "byte {self}"
 
 main : ()
 main =
@@ -29,6 +29,6 @@ main =
   c = Circle {
     radius = 1.0,
   }
-  println! \-> "#{(.area s)} #{(.area c)} #{(.sides s)} #{(.sides c)}"
-  println! \-> "#{(.describe 7u8)}"
+  println! \-> "{(.area s)} {(.area c)} {(.sides s)} {(.sides c)}"
+  println! \-> "{(.describe 7u8)}"
   ()

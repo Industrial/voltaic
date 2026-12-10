@@ -72,7 +72,7 @@ parse_sig_args args =
         Some named = it.next () else break
         effect = named.trim ()
         | !DENIABLE.contains (&effect) =
-          return Err $ format! \-> "error: `#{effect}` is not an effect; `--deny` takes #{(.join ", " DENIABLE)}"
+          return Err $ format! \-> "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
 
         | !deny.contains (&effect.to_string ()) =
           deny.push (effect.to_string ())
@@ -101,7 +101,7 @@ parse_sig_args args =
     | _ =
       | arg.starts_with '-' =
         help = usage ()
-        return Err $ format! \-> "error: unknown flag `#{arg}`\n\n#{help}"
+        return Err $ format! \-> "error: unknown flag `{arg}`\n\n{help}"
       inputs.push (PathBuf::from arg)
       index += 1
   | json && (why.is_some () || verify || emit || require || against.is_some ()) =
@@ -112,7 +112,7 @@ parse_sig_args args =
 
   | inputs.is_empty () =
     help = usage ()
-    return Err $ format! \-> "error: sig needs at least one .vlt\n\n#{help}"
+    return Err $ format! \-> "error: sig needs at least one .vlt\n\n{help}"
   Ok (SigArgs {
     inputs,
     why,
@@ -144,7 +144,7 @@ sig_command args =
     | missing == 0 =
       println! \-> "every published definition carries a written signature"
       return Ok ()
-    return Err $ format! \-> "error: #{missing} published definition(s) have no written signature"
+    return Err $ format! \-> "error: {missing} published definition(s) have no written signature"
 
   | parsed.emit =
     mut it = parsed.inputs.iter ()
@@ -163,8 +163,8 @@ sig_command args =
     mut it = total.differed.iter ()
     loop
       Some row = it.next () else break
-      println! \-> "differs: #{row.0}\n  written  #{row.1}\n  inferred #{row.2}"
-    println! \-> "verified #{total.agreed}/#{total.checked} written signatures"
+      println! \-> "differs: {row.0}\n  written  {row.1}\n  inferred {row.2}"
+    println! \-> "verified {total.agreed}/{total.checked} written signatures"
     return Ok ()
 
   | parsed.json =
@@ -184,7 +184,7 @@ sidecar_path input =
 pub(crate) built : &PathBuf -> Result voltaic_lattice::Sidecar String
 built input =
   shown  = input.display ().to_string ()
-  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  source = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   ~built_at input (&shown) (&source)
 
 pub(crate) built_from : &str -> &str -> Result voltaic_lattice::Sidecar String
@@ -192,7 +192,7 @@ built_from shown source = ~built_at (Path::new "") shown source
 
 built_at : &Path -> &str -> &str -> Result voltaic_lattice::Sidecar String
 built_at at shown source =
-  mut program = (parse_source source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
+  mut program = (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members_at (&mut program) at
   found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -203,7 +203,7 @@ write_sidecar input =
   sidecar = built input
   target  = sidecar_path input
   text    = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
-  ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write #{(.display target)}: #{e}"))?
+  ((std::fs::write (&target) text).map_err (\e -> format! \-> "error: cannot write {(.display target)}: {e}"))?
   Ok ()
 
 pub(crate) sidecar_disagreement : &PathBuf -> &str -> Result (Option voltaic_diag::Diagnostic) String
@@ -214,11 +214,11 @@ sidecar_disagreement input source =
     expected = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &built input) input
     | recorded == expected =
       return Ok None
-    Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} disagrees with its source")
+    Ok $ Some $ stale_sidecar input source (format! \-> "{shown} disagrees with its source")
   | (std::fs::read_to_string $ &target) is Err _ =
     | !publishes input =
       return Ok None
-    Ok $ Some $ stale_sidecar input source (format! \-> "#{shown} is missing")
+    Ok $ Some $ stale_sidecar input source (format! \-> "{shown} is missing")
 
 pub(crate) publishes : &Path -> bool
 publishes input = input.parent ().is_some_and (\dir -> dir.components ().any (\part -> part.as_os_str () == "vlt"))
@@ -241,14 +241,14 @@ emit_one input =
   sidecar = built input
   (write_sidecar input)?
   target = sidecar_path input
-  println! \-> "#{(.display target)}: #{(.len sidecar)} published"
+  println! \-> "{(.display target)}: {(.len sidecar)} published"
   Ok ()
 
 require_one : &PathBuf -> Result usize String
 require_one input =
   shown       = input.display ().to_string ()
-  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
-  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
   found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -257,11 +257,11 @@ require_one input =
   loop
     Some one = it.next () else break
     at = voltaic_diag::line_col (&source) one.span.0
-    eprintln! \-> "#{shown}:#{at.0}:#{at.1}: `#{one.name}` is published with no written signature"
+    eprintln! \-> "{shown}:{at.0}:{at.1}: `{one.name}` is published with no written signature"
     | &one.signature is Some written =
-      eprintln! \-> "  write  #{one.name} : #{written}"
+      eprintln! \-> "  write  {one.name} : {written}"
     | _ =
-      eprintln! \-> "  inferred  #{one.name} : #{one.inferred}"
+      eprintln! \-> "  inferred  {one.name} : {one.inferred}"
       eprintln! \-> "  no signature to suggest: the type still has holes, which have no Rust spelling"
   Ok $ missing.len ()
 
@@ -280,9 +280,9 @@ deny_gate inputs denied =
     Some file = it.next () else break
     offending += deny_one file denied
   | offending == 0 =
-    println! \-> "#{(.len files)} file(s): no definition carries #{shown_denied}"
+    println! \-> "{(.len files)} file(s): no definition carries {shown_denied}"
     return Ok ()
-  Err $ format! \-> "error: #{offending} definition(s) carry an effect `--deny #{shown_denied}` refuses"
+  Err $ format! \-> "error: {offending} definition(s) carry an effect `--deny {shown_denied}` refuses"
 
 gather : &PathBuf -> &mut Vec PathBuf -> ()
 gather input found =
@@ -301,8 +301,8 @@ gather input found =
 deny_one : &PathBuf -> &[String] -> Result usize String
 deny_one input denied =
   shown       = input.display ().to_string ()
-  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
-  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
   found         = walk $ &program
   mut offending = 0
@@ -315,13 +315,13 @@ deny_one input denied =
       continue
     offending += 1
     at = voltaic_diag::line_col (&source) definition.span.0
-    eprintln! \-> "#{shown}:#{at.0}:#{at.1}: `#{definition.name}` has #{(.join " + " (.as_slice named))}, which `--deny` refuses"
-    eprintln! \-> "  row  #{definition.name} ! #{definition.row}"
+    eprintln! \-> "{shown}:{at.0}:{at.1}: `{definition.name}` has {(.join " + " (.as_slice named))}, which `--deny` refuses"
+    eprintln! \-> "  row  {definition.name} ! {definition.row}"
   Ok offending
 
 semver : &PathBuf -> &PathBuf -> Result () String
 semver input older =
-  recorded = (std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read #{(.display older)}: #{e}")
+  recorded = (std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read {(.display older)}: {e}")
   before   = voltaic_lattice::read_sidecar $ &recorded
   after    = built input
   changes  = voltaic_lattice::compare (&before) (&after)
@@ -331,13 +331,13 @@ semver input older =
   mut it = changes.iter ()
   loop
     Some change = it.next () else break
-    println! \-> "#{change}"
+    println! \-> "{change}"
   count = voltaic_lattice::breaking $ changes.as_slice ()
   | count == 0 =
-    println! \-> "#{(.len changes)} change(s), none breaking"
+    println! \-> "{(.len changes)} change(s), none breaking"
     Ok ()
   | _ =
-    Err $ format! \-> "error: #{count} breaking change(s) of #{(.len changes)}"
+    Err $ format! \-> "error: {count} breaking change(s) of {(.len changes)}"
 
 self_free : &voltaic_lattice::Ty -> &voltaic_lattice::Inferred -> voltaic_lattice::Ty
 self_free written definition =
@@ -348,8 +348,8 @@ self_free written definition =
 verify_one : &PathBuf -> Result Agreement String
 verify_one input =
   shown       = input.display ().to_string ()
-  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
-  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
   found     = walk $ &program
   outcome   = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -364,14 +364,14 @@ verify_one input =
       | voltaic_lattice::congruent (&inferred) (&expanded) =
         tally.agreed += 1
       | _ =
-        tally.differed.push (format! \-> "#{shown}: #{definition.name}", expanded.to_string (), inferred.to_string ())
+        tally.differed.push (format! \-> "{shown}: {definition.name}", expanded.to_string (), inferred.to_string ())
   Ok tally
 
 report : &PathBuf -> Option (&str) -> Result () String
 report input why =
   shown       = input.display ().to_string ()
-  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
-  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
   found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -384,42 +384,42 @@ report input why =
       | definition.row.is_empty () =
         String::new ()
       | _ =
-        format! \-> " ! #{definition.row}"
+        format! \-> " ! {definition.row}"
     shown_modes =
       | definition.modes.is_empty () =
         String::new ()
       | _ =
-        every = (definition.modes.iter ().map (\m -> format! \-> "#{m.0} #{m.1}")).collect () : Vec String
-        format! \-> " @ #{(.join ", " (.as_slice every))}"
-    println! \-> "#{definition.name} : #{resolved}#{shown_row}#{shown_modes}"
+        every = (definition.modes.iter ().map (\m -> format! \-> "{m.0} {m.1}")).collect () : Vec String
+        format! \-> " @ {(.join ", " (.as_slice every))}"
+    println! \-> "{definition.name} : {resolved}{shown_row}{shown_modes}"
 
   | why is Some name =
     | found.find name is Some definition =
       println! \-> "---"
-      println! \-> "why #{definition.name} : #{(.judged (&outcome) definition)}"
+      println! \-> "why {definition.name} : {(.judged (&outcome) definition)}"
       mut it = (touching definition (&found.store)).into_iter ()
       loop
         Some at = it.next () else break
-        print! \-> "#{(voltaic_lattice::rendered at (&found.store) (&source))}"
+        print! \-> "{(voltaic_lattice::rendered at (&found.store) (&source))}"
     | _ =
-      return Err $ format! \-> "error: #{shown} has no definition called `#{name}`"
+      return Err $ format! \-> "error: {shown} has no definition called `{name}`"
 
   conflicting = outcome.contradictions (&found.store)
   mut it = conflicting.iter ()
   loop
     Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
-    eprintln! \-> "error: #{shown}: #{(voltaic_lattice::summarise (&held.obligation))}"
+    eprintln! \-> "error: {shown}: {(voltaic_lattice::summarise (&held.obligation))}"
     | why.is_none () =
-      eprint! \-> "#{(voltaic_lattice::rendered failure.at (&found.store) (&source))}"
+      eprint! \-> "{(voltaic_lattice::rendered failure.at (&found.store) (&source))}"
   undischarged = outcome.failures.len () - conflicting.len ()
   | undischarged > 0 =
-    eprintln! \-> "note: #{undischarged} obligation(s) Lattice could not discharge, which is a gap in Lattice rather than in #{shown}"
+    eprintln! \-> "note: {undischarged} obligation(s) Lattice could not discharge, which is a gap in Lattice rather than in {shown}"
 
   | conflicting.is_empty () =
     Ok ()
   | _ =
-    Err $ format! \-> "error: #{shown}: #{(.len conflicting)} contradiction(s)"
+    Err $ format! \-> "error: {shown}: {(.len conflicting)} contradiction(s)"
 
 listing : &[PathBuf] -> Result () String
 listing inputs =
@@ -434,18 +434,18 @@ listing inputs =
   mut document = Map::new ()
   document.insert ("format".to_string ()) (Value::String $ "voltaic-sig/1".to_string ())
   document.insert ("files".to_string ()) (Value::Array files)
-  text = (serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: #{e}")
-  println! \-> "#{text}"
+  text = (serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: {e}")
+  println! \-> "{text}"
   | contradictions == 0 =
     Ok ()
   | _ =
-    Err $ format! \-> "error: #{contradictions} contradiction(s)"
+    Err $ format! \-> "error: {contradictions} contradiction(s)"
 
 listed_one : &PathBuf -> Result (Value, usize) String
 listed_one input =
   shown       = input.display ().to_string ()
-  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
-  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: #{shown} does not parse: #{e:?}")
+  source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
   found       = walk $ &program
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -455,7 +455,7 @@ listed_one input =
   loop
     Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
-    eprintln! \-> "error: #{shown}: #{(voltaic_lattice::summarise (&held.obligation))}"
+    eprintln! \-> "error: {shown}: {(voltaic_lattice::summarise (&held.obligation))}"
   mut file = Map::new ()
   file.insert ("file".to_string ()) (Value::String shown)
   file.insert ("definitions".to_string ()) (Value::Array definitions)

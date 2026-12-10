@@ -78,11 +78,11 @@ twice = do
 
 main : ()
 main =
-  println! \-> "#{(paired (Some 1) (Some 'x')):?}"
-  println! \-> "#{(paired (Some 1) None):?}"
-  println! \-> "#{(checked (Ok 1) (Err ("no".to_string ()))):?}"
-  println! \-> "#{(doubled (vec! \-> Some 1 \-> None)):?}"
-  println! \-> "#{(pair_list 3):?}"
+  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
+  println! \-> "{(paired (Some 1) None) | ?}"
+  println! \-> "{(checked (Ok 1) (Err ("no".to_string ()))) | ?}"
+  println! \-> "{(doubled (vec! \-> Some 1 \-> None)) | ?}"
+  println! \-> "{(pair_list 3) | ?}"
   mut count = 0
-  println! \-> "#{(twice (&mut count)):?}"
+  println! \-> "{(twice (&mut count)) | ?}"
   ()

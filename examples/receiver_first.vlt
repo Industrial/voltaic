@@ -87,11 +87,11 @@ bumped =
 
 main : ()
 main =
-  println! \-> "#{(raised 1)} #{(raised 9)}"
-  println! \-> "#{(clamped 1)} #{(clamped 5)} #{(clamped 99)}"
-  println! \-> "#{(.unwrap_or 99 (located "high"))} #{(.unwrap_or 99 (located "zzz"))}"
-  println! \-> "#{(narrowed 1)} #{(narrowed 5)} #{(narrowed 99)}"
-  println! \-> "#{(bits_of "abc")} #{(bits_of "")}"
-  println! \-> "#{(trimmed_width "  a  ")} #{(trimmed_width "xyz")}"
-  println! \-> "#{bumped}"
+  println! \-> "{(raised 1)} {(raised 9)}"
+  println! \-> "{(clamped 1)} {(clamped 5)} {(clamped 99)}"
+  println! \-> "{(.unwrap_or 99 (located "high"))} {(.unwrap_or 99 (located "zzz"))}"
+  println! \-> "{(narrowed 1)} {(narrowed 5)} {(narrowed 99)}"
+  println! \-> "{(bits_of "abc")} {(bits_of "")}"
+  println! \-> "{(trimmed_width "  a  ")} {(trimmed_width "xyz")}"
+  println! \-> "{bumped}"
   ()

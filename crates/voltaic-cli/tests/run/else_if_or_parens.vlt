@@ -23,11 +23,11 @@ chained flag a b =
 
 main : ()
 main =
-  println! \-> "#{(pick (Some 0) true false)}"
-  println! \-> "#{(pick (Some 0) false false)}"
-  println! \-> "#{(pick (Some 7) false true)}"
-  println! \-> "#{(pick None false true)}"
-  println! \-> "#{(pick (Some 3) true false)}"
-  println! \-> "#{(chained true false true)}"
-  println! \-> "#{(chained true false false)}"
+  println! \-> "{(pick (Some 0) true false)}"
+  println! \-> "{(pick (Some 0) false false)}"
+  println! \-> "{(pick (Some 7) false true)}"
+  println! \-> "{(pick None false true)}"
+  println! \-> "{(pick (Some 3) true false)}"
+  println! \-> "{(chained true false true)}"
+  println! \-> "{(chained true false false)}"
   ()

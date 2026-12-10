@@ -132,9 +132,9 @@ braced prefix names =
   names.sort_by_key (\name -> (name != "self", name.clone ()))
   names.dedup ()
   | names.as_slice () is [only] && only != "self" =
-    format! \-> "#{prefix}::#{only}"
+    format! \-> "{prefix}::{only}"
   | _ =
-    mut out = format! \-> "#{prefix}::"
+    mut out = format! \-> "{prefix}::"
     out.push '{'
     out.push_str (&names.join ", ")
     out.push '}'

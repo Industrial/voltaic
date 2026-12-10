@@ -9,7 +9,7 @@ rust_word text =
   | !RUST_KEYWORDS.contains (&text) =
     return text.to_string ()
   prefix = "r#"
-  format! \-> "#{prefix}#{text}"
+  format! \-> "{prefix}{text}"
 
 test "an ordinary name is unchanged"
   assert_eq! \-> rust_word "count" \-> "count"
@@ -38,5 +38,5 @@ test "the list holds no duplicate"
   mut it = RUST_KEYWORDS.into_iter ()
   loop
     Some word = it.next () else break
-    assert! \-> !seen.as_slice ().contains word \-> "#{word} is listed twice"
+    assert! \-> !seen.as_slice ().contains word \-> "{word} is listed twice"
     seen.push word

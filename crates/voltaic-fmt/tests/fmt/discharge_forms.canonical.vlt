@@ -10,5 +10,5 @@ main =
   b = (first "x" else e -> 2)
   c = (port "80").must
   d = ~a
-  println! \-> "#{a} #{b} #{c} #{d}"
+  println! \-> "{a} {b} {c} {d}"
   ()

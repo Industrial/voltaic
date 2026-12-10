@@ -3,5 +3,5 @@ first xs = xs.first ().copied ()
 
 main : ()
 main =
-  println! \-> "#{(first (&vec![7]))}"
+  println! \-> "{(first (&vec![7]))}"
   ()

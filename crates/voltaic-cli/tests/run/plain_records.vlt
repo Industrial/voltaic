@@ -83,12 +83,12 @@ area s =
 main : ()
 main =
   named = labelled $ "a".to_string ()
-  println! \-> "#{named.label}"
+  println! \-> "{named.label}"
   pair = paired false
-  println! \-> "#{pair.first} #{pair.second} #{pair.count}"
-  println! \-> "#{(area (&circle 1.5))} #{(area (&square 2.0))}"
+  println! \-> "{pair.first} {pair.second} {pair.count}"
+  println! \-> "{(area (&circle 1.5))} {(area (&square 2.0))}"
   spread = respread $ boxed $ "b".to_string ()
-  println! \-> "#{spread.inner.label} #{spread.size}"
+  println! \-> "{spread.inner.label} {spread.size}"
   updated = rebuilt $ "c".to_string ()
-  println! \-> "#{updated.inner.label} #{updated.size}"
+  println! \-> "{updated.inner.label} {updated.size}"
   ()

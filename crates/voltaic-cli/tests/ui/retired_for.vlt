@@ -13,5 +13,5 @@ total : Vec i64 -> i64
 total xs =
   for = 0
   for x in xs
-    println! \-> "#{x}"
+    println! \-> "{x}"
   for

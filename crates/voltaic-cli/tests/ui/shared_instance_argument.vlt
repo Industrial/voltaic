@@ -18,5 +18,5 @@ both x y = zipped x y
 
 main : ()
 main =
-  println! \-> "#{(both (Ok 1) (.parse "2")):?}"
+  println! \-> "{(both (Ok 1) (.parse "2")) | ?}"
   ()

@@ -27,5 +27,5 @@ first u =
 
 main : ()
 main =
-  println! \-> "#{(first (&None))}"
+  println! \-> "{(first (&None))}"
   ()

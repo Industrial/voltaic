@@ -58,7 +58,7 @@ main =
   c = Cursor {
     pos = 7,
   }
-  println! \-> "#{(held (&c))} #{(reached (&c))} #{(summed (&c))}"
+  println! \-> "{(held (&c))} {(reached (&c))} {(summed (&c))}"
   v : Vec u64 = Vec::new ()
-  println! \-> "#{(counted (&v))}"
+  println! \-> "{(counted (&v))}"
   ()

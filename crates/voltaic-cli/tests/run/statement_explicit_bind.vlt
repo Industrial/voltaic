@@ -36,9 +36,9 @@ again m f = bind m f
 
 main : ()
 main =
-  println! \-> "#{(twice (Some 3)):?} #{(twice (Some 0)):?} #{(twice None):?}"
-  println! \-> "#{(stepped (Some 1)):?} #{(stepped (Some 255)):?} #{(stepped None):?}"
-  println! \-> "#{(present (Some 2))} #{(present (Some 0))} #{(present None)}"
-  println! \-> "#{(larger (Some 5) (Some 2))} #{(larger (Some 1) (Some 2))} #{(larger None (Some 2))}"
-  println! \-> "#{(again (Some 3) lowered):?} #{(again None lowered):?}"
+  println! \-> "{(twice (Some 3)) | ?} {(twice (Some 0)) | ?} {(twice None) | ?}"
+  println! \-> "{(stepped (Some 1)) | ?} {(stepped (Some 255)) | ?} {(stepped None) | ?}"
+  println! \-> "{(present (Some 2))} {(present (Some 0))} {(present None)}"
+  println! \-> "{(larger (Some 5) (Some 2))} {(larger (Some 1) (Some 2))} {(larger None (Some 2))}"
+  println! \-> "{(again (Some 3) lowered) | ?} {(again None lowered) | ?}"
   ()

@@ -3,6 +3,6 @@
 
 dollar_macro_argument : i32 -> Vec (Option String)
 dollar_macro_argument n =
-  last  = vec! \-> None \-> Some $ format! \-> "#{n}"
-  first = vec! \-> (Some $ format! \-> "#{n}") \-> None
+  last  = vec! \-> None \-> Some $ format! \-> "{n}"
+  first = vec! \-> (Some $ format! \-> "{n}") \-> None
   vec! \-> Some $ n.to_string () \-> None

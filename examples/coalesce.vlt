@@ -9,13 +9,13 @@ main =
   -- closure arity differs between `Option` and `Result`, so the lowering
   -- would depend on the operand's type — and doc 03 §2's admission test 1
   -- requires a lowering fixed by the source text alone.
-  println! \-> "#{(some_str () else "anonymous")}"
+  println! \-> "{(some_str () else "anonymous")}"
 
-  println! \-> "#{(none_str () else "anonymous")}"
+  println! \-> "{(none_str () else "anonymous")}"
 
   -- The fallback's laziness is explicit in the generated code, which is the
   -- third of §12.1's reasons: the `None` arm is only evaluated when taken.
-  println! \-> "#{(none_str () else expensive ())}"
+  println! \-> "{(none_str () else expensive ())}"
   ()
 
 -- `f ()` is doc 18 §7's replacement for doc 03 §5.2's `!` zero-argument

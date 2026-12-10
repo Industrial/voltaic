@@ -52,7 +52,7 @@ parse_gen_args args =
       plain := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
-      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str () is path =
       paths.push (PathBuf::from path)
   | workspace =
@@ -68,7 +68,7 @@ parse_gen_args args =
 
   | paths.len () != 2 =
     help = usage ()
-    return Err $ format! \-> "error: gen needs a source directory and an output directory, or --workspace\n\n#{help}"
+    return Err $ format! \-> "error: gen needs a source directory and an output directory, or --workspace\n\n{help}"
   Ok (GenArgs {
     dirs = Some (paths[0].clone (), paths[1].clone ()),
     workspace,
@@ -110,7 +110,7 @@ gen_command args =
       target = job.out.join (rel.with_extension "rs")
       | job.src == job.out && target.is_file () && !(map_beside $ &target).is_file () =
         shown = target.display ().to_string ()
-        return Err $ format! \-> "error: refusing to overwrite #{shown}: it has no .rs.map beside it, so voltaic did not write it"
+        return Err $ format! \-> "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
       label = shown_under (&source) (job.base.as_deref ())
       | voltaic_driver::emit_file (&source) (&label) is Err found =
         diagnostics.extend found
@@ -120,7 +120,7 @@ gen_command args =
 
   | !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain
-    eprint! \-> "#{rendered}"
+    eprint! \-> "{rendered}"
 
   | !diagnostics.is_empty () =
     return Err $ voltaic_diag::render (&diagnostics) parsed.plain
@@ -138,16 +138,16 @@ gen_command args =
 summary : Tally -> bool -> Result () String
 summary tally check =
   | !check =
-    println! \-> "gen: #{tally.written} written, #{tally.removed} removed, #{tally.unchanged} unchanged"
+    println! \-> "gen: {tally.written} written, {tally.removed} removed, {tally.unchanged} unchanged"
     return Ok ()
 
   | tally.drift.is_empty () =
-    println! \-> "gen: up to date, #{tally.unchanged} checked"
+    println! \-> "gen: up to date, {tally.unchanged} checked"
     return Ok ()
   count = tally.drift.len ()
-  indented : Vec String = (tally.drift.iter ().map (\p -> format! \-> "  #{p}")).collect ()
+  indented : Vec String = (tally.drift.iter ().map (\p -> format! \-> "  {p}")).collect ()
   listed = indented.join "\n"
-  Err $ format! \-> "error: #{count} generated path(s) out of date:\n#{listed}\nrun `voltaic gen` without --check to update them"
+  Err $ format! \-> "error: {count} generated path(s) out of date:\n{listed}\nrun `voltaic gen` without --check to update them"
 
 pub(crate) jobs : &GenArgs -> Result (Vec Job) String
 jobs parsed =
@@ -157,7 +157,7 @@ jobs parsed =
       out = pair.1,
       base = None,
     }
-  here = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: #{e}")
+  here = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: {e}")
   root = (voltaic_driver::workspace_above $ &here).ok_or_else (\-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string ())
   ~workspace_jobs $ &root
 
@@ -165,7 +165,7 @@ pub(crate) workspace_jobs : &Path -> Result (Vec Job) String
 workspace_jobs root =
   listing = root.join "crates"
   shown = listing.display ().to_string ()
-  entries = (std::fs::read_dir $ &listing).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  entries = (std::fs::read_dir $ &listing).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut crates : Vec PathBuf = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
   crates.sort ()
   mut planned = Vec::new ()
@@ -201,7 +201,7 @@ write_pair target emitted rustfmt check tally =
     return ~settle (&map_beside target) (&emitted.map) check tally
   pretty = formatted target (&emitted.r#rust)
   shown  = target.display ().to_string ()
-  map    = (voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for #{shown} does not parse")
+  map    = (voltaic_driver::realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (\-> format! \-> "error: the map emitted for {shown} does not parse")
   (settle target (&pretty) check tally)?
   ~settle (&map_beside target) (&map) check tally
 
@@ -217,9 +217,9 @@ settle target content check tally =
         "stale"
       | _ =
         "missing"
-    tally.drift.push (format! \-> "#{state}: #{shown}")
+    tally.drift.push (format! \-> "{state}: {shown}")
     return Ok ()
-  ((voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write #{shown}: #{e}"))?
+  ((voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write {shown}: {e}"))?
   tally.written += 1
   Ok ()
 
@@ -227,9 +227,9 @@ sweep : &Path -> &Path -> bool -> &mut Tally -> Result () String
 sweep root stale check tally =
   shown = stale.display ().to_string ()
   | check =
-    tally.drift.push (format! \-> "orphaned: #{shown}")
+    tally.drift.push (format! \-> "orphaned: {shown}")
     return Ok ()
-  ((std::fs::remove_file stale).map_err (\e -> format! \-> "error: cannot remove #{shown}: #{e}"))?
+  ((std::fs::remove_file stale).map_err (\e -> format! \-> "error: cannot remove {shown}: {e}"))?
   voltaic_driver::prune root stale
   tally.removed += 1
   Ok ()
@@ -243,17 +243,17 @@ formatted target text =
     | _ =
       parent
   shown = target.display ().to_string ()
-  ((std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for #{shown}: #{e}"))?
+  ((std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for {shown}: {e}"))?
   spawned   = ((((((Command::new "rustfmt").args (["--edition", "2024", "--emit", "stdout"])).current_dir dir).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::piped ())).spawn ()
-  mut child = spawned.map_err (\e -> format! \-> "error: cannot run rustfmt: #{e}")
+  mut child = spawned.map_err (\e -> format! \-> "error: cannot run rustfmt: {e}")
   mut pipe  = child.stdin.take ().ok_or_else (\-> "error: rustfmt took no input".to_string ())
-  ((pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send #{shown} to rustfmt: #{e}"))?
+  ((pipe.write_all (text.as_bytes ())).map_err (\e -> format! \-> "error: cannot send {shown} to rustfmt: {e}"))?
   drop pipe
-  out = child.wait_with_output ().map_err (\e -> format! \-> "error: rustfmt did not finish #{shown}: #{e}")
+  out = child.wait_with_output ().map_err (\e -> format! \-> "error: rustfmt did not finish {shown}: {e}")
   | !out.status.success () =
     stderr = String::from_utf8_lossy $ &out.stderr
-    return Err $ format! \-> "error: rustfmt refused #{shown}:\n#{stderr}"
-  ~(String::from_utf8 out.stdout).map_err (\e -> format! \-> "error: rustfmt wrote something other than UTF-8 for #{shown}: #{e}")
+    return Err $ format! \-> "error: rustfmt refused {shown}:\n{stderr}"
+  ~(String::from_utf8 out.stdout).map_err (\e -> format! \-> "error: rustfmt wrote something other than UTF-8 for {shown}: {e}")
 
 test "gen takes a source and an output"
   args   = vec! \-> "vlt".to_string () \-> "src".to_string ()

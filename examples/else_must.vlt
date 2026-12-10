@@ -16,12 +16,12 @@ first text =
 
 main : ()
 main =
-  println! \-> "#{(port "80" else 1)} #{(port "x" else 1)}"
-  println! \-> "#{(port "x" else e -> e.len () as u16)}"
-  println! \-> "#{(first "a" else 9)} #{(first "b" else 9)}"
-  println! \-> "#{(port "80").must}"
+  println! \-> "{(port "80" else 1)} {(port "x" else 1)}"
+  println! \-> "{(port "x" else e -> e.len () as u16)}"
+  println! \-> "{(first "a" else 9)} {(first "b" else 9)}"
+  println! \-> "{(port "80").must}"
   bad  = port "x"
   kept = ~bad
-  println! \-> "#{kept.is_err ()}"
-  println! \-> "#{(port "x" else 2)}"
+  println! \-> "{kept.is_err ()}"
+  println! \-> "{(port "x" else 2)}"
   ()

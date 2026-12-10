@@ -9,10 +9,10 @@
 -- prints the wrong value, and a missing `Error` impl does not compile.
 
 errors ConfigError
-  Missing String                         "missing key: #{0}"
-  Invalid String u32                     "invalid value #{0} at line #{1}"
+  Missing String                         "missing key: {0}"
+  Invalid String u32                     "invalid value {0} at line {1}"
   Closed                                 "closed"
-  from std::num::ParseIntError as Parse  "not a number: #{0}"
+  from std::num::ParseIntError as Parse  "not a number: {0}"
 
 -- An `errors` declaration brings its variants into scope under their own
 -- names, as `data` does and as Haskell does — plan 53 leaf 1. Before it,
@@ -37,9 +37,9 @@ describe e = e.to_string ()
 
 main : ()
 main =
-  println! \-> "#{(describe (&Missing (String::from "retries")))}"
-  println! \-> "#{(describe (&ConfigError::Invalid (String::from "x") 7))}"
-  println! \-> "#{(describe (&ConfigError::Closed))}"
-  println! \-> "#{(.is_ok (retries "12"))}"
-  println! \-> "#{(.is_err (retries "nope"))}"
+  println! \-> "{(describe (&Missing (String::from "retries")))}"
+  println! \-> "{(describe (&ConfigError::Invalid (String::from "x") 7))}"
+  println! \-> "{(describe (&ConfigError::Closed))}"
+  println! \-> "{(.is_ok (retries "12"))}"
+  println! \-> "{(.is_err (retries "nope"))}"
   ()

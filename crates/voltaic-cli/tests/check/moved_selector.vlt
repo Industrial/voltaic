@@ -28,5 +28,5 @@ tags ps = (ps.iter ().map (.tag)).collect ()
 main : ()
 main =
   ps = [] : Vec Profile
-  println! \-> "#{(.len (tags (&ps)))}"
+  println! \-> "{(.len (tags (&ps)))}"
   ()

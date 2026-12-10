@@ -58,6 +58,6 @@ measured key = do
 
 main : ()
 main =
-  println! \-> "#{total.value:?}"
-  println! \-> "#{(measured "abc").value:?}"
+  println! \-> "{total.value | ?}"
+  println! \-> "{(measured "abc").value | ?}"
   ()

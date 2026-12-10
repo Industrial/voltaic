@@ -53,7 +53,7 @@ fn a_return_nested_in_a_tails_block_is_rejected() {
     "  loop\n    | !(bad conn) =\n      break\n    return ()\n",
     "  mut it = items.into_iter ()\n  loop\n    Some c = it.next () else break\n    return ()\n",
     "  loop\n    return ()\n",
-    "  | bad conn =\n    println! \\-> \"#{1}\"\n  | _ =\n    return ()\n",
+    "  | bad conn =\n    println! \\-> \"{1}\"\n  | _ =\n    return ()\n",
     "  Some v = conn else\n    return ()\n",
   ] {
     assert_eq!(

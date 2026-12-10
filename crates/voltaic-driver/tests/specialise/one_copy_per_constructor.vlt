@@ -26,5 +26,5 @@ letters = both (Some 'a') None
 
 main : ()
 main =
-  println! \-> "#{numbers:?} #{letters:?}"
+  println! \-> "{numbers | ?} {letters | ?}"
   ()

@@ -23,10 +23,10 @@ data_text decl scope =
         position_lines types (&local)
       | &only.fields is ConstructorFields::Unit =
         String::new ()
-    Ok $ format! \-> "structure #{name} where#{lines}#{suffix}#{(ordering (&name) decl)}"
+    Ok $ format! \-> "structure {name} where{lines}{suffix}{(ordering (&name) decl)}"
   | _ =
     body = inductive (&name) decl (&local) (&suffix)
-    Ok $ format! \-> "#{body}#{(ordering (&name) decl)}"
+    Ok $ format! \-> "{body}{(ordering (&name) decl)}"
 
 field_lines : &[FieldDecl] -> &Scope -> Result String String
 field_lines fields scope =
@@ -35,7 +35,7 @@ field_lines fields scope =
   loop
     Some field = it.next () else break
     ty = lean_type (&field.ty.text) scope
-    out.push_str (&format! \-> "\n  #{(lean_name (&field.name.text))} : #{ty}")
+    out.push_str (&format! \-> "\n  {(lean_name (&field.name.text))} : {ty}")
   Ok out
 
 position_lines : &[TypeExpr] -> &Scope -> Result String String
@@ -45,7 +45,7 @@ position_lines types scope =
   loop
     Some pair = it.next () else break
     ty = lean_type (&pair.1.text) scope
-    out.push_str (&format! \-> "\n  field#{pair.0} : #{ty}")
+    out.push_str (&format! \-> "\n  field{pair.0} : {ty}")
   Ok out
 
 ordering : &str -> &DataDecl -> String
@@ -53,7 +53,7 @@ ordering name decl =
   | mentions_itself decl || !is_ordered decl =
     String::new ()
   | _ =
-    format! \-> "\n\ninstance : LT #{name} := ltOfOrd\ninstance : LE #{name} := leOfOrd"
+    format! \-> "\n\ninstance : LT {name} := ltOfOrd\ninstance : LE {name} := leOfOrd"
 
 is_ordered : &DataDecl -> bool
 is_ordered decl = decl.derives.iter ().any (\d -> d.text == "PartialOrd" || d.text == "Ord")
@@ -62,7 +62,7 @@ inductive : &str -> &DataDecl -> &Scope -> &str -> Result String String
 inductive name decl scope suffix =
   | decl.constructors.is_empty () =
     return Err $ String::from "a type with no constructors has no model"
-  mut out = format! \-> "inductive #{name} where"
+  mut out = format! \-> "inductive {name} where"
   mut it = (&decl.constructors).into_iter ()
   loop
     Some constructor = it.next () else break
@@ -75,23 +75,23 @@ constructor_line : &str -> &Constructor -> &Scope -> Result String String
 constructor_line owner constructor scope =
   head = lean_name $ &constructor.name.text
   | &constructor.fields is ConstructorFields::Unit =
-    Ok $ format! \-> "\n  | #{head}"
+    Ok $ format! \-> "\n  | {head}"
   | &constructor.fields is ConstructorFields::Tuple types =
     mut arrows = String::new ()
     mut it = types.into_iter ()
     loop
       Some ty = it.next () else break
       held = lean_type (&ty.text) scope
-      arrows.push_str (&format! \-> "#{(argument (&held))} → ")
-    Ok $ format! \-> "\n  | #{head} : #{arrows}#{owner}"
+      arrows.push_str (&format! \-> "{(argument (&held))} → ")
+    Ok $ format! \-> "\n  | {head} : {arrows}{owner}"
   | &constructor.fields is ConstructorFields::Record fields =
     mut binders = String::new ()
     mut it = fields.into_iter ()
     loop
       Some field = it.next () else break
       held = lean_type (&field.ty.text) scope
-      binders.push_str (&format! \-> " (#{(lean_name (&field.name.text))} : #{held})")
-    Ok $ format! \-> "\n  | #{head}#{binders}"
+      binders.push_str (&format! \-> " ({(lean_name (&field.name.text))} : {held})")
+    Ok $ format! \-> "\n  | {head}{binders}"
 
 derived_classes : &DataDecl -> String
 derived_classes decl =
@@ -110,7 +110,7 @@ derived_classes decl =
   | classes.is_empty () =
     String::new ()
   | _ =
-    format! \-> "\n  deriving #{(.join ", " classes)}"
+    format! \-> "\n  deriving {(.join ", " classes)}"
 
 mentions_itself : &DataDecl -> bool
 mentions_itself decl =
@@ -132,7 +132,7 @@ mentions_itself decl =
 pub alias_text : &TypeAlias -> &Scope -> Result String String
 alias_text decl scope =
   ty = lean_type (&decl.ty.text) scope
-  Ok $ format! \-> "abbrev #{(lean_name (&decl.name.text))} := #{ty}"
+  Ok $ format! \-> "abbrev {(lean_name (&decl.name.text))} := {ty}"
 
 pub const_text : &ConstDecl -> &Scope -> Result String String
 const_text decl scope =
@@ -140,4 +140,4 @@ const_text decl scope =
   held = value (&decl.value) scope 1
   | effectful $ &held =
     return Err $ String::from "a constant whose value can panic has no model"
-  Ok $ format! \-> "def #{(lean_name (&decl.name.text))} : #{ty} := #{(unwrapped (&held))}"
+  Ok $ format! \-> "def {(lean_name (&decl.name.text))} : {ty} := {(unwrapped (&held))}"

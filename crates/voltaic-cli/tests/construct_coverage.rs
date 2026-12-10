@@ -251,7 +251,7 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "String interpolation",
-    spelling: "`\"hi #{name}\"`",
+    spelling: "`\"hi {name}\"`",
     witness: Witness::Shape("a string literal carrying a `#{…}`", has_interpolation),
   },
   Covers {
@@ -912,7 +912,7 @@ const WITNESSES: &[Covers] = &[
     // the hollow-witness shape plan 57 §11.6 and plan 66 §10 each found
     // from their own side. The `\\` and `->` after it are what make the run a
     // macro *call* rather than a name followed by a negated something.
-    spelling: "`println! \\-> \"#{total} rows\"`",
+    spelling: "`println! \\-> \"{total} rows\"`",
     witness: Witness::Toks(&["«id»", "!", "\\", "->"]),
   },
   Covers {

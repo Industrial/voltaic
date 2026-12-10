@@ -8,9 +8,9 @@ rust """
   where
       F: FnOnce() -> Fut + Send + 'static,
       Fut: core::future::Future<Output = T> + Send + 'static,
-  {
+  {{
       Eff(core::marker::PhantomData)
-  }
+  }}
 """
 
 pub measured : String -> Eff usize

@@ -7,5 +7,5 @@ main : ()
 main =
   empty : [i64; 0] = []
   first = head (&empty)
-  println! \-> "#{first}"
+  println! \-> "{first}"
   ()

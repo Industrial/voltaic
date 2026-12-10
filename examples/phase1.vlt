@@ -5,5 +5,5 @@ add a b = a + b
 
 main : ()
 main =
-  println! \-> "#{(add 10 20)}"
+  println! \-> "{(add 10 20)}"
   ()

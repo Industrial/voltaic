@@ -21,8 +21,8 @@ pairs root =
   mut it = stems.into_iter ()
   loop
     Some stem = it.next () else break
-    vlt_path  = dir.join (format! \-> "#{stem}.vlt")
-    rust_path = dir.join (format! \-> "#{stem}.rs")
+    vlt_path  = dir.join (format! \-> "{stem}.vlt")
+    rust_path = dir.join (format! \-> "{stem}.rs")
     | !rust_path.is_file () =
       continue
     read = (std::fs::read_to_string $ &rust_path).ok ()

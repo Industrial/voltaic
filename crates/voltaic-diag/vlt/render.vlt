@@ -74,40 +74,40 @@ plain_one d =
       "error"
     | d.severity is Severity::Warning =
       "warning"
-  mut out = format! \-> "#{level}[#{(.text d.code)}]: #{d.message}\n"
-  _       = writeln! \-> out \-> "  --> #{d.path}:#{line}:#{col}"
+  mut out = format! \-> "{level}[{(.text d.code)}]: {d.message}\n"
+  _       = writeln! \-> out \-> "  --> {d.path}:{line}:{col}"
   | snippet_line (&d.source) line col is Some found =
     shown  = found.0
     text   = found.1
     caret  = found.2
     gutter = " ".repeat (shown.to_string ().len ())
-    _      = writeln! \-> out \-> "#{gutter} |"
-    _      = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
+    _      = writeln! \-> out \-> "{gutter} |"
+    _      = writeln! \-> out \-> "{shown} | {(.replace '\t' " " text)}"
     pad    = " ".repeat (caret - 1)
     carets = "^".repeat (clamped_width (&d.source) d.span caret)
-    _      = writeln! \-> out \-> "#{gutter} | #{pad}#{carets}"
+    _      = writeln! \-> out \-> "{gutter} | {pad}{carets}"
   mut it = d.related.iter ()
   loop
     Some other = it.next () else break
     where_other = other.0
     at_other    = line_col (&d.source) where_other.0
-    _           = writeln! \-> out \-> "  --> #{d.path}:#{at_other.0}:#{at_other.1}"
+    _           = writeln! \-> out \-> "  --> {d.path}:{at_other.0}:{at_other.1}"
     | snippet_line (&d.source) at_other.0 at_other.1 is Some found =
       shown  = found.0
       text   = found.1
       caret  = found.2
       gutter = " ".repeat (shown.to_string ().len ())
-      _      = writeln! \-> out \-> "#{gutter} |"
-      _      = writeln! \-> out \-> "#{shown} | #{(.replace '\t' " " text)}"
+      _      = writeln! \-> out \-> "{gutter} |"
+      _      = writeln! \-> out \-> "{shown} | {(.replace '\t' " " text)}"
       pad    = " ".repeat (caret - 1)
       carets = "^".repeat (clamped_width (&d.source) where_other caret)
-      _      = writeln! \-> out \-> "#{gutter} | #{pad}#{carets} #{other.1}"
+      _      = writeln! \-> out \-> "{gutter} | {pad}{carets} {other.1}"
   mut it = d.notes.iter ()
   loop
     Some note = it.next () else break
-    _ = writeln! \-> out \-> "  = #{note}"
+    _ = writeln! \-> out \-> "  = {note}"
   | &d.help is Some help =
-    _ = writeln! \-> out \-> "  = help: #{help}"
+    _ = writeln! \-> out \-> "  = help: {help}"
   out
 
 explained : &Diagnostic -> Option String
@@ -121,7 +121,7 @@ explained d =
   Some $ lines.join "\n"
 
 graphical_one : &Diagnostic -> String
-graphical_one d = format! \-> "#{(miette::Report::new (Reportable::new d)):?}"
+graphical_one d = format! \-> "{(miette::Report::new (Reportable::new d)) | ?}"
 
 data Reportable {
   message  String,
@@ -144,11 +144,11 @@ Reportable::new d = Reportable {
 
 instance Display Reportable
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "#{self.message}"
+  fmt self f = write! \-> f \-> "{self.message}"
 
 instance Debug Reportable
   fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "#{self.message}"
+  fmt self f = write! \-> f \-> "{self.message}"
 
 instance Error Reportable
 

@@ -43,11 +43,11 @@ main =
   c = Circle {
     radius = 1.0,
   }
-  println! \-> "#{(.area s)}"
-  println! \-> "#{(.describe s)}"
-  println! \-> "#{(.scaled 3.0 s)}"
-  println! \-> "#{(.area c)}"
-  println! \-> "#{(.describe c)}"
-  println! \-> "#{(.perimeter s)}"
-  println! \-> "#{(.shadowed 1.0 s)}"
+  println! \-> "{(.area s)}"
+  println! \-> "{(.describe s)}"
+  println! \-> "{(.scaled 3.0 s)}"
+  println! \-> "{(.area c)}"
+  println! \-> "{(.describe c)}"
+  println! \-> "{(.perimeter s)}"
+  println! \-> "{(.shadowed 1.0 s)}"
   ()

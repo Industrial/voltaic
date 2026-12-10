@@ -2,5 +2,5 @@
 -- assertions about rustc resolution and artefact cleanup.
 main : ()
 main =
-  println! \-> "#{1}"
+  println! \-> "{1}"
   ()

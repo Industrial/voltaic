@@ -74,7 +74,7 @@ instance CacheReporter Collect
         "HIT"
       | _ =
         "MISS"
-    self.0.borrow_mut ().push (format! \-> "#{label} #{outcome}")
+    self.0.borrow_mut ().push (format! \-> "{label} {outcome}")
     ()
 
 test "a reporter sees both outcomes"
@@ -102,8 +102,8 @@ Store::new out = Store {
 
 paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
 paths key (self Store) =
-  rust_path = self.dir.join (format! \-> "#{key}.rs")
-  map_path  = self.dir.join (format! \-> "#{key}.rs.map")
+  rust_path = self.dir.join (format! \-> "{key}.rs")
+  map_path  = self.dir.join (format! \-> "{key}.rs.map")
   (rust_path, map_path)
 
 pub(crate) get : &blake3::Hash -> &self -> Option Cached
@@ -141,7 +141,7 @@ instance Dir
   new tag =
     n   = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
     pid = std::process::id ()
-    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-store-#{tag}-#{pid}-#{n}")
+    dir = (std::env::temp_dir ()).join (format! \-> "voltaic-store-{tag}-{pid}-{n}")
     .expect "should create" $ std::fs::create_dir_all $ &dir
     Dir dir
 
@@ -155,7 +155,7 @@ instance Drop Dir
 #[cfg(test)]
 entry : Cached
 entry = Cached {
-  r#rust = "fn main() {}\n".to_string (),
+  r#rust = "fn main() {{}}\n".to_string (),
   map = "voltaic-map 1 a.vlt\n1 1 1 1\n".to_string (),
 }
 

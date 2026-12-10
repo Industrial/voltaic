@@ -180,7 +180,7 @@ fn until_is_refused_with_its_replacement_named() {
 fn a_cursor_loop_folds_into_for() {
   assert_eq!(
     body(
-      "  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"#{x}\"\n"
+      "  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"{x}\"\n"
     ),
     "for x in xs {\n    println!(\"{x}\");\n}"
   );
@@ -192,7 +192,7 @@ fn a_cursor_loop_folds_into_for() {
 fn a_cursor_loop_over_a_range_folds_into_for() {
   assert_eq!(
     body(
-      "  mut it = (1 .. 4).into_iter ()\n  loop\n    Some c = it.next () else break\n    println! \\-> \"#{c}\"\n"
+      "  mut it = (1 .. 4).into_iter ()\n  loop\n    Some c = it.next () else break\n    println! \\-> \"{c}\"\n"
     ),
     "for c in 1..4 {\n    println!(\"{c}\");\n}"
   );
@@ -203,7 +203,7 @@ fn a_cursor_loop_over_a_range_folds_into_for() {
 fn a_cursor_over_an_iterator_keeps_its_source() {
   assert_eq!(
     body(
-      "  mut it = xs.iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"#{x}\"\n"
+      "  mut it = xs.iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"{x}\"\n"
     ),
     "for x in xs.iter() {\n    println!(\"{x}\");\n}"
   );
@@ -216,7 +216,7 @@ fn a_cursor_over_an_iterator_keeps_its_source() {
 fn a_cursor_read_after_the_loop_is_not_folded() {
   assert_eq!(
     body(
-      "  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"#{x}\"\n  it.count ()\n"
+      "  mut it = xs.into_iter ()\n  loop\n    Some x = it.next () else break\n    println! \\-> \"{x}\"\n  it.count ()\n"
     ),
     "let mut it = xs.into_iter();\nwhile let Some(x) = it.next() {\n    println!(\"{x}\");\n}\nit.count();"
   );
@@ -225,7 +225,7 @@ fn a_cursor_read_after_the_loop_is_not_folded() {
 #[test]
 fn loop_emits_loop() {
   assert_eq!(
-    body("  loop\n    println! \\-> \"#{1}\"\n"),
+    body("  loop\n    println! \\-> \"{1}\"\n"),
     "loop {\n    println!(\"{}\", 1);\n}"
   );
 }
@@ -295,7 +295,7 @@ fn a_label_prefixes_any_loop() {
 /// `'outer` alone cannot be anything else.
 #[test]
 fn a_label_with_no_loop_is_an_error() {
-  assert!(parse_source("main : ()\nmain =\n  'outer\n  println! \\-> \"#{1}\"\n").is_err());
+  assert!(parse_source("main : ()\nmain =\n  'outer\n  println! \\-> \"{1}\"\n").is_err());
 }
 
 // --- §5.9: `return` reaches through ---------------------------------------

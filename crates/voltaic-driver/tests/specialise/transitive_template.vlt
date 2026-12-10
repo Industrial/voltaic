@@ -28,5 +28,5 @@ gathered = triple (Some 1) (Some 2) (Some 3)
 
 main : ()
 main =
-  println! \-> "#{gathered:?}"
+  println! \-> "{gathered | ?}"
   ()

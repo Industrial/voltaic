@@ -22,7 +22,7 @@ lint path source program =
     span      = pair.0
     named     = pair.1
     code_text = named.code ().text ()
-    help      = format! \-> "the comment still suppresses `#{code_text}` for this milestone; the attribute is what plan 64 keeps"
+    help      = format! \-> "the comment still suppresses `{code_text}` for this milestone; the attribute is what plan 64 keeps"
     warning (DiagnosticCode::from Code::CommentAllowPragma) (comment_pragma_message named) span help)
 
   mut found : Vec Diagnostic = (unwraps.chain pragmas).collect ()
@@ -112,7 +112,7 @@ pub(crate) comment_pragma_message : Lint -> String
 comment_pragma_message lint =
   comment   = lint.allow_comment ()
   attribute = lint.allow_attribute ()
-  format! \-> "`-- #{comment}` is deprecated — write `\#[#{attribute}]` on the line above instead (plan 53 §1.3)"
+  format! \-> "`-- {comment}` is deprecated — write `\#[{attribute}]` on the line above instead (plan 53 §1.3)"
 
 test "the unwrap wording is plan 53's"
   assert_eq! \-> comment_pragma_message Lint::Unwrap \-> "`-- voltaic: allow unwrap` is deprecated — write `\#[voltaic::allow(unwrap)]` on the line above instead (plan 53 §1.3)"
@@ -161,7 +161,7 @@ pub(crate) class ProgramWalk
 pub(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
 
 pub(crate) shadow_message : &str -> String
-shadow_message name = format! \-> "`#{name}` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)"
+shadow_message name = format! \-> "`{name}` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)"
 
 test "it names the shadowed binding"
   assert! \-> (shadow_message "cursor").starts_with "`cursor` is already bound"

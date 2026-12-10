@@ -98,7 +98,7 @@ thread program oracles =
     | oracle.lowering.base () is Some base && carriers.iter ().any (\o -> o.constructor == base) =
       threads.open.borrow_mut ().push (Unresolved {
         name = oracle.constructor.clone (),
-        shown = format! \-> "`#{oracle.constructor}` stacks over `#{base}`, which is itself a `parameter` instance's type, and only a statement-form base is admitted",
+        shown = format! \-> "`{oracle.constructor}` stacks over `{base}`, which is itself a `parameter` instance's type, and only a statement-form base is admitted",
         span = oracle.span,
         code = Code::LoweringShape,
         related = Vec::new (),
@@ -135,27 +135,27 @@ lower f oracle threads =
   Some access = oracle.lowering.access () else return ()
   parts = arguments $ &written.text
   | parts.len () != oracle.rest.len () + 1 =
-    threads.refuse (format! \-> "`#{f.name.text}` returns `#{written.text}`, and `#{oracle.constructor}`'s instance gives it its element and #{oracle.rest.len ()} more") written.span (&f.name.text)
+    threads.refuse (format! \-> "`{f.name.text}` returns `{written.text}`, and `{oracle.constructor}`'s instance gives it its element and {oracle.rest.len ()} more") written.span (&f.name.text)
     return ()
   base = oracle.lowering.base ()
   element =
     | base is Some head =
       mut carried = vec! \-> parts[0].clone ()
       carried.extend (parts[2..parts.len ()].iter ().cloned ())
-      format! \-> "#{head}<#{(.join ", " carried)}>"
+      format! \-> "{head}<{(.join ", " carried)}>"
     | base is None =
       parts[0].clone ()
   mut it = f.sig.params.iter ()
   loop
     Some p = it.next () else break
     | &p.ty is Some ty && mentions (&ty.text) (&oracle.constructor) =
-      threads.refuse (format! \-> "`#{p.name.text}` is a `#{oracle.constructor}` value, which `parameter` lowering writes as a function of the state, so it is never passed as an argument: call the function that makes it in a `do` row") p.span (&p.name.text)
+      threads.refuse (format! \-> "`{p.name.text}` is a `{oracle.constructor}` value, which `parameter` lowering writes as a function of the state, so it is never passed as an argument: call the function that makes it in a `do` row") p.span (&p.name.text)
       return ()
   | f.clauses.len () != 1 =
-    threads.refuse (format! \-> "`#{f.name.text}` returns `#{oracle.constructor}`, so it gains a state parameter, and only a function of one equation takes one") f.name.span (&f.name.text)
+    threads.refuse (format! \-> "`{f.name.text}` returns `{oracle.constructor}`, so it gains a state parameter, and only a function of one equation takes one") f.name.span (&f.name.text)
     return ()
   Some name = body_of (&mut f.clauses[0]) threads (base.is_some ()) else
-    threads.refuse (format! \-> "`#{f.name.text}` returns `#{oracle.constructor}`, so it gains a state parameter, and a guarded equation has no one body to take it") f.name.span (&f.name.text)
+    threads.refuse (format! \-> "`{f.name.text}` returns `{oracle.constructor}`, so it gains a state parameter, and a guarded equation has no one body to take it") f.name.span (&f.name.text)
     return ()
   at = f.name.span
   f.sig.params.push (Param {
@@ -164,7 +164,7 @@ lower f oracle threads =
       span = at,
     },
     ty = Some (TypeExpr {
-      text = format! \-> "#{access.reference ()}#{parts[1]}",
+      text = format! \-> "{access.reference ()}{parts[1]}",
       span = written.span,
     }),
     span = at,
@@ -263,7 +263,7 @@ state_at at = Expr::Ident (Ident {
 stray : &str -> Span -> Unresolved
 stray name at = Unresolved {
   name = name.to_string (),
-  shown = format! \-> "`#{name}` returns a `parameter` instance's type, which is written as a function taking the state, so it is called as a row of a `do`, or with the state as its last argument",
+  shown = format! \-> "`{name}` returns a `parameter` instance's type, which is written as a function taking the state, so it is called as a row of a `do`, or with the state as its last argument",
   span = at,
   code = Code::ParameterPosition,
   related = Vec::new (),

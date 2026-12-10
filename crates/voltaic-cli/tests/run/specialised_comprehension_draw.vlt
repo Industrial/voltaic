@@ -24,5 +24,5 @@ paired xs = [both x x | x in xs] : Vec (Option (u8, u8))
 
 main : ()
 main =
-  println! \-> "#{(paired (vec! \-> Some 1 \-> None)):?}"
+  println! \-> "{(paired (vec! \-> Some 1 \-> None)) | ?}"
   ()

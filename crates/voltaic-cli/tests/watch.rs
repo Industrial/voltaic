@@ -123,13 +123,13 @@ fn it_builds_at_start_and_on_change() {
   if support::skip_without_rustc("it_builds_at_start_and_on_change") {
     return;
   }
-  let watching = Watching::start("change", &program("println! \\-> \"#{1}\""));
+  let watching = Watching::start("change", &program("println! \\-> \"{1}\""));
 
   watching
     .wait_for_output("println!(\"{}\", 1)")
     .expect("the initial build should happen before any change");
 
-  watching.write(&program("println! \\-> \"#{2}\""));
+  watching.write(&program("println! \\-> \"{2}\""));
   let after = watching
     .wait_for_output("println!(\"{}\", 2)")
     .expect("a change should trigger a rebuild");
@@ -149,15 +149,15 @@ fn a_compile_error_does_not_end_the_loop() {
   if support::skip_without_rustc("a_compile_error_does_not_end_the_loop") {
     return;
   }
-  let mut watching = Watching::start("survive", &program("println! \\-> \"#{1}\""));
+  let mut watching = Watching::start("survive", &program("println! \\-> \"{1}\""));
   watching
     .wait_for_output("println!(\"{}\", 1)")
     .expect("the initial build should happen");
 
   // Break it. The watcher must report and continue.
-  watching.write(&program("println! \\-> \"#{(1 +)}\""));
+  watching.write(&program("println! \\-> \"{(1 +)}\""));
   // Then fix it, with different content so the output is distinguishable.
-  watching.write(&program("println! \\-> \"#{3}\""));
+  watching.write(&program("println! \\-> \"{3}\""));
 
   watching
     .wait_for_output("println!(\"{}\", 3)")
@@ -184,19 +184,19 @@ fn it_survives_the_file_being_replaced() {
   if support::skip_without_rustc("it_survives_the_file_being_replaced") {
     return;
   }
-  let watching = Watching::start("replaced", &program("println! \\-> \"#{1}\""));
+  let watching = Watching::start("replaced", &program("println! \\-> \"{1}\""));
   watching
     .wait_for_output("println!(\"{}\", 1)")
     .expect("the initial build should happen");
 
   // Twice, because the failure mode is losing the watch on the *first*
   // replacement: one rename could succeed by luck of event ordering.
-  watching.replace(&program("println! \\-> \"#{4}\""));
+  watching.replace(&program("println! \\-> \"{4}\""));
   watching
     .wait_for_output("println!(\"{}\", 4)")
     .expect("a renamed-over file should still trigger a rebuild");
 
-  watching.replace(&program("println! \\-> \"#{5}\""));
+  watching.replace(&program("println! \\-> \"{5}\""));
   watching
     .wait_for_output("println!(\"{}\", 5)")
     .expect("and so should the next one");

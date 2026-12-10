@@ -71,8 +71,8 @@ main =
   g = Tagged {
     id = 3,
   }
-  println! \-> "#{p.x} #{(.clone (&p)).y}"
-  println! \-> "#{n.label} #{s.ratio} #{t.kind}"
-  println! \-> "#{(.is_absolute (&r.at))} #{g.id}"
-  println! \-> "#{(p == Point { x = 1, y = 2 })}"
+  println! \-> "{p.x} {(.clone (&p)).y}"
+  println! \-> "{n.label} {s.ratio} {t.kind}"
+  println! \-> "{(.is_absolute (&r.at))} {g.id}"
+  println! \-> "{(p == Point { x = 1, y = 2 })}"
   ()

@@ -50,11 +50,11 @@ add a b = a + b
 -- dependency order. This comment used to say that moving them was *the whole*
 -- of it — one of five copies of a sentence that was true when it was written.
 rust """
-  macro_rules! pair {
-      ($t:ty) => {
+  macro_rules! pair {{
+      ($t:ty) => {{
           ($t, $t)
-      };
-  }
+      }};
+  }}
 """
 
 -- A lowercase name directly followed by `!` is a macro in type position, not
@@ -84,12 +84,12 @@ area w h = scaled
 
 main : ()
 main =
-  println! \-> "#{(add 1 2)}"
-  println! \-> "#{(pick 7 "ignored")}"
-  println! \-> "#{(first "borrowed")}"
-  println! \-> "#{(area 3.0 4.0)}"
-  println! \-> "#{(largest (Some 3))}"
-  println! \-> "#{(summed (3, 4))}"
-  println! \-> "#{(apply (adder 2) 40)}"
-  println! \-> "#{(shown (&99))}"
+  println! \-> "{(add 1 2)}"
+  println! \-> "{(pick 7 "ignored")}"
+  println! \-> "{(first "borrowed")}"
+  println! \-> "{(area 3.0 4.0)}"
+  println! \-> "{(largest (Some 3))}"
+  println! \-> "{(summed (3, 4))}"
+  println! \-> "{(apply (adder 2) 40)}"
+  println! \-> "{(shown (&99))}"
   ()

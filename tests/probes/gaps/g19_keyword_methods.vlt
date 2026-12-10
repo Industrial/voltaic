@@ -3,11 +3,11 @@
 -- Methods named after Voltaic keywords: `catch`, `with`, `union`.
 rust """
   pub struct S;
-  impl S {
-      pub fn catch(&self) -> u32 { 1 }
-      pub fn with(&self) -> u32 { 2 }
-      pub fn union(&self) -> u32 { 3 }
-  }
+  impl S {{
+      pub fn catch(&self) -> u32 {{ 1 }}
+      pub fn with(&self) -> u32 {{ 2 }}
+      pub fn union(&self) -> u32 {{ 3 }}
+  }}
 """
 
 pub total : S -> u32

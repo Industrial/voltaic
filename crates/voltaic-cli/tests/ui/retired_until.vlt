@@ -17,4 +17,4 @@
 main : ()
 main =
   until .pop queue is Some v
-    println! \-> "#{v}"
+    println! \-> "{v}"

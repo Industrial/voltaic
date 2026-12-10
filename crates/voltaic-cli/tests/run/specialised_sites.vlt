@@ -47,12 +47,12 @@ refill s =
 
 main : ()
 main =
-  println! \-> "#{(paired (vec! \-> Some 1 \-> None) (Some 'x')):?}"
-  println! \-> "#{(same (vec! \-> Some (1, 'x') \-> None) (Some 1) (Some 'x'))}"
-  println! \-> "#{(joined (Some 2) None):?}"
+  println! \-> "{(paired (vec! \-> Some 1 \-> None) (Some 'x')) | ?}"
+  println! \-> "{(same (vec! \-> Some (1, 'x') \-> None) (Some 1) (Some 'x'))}"
+  println! \-> "{(joined (Some 2) None) | ?}"
   mut s = Slot {
     held = Some 3,
   }
   refill $ &mut s
-  println! \-> "#{s:?}"
+  println! \-> "{s | ?}"
   ()

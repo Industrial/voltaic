@@ -21,8 +21,8 @@ write_type t =
         Some a = it.next () else break
         parts.push (write_type a)
       | parts.len () == 1 =
-        return Some $ format! \-> "(#{parts[0]},)"
-      return Some $ format! \-> "(#{(.join ", " (.as_slice parts))})"
+        return Some $ format! \-> "({parts[0]},)"
+      return Some $ format! \-> "({(.join ", " (.as_slice parts))})"
 
     | args.is_empty () =
       return Some $ name.clone ()
@@ -34,15 +34,15 @@ write_type t =
           " "
         | _ =
           ""
-      return Some $ format! \-> "#{name}#{separator}#{inner}"
+      return Some $ format! \-> "{name}{separator}{inner}"
     mut shown = Vec::new ()
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       shown.push (write_type a)
     | args.len () == 1 && impl_bound name is Some bound =
-      return Some $ format! \-> "#{bound.0}<#{bound.1} = #{shown[0]}>"
-    Some $ format! \-> "#{name}<#{(.join ", " (.as_slice shown))}>"
+      return Some $ format! \-> "{bound.0}<{bound.1} = {shown[0]}>"
+    Some $ format! \-> "{name}<{(.join ", " (.as_slice shown))}>"
 
 pub type_variables : &voltaic_ast::Signature -> Vec String
 type_variables sig =
@@ -132,7 +132,7 @@ from_text_under text constructors =
     head = trimmed[0..open].trim ()
     body = trimmed[open + 1..trimmed.len () - 1].trim ()
     | head.starts_with "impl " && associated body is Some bound =
-      return Ty::applied (&format! \-> "#{head}<#{bound.0}>") (vec! \-> from_text_under bound.1 constructors)
+      return Ty::applied (&format! \-> "{head}<{bound.0}>") (vec! \-> from_text_under bound.1 constructors)
     args = split_arguments body constructors
     | constructors.iter ().find (\c -> c.0 == head) is Some found =
       return Ty::apply found.1 args

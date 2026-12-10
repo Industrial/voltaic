@@ -12,7 +12,7 @@
 main : ()
 main =
   println! \-> "a\tb"              -- a real tab, decoded by Voltaic and re-encoded
-  println! \-> "brace: \#{"        -- prints `brace: #{`
-  println! \-> "see {this}"        -- prints `see {this}`, not a format placeholder
-  println! \-> "100% of {n} done"  -- both hazards at once
+  println! \-> "brace: #{{"        -- prints `brace: #{`
+  println! \-> "see {{this}}"        -- prints `see {this}`, not a format placeholder
+  println! \-> "100% of {{n}} done"  -- both hazards at once
   ()

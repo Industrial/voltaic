@@ -73,7 +73,7 @@ hints source within =
       continue
     found.push (InlayHint {
       position = position_of source at,
-      label = InlayHintLabel::String $ format! \-> ": #{one.judgement}",
+      label = InlayHintLabel::String $ format! \-> ": {one.judgement}",
       kind = Some InlayHintKind::TYPE,
       text_edits = None,
       tooltip = None,
@@ -103,13 +103,13 @@ actions source uri within =
           start = at,
           end = at,
         },
-        new_text = format! \-> "#{one.name} : #{written}\n#{indent}",
+        new_text = format! \-> "{one.name} : {written}\n{indent}",
       }
       edits       = vec! \-> edit
       mut changes = HashMap::new ()
       changes.insert (uri.clone ()) edits
       found.push (CodeActionOrCommand::CodeAction (CodeAction {
-        title = format! \-> "Write the inferred signature of `#{one.name}`",
+        title = format! \-> "Write the inferred signature of `{one.name}`",
         kind = Some CodeActionKind::REFACTOR_REWRITE,
         diagnostics = None,
         edit = Some (WorkspaceEdit {

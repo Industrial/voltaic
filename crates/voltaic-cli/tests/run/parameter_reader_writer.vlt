@@ -35,7 +35,7 @@ label : u32 -> Reader String Config
 label n = do
   m <- scaled n
   c <- ask
-  pure $ format! \-> "#{c.name}=#{m}"
+  pure $ format! \-> "{c.name}={m}"
 
 tell : w -> Writer () (Vec w)
 tell w = \log -> log.push w
@@ -56,8 +56,8 @@ main =
     scale = 3,
     name = "x".to_string (),
   }
-  println! \-> "#{(label 2 (&config))}"
+  println! \-> "{(label 2 (&config))}"
   mut log : Vec String = Vec::new ()
   n = steps $ &mut log
-  println! \-> "#{n} #{log:?}"
+  println! \-> "{n} {log | ?}"
   ()

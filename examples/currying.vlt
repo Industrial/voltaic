@@ -31,7 +31,7 @@ one_of_two = inc 5
 -- case above and fails. Two parameters are still missing, so two are bound,
 -- and `__vlt_2` is why `SECTION_PARAM` had to become a generator.
 tagged : &str -> i32 -> i32 -> String
-tagged tag a b = "#{tag} #{a} #{b}"
+tagged tag a b = "{tag} {a} {b}"
 
 one_of_three : String
 one_of_three = two 2 3
@@ -77,12 +77,12 @@ partial = ([1, 2].into_iter ().map (add 1)).sum ()
 
 main : ()
 main =
-  println! \-> "#{(saturated ())}"
-  println! \-> "#{(one_of_two ())}"
-  println! \-> "#{(one_of_three ())}"
-  println! \-> "#{(through_dollar ())}"
-  println! \-> "#{(applied ())}"
-  println! \-> "#{(joined ())}"
-  println! \-> "#{(sectioned ())}"
-  println! \-> "#{(partial ())}"
+  println! \-> "{(saturated ())}"
+  println! \-> "{(one_of_two ())}"
+  println! \-> "{(one_of_three ())}"
+  println! \-> "{(through_dollar ())}"
+  println! \-> "{(applied ())}"
+  println! \-> "{(joined ())}"
+  println! \-> "{(sectioned ())}"
+  println! \-> "{(partial ())}"
   ()

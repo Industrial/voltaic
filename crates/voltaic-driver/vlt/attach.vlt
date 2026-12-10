@@ -139,7 +139,7 @@ member_of f classes items =
     return Some (Placed {
       name = decl.name.text.clone (),
       target,
-      r#given = bound.map (\b -> format! \-> "<#{param}: #{(.trim b)}>"),
+      r#given = bound.map (\b -> format! \-> "<{param}: {(.trim b)}>"),
       span = decl.span,
       member = ClassMember::Method decl,
     })
@@ -164,7 +164,7 @@ place items blocks classes placed =
   class_name = attaching_class classes (&placed.name)
   bound      = placed.r#given.clone ().unwrap_or_default ()
   shown      = placed.target.rust_text ()
-  key        = format! \-> "#{bound}#{shown}"
+  key        = format! \-> "{bound}{shown}"
   head       = placed.target.head.text.clone ()
   bare       = placed.target.args.is_empty () && placed.r#given.is_none ()
   exact      = blocks.iter ().position (\b -> b.class_name == class_name && b.target == key)
@@ -205,7 +205,7 @@ type_parameter binder =
     return "S".to_string ()
   mut chars = binder.chars ()
   Some first = chars.next () else return "S".to_string ()
-  format! \-> "#{(.to_uppercase first)}#{(.as_str chars)}"
+  format! \-> "{(.to_uppercase first)}{(.as_str chars)}"
 
 constant_of : &FnDecl -> &[Known] -> Option Placed
 constant_of decl classes =
@@ -436,5 +436,5 @@ rename_params decl clause =
       | pair.1 is Pattern::Binding binder or Pattern::Receiver { binder, .. } =
         binder.text.clone ()
       | _ =
-        format! \-> "__vlt_a#{pair.0}"
+        format! \-> "__vlt_a{pair.0}"
   ()

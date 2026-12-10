@@ -61,8 +61,8 @@ main =
   }
   c = opened $ String::from "ab"
   t = Tag $ String::from "xyz"
-  println! \-> "#{p.x} #{p.y}"
-  println! \-> "#{c.src} #{c.pos}"
-  println! \-> "#{(labelled (&t))}"
-  println! \-> "#{(area (&Shape::Circle 2.0))} #{(area (&Shape::Square 3.0))}"
+  println! \-> "{p.x} {p.y}"
+  println! \-> "{c.src} {c.pos}"
+  println! \-> "{(labelled (&t))}"
+  println! \-> "{(area (&Shape::Circle 2.0))} {(area (&Shape::Square 3.0))}"
   ()

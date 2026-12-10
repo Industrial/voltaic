@@ -29,5 +29,5 @@ main =
     g = 2,
     b = 3,
   }
-  println! \-> "#{(colour.r + colour.g + colour.b)} in #{(.width colour)} bytes"
+  println! \-> "{(colour.r + colour.g + colour.b)} in {(.width colour)} bytes"
   ()

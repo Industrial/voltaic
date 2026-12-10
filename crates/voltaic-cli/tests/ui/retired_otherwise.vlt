@@ -14,5 +14,5 @@ tier n
 
 main : ()
 main =
-  println! \-> "#{(tier 3)}"
+  println! \-> "{(tier 3)}"
   ()

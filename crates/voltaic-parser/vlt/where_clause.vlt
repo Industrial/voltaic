@@ -37,13 +37,13 @@ where_group entries params =
       loop
         Some name = it1.next () else break
         | bound.contains (&name) =
-          message = format! \-> "`#{name}` is already a parameter of this equation, and a `where` entry may not shadow one"
+          message = format! \-> "`{name}` is already a parameter of this equation, and a `where` entry may not shadow one"
           return Err $ ParseError::with_help Code::WhereGroupShape message "a `where` group is sorted into dependency order, so a name that means the parameter in one entry and the local in another would depend on where the sort put them — rename the local" b.span
     | &entry.expr is other =
       return Err $ ParseError::with_help Code::WhereGroupShape "a `where` entry defines a name, so it is a binding or a function declaration and nothing else" "an expression evaluated for its effect belongs in the body: a `where` group is a set of definitions and is emitted in dependency order, so an entry with an effect has no position to be emitted at" (other.span ())
   | where_cycle entries is Some names =
     joined  = names.join ", "
-    message = format! \-> "these `where` bindings depend on each other in a cycle: #{joined}"
+    message = format! \-> "these `where` bindings depend on each other in a cycle: {joined}"
     blame   = (entries.iter ().find (\e -> e.where_entry_name ().is_some_and (\binder -> names.contains (&binder)))).map_or (0, 0) (\e -> e.span)
     return Err $ ParseError::with_help Code::WhereGroupShape message "Rust `let` bindings are evaluated in order, so a cycle among values has no order to emit. Haskell accepts this and diverges; give one of them a parameter, which makes it a nested function and lets the cycle be recursion" blame
   Ok ()

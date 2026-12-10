@@ -14,16 +14,16 @@ applied n = scaled n 4
 
 greet : &str -> ()
 greet name =
-  println! \-> "hello #{name}"
+  println! \-> "hello {name}"
   ()
 
 parsed : &str -> Result u64 String
 parsed text =
-  value = (text.parse ().map_err (\e -> format! \-> "#{e}"))?
+  value = (text.parse ().map_err (\e -> format! \-> "{e}"))?
   Ok value
 
 shown : &str -> Result u64 String
 shown text =
   value = (parsed text)?
-  println! \-> "#{value}"
+  println! \-> "{value}"
   Ok value

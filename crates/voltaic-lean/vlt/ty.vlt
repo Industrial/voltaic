@@ -24,7 +24,7 @@ owned text scope =
     return Ok $ String::from "Unit"
 
   | text.contains "->" || text.starts_with "impl " || text.starts_with "dyn " =
-    return Err $ format! \-> "type `#{text}` has no model"
+    return Err $ format! \-> "type `{text}` has no model"
 
   | (text.strip_prefix '(').and_then (\rest -> rest.strip_suffix ')') is Some inner =
     return product inner scope
@@ -47,30 +47,30 @@ product inner scope =
     parts.push (argument $ &part)
   | parts.len () < 2 =
     return Err $ String::from "a tuple of fewer than two types has no model"
-  Ok $ format! \-> "(#{(.join " × " parts)})"
+  Ok $ format! \-> "({(.join " × " parts)})"
 
 sequence : &str -> &Scope -> Result String String
 sequence inner scope =
   | inner.contains ';' =
     return Err $ String::from "a fixed-size array has no model"
   element = lean_type inner scope
-  Ok $ format! \-> "List #{(argument (&element))}"
+  Ok $ format! \-> "List {(argument (&element))}"
 
 generic : &str -> Option (&str) -> &Scope -> Result String String
 generic head inside scope =
-  held  = inside.ok_or (format! \-> "type `#{head}` is not closed")
+  held  = inside.ok_or (format! \-> "type `{head}` is not closed")
   parts = split_top held
   | parts.len () != 1 =
-    return Err $ format! \-> "type `#{head}` with #{(.len parts)} arguments has no model"
+    return Err $ format! \-> "type `{head}` with {(.len parts)} arguments has no model"
   inner = lean_type (&parts[0]) scope
   | head is "Option" =
-    Ok $ format! \-> "Option #{(argument (&inner))}"
+    Ok $ format! \-> "Option {(argument (&inner))}"
   | head is "Vec" =
-    Ok $ format! \-> "List #{(argument (&inner))}"
+    Ok $ format! \-> "List {(argument (&inner))}"
   | head is "Box" =
     Ok inner
   | _ =
-    Err $ format! \-> "generic type `#{head}` has no model"
+    Err $ format! \-> "generic type `{head}` has no model"
 
 atom : &str -> &Scope -> Result String String
 atom text scope =
@@ -94,13 +94,13 @@ atom text scope =
     | &scope.owner is Some owner && scope.knows_type owner =
       Ok $ lean_name owner
     | &scope.owner is Some owner =
-      Err $ format! \-> "type `#{owner}` has no model"
+      Err $ format! \-> "type `{owner}` has no model"
     | &scope.owner is None =
       Err $ String::from "`Self` outside an instance has no model"
   | text is name && scope.knows_type name =
     Ok $ lean_name name
   | text is name =
-    Err $ format! \-> "type `#{name}` has no model"
+    Err $ format! \-> "type `{name}` has no model"
 
 pub(crate) split_top : &str -> Vec String
 split_top text =

@@ -95,7 +95,7 @@ oracles program =
     | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
       | read block (&owner) is Ok one =
         | found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) =
-          refused.push (shape_refusal (format! \-> "`#{one.constructor}` already has an instance of `#{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
+          refused.push (shape_refusal (format! \-> "`{one.constructor}` already has an instance of `{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
         | _ =
           found.push one
       | read block (&owner) is Err problem =
@@ -223,24 +223,24 @@ read block owner =
   words : Vec (&str) = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
   form = words[0].to_string ()
   | form != "statement" && form != "closure" && form != "parameter" =
-    return Err (format! \-> "`#{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
+    return Err (format! \-> "`{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
   access = access_of (&form) (&words[1..words.len ()]) attribute.1
   | access.as_ref ().is_some_and (\a -> a.base ().is_none ()) && block.target.args.len () != 1 =
-    return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance #{owner} (State s)`", block.target.span)
+    return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance {owner} (State s)`", block.target.span)
   modifiers =
     | form == "closure" =
       modifiers_of (&form) (&words[1..words.len ()]) attribute.1
     | _ =
       Vec::new ()
   | trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty () =
-    return Err (format! \-> "`#{block.target.head.text}` is a trait, written as `impl #{block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
+    return Err (format! \-> "`{block.target.head.text}` is a trait, written as `impl {block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
 
   | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) && block.target.args.is_empty () =
-    return Err (format! \-> "a stacked `parameter` instance's type carries its element, its state, and then the base's other arguments, as in `instance #{owner} (StateE s e)`", block.target.span)
+    return Err (format! \-> "a stacked `parameter` instance's type carries its element, its state, and then the base's other arguments, as in `instance {owner} (StateE s e)`", block.target.span)
 
   | stray_member block is Some extra =
-    return Err (format! \-> "`#{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
-  Some bind = member block "bind" else return Err (format! \-> "this instance of `#{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
+    return Err (format! \-> "`{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
+  Some bind = member block "bind" else return Err (format! \-> "this instance of `{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
   read_as =
     | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) =
       "statement".to_string ()
@@ -284,7 +284,7 @@ access_of form modifiers at =
   | (form, modifiers) is ("closure", _) or (_, []) =
     Ok None
   | _ =
-    Err (format! \-> "`#{form}` lowering takes no modifier", at)
+    Err (format! \-> "`{form}` lowering takes no modifier", at)
 
 modifiers_of : &str -> &[&str] -> Span -> Result (Vec String) (String, Span)
 modifiers_of form words at =
@@ -293,7 +293,7 @@ modifiers_of form words at =
   loop
     Some word = it.next () else break
     | form != "closure" || *word != "repeated" && *word != "static" || found.contains (&word.to_string ()) =
-      return Err (format! \-> "`#{word}` is not a modifier of `#{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
+      return Err (format! \-> "`{word}` is not a modifier of `{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
     found.push (word.to_string ())
   Ok found
 
@@ -316,7 +316,7 @@ lowering_of leading at owner =
       found.push (word, t.span)
   | found.len () > 1 =
     return Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string (), found[1].1)
-  Some one = found.pop () else return Err (format! \-> "this instance of the higher-kinded class `#{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
+  Some one = found.pop () else return Err (format! \-> "this instance of the higher-kinded class `{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
   Ok one
 
 lowering_word : &str -> Option String
@@ -426,9 +426,9 @@ pure_shape f =
   | shape.0.len () != 1 =
     return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string (), f.name.span)
   param = shape.0[0]
-  Some count = uses shape.1 param else return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `#{param}` in it is not safe", f.name.span)
+  Some count = uses shape.1 param else return Err (format! \-> "`pure`'s body is not a plain expression, so substituting for `{param}` in it is not safe", f.name.span)
   | count != 1 =
-    return Err (format! \-> "`pure` uses `#{param}` #{count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
+    return Err (format! \-> "`pure` uses `{param}` {count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
   Ok (Pure {
     param = param.to_string (),
     body = shape.1.clone (),

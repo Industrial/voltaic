@@ -38,8 +38,8 @@ answer n =
 
 main : ()
 main =
-  println! \-> "#{longer "voltaic" "rust"}"
-  println! \-> "#{keep "  padded  " "ab"}"
-  println! \-> "#{keep "  padded  " "abcd"}"
-  println! \-> "#{answer 5}"
+  println! \-> "{longer "voltaic" "rust"}"
+  println! \-> "{keep "  padded  " "ab"}"
+  println! \-> "{keep "  padded  " "abcd"}"
+  println! \-> "{answer 5}"
   ()

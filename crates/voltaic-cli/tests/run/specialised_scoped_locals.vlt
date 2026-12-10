@@ -37,6 +37,6 @@ armed m =
 
 main : ()
 main =
-  println! \-> "#{(before 1):?} #{(outside (Some 2)):?} #{(outside None):?}"
-  println! \-> "#{(armed (Some 4)):?} #{(armed None):?}"
+  println! \-> "{(before 1) | ?} {(outside (Some 2)) | ?} {(outside None) | ?}"
+  println! \-> "{(armed (Some 4)) | ?} {(armed None) | ?}"
   ()

@@ -418,7 +418,7 @@ rust_text (self TypeApp) =
   | self.args.is_empty () =
     return self.head.text.clone ()
   args : Vec String = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
-  format! \-> "#{self.head.text}<#{(.join ", " args)}>"
+  format! \-> "{self.head.text}<{(.join ", " args)}>"
 
 pub vars : &self -> Vec (&str)
 vars (self TypeApp) =
@@ -468,4 +468,4 @@ rust_text (self Visibility) =
   | self is Super =
     "pub(super) ".to_string ()
   | self is In path =
-    format! \-> "pub(in #{path}) "
+    format! \-> "pub(in {path}) "

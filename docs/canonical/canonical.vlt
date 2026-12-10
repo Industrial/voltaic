@@ -122,7 +122,7 @@ first (self Square) = self.side
 
 -- Application, `$` for the final compound argument
 shout : String -> String
-shout s = format! \-> "#{s}!"
+shout s = format! \-> "{s}!"
 
 nested : Vec u32 -> usize
 nested xs = std::cmp::max 1 $ xs.len ()
@@ -173,7 +173,7 @@ lookup m =
 
 main : ()
 main =
-  println! \-> "#{(add 1 2)}"
+  println! \-> "{(add 1 2)}"
   ()
 
 data AlignedReading {

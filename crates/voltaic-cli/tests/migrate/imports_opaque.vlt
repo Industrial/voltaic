@@ -3,9 +3,9 @@ import std::collections::HashMap
 import crate::shapes::Shape
 
 rust """
-  pub fn lookup() -> HashMap<u64, u64> {
+  pub fn lookup() -> HashMap<u64, u64> {{
       HashMap::new()
-  }
+  }}
 """
 
 table : u64 -> HashMap u64 u64

@@ -18,14 +18,14 @@ refusal span text curried =
   | curried =
     return Unresolved {
       name = text.clone (),
-      shown = format! \-> "`#{text}` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position",
+      shown = format! \-> "`{text}` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position",
       span,
       code = Code::ArrowPosition,
       related = Vec::new (),
     }
   Unresolved {
     name = text.clone (),
-    shown = format! \-> "`#{text}` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`",
+    shown = format! \-> "`{text}` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`",
     span,
     code = Code::ArrowPosition,
     related = Vec::new (),

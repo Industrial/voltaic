@@ -52,9 +52,9 @@ holds_origin _             = false
 
 main : ()
 main =
-  println! \-> "#{(describe (0, 0))}"
-  println! \-> "#{(describe (1, 2))}"
-  println! \-> "#{(added (Some 3, Some 4))}"
-  println! \-> "#{(added (None, Some 4))}"
-  println! \-> "#{(holds_origin (Some (0, 0)))}"
+  println! \-> "{(describe (0, 0))}"
+  println! \-> "{(describe (1, 2))}"
+  println! \-> "{(added (Some 3, Some 4))}"
+  println! \-> "{(added (None, Some 4))}"
+  println! \-> "{(holds_origin (Some (0, 0)))}"
   ()

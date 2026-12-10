@@ -205,7 +205,7 @@ until_loop source tokens i =
       &head[at + 1..head.len ()]
     | head.rfind '\n' is None =
       head
-  Some (start, last, format! \-> "loop\n#{pad}  | !!(#{condition}) =\n#{pad}    break")
+  Some (start, last, format! \-> "loop\n{pad}  | !!({condition}) =\n{pad}    break")
 
 while_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 while_loop source tokens i =
@@ -242,9 +242,9 @@ while_loop source tokens i =
       return None
     scrutinee = &source[first..tokens[is_at - 1].span.1]
     pattern   = &source[tokens[is_at + 1].span.0..last]
-    return Some (start, last, format! \-> "loop\n#{pad}  #{pattern} = #{scrutinee} else break")
+    return Some (start, last, format! \-> "loop\n{pad}  {pattern} = {scrutinee} else break")
   condition = &source[first..last]
-  Some (start, last, format! \-> "loop\n#{pad}  | !(#{condition}) =\n#{pad}    break")
+  Some (start, last, format! \-> "loop\n{pad}  | !({condition}) =\n{pad}    break")
 
 for_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 for_loop source tokens i =
@@ -281,14 +281,14 @@ for_loop source tokens i =
     | is_postfix_path tokens (in_at + 1) end =
       expr.to_string ()
     | _ =
-      format! \-> "(#{expr})"
+      format! \-> "({expr})"
   nested = enclosing_fors source start
   cursor =
     | nested == 0 =
       "it".to_string ()
     | _ =
-      format! \-> "it#{nested}"
-  Some (start, last, format! \-> "mut #{cursor} = #{held}.into_iter ()\n#{pad}loop\n#{pad}  Some #{pattern} = #{cursor}.next () else break")
+      format! \-> "it{nested}"
+  Some (start, last, format! \-> "mut {cursor} = {held}.into_iter ()\n{pad}loop\n{pad}  Some {pattern} = {cursor}.next () else break")
 
 is_postfix_path : &[Token] -> usize -> usize -> bool
 is_postfix_path tokens from end =
@@ -342,8 +342,8 @@ if_row source tokens i =
   | names (&tokens[i]) "if" && end > i + 1 && !binds (&tokens[i + 1]) =
     condition = &source[tokens[i + 1].span.0..last]
     | follows_a_ladder source start pad =
-      return Some (start - pad.len (), last, format! \-> "\n#{pad}| #{condition} =")
-    return Some (start, last, format! \-> "| #{condition} =")
+      return Some (start - pad.len (), last, format! \-> "\n{pad}| {condition} =")
+    return Some (start, last, format! \-> "| {condition} =")
 
   | tokens[i].kind != TokenKind::Kw Keyword::Else =
     return None
@@ -353,7 +353,7 @@ if_row source tokens i =
 
   | end > i + 2 && names (&tokens[i + 1]) "if" =
     condition = &source[tokens[i + 2].span.0..last]
-    return Some (start, last, format! \-> "| #{condition} =")
+    return Some (start, last, format! \-> "| {condition} =")
   None
 
 opens_block : &[Token] -> usize -> bool
@@ -416,7 +416,7 @@ guard_statement source tokens i =
         return None
       scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
       pattern   = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
-      return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "#{pattern} = #{scrutinee} ")
+      return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "{pattern} = {scrutinee} ")
     | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
       depth += 1
     | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
@@ -541,7 +541,7 @@ pipe_edit source tokens i =
   | opens_statement tokens i =
     head  = source[0..tokens[i].span.0].trim_end ()
     stage = &source[tokens[i].span.0..source.len ()]
-    return Some $ format! \-> "#{head} #{stage}"
+    return Some $ format! \-> "{head} {stage}"
   cut = source.len () - rest.len ()
   | !(i + 4 < tokens.len ()) || tokens[i + 2].kind != TokenKind::Dot =
     return None
@@ -553,7 +553,7 @@ pipe_edit source tokens i =
   from = tokens[chain_start tokens i].span.0
   head = &source[0..from]
   left = source[from..tokens[i].span.0].trim_end ()
-  Some $ format! \-> "#{head}(#{left})#{tail}"
+  Some $ format! \-> "{head}({left}){tail}"
 
 takes_no_arguments : &Token -> bool
 takes_no_arguments token =

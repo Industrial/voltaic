@@ -49,23 +49,23 @@ stated : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Outcome -> Strin
 stated owner obligation outcome =
   named =
     | owner is Some definition =
-      format! \-> "`#{definition.name}` "
+      format! \-> "`{definition.name}` "
     | _ =
       String::new ()
   | obligation is Obligation::Unify { left, right, .. } =
-    format! \-> "#{named}cannot be both #{(.resolved left outcome)} and #{(.resolved right outcome)}"
+    format! \-> "{named}cannot be both {(.resolved left outcome)} and {(.resolved right outcome)}"
   | obligation is Obligation::Arithmetic { lhs, rhs, .. } =
-    format! \-> "#{named}cannot be both #{(.resolved lhs outcome)} and #{(.resolved rhs outcome)}"
+    format! \-> "{named}cannot be both {(.resolved lhs outcome)} and {(.resolved rhs outcome)}"
   | _ =
-    format! \-> "#{named}#{(voltaic_lattice::summarise obligation)}"
+    format! \-> "{named}{(voltaic_lattice::summarise obligation)}"
 
 sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec (Span, String)
 sides store at_index obligation outcome at =
   mut found = Vec::new ()
   | obligation is Obligation::Unify { left, right, .. } =
-    found.push (at, format! \-> "required #{(.resolved right outcome)} here")
+    found.push (at, format! \-> "required {(.resolved right outcome)} here")
     | opposing store at_index is Some other =
-      found.push (other.0, format! \-> "inferred #{(.resolved left outcome)} here, #{other.1}")
+      found.push (other.0, format! \-> "inferred {(.resolved left outcome)} here, {other.1}")
   found
 
 opposing : &voltaic_lattice::Store -> usize -> Option (Span, String)
@@ -96,13 +96,13 @@ signature definition outcome =
   resolved = definition.judged outcome
   | definition.row.is_empty () =
     return resolved.to_string ()
-  format! \-> "#{resolved} ! #{definition.row}"
+  format! \-> "{resolved} ! {definition.row}"
 
 inferred_signature : Option (&Inferred) -> &voltaic_lattice::Outcome -> Vec String
 inferred_signature owner outcome =
   mut found = Vec::new ()
   | owner is Some definition =
-    found.push (format! \-> "`#{definition.name}`'s inferred signature is `#{(signature definition outcome)}`")
+    found.push (format! \-> "`{definition.name}`'s inferred signature is `{(signature definition outcome)}`")
   found
 
 advice : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String
@@ -110,12 +110,12 @@ advice owner obligation provenance outcome =
   reason = provenance.reason.phrasing ()
   why =
     | owner is Some definition =
-      format! \-> "Run `voltaic sig --why #{definition.name}` for the constraint chain."
+      format! \-> "Run `voltaic sig --why {definition.name}` for the constraint chain."
     | _ =
       "Run `voltaic sig --why` for the constraint chain.".to_string ()
   | provenance.reason == Reason::Ascribed && obligation is Obligation::Unify { left, right, .. } =
-    return format! \-> "#{reason}. Either change `#{(.resolved right outcome)}` in the ascription to `#{(.resolved left outcome)}`, or change the expression it pins to a value of type `#{(.resolved right outcome)}`. #{why}"
-  format! \-> "#{reason}. #{why}"
+    return format! \-> "{reason}. Either change `{(.resolved right outcome)}` in the ascription to `{(.resolved left outcome)}`, or change the expression it pins to a value of type `{(.resolved right outcome)}`. {why}"
+  format! \-> "{reason}. {why}"
 
 pub judgements : &Program -> Vec (String, String)
 judgements program =
@@ -144,7 +144,7 @@ test "a judgement names the enclosing definition in its message"
   source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = judge (Path::new "probe.vlt") source (&program)
-  assert! \-> found[0].message.contains "`wrong`" \-> "#{found[0].message}"
+  assert! \-> found[0].message.contains "`wrong`" \-> "{found[0].message}"
 
 test "a judgement is reported against the definition's span, not the constraint's"
   source     = "wrong : u64\nwrong = true\n"
@@ -164,7 +164,7 @@ test "the two spans are different places in the program"
   source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = judge (Path::new "probe.vlt") source (&program)
-  assert! \-> found[0].related[0].0 != found[0].related[1].0 \-> "#{found[0].related:?}"
+  assert! \-> found[0].related[0].0 != found[0].related[1].0 \-> "{found[0].related | ?}"
 
 test "neither secondary span repeats the primary"
   source  = "wrong : u64\nwrong = true\n"
@@ -180,15 +180,15 @@ test "the help names the definition and the command that explains it"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = judge (Path::new "probe.vlt") source (&program)
   help    = found[0].help.clone ().expect "a help line"
-  assert! \-> help.contains "sig --why wrong" \-> "#{help}"
+  assert! \-> help.contains "sig --why wrong" \-> "{help}"
 
 test "an ascription conflict names both edits that would resolve it"
   source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = judge (Path::new "probe.vlt") source (&program)
   help    = found[0].help.clone ().expect "a help line"
-  assert! \-> help.contains "change `u64` in the ascription to `bool`" \-> "#{help}"
-  assert! \-> help.contains "change the expression it pins to a value of type `u64`" \-> "#{help}"
+  assert! \-> help.contains "change `u64` in the ascription to `bool`" \-> "{help}"
+  assert! \-> help.contains "change the expression it pins to a value of type `u64`" \-> "{help}"
 
 test "a judgement states the inferred signature the author did not write"
   source  = "wrong : u64\nwrong = true\n"
@@ -200,7 +200,7 @@ test "a function's inferred signature is stated whole"
   source  = "f : u64 -> u64\nf n = true\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = judge (Path::new "probe.vlt") source (&program)
-  assert! \-> found[0].notes[0].starts_with "`f`'s inferred signature is `u64 -> bool" \-> "#{found[0].notes:?}"
+  assert! \-> found[0].notes[0].starts_with "`f`'s inferred signature is `u64 -> bool" \-> "{found[0].notes | ?}"
 
 test "judgements are reported per definition"
   source  = "twice : u64 -> u64\ntwice n = n + n\nthrice : u64 -> u64\nthrice n = n + n + n\n"
@@ -211,7 +211,7 @@ test "judgements are reported per definition"
   assert_eq! \-> named[0].1 \-> "u64 -> u64"
 
 test "the innermost enclosing definition wins when two spans nest"
-  source  = "data Box = Box { side : f64 }\nouter : &Box -> f64\nouter b = b.side\ninner : &Box -> f64\ninner b = b.side\n"
+  source  = "data Box = Box {{ side : f64 }}\nouter : &Box -> f64\nouter b = b.side\ninner : &Box -> f64\ninner b = b.side\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   tree    = voltaic_lattice::walk $ &program
   held    = (tree.find "inner").expect "inner"

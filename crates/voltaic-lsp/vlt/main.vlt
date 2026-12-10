@@ -8,7 +8,7 @@ main =
   wants_version = ((std::env::args ()).skip 1).any (\arg -> arg == "--version" || arg == "-V")
   | wants_version =
     version = env! \-> "CARGO_PKG_VERSION"
-    println! \-> "voltaic-lsp #{version}"
+    println! \-> "voltaic-lsp {version}"
     return Ok ()
 
   stdio = Connection::stdio ()

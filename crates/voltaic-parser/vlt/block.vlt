@@ -303,7 +303,7 @@ control_flow p =
     return (block_expr p label start).map Some
 
   | label is Some named =
-    message = format! \-> "expected `loop` or an indented block after the label `'#{named}`"
+    message = format! \-> "expected `loop` or an indented block after the label `'{named}`"
     return Err $ ParseError::r#with Code::ExpectedToken message (p.peek_span ())
 
   | p.check (&TokenKind::Kw Keyword::Break) =
@@ -382,7 +382,7 @@ modified_block p kw start =
   | is_move && !p.check (&TokenKind::Newline) =
     return Err $ ParseError::expected "expected a line break and an indented body after `async move`" (p.peek_span ())
   word = kw.text ()
-  body = p.statement_block (&format! \-> "expected an indented `#{word}` body")
+  body = p.statement_block (&format! \-> "expected an indented `{word}` body")
   span = (start, p.prev_span ().1)
   | kw is Keyword::Async =
     Ok (Expr::AsyncBlock {

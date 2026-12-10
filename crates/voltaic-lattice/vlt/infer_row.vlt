@@ -320,7 +320,7 @@ io_imports program =
       mut it2 = (io_aliases (&named.0) (&named.1)).into_iter ()
       loop
         Some alias = it2.next () else break
-        found.push (format! \-> "::#{alias}", Row::single Effect::Performs)
+        found.push (format! \-> "::{alias}", Row::single Effect::Performs)
   found
 
 expand : &str -> &str -> &mut Vec (String, String) -> ()
@@ -377,7 +377,7 @@ joined : &str -> &str -> String
 joined prefix text =
   | prefix.is_empty () =
     return text.to_string ()
-  format! \-> "#{prefix}::#{text}"
+  format! \-> "{prefix}::{text}"
 
 last_segment : &str -> String
 last_segment path = ((path.rsplit "::").next ().unwrap_or path).to_string ()
@@ -388,12 +388,12 @@ io_aliases local full =
   | io_path full =
     found.push (local.to_string ())
     return found
-  marker = format! \-> "#{full}::"
+  marker = format! \-> "{full}::"
   mut it = IO_PATHS.iter ()
   loop
     Some entry = it.next () else break
     | entry.strip_prefix (marker.as_str ()) is Some rest =
-      found.push (format! \-> "#{local}::#{rest}")
+      found.push (format! \-> "{local}::{rest}")
   found
 
 root_of : &Expr -> String

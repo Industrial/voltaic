@@ -26,10 +26,10 @@ grade n =
 
 main : ()
 main =
-  println! \-> "#{(classify 150)}"
-  println! \-> "#{(classify 20)}"
-  println! \-> "#{(classify 5)}"
-  println! \-> "#{(grade 150)}"
-  println! \-> "#{(grade 20)}"
-  println! \-> "#{(grade 5)}"
+  println! \-> "{(classify 150)}"
+  println! \-> "{(classify 20)}"
+  println! \-> "{(classify 5)}"
+  println! \-> "{(grade 150)}"
+  println! \-> "{(grade 20)}"
+  println! \-> "{(grade 5)}"
   ()

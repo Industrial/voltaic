@@ -31,7 +31,7 @@ lambda_bound name =
 
 main : ()
 main =
-  println! \-> "#{(whered "abc")}"
-  println! \-> "#{(tested 5)}"
-  println! \-> "#{(lambda_bound "ab")}"
+  println! \-> "{(whered "abc")}"
+  println! \-> "{(tested 5)}"
+  println! \-> "{(lambda_bound "ab")}"
   ()

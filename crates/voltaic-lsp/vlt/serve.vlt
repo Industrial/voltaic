@@ -240,9 +240,9 @@ convert diagnostic source =
   mut it = diagnostic.notes.iter ()
   loop
     Some note = it.next () else break
-    message.push_str (&format! \-> "\n#{note}")
+    message.push_str (&format! \-> "\n{note}")
   | &diagnostic.help is Some help =
-    message.push_str (&format! \-> "\nhelp: #{help}")
+    message.push_str (&format! \-> "\nhelp: {help}")
   severity =
     | diagnostic.severity.is_fatal () =
       DiagnosticSeverity::ERROR
@@ -343,9 +343,9 @@ hover source at =
   first   = (((source.get (span.0..source.len ())).unwrap_or "").lines ().next ().unwrap_or "").trim ()
   body =
     | first.is_empty () =
-      format! \-> "```voltaic\n#{heading} #{name}\n```"
+      format! \-> "```voltaic\n{heading} {name}\n```"
     | _ =
-      format! \-> "```voltaic\n#{heading} #{name}\n```\n\n```voltaic\n#{first}\n```"
+      format! \-> "```voltaic\n{heading} {name}\n```\n\n```voltaic\n{first}\n```"
   Some (Hover {
     contents = HoverContents::Markup (MarkupContent {
       kind = MarkupKind::Markdown,
@@ -530,7 +530,7 @@ symbol_of item source =
     | item is Item::Instance decl =
       name =
         | &decl.r#class is Some implemented =
-          format! \-> "#{implemented.head.text} #{decl.target.head.text}"
+          format! \-> "{implemented.head.text} {decl.target.head.text}"
         | &decl.r#class is None =
           decl.target.head.text.clone ()
       (name, SymbolKind::OBJECT, None)
@@ -558,7 +558,7 @@ symbol_of item source =
         selection_range = to_range source d.span,
         children = None,
       })).collect ()
-      (format! \-> "extern #{decl.abi}", SymbolKind::NAMESPACE, Some declared)
+      (format! \-> "extern {decl.abi}", SymbolKind::NAMESPACE, Some declared)
     | item is Item::PatternSynonym decl =
       (decl.name.text.clone (), SymbolKind::CONSTANT, None)
     | item is Item::OperatorDecl decl =

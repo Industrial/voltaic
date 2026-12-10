@@ -13,12 +13,12 @@ pub(crate) run : &[String] -> Result () String
 run args =
   Some first = args.first ().map String::as_str else
     help = usage ()
-    print! \-> "#{help}"
+    print! \-> "{help}"
     return Ok ()
 
   Some command = lookup first else
     help = usage ()
-    return Err $ format! \-> "error: unknown command `#{first}`\n\n#{help}"
+    return Err $ format! \-> "error: unknown command `{first}`\n\n{help}"
 
   | command.not_yet () is Some message =
     return Err message
@@ -28,11 +28,11 @@ run args =
 
   | command.name is "--help" =
     help = usage ()
-    print! \-> "#{help}"
+    print! \-> "{help}"
     Ok ()
   | command.name is "--version" =
     version = env! \-> "CARGO_PKG_VERSION"
-    println! \-> "voltaic #{version}"
+    println! \-> "voltaic {version}"
     Ok ()
   | command.name is "build" =
     ~build_command rest
@@ -53,7 +53,7 @@ run args =
   | command.name is "watch" =
     ~watch_command rest
   | command.name is other =
-    unreachable! \-> "`#{other}` is Ready in COMMANDS but has no dispatch arm"
+    unreachable! \-> "`{other}` is Ready in COMMANDS but has no dispatch arm"
 
 pub(crate) data Command {
   pub(crate) name    &'static str,
@@ -76,7 +76,7 @@ not_yet (self Command) =
   | self.state is State::Ready =
     None
   | self.state is State::Planned { plan, id } =
-    Some $ format! \-> "error: `#{self.name}` is not implemented yet — it is plan #{plan:02} (`#{id}`)"
+    Some $ format! \-> "error: `{self.name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
 
 #[cfg(test)]
 const FMT : Command = Command {
@@ -100,9 +100,9 @@ test "a ready command has nothing to announce"
 
 test "a planned command names its plan"
   message = FMT.not_yet ().expect "fmt is planned"
-  assert! \-> message.contains "not implemented yet" \-> "#{message}"
-  assert! \-> message.contains "plan 34" \-> "#{message}"
-  assert! \-> message.contains "formatter" \-> "#{message}"
+  assert! \-> message.contains "not implemented yet" \-> "{message}"
+  assert! \-> message.contains "plan 34" \-> "{message}"
+  assert! \-> message.contains "formatter" \-> "{message}"
 
 test "the help and version aliases are accepted"
   help = Command {
@@ -113,7 +113,7 @@ test "the help and version aliases are accepted"
   mut it = ["--help", "-h", "help"].into_iter ()
   loop
     Some arg = it.next () else break
-    assert! \-> help.matches arg \-> "#{arg}"
+    assert! \-> help.matches arg \-> "{arg}"
   assert! \-> !help.matches "--helpful"
 
   version = Command {
@@ -187,7 +187,7 @@ test "every command has a summary"
   mut it = COMMANDS.into_iter ()
   loop
     Some command = it.next () else break
-    assert! \-> !command.summary.is_empty () \-> "#{command.name} has no summary"
+    assert! \-> !command.summary.is_empty () \-> "{command.name} has no summary"
 
 test "the surface has eleven entries"
   assert_eq! \-> COMMANDS.len () \-> 11 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean` and §8.8 adds `migrate` (Industrial/voltaic#35); adding a twelfth is a decision, not a patch"
@@ -199,7 +199,7 @@ test "every declared command is reachable by its own name"
   mut it = COMMANDS.into_iter ()
   loop
     Some command = it.next () else break
-    found = (lookup command.name).unwrap_or_else (\-> panic! \-> "#{command.name} not found")
+    found = (lookup command.name).unwrap_or_else (\-> panic! \-> "{command.name} not found")
     assert_eq! \-> found.name \-> command.name
 
 test "an unknown argument selects nothing"
@@ -211,7 +211,7 @@ test "no two commands claim the same argument"
   loop
     Some arg = it.next () else break
     claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()
-    assert_eq! \-> claimants \-> 1 \-> "#{arg} is claimed #{claimants} times"
+    assert_eq! \-> claimants \-> 1 \-> "{arg} is claimed {claimants} times"
 
 pub(crate) usage : String
 usage =
@@ -222,9 +222,9 @@ usage =
   loop
     Some command = it.next () else break
     name     = command.name
-    _dropped = write! \-> out \-> "  voltaic #{name:<width$}  #{command.summary}"
+    _dropped = write! \-> out \-> "  voltaic {name | <width$}  {command.summary}"
     | command.state is State::Planned { plan, id } =
-      _planned = write! \-> out \-> " (plan #{plan:02}, `#{id}`)"
+      _planned = write! \-> out \-> " (plan {plan | 02}, `{id}`)"
     | command.state is State::Ready =
       ()
     out.push '\n'
@@ -237,17 +237,17 @@ test "every command appears"
   mut it = COMMANDS.into_iter ()
   loop
     Some command = it.next () else break
-    assert! \-> text.contains command.name \-> "#{command.name} is missing from the usage text:\n#{text}"
-    assert! \-> text.contains command.summary \-> "#{command.name} summary missing"
+    assert! \-> text.contains command.name \-> "{command.name} is missing from the usage text:\n{text}"
+    assert! \-> text.contains command.summary \-> "{command.name} summary missing"
 
 test "no command advertises a plan"
   text = usage ()
-  assert! \-> !text.contains "plan " \-> "every command is implemented, so none should name a plan:\n#{text}"
+  assert! \-> !text.contains "plan " \-> "every command is implemented, so none should name a plan:\n{text}"
 
 test "fits on one screen"
   text  = usage ()
   lines = text.lines ().count ()
-  assert! \-> lines <= 24 \-> "usage is #{lines} lines, which no longer fits a terminal"
+  assert! \-> lines <= 24 \-> "usage is {lines} lines, which no longer fits a terminal"
 
 test "names cargo as the owner of everything else"
   text = usage ()

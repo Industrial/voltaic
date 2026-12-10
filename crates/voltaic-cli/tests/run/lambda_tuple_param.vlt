@@ -12,7 +12,7 @@ typed pairs = (pairs.into_iter ().map (\(a, b) : (i32, i32) -> a - b)).collect (
 
 main : ()
 main =
-  println! \-> "#{(sum_pairs (vec! [(1, 2), (3, 4)])):?}"
-  println! \-> "#{(total (vec! [(1, 2), (3, 4)]))}"
-  println! \-> "#{(typed (vec! [(5, 2), (9, 4)])):?}"
+  println! \-> "{(sum_pairs (vec! [(1, 2), (3, 4)])) | ?}"
+  println! \-> "{(total (vec! [(1, 2), (3, 4)]))}"
+  println! \-> "{(typed (vec! [(5, 2), (9, 4)])) | ?}"
   ()

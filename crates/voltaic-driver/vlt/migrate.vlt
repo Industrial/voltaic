@@ -109,7 +109,7 @@ normalised text =
   uses.dedup ()
   head          = uses.join "\n"
   body : String = rest.into_iter ().collect ()
-  format! \-> "#{head}\n#{body}"
+  format! \-> "{head}\n{body}"
 
 close_paren : &mut Vec char -> &mut Vec usize -> ()
 close_paren rest stack =
@@ -134,7 +134,7 @@ use_paths text =
     mut leaves = (use_paths $ &part).into_iter ()
     loop
       Some leaf = leaves.next () else break
-      out.push $ format! \-> "#{prefix}#{leaf}"
+      out.push $ format! \-> "{prefix}{leaf}"
   out
 
 split_top : &str -> Vec String
@@ -203,23 +203,23 @@ explain (self Gate) =
   | self is Gate::Identical =
     "the generated Rust is byte-identical".to_string ()
   | self is Gate::Differs { line, was, now } =
-    format! \-> "the generated Rust differs at line #{line}:\n  was: #{was}\n  now: #{now}"
+    format! \-> "the generated Rust differs at line {line}:\n  was: {was}\n  now: {now}"
   | self is Gate::Unreadable { side, problems } =
     which =
       | side is Side::Original =
         "the original"
       | side is Side::Migrated =
         "the migrated source"
-    format! \-> "#{which} does not compile: #{(.len problems)} diagnostics"
+    format! \-> "{which} does not compile: {(.len problems)} diagnostics"
 
 pub apply : &Path -> &str -> Result Gate String
 apply path migrated =
   shown    = path.display ().to_string ()
-  original = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read #{shown}: #{e}")
+  original = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read {shown}: {e}")
   verdict  = gate path (&original) migrated
   | !verdict.passed () =
     return Ok verdict
-  ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write #{shown}: #{e}"))?
+  ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write {shown}: {e}"))?
   Ok verdict
 
 test "an unchanged file passes the gate"
@@ -243,7 +243,7 @@ test "a recorded generation-one output stands in for an original the tree cannot
   source   = "twice : u64 -> u64\ntwice n = n + n\n"
   recorded = (transpile (Path::new "probe.vlt") source).expect "should transpile"
   assert! \-> (gate_recorded (Path::new "probe.vlt") (&recorded) source).passed ()
-  assert! \-> !(gate_recorded (Path::new "probe.vlt") "fn other() {}\n" source).passed ()
+  assert! \-> !(gate_recorded (Path::new "probe.vlt") "fn other() {{}}\n" source).passed ()
 
 test "only an unreadable original asks for the recorded output"
   before = "twice : u64 -> u64\ntwice n = n + n\n"

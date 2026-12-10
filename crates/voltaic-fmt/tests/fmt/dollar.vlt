@@ -8,10 +8,10 @@
 -- `Expr::Call`'s `is_dollar`. Every row here is a reading of that bit.
 
 show : i32 -> String
-show n = "#{n}"
+show n = "{n}"
 
 twice : String -> String
-twice s = "#{s}#{s}"
+twice s = "{s}{s}"
 
 add : i32 -> i32 -> i32
 add a b = a + b
@@ -49,7 +49,7 @@ main =
   -- `slice &text $ add 1 2` reads as `slice $ &text $ add 1 2`, a different
   -- tree (Industrial/voltaic#260).
   borrowed = slice (&text) $ add 1 2
-  println! \-> "#{add 1 2}"
+  println! \-> "{add 1 2}"
   ()
 
 -- A parenthesised field read in head position keeps its brackets, with or

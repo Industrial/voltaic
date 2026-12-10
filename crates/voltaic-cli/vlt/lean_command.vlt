@@ -8,22 +8,22 @@ pub(crate) lean_command : &[String] -> Result () String
 lean_command args =
   parsed = parse_lean_args args
   | parsed.prelude =
-    print! \-> "#{voltaic_lean::PRELUDE}"
+    print! \-> "{voltaic_lean::PRELUDE}"
     return Ok ()
   Some path = &parsed.input else
     help = usage ()
-    return Err $ format! \-> "error: lean needs a .vlt\n\n#{help}"
+    return Err $ format! \-> "error: lean needs a .vlt\n\n{help}"
   shown       = path.display ().to_string ()
-  source      = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read #{shown}: #{e}")
+  source      = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain)
   voltaic_driver::settle_members $ &mut program
   result = voltaic_lean::model (&program) (&namespace_of path)
   | &parsed.out is Some target =
     written = target.display ().to_string ()
-    (std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write #{written}: #{e}")
+    (std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write {written}: {e}")
   | &parsed.out is None =
-    print! \-> "#{result.text}"
-  eprintln! \-> "#{(~summary (&result))}"
+    print! \-> "{result.text}"
+  eprintln! \-> "{(~summary (&result))}"
   Ok ()
 
 pub(crate) namespace_of : &Path -> String
@@ -46,12 +46,12 @@ test "names the namespace after the file"
 
 pub(crate) summary : &Model -> String
 summary result =
-  mut out = format! \-> "lean: #{(.modelled result)} modelled, #{(.skipped result)} not modelled"
+  mut out = format! \-> "lean: {(.modelled result)} modelled, {(.skipped result)} not modelled"
   mut it = (&result.outcomes).into_iter ()
   loop
     Some outcome = it.next () else break
     | &outcome.reason is Some reason =
-      out.push_str (&format! \-> "\n  not modelled: #{outcome.kind} #{outcome.name}: #{reason}")
+      out.push_str (&format! \-> "\n  not modelled: {outcome.kind} {outcome.name}: {reason}")
     | &outcome.reason is None =
       ()
   out
@@ -88,7 +88,7 @@ parse_lean_args args =
       prelude := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
-      return Err $ format! \-> "error: unknown flag `#{flag}`\n\n#{help}"
+      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str () is path =
       input := Some $ PathBuf::from path
 
@@ -109,4 +109,4 @@ test "reads an input and an output"
 
 test "refuses an output flag with no path"
   err = .expect_err "should fail" $ parse_lean_args $ &[String::from "a.vlt", String::from "--out"]
-  assert! \-> err.contains "--out needs a path" \-> "#{err}"
+  assert! \-> err.contains "--out needs a path" \-> "{err}"
