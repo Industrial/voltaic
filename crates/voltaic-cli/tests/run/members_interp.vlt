@@ -7,7 +7,7 @@ data Tag
   label = format! \-> "{name}:{count}:{name.len ()}"
 
   twice : &self -> String
-  twice = format! \-> "{self.name}{self.name.len ()}"
+  twice = format! \-> "{name}{name.len ()}"
 
 main : ()
 main =
