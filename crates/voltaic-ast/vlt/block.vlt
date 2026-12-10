@@ -5,12 +5,12 @@ pub data Block
   pub stmts (Vec Stmt)
   pub span  Span
 
-pub sole_expression : &self -> Option (&Expr)
-sole_expression (self Block) =
-  | self.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
-    Some $ &stmt.expr
-  | _ =
-    None
+  pub sole_expression : &self -> Option (&Expr)
+  sole_expression =
+    | stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
+      Some $ &stmt.expr
+    | _ =
+      None
 
 @derive Debug Clone PartialEq Eq
 pub data Stmt
@@ -19,20 +19,20 @@ pub data Stmt
   pub leading  (Vec Trivia)
   pub trailing (Option Trivia)
 
-pub where_entry_name : &self -> Option String
-where_entry_name (self Stmt) =
-  | &self.expr is Expr::Binding b =
-    | b.pattern.binders ().as_slice () is [one] =
-      Some $ one.clone ()
+  pub where_entry_name : &self -> Option String
+  where_entry_name =
+    | &expr is Expr::Binding b =
+      | b.pattern.binders ().as_slice () is [one] =
+        Some $ one.clone ()
+      | _ =
+        None
+    | &expr is Expr::Item { item, .. } =
+      | item.as_ref () is Item::Fn decl =
+        Some $ decl.name.text.clone ()
+      | _ =
+        None
     | _ =
       None
-  | &self.expr is Expr::Item { item, .. } =
-    | item.as_ref () is Item::Fn decl =
-      Some $ decl.name.text.clone ()
-    | _ =
-      None
-  | _ =
-    None
 
 @derive Debug Clone PartialEq Eq
 pub data Binding

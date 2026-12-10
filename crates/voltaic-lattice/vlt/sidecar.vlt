@@ -29,18 +29,18 @@ pub data Sidecar
   pub members      (Vec Member)
   pub requirements (Vec Required)
 
+  pub len : &self -> usize
+  len = published.len ()
+
+  pub is_empty : &self -> bool
+  is_empty = published.is_empty ()
+
 pub Sidecar::new : Self
 Sidecar::new = Sidecar {
   published = Vec::new (),
   members = Vec::new (),
   requirements = Vec::new (),
 }
-
-pub len : &self -> usize
-len (self Sidecar) = self.published.len ()
-
-pub is_empty : &self -> bool
-is_empty (self Sidecar) = self.published.is_empty ()
 
 pub find : &str -> &self -> Option (&Published)
 find name (self Sidecar) = ~self.published.iter ().find (\row -> row.name == name)

@@ -6,6 +6,9 @@ pub data Provenance
   pub reason       Reason
   pub derived_from (Option usize)
 
+  pub is_root : &self -> bool
+  is_root = derived_from.is_none ()
+
 pub Provenance::at : Span -> Reason -> Self
 Provenance::at span reason = Provenance {
   span,
@@ -19,9 +22,6 @@ Provenance::from parent span reason = Provenance {
   reason,
   derived_from = Some parent,
 }
-
-pub is_root : &self -> bool
-is_root (self Provenance) = self.derived_from.is_none ()
 
 test "a root provenance has no parent"
   p = Provenance::at (0, 4) Reason::LiteralKind

@@ -126,6 +126,8 @@ module.exports = grammar({
 		// share their first two words; the `=` decides.
 		[$._pattern, $.type_expression],
 		[$.parenthesized_pattern, $.type_expression],
+		[$._signature_part, $.type_expression],
+		[$._signature_group, $.type_expression],
 	],
 
 	rules: {
@@ -303,6 +305,9 @@ module.exports = grammar({
 						// #320: a member written under its type, `area = side * side`.
 						// The equation ends on its own newline or dedent.
 						$.equation,
+						// #320: the signature of a member under its type,
+						// `and_then : self -> impl Fn(u64) -> Tally -> Tally`.
+						$.signature,
 					),
 				),
 				$._dedent,

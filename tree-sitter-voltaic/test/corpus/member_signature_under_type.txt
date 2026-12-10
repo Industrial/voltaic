@@ -1,0 +1,34 @@
+================================================================
+a signed member written under its type
+================================================================
+
+data Tally
+  value u64
+
+  and_then : self -> impl Fn(u64) -> Tally -> Tally
+  and_then f = f value
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (identifier)))
+      (signature
+        (identifier)
+        (signature_type
+          (identifier)
+          (identifier)
+          (type_identifier)
+          (identifier)
+          (type_identifier)
+          (type_identifier)))
+      (equation
+        (identifier)
+        (identifier)
+        (identifier)
+        (identifier)))))

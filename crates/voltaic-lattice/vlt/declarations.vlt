@@ -62,6 +62,12 @@ pub data Declarations
   pub kinded       (Vec String)
   pub fallible     (Vec (String, u8))
 
+  pub len : &self -> usize
+  len = members.len ()
+
+  pub is_empty : &self -> bool
+  is_empty = members.is_empty ()
+
 pub Declarations::empty : Self
 Declarations::empty = Declarations {
   members = Vec::new (),
@@ -71,12 +77,6 @@ Declarations::empty = Declarations {
   kinded = Vec::new (),
   fallible = Vec::new (),
 }
-
-pub len : &self -> usize
-len (self Declarations) = self.members.len ()
-
-pub is_empty : &self -> bool
-is_empty (self Declarations) = self.members.is_empty ()
 
 pub alias : &str -> &self -> Option (&Ty)
 alias name (self Declarations) =

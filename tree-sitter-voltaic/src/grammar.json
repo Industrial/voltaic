@@ -637,6 +637,10 @@
               {
                 "type": "SYMBOL",
                 "name": "equation"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "signature"
               }
             ]
           }
@@ -6142,6 +6146,14 @@
     ],
     [
       "parenthesized_pattern",
+      "type_expression"
+    ],
+    [
+      "_signature_part",
+      "type_expression"
+    ],
+    [
+      "_signature_group",
       "type_expression"
     ]
   ],

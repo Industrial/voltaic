@@ -105,6 +105,12 @@ instance Drop MethodScope
 pub data MethodTable
   spans (BTreeSet Span)
 
+  pub len : &self -> usize
+  len = spans.len ()
+
+  pub is_empty : &self -> bool
+  is_empty = spans.is_empty ()
+
 pub MethodTable::from_spans : &[Span] -> Self
 MethodTable::from_spans every = MethodTable {
   spans = every.iter ().copied ().collect (),
@@ -112,12 +118,6 @@ MethodTable::from_spans every = MethodTable {
 
 pub(crate) holds : Span -> &self -> bool
 holds at (self MethodTable) = self.spans.contains (&at)
-
-pub len : &self -> usize
-len (self MethodTable) = self.spans.len ()
-
-pub is_empty : &self -> bool
-is_empty (self MethodTable) = self.spans.is_empty ()
 
 test "an empty table holds nothing, so a dot stays a field access"
   table = MethodTable::default ()

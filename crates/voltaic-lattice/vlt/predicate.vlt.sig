@@ -1,12 +1,12 @@
 # voltaic 2 signature sidecar — generated, do not edit
+is_constant : Term -> bool @ self shared
+mentions : Term -> Vec<&String> @ self shared
 literal : i64 -> Term @ constant owned
 variable : &str -> Term @ name shared
 length_of : &str -> Term @ name shared
-is_constant : Term -> bool @ self shared
 plus : &Term -> Term -> Term @ other shared, self shared
 scaled : i64 -> Term -> Term @ factor shared, self shared
 minus : &Term -> Term -> Term @ other shared, self shared
-mentions : Term -> Vec<&String> @ self shared
 fmt : Term -> &mut Formatter<'_> -> Result @ self shared, f shared
 label : Comparison -> &str @ self shared
 negated : Comparison -> Comparison @ self shared
@@ -20,14 +20,14 @@ fmt : Predicate -> &mut Formatter<'_> -> Result @ self shared, f shared
 LEN : &str
 Term.weights field
 Term.constant field
+Term.is_constant method
+Term.mentions method
 Term.literal method
 Term.variable method
 Term.length_of method
-Term.is_constant method
 Term.plus method
 Term.scaled method
 Term.minus method
-Term.mentions method
 Term.fmt method
 Comparison.label method
 Comparison.negated method

@@ -5,17 +5,17 @@ pub data Scheme
   pub quantified (Vec Variable)
   pub body       Ty
 
+  pub is_polymorphic : &self -> bool
+  is_polymorphic = !quantified.is_empty ()
+
+  pub arity : &self -> usize
+  arity = quantified.len ()
+
 pub Scheme::monomorphic : Ty -> Self
 Scheme::monomorphic body = Scheme {
   quantified = Vec::new (),
   body,
 }
-
-pub is_polymorphic : &self -> bool
-is_polymorphic (self Scheme) = !self.quantified.is_empty ()
-
-pub arity : &self -> usize
-arity (self Scheme) = self.quantified.len ()
 
 pub generalise : &Ty -> &[Variable] -> Scheme
 generalise t bound_outside =

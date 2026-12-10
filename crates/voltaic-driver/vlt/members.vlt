@@ -7,9 +7,14 @@ pub data Moved
   pub program Program
   pub moved   usize
   pub kept    (Vec String)
+  pub indices (Vec usize)
+  pub names   (Vec String)
 
 pub members : &Program -> Moved
-members program =
+members program = members_among program false (&Vec::new ())
+
+pub members_among : &Program -> bool -> &[usize] -> Moved
+members_among program restrict allowed =
   mut declared : Vec String         = Vec::new ()
   mut generic : Vec String          = Vec::new ()
   mut shaped : Vec String           = Vec::new ()
@@ -34,6 +39,8 @@ members program =
     Some item = seen.next () else break
     | item is Item::Fn decl =
       verdict = owner_of decl (&declared) (&generic) (&shaped) (&fields)
+      | verdict is Ok _ && restrict && !allowed.contains (&owners.len ()) =
+        owners.push None
       | verdict is Ok owner =
         owners.push $ Some owner
       | verdict is Err reason =
@@ -44,6 +51,8 @@ members program =
       owners.push None
   mut items : Vec Item = Vec::new ()
   mut moved = 0
+  mut indices : Vec usize = Vec::new ()
+  mut names : Vec String = Vec::new ()
   mut at = 0
   loop
     Some item = program.items.get at else break
@@ -51,6 +60,8 @@ members program =
     at += 1
     | owner.is_some () =
       moved += 1
+      indices.push $ at - 1
+      names.push $ owner.clone ().unwrap ()
       continue
     items.push $ item.clone ()
     | item is Item::Data decl =
@@ -70,6 +81,8 @@ members program =
     program = out,
     moved,
     kept,
+    indices,
+    names,
   }
 
 is_record : &DataDecl -> bool

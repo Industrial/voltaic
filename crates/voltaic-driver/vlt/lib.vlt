@@ -44,7 +44,7 @@ pub import judge::{judge, judgements}
 pub import legacy::legacy_interpolation
 pub import lint::lint
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
-pub import members::{Moved, members}
+pub import members::{Moved, members, members_among}
 pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
 pub import publish::{Imported, import_templates, inject, published_source, sidecar_text}
 pub import realign::realign

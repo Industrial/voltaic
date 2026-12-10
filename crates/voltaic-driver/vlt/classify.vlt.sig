@@ -21,10 +21,10 @@ mentions : &str -> &str -> bool @ text shared, raw owned
 is_word : &str -> bool @ needle shared
 is_word_byte : &str -> bool @ held shared
 is_comment : &str -> bool @ text shared
+blocking : Tally -> usize @ self shared
 new : Tally
 record : Class -> Tally -> () ! mut ? + mut self @ kind shared, self unique
 count : Class -> Tally -> usize @ kind shared, self shared
-blocking : Tally -> usize @ self shared
 KEPT_AS_WRITTEN : &str
 COMPOSITION : &str
 Class.fmt method
@@ -40,7 +40,7 @@ Verdict.findings field
 Verdict.of_class method
 Tally.files field
 Tally.by_class field
+Tally.blocking method
 Tally.new method
 Tally.record method
 Tally.count method
-Tally.blocking method

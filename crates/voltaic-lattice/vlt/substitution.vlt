@@ -4,16 +4,19 @@ import crate::ty::Ty
 pub data Substitution
   bound (BTreeMap Variable Ty)
 
+  pub len : &self -> usize
+  len = bound.len ()
+
+  pub is_empty : &self -> bool
+  is_empty = bound.is_empty ()
+
+  pub bound_variables : &self -> Vec Variable
+  bound_variables = bound.keys ().copied ().collect ()
+
 pub Substitution::new : Self
 Substitution::new = Substitution {
   bound = BTreeMap::new (),
 }
-
-pub len : &self -> usize
-len (self Substitution) = self.bound.len ()
-
-pub is_empty : &self -> bool
-is_empty (self Substitution) = self.bound.is_empty ()
 
 pub get : &Variable -> &self -> Option (&Ty)
 get v (self Substitution) = ~self.bound.get v
@@ -22,9 +25,6 @@ pub bind : Variable -> Ty -> &mut self -> ()
 bind v t (self Substitution) =
   self.bound.insert v t
   ()
-
-pub bound_variables : &self -> Vec Variable
-bound_variables (self Substitution) = self.bound.keys ().copied ().collect ()
 
 pub resolve : &Ty -> &self -> Ty
 resolve t (self Substitution) =

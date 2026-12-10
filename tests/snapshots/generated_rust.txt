@@ -1628,6 +1628,64 @@ fn main() {
     c.bump();
     println!("{} {}", c.current(), c.plus(5));
 }
+=== crates/voltaic-cli/tests/migrate/members_partial.migrated.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    fn shifted(&self) -> i32 {
+        let value = 5;
+        self.value + value
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    let c = Counter { value: 1 };
+    println!("{} {}", s.area(), c.shifted());
+}
+=== crates/voltaic-cli/tests/migrate/members_partial.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    fn shifted(&self) -> i32 {
+        let value = 5;
+        self.value + value
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    let c = Counter { value: 1 };
+    println!("{} {}", s.area(), c.shifted());
+}
 === crates/voltaic-cli/tests/migrate/multi_pipe.migrated.vlt
 // A multi-line `|>` chain: `voltaic migrate` joins it upward and parenthesises it.
 fn evens_doubled(xs: Vec<u32>) -> usize {
@@ -3014,6 +3072,31 @@ fn main() {
     println!("{{");
     let n = width!("{x}");
     println!("{n}");
+}
+=== crates/voltaic-cli/tests/run/members_interp.vlt
+// A field named bare inside a string hole of a member means the field (#320): `{name.len ()}` reads self.name, `{count}` reads self.count.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tag {
+    name: String,
+    count: u32,
+}
+
+impl Tag {
+    fn label(&self) -> String {
+        format!("{}:{}:{}", self.name, self.count, self.name.len())
+    }
+
+    fn twice(&self) -> String {
+        format!("{}{}", self.name, self.name.len())
+    }
+}
+
+fn main() {
+    let t = Tag {
+        name: String::from("abc"),
+        count: 2,
+    };
+    println!("{} {}", t.label(), t.twice());
 }
 === crates/voltaic-cli/tests/run/members_signed.vlt
 // Signed and pub members under their data block (#320): each lowers to the receiver equation of members_signed_twin.vlt, and both emit the same Rust.
@@ -9982,11 +10065,11 @@ struct User {
 }
 
 impl HasSchema for User {
-    type Schema = Self;
-
     fn schema(&self) -> u32 {
         self.id
     }
+
+    type Schema = Self;
 }
 === tests/probes/gaps/g25_assoc_const_export.vlt
 // leaf: v9

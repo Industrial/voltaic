@@ -6,6 +6,9 @@ pub data Trivia
   pub text String
   pub span Span
 
+  pub is_opaque : &self -> bool
+  is_opaque = kind == TriviaKind::Attribute && text.trim () == "voltaic::opaque"
+
 pub(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
 Trivia::comment kind text span = Trivia {
   kind,
@@ -19,9 +22,6 @@ Trivia::blank span = Trivia {
   text = String::new (),
   span,
 }
-
-pub is_opaque : &self -> bool
-is_opaque (self Trivia) = self.kind == TriviaKind::Attribute && self.text.trim () == "voltaic::opaque"
 
 @derive Debug Clone PartialEq Eq
 pub data TriviaKind
