@@ -8,7 +8,7 @@
 
 `x = e` binds. `x := e` reassigns, and requires `mut` on the original binding.
 Shadowing a name with `=` is a warning (`VLT1003`), suppressed with
-`#[voltaic::allow(shadow)]` on the line above — the attribute is consumed by
+`@voltaic::allow shadow` on the line above — the attribute is consumed by
 the compiler and never reaches rustc.
 
 ## The early exit is the binding's `else` tail

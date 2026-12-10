@@ -1227,6 +1227,26 @@ fn main() {
     let port = raw.unwrap();
     println!("{port}");
 }
+=== crates/voltaic-cli/tests/migrate/attributes.migrated.vlt
+// #[...] became @... (#318): voltaic migrate respells every attribute line.
+#![allow(dead_code)]
+
+#[derive(Debug, Clone)]
+struct Point {
+    x: f64,
+}
+
+#[inline]
+fn get(p: Point) -> f64 {
+    p.x
+}
+
+#[doc = "a limit"]
+fn limit() -> u32 {
+    8
+}
+=== crates/voltaic-cli/tests/migrate/attributes.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/composition.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/compound.migrated.vlt
@@ -4646,6 +4666,8 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/retired_for.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_guard.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_hash_attribute.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_if.vlt
 !! rejected VLT0118

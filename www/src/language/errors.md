@@ -72,7 +72,7 @@ keyword is still accepted while both forms are exercised, and
 
 `.unwrap` raises `VLT1001`; `.must` is the spelling that says the panic is
 intended. If you do mean `unwrap`, say so on the line above with
-`#[voltaic::allow(unwrap)]` — an attribute the compiler consumes, so it never
+`@voltaic::allow unwrap` — an attribute the compiler consumes, so it never
 reaches rustc, which would reject it as an unknown lint.
 
 ## Optional chaining and the panic family are retired

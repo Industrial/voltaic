@@ -205,7 +205,6 @@ scan_hash (self Lexer<'a>) =
       | _ =
         "\#["
     self.cur.eat opener
-    body_start      = self.cur.pos ()
     mut depth : i32 = 1
     loop
       | !(depth > 0) =
@@ -226,14 +225,12 @@ scan_hash (self Lexer<'a>) =
         depth -= 1
       | _ =
         ()
-    text = (self.cur.slice (body_start, self.cur.pos () - 1)).to_string ()
-    marker =
-      | inner =
-        TriviaKind::InnerAttribute
-      | _ =
-        TriviaKind::Attribute
-    self.pending.push (Trivia::comment marker text (start, self.cur.pos ()))
-    return Ok true
+    return Err (LexError {
+      code = Code::RetiredSpelling,
+      help = Some $ "write `@...` for `#[...]` and `@!...` for `#![...]`: `@derive Debug` is `#[derive(Debug)]`, and `voltaic migrate` respells it".to_string (),
+      message = "`#[...]` is no longer an attribute spelling".to_string (),
+      span = (start, self.cur.pos ()),
+    })
 
   Ok false
 

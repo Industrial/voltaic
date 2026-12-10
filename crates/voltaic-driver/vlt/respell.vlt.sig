@@ -1,5 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-respell : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut rounds + mut start + mut tested + mut text @ source shared
+respell : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut inside + mut j + mut k + mut limit + mut rounds + mut start + mut tested + mut text @ source shared
+attributes_respelled : &str -> String ! mut inside @ source shared
+attribute_line : &str -> Option<String> ! none @ line shared
 respelled_tokens : &str -> String ! mut at + mut chained + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested @ source owned
 spliced : &str -> &[(usize, usize, String)] -> String ! mut at @ source shared, edits shared
 at_top_level : &str -> usize -> bool @ source shared, at shared

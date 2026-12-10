@@ -6,7 +6,7 @@ run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut la
 step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ self unique
 scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ self shared
-scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
+scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth @ self shared
 in_braces : Lexer -> bool @ self shared
 scan_at : Lexer -> bool ! mut self @ self unique
 scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique

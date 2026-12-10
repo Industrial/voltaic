@@ -295,7 +295,7 @@ fn the_unwrap_lint_is_a_warning_and_the_pragma_silences_it() {
   let pragma = Session::start();
   pragma.open(
     &uri(),
-    "main : ()\nmain =\n  #[voltaic::allow(unwrap)]\n  x = .unwrap (Some 1)\n  println! \\-> \"{x}\"\n  ()\n",
+    "main : ()\nmain =\n  @voltaic::allow unwrap\n  x = .unwrap (Some 1)\n  println! \\-> \"{x}\"\n  ()\n",
   );
   assert!(
     pragma.diagnostics().diagnostics.is_empty(),

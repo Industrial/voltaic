@@ -1,0 +1,17 @@
+// #[...] became @... (#318): voltaic migrate respells every attribute line.
+#![allow(dead_code)]
+
+#[derive(Debug, Clone)]
+struct Point {
+    x: f64,
+}
+
+#[inline]
+fn get(p: Point) -> f64 {
+    p.x
+}
+
+#[doc = "a limit"]
+fn limit() -> u32 {
+    8
+}

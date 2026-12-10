@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**Attributes are `@`; run `voltaic migrate` (#318).** `#[derive(Debug)]` is `@derive Debug`, `#[doc = "x"]` is `@doc "x"`, `#![allow(x)]` is `@!allow x`, and a glued paren (`@cfg(test)`) is passed to Rust as written. `#[...]` and `#![...]` are refused as VLT0118, naming the `@` spelling, and `voltaic migrate` respells them. `#` inside strings and `rust """` blocks is untouched.
+
 **`export` is now `pub`; run `voltaic migrate` (#348).** `export`, `export(crate)` and `export(in path)` are written `pub`, `pub(crate)` and `pub(in path)`. `export` is refused as VLT0118, and `voltaic migrate` respells it.
 
 **`voltaic migrate --original <binary>` (#309).** The usage text and the changelog now name the flag that lets `voltaic migrate` read generation-1 input through a 0.3.0 compiler.
