@@ -18,16 +18,16 @@ instance Monad (Result e)
 
   bind m f = f m?
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb
   pure (a, b)
 
-paired : Monad m, Monad n => m<a> -> m<b> -> n<c> -> n<d> -> (m<(a, b)>, n<(c, d)>)
+paired : Monad m, Monad n => m a -> m b -> n c -> n d -> (m (a, b), n (c, d))
 paired ma mb nc nd = (both ma mb, both nc nd)
 
-lifted : Monad m, Monad n => m<a> -> n<b> -> (m<a>, n<b>)
+lifted : Monad m, Monad n => m a -> n b -> (m a, n b)
 lifted ma nb =
   left = do
     a <- ma

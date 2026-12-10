@@ -149,7 +149,7 @@ fn a_constructor_applied_to_two_arguments_is_an_arity_error() {
   assert_eq!(errors.len(), 1, "{errors:?}");
   assert_eq!(errors[0].fault, KindFault::Arity);
   assert_eq!(errors[0].name, "M");
-  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "m<a, b>");
+  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "m a b");
 }
 
 #[test]

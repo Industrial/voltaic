@@ -157,6 +157,24 @@ fn under_strict_an_unformatted_file_is_refused_with_the_fix() {
   );
 }
 
+/// `Vec<i32>` (#313) is respelled by juxtaposition, `Vec i32`.
+#[test]
+fn angle_bracket_type_arguments_are_respelled_by_juxtaposition() {
+  let dir = scratch(
+    "type_arguments",
+    &[
+      ("type_arguments.vlt", "type_arguments.vlt"),
+      ("type_arguments.vrs", "type_arguments.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "type_arguments.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("type_arguments.vlt")),
+    read(&fixture("type_arguments.migrated.vlt"))
+  );
+}
+
 /// `catch` and `??` (#289) are respelled to a parenthesised `else`.
 #[test]
 fn catch_and_coalesce_are_respelled_against_the_recorded_rust() {

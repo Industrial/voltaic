@@ -26,7 +26,7 @@ instance Monad Parser
 
   bind m f = m.and_then f
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb

@@ -23,7 +23,7 @@ fn a_lowercase_type_becomes_a_generic_parameter() {
 /// which left `&[t]` alone and so left a `t` rustc could not resolve.
 #[test]
 fn a_nested_variable_is_rewritten() {
-  let out = vrs("len_of : &Vec<t> -> usize\nlen_of xs = .len xs\n");
+  let out = vrs("len_of : &Vec t -> usize\nlen_of xs = .len xs\n");
   assert!(
     out.contains("fn len_of<T>(xs: &Vec<T>) -> usize {"),
     "{out}"
@@ -76,7 +76,7 @@ fn every_primitive_stays_concrete() {
 /// `where` clause rather than inline in the generic list.
 #[test]
 fn a_constraint_becomes_a_where_clause() {
-  let out = vrs("largest : Ord t => Option<t> -> t\nlargest xs = 1\n");
+  let out = vrs("largest : Ord t => Option t -> t\nlargest xs = 1\n");
   assert!(out.contains("fn largest<T>(xs: Option<T>) -> T\n"), "{out}");
   assert!(out.contains("where\n    T: Ord,\n{"), "{out}");
 }

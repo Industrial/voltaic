@@ -71,7 +71,7 @@ fn ascription_binds_looser_than_every_operator() {
 /// §8 declines type-application-by-juxtaposition specifically to keep.
 #[test]
 fn a_generic_type_survives_verbatim() {
-  let out = body("set = xs : HashSet<i32>");
+  let out = body("set = xs : HashSet i32");
   assert!(out.contains("let set: HashSet<i32> = xs;"), "{out}");
 }
 

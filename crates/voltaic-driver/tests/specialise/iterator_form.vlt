@@ -17,7 +17,7 @@ pairs n = do
   b <- 0..a
   pure (a, b)
 
-flatten : Monad m => m<m<a>> -> m<a>
+flatten : Monad m => m (m a) -> m a
 flatten mma = do
   ma <- mma
   ma
@@ -27,10 +27,10 @@ flat xs = flatten $ xs.into_iter ().map (\v -> v.into_iter ())
 
 main : ()
 main =
-  println! \-> "#{(.collect (pairs 4) : Vec<(u32, u32)>):?}"
+  println! \-> "#{(.collect (pairs 4) : Vec (u32, u32)):?}"
   mut rows : Vec (Vec u8) = Vec::new ()
   rows.push (vec! \-> 1 \-> 2)
   rows.push (Vec::new ())
   rows.push (vec! \-> 3)
-  println! \-> "#{(.collect (flat rows) : Vec<u8>):?}"
+  println! \-> "#{(.collect (flat rows) : Vec u8):?}"
   ()

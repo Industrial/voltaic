@@ -13,7 +13,7 @@ data Effect {
   value (Result a e),
 }
 
-flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>
+flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect B E
 flat_map (self Effect a e) f =
   | self.value is Ok v =
     f v

@@ -206,7 +206,7 @@ fn an_else_tail_takes_any_diverging_form() {
 /// that promises an unstable lowering cannot ship.
 #[test]
 fn an_arm_guard_may_be_a_pattern_test() {
-  let out = vrs("f : Option<i32> -> i32\nf o =\n  | o is y && y is Some v = v\n  | _ = 0\n");
+  let out = vrs("f : Option i32 -> i32\nf o =\n  | o is y && y is Some v = v\n  | _ = 0\n");
   assert!(out.contains("y if let Some(v) = y => v,"), "{out}");
 }
 
@@ -304,7 +304,7 @@ fn a_nullary_constructor_emits_no_parentheses() {
 /// Haskell.
 #[test]
 fn a_row_takes_a_parenthesised_constructor_pattern() {
-  let out = vrs("depth : Option<i32> -> i32\ndepth (Some n) = n\ndepth _ = 0\n");
+  let out = vrs("depth : Option i32 -> i32\ndepth (Some n) = n\ndepth _ = 0\n");
   assert!(out.contains("Some(n) => n,"), "{out}");
 }
 
@@ -312,6 +312,6 @@ fn a_row_takes_a_parenthesised_constructor_pattern() {
 /// patterns and not four.
 #[test]
 fn alternation_composes_with_application() {
-  let out = vrs("f : Option<i32> -> i32\nf o =\n  | o is Some 0 or None = 0\n  | _ = 1\n");
+  let out = vrs("f : Option i32 -> i32\nf o =\n  | o is Some 0 or None = 0\n  | _ = 1\n");
   assert!(out.contains("Some(0) | None => 0,"), "{out}");
 }

@@ -32,7 +32,7 @@ fn the_empty_list_is_the_empty_array() {
 /// arguments, so `[1, 2] : Vec<i64>` would become a `Vec<i32>`.
 #[test]
 fn an_ascribed_list_becomes_a_from_call() {
-  let out = body("xs = [1, 2] : Vec<i64>");
+  let out = body("xs = [1, 2] : Vec i64");
   assert!(
     out.contains("let __vlt_t: Vec<i64> = Vec::from([1, 2]);"),
     "{out}"
@@ -97,7 +97,7 @@ fn a_guard_lands_at_the_innermost_level() {
 /// The element type comes from the ascription, which is §3.2's own spelling.
 #[test]
 fn an_ascribed_comprehension_types_its_collect() {
-  let out = body("r = [ c | c in cs ] : Vec<char>");
+  let out = body("r = [ c | c in cs ] : Vec char");
   assert!(out.contains("let r: Vec<char> = cs.into_iter()"), "{out}");
   assert!(out.contains(".collect();"), "{out}");
 }

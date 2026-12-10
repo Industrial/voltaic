@@ -719,8 +719,8 @@ const WITNESSES: &[Covers] = &[
     // The class parameter applied, which is the whole of what makes a class
     // higher-kinded (doc 103 §2.2). `class Monad m` alone would be satisfied by
     // any one-parameter class, and that is the hollow witness to avoid.
-    spelling: "`pure : a -> m<a>` inside `class Monad m`",
-    witness: Witness::Toks(&["m", "<", "a", ">"]),
+    spelling: "`pure : a -> m a` inside `class Monad m`",
+    witness: Witness::Toks(&["->", "m", "a"]),
   },
   Covers {
     row: "Instances over a type constructor, instance C (T a)",

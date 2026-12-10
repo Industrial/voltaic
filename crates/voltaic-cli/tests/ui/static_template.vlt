@@ -3,15 +3,15 @@
 -- `Send + 'static` on them, which nothing in the template or the instance
 -- writes; rustc would reject the copy at a function the author never wrote.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 data Effect {
-  value Result<a, e>,
+  value Result a e,
 }
 
-flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>
-flat_map (self Effect<a, e>) f =
+flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect B E
+flat_map (self Effect a e) f =
   | self.value is Ok v =
     f v
   | self.value is Err x =
@@ -26,18 +26,18 @@ instance Monad (Effect e)
   }
   bind m f = m.flat_map f
 
-load : Effect<u32, String>
+load : Effect u32 String
 load = Effect {
   value = Ok 40,
 }
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb
   pure (a, b)
 
-paired : Effect<(u32, u32), String>
+paired : Effect (u32, u32) String
 paired = both load load
 
 main : ()

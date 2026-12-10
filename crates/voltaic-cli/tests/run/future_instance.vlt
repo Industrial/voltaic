@@ -26,7 +26,7 @@ block_on fut =
     | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
       break v
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb

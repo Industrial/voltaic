@@ -8,12 +8,12 @@ pub data Def {
 }
 
 data Store {
-  slot Option<t>,
-  marker PhantomData<Box<t>>,
-  table BTreeMap<&'static str,   t>,
+  slot (Option t),
+  marker (PhantomData (Box t)),
+  table (BTreeMap (&'static str) t),
 }
 
 data Op
-  = Fold Box<dyn Fn(t, t) -> t>
+  = Fold (Box (dyn Fn(t, t) -> t))
   | Keep (t -> t)
   | Leaf

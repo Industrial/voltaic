@@ -55,7 +55,7 @@ instance ServerHandler Server
     config.instructions := Some $ "Voltaic transpiles .vlt to .vrs containing ordinary Rust. Diagnostics are reported against the .vlt you wrote, with 1-based line and column in characters. rustc is the authority on types and borrows — Voltaic infers them and writes them down, and has no borrow checker of its own.".to_string ()
     config
 
-pub(crate) server_content : Serialize t => Result<t, String> -> Result<CallToolResult, ErrorData>
+pub(crate) server_content : Serialize t => Result t String -> Result CallToolResult ErrorData
 server_content outcome =
   value   = outcome.map_err (\message -> ErrorData::internal_error message None)
   encoded = ~(serde_json::to_value $ &value).map_err (\e -> ErrorData::internal_error (format! \-> "cannot serialise the result: #{e}") None)

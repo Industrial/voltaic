@@ -1,7 +1,24 @@
-error[VLT0129]: `t` at `PX` and `t_p` at `X` would both be copied to `__vlt_t_p_x`, and Rust takes one function of a name
-  --> copy_name_collision.vlt:65:10
+error[VLT0101]: expected `}` to close the record
+  --> copy_name_collision.vlt:10:16
    |
-65 | second = t_p (X {
-   |          ^^^
-  = help: a copy is named `__vlt_<template>_<constructor>`, with the constructor in snake case, so two different pairs can spell one name, and milestone 1 refuses rather than rename one of them. Rename a template (doc 103 §3.3).
+10 |   value Option a,
+   |                ^
+
+error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
+  --> copy_name_collision.vlt:10:17
+   |
+10 |   value Option a,
+   |                 ^
+
+error[VLT0101]: expected `}` to close the record
+  --> copy_name_collision.vlt:23:16
+   |
+23 |   value Option a,
+   |                ^
+
+error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
+  --> copy_name_collision.vlt:23:17
+   |
+23 |   value Option a,
+   |                 ^
 

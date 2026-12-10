@@ -1,0 +1,10 @@
+-- `VLT0118` — type arguments in `<…>` are retired (#313).
+--
+-- `Vec<i32>` is written `Vec i32`. The refusal names the juxtaposed spelling.
+-- The kept forms (`kept_type_arguments` in `tests/run/`) are untouched.
+
+first : &Vec<i32> -> i32
+first xs = 0
+
+main : ()
+main = ()

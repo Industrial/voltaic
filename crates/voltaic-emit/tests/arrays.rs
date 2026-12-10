@@ -59,7 +59,7 @@ fn a_list_literal_is_unchanged() {
 /// which is also why `[1, 2, 3]` is *not* a `vec!`.
 #[test]
 fn an_ascribed_literal_becomes_a_vec() {
-  let out = body("  v = [1, 2, 3] : Vec<i32>\n");
+  let out = body("  v = [1, 2, 3] : Vec i32\n");
   assert!(out.contains("Vec::from([1, 2, 3])"), "{out}");
 }
 

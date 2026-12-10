@@ -9,7 +9,7 @@
 -- the start of a statement is `VLT0118` and names the replacement. A binding
 -- named `for` is untouched, which the first line of the body pins: it reports
 -- nothing.
-total : Vec<i64> -> i64
+total : Vec i64 -> i64
 total xs =
   for = 0
   for x in xs

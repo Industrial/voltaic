@@ -57,7 +57,7 @@ cd "$(dirname "$0")"
 # `voltaic migrate` must refuse it for not being canonical (Industrial/voltaic#35);
 # formatting it would delete the test. `retired.vlt` beside it is written in
 # spellings row 99 deleted, so it does not parse, which is its point, and so is
-# `composition.vlt`, `unspellable.vlt`, `ladder_pipe.vlt` and `multi_pipe.vlt`; `pipeline.vlt` is a receiver-last input that migrate rewrites.
+# `type_arguments.vlt` (angle type arguments, which migrate respells), `composition.vlt`, `unspellable.vlt`, `ladder_pipe.vlt` and `multi_pipe.vlt`; `pipeline.vlt` is a receiver-last input that migrate rewrites.
 #
 # `crates/voltaic-cli/tests/require_signatures/` was excluded until #170 was
 # fixed, because `voltaic fmt` dropped `export` from an unsigned definition and
@@ -66,7 +66,7 @@ cd "$(dirname "$0")"
 #   layouts `voltaic fmt` must fold back; `docs/canonical/check.sh` formats a
 #   copy of it and compares the result to `canonical.vlt`, which is in the
 #   corpus above.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern)\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|export_pub|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|pipeline)\.vlt$'
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern)\.vlt$|^crates/voltaic-cli/tests/migrate/(unformatted|export_pub|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|pipeline|type_arguments)\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

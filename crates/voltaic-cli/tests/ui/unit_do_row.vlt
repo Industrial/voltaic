@@ -3,8 +3,8 @@
 -- in closure form, so a row with no value is rustc's `E0277` or `E0599`
 -- against generated code. Voltaic names the row instead, in both forms.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -16,13 +16,13 @@ instance Monad (Result e)
   pure a = Ok a
   bind m f = m.and_then f
 
-logged : Option<u8> -> Option<u8>
+logged : Option u8 -> Option u8
 logged x = do
   println! \-> "start"
   a <- x
   pure (a + 1)
 
-checked : Result<u8, String> -> Result<u8, String>
+checked : Result u8 String -> Result u8 String
 checked r = do
   a <- r
   assert! \-> a > 0

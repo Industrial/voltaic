@@ -1,8 +1,8 @@
 -- The home of `tagged`, a template that calls `tag`, a helper beside it that
 -- is not published with it. `template_escape.vlt` imports it.
 pub class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -12,7 +12,7 @@ instance Monad Option
 tag : u8 -> u8
 tag n = n + 1
 
-pub tagged : Monad m => m<u8> -> m<u8>
+pub tagged : Monad m => m u8 -> m u8
 tagged ma = do
   a <- ma
   pure (tag a)

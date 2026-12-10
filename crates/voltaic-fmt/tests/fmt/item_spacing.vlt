@@ -1,6 +1,6 @@
 -- ! File header, then exactly one blank line.
 #![allow(dead_code)]
-type Grid = Vec<Vec<u8>>
+type Grid = Vec (Vec u8)
 
 type Depth = f64
 

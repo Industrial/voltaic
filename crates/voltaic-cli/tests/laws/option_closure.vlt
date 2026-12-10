@@ -15,27 +15,27 @@ instance Monad Option
 
   bind m f = m.and_then f
 
-left_bound : Monad m => u8 -> (impl Fn(u8) -> m<u8>) -> m<u8>
+left_bound : Monad m => u8 -> (impl Fn(u8) -> m u8) -> m u8
 left_bound a f = do
   x <- pure a
   f x
 
-left_applied : Monad m => u8 -> (impl Fn(u8) -> m<u8>) -> m<u8>
+left_applied : Monad m => u8 -> (impl Fn(u8) -> m u8) -> m u8
 left_applied a f = f a
 
-right_bound : Monad m => m<u8> -> m<u8>
+right_bound : Monad m => m u8 -> m u8
 right_bound m = do
   x <- m
   pure x
 
-assoc_nested : Monad m => m<u8> -> (impl Fn(u8) -> m<u8>) -> (impl Fn(u8) -> m<u8>) -> m<u8>
+assoc_nested : Monad m => m u8 -> (impl Fn(u8) -> m u8) -> (impl Fn(u8) -> m u8) -> m u8
 assoc_nested m f g = do
   y <- do
     x <- m
     f x
   g y
 
-assoc_flat : Monad m => m<u8> -> (impl Fn(u8) -> m<u8>) -> (impl Fn(u8) -> m<u8>) -> m<u8>
+assoc_flat : Monad m => m u8 -> (impl Fn(u8) -> m u8) -> (impl Fn(u8) -> m u8) -> m u8
 assoc_flat m f g = do
   x <- m
   y <- f x

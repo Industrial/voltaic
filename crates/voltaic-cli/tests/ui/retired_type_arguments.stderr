@@ -1,0 +1,13 @@
+error[VLT0118]: type arguments in `<…>` are no longer a spelling
+  --> retired_type_arguments.vlt:6:9
+  |
+6 | first : &Vec<i32> -> i32
+  |         ^^^^^^^^^
+  = help: write the arguments by juxtaposition: `Vec<i32>` is `Vec i32`, `Map<K, V>` is `Map K V`, and a compound argument takes parentheses, as in `Vec (Vec i32)`. Lifetimes, const arguments and associated-type bindings (`Iterator<Item = X>`) have no juxtaposed spelling and keep `<…>`
+
+error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
+  --> retired_type_arguments.vlt:7:1
+  |
+7 | first xs = 0
+  | ^
+

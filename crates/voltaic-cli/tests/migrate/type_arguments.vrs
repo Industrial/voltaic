@@ -1,0 +1,7 @@
+fn first(xs: &Vec<i32>) -> Option<i32> {
+    xs.first().copied()
+}
+
+fn main() {
+    println!("{}", first(&vec![7]));
+}
