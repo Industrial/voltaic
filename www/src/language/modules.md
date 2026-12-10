@@ -36,8 +36,12 @@ and `module` stay as keywords, and an explicit `import` wins.
 {{#include ../../../examples/attributes.vlt}}
 ```
 
-Rust's attributes, passed through. The exceptions are Voltaic's own
-`#[voltaic::allow(...)]` lint suppressions, which the compiler consumes.
+An attribute is a line that starts with `@`: `@derive Debug Clone` is Rust's
+`#[derive(Debug, Clone)]`, `@doc "text"` is `#[doc = "text"]`, a glued paren
+(`@cfg(test)`) is passed to Rust as written, and `@!` is the inner form
+(`#![...]`). The old `#[...]` and `#![...]` spellings are refused as `VLT0118`;
+`voltaic migrate` respells them. The exceptions to pass-through are Voltaic's
+own `@voltaic::allow ...` lint suppressions, which the compiler consumes.
 
 ## Macros
 

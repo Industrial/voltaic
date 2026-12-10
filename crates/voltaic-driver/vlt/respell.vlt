@@ -1,12 +1,52 @@
-import voltaic_lexer::TokenKind
+import voltaic_lexer::{TokenKind, attribute_spelling}
 
 pub respell : &str -> String
 respell source =
-  piped       = unpiped source
+  attributed  = attributes_respelled source
+  piped       = unpiped $ &attributed
   lifted      = crate::ladder::value_ifs $ &piped
   tokened     = respelled_tokens $ &lifted
   mut refused = Vec::new ()
   crate::ladder::case_ladders (&tokened) (&mut refused)
+
+attributes_respelled : &str -> String
+attributes_respelled source =
+  mut inside           = false
+  mut out : Vec String = Vec::new ()
+  mut lines = source.split '\n'
+  loop
+    Some line = lines.next () else break
+    replaced =
+      | inside =
+        None
+      | _ =
+        attribute_line line
+    text = replaced.unwrap_or (line.to_string ())
+    | (line.matches "\"\"\"").count () % 2 == 1 =
+      inside := !inside
+    out.push text
+  out.join "\n"
+
+attribute_line : &str -> Option String
+attribute_line line =
+  trimmed = line.trim_start ()
+  indent  = (line.get (0..line.len () - trimmed.len ())).unwrap_or ""
+  | !(trimmed.starts_with "\#[" || trimmed.starts_with "\#![") =
+    return None
+  inner = trimmed.starts_with "\#!["
+  skip =
+    | inner =
+      3
+    | _ =
+      2
+  body = ((trimmed.get (skip..trimmed.len ())).and_then (\t -> t.trim_end ().strip_suffix ']'))?
+  text = (attribute_spelling body)?
+  marker =
+    | inner =
+      "@!"
+    | _ =
+      "@"
+  Some $ format! \-> "{indent}{marker}{text}"
 
 respelled_tokens source =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()

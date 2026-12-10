@@ -21,7 +21,7 @@ messages, where it can be dated and corrected.
 
 `#` is resolved by **longest match**, which is why the inventory matters more
 than the individual spellings. The forms cover interpolation (`#{...}` inside a
-string), attributes (`#[...]`), and the word-list literal `%w`. There are no
+string), attributes (`@...`), and the word-list literal `%w`. There are no
 other sigils — a surface that grows one sigil per idea becomes unreadable at
 about six, so the budget was spent deliberately.
 

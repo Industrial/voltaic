@@ -230,6 +230,24 @@ fn export_is_respelled_to_pub_against_the_recorded_rust() {
   );
 }
 
+/// `#[...]` and `#![...]` (#318) are respelled to `@...` and `@!...`.
+#[test]
+fn hash_attributes_are_respelled_to_at_against_the_recorded_rust() {
+  let dir = scratch(
+    "attributes",
+    &[
+      ("attributes.vlt", "attributes.vlt"),
+      ("attributes.vrs", "attributes.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "attributes.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("attributes.vlt")),
+    read(&fixture("attributes.migrated.vlt"))
+  );
+}
+
 /// Row 99 wave 2's deletions, `otherwise`, `guard`, `until`, `while`, `for`, `if` and
 /// `case`/`of`. The tree rejects them, so the original side of the gate is the recorded
 /// Rust beside the file (owner decision Q1 on #35), and `respell` carries each to

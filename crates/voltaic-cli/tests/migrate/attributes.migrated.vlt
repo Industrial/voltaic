@@ -1,0 +1,15 @@
+-- #[...] became @... (#318): voltaic migrate respells every attribute line.
+@!allow dead_code
+
+@derive Debug Clone
+data Point {
+  x f64,
+}
+
+@inline
+get : Point -> f64
+get p = p.x
+
+@doc "a limit"
+limit : u32
+limit = 8

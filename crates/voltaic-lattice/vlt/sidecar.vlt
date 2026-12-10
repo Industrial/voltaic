@@ -668,7 +668,7 @@ test "the members survive a round trip through the text"
   assert! \-> (read.member "Point" "y").is_some_and (\m -> m.is_field)
 
 test "an opaque definition is left out of the sidecar, and its neighbours are not"
-  source  = "#[voltaic::opaque]\npub hidden : u64\nhidden = 1\n\npub shown : u64\nshown = 2\n"
+  source  = "@voltaic::opaque\npub hidden : u64\nhidden = 1\n\npub shown : u64\nshown = 2\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
@@ -677,14 +677,14 @@ test "an opaque definition is left out of the sidecar, and its neighbours are no
   assert! \-> (sidecar.find "shown").is_some ()
 
 test "an unsigned opaque definition is not asked for a signature"
-  source  = "data Point = Point {{ x : f64 }}\n\n#[voltaic::opaque]\npub across p = p.x\n"
+  source  = "data Point = Point {{ x : f64 }}\n\n@voltaic::opaque\npub across p = p.x\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "an opaque definition publishes no type, so there is none to demand"
 
 test "a Rust attribute is not opacity"
-  source  = "#[inline]\npub shown : u64\nshown = 2\n"
+  source  = "@inline\npub shown : u64\nshown = 2\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)

@@ -1,0 +1,5 @@
+@derive Debug
+data P = P { x : f64 }
+
+#[derive(Clone)]
+data Q = Q { y : f64 }
