@@ -39,8 +39,8 @@ attribute_line line =
       3
     | _ =
       2
-  Some body = (trimmed.get (skip..trimmed.len ())).and_then (\t -> t.trim_end ().strip_suffix ']') else return None
-  Some text = attribute_spelling body else return None
+  body = ~(trimmed.get (skip..trimmed.len ())).and_then (\t -> t.trim_end ().strip_suffix ']')
+  text = ~attribute_spelling body
   marker =
     | inner =
       "@!"
