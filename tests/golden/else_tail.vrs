@@ -15,7 +15,7 @@ fn summed(xs: Vec<u64>) -> u64 {
     let mut rest = xs;
     let mut total = 0;
     while let Some(v) = (&mut rest).pop() {
-        total = total + v;
+        total += v;
     }
     total
 }
