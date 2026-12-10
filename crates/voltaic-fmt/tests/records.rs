@@ -7,6 +7,7 @@
 
 use std::path::PathBuf;
 
+#[allow(dead_code)]
 mod support;
 
 fn fixtures() -> PathBuf {
