@@ -544,10 +544,7 @@ fn tokens_of(session: &Session, id: i32) -> serde_json::Value {
 #[test]
 fn an_unknown_method_is_answered_with_null() {
   let session = Session::start();
-  session.open(
-    &uri(),
-    "main : ()\nmain =\n  println! \\-> \"{1}\"\n  ()\n",
-  );
+  session.open(&uri(), "main : ()\nmain =\n  println! \\-> \"{1}\"\n  ()\n");
   let _ = session.diagnostics();
   let value = session.request(1, "textDocument/hover", &serde_json::Value::Null);
   assert_eq!(value, serde_json::Value::Null);

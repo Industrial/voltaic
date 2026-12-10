@@ -523,6 +523,22 @@ emit_trivia out trivia indent =
         out.push '\n'
   ()
 
+pub(crate) emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> ()
+emit_trailing_trivia out trivia =
+  mut kept : Vec Trivia = Vec::new ()
+  mut it = trivia.into_iter ()
+  loop
+    Some t = it.next () else break
+    | t.kind is TriviaKind::DocComment =
+      kept.push (Trivia {
+        kind = TriviaKind::LineComment,
+        ...t.clone ()
+      })
+    | _ =
+      kept.push (t.clone ())
+  emit_trivia out (&kept) 0
+  ()
+
 pub(crate) line : &mut Sink<'_> -> usize -> &str -> &str -> ()
 line out indent marker text =
   pad out indent

@@ -4243,6 +4243,14 @@ fn main() {
         chosen(false, Some(4), Some('w'))
     );
 }
+=== crates/voltaic-cli/tests/run/trailing_doc_comment.vlt
+// A source that ends in a doc comment with no item after it must still emit
+// Rust that parses (#315).
+fn main() {
+    println!("ok");
+}
+
+// A doc comment with no item under it.
 === crates/voltaic-cli/tests/run/tuple_access.vlt
 // Issue #200: taking a tuple apart gives Lattice the element types.
 //
