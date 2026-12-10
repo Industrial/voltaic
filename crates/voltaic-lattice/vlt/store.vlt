@@ -8,21 +8,36 @@ pub data Store
   next        u32
   sites       (Vec crate::instantiation::Instantiation)
 
+  pub fresh : &mut self -> Variable
+  fresh =
+    v = Variable::new next
+    next += 1
+    v
+
+  pub fresh_hole : &mut self -> Ty
+  fresh_hole = Ty::hole $ self.fresh ()
+
+  pub len : &self -> usize
+  len = constraints.len ()
+
+  pub is_empty : &self -> bool
+  is_empty = constraints.is_empty ()
+
+  pub variables : &self -> u32
+  variables = next
+
+  pub all : &self -> &[Constraint]
+  all = constraints.as_slice ()
+
+  pub sites : &self -> &[crate::instantiation::Instantiation]
+  sites = sites.as_slice ()
+
 pub Store::new : Self
 Store::new = Store {
   constraints = Vec::new (),
   next = 0,
   sites = Vec::new (),
 }
-
-pub fresh : &mut self -> Variable
-fresh (self Store) =
-  v = Variable::new self.next
-  self.next += 1
-  v
-
-pub fresh_hole : &mut self -> Ty
-fresh_hole (self Store) = Ty::hole $ self.fresh ()
 
 pub push : Obligation -> Provenance -> &mut self -> usize
 push obligation provenance (self Store) =
@@ -36,26 +51,11 @@ require obligation span reason (self Store) = self.push obligation (Provenance::
 pub require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
 require_from parent obligation span reason (self Store) = self.push obligation (Provenance::from parent span reason)
 
-pub len : &self -> usize
-len (self Store) = self.constraints.len ()
-
-pub is_empty : &self -> bool
-is_empty (self Store) = self.constraints.is_empty ()
-
-pub variables : &self -> u32
-variables (self Store) = self.next
-
 pub at : usize -> &self -> Option (&Constraint)
 at index (self Store) = ~self.constraints.get index
 
-pub all : &self -> &[Constraint]
-all (self Store) = self.constraints.as_slice ()
-
 pub site : Span -> Ty -> &mut self -> ()
 site span constructor (self Store) = self.sites.push (crate::instantiation::Instantiation::at span constructor)
-
-pub sites : &self -> &[crate::instantiation::Instantiation]
-sites (self Store) = self.sites.as_slice ()
 
 pub chain : usize -> &self -> Vec Provenance
 chain index (self Store) =

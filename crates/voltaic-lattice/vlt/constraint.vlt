@@ -38,45 +38,45 @@ pub data Constraint
   pub obligation Obligation
   pub provenance Provenance
 
+  pub holes : &self -> Vec Variable
+  holes =
+    mut found = Vec::new ()
+    mut it = self.types ().into_iter ()
+    loop
+      Some t = it.next () else break
+      mut it1 = t.holes ().into_iter ()
+      loop
+        Some v = it1.next () else break
+        | !found.contains (&v) =
+          found.push v
+    found
+
+  pub types : &self -> Vec (&Ty)
+  types =
+    | &obligation is Obligation::Unify { left, right, .. } =
+      vec! \-> left \-> right
+    | &obligation is Obligation::Member { recv, result, .. } =
+      vec! \-> recv \-> result
+    | &obligation is Obligation::Callable { callee, args, result, .. } =
+      mut all = vec! \-> callee
+      mut it = args.iter ()
+      loop
+        Some a = it.next () else break
+        all.push a
+      all.push result
+      all
+    | &obligation is Obligation::Payload { recv, shape, field, result, .. } =
+      vec! \-> recv \-> shape \-> field \-> result
+    | &obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
+      vec! \-> lhs \-> rhs \-> result
+    | &obligation is Obligation::Element { collection, element, .. } =
+      vec! \-> collection \-> element
+
 pub Constraint::new : Obligation -> Provenance -> Self
 Constraint::new obligation provenance = Constraint {
   obligation,
   provenance,
 }
-
-pub holes : &self -> Vec Variable
-holes (self Constraint) =
-  mut found = Vec::new ()
-  mut it = self.types ().into_iter ()
-  loop
-    Some t = it.next () else break
-    mut it1 = t.holes ().into_iter ()
-    loop
-      Some v = it1.next () else break
-      | !found.contains (&v) =
-        found.push v
-  found
-
-pub types : &self -> Vec (&Ty)
-types (self Constraint) =
-  | &self.obligation is Obligation::Unify { left, right, .. } =
-    vec! \-> left \-> right
-  | &self.obligation is Obligation::Member { recv, result, .. } =
-    vec! \-> recv \-> result
-  | &self.obligation is Obligation::Callable { callee, args, result, .. } =
-    mut all = vec! \-> callee
-    mut it = args.iter ()
-    loop
-      Some a = it.next () else break
-      all.push a
-    all.push result
-    all
-  | &self.obligation is Obligation::Payload { recv, shape, field, result, .. } =
-    vec! \-> recv \-> shape \-> field \-> result
-  | &self.obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
-    vec! \-> lhs \-> rhs \-> result
-  | &self.obligation is Obligation::Element { collection, element, .. } =
-    vec! \-> collection \-> element
 
 test "a constraint always carries its provenance"
   c = Constraint::new (Obligation::Unify {

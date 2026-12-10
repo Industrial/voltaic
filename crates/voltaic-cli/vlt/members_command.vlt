@@ -45,7 +45,7 @@ members_one path source dry_run =
     return Ok (0, all.kept)
   | !settled source =
     return Err $ String::from "not a formatter fixpoint before the move"
-  mut extra : Vec String = Vec::new ()
+  mut extra : Vec String  = Vec::new ()
   mut allowed : Vec usize = Vec::new ()
   | gated path source (&all) is Ok _ =
     allowed.extend $ all.indices.clone ()
@@ -91,14 +91,70 @@ members_one path source dry_run =
   left.extend extra
   Ok (found.moved, left)
 
-gated : &PathBuf -> &str -> &voltaic_driver::Moved -> Result String String
+gated : &std::path::Path -> &str -> &voltaic_driver::Moved -> Result String String
 gated path source found =
   migrated = voltaic_fmt::format (&found.program) source
   | !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
   | (voltaic_parser::parse_source $ &migrated).is_err () =
     return Err $ String::from "the rewritten source does not parse"
-  note = (compared path source (&migrated))?
+  note = (members_compared path source (&migrated))?
   | note.is_some () =
     return Err $ String::from "the generated Rust differs"
   Ok migrated
+
+members_compared : &std::path::Path -> &str -> &str -> Result (Option String) String
+members_compared path original migrated =
+  Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile"
+  Ok after = voltaic_driver::transpile path migrated else return Ok $ Some $ String::from "the rewritten source does not compile"
+  | impl_set (&before) == impl_set (&after) =
+    return Ok None
+  ~compared path original migrated
+
+impl_set : &str -> (Vec String, Vec String)
+impl_set text =
+  mut outside : Vec String = Vec::new ()
+  mut items : Vec String = Vec::new ()
+  mut header = String::new ()
+  mut inside = false
+  mut pad : usize = 0
+  mut lead = String::new ()
+  mut current = String::new ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    trimmed = line.trim_start ()
+    indent  = line.len () - trimmed.len ()
+    | line.trim ().is_empty () =
+      continue
+    | !inside && line.starts_with "impl " && line.ends_with '{' =
+      header := line.to_string ()
+      inside := true
+      pad := 0
+      lead := String::new ()
+      current := String::new ()
+    | !inside =
+      outside.push $ line.to_string ()
+    | line == "}}" =
+      | !current.is_empty () =
+        items.push $ format! \-> "{header}\n{current}"
+      inside := false
+    | _ =
+      | pad == 0 =
+        pad := indent
+      level = indent == pad
+      | level && (trimmed.starts_with "//" || trimmed.starts_with "#[") =
+        lead.push_str line
+        lead.push '\n'
+      | level && !trimmed.starts_with "}}" =
+        | !current.is_empty () =
+          items.push $ format! \-> "{header}\n{current}"
+        current := lead.clone ()
+        current.push_str line
+        current.push '\n'
+        lead := String::new ()
+      | _ =
+        current.push_str line
+        current.push '\n'
+  items.sort ()
+  (outside, items)

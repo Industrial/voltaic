@@ -9,6 +9,6 @@ class HasSchema
 data User
   id u32
 
-type Schema User = Self
+  schema = id
 
-schema (self User) = self.id
+type Schema User = Self

@@ -1,0 +1,22 @@
+data Square
+  side f64
+
+area (self Square) = self.side * self.side
+
+data Counter
+  value i32
+
+shifted (self Counter) =
+  value = 5
+  self.value + value
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  c = Counter {
+    value = 1,
+  }
+  println! \-> "{s.area ()} {c.shifted ()}"
+  ()

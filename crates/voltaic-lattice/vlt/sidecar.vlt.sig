@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : Sidecar
 len : Sidecar -> usize @ self shared
 is_empty : Sidecar -> bool @ self shared
+new : Sidecar
 find : &str -> Sidecar -> Option<&Published> ! none @ name shared, self shared
 member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
 declares : &str -> Sidecar -> bool @ owner shared, self shared
@@ -37,9 +37,9 @@ Required.signature field
 Sidecar.published field
 Sidecar.members field
 Sidecar.requirements field
-Sidecar.new method
 Sidecar.len method
 Sidecar.is_empty method
+Sidecar.new method
 Sidecar.find method
 Sidecar.member method
 Sidecar.declares method

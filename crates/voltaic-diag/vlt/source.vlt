@@ -21,31 +21,31 @@ pub data SourceMap
   pub source_path String
   origins         (Vec (Option Origin))
 
+  pub len : &self -> usize
+  len = origins.len ()
+
+  pub is_empty : &self -> bool
+  is_empty = origins.is_empty ()
+
+  pub origin : &self -> usize -> Option (&Origin)
+  origin gen_line =
+    at   = gen_line.checked_sub 1
+    slot = origins.get at
+    slot.as_ref ()
+
+  pub resolve : &self -> usize -> usize -> Option (usize, usize)
+  resolve gen_line gen_col = do .map
+    found <- ~self.origin gen_line
+    (found.src_line, found.map_col gen_col)
+
+  pub synthetic_lines : &self -> Vec usize
+  synthetic_lines = ((origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
+
 pub SourceMap::new : impl Into String -> Vec (Option Origin) -> Self
 SourceMap::new source_path origins = SourceMap {
   source_path = source_path.into (),
   origins,
 }
-
-pub len : &self -> usize
-len (self SourceMap) = self.origins.len ()
-
-pub is_empty : &self -> bool
-is_empty (self SourceMap) = self.origins.is_empty ()
-
-pub origin : &self -> usize -> Option (&Origin)
-origin (self SourceMap) gen_line =
-  at   = gen_line.checked_sub 1
-  slot = self.origins.get at
-  slot.as_ref ()
-
-pub resolve : &self -> usize -> usize -> Option (usize, usize)
-resolve (self SourceMap) gen_line gen_col = do .map
-  found <- ~self.origin gen_line
-  (found.src_line, found.map_col gen_col)
-
-pub synthetic_lines : &self -> Vec usize
-synthetic_lines (self SourceMap) = ((self.origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
 pub render_map : &SourceMap -> String
 render_map map =

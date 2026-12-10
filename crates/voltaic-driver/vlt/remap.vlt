@@ -248,6 +248,9 @@ pub data RustcMessage
   pub code    (Option String)
   pub message String
 
+  pub is_error : &self -> bool
+  is_error = level == "error"
+
 pub RustcMessage::parse : &str -> Option Self
 RustcMessage::parse line =
   head     = line.split_once ": "
@@ -276,9 +279,6 @@ RustcMessage::parse line =
     code,
     message = message.to_string (),
   })
-
-pub is_error : &self -> bool
-is_error (self RustcMessage) = self.level == "error"
 
 test "parses a coded error"
   m = .expect "should parse" $ RustcMessage::parse ".tmp/typeerr.vrs:6:24: error[E0308]: mismatched types: expected `i32`, found `&str`"

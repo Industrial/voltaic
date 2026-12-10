@@ -929,3 +929,21 @@ fn receiver_equations_move_under_their_type_in_the_same_file() {
     stdout(&out)
   );
 }
+
+/// One type's group is refused (a local named like its field would change
+/// meaning) and the other still moves: a refusal is per type, not per file.
+#[test]
+fn a_movable_group_moves_when_another_types_group_is_refused() {
+  let dir = scratch(
+    "members-partial",
+    &[("members_partial.vlt", "members_partial.vlt")],
+  );
+  let out = voltaic(&["migrate", "--members", "members_partial.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members_partial.vlt")),
+    read(&fixture("members_partial.migrated.vlt"))
+  );
+  assert!(shown.contains("1 receiver equations moved"), "{shown}");
+}

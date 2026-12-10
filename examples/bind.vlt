@@ -51,22 +51,22 @@ grid = pairs.collect ()
 data Tally
   value u64
 
--- Two shapes avoided here, both **pre-existing grammar gaps** that plan 86
--- §10 records rather than closes, and that this file is the first in the
--- corpus to come near:
---
--- - the parenthesised `(impl Fn(u64) -> Tally)` compiles identically and
---   `grammar.js` reports `ERROR` on the `)` before the arrow;
--- - `export` on a member whose signature contains an `Fn(…)` type also
---   `ERROR`s, while the same member without `export` parses — isolated to
---   four tokens by `tree-sitter parse` on a four-line file.
---
--- Unparenthesised and unexported is the corpus's form;
--- `examples/bindings.vlt`'s `twice : impl Fn() -> u32 -> u32` is the
--- precedent, and `and_then` needs no visibility because its only caller is
--- in this file.
-and_then : self -> impl Fn(u64) -> Tally -> Tally
-and_then (self Tally) f = f self.value
+  -- Two shapes avoided here, both **pre-existing grammar gaps** that plan 86
+  -- §10 records rather than closes, and that this file is the first in the
+  -- corpus to come near:
+  --
+  -- - the parenthesised `(impl Fn(u64) -> Tally)` compiles identically and
+  --   `grammar.js` reports `ERROR` on the `)` before the arrow;
+  -- - `export` on a member whose signature contains an `Fn(…)` type also
+  --   `ERROR`s, while the same member without `export` parses — isolated to
+  --   four tokens by `tree-sitter parse` on a four-line file.
+  --
+  -- Unparenthesised and unexported is the corpus's form;
+  -- `examples/bindings.vlt`'s `twice : impl Fn() -> u32 -> u32` is the
+  -- precedent, and `and_then` needs no visibility because its only caller is
+  -- in this file.
+  and_then : self -> impl Fn(u64) -> Tally -> Tally
+  and_then f = f value
 
 doubled : Tally
 doubled = do .and_then

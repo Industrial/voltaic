@@ -497,6 +497,13 @@ member_tokens taken owner fields =
     | t.kind == TokenKind::Eq =
       in_head := false
       out.push (t.clone ())
+    | &t.kind is TokenKind::Str { parts, raw } && !in_head =
+      mut shown = t.clone ()
+      shown.kind := TokenKind::Str {
+        parts = hole_parts parts fields,
+        raw = raw.clone (),
+      }
+      out.push shown
     | named && !after_dot && in_head =
       message = format! \-> "a parameter named like a field of `{owner}` hides it; one name, one meaning, so rename the parameter"
       return Err $ ParseError::r#with voltaic_diag::Code::ExpectedName message t.span
@@ -508,6 +515,46 @@ member_tokens taken owner fields =
       out.push (t.clone ())
     index += 1
   Ok out
+
+hole_parts : &[StrPart] -> &[FieldDecl] -> Vec StrPart
+hole_parts parts fields =
+  mut out : Vec StrPart = Vec::new ()
+  mut it = parts.iter ()
+  loop
+    Some part = it.next () else break
+    | part is StrPart::Interp { tokens, spec } =
+      out.push $ StrPart::Interp {
+        tokens = hole_tokens tokens fields,
+        spec = spec.clone (),
+      }
+    | _ =
+      out.push $ part.clone ()
+  out
+
+hole_tokens : &[Token] -> &[FieldDecl] -> Vec Token
+hole_tokens taken fields =
+  mut out : Vec Token = Vec::new ()
+  mut index : usize   = 0
+  loop
+    Some t = taken.get index else break
+    named     = match_field (&t.kind) fields
+    after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
+    labelled  = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
+    | &t.kind is TokenKind::Str { parts, raw } =
+      mut shown = t.clone ()
+      shown.kind := TokenKind::Str {
+        parts = hole_parts parts fields,
+        raw = raw.clone (),
+      }
+      out.push shown
+    | named && !after_dot && !labelled =
+      out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
+      out.push $ synthetic TokenKind::Dot t.span false
+      out.push $ synthetic (t.kind.clone ()) t.span false
+    | _ =
+      out.push (t.clone ())
+    index += 1
+  out
 
 match_field : &TokenKind -> &[FieldDecl] -> bool
 match_field (TokenKind::Ident text) fields = fields.iter ().any (\f -> &f.name.text == text)

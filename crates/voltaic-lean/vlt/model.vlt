@@ -16,11 +16,11 @@ pub data Model
   pub text     String
   pub outcomes (Vec Outcome)
 
-pub modelled : &self -> usize
-modelled (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
+  pub modelled : &self -> usize
+  modelled = (outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
 
-pub skipped : &self -> usize
-skipped (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
+  pub skipped : &self -> usize
+  skipped = (outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
 
 @derive Debug Clone
 data Candidate

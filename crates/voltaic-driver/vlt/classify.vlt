@@ -268,6 +268,9 @@ pub data Tally
   pub files    usize
   pub by_class (BTreeMap Class usize)
 
+  pub blocking : &self -> usize
+  blocking = self.count Class::Manual
+
 pub Tally::new : Self
 Tally::new = Tally {
   files = 0,
@@ -283,9 +286,6 @@ record kind (self Tally) =
 
 pub count : Class -> &self -> usize
 count kind (self Tally) = (self.by_class.get (&kind)).copied ().unwrap_or 0
-
-pub blocking : &self -> usize
-blocking (self Tally) = self.count Class::Manual
 
 test "a tail needle must end the line, because `do` introduces a block"
   assert_eq! \-> (classify "held = do\n").kind \-> Class::Manual

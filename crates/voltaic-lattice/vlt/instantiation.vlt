@@ -7,15 +7,15 @@ pub data Instantiation
   pub span        Span
   pub constructor Ty
 
+  pub is_ground : &self -> bool
+  is_ground =
+    | &constructor is Ty::Con { name, .. } =
+      name != crate::ty::ARROW && constructor.is_resolved ()
+    | _ =
+      false
+
 pub Instantiation::at : Span -> Ty -> Self
 Instantiation::at span constructor = Instantiation {
   span,
   constructor,
 }
-
-pub is_ground : &self -> bool
-is_ground (self Instantiation) =
-  | &self.constructor is Ty::Con { name, .. } =
-    name != crate::ty::ARROW && self.constructor.is_resolved ()
-  | _ =
-    false

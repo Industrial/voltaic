@@ -10,7 +10,7 @@ pub data Moved
   pub indices (Vec usize)
   pub names   (Vec String)
 
-pub members: &Program -> Moved
+pub members : &Program -> Moved
 members program = members_among program false (&Vec::new ())
 
 pub members_among : &Program -> bool -> &[usize] -> Moved
