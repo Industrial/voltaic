@@ -4264,6 +4264,10 @@
       "required": false,
       "types": [
         {
+          "type": "equation",
+          "named": true
+        },
+        {
           "type": "field_declaration",
           "named": true
         }

@@ -419,6 +419,7 @@ equations name leading start head reserved ends_on_a_new_name (self Parser<'a>) 
     span = (start, end),
     leading,
     trailing,
+    member = false,
   })
 
 pub(crate) unsigned_equations : Ident -> Vec Trivia -> usize -> &[String] -> bool -> &mut self -> Result FnDecl ParseError
@@ -486,6 +487,7 @@ unsigned_equations name leading start reserved ends_on_a_new_name (self Parser<'
     span = (start, end),
     leading,
     trailing,
+    member = false,
   })
 
 pub(crate) statements : &mut self -> Result Block ParseError

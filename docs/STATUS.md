@@ -33,22 +33,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 1707 | 0 |
+| `voltaic-ast` | 1708 | 0 |
 | `voltaic-bench` | 555 | 362 |
-| `voltaic-cli` | 4149 | 19001 |
+| `voltaic-cli` | 4149 | 19000 |
 | `voltaic-diag` | 1156 | 125 |
 | `voltaic-driver` | 14179 | 2001 |
 | `voltaic-emit` | 4555 | 4804 |
-| `voltaic-fmt` | 3006 | 2702 |
+| `voltaic-fmt` | 3064 | 2702 |
 | `voltaic-fuzz` | 73 | 409 |
 | `voltaic-lattice` | 10659 | 3481 |
 | `voltaic-lean` | 1902 | 142 |
 | `voltaic-lexer` | 2686 | 1421 |
 | `voltaic-lsp` | 977 | 1221 |
 | `voltaic-mcp` | 425 | 776 |
-| `voltaic-parser` | 8241 | 1055 |
+| `voltaic-parser` | 8247 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **54411** | **38643** |
+| **total** | **54476** | **38642** |
 
 ---
 

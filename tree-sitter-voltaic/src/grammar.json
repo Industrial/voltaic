@@ -619,15 +619,24 @@
         {
           "type": "REPEAT1",
           "content": {
-            "type": "SEQ",
+            "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "field_declaration"
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "field_declaration"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "_newline"
+                  }
+                ]
               },
               {
                 "type": "SYMBOL",
-                "name": "_newline"
+                "name": "equation"
               }
             ]
           }
@@ -6125,6 +6134,14 @@
       "list"
     ],
     [
+      "type_expression"
+    ],
+    [
+      "_pattern",
+      "type_expression"
+    ],
+    [
+      "parenthesized_pattern",
       "type_expression"
     ]
   ],

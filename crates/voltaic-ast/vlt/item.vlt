@@ -237,6 +237,7 @@ pub data FnDecl
   pub span       Span
   pub leading    (Vec Trivia)
   pub trailing   (Option Trivia)
+  pub member     bool
 
 @derive Debug Clone PartialEq Eq
 pub data ForeignFn
