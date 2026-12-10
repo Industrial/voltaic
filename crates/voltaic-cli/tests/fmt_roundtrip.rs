@@ -45,7 +45,7 @@ const EXCLUDED_DIRS: [&str; 6] = [
   "crates/voltaic-mcp/tests/fixtures/",
 ];
 
-const EXCLUDED_FILES: [&str; 18] = [
+const EXCLUDED_FILES: [&str; 19] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
