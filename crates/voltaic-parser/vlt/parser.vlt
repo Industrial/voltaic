@@ -46,6 +46,8 @@ pub(crate) data Parser
   pub(crate) owner (Option String)
   pub(crate) bare_else bool
   pub(crate) legacy_data bool
+  pub(crate) member_owner (Option String)
+  pub(crate) queued (Vec Item)
 
 pub(crate) Parser::new : &'a [Token] -> Self
 Parser::new toks = Parser {
@@ -56,6 +58,8 @@ Parser::new toks = Parser {
   owner = None,
   bare_else = false,
   legacy_data = false,
+  member_owner = None,
+  queued = Vec::new (),
 }
 
 pub(crate) run : usize -> mut self -> Result Program (Vec ParseError)
@@ -91,6 +95,7 @@ program (self Parser<'a>) =
     | self.item () is Err e =
       self.r#errors.push e
       self.recover_to_item ()
+    items.extend (self.queued.split_off 0)
     self.skip_separators ()
   items
 
@@ -107,6 +112,7 @@ items_until_dedent (self Parser<'a>) =
     | self.item () is Err e =
       self.r#errors.push e
       self.recover_to_item ()
+    items.extend (self.queued.split_off 0)
   (self.expect (&TokenKind::Dedent) "expected the module body to end")?
   Ok items
 

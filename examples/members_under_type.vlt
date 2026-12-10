@@ -1,0 +1,25 @@
+data Square
+  side f64
+
+  area = side * side
+  perimeter = 4.0 * side
+  scale k =
+    side *= k
+
+data Counter
+  value u32
+
+  current = value
+  bump =
+    value += 1
+  plus n = value + n
+
+main : ()
+main =
+  mut s = Square { side = 2.0 }
+  println! \-> "{s.area ()} {s.perimeter ()}"
+  s.scale 3.0
+  println! \-> "{s.area ()}"
+  mut c = Counter { value = 1 }
+  c.bump ()
+  println! \-> "{c.current ()} {c.plus 5}"
