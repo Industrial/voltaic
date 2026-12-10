@@ -905,3 +905,27 @@ fn the_old_interpolation_spelling_is_migrated_to_braces_with_identical_rust() {
     read(&fixture("interpolation.vrs"))
   );
 }
+
+/// `migrate --members` (#320 PR 2b): a receiver equation `name (self T) … = …`
+/// whose type is declared as a data in the same file moves under it as a
+/// member, and the generated Rust is the same. `members.migrated.vlt` is the
+/// rewrite of `members.vlt` byte for byte, and a second run changes nothing.
+#[test]
+fn receiver_equations_move_under_their_type_in_the_same_file() {
+  let dir = scratch("members", &[("members.vlt", "members.vlt")]);
+  let out = voltaic(&["migrate", "--members", "members.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members.vlt")),
+    read(&fixture("members.migrated.vlt"))
+  );
+  assert!(shown.contains("5 receiver equations moved"), "{shown}");
+  let again = scratch("members-again", &[("members.migrated.vlt", "members.vlt")]);
+  let out = voltaic(&["migrate", "--members", "members.vlt"], &again);
+  assert!(
+    stdout(&out).contains("0 receiver equations moved"),
+    "{}",
+    stdout(&out)
+  );
+}

@@ -86,6 +86,21 @@ and left the prefix form alone: generation 1 chose receiver-last because it was
 the only way to make partial application and pipelines share a spelling
 *without types*, and inference removed that constraint.
 
+A function whose first parameter is the type it is declared beside can be
+written under that type instead. In a brace-free `data` block a member names
+the fields as bare names, and `self` is inserted for it; the Rust is the same as
+the receiver equation beside it.
+
+```voltaic
+{{#include ../../../examples/members_under_type.vlt}}
+```
+
+The receiver equation spelling, which stays for a type declared elsewhere:
+
+```voltaic
+{{#include ../../../examples/members_receiver_twin.vlt}}
+```
+
 A library names its own members, so a member may be named after a Voltaic
 keyword: after `.` and after `::` only a name can stand, and any keyword is
 read as one there.

@@ -1,0 +1,83 @@
+@!voltaic::propagate
+
+import voltaic_ast::{FnDecl, Item, Program}
+
+@derive Debug Clone PartialEq Eq
+pub data Moved
+  pub program Program
+  pub moved   usize
+  pub kept    (Vec String)
+
+pub members : &Program -> Moved
+members program =
+  mut declared : Vec String = Vec::new ()
+  mut generic : Vec String  = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Data decl && decl.generics.is_empty () =
+      declared.push $ decl.name.text.clone ()
+    | item is Item::Data decl =
+      generic.push $ decl.name.text.clone ()
+    | _ =
+      ()
+  mut owners : Vec (Option String) = Vec::new ()
+  mut kept : Vec String            = Vec::new ()
+  mut seen = program.items.iter ()
+  loop
+    Some item = seen.next () else break
+    | item is Item::Fn decl =
+      verdict = owner_of decl (&declared) (&generic)
+      | verdict is Ok owner =
+        owners.push $ Some owner
+      | verdict is Err reason =
+        owners.push None
+        | !reason.is_empty () =
+          kept.push reason
+    | _ =
+      owners.push None
+  mut items : Vec Item = Vec::new ()
+  mut moved = 0
+  mut at = 0
+  loop
+    Some item = program.items.get at else break
+    owner = owners[at].clone ()
+    at += 1
+    | owner.is_some () =
+      moved += 1
+      continue
+    items.push $ item.clone ()
+    | item is Item::Data decl =
+      wanted  = Some $ decl.name.text.clone ()
+      mut nth = 0
+      loop
+        Some other = program.items.get nth else break
+        mine = owners[nth].clone ()
+        nth += 1
+        | other is Item::Fn found && mine == wanted =
+          mut member = found.clone ()
+          member.member := true
+          items.push $ Item::Fn member
+  mut out = program.clone ()
+  out.items := items
+  Moved {
+    program = out,
+    moved,
+    kept,
+  }
+
+owner_of : &FnDecl -> &[String] -> &[String] -> Result String String
+owner_of decl declared generic =
+  | decl.member =
+    return Err $ String::new ()
+  Some found = crate::attach::receiver_of decl else return Err $ String::new ()
+  name = found.1.text.clone ()
+  | found.0 != 0 || found.2 != "self" =
+    return Err $ String::from "receiver is not the first parameter"
+  | declared.contains (&name) && decl.clauses.len () != 1 =
+    return Err $ String::from "several clauses"
+  | declared.contains (&name) =
+    return Ok name
+  | generic.contains (&name) =
+    return Err $ String::from "generic type"
+  Err $ String::from "type declared elsewhere, or not spelled by value"

@@ -1,0 +1,45 @@
+// Members under their type (#320): a line with a top-level = inside a data block
+// is a member, and the type's fields are in scope as bare names. Lowers to the
+// receiver equations of members_receiver_twin.vlt, which must emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+
+    fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn bump(&mut self) {
+        self.value += 1;
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    println!("{} {}", s.area(), s.perimeter());
+    println!("{}", s.area());
+    let mut c = Counter { value: 1 };
+    c.bump();
+    println!("{} {}", c.current(), c.plus(5));
+}
