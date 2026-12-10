@@ -6740,11 +6740,8 @@ fn double(n: u32) -> u32 {
     n * 2
 }
 
-fn describe(__vlt_a0: u32) -> &'static str {
-    match __vlt_a0 {
-        0 => "none",
-        _ => "some",
-    }
+fn describe(n: u32) -> &'static str {
+    if n > 9 { "many" } else { "some" }
 }
 
 fn noted(n: u32) -> u32 { // the comment travels to the `=` line
@@ -6783,10 +6780,7 @@ fn double(n: u32) -> u32 {
 }
 
 fn describe(n: u32) -> &'static str {
-    match n {
-        0 => "none",
-        _ => "some",
-    }
+    if n > 9 { "many" } else { "some" }
 }
 
 fn noted(n: u32) -> u32 { // the comment travels to the `=` line

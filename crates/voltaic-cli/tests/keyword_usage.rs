@@ -67,7 +67,10 @@ fn spellings() -> BTreeMap<String, String> {
   while let Some(line) = lines.next() {
     // `from_text`'s rows, `| text is "mut" =`, since plan 99 wave 2 deleted
     // `case` (#32); the arm `"mut" ->` read the same way before it.
-    let Some(rest) = line.strip_prefix("| text is \"") else {
+    let Some(rest) = line
+      .strip_prefix("| text is \"")
+      .or_else(|| line.strip_prefix("Keyword::from_text \""))
+    else {
       continue;
     };
     let Some((word, tail)) = rest.split_once('"') else {
