@@ -69,12 +69,11 @@ fmt_command args =
   listed = indented.join "\n"
   Err $ format! \-> "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
 
-pub(crate) data FmtArgs {
-  pub(crate) inputs (Vec PathBuf),
-  pub(crate) check  bool,
-  pub(crate) plain  bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data FmtArgs
+  pub(crate) inputs (Vec PathBuf)
+  pub(crate) check  bool
+  pub(crate) plain  bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =

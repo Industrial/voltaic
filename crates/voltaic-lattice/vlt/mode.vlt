@@ -2,12 +2,12 @@ import std::fmt::{Display, Formatter, Result}
 
 import crate::ty::Ty
 
+@derive Debug Clone Copy PartialEq Eq PartialOrd Ord Default
 pub data Mode
   @default
   = Shared
   | Unique
   | Owned
-  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)
 
 pub Mode::least : Self
 Mode::least = Mode::Shared

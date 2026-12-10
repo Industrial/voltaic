@@ -1,10 +1,9 @@
 import crate::ty::Ty
 
-pub data Scheme {
-  pub quantified (Vec Variable),
-  pub body       Ty,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Scheme
+  pub quantified (Vec Variable)
+  pub body       Ty
 
 pub Scheme::monomorphic : Ty -> Self
 Scheme::monomorphic body = Scheme {

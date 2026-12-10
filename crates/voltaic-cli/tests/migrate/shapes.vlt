@@ -1,7 +1,6 @@
-pub data Shape {
-  side u64,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Shape
+  side u64
 
 pub area : &Shape -> u64
 area shape = shape.side * shape.side

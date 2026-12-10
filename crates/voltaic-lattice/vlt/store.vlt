@@ -2,12 +2,11 @@ import voltaic_ast::Span
 
 import crate::ty::Ty
 
-pub data Store {
-  constraints (Vec Constraint),
-  next        u32,
-  sites       (Vec crate::instantiation::Instantiation),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub data Store
+  constraints (Vec Constraint)
+  next        u32
+  sites       (Vec crate::instantiation::Instantiation)
 
 pub Store::new : Self
 Store::new = Store {

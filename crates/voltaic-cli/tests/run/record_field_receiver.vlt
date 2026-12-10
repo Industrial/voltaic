@@ -8,14 +8,12 @@
 -- changes a published mode, not the emitted Rust, so it is pinned by
 -- `crates/voltaic-lattice/tests/modes.rs` rather than here.
 
-data Counter {
-  value u32,
-}
+data Counter
+  value u32
 
-data Pair {
-  left  u32,
-  right u32,
-}
+data Pair
+  left  u32
+  right u32
 
 total : Pair -> u32
 total p = p.left + p.right

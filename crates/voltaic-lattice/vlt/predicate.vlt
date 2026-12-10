@@ -2,11 +2,10 @@ import std::fmt::{Display, Formatter, Result}
 
 pub const LEN : &str = "len "
 
-pub data Term {
-  pub weights  (BTreeMap String i64),
-  pub constant i64,
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq)
+@derive Debug Clone Default PartialEq Eq
+pub data Term
+  pub weights  (BTreeMap String i64)
+  pub constant i64
 
 pub Term::literal : i64 -> Self
 Term::literal constant = Term {
@@ -85,6 +84,7 @@ instance Display Term
       parts.push (format! \-> "{self.constant}")
     write! \-> f \-> "{(.join " + " (.as_slice parts))}"
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Comparison
   = Below
   | AtMost
@@ -92,7 +92,6 @@ pub data Comparison
   | Different
   | AtLeast
   | Above
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub label : self -> &'static str
 label (self Comparison) =
@@ -124,15 +123,14 @@ negated (self Comparison) =
   | self is Comparison::Above =
     Comparison::AtMost
 
+@derive Debug Clone PartialEq Eq
 pub data Predicate
-  = Compare {
-    left  Term,
-    op    Comparison,
-    right Term,
-  }
+  = Compare
+    left  Term
+    op    Comparison
+    right Term
   | All (Vec Predicate)
   | Any (Vec Predicate)
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub Predicate::always : Self
 Predicate::always = Predicate::All $ Vec::new ()

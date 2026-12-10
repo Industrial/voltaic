@@ -14,10 +14,9 @@ instance Monad (Parse s e)
 
   bind m f = f m?
 
-data Input {
-  text (Vec char),
-  at   usize,
-}
+data Input
+  text (Vec char)
+  at   usize
 
 next : Parse char Input String
 next = \input ->

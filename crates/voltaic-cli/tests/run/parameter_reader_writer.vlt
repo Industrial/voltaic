@@ -18,10 +18,9 @@ instance Monad (Writer w)
 
   bind m f = f m
 
-data Config {
-  scale u32,
-  name  String,
-}
+data Config
+  scale u32
+  name  String
 
 ask : Reader (&r) r
 ask = \r -> r

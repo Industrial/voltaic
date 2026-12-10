@@ -1,10 +1,9 @@
-pub data Step {
-  pub depth    usize,
-  pub phrasing String,
-  pub summary  String,
-  pub span     voltaic_ast::Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Step
+  pub depth    usize
+  pub phrasing String
+  pub summary  String
+  pub span     voltaic_ast::Span
 
 pub steps : usize -> &Store -> Vec Step
 steps index store =

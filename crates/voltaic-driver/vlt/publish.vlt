@@ -2,13 +2,12 @@
 
 import voltaic_ast::{Span, TriviaKind}
 
-pub data Imported {
-  pub items   (Vec Item),
-  pub erased  (Vec String),
-  pub refused (Vec Unresolved),
-  pub text    String,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Imported
+  pub items   (Vec Item)
+  pub erased  (Vec String)
+  pub refused (Vec Unresolved)
+  pub text    String
 
 pub published_source : &Program -> &str -> String
 published_source program source =

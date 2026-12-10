@@ -16,11 +16,10 @@
 
 -- Per-field visibility, which is the half doc 01 §22 could not express at
 -- all.
-pub data Point {
-  pub x f64,
-  y     f64,
-}
-  deriving (Debug)
+@derive Debug
+pub data Point
+  pub x f64
+  y     f64
 
 -- A tuple field takes its marker inside parentheses, and a parenthesised
 -- field type is emitted without the parentheses rustc would warn about.

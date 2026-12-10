@@ -290,14 +290,13 @@ test "a body line resolves to its first non-space"
 
 pub(crate) const RUST_INDENT : usize = 4
 
-pub(crate) data Sink {
-  out     String,
-  source  &'a str,
-  current (Option Span),
-  origins (Vec (Option Origin)),
-  nested  bool,
-  pinned  (Option usize),
-}
+pub(crate) data Sink
+  out     String
+  source  &'a str
+  current (Option Span)
+  origins (Vec (Option Origin))
+  nested  bool
+  pinned  (Option usize)
 
 pub(crate) Sink::new : &'a str -> Self
 Sink::new source = Sink {

@@ -23,10 +23,9 @@ kept ma mb = do
   _ <- mb
   pure a
 
-data Slot {
-  held (Option u8),
-}
-  deriving (Debug)
+@derive Debug
+data Slot
+  held (Option u8)
 
 paired : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
 paired xs y = [both x y | x in xs] : Vec (Option (u8, char))

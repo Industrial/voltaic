@@ -123,14 +123,13 @@ explained d =
 graphical_one : &Diagnostic -> String
 graphical_one d = format! \-> "{(miette::Report::new (Reportable::new d)) | ?}"
 
-data Reportable {
-  message  String,
-  code     String,
-  help     (Option String),
-  span     (usize, usize),
-  source   (miette::NamedSource String),
-  severity Severity,
-}
+data Reportable
+  message  String
+  code     String
+  help     (Option String)
+  span     (usize, usize)
+  source   (miette::NamedSource String)
+  severity Severity
 
 Reportable::new : &Diagnostic -> Self
 Reportable::new d = Reportable {

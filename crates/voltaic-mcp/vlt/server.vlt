@@ -5,8 +5,8 @@ import rmcp::model::{CallToolResult, ServerCapabilities, ServerConfig}
 import rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router}
 import serde::Serialize
 
+@derive Clone Copy Default
 pub data Server = Server
-  deriving (Clone, Copy, Default)
 
 @tool_router
 instance Server

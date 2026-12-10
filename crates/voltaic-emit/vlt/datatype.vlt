@@ -113,7 +113,7 @@ computed_derives d =
   kept
 
 pub is_copy : &DataDecl -> bool
-is_copy d = d.derives.iter ().any (\i -> i.text == "Copy") || (computed_derives d).contains (&"Copy")
+is_copy d = d.derives.iter ().any (\i -> i.text == "Copy") || writes_derive d "Copy" || (computed_derives d).contains (&"Copy")
 
 pub(crate) is_error_type : &DataDecl -> bool
 is_error_type d = d.constructors.iter ().any (\c -> c.message.is_some ())

@@ -93,9 +93,8 @@ rust """
   }}
 """
 
-pub(crate) data ArityScope {
-  previous ArityTable,
-}
+pub(crate) data ArityScope
+  previous ArityTable
 
 pub(crate) ArityScope::enter : ArityTable -> Self
 ArityScope::enter table =
@@ -114,10 +113,9 @@ instance Drop ArityScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-pub(crate) data ArityTable {
-  arities (BTreeMap String usize),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub(crate) data ArityTable
+  arities (BTreeMap String usize)
 
 pub(crate) ArityTable::from_items : &[Item] -> Self
 ArityTable::from_items items =

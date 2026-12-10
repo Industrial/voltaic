@@ -4,6 +4,7 @@ import crate::ty::Ty
 
 pub const ALPHABET : usize = 7
 
+@derive Debug Clone PartialEq Eq PartialOrd Ord
 pub data Effect
   = Fails Ty
   | Absent
@@ -12,7 +13,6 @@ pub data Effect
   | Mutates String
   | Panics
   | Diverges
-  deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
 
 pub label : &self -> &'static str
 label (self Effect) =

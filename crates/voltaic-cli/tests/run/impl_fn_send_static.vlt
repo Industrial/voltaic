@@ -1,9 +1,8 @@
 -- #254, run. An `impl Fn…` parameter with a `+ Send + 'static` tail, in a
 -- block that keeps its header, declares only the method's own type variables:
 -- `E` belongs to the impl and must not be declared again on the method.
-data Effect {
-  value (Result a e),
-}
+data Effect
+  value (Result a e)
 
 @allow dead_code
 instance (Effect a e)

@@ -6,26 +6,24 @@ import voltaic_parser::parse_source
 
 import crate::run::usage
 
-pub(crate) data SigArgs {
-  pub(crate) inputs  (Vec PathBuf),
-  pub(crate) why     (Option String),
-  pub(crate) verify  bool,
-  pub(crate) emit    bool,
-  pub(crate) require bool,
-  pub(crate) against (Option PathBuf),
-  pub(crate) json    bool,
-  pub(crate) deny    (Vec String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data SigArgs
+  pub(crate) inputs  (Vec PathBuf)
+  pub(crate) why     (Option String)
+  pub(crate) verify  bool
+  pub(crate) emit    bool
+  pub(crate) require bool
+  pub(crate) against (Option PathBuf)
+  pub(crate) json    bool
+  pub(crate) deny    (Vec String)
 
 pub(crate) const DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "panic", "diverge"]
 
-pub(crate) data Agreement {
-  pub(crate) checked  usize,
-  pub(crate) agreed   usize,
-  pub(crate) differed (Vec (String, String, String)),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub(crate) data Agreement
+  pub(crate) checked  usize
+  pub(crate) agreed   usize
+  pub(crate) differed (Vec (String, String, String))
 
 pub(crate) Agreement::new : Self
 Agreement::new = Agreement {

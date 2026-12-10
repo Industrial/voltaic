@@ -1,60 +1,50 @@
 import crate::Ident
 import crate::rust_word::rust_word
 
+@derive Debug Clone PartialEq Eq
 pub data Pattern
   = Binding crate::Ident
-  | Literal {
-    text String,
-    span Span,
-  }
+  | Literal
+    text String
+    span Span
   | Wildcard Span
-  | Range {
-    lo        String,
-    hi        String,
-    inclusive bool,
-    span      Span,
-  }
-  | Apply {
-    path String,
-    args (Vec Pattern),
-    span Span,
-  }
-  | Tuple {
-    items (Vec Pattern),
-    span  Span,
-  }
-  | Slice {
-    items (Vec Pattern),
-    span  Span,
-  }
-  | Record {
-    path   String,
-    fields (Vec crate::RecordPatternField),
-    rest   bool,
-    span   Span,
-  }
-  | As {
-    name  crate::Ident,
-    inner (Box Pattern),
-    span  Span,
-  }
+  | Range
+    lo        String
+    hi        String
+    inclusive bool
+    span      Span
+  | Apply
+    path String
+    args (Vec Pattern)
+    span Span
+  | Tuple
+    items (Vec Pattern)
+    span  Span
+  | Slice
+    items (Vec Pattern)
+    span  Span
+  | Record
+    path   String
+    fields (Vec crate::RecordPatternField)
+    rest   bool
+    span   Span
+  | As
+    name  crate::Ident
+    inner (Box Pattern)
+    span  Span
   | Rest Span
-  | NamedRest {
-    name crate::Ident,
-    span Span,
-  }
-  | RefBinding {
-    name    crate::Ident,
-    mutable bool,
-    span    Span,
-  }
+  | NamedRest
+    name crate::Ident
+    span Span
+  | RefBinding
+    name    crate::Ident
+    mutable bool
+    span    Span
   | Or (Vec Pattern)
-  | Receiver {
-    binder crate::Ident,
-    ty     crate::TypeExpr,
-    span   Span,
-  }
-  deriving (Debug, Clone, PartialEq, Eq)
+  | Receiver
+    binder crate::Ident
+    ty     crate::TypeExpr
+    span   Span
 
 pub span : &self -> Span
 span (self Pattern) =
@@ -162,11 +152,10 @@ collect_binders (self Pattern) into =
     ()
   ()
 
-pub data RecordPatternField {
-  pub name    Ident,
-  pub pattern (Option Pattern),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data RecordPatternField
+  pub name    Ident
+  pub pattern (Option Pattern)
 
 pub rust_text : &self -> String
 rust_text (self RecordPatternField) =

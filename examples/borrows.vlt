@@ -5,11 +5,10 @@
 --
 -- Industrial/voltaic#289 wave 8a.
 
-data Ledger {
-  owner String,
-  cents i64,
-}
-  deriving (Debug, PartialEq, Eq)
+@derive Debug PartialEq Eq
+data Ledger
+  owner String
+  cents i64
 
 label : &str -> String
 label s = s.to_string ()

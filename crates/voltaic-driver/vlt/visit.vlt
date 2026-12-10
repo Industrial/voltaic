@@ -1,3 +1,4 @@
+@derive Debug Clone Copy PartialEq Eq
 pub data Pass
   = BlankNumbers
   | Specialise &'a crate::specialise::Rewrites
@@ -14,7 +15,6 @@ pub data Pass
   | Tally &'a crate::borrow::Counts
   | Borrow &'a crate::borrow::Sites
   | Derefs &'a [String]
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =

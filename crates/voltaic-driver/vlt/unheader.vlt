@@ -4,24 +4,22 @@ import voltaic_ast::{Span, TriviaKind, TypeApp}
 
 import crate::attach::{attaching_class, published, requirements_of}
 
+@derive Debug Clone PartialEq Eq
 pub data Header
   = Goes
   | Keeps
   | Stuck String
-  deriving (Debug, Clone, PartialEq, Eq)
 
-pub data Kept {
-  pub span   Span,
-  pub target String,
-  pub reason String,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Kept
+  pub span   Span
+  pub target String
+  pub reason String
 
-pub data Spread {
-  pub span  Span,
-  pub items (Vec Item),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Spread
+  pub span  Span
+  pub items (Vec Item)
 
 pub unheader : &Program -> &[Requirement] -> (Vec Spread, Vec Kept)
 unheader program upstream =

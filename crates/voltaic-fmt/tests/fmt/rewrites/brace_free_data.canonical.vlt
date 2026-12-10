@@ -1,0 +1,23 @@
+-- #319: a record is a header and one `name Type` per indented line, with no
+-- braces and no commas, and its derives are a leading `@derive` line.
+
+@derive Debug Clone PartialEq
+pub data Point
+  pub x f64
+  y     f64
+
+data Shape
+  = Circle
+    radius f64
+  | Square f64
+
+data Wrapper = Inner
+  value u8
+
+main : ()
+main =
+  p = Point {
+    x = 1.0,
+    y = 2.0,
+  }
+  ()

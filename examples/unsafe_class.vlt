@@ -10,11 +10,10 @@
 -- promise with `unsafe instance`, and rustc refuses an implementation that
 -- leaves the word out.
 
-data Rgb {
-  r u8,
-  g u8,
-  b u8,
-}
+data Rgb
+  r u8
+  g u8
+  b u8
 
 unsafe class Plain
   width : &self -> usize

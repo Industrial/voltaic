@@ -1,6 +1,5 @@
-data Counter {
-  n u64,
-}
+data Counter
+  n u64
 
 pub bump : &mut Counter -> ()
 bump c =

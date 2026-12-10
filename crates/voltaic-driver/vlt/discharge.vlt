@@ -1,12 +1,11 @@
 import voltaic_ast::Span
 import voltaic_lattice::{Lowering, Ty}
 
-pub data Plan {
-  pub known   (Vec (String, bool)),
-  pub methods (Vec (String, u8)),
-  pub found   (RefCell (Vec (Span, Code, String))),
-}
-  deriving (Debug, PartialEq, Eq)
+@derive Debug PartialEq Eq
+pub data Plan
+  pub known   (Vec (String, bool))
+  pub methods (Vec (String, u8))
+  pub found   (RefCell (Vec (Span, Code, String)))
 
 pub(crate) discharge : &mut Program -> &Declarations -> Vec Unresolved
 discharge program declared =
@@ -286,20 +285,19 @@ lower_else e plan =
       }
   ()
 
-pub data Propagation {
-  pub known      (Vec (String, bool)),
-  pub methods    (Vec (String, u8)),
-  pub by_default bool,
-  pub strict     bool,
-  pub lift       (Vec Span),
-  pub admits     (std::cell::Cell u8),
-  pub report     bool,
-  pub seen       (RefCell (Vec Span)),
-  pub covered    (RefCell (Vec Span)),
-  pub tries      (RefCell (Vec Span)),
-  pub found      (RefCell (Vec (Span, Code, String))),
-}
-  deriving (Debug, PartialEq, Eq)
+@derive Debug PartialEq Eq
+pub data Propagation
+  pub known      (Vec (String, bool))
+  pub methods    (Vec (String, u8))
+  pub by_default bool
+  pub strict     bool
+  pub lift       (Vec Span)
+  pub admits     (std::cell::Cell u8)
+  pub report     bool
+  pub seen       (RefCell (Vec Span))
+  pub covered    (RefCell (Vec Span))
+  pub tries      (RefCell (Vec Span))
+  pub found      (RefCell (Vec (Span, Code, String)))
 
 pub(crate) propagate : &mut Program -> &Declarations -> Vec Unresolved
 propagate program declared =
@@ -455,11 +453,10 @@ skips e step =
   | _ =
     false
 
-pub data Edits {
-  pub marks (Vec (usize, usize)),
-  pub drops (Vec (usize, usize)),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Edits
+  pub marks (Vec (usize, usize))
+  pub drops (Vec (usize, usize))
 
 pub propagation_edits : &Program -> &Path -> Edits
 propagation_edits program from =

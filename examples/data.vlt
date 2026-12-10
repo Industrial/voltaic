@@ -17,10 +17,10 @@
 -- Several constructors make an `enum`, and a constructor is in scope under
 -- its own name as it is in Haskell — which is what keeps the pattern rows
 -- below a match rather than an irrefutable binding.
+@derive Debug
 data Event
   = Click
   | Close
-  deriving (Debug)
 
 -- A single-field tuple struct, twice, because the two keywords no longer
 -- agree — plan 53 leaf 3. `newtype` is the single-field case, so it carries

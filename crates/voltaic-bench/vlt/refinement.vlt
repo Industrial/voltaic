@@ -7,16 +7,15 @@ import crate::throughput::throughput
 pub const EDIT_FROM : &str = "[4, 5, 6]"
 pub const EDIT_TO : &str = "[4, 5, 6, 7]"
 
-pub data Refinements {
-  pub files          usize,
-  pub transpile      Duration,
-  pub cold           Duration,
-  pub warm           Duration,
-  pub cold_queries   Queries,
-  pub warm_queries   Queries,
-  pub edited_queries Queries,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Refinements
+  pub files          usize
+  pub transpile      Duration
+  pub cold           Duration
+  pub warm           Duration
+  pub cold_queries   Queries
+  pub warm_queries   Queries
+  pub edited_queries Queries
 
 pub refinements : &[(String, String)] -> &Path -> Result Refinements String
 refinements corpus cache =

@@ -3,14 +3,13 @@ import voltaic_ast::Span
 
 import crate::serve::{offset_of, position_of}
 
-pub(crate) data Unsigned {
-  pub(crate) name      String,
-  pub(crate) judgement String,
-  pub(crate) signature (Option String),
-  pub(crate) item      Span,
-  pub(crate) named     Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Unsigned
+  pub(crate) name      String
+  pub(crate) judgement String
+  pub(crate) signature (Option String)
+  pub(crate) item      Span
+  pub(crate) named     Span
 
 pub(crate) unsigned : &str -> Vec Unsigned
 unsigned source =

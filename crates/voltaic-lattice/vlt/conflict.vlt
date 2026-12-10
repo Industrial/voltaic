@@ -2,15 +2,14 @@ import voltaic_ast::Span
 
 import crate::mode::Mode
 
-pub data ModeConflict {
-  pub name     String,
-  pub binder   String,
-  pub written  Mode,
-  pub demanded Mode,
-  pub pinned   Span,
-  pub used     Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ModeConflict
+  pub name     String
+  pub binder   String
+  pub written  Mode
+  pub demanded Mode
+  pub pinned   Span
+  pub used     Span
 
 pub mode_conflicts : &Program -> &[Inferred] -> Vec ModeConflict
 mode_conflicts program definitions =

@@ -43,11 +43,10 @@ compile_file source out store fingerprint =
     was_cached = false,
   })
 
-pub(crate) data Outcome {
-  pub(crate) written    PathBuf,
-  pub(crate) was_cached bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Outcome
+  pub(crate) written    PathBuf
+  pub(crate) was_cached bool
 
 pub(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result PathBuf (Vec Diagnostic)
 write_outputs source out path content =
@@ -67,11 +66,10 @@ write_outputs source out path content =
 
   Ok target
 
-pub data Compiled {
-  pub inputs  (Vec PathBuf),
-  pub outputs (Vec PathBuf),
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq)
+@derive Debug Clone Default PartialEq Eq
+pub data Compiled
+  pub inputs  (Vec PathBuf)
+  pub outputs (Vec PathBuf)
 
 pub rerun_directives : &self -> Vec String
 rerun_directives (self Compiled) = (self.inputs.iter ().map (\p ->

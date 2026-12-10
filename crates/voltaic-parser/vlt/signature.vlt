@@ -497,10 +497,10 @@ type_app p =
     span = (start, p.prev_span ().1),
   })
 
+@derive Debug Clone Copy PartialEq Eq
 pub(crate) data TypeStop
   = Greedy
   | Atom
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub(crate) type_vars : &[&str] -> Vec String
 type_vars types =

@@ -5,16 +5,15 @@ import std::process::Command
 import serde_json::Value
 import voltaic_driver::map_beside
 
-pub(crate) data CargoCheckArgs {
-  pub(crate) forwarded (Vec String),
-  pub(crate) plain     bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data CargoCheckArgs
+  pub(crate) forwarded (Vec String)
+  pub(crate) plain     bool
 
+@derive Debug Clone
 pub(crate) data Reported
   = Located Diagnostic
   | Loose String
-  deriving (Debug, Clone)
 
 pub(crate) parse_cargo_check_args : &[String] -> CargoCheckArgs
 parse_cargo_check_args args =

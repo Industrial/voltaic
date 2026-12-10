@@ -1,6 +1,5 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
 instance Shape Square
   area self = self.side * self.side

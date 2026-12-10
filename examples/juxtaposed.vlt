@@ -15,10 +15,9 @@
 -- is the generation-1 spelling of the same type, and both emit the same struct:
 -- the constructor takes the type's own name, because that is what the `= Point`
 -- form already meant.
-data Point {
-  x f64,
-  y f64,
-}
+data Point
+  x f64
+  y f64
 
 -- A single unnamed field is `newtype`'s shape, so the keyword is deleted rather
 -- than respelled. `newtype Tag = Tag String` was generation 1's.
@@ -32,10 +31,9 @@ data Shape
   | Square f64
 
 -- Field punning, kept from generation 1 (§4.2): a bare name is `src: src`.
-data Cursor {
-  src String,
-  pos usize,
-}
+data Cursor
+  src String
+  pos usize
 
 opened : String -> Cursor
 opened src = Cursor {

@@ -5,13 +5,12 @@ import voltaic_lattice::Ty
 
 pub const STATE : &str = "__vlt_state"
 
-pub data Threads {
-  stateful (Vec (String, usize, String)),
-  named    (RefCell (Vec (Span, String))),
-  called   (RefCell (Vec Span)),
-  open     (RefCell (Vec Unresolved)),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Threads
+  stateful (Vec (String, usize, String))
+  named    (RefCell (Vec (Span, String)))
+  called   (RefCell (Vec Span))
+  open     (RefCell (Vec Unresolved))
 
 arity : &str -> &self -> Option usize
 arity name (self Threads) =

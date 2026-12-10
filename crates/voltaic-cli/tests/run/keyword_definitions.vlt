@@ -5,11 +5,10 @@
 -- `trait` and `await` are Rust's but no longer Voltaic's, so they are names
 -- here too.
 
-data Holder {
-  ref  u32,
-  box  u32,
-  enum u32,
-}
+data Holder
+  ref  u32
+  box  u32
+  enum u32
 
 class Producer
   yield : &self -> u32

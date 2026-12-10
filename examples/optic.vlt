@@ -21,21 +21,18 @@
 -- was the whole of the construct and nothing said so — milestone 9's worst
 -- class, found by writing the second dot.
 
-data Zip {
-  code u32,
-}
-  deriving (Debug, Clone, Copy)
+@derive Debug Clone Copy
+data Zip
+  code u32
 
-data Address {
-  zip Zip,
-}
-  deriving (Debug, Clone, Copy)
+@derive Debug Clone Copy
+data Address
+  zip Zip
 
-data Person {
-  age  u32,
-  addr Address,
-}
-  deriving (Debug, Clone, Copy)
+@derive Debug Clone Copy
+data Person
+  age  u32
+  addr Address
 
 -- Depth **one**, which is what `(.name)` always did. Here as the control: it
 -- emits byte-identical Rust to what it emitted before this row.

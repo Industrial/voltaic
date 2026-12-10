@@ -1,7 +1,6 @@
-pub data Point {
-  x f64,
-  y f64,
-}
+pub data Point
+  x f64
+  y f64
 
 pub depth (self Point) = self.y
 

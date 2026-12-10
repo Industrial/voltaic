@@ -11,10 +11,9 @@ import std::fmt::Debug
 
 newtype Meters = Meters f64
 
-data Counter {
-  value u32,
-}
-  deriving (Debug)
+@derive Debug
+data Counter
+  value u32
 
 -- A superclass survives the class losing its variable: `=>` before the name,
 -- and nothing after it. A bound on a trait *parameter* is a different row —

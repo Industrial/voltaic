@@ -6,11 +6,10 @@ import crate::expr::{TRY_REASON, block_lines}
 import crate::name::{effectful, lean_name, lean_path}
 import crate::ty::lean_type
 
-pub data Definition {
-  pub text     String,
-  pub fallible bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Definition
+  pub text     String
+  pub fallible bool
 
 pub function_key : &FnDecl -> Option (&str) -> String
 function_key decl owner =

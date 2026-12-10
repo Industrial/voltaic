@@ -1,9 +1,8 @@
 @!voltaic::propagate
 
-data Tok {
-  text   String,
-  spaced bool,
-}
+data Tok
+  text   String
+  spaced bool
 
 is_keyword : &str -> bool
 is_keyword word = word == "mut" || word == "dyn" || word == "impl" || word == "const" || word == "fn" || word == "unsafe" || word == "extern" || word == "for" || word == "where" || word == "as" || word == "async" || word == "move" || word == "fail" || word == "ref"

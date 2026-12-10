@@ -1,7 +1,7 @@
 import std::fmt::{Display, Formatter, Result}
 
+@derive Debug Clone Copy PartialEq Eq Hash PartialOrd Ord
 pub data Variable u32
-  deriving (Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)
 
 pub Variable::new : u32 -> Self
 Variable::new index = Variable index

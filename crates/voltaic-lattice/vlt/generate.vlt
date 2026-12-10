@@ -13,19 +13,18 @@ import crate::ty::Ty
 import crate::variable::Variable
 import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
 
-pub data Inferred {
-  pub name          String,
-  pub ty            Ty,
-  pub row           crate::row::Row,
-  pub modes         (Vec (String, crate::mode::Mode)),
-  pub written       (Option Ty),
-  pub written_modes (Vec (String, crate::mode::Mode)),
-  pub published     bool,
-  pub opaque        bool,
-  pub owner         (Option String),
-  pub span          voltaic_ast::Span,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Inferred
+  pub name          String
+  pub ty            Ty
+  pub row           crate::row::Row
+  pub modes         (Vec (String, crate::mode::Mode))
+  pub written       (Option Ty)
+  pub written_modes (Vec (String, crate::mode::Mode))
+  pub published     bool
+  pub opaque        bool
+  pub owner         (Option String)
+  pub span          voltaic_ast::Span
 
 pub judged : &crate::driver::Outcome -> &self -> Ty
 judged outcome (self Inferred) = self_free (&outcome.resolved (&self.ty)) self
@@ -44,13 +43,12 @@ owned t owner =
     return annotation::with_owner t target
   t.clone ()
 
-pub data Report {
-  pub store       Store,
-  pub definitions (Vec Inferred),
-  pub known       crate::declarations::Declarations,
-  pub constants   (Vec (String, Ty)),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Report
+  pub store       Store
+  pub definitions (Vec Inferred)
+  pub known       crate::declarations::Declarations
+  pub constants   (Vec (String, Ty))
 
 pub find : &str -> &self -> Option (&Inferred)
 find name (self Report) = ~self.definitions.iter ().find (\d -> d.name == name)
@@ -100,14 +98,13 @@ published_constants program =
       found.push (c.name.text.clone (), annotation::read $ &c.ty)
   found
 
-data Scope {
-  values   (Vec (String, Ty)),
-  schemes  (Vec (String, Scheme, Vec Variable)),
-  generic  (Vec (String, Scheme)),
-  variants (std::rc::Rc (Vec Variant)),
-  deep     bool,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+data Scope
+  values   (Vec (String, Ty))
+  schemes  (Vec (String, Scheme, Vec Variable))
+  generic  (Vec (String, Scheme))
+  variants (std::rc::Rc (Vec Variant))
+  deep     bool
 
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec Inferred)
 infer_all program globals schematic generic known =

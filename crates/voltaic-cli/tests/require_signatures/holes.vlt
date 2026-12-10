@@ -1,5 +1,4 @@
-data Point {
-  x f64,
-}
+data Point
+  x f64
 
 pub across p = p.x

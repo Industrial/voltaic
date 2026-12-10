@@ -2,12 +2,11 @@
 
 import crate::ty::{ARROW, TUPLE, Ty}
 
-pub data Mismatch {
-  pub left   Ty,
-  pub right  Ty,
-  pub occurs bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Mismatch
+  pub left   Ty
+  pub right  Ty
+  pub occurs bool
 
 pub Mismatch::between : &Ty -> &Ty -> Self
 Mismatch::between left right = Mismatch {

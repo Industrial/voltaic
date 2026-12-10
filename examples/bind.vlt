@@ -47,10 +47,9 @@ grid = pairs.collect ()
 
 -- A **user type with its own `and_then`**, which is what proves the construct
 -- is not a `Try` special case in disguise: nothing in `std` is involved.
-data Tally {
-  value u64,
-}
-  deriving (Debug, Clone, Copy)
+@derive Debug Clone Copy
+data Tally
+  value u64
 
 -- Two shapes avoided here, both **pre-existing grammar gaps** that plan 86
 -- §10 records rather than closes, and that this file is the first in the

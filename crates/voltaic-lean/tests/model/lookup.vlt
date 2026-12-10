@@ -1,13 +1,11 @@
-pub data Entry {
-  pub key    u32,
-  pub weight u32,
-}
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+@derive Debug Clone Copy PartialEq Eq
+pub data Entry
+  pub key    u32
+  pub weight u32
 
-pub data Table {
-  pub rows (Vec (Option Entry)),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Table
+  pub rows (Vec (Option Entry))
 
 instance Table
   pub size : &self -> usize

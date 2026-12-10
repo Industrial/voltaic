@@ -1,9 +1,8 @@
 import crate::ty::Ty
 
-pub data Substitution {
-  bound (BTreeMap Variable Ty),
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq)
+@derive Debug Clone Default PartialEq Eq
+pub data Substitution
+  bound (BTreeMap Variable Ty)
 
 pub Substitution::new : Self
 Substitution::new = Substitution {

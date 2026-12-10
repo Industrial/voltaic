@@ -1,15 +1,12 @@
-data Named {
-  label String,
-}
+data Named
+  label String
 
-data Counter {
-  value u32,
-}
+data Counter
+  value u32
 
-data Pair {
-  left  u32,
-  right u32,
-}
+data Pair
+  left  u32
+  right u32
 
 punned label = Named {
   label,

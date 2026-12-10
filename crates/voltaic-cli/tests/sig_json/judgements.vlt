@@ -1,6 +1,5 @@
-data Counter {
-  count u64,
-}
+data Counter
+  count u64
 
 pub bump : &mut self -> ()
 bump (self Counter) =

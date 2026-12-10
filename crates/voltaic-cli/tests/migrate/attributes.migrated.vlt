@@ -2,9 +2,8 @@
 @!allow dead_code
 
 @derive Debug Clone
-data Point {
-  x f64,
-}
+data Point
+  x f64
 
 @inline
 get : Point -> f64

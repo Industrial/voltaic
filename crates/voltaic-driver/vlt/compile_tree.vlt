@@ -2,12 +2,11 @@
 
 import crate::check::{diagnose, io_diagnostic}
 
-pub data Emitted {
-  pub r#rust   String,
-  pub map      String,
-  pub warnings (Vec Diagnostic),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Emitted
+  pub r#rust   String
+  pub map      String
+  pub warnings (Vec Diagnostic)
 
 pub emit_file : &Path -> &str -> Result Emitted (Vec Diagnostic)
 emit_file source label = ~emit_file_with source label false

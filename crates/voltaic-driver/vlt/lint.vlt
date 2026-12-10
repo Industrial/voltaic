@@ -133,10 +133,9 @@ line_of source offset =
   end = offset.min (source.len ())
   (source[0..end].matches '\n').count () + 1
 
-pub(crate) data PragmaWalk {
-  pub(crate) lint  Lint,
-  pub(crate) found (Vec Span),
-}
+pub(crate) data PragmaWalk
+  pub(crate) lint  Lint
+  pub(crate) found (Vec Span)
 
 instance ProgramWalk PragmaWalk
   item : &mut self -> &Item -> ()
@@ -178,9 +177,8 @@ shadow_sites program =
     span = pair.0
     !ranges.iter ().any (\r -> r.0 <= span.0 && span.1 <= r.1))).collect ()
 
-pub(crate) data ShadowWalk {
-  pub(crate) found (Vec (Span, String)),
-}
+pub(crate) data ShadowWalk
+  pub(crate) found (Vec (Span, String))
 
 item : &mut self -> &Item -> ()
 item (self ShadowWalk) _item = ()

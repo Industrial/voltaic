@@ -8,9 +8,8 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-data Parser {
-  value (Option a),
-}
+data Parser
+  value (Option a)
 
 and_then : self -> impl FnOnce(a) -> Parser b -> Parser b
 and_then (self Parser a) f =

@@ -1,36 +1,30 @@
 import crate::ty::Ty
 
+@derive Debug Clone PartialEq Eq
 pub data Obligation
-  = Unify {
-    left  Ty,
-    right Ty,
-  }
-  | Member {
-    recv   Ty,
-    name   String,
-    result Ty,
-  }
-  | Callable {
-    callee Ty,
-    args   (Vec Ty),
-    result Ty,
-  }
-  | Payload {
-    recv   Ty,
-    shape  Ty,
-    field  Ty,
-    result Ty,
-  }
-  | Arithmetic {
-    lhs    Ty,
-    rhs    Ty,
-    result Ty,
-  }
-  | Element {
-    collection Ty,
-    element    Ty,
-  }
-  deriving (Debug, Clone, PartialEq, Eq)
+  = Unify
+    left  Ty
+    right Ty
+  | Member
+    recv   Ty
+    name   String
+    result Ty
+  | Callable
+    callee Ty
+    args   (Vec Ty)
+    result Ty
+  | Payload
+    recv   Ty
+    shape  Ty
+    field  Ty
+    result Ty
+  | Arithmetic
+    lhs    Ty
+    rhs    Ty
+    result Ty
+  | Element
+    collection Ty
+    element    Ty
 
 pub is_written : &self -> bool
 is_written (self Obligation) =
@@ -39,11 +33,10 @@ is_written (self Obligation) =
   | _ =
     false
 
-pub data Constraint {
-  pub obligation Obligation,
-  pub provenance Provenance,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Constraint
+  pub obligation Obligation
+  pub provenance Provenance
 
 pub Constraint::new : Obligation -> Provenance -> Self
 Constraint::new obligation provenance = Constraint {

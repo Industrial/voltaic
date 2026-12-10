@@ -1,6 +1,5 @@
-data Named {
-  label String,
-}
+data Named
+  label String
 
 wrong n = Named {
   label = n > 2,

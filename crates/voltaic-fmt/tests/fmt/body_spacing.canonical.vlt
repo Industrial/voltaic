@@ -14,9 +14,8 @@ class Container
   -- | The last one.
   last : &self -> Self::Item
 
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
 type Item Square = f64
 type Pair<T> Square = (T, T)

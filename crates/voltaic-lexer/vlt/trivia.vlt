@@ -1,11 +1,10 @@
 import crate::Span
 
-pub data Trivia {
-  pub kind TriviaKind,
-  pub text String,
-  pub span Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Trivia
+  pub kind TriviaKind
+  pub text String
+  pub span Span
 
 pub(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
 Trivia::comment kind text span = Trivia {
@@ -24,6 +23,7 @@ Trivia::blank span = Trivia {
 pub is_opaque : &self -> bool
 is_opaque (self Trivia) = self.kind == TriviaKind::Attribute && self.text.trim () == "voltaic::opaque"
 
+@derive Debug Clone PartialEq Eq
 pub data TriviaKind
   = LineComment
   | DocComment
@@ -32,7 +32,6 @@ pub data TriviaKind
   | Attribute
   | InnerAttribute
   | BlankLines
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub is_doc : &self -> bool
 is_doc (self TriviaKind) =

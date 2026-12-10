@@ -3,28 +3,25 @@
 import voltaic_ast::Span
 import voltaic_lattice::{Mode, Outcome, Store, Ty}
 
-data Filled {
-  name  String,
-  ty    Ty,
-  span  voltaic_ast::Span,
-  modes (Vec (String, Mode)),
-}
+data Filled
+  name  String
+  ty    Ty
+  span  voltaic_ast::Span
+  modes (Vec (String, Mode))
 
-pub data Unresolved {
-  pub name    String,
-  pub shown   String,
-  pub span    voltaic_ast::Span,
-  pub code    Code,
-  pub related (Vec (Span, String)),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Unresolved
+  pub name    String
+  pub shown   String
+  pub span    voltaic_ast::Span
+  pub code    Code
+  pub related (Vec (Span, String))
 
-pub data Analysis {
-  pub open      (Vec Unresolved),
-  pub methods   (Vec Span),
-  pub instances (Vec crate::lowering::Oracle),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Analysis
+  pub open      (Vec Unresolved)
+  pub methods   (Vec Span)
+  pub instances (Vec crate::lowering::Oracle)
 
 pub annotate : &mut Program -> Vec Unresolved
 annotate program = (analyse_at program (Path::new "")).open

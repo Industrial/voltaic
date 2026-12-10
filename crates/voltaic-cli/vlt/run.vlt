@@ -55,12 +55,11 @@ run args =
   | command.name is other =
     unreachable! \-> "`{other}` is Ready in COMMANDS but has no dispatch arm"
 
-pub(crate) data Command {
-  pub(crate) name    &'static str,
-  pub(crate) summary &'static str,
-  pub(crate) state   State,
-}
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+@derive Debug Clone Copy PartialEq Eq
+pub(crate) data Command
+  pub(crate) name    &'static str
+  pub(crate) summary &'static str
+  pub(crate) state   State
 
 pub(crate) matches : &str -> &self -> bool
 matches arg (self Command) =
@@ -128,14 +127,13 @@ test "an ordinary command matches only itself"
   assert! \-> BUILD.matches "build"
   assert! \-> !BUILD.matches "builds" && !BUILD.matches "--build"
 
+@derive Debug Clone Copy PartialEq Eq
 pub(crate) data State
   = Ready
   @allow dead_code reason "the next declared-before-built command uses it; see above"
-  | Planned {
-    plan u32,
-    id   &'static str,
-  }
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+  | Planned
+    plan u32
+    id   &'static str
 
 pub(crate) const COMMANDS : &[Command] = &[Command {
   name = "build",

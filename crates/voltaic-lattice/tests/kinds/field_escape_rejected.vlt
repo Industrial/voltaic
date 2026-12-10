@@ -2,6 +2,5 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-data Wrapped {
-  inner (m a),
-}
+data Wrapped
+  inner (m a)

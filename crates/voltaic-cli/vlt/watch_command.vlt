@@ -167,11 +167,10 @@ test "an unreadable directory yields nothing"
   found = sources $ std::path::Path::new "/nonexistent/voltaic"
   assert! \-> found.is_empty ()
 
-pub(crate) data Target {
-  pub(crate) dir  PathBuf,
-  pub(crate) file (Option PathBuf),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Target
+  pub(crate) dir  PathBuf
+  pub(crate) file (Option PathBuf)
 
 pub(crate) Target::resolve : &Path -> Result Self String
 Target::resolve arg =

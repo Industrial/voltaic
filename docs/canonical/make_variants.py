@@ -17,7 +17,7 @@ REWRITES = [
     ("F3 guard equals signs aligned", "  | _     = 0\n", "  | _ = 0\n"),
     ("F5 dollar for the final compound argument", "twice f x = f $ f x\n", "twice f x = f (f x)\n"),
     ("E2 one record field per line", "origin = Point {\n  x = 0,\n  y = 0,\n}\n", "origin = Point { x = 0, y = 0 }\n"),
-    ("A1 aligned fields", "  id       u32,\n  label    String,\n  mut_flag bool,\n", "  id u32,\n  label String,\n  mut_flag bool,\n"),
+    ("A1 aligned fields", "  id       u32\n  label    String\n  mut_flag bool\n", "  id u32\n  label String\n  mut_flag bool\n"),
     ("A2 aligned equations", "align_name 0             = \"none\"\nalign_name 1             = \"one\"\n", "align_name 0 = \"none\"\nalign_name 1 = \"one\"\n"),
     ("A3 aligned bindings", "  a         = 1\n  total     = 2\n  mut third = 3\n", "  a = 1\n  total = 2\n  mut third = 3\n"),
     ("E3 record pattern", "corner (Point { x = 0, y, .. }) = *y\n", "corner (Point {x = 0, y, ..}) = *y\n"),

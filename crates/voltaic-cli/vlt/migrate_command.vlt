@@ -10,19 +10,18 @@ import crate::sig_command::built_from
 
 pub(crate) const REMOVED_IN : &str = "2.1.0"
 
-pub(crate) data MigrateArgs {
-  pub(crate) inputs        (Vec PathBuf),
-  pub(crate) dry_run       bool,
-  pub(crate) simplify      bool,
-  pub(crate) review        (Option PathBuf),
-  pub(crate) headers       bool,
-  pub(crate) imports       bool,
-  pub(crate) propagate     bool,
-  pub(crate) interpolation bool,
-  pub(crate) strict        bool,
-  pub(crate) original      (Option PathBuf),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data MigrateArgs
+  pub(crate) inputs        (Vec PathBuf)
+  pub(crate) dry_run       bool
+  pub(crate) simplify      bool
+  pub(crate) review        (Option PathBuf)
+  pub(crate) headers       bool
+  pub(crate) imports       bool
+  pub(crate) propagate     bool
+  pub(crate) interpolation bool
+  pub(crate) strict        bool
+  pub(crate) original      (Option PathBuf)
 
 pub(crate) migrate_command : &[String] -> Result () String
 migrate_command args =

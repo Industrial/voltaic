@@ -144,7 +144,7 @@ fn a_data_fields_type_variable_keeps_its_spelling() {
     );
   }
   assert!(
-    code.iter().any(|l| l.contains("pub value t,")),
+    code.iter().any(|l| l.contains("pub value t")),
     "the record field `value t` should survive as written:\n{printed}"
   );
 }

@@ -1,11 +1,10 @@
 import std::fmt::{Display, Formatter, Result}
 
-pub data EffectVariable {
-  pub owner String,
-  pub index usize,
-  pub name  String,
-}
-  deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
+@derive Debug Clone PartialEq Eq PartialOrd Ord
+pub data EffectVariable
+  pub owner String
+  pub index usize
+  pub name  String
 
 pub EffectVariable::of_parameter : &str -> usize -> usize -> Self
 EffectVariable::of_parameter owner index rank = EffectVariable {

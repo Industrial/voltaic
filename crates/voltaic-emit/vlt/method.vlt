@@ -10,9 +10,8 @@ rust """
   }}
 """
 
-pub data MethodScope {
-  previous MethodTable,
-}
+pub data MethodScope
+  previous MethodTable
 
 pub MethodScope::enter : MethodTable -> Self
 MethodScope::enter table =
@@ -31,10 +30,9 @@ instance Drop MethodScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-pub data MethodTable {
-  spans (BTreeSet Span),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub data MethodTable
+  spans (BTreeSet Span)
 
 pub MethodTable::from_spans : &[Span] -> Self
 MethodTable::from_spans every = MethodTable {

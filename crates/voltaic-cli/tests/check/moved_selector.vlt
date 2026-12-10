@@ -18,9 +18,8 @@
 
 newtype Tag = Tag String
 
-data Profile {
-  tag Tag,
-}
+data Profile
+  tag Tag
 
 tags : &Vec Profile -> Vec Tag
 tags ps = (ps.iter ().map (.tag)).collect ()

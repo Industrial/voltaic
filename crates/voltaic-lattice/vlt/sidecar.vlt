@@ -6,32 +6,28 @@ import crate::ty::Ty
 
 pub const HEADER : &str = "# voltaic 2 signature sidecar — generated, do not edit"
 
-pub data Published {
-  pub name      String,
-  pub judgement String,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Published
+  pub name      String
+  pub judgement String
 
-pub data Member {
-  pub owner    String,
-  pub name     String,
-  pub is_field bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Member
+  pub owner    String
+  pub name     String
+  pub is_field bool
 
-pub data Required {
-  pub class_name String,
-  pub name       String,
-  pub signature  (Option String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Required
+  pub class_name String
+  pub name       String
+  pub signature  (Option String)
 
-pub data Sidecar {
-  pub published    (Vec Published),
-  pub members      (Vec Member),
-  pub requirements (Vec Required),
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq)
+@derive Debug Clone Default PartialEq Eq
+pub data Sidecar
+  pub published    (Vec Published)
+  pub members      (Vec Member)
+  pub requirements (Vec Required)
 
 pub Sidecar::new : Self
 Sidecar::new = Sidecar {
@@ -49,20 +45,18 @@ is_empty (self Sidecar) = self.published.is_empty ()
 pub find : &str -> &self -> Option (&Published)
 find name (self Sidecar) = ~self.published.iter ().find (\row -> row.name == name)
 
+@derive Debug Clone PartialEq Eq
 pub data Change
   = Added String
   | Removed String
-  | Widened {
-    name   String,
-    before String,
-    after  String,
-  }
-  | Narrowed {
-    name   String,
-    before String,
-    after  String,
-  }
-  deriving (Debug, Clone, PartialEq, Eq)
+  | Widened
+    name   String
+    before String
+    after  String
+  | Narrowed
+    name   String
+    before String
+    after  String
 
 pub is_breaking : &self -> bool
 is_breaking (self Change) =
@@ -98,12 +92,11 @@ instance Display Change
     | self is Change::Narrowed { name, before, after, .. } =
       write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
 
-pub data Judgement {
-  pub ty    String,
-  pub row   (Vec String),
-  pub modes (Vec (String, String)),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Judgement
+  pub ty    String
+  pub row   (Vec String)
+  pub modes (Vec (String, String))
 
 pub Judgement::read : &str -> Self
 Judgement::read text =
@@ -409,13 +402,12 @@ compare before after =
       found.push (Change::Added $ row.name.clone ())
   found
 
-pub data Unwritten {
-  pub name      String,
-  pub inferred  String,
-  pub signature (Option String),
-  pub span      voltaic_ast::Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Unwritten
+  pub name      String
+  pub inferred  String
+  pub signature (Option String)
+  pub span      voltaic_ast::Span
 
 pub unwritten : &Report -> &crate::driver::Outcome -> Vec Unwritten
 unwritten found outcome =

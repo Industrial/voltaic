@@ -7,20 +7,18 @@ import crate::unify::unify
 
 pub const MAX_ROUNDS : u32 = 16
 
-pub data Failure {
-  pub at       usize,
-  pub mismatch Mismatch,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Failure
+  pub at       usize
+  pub mismatch Mismatch
 
-pub data Outcome {
-  pub substitution   Substitution,
-  pub failures       (Vec Failure),
-  pub rounds         u32,
-  pub deferred       (Vec usize),
-  pub instantiations (Vec crate::instantiation::Instantiation),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Outcome
+  pub substitution   Substitution
+  pub failures       (Vec Failure)
+  pub rounds         u32
+  pub deferred       (Vec usize)
+  pub instantiations (Vec crate::instantiation::Instantiation)
 
 pub is_solved : &self -> bool
 is_solved (self Outcome) = self.failures.is_empty ()

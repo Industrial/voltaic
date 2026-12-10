@@ -7,28 +7,26 @@ import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 pub lex : &str -> Result (Vec Token) LexError
 lex src = ~(Lexer::new src).run ()
 
-pub data LexError {
-  pub code    Code,
-  pub message String,
-  pub span    Span,
-  pub help    (Option String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data LexError
+  pub code    Code
+  pub message String
+  pub span    Span
+  pub help    (Option String)
 
 pub(crate) offset_by : usize -> mut self -> Self
 offset_by base (self LexError) =
   self.span := (self.span.0 + base, self.span.1 + base)
   self
 
-pub(crate) data Lexer {
-  cur           Cursor<'a>,
-  toks          (Vec Token),
-  indents       (Vec usize),
-  pending       (Vec Trivia),
-  open_delims   (Vec (usize, usize)),
-  trailing      (Option Trivia),
-  at_line_start bool,
-}
+pub(crate) data Lexer
+  cur           Cursor<'a>
+  toks          (Vec Token)
+  indents       (Vec usize)
+  pending       (Vec Trivia)
+  open_delims   (Vec (usize, usize))
+  trailing      (Option Trivia)
+  at_line_start bool
 
 pub(crate) Lexer::new : &'a str -> Self
 Lexer::new src = Lexer {

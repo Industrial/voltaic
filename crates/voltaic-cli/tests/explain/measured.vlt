@@ -1,9 +1,8 @@
 class Sized
   width : &self -> f64
 
-data Box {
-  side f64,
-}
+data Box
+  side f64
 
 width : &self -> f64
 width (self Box) = self.side

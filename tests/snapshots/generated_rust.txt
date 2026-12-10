@@ -2019,6 +2019,37 @@ fn main() {
     println!("{} {}", width(&rect), width(&circle));
     println!("{} {}", scaled(&1.5), bumped(&41));
 }
+=== crates/voltaic-cli/tests/run/brace_free_data.vlt
+// #319, run. A record written as a header and indented `name Type` lines,
+// a record variant whose fields follow on deeper lines, and `@derive` for the
+// derives.
+#[derive(Debug, Clone, PartialEq)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+enum Shape {
+    Circle { radius: f64 },
+    Square(f64),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(__vlt_a0: Shape) -> f64 {
+    match __vlt_a0 {
+        Circle { radius } => radius * radius * 3.0,
+        Square(side) => side * side,
+    }
+}
+
+fn main() {
+    let p = Point { x: 1.5, y: 2.5 };
+    let q = p.clone();
+    println!("{} {}", p == q, p.x + q.y);
+    println!("{} {}", area(Circle { radius: 2.0 }), area(Square(3.0)));
+}
 === crates/voltaic-cli/tests/run/cast.vlt
 // Rust's `as` cast, spelled as a contextual postfix: `n as u8`.
 //
@@ -7142,6 +7173,62 @@ fn main() {
     let p = Point { x: 3.0, y: 4.0 };
     let q = Point { x: 1.0, ..p };
     println!("{}", q.x);
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/brace_free_data.canonical.vlt
+// #319: a record is a header and one `name Type` per indented line, with no
+// braces and no commas, and its derives are a leading `@derive` line.
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Point {
+    pub x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+enum Shape {
+    Circle { radius: f64 },
+    Square(f64),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Wrapper {
+    Inner { value: u8 },
+}
+#[allow(unused_imports)]
+use Wrapper::*;
+
+fn main() {
+    let p = Point { x: 1.0, y: 2.0 };
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/brace_free_data.vlt
+// #319: a record is a header and one `name Type` per indented line, with no
+// braces and no commas, and its derives are a leading `@derive` line.
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Point {
+    pub x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+enum Shape {
+    Circle { radius: f64 },
+    Square(f64),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Wrapper {
+    Inner { value: u8 },
+}
+#[allow(unused_imports)]
+use Wrapper::*;
+
+fn main() {
+    let p = Point { x: 1.0, y: 2.0 };
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/compound_assignment.canonical.vlt
 fn total(n: u64) -> u64 {

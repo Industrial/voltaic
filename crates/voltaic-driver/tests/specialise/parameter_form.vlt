@@ -13,9 +13,8 @@ instance Monad (State s)
 
   bind m f = f m
 
-data Counter {
-  count u32,
-}
+data Counter
+  count u32
 
 tick : State u32 Counter
 tick = \c ->

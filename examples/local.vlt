@@ -24,10 +24,10 @@ describe n =
   -- `deriving` works unchanged, and the glob plan 53 added reaches the
   -- function body rather than the module — which is what lets `Deep` and
   -- `Pale` be written bare below.
+  @derive Debug
   data Shade
     = Pale
     | Deep
-    deriving (Debug)
 
   -- A local `errors`, with its `Display` impl and its variant glob. Three
   -- generated items from one declaration, all nested.

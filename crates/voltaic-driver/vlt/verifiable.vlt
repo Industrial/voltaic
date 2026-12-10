@@ -5,10 +5,10 @@ import crate::visit::rewrite_fn
 const HELD : &str = "__vlt_held"
 const FAILED : &str = "__vlt_failed"
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Flavour
   = Optional
   | Fallible
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub verifiable : &mut Program -> ()
 verifiable program =

@@ -2,32 +2,30 @@ pub type Pair = (u32, u32)
 
 pub const LIMIT : u32 = 100
 
-pub data Point {
-  pub x u32,
-  pub y u32,
-}
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+@derive Debug Clone Copy PartialEq Eq
+pub data Point
+  pub x u32
+  pub y u32
 
+@derive Debug Clone Copy PartialEq Eq PartialOrd Ord
 pub data Meters u64
-  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Marker = Marker
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
+@derive Debug Clone Copy PartialEq Eq PartialOrd Ord
 pub data Level
   = Low
   | Mid
   | High
-  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
+@derive Debug Clone PartialEq Eq
 pub data Shape
   = Dot
   | Circle u32
-  | Rect {
-    wide u32,
-    tall u32,
-  }
-  deriving (Debug, Clone, PartialEq, Eq)
+  | Rect
+    wide u32
+    tall u32
 
 pub origin : Point
 origin = Point {
