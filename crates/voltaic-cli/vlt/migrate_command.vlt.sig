@@ -12,6 +12,7 @@ block_end : &str -> usize -> usize -> usize -> usize ! mut at + mut last @ sourc
 comment_lines : &str -> usize @ text shared
 members_text : &voltaic_driver::Spread -> &str -> usize -> String @ spread shared, source shared, column shared
 compared : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
+compounded_alike : &Path -> &str -> &str -> bool @ path shared, original shared, migrated shared
 compounded : &str -> String @ text shared
 compound_line : &str -> String @ line shared
 compound_with : &str -> &str -> &str -> &str -> Option<String> ! none @ indent shared, place shared, rest shared, op shared

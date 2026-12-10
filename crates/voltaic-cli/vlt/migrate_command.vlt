@@ -303,6 +303,12 @@ compared path original migrated =
     return Ok $ Some $ String::from "the generated Rust differs only in `x = x op v` becoming `x op= v`"
   Err $ (voltaic_driver::compare (&before) (&after)).explain ()
 
+compounded_alike : &Path -> &str -> &str -> bool
+compounded_alike path original migrated =
+  Ok before = voltaic_driver::transpile path original else return false
+  Ok after = voltaic_driver::transpile path migrated else return false
+  compounded (&before) == compounded (&after)
+
 compounded : &str -> String
 compounded text =
   lines : Vec String = (text.lines ().map compound_line).collect ()
@@ -358,7 +364,7 @@ unformatted path source reason =
   | canonical == source =
     return reason
   verdict = gate path source (&canonical)
-  | verdict.passed () =
+  | verdict.passed () || compounded_alike path source (&canonical) =
     return reason
   explained = verdict.explain ()
   format! \-> "the file is not in `voltaic fmt`'s canonical form, and formatting alone changes its generated Rust — {explained}\n  run `voltaic fmt` on it, review and commit that, then migrate"
@@ -376,7 +382,7 @@ judged path original migrated strict binary =
   | verdict.original_unreadable () =
     return ~recorded_gate path migrated strict binary
 
-  | !verdict.passed () =
+  | !verdict.passed () && !compounded_alike path original migrated =
     return Err $ verdict.explain ()
   Some note = (sidecar_change path original migrated)? else return Ok $ spelling_note path original migrated strict
   Ok $ Some note
