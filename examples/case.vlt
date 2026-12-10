@@ -13,7 +13,7 @@ label age =
   -- reach the Rust: they are trivia, never discarded.
   | age is n && n > 65 =
     "senior"
-  #[allow(unreachable_patterns)]
+  @allow unreachable_patterns
   | age is 18..=64 =
     "adult"  -- the working years
   | age is 13 or 14 or 15 =

@@ -8,7 +8,7 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-#[voltaic::lowering(parameter, mut, Result)]
+@voltaic::lowering parameter mut Result
 instance Monad (Parse s e)
   pure a = Ok a
 

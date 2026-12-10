@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 -- #365, run. Under `#![voltaic::propagate]` a known-fallible call in
 -- statement position, its value discarded, is never propagated: it adds no
@@ -19,13 +19,13 @@ head text =
 
 walk : &str -> Result i32 String
 walk a =
-  #[allow(unused_must_use)]
+  @allow unused_must_use
   parse a
   Ok 5
 
 peek : &str -> Option u32
 peek a =
-  #[allow(unused_must_use)]
+  @allow unused_must_use
   head a
   Some 9
 

@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::cache::cache_key
 import crate::check::{diagnose, io_diagnostic}
@@ -101,13 +101,13 @@ vlt_in dir =
   found.sort ()
   found
 
-#[cfg(test)]
+@cfg test
 static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0
 
-#[cfg(test)]
+@cfg test
 data Dir std::path::PathBuf
 
-#[cfg(test)]
+@cfg test
 instance Dir
   r#with : &str -> &[&str] -> Self
   r#with tag names =
@@ -121,7 +121,7 @@ instance Dir
       .expect "should write" $ std::fs::write (dir.join name) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
     Dir dir
 
-#[cfg(test)]
+@cfg test
 instance Drop Dir
   drop : &mut self -> ()
   drop self =

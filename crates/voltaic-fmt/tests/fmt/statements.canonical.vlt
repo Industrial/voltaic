@@ -1,7 +1,7 @@
   -- A leading comment, on its own line.
 
   -- | A doc comment, and below it an attribute.
-  #[inline]
+  @inline
   n = 0
   -- A local binding's type takes **one** colon; `::` is the ascription
   -- operator and the separator a `const` item uses.
@@ -50,7 +50,7 @@
   kind =
     -- The literals first.
     | o is Some 1 or Some 2 = "small"
-    #[allow(unused_variables)]
+    @allow unused_variables
     | o is Some v && v > 9 = "big"  -- a guard
     | _ = "none"
   nested = 'search

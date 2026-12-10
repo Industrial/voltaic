@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::Span
 
@@ -12,6 +12,12 @@ Cursor::new src = Cursor {
   src,
   pos = 0,
 }
+
+pub(crate) column : &self -> usize
+column (self Cursor<'a>) =
+  before     = (self.src.get (0..self.pos)).unwrap_or ""
+  line_start = (before.rfind '\n').map (\i -> i + 1)
+  before.len () - line_start.unwrap_or 0
 
 pub(crate) pos : &self -> usize
 pos (self Cursor<'a>) = self.pos

@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_lexer::{Span, Trivia, verbatim_triple}
 
@@ -319,7 +319,7 @@ test "respells the tokens a type can contain"
 
 test "respells every operator the lexer produces"
   const SOURCE : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] {{ }} @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
-  #[voltaic::allow(unwrap)]
+  @voltaic::allow unwrap
   toks = (voltaic_lexer::lex SOURCE).expect "the operator source should lex"
   mut checked = 0
   mut it = (&toks).into_iter ()

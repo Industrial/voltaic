@@ -48,7 +48,7 @@ attribute_pragma trivium_attribute_pragma =
   | _ =
     None
 
-#[cfg(test)]
+@cfg test
 trivium_attribute_pragma : TriviaKind -> &str -> Trivia
 trivium_attribute_pragma kind text = Trivia {
   kind,
@@ -88,7 +88,7 @@ comment_pragma trivium_comment_pragma =
   | _ =
     None
 
-#[cfg(test)]
+@cfg test
 trivium_comment_pragma : TriviaKind -> &str -> Trivia
 trivium_comment_pragma kind text = Trivia {
   kind,

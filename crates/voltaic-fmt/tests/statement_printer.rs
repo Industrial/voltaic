@@ -350,7 +350,8 @@ fn printing_loses_no_comment_or_attribute() {
         let expected = count_trivia(stmt);
         let found = printed.matches("--").count()
           + printed.matches("{-").count()
-          + printed.matches("#[").count();
+          + printed.matches("#[").count()
+          + printed.matches('@').count();
         assert!(
           found >= expected,
           "{}: {expected} trivia went in and {found} markers came out:\n{printed}",

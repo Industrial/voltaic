@@ -1782,7 +1782,10 @@ module.exports = grammar({
 		// `#[…]` and `#![…]`. Trivia to the compiler (plan 18 §1.3), a node here,
 		// because an editor colours it and a fold may contain it.
 		attribute: ($) =>
-			seq(token(choice("#[", "#![")), /[^\]]*/, "]", $._newline),
+			choice(
+				seq(token(choice("#[", "#![")), /[^\]]*/, "]", $._newline),
+				seq(token(prec(2, choice("@!", "@"))), /[^\n]*/, $._newline),
+			),
 	},
 });
 

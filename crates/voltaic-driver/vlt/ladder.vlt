@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 pub(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
 pub(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
@@ -542,7 +542,7 @@ is_blank_or_comment line =
 is_comment : &str -> bool
 is_comment line =
   body = line.trim_start ()
-  body.starts_with "--" || body.starts_with "#[" || body.starts_with ')' || body.starts_with ']' || body.starts_with '}'
+  body.starts_with "--" || body.starts_with "#[" || body.starts_with '@' || body.starts_with ')' || body.starts_with ']' || body.starts_with '}'
 
 note : &mut Vec (usize, String) -> usize -> &str -> ()
 note refused at reason =

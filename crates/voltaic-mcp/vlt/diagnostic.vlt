@@ -5,7 +5,7 @@ pub data Diagnostic {
   pub path     String,
   pub line     usize,
   pub column   usize,
-  #[serde(skip_serializing_if = "Option::is_none")]
+  @serde skip_serializing_if "Option::is_none"
   pub help (Option String),
 }
   deriving (Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)

@@ -127,7 +127,7 @@
 		},
 		"attribute": {
 			"name": "meta.attribute.voltaic",
-			"match": "@[a-zA-Z_][a-zA-Z0-9_]*"
+			"match": "@!?[a-zA-Z_][a-zA-Z0-9_]*(::[a-zA-Z_][a-zA-Z0-9_]*)*"
 		},
 		"type": {
 			"comment": "A syntax grammar carries no type information, so it certainly cannot tell a type from a constructor. Both are UpperCamel and both are coloured as a type, which is honest rather than a heuristic that is sometimes wrong.",

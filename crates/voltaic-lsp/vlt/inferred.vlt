@@ -83,7 +83,7 @@ hints source within =
     })
   found
 
-#[allow(clippy::mutable_key_type, reason = "WorkspaceEdit's changes are keyed by Uri, the type lsp-types itself uses for that map")]
+@allow(clippy::mutable_key_type, reason = "WorkspaceEdit's changes are keyed by Uri, the type lsp-types itself uses for that map")
 pub(crate) actions : &str -> &Uri -> Range -> Vec CodeActionOrCommand
 actions source uri within =
   low       = offset_of source within.start

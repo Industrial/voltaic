@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_bench::{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements, throughput}
 

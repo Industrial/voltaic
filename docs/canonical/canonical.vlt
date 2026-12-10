@@ -3,7 +3,7 @@
 -- ! `voltaic fmt` leaves this file unchanged, and `variants.vlt` formats to it
 -- ! byte for byte. Industrial/voltaic#21 lists the decisions.
 
-#![allow(dead_code)]
+@!allow dead_code
 
 import std::collections::{BTreeMap, HashMap}
 import std::fmt::{Display, Write}

@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::layout::{dedent_block, lex_fragment}
 import crate::{LexError, TokenKind}
@@ -228,7 +228,7 @@ scan_escape cur =
       span = (start, cur.pos ()),
     })
 
-#[cfg(test)]
+@cfg test
 decode : &str -> Result char String
 decode after_backslash =
   mut cur = Cursor::new after_backslash
@@ -325,7 +325,7 @@ scan_number cur =
     return Ok $ TokenKind::Float text
   Ok $ TokenKind::Int text
 
-#[cfg(test)]
+@cfg test
 scan_number_probe : &str -> (TokenKind, usize)
 scan_number_probe src =
   mut cur = Cursor::new src
@@ -401,7 +401,7 @@ scan_operator cur =
       return Some $ entry.1.clone ()
   None
 
-#[cfg(test)]
+@cfg test
 scan_operator_probe : &str -> (Option TokenKind, usize)
 scan_operator_probe src =
   mut cur = Cursor::new src
@@ -983,3 +983,148 @@ dedent_triple_body body =
   inner   = (body.strip_prefix '\n').unwrap_or body
   trimmed = inner.trim_end_matches ' '
   dedent_block $ .unwrap_or trimmed $ trimmed.strip_suffix '\n'
+
+is_path_char : char -> bool
+is_path_char c = c.is_ascii_alphanumeric () || c == '_' || c == ':'
+
+tokenise_attribute : &str -> Option (Vec String)
+tokenise_attribute tail =
+  mut cur = Cursor::new tail
+  mut out : (Vec String) = Vec::new ()
+  loop
+    cur.eat_spaces ()
+    | cur.is_eof () =
+      break
+    | cur.peek () == Some '"' =
+      start = cur.pos ()
+      cur.bump ()
+      loop
+        | cur.peek ().is_none () =
+          return None
+        | cur.peek () == Some '\\' =
+          cur.bump ()
+          cur.bump ()
+          continue
+        | cur.peek () == Some '"' =
+          cur.bump ()
+          break
+        cur.bump ()
+      out.push $ (cur.slice (start, cur.pos ())).to_string ()
+      continue
+    | cur.peek () is Some '(' or Some ')' or Some ',' =
+      ch = cur.bump ().unwrap_or ' '
+      out.push $ ch.to_string ()
+      continue
+    | cur.peek ().is_some_and is_path_char =
+      span = cur.eat_while is_path_char
+      out.push $ (cur.slice span).to_string ()
+      continue
+    return None
+  Some out
+
+render_attribute_args : &[String] -> Option (Vec String)
+render_attribute_args toks =
+  mut stack : (Vec (Vec String)) = vec! \-> Vec::new ()
+  mut names : (Vec String) = Vec::new ()
+  mut i : usize = 0
+  loop
+    Some tok = toks.get i else break
+    next           = ~toks.get (i + 1)
+    next_is_string = next.is_some_and (\n -> n.starts_with '"')
+    next_is_open   = next.is_some_and (\n -> n.as_str () == "(")
+    | tok.as_str () == "," =
+      i += 1
+      continue
+    | tok.as_str () == "(" =
+      names.push (String::new ())
+      stack.push (Vec::new ())
+      i += 1
+      continue
+    | tok.as_str () == ")" =
+      | stack.len () < 2 =
+        return None
+      items  = stack.pop ().unwrap_or_default ()
+      name   = names.pop ().unwrap_or_default ()
+      joined = items.join ", "
+      call   = format! \-> "{name}({joined})"
+      (stack.last_mut ().expect "the base group stays").push call
+      i += 1
+      continue
+    | tok.starts_with '"' =
+      (stack.last_mut ().expect "the base group stays").push (tok.clone ())
+      i += 1
+      continue
+    | next_is_string =
+      lit  = next.cloned ().unwrap_or_default ()
+      pair = format! \-> "{tok} = {lit}"
+      (stack.last_mut ().expect "the base group stays").push pair
+      i += 2
+      continue
+    | next_is_open =
+      names.push (tok.clone ())
+      stack.push (Vec::new ())
+      i += 2
+      continue
+    (stack.last_mut ().expect "the base group stays").push (tok.clone ())
+    i += 1
+  | stack.len () != 1 =
+    return None
+  ~stack.pop ()
+
+pub(crate) attribute_text : &str -> Option String
+attribute_text body =
+  trimmed  = body.trim ()
+  path_end = (trimmed.find (\c -> !is_path_char c)).unwrap_or (trimmed.len ())
+  path     = (trimmed.get (0..path_end)).unwrap_or ""
+  tail     = (trimmed.get (path_end..trimmed.len ())).unwrap_or ""
+
+  | !path.chars ().next ().is_some_and is_ident_start =
+    return None
+
+  | tail.starts_with '(' =
+    | tail.ends_with ')' =
+      return Some $ format! \-> "{path}{tail}"
+    return None
+
+  | !tail.is_empty () && !tail.starts_with ' ' =
+    return None
+
+  toks = tokenise_attribute tail
+  items = render_attribute_args $ &toks
+  | items.is_empty () =
+    return Some $ path.to_string ()
+  joined = items.join ", "
+  | items.len () == 1 && items.first ().is_some_and (\s -> s.starts_with '"') =
+    return Some $ format! \-> "{path} = {joined}"
+  Some $ format! \-> "{path}({joined})"
+
+pub attribute_spelling : &str -> Option String
+attribute_spelling body =
+  path_end = (body.find (\c -> !is_path_char c)).unwrap_or (body.len ())
+  path     = (body.get (0..path_end)).unwrap_or ""
+  tail     = (body.get (path_end..body.len ())).unwrap_or ""
+  want     = Some $ body.to_string ()
+
+  | !path.chars ().next ().is_some_and is_ident_start =
+    return None
+
+  | tail.is_empty () =
+    return Some $ path.to_string ()
+
+  inner = (tail.get (1..tail.len () - 1)).unwrap_or ""
+  joined    = (inner.replace ", " " ").replace " = " " "
+  spaced    = format! \-> "{path} {joined}"
+  rest      = (tail.get (3..tail.len ())).unwrap_or ""
+  keyed     = format! \-> "{path} {rest}"
+  call      = tail.starts_with '(' && tail.ends_with ')'
+  lit       = tail.starts_with " = \""
+  spaced_ok = ~attribute_text (&spaced) == want
+  keyed_ok  = ~attribute_text (&keyed) == want
+
+  | call && spaced_ok =
+    return Some spaced
+  | call =
+    return Some $ body.to_string ()
+  | lit && keyed_ok =
+    return Some keyed
+  None

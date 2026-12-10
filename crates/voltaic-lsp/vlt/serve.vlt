@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import lsp_server::{Connection, ExtractError, Message, Notification, Request, RequestId, Response}
 import lsp_types::notification::Notification as NotificationTrait
@@ -199,7 +199,7 @@ word_at source offset =
 test "the word boundary matches the lexer"
   source = "a_b1 + c"
   assert_eq! \-> word_at source 2 \-> Some $ "a_b1".to_string ()
-  #[voltaic::allow(unwrap)]
+  @voltaic::allow unwrap
   toks = (voltaic_lexer::lex source).expect "the probe should lex"
   first = &toks[0]
   assert_eq! \-> first.span \-> (0, 4) \-> "`a_b1` should be one Ident token"
@@ -509,7 +509,7 @@ symbols source =
   found : Vec DocumentSymbol = (program.items.iter ().map (\item -> symbol_of item source)).collect ()
   DocumentSymbolResponse::Nested found
 
-#[allow(deprecated, reason = "the field is required by the struct literal")]
+@allow deprecated reason "the field is required by the struct literal"
 pub(crate) symbol_of : &Item -> &str -> DocumentSymbol
 symbol_of item source =
   range = to_range source (item.span ())

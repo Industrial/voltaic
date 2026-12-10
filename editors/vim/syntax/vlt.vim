@@ -69,7 +69,7 @@ syn keyword vltKeyword      pub
 " certainly cannot tell a type from a constructor, and colouring both the same
 " is the honest answer rather than a heuristic that is sometimes wrong.
 syn match   vltType         "\<\u[a-zA-Z0-9_]*\>"
-syn match   vltAttribute    "@[a-zA-Z_][a-zA-Z0-9_]*"
+syn match   vltAttribute    "@!\=[a-zA-Z_][a-zA-Z0-9_]*\(::[a-zA-Z_][a-zA-Z0-9_]*\)*"
 " Plan 52's two tokens. `:` introduces a type in every position that has one —
 " a signature, a typed binding, an ascription, a field, a lambda's binder — and
 " `::` separates path segments and nothing else. The `:\(:\)\@!` lookahead is

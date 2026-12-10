@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand, Expr, Item, Pattern, Program, Qualifier, Section, Signature, Span, StrInterpPart, Visibility}
 

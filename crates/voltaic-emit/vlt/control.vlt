@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
 import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}

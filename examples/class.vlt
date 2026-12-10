@@ -64,7 +64,7 @@ first (self Square) = self.side
 -- An associated constant keeps its `export` and its attributes, the way a
 -- method does.
 -- | How many corners a square has.
-#[doc(alias = "vertices")]
+@doc alias "vertices"
 pub const CORNERS Square : u32 = 4
 
 pub perimeter : &self -> f64

@@ -1,0 +1,27 @@
+================================================================
+an @ attribute above an item and an inner @! attribute
+================================================================
+
+@!voltaic::propagate
+
+@derive Debug Clone
+data Point = Point { x : i32, y : i32 }
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (attribute)
+  (data_declaration
+    name: (type_identifier)
+    (constructor
+      name: (type_identifier)
+      (record_fields
+        (field_declaration
+          name: (identifier)
+          type: (type_expression
+            (identifier)))
+        (field_declaration
+          name: (identifier)
+          type: (type_expression
+            (identifier)))))))

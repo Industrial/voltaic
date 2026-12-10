@@ -1,7 +1,7 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::keyword::Keyword
-import crate::scan::{is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
+import crate::scan::{attribute_text, is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 
 pub lex : &str -> Result (Vec Token) LexError
@@ -74,6 +74,9 @@ step (self Lexer<'a>) =
     return Ok ()
 
   | self.scan_dashes () || self.scan_hash () =
+    return Ok ()
+
+  | self.at_line_start && self.cur.peek () == Some '@' && self.in_braces () && self.scan_at () =
     return Ok ()
 
   start = self.cur.pos ()
@@ -234,6 +237,36 @@ scan_hash (self Lexer<'a>) =
 
   Ok false
 
+in_braces : &self -> bool
+in_braces (self Lexer<'a>) = self.open_delims.last ().is_some_and (\d -> self.cur.slice (d.0, d.0 + 1) == "{{")
+
+scan_at : &mut self -> bool
+scan_at (self Lexer<'a>) =
+  start = self.cur.pos ()
+  width = self.cur.column ()
+  rest  = self.cur.rest ()
+  line  = rest.lines ().next ().unwrap_or ""
+  inner = line.starts_with "@!"
+  skip =
+    | inner =
+      2
+    | _ =
+      1
+  body = (line.get (skip..line.len ())).unwrap_or ""
+  Some text = attribute_text body else return false
+  following   = (rest.lines ().skip 1).find (\l -> !l.trim ().is_empty () && !l.trim_start ().starts_with "--")
+  next_indent = following.map (\l -> l.len () - l.trim_start ().len ())
+  | next_indent != Some width =
+    return false
+  self.cur.eat_while (\c -> c != '\n' && c != '\r')
+  marker =
+    | inner =
+      TriviaKind::InnerAttribute
+    | _ =
+      TriviaKind::Attribute
+  self.pending.push (Trivia::comment marker text (start, self.cur.pos ()))
+  true
+
 scan_dashes : &mut self -> Result bool LexError
 scan_dashes (self Lexer<'a>) =
   start = self.cur.pos ()
@@ -353,6 +386,12 @@ start_of_line (self Lexer<'a>) =
   loop
     line_start = self.cur.pos ()
     width      = self.measure_indent ()
+
+    | self.cur.peek () == Some '@' && self.scan_at () =
+      (self.sync_indent width line_start)?
+      | self.cur.peek () == Some '\n' =
+        self.cur.bump ()
+      continue
 
     | self.cur.peek () is None =
       return Ok ()

@@ -9,14 +9,14 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 -- Statement form: each row is `let a = row?;`.
-#[voltaic::lowering(statement)]
+@voltaic::lowering statement
 instance Monad Option
   pure a = Some a
 
   bind m f = f m?
 
 -- Closure form: each row nests one `.and_then(move |a| …)`.
-#[voltaic::lowering(closure)]
+@voltaic::lowering closure
 instance Monad (Result e)
   pure a = Ok a
 
@@ -24,7 +24,7 @@ instance Monad (Result e)
 
 -- A trait instance: `m<x>` is `impl Iterator<Item = X>`, and `repeated` says
 -- the continuation runs once per element.
-#[voltaic::lowering(closure, repeated)]
+@voltaic::lowering closure repeated
 instance Monad Iterator
   pure a = std::iter::once a
 
@@ -32,7 +32,7 @@ instance Monad Iterator
 
 -- Parameter form: a `Counter` value is never built; a function returning it
 -- takes the state as its last parameter instead.
-#[voltaic::lowering(parameter, mut)]
+@voltaic::lowering parameter mut
 instance Monad (Counter s)
   pure a = a
 

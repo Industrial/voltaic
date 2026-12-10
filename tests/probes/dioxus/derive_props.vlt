@@ -1,6 +1,6 @@
 -- leaf: v5
 -- Props structs derive Props, Clone and PartialEq.
-#[derive(Props, Clone, PartialEq)]
+@derive Props Clone PartialEq
 pub data HelloProps {
   pub name  String,
   pub count u32,

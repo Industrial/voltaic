@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import lsp_server::Connection
 import lsp_types::InitializeParams

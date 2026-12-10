@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import voltaic_lexer::Span
 
@@ -256,7 +256,7 @@ parse_spine p =
     spine.push (capture_type p "expected a type after `->`" TypeStop::Greedy)
   Ok spine
 
-#[allow(clippy::result_large_err)]
+@allow clippy::result_large_err
 pub(crate) postfix : &mut Parser -> Expr -> Result (Result Expr Expr) ParseError
 postfix p lhs =
   | p.just_dedented () =

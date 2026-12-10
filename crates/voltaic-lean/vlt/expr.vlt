@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 import crate::name::{applied, argument, effectful, enclosed_action, lean_name, lean_path, returned, unwrapped}
 import crate::pattern::pattern_text

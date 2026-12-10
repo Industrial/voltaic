@@ -7,6 +7,8 @@ step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mu
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ self unique
 scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ self shared
 scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
+in_braces : Lexer -> bool @ self shared
+scan_at : Lexer -> bool ! mut self @ self unique
 scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
 track_delims : &TokenKind -> usize -> Lexer -> () ! mut self @ kind shared, start owned, self unique
 line_starts_with_with : Lexer -> bool @ self shared
@@ -36,6 +38,8 @@ Lexer.step method
 Lexer.scan_macro_body method
 Lexer.scan_token method
 Lexer.scan_hash method
+Lexer.in_braces method
+Lexer.scan_at method
 Lexer.scan_dashes method
 Lexer.track_delims method
 Lexer.line_starts_with_with method

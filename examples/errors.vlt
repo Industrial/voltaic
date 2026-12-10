@@ -1,4 +1,4 @@
-#![voltaic::propagate]
+@!voltaic::propagate
 
 -- Doc 03 §12.5's `errors` declaration, kept by doc 18 §8 — the one Voltaic
 -- construct that generates more than one Rust item, and the only one whose
