@@ -90,7 +90,7 @@ expr_row_with e known =
       passed.push (argument_row a known)
     | callee.as_ref () is Expr::Ident name =
       found := found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
-      | imported_io (&name.text) known =
+      | imported_io (&name.text) known || name.text == "print" =
         found := found.join (&Row::single Effect::Performs)
     | callee.as_ref () is other =
       found := found.join (&expr_row_with other known)

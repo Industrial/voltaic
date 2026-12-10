@@ -16,6 +16,8 @@ emit_expr : &Expr -> usize -> String ! none + mut chain + mut taken @ e owned, i
 expr_list : &[Expr] -> usize -> String @ args shared, indent shared
 field_value : &FieldInit -> usize -> String ! none + mut chain + mut taken @ f shared, indent owned
 macro_call : &str -> &[Expr] -> usize -> String @ name shared, args shared, indent shared
+is_print_call : &Expr -> &[Expr] -> bool @ __vlt_a0 shared, args shared
+is_string_literal : &Expr -> bool @ __vlt_a0 shared
 macro_argument : &Expr -> usize -> Vec<String> ! none + mut chain + mut taken @ arg shared, indent shared
 method_ref : &Ident -> &[Expr] -> usize -> String ! mut chain + mut taken @ name shared, args shared, indent shared
 missing_arity : &Expr -> &[Expr] -> Option<usize> ! none @ callee shared, args shared

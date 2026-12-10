@@ -45,12 +45,6 @@ application p =
           args,
           span,
         }
-      | head is Expr::Ident id && id.text == "print" && args.len () == 1 && is_string_arg (&args[0]) =
-        Expr::MacroCall {
-          name = "println".to_string (),
-          args,
-          span,
-        }
       | head is other =
         Expr::Call {
           callee = Box::new other,
@@ -66,11 +60,6 @@ application p =
         head := unchanged
         break
   Ok head
-
-pub(crate) is_string_arg : &Expr -> bool
-is_string_arg (Expr::StrLit { .. }) = true
-is_string_arg (Expr::StrInterp { .. }) = true
-is_string_arg _ = false
 
 pub(crate) has_no_fields : &Expr -> bool
 has_no_fields (Expr::Lambda { .. }) = true
