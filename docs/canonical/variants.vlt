@@ -26,11 +26,10 @@ const LIMIT : u32 = 10
 const MAX : u32 = 99
 
 -- Data
-data Point {
-  x i32,
-  y i32,
-}
-  deriving (Debug, Clone, PartialEq)
+@derive Debug Clone PartialEq
+data Point
+  x i32
+  y i32
 
 data Marker = Marker
 
@@ -40,19 +39,17 @@ newtype Meters = Meters f64
 
 data Celsius f64
 
+@derive Debug
 data Event
   = Click
   | Close
-  | Key {
-    code  u32,
-    shift bool,
-  }
-  deriving (Debug)
+  | Key
+    code  u32
+    shift bool
 
-union Bits {
-  whole u32,
-  half  [u16; 2],
-}
+union Bits
+  whole u32
+  half  [u16; 2]
 
 -- Signatures and one-expression bodies
 add   :   u32->u32  ->  u32
@@ -111,9 +108,8 @@ class Container
   type Pair<T>
   first : &self -> Self::Item
 
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
 const SIDES Square : u32 = 4
 
@@ -178,11 +174,10 @@ main =
   println! \-> "{(add 1 2)}"
   ()
 
-data AlignedReading {
-  id u32,
-  label String,
-  mut_flag bool,
-}
+data AlignedReading
+  id u32
+  label String
+  mut_flag bool
 
 align_name : u8 -> &str
 align_name 0 = "none"
