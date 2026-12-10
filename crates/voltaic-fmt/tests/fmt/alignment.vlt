@@ -1,16 +1,14 @@
-data Reading {
-  id u32,
-  label String,
-  mut_flag bool,
-}
+data Reading
+  id u32
+  label String
+  mut_flag bool
 
-data Marked {
-  first u32,
-  second u32,
+data Marked
+  first u32
+  second u32
 
-  third u8,
-  fourth_name_is_long u8,
-}
+  third u8
+  fourth_name_is_long u8
 
 describe : u8 -> &str
 describe 0 = "none"

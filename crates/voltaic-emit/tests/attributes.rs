@@ -103,9 +103,11 @@ fn an_attribute_above_a_class_member_is_indented_with_it() {
 /// not a replacement"* — so both reach the same Rust.
 #[test]
 fn deriving_and_a_derive_attribute_agree() {
-  let clause = vrs("data P = P { x : f64 }\n  deriving (Debug)\n");
-  let attribute = vrs("@derive Debug\ndata P = P { x : f64 }\n");
-  assert_eq!(clause, attribute);
+  let clause = parse_source("data P = P { x : f64 }\n  deriving (Debug)\n");
+  let error = format!("{:?}", clause.expect_err("`deriving` is retired"));
+  assert!(error.contains("RetiredSpelling"), "{error}");
+  let attribute = vrs("@derive Debug\ndata P\n  x f64\n");
+  assert!(attribute.starts_with("#[derive(Debug)]\n"), "{attribute}");
 }
 
 /// An unterminated attribute is the lexer's, with the code plan 05 already
@@ -147,7 +149,7 @@ fn an_unterminated_attribute_is_a_lexer_error() {
 /// rustfmt-stable is a stronger property this one combination does not have.
 #[test]
 fn a_native_derive_a_deriving_clause_and_repr_keep_their_order() {
-  let out = vrs("@derive PartialEq\nnewtype Tally = Tally u32\n  deriving (Debug, Clone)\n");
+  let out = vrs("@derive PartialEq\n@derive Debug Clone\nnewtype Tally = Tally u32\n");
   assert_eq!(
     out,
     "#[derive(PartialEq)]\n#[derive(Debug, Clone)]\n#[repr(transparent)]\nstruct Tally(u32);\n",
@@ -159,7 +161,7 @@ fn a_native_derive_a_deriving_clause_and_repr_keep_their_order() {
 /// rather than as the only shape there is.
 #[test]
 fn a_deriving_clause_on_a_newtype_precedes_its_repr() {
-  let out = vrs("newtype Tally = Tally u32\n  deriving (Debug)\n");
+  let out = vrs("@derive Debug\nnewtype Tally = Tally u32\n");
   assert_eq!(
     out, "#[derive(Debug)]\n#[repr(transparent)]\nstruct Tally(u32);\n",
     "{out}"

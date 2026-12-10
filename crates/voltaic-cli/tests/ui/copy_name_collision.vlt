@@ -6,9 +6,9 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-data PX {
-  value Option a,
-}
+data PX
+  value Option a
+
 
 and_then : self -> impl FnOnce(a) -> PX b -> PX b
 and_then (self PX a) f =
@@ -19,9 +19,9 @@ and_then (self PX a) f =
       value = None,
     }
 
-data X {
-  value Option a,
-}
+data X
+  value Option a
+
 
 and_then : self -> impl FnOnce(a) -> X b -> X b
 and_then (self X a) f =

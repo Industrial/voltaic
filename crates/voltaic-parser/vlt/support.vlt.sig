@@ -7,6 +7,7 @@ reserved_prefix_uses : &[Token] -> Vec<ParseError> @ toks shared
 above_bitor : u8 ! panic
 binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)> ! none + panic @ kind shared
 power : TokenKind -> u8 ! none + panic @ kind shared
+parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared
 parse_source : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared
 MAX_NESTING : usize
 PREFIX_POWER : u8

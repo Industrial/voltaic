@@ -3,9 +3,9 @@
 -- and calls `bump`, whose body needs `&mut self`. `VLT0601` names the pin and
 -- the call, where rustc would answer `E0596` against the generated Rust.
 
-data Counter {
-  value u32,
-}
+data Counter
+  value u32
+
 
 bump : &mut self -> ()
 bump (self Counter) =

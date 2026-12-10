@@ -1,0 +1,7 @@
+error[VLT0118]: `deriving` is no longer a data declaration clause
+  --> retired_deriving.vlt:5:1
+  |
+5 | deriving (Debug, Clone)
+  | ^^^^^^^^
+  = help: write `@derive Debug Clone` on the line above the declaration for `deriving (Debug, Clone)`; `voltaic migrate` respells it
+

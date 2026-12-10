@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**`data` has no braces and `deriving` is gone; run `voltaic migrate` (#319).** `data P { x f64, y f64 }` is `data P` with one `name type` field per line, and `deriving (Debug, Clone)` is `@derive Debug Clone` on the line above. The braced form and the `deriving` clause are refused as VLT0118, naming the new spelling, and `voltaic migrate` respells them. Record literals and patterns keep their braces.
+
 **Attributes are `@`; run `voltaic migrate` (#318).** `#[derive(Debug)]` is `@derive Debug`, `#[doc = "x"]` is `@doc "x"`, `#![allow(x)]` is `@!allow x`, and a glued paren (`@cfg(test)`) is passed to Rust as written. `#[...]` and `#![...]` are refused as VLT0118, naming the `@` spelling, and `voltaic migrate` respells them. `#` inside strings and `rust """` blocks is untouched.
 
 **`export` is now `pub`; run `voltaic migrate` (#348).** `export`, `export(crate)` and `export(in path)` are written `pub`, `pub(crate)` and `pub(in path)`. `export` is refused as VLT0118, and `voltaic migrate` respells it.

@@ -1,13 +1,11 @@
 -- E4 does not reach `over`'s function. `over` applies it to the place, so
 -- `(.replace "a" "b")` there is a function still waiting for its receiver.
 
-data Address {
-  city String,
-}
+data Address
+  city String
 
-data User {
-  addr Address,
-}
+data User
+  addr Address
 
 method_over : User -> User
 method_over u =

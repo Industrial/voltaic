@@ -138,6 +138,7 @@ data_decl p leading start visibility =
       continue
 
     | p.check (&TokenKind::LBrace) && constructors.is_empty () =
+      refuse_braced_data p
       row_leading = p.peek_leading ()
       shape       = constructor_fields p
       constructors.push (Constructor {
@@ -157,6 +158,7 @@ data_decl p leading start visibility =
       continue
 
     | p.check (&TokenKind::Kw Keyword::Deriving) =
+      refuse_deriving p
       derives := r#deriving p
       continue
     break
@@ -180,6 +182,22 @@ data_decl p leading start visibility =
   generalise_data $ &mut decl
   (newtype_shape $ &decl)?
   Ok decl
+
+refuse_braced_data : &mut Parser -> ()
+refuse_braced_data p =
+  | p.legacy_data =
+    return ()
+  at = p.peek_span ()
+  p.r#errors.push $ ParseError::with_help Code::RetiredSpelling "a `data` declaration with braces and commas is no longer a spelling" "write one field per line under `data P`, as `name type`; `voltaic migrate` respells it" at
+  ()
+
+refuse_deriving : &mut Parser -> ()
+refuse_deriving p =
+  | p.legacy_data =
+    return ()
+  at = p.peek_span ()
+  p.r#errors.push $ ParseError::with_help Code::RetiredSpelling "`deriving` is no longer a data declaration clause" "write `@derive Debug Clone` on the line above the declaration for `deriving (Debug, Clone)`; `voltaic migrate` respells it" at
+  ()
 
 pub(crate) r#deriving : &mut Parser -> Result (Vec Ident) ParseError
 r#deriving p =

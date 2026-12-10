@@ -5,13 +5,13 @@
 -- named `over` taking a field selector, which emitted
 -- `over((|__vlt_1| __vlt_1.addr.city).to_uppercase, u)` and failed in rustc
 -- far from the cause. It is refused where the author wrote it.
-data Addr {
-  city String,
-}
+data Addr
+  city String
 
-data User {
-  addr Addr,
-}
+
+data User
+  addr Addr
+
 
 shout : User -> User
 shout u =

@@ -1,6 +1,6 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
+
 
 class Shape
   area : &self -> f64

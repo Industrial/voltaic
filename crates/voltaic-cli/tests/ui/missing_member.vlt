@@ -3,9 +3,9 @@
 -- than leaving it to rustc's E0046 (doc 96 §5.5). `describe` has a default,
 -- so it is not missing.
 
-data Square {
-  side f64,
-}
+data Square
+  side f64
+
 
 class Shape
   area : &self -> f64

@@ -67,19 +67,20 @@ place the grammar reaches a method reference.
 ```
 
 `Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash` are derived for every
-`data` whose fields all support them, and `deriving (…)` is **not written**.
-`data Point { x u64, y u64 }` gets all eight. `data Named { label String }` gets
-seven, because `String` has no `Copy`. `data Scaled { ratio f64 }` gets five,
+`data` whose fields all support them, and a derive is **not written**.
+A `data Point` with fields `x u64` and `y u64` gets all eight. A `data Named` with
+`label String` gets seven, because `String` has no `Copy`. `data Scaled { ratio f64 }` gets five,
 because an `f64` has no `Eq`, `Ord` or `Hash` — an intersection over the fields
 rather than a special case for floats.
 
-`data !Copy Token { kind u64 }` opts out by name, because move semantics are
+`data !Copy Token` opts out by name, because move semantics are
 sometimes the contract.
 
 The direction is deliberately conservative: the emitter reads a field's type as
 **text**, so a type it has no table for gets **nothing**. That is when you write
-`deriving (Debug, Clone)` or a Rust `#[derive(…)]` yourself, both of which are
-still accepted. Voltaic adds no derive macros of its own.
+`@derive Debug Clone` on the line above the declaration. The `deriving (…)` clause
+and the braced `data P { x u64 }` form are refused as `VLT0118`, and
+`voltaic migrate` respells them. Voltaic adds no derive macros of its own.
 
 ## Visibility
 

@@ -19,7 +19,8 @@ data Shape
     radius f64
   | Square f64
 
-data Empty {}
+data Empty
+
 
 main : ()
 main =

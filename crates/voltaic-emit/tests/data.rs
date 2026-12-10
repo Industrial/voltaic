@@ -113,7 +113,7 @@ fn newtype_and_data_differ_only_by_repr_transparent() {
 
 #[test]
 fn deriving_becomes_a_derive_attribute() {
-  let out = vrs("data P = P { x : f64 }\n  deriving (Debug, Clone, PartialEq)\n");
+  let out = vrs("@derive Debug Clone PartialEq\ndata P\n  x f64\n");
   assert!(
     out.starts_with("#[derive(Debug, Clone, PartialEq)]\n"),
     "{out}"
@@ -125,9 +125,12 @@ fn deriving_becomes_a_derive_attribute() {
 /// reason: a reader chooses the layout, not a different construct.
 #[test]
 fn deriving_reads_the_same_in_either_layout() {
-  let indented = vrs("data P = P { x : f64 }\n  deriving (Debug)\n");
-  let inline = vrs("data P = P { x : f64 } deriving (Debug)\n");
-  assert_eq!(indented, inline);
+  let indented = parse_source("data P = P { x : f64 }\n  deriving (Debug)\n");
+  let inline = parse_source("data P = P { x : f64 } deriving (Debug)\n");
+  for refused in [indented, inline] {
+    let error = format!("{:?}", refused.expect_err("`deriving` is retired"));
+    assert!(error.contains("RetiredSpelling"), "{error}");
+  }
 }
 
 /// A `type` alias is already Rust, type carried verbatim — including the
@@ -224,7 +227,7 @@ fn static_and_anonymous_lifetimes_are_not_declared() {
 /// by their qualified names.
 #[test]
 fn a_derive_may_be_a_path() {
-  let out = vrs("data R = R { n : u8 }\n  deriving (Debug, serde::Deserialize)\n");
+  let out = vrs("@derive Debug serde::Deserialize\ndata R\n  n u8\n");
   assert!(
     out.contains("#[derive(Debug, serde::Deserialize)]"),
     "{out}"
@@ -235,6 +238,6 @@ fn a_derive_may_be_a_path() {
 /// in the corpus depends on.
 #[test]
 fn a_bare_derive_is_unchanged_by_the_path_rule() {
-  let out = vrs("data P = P { x : f64 }\n  deriving (Debug, Clone)\n");
+  let out = vrs("@derive Debug Clone\ndata P\n  x f64\n");
   assert!(out.contains("#[derive(Debug, Clone)]"), "{out}");
 }

@@ -147,7 +147,7 @@ migrate_one path source verdict strict original =
 pub(crate) rewritten : &Path -> &str -> Result String String
 rewritten path source =
   respelled = voltaic_driver::respell source
-  program   = (voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure))
+  program   = (voltaic_parser::parse_source_legacy $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure))
   Ok $ voltaic_fmt::format (&program) (&respelled)
 
 interpolation_files : &[PathBuf] -> bool -> Result () String

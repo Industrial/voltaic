@@ -1,8 +1,8 @@
+@derive Debug Clone Copy PartialEq Eq
 pub data Colour
   = Red
   | Green
   | Blue
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 instance Colour
   pub from_text : &str -> Option Self

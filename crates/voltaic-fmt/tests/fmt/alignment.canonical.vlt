@@ -4,8 +4,9 @@ data Reading
   mut_flag bool
 
 data Marked
-  first u32
+  first  u32
   second u32
+
   third u8
   fourth_name_is_long u8
 

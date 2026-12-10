@@ -1,9 +1,8 @@
 -- F5: a final compound argument takes `$`. Each call here has one argument,
 -- written in parentheses, and stands where nothing binds tighter than `$`.
 
-data Holder {
-  f fn(i32) -> i32,
-}
+data Holder
+  f fn(i32) -> i32
 
 twice : i32 -> i32
 twice n = n * 2

@@ -1,24 +1,12 @@
-error[VLT0101]: expected `}` to close the record
-  --> copy_name_collision.vlt:10:16
+error[VLT0104]: expected a field type
+  --> copy_name_collision.vlt:11:1
    |
-10 |   value Option a,
-   |                ^
-
-error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
-  --> copy_name_collision.vlt:10:17
-   |
-10 |   value Option a,
+10 |   value Option a
    |                 ^
 
-error[VLT0101]: expected `}` to close the record
-  --> copy_name_collision.vlt:23:16
+error[VLT0104]: expected a field type
+  --> copy_name_collision.vlt:24:1
    |
-23 |   value Option a,
-   |                ^
-
-error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
-  --> copy_name_collision.vlt:23:17
-   |
-23 |   value Option a,
+23 |   value Option a
    |                 ^
 
