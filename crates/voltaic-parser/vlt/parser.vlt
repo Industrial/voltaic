@@ -32,6 +32,12 @@ parse toks src_len =
     return Err reserved
   .run src_len $ Parser::new toks
 
+pub parse_legacy : &'a [Token] -> usize -> Result Program (Vec ParseError)
+parse_legacy toks src_len =
+  mut parser = Parser::new toks
+  parser.legacy_data := true
+  ~parser.run src_len
+
 pub(crate) data Parser
   toks &'a [Token]
   pos usize
@@ -39,6 +45,7 @@ pub(crate) data Parser
   pub(crate) fixities (std::collections::BTreeMap String (Fixity, u8, String))
   pub(crate) owner (Option String)
   pub(crate) bare_else bool
+  pub(crate) legacy_data bool
 
 pub(crate) Parser::new : &'a [Token] -> Self
 Parser::new toks = Parser {
@@ -48,6 +55,7 @@ Parser::new toks = Parser {
   fixities = std::collections::BTreeMap::new (),
   owner = None,
   bare_else = false,
+  legacy_data = false,
 }
 
 pub(crate) run : usize -> mut self -> Result Program (Vec ParseError)

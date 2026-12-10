@@ -1,0 +1,5 @@
+-- VLT0118: the `deriving` clause is refused; write `@derive` above the declaration.
+data Point
+  x f64
+  y f64
+deriving (Debug, Clone)
