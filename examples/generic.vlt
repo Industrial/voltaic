@@ -22,7 +22,7 @@
 -- A true positive, suppressed rather than hidden — the `Option` is this
 -- function's whole subject.
 #[voltaic::allow(unwrap)]
-largest : Ord t => Option<t> -> t
+largest : Ord t => Option t -> t
 largest xs = best
   where
     best = xs.into_iter ().max ().unwrap ()

@@ -12,7 +12,7 @@ instance Monad (Result e)
 
   bind m f = f m?
 
-both : Monad m => m<a> -> m<b> -> m<(a, b)>
+both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
   a <- ma
   b <- mb

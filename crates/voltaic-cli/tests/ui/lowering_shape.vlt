@@ -3,8 +3,8 @@
 -- `.and_then f m`, under a `statement` attribute: the two disagree about how
 -- the bind is written, and milestone 1 refuses rather than picking one.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option

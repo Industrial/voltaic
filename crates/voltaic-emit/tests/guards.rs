@@ -108,7 +108,7 @@ fn a_ladder_without_a_catch_all_still_emits() {
 fn a_pattern_row_becomes_an_if_let() {
   let rust = emit(
     &parse_source(concat!(
-      "describe : Option<u64> -> &'static str\n",
+      "describe : Option u64 -> &'static str\n",
       "describe held\n",
       "  | held is Some n = \"some\"\n",
       "  | _ = \"none\"\n",
@@ -126,7 +126,7 @@ fn a_pattern_row_becomes_an_if_let() {
 fn a_second_pattern_row_chains_as_else_if_let() {
   let rust = emit(
     &parse_source(concat!(
-      "name : Result<u64, u64> -> &'static str\n",
+      "name : Result u64 u64 -> &'static str\n",
       "name held\n",
       "  | held is Ok n = \"ok\"\n",
       "  | held is Err e = \"err\"\n",

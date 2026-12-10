@@ -40,7 +40,7 @@ label n = do
 tell : w -> Writer () (Vec w)
 tell w = \log -> log.push w
 
-unit : Monad m => a -> m<a>
+unit : Monad m => a -> m a
 unit x = pure x
 
 steps : Writer u32 (Vec String)

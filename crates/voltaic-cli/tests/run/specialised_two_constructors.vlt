@@ -19,7 +19,7 @@ instance Monad (Result e)
 
   bind m f = f m?
 
-zipped : Monad m, Monad n => m<a> -> m<b> -> n<c> -> (m<(a, b)>, n<c>)
+zipped : Monad m, Monad n => m a -> m b -> n c -> (m (a, b), n c)
 zipped ma mb nc =
   left = do
     a <- ma

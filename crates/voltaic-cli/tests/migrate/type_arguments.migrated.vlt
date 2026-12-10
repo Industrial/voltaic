@@ -1,0 +1,7 @@
+first : &Vec i32 -> Option i32
+first xs = xs.first ().copied ()
+
+main : ()
+main =
+  println! \-> "#{(first (&vec![7]))}"
+  ()

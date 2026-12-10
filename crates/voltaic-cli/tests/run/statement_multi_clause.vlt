@@ -18,7 +18,7 @@ instance Monad Option
 
   bind m f = m.and_then f
 
-paired : Monad m => u8 -> m<u8> -> m<u8> -> m<u8>
+paired : Monad m => u8 -> m u8 -> m u8 -> m u8
 paired 0 ma _  = do
   a <- ma
   pure a

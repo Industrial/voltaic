@@ -3,15 +3,15 @@
 -- no single spelling for that across `Option`, `Result e` and a user's type,
 -- so `VLT0129` refuses it rather than guessing which argument is the element.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
   pure a = Some a
   bind m f = f m?
 
-kept : Monad m => m<a, b> -> m<a, b>
+kept : Monad m => m a b -> m a b
 kept x = x
 
 main : ()

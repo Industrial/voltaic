@@ -22,7 +22,7 @@ added n ma mb = do
   b <- mb
   pure $ n + a + b
 
-paired : Monad m => u8 -> m<u8> -> m<u8> -> m<u8>
+paired : Monad m => u8 -> m u8 -> m u8 -> m u8
 paired 0 ma _  = do
   a <- ma
   pure a

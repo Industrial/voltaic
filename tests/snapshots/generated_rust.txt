@@ -1459,7 +1459,7 @@ fn lengths(xs: Vec<String>) -> usize {
     xs.iter().map(|s| s.trim().len()).sum()
 }
 === crates/voltaic-cli/tests/migrate/multi_pipe.vlt
-!! rejected VLT0103
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/pipeline.migrated.vlt
 // Receiver-last method calls: `voltaic migrate` rewrites each one receiver-first.
 fn count(s: &str) -> usize {
@@ -1737,6 +1737,16 @@ pub fn area(shape: &Shape) -> u64 {
 === crates/voltaic-cli/tests/migrate/simplify.simplified.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/simplify.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/type_arguments.migrated.vlt
+fn first(xs: &Vec<i32>) -> Option<i32> {
+    xs.first().copied()
+}
+
+fn main() {
+    println!("{}", first(&vec![7]));
+}
+=== crates/voltaic-cli/tests/migrate/type_arguments.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/unformatted.vlt
 use std::collections::BTreeSet;
@@ -2611,6 +2621,32 @@ fn main() {
         let __vlt_t: Vec<u8> = flat(rows).collect();
         __vlt_t
     });
+}
+=== crates/voltaic-cli/tests/run/kept_type_arguments.vlt
+// #313: the forms with no juxtaposed spelling keep `<…>`. A `given <…>`
+// signature, a lifetime argument, a const-sized array and an associated-type
+// binding must all still parse.
+
+fn longer<'a, 'b: 'a>(x: &'a str, y: &'b str) -> usize {
+    x.len() + y.len()
+}
+
+fn width(xs: [u8; 3]) -> usize {
+    xs.len()
+}
+
+fn evens(n: u32) -> impl Iterator<Item = u32> {
+    (0..n).filter(|x| x % 2 == 0)
+}
+
+fn main() {
+    let xs: [u8; 3] = [1, 2, 3];
+    println!(
+        "{} {} {}",
+        longer("ab", "cde"),
+        width(xs),
+        evens(10).count()
+    );
 }
 === crates/voltaic-cli/tests/run/keyword_definitions.vlt
 // Definitions named after Rust keywords that Voltaic does not reserve. Each
@@ -4379,7 +4415,7 @@ fn shown(text: &str) -> Result<u64, String> {
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/copy_name_collision.vlt
-!! rejected VLT0129
+!! rejected VLT0101
 === crates/voltaic-cli/tests/ui/deriving_template_retired.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/discharge_handler_absent.vlt
@@ -4523,6 +4559,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_try.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_type_arguments.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_until.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_while.vlt
@@ -4540,9 +4578,9 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/spaced_path_separator.vlt
 !! rejected VLT0110
 === crates/voltaic-cli/tests/ui/static_borrow.vlt
-!! rejected VLT0134
+!! rejected VLT0101
 === crates/voltaic-cli/tests/ui/static_template.vlt
-!! rejected VLT0131
+!! rejected VLT0101
 === crates/voltaic-cli/tests/ui/tab_indent.vlt
 !! rejected VLT0001
 === crates/voltaic-cli/tests/ui/template_as_value.vlt

@@ -1,7 +1,7 @@
 -- C4: trailing comments in one block align to one column, two spaces past the
 -- longest code line that carries one.
 
-tally : Vec<u32> -> u32
+tally : Vec u32 -> u32
 tally xs =
   mut total = 0  -- the running sum
   count = .len xs  -- how many

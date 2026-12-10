@@ -1,7 +1,7 @@
 -- A lambda destructures a tuple parameter, and the pattern prints in one spacing.
 
-sums : Vec<(i32, i32)> -> Vec<i32>
+sums : Vec (i32, i32) -> Vec i32
 sums pairs = (pairs.into_iter ().map (\( a,b ) -> a + b)).collect ()
 
-diffs : Vec<(i32, i32)> -> Vec<i32>
+diffs : Vec (i32, i32) -> Vec i32
 diffs pairs = (pairs.into_iter ().map (\(a,b) : (i32, i32) -> a - b)).collect ()

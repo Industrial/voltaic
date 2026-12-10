@@ -80,9 +80,14 @@ fn is_template(signature: &str) -> bool {
     return false;
   };
   constraints.split(',').any(|c| {
-    c.split_whitespace()
-      .nth(1)
-      .is_some_and(|var| ty.contains(&format!("{var}<")))
+    c.split_whitespace().nth(1).is_some_and(|var| {
+      ty.contains(&format!("{var}<"))
+        || ty
+          .split_whitespace()
+          .collect::<Vec<_>>()
+          .windows(2)
+          .any(|pair| pair[0].trim_start_matches('(') == var && pair[1] != "->")
+    })
   })
 }
 

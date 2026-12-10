@@ -4,12 +4,12 @@
 -- would make the program's meaning depend on declaration order. `VLT0130`
 -- refuses both sites and names the two classes.
 class Monad m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 class Chain m
-  pure : a -> m<a>
-  bind : m<a> -> (a -> m<b>) -> m<b>
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
 
 #[voltaic::lowering(statement)]
 instance Monad Option
@@ -21,13 +21,13 @@ instance Chain Option
   pure a = Some a
   bind m f = .and_then f m
 
-summed : Option<u8> -> Option<u8> -> Option<u8>
+summed : Option u8 -> Option u8 -> Option u8
 summed ma mb = do
   a <- ma
   b <- mb
   Some (a + b)
 
-lifted : u8 -> Option<u8>
+lifted : u8 -> Option u8
 lifted x = pure x
 
 main : ()

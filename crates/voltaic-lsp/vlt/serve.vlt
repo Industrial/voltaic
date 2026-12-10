@@ -110,7 +110,7 @@ answer request documents =
     response_result = Ok serde_json::Value::Null,
   }
 
-pub(crate) cast : DeserializeOwned p => &Request -> &str -> Result<p, ExtractError<Request>>
+pub(crate) cast : DeserializeOwned p => &Request -> &str -> Result p (ExtractError Request)
 cast request method =
   extracted = request.clone ().extract method
   extracted.map (\pair -> pair.1)
@@ -430,7 +430,7 @@ publish connection uri documents =
   })
   ~(connection.sender.send message).map_err (\e -> e.to_string ())
 
-pub(crate) reply : Serialize t => RequestId -> Result<p, ExtractError<Request>> -> (impl FnOnce(p) -> t) -> Response
+pub(crate) reply : Serialize t => RequestId -> Result p (ExtractError Request) -> (impl FnOnce(p) -> t) -> Response
 reply id params handle =
   | params is Ok got =
     Response {

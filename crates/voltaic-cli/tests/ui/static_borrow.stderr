@@ -1,7 +1,12 @@
-error[VLT0134]: `key` is a borrow, `&str`, used inside the continuation of this `do`'s first row, and `flat_map`'s continuation must be `'static`, which a borrow of a shorter life is not
-  --> static_borrow.vlt:37:10
+error[VLT0101]: expected `}` to close the record
+  --> static_borrow.vlt:10:16
    |
-37 |   pure $ key.len () + 1
-   |          ^^^
-  = help: a `do` at a closure instance writes each row inside the closure the row before it binds through, and that closure takes the values it uses by move: under `repeated` it runs once per element, and under `static` it must own them. Voltaic never clones one: bind the value in the row before, or build it in the row itself (doc 103 §6.4, §6.5).
+10 |   value Result a e,
+   |                ^
+
+error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
+  --> static_borrow.vlt:10:19
+   |
+10 |   value Result a e,
+   |                   ^
 

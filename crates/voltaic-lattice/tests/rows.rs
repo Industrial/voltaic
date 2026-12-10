@@ -57,7 +57,7 @@ fn printing_is_the_io_effect() {
 #[test]
 fn a_result_return_type_reads_as_a_fail_effect_carrying_its_error() {
   let source = concat!(
-    "retries : &str -> Result<u32, ConfigError>\n",
+    "retries : &str -> Result u32 ConfigError\n",
     "retries raw = Ok 1\n",
   );
   assert_eq!(row_of(source, "retries"), "fail ConfigError");
@@ -65,7 +65,7 @@ fn a_result_return_type_reads_as_a_fail_effect_carrying_its_error() {
 
 #[test]
 fn an_option_return_type_reads_as_the_absence_effect() {
-  let source = "first : &str -> Option<char>\nfirst s = None\n";
+  let source = "first : &str -> Option char\nfirst s = None\n";
   assert_eq!(row_of(source, "first"), "none");
 }
 
@@ -265,7 +265,7 @@ fn mutual_recursion_reaches_a_fixed_point() {
 /// that changes a published row is not a respelling, whatever the Rust says.
 #[test]
 fn a_receiver_first_call_propagates_its_callees_row() {
-  let source = "data T = T { pub trailing : Option<u8> }\n\ndata H = H { pub items : Vec<T> }\n\
+  let source = "data T = T { pub trailing : Option u8 }\n\ndata H = H { pub items : Vec T }\n\
                 \n\ninstance H\n  inner : &mut self -> ()\n  inner self =\n    \
                 last = self.items.last_mut ().expect \"nonempty\"\n    last.trailing := None\n    ()\n\n  \
                 pub outer_last : &mut self -> ()\n  outer_last self =\n    .inner self\n    ()\n\n  \
@@ -313,7 +313,7 @@ fn a_receiver_first_call_propagates_its_callees_row() {
 /// narrow, not a wholesale under-report.
 #[test]
 fn a_field_read_keeps_its_receivers_effects() {
-  let source = "data T = T { pub mark : u8 }\n\ndata H = H { pub items : Vec<T> }\n\
+  let source = "data T = T { pub mark : u8 }\n\ndata H = H { pub items : Vec T }\n\
                 \n\ninstance H\n  inner : &self -> &T\n  inner self = .expect \"nonempty\" (.first self.items)\n\n  \
                 pub via_field : &self -> u8\n  via_field self = self.inner ().mark\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");

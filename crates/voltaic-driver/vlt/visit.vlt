@@ -339,7 +339,7 @@ test "a leaf has no children, so descending it is a no-op"
   assert_eq! \-> e \-> before
 
 test "the traversal reaches a numeral in every expression position"
-  source      = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec<u64>\n  | m is 4 = 5\n  | _ = m * 6\n"
+  source      = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec u64\n  | m is 4 = 5\n  | _ = m * 6\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass::BlankNumbers
   shown = format! \-> "#{program:?}"

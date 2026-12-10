@@ -31,7 +31,7 @@ larger m limit =
   kept = bind m (\n -> limit.filter (\l -> n > *l))
   kept.is_some ()
 
-again : Monad m => m<a> -> impl FnOnce(a) -> m<b> -> m<b>
+again : Monad m => m a -> impl FnOnce(a) -> m b -> m b
 again m f = bind m f
 
 main : ()
