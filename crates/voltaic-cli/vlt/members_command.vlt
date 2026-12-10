@@ -40,11 +40,59 @@ members_command files dry_run =
 members_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
 members_one path source dry_run =
   program = (voltaic_parser::parse_source source).map_err (\_ -> String::from "does not parse")
-  found   = voltaic_driver::members $ &program
-  | found.moved == 0 =
-    return Ok (0, found.kept)
+  all     = voltaic_driver::members $ &program
+  | all.moved == 0 =
+    return Ok (0, all.kept)
   | !settled source =
     return Err $ String::from "not a formatter fixpoint before the move"
+  mut extra : Vec String = Vec::new ()
+  mut allowed : Vec usize = Vec::new ()
+  | gated path source (&all) is Ok _ =
+    allowed.extend $ all.indices.clone ()
+  | _ =
+    mut done : Vec String = Vec::new ()
+    mut at = 0
+    loop
+      Some name = all.names.get at else break
+      at += 1
+      | done.contains name =
+        continue
+      done.push $ name.clone ()
+      mut group : Vec usize = Vec::new ()
+      mut nth = 0
+      loop
+        Some other = all.names.get nth else break
+        | other == name =
+          group.push $ all.indices[nth]
+        nth += 1
+      mut trial = allowed.clone ()
+      trial.extend $ group.clone ()
+      attempt = voltaic_driver::members_among (&program) true (&trial)
+      | gated path source (&attempt) is Ok _ =
+        allowed.extend $ group.clone ()
+      | _ =
+        mut each = 0
+        loop
+          | each >= group.len () =
+            break
+          extra.push $ String::from "moving it changes the generated Rust (one impl would become two, or method order) or the formatter fixpoint"
+          each += 1
+  | allowed.is_empty () =
+    mut left = all.kept.clone ()
+    left.extend extra
+    return Ok (0, left)
+  found    = voltaic_driver::members_among (&program) true (&allowed)
+  migrated = (gated path source (&found))?
+  | !dry_run =
+    (replace path (&migrated))?
+    | (crate::sig_command::sidecar_path path).exists () =
+      crate::sig_command::write_sidecar path
+  mut left = all.kept.clone ()
+  left.extend extra
+  Ok (found.moved, left)
+
+gated : &PathBuf -> &str -> &voltaic_driver::Moved -> Result String String
+gated path source found =
   migrated = voltaic_fmt::format (&found.program) source
   | !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
@@ -53,8 +101,4 @@ members_one path source dry_run =
   note = (compared path source (&migrated))?
   | note.is_some () =
     return Err $ String::from "the generated Rust differs"
-  | !dry_run =
-    (replace path (&migrated))?
-    | (crate::sig_command::sidecar_path path).exists () =
-      crate::sig_command::write_sidecar path
-  Ok (found.moved, found.kept)
+  Ok migrated

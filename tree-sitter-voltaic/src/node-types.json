@@ -4270,6 +4270,10 @@
         {
           "type": "field_declaration",
           "named": true
+        },
+        {
+          "type": "signature",
+          "named": true
         }
       ]
     }
