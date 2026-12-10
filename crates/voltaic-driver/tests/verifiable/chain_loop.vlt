@@ -1,6 +1,5 @@
-pub data Table {
-  rows (Vec (Option u32)),
-}
+pub data Table
+  rows (Vec (Option u32))
 
 pub gaps : &self -> Vec usize
 gaps (self Table) = ((self.rows.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()

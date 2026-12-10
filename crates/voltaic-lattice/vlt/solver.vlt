@@ -9,21 +9,20 @@ pub const DEFAULT_SOLVER : &str = "z3"
 pub const TIMEOUT_MS : u64 = 2000
 pub const GRACE_MS : u64 = 1000
 
+@derive Debug Clone PartialEq Eq
 pub data Verdict
   = Proved
   | Refuted
   | Unanswered String
   | Missing String
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub is_proved : &self -> bool
 is_proved (self Verdict) = *self == Verdict::Proved
 
-pub data Solver {
-  pub program    PathBuf,
-  pub timeout_ms u64,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Solver
+  pub program    PathBuf
+  pub timeout_ms u64
 
 pub Solver::discover : Self
 Solver::discover =

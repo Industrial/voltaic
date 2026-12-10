@@ -5,48 +5,44 @@ import voltaic_lattice::{Outcome, Store, Ty}
 
 pub const MAX_PAIRS : usize = 64
 
-pub data Argument {
-  param String,
-  value Expr,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Argument
+  param String
+  value Expr
 
-pub data Pair {
-  template     String,
-  constructors (Vec String),
-  span         Span,
-  root         usize,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Pair
+  template     String
+  constructors (Vec String)
+  span         Span
+  root         usize
 
+@derive Debug Clone PartialEq Eq
 data Role
   = Template (Vec<String>)
   | Member String
-  deriving (Debug, Clone, PartialEq, Eq)
 
-data Template {
-  name   String,
-  bounds (Vec (String, String)),
-  decl   FnDecl,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+data Template
+  name   String
+  bounds (Vec (String, String))
+  decl   FnDecl
 
-pub data Rewrites {
-  templates (Vec (String, Vec String)),
-  members   (Vec (String, String)),
-  oracles   (Vec Oracle),
-  declared  (Vec (String, String)),
-  sites     (Vec (Span, Vec (Option String))),
-  inside    (Option (String, Vec (String, String))),
-  shadowed  (RefCell (Vec (String, Span))),
-  borrowed  (RefCell (Vec (String, String))),
-  pairs     (RefCell (Vec Pair)),
-  open      (RefCell (Vec Unresolved)),
-  named     (RefCell (Vec (Span, String))),
-  called    (RefCell (Vec Span)),
-  tails     (RefCell (Vec (Span, String))),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Rewrites
+  templates (Vec (String, Vec String))
+  members   (Vec (String, String))
+  oracles   (Vec Oracle)
+  declared  (Vec (String, String))
+  sites     (Vec (Span, Vec (Option String)))
+  inside    (Option (String, Vec (String, String)))
+  shadowed  (RefCell (Vec (String, Span)))
+  borrowed  (RefCell (Vec (String, String)))
+  pairs     (RefCell (Vec Pair))
+  open      (RefCell (Vec Unresolved))
+  named     (RefCell (Vec (Span, String)))
+  called    (RefCell (Vec Span))
+  tails     (RefCell (Vec (Span, String)))
 
 Rewrites::new : Vec (String, Vec String) -> Vec (String, String) -> &[Oracle] -> Vec (String, String) -> Vec (Span, Vec (Option String)) -> Option (String, Vec (String, String)) -> Self
 Rewrites::new templates members oracles declared sites inside = Rewrites {

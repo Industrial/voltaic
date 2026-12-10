@@ -1,10 +1,9 @@
 import std::fmt::{Display, Formatter, Result}
 
-pub data Row {
-  effects   (BTreeSet Effect),
-  variables (BTreeSet EffectVariable),
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)
+@derive Debug Clone Default PartialEq Eq PartialOrd Ord
+pub data Row
+  effects   (BTreeSet Effect)
+  variables (BTreeSet EffectVariable)
 
 pub Row::empty : Self
 Row::empty = Row {

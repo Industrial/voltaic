@@ -1,6 +1,5 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
 instance Shape Square
   const SIDES : u32 = 4

@@ -4,13 +4,12 @@ import voltaic_diag::Span
 
 import crate::parse
 
-pub data ParseError {
-  pub code    Code,
-  pub message String,
-  pub span    Span,
-  pub help    (Option String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ParseError
+  pub code    Code
+  pub message String
+  pub span    Span
+  pub help    (Option String)
 
 pub(crate) ParseError::expected : impl Into String -> Span -> Self
 ParseError::expected message span = ParseError {
@@ -36,10 +35,10 @@ ParseError::with_help code message help span = ParseError {
   help = Some $ help.into (),
 }
 
+@derive Debug Clone PartialEq Eq
 pub data ParseFailure
   = Lex LexError
   | Parse (Vec ParseError)
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub const MAX_NESTING : usize = 16
 

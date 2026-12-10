@@ -56,11 +56,10 @@ check path source =
     failed,
   })
 
-pub data CheckOutcome {
-  pub diagnostics (Vec Diagnostic),
-  pub failed      bool,
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub data CheckOutcome
+  pub diagnostics (Vec Diagnostic)
+  pub failed      bool
 
 pub(crate) data ScratchDir PathBuf
 

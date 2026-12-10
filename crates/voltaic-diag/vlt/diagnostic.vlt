@@ -1,11 +1,11 @@
 import std::error::Error
 import std::fmt::{Display, Formatter, Result}
 
+@derive Debug Clone Copy PartialEq Eq Default
 pub data Severity
   @default
   = Error
   | Warning
-  deriving (Debug, Clone, Copy, PartialEq, Eq, Default)
 
 pub is_fatal : self -> bool
 is_fatal (self Severity) =
@@ -21,18 +21,17 @@ to_miette (self Severity) =
   | self is Severity::Warning =
     miette::Severity::Warning
 
-pub data Diagnostic {
-  pub code     DiagnosticCode,
-  pub severity Severity,
-  pub message  String,
-  pub span     Span,
-  pub related  (Vec (Span, String)),
-  pub notes    (Vec String),
-  pub help     (Option String),
-  pub path     String,
-  pub source   String,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Diagnostic
+  pub code     DiagnosticCode
+  pub severity Severity
+  pub message  String
+  pub span     Span
+  pub related  (Vec (Span, String))
+  pub notes    (Vec String)
+  pub help     (Option String)
+  pub path     String
+  pub source   String
 
 instance Display Diagnostic
   fmt : &self -> &mut Formatter<'_> -> Result

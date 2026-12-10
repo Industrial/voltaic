@@ -2,19 +2,17 @@
 
 import crate::migrate_command::{replace, settled}
 
-pub(crate) data Simplified {
-  pub(crate) text    String,
-  pub(crate) written usize,
-  pub(crate) deleted usize,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Simplified
+  pub(crate) text    String
+  pub(crate) written usize
+  pub(crate) deleted usize
 
-pub(crate) data Head {
-  pub(crate) pad      String,
-  pub(crate) exported String,
-  pub(crate) name     String,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Head
+  pub(crate) pad      String
+  pub(crate) exported String
+  pub(crate) name     String
 
 pub(crate) simplify_command : &[PathBuf] -> bool -> Result () String
 simplify_command files dry_run =

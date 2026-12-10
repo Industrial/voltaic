@@ -1,8 +1,7 @@
 import geo::shape::Shape
 
-data Circle {
-  radius f64,
-}
+data Circle
+  radius f64
 
 area (self Circle) = 3.0 * self.radius * self.radius
 

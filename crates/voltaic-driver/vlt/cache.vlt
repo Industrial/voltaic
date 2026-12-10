@@ -32,8 +32,8 @@ test "renders as hex"
   assert_eq! \-> hex.len () \-> 64
   assert! \-> hex.chars ().all (\c -> c.is_ascii_hexdigit ())
 
+@derive Debug Clone Copy PartialEq Eq
 pub newtype Fingerprint = Fingerprint blake3::Hash
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub Fingerprint::current : Self
 Fingerprint::current =
@@ -91,9 +91,8 @@ test "accepts everything and says nothing"
   Silent.report "a.vlt" true
   Silent.report "a.vlt" false
 
-pub(crate) data Store {
-  dir PathBuf,
-}
+pub(crate) data Store
+  dir PathBuf
 
 pub(crate) Store::new : &Path -> Self
 Store::new out = Store {
@@ -199,8 +198,7 @@ test "an unwritable store is simply always a miss"
   store.put (&key) (&entry ())
   assert_eq! \-> store.get (&key) \-> None
 
-pub(crate) data Cached {
-  pub(crate) r#rust String,
-  pub(crate) map    String,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Cached
+  pub(crate) r#rust String
+  pub(crate) map    String

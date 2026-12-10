@@ -14,10 +14,9 @@
 -- `deriving` clause. §13.2 is careful that the native spelling is "not a
 -- replacement", so both reach the same Rust.
 @derive Debug Clone
-data Point {
-  x f64,
-  y f64,
-}
+data Point
+  x f64
+  y f64
 
 -- A `deriving` clause on a `newtype`, which is where plan 53's
 -- `#[repr(transparent)]` has to slot in. The order is fixed and this golden
@@ -43,8 +42,8 @@ data Point {
 -- 03 §13.2 designed attributes to avoid. Plan 53 criterion 4 asked for this
 -- in a golden; the golden it gets is this one, and the native half is a unit
 -- test.
+@derive Debug Clone PartialEq
 newtype Tally = Tally u32
-  deriving (Debug, Clone, PartialEq)
 
 -- A doc comment, an attribute and the item in that order — three trivia and
 -- one declaration, emitted in source order, which is the first thing plan 18

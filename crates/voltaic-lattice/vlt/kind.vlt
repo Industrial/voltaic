@@ -2,20 +2,19 @@ import std::fmt::{Display, Formatter, Result}
 
 import voltaic_ast::Span
 
+@derive Debug Clone Copy PartialEq Eq
 pub data KindFault
   = Arity
   | Bare
   | FieldEscape
   | ReceiverMember
   | ManyParameters
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-pub data KindError {
-  pub fault KindFault,
-  pub name  String,
-  pub span  Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data KindError
+  pub fault KindFault
+  pub name  String
+  pub span  Span
 
 KindError::new : KindFault -> &str -> Span -> Self
 KindError::new fault name span = KindError {

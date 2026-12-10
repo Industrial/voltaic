@@ -1,7 +1,6 @@
-data Point {
-  x    f64,
-  name String,
-}
+data Point
+  x    f64
+  name String
 
 label : &Point -> &String
 label p = &p.name

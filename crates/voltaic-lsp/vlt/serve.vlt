@@ -265,10 +265,9 @@ path_of uri =
   text = uri.as_str ()
   (Path::new $ .unwrap_or text $ text.strip_prefix "file://").to_path_buf ()
 
-pub(crate) data Documents {
-  open (HashMap Uri String),
-}
-  deriving (Debug, Default)
+@derive Debug Default
+pub(crate) data Documents
+  open (HashMap Uri String)
 
 pub(crate) Documents::new : Self
 Documents::new = Documents::default ()

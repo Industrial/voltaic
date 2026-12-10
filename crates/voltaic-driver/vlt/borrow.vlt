@@ -1,17 +1,15 @@
 import voltaic_ast::Span
 
-pub data Counts {
-  names   (Vec String),
-  arities (Vec usize),
-  found   (RefCell (Vec (usize, usize))),
-}
-  deriving (Debug, PartialEq, Eq)
+@derive Debug PartialEq Eq
+pub data Counts
+  names   (Vec String)
+  arities (Vec usize)
+  found   (RefCell (Vec (usize, usize)))
 
-pub data Sites {
-  rows (Vec (String, Vec bool)),
-  held (RefCell (Vec String)),
-}
-  deriving (Debug, PartialEq, Eq)
+@derive Debug PartialEq Eq
+pub data Sites
+  rows (Vec (String, Vec bool))
+  held (RefCell (Vec String))
 
 candidates : &Program -> Vec (String, usize, Span)
 candidates program =

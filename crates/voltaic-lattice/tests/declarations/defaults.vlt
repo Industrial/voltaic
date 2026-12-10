@@ -1,10 +1,8 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
-data Blob {
-  size f64,
-}
+data Blob
+  size f64
 
 class Shape
   const SIDES : u32

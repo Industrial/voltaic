@@ -36,14 +36,13 @@ build_command args =
   ((std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write {sidecar_shown}: {e}"))?
   Ok ()
 
-pub(crate) data BuildArgs {
-  pub(crate) input      PathBuf,
-  pub(crate) output     PathBuf,
-  pub(crate) plain      bool,
-  pub(crate) verifiable bool,
-  pub(crate) refine     bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data BuildArgs
+  pub(crate) input      PathBuf
+  pub(crate) output     PathBuf
+  pub(crate) plain      bool
+  pub(crate) verifiable bool
+  pub(crate) refine     bool
 
 pub(crate) default_output : &Path -> PathBuf
 default_output input =

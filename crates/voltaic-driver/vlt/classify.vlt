@@ -1,10 +1,10 @@
 import std::fmt::{Display, Formatter, Result}
 
+@derive Debug Clone Copy PartialEq Eq PartialOrd Ord Hash
 pub data Class
   = Auto
   | Review
   | Manual
-  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)
 
 instance Display Class
   fmt : &self -> &mut Formatter<'_> -> Result
@@ -16,19 +16,18 @@ instance Display Class
     | self is Class::Manual =
       write! \-> f \-> "manual"
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Position
   = Anywhere
   | AtEnd
   | AtStart
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-pub data Marker {
-  pub needle    String,
-  pub construct String,
-  pub kind      Class,
-  pub position  Position,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Marker
+  pub needle    String
+  pub construct String
+  pub kind      Class
+  pub position  Position
 
 pub markers : Vec Marker
 markers =
@@ -79,18 +78,16 @@ at into needle construct kind position =
   })
   ()
 
-pub data Finding {
-  pub line      usize,
-  pub construct String,
-  pub kind      Class,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Finding
+  pub line      usize
+  pub construct String
+  pub kind      Class
 
-pub data Verdict {
-  pub kind     Class,
-  pub findings (Vec Finding),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Verdict
+  pub kind     Class
+  pub findings (Vec Finding)
 
 pub of_class : Class -> &self -> Vec (&Finding)
 of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
@@ -266,11 +263,10 @@ is_word_byte held = held.chars ().any (\c -> c == '_' || char::is_alphanumeric c
 is_comment : &str -> bool
 is_comment text = text.trim_start ().starts_with "--"
 
-pub data Tally {
-  pub files    usize,
-  pub by_class (BTreeMap Class usize),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub data Tally
+  pub files    usize
+  pub by_class (BTreeMap Class usize)
 
 pub Tally::new : Self
 Tally::new = Tally {

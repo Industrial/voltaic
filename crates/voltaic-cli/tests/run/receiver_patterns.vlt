@@ -1,10 +1,8 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
-data Circle {
-  radius f64,
-}
+data Circle
+  radius f64
 
 class Shape
   area : &self -> f64

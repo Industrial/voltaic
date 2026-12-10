@@ -6,7 +6,7 @@ writes_its_own_derives : &DataDecl -> bool @ d shared
 writes_derive : &DataDecl -> &str -> bool ! mut found @ d shared, name shared
 error_derives : &DataDecl -> Vec<&str> ! mut found @ d shared
 computed_derives : &DataDecl -> Vec<&str> @ d shared
-is_copy : &DataDecl -> bool @ d shared
+is_copy : &DataDecl -> bool ! mut found @ d shared
 is_error_type : &DataDecl -> bool @ d shared
 payload_types : &ConstructorFields -> Vec<TypeExpr> @ __vlt_a0 shared
 as_variant : &Constructor -> voltaic_ast::ErrorVariant @ c shared

@@ -1,27 +1,24 @@
 import crate::{BinaryOp, Expr, Ident}
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Container
   = Seq
   | Set
   | Map
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
+@derive Debug Clone PartialEq Eq
 pub data Qualifier
-  = Draw {
-    name   Ident,
-    source Expr,
-  }
+  = Draw
+    name   Ident
+    source Expr
   | Guard Expr
-  deriving (Debug, Clone, PartialEq, Eq)
 
+@derive Debug Clone PartialEq Eq
 pub data Section
-  = Right {
-    op      BinaryOp,
-    operand (Box Expr),
-  }
-  | Left {
-    op      BinaryOp,
-    operand (Box Expr),
-  }
+  = Right
+    op      BinaryOp
+    operand (Box Expr)
+  | Left
+    op      BinaryOp
+    operand (Box Expr)
   | Field (Vec Ident)
-  deriving (Debug, Clone, PartialEq, Eq)

@@ -1,4 +1,3 @@
-pub data Shape {
-  pub side f64,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Shape
+  pub side f64

@@ -1,11 +1,9 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
-data Reader {
-  src &'a str,
-  pos usize,
-}
+data Reader
+  src &'a str
+  pos usize
 
 class Sided
   const SIDES : u32

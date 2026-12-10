@@ -11,6 +11,17 @@ item_text item indent source = item_text_led item (voltaic_ast::leading item) in
 
 pub(crate) item_text_led : &Item -> &[Trivia] -> usize -> &str -> String
 item_text_led item lead indent source =
+  | item is Item::Data decl && !decl.derives.is_empty () =
+    names : Vec (&str) = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
+    mut moved          = decl.clone ()
+    moved.derives := Vec::new ()
+    mut led = lead.to_vec ()
+    led.push (Trivia {
+      kind = TriviaKind::Attribute,
+      text = format! \-> "derive({(.join ", " names)})",
+      span = (0, 0),
+    })
+    return item_text_led (&Item::Data moved) (led.as_slice ()) indent source
   mut out = leading_lines lead indent
   out.push_str (&indent_text indent)
   body =
@@ -219,6 +230,11 @@ constructor_head constructor indent source =
   | &constructor.fields is ConstructorFields::Record fields =
     | fields.is_empty () =
       return format! \-> "{constructor.name.text} {{}}"
+    format! \-> "{constructor.name.text}\n{(record_lines constructor indent source)}"
+
+pub(crate) record_lines : &Constructor -> usize -> &str -> String
+record_lines constructor indent source =
+  | &constructor.fields is ConstructorFields::Record fields =
     pad = indent_text $ indent + 1
     mut lines : Vec String = Vec::new ()
     names : Vec String = (fields.iter ().map (\f -> format! \-> "{(visibility_text (&f.visibility))}{f.name.text}")).collect ()
@@ -237,8 +253,10 @@ constructor_head constructor indent source =
         Some trivium = it1.next () else break
         lines.push (trivia_text trivium (indent + 1))
       gap = " ".repeat (targets[entry.0].saturating_sub (names[entry.0].chars ().count ()))
-      lines.push (format! \-> "{pad}{names[entry.0]}{gap} {(field_type (&field.ty) source)},")
-    format! \-> "{constructor.name.text} {{\n{(.join "\n" lines)}\n{(indent_text indent)}}}"
+      lines.push (format! \-> "{pad}{names[entry.0]}{gap} {(field_type (&field.ty) source)}")
+    lines.join "\n"
+  | _ =
+    String::new ()
 
 pub(crate) field_type : &TypeExpr -> &str -> String
 field_type ty source =
@@ -285,7 +303,9 @@ data_text decl indent source =
     | _ =
       ""
   header = format! \-> "{(visibility_text (&decl.visibility))}{keyword} {marker}{decl.name.text}"
-  mut out =
+  out =
+    | decl.constructors.as_slice () is [only] && headless only decl && &only.fields is ConstructorFields::Record fields && !fields.is_empty () =
+      format! \-> "{header}\n{(record_lines only indent source)}"
     | decl.constructors.as_slice () is [only] && headless only decl =
       format! \-> "{header} {(headless_text only indent source)}"
     | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0 =
@@ -307,9 +327,6 @@ data_text decl indent source =
           head.push '\n'
         format! \-> "{head}{pad}{lead} {(constructor_text constructor (indent + 1) source)}")).collect ()
       format! \-> "{header}\n{(.join "\n" printed)}"
-  | !decl.derives.is_empty () =
-    names : Vec (&str) = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
-    out.push_str (&format! \-> "\n{pad}deriving ({(.join ", " names)})")
   out
 
 pub(crate) headless : &Constructor -> &DataDecl -> bool

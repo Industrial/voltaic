@@ -22,23 +22,21 @@ transpile path text =
   drop scope
   Ok emitted.0
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Side
   = Original
   | Migrated
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
+@derive Debug Clone
 pub data Gate
   = Identical
-  | Differs {
-    line usize,
-    was  String,
-    now  String,
-  }
-  | Unreadable {
-    side     Side,
-    problems (Vec Diagnostic),
-  }
-  deriving (Debug, Clone)
+  | Differs
+    line usize
+    was  String
+    now  String
+  | Unreadable
+    side     Side
+    problems (Vec Diagnostic)
 
 pub gate : &Path -> &str -> &str -> Gate
 gate path original migrated = gate_with true path original migrated

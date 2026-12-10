@@ -56,13 +56,12 @@ summary result =
       ()
   out
 
-pub(crate) data LeanArgs {
-  pub(crate) input   (Option PathBuf),
-  pub(crate) out     (Option PathBuf),
-  pub(crate) plain   bool,
-  pub(crate) prelude bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data LeanArgs
+  pub(crate) input   (Option PathBuf)
+  pub(crate) out     (Option PathBuf)
+  pub(crate) plain   bool
+  pub(crate) prelude bool
 
 pub(crate) parse_lean_args : &[String] -> Result LeanArgs String
 parse_lean_args args =

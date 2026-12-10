@@ -1,6 +1,5 @@
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
 area (s Square) = s.side * s.side
 

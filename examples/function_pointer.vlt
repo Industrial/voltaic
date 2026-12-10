@@ -12,10 +12,9 @@
 -- method call `op.f(x)` (doc 87 §2.2), so the parentheses are what say "the
 -- field", and the emitted Rust keeps them: `(op.f)(x)`. It used to drop them,
 -- which rustc reports as `E0599`, no method named `f`.
-data Op {
-  f    fn(t) -> t,
-  seed t,
-}
+data Op
+  f    fn(t) -> t
+  seed t
 
 data Strategy
   = Fold fn(i32, i32) -> i32

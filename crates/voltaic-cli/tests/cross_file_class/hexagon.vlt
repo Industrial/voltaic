@@ -1,8 +1,7 @@
 import crate::shape::Shape
 
-data Hexagon {
-  side f64,
-}
+data Hexagon
+  side f64
 
 area (h Hexagon) = 2.6 * h.side * h.side
 

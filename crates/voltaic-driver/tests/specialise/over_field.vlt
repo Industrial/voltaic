@@ -17,10 +17,9 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-data Slot {
-  held (Option u8),
-}
-  deriving (Debug)
+@derive Debug
+data Slot
+  held (Option u8)
 
 kept : Monad m => m a -> m b -> m a
 kept ma mb = do

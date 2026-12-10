@@ -2,16 +2,15 @@
 
 import voltaic_ast::{Span, Trivia, TriviaKind}
 
+@derive Debug Clone PartialEq Eq
 pub data Lowering
   = Statement
   | Closure Ident
   | Awaited
   | Parameter Access
-  | Stacked {
-    access Access,
-    base   String,
-  }
-  deriving (Debug, Clone, PartialEq, Eq)
+  | Stacked
+    access Access
+    base   String
 
 pub access : &self -> Option Access
 access (self Lowering) =
@@ -29,10 +28,10 @@ base (self Lowering) =
   | _ =
     None
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Access
   = Exclusive
   | Borrowed
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub reference : self -> &'static str
 reference (self Access) =
@@ -41,22 +40,20 @@ reference (self Access) =
   | self is Access::Borrowed =
     "&"
 
-pub data Pure {
-  pub param String,
-  pub body  Expr,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Pure
+  pub param String
+  pub body  Expr
 
-pub data Oracle {
-  pub r#class     String,
-  pub constructor String,
-  pub rest        (Vec String),
-  pub lowering    Lowering,
-  pub pure        (Option Pure),
-  pub modifiers   (Vec String),
-  pub span        Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Oracle
+  pub r#class     String
+  pub constructor String
+  pub rest        (Vec String)
+  pub lowering    Lowering
+  pub pure        (Option Pure)
+  pub modifiers   (Vec String)
+  pub span        Span
 
 pub const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
 

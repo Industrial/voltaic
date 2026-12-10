@@ -11,10 +11,9 @@ twice n = n + n
 pub label : &str -> String
 label s = s.to_string ()
 
-data Point {
-  x f64,
-  y f64,
-}
+data Point
+  x f64
+  y f64
 
 instance Point
   pub depth self = self.y

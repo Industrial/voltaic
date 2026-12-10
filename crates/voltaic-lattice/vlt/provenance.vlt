@@ -1,11 +1,10 @@
 import voltaic_ast::Span
 
-pub data Provenance {
-  pub span         Span,
-  pub reason       Reason,
-  pub derived_from (Option usize),
-}
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+@derive Debug Clone Copy PartialEq Eq
+pub data Provenance
+  pub span         Span
+  pub reason       Reason
+  pub derived_from (Option usize)
 
 pub Provenance::at : Span -> Reason -> Self
 Provenance::at span reason = Provenance {

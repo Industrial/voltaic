@@ -9,20 +9,17 @@
 -- a run catches is the middle rest: `[a, .., z]` and `[a, z]` differ only at
 -- run time, and only on an array of more than two elements.
 
-data Point {
-  x     i32,
-  y     i32,
-  label String,
-}
+data Point
+  x     i32
+  y     i32
+  label String
 
 data Shape
-  = Circle {
-    radius i32,
-  }
-  | Rect {
-    w i32,
-    h i32,
-  }
+  = Circle
+    radius i32
+  | Rect
+    w i32
+    h i32
 
 -- §6.5's tuple destructuring. Both bindings are used, so a lowering that
 -- bound one name to the pair fails to compile.

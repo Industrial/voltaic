@@ -124,11 +124,11 @@ sequenced body =
     at += 1
   rows
 
+@derive Debug Clone Copy PartialEq Eq Default
 pub(crate) data BindMode
   @default
   = Await
   | Question
-  deriving (Debug, Clone, Copy, PartialEq, Eq, Default)
 
 rust """
   thread_local! {{
@@ -138,9 +138,8 @@ rust """
   }}
 """
 
-pub(crate) data BindScope {
-  previous BindMode,
-}
+pub(crate) data BindScope
+  previous BindMode
 
 pub(crate) BindScope::enter : BindMode -> Self
 BindScope::enter mode = BindScope {
@@ -156,10 +155,10 @@ instance Drop BindScope
     MODE.set self.previous
     ()
 
+@derive Debug Clone Copy PartialEq Eq
 pub(crate) data BindingKind
   = Shared
   | Called
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 rust """
   thread_local! {{
@@ -168,9 +167,8 @@ rust """
   }}
 """
 
-pub(crate) data BindingScope {
-  previous BindingTable,
-}
+pub(crate) data BindingScope
+  previous BindingTable
 
 pub(crate) BindingScope::enter : BindingTable -> Self
 BindingScope::enter table =
@@ -189,10 +187,9 @@ instance Drop BindingScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-pub(crate) data BindingTable {
-  kinds (BTreeMap String BindingKind),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub(crate) data BindingTable
+  kinds (BTreeMap String BindingKind)
 
 pub(crate) BindingTable::from_items : &[Item] -> Self
 BindingTable::from_items items =

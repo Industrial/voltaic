@@ -8,29 +8,26 @@ import voltaic_driver::map_beside
 import crate::run::usage
 import crate::sig_command::{built, sidecar_path}
 
-pub(crate) data GenArgs {
-  pub(crate) dirs      (Option (PathBuf, PathBuf)),
-  pub(crate) workspace bool,
-  pub(crate) check     bool,
-  pub(crate) rustfmt   bool,
-  pub(crate) plain     bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data GenArgs
+  pub(crate) dirs      (Option (PathBuf, PathBuf))
+  pub(crate) workspace bool
+  pub(crate) check     bool
+  pub(crate) rustfmt   bool
+  pub(crate) plain     bool
 
-pub(crate) data Job {
-  pub(crate) src  PathBuf,
-  pub(crate) out  PathBuf,
-  pub(crate) base (Option PathBuf),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub(crate) data Job
+  pub(crate) src  PathBuf
+  pub(crate) out  PathBuf
+  pub(crate) base (Option PathBuf)
 
-pub(crate) data Tally {
-  pub(crate) written   usize,
-  pub(crate) removed   usize,
-  pub(crate) unchanged usize,
-  pub(crate) drift     (Vec String),
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq)
+@derive Debug Clone Default PartialEq Eq
+pub(crate) data Tally
+  pub(crate) written   usize
+  pub(crate) removed   usize
+  pub(crate) unchanged usize
+  pub(crate) drift     (Vec String)
 
 pub(crate) parse_gen_args : &[String] -> Result GenArgs String
 parse_gen_args args =

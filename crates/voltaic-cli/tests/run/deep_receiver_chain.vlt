@@ -10,9 +10,8 @@
 -- short and emitted `first` with `&self`, which rustc rejects as E0596.
 -- Industrial/voltaic#162.
 
-data Gauge {
-  value u32,
-}
+data Gauge
+  value u32
 
 first (self Gauge) =
   self.second ()

@@ -1,7 +1,6 @@
-pub data Tally {
-  pub total u32,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Tally
+  pub total u32
 
 instance Tally
   pub bump : &mut self -> ()

@@ -5,31 +5,28 @@ import voltaic_lattice::{LEN, Verdict, encode, hypotheses, read_predicate, term_
 
 import crate::visit::rewrite_item
 
-pub data Use {
-  pub name String,
-  pub span Span,
-  pub args (Option (Vec Expr)),
-  pub at   usize,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Use
+  pub name String
+  pub span Span
+  pub args (Option (Vec Expr))
+  pub at   usize
 
-pub data Refined {
-  pub name    String,
-  pub arity   usize,
-  pub goals   (Vec Predicate),
-  pub written (Vec String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Refined
+  pub name    String
+  pub arity   usize
+  pub goals   (Vec Predicate)
+  pub written (Vec String)
 
 pub const RULE_PARAMETER : &str = "a predicate may mention only the parameters of the function it refines"
 pub const RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
 pub const CACHE_VARIABLE : &str = "VOLTAIC_REFINE_CACHE"
 
-pub data Queries {
-  pub asked      usize,
-  pub remembered usize,
-}
-  deriving (Debug, Clone, Copy, Default, PartialEq, Eq)
+@derive Debug Clone Copy Default PartialEq Eq
+pub data Queries
+  pub asked      usize
+  pub remembered usize
 
 pub cache_dir : Option PathBuf
 cache_dir =

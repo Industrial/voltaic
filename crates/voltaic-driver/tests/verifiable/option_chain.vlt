@@ -1,6 +1,5 @@
-pub data Table {
-  rows (Vec (Option u32)),
-}
+pub data Table
+  rows (Vec (Option u32))
 
 pub cell : &self -> usize -> Option u32
 cell (self Table) line =

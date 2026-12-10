@@ -1,17 +1,17 @@
+@derive Debug Clone Copy PartialEq Eq
 pub data Discharge
   = Fallback
   | Handler
   | Must
   | Reify
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Lowering
   = UnwrapOr
   | UnwrapOrElse
   | Match
   | Unwrap
   | Reified
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub removes : &Effect -> &self -> bool
 removes effect (self Discharge) =

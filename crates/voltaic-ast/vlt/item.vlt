@@ -1,12 +1,12 @@
 import crate::{Block, Expr, Ident, Pattern, TypeExpr}
 
-pub data Program {
-  pub items    (Vec Item),
-  pub span     Span,
-  pub trailing (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Program
+  pub items    (Vec Item)
+  pub span     Span
+  pub trailing (Vec Trivia)
 
+@derive Debug Clone PartialEq Eq
 pub data Item
   = Fn FnDecl
   | Data DataDecl
@@ -22,7 +22,6 @@ pub data Item
   | Extern ExternBlock
   | PatternSynonym PatternSynonym
   | OperatorDecl OperatorDecl
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub span : &self -> Span
 span (self Item) =
@@ -55,59 +54,54 @@ span (self Item) =
   | self is Item::OperatorDecl o =
     o.span
 
-pub data ClassDecl {
-  pub name       Ident,
-  pub params     (Vec Ident),
-  pub supers     (Vec Ident),
-  pub members    (Vec ClassMember),
-  pub heads      (Vec (String, SignatureHead)),
-  pub visibility Visibility,
-  pub is_unsafe  bool,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ClassDecl
+  pub name       Ident
+  pub params     (Vec Ident)
+  pub supers     (Vec Ident)
+  pub members    (Vec ClassMember)
+  pub heads      (Vec (String, SignatureHead))
+  pub visibility Visibility
+  pub is_unsafe  bool
+  pub span       Span
+  pub leading    (Vec Trivia)
 
+@derive Debug Clone PartialEq Eq
 pub data ClassMember
-  = AssocType {
-    name     Ident,
-    generics (Option String),
-    value    (Option TypeExpr),
-    leading  (Vec Trivia),
-  }
-  | AssocConst {
-    name       Ident,
-    ty         TypeExpr,
-    value      (Option Expr),
-    visibility Visibility,
-    leading    (Vec Trivia),
-  }
+  = AssocType
+    name     Ident
+    generics (Option String)
+    value    (Option TypeExpr)
+    leading  (Vec Trivia)
+  | AssocConst
+    name       Ident
+    ty         TypeExpr
+    value      (Option Expr)
+    visibility Visibility
+    leading    (Vec Trivia)
   | Method FnDecl
-  deriving (Debug, Clone, PartialEq, Eq)
 
-pub data Clause {
-  pub patterns    (Vec Pattern),
-  pub body        ClauseBody,
-  pub wheres      (Vec crate::Stmt),
-  pub span        Span,
-  pub trailing    (Option Trivia),
-  pub leading     (Vec Trivia),
-  pub refinements (Vec Refinement),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Clause
+  pub patterns    (Vec Pattern)
+  pub body        ClauseBody
+  pub wheres      (Vec crate::Stmt)
+  pub span        Span
+  pub trailing    (Option Trivia)
+  pub leading     (Vec Trivia)
+  pub refinements (Vec Refinement)
 
-pub data Refinement {
-  pub param     usize,
-  pub name      Ident,
-  pub predicate Expr,
-  pub span      Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Refinement
+  pub param     usize
+  pub name      Ident
+  pub predicate Expr
+  pub span      Span
 
+@derive Debug Clone PartialEq Eq
 pub data ClauseBody
   = Plain Block
   | Guarded (Vec Guard)
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub plain : &self -> Option (&Block)
 plain (self ClauseBody) =
@@ -116,108 +110,99 @@ plain (self ClauseBody) =
   | self is Guarded _ =
     None
 
-pub data ConstDecl {
-  pub name       Ident,
-  pub owner      (Option Ident),
-  pub ty         TypeExpr,
-  pub value      Expr,
-  pub is_static  bool,
-  pub visibility Visibility,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ConstDecl
+  pub name       Ident
+  pub owner      (Option Ident)
+  pub ty         TypeExpr
+  pub value      Expr
+  pub is_static  bool
+  pub visibility Visibility
+  pub span       Span
+  pub leading    (Vec Trivia)
 
-pub data Constraint {
-  pub trait_name Ident,
-  pub var        Ident,
-  pub span       Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Constraint
+  pub trait_name Ident
+  pub var        Ident
+  pub span       Span
 
-pub data SignatureHead {
-  pub types      (Vec TypeExpr),
-  pub bounds     (Vec Constraint),
-  pub r#given    (Option String),
-  pub predicates (Option String),
-  pub is_const   bool,
-  pub is_async   bool,
-  pub is_unsafe  bool,
-  pub abi        (Option String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data SignatureHead
+  pub types      (Vec TypeExpr)
+  pub bounds     (Vec Constraint)
+  pub r#given    (Option String)
+  pub predicates (Option String)
+  pub is_const   bool
+  pub is_async   bool
+  pub is_unsafe  bool
+  pub abi        (Option String)
 
-pub data Constructor {
-  pub name             Ident,
-  pub fields           ConstructorFields,
-  pub field_visibility (Vec Visibility),
-  pub message          (Option String),
-  pub leading          (Vec Trivia),
-  pub span             Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Constructor
+  pub name             Ident
+  pub fields           ConstructorFields
+  pub field_visibility (Vec Visibility)
+  pub message          (Option String)
+  pub leading          (Vec Trivia)
+  pub span             Span
 
+@derive Debug Clone PartialEq Eq
 pub data ConstructorFields
   = Unit
   | Tuple (Vec TypeExpr)
   | Record (Vec FieldDecl)
-  deriving (Debug, Clone, PartialEq, Eq)
 
-pub data DataDecl {
-  pub name         Ident,
-  pub generics     (Vec String),
-  pub constructors (Vec Constructor),
-  pub derives      (Vec Ident),
-  pub no_copy      bool,
-  pub is_newtype   bool,
-  pub is_union     bool,
-  pub visibility   Visibility,
-  pub span         Span,
-  pub leading      (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data DataDecl
+  pub name         Ident
+  pub generics     (Vec String)
+  pub constructors (Vec Constructor)
+  pub derives      (Vec Ident)
+  pub no_copy      bool
+  pub is_newtype   bool
+  pub is_union     bool
+  pub visibility   Visibility
+  pub span         Span
+  pub leading      (Vec Trivia)
 
-pub data ErrorVariant {
-  pub name    Ident,
-  pub fields  (Vec TypeExpr),
-  pub from    bool,
-  pub message String,
-  pub leading (Vec Trivia),
-  pub span    Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ErrorVariant
+  pub name    Ident
+  pub fields  (Vec TypeExpr)
+  pub from    bool
+  pub message String
+  pub leading (Vec Trivia)
+  pub span    Span
 
-pub data ErrorsDecl {
-  pub name       Ident,
-  pub variants   (Vec ErrorVariant),
-  pub visibility Visibility,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ErrorsDecl
+  pub name       Ident
+  pub variants   (Vec ErrorVariant)
+  pub visibility Visibility
+  pub span       Span
+  pub leading    (Vec Trivia)
 
-pub data ExternBlock {
-  pub abi     String,
-  pub decls   (Vec ForeignFn),
-  pub span    Span,
-  pub leading (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ExternBlock
+  pub abi     String
+  pub decls   (Vec ForeignFn)
+  pub span    Span
+  pub leading (Vec Trivia)
 
-pub data FieldDecl {
-  pub name       Ident,
-  pub ty         TypeExpr,
-  pub visibility Visibility,
-  pub leading    (Vec Trivia),
-  pub span       Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data FieldDecl
+  pub name       Ident
+  pub ty         TypeExpr
+  pub visibility Visibility
+  pub leading    (Vec Trivia)
+  pub span       Span
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Fixity
   = LeftAssoc
   | RightAssoc
   | NonAssoc
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub powers : u8 -> self -> (u8, u8)
 powers precedence (self Fixity) =
@@ -242,60 +227,54 @@ Fixity::from_keyword "infixr" = Some Fixity::RightAssoc
 Fixity::from_keyword "infix"  = Some Fixity::NonAssoc
 Fixity::from_keyword _        = None
 
-pub data FnDecl {
-  pub name       Ident,
-  pub owner      (Option Ident),
-  pub sig        Signature,
-  pub clauses    (Vec Clause),
-  pub visibility Visibility,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-  pub trailing   (Option Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data FnDecl
+  pub name       Ident
+  pub owner      (Option Ident)
+  pub sig        Signature
+  pub clauses    (Vec Clause)
+  pub visibility Visibility
+  pub span       Span
+  pub leading    (Vec Trivia)
+  pub trailing   (Option Trivia)
 
-pub data ForeignFn {
-  pub name    Ident,
-  pub sig     Signature,
-  pub span    Span,
-  pub leading (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ForeignFn
+  pub name    Ident
+  pub sig     Signature
+  pub span    Span
+  pub leading (Vec Trivia)
 
-pub data Guard {
-  pub condition (Option crate::Condition),
-  pub body      Block,
-  pub span      Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Guard
+  pub condition (Option crate::Condition)
+  pub body      Block
+  pub span      Span
 
-pub data ImportDecl {
-  pub path       String,
-  pub alias      (Option Ident),
-  pub visibility Visibility,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ImportDecl
+  pub path       String
+  pub alias      (Option Ident)
+  pub visibility Visibility
+  pub span       Span
+  pub leading    (Vec Trivia)
 
-pub data InlineRust {
-  pub code    String,
-  pub span    Span,
-  pub leading (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data InlineRust
+  pub code    String
+  pub span    Span
+  pub leading (Vec Trivia)
 
-pub data InstanceDecl {
-  pub r#class     (Option TypeApp),
-  pub target      TypeApp,
-  pub constraints (Vec Constraint),
-  pub r#given     (Option String),
-  pub members     (Vec ClassMember),
-  pub is_unsafe   bool,
-  pub span        Span,
-  pub leading     (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data InstanceDecl
+  pub r#class     (Option TypeApp)
+  pub target      TypeApp
+  pub constraints (Vec Constraint)
+  pub r#given     (Option String)
+  pub members     (Vec ClassMember)
+  pub is_unsafe   bool
+  pub span        Span
+  pub leading     (Vec Trivia)
 
 pub leading : &Item -> &[Trivia]
 leading item =
@@ -328,40 +307,36 @@ leading item =
   | item is Item::OperatorDecl o =
     &o.leading
 
-pub data ModuleDecl {
-  pub name       Ident,
-  pub items      (Option (Vec crate::Item)),
-  pub visibility Visibility,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data ModuleDecl
+  pub name       Ident
+  pub items      (Option (Vec crate::Item))
+  pub visibility Visibility
+  pub span       Span
+  pub leading    (Vec Trivia)
 
-pub data OperatorDecl {
-  pub spelling   Ident,
-  pub fixity     Fixity,
-  pub precedence u8,
-  pub target     String,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data OperatorDecl
+  pub spelling   Ident
+  pub fixity     Fixity
+  pub precedence u8
+  pub target     String
+  pub span       Span
+  pub leading    (Vec Trivia)
 
-pub data Param {
-  pub name Ident,
-  pub ty   (Option TypeExpr),
-  pub span Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Param
+  pub name Ident
+  pub ty   (Option TypeExpr)
+  pub span Span
 
-pub data PatternSynonym {
-  pub name    Ident,
-  pub params  (Vec Ident),
-  pub body    Pattern,
-  pub span    Span,
-  pub leading (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data PatternSynonym
+  pub name    Ident
+  pub params  (Vec Ident)
+  pub body    Pattern
+  pub span    Span
+  pub leading (Vec Trivia)
 
 pub primitive_type : &str -> bool
 primitive_type ("i8" or "i16" or "i32" or "i64" or "i128" or "isize") = true
@@ -369,49 +344,45 @@ primitive_type ("u8" or "u16" or "u32" or "u64" or "u128" or "usize") = true
 primitive_type ("f32" or "f64" or "bool" or "char" or "str") = true
 primitive_type _ = false
 
-pub data Signature {
-  pub params     (Vec Param),
-  pub ret        (Option TypeExpr),
-  pub generics   (Vec String),
-  pub bounds     (Vec (String, String)),
-  pub r#given    (Option String),
-  pub predicates (Option String),
-  pub is_const   bool,
-  pub is_async   bool,
-  pub is_unsafe  bool,
-  pub abi        (Option String),
-  pub span       Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq, Default)
+@derive Debug Clone PartialEq Eq Default
+pub data Signature
+  pub params     (Vec Param)
+  pub ret        (Option TypeExpr)
+  pub generics   (Vec String)
+  pub bounds     (Vec (String, String))
+  pub r#given    (Option String)
+  pub predicates (Option String)
+  pub is_const   bool
+  pub is_async   bool
+  pub is_unsafe  bool
+  pub abi        (Option String)
+  pub span       Span
 
 pub returns_unit : &self -> bool
 returns_unit (self Signature) = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
-pub data TestDecl {
-  pub description String,
-  pub body        Block,
-  pub span        Span,
-  pub leading     (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data TestDecl
+  pub description String
+  pub body        Block
+  pub span        Span
+  pub leading     (Vec Trivia)
 
-pub data TypeAlias {
-  pub name       Ident,
-  pub generics   (Option String),
-  pub owner      (Option Ident),
-  pub ty         TypeExpr,
-  pub visibility Visibility,
-  pub span       Span,
-  pub leading    (Vec Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data TypeAlias
+  pub name       Ident
+  pub generics   (Option String)
+  pub owner      (Option Ident)
+  pub ty         TypeExpr
+  pub visibility Visibility
+  pub span       Span
+  pub leading    (Vec Trivia)
 
-pub data TypeApp {
-  pub head Ident,
-  pub args (Vec Ident),
-  pub span Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data TypeApp
+  pub head Ident
+  pub args (Vec Ident)
+  pub span Span
 
 pub rust_text : &self -> String
 rust_text (self TypeApp) =
@@ -448,6 +419,7 @@ TypeApp::rust_name text =
     return text.to_uppercase ()
   text.to_string ()
 
+@derive Debug Clone PartialEq Eq Default
 pub data Visibility
   @default
   = Private
@@ -455,7 +427,6 @@ pub data Visibility
   | Crate
   | Super
   | In String
-  deriving (Debug, Clone, PartialEq, Eq, Default)
 
 pub rust_text : &self -> String
 rust_text (self Visibility) =

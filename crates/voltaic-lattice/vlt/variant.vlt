@@ -3,14 +3,13 @@
 import crate::annotation
 import crate::ty::Ty
 
-pub(crate) data Variant {
-  pub(crate) name     String,
-  pub(crate) owner    String,
-  pub(crate) generics (Vec String),
-  pub(crate) fields   (Vec Ty),
-  pub(crate) labels   (Option (Vec String)),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub(crate) data Variant
+  pub(crate) name     String
+  pub(crate) owner    String
+  pub(crate) generics (Vec String)
+  pub(crate) fields   (Vec Ty)
+  pub(crate) labels   (Option (Vec String))
 
 pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec (String, Ty))
 instantiate (self Variant) store =

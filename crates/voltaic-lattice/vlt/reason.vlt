@@ -1,3 +1,4 @@
+@derive Debug Clone Copy PartialEq Eq Hash
 pub data Reason
   = ParameterUse
   | FieldAccess
@@ -13,7 +14,6 @@ pub data Reason
   | ElementOf
   | PayloadOf
   | FieldValue
-  deriving (Debug, Clone, Copy, PartialEq, Eq, Hash)
 
 pub label : self -> &'static str
 label (self Reason) =

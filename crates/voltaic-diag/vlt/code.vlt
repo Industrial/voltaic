@@ -1,3 +1,4 @@
+@derive Debug Clone Copy PartialEq Eq PartialOrd Ord
 pub data Code
   = TabIndent
   | InconsistentDedent
@@ -64,7 +65,6 @@ pub data Code
   | RefinementUnanswered
   | RefinementUnproved
   | AmbiguousName
-  deriving (Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)
 
 pub number : self -> u16
 number (self Code) =
@@ -209,10 +209,10 @@ Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedStrin
 is_lexical : self -> bool
 is_lexical (self Code) = self.number () <= 39
 
+@derive Debug Clone PartialEq Eq
 pub data DiagnosticCode
   = Voltaic Code
   | Foreign String
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub text : &self -> String
 text (self DiagnosticCode) =
@@ -232,10 +232,10 @@ instance From Code DiagnosticCode
   from : Code -> Self
   from code = DiagnosticCode::Voltaic code
 
+@derive Debug Clone Copy PartialEq Eq
 pub data Lint
   = Unwrap
   | Shadow
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub Lint::all : &'static [Lint]
 Lint::all = &[Lint::Unwrap, Lint::Shadow]

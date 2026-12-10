@@ -30,8 +30,33 @@ trailing_message p =
   | _ =
     Ok None
 
+pub(crate) lowercase_name : &TokenKind -> bool
+lowercase_name (TokenKind::Ident text) = text.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
+lowercase_name _ = false
+
+pub(crate) at_record_block : &Parser -> bool
+at_record_block p =
+  opens = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
+  | !opens =
+    return false
+  marked = (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub)
+  | marked =
+    return true
+  (p.peek_at 2).is_some_and (\t -> lowercase_name $ &t.kind) && (p.peek_at 3).is_some_and (\t -> starts_a_field_type $ &t.kind)
+
 pub(crate) constructor_fields : &mut Parser -> Result (ConstructorFields, Vec Visibility) ParseError
 constructor_fields p =
+  | at_record_block p =
+    p.advance ()
+    p.advance ()
+    mut fields = Vec::new ()
+    loop
+      p.skip_separators ()
+      | p.check (&TokenKind::Dedent) =
+        break
+      fields.push (field_decl p)
+    (p.expect (&TokenKind::Dedent) "expected the record to end")?
+    return Ok (ConstructorFields::Record fields, Vec::new ())
   | p.check (&TokenKind::LBrace) =
     p.advance ()
     mut fields = Vec::new ()
@@ -81,6 +106,17 @@ data_decl p leading start visibility =
   loop
     | depth > 0 =
       p.skip_separators ()
+    | constructors.is_empty () && at_record_block p =
+      shape = constructor_fields p
+      constructors.push (Constructor {
+        name = name.clone (),
+        fields = shape.0,
+        field_visibility = shape.1,
+        message = None,
+        leading = Vec::new (),
+        span = (start, p.prev_span ().1),
+      })
+      continue
     opens_a_block = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
     | opens_a_block =
       p.advance ()

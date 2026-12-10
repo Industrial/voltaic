@@ -1,8 +1,7 @@
 import crate::shape::Shape
 
-data Square {
-  side f64,
-}
+data Square
+  side f64
 
 area (self Square) = self.side * self.side
 

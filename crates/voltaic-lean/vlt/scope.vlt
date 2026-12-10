@@ -2,21 +2,20 @@
 
 import crate::name::lean_name
 
-pub data Scope {
-  pub types        (Vec String),
-  pub records      (Vec String),
-  pub newtypes     (Vec String),
-  pub constructors (Vec (String, String)),
-  pub fields       (Vec (String, String, String)),
-  pub functions    (Vec String),
-  pub fallible     (Vec String),
-  pub every_method (Vec (String, String)),
-  pub owner        (Option String),
-  pub current      (Option String),
-  pub params       (Vec (String, String)),
-  pub short        bool,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Scope
+  pub types        (Vec String)
+  pub records      (Vec String)
+  pub newtypes     (Vec String)
+  pub constructors (Vec (String, String))
+  pub fields       (Vec (String, String, String))
+  pub functions    (Vec String)
+  pub fallible     (Vec String)
+  pub every_method (Vec (String, String))
+  pub owner        (Option String)
+  pub current      (Option String)
+  pub params       (Vec (String, String))
+  pub short        bool
 
 pub Scope::over : Vec (String, String) -> Self
 Scope::over every_method = Scope {

@@ -5,9 +5,8 @@
 -- A spaced `x @ p` is still a binding pattern and a bare `@name` is still
 -- `self.name`; only the four mode names glued to an operand are ascriptions.
 
-data Tally {
-  count u32,
-}
+data Tally
+  count u32
 
 bump : &mut self -> ()
 bump (self Tally) =

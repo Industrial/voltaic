@@ -5,18 +5,16 @@ import crate::function::{function_key, function_text}
 
 pub const PRELUDE : &str = include_str! \-> "../prelude/Voltaic.lean"
 
-pub data Outcome {
-  pub name   String,
-  pub kind   &'static str,
-  pub reason (Option String),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Outcome
+  pub name   String
+  pub kind   &'static str
+  pub reason (Option String)
 
-pub data Model {
-  pub text     String,
-  pub outcomes (Vec Outcome),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Model
+  pub text     String
+  pub outcomes (Vec Outcome)
 
 pub modelled : &self -> usize
 modelled (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_none ())).count ()
@@ -24,14 +22,13 @@ modelled (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_none ()
 pub skipped : &self -> usize
 skipped (self Model) = (self.outcomes.iter ().filter (\o -> o.reason.is_some ())).count ()
 
-data Candidate {
-  name   String,
-  kind   &'static str,
-  item   usize,
-  member (Option usize),
-  reason String,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+data Candidate
+  name   String
+  kind   &'static str
+  item   usize
+  member (Option usize)
+  reason String
 
 pub model : &Program -> &str -> Model
 model program namespace =

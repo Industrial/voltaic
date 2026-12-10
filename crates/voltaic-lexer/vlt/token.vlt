@@ -1,14 +1,14 @@
 import crate::{Span, Trivia}
 
-pub data Token {
-  pub kind      TokenKind,
-  pub span      Span,
-  pub ws_before bool,
-  pub leading   (Vec Trivia),
-  pub trailing  (Option Trivia),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Token
+  pub kind      TokenKind
+  pub span      Span
+  pub ws_before bool
+  pub leading   (Vec Trivia)
+  pub trailing  (Option Trivia)
 
+@derive Debug Clone PartialEq Eq
 pub data TokenKind
   = Ident String
   | Kw Keyword
@@ -17,14 +17,12 @@ pub data TokenKind
 
   | Int String
   | Float String
-  | Str {
-    parts (Vec StrPart),
-    raw   String,
-  }
-  | RawStr {
-    text   String,
-    hashes usize,
-  }
+  | Str
+    parts (Vec StrPart)
+    raw   String
+  | RawStr
+    text   String
+    hashes usize
   | ByteStr String
   | CStr String
   | Char char
@@ -62,11 +60,10 @@ pub data TokenKind
   | AmpColon
   | Backslash
   | RustBlock String
-  | MacroBody {
-    open     char,
-    code     String,
-    indented bool,
-  }
+  | MacroBody
+    open     char
+    code     String
+    indented bool
   | Dollar
   | At
   | AtAt
@@ -106,7 +103,6 @@ pub data TokenKind
   | Tilde
   | Shl
   | Shr
-  deriving (Debug, Clone, PartialEq, Eq)
 
 pub(crate) is_structural : &self -> bool
 is_structural (self TokenKind) =
@@ -138,10 +134,9 @@ continues_line (self TokenKind) =
   | _ =
     false
 
+@derive Debug Clone PartialEq Eq
 pub data StrPart
   = Text String
-  | Interp {
-    tokens (Vec Token),
-    spec   (Option String),
-  }
-  deriving (Debug, Clone, PartialEq, Eq)
+  | Interp
+    tokens (Vec Token)
+    spec   (Option String)

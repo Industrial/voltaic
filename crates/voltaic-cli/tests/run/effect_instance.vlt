@@ -9,9 +9,8 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-data Effect {
-  value (Result a e),
-}
+data Effect
+  value (Result a e)
 
 flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect B E
 flat_map (self Effect a e) f =

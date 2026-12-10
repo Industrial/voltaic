@@ -6,9 +6,8 @@
 -- emitted with `&self` and rustc rejected them as E0596 at the call to `bump`.
 -- Doc 97 section 10.49 recorded the binding half when `guard` was deleted.
 
-data Counter {
-  value u32,
-}
+data Counter
+  value u32
 
 bump (self Counter) =
   self.value += 1

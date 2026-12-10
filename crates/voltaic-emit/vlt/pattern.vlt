@@ -108,9 +108,8 @@ rust """
   }}
 """
 
-pub(crate) data SynonymScope {
-  previous SynonymTable,
-}
+pub(crate) data SynonymScope
+  previous SynonymTable
 
 pub(crate) SynonymScope::enter : SynonymTable -> Self
 SynonymScope::enter table =
@@ -129,10 +128,9 @@ instance Drop SynonymScope
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
-pub(crate) data SynonymTable {
-  by_name (std::collections::BTreeMap String PatternSynonym),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub(crate) data SynonymTable
+  by_name (std::collections::BTreeMap String PatternSynonym)
 
 pub(crate) SynonymTable::from_items : &[Item] -> Self
 SynonymTable::from_items items =

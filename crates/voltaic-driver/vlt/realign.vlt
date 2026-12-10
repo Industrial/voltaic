@@ -3,12 +3,11 @@
 const WINDOW : usize = 48
 const AGREE : usize = 6
 
-data Mark {
-  ch   char,
-  line usize,
-  col  usize,
-}
-  deriving (Debug, Clone, Copy)
+@derive Debug Clone Copy
+data Mark
+  ch   char
+  line usize
+  col  usize
 
 marks : &str -> Vec Mark
 marks text =

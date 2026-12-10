@@ -2,11 +2,10 @@ import voltaic_ast::Span
 
 import crate::ty::Ty
 
-pub data Instantiation {
-  pub span        Span,
-  pub constructor Ty,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Instantiation
+  pub span        Span
+  pub constructor Ty
 
 pub Instantiation::at : Span -> Ty -> Self
 Instantiation::at span constructor = Instantiation {

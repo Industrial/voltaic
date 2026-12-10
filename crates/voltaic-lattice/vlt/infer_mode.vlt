@@ -1,9 +1,8 @@
-pub data Demand {
-  pub name String,
-  pub mode Mode,
-  pub span voltaic_ast::Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Demand
+  pub name String
+  pub mode Mode
+  pub span voltaic_ast::Span
 
 pub mode_of : &str -> &[voltaic_ast::Clause] -> Mode
 mode_of name clauses =

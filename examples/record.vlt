@@ -2,11 +2,10 @@
 -- running the generated Rust — an update lowered to the wrong order prints
 -- the wrong number.
 
-data Point {
-  x i32,
-  y i32,
-}
-  deriving (Debug, Clone, PartialEq)
+@derive Debug Clone PartialEq
+data Point
+  x i32
+  y i32
 
 main : ()
 main =

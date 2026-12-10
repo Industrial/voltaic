@@ -239,15 +239,14 @@ test "narrows to a whole multibyte character"
   got = narrow span src 3 3
   assert_eq! \-> &src[got.0..got.1] \-> "é"
 
-pub data RustcMessage {
-  pub path    String,
-  pub line    usize,
-  pub col     usize,
-  pub level   String,
-  pub code    (Option String),
-  pub message String,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data RustcMessage
+  pub path    String
+  pub line    usize
+  pub col     usize
+  pub level   String
+  pub code    (Option String)
+  pub message String
 
 pub RustcMessage::parse : &str -> Option Self
 RustcMessage::parse line =

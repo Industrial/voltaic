@@ -1,10 +1,9 @@
-pub data Pair {
-  pub stem     String,
-  pub function String,
-  pub vlt      PathBuf,
-  pub r#rust   PathBuf,
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub data Pair
+  pub stem     String
+  pub function String
+  pub vlt      PathBuf
+  pub r#rust   PathBuf
 
 pub pairs : &Path -> Vec Pair
 pairs root =

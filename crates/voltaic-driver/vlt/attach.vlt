@@ -2,36 +2,32 @@
 
 import voltaic_ast::Span
 
-pub data Rename {
-  pub binder   String,
-  pub shadowed (Vec Span),
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Rename
+  pub binder   String
+  pub shadowed (Vec Span)
 
-pub data Attached {
-  at             usize,
-  pub class_name (Option String),
-  pub target     String,
-  pub owner      String,
-  pub blanket    bool,
-  pub span       Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Attached
+  at             usize
+  pub class_name (Option String)
+  pub target     String
+  pub owner      String
+  pub blanket    bool
+  pub span       Span
 
-pub(crate) data Known {
-  pub(crate) class_name String,
-  pub(crate) names      (Vec String),
-  constants             (Vec (String, TypeExpr)),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+pub(crate) data Known
+  pub(crate) class_name String
+  pub(crate) names      (Vec String)
+  constants             (Vec (String, TypeExpr))
 
-data Placed {
-  member  ClassMember,
-  name    String,
-  target  TypeApp,
-  r#given (Option String),
-  span    Span,
-}
+data Placed
+  member  ClassMember
+  name    String
+  target  TypeApp
+  r#given (Option String)
+  span    Span
 
 pub attach : &mut Program -> &[Requirement] -> Vec Attached
 attach program upstream = attach_items (&mut program.items) (published upstream)

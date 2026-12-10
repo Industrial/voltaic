@@ -3,15 +3,13 @@
 -- uppercased the variable, and the struct lost its type parameter
 -- (Industrial/voltaic#18). Records, tuple fields and nested types alike.
 
-pub data Def {
-  pub value t,
-}
+pub data Def
+  pub value t
 
-data Store {
-  slot   (Option t),
-  marker (PhantomData (Box t)),
-  table  (BTreeMap (&'static str) t),
-}
+data Store
+  slot   (Option t)
+  marker (PhantomData (Box t))
+  table  (BTreeMap (&'static str) t)
 
 data Op
   = Fold (Box (dyn Fn(t, t) -> t))

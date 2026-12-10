@@ -1,15 +1,13 @@
 class Functor f
   fmap : (a -> b) -> f a -> f b
 
-data Named {
-  label String,
-}
+data Named
+  label String
 
-data Pair {
-  first  a,
-  second a,
-  count  u32,
-}
+data Pair
+  first  a
+  second a
+  count  u32
 
 punned label = Named {
   label,

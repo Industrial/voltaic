@@ -1,6 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError> ! fail ParseError + panic @ p shared, leading owned
 trailing_message : &mut Parser -> Result<Option<String>, ParseError> ! fail ParseError @ p shared
+lowercase_name : &TokenKind -> bool @ __vlt_a0 shared
+at_record_block : &Parser -> bool @ p shared
 constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError> ! fail ParseError + panic @ p shared
 data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError> ! fail ParseError + mut ? + mut d + mut depth + mut derives + mut name + panic @ p shared, leading owned, start owned, visibility owned
 r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError + mut name + panic @ p shared

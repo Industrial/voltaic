@@ -4,24 +4,22 @@ pub type Span = (usize, usize)
 
 pub const VERSION : u32 = 2
 
-pub data Origin {
-  pub span     Span,
-  pub src_line usize,
-  pub src_col  usize,
-  pub gen_col  usize,
-}
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+@derive Debug Clone Copy PartialEq Eq
+pub data Origin
+  pub span     Span
+  pub src_line usize
+  pub src_col  usize
+  pub gen_col  usize
 
 pub map_col : &self -> usize -> usize
 map_col (self Origin) gen_col =
   shift = gen_col.saturating_sub self.gen_col
   self.src_col.saturating_add shift
 
-pub data SourceMap {
-  pub source_path String,
-  origins         (Vec (Option Origin)),
-}
-  deriving (Debug, Clone, Default, PartialEq, Eq)
+@derive Debug Clone Default PartialEq Eq
+pub data SourceMap
+  pub source_path String
+  origins         (Vec (Option Origin))
 
 pub SourceMap::new : impl Into String -> Vec (Option Origin) -> Self
 SourceMap::new source_path origins = SourceMap {

@@ -1,14 +1,13 @@
-pub data Diagnostic {
-  pub code     String,
-  pub severity String,
-  pub message  String,
-  pub path     String,
-  pub line     usize,
-  pub column   usize,
+@derive Debug Clone PartialEq Eq serde::Serialize schemars::JsonSchema
+pub data Diagnostic
+  pub code     String
+  pub severity String
+  pub message  String
+  pub path     String
+  pub line     usize
+  pub column   usize
   @serde skip_serializing_if "Option::is_none"
-  pub help (Option String),
-}
-  deriving (Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)
+  pub help (Option String)
 
 pub(crate) diagnostic_from_voltaic : &voltaic_diag::Diagnostic -> Diagnostic
 diagnostic_from_voltaic diagnostic =

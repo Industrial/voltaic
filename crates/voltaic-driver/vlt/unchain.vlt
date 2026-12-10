@@ -5,22 +5,19 @@ import voltaic_ast::Span
 const OUT : &str = "__vlt_out"
 const ITEM : &str = "__vlt_item"
 
+@derive Debug Clone
 data Stage
-  = Keep {
-    binder Ident,
-    check  Expr,
-  }
-  | Turn {
-    binder Ident,
-    value  Expr,
-  }
-  deriving (Debug, Clone)
+  = Keep
+    binder Ident
+    check  Expr
+  | Turn
+    binder Ident
+    value  Expr
 
-data Chain {
-  source Expr,
-  stages (Vec Stage),
-}
-  deriving (Debug, Clone)
+@derive Debug Clone
+data Chain
+  source Expr
+  stages (Vec Stage)
 
 pub(crate) unchain_fn : &mut FnDecl -> ()
 unchain_fn f =

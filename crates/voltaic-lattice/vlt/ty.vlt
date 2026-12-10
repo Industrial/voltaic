@@ -7,18 +7,16 @@ import crate::variable::Variable
 pub const ARROW : &str = "->"
 pub const TUPLE : &str = "(,)"
 
+@derive Debug Clone PartialEq Eq PartialOrd Ord
 pub data Ty
   = Hole Variable
-  | Con {
-    name String,
-    args (Vec Ty),
-  }
+  | Con
+    name String
+    args (Vec Ty)
   | Nil
-  | Apply {
-    head Variable,
-    args (Vec Ty),
-  }
-  deriving (Debug, Clone, PartialEq, Eq, PartialOrd, Ord)
+  | Apply
+    head Variable
+    args (Vec Ty)
 
 pub Ty::hole : Variable -> Self
 Ty::hole v = Ty::Hole v

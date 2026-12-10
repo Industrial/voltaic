@@ -31,10 +31,10 @@ boxed e = Box::new e
 -- A `deriving` clause on an error type is merged with the `Debug` the `Error`
 -- impl needs, not dropped: before #15 this emitted `#[derive(Debug)]` alone, and
 -- `.clone` and `==` below were rustc errors far from the clause.
+@derive Debug Clone PartialEq
 data FetchError
   = Timeout u32 "timed out after {0}s"
   | Refused "refused"
-  deriving (Debug, Clone, PartialEq)
 
 retried : &FetchError -> bool
 retried e = e.clone () == Timeout 5

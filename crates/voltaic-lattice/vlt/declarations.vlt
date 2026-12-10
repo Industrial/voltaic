@@ -1,27 +1,25 @@
 import crate::annotation
 import crate::ty::Ty
 
+@derive Debug Clone Copy PartialEq Eq
 pub data MemberKind
   = Field
   | Method
   | Constant
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
 
-pub data Member {
-  pub owner String,
-  pub name  String,
-  pub ty    Ty,
-  pub kind  MemberKind,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Member
+  pub owner String
+  pub name  String
+  pub ty    Ty
+  pub kind  MemberKind
 
-pub data Requirement {
-  pub class_name String,
-  pub name       String,
-  pub head       (Option SignatureHead),
-  pub defaulted  bool,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Requirement
+  pub class_name String
+  pub name       String
+  pub head       (Option SignatureHead)
+  pub defaulted  bool
 
 pub Requirement::of_class : &ClassDecl -> Vec Self
 Requirement::of_class c =
@@ -50,21 +48,19 @@ Requirement::of_class c =
       ()
   found
 
-pub data Alias {
-  pub name String,
-  pub ty   Ty,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Alias
+  pub name String
+  pub ty   Ty
 
-pub data Declarations {
-  pub members      (Vec Member),
-  pub requirements (Vec Requirement),
-  pub types        (Vec String),
-  pub aliases      (Vec Alias),
-  pub kinded       (Vec String),
-  pub fallible     (Vec (String, u8)),
-}
-  deriving (Debug, Clone, Default)
+@derive Debug Clone Default
+pub data Declarations
+  pub members      (Vec Member)
+  pub requirements (Vec Requirement)
+  pub types        (Vec String)
+  pub aliases      (Vec Alias)
+  pub kinded       (Vec String)
+  pub fallible     (Vec (String, u8))
 
 pub Declarations::empty : Self
 Declarations::empty = Declarations {

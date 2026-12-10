@@ -1,11 +1,10 @@
 @!voltaic::propagate
 
-pub data Refusal {
-  pub subterm String,
-  pub rule    &'static str,
-  pub span    voltaic_ast::Span,
-}
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Refusal
+  pub subterm String
+  pub rule    &'static str
+  pub span    voltaic_ast::Span
 
 pub const RULE_PRODUCT : &str = "two variables may not be multiplied: the fragment is linear"
 pub const RULE_DIVISION : &str = "division is outside the fragment"

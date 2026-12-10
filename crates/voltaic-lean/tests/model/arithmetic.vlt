@@ -1,8 +1,7 @@
-pub data Counter {
-  pub count u32,
-  pub step  u32,
-}
-  deriving (Debug, Clone, Copy, PartialEq, Eq)
+@derive Debug Clone Copy PartialEq Eq
+pub data Counter
+  pub count u32
+  pub step  u32
 
 instance Counter
   pub next : &self -> u32

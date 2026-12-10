@@ -32,9 +32,8 @@
 -- and rejected by rustc as `E0507`. It is caught rather than miscompiled,
 -- which is why this file does not contain one.
 
-data Counter {
-  value u32,
-}
+data Counter
+  value u32
 
 current (self Counter) = self.value
 

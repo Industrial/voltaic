@@ -2,10 +2,9 @@
 
 import crate::Span
 
-pub(crate) data Cursor {
-  src &'a str,
-  pos usize,
-}
+pub(crate) data Cursor
+  src &'a str
+  pos usize
 
 pub(crate) Cursor::new : &'a str -> Self
 Cursor::new src = Cursor {
