@@ -170,14 +170,6 @@ fn each_canonical_form_is_a_fixed_point() {
   }
 }
 
-/// Fixtures holding a pattern-only guard ladder, which the formatter rewrites
-/// into equations (#312, owner decision 2026-12-09). The tree differs by
-/// design, so tree equality cannot be the check: behaviour is, and it is gated
-/// by the run and examples `.stdout` files being byte-identical and by
-/// `fmt_rewrites`, which pins the rewritten text. Only the item count is
-/// compared here.
-const LADDER_REWRITTEN: &[&str] = &["one_expression_bodies"];
-
 #[test]
 fn each_layout_change_preserves_the_program() {
   for stem in DECISIONS {
@@ -186,14 +178,6 @@ fn each_layout_change_preserves_the_program() {
     let printed = format(&source, &input);
     let before = voltaic_parser::parse_source(&source).expect("the fixture should parse");
     let after = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
-    if LADDER_REWRITTEN.contains(&stem) {
-      assert_eq!(
-        before.items.len(),
-        after.items.len(),
-        "formatting {input} added or dropped an item"
-      );
-      continue;
-    }
     assert_eq!(
       support::without_rewrites(&without_spans(&before)),
       support::without_rewrites(&without_spans(&after)),

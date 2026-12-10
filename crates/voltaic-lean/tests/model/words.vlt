@@ -6,10 +6,15 @@ pub data Colour
 
 instance Colour
   pub from_text : &str -> Option Self
-  from_text "red" = Some Red
-  from_text "green" = Some Green
-  from_text ("blue" or "azure") = Some Blue
-  from_text _ = None
+  from_text text =
+    | text is "red" =
+      Some Red
+    | text is "green" =
+      Some Green
+    | text is "blue" or "azure" =
+      Some Blue
+    | _ =
+      None
 
   pub text : self -> &'static str
   text self =

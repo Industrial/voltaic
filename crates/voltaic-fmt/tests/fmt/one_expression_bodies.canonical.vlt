@@ -6,8 +6,11 @@ double : u32 -> u32
 double n = n * 2
 
 describe : u32 -> &'static str
-describe 0 = "none"
-describe _ = "some"
+describe n =
+  | n > 9 =
+    "many"
+  | _ =
+    "some"
 
 noted : u32 -> u32
 noted n = n + 1  -- the comment travels to the `=` line
