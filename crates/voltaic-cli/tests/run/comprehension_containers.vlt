@@ -2,7 +2,7 @@
 -- `{k: v ..}` a BTreeMap, and an ascription overrides the default.
 main : ()
 main =
-  xs = [3, 1, 3, 2]
+  xs   = [3, 1, 3, 2]
   seen = {c | c in xs}
   println! \-> "#{(.len seen)}"
   println! \-> "#{seen:?}"
