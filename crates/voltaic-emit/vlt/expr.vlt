@@ -206,8 +206,8 @@ emit_expr e indent =
     format! \-> "{(emit_expr inner indent)} as {ty.text}"
   | e is Expr::ModeAscribe { inner, mode, .. } =
     emit_mode inner (&mode.text) indent
-  | e is Expr::Section { section, .. } =
-    emit_section section indent
+  | e is Expr::Section { section, span } =
+    emit_section section (*span) indent
   | e is Expr::Record { head, fields, base, .. } =
     emit_record head fields (base.as_deref ()) indent
   | e is Expr::Case { scrutinee, arms, .. } =
@@ -505,13 +505,18 @@ receiver e indent =
     return format! \-> "({text})"
   text
 
-pub(crate) emit_section : &Section -> usize -> String
-emit_section section indent =
+pub(crate) emit_section : &Section -> voltaic_ast::Span -> usize -> String
+emit_section section at indent =
   param = closure_param 0
   body =
     | section is Section::Field path =
       joined : Vec String = (path.iter ().map (\n -> member_word $ &n.text)).collect ()
-      format! \-> "{param}.{(.join "." joined)}"
+      called =
+        | crate::method::MethodScope::is_method at =
+          "()"
+        | _ =
+          ""
+      format! \-> "{param}.{(.join "." joined)}{called}"
     | section is Section::Right { op, operand } =
       value = emit_expr (unparen operand) indent
       | op.compare_method () is Some method =

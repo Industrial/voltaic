@@ -576,6 +576,21 @@ section p start =
   | retired_composition p is Some retired =
     return Err retired
 
+  | placeholder_ahead p =
+    p.advance ()
+    | binary_op p is Some leading_op =
+      operand = parse_expr p 0
+      (p.expect (&TokenKind::RParen) "expected `)` to close the placeholder section")?
+      return Ok $ Some (Expr::Section {
+        section = Section::Right {
+          op = leading_op,
+          operand = Box::new operand,
+        },
+        span = (start, p.prev_span ().1),
+      })
+    p.rewind mark
+    return Ok None
+
   | opens_a_section $ &p.peek ().kind =
     | binary_op p is Some leading_op =
       operand = parse_expr p 0
@@ -591,7 +606,7 @@ section p start =
   Ok operand = atom p else
     p.rewind mark
     return Ok None
-  | binary_op p is Some trailing_op && p.check (&TokenKind::RParen) =
+  | binary_op p is Some trailing_op && closes_trailing p =
     p.advance ()
     return Ok $ Some (Expr::Section {
       section = Section::Left {
@@ -603,7 +618,23 @@ section p start =
   p.rewind mark
   Ok None
 
-pub(crate) try_await : &mut Parser -> Result (Option Expr) ParseError
+placeholder_ahead : &Parser -> bool
+placeholder_ahead p =
+  | &p.peek ().kind is TokenKind::Ident held && held == "_" =
+    true
+  | _ =
+    false
+
+closes_trailing : &mut Parser -> bool
+closes_trailing p =
+  | p.check (&TokenKind::RParen) =
+    return true
+  | placeholder_ahead p && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen) =
+    p.advance ()
+    return true
+  false
+
+pub(crate) try_await :&mut Parser -> Result (Option Expr) ParseError
 try_await p =
   start = p.peek_span ().0
   | p.check (&TokenKind::DrawArrow) =

@@ -558,6 +558,10 @@ expr_type e store env =
     tuple_type (items.as_slice ()) store env
   | e is Expr::Case { .. } or Expr::If { .. } or Expr::Lambda { .. } =
     deeper e store env
+  | e is Expr::Dot { recv, args, .. } && args.iter ().any (\a -> is_field_section a) =
+    collection = expr_type recv store env
+    link_sections collection (args.as_slice ()) store
+    store.fresh_hole ()
   | e is Expr::Record { head, fields, base, span } =
     | record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed =
       return typed
@@ -864,7 +868,8 @@ deeper e store env =
     _ = expr_type body store (&inner)
     store.fresh_hole ()
   | e is Expr::Dot { recv, args, .. } =
-    _ = expr_type recv store env
+    collection = expr_type recv store env
+    link_sections collection (args.as_slice ()) store
     each (args.as_slice ()) store env
   | e is Expr::Call { args, .. } =
     | args.last () is Some recv =
@@ -985,6 +990,35 @@ over_function function field store env =
   | _ =
     _ = expr_type function store env
     ()
+
+is_field_section : &Expr -> bool
+is_field_section (Expr::Section { section = Section::Field _, .. }) = true
+is_field_section (Expr::Paren { inner, .. }) = is_field_section inner.as_ref ()
+is_field_section _ = false
+
+link_sections : Ty -> &[Expr] -> &mut Store -> ()
+link_sections collection args store =
+  mut it = args.iter ()
+  loop
+    Some held = it.next () else break
+    a =
+      | held is Expr::Paren { inner, .. } =
+        inner.as_ref ()
+      | _ =
+        held
+    | a is Expr::Section { section = Section::Field path, span } && path.len () == 1 =
+      element = store.fresh_hole ()
+      result  = store.fresh_hole ()
+      store.require (Obligation::Element {
+        collection = collection.clone (),
+        element = element.clone (),
+      }) (*span) Reason::ElementOf
+      store.require (Obligation::Member {
+        recv = element,
+        name = path[0].text.clone (),
+        result,
+      }) (*span) Reason::FieldAccess
+  ()
 
 is_method_ref : &Expr -> bool
 is_method_ref (Expr::MethodRef { .. }) = true
