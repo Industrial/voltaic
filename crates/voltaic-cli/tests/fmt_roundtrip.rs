@@ -45,7 +45,7 @@ const EXCLUDED_DIRS: [&str; 6] = [
   "crates/voltaic-mcp/tests/fixtures/",
 ];
 
-const EXCLUDED_FILES: [&str; 17] = [
+const EXCLUDED_FILES: [&str; 18] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
@@ -54,6 +54,7 @@ const EXCLUDED_FILES: [&str; 17] = [
   "crates/voltaic-cli/tests/migrate/unformatted.vlt",
   "crates/voltaic-cli/tests/migrate/export_pub.vlt",
   "crates/voltaic-cli/tests/migrate/retired.vlt",
+  "crates/voltaic-cli/tests/migrate/interpolation.vlt",
   "crates/voltaic-cli/tests/migrate/retired_else.vlt",
   "crates/voltaic-cli/tests/migrate/retired_try.vlt",
   "crates/voltaic-cli/tests/migrate/composition.vlt",

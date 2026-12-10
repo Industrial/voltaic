@@ -34,8 +34,12 @@ syn region  vltDocComment   start="--\s*[|!]" end="$" oneline keepend contains=@
 " Strings. The triple-quoted form is Voltaic's verbatim block (plan 45's inline
 " Rust and plan 23's raw strings), and must be matched before the single form
 " or the opening `"""` reads as an empty string followed by a quote.
-syn region  vltVerbatim     start=+"""+ end=+"""+ keepend
-syn region  vltString       start=+"+ skip=+\\\\\|\\"+ end=+"+ oneline
+syn region  vltVerbatim     start=+"""+ end=+"""+ keepend contains=vltInterp,vltBrace
+syn region  vltString       start=+"+ skip=+\\\\\|\\"+ end=+"+ oneline contains=vltInterp,vltBrace
+" Industrial/voltaic#315: {x} and {x | spec} are holes, {{ and }} literal braces.
+syn region  vltInterp       matchgroup=vltInterpDelim start=+{+ end=+}+ contained oneline contains=vltString,vltNumber,vltInterpSpec
+syn match   vltInterpSpec   "\s\zs|\ze\s" contained
+syn match   vltBrace        "{{\|}}" contained
 syn match   vltChar         "'\([^'\\]\|\\.\)'"
 syn match   vltLifetime     "'[a-z_][a-zA-Z0-9_]*\>'\@!"
 
@@ -88,6 +92,9 @@ hi def link vltComment      Comment
 hi def link vltDocComment   SpecialComment
 hi def link vltString       String
 hi def link vltVerbatim     String
+hi def link vltInterpDelim   Special
+hi def link vltInterpSpec    Operator
+hi def link vltBrace         SpecialChar
 hi def link vltChar         Character
 hi def link vltLifetime     Label
 hi def link vltNumber       Number

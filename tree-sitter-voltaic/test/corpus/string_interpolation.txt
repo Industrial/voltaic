@@ -1,0 +1,12 @@
+================================================================
+a string with holes, a spec, escaped braces and a quoted string in a hole
+================================================================
+
+greeting = "n={n} ratio={ratio | .2} {{literal}} {f "inner"}"
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (string)))

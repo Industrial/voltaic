@@ -264,7 +264,7 @@ and no import deletion, until Voltaic 3 (§3.11).
 
 ### 3.9 Strings, macros, tests — *unchanged* in 2.0.0
 
-`println! \-> "#{name}"`, `"#{x}"`, `\->` and `assert! \-> cond` are as in Voltaic 1.
+`println! \-> "{name}"`, `"{x}"`, `\->` and `assert! \-> cond` are as in Voltaic 1; the hole marker moved from `#{` to `{` in #315 (§3.11).
 
 ### 3.10 Kept exactly
 
@@ -288,6 +288,7 @@ below live in `crates/voltaic-cli/tests/migrate/` as `<name>.vlt` beside
 | 6 | `export`, `export(crate)` | `pub`, `pub(crate)` | default pass; `--imports` |
 | 7 | `try`, `catch`, `??`, hand-written `?` | `else`, `.must`, `~` | default pass; `--propagate` |
 | 8 | `&x` on a non-receiver argument | inferred | manual |
+| #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `voltaic migrate --interpolation` |
 | 9 | ladders of `\| x is A =` rows | or-patterns, `as`, `ref` | manual |
 
 #### Wave 3: `|>` deleted, multi-line `.` chains
@@ -353,6 +354,19 @@ Or-patterns (`| age is 13 or 14 =`), `n as u8` casts (`as T` ends the cast: a tr
 2.0 program needs. **Manual:** nothing is deleted, so there is nothing to rewrite; a
 ladder, a `: T` ascription and a binding keep working.
 
+#### Interpolation: `#{x:spec}` to `{x | spec}` (#315)
+
+A hole is `{expr}`, its format spec follows ` | ` (the first depth-0 pipe with whitespace
+on both sides, not `||`), a literal brace is doubled and a lone `}` stays literal. The old
+lexer cannot be undone by the new one, so `voltaic migrate --interpolation <paths>` carries
+its own copy of the old rules: it reads `#{x:spec}` and writes `{x | spec}`, doubles every
+plain `{` and `}` inside a string, turns `\#{` into `#{{`, and leaves comments, raw strings,
+verbatim macro bodies (`format!("{}", n)`) and an unterminated string exactly as written.
+A file whose result no longer parses is refused and left untouched. Run it once, on a
+2.0 tree: it is not idempotent, because `{x}` read under the old rules is a literal.
+The fixture pair is `tests/migrate/interpolation.vlt` and `interpolation.migrated.vlt`, and
+the migrated file builds to the Rust recorded in `interpolation.vrs`.
+
 #### Kept by decision
 
 | Kept | Why |
@@ -365,8 +379,7 @@ ladder, a `: T` ascription and a binding keep working.
 
 #### Still ahead: the surface of #321
 
-Juxtaposed type arguments (#313), bracket-chosen comprehensions (#314), interpolated
-strings and `print` (#315), `.f` and `_` (#316), `op=` (#317), `@` attributes (#318),
+Juxtaposed type arguments (#313), bracket-chosen comprehensions (#314), `print` (#315, interpolation done above), `.f` and `_` (#316), `op=` (#317), `@` attributes (#318),
 off-side `data` (#319) and implicit receivers (#320, which deletes `self`) land with
 their own transforms. Until they do, 2.0 spellings still compile.
 

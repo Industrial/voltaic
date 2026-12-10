@@ -32,14 +32,44 @@
 			"comment": "Voltaic's triple-quoted block — plan 23's raw strings and plan 45's inline Rust. Matched before #string, or the opening quotes read as an empty string.",
 			"name": "string.quoted.triple.voltaic",
 			"begin": "\"\"\"",
-			"end": "\"\"\""
+			"end": "\"\"\"",
+			"patterns": [{ "include": "#interpolation" }]
 		},
 		"string": {
 			"name": "string.quoted.double.voltaic",
 			"begin": "\"",
 			"end": "\"",
 			"patterns": [
-				{ "name": "constant.character.escape.voltaic", "match": "\\\\." }
+				{ "name": "constant.character.escape.voltaic", "match": "\\\\." },
+				{ "include": "#interpolation" }
+			]
+		},
+		"interpolation": {
+			"comment": "Industrial/voltaic#315: {x} and {x | spec} are holes; {{ and }} are literal braces, a lone } is literal.",
+			"patterns": [
+				{
+					"name": "constant.character.escape.brace.voltaic",
+					"match": "\\{\\{|\\}\\}"
+				},
+				{
+					"name": "meta.interpolation.voltaic",
+					"begin": "\\{",
+					"beginCaptures": {
+						"0": { "name": "punctuation.section.interpolation.begin.voltaic" }
+					},
+					"end": "\\}",
+					"endCaptures": {
+						"0": { "name": "punctuation.section.interpolation.end.voltaic" }
+					},
+					"patterns": [
+						{
+							"name": "keyword.operator.format-spec.voltaic",
+							"match": "(?<=\\s)\\|(?=\\s)"
+						},
+						{ "include": "#string" },
+						{ "include": "#number" }
+					]
+				}
 			]
 		},
 		"char": {

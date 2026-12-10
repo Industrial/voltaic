@@ -6,9 +6,27 @@
 
 ## Interpolation
 
-`#{expr}` interpolates. A format specification follows the expression, so
-`#{x:>8.2}` is width, alignment and precision in Rust's own mini-language
+`{expr}` interpolates, in every string literal. A format specification follows
+the expression after a ` | ` (a pipe with whitespace on both sides), so
+`{x | >8.2}` is width, alignment and precision in Rust's own mini-language
 rather than a second one invented here.
+
+```voltaic
+{{#include ../../../examples/strings.vlt:20}}
+{{#include ../../../examples/strings.vlt:30}}
+{{#include ../../../examples/strings.vlt:35}}
+```
+
+A literal brace is written doubled, `{{` and `}}`; a lone `}` is literal. A hole
+may hold a string of its own.
+
+```voltaic
+{{#include ../../../examples/strings.vlt:41}}
+{{#include ../../../examples/strings.vlt:46}}
+```
+
+Source written with the old `#{x:spec}` spelling is rewritten by
+`voltaic migrate --interpolation` (see `docs/MIGRATION.md` section 3.11).
 
 ## Literal kinds
 
