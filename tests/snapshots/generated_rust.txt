@@ -2815,6 +2815,21 @@ fn main() {
     println!("{}", 2.5e-3); // a float with an exponent
     println!("{}", 42u8); // a type suffix, passed straight through
 }
+=== crates/voltaic-cli/tests/run/macro_value_braces.vlt
+// A braced string passed straight to a macro as a value (not as its format string) keeps the meaning it has in Voltaic: "{{" is one brace (#387).
+macro_rules! width {
+    ($e:expr) => {{
+        $e.len()
+    }};
+}
+
+fn main() {
+    assert_eq!("{", "{");
+    assert_eq!("a}b", "a}b");
+    println!("{{");
+    let n = width!("{x}");
+    println!("{n}");
+}
 === crates/voltaic-cli/tests/run/mode_ascription.vlt
 // Doc 86 §6.5 and plan 96 leaf 5: `@` ascribes a mode to the operand it is
 // glued to. `@clone` is the only mode that allocates, and it is the only way

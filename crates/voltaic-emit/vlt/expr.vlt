@@ -403,7 +403,7 @@ macro_call name args indent =
     rewritten = assert_call (&args[0]) indent
     | !rewritten.starts_with "assert!" =
       return rewritten
-  supplied : Vec String = (args.iter ().flat_map (\a -> macro_argument a indent)).collect ()
+  supplied : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) indent)).collect ()
   arguments = supplied.join ", "
   one_line = format! \-> "{name}!({arguments})"
   | !arguments.contains '\n' && arguments.len () <= FN_CALL_WIDTH =
@@ -414,7 +414,7 @@ macro_call name args indent =
   inner_pad          = " ".repeat (indent + RUST_INDENT)
   close_pad          = " ".repeat indent
   separator          = format! \-> ",\n{inner_pad}"
-  parts : Vec String = (args.iter ().flat_map (\a -> macro_argument a (indent + RUST_INDENT))).collect ()
+  parts : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) (indent + RUST_INDENT))).collect ()
   spread             = parts.join (&separator)
   format! \-> "{name}!(\n{inner_pad}{spread}\n{close_pad})"
 
@@ -427,10 +427,26 @@ is_string_literal (Expr::StrLit { .. }) = true
 is_string_literal (Expr::StrInterp { .. }) = true
 is_string_literal _ = false
 
-pub(crate) macro_argument : &Expr -> usize -> Vec String
-macro_argument arg indent =
-  | unparen arg is Expr::StrLit { value, .. } =
+pub(crate) is_format_slot : &str -> usize -> bool
+is_format_slot name index =
+  short = (name.rsplit "::").next ().unwrap_or name
+  slot =
+    | ["println", "print", "eprintln", "eprint", "format", "format_args", "panic", "unreachable", "todo", "unimplemented"].contains (&short) =
+      0
+    | ["write", "writeln", "assert", "debug_assert"].contains (&short) =
+      1
+    | ["assert_eq", "assert_ne", "debug_assert_eq", "debug_assert_ne"].contains (&short) =
+      2
+    | _ =
+      return false
+  index == slot
+
+pub(crate) macro_argument : &Expr -> bool -> usize -> Vec String
+macro_argument arg format_slot indent =
+  | unparen arg is Expr::StrLit { value, .. } && format_slot =
     vec! \-> double_braces $ &rust_escapes value
+  | unparen arg is Expr::StrLit { value, .. } =
+    vec! \-> rust_escapes value
   | unparen arg is Expr::StrInterp { parts, .. } =
     built        = format_template parts indent
     mut supplied = vec! \-> format! \-> "\"{built.0}\""

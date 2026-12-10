@@ -18,7 +18,8 @@ field_value : &FieldInit -> usize -> String ! none + mut chain + mut taken @ f s
 macro_call : &str -> &[Expr] -> usize -> String @ name shared, args shared, indent shared
 is_print_call : &Expr -> &[Expr] -> bool @ __vlt_a0 shared, args shared
 is_string_literal : &Expr -> bool @ __vlt_a0 shared
-macro_argument : &Expr -> usize -> Vec<String> ! none + mut chain + mut taken @ arg shared, indent shared
+is_format_slot : &str -> usize -> bool @ name shared, index shared
+macro_argument : &Expr -> bool -> usize -> Vec<String> ! none + mut chain + mut taken @ arg shared, format_slot shared, indent shared
 method_ref : &Ident -> &[Expr] -> usize -> String ! mut chain + mut taken @ name shared, args shared, indent shared
 missing_arity : &Expr -> &[Expr] -> Option<usize> ! none @ callee shared, args shared
 emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String ! none + mut chain + mut taken @ selector shared, function shared, place shared, indent shared
