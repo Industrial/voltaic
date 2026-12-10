@@ -55,8 +55,20 @@ ordering name decl =
   | _ =
     format! \-> "\n\ninstance : LT {name} := ltOfOrd\ninstance : LE {name} := leOfOrd"
 
+derives_any : &DataDecl -> &[&str] -> bool
+derives_any decl names =
+  | decl.derives.iter ().any (\d -> names.contains (&d.text.as_str ())) =
+    return true
+  mut found = false
+  mut it = (&decl.leading).into_iter ()
+  loop
+    Some t = it.next () else break
+    | t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> names.contains (&(n.trim_end_matches ')').trim ())) =
+      found := true
+  found
+
 is_ordered : &DataDecl -> bool
-is_ordered decl = decl.derives.iter ().any (\d -> d.text == "PartialOrd" || d.text == "Ord")
+is_ordered decl = derives_any decl (&["PartialOrd", "Ord"])
 
 inductive : &str -> &DataDecl -> &Scope -> &str -> Result String String
 inductive name decl scope suffix =
@@ -98,10 +110,10 @@ derived_classes decl =
   | mentions_itself decl =
     return String::new ()
   mut classes : Vec (&str) = Vec::new ()
-  | decl.derives.iter ().any (\d -> d.text == "PartialEq" || d.text == "Eq") =
+  | derives_any decl (&["PartialEq", "Eq"]) =
     classes.push "DecidableEq"
 
-  | decl.derives.iter ().any (\d -> d.text == "Debug") =
+  | derives_any decl (&["Debug"]) =
     classes.push "Repr"
 
   | is_ordered decl =

@@ -303,31 +303,29 @@ data_text decl indent source =
     | _ =
       ""
   header = format! \-> "{(visibility_text (&decl.visibility))}{keyword} {marker}{decl.name.text}"
-  out =
-    | decl.constructors.as_slice () is [only] && headless only decl && &only.fields is ConstructorFields::Record fields && !fields.is_empty () =
-      format! \-> "{header}\n{(record_lines only indent source)}"
-    | decl.constructors.as_slice () is [only] && headless only decl =
-      format! \-> "{header} {(headless_text only indent source)}"
-    | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0 =
-      format! \-> "{header} = {(constructor_text only indent source)}"
-    | decl.constructors.as_slice () is many =
-      printed : Vec String = (many.iter ().enumerate ().map (\pair ->
-        i           = pair.0
-        constructor = pair.1
-        lead =
-          | i == 0 =
-            '='
-          | _ =
-            '|'
-        mut head = String::new ()
-        mut it = (&constructor.leading).into_iter ()
-        loop
-          Some trivium = it.next () else break
-          head.push_str (&trivia_text trivium (indent + 1))
-          head.push '\n'
-        format! \-> "{head}{pad}{lead} {(constructor_text constructor (indent + 1) source)}")).collect ()
-      format! \-> "{header}\n{(.join "\n" printed)}"
-  out
+  | decl.constructors.as_slice () is [only] && headless only decl && &only.fields is ConstructorFields::Record fields && !fields.is_empty () =
+    format! \-> "{header}\n{(record_lines only indent source)}"
+  | decl.constructors.as_slice () is [only] && headless only decl =
+    format! \-> "{header} {(headless_text only indent source)}"
+  | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0 =
+    format! \-> "{header} = {(constructor_text only indent source)}"
+  | decl.constructors.as_slice () is many =
+    printed : Vec String = (many.iter ().enumerate ().map (\pair ->
+      i           = pair.0
+      constructor = pair.1
+      lead =
+        | i == 0 =
+          '='
+        | _ =
+          '|'
+      mut head = String::new ()
+      mut it = (&constructor.leading).into_iter ()
+      loop
+        Some trivium = it.next () else break
+        head.push_str (&trivia_text trivium (indent + 1))
+        head.push '\n'
+      format! \-> "{head}{pad}{lead} {(constructor_text constructor (indent + 1) source)}")).collect ()
+    format! \-> "{header}\n{(.join "\n" printed)}"
 
 pub(crate) headless : &Constructor -> &DataDecl -> bool
 headless only decl =

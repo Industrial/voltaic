@@ -12,10 +12,9 @@ describe : &self -> String
 describe (self u8) = format! \-> "byte {self}"
 
 --- Above a data declaration.
-data Point {
-  x f64,
-  y f64,
-}
+data Point
+  x f64
+  y f64
 
 --- Above a function.
 main : ()

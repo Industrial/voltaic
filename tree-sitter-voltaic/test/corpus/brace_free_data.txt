@@ -1,0 +1,52 @@
+================================================================
+a record declared with one field per indented line
+================================================================
+
+@derive Debug Clone
+pub data Point
+  pub x f64
+  y     f64
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (data_declaration
+    (visibility)
+    name: (type_identifier)
+    (record_fields
+      (field_declaration
+        (visibility)
+        name: (identifier)
+        type: (type_expression
+          (identifier)))
+      (field_declaration
+        name: (identifier)
+        type: (type_expression
+          (identifier))))))
+
+================================================================
+a record variant whose fields follow on deeper lines
+================================================================
+
+data Shape
+  = Circle
+    radius f64
+  | Square f64
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    name: (type_identifier)
+    (constructor
+      name: (type_identifier)
+      (record_fields
+        (field_declaration
+          name: (identifier)
+          type: (type_expression
+            (identifier)))))
+    (constructor
+      name: (type_identifier)
+      (type_expression
+        (identifier)))))

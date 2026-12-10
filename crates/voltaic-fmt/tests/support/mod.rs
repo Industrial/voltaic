@@ -19,11 +19,86 @@
 //! parses the debug text into a generic tree, rewrites `Call` and `Dot` nodes
 //! into one spelling, and prints it back.
 
+fn closing(text: &str, open: usize) -> usize {
+  let bytes = text.as_bytes();
+  let mut depth = 0usize;
+  let mut quoted = false;
+  let mut at = open;
+  while at < bytes.len() {
+    match bytes[at] {
+      b'\\' if quoted => at += 1,
+      b'"' => quoted = !quoted,
+      b'{' | b'[' | b'(' if !quoted => depth += 1,
+      b'}' | b']' | b')' if !quoted => {
+        depth -= 1;
+        if depth == 0 {
+          return at;
+        }
+      }
+      _ => {}
+    }
+    at += 1;
+  }
+  bytes.len() - 1
+}
+
+/// A data declaration's derive list in one spelling: `deriving (A, B)` fills the
+/// declaration's `derives`, `@derive A B` is a leading attribute, and both mean
+/// the same `#[derive(A, B)]`. The names move from either place into `derives`,
+/// so a lost or changed derive still shows as a difference.
+#[allow(dead_code)]
+pub fn same_derives(debug: &str) -> String {
+  const MARK: &str = "DataDecl {";
+  const ATTR: &str = "Trivia { kind: Attribute, text: \"derive(";
+  let mut out = String::new();
+  let mut rest = debug;
+  while let Some(at) = rest.find(MARK) {
+    let open = at + MARK.len() - 1;
+    let end = closing(rest, open);
+    out.push_str(&rest[..at]);
+    let mut body = rest[at..=end].to_string();
+    let mut names: Vec<String> = Vec::new();
+    if let Some(d) = body.find("derives: [") {
+      let o = d + "derives: ".len();
+      let c = closing(&body, o);
+      for piece in body[o..=c].split("text: \"").skip(1) {
+        if let Some(q) = piece.find('"') {
+          names.push(piece[..q].to_string());
+        }
+      }
+      body.replace_range(d..=c, "derives: []");
+    }
+    while let Some(a) = body.find(ATTR) {
+      let o = a + "Trivia ".len();
+      let c = closing(&body, o);
+      let list = &body[a + ATTR.len()..];
+      let list = &list[..list.find(')').unwrap_or(0)];
+      names.extend(list.split(", ").map(str::to_string));
+      let mut from = a;
+      let mut to = c + 1;
+      if body[to..].starts_with(", ") {
+        to += 2;
+      } else if body[..from].ends_with(", ") {
+        from -= 2;
+      }
+      body.replace_range(from..to, "");
+    }
+    if !names.is_empty() {
+      body = body.replacen("derives: []", &format!("derives: {names:?}"), 1);
+    }
+    out.push_str(&body);
+    rest = &rest[end + 1..];
+  }
+  out.push_str(rest);
+  out
+}
+
 /// The debug form of a span-blanked tree, with both rewrites folded into one
 /// spelling: `is_dollar` cleared, the arguments and receiver of a call or a
 /// method call without their brackets, a call of a method reference as the method
 /// call it lowers to, and a lone `()` argument as none.
 pub fn without_rewrites(debug: &str) -> String {
+  let debug = &same_derives(debug);
   let mut parser = Parser {
     bytes: debug.as_bytes(),
     at: 0,

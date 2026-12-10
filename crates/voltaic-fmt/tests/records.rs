@@ -7,6 +7,8 @@
 
 use std::path::PathBuf;
 
+mod support;
+
 fn fixtures() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fmt")
 }
@@ -92,8 +94,8 @@ fn formatting_preserves_the_program() {
   let before = voltaic_parser::parse_source(&source).expect("the fixture should parse");
   let after = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
   assert_eq!(
-    without_spans(&before),
-    without_spans(&after),
+    support::same_derives(&without_spans(&before)),
+    support::same_derives(&without_spans(&after)),
     "laying out a record changed the program"
   );
 }

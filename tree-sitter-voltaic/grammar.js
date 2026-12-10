@@ -95,6 +95,7 @@ module.exports = grammar({
 	// declaring it is more honest than a precedence that would silently prefer
 	// one reading.
 	conflicts: ($) => [
+		[$.constructor, $.block_constructor],
 		// Row v2: whether an indented macro body ends its statement is decided by
 		// the token after its `_dedent`, so both readings are carried that far.
 		[$.macro_body, $._macro_block_call],
@@ -272,6 +273,8 @@ module.exports = grammar({
 						),
 					),
 					seq($._indent, $._alternatives, $._dedent),
+					alias($._field_block, $.record_fields),
+					seq("=", alias($.block_constructor, $.constructor)),
 					// Doc 87 §4.1: the headless forms. `data Point { x f64, y f64 }`
 					// and `data Tag String` — a single constructor named after the
 					// type, so `= Point` would be a word carrying no information.
@@ -287,10 +290,25 @@ module.exports = grammar({
 
 		_constructors: ($) => sep1($.constructor, "|"),
 
+		_field_block: ($) =>
+			seq($._indent, repeat1(seq($.field_declaration, $._newline)), $._dedent),
+
+		block_constructor: ($) =>
+			seq(
+				field("name", $.type_identifier),
+				alias($._field_block, $.record_fields),
+			),
+
+		_row: ($) =>
+			choice(
+				seq($.constructor, $._newline),
+				alias($.block_constructor, $.constructor),
+			),
+
 		_alternatives: ($) =>
 			seq(
-				seq("=", $.constructor, $._newline),
-				repeat(seq("|", $.constructor, $._newline)),
+				seq("=", $._row),
+				repeat(seq("|", $._row)),
 				optional(seq($.deriving, $._newline)),
 			),
 
