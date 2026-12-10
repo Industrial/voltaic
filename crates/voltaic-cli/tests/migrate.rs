@@ -770,10 +770,7 @@ fn propagate_does_not_mistake_a_string_for_the_opt_in() {
   let out = voltaic(&["migrate", "--propagate", "propagate_literal.vlt"], &root);
   assert!(out.status.success(), "{}", stdout(&out));
   let migrated = read(&root.join("propagate_literal.vlt"));
-  assert!(
-    migrated.starts_with("@!voltaic::propagate\n"),
-    "{migrated}"
-  );
+  assert!(migrated.starts_with("@!voltaic::propagate\n"), "{migrated}");
   assert!(!migrated.contains("(half n)?"), "{migrated}");
 }
 
