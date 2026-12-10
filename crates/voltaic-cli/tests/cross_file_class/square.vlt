@@ -3,6 +3,6 @@ import crate::shape::Shape
 data Square
   side f64
 
-area (self Square) = self.side * self.side
+  area = side * side
 
-describe (self Square) = "a square"
+  describe = "a square"

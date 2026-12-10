@@ -13,29 +13,29 @@
 data Gauge
   value u32
 
-first (self Gauge) =
-  self.second ()
-  ()
+  first =
+    self.second ()
+    ()
 
-second (self Gauge) =
-  self.third ()
-  ()
+  second =
+    self.third ()
+    ()
 
-third (self Gauge) =
-  self.fourth ()
-  ()
+  third =
+    self.fourth ()
+    ()
 
-fourth (self Gauge) =
-  self.fifth ()
-  ()
+  fourth =
+    self.fifth ()
+    ()
 
-fifth (self Gauge) =
-  self.sixth ()
-  ()
+  fifth =
+    self.sixth ()
+    ()
 
-sixth (self Gauge) =
-  self.value += 1
-  ()
+  sixth =
+    value += 1
+    ()
 
 main : ()
 main =
