@@ -1,0 +1,7 @@
+-- E5: a set or map comprehension keeps its braces.
+
+tally : Vec u32 -> usize
+tally xs =
+  seen = {  x  |  x in xs  }
+  ages = {  x : x * 2  |  x in xs, x > 1  }
+  seen.len () + ages.len ()

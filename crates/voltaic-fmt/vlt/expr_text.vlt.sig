@@ -6,7 +6,7 @@ stands_alone : &Expr -> bool ! none @ expr shared
 opens_a_chain : &Expr -> bool ! none @ expr shared
 can_drop_paren : &Expr -> u8 -> bool ! none @ inner shared, required shared
 comma_list : &[Expr] -> usize -> &str -> String @ items shared, indent shared, source shared
-comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String ! none + mut first @ element shared, qualifiers shared, indent shared, source shared
+comprehension_text : &Expr -> &[Qualifier] -> Container -> usize -> &str -> String ! mut first @ element shared, qualifiers shared, container shared, indent shared, source shared
 above_bitor : u8
 list_text : &[Expr] -> usize -> &str -> String @ items shared, indent shared, source shared
 dollar_text : &Expr -> &Expr -> usize -> &str -> String ! mut first @ callee shared, arg shared, indent shared, source shared

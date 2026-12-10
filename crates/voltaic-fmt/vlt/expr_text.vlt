@@ -115,8 +115,8 @@ expr_text expr required indent source =
     format! \-> "[#{(expr_text value (above_bitor ()) indent source)}; #{(expr_text count 0 indent source)}]"
   | expr is Expr::Record { head, fields, base, .. } =
     record_text head fields (base.as_deref ()) indent source
-  | expr is Expr::Comprehension { element, qualifiers, .. } =
-    comprehension_text element qualifiers indent source
+  | expr is Expr::Comprehension { element, qualifiers, container, .. } =
+    comprehension_text element qualifiers (*container) indent source
   | expr is Expr::Try { inner, .. } =
     head = receiver inner indent source
     | head.ends_with '?' =
@@ -240,14 +240,21 @@ comma_list items indent source =
   parts : Vec String = (items.iter ().map (\item -> expr_text item 0 indent source)).collect ()
   parts.join ", "
 
-pub(crate) comprehension_text : &Expr -> &[Qualifier] -> usize -> &str -> String
-comprehension_text element qualifiers indent source =
+pub(crate) comprehension_text : &Expr -> &[Qualifier] -> Container -> usize -> &str -> String
+comprehension_text element qualifiers container indent source =
   printed : Vec String = (qualifiers.iter ().map (\qualifier ->
     | qualifier is Qualifier::Draw { name, source = from } =
       format! \-> "#{name.text} in #{(expr_text from 0 indent source)}"
     | qualifier is Qualifier::Guard r#guard =
       expr_text r#guard 0 indent source)).collect ()
-  format! \-> "[#{(expr_text element (above_bitor ()) indent source)} | #{(.join ", " printed)}]"
+  head =
+    | element is Expr::Tuple { items, .. } && container is Container::Map && items.len () == 2 =
+      format! \-> "#{(expr_text (&items[0]) (above_bitor ()) indent source)}: #{(expr_text (&items[1]) (above_bitor ()) indent source)}"
+    | _ =
+      expr_text element (above_bitor ()) indent source
+  | container is Container::Seq =
+    return format! \-> "[#{head} | #{(.join ", " printed)}]"
+  format! \-> "{#{head} | #{(.join ", " printed)}}"
 
 pub(crate) above_bitor : u8
 above_bitor = BinaryOp::BitOr.power () + 1

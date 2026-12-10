@@ -140,6 +140,7 @@ pub data Expr
   | Comprehension {
     element    (Box Expr),
     qualifiers (Vec Qualifier),
+    container  crate::Container,
     span       Span,
   }
   | If {

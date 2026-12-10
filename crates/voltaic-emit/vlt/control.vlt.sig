@@ -2,12 +2,13 @@
 emit_arm : &mut Sink<'_> -> &Clause -> &str -> usize -> bool -> () @ out shared, clause shared, arm shared, indent shared, tail shared
 ascribed_arm : &Pattern -> &str -> Option<String> ! none @ pattern shared, ty shared
 sole_binder : &Pattern -> Option<String> ! none @ pattern shared
-ascribed_list : &Expr -> &TypeExpr -> usize -> Option<String> ! none @ inner shared, ty shared, indent shared
+ascribed_list : &Expr -> &TypeExpr -> usize -> Option<String> ! none @ inner shared, ty shared, indent owned
 assert_call : &Expr -> usize -> String @ e shared, indent shared
 emit_ladder : &[Guard] -> usize -> String @ rows shared, indent shared
 emit_case : &Expr -> &[CaseArm] -> usize -> String @ scrutinee shared, arms shared, indent shared
 catch_fallback : &Expr -> &Expr -> usize -> String @ subject shared, fallback shared, indent shared
-emit_comprehension : &Expr -> &[Qualifier] -> usize -> String @ element shared, qualifiers shared, indent owned
+emit_comprehension : &Expr -> &[Qualifier] -> Container -> usize -> String @ element owned, qualifiers owned, container shared, indent owned
+emit_comprehension_into : &Expr -> &[Qualifier] -> &str -> usize -> String @ element shared, qualifiers shared, collected shared, indent owned
 condition_head : &str -> &Condition -> usize -> String @ keyword shared, condition shared, indent shared
 breaks : &Condition -> bool @ condition shared
 control_text : &Expr -> usize -> String @ expr shared, indent shared

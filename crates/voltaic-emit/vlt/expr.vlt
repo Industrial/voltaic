@@ -224,8 +224,8 @@ emit_expr e indent =
     format! \-> "#{receiver inner indent}?"
   | e is Expr::List { items, .. } =
     format! \-> "[#{expr_list items indent}]"
-  | e is Expr::Comprehension { element, qualifiers, .. } =
-    emit_comprehension element qualifiers indent
+  | e is Expr::Comprehension { element, qualifiers, container, .. } =
+    emit_comprehension element qualifiers (*container) indent
   | e is Expr::StrLit { value, .. } =
     rust_escapes value
   | e is Expr::StrInterp { parts, .. } =

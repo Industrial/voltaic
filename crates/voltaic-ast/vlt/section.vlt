@@ -1,5 +1,11 @@
 import crate::{BinaryOp, Expr, Ident}
 
+pub data Container
+  = Seq
+  | Set
+  | Map
+  deriving (Debug, Clone, Copy, PartialEq, Eq)
+
 pub data Qualifier
   = Draw {
     name   Ident,
