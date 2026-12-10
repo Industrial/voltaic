@@ -403,6 +403,7 @@ start_of_line (self Lexer<'a>) =
       self.cur.bump ()
       continue
     | self.cur.peek () == Some '@' && self.scan_at () =
+      (self.sync_indent width line_start)?
       | self.cur.peek () == Some '\n' =
         self.cur.bump ()
       continue
