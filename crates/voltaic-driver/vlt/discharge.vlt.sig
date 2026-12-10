@@ -36,7 +36,7 @@ reads_field : &Propagation -> &str -> bool @ plan shared, name shared
 fallible_here : &Expr -> &Propagation -> bool @ e shared, plan shared
 path_want : &Propagation -> &str -> u8 @ plan shared, text shared
 report_site : &Expr -> &Propagation -> () @ e shared, plan shared
-is_call_form : &Expr -> bool @ e shared
+is_call_form : &Expr -> bool @ __vlt_a0 shared
 Plan.known field
 Plan.methods field
 Plan.found field

@@ -225,11 +225,8 @@ tuple_element resolved field bound =
   (args.get index).cloned ()
 
 is_tuple : &Ty -> bool
-is_tuple t =
-  | t is Ty::Con { name, .. } =
-    name == crate::ty::TUPLE
-  | _ =
-    false
+is_tuple (Ty::Con { name, .. }) = name == crate::ty::TUPLE
+is_tuple _ = false
 
 pub receiver_owner : &Store -> &Outcome -> Span -> Option String
 receiver_owner store outcome at =

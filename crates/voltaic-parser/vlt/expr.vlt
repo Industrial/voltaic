@@ -62,15 +62,10 @@ application p =
   Ok head
 
 pub(crate) has_no_fields : &Expr -> bool
-has_no_fields e =
-  | e is Expr::Lambda { .. } =
-    true
-  | e is Expr::RawLit { text, .. } =
-    text == ".."
-  | e is Expr::Paren { inner, .. } =
-    has_no_fields $ inner.as_ref ()
-  | _ =
-    false
+has_no_fields (Expr::Lambda { .. }) = true
+has_no_fields (Expr::RawLit { text, .. }) = text == ".."
+has_no_fields (Expr::Paren { inner, .. }) = has_no_fields $ inner.as_ref ()
+has_no_fields _ = false
 
 pub(crate) field_of_a_closure : &Expr -> Option Span
 field_of_a_closure e =
@@ -98,29 +93,17 @@ binary_op p =
   Some found.0
 
 pub(crate) digit_precedence : &str -> Option u8
-digit_precedence text =
-  | text is "0" =
-    Some 0
-  | text is "1" =
-    Some 1
-  | text is "2" =
-    Some 2
-  | text is "3" =
-    Some 3
-  | text is "4" =
-    Some 4
-  | text is "5" =
-    Some 5
-  | text is "6" =
-    Some 6
-  | text is "7" =
-    Some 7
-  | text is "8" =
-    Some 8
-  | text is "9" =
-    Some 9
-  | _ =
-    None
+digit_precedence "0" = Some 0
+digit_precedence "1" = Some 1
+digit_precedence "2" = Some 2
+digit_precedence "3" = Some 3
+digit_precedence "4" = Some 4
+digit_precedence "5" = Some 5
+digit_precedence "6" = Some 6
+digit_precedence "7" = Some 7
+digit_precedence "8" = Some 8
+digit_precedence "9" = Some 9
+digit_precedence _   = None
 
 pub(crate) operator_chains : &Parser -> &Ident -> bool
 operator_chains p spelling =
@@ -542,13 +525,9 @@ prefix p =
     Err $ ParseError::r#with Code::ExpectedExpression "expected an expression" (p.peek_span ())
 
 pub(crate) starts_argument : &TokenKind -> bool
-starts_argument kind =
-  | kind is TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt =
-    true
-  | kind is TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType) =
-    true
-  | _ =
-    false
+starts_argument (TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt) = true
+starts_argument (TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType)) = true
+starts_argument _ = false
 
 pub(crate) unary_op : &mut Parser -> Option UnaryOp
 unary_op p =

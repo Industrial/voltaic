@@ -188,13 +188,9 @@ argument expr indent source =
     format! \-> "(#{(expr_text expr 0 indent source)})"
 
 pub(crate) is_unit : &Expr -> bool
-is_unit expr =
-  | expr is Expr::Unit { .. } =
-    true
-  | expr is Expr::Paren { inner, .. } =
-    is_unit inner
-  | _ =
-    false
+is_unit (Expr::Unit { .. }) = true
+is_unit (Expr::Paren { inner, .. }) = is_unit inner
+is_unit _ = false
 
 pub(crate) stands_alone : &Expr -> bool
 stands_alone expr =
@@ -336,11 +332,8 @@ receiver_first_text expr indent source =
   format! \-> "#{head}#{gap}.#{name} #{(.join " " printed)}"
 
 pub(crate) is_hole : &Expr -> bool
-is_hole expr =
-  | expr is Expr::Ident ident =
-    ident.text == "_"
-  | _ =
-    false
+is_hole (Expr::Ident ident) = ident.text == "_"
+is_hole _ = false
 
 pub(crate) leads_a_chain : &Expr -> bool
 leads_a_chain expr =
@@ -367,19 +360,12 @@ takes_a_dollar callee args =
   named && is_compound (unparen $ &args[0])
 
 pub(crate) is_compound : &Expr -> bool
-is_compound expr =
-  | expr is Expr::Call { args, .. } or Expr::Dot { args, .. } =
-    !args.iter ().any is_hole
-  | expr is Expr::Binary { .. } =
-    true
-  | expr is Expr::UserBinary { .. } or Expr::Unary { .. } =
-    true
-  | expr is Expr::MacroCall { args, .. } =
-    !args.is_empty ()
-  | expr is Expr::Lambda { body, .. } =
-    (power_of body).is_some ()
-  | _ =
-    false
+is_compound (Expr::Call { args, .. } or Expr::Dot { args, .. }) = !args.iter ().any is_hole
+is_compound (Expr::Binary { .. }) = true
+is_compound (Expr::UserBinary { .. } or Expr::Unary { .. }) = true
+is_compound (Expr::MacroCall { args, .. }) = !args.is_empty ()
+is_compound (Expr::Lambda { body, .. }) = (power_of body).is_some ()
+is_compound _ = false
 
 pub(crate) unparen : &Expr -> &Expr
 unparen expr =
@@ -396,13 +382,9 @@ field_callee_text callee indent source =
     None
 
 pub(crate) field_read : &Expr -> bool
-field_read expr =
-  | expr is Expr::Field { .. } =
-    true
-  | expr is Expr::Paren { inner, .. } =
-    field_read inner
-  | _ =
-    false
+field_read (Expr::Field { .. }) = true
+field_read (Expr::Paren { inner, .. }) = field_read inner
+field_read _ = false
 
 pub(crate) lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String
 lambda_text params body is_move indent source =
@@ -450,15 +432,10 @@ literal_text expr source =
   stored expr
 
 pub(crate) stored : &Expr -> String
-stored expr =
-  | expr is Expr::StrLit { value, .. } =
-    value.clone ()
-  | expr is Expr::RawLit { text, .. } or Expr::Num { text, .. } =
-    text.clone ()
-  | expr is Expr::Char { value, .. } =
-    format! \-> "'#{(.escape_default value)}'"
-  | _ =
-    String::new ()
+stored (Expr::StrLit { value, .. }) = value.clone ()
+stored (Expr::RawLit { text, .. } or Expr::Num { text, .. }) = text.clone ()
+stored (Expr::Char { value, .. }) = format! \-> "'#{(.escape_default value)}'"
+stored _ = String::new ()
 
 pub(crate) macro_call_text : &str -> &[Expr] -> usize -> &str -> String
 macro_call_text name args indent source =
@@ -564,11 +541,8 @@ open_on_the_right expr =
     reaches_right expr
 
 pub(crate) deref_text : &Expr -> &'static str
-deref_text e =
-  | e is Expr::Unary { op, .. } =
-    (*op).rust_text ()
-  | _ =
-    ""
+deref_text (Expr::Unary { op, .. }) = (*op).rust_text ()
+deref_text _ = ""
 
 pub(crate) receiver : &Expr -> usize -> &str -> String
 receiver expr indent source =

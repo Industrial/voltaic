@@ -3,8 +3,8 @@ resolve_names : &mut Program -> &Path -> Vec<Unresolved> ! io + mut at + mut cli
 ambiguity : String -> Span -> Vec<(String, String)> -> Unresolved @ name shared, span owned, hits shared
 import_of : &str -> Option<Item> ! none @ path shared
 bare_use : &[Token] -> usize -> Option<String> ! none @ tokens shared, at shared
-is_equals : &TokenKind -> bool @ kind shared
-after_step : &TokenKind -> bool @ kind shared
+is_equals : &TokenKind -> bool @ __vlt_a0 shared
+after_step : &TokenKind -> bool @ __vlt_a0 shared
 hits_for : String -> &[(String, String, String)] -> &[(String, String, String)] -> Vec<(String, String)> @ name shared, inside shared, outside shared
 taken_names : &Program -> &str -> Vec<String> @ program shared, source shared
 imported_names : &str -> Vec<String> @ path shared

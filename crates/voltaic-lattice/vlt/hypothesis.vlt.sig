@@ -7,10 +7,10 @@ source_of : &ConditionOperand -> &Expr @ operand shared
 within : &Condition -> usize -> bool @ condition shared, at shared
 in_block : &Block -> usize -> &mut Vec<Predicate> -> bool ! mut top + mut whole @ block shared, at owned, held owned
 after_binding : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
-listed : &Expr -> Option<i64> ! none @ e shared
+listed : &Expr -> Option<i64> ! none @ __vlt_a0 shared
 after_exit : &Expr -> &mut Vec<Predicate> -> () ! mut whole @ e shared, held shared
 leaves : &Block -> bool @ block shared
-exits : &Expr -> bool @ e shared
+exits : &Expr -> bool @ __vlt_a0 shared
 number : &str -> Option<i64> ! none @ text shared
 matched : &Pattern -> &Term -> Option<Predicate> ! none + mut top @ pattern shared, subject shared
 skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> () ! mut top + mut whole @ arm shared, subject shared, held shared

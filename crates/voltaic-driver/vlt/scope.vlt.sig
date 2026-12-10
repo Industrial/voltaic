@@ -4,7 +4,7 @@ bound_in_fn : &mut FnDecl -> Vec<(String, Span)> ! mut end @ f shared
 bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> () ! mut end @ f shared, names shared
 clause_scopes : &FnDecl -> &RefCell<Vec<(String, Span)>> -> () ! mut end @ f shared, names shared
 scoped : Vec<String> -> Span -> &RefCell<Vec<(String, Span)>> -> () @ found shared, within owned, names shared
-introduced : &Expr -> Vec<String> @ e shared
+introduced : &Expr -> Vec<String> @ __vlt_a0 shared
 block_scopes : &Block -> &RefCell<Vec<(String, Span)>> -> () @ body shared, names shared
 extent : &Block -> Span @ body shared
 row_scopes : &Guard -> &RefCell<Vec<(String, Span)>> -> () @ row shared, names shared

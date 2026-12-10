@@ -60,7 +60,7 @@ fn describe(n: i32) -> String {
 
     impl Named for Shade {
         fn name(&self) -> &'static str {
-            match self {
+            match &self {
                 Deep => "deep",
                 _ => "pale",
             }

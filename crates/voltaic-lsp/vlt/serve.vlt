@@ -491,21 +491,13 @@ semantic_tokens source =
   })
 
 pub(crate) token_index : &TokenKind -> Option u32
-token_index kind =
-  | kind is TokenKind::Kw _ =
-    Some 0
-  | kind is TokenKind::Label _ =
-    Some 1
-  | kind is TokenKind::Ident _ =
-    Some 3
-  | kind is TokenKind::Int _ or TokenKind::Float _ or TokenKind::Byte _ =
-    Some 4
-  | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ =
-    Some 5
-  | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
-    None
-  | _ =
-    Some 6
+token_index (TokenKind::Kw _) = Some 0
+token_index (TokenKind::Label _) = Some 1
+token_index (TokenKind::Ident _) = Some 3
+token_index (TokenKind::Int _ or TokenKind::Float _ or TokenKind::Byte _) = Some 4
+token_index (TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _) = Some 5
+token_index (TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof) = None
+token_index _ = Some 6
 
 pub(crate) symbols : &str -> DocumentSymbolResponse
 symbols source =

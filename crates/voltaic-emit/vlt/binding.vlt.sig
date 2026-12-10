@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 annotated_binding : &Binding -> (Option<String>, &Expr) @ b shared
-selects_a_container : &Expr -> bool @ inner shared
+selects_a_container : &Expr -> bool @ __vlt_a0 shared
 bind_block : &Ident -> &[Stmt] -> usize -> String @ method shared, stmts shared, indent owned
 do_block : DoForm -> String @ form shared
 statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)> ! none @ stmts shared

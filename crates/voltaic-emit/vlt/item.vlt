@@ -186,17 +186,11 @@ emit_inline_rust out r indent =
   ()
 
 pub(crate) is_shareable : &Expr -> bool
-is_shareable body =
-  | body is Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. } =
-    true
-  | body is Expr::Paren { inner, .. } =
-    is_shareable inner
-  | body is Expr::Unary { operand, .. } =
-    is_shareable operand
-  | body is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    items.iter ().all is_shareable
-  | _ =
-    false
+is_shareable (Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. }) = true
+is_shareable (Expr::Paren { inner, .. }) = is_shareable inner
+is_shareable (Expr::Unary { operand, .. }) = is_shareable operand
+is_shareable (Expr::Tuple { items, .. } or Expr::List { items, .. }) = items.iter ().all is_shareable
+is_shareable _ = false
 
 pub(crate) class Emit
   emit : &mut Sink<'_> -> usize -> &self -> ()

@@ -84,15 +84,10 @@ scoped found within names =
   ()
 
 introduced : &Expr -> Vec String
-introduced e =
-  | e is Expr::Binding b =
-    b.pattern.binders ()
-  | e is Expr::Await { pattern = Some p, .. } =
-    p.binders ()
-  | e is Expr::Draw { name, .. } =
-    vec! \-> name.text.clone ()
-  | _ =
-    Vec::new ()
+introduced (Expr::Binding b) = b.pattern.binders ()
+introduced (Expr::Await { pattern = Some p, .. }) = p.binders ()
+introduced (Expr::Draw { name, .. }) = vec! \-> name.text.clone ()
+introduced _ = Vec::new ()
 
 block_scopes : &Block -> &RefCell (Vec (String, Span)) -> ()
 block_scopes body names =

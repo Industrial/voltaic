@@ -5,11 +5,11 @@ describe : A -> String @ x shared
 sign : i32 -> i32 @ n shared
 area : &Point -> i32 @ p shared
 clamp : i32 -> i32 @ n shared
-label : Event -> &str @ e shared
-corner : &Point -> i32 @ p shared
-perimeter : ?45 -> f64 @ self shared
-describe : ?47 -> &str @ self shared
-first : ?49 -> Self::Item @ self shared
+label : Event -> &str @ __vlt_a0 shared
+corner : &Point -> i32 @ __vlt_a0 shared
+perimeter : ?42 -> f64 @ self shared
+describe : ?44 -> &str @ self shared
+first : ?46 -> Self::Item @ self shared
 perimeter : Square -> f64 @ self shared
 first : Square -> Self::Item @ self shared
 shout : String -> String @ s shared

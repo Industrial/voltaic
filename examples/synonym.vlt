@@ -41,20 +41,14 @@ describe _      = "elsewhere"
 -- `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving
 -- `(Some(l), Some(r))` — and `l` and `r` are bound here, at the use site.
 added : (Option i32, Option i32) -> i32
-added pair =
-  | pair is Both l r =
-    l + r
-  | _ =
-    0
+added (Both l r) = l + r
+added _          = 0
 
 -- A synonym **nested inside another pattern**, so the expansion has to be
 -- recursive rather than top-level only.
 holds_origin : Option (i32, i32) -> bool
-holds_origin slot =
-  | slot is Some Origin =
-    true
-  | _ =
-    false
+holds_origin (Some Origin) = true
+holds_origin _             = false
 
 main : ()
 main =

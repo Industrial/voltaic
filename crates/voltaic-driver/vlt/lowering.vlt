@@ -157,15 +157,10 @@ kinded_class block kinded =
   None
 
 pub(crate) erased : &Item -> &[String] -> bool
-erased item kinded =
-  | item is Item::Fn f =
-    !(voltaic_lattice::constructor_variables (&f.sig) kinded).is_empty ()
-  | item is Item::Class declared =
-    kinded.contains (&declared.name.text)
-  | item is Item::Instance block =
-    (kinded_class block kinded).is_some ()
-  | _ =
-    false
+erased (Item::Fn f) kinded = !(voltaic_lattice::constructor_variables (&f.sig) kinded).is_empty ()
+erased (Item::Class declared) kinded = kinded.contains (&declared.name.text)
+erased (Item::Instance block) kinded = (kinded_class block kinded).is_some ()
+erased _ _ = false
 
 relocated : &[Trivia] -> Vec Trivia
 relocated leading = (leading.iter ().filter_map relocate).collect ()
@@ -375,13 +370,9 @@ bind_shape f form =
   Err (bind_refused form, f.name.span)
 
 bind_refused : &str -> String
-bind_refused form =
-  | form is "statement" =
-    "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
-  | form is "parameter" =
-    "`parameter` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
-  | _ =
-    "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
+bind_refused "statement" = "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
+bind_refused "parameter" = "`parameter` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
+bind_refused _           = "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =

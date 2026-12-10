@@ -12,8 +12,11 @@
 // was built for `if` and the change was the type.
 
 // A pattern row and a catch-all, which is the shape an inline `case` had.
-fn describe(held: Option<u64>) -> &'static str {
-    if let Some(_n) = held { "some" } else { "none" }
+fn describe(__vlt_a0: Option<u64>) -> &'static str {
+    match __vlt_a0 {
+        Some(_n) => "some",
+        _ => "none",
+    }
 }
 
 // Rows chain, so the second is `else if let`. And a pattern row sits beside an
@@ -31,8 +34,11 @@ fn classify(held: Result<u64, u64>, floor: u64) -> &'static str {
 }
 
 // A pattern row binds, and the binding reaches the body.
-fn doubled(held: Option<u64>) -> u64 {
-    if let Some(n) = held { n * 2 } else { 0 }
+fn doubled(__vlt_a0: Option<u64>) -> u64 {
+    match __vlt_a0 {
+        Some(n) => n * 2,
+        _ => 0,
+    }
 }
 
 fn main() {

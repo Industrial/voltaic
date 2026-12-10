@@ -324,24 +324,15 @@ walk_expr e found escaping =
   ()
 
 is_method_ref : &Expr -> bool
-is_method_ref e =
-  | e is Expr::MethodRef { .. } =
-    true
-  | _ =
-    false
+is_method_ref (Expr::MethodRef { .. }) = true
+is_method_ref _ = false
 
 root_name : &Expr -> Option String
-root_name target =
-  | target is Expr::Ident name =
-    Some $ name.text.clone ()
-  | target is Expr::Field { recv, .. } =
-    ~root_name recv
-  | target is Expr::Index { recv, .. } =
-    ~root_name recv
-  | target is Expr::Paren { inner, .. } =
-    ~root_name inner
-  | _ =
-    None
+root_name (Expr::Ident name) = Some $ name.text.clone ()
+root_name (Expr::Field { recv, .. }) = ~root_name recv
+root_name (Expr::Index { recv, .. }) = ~root_name recv
+root_name (Expr::Paren { inner, .. }) = ~root_name inner
+root_name _ = None
 
 test "a name that is only read wants the cheapest mode"
   demands = [Demand {

@@ -18,11 +18,8 @@ annotated_binding b =
     (None, value)
 
 pub(crate) selects_a_container : &Expr -> bool
-selects_a_container inner =
-  | inner is Expr::List { .. } or Expr::ArrayRepeat { .. } =
-    true
-  | _ =
-    false
+selects_a_container (Expr::List { .. } or Expr::ArrayRepeat { .. }) = true
+selects_a_container _ = false
 
 pub(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
 bind_block method stmts indent =

@@ -13,7 +13,7 @@ erase : &mut Program -> () ! none + mut program @ program shared
 erase_from : &mut Program -> &[String] -> () ! none + mut program @ program unique, kinded shared
 kinded_classes : &Program -> Vec<String> @ program shared
 kinded_class : &InstanceDecl -> &[String] -> Option<String> ! none @ block shared, kinded shared
-erased : &Item -> &[String] -> bool ! none @ item shared, kinded shared
+erased : &Item -> &[String] -> bool ! none @ __vlt_a0 shared, kinded shared
 relocated : &[Trivia] -> Vec<Trivia> ! none @ leading shared
 relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
@@ -29,7 +29,7 @@ lowering_word : &str -> Option<String> ! none @ text shared
 stray_member : &InstanceDecl -> Option<Ident> ! none @ block shared
 member : &InstanceDecl -> &str -> Option<&FnDecl> ! none @ block shared, name shared
 bind_shape : &FnDecl -> &str -> Result<Lowering, (String, Span)> ! fail (String, Span) @ f shared, form owned
-bind_refused : &str -> String @ form shared
+bind_refused : &str -> String @ __vlt_a0 shared
 is_statement_bind : &Expr -> &str -> &str -> bool @ body shared, m owned, k shared
 is_awaited_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared
 is_applied_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k shared

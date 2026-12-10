@@ -70,8 +70,5 @@ guarded_some n
   | found n is Some v = v
   | _                 = 0
 
-unknown held =
-  | held is Some v =
-    v
-  | _ =
-    0
+unknown (Some v) = v
+unknown _        = 0

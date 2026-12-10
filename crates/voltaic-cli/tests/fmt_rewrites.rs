@@ -15,6 +15,13 @@
 
 use std::path::PathBuf;
 
+/// The one fixture whose rewrite changes the Rust: a pattern-only guard ladder
+/// becomes equations, so its if-let chain becomes a match (the owner's ruling
+/// on Industrial/voltaic#312, option (a)). Behaviour is the gate for it, and
+/// the corpus run outputs (`tests/run`, `examples`) hold that; every other
+/// fixture still lowers to identical Rust.
+const REWRITTEN_LADDER: &str = "ladder_equations";
+
 fn fixtures() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../voltaic-fmt/tests/fmt/rewrites")
 }
@@ -41,6 +48,19 @@ fn each_rewrite_lowers_to_the_same_rust() {
       continue;
     };
     if stem.ends_with(".canonical") {
+      continue;
+    }
+    if stem == REWRITTEN_LADDER {
+      let (before, after) = (rust_of(name), rust_of(&format!("{stem}.canonical.vlt")));
+      assert!(
+        before.contains("if let Some(n) = held") && !before.contains("match "),
+        "{name} should lower to an if-let chain"
+      );
+      assert!(
+        after.contains("match ") && after.contains("Some(n) =>"),
+        "the canonical form of {name} should lower to a match"
+      );
+      checked += 1;
       continue;
     }
     assert_eq!(

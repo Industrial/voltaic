@@ -41,87 +41,46 @@ pub data Keyword
   deriving (Debug, Clone, Copy, PartialEq, Eq)
 
 pub Keyword::from_text : &str -> Option Self
-Keyword::from_text text =
-  | text is "mut" =
-    Some Mut
-  | text is "const" =
-    Some Const
-  | text is "static" =
-    Some Static
-  | text is "type" =
-    Some Type
-  | text is "impl" =
-    Some Impl
-  | text is "class" =
-    Some Class
-  | text is "instance" =
-    Some Instance
-  | text is "module" =
-    Some Module
-  | text is "data" =
-    Some Data
-  | text is "newtype" =
-    Some Newtype
-  | text is "deriving" =
-    Some Deriving
-  | text is "errors" =
-    Some Errors
-  | text is "else" =
-    Some Else
-  | text is "with" =
-    Some With
-  | text is "loop" =
-    Some Loop
-  | text is "do" =
-    Some Do
-  | text is "break" =
-    Some Break
-  | text is "continue" =
-    Some Continue
-  | text is "return" =
-    Some Return
-  | text is "is" =
-    Some Is
-  | text is "where" =
-    Some Where
-  | text is "given" =
-    Some Given
-  | text is "or" =
-    Some Or
-  | text is "as" =
-    Some As
-  | text is "dyn" =
-    Some Dyn
-  | text is "fn" =
-    Some Fn
-  | text is "move" =
-    Some Move
-  | text is "async" =
-    Some Async
-  | text is "import" =
-    Some Import
-  | text is "pub" =
-    Some Pub
-  | text is "self" =
-    Some SelfValue
-  | text is "Self" =
-    Some SelfType
-  | text is "true" =
-    Some True
-  | text is "false" =
-    Some False
-  | text is "test" =
-    Some Test
-  | text is "rust" =
-    Some Rust
-  | text is "unsafe" =
-    Some Unsafe
-  | text is "extern" =
-    Some Extern
-  | text is "union" =
-    Some Union
-  | _ =
-    None
+Keyword::from_text "mut"      = Some Mut
+Keyword::from_text "const"    = Some Const
+Keyword::from_text "static"   = Some Static
+Keyword::from_text "type"     = Some Type
+Keyword::from_text "impl"     = Some Impl
+Keyword::from_text "class"    = Some Class
+Keyword::from_text "instance" = Some Instance
+Keyword::from_text "module"   = Some Module
+Keyword::from_text "data"     = Some Data
+Keyword::from_text "newtype"  = Some Newtype
+Keyword::from_text "deriving" = Some Deriving
+Keyword::from_text "errors"   = Some Errors
+Keyword::from_text "else"     = Some Else
+Keyword::from_text "with"     = Some With
+Keyword::from_text "loop"     = Some Loop
+Keyword::from_text "do"       = Some Do
+Keyword::from_text "break"    = Some Break
+Keyword::from_text "continue" = Some Continue
+Keyword::from_text "return"   = Some Return
+Keyword::from_text "is"       = Some Is
+Keyword::from_text "where"    = Some Where
+Keyword::from_text "given"    = Some Given
+Keyword::from_text "or"       = Some Or
+Keyword::from_text "as"       = Some As
+Keyword::from_text "dyn"      = Some Dyn
+Keyword::from_text "fn"       = Some Fn
+Keyword::from_text "move"     = Some Move
+Keyword::from_text "async"    = Some Async
+Keyword::from_text "import"   = Some Import
+Keyword::from_text "pub"      = Some Pub
+Keyword::from_text "self"     = Some SelfValue
+Keyword::from_text "Self"     = Some SelfType
+Keyword::from_text "true"     = Some True
+Keyword::from_text "false"    = Some False
+Keyword::from_text "test"     = Some Test
+Keyword::from_text "rust"     = Some Rust
+Keyword::from_text "unsafe"   = Some Unsafe
+Keyword::from_text "extern"   = Some Extern
+Keyword::from_text "union"    = Some Union
+Keyword::from_text _          = None
 
 pub text : self -> &'static str
 text (self Keyword) =

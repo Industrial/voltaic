@@ -102,13 +102,9 @@ starts_a_receiver p =
   binds && (p.peek_at 1).is_some_and (\t -> names_a_type $ &t.kind)
 
 names_a_type : &TokenKind -> bool
-names_a_type kind =
-  | kind is TokenKind::Ident text =
-    text.chars ().next ().is_some_and char::is_uppercase || voltaic_ast::primitive_type text && text != "str"
-  | kind is TokenKind::Kw (Keyword::Impl) =
-    true
-  | _ =
-    false
+names_a_type (TokenKind::Ident text) = text.chars ().next ().is_some_and char::is_uppercase || voltaic_ast::primitive_type text && text != "str"
+names_a_type (TokenKind::Kw (Keyword::Impl)) = true
+names_a_type _ = false
 
 pub(crate) receiver_pattern : &mut Parser -> usize -> Result Pattern ParseError
 receiver_pattern p start =
@@ -169,11 +165,8 @@ starts_a_ref_pattern : &Parser -> bool
 starts_a_ref_pattern p = p.peek ().kind == TokenKind::Ident ("ref".to_string ()) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Mut || is_binder_name (&t.kind))
 
 is_binder_name : &TokenKind -> bool
-is_binder_name kind =
-  | kind is TokenKind::Ident name =
-    name != "in"
-  | _ =
-    false
+is_binder_name (TokenKind::Ident name) = name != "in"
+is_binder_name _ = false
 
 ref_pattern : &mut Parser -> Result Pattern ParseError
 ref_pattern p =

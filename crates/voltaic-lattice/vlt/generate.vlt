@@ -353,11 +353,8 @@ one f owner store scope under =
   }
 
 is_published : &Visibility -> bool
-is_published visibility =
-  | visibility is Visibility::Private =
-    false
-  | _ =
-    true
+is_published (Visibility::Private) = false
+is_published _ = true
 
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec (String, crate::mode::Mode)
 modes_of sig clauses =
@@ -641,11 +638,8 @@ tuple_type items store env =
   Ty::tuple parts
 
 holds_do : &Expr -> bool
-holds_do e =
-  | e is Expr::Do { .. } =
-    true
-  | _ =
-    false
+holds_do (Expr::Do { .. }) = true
+holds_do _ = false
 
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty
 do_type body span store env =
@@ -785,11 +779,8 @@ bind_pattern pattern seen store env =
   ()
 
 is_rest : &Pattern -> bool
-is_rest pattern =
-  | pattern is Pattern::Rest _ or Pattern::NamedRest { .. } =
-    true
-  | _ =
-    false
+is_rest (Pattern::Rest _ or Pattern::NamedRest { .. }) = true
+is_rest _ = false
 
 binds : &str -> bool
 binds name = name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
@@ -808,13 +799,9 @@ condition_scope condition store env =
   ()
 
 widened : &Expr -> bool
-widened e =
-  | e is Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. } =
-    true
-  | e is Expr::Call { callee, args, .. } =
-    is_method_ref callee && !args.is_empty ()
-  | _ =
-    false
+widened (Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. }) = true
+widened (Expr::Call { callee, args, .. }) = is_method_ref callee && !args.is_empty ()
+widened _ = false
 
 deeper : &Expr -> &mut Store -> &Scope -> Ty
 deeper e store env =
@@ -1003,11 +990,8 @@ over_function function field store env =
     ()
 
 is_method_ref : &Expr -> bool
-is_method_ref e =
-  | e is Expr::MethodRef { .. } =
-    true
-  | _ =
-    false
+is_method_ref (Expr::MethodRef { .. }) = true
+is_method_ref _ = false
 
 each : &[Expr] -> &mut Store -> &Scope -> Ty
 each items store env =
@@ -1058,18 +1042,12 @@ binary_type op left right span store =
   store.fresh_hole ()
 
 is_comparison : BinaryOp -> bool
-is_comparison op =
-  | op is BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge =
-    true
-  | _ =
-    false
+is_comparison (BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge) = true
+is_comparison _ = false
 
 is_arithmetic : BinaryOp -> bool
-is_arithmetic op =
-  | op is BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem =
-    true
-  | _ =
-    false
+is_arithmetic (BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem) = true
+is_arithmetic _ = false
 
 lookup : &str -> Span -> &mut Store -> &Scope -> Ty
 lookup name span store env =

@@ -8,7 +8,7 @@ error_derives : &DataDecl -> Vec<&str> ! mut found @ d shared
 computed_derives : &DataDecl -> Vec<&str> @ d shared
 is_copy : &DataDecl -> bool @ d shared
 is_error_type : &DataDecl -> bool @ d shared
-payload_types : &ConstructorFields -> Vec<TypeExpr> @ fields shared
+payload_types : &ConstructorFields -> Vec<TypeExpr> @ __vlt_a0 shared
 as_variant : &Constructor -> voltaic_ast::ErrorVariant @ c shared
 as_errors : &DataDecl -> ErrorsDecl @ d shared
 emit_data : &mut Sink<'_> -> &DataDecl -> usize -> () ! mut found + mut i + mut j @ out shared, d shared, indent shared

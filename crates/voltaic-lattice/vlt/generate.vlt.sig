@@ -19,7 +19,7 @@ constructors_under : &Signature -> &crate::declarations::Declarations -> &mut St
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
 one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred ! mut field + mut found + mut last @ f shared, owner owned, store shared, scope shared, under shared
-is_published : &Visibility -> bool @ visibility shared
+is_published : &Visibility -> bool @ __vlt_a0 shared
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)> @ sig shared, clauses owned
 written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @ sig shared
 row_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> crate::row::Row ! mut found @ sig shared, clauses shared
@@ -33,24 +33,24 @@ record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mu
 field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ field shared, store owned, env owned
 constructor_path : &Expr -> Option<&str> ! none @ head shared
 tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ items shared, store shared, env shared
-holds_do : &Expr -> bool @ e shared
+holds_do : &Expr -> bool @ __vlt_a0 shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut found + mut last @ body shared, span shared, store shared, env shared
 deep_block : &Block -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ block shared, store shared, env shared
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mut found + mut last @ e owned, store owned, env owned
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty ! mut field + mut found + mut last @ b shared, store shared, env shared
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store owned, env owned
-is_rest : &Pattern -> bool @ pattern shared
+is_rest : &Pattern -> bool @ __vlt_a0 shared
 binds : &str -> bool @ name shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mut field + mut found + mut last @ condition shared, store shared, env shared
-widened : &Expr -> bool @ e shared
+widened : &Expr -> bool @ __vlt_a0 shared
 deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ e shared, store owned, env owned
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> () ! mut field + mut found + mut last @ function shared, field owned, store owned, env owned
-is_method_ref : &Expr -> bool @ e shared
+is_method_ref : &Expr -> bool @ __vlt_a0 shared
 each : &[Expr] -> &mut Store -> &Scope -> Ty ! mut field + mut found + mut last @ items shared, store shared, env shared
 str_ref : Ty
 binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
-is_comparison : BinaryOp -> bool @ op shared
-is_arithmetic : BinaryOp -> bool @ op shared
+is_comparison : BinaryOp -> bool @ __vlt_a0 shared
+is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared
 lookup : &str -> Span -> &mut Store -> &Scope -> Ty @ name shared, span shared, store owned, env shared
 GLOBAL_ROUNDS : u32
 Inferred.name field

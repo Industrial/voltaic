@@ -517,15 +517,10 @@ parenthesised_field callee =
     false
 
 ends_in_cast : &Expr -> bool
-ends_in_cast e =
-  | e is Expr::Cast { .. } =
-    true
-  | e is Expr::Binary { rhs, .. } =
-    ends_in_cast rhs
-  | e is Expr::Unary { operand, .. } =
-    ends_in_cast operand
-  | _ =
-    false
+ends_in_cast (Expr::Cast { .. }) = true
+ends_in_cast (Expr::Binary { rhs, .. }) = ends_in_cast rhs
+ends_in_cast (Expr::Unary { operand, .. }) = ends_in_cast operand
+ends_in_cast _ = false
 
 left_of : &BinaryOp -> &Expr -> usize -> String
 left_of op lhs indent =

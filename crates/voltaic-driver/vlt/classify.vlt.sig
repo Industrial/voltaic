@@ -11,10 +11,10 @@ classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ sou
 composed : &str -> Vec<Finding> @ source shared
 refused : &str -> Vec<Finding> @ source shared
 manual_finding : (usize, String) -> Finding @ refusal shared
-is_composition : &TokenKind -> bool @ kind shared
-opens_an_operand : &TokenKind -> bool @ kind shared
+is_composition : &TokenKind -> bool @ __vlt_a0 shared
+opens_an_operand : &TokenKind -> bool @ __vlt_a0 shared
 code_only : &str -> String ! mut bytes + mut i @ source shared
-is_literal : &TokenKind -> bool @ kind shared
+is_literal : &TokenKind -> bool @ __vlt_a0 shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
 opens_a_statement : &str -> &str -> bool @ text shared, raw shared
 mentions : &str -> &str -> bool @ text shared, raw owned

@@ -624,10 +624,6 @@ report_site e plan =
   ()
 
 is_call_form : &Expr -> bool
-is_call_form e =
-  | e is Expr::Call { .. } =
-    true
-  | e is Expr::Dot { .. } =
-    true
-  | _ =
-    false
+is_call_form (Expr::Call { .. }) = true
+is_call_form (Expr::Dot { .. }) = true
+is_call_form _ = false

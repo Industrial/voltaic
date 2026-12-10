@@ -8,8 +8,8 @@ double n =
 
 describe : u32 -> &'static str
 describe n =
-  | n is 0 =
-    "none"
+  | n > 9 =
+    "many"
   | _ =
     "some"
 

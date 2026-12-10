@@ -41,8 +41,8 @@ fn describe(__vlt_a0: (i32, i32)) -> &'static str {
 // A synonym in a **pattern row**, which is the other position it has to reach.
 // `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving
 // `(Some(l), Some(r))` — and `l` and `r` are bound here, at the use site.
-fn added(pair: (Option<i32>, Option<i32>)) -> i32 {
-    match pair {
+fn added(__vlt_a0: (Option<i32>, Option<i32>)) -> i32 {
+    match __vlt_a0 {
         (Some(l), Some(r)) => l + r,
         _ => 0,
     }
@@ -50,8 +50,8 @@ fn added(pair: (Option<i32>, Option<i32>)) -> i32 {
 
 // A synonym **nested inside another pattern**, so the expansion has to be
 // recursive rather than top-level only.
-fn holds_origin(slot: Option<(i32, i32)>) -> bool {
-    match slot {
+fn holds_origin(__vlt_a0: Option<(i32, i32)>) -> bool {
+    match __vlt_a0 {
         Some((0, 0)) => true,
         _ => false,
     }

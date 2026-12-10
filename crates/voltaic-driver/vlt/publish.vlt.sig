@@ -12,7 +12,7 @@ crate_root : &Path -> Option<PathBuf> ! none + mut climbed + mut here @ from sha
 end_of : &Program -> usize ! mut end @ program shared
 templates_of : &Program -> &[String] -> Vec<String> @ program shared, kinded shared
 escapes : &Program -> &[String] -> &[String] -> Vec<(String, String)> @ program shared, kinded shared, templates shared
-top_name : &Item -> Option<String> ! none @ item shared
+top_name : &Item -> Option<String> ! none @ __vlt_a0 shared
 home_path : &str -> &str @ path owned
 Imported.items field
 Imported.erased field

@@ -3,22 +3,22 @@
 // opens a ladder row at the start of a line. `or` keeps working and the two
 // mix.
 
-fn small(n: i32) -> bool {
-    match n {
+fn small(__vlt_a0: i32) -> bool {
+    match __vlt_a0 {
         1 | 2 | 3 => true,
         _ => false,
     }
 }
 
-fn mixed(n: i32) -> bool {
-    match n {
+fn mixed(__vlt_a0: i32) -> bool {
+    match __vlt_a0 {
         1 | 2 | 3 => true,
         _ => false,
     }
 }
 
-fn inside(pair: (i32, i32)) -> bool {
-    match pair {
+fn inside(__vlt_a0: (i32, i32)) -> bool {
+    match __vlt_a0 {
         (1 | 2, _) => true,
         _ => false,
     }

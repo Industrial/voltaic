@@ -188,18 +188,12 @@ manual_finding refusal = Finding {
 }
 
 is_composition : &TokenKind -> bool
-is_composition kind =
-  | kind is TokenKind::Compose or TokenKind::ComposeBack =
-    true
-  | _ =
-    false
+is_composition (TokenKind::Compose or TokenKind::ComposeBack) = true
+is_composition _ = false
 
 opens_an_operand : &TokenKind -> bool
-opens_an_operand kind =
-  | kind is TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash =
-    true
-  | _ =
-    false
+opens_an_operand (TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or TokenKind::Backslash) = true
+opens_an_operand _ = false
 
 pub code_only : &str -> String
 code_only source =
@@ -224,11 +218,8 @@ code_only source =
   shown.into_owned ()
 
 is_literal : &TokenKind -> bool
-is_literal kind =
-  | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ =
-    true
-  | _ =
-    false
+is_literal (TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _) = true
+is_literal _ = false
 
 pub hits : &str -> &Marker -> bool
 hits text marker =

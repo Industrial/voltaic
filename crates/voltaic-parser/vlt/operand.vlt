@@ -325,11 +325,8 @@ pub(crate) reserved : &self -> Vec String
 reserved (self MethodContext) = (self.vars.iter ().map (\pair -> pair.0.clone ())).collect ()
 
 pub(crate) opens_a_section : &TokenKind -> bool
-opens_a_section kind =
-  | kind is TokenKind::Minus or TokenKind::Amp or TokenKind::Star or TokenKind::Bang =
-    false
-  | _ =
-    true
+opens_a_section (TokenKind::Minus or TokenKind::Amp or TokenKind::Star or TokenKind::Bang) = false
+opens_a_section _ = true
 
 pub(crate) opens_an_over : &Parser -> bool
 opens_an_over p =

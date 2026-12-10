@@ -20,7 +20,7 @@ leaf : &str -> &str -> Option<(String, String)> ! none @ prefix owned, text shar
 joined : &str -> &str -> String @ prefix shared, text shared
 last_segment : &str -> String @ path shared
 io_aliases : &str -> &str -> Vec<String> @ local shared, full shared
-root_of : &Expr -> String @ target shared
+root_of : &Expr -> String @ __vlt_a0 shared
 fail_of : &Ty -> Option<Effect> ! none @ declared shared
 IO_MACROS : &[&str]
 IO_PATHS : &[&str]

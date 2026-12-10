@@ -7,8 +7,8 @@ collect_calls : &Expr -> &mut Vec<(String, String, voltaic_ast::Span)> -> () @ e
 demands_of : &[voltaic_ast::Clause] -> Vec<Demand> ! mut index @ clauses shared
 walk_block : &Block -> &mut Vec<Demand> -> bool -> () ! mut index @ block shared, found shared, escaping shared
 walk_expr : &Expr -> &mut Vec<Demand> -> bool -> () ! mut index @ e shared, found shared, escaping shared
-is_method_ref : &Expr -> bool @ e shared
-root_name : &Expr -> Option<String> ! none @ target shared
+is_method_ref : &Expr -> bool @ __vlt_a0 shared
+root_name : &Expr -> Option<String> ! none @ __vlt_a0 shared
 Demand.name field
 Demand.mode field
 Demand.span field

@@ -52,8 +52,8 @@ struct Marker;
 type Depth = f64;
 
 // A constructor is applied by juxtaposition, like any other function.
-fn describe(e: Event) -> &'static str {
-    match e {
+fn describe(__vlt_a0: Event) -> &'static str {
+    match __vlt_a0 {
         Close => "close",
         _ => "click",
     }

@@ -74,13 +74,9 @@ after_binding e held =
   ()
 
 listed : &Expr -> Option i64
-listed e =
-  | e is Expr::List { items, .. } =
-    ~(i64::try_from $ items.len ()).ok ()
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
-    ~listed inner
-  | _ =
-    None
+listed (Expr::List { items, .. }) = ~(i64::try_from $ items.len ()).ok ()
+listed (Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. }) = ~listed inner
+listed _ = None
 
 after_exit : &Expr -> &mut Vec Predicate -> ()
 after_exit e held =
@@ -97,11 +93,8 @@ leaves block =
   false
 
 exits : &Expr -> bool
-exits e =
-  | e is Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } =
-    true
-  | _ =
-    false
+exits (Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. }) = true
+exits _ = false
 
 number : &str -> Option i64
 number text =

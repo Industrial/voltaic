@@ -119,11 +119,8 @@ pub(crate) is_error_type : &DataDecl -> bool
 is_error_type d = d.constructors.iter ().any (\c -> c.message.is_some ())
 
 pub(crate) payload_types : &ConstructorFields -> Vec TypeExpr
-payload_types fields =
-  | fields is ConstructorFields::Tuple types =
-    types.as_slice ().to_vec ()
-  | _ =
-    Vec::new ()
+payload_types (ConstructorFields::Tuple types) = types.as_slice ().to_vec ()
+payload_types _ = Vec::new ()
 
 pub(crate) as_variant : &Constructor -> voltaic_ast::ErrorVariant
 as_variant c =
