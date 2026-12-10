@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 application : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p shared
+is_string_arg : &Expr -> bool @ __vlt_a0 shared
 has_no_fields : &Expr -> bool @ __vlt_a0 shared
 field_of_a_closure : &Expr -> Option<Span> ! none @ e shared
 atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p shared

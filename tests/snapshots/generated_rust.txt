@@ -3289,6 +3289,16 @@ fn main() {
     println!("{}", tested(5));
     println!("{}", lambda_bound("ab"));
 }
+=== crates/voltaic-cli/tests/run/print_function.vlt
+// #315: `print` is a plain function taking a string literal. It lowers to
+// `println!`, so the emitted Rust is what `println! \-> "..."` produced.
+
+fn main() {
+    let n = 3;
+    println!("plain");
+    println!("{n} rows");
+    println!("{{ braces }}");
+}
 === crates/voltaic-cli/tests/run/propagate_by_default.vlt
 // #332 PR 2b, run. With `#![voltaic::propagate]` a known-fallible call whose
 // value is used propagates without a `?`, a method that is known to fail does

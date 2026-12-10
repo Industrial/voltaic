@@ -1,7 +1,7 @@
-error[VLT0118]: `print` is not a construct any more — macros are callable, so write `println! \-> "#{x}"`, or `eprintln!` to write to stderr
+error[VLT0118]: `panic` is not a construct any more — macros are callable, so write `panic! \-> "message"`
   --> retired_spelling.vlt:21:3
    |
-21 |   print "hello"
+21 |   panic "hello"
    |   ^^^^^
   = help: `!` marks a macro's name and `\->` opens each argument, so no bracket is needed: `println! \-> "#{total} rows"`
 

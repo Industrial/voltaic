@@ -272,8 +272,6 @@ retired_spelling name =
       "`assert! \\-> cond`, or `assert! \\-> a == b` for a comparison"
     | name.text.as_str () is "panic" =
       "`panic! \\-> \"message\"`"
-    | name.text.as_str () is "print" =
-      "`println! \\-> \"\#{x}\"`, or `eprintln!` to write to stderr"
     | name.text.as_str () is "todo" =
       "`todo!`"
     | name.text.as_str () is "unimplemented" =
