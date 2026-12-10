@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, target owned, start owned
+braced : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
 bracketed : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
 byte_literal : u8 -> String @ value shared
 compound_assign : &mut Parser -> Option<BinaryOp> ! none @ p shared

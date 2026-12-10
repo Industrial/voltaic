@@ -1,0 +1,29 @@
+================================================================
+set and map comprehensions
+================================================================
+
+seen = {c | c in xs}
+ages = {p.name: p.age | p in people}
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (comprehension
+      (identifier)
+      (generator
+        (identifier)
+        (identifier))))
+  (equation
+    (identifier)
+    (comprehension
+      (identifier)
+      (operator)
+      (identifier)
+      (identifier)
+      (operator)
+      (identifier)
+      (generator
+        (identifier)
+        (identifier)))))

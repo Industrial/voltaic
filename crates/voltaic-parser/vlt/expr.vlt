@@ -4,7 +4,7 @@ import voltaic_lexer::Span
 
 import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
-import crate::operand::{bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
+import crate::operand::{braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
 import crate::token::{member_name, rust_hatch, rust_string_body}
@@ -469,6 +469,12 @@ prefix p =
     outer = p.bare_else
     p.bare_else := false
     held = ~bracketed p
+    p.bare_else := outer
+    held
+  | p.peek ().kind.clone () is TokenKind::LBrace =
+    outer = p.bare_else
+    p.bare_else := false
+    held = ~braced p
     p.bare_else := outer
     held
   | p.peek ().kind.clone () is TokenKind::LParen =

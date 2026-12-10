@@ -46,6 +46,8 @@ sole_binder pattern =
 
 pub(crate) ascribed_list : &Expr -> &TypeExpr -> usize -> Option String
 ascribed_list inner ty indent =
+  | unparen inner is Expr::Comprehension { element, qualifiers, container, .. } && *container != Container::Seq =
+    return Some $ emit_comprehension_into element qualifiers ".collect()" indent
   Expr::List { items, .. } = unparen inner else return None
   head   = ((ty.text.split '<').next ().unwrap_or (&ty.text)).trim ()
   listed = expr_list items indent
@@ -167,8 +169,19 @@ catch_fallback subject fallback indent =
   scrutinee = emit_expr (unparen subject) indent
   format! \-> "match #{scrutinee} {\n#{arm_pad}Ok(__vlt_v) => __vlt_v,\n#{arm_pad}Err(#{binding}) => #{value},\n#{close_pad}}"
 
-pub(crate) emit_comprehension : &Expr -> &[Qualifier] -> usize -> String
-emit_comprehension element qualifiers indent =
+pub(crate) emit_comprehension : &Expr -> &[Qualifier] -> Container -> usize -> String
+emit_comprehension element qualifiers container indent =
+  collected =
+    | container is Container::Set =
+      ".collect::<std::collections::BTreeSet<_>>()"
+    | container is Container::Map =
+      ".collect::<std::collections::BTreeMap<_, _>>()"
+    | _ =
+      ".collect()"
+  emit_comprehension_into element qualifiers collected indent
+
+pub(crate) emit_comprehension_into : &Expr -> &[Qualifier] -> &str -> usize -> String
+emit_comprehension_into element qualifiers collected indent =
   draws : Vec (&str, &Expr) = (qualifiers.iter ().filter_map (\q ->
     | q is Qualifier::Draw { name, source } =
       Some (name.text.as_str (), source)
@@ -186,7 +199,7 @@ emit_comprehension element qualifiers indent =
   nested       = draws.len () > 1
   built        = nest (&draws) (&guards) (&item) indent nested
   mut segments = built.1
-  segments.push (".collect()".to_string ())
+  segments.push (collected.to_string ())
   chain (&built.0) (&segments) indent
 
 pub(crate) condition_head : &str -> &Condition -> usize -> String

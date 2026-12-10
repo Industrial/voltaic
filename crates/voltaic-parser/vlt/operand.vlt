@@ -1,6 +1,6 @@
 #![voltaic::propagate]
 
-import voltaic_ast::Ident
+import voltaic_ast::{Container, Ident}
 import voltaic_lexer::{Span, TokenKind}
 
 import crate::ParseError
@@ -29,6 +29,43 @@ assign_tail p target start =
     span = (start, p.prev_span ().1),
   })
 
+pub(crate) braced : &mut Parser -> Result Expr ParseError
+braced p =
+  start = p.peek_span ().0
+  (p.expect (&TokenKind::LBrace) "expected `{`")?
+  p.skip_layout ()
+  first = parse_expr p (above_bitor ())
+  p.skip_layout ()
+  keyed = p.check (&TokenKind::Colon)
+  element =
+    | keyed =
+      p.advance ()
+      p.skip_layout ()
+      value = parse_expr p (above_bitor ())
+      p.skip_layout ()
+      Expr::Tuple {
+        items = Vec::from ([first, value]),
+        span = (start, p.prev_span ().1),
+      }
+    | _ =
+      first
+  (p.expect (&TokenKind::Or) "expected `|` after the element of a set or map comprehension")?
+  p.skip_layout ()
+  quals = qualifiers p
+  p.skip_layout ()
+  (p.expect (&TokenKind::RBrace) "expected `}` to close the comprehension")?
+  container =
+    | keyed =
+      Container::Map
+    | _ =
+      Container::Set
+  Ok (Expr::Comprehension {
+    element = Box::new element,
+    qualifiers = quals,
+    container,
+    span = (start, p.prev_span ().1),
+  })
+
 pub(crate) bracketed : &mut Parser -> Result Expr ParseError
 bracketed p =
   start = p.peek_span ().0
@@ -51,6 +88,7 @@ bracketed p =
     return Ok (Expr::Comprehension {
       element = Box::new first,
       qualifiers = quals,
+      container = Container::Seq,
       span = (start, p.prev_span ().1),
     })
 

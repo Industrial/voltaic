@@ -1478,12 +1478,22 @@ module.exports = grammar({
 			),
 
 		comprehension: ($) =>
-			seq(
-				"[",
-				field("element", $._expression),
-				"|",
-				sep1(choice($.generator, $._expression), ","),
-				"]",
+			choice(
+				seq(
+					"[",
+					field("element", $._expression),
+					"|",
+					sep1(choice($.generator, $._expression), ","),
+					"]",
+				),
+				seq(
+					"{",
+					field("element", $._expression),
+					optional(seq(":", field("value", $._expression))),
+					"|",
+					sep1(choice($.generator, $._expression), ","),
+					"}",
+				),
 			),
 
 		generator: ($) =>

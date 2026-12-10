@@ -18,7 +18,7 @@ annotated_binding b =
     (None, value)
 
 pub(crate) selects_a_container : &Expr -> bool
-selects_a_container (Expr::List { .. } or Expr::ArrayRepeat { .. }) = true
+selects_a_container (Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Comprehension { container = Container::Set or Container::Map, .. }) = true
 selects_a_container _ = false
 
 pub(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
