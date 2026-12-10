@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ toks owned, src_len unique
+parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut parser + mut running + mut self + mut settled + mut sig + panic @ toks shared, src_len shared
 new : &[Token] -> Parser @ toks owned
 run : usize -> Parser -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ src_len owned, self unique
 program : Parser -> Vec<Item> ! mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ self unique
@@ -73,6 +74,7 @@ Parser.r#errors field
 Parser.fixities field
 Parser.owner field
 Parser.bare_else field
+Parser.legacy_data field
 Parser.new method
 Parser.run method
 Parser.program method

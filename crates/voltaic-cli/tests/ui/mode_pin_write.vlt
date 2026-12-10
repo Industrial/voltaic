@@ -4,9 +4,9 @@
 -- rather than emitting Rust that rustc rejects as `E0594`, and it never
 -- copies the counter to make the pin hold.
 
-data Counter {
-  value u32,
-}
+data Counter
+  value u32
+
 
 bump : &self -> ()
 bump (self Counter) =

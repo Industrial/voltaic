@@ -1,9 +1,8 @@
 -- leaf: v9
 -- gap: G25
 -- An associated const in an inherent instance keeps `export` and its doc.
-pub data Limits {
-  pub max u32,
-}
+pub data Limits
+  pub max u32
 
 -- | The default ceiling.
 pub const CEILING Limits : u32 = 10

@@ -530,6 +530,24 @@ fn a_pipe_in_a_ladder_condition_and_an_interpolated_scrutinee_migrate_under_the_
     read(&fixture("ladder_pipe.migrated.vlt"))
   );
 }
+/// Industrial/voltaic#319: a braced `data` declaration and a `deriving` clause are respelled
+/// brace-free with `@derive`, and the gate sees the same Rust (data_old.vrs).
+#[test]
+fn a_braced_data_declaration_is_respelled_under_the_gate() {
+  let dir = scratch(
+    "data-old",
+    &[
+      ("data_old.vlt", "data_old.vlt"),
+      ("data_old.vrs", "data_old.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "data_old.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("data_old.vlt")),
+    read(&fixture("data_old.migrated.vlt"))
+  );
+}
 /// Industrial/voltaic#317: `x := x op v` is respelled `x op= v` by the formatter, and the
 /// gate accepts it although the generated Rust changes from `x = x + v` to `x += v`
 /// (compound.vrs is the Rust of the old form).

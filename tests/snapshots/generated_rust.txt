@@ -1275,6 +1275,24 @@ fn total(n: u64) -> u64 {
     limit = (limit - 1) * 2;
     sum + shifted + limit
 }
+=== crates/voltaic-cli/tests/migrate/data_old.migrated.vlt
+#[derive(Debug, Clone, PartialEq)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Named {
+    pub name: String,
+    age: u32,
+}
+
+fn total(p: Point) -> f64 {
+    p.x + p.y
+}
+=== crates/voltaic-cli/tests/migrate/data_old.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/export_pub.migrated.vlt
 // `export` became `pub` (#348): `voltaic migrate` respells every visibility form.
 pub fn limit() -> u32 {
@@ -4572,7 +4590,7 @@ fn shown(text: &str) -> Result<u64, String> {
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/copy_name_collision.vlt
-!! rejected VLT0101
+!! rejected VLT0104
 === crates/voltaic-cli/tests/ui/deriving_template_retired.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/discharge_handler_absent.vlt
@@ -4584,7 +4602,7 @@ fn shown(text: &str) -> Result<u64, String> {
 === crates/voltaic-cli/tests/ui/discharge_unknown_method.vlt
 !! rejected VLT0704
 === crates/voltaic-cli/tests/ui/dollar_in_type.vlt
-!! rejected VLT0104
+!! rejected VLT0101
 === crates/voltaic-cli/tests/ui/double_operator.vlt
 !! rejected VLT0102
 === crates/voltaic-cli/tests/ui/ellipsis_rest_pattern.vlt
@@ -4686,11 +4704,15 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0114
 === crates/voltaic-cli/tests/ui/reserved_identifier.vlt
 !! rejected VLT0301
+=== crates/voltaic-cli/tests/ui/retired_braced_data.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_case.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_catch.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_composition.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_deriving.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_export.vlt
 !! rejected VLT0118
@@ -4737,9 +4759,9 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/spaced_path_separator.vlt
 !! rejected VLT0110
 === crates/voltaic-cli/tests/ui/static_borrow.vlt
-!! rejected VLT0101
+!! rejected VLT0134
 === crates/voltaic-cli/tests/ui/static_template.vlt
-!! rejected VLT0101
+!! rejected VLT0131
 === crates/voltaic-cli/tests/ui/tab_indent.vlt
 !! rejected VLT0001
 === crates/voltaic-cli/tests/ui/template_as_value.vlt
@@ -7129,8 +7151,7 @@ enum Shape {
 use Shape::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Empty {
-}
+struct Empty;
 
 fn main() {
     let p = Point { x: 3.0, y: 4.0 };
@@ -7166,8 +7187,7 @@ enum Shape {
 use Shape::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Empty {
-}
+struct Empty;
 
 fn main() {
     let p = Point { x: 3.0, y: 4.0 };

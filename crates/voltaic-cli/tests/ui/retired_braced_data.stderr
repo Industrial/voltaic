@@ -1,0 +1,7 @@
+error[VLT0118]: a `data` declaration with braces and commas is no longer a spelling
+  --> retired_braced_data.vlt:2:12
+  |
+2 | data Point { x : f64, y : f64 }
+  |            ^
+  = help: write one field per line under `data P`, as `name type`; `voltaic migrate` respells it
+

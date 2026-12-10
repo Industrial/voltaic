@@ -172,6 +172,11 @@ test "maps tokens to their operators"
 
 pub(crate) const PREFIX_POWER : u8 = 25
 
+pub parse_source_legacy : &str -> Result Program ParseFailure
+parse_source_legacy src =
+  toks = (voltaic_lexer::lex src).map_err ParseFailure::Lex
+  .map_err ParseFailure::Parse $ ~crate::parser::parse_legacy (&toks) (src.len ())
+
 pub parse_source : &str -> Result Program ParseFailure
 parse_source src =
   toks = (voltaic_lexer::lex src).map_err ParseFailure::Lex

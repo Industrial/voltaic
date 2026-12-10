@@ -1,13 +1,12 @@
-error[VLT0104]: `$` has no place in a type
+error[VLT0101]: expected the declaration to end
   --> dollar_in_type.vlt:2:8
   |
-2 |   name $str,
+2 |   name $str
   |        ^
-  = help: a type is Rust's own spelling, and `$name` is a macro variable that only a `macro_rules!` body can hold. Write the type itself, such as `&str`
 
-error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
-  --> dollar_in_type.vlt:2:12
+error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
+  --> dollar_in_type.vlt:3:1
   |
-2 |   name $str,
+2 |   name $str
   |            ^
 

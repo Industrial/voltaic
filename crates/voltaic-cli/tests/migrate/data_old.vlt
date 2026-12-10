@@ -1,0 +1,9 @@
+data Point { x : f64, y : f64 } deriving (Debug, Clone, PartialEq)
+
+pub data Named {
+  pub name : String,
+  age : u32,
+}
+
+total : Point -> f64
+total p = p.x + p.y

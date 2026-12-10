@@ -6,9 +6,8 @@ class HasSchema
 
   schema : &self -> u32
 
-data User {
-  id u32,
-}
+data User
+  id u32
 
 type Schema User = Self
 
