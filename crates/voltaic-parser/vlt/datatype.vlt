@@ -527,7 +527,9 @@ lower_member p fields =
   sub.legacy_data := p.legacy_data
   found = sub.function (&[])
   | found is Ok decl =
-    p.queued.push $ Item::Fn $ decl.clone ()
+    mut marked = decl.clone ()
+    marked.member := true
+    p.queued.push $ Item::Fn marked
   | found is Err e =
     p.r#errors.push (e.clone ())
   p.r#errors.extend (sub.r#errors.split_off 0)

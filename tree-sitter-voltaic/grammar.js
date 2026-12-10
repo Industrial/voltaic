@@ -122,6 +122,10 @@ module.exports = grammar({
 		[$.signature, $._pattern, $._expression_part],
 		[$.slice_pattern, $.list],
 		[$.type_expression],
+		// #320: in a data block `plus n = …` (a member) and `side f64` (a field)
+		// share their first two words; the `=` decides.
+		[$._pattern, $.type_expression],
+		[$.parenthesized_pattern, $.type_expression],
 	],
 
 	rules: {
@@ -291,7 +295,18 @@ module.exports = grammar({
 		_constructors: ($) => sep1($.constructor, "|"),
 
 		_field_block: ($) =>
-			seq($._indent, repeat1(seq($.field_declaration, $._newline)), $._dedent),
+			seq(
+				$._indent,
+				repeat1(
+					choice(
+						seq($.field_declaration, $._newline),
+						// #320: a member written under its type, `area = side * side`.
+						// The equation ends on its own newline or dedent.
+						$.equation,
+					),
+				),
+				$._dedent,
+			),
 
 		block_constructor: ($) =>
 			seq(

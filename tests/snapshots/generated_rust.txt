@@ -2983,6 +2983,7 @@ impl Square {
     fn area(&self) -> f64 {
         self.side * self.side
     }
+
     fn perimeter(&self) -> f64 {
         4.0 * self.side
     }
@@ -2997,9 +2998,11 @@ impl Counter {
     fn current(&self) -> u32 {
         self.value
     }
+
     fn bump(&mut self) {
         self.value += 1;
     }
+
     fn plus(&self, n: u32) -> u32 {
         self.value + n
     }

@@ -1,0 +1,32 @@
+================================================================
+members written under their type
+================================================================
+
+data Square
+  side f64
+
+  area = side * side
+
+  plus n = side + n
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    name: (type_identifier)
+    (record_fields
+      (field_declaration
+        name: (identifier)
+        type: (type_expression
+          (identifier)))
+      (equation
+        name: (identifier)
+        body: (identifier)
+        body: (operator)
+        body: (identifier))
+      (equation
+        name: (identifier)
+        parameters: (identifier)
+        body: (identifier)
+        body: (operator)
+        body: (identifier)))))
