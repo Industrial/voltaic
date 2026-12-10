@@ -289,6 +289,7 @@ below live in `crates/voltaic-cli/tests/migrate/` as `<name>.vlt` beside
 | 7 | `try`, `catch`, `??`, hand-written `?` | `else`, `.must`, `~` | default pass; `--propagate` |
 | 8 | `&x` on a non-receiver argument | inferred | manual |
 | #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `voltaic migrate --interpolation` |
+| #317 | `x := x + v` (same pure place both sides) | `x += v`; also `-= *= /= %= ^= &= \|= <<= >>=` | default pass (`voltaic fmt`) |
 | 9 | ladders of `\| x is A =` rows | or-patterns, `as`, `ref` | manual |
 
 #### Wave 3: `|>` deleted, multi-line `.` chains
@@ -366,6 +367,22 @@ A file whose result no longer parses is refused and left untouched. Run it once,
 2.0 tree: it is not idempotent, because `{x}` read under the old rules is a literal.
 The fixture pair is `tests/migrate/interpolation.vlt` and `interpolation.migrated.vlt`, and
 the migrated file builds to the Rust recorded in `interpolation.vrs`.
+
+#### Compound assignment: `x := x op v` to `x op= v` (#317)
+
+`=` binds a new name and `:=` mutates an existing `mut`; `:=` stays for plain
+reassignment (`x := 0`) and compound operators replace the read-modify-write.
+
+```
+count := count + 1    -- 2.0
+count += 1            -- 3.0
+```
+
+`voltaic fmt` rewrites it when the place is the same pure place on both sides (a name,
+`self` field, field chain, or an index by a name or number) and the operator is one of
+`+ - * / % ^ & | << >>`. The generated Rust changes from `x = x + v;` to `x += v;`, which
+is equivalent, and the migrate gate accepts exactly that difference. Fixture:
+`compound.vlt` beside `compound.migrated.vlt` and the recorded `compound.vrs`.
 
 #### Kept by decision
 

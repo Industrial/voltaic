@@ -201,6 +201,37 @@ case_text scrutinee arms indent source =
     rows.push (format! \-> "{pad}| {head}{body}{comment}")
   rows.join "\n"
 
+compound_op : &BinaryOp -> bool
+compound_op (BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem or BinaryOp::BitXor or BinaryOp::BitAnd or BinaryOp::BitOr or BinaryOp::Shl or BinaryOp::Shr) = true
+compound_op _ = false
+
+pure_place : &Expr -> bool
+pure_place expr =
+  | expr is Expr::Ident _ or Expr::SelfField { .. } =
+    true
+  | expr is Expr::Field { recv, .. } =
+    pure_place recv
+  | expr is Expr::Index { recv, index, .. } =
+    | index.as_ref () is Expr::Ident _ or Expr::Num { .. } =
+      pure_place recv
+    | _ =
+      false
+  | _ =
+    false
+
+compound_text : &Expr -> &Expr -> usize -> &str -> Option String
+compound_text target value indent source =
+  Expr::Binary { op, lhs, rhs, .. } = value else return None
+  | !compound_op op || !pure_place target =
+    None
+  | _ =
+    place   = expr_text target 0 indent source
+    operand = expr_text rhs 0 indent source
+    | expr_text lhs 0 indent source != place || operand.contains '\n' =
+      None
+    | _ =
+      Some $ format! \-> "{place} {op.voltaic_text ()}= {operand}"
+
 pub(crate) code_text : &Expr -> usize -> &str -> String
 code_text expr indent source =
   inner = indent + 1
@@ -219,6 +250,8 @@ code_text expr indent source =
       format! \-> "{(pattern_text pattern)} <- {(expr_text value 0 indent source)}"
     | pattern is None =
       format! \-> "<- {(expr_text value 0 indent source)}"
+  | expr is Expr::Assign { target, op = None, value, .. } && (compound_text target value indent source).is_some () =
+    (compound_text target value indent source).unwrap_or_default ()
   | expr is Expr::Assign { target, op, value, .. } =
     sigil = op.map_or ":" (\o -> o.voltaic_text ())
     gap =

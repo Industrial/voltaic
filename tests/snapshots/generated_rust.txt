@@ -1229,6 +1229,32 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate/composition.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/compound.migrated.vlt
+fn total(n: u64) -> u64 {
+    let mut sum = 0;
+    let mut shifted = 1;
+    let mut limit = 100;
+    sum += n;
+    shifted <<= 2;
+    limit -= n * 2;
+    sum = sum;
+    sum = n + sum;
+    limit = (limit - 1) * 2;
+    sum + shifted + limit
+}
+=== crates/voltaic-cli/tests/migrate/compound.vlt
+fn total(n: u64) -> u64 {
+    let mut sum = 0;
+    let mut shifted = 1;
+    let mut limit = 100;
+    sum = sum + n;
+    shifted = shifted << 2;
+    limit = limit - n * 2;
+    sum = sum;
+    sum = n + sum;
+    limit = (limit - 1) * 2;
+    sum + shifted + limit
+}
 === crates/voltaic-cli/tests/migrate/export_pub.migrated.vlt
 // `export` became `pub` (#348): `voltaic migrate` respells every visibility form.
 pub fn limit() -> u32 {
@@ -4379,7 +4405,7 @@ struct Counter {
 }
 
 pub fn bump(c: &mut Counter) {
-    c.n = c.n + 1;
+    c.n += 1;
 }
 === crates/voltaic-cli/tests/semver/removed.vlt
 pub fn kept() -> u64 {
@@ -7095,6 +7121,32 @@ fn main() {
     let q = Point { x: 1.0, ..p };
     println!("{}", q.x);
 }
+=== crates/voltaic-fmt/tests/fmt/rewrites/compound_assignment.canonical.vlt
+fn total(n: u64) -> u64 {
+    let mut sum = 0;
+    let mut shifted = 1;
+    let mut limit = 100;
+    sum += n;
+    shifted <<= 2;
+    limit -= n * 2;
+    sum = sum;
+    sum = n + sum;
+    limit = (limit - 1) * 2;
+    sum + shifted + limit
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/compound_assignment.vlt
+fn total(n: u64) -> u64 {
+    let mut sum = 0;
+    let mut shifted = 1;
+    let mut limit = 100;
+    sum = sum + n;
+    shifted = shifted << 2;
+    limit = limit - n * 2;
+    sum = sum;
+    sum = n + sum;
+    limit = (limit - 1) * 2;
+    sum + shifted + limit
+}
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_hole.canonical.vlt
 // F5 does not reach an argument holding a `_` hole. The hole makes that
 // argument a closure, and it stays bracketed so the closure's extent is the
@@ -7942,7 +7994,7 @@ fn walk(n: i64) -> i64 {
     let mut m = n;
     for i in 0..m {
         probe(i);
-        m = m - 1;
+        m -= 1;
     }
     0
 }
@@ -7970,7 +8022,7 @@ fn count(i: usize, n: usize) -> usize {
     if j < n {
         loop {
             probe(j);
-            j = j + 1;
+            j += 1;
         }
     }
     j
@@ -8040,7 +8092,7 @@ fn count(i: usize, n: usize) -> usize {
     let mut j = i;
     while j < n {
         probe(j);
-        j = j + 1;
+        j += 1;
     }
     j
 }

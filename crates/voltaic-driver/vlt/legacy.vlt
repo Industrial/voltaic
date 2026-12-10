@@ -303,21 +303,13 @@ convert cs =
   out
 
 test "an interpolation and its spec are respelled"
-  moved    = legacy_interpolation "x = \"a #{{n:.2}} b\""
-  expected = "x = \"a {{n | .2}} b\""
-  assert! \-> moved == expected \-> "{moved}"
+  assert_eq! \-> legacy_interpolation "x = \"a #{{n:.2}} b\"" \-> "x = \"a {{n | .2}} b\""
 
 test "literal braces are doubled and an escaped marker survives"
-  moved    = legacy_interpolation "\"{{ \\#{{ }}\""
-  expected = "\"{{{{ #{{{{ }}}}\""
-  assert! \-> moved == expected \-> "{moved}"
+  assert_eq! \-> legacy_interpolation "\"{{ \\#{{ }}\"" \-> "\"{{{{ #{{{{ }}}}\""
 
 test "an unterminated string is left as written"
-  source = "x = \"a {{ #{{n}}\ny = 1"
-  moved  = legacy_interpolation source
-  assert! \-> moved == source \-> "{moved}"
+  assert_eq! \-> legacy_interpolation "x = \"a {{ #{{n}}\ny = 1" \-> "x = \"a {{ #{{n}}\ny = 1"
 
 test "a raw string, a comment and a verbatim macro body are left alone"
-  source = "r\"{{ #{{x}} }}\"\n-- #{{x}} {{\nformat!(\"{{}}\", a)\n"
-  moved  = legacy_interpolation source
-  assert! \-> moved == source \-> "{moved}"
+  assert_eq! \-> legacy_interpolation "r\"{{ #{{x}} }}\"\n-- #{{x}} {{\nformat!(\"{{}}\", a)\n" \-> "r\"{{ #{{x}} }}\"\n-- #{{x}} {{\nformat!(\"{{}}\", a)\n"

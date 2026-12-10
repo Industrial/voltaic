@@ -6,7 +6,7 @@ pub data Tally {
 instance Tally
   pub bump : &mut self -> ()
   bump self =
-    self.total := self.total + 1
+    self.total += 1
     ()
 
   pub doubled : &self -> u32
@@ -21,7 +21,7 @@ sum numbers =
   mut it = numbers.into_iter ()
   loop
     Some n = it.next () else break
-    total := total + n
+    total += n
   total
 
 pub parse : &str -> Result u32 String

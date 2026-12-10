@@ -12,7 +12,10 @@ binding_text : &Binding -> usize -> &str -> String ! mut at + mut end + mut i + 
 bracketed_binder : &str -> bool @ text shared
 block_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ block shared, indent owned, source owned
 case_text : &Expr -> &[CaseArm] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ scrutinee shared, arms shared, indent shared, source shared
-code_text : &Expr -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ expr shared, indent owned, source owned
+compound_op : &BinaryOp -> bool @ __vlt_a0 shared
+pure_place : &Expr -> bool @ expr shared
+compound_text : &Expr -> &Expr -> usize -> &str -> Option<String> ! none @ target shared, value shared, indent shared, source shared
+code_text : &Expr -> usize -> &str -> String ! none + mut at + mut end + mut i + mut j + mut out + mut widest @ expr shared, indent owned, source owned
 condition_text : &Condition -> usize -> &str -> String @ condition shared, indent shared, source shared
 ladder_text : &Expr -> usize -> &str -> String @ expr shared, indent shared, source shared
 ladder_rows : &Expr -> usize -> &str -> &mut Vec<String> -> () @ expr shared, indent shared, source shared, rows shared

@@ -1,0 +1,12 @@
+fn total(n: u64) -> u64 {
+    let mut sum = 0;
+    let mut shifted = 1;
+    let mut limit = 100;
+    sum = sum + n;
+    shifted = shifted << 2;
+    limit = limit - n * 2;
+    sum = sum;
+    sum = n + sum;
+    limit = (limit - 1) * 2;
+    sum + shifted + limit
+}
