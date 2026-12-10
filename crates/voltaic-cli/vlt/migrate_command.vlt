@@ -20,6 +20,7 @@ pub(crate) data MigrateArgs
   pub(crate) imports       bool
   pub(crate) propagate     bool
   pub(crate) interpolation bool
+  pub(crate) members       bool
   pub(crate) strict        bool
   pub(crate) original      (Option PathBuf)
 
@@ -41,6 +42,9 @@ migrate_command args =
 
   | parsed.propagate =
     return crate::propagate_command::propagate_command (&files) parsed.dry_run
+
+  | parsed.members =
+    return ~crate::members_command::members_command (files.as_slice ()) parsed.dry_run
 
   | parsed.headers =
     return ~unheader_files (files.as_slice ()) parsed.dry_run
@@ -286,7 +290,7 @@ members_text spread source column =
       format! \-> "{pad}{pair.1}")).collect ()
   lines.join "\n"
 
-compared : &Path -> &str -> &str -> Result (Option String) String
+pub(crate) compared : &Path -> &str -> &str -> Result (Option String) String
 compared path original migrated =
   Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile, so no generated Rust was compared"
   after = (voltaic_driver::transpile path migrated).map_err (\problems -> format! \-> "the rewritten source does not compile: {(.len problems)} diagnostics")
@@ -568,6 +572,7 @@ parse_migrate_args args =
   mut imports        = false
   mut propagate      = false
   mut interpolation  = false
+  mut members        = false
   mut strict         = false
   mut original       = None
   mut wants_original = false
@@ -595,6 +600,8 @@ parse_migrate_args args =
       simplify := true
     | arg.as_str () is "--imports" =
       imports := true
+    | arg.as_str () is "--members" =
+      members := true
     | arg.as_str () is "--interpolation" =
       interpolation := true
     | arg.as_str () is "--propagate" =
@@ -628,6 +635,7 @@ parse_migrate_args args =
     imports,
     propagate,
     interpolation,
+    members,
     strict,
     original,
   })
