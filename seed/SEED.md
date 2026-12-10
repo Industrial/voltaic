@@ -101,8 +101,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `9411e98e59ce5e5288d1aa95e5fb3474504aedae10d6a577ad1946f8bf5cdc2e` |
-| size | 1887870 bytes |
-| blake3 | `288b4ee13c88068b31da58f1a663357a96bdcb5c30197e043523f6c58d0859cc` |
+| size | 1887702 bytes |
+| blake3 | `a67c9d6f50e7b5b240fb4b66b7489f0b913056e154446ea83159d3fa65eddfe2` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's
@@ -288,4 +288,4 @@ does both.
 
 #317 (the formatter rewrites `x := x op v` to `x op= v`, and the emitter fix of #388 reaches the blob) was a chain of one intermediate blob. The previous blob (sha256 `758559b878c933c431e5117fb943498b2c4ce98fd1424e946371887e665c8d7e`) bootstrapped the tree, which built an intermediate blob (sha256 `93c2ed6dcd808d227866f6dcf88f1bb5e52f62e556f4be4c4f1e46cb8f2056a5`, 1,881,035 bytes, blake3 `3b478f60d845b873e806b0aa274df1ee89993b51e88d726d7cf8266e250d1548`). That blob bootstrapped the tree again (the driver tests in `legacy.vlt` lose their #386 variable-binding workarounds, which only a blob carrying #388 emits correctly) and the blob built from that is byte-identical to it, as is the one after: the fixpoint. The committed blob is the intermediate one.
 
-#318 (the `@` attribute spelling, lexer and parser, with the whole corpus respelled) was a chain of two links. The previous blob (sha256 `9411e98e59ce5e5288d1aa95e5fb3474504aedae10d6a577ad1946f8bf5cdc2e`) cannot lex `@`, so it bootstrapped the tree at the lexer commit (old corpus spelling), which built an intermediate blob A (sha256 `9d0fd2c2f65f29994b9098248ec72aa9811179d65642e11f34cb05d71ee8c13b`). A reads `@` on items but not on data fields, so it regenerated only the crates the seed needs from the respelled tree, which built the committed blob (sha256 `f38f3ebfcf7a8c2f7cd32602a4bd8633d9851e8a5ba4617376cfa003ea9c286d`, 1,887,870 bytes). That blob bootstrapped the whole tree and the blob built from that is byte-identical to it, as is the one after: the fixpoint.
+#318 (the `@` attribute spelling, lexer and parser, with the whole corpus respelled) was a chain of two links. The previous blob (sha256 `9411e98e59ce5e5288d1aa95e5fb3474504aedae10d6a577ad1946f8bf5cdc2e`) cannot lex `@`, so it bootstrapped the tree at the lexer commit (old corpus spelling), which built an intermediate blob A (sha256 `9d0fd2c2f65f29994b9098248ec72aa9811179d65642e11f34cb05d71ee8c13b`). A reads `@` on items but not on data fields, so it regenerated only the crates the seed needs from the respelled tree, which built the committed blob (sha256 `50db5e120915b7ed861574084912f25aa2cb40f1728b007d9331d1596b23c7aa`, 1,887,702 bytes). That blob bootstrapped the whole tree and the blob built from that is byte-identical to it, as is the one after: the fixpoint.

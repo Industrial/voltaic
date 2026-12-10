@@ -999,7 +999,7 @@ tokenise_attribute tail =
       start = cur.pos ()
       cur.bump ()
       loop
-        | cur.peek () is None =
+        | cur.peek ().is_none () =
           return None
         | cur.peek () == Some '\\' =
           cur.bump ()
@@ -1043,8 +1043,8 @@ render_attribute_args toks =
     | tok.as_str () == ")" =
       | stack.len () < 2 =
         return None
-      items  = stack.pop ().unwrap_or (Vec::new ())
-      name   = names.pop ().unwrap_or (String::new ())
+      items  = stack.pop ().unwrap_or_default ()
+      name   = names.pop ().unwrap_or_default ()
       joined = items.join ", "
       call   = format! \-> "{name}({joined})"
       (stack.last_mut ().expect "the base group stays").push call
@@ -1055,7 +1055,7 @@ render_attribute_args toks =
       i += 1
       continue
     | next_is_string =
-      lit  = (next.map (\n -> n.clone ())).unwrap_or (String::new ())
+      lit  = next.cloned ().unwrap_or_default ()
       pair = format! \-> "{tok} = {lit}"
       (stack.last_mut ().expect "the base group stays").push pair
       i += 2
