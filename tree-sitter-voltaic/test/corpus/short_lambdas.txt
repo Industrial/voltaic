@@ -1,0 +1,41 @@
+================================================================
+a placeholder section on either side of an operator
+================================================================
+
+f : ()
+f =
+  xs.map (_ + 1)
+  xs.map (10 - _)
+  xs.map (.len)
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type))
+  (equation
+    (identifier)
+    (expression_statement
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized
+        (identifier)
+        (operator)
+        (number)))
+    (expression_statement
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized
+        (number)
+        (operator)
+        (identifier)))
+    (expression_statement
+      (identifier)
+      (operator)
+      (identifier)
+      (section
+        (operator)
+        (identifier)))))

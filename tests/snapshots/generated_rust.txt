@@ -3704,6 +3704,44 @@ fn main() {
     println!("{}", len_of((String::from("abc"), 1)));
     println!("{}", grow(String::from("hey")));
 }
+=== crates/voltaic-cli/tests/run/short_lambdas.vlt
+// #316, run. `_` stands for the one argument of a section on either side of
+// an operator, `(.f)` is a method call when `f` is a std method or a member
+// the program declares, and a field read otherwise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Rect {
+    w: i32,
+    h: i32,
+}
+
+impl Rect {
+    fn area(&self) -> i32 {
+        self.w * self.h
+    }
+}
+
+fn main() {
+    let xs = vec![1, 2, 3];
+    let rights: Vec<i32> = xs.iter().map(|__vlt_1| __vlt_1 + 10).collect();
+    let lefts: Vec<i32> = xs.iter().map(|__vlt_1| 10 - __vlt_1).collect();
+    let words = vec!["a", "bb", "ccc"];
+    let lens: Vec<usize> = words.iter().map(|__vlt_1| __vlt_1.len()).collect();
+    let texts: Vec<String> = xs.iter().map(|__vlt_1| __vlt_1.to_string()).collect();
+    let a = Rect { w: 2, h: 3 };
+    let b = Rect { w: 4, h: 5 };
+    let rects = vec![a, b];
+    let areas: Vec<i32> = rects.iter().map(|__vlt_1| __vlt_1.area()).collect();
+    let ws: Vec<i32> = rects.iter().map(|__vlt_1| __vlt_1.w).collect();
+    println!(
+        "{} {} {} {} {} {}",
+        rights[0],
+        lefts[0],
+        lens[2],
+        texts[1],
+        areas[1],
+        ws[0]
+    );
+}
 === crates/voltaic-cli/tests/run/specialised_closure.vlt
 // Doc 103 §4.2, run. A `closure` instance names the method its `bind` calls,
 // and every `do` it resolves becomes that method's nested closures: the copy

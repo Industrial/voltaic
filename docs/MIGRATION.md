@@ -293,6 +293,7 @@ below live in `crates/voltaic-cli/tests/migrate/` as `<name>.vlt` beside
 | #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `voltaic migrate --interpolation` |
 | #317 | `x := x + v` (same pure place both sides) | `x += v`; also `-= *= /= %= ^= &= \|= <<= >>=` | default pass (`voltaic fmt`) |
 | 9 | ladders of `\| x is A =` rows | or-patterns, `as`, `ref` | manual |
+| #316 | none: additive. `(_ + 1)` and `(10 - _)` are new spellings of the right and left sections, and `(.f)` is now a call when `f` is a declared or std method | nothing to migrate; a field named like a std method (`len`) is the one case that changes, write the lambda out | none |
 
 #### Wave 3: `|>` deleted, multi-line `.` chains
 

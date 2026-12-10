@@ -626,6 +626,13 @@ result, which is why they are written down rather than rediscovered.
   line — and then item-boundary recovery emits a dozen `VLT0101`s on the lines *after* it.
   **Read the first diagnostic, not the loudest run of them.** Plan 91 wave 4.
 
+- **`(.f)` is a method call only when `f` is a known method (#316).** `f` is known when
+  the program declares a member of that name or it is in `STD_METHODS`
+  (`crates/voltaic-emit/vlt/method.vlt`); then it emits `|__vlt_1| __vlt_1.f()`. Any other
+  name is still a field read. Lattice is not consulted. `_` in a section (`(_ + 1)`,
+  `(10 - _)`) lowers to the existing right and left sections. What follows was true
+  before #316 and still holds for names that are not known methods:
+
 - **`(.f)` is a field section, not a method reference.** It emits
   `|__vlt_1| __vlt_1.f` with no call, because plan 57 §1.1 made `.` field access and
   nothing else. `.f x` is the method call `x.f()` with the receiver last, so the two are

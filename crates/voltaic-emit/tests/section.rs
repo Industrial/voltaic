@@ -82,7 +82,12 @@ fn a_field_section_selects() {
 fn a_bare_dot_name_is_a_method_reference() {
   let out = body("f = .len");
   assert!(out.contains("let f = |__vlt_1| __vlt_1.len();"), "{out}");
-  assert_ne!(body("f = (.len)"), out, "a field is not a method");
+  assert_ne!(
+    body("f = (.width)"),
+    body("f = .width"),
+    "a field is not a method"
+  );
+  assert_eq!(body("f = (.len)"), out, "a known method name is a call");
   let refused =
     parse_source("main : ()\nmain =\n  f = (|> len)\n  ()\n").expect_err("`(|> .name)` is retired");
   assert!(
