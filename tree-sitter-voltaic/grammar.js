@@ -1738,8 +1738,18 @@ module.exports = grammar({
 		//
 		// A block string is tried first, or its opening quotes read as an empty
 		// string followed by one more.
+		//
+		// Industrial/voltaic#315: `{x}` and `{x | spec}` are holes, `{{` and `}}` are
+		// literal braces and a lone `}` is literal. A hole may hold a string of its
+		// own, so the single-line form reads `{` to its `}` with quoted runs and one level of
+		// braces (a record literal) inside.
 		string: (_) =>
-			token(choice(/"""([^"]|"[^"]|""[^"])*"""/, /"([^"\\\n]|\\[^\n])*"/)),
+			token(
+				choice(
+					/"""([^"]|"[^"]|""[^"])*"""/,
+					/"([^"\\\n{}]|\\[^\n]|\{\{|\}\}|\}|\{([^{}"\n]|"([^"\\\n]|\\[^\n])*"|\{([^{}"\n]|"([^"\\\n]|\\[^\n])*")*\})*\})*"/,
+				),
+			),
 
 		// `r"…"`, `r#"…"#`, and the `b` and `c` prefixes doc 03 §11.2 lists.
 		raw_string: (_) =>

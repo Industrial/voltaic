@@ -820,3 +820,36 @@ fn propagate_reifies_the_results_a_function_keeps() {
     stdout(&again)
   );
 }
+
+/// #315: `--interpolation` reads the retired `#{x:spec}` spelling and writes `{x | spec}`
+/// with literal braces doubled, leaving comments and macro bodies alone; the migrated file
+/// then builds to the Rust recorded beside it, which is the Rust the old spelling meant.
+#[test]
+fn the_old_interpolation_spelling_is_migrated_to_braces_with_identical_rust() {
+  let dir = scratch(
+    "interpolation",
+    &[("interpolation.vlt", "interpolation.vlt")],
+  );
+  let out = voltaic(&["migrate", "--interpolation", "interpolation.vlt"], &dir);
+  assert!(
+    out.status.success(),
+    "{}{}",
+    stdout(&out),
+    String::from_utf8_lossy(&out.stderr)
+  );
+  assert_eq!(
+    read(&dir.join("interpolation.vlt")),
+    read(&fixture("interpolation.migrated.vlt"))
+  );
+  let built = voltaic(&["build", "interpolation.vlt"], &dir);
+  assert!(
+    built.status.success(),
+    "{}{}",
+    stdout(&built),
+    String::from_utf8_lossy(&built.stderr)
+  );
+  assert_eq!(
+    read(&dir.join("interpolation.vrs")),
+    read(&fixture("interpolation.vrs"))
+  );
+}

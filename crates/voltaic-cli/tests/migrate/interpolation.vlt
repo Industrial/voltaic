@@ -1,0 +1,11 @@
+-- The old spelling: #{x:spec} interpolates, a plain brace is literal, `\#{` escapes.
+-- Comments, raw strings and macro bodies are Rust-side text and stay as they are.
+main : ()
+main =
+  n = 7
+  ratio = 0.5
+  println! \-> "n=#{n} ratio=#{ratio:.2} braces { and }"
+  println! \-> "escaped \#{n} stays"
+  text = format!("{}", n)
+  println! \-> "#{text}"
+  ()

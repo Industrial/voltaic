@@ -11,15 +11,16 @@ import crate::sig_command::built_from
 pub(crate) const REMOVED_IN : &str = "2.1.0"
 
 pub(crate) data MigrateArgs {
-  pub(crate) inputs    (Vec PathBuf),
-  pub(crate) dry_run   bool,
-  pub(crate) simplify  bool,
-  pub(crate) review    (Option PathBuf),
-  pub(crate) headers   bool,
-  pub(crate) imports   bool,
-  pub(crate) propagate bool,
-  pub(crate) strict    bool,
-  pub(crate) original  (Option PathBuf),
+  pub(crate) inputs        (Vec PathBuf),
+  pub(crate) dry_run       bool,
+  pub(crate) simplify      bool,
+  pub(crate) review        (Option PathBuf),
+  pub(crate) headers       bool,
+  pub(crate) imports       bool,
+  pub(crate) propagate     bool,
+  pub(crate) interpolation bool,
+  pub(crate) strict        bool,
+  pub(crate) original      (Option PathBuf),
 }
   deriving (Debug, Clone, PartialEq, Eq)
 
@@ -35,6 +36,9 @@ migrate_command args =
 
   | parsed.imports =
     return crate::imports_command::imports_command (&files) parsed.dry_run
+
+  | parsed.interpolation =
+    return ~interpolation_files (files.as_slice ()) parsed.dry_run
 
   | parsed.propagate =
     return crate::propagate_command::propagate_command (&files) parsed.dry_run
@@ -146,6 +150,37 @@ rewritten path source =
   respelled = voltaic_driver::respell source
   program   = (voltaic_parser::parse_source $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure))
   Ok $ voltaic_fmt::format (&program) (&respelled)
+
+interpolation_files : &[PathBuf] -> bool -> Result () String
+interpolation_files files dry_run =
+  mut written = 0
+  mut refused : Vec String = Vec::new ()
+  mut it = files.into_iter ()
+  loop
+    Some path = it.next () else break
+    shown  = path.display ().to_string ()
+    source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
+    moved  = voltaic_driver::legacy_interpolation $ &source
+    | moved == source =
+      continue
+    | (voltaic_parser::parse_source $ &moved).is_err () =
+      println! \-> "{shown}: refused: the rewritten source does not parse"
+      refused.push shown
+      continue
+    | dry_run =
+      println! \-> "{shown}: would rewrite"
+      written += 1
+      continue
+    | replace path (&moved) is Err reason =
+      println! \-> "{shown}: refused: {reason}"
+      refused.push shown
+      continue
+    written += 1
+  turned_away = refused.len ()
+  println! \-> "{written} rewritten, {turned_away} refused and left untouched"
+  | refused.is_empty () =
+    return Ok ()
+  Err $ format! \-> "error: not rewritten: {turned_away}"
 
 unheader_files : &[PathBuf] -> bool -> Result () String
 unheader_files files dry_run =
@@ -494,6 +529,7 @@ parse_migrate_args args =
   mut headers        = false
   mut imports        = false
   mut propagate      = false
+  mut interpolation  = false
   mut strict         = false
   mut original       = None
   mut wants_original = false
@@ -521,6 +557,8 @@ parse_migrate_args args =
       simplify := true
     | arg.as_str () is "--imports" =
       imports := true
+    | arg.as_str () is "--interpolation" =
+      interpolation := true
     | arg.as_str () is "--propagate" =
       propagate := true
     | arg.as_str () is "--original" =
@@ -551,6 +589,7 @@ parse_migrate_args args =
     headers,
     imports,
     propagate,
+    interpolation,
     strict,
     original,
   })

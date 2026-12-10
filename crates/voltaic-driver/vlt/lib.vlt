@@ -12,6 +12,7 @@ module attach
 module borrow
 module judge
 module ladder
+module legacy
 module lint
 module lowering
 module names
@@ -39,6 +40,7 @@ pub import compile_dir::{Compiled, compile_dir, compile_dir_with}
 pub import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
 pub import discharge::{Edits, propagation_edits}
 pub import judge::{judge, judgements}
+pub import legacy::legacy_interpolation
 pub import lint::lint
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
