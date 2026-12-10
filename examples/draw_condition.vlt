@@ -86,11 +86,8 @@ unwrap_nested o =
 -- changed — `holds_a_pattern_test` stopped scanning at `then` and now stops
 -- at the line break, which is where the condition ended anyway.
 label : Option i32 -> &'static str
-label o =
-  | o is Some _ =
-    "present"
-  | _ =
-    "absent"
+label (Some _) = "present"
+label _        = "absent"
 
 -- A parenthesised constructor pattern in an equation's **row**. Juxtaposition
 -- there is ambiguous — `f Some v` could be `f (Some v)` or three patterns —

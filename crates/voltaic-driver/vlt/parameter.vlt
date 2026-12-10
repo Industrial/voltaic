@@ -270,19 +270,17 @@ stray name at = Unresolved {
 }
 
 pub(crate) stray_site : &mut Expr -> &Threads -> ()
-stray_site e threads =
-  | e is Expr::Ident id =
-    | (threads.arity (&id.text)).is_some () =
+stray_site (Expr::Ident id) threads =
+      | (threads.arity (&id.text)).is_some () =
       threads.named.borrow_mut ().push (id.span, id.text.clone ())
     ()
-  | e is Expr::Call { callee, args, .. } =
-    | callee.as_ref () is Expr::Ident id && threads.arity (&id.text) is Some declared =
+stray_site (Expr::Call { callee, args, .. }) threads =
+      | callee.as_ref () is Expr::Ident id && threads.arity (&id.text) is Some declared =
       threads.called.borrow_mut ().push id.span
       | args.len () != declared + 1 =
         threads.open.borrow_mut ().push (stray (&id.text) id.span)
     ()
-  | _ =
-    ()
+stray_site _ threads = ()
 
 pub(crate) arguments : &str -> Vec String
 arguments text =

@@ -397,31 +397,22 @@ io_aliases local full =
   found
 
 root_of : &Expr -> String
-root_of target =
-  | target is Expr::Ident name =
-    name.text.clone ()
-  | target is Expr::Field { recv, .. } =
-    root_of recv
-  | target is Expr::Index { recv, .. } =
-    root_of recv
-  | target is Expr::SelfField { .. } =
-    "self".to_string ()
-  | target is Expr::Paren { inner, .. } =
-    root_of inner
-  | _ =
-    "?".to_string ()
+root_of (Expr::Ident name) = name.text.clone ()
+root_of (Expr::Field { recv, .. }) = root_of recv
+root_of (Expr::Index { recv, .. }) = root_of recv
+root_of (Expr::SelfField { .. }) = "self".to_string ()
+root_of (Expr::Paren { inner, .. }) = root_of inner
+root_of _ = "?".to_string ()
 
 pub fail_of : &Ty -> Option Effect
-fail_of declared =
-  | declared is Ty::Con { name, args, .. } =
-    | name == "Result" && args.len () == 2 =
+fail_of (Ty::Con { name, args, .. }) =
+      | name == "Result" && args.len () == 2 =
       return Some $ Effect::Fails $ args[1].clone ()
 
     | name == "Option" && args.len () == 1 =
       return Some Effect::Absent
     None
-  | _ =
-    None
+fail_of _ = None
 
 test "a pure body has a pure row"
   assert! \-> (expr_row $ &Expr::Unit {

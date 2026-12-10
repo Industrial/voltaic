@@ -142,39 +142,23 @@ path_of e =
     })
 
 pub no_arguments : &[Expr] -> bool
-no_arguments args =
-  | args is [] =
-    true
-  | args is [Expr::Unit { .. }] =
-    true
-  | _ =
-    false
+no_arguments [] = true
+no_arguments [Expr::Unit { .. }] = true
+no_arguments _ = false
 
 comparison_of : BinaryOp -> Option Comparison
-comparison_of op =
-  | op is BinaryOp::Lt =
-    Some Comparison::Below
-  | op is BinaryOp::Le =
-    Some Comparison::AtMost
-  | op is BinaryOp::Eq =
-    Some Comparison::Same
-  | op is BinaryOp::Ne =
-    Some Comparison::Different
-  | op is BinaryOp::Ge =
-    Some Comparison::AtLeast
-  | op is BinaryOp::Gt =
-    Some Comparison::Above
-  | _ =
-    None
+comparison_of (BinaryOp::Lt) = Some Comparison::Below
+comparison_of (BinaryOp::Le) = Some Comparison::AtMost
+comparison_of (BinaryOp::Eq) = Some Comparison::Same
+comparison_of (BinaryOp::Ne) = Some Comparison::Different
+comparison_of (BinaryOp::Ge) = Some Comparison::AtLeast
+comparison_of (BinaryOp::Gt) = Some Comparison::Above
+comparison_of _ = None
 
 shown : &Expr -> String
 shown e = format! \-> "#{(.span e).0}..#{(.span e).1}"
 
 divisor_label : BinaryOp -> &'static str
-divisor_label op =
-  | op is BinaryOp::Div =
-    "/"
-  | op is BinaryOp::Rem =
-    "%"
-  | _ =
-    "?"
+divisor_label (BinaryOp::Div) = "/"
+divisor_label (BinaryOp::Rem) = "%"
+divisor_label _ = "?"

@@ -63,39 +63,27 @@ mentions e named into =
   ()
 
 pub(crate) operands : &Expr -> Vec (&Expr)
-operands e =
-  | e is Expr::Call { callee, args, .. } =
-    mut out = [callee.as_ref ()] : Vec (&Expr)
+operands (Expr::Call { callee, args, .. }) =
+      mut out = [callee.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     out
-  | e is Expr::Binary { lhs, rhs, .. } =
-    [lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr)
-  | e is Expr::Unary { operand, .. } =
-    [operand.as_ref ()] : Vec (&Expr)
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    [inner.as_ref ()] : Vec (&Expr)
-  | e is Expr::Field { recv, .. } =
-    [recv.as_ref ()] : Vec (&Expr)
-  | e is Expr::Index { recv, index, .. } =
-    [recv.as_ref (), index.as_ref ()] : Vec (&Expr)
-  | e is Expr::Lambda { body, .. } =
-    [body.as_ref ()] : Vec (&Expr)
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    items.iter ().collect ()
-  | e is Expr::ArrayRepeat { value, count, .. } =
-    [value.as_ref (), count.as_ref ()] : Vec (&Expr)
-  | e is Expr::MacroCall { args, .. } =
-    args.iter ().collect ()
-  | e is Expr::StrInterp { parts, .. } =
-    (parts.iter ().filter_map (\p ->
-      | p is StrInterpPart::Interp { expr, .. } =
-        Some expr
-      | p is StrInterpPart::Text _ =
-        None)).collect ()
-  | e is Expr::Record { fields, base, .. } =
-    mut found : Vec (&Expr) = (fields.iter ().filter_map (\f -> f.value.as_ref ())).collect ()
+operands (Expr::Binary { lhs, rhs, .. }) = [lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr)
+operands (Expr::Unary { operand, .. }) = [operand.as_ref ()] : Vec (&Expr)
+operands (Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }) = [inner.as_ref ()] : Vec (&Expr)
+operands (Expr::Field { recv, .. }) = [recv.as_ref ()] : Vec (&Expr)
+operands (Expr::Index { recv, index, .. }) = [recv.as_ref (), index.as_ref ()] : Vec (&Expr)
+operands (Expr::Lambda { body, .. }) = [body.as_ref ()] : Vec (&Expr)
+operands (Expr::Tuple { items, .. } or Expr::List { items, .. }) = items.iter ().collect ()
+operands (Expr::ArrayRepeat { value, count, .. }) = [value.as_ref (), count.as_ref ()] : Vec (&Expr)
+operands (Expr::MacroCall { args, .. }) = args.iter ().collect ()
+operands (Expr::StrInterp { parts, .. }) = (parts.iter ().filter_map (\p ->
+  | p is StrInterpPart::Interp { expr, .. } =
+    Some expr
+  | p is StrInterpPart::Text _ =
+    None)).collect ()
+operands (Expr::Record { fields, base, .. }) =
+      mut found : Vec (&Expr) = (fields.iter ().filter_map (\f -> f.value.as_ref ())).collect ()
     | base is Some spread =
       found.push (spread.as_ref ())
     found
-  | _ =
-    Vec::new ()
+operands _ = Vec::new ()

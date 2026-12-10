@@ -128,11 +128,8 @@ on_the_eq_line block clause signed =
     false
 
 pub(crate) opens_a_block : &Expr -> bool
-opens_a_block expr =
-  | expr is Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::Case { .. } =
-    true
-  | _ =
-    false
+opens_a_block (Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::Case { .. }) = true
+opens_a_block _ = false
 
 pub(crate) guards_text : &[Guard] -> usize -> &str -> String
 guards_text guards indent source =
@@ -348,8 +345,142 @@ errors_text decl indent =
     format! \-> "#{pad}#{head}#{gap}  #{variant.message}")).collect ()
   format! \-> "#{header}\n#{(.join "\n" rows)}"
 
+pub(crate) expanded_clauses : &FnDecl -> &str -> Vec Clause
+expanded_clauses decl source =
+  | decl.clauses.as_slice () is [only] && (ladder_equations only source).is_some () =
+    (ladder_equations only source).unwrap_or_default ()
+  | _ =
+    decl.clauses.clone ()
+
+pub(crate) test_of : &Guard -> Option (String, Pattern)
+test_of row =
+  Some condition = &row.condition else return None
+  | condition.operands.as_slice () is [ConditionOperand::Pattern { pattern, source }] =
+    | source is Expr::Ident ident =
+      Some (ident.text.clone (), pattern.clone ())
+    | _ =
+      None
+  | _ =
+    None
+
+pub(crate) binds : &Pattern -> &str -> bool
+binds (Pattern::Binding ident) name = ident.text == name
+binds _ name = false
+
+pub(crate) words : &str -> Vec String
+words text =
+  spaced : String    = (text.chars ().map word_char).collect ()
+  parts : Vec String = (spaced.split_whitespace ().map (\w -> w.to_string ())).collect ()
+  parts
+
+pub(crate) word_char : char -> char
+word_char c =
+  | c.is_alphanumeric () || c == '_' =
+    c
+  | _ =
+    ' '
+
+pub(crate) mentions : &str -> &str -> bool
+mentions text name = (words text).iter ().any (\w -> w.as_str () == name)
+
+pub(crate) is_wildcard : &Pattern -> bool
+is_wildcard (Pattern::Wildcard _) = true
+is_wildcard _ = false
+
+pub(crate) is_ident : &Expr -> bool
+is_ident (Expr::Ident _) = true
+is_ident _ = false
+
+pub(crate) clause_rows : &Clause -> Option (Vec Guard)
+clause_rows clause =
+  | &clause.body is ClauseBody::Guarded rows =
+    Some $ rows.clone ()
+  | &clause.body is ClauseBody::Plain block =
+    | block.stmts.as_slice () is [only] =
+      | &only.expr is Expr::Ladder { rows, .. } && only.leading.is_empty () && only.trailing.is_none () =
+        Some $ rows.clone ()
+      | &only.expr is Expr::Case { scrutinee, arms, .. } && only.leading.is_empty () && only.trailing.is_none () && is_ident scrutinee =
+        mut rows : Vec Guard = Vec::new ()
+        mut it = arms.iter ().enumerate ()
+        loop
+          Some pair = it.next () else break
+          arm = pair.1
+          | arm.ty.is_some () || arm.r#guard.is_some () || !arm.leading.is_empty () || arm.trailing.is_some () =
+            return None
+          wildcard = is_wildcard (&arm.pattern) && pair.0 > 0 && pair.0 + 1 == arms.len ()
+          shown =
+            | wildcard =
+              None
+            | _ =
+              Some (Condition {
+                operands = vec! \-> ConditionOperand::Pattern {
+                  pattern = arm.pattern.clone (),
+                  source = (**scrutinee).clone (),
+                },
+              })
+          at = arm.body.span ()
+          rows.push (Guard {
+            condition = shown,
+            body = Block {
+              stmts = vec! \-> Stmt {
+                expr = arm.body.clone (),
+                span = at,
+                leading = Vec::new (),
+                trailing = None,
+              },
+              span = at,
+            },
+            span = arm.span,
+          })
+        Some rows
+      | _ =
+        None
+    | _ =
+      None
+
+pub(crate) ladder_equations : &Clause -> &str -> Option (Vec Clause)
+ladder_equations clause source =
+  Some rows = clause_rows clause else return None
+  | !clause.wheres.is_empty () || !clause.refinements.is_empty () || rows.len () < 2 =
+    return None
+  Some first = test_of $ &rows[0] else return None
+  Some at = clause.patterns.iter ().position (\p -> binds p (&first.0)) else return None
+  last = rows.len () - 1
+  mut others : Vec String = Vec::new ()
+  mut it0 = clause.patterns.iter ().enumerate ()
+  loop
+    Some pair = it0.next () else break
+    | pair.0 != at =
+      others.extend (words $ &pattern_text pair.1)
+  mut out : Vec Clause = Vec::new ()
+  mut it = rows.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    row = pair.1
+    | mentions (&block_text (&row.body) 0 source) (&first.0) =
+      return None
+    mut next = clause.clone ()
+    | pair.0 > 0 =
+      next.leading := Vec::new ()
+      next.trailing := None
+    next.body := ClauseBody::Plain $ row.body.clone ()
+    | pair.0 == last && row.condition.is_some () =
+      return None
+    | pair.0 == last =
+      next.patterns[at] := Pattern::Wildcard row.span
+    | _ =
+      Some found = test_of row else return None
+      | found.0 != first.0 =
+        return None
+      | (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+        return None
+      next.patterns[at] := found.1
+    out.push next
+  Some out
+
 pub(crate) fn_text : &FnDecl -> usize -> &str -> String
 fn_text decl indent source =
+  clauses = expanded_clauses decl source
   pad = indent_text indent
   mut lines : Vec String = Vec::new ()
   mut vis = visibility_text $ &decl.visibility
@@ -358,7 +489,7 @@ fn_text decl indent source =
     vis := String::new ()
   named  = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "#{o.text}::#{decl.name.text}")
   signed = (signature_line decl source).is_some ()
-  heads : Vec (Option usize) = (decl.clauses.iter ().map (\clause ->
+  heads : Vec (Option usize) = (clauses.iter ().map (\clause ->
     | !clause.leading.is_empty () =
       None
     | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed =
@@ -366,7 +497,7 @@ fn_text decl indent source =
     | _ =
       None)).collect ()
   targets = column_targets $ &heads
-  mut it = decl.clauses.iter ().enumerate ()
+  mut it = clauses.iter ().enumerate ()
   loop
     Some pair = it.next () else break
     clause = pair.1

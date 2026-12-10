@@ -1,0 +1,7 @@
+doubled : Option u64 -> u64
+doubled held
+  | held is Some n = n * 2
+  | _ = 0
+
+
+

@@ -157,15 +157,10 @@ kinded_class block kinded =
   None
 
 pub(crate) erased : &Item -> &[String] -> bool
-erased item kinded =
-  | item is Item::Fn f =
-    !(voltaic_lattice::constructor_variables (&f.sig) kinded).is_empty ()
-  | item is Item::Class declared =
-    kinded.contains (&declared.name.text)
-  | item is Item::Instance block =
-    (kinded_class block kinded).is_some ()
-  | _ =
-    false
+erased (Item::Fn f) kinded = !(voltaic_lattice::constructor_variables (&f.sig) kinded).is_empty ()
+erased (Item::Class declared) kinded = kinded.contains (&declared.name.text)
+erased (Item::Instance block) kinded = (kinded_class block kinded).is_some ()
+erased _ kinded = false
 
 relocated : &[Trivia] -> Vec Trivia
 relocated leading = (leading.iter ().filter_map relocate).collect ()
@@ -375,13 +370,9 @@ bind_shape f form =
   Err (bind_refused form, f.name.span)
 
 bind_refused : &str -> String
-bind_refused form =
-  | form is "statement" =
-    "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
-  | form is "parameter" =
-    "`parameter` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
-  | _ =
-    "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
+bind_refused "statement" = "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
+bind_refused "parameter" = "`parameter` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
+bind_refused _           = "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =
@@ -463,29 +454,18 @@ equation f =
     None
 
 uses : &Expr -> &str -> Option usize
-uses e name =
-  | e is Expr::Ident id =
-    Some $ usize::from $ id.text == name
-  | e is Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } =
-    Some 0
-  | e is Expr::Call { callee, args, .. } =
-    Some $ uses callee name + all_uses (args.as_slice ()) name
-  | e is Expr::Dot { recv, args, .. } =
-    Some $ uses recv name + all_uses (args.as_slice ()) name
-  | e is Expr::Index { recv, index, .. } =
-    Some $ uses recv name + uses index name
-  | e is Expr::Binary { lhs, rhs, .. } =
-    Some $ uses lhs name + uses rhs name
-  | e is Expr::Field { recv, .. } =
-    ~uses recv name
-  | e is Expr::Unary { operand, .. } =
-    ~uses operand name
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    ~uses inner name
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    ~all_uses (items.as_slice ()) name
-  | e is Expr::Record { head, fields, base, .. } =
-    mut total = uses head name
+uses (Expr::Ident id) name = Some $ usize::from $ id.text == name
+uses (Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. }) name = Some 0
+uses (Expr::Call { callee, args, .. }) name = Some $ uses callee name + all_uses (args.as_slice ()) name
+uses (Expr::Dot { recv, args, .. }) name = Some $ uses recv name + all_uses (args.as_slice ()) name
+uses (Expr::Index { recv, index, .. }) name = Some $ uses recv name + uses index name
+uses (Expr::Binary { lhs, rhs, .. }) name = Some $ uses lhs name + uses rhs name
+uses (Expr::Field { recv, .. }) name = ~uses recv name
+uses (Expr::Unary { operand, .. }) name = ~uses operand name
+uses (Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }) name = ~uses inner name
+uses (Expr::Tuple { items, .. } or Expr::List { items, .. }) name = ~all_uses (items.as_slice ()) name
+uses (Expr::Record { head, fields, base, .. }) name =
+      mut total = uses head name
     mut it = fields.iter ()
     loop
       Some field = it.next () else break
@@ -496,8 +476,7 @@ uses e name =
     | base is Some spread =
       total += uses spread name
     Some total
-  | _ =
-    None
+uses _ name = None
 
 all_uses : &[Expr] -> &str -> Option usize
 all_uses items name =

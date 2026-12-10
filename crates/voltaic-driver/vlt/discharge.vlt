@@ -70,19 +70,16 @@ methods_in declared =
   found
 
 method_shape : &Plan -> &Expr -> Option u8
-method_shape plan e =
-  | e is Expr::Paren { inner, .. } =
-    ~method_shape plan (inner.as_ref ())
-  | e is Expr::Dot { name, .. } =
-    | plan.methods.iter ().find (\f -> f.0 == name.text) is Some held =
+method_shape plan (Expr::Paren { inner, .. }) = ~method_shape plan (inner.as_ref ())
+method_shape plan (Expr::Dot { name, .. }) =
+      | plan.methods.iter ().find (\f -> f.0 == name.text) is Some held =
       return Some held.1
     | STD_FAILS.contains (&name.text.as_str ()) =
       return Some 1
     | STD_ABSENT.contains (&name.text.as_str ()) =
       return Some 2
     Some 3
-  | _ =
-    None
+method_shape plan _ = None
 
 known_with : &Program -> &Declarations -> Vec (String, bool)
 known_with program declared =
@@ -379,14 +376,12 @@ fn_shape f =
     0
 
 callee_name : &Expr -> Option String
-callee_name e =
-  | e is Expr::Call { callee, .. } =
-    | callee.as_ref () is Expr::Ident n =
-      Some $ n.text.clone ()
-    | _ =
-      None
+callee_name (Expr::Call { callee, .. }) =
+  | callee.as_ref () is Expr::Ident n =
+    Some $ n.text.clone ()
   | _ =
     None
+callee_name _ = None
 
 pub(crate) propagate_site : &mut Expr -> &Propagation -> ()
 propagate_site e plan =
@@ -624,10 +619,6 @@ report_site e plan =
   ()
 
 is_call_form : &Expr -> bool
-is_call_form e =
-  | e is Expr::Call { .. } =
-    true
-  | e is Expr::Dot { .. } =
-    true
-  | _ =
-    false
+is_call_form (Expr::Call { .. }) = true
+is_call_form (Expr::Dot { .. }) = true
+is_call_form _ = false

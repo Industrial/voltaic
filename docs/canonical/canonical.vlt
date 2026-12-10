@@ -83,16 +83,14 @@ clamp n =
 
 -- Pattern rows
 label : Event -> &'static str
-label e =
-  | e is Click = "click"
-  | e is Key { code = 13, .. } = "enter"
-  | _ = "other"
+label Click = "click"
+label (Key { code = 13, .. }) = "enter"
+label _ = "other"
 
 -- Record patterns, one field per line
 corner : &Point -> i32
-corner p =
-  | p is Point { x = 0, y, .. } = *y
-  | _ = 0
+corner (Point { x = 0, y, .. }) = *y
+corner _ = 0
 
 -- Class and instance, with receiver patterns
 class Shape

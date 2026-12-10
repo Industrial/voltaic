@@ -148,15 +148,10 @@ top_level_split text separator =
   None
 
 mode_rank : &str -> u8
-mode_rank label =
-  | label is "shared" =
-    0
-  | label is "unique" =
-    1
-  | label is "owned" =
-    2
-  | _ =
-    3
+mode_rank "shared" = 0
+mode_rank "unique" = 1
+mode_rank "owned"  = 2
+mode_rank _        = 3
 
 pub narrows : &str -> &str -> bool
 narrows before after =

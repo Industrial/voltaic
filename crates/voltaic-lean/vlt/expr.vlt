@@ -111,11 +111,8 @@ closing expr scope indent ending =
     ~value expr scope indent
 
 statement : &Expr -> &Scope -> usize -> Result String String
-statement expr scope indent =
-  | expr is Expr::Binding binding =
-    ~binding_line binding scope indent
-  | _ =
-    Err $ String::from "a statement that is not a binding has no model"
+statement (Expr::Binding binding) scope indent = ~binding_line binding scope indent
+statement _ scope indent = Err $ String::from "a statement that is not a binding has no model"
 
 binding_line : &Binding -> &Scope -> usize -> Result String String
 binding_line binding scope indent =
@@ -271,20 +268,15 @@ index_value recv index scope indent =
   Ok $ format! \-> "(← Voltaic.index #{(argument (&base))} #{(argument (&at))})"
 
 call_value : &Expr -> &[Expr] -> &Scope -> usize -> Result String String
-call_value callee args scope indent =
-  | callee is Expr::MethodRef { name, .. } =
-    | args.split_last () is Some pair =
-      ~method_value (&name.text) pair.0 pair.1 scope indent
-    | args.split_last () is None =
-      Err $ String::from "a method called with no receiver has no model"
-  | callee is Expr::Ident ident =
-    ~named_call (&ident.text) args scope indent
-  | callee is Expr::Path { text, .. } =
-    ~named_call text args scope indent
-  | callee is Expr::SelfType { name, .. } =
-    ~named_call (&format! \-> "Self::#{name.text}") args scope indent
-  | _ =
-    Err $ String::from "a call to a computed function has no model"
+call_value (Expr::MethodRef { name, .. }) args scope indent =
+  | args.split_last () is Some pair =
+    ~method_value (&name.text) pair.0 pair.1 scope indent
+  | args.split_last () is None =
+    Err $ String::from "a method called with no receiver has no model"
+call_value (Expr::Ident ident) args scope indent = ~named_call (&ident.text) args scope indent
+call_value (Expr::Path { text, .. }) args scope indent = ~named_call text args scope indent
+call_value (Expr::SelfType { name, .. }) args scope indent = ~named_call (&format! \-> "Self::#{name.text}") args scope indent
+call_value _ args scope indent = Err $ String::from "a call to a computed function has no model"
 
 named_call : &str -> &[Expr] -> &Scope -> usize -> Result String String
 named_call name args scope indent =
@@ -468,30 +460,16 @@ record_value head fields has_base scope indent =
   Ok $ format! \-> "{ #{(.join ", " parts)} : #{(lean_name (&name))} }"
 
 unsupported : &Expr -> String
-unsupported expr =
-  | expr is Expr::Lambda { .. } or Expr::Section { .. } or Expr::MethodRef { .. } =
-    String::from "a closure has no model"
-  | expr is Expr::For { .. } or Expr::Loop { .. } =
-    String::from "a loop has no model"
-  | expr is Expr::Break { .. } or Expr::Continue { .. } =
-    String::from "a loop has no model"
-  | expr is Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. } =
-    format! \-> "the macro `#{name}!` has no model"
-  | expr is Expr::StrInterp { .. } =
-    String::from "string interpolation has no model"
-  | expr is Expr::Return { .. } =
-    String::from "an early `return` has no model"
-  | expr is Expr::Assign { .. } =
-    String::from "assignment has no model"
-  | expr is Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Draw { .. } =
-    String::from "a `do` block has no model"
-  | expr is Expr::Comprehension { .. } =
-    String::from "a comprehension has no model"
-  | expr is Expr::Ladder { .. } =
-    String::from "a guard ladder has no model"
-  | expr is Expr::Binding _ or Expr::Item { .. } =
-    String::from "a block that ends in a declaration has no model"
-  | expr is Expr::RustHatch { .. } =
-    String::from "inline Rust has no model"
-  | _ =
-    String::from "an expression form with no model"
+unsupported (Expr::Lambda { .. } or Expr::Section { .. } or Expr::MethodRef { .. }) = String::from "a closure has no model"
+unsupported (Expr::For { .. } or Expr::Loop { .. }) = String::from "a loop has no model"
+unsupported (Expr::Break { .. } or Expr::Continue { .. }) = String::from "a loop has no model"
+unsupported (Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. }) = format! \-> "the macro `#{name}!` has no model"
+unsupported (Expr::StrInterp { .. }) = String::from "string interpolation has no model"
+unsupported (Expr::Return { .. }) = String::from "an early `return` has no model"
+unsupported (Expr::Assign { .. }) = String::from "assignment has no model"
+unsupported (Expr::BindBlock { .. } or Expr::Do { .. } or Expr::Draw { .. }) = String::from "a `do` block has no model"
+unsupported (Expr::Comprehension { .. }) = String::from "a comprehension has no model"
+unsupported (Expr::Ladder { .. }) = String::from "a guard ladder has no model"
+unsupported (Expr::Binding _ or Expr::Item { .. }) = String::from "a block that ends in a declaration has no model"
+unsupported (Expr::RustHatch { .. }) = String::from "inline Rust has no model"
+unsupported _ = String::from "an expression form with no model"

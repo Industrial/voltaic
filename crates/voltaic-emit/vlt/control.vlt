@@ -259,14 +259,12 @@ emit_operand operand several indent =
     format! \-> "let #{lowered} = #{value}"
 
 loose_operand : &Expr -> bool
-loose_operand e =
-  | e is Expr::Paren { inner, .. } =
-    | inner.as_ref () is Expr::Binary { op = BinaryOp::Or, .. } =
-      true
-    | _ =
-      false
+loose_operand (Expr::Paren { inner, .. }) =
+  | inner.as_ref () is Expr::Binary { op = BinaryOp::Or, .. } =
+    true
   | _ =
     false
+loose_operand _ = false
 
 pub(crate) emit_while : &mut Sink<'_> -> &Option String -> &Condition -> &[Stmt] -> usize -> ()
 emit_while out label condition stmts indent =

@@ -25,22 +25,17 @@ rewrite_program program step =
   ()
 
 pub rewrite_item : &mut Item -> Pass -> ()
-rewrite_item item step =
-  | item is Item::Fn f =
-    rewrite_fn f step
-  | item is Item::Instance block =
-    mut it = block.members.iter_mut ()
+rewrite_item (Item::Fn f) step = rewrite_fn f step
+rewrite_item (Item::Instance block) step =
+      mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
       | member is ClassMember::Method f =
         rewrite_fn f step
     ()
-  | item is Item::Test t =
-    rewrite_block (&mut t.body) step
-  | item is Item::Const c =
-    rewrite_expr (&mut c.value) step
-  | _ =
-    ()
+rewrite_item (Item::Test t) step = rewrite_block (&mut t.body) step
+rewrite_item (Item::Const c) step = rewrite_expr (&mut c.value) step
+rewrite_item _ step = ()
 
 pub rewrite_fn : &mut FnDecl -> Pass -> ()
 rewrite_fn f step =

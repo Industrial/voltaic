@@ -130,11 +130,8 @@ member_name member =
     name.text.clone ()
 
 takes_self : &ClassMember -> bool
-takes_self member =
-  | member is ClassMember::Method f =
-    (self_at f).is_some ()
-  | _ =
-    false
+takes_self (ClassMember::Method f) = (self_at f).is_some ()
+takes_self _ = false
 
 self_at : &FnDecl -> Option usize
 self_at f =
@@ -142,11 +139,8 @@ self_at f =
   ~first.patterns.iter ().position is_self
 
 is_self : &Pattern -> bool
-is_self pattern =
-  | pattern is Pattern::Binding binder =
-    binder.text == "self"
-  | _ =
-    false
+is_self (Pattern::Binding binder) = binder.text == "self"
+is_self _ = false
 
 receiver_type : &TypeApp -> String
 receiver_type target =
@@ -167,32 +161,27 @@ spread block =
   out
 
 item_of : ClassMember -> &Ident -> &str -> Option Item
-item_of member head shown =
-  | member is ClassMember::Method f =
-    Some $ Item::Fn $ unheaded f head shown
-  | member is ClassMember::AssocConst { name, ty, value = Some value, visibility, leading } =
-    Some $ Item::Const (ConstDecl {
-      span = name.span,
-      name,
-      owner = Some $ head.clone (),
-      ty,
-      value,
-      is_static = false,
-      visibility,
-      leading,
-    })
-  | member is ClassMember::AssocType { name, generics, value = Some value, leading } =
-    Some $ Item::Type (TypeAlias {
-      span = name.span,
-      name,
-      generics,
-      owner = Some $ head.clone (),
-      ty = value,
-      visibility = Visibility::Private,
-      leading,
-    })
-  | _ =
-    None
+item_of (ClassMember::Method f) head shown = Some $ Item::Fn $ unheaded f head shown
+item_of (ClassMember::AssocConst { name, ty, value = Some value, visibility, leading }) head shown = Some $ Item::Const (ConstDecl {
+  span = name.span,
+  name,
+  owner = Some $ head.clone (),
+  ty,
+  value,
+  is_static = false,
+  visibility,
+  leading,
+})
+item_of (ClassMember::AssocType { name, generics, value = Some value, leading }) head shown = Some $ Item::Type (TypeAlias {
+  span = name.span,
+  name,
+  generics,
+  owner = Some $ head.clone (),
+  ty = value,
+  visibility = Visibility::Private,
+  leading,
+})
+item_of _ head shown = None
 
 unheaded : FnDecl -> &Ident -> &str -> FnDecl
 unheaded f head shown =

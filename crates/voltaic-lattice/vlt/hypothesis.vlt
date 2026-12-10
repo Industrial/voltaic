@@ -74,13 +74,9 @@ after_binding e held =
   ()
 
 listed : &Expr -> Option i64
-listed e =
-  | e is Expr::List { items, .. } =
-    ~(i64::try_from $ items.len ()).ok ()
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
-    ~listed inner
-  | _ =
-    None
+listed (Expr::List { items, .. }) = ~(i64::try_from $ items.len ()).ok ()
+listed (Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. }) = ~listed inner
+listed _ = None
 
 after_exit : &Expr -> &mut Vec Predicate -> ()
 after_exit e held =
@@ -97,11 +93,8 @@ leaves block =
   false
 
 exits : &Expr -> bool
-exits e =
-  | e is Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } =
-    true
-  | _ =
-    false
+exits (Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. }) = true
+exits _ = false
 
 number : &str -> Option i64
 number text =
@@ -109,19 +102,17 @@ number text =
   ~parsed.ok ()
 
 matched : &Pattern -> &Term -> Option Predicate
-matched pattern subject =
-  | pattern is Pattern::Literal { text, .. } =
-    value = number text
+matched (Pattern::Literal { text, .. }) subject =
+      value = number text
     Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::literal value)
-  | pattern is Pattern::Range { lo, hi, inclusive, .. } =
-    low     = number lo
+matched (Pattern::Range { lo, hi, inclusive, .. }) subject =
+      low     = number lo
     high    = number hi
     mut top = Comparison::Below
     | *inclusive =
       top := Comparison::AtMost
     Some $ Predicate::All $ vec! \-> Predicate::compare (subject.clone ()) Comparison::AtLeast (Term::literal low) \-> Predicate::compare (subject.clone ()) top (Term::literal high)
-  | _ =
-    None
+matched _ subject = None
 
 skip_arm : &CaseArm -> Option (&Term) -> &mut Vec Predicate -> ()
 skip_arm arm subject held =
@@ -388,39 +379,26 @@ forget_condition held condition =
   ()
 
 operands : &Expr -> Option (Vec (&Expr))
-operands e =
-  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
-    Some $ Vec::new ()
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    Some ([inner.as_ref ()] : Vec (&Expr))
-  | e is Expr::Field { recv, .. } =
-    Some ([recv.as_ref ()] : Vec (&Expr))
-  | e is Expr::Unary { operand, .. } =
-    Some ([operand.as_ref ()] : Vec (&Expr))
-  | e is Expr::Binary { lhs, rhs, .. } =
-    Some ([lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr))
-  | e is Expr::Index { recv, index, .. } =
-    Some ([recv.as_ref (), index.as_ref ()] : Vec (&Expr))
-  | e is Expr::Assign { target, value, .. } =
-    Some ([target.as_ref (), value.as_ref ()] : Vec (&Expr))
-  | e is Expr::Call { callee, args, .. } =
-    mut out = [callee.as_ref ()] : Vec (&Expr)
+operands (Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. }) = Some $ Vec::new ()
+operands (Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }) = Some ([inner.as_ref ()] : Vec (&Expr))
+operands (Expr::Field { recv, .. }) = Some ([recv.as_ref ()] : Vec (&Expr))
+operands (Expr::Unary { operand, .. }) = Some ([operand.as_ref ()] : Vec (&Expr))
+operands (Expr::Binary { lhs, rhs, .. }) = Some ([lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr))
+operands (Expr::Index { recv, index, .. }) = Some ([recv.as_ref (), index.as_ref ()] : Vec (&Expr))
+operands (Expr::Assign { target, value, .. }) = Some ([target.as_ref (), value.as_ref ()] : Vec (&Expr))
+operands (Expr::Call { callee, args, .. }) =
+      mut out = [callee.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     Some out
-  | e is Expr::Dot { recv, args, .. } =
-    mut out = [recv.as_ref ()] : Vec (&Expr)
+operands (Expr::Dot { recv, args, .. }) =
+      mut out = [recv.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     Some out
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    Some $ items.iter ().collect ()
-  | e is Expr::MacroCall { args, .. } =
-    Some $ args.iter ().collect ()
-  | e is Expr::StrInterp { parts, .. } =
-    Some $ interpolated parts
-  | e is Expr::Return { value, .. } or Expr::Break { value, .. } =
-    Some $ (value.iter ().map (\v -> v.as_ref ())).collect ()
-  | _ =
-    None
+operands (Expr::Tuple { items, .. } or Expr::List { items, .. }) = Some $ items.iter ().collect ()
+operands (Expr::MacroCall { args, .. }) = Some $ args.iter ().collect ()
+operands (Expr::StrInterp { parts, .. }) = Some $ interpolated parts
+operands (Expr::Return { value, .. } or Expr::Break { value, .. }) = Some $ (value.iter ().map (\v -> v.as_ref ())).collect ()
+operands _ = None
 
 interpolated : &[StrInterpPart] -> Vec (&Expr)
 interpolated parts =

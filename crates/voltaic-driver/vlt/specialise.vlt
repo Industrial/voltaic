@@ -186,19 +186,16 @@ refuse code shown span name (self Rewrites) =
   ()
 
 replacement : &Expr -> &self -> Option Expr
-replacement e (self Rewrites) =
-  | e is Expr::Ident id =
-    | (self.role (&id.text) id.span).is_some () =
+replacement (Expr::Ident id) (self Rewrites) =
+      | (self.role (&id.text) id.span).is_some () =
       self.named.borrow_mut ().push (id.span, id.text.clone ())
     None
-  | e is Expr::Call { callee, args, is_dollar, span } =
-    ~self.called callee (args.as_slice ()) (*is_dollar) (*span)
-  | e is Expr::Do { body, form, span } =
-    | *form == DoForm::Statement =
+replacement (Expr::Call { callee, args, is_dollar, span }) (self Rewrites) = ~self.called callee (args.as_slice ()) (*is_dollar) (*span)
+replacement (Expr::Do { body, form, span }) (self Rewrites) =
+      | *form == DoForm::Statement =
       return None
     ~self.lowered body (*span)
-  | _ =
-    None
+replacement _ (self Rewrites) = None
 
 called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option Expr
 called callee args is_dollar span (self Rewrites) =

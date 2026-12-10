@@ -11,13 +11,9 @@ import crate::token::{is_word, token_text}
 import crate::where_clause::{where_body, where_locals}
 
 pub(crate) can_end_a_type : &TokenKind -> bool
-can_end_a_type kind =
-  | kind is TokenKind::Ident _ or TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RParen or TokenKind::RBracket =
-    true
-  | kind is TokenKind::Kw (Keyword::SelfType) =
-    true
-  | _ =
-    false
+can_end_a_type (TokenKind::Ident _ or TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RParen or TokenKind::RBracket) = true
+can_end_a_type (TokenKind::Kw (Keyword::SelfType)) = true
+can_end_a_type _ = false
 
 pub(crate) capture_type : &mut Parser -> &str -> TypeStop -> Result TypeExpr ParseError
 capture_type p message stop =
@@ -455,13 +451,9 @@ signature_only spine span =
   }
 
 pub(crate) starts_a_field_type : &TokenKind -> bool
-starts_a_field_type kind =
-  | kind is TokenKind::Ident _ or TokenKind::Amp or TokenKind::Star or TokenKind::LParen or TokenKind::LBracket =
-    true
-  | kind is TokenKind::Kw (Keyword::SelfType or Keyword::Dyn or Keyword::Impl or Keyword::Fn) =
-    true
-  | _ =
-    false
+starts_a_field_type (TokenKind::Ident _ or TokenKind::Amp or TokenKind::Star or TokenKind::LParen or TokenKind::LBracket) = true
+starts_a_field_type (TokenKind::Kw (Keyword::SelfType or Keyword::Dyn or Keyword::Impl or Keyword::Fn)) = true
+starts_a_field_type _ = false
 
 pub(crate) type_app : &mut Parser -> Result TypeApp ParseError
 type_app p =

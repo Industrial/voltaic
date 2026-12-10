@@ -237,15 +237,10 @@ keyword (self Fixity) =
     "infix"
 
 pub Fixity::from_keyword : &str -> Option Self
-Fixity::from_keyword word =
-  | word is "infixl" =
-    Some Fixity::LeftAssoc
-  | word is "infixr" =
-    Some Fixity::RightAssoc
-  | word is "infix" =
-    Some Fixity::NonAssoc
-  | _ =
-    None
+Fixity::from_keyword "infixl" = Some Fixity::LeftAssoc
+Fixity::from_keyword "infixr" = Some Fixity::RightAssoc
+Fixity::from_keyword "infix"  = Some Fixity::NonAssoc
+Fixity::from_keyword _        = None
 
 pub data FnDecl {
   pub name       Ident,
@@ -369,15 +364,10 @@ pub data PatternSynonym {
   deriving (Debug, Clone, PartialEq, Eq)
 
 pub primitive_type : &str -> bool
-primitive_type name =
-  | name is "i8" or "i16" or "i32" or "i64" or "i128" or "isize" =
-    true
-  | name is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" =
-    true
-  | name is "f32" or "f64" or "bool" or "char" or "str" =
-    true
-  | _ =
-    false
+primitive_type ("i8" or "i16" or "i32" or "i64" or "i128" or "isize") = true
+primitive_type ("u8" or "u16" or "u32" or "u64" or "u128" or "usize") = true
+primitive_type ("f32" or "f64" or "bool" or "char" or "str") = true
+primitive_type _ = false
 
 pub data Signature {
   pub params     (Vec Param),

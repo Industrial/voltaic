@@ -507,25 +507,18 @@ pub(crate) sole_expression : &Guard -> usize -> Option String
 sole_expression row indent = .map (\e -> emit_expr (unparen e) indent) $ row.body.sole_expression ()
 
 pub(crate) parenthesised_field : &Expr -> bool
-parenthesised_field callee =
-  | callee is Expr::Paren { inner, .. } =
-    | unparen inner is Expr::Field { .. } =
-      true
-    | _ =
-      false
+parenthesised_field (Expr::Paren { inner, .. }) =
+  | unparen inner is Expr::Field { .. } =
+    true
   | _ =
     false
+parenthesised_field _ = false
 
 ends_in_cast : &Expr -> bool
-ends_in_cast e =
-  | e is Expr::Cast { .. } =
-    true
-  | e is Expr::Binary { rhs, .. } =
-    ends_in_cast rhs
-  | e is Expr::Unary { operand, .. } =
-    ends_in_cast operand
-  | _ =
-    false
+ends_in_cast (Expr::Cast { .. }) = true
+ends_in_cast (Expr::Binary { rhs, .. }) = ends_in_cast rhs
+ends_in_cast (Expr::Unary { operand, .. }) = ends_in_cast operand
+ends_in_cast _ = false
 
 left_of : &BinaryOp -> &Expr -> usize -> String
 left_of op lhs indent =

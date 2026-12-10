@@ -1,0 +1,3 @@
+doubled : Option u64 -> u64
+doubled (Some n) = n * 2
+doubled _        = 0

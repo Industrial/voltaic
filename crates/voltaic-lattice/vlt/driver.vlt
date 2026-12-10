@@ -225,11 +225,8 @@ tuple_element resolved field bound =
   (args.get index).cloned ()
 
 is_tuple : &Ty -> bool
-is_tuple t =
-  | t is Ty::Con { name, .. } =
-    name == crate::ty::TUPLE
-  | _ =
-    false
+is_tuple (Ty::Con { name, .. }) = name == crate::ty::TUPLE
+is_tuple _ = false
 
 pub receiver_owner : &Store -> &Outcome -> Span -> Option String
 receiver_owner store outcome at =
@@ -241,9 +238,8 @@ receiver_owner store outcome at =
   None
 
 pub owner_of : &Ty -> Option String
-owner_of resolved =
-  | resolved is Ty::Con { name, args, .. } =
-    | name == "&" && args.len () == 1 =
+owner_of (Ty::Con { name, args, .. }) =
+      | name == "&" && args.len () == 1 =
       return ~owner_of $ &args[0]
 
     | name == "&mut" && args.len () == 1 =
@@ -252,8 +248,7 @@ owner_of resolved =
     | name == crate::ty::TUPLE =
       return None
     Some $ name.clone ()
-  | _ =
-    None
+owner_of _ = None
 
 pub is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =

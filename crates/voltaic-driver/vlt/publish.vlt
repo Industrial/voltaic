@@ -253,17 +253,11 @@ escapes program kinded templates =
   found
 
 top_name : &Item -> Option String
-top_name item =
-  | item is Item::Fn f =
-    Some $ f.name.text.clone ()
-  | item is Item::Data d =
-    Some $ d.name.text.clone ()
-  | item is Item::Const c =
-    Some $ c.name.text.clone ()
-  | item is Item::Type a =
-    Some $ a.name.text.clone ()
-  | _ =
-    None
+top_name (Item::Fn f) = Some $ f.name.text.clone ()
+top_name (Item::Data d) = Some $ d.name.text.clone ()
+top_name (Item::Const c) = Some $ c.name.text.clone ()
+top_name (Item::Type a) = Some $ a.name.text.clone ()
+top_name _ = None
 
 test "an import's last segment names one item or a braced group"
   assert_eq! \-> (names_in "both").join "|" \-> "both"

@@ -14,29 +14,17 @@ lean_path key =
   parts.join "."
 
 pub(crate) reserved : &str -> bool
-reserved text =
-  | text is "Type" or "Sort" or "Prop" =
-    true
-  | text is "at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match" =
-    true
-  | text is "open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for" =
-    true
-  | text is "theorem" or "structure" or "inductive" or "instance" or "class" or "namespace" =
-    true
-  | text is "section" or "variable" or "import" or "export" or "deriving" or "extends" =
-    true
-  | text is "mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax" =
-    true
-  | text is "notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return" =
-    true
-  | text is "try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc" =
-    true
-  | text is "nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque" =
-    true
-  | text is "noncomputable" or "break" or "continue" or "mut" or "termination_by" =
-    true
-  | _ =
-    false
+reserved ("Type" or "Sort" or "Prop") = true
+reserved ("at" or "by" or "do" or "end" or "from" or "fun" or "have" or "in" or "let" or "match") = true
+reserved ("open" or "show" or "then" or "where" or "with" or "if" or "else" or "def" or "for") = true
+reserved ("theorem" or "structure" or "inductive" or "instance" or "class" or "namespace") = true
+reserved ("section" or "variable" or "import" or "export" or "deriving" or "extends") = true
+reserved ("mutual" or "private" or "protected" or "partial" or "unsafe" or "macro" or "syntax") = true
+reserved ("notation" or "prefix" or "infix" or "abbrev" or "axiom" or "example" or "return") = true
+reserved ("try" or "catch" or "finally" or "unless" or "universe" or "using" or "calc") = true
+reserved ("nomatch" or "suffices" or "obtain" or "local" or "attribute" or "opaque") = true
+reserved ("noncomputable" or "break" or "continue" or "mut" or "termination_by") = true
+reserved _ = false
 
 pub(crate) argument : &str -> String
 argument text =

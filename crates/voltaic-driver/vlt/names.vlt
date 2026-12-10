@@ -75,18 +75,12 @@ bare_use tokens at =
   Some $ name.clone ()
 
 is_equals : &TokenKind -> bool
-is_equals kind =
-  | kind is TokenKind::Eq =
-    true
-  | _ =
-    false
+is_equals (TokenKind::Eq) = true
+is_equals _ = false
 
 after_step : &TokenKind -> bool
-after_step kind =
-  | kind is TokenKind::ColonColon or TokenKind::Dot =
-    true
-  | _ =
-    false
+after_step (TokenKind::ColonColon or TokenKind::Dot) = true
+after_step _ = false
 
 hits_for : String -> &[(String, String, String)] -> &[(String, String, String)] -> Vec (String, String)
 hits_for name inside outside =
