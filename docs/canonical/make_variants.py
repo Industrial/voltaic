@@ -20,7 +20,7 @@ REWRITES = [
     ("A1 aligned fields", "  id       u32,\n  label    String,\n  mut_flag bool,\n", "  id u32,\n  label String,\n  mut_flag bool,\n"),
     ("A2 aligned equations", "align_name 0             = \"none\"\nalign_name 1             = \"one\"\n", "align_name 0 = \"none\"\nalign_name 1 = \"one\"\n"),
     ("A3 aligned bindings", "  a         = 1\n  total     = 2\n  mut third = 3\n", "  a = 1\n  total = 2\n  mut third = 3\n"),
-    ("E3 record pattern", "| p is Point { x = 0, y, .. } = *y\n", "| p is Point {x = 0, y, ..} = *y\n"),
+    ("E3 record pattern", "corner (Point { x = 0, y, .. }) = *y\n", "corner (Point {x = 0, y, ..}) = *y\n"),
     ("E4 receiver first", "std::cmp::max 1 $ xs.len ()\n", "std::cmp::max 1 $ .len xs\n"),
     ("E5 tight comprehension brackets", "[x * 2 | x in xs, x > 1]", "[ x * 2 | x in xs, x > 1 ]"),
     ("E6 tight ranges", "[i | i in 0..n]", "[i | i in 0 .. n]"),
