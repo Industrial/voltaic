@@ -1,0 +1,33 @@
+-- The receiver-equation twin of members_under_type.vlt: the same program, written
+-- the long way; both emit the same Rust.
+data Square
+  side f64
+
+area (self Square) = self.side * self.side
+
+perimeter (self Square) = 4.0 * self.side
+
+data Counter
+  value u32
+
+current (self Counter) = self.value
+
+bump (self Counter) =
+  self.value += 1
+  ()
+
+plus (self Counter) n = self.value + n
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  println! \-> "{s.area ()} {s.perimeter ()}"
+  println! \-> "{s.area ()}"
+  mut c = Counter {
+    value = 1,
+  }
+  c.bump ()
+  println! \-> "{c.current ()} {c.plus 5}"
+  ()

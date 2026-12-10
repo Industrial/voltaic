@@ -110,7 +110,7 @@ data_decl p leading start visibility =
     | depth > 0 =
       p.skip_separators ()
     | constructors.is_empty () && at_record_block p =
-      p.member_owner := Some (name.text.clone ())
+      p.member_owner := Some $ name.text.clone ()
       shape = constructor_fields p
       p.member_owner := None
       constructors.push (Constructor {
@@ -443,17 +443,17 @@ member_line p =
       return false
 
     | t.kind == TokenKind::Eq =
-      return lowercase_name (&p.peek ().kind)
+      return lowercase_name $ &p.peek ().kind
     i += 1
 
 take_member : &mut Parser -> Vec Token
 take_member p =
-  mut taken = Vec::new ()
+  mut taken         = Vec::new ()
   mut depth : usize = 0
   loop
-    t = p.peek ().clone ()
+    t         = p.peek ().clone ()
     ends_line = t.kind == TokenKind::Newline && depth == 0 && !(p.peek_at 1).is_some_and (\n -> n.kind == TokenKind::Indent)
-    | t.kind == TokenKind::Eof || (t.kind == TokenKind::Dedent && depth == 0) || ends_line =
+    | t.kind == TokenKind::Eof || t.kind == TokenKind::Dedent && depth == 0 || ends_line =
       break
 
     | t.kind == TokenKind::Indent =
@@ -478,28 +478,25 @@ synthetic kind span ws_before = Token {
 
 member_tokens : &[Token] -> &str -> &[FieldDecl] -> Result (Vec Token) ParseError
 member_tokens taken owner fields =
-  Some head = taken.first () else return Ok (Vec::new ())
-  mut out = Vec::new ()
-  out.push (head.clone ())
+  Some head = taken.first () else return Ok $ Vec::new ()
+  mut out = vec! \-> head.clone ()
   out.push $ synthetic TokenKind::LParen head.span true
   out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) head.span false
-  out.push $ synthetic (TokenKind::Ident (owner.to_string ())) head.span true
+  out.push $ synthetic (TokenKind::Ident $ owner.to_string ()) head.span true
   out.push $ synthetic TokenKind::RParen head.span false
-  mut in_head = true
+  mut in_head       = true
   mut index : usize = 1
   loop
     Some t = taken.get index else break
-    named = match_field (&t.kind) fields
+    named     = match_field (&t.kind) fields
     after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
-    labelled = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
+    labelled  = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
     | t.kind == TokenKind::Eq =
       in_head := false
       out.push (t.clone ())
-
     | named && !after_dot && !labelled && in_head =
       message = format! \-> "a parameter named like a field of `{owner}` hides it; one name, one meaning, so rename the parameter"
       return Err $ ParseError::r#with voltaic_diag::Code::ExpectedName message t.span
-
     | named && !after_dot && !labelled =
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
       out.push $ synthetic TokenKind::Dot t.span false
@@ -523,14 +520,14 @@ lower_member p fields =
     return ()
   Ok first = built else return ()
   mut toks = first
-  end = taken.last ().map_or 0 (\t -> t.span.1)
+  end      = taken.last ().map_or 0 (\t -> t.span.1)
   toks.push $ synthetic TokenKind::Eof (end, end) false
   mut sub = Parser::new $ &toks
   sub.fixities := p.fixities.clone ()
   sub.legacy_data := p.legacy_data
   found = sub.function (&[])
   | found is Ok decl =
-    p.queued.push $ Item::Fn (decl.clone ())
+    p.queued.push $ Item::Fn $ decl.clone ()
   | found is Err e =
     p.r#errors.push (e.clone ())
   p.r#errors.extend (sub.r#errors.split_off 0)
