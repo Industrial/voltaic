@@ -9101,8 +9101,8 @@ fn clamp(n: i32) -> i32 {
 }
 
 // Pattern rows
-fn label(e: Event) -> &'static str {
-    match e {
+fn label(__vlt_a0: Event) -> &'static str {
+    match __vlt_a0 {
         Click => "click",
         Key { code: 13, .. } => "enter",
         _ => "other",
@@ -9110,8 +9110,8 @@ fn label(e: Event) -> &'static str {
 }
 
 // Record patterns, one field per line
-fn corner(p: &Point) -> i32 {
-    match p {
+fn corner(__vlt_a0: &Point) -> i32 {
+    match __vlt_a0 {
         Point { x: 0, y, .. } => *y,
         _ => 0,
     }
