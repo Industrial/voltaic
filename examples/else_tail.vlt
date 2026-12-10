@@ -17,7 +17,7 @@ summed xs =
   mut total = 0
   loop
     Some v = (&mut rest).pop () else break
-    total := total + v
+    total += v
   total
 
 -- The tail takes any diverging statement, not only `break`. `return` is the one
