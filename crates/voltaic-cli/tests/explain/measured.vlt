@@ -4,8 +4,8 @@ class Sized
 data Box
   side f64
 
-width : &self -> f64
-width (self Box) = self.side
+  width : &self -> f64
+  width = side
 
 measured : &Box -> f64
 measured b = b.side

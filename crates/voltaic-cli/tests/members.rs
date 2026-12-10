@@ -6,15 +6,27 @@ mod support;
 use std::path::Path;
 
 fn code(name: &str) -> String {
-  let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-    .join("../../examples")
-    .join(name);
+  let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+  let run = here.join("tests/run").join(name);
+  let path = if run.exists() {
+    run
+  } else {
+    here.join("../../examples").join(name)
+  };
   support::transpile_path(&path)
     .rust
     .lines()
     .filter(|l| !l.trim_start().starts_with("//") && !l.trim().is_empty())
     .collect::<Vec<_>>()
     .join("\n")
+}
+
+#[test]
+fn a_signed_and_a_pub_member_emit_the_receiver_equation_rust() {
+  if support::skip_without_rustc("a_signed_and_a_pub_member_emit_the_receiver_equation_rust") {
+    return;
+  }
+  assert_eq!(code("members_signed.vlt"), code("members_signed_twin.vlt"));
 }
 
 #[test]

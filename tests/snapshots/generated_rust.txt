@@ -3015,6 +3015,56 @@ fn main() {
     let n = width!("{x}");
     println!("{n}");
 }
+=== crates/voltaic-cli/tests/run/members_signed.vlt
+// Signed and pub members under their data block (#320): each lowers to the receiver equation of members_signed_twin.vlt, and both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    h: f64,
+}
+
+impl Shape {
+    fn area(&self) -> f64 {
+        self.w * self.h
+    }
+    pub fn grow(&self, k: f64) -> f64 {
+        self.w + k
+    }
+    pub fn tag(&self) -> i32 {
+        1
+    }
+}
+
+fn main() {
+    let s = Shape { w: 2.0, h: 1.75 };
+    println!("{} {} {}", s.grow(0.0), s.area(), s.tag());
+}
+=== crates/voltaic-cli/tests/run/members_signed_twin.vlt
+// The receiver-equation twin of members_signed.vlt: the same program, written the long way.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    h: f64,
+}
+
+impl Shape {
+    fn area(&self) -> f64 {
+        self.w * self.h
+    }
+
+    pub fn grow(&self, k: f64) -> f64 {
+        self.w + k
+    }
+
+    pub fn tag(&self) -> i32 {
+        1
+    }
+}
+
+fn main() {
+    let s = Shape { w: 2.0, h: 1.75 };
+    println!("{} {} {}", s.grow(0.0), s.area(), s.tag());
+}
 === crates/voltaic-cli/tests/run/mode_ascription.vlt
 // Doc 86 §6.5 and plan 96 leaf 5: `@` ascribes a mode to the operand it is
 // glued to. `@clone` is the only mode that allocates, and it is the only way

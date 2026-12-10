@@ -1,0 +1,22 @@
+-- Signed and pub members under their data block (#320): each lowers to the receiver equation of members_signed_twin.vlt, and both emit the same Rust.
+data Shape
+  w f64
+  h f64
+
+  area : &self -> f64
+  area = w * h
+
+  pub grow : &self -> f64 -> f64
+  grow k = w + k
+
+  pub tag : &self -> i32
+  tag = 1
+
+main : ()
+main =
+  s = Shape {
+    w = 2.0,
+    h = 1.75,
+  }
+  println! \-> "{s.grow 0.0} {s.area ()} {s.tag ()}"
+  ()
