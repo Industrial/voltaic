@@ -804,8 +804,9 @@ widened (Expr::Call { callee, args, .. }) = is_method_ref callee && !args.is_emp
 widened _ = false
 
 deeper : &Expr -> &mut Store -> &Scope -> Ty
-deeper (Expr::If { condition, then_block, r#otherwise, span }) store env =
-      mut inner = env.clone ()
+deeper e store env =
+  | e is Expr::If { condition, then_block, r#otherwise, span } =
+    mut inner = env.clone ()
     condition_scope condition store (&mut inner)
     taken = block_type then_block store (&inner)
     | (*r#otherwise).as_ref () is Some other =
@@ -815,8 +816,8 @@ deeper (Expr::If { condition, then_block, r#otherwise, span }) store env =
         right = skipped,
       }) (*span) Reason::EquationBody
     taken
-deeper (Expr::Case { scrutinee, arms, .. }) store env =
-      seen   = expr_type scrutinee store env
+  | e is Expr::Case { scrutinee, arms, .. } =
+    seen   = expr_type scrutinee store env
     result = store.fresh_hole ()
     mut it = arms.iter ()
     loop
@@ -831,8 +832,8 @@ deeper (Expr::Case { scrutinee, arms, .. }) store env =
         right = found,
       }) arm.span Reason::EquationBody
     result
-deeper (Expr::Ladder { rows, .. }) store env =
-      result = store.fresh_hole ()
+  | e is Expr::Ladder { rows, .. } =
+    result = store.fresh_hole ()
     mut it = rows.iter ()
     loop
       Some row = it.next () else break
@@ -845,15 +846,15 @@ deeper (Expr::Ladder { rows, .. }) store env =
         right = found,
       }) row.span Reason::EquationBody
     result
-deeper (Expr::StrInterp { parts, .. }) store env =
-      mut it = parts.iter ()
+  | e is Expr::StrInterp { parts, .. } =
+    mut it = parts.iter ()
     loop
       Some part = it.next () else break
       | part is StrInterpPart::Interp { expr, .. } =
         _ = expr_type expr store env
     Ty::named "String"
-deeper (Expr::Lambda { params, body, .. }) store env =
-      mut inner = env.clone ()
+  | e is Expr::Lambda { params, body, .. } =
+    mut inner = env.clone ()
     mut it = params.iter ()
     loop
       Some p = it.next () else break
@@ -865,22 +866,25 @@ deeper (Expr::Lambda { params, body, .. }) store env =
       inner.values.push (p.name.text.clone (), seen)
     _ = expr_type body store (&inner)
     store.fresh_hole ()
-deeper (Expr::Dot { recv, args, .. }) store env =
-      _ = expr_type recv store env
+  | e is Expr::Dot { recv, args, .. } =
+    _ = expr_type recv store env
     each (args.as_slice ()) store env
-deeper (Expr::Call { args, .. }) store env =
-      | args.last () is Some recv =
+  | e is Expr::Call { args, .. } =
+    | args.last () is Some recv =
       _ = expr_type recv store env
     mut it = args.iter ().take (args.len () - 1)
     loop
       Some a = it.next () else break
       _ = expr_type a store env
     store.fresh_hole ()
-deeper (Expr::MacroCall { args, .. }) store env = each (args.as_slice ()) store env
-deeper (Expr::Tuple { items, .. }) store env    = tuple_type (items.as_slice ()) store env
-deeper (Expr::List { items, .. }) store env     = each (items.as_slice ()) store env
-deeper (Expr::Record { head, fields, base, span }) store env =
-      | record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed =
+  | e is Expr::MacroCall { args, .. } =
+    each (args.as_slice ()) store env
+  | e is Expr::Tuple { items, .. } =
+    tuple_type (items.as_slice ()) store env
+  | e is Expr::List { items, .. } =
+    each (items.as_slice ()) store env
+  | e is Expr::Record { head, fields, base, span } =
+    | record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed =
       return typed
     mut it = fields.iter ()
     loop
@@ -890,43 +894,43 @@ deeper (Expr::Record { head, fields, base, span }) store env =
     | (*base).as_ref () is Some held =
       _ = expr_type held store env
     store.fresh_hole ()
-deeper (Expr::Try { inner, .. }) store env =
-      _ = expr_type inner store env
+  | e is Expr::Try { inner, .. } =
+    _ = expr_type inner store env
     store.fresh_hole ()
-deeper (Expr::Unary { operand, .. }) store env =
-      _ = expr_type operand store env
+  | e is Expr::Unary { operand, .. } =
+    _ = expr_type operand store env
     store.fresh_hole ()
-deeper (Expr::Index { recv, index, .. }) store env =
-      _ = expr_type recv store env
+  | e is Expr::Index { recv, index, .. } =
+    _ = expr_type recv store env
     _ = expr_type index store env
     store.fresh_hole ()
-deeper (Expr::UserBinary { lhs, rhs, .. }) store env =
-      _ = expr_type lhs store env
+  | e is Expr::UserBinary { lhs, rhs, .. } =
+    _ = expr_type lhs store env
     _ = expr_type rhs store env
     store.fresh_hole ()
-deeper (Expr::ArrayRepeat { value, count, .. }) store env =
-      _ = expr_type value store env
+  | e is Expr::ArrayRepeat { value, count, .. } =
+    _ = expr_type value store env
     _ = expr_type count store env
     store.fresh_hole ()
-deeper (Expr::Return { value, .. } or Expr::Break { value, .. }) store env =
-      | (*value).as_ref () is Some held =
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. } =
+    | (*value).as_ref () is Some held =
       _ = expr_type held store env
     store.fresh_hole ()
-deeper (Expr::Assign { value, .. }) store env =
-      _ = expr_type value store env
+  | e is Expr::Assign { value, .. } =
+    _ = expr_type value store env
     Ty::unit ()
-deeper (Expr::For { binder, source, body, .. }) store env =
-      _         = expr_type source store env
+  | e is Expr::For { binder, source, body, .. } =
+    _         = expr_type source store env
     mut inner = env.clone ()
     held      = store.fresh_hole ()
     inner.values.push (binder.text.clone (), held)
     _ = block_type body store (&inner)
     Ty::unit ()
-deeper (Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. }) store env =
-      _ = block_type body store env
+  | e is Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } =
+    _ = block_type body store env
     store.fresh_hole ()
-deeper (Expr::Comprehension { element, qualifiers, .. }) store env =
-      mut inner = env.clone ()
+  | e is Expr::Comprehension { element, qualifiers, .. } =
+    mut inner = env.clone ()
     mut it = qualifiers.iter ()
     loop
       Some q = it.next () else break
@@ -943,8 +947,8 @@ deeper (Expr::Comprehension { element, qualifiers, .. }) store env =
         ()
     _ = expr_type element store (&inner)
     store.fresh_hole ()
-deeper (Expr::Over { selector, function, place, .. }) store env =
-      mut field = expr_type place store env
+  | e is Expr::Over { selector, function, place, .. } =
+    mut field = expr_type place store env
     mut it = selector.iter ()
     loop
       Some name = it.next () else break
@@ -957,14 +961,15 @@ deeper (Expr::Over { selector, function, place, .. }) store env =
       field := result
     over_function function field store env
     Ty::unit ()
-deeper (Expr::Section { section, .. }) store env =
-      | section is Section::Right { operand, .. } or Section::Left { operand, .. } =
+  | e is Expr::Section { section, .. } =
+    | section is Section::Right { operand, .. } or Section::Left { operand, .. } =
       _ = expr_type operand store env
       ()
     | section is Section::Field _ =
       ()
     store.fresh_hole ()
-deeper _ store env = store.fresh_hole ()
+  | _ =
+    store.fresh_hole ()
 
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> ()
 over_function function field store env =

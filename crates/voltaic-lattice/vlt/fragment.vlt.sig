@@ -2,10 +2,10 @@
 read : &Expr -> Result<Predicate, Refusal> ! fail Refusal @ e owned
 term_of : &Expr -> Result<Term, Refusal> ! fail Refusal @ e owned
 path_of : &Expr -> Result<String, Refusal> ! fail Refusal @ e owned
-no_arguments : &[Expr] -> bool @ args shared
-comparison_of : BinaryOp -> Option<Comparison> ! none @ op shared
+no_arguments : &[Expr] -> bool @ __vlt_a0 shared
+comparison_of : BinaryOp -> Option<Comparison> ! none @ __vlt_a0 shared
 shown : &Expr -> String @ e shared
-divisor_label : BinaryOp -> &str @ op shared
+divisor_label : BinaryOp -> &str @ __vlt_a0 shared
 RULE_PRODUCT : &str
 RULE_DIVISION : &str
 RULE_CALL : &str

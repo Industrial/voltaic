@@ -5,9 +5,9 @@ headers_in : &[Item] -> Vec<Known> -> &mut Vec<(Span, Header)> -> () ! none @ it
 unheader_items : &[Item] -> Vec<Known> -> &mut Vec<Spread> -> &mut Vec<Kept> -> () ! none + mut ? + mut decl @ items shared, known shared, spreads shared, kept shared
 header_of : &InstanceDecl -> &[Known] -> Header ! none @ block shared, classes shared
 member_name : &ClassMember -> String @ member shared
-takes_self : &ClassMember -> bool ! none @ member shared
+takes_self : &ClassMember -> bool ! none @ __vlt_a0 shared
 self_at : &FnDecl -> Option<usize> ! none @ f shared
-is_self : &Pattern -> bool @ pattern shared
+is_self : &Pattern -> bool @ __vlt_a0 shared
 receiver_type : &TypeApp -> String @ target shared
 spread : InstanceDecl -> Vec<Item> ! none + mut ? + mut decl @ block shared
 item_of : ClassMember -> &Ident -> &str -> Option<Item> ! none + mut ? + mut decl @ member shared, head owned, shown owned

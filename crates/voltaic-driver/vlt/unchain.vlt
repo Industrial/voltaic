@@ -127,12 +127,15 @@ real args =
     other
 
 method_call : &Expr -> Option (&str, &Expr, &[Expr])
-method_call (Expr::Dot { recv, name, args, .. }) = Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
-method_call (Expr::Call { callee, args, .. }) =
-      Expr::MethodRef { name, .. } = bare callee else return None
+method_call expr =
+  | expr is Expr::Dot { recv, name, args, .. } =
+    Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
+  | expr is Expr::Call { callee, args, .. } =
+    Expr::MethodRef { name, .. } = bare callee else return None
     split = args.split_last ()?
     Some (name.text.as_str (), split.0, split.1)
-method_call _ = None
+  | _ =
+    None
 
 looped : Chain -> Span -> Option (&Binding) -> Vec Stmt
 looped chain at binding =

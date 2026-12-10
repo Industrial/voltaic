@@ -6702,8 +6702,8 @@ fn double(n: u32) -> u32 {
     n * 2
 }
 
-fn describe(n: u32) -> &'static str {
-    match n {
+fn describe(__vlt_a0: u32) -> &'static str {
+    match __vlt_a0 {
         0 => "none",
         _ => "some",
     }
@@ -7208,6 +7208,57 @@ fn final_dollar(h: Holder, xs: Vec<i32>, n: i32) -> Option<i32> {
     let mapped = Some(|x| x + 1);
     println!("{called} {nested} {summed} {negated} {measured} {field}");
     Some(twice(n))
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_equations.canonical.vlt
+fn doubled(__vlt_a0: Option<u64>) -> u64 {
+    match __vlt_a0 {
+        Some(n) => n * 2,
+        _ => 0,
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_equations.vlt
+fn doubled(held: Option<u64>) -> u64 {
+    if let Some(n) = held { n * 2 } else { 0 }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_extra_condition.canonical.vlt
+fn doubled(held: Option<u64>) -> u64 {
+    if let Some(n) = held && n > 100 {
+        n * 2
+    } else {
+        0
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_extra_condition.vlt
+fn doubled(held: Option<u64>) -> u64 {
+    if let Some(n) = held && n > 100 {
+        n * 2
+    } else {
+        0
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_param_used.canonical.vlt
+fn doubled(held: Option<u64>) -> u64 {
+    if let Some(n) = held {
+        held.unwrap() + n
+    } else {
+        0
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_param_used.vlt
+fn doubled(held: Option<u64>) -> u64 {
+    if let Some(n) = held {
+        held.unwrap() + n
+    } else {
+        0
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_plain_condition.canonical.vlt
+fn sign(x: i64) -> i64 {
+    if x > 0 { 1 } else { 0 }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/ladder_plain_condition.vlt
+fn sign(x: i64) -> i64 {
+    if x > 0 { 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/method_callee.canonical.vlt
 // E4 does not reach a method call that is itself called. `(.insert k) m`
@@ -8766,8 +8817,8 @@ fn clamp(n: i32) -> i32 {
 }
 
 // Pattern rows
-fn label(e: Event) -> &'static str {
-    match e {
+fn label(__vlt_a0: Event) -> &'static str {
+    match __vlt_a0 {
         Click => "click",
         Key { code: 13, .. } => "enter",
         _ => "other",
@@ -8775,8 +8826,8 @@ fn label(e: Event) -> &'static str {
 }
 
 // Record patterns, one field per line
-fn corner(p: &Point) -> i32 {
-    match p {
+fn corner(__vlt_a0: &Point) -> i32 {
+    match __vlt_a0 {
         Point { x: 0, y, .. } => *y,
         _ => 0,
     }

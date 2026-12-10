@@ -5,6 +5,16 @@
 //! as written, formatted in a scratch copy of its directory, and built again;
 //! the two output directories must hold the same files with the same text.
 //!
+//! One rewrite is exempt from identical Rust by owner decision (#312, 2026-12-09):
+//! a pattern-only guard ladder becomes equations, and its emitted `if let` chain
+//! becomes a `match` with a generated parameter name. The behaviour of such a
+//! file is what must not change, and that is gated by the `.stdout` of `run` and
+//! `examples` staying byte-identical and by `fmt_rewrites`. Every ladder in this
+//! corpus is already rewritten and canonical, so formatting it again is the
+//! identity and the text comparison below holds for all of it; a source that is
+//! not yet canonical and holds such a ladder is formatted once, with its `.vrs`
+//! reviewed as `if let` to `match` only, before it joins the corpus.
+//!
 //! The corpus is the one `generated_snapshot.rs` walks plus `examples/`. The
 //! files `vlt-fmt.sh` excludes are skipped here for the same reasons (each is
 //! a deliberately non-canonical or non-parsing fixture), and a file the

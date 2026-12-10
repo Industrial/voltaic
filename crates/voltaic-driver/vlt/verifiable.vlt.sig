@@ -2,7 +2,7 @@
 verifiable : &mut Program -> () @ program shared
 lower_fn : &mut FnDecl -> () @ f shared
 flavour_of : &FnDecl -> Option<Flavour> ! none @ f shared
-is_boundary : &Expr -> bool @ e shared
+is_boundary : &Expr -> bool @ __vlt_a0 shared
 lower_try : &mut Expr -> Flavour -> () ! mut ? @ e shared, flavour shared
 option_match : Expr -> Span -> Expr @ held owned, at owned
 result_match : Expr -> Span -> Expr @ held owned, at owned

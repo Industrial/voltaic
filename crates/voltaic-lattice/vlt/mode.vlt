@@ -56,14 +56,16 @@ Mode::of_receiver name =
   None
 
 pub Mode::of_written : &Ty -> Self
-Mode::of_written (Ty::Con { name, args, .. }) =
-      | name == "&" && args.len () == 1 =
+Mode::of_written written =
+  | written is Ty::Con { name, args, .. } =
+    | name == "&" && args.len () == 1 =
       return Mode::Shared
 
     | name == "&mut" && args.len () == 1 =
       return Mode::Unique
     Mode::Owned
-Mode::of_written _ = Mode::Owned
+  | _ =
+    Mode::Owned
 
 instance Display Mode
   fmt : &self -> &mut Formatter<'_> -> Result

@@ -38,13 +38,16 @@ describe c =
 -- arms below it stay on one line, because that is what rustfmt does to each,
 -- and a block arm takes no trailing comma for the same reason.
 grade : u32 -> &'static str
-grade 0 =
-      -- A comment inside an arm body, which a
+grade score =
+  | score is 0 =
+    -- A comment inside an arm body, which a
     -- collapsed arm would have nowhere to put.
     base = "none"
     base
-grade (1..=59) = "fail"
-grade _        = "pass"
+  | score is 1..=59 =
+    "fail"
+  | _ =
+    "pass"
 
 -- An arm body is an expression, and plan 54's assignment is one, so a
 -- compound assignment is a legal arm body — `VLT0101` before leaf 3, because

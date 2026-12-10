@@ -373,11 +373,13 @@ spine_of whole arity =
   Some (params, ret)
 
 arrow_parts : &Ty -> Option (Ty, Ty)
-arrow_parts (Ty::Con { name, args, .. }) =
-      | name == voltaic_lattice::ARROW && args.len () == 2 =
+arrow_parts held =
+  | held is Ty::Con { name, args, .. } =
+    | name == voltaic_lattice::ARROW && args.len () == 2 =
       return Some (args[0].clone (), args[1].clone ())
     None
-arrow_parts _ = None
+  | _ =
+    None
 
 pub refusals : &Path -> &str -> &[Unresolved] -> Vec Diagnostic
 refusals path source open =

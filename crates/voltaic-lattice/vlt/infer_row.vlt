@@ -405,14 +405,16 @@ root_of (Expr::Paren { inner, .. }) = root_of inner
 root_of _ = "?".to_string ()
 
 pub fail_of : &Ty -> Option Effect
-fail_of (Ty::Con { name, args, .. }) =
-      | name == "Result" && args.len () == 2 =
+fail_of declared =
+  | declared is Ty::Con { name, args, .. } =
+    | name == "Result" && args.len () == 2 =
       return Some $ Effect::Fails $ args[1].clone ()
 
     | name == "Option" && args.len () == 1 =
       return Some Effect::Absent
     None
-fail_of _ = None
+  | _ =
+    None
 
 test "a pure body has a pure row"
   assert! \-> (expr_row $ &Expr::Unit {

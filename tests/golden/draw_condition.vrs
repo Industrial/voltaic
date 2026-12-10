@@ -86,8 +86,8 @@ fn unwrap_nested(o: Option<Option<i32>>) -> i32 {
 // the same in it as it does in a statement. Nothing about the condition
 // changed — `holds_a_pattern_test` stopped scanning at `then` and now stops
 // at the line break, which is where the condition ended anyway.
-fn label(o: Option<i32>) -> &'static str {
-    match o {
+fn label(__vlt_a0: Option<i32>) -> &'static str {
+    match __vlt_a0 {
         Some(_) => "present",
         _ => "absent",
     }

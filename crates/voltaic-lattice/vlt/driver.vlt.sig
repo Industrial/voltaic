@@ -12,7 +12,7 @@ borrowed_numeric : &Ty -> bool @ t shared
 pending : &Ty -> bool @ t shared
 holds_shape : &Ty -> &Ty -> bool @ resolved shared, shape shared
 tuple_element : &Ty -> &str -> bool -> Option<Ty> ! none @ resolved shared, field shared, bound shared
-is_tuple : &Ty -> bool @ t shared
+is_tuple : &Ty -> bool @ __vlt_a0 shared
 receiver_owner : &Store -> &Outcome -> Span -> Option<String> ! none @ store shared, outcome shared, at shared
 owner_of : &Ty -> Option<String> ! none @ resolved shared
 is_contradiction : &Store -> &Failure -> bool @ store shared, failure shared

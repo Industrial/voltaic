@@ -356,16 +356,17 @@ pub(crate) test_of : &Guard -> Option (String, Pattern)
 test_of row =
   Some condition = &row.condition else return None
   | condition.operands.as_slice () is [ConditionOperand::Pattern { pattern, source }] =
-    | source is Expr::Ident ident =
-      Some (ident.text.clone (), pattern.clone ())
-    | _ =
-      None
+    named_test pattern source
   | _ =
     None
 
+pub(crate) named_test : &Pattern -> &Expr -> Option (String, Pattern)
+named_test pattern (Expr::Ident ident) = Some (ident.text.clone (), pattern.clone ())
+named_test _ _ = None
+
 pub(crate) binds : &Pattern -> &str -> bool
 binds (Pattern::Binding ident) name = ident.text == name
-binds _ name = false
+binds _ _ = false
 
 pub(crate) words : &str -> Vec String
 words text =
@@ -382,6 +383,10 @@ word_char c =
 
 pub(crate) mentions : &str -> &str -> bool
 mentions text name = (words text).iter ().any (\w -> w.as_str () == name)
+
+pub(crate) unused_binding : &Pattern -> &str -> bool
+unused_binding (Pattern::Binding ident) text = !mentions text (&ident.text)
+unused_binding _ _ = false
 
 pub(crate) is_wildcard : &Pattern -> bool
 is_wildcard (Pattern::Wildcard _) = true
@@ -440,11 +445,11 @@ clause_rows clause =
 
 pub(crate) ladder_equations : &Clause -> &str -> Option (Vec Clause)
 ladder_equations clause source =
-  Some rows = clause_rows clause else return None
+  rows = (clause_rows clause)?
   | !clause.wheres.is_empty () || !clause.refinements.is_empty () || rows.len () < 2 =
     return None
-  Some first = test_of $ &rows[0] else return None
-  Some at = clause.patterns.iter ().position (\p -> binds p (&first.0)) else return None
+  first = (test_of $ &rows[0])?
+  at = (clause.patterns.iter ().position (\p -> binds p (&first.0)))?
   last = rows.len () - 1
   mut others : Vec String = Vec::new ()
   mut it0 = clause.patterns.iter ().enumerate ()
@@ -457,7 +462,7 @@ ladder_equations clause source =
   loop
     Some pair = it.next () else break
     row = pair.1
-    | mentions (&block_text (&row.body) 0 source) (&first.0) =
+    | (block_text (&row.body) 0 source).contains '\n' || mentions (&block_text (&row.body) 0 source) (&first.0) =
       return None
     mut next = clause.clone ()
     | pair.0 > 0 =
@@ -469,12 +474,16 @@ ladder_equations clause source =
     | pair.0 == last =
       next.patterns[at] := Pattern::Wildcard row.span
     | _ =
-      Some found = test_of row else return None
-      | found.0 != first.0 =
-        return None
-      | (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+      found = (test_of row)?
+      | found.0 != first.0 || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
         return None
       next.patterns[at] := found.1
+    body_text = block_text (&row.body) 0 source
+    mut jt = clause.patterns.iter ().enumerate ()
+    loop
+      Some q = jt.next () else break
+      | q.0 != at && unused_binding q.1 (&body_text) =
+        next.patterns[q.0] := Pattern::Wildcard row.span
     out.push next
   Some out
 

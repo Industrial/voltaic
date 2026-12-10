@@ -10,7 +10,7 @@ name : Change -> &str @ self shared
 fmt : Change -> &mut Formatter<'_> -> Result @ self shared, f shared
 read : &str -> Judgement ! mut depth + mut head + mut previous + mut row + mut ty @ text shared
 top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared
-mode_rank : &str -> u8 @ label shared
+mode_rank : &str -> u8 @ __vlt_a0 shared
 narrows : &str -> &str -> bool @ before shared, after shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest @ definition shared, outcome shared
 annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest @ typed shared, row shared, owner shared

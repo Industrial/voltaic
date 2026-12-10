@@ -3,9 +3,9 @@ span : Item -> Span @ self shared
 plain : ClauseBody -> Option<&Block> ! none @ self shared
 powers : u8 -> Fixity -> (u8, u8) @ precedence shared, self shared
 keyword : Fixity -> &str @ self shared
-from_keyword : &str -> Option<Fixity> ! none @ word shared
+from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
 leading : &Item -> &[Trivia] @ item shared
-primitive_type : &str -> bool @ name shared
+primitive_type : &str -> bool @ __vlt_a0 shared
 returns_unit : Signature -> bool @ self shared
 rust_text : TypeApp -> String @ self shared
 vars : TypeApp -> Vec<&str> @ self shared

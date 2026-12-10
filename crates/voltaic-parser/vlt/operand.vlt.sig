@@ -15,7 +15,7 @@ method_call_syntax : &str -> Span -> ParseError @ name shared, span owned
 for_class : &[Ident] -> MethodContext @ params shared
 for_instance : &[&str] -> MethodContext @ names shared
 reserved : MethodContext -> Vec<String> @ self shared
-opens_a_section : &TokenKind -> bool @ kind shared
+opens_a_section : &TokenKind -> bool @ __vlt_a0 shared
 opens_an_over : &Parser -> bool @ p shared
 optional_chaining : Span -> ParseError @ span owned
 over_update : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared, start owned

@@ -3,7 +3,7 @@ value : &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ expr 
 tail : &Expr -> &Scope -> usize -> bool -> Result<String, String> ! fail String @ expr shared, scope shared, indent shared, wrap shared
 block_lines : &Block -> &Scope -> usize -> Option<bool> -> Result<String, String> ! fail String @ block shared, scope shared, indent shared, ending shared
 closing : &Expr -> &Scope -> usize -> Option<bool> -> Result<String, String> ! fail String @ expr shared, scope shared, indent shared, ending shared
-statement : &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ expr shared, scope shared, indent shared
+statement : &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ __vlt_a0 shared, scope shared, indent shared
 binding_line : &Binding -> &Scope -> usize -> Result<String, String> ! fail String @ binding shared, scope shared, indent shared
 block_value : &Block -> &Scope -> usize -> Result<String, String> ! fail String @ block shared, scope shared, indent shared
 if_text : &Condition -> &Block -> Option<&Block> -> &Scope -> usize -> bool -> Result<String, String> ! fail String @ condition shared, then_block shared, otherwise shared, scope shared, indent shared, ending shared
@@ -33,5 +33,5 @@ lazy : &str -> &str -> &str -> Result<String, String> ! fail String @ symbol sha
 unary_value : UnaryOp -> &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ op shared, operand shared, scope shared, indent shared
 try_value : &Expr -> &Scope -> usize -> Result<String, String> ! fail String @ inner shared, scope shared, indent shared
 record_value : &Expr -> &[FieldInit] -> bool -> &Scope -> usize -> Result<String, String> ! fail String @ head shared, fields shared, has_base shared, scope shared, indent shared
-unsupported : &Expr -> String @ expr shared
+unsupported : &Expr -> String @ __vlt_a0 shared
 TRY_REASON : &str

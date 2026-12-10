@@ -68,12 +68,14 @@ has_no_fields (Expr::Paren { inner, .. }) = has_no_fields $ inner.as_ref ()
 has_no_fields _ = false
 
 pub(crate) field_of_a_closure : &Expr -> Option Span
-field_of_a_closure (Expr::Field { recv, name, .. }) =
-      | has_no_fields $ recv.as_ref () =
+field_of_a_closure e =
+  | e is Expr::Field { recv, name, .. } =
+    | has_no_fields $ recv.as_ref () =
       Some name.span
     | _ =
       ~field_of_a_closure $ recv.as_ref ()
-field_of_a_closure _ = None
+  | _ =
+    None
 
 pub(crate) atom : &mut Parser -> Result Expr ParseError
 atom p =

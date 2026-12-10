@@ -5,7 +5,7 @@ class_text : &ClassDecl -> usize -> &str -> String ! mut end + mut named + mut n
 clause_head : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
 clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String @ clause shared, name shared, signed shared, width shared, indent shared, source shared
 on_the_eq_line : &Block -> &Clause -> bool -> bool @ block shared, clause shared, signed shared
-opens_a_block : &Expr -> bool @ expr shared
+opens_a_block : &Expr -> bool @ __vlt_a0 shared
 guards_text : &[Guard] -> usize -> &str -> String @ guards shared, indent shared, source shared
 guard_row : &Block -> usize -> &str -> String @ body shared, indent shared, source shared
 guard_arm : &Block -> usize -> &str -> String @ body shared, indent shared, source shared
@@ -23,12 +23,14 @@ headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
 expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! none + mut next + mut previous @ decl shared, source shared
 test_of : &Guard -> Option<(String, Pattern)> ! none @ row shared
-binds : &Pattern -> &str -> bool @ pattern shared, name shared
+named_test : &Pattern -> &Expr -> Option<(String, Pattern)> ! none @ pattern shared, __vlt_a1 shared
+binds : &Pattern -> &str -> bool @ __vlt_a0 shared, name shared
 words : &str -> Vec<String> ! mut previous @ text shared
 word_char : char -> char @ c owned
 mentions : &str -> &str -> bool ! mut previous @ text shared, name shared
-is_wildcard : &Pattern -> bool @ pattern shared
-is_ident : &Expr -> bool @ expr shared
+unused_binding : &Pattern -> &str -> bool ! mut previous @ __vlt_a0 shared, text shared
+is_wildcard : &Pattern -> bool @ __vlt_a0 shared
+is_ident : &Expr -> bool @ __vlt_a0 shared
 clause_rows : &Clause -> Option<Vec<Guard>> ! none @ clause shared
 ladder_equations : &Clause -> &str -> Option<Vec<Clause>> ! none + mut next + mut previous @ clause shared, source shared
 fn_text : &FnDecl -> usize -> &str -> String ! mut end + mut named + mut next + mut previous + mut spaced + mut vis @ decl shared, indent shared, source shared

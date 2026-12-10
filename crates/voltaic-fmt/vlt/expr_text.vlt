@@ -513,16 +513,19 @@ power_of expr =
     None
 
 pub(crate) reaches_right : &Expr -> bool
-reaches_right (Expr::MacroCall { args, .. }) = !args.is_empty ()
-reaches_right (Expr::Unary { operand = inner, .. }) =
-  | inner.as_ref () is Expr::Paren { inner = within, .. } =
-    | within.as_ref () is Expr::Unary { .. } =
-      reaches_right within
-    | _ =
-      false
-  | inner.as_ref () is other =
-    reaches_right other
-reaches_right _ = false
+reaches_right expr =
+  | expr is Expr::MacroCall { args, .. } =
+    !args.is_empty ()
+  | expr is Expr::Unary { operand = inner, .. } =
+    | inner.as_ref () is Expr::Paren { inner = within, .. } =
+      | within.as_ref () is Expr::Unary { .. } =
+        reaches_right within
+      | _ =
+        false
+    | inner.as_ref () is other =
+      reaches_right other
+  | _ =
+    false
 
 pub(crate) open_on_the_right : &Expr -> bool
 open_on_the_right expr =

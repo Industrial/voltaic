@@ -112,7 +112,7 @@ closing expr scope indent ending =
 
 statement : &Expr -> &Scope -> usize -> Result String String
 statement (Expr::Binding binding) scope indent = ~binding_line binding scope indent
-statement _ scope indent = Err $ String::from "a statement that is not a binding has no model"
+statement _ _ _ = Err $ String::from "a statement that is not a binding has no model"
 
 binding_line : &Binding -> &Scope -> usize -> Result String String
 binding_line binding scope indent =
@@ -268,15 +268,20 @@ index_value recv index scope indent =
   Ok $ format! \-> "(← Voltaic.index #{(argument (&base))} #{(argument (&at))})"
 
 call_value : &Expr -> &[Expr] -> &Scope -> usize -> Result String String
-call_value (Expr::MethodRef { name, .. }) args scope indent =
-  | args.split_last () is Some pair =
-    ~method_value (&name.text) pair.0 pair.1 scope indent
-  | args.split_last () is None =
-    Err $ String::from "a method called with no receiver has no model"
-call_value (Expr::Ident ident) args scope indent = ~named_call (&ident.text) args scope indent
-call_value (Expr::Path { text, .. }) args scope indent = ~named_call text args scope indent
-call_value (Expr::SelfType { name, .. }) args scope indent = ~named_call (&format! \-> "Self::#{name.text}") args scope indent
-call_value _ args scope indent = Err $ String::from "a call to a computed function has no model"
+call_value callee args scope indent =
+  | callee is Expr::MethodRef { name, .. } =
+    | args.split_last () is Some pair =
+      ~method_value (&name.text) pair.0 pair.1 scope indent
+    | args.split_last () is None =
+      Err $ String::from "a method called with no receiver has no model"
+  | callee is Expr::Ident ident =
+    ~named_call (&ident.text) args scope indent
+  | callee is Expr::Path { text, .. } =
+    ~named_call text args scope indent
+  | callee is Expr::SelfType { name, .. } =
+    ~named_call (&format! \-> "Self::#{name.text}") args scope indent
+  | _ =
+    Err $ String::from "a call to a computed function has no model"
 
 named_call : &str -> &[Expr] -> &Scope -> usize -> Result String String
 named_call name args scope indent =

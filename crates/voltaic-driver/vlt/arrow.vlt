@@ -49,17 +49,19 @@ fn_arrows f found =
   ()
 
 item_arrows : &Item -> &RefCell (Vec (Span, String, bool)) -> ()
-item_arrows (Item::Fn f) found = fn_arrows f found
-item_arrows (Item::Instance block) found =
-      mut it = block.members.iter ()
+item_arrows item found =
+  | item is Item::Fn f =
+    fn_arrows f found
+  | item is Item::Instance block =
+    mut it = block.members.iter ()
     loop
       Some member = it.next () else break
       | member is ClassMember::Method f =
         fn_arrows f found
       | _ =
         ()
-item_arrows (Item::Class c) found =
-      mut it = c.members.iter ()
+  | item is Item::Class c =
+    mut it = c.members.iter ()
     loop
       Some member = it.next () else break
       | member is ClassMember::Method f =
@@ -68,8 +70,8 @@ item_arrows (Item::Class c) found =
         note found ty
       | _ =
         ()
-item_arrows (Item::Data d) found =
-      mut it = d.constructors.iter ()
+  | item is Item::Data d =
+    mut it = d.constructors.iter ()
     loop
       Some c = it.next () else break
       | &c.fields is ConstructorFields::Tuple types =
@@ -84,21 +86,27 @@ item_arrows (Item::Data d) found =
           note found (&field.ty)
       | _ =
         ()
-item_arrows (Item::Type a) found  = note found (&a.ty)
-item_arrows (Item::Const c) found = note found (&c.ty)
-item_arrows (Item::Module m) found =
-      | &m.items is Some inner =
+  | item is Item::Type a =
+    note found (&a.ty)
+  | item is Item::Const c =
+    note found (&c.ty)
+  | item is Item::Module m =
+    | &m.items is Some inner =
       mut it = inner.iter ()
       loop
         Some nested = it.next () else break
         item_arrows nested found
     ()
-item_arrows _ found = ()
+  | _ =
+    ()
 
 pub(crate) arrow_site : &mut Expr -> &RefCell (Vec (Span, String, bool)) -> ()
-arrow_site (Expr::Binding b) found =
-      | &b.ty is Some ty =
+arrow_site e found =
+  | e is Expr::Binding b =
+    | &b.ty is Some ty =
       note found ty
     ()
-arrow_site (Expr::Ascribe { ty, .. }) found = note found ty
-arrow_site _ found = ()
+  | e is Expr::Ascribe { ty, .. } =
+    note found ty
+  | _ =
+    ()

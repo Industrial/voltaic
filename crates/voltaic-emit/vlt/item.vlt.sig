@@ -8,8 +8,8 @@ emit_extern_block : &mut Sink<'_> -> &ExternBlock -> usize -> () @ out shared, e
 generics : &TypeApp -> &[Constraint] -> String @ target shared, constraints shared
 emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> () @ out shared, i shared, indent shared
 emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> () @ out shared, r shared, indent shared
-is_shareable : &Expr -> bool @ body shared
-emit : &mut Sink<'_> -> usize -> ?237 -> () ! mut index + mut name + mut written @ __vlt_a1 shared, __vlt_a2 shared, self shared
+is_shareable : &Expr -> bool @ __vlt_a0 shared
+emit : &mut Sink<'_> -> usize -> ?234 -> () ! mut index + mut name + mut written @ __vlt_a1 shared, __vlt_a2 shared, self shared
 emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut index + mut name + mut written @ out shared, item shared, indent shared
 emit : &mut Sink<'_> -> usize -> Item -> () ! mut index + mut name + mut written @ out owned, indent owned, self owned
 emit : &mut Sink<'_> -> usize -> FnDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, self owned

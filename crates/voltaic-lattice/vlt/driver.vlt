@@ -238,8 +238,9 @@ receiver_owner store outcome at =
   None
 
 pub owner_of : &Ty -> Option String
-owner_of (Ty::Con { name, args, .. }) =
-      | name == "&" && args.len () == 1 =
+owner_of resolved =
+  | resolved is Ty::Con { name, args, .. } =
+    | name == "&" && args.len () == 1 =
       return ~owner_of $ &args[0]
 
     | name == "&mut" && args.len () == 1 =
@@ -248,7 +249,8 @@ owner_of (Ty::Con { name, args, .. }) =
     | name == crate::ty::TUPLE =
       return None
     Some $ name.clone ()
-owner_of _ = None
+  | _ =
+    None
 
 pub is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
