@@ -724,6 +724,10 @@ module.exports = grammar({
 				// `for` is a Voltaic keyword only in a loop position.
 				"given",
 				"where",
+				// #320: in a data block a member's signature shares `name :` with
+				// a field, and the field's type opens with this literal `&`, which
+				// the lexer prefers to the one inside `_type_punctuation`.
+				"&",
 				$._type_punctuation,
 			),
 

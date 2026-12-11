@@ -89,8 +89,8 @@ pub data Verdict
   pub kind     Class
   pub findings (Vec Finding)
 
-pub of_class : Class -> &self -> Vec (&Finding)
-of_class wanted (self Verdict) = (self.findings.iter ().filter (\f -> f.kind == wanted)).collect ()
+  pub of_class : Class -> &self -> Vec (&Finding)
+  of_class wanted = (findings.iter ().filter (\f -> f.kind == wanted)).collect ()
 
 pub classify : &str -> Verdict
 classify source =
@@ -268,6 +268,16 @@ pub data Tally
   pub files    usize
   pub by_class (BTreeMap Class usize)
 
+  pub record : Class -> &mut self -> ()
+  record kind =
+    files += 1
+    counter = (by_class.entry kind).or_insert 0
+    *counter += 1
+    ()
+
+  pub count : Class -> &self -> usize
+  count kind = (by_class.get (&kind)).copied ().unwrap_or 0
+
   pub blocking : &self -> usize
   blocking = self.count Class::Manual
 
@@ -276,16 +286,6 @@ Tally::new = Tally {
   files = 0,
   by_class = BTreeMap::new (),
 }
-
-pub record : Class -> &mut self -> ()
-record kind (self Tally) =
-  self.files += 1
-  counter = (self.by_class.entry kind).or_insert 0
-  *counter += 1
-  ()
-
-pub count : Class -> &self -> usize
-count kind (self Tally) = (self.by_class.get (&kind)).copied ().unwrap_or 0
 
 test "a tail needle must end the line, because `do` introduces a block"
   assert_eq! \-> (classify "held = do\n").kind \-> Class::Manual

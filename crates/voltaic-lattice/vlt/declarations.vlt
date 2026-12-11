@@ -62,6 +62,64 @@ pub data Declarations
   pub kinded       (Vec String)
   pub fallible     (Vec (String, u8))
 
+  pub alias : &str -> &self -> Option (&Ty)
+  alias name =
+    mut it = aliases.iter ()
+    loop
+      Some held = it.next () else break
+      | held.name == name =
+        return Some $ &held.ty
+    None
+
+  pub expand : &Ty -> &self -> Ty
+  expand t = expand_within t self (Vec::new ())
+
+  pub is_higher_kinded : &str -> &self -> bool
+  is_higher_kinded class_name = kinded.iter ().any (\k -> k == class_name)
+
+  pub constructors_of : &voltaic_ast::Signature -> &self -> Vec String
+  constructors_of sig = crate::kind::constructor_variables sig (kinded.as_slice ())
+
+  pub knows : &str -> &self -> bool
+  knows name = types.iter ().any (\t -> t == name)
+
+  pub member : &str -> &str -> &self -> Option (&Ty)
+  member owner name =
+    mut it = members.iter ()
+    loop
+      Some held = it.next () else break
+      | held.owner == owner && held.name == name =
+        return Some $ &held.ty
+    None
+
+  pub kind_of : &str -> &str -> &self -> Option MemberKind
+  kind_of owner name = (members.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> m.kind)
+
+  pub is_field : &str -> &str -> &self -> bool
+  is_field owner name = self.kind_of owner name == Some MemberKind::Field
+
+  pub is_method : &str -> &str -> &self -> bool
+  is_method owner name = self.kind_of owner name == Some MemberKind::Method
+
+  pub members_of : &str -> &self -> Vec (&Member)
+  members_of owner = (members.iter ().filter (\m -> m.owner == owner)).collect ()
+
+  pub requires : &str -> &self -> Vec (&Requirement)
+  requires class_name = (requirements.iter ().filter (\r -> r.class_name == class_name)).collect ()
+
+  pub satisfies : &str -> &str -> &self -> bool
+  satisfies owner class_name = !(self.requires class_name).is_empty () && (self.missing owner class_name).is_empty ()
+
+  pub missing : &str -> &str -> &self -> Vec String
+  missing owner class_name =
+    mut absent = Vec::new ()
+    mut it = (self.requires class_name).into_iter ()
+    loop
+      Some requirement = it.next () else break
+      | !requirement.defaulted && (self.member owner (&requirement.name)).is_none () =
+        absent.push (requirement.name.clone ())
+    absent
+
   pub len : &self -> usize
   len = members.len ()
 
@@ -77,64 +135,6 @@ Declarations::empty = Declarations {
   kinded = Vec::new (),
   fallible = Vec::new (),
 }
-
-pub alias : &str -> &self -> Option (&Ty)
-alias name (self Declarations) =
-  mut it = self.aliases.iter ()
-  loop
-    Some held = it.next () else break
-    | held.name == name =
-      return Some $ &held.ty
-  None
-
-pub expand : &Ty -> &self -> Ty
-expand t (self Declarations) = expand_within t self (Vec::new ())
-
-pub is_higher_kinded : &str -> &self -> bool
-is_higher_kinded class_name (self Declarations) = self.kinded.iter ().any (\k -> k == class_name)
-
-pub constructors_of : &voltaic_ast::Signature -> &self -> Vec String
-constructors_of sig (self Declarations) = crate::kind::constructor_variables sig (self.kinded.as_slice ())
-
-pub knows : &str -> &self -> bool
-knows name (self Declarations) = self.types.iter ().any (\t -> t == name)
-
-pub member : &str -> &str -> &self -> Option (&Ty)
-member owner name (self Declarations) =
-  mut it = self.members.iter ()
-  loop
-    Some held = it.next () else break
-    | held.owner == owner && held.name == name =
-      return Some $ &held.ty
-  None
-
-pub kind_of : &str -> &str -> &self -> Option MemberKind
-kind_of owner name (self Declarations) = (self.members.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> m.kind)
-
-pub is_field : &str -> &str -> &self -> bool
-is_field owner name (self Declarations) = self.kind_of owner name == Some MemberKind::Field
-
-pub is_method : &str -> &str -> &self -> bool
-is_method owner name (self Declarations) = self.kind_of owner name == Some MemberKind::Method
-
-pub members_of : &str -> &self -> Vec (&Member)
-members_of owner (self Declarations) = (self.members.iter ().filter (\m -> m.owner == owner)).collect ()
-
-pub requires : &str -> &self -> Vec (&Requirement)
-requires class_name (self Declarations) = (self.requirements.iter ().filter (\r -> r.class_name == class_name)).collect ()
-
-pub satisfies : &str -> &str -> &self -> bool
-satisfies owner class_name (self Declarations) = !(self.requires class_name).is_empty () && (self.missing owner class_name).is_empty ()
-
-pub missing : &str -> &str -> &self -> Vec String
-missing owner class_name (self Declarations) =
-  mut absent = Vec::new ()
-  mut it = (self.requires class_name).into_iter ()
-  loop
-    Some requirement = it.next () else break
-    | !requirement.defaulted && (self.member owner (&requirement.name)).is_none () =
-      absent.push (requirement.name.clone ())
-  absent
 
 expand_within : &Ty -> &Declarations -> Vec String -> Ty
 expand_within t known seen =

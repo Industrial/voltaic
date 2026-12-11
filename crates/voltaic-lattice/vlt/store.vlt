@@ -8,6 +8,47 @@ pub data Store
   next        u32
   sites       (Vec crate::instantiation::Instantiation)
 
+  pub push : Obligation -> Provenance -> &mut self -> usize
+  push obligation provenance =
+    at = constraints.len ()
+    constraints.push (Constraint::new obligation provenance)
+    at
+
+  pub require : Obligation -> Span -> Reason -> &mut self -> usize
+  require obligation span reason = self.push obligation (Provenance::at span reason)
+
+  pub require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
+  require_from parent obligation span reason = self.push obligation (Provenance::from parent span reason)
+
+  pub at : usize -> &self -> Option (&Constraint)
+  at index = ~constraints.get index
+
+  pub site : Span -> Ty -> &mut self -> ()
+  site span constructor = sites.push (crate::instantiation::Instantiation::at span constructor)
+
+  pub chain : usize -> &self -> Vec Provenance
+  chain index =
+    mut walked = Vec::new ()
+    mut it = (self.chain_indices index).into_iter ()
+    loop
+      Some i = it.next () else break
+      | constraints.get i is Some c =
+        walked.push c.provenance
+    walked
+
+  pub chain_indices : usize -> &self -> Vec usize
+  chain_indices index =
+    mut walked = Vec::new ()
+    mut cursor = Some index
+    loop
+      Some i = cursor else break
+      | constraints.get i is Some c =
+        walked.push i
+        cursor := c.provenance.derived_from
+      | _ =
+        cursor := None
+    walked
+
   pub fresh : &mut self -> Variable
   fresh =
     v = Variable::new next
@@ -38,47 +79,6 @@ Store::new = Store {
   next = 0,
   sites = Vec::new (),
 }
-
-pub push : Obligation -> Provenance -> &mut self -> usize
-push obligation provenance (self Store) =
-  at = self.constraints.len ()
-  self.constraints.push (Constraint::new obligation provenance)
-  at
-
-pub require : Obligation -> Span -> Reason -> &mut self -> usize
-require obligation span reason (self Store) = self.push obligation (Provenance::at span reason)
-
-pub require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
-require_from parent obligation span reason (self Store) = self.push obligation (Provenance::from parent span reason)
-
-pub at : usize -> &self -> Option (&Constraint)
-at index (self Store) = ~self.constraints.get index
-
-pub site : Span -> Ty -> &mut self -> ()
-site span constructor (self Store) = self.sites.push (crate::instantiation::Instantiation::at span constructor)
-
-pub chain : usize -> &self -> Vec Provenance
-chain index (self Store) =
-  mut walked = Vec::new ()
-  mut it = (self.chain_indices index).into_iter ()
-  loop
-    Some i = it.next () else break
-    | self.constraints.get i is Some c =
-      walked.push c.provenance
-  walked
-
-pub chain_indices : usize -> &self -> Vec usize
-chain_indices index (self Store) =
-  mut walked = Vec::new ()
-  mut cursor = Some index
-  loop
-    Some i = cursor else break
-    | self.constraints.get i is Some c =
-      walked.push i
-      cursor := c.provenance.derived_from
-    | _ =
-      cursor := None
-  walked
 
 test "the index walk and the provenance walk are the same length"
   mut s = Store::new ()

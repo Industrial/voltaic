@@ -17,7 +17,6 @@ impl Cursor {
     pub fn depth(&self) -> usize {
         self.pos
     }
-
     pub fn doubled(&self) -> usize {
         self.pos * 2
     }

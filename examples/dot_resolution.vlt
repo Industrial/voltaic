@@ -11,11 +11,11 @@
 data Cursor
   pos usize
 
-pub depth : &self -> usize
-depth (self Cursor) = self.pos
+  pub depth : &self -> usize
+  depth = pos
 
-pub doubled : &self -> usize
-doubled (self Cursor) = self.pos * 2
+  pub doubled : &self -> usize
+  doubled = pos * 2
 
 -- `pos` is a declared field of `Cursor`, so this emits `c.pos` — a read.
 held : &Cursor -> usize

@@ -39,3 +39,16 @@ fn a_member_under_its_type_emits_the_receiver_equation_rust() {
     code("members_receiver_twin.vlt")
   );
 }
+
+#[test]
+fn a_member_whose_receiver_is_not_first_emits_the_receiver_equation_rust() {
+  if support::skip_without_rustc(
+    "a_member_whose_receiver_is_not_first_emits_the_receiver_equation_rust",
+  ) {
+    return;
+  }
+  assert_eq!(
+    code("members_nonfirst_under_type.vlt"),
+    code("members_nonfirst_twin.vlt")
+  );
+}

@@ -1,8 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
 of_class : &ClassDecl -> Vec<Requirement> @ c shared
-len : Declarations -> usize @ self shared
-is_empty : Declarations -> bool @ self shared
-empty : Declarations
 alias : &str -> Declarations -> Option<&Ty> ! none @ name shared, self shared
 expand : &Ty -> Declarations -> Ty @ t owned, self owned
 is_higher_kinded : &str -> Declarations -> bool @ class_name shared, self shared
@@ -16,6 +13,9 @@ members_of : &str -> Declarations -> Vec<&Member> @ owner shared, self shared
 requires : &str -> Declarations -> Vec<&Requirement> @ class_name shared, self shared
 satisfies : &str -> &str -> Declarations -> bool ! none @ owner shared, class_name shared, self shared
 missing : &str -> &str -> Declarations -> Vec<String> ! none @ owner shared, class_name shared, self shared
+len : Declarations -> usize @ self shared
+is_empty : Declarations -> bool @ self shared
+empty : Declarations
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty @ t shared, known owned, seen shared
 collect : &Program -> Declarations @ program shared
 Member.owner field
@@ -35,9 +35,6 @@ Declarations.types field
 Declarations.aliases field
 Declarations.kinded field
 Declarations.fallible field
-Declarations.len method
-Declarations.is_empty method
-Declarations.empty method
 Declarations.alias method
 Declarations.expand method
 Declarations.is_higher_kinded method
@@ -51,3 +48,6 @@ Declarations.members_of method
 Declarations.requires method
 Declarations.satisfies method
 Declarations.missing method
+Declarations.len method
+Declarations.is_empty method
+Declarations.empty method

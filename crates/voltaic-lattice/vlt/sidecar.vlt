@@ -29,6 +29,15 @@ pub data Sidecar
   pub members      (Vec Member)
   pub requirements (Vec Required)
 
+  pub find : &str -> &self -> Option (&Published)
+  find name = ~published.iter ().find (\row -> row.name == name)
+
+  pub member : &str -> &str -> &self -> Option (&Member)
+  member owner name = ~members.iter ().find (\m -> m.owner == owner && m.name == name)
+
+  pub declares : &str -> &self -> bool
+  declares owner = members.iter ().any (\m -> m.owner == owner)
+
   pub len : &self -> usize
   len = published.len ()
 
@@ -41,9 +50,6 @@ Sidecar::new = Sidecar {
   members = Vec::new (),
   requirements = Vec::new (),
 }
-
-pub find : &str -> &self -> Option (&Published)
-find name (self Sidecar) = ~self.published.iter ().find (\row -> row.name == name)
 
 @derive Debug Clone PartialEq Eq
 pub data Change
@@ -167,12 +173,6 @@ narrows before after =
       | mode_rank (&entry.1) > mode_rank (&held.1) =
         return true
   false
-
-pub member : &str -> &str -> &self -> Option (&Member)
-member owner name (self Sidecar) = ~self.members.iter ().find (\m -> m.owner == owner && m.name == name)
-
-pub declares : &str -> &self -> bool
-declares owner (self Sidecar) = self.members.iter ().any (\m -> m.owner == owner)
 
 pub judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =

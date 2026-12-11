@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-is_solved : Outcome -> bool @ self shared
 resolved : &Ty -> Outcome -> Ty @ t owned, self shared
 contradictions : &Store -> Outcome -> Vec<&Failure> @ store shared, self shared
+is_solved : Outcome -> bool @ self shared
 solve : &Store -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store owned
 solve_with : &Store -> &crate::declarations::Declarations -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store shared, known shared
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
@@ -25,6 +25,6 @@ Outcome.failures field
 Outcome.rounds field
 Outcome.deferred field
 Outcome.instantiations field
-Outcome.is_solved method
 Outcome.resolved method
 Outcome.contradictions method
+Outcome.is_solved method
