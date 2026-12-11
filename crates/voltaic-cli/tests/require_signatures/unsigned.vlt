@@ -4,5 +4,5 @@ data Point
 
   pub depth = y
 
-  pub across : f64
+  pub across : &self -> f64
   across = x
