@@ -51,8 +51,8 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 |---|---:|---:|---:|
 | `voltaic-ast` | 8 | 0 | 0% |
 | `voltaic-bench` | 6 | 0 | 0% |
-| `voltaic-cli` | 16 | 0 | 0% |
-| `voltaic-diag` | 6 | 0 | 0% |
+| `voltaic-cli` | 17 | 0 | 0% |
+| `voltaic-diag` | 5 | 0 | 0% |
 | `voltaic-driver` | 35 | 0 | 0% |
 | `voltaic-emit` | 10 | 0 | 0% |
 | `voltaic-fmt` | 6 | 1 | 17% |

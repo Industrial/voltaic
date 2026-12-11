@@ -58,11 +58,19 @@
 //! command that moves them, and a note naming a command that does not exist is
 //! worse than none. It rewrites a tree in place, which no other command does,
 //! and refuses any file whose generated Rust would change.
+//!
+//! # `new` is the twelfth
+//!
+//! Its authority is **doc 86 §8.9** (Industrial/voltaic#37). Doc 01 §27 declined
+//! `new` because `cargo new` already makes a crate; what `cargo new` cannot make
+//! is a crate whose sources are `.vlt`, with the build script that compiles
+//! them. `voltaic new` writes exactly that, into an empty directory only, and
+//! Cargo still owns everything after it. `init` stays declined.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
-/// `cargo-check`, §8.7's `lean` and §8.8's `migrate`.
+/// `cargo-check`, §8.7's `lean`, §8.8's `migrate` and §8.9's `new`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
@@ -71,6 +79,7 @@ const SURFACE: &[&str] = &[
   "gen",
   "lean",
   "migrate",
+  "new",
   "sig",
   "watch",
   "--version",
@@ -224,7 +233,7 @@ fn every_ready_command_dispatches() {
 fn the_usage_says_what_cargo_owns() {
   let help = help_text();
   assert!(help.contains("Cargo owns"), "{help}");
-  for declined in ["test", "doc", "add", "publish", "init", "new"] {
+  for declined in ["test", "doc", "add", "publish", "init"] {
     for line in help.lines().filter(|l| l.starts_with("  voltaic ")) {
       let name = line
         .trim_start()

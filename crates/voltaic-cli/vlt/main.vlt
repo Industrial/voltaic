@@ -7,6 +7,7 @@ module gen_command
 module imports_command
 module lean_command
 module migrate_command
+module new_command
 module it_command
 module receivers_command
 module members_command
