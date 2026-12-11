@@ -1227,6 +1227,24 @@ fn main() {
     let port = raw.unwrap();
     println!("{port}");
 }
+=== crates/voltaic-cli/tests/migrate/assoc_generic.migrated.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+trait Container {
+    type Item;
+    type Pair<T>;
+
+    fn first(&self) -> Self::Item;
+}
+
+fn wrap(xs: Vec<u32>) -> Option<Vec<u32>> {
+    Some(xs)
+}
+=== crates/voltaic-cli/tests/migrate/assoc_generic.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/attributes.migrated.vlt
 // #[...] became @... (#318): voltaic migrate respells every attribute line.
 #![allow(dead_code)]
@@ -6427,6 +6445,10 @@ pub fn described(text: &str) -> Result<String, String> {
 !! rejected VLT0128
 === crates/voltaic-fmt/tests/fmt/alignment_cap.vlt
 !! rejected VLT0128
+=== crates/voltaic-fmt/tests/fmt/assoc_generic.canonical.vlt
+!! rejected VLT0310
+=== crates/voltaic-fmt/tests/fmt/assoc_generic.vlt
+!! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/attached_comments.canonical.vlt
 //! Header.
 
