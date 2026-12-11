@@ -25,7 +25,7 @@ pub(crate) data Agreement
   pub(crate) agreed   usize
   pub(crate) differed (Vec (String, String, String))
 
-  pub(crate) absorb : &Agreement -> &mut self -> ()
+  pub(crate) absorb : &Agreement -> ()
   absorb other =
     checked += other.checked
     agreed += other.agreed

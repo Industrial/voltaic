@@ -66,7 +66,7 @@ pub data Code
   | RefinementUnproved
   | AmbiguousName
 
-  pub number : self -> u16
+  pub number : Self -> u16
   number =
     | it is Code::TabIndent =
       1
@@ -199,11 +199,11 @@ pub data Code
     | it is Code::EffectNotAdmitted =
       705
 
-  pub text : self -> String
+  pub text : Self -> String
   text = format! \-> "VLT{(.number self) | 04}"
 
   @cfg test
-  is_lexical : self -> bool
+  is_lexical : Self -> bool
   is_lexical = it.number () <= 39
 
 pub Code::all : &'static [Code]
@@ -214,14 +214,14 @@ pub data DiagnosticCode
   = Voltaic Code
   | Foreign String
 
-  pub text : &self -> String
+  pub text : String
   text =
     | it is DiagnosticCode::Voltaic code =
       code.text ()
     | it is DiagnosticCode::Foreign text =
       text.clone ()
 
-  pub is_voltaic : &self -> bool
+  pub is_voltaic : bool
   is_voltaic =
     | it is DiagnosticCode::Voltaic _ =
       true
@@ -237,24 +237,24 @@ pub data Lint
   = Unwrap
   | Shadow
 
-  pub name : self -> &'static str
+  pub name : Self -> &'static str
   name =
     | it is Lint::Unwrap =
       "unwrap"
     | it is Lint::Shadow =
       "shadow"
 
-  pub code : self -> Code
+  pub code : Self -> Code
   code =
     | it is Lint::Unwrap =
       Code::UnwrapUsed
     | it is Lint::Shadow =
       Code::ShadowedBinding
 
-  pub allow_attribute : self -> String
+  pub allow_attribute : Self -> String
   allow_attribute = format! \-> "voltaic::allow({(.name self)})"
 
-  pub allow_comment : self -> String
+  pub allow_comment : Self -> String
   allow_comment = format! \-> "voltaic: allow {(.name self)}"
 
 pub Lint::all : &'static [Lint]

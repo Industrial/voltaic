@@ -17,7 +17,7 @@ pub data Scope
   pub params       (Vec (String, String))
   pub short        bool
 
-  pub field_type : &self -> &str -> &str -> Option String
+  pub field_type : &Self -> &str -> &str -> Option String
   field_type owner field =
     mut it = (&fields).into_iter ()
     loop
@@ -26,7 +26,7 @@ pub data Scope
         return Some $ type_head (&entry.2) self
     None
 
-  pub hint : &self -> &Expr -> Option String
+  pub hint : &Self -> &Expr -> Option String
   hint expr =
     | expr is Expr::Ident ident && (ident.text == "self" || ident.text == "it") =
       it.owner.clone ()
@@ -45,22 +45,22 @@ pub data Scope
     | _ =
       None
 
-  pub knows_type : &self -> &str -> bool
+  pub knows_type : &str -> bool
   knows_type name = types.iter ().any (\held -> held == name)
 
-  pub is_record : &self -> &str -> bool
+  pub is_record : &str -> bool
   is_record name = records.iter ().any (\held -> held == name)
 
-  pub knows_function : &self -> &str -> bool
+  pub knows_function : &str -> bool
   knows_function key = functions.iter ().any (\held -> held == key)
 
-  pub is_fallible : &self -> &str -> bool
+  pub is_fallible : &str -> bool
   is_fallible key = fallible.iter ().any (\held -> held == key)
 
-  pub is_current : &self -> &str -> bool
+  pub is_current : &str -> bool
   is_current key = current.as_ref ().is_some_and (\held -> held == key)
 
-  pub method_owners : &self -> &str -> Vec String
+  pub method_owners : &str -> Vec String
   method_owners name =
     mut owners : Vec String = Vec::new ()
     mut it = (&every_method).into_iter ()
@@ -70,7 +70,7 @@ pub data Scope
         owners.push (pair.1.clone ())
     owners
 
-  pub param_type : &self -> &str -> Option String
+  pub param_type : &Self -> &str -> Option String
   param_type name =
     mut it = (&params).into_iter ()
     loop
@@ -79,14 +79,14 @@ pub data Scope
         return Some $ type_head (&pair.1) self
     None
 
-  pub constructor : &self -> &str -> Option String
+  pub constructor : &str -> Option String
   constructor path =
     | path.rsplit_once "::" is Some pair =
       ~it.qualified pair.0 pair.1
     | path.rsplit_once "::" is None =
       ~it.bare path
 
-  bare : &self -> &str -> Option String
+  bare : &str -> Option String
   bare name =
     | name == "None" =
       return Some $ String::from "none"
@@ -107,7 +107,7 @@ pub data Scope
     | _ =
       None
 
-  qualified : &self -> &str -> &str -> Option String
+  qualified : &Self -> &str -> &str -> Option String
   qualified head name =
     wanted = self.resolved head
     mut it = (&constructors).into_iter ()
@@ -117,7 +117,7 @@ pub data Scope
         return Some $ joined (&pair.1) (&pair.0)
     None
 
-  pub resolved : &self -> &str -> String
+  pub resolved : &str -> String
   resolved head =
     last = (head.rsplit "::").next ().unwrap_or head
     | last == "Self" =
@@ -125,7 +125,7 @@ pub data Scope
     | _ =
       last.to_string ()
 
-  pub function : &self -> &str -> Option String
+  pub function : &str -> Option String
   function path =
     key =
       | path.rsplit_once "::" is Some pair =

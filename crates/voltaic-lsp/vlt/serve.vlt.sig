@@ -11,7 +11,7 @@ convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic ! none @ diagnostic sh
 path_of : &Uri -> std::path::PathBuf ! none @ uri shared
 set : Uri -> String -> Documents -> () ! none @ uri shared, text shared, it shared
 close : &Uri -> Documents -> () @ uri shared, it shared
-text : &Uri -> Documents -> Option<&str> ! none @ uri shared, it shared
+text : Documents -> &Uri -> Option<&str> ! none @ it shared, uri shared
 new : Documents
 folding : &str -> Vec<FoldingRange> ! mut last @ source shared
 formatting : &str -> Option<Vec<TextEdit>> ! none @ source owned

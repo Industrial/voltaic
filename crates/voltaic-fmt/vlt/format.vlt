@@ -140,13 +140,13 @@ braced prefix names =
     out.push '}'
     out
 
-render indent src (self Item) = item_text self indent src
+render indent src (it Item) = item_text it indent src
 
-render indent src (self Stmt) = stmt_text self indent src
+render indent src (it Stmt) = stmt_text it indent src
 
-render indent src (self Expr) = expr_text self 0 indent src
+render indent src (it Expr) = expr_text it 0 indent src
 
-render _indent _src (self Pattern) = pattern_text self
+render _indent _src (it Pattern) = pattern_text it
 
 pub(crate) import_group : &ImportDecl -> u8
 import_group decl =

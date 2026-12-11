@@ -279,7 +279,7 @@ pub(crate) data Documents
     open.remove uri
     ()
 
-  pub(crate) text : &Uri -> &self -> Option (&str)
+  pub(crate) text : &Uri -> Option (&str)
   text uri = (open.get uri).map String::as_str
 
 pub(crate) Documents::new : Self

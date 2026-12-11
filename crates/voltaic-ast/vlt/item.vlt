@@ -23,7 +23,7 @@ pub data Item
   | PatternSynonym PatternSynonym
   | OperatorDecl OperatorDecl
 
-  pub span : &self -> Span
+  pub span : Span
   span =
     | it is Item::Fn f =
       f.span
@@ -103,7 +103,7 @@ pub data ClauseBody
   = Plain Block
   | Guarded (Vec Guard)
 
-  pub plain : &self -> Option (&Block)
+  pub plain : Option (&Block)
   plain =
     | it is Plain block =
       Some block
@@ -212,7 +212,7 @@ pub data Fixity
     | it is Fixity::RightAssoc =
       (left, left)
 
-  pub keyword : self -> &'static str
+  pub keyword : Self -> &'static str
   keyword =
     | it is Fixity::LeftAssoc =
       "infixl"
@@ -360,7 +360,7 @@ pub data Signature
   pub abi        (Option String)
   pub span       Span
 
-  pub returns_unit : &self -> bool
+  pub returns_unit : bool
   returns_unit = it.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
 @derive Debug Clone PartialEq Eq
@@ -386,14 +386,14 @@ pub data TypeApp
   pub args (Vec Ident)
   pub span Span
 
-  pub rust_text : &self -> String
+  pub rust_text : String
   rust_text =
     | it.args.is_empty () =
       return head.text.clone ()
     args : Vec String = (it.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
     format! \-> "{head.text}<{(.join ", " args)}>"
 
-  pub vars : &self -> Vec (&str)
+  pub vars : Vec (&str)
   vars =
     mut seen : Vec (&str) = Vec::new ()
     mut it = (&args).into_iter ()
@@ -430,7 +430,7 @@ pub data Visibility
   | Super
   | In String
 
-  pub rust_text : &self -> String
+  pub rust_text : String
   rust_text =
     | it is Private =
       String::new ()

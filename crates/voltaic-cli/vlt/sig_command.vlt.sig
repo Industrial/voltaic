@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-absorb : &Agreement -> Agreement -> () ! mut it @ other shared, it unique
+absorb : Agreement -> &Agreement -> () ! mut it @ it unique, other shared
 new : Agreement
 parse_sig_args : &[String] -> Result<SigArgs, String> ! fail String + mut against + mut emit + mut index + mut json + mut require + mut verify + mut why @ args shared
 sig_command : &[String] -> Result<(), String> ! fail String + io + mut against + mut contradictions + mut emit + mut index + mut json + mut missing + mut offending + mut require + mut it + mut tally + mut verify + mut why + panic @ args shared

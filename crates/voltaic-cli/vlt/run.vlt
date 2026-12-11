@@ -61,7 +61,7 @@ pub(crate) data Command
   pub(crate) summary &'static str
   pub(crate) state   State
 
-  pub(crate) matches : &str -> &self -> bool
+  pub(crate) matches : &str -> bool
   matches arg =
     | name == "--help" =
       return arg == "--help" || arg == "-h" || arg == "help"
@@ -70,7 +70,7 @@ pub(crate) data Command
       return arg == "--version" || arg == "-V"
     arg == name
 
-  pub(crate) not_yet : &self -> Option String
+  pub(crate) not_yet : Option String
   not_yet =
     | state is State::Ready =
       None

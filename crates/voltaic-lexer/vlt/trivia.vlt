@@ -6,7 +6,7 @@ pub data Trivia
   pub text String
   pub span Span
 
-  pub is_opaque : &self -> bool
+  pub is_opaque : bool
   is_opaque = kind == TriviaKind::Attribute && text.trim () == "voltaic::opaque"
 
 pub(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
@@ -33,7 +33,7 @@ pub data TriviaKind
   | InnerAttribute
   | BlankLines
 
-  pub is_doc : &self -> bool
+  pub is_doc : bool
   is_doc =
     | it is DocComment or InnerDocComment =
       true

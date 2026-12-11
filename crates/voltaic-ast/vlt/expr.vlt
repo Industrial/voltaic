@@ -211,7 +211,7 @@ pub data Expr
     body_span Span
     span      Span
 
-  pub span : &self -> Span
+  pub span : Span
   span =
     | it is Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or Cast { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } =
       *span
@@ -220,7 +220,7 @@ pub data Expr
     | it is Binding b =
       b.span
 
-  pub is_statement_form : &self -> bool
+  pub is_statement_form : bool
   is_statement_form =
     own =
       | it is Binding _ or Item { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } =
@@ -229,14 +229,14 @@ pub data Expr
         false
     own || it.is_control_flow ()
 
-  pub is_control_flow : &self -> bool
+  pub is_control_flow : bool
   is_control_flow =
     | it is If { .. } or For { .. } or Loop { .. } or Break { .. } or Continue { .. } =
       true
     | _ =
       false
 
-  pub statement_blocks : &self -> Vec (&crate::Block)
+  pub statement_blocks : Vec (&crate::Block)
   statement_blocks =
     | it is If { then_block, r#otherwise, .. } =
       | r#otherwise is Some other =
@@ -276,7 +276,7 @@ pub data BinaryOp
   | Catch
   | Else
 
-  pub rust_text : self -> Option (&'static str)
+  pub rust_text : Self -> Option (&'static str)
   rust_text =
     | it is Coalesce or Catch or Else =
       None
@@ -321,7 +321,7 @@ pub data BinaryOp
     | it is RangeInclusive =
       Some "..="
 
-  pub voltaic_text : self -> &'static str
+  pub voltaic_text : Self -> &'static str
   voltaic_text =
     | it is Coalesce =
       "??"
@@ -335,7 +335,7 @@ pub data BinaryOp
       | other.rust_text () is None =
         unreachable!
 
-  pub power : self -> u8
+  pub power : Self -> u8
   power =
     | it is Coalesce or Catch or Else =
       3
@@ -360,14 +360,14 @@ pub data BinaryOp
     | it is Mul or Div or Rem =
       23
 
-  pub is_range : self -> bool
+  pub is_range : Self -> bool
   is_range =
     | it is Range or RangeInclusive =
       true
     | _ =
       false
 
-  pub compare_method : self -> Option (&'static str)
+  pub compare_method : Self -> Option (&'static str)
   compare_method =
     | it is Eq =
       Some "eq"
@@ -384,7 +384,7 @@ pub data BinaryOp
     | _ =
       None
 
-  pub flipped : self -> Option Self
+  pub flipped : Self -> Option Self
   flipped =
     | it is Eq =
       Some Eq
@@ -450,7 +450,7 @@ pub data UnaryOp
   | Deref
   | Reify
 
-  pub rust_text : self -> &'static str
+  pub rust_text : Self -> &'static str
   rust_text =
     | it is Neg =
       "-"

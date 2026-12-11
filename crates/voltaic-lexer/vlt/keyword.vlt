@@ -40,7 +40,7 @@ pub data Keyword
   | Extern
   | Union
 
-  pub text : self -> &'static str
+  pub text : Self -> &'static str
   text =
     | it is Mut =
       "mut"
