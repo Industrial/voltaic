@@ -1,6 +1,6 @@
 @!voltaic::propagate
 
-import voltaic_ast::{DataDecl, FnDecl, Item, Program}
+import voltaic_ast::{ClassMember, DataDecl, FnDecl, Item, Program, Span}
 
 @derive Debug Clone PartialEq Eq
 pub data Moved
@@ -9,6 +9,7 @@ pub data Moved
   pub kept    (Vec String)
   pub indices (Vec usize)
   pub names   (Vec String)
+  pub classes (Vec (Option String))
 
 pub members : &Program -> Moved
 members program = members_among program false (&Vec::new ())
@@ -33,26 +34,52 @@ members_among program restrict allowed =
     | _ =
       ()
   mut owners : Vec (Option String) = Vec::new ()
-  mut kept : Vec String            = Vec::new ()
+  mut classes_of : Vec (Option String) = Vec::new ()
+  mut known : Vec crate::attach::Known = Vec::new ()
+  mut param_members : Vec (String, String) = Vec::new ()
+  mut class_sigs : Vec (String, String, Span) = Vec::new ()
+  mut kept : Vec String = Vec::new ()
   mut seen = program.items.iter ()
   loop
     Some item = seen.next () else break
     | item is Item::Fn decl =
       verdict = owner_of decl (&declared) (&generic) (&shaped) (&spelled)
+      chosen  = crate::attach::attaching_class (known.as_slice ()) (&decl.name.text)
+      shadow  = param_members.iter ().find (\pair -> pair.1 == decl.name.text)
+      | verdict is Ok _ && shadow.is_some () && chosen.is_none () =
+        owners.push None
+        classes_of.push None
+        kept.push $ format! \-> "member of a class with parameters: {(shadow.unwrap ()).0}"
       | verdict is Ok _ && restrict && !allowed.contains (&owners.len ()) =
         owners.push None
+        classes_of.push None
       | verdict is Ok owner =
         owners.push $ Some owner
+        classes_of.push chosen
       | verdict is Err reason =
         owners.push None
+        classes_of.push None
         | !reason.is_empty () =
           kept.push reason
+    | item is Item::Class c =
+      owners.push None
+      classes_of.push None
+      known.push $ crate::attach::requirements_of c
+      mut each = c.members.iter ()
+      loop
+        Some member = each.next () else break
+        | !c.params.is_empty () && member is ClassMember::Method f =
+          param_members.push (c.name.text.clone (), f.name.text.clone ())
+        | member is ClassMember::Method f =
+          class_sigs.push (c.name.text.clone (), f.name.text.clone (), f.span)
     | _ =
       owners.push None
+      classes_of.push None
   mut items : Vec Item = Vec::new ()
   mut moved = 0
   mut indices : Vec usize = Vec::new ()
   mut names : Vec String = Vec::new ()
+  mut kinds : Vec (Option String) = Vec::new ()
   mut at = 0
   loop
     Some item = program.items.get at else break
@@ -62,19 +89,35 @@ members_among program restrict allowed =
       moved += 1
       indices.push $ at - 1
       names.push $ owner.clone ().unwrap ()
+      kinds.push $ classes_of[at - 1].clone ()
       continue
     items.push $ item.clone ()
     | item is Item::Data decl =
-      wanted  = Some $ decl.name.text.clone ()
-      mut nth = 0
+      wanted = Some $ decl.name.text.clone ()
+      mut order : Vec (Option String) = vec! \-> None
+      mut pos = 0
       loop
-        Some other = program.items.get nth else break
-        mine = owners[nth].clone ()
-        nth += 1
-        | other is Item::Fn found && mine == wanted =
-          mut member = found.clone ()
-          member.member := true
-          items.push $ Item::Fn member
+        Some other = program.items.get pos else break
+        mine = owners[pos].clone ()
+        | other is Item::Fn _ && mine == wanted && !order.contains (&classes_of[pos]) =
+          order.push $ classes_of[pos].clone ()
+        pos += 1
+      mut turn = 0
+      loop
+        Some group = order.get turn else break
+        turn += 1
+        mut nth = 0
+        loop
+          Some other = program.items.get nth else break
+          mine = owners[nth].clone ()
+          | other is Item::Fn found && mine == wanted && classes_of[nth] == group.clone () =
+            mut member = found.clone ()
+            member.member := true
+            member.class_block := group.clone ()
+            | group is Some written && class_sigs.iter ().find (\held -> &held.0 == written && held.1 == member.name.text) is Some held =
+              member.span := (held.2.0, member.span.1)
+            items.push $ Item::Fn member
+          nth += 1
   mut out = program.clone ()
   out.items := items
   Moved {
@@ -83,6 +126,7 @@ members_among program restrict allowed =
     kept,
     indices,
     names,
+    classes = kinds,
   }
 
 is_unit : &DataDecl -> bool

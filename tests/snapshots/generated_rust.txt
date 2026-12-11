@@ -1646,6 +1646,84 @@ fn main() {
     c.bump();
     println!("{} {}", c.current(), c.plus(5));
 }
+=== crates/voltaic-cli/tests/migrate/members_class.migrated.vlt
+trait Tally {
+    fn total(&self) -> i32;
+    fn bump(&self, __vlt_a1: i32) -> i32;
+
+    fn label(&self) -> i32 {
+        0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    fn extra(&self) -> i32 {
+        self.value + 1
+    }
+}
+
+impl Tally for Counter {
+    fn total(&self) -> i32 {
+        self.value * 2
+    }
+
+    fn bump(&self, by: i32) -> i32 {
+        self.value + by
+    }
+
+    fn label(&self) -> i32 {
+        7
+    }
+}
+
+fn main() {
+    let c = Counter { value: 4 };
+    println!("{} {} {} {}", c.total(), c.bump(3), c.label(), c.extra());
+}
+=== crates/voltaic-cli/tests/migrate/members_class.vlt
+trait Tally {
+    fn total(&self) -> i32;
+    fn bump(&self, __vlt_a1: i32) -> i32;
+
+    fn label(&self) -> i32 {
+        0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Tally for Counter {
+    fn total(&self) -> i32 {
+        self.value * 2
+    }
+
+    fn bump(&self, by: i32) -> i32 {
+        self.value + by
+    }
+
+    fn label(&self) -> i32 {
+        7
+    }
+}
+
+impl Counter {
+    fn extra(&self) -> i32 {
+        self.value + 1
+    }
+}
+
+fn main() {
+    let c = Counter { value: 4 };
+    println!("{} {} {} {}", c.total(), c.bump(3), c.label(), c.extra());
+}
 === crates/voltaic-cli/tests/migrate/members_generic.migrated.vlt
 struct Cursor<'a> {
     text: &'a str,
