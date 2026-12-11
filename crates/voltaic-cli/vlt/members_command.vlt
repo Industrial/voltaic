@@ -19,7 +19,7 @@ members_command files dry_run =
       reasons.extend result.1
     | members_one path (&source) dry_run is Err reason =
       println! \-> "{shown}: refused: {reason}"
-      reasons.push $ String::from "file refused: generated Rust differs or not a formatter fixpoint"
+      reasons.push $ format! \-> "file refused: {reason}"
   reasons.sort ()
   println! \-> "{moved} receiver equations moved under their type in {changed} files"
   mut at = 0
@@ -70,12 +70,12 @@ members_one path source dry_run =
       attempt = voltaic_driver::members_among (&program) true (&trial)
       | gated path source (&attempt) is Ok _ =
         allowed.extend $ group.clone ()
-      | _ =
+      | gated path source (&attempt) is Err why =
         mut each = 0
         loop
           | each >= group.len () =
             break
-          extra.push $ String::from "moving it changes the generated Rust (one impl would become two, or method order) or the formatter fixpoint"
+          extra.push $ format! \-> "moving it is refused: {why}"
           each += 1
   | allowed.is_empty () =
     mut left = all.kept.clone ()

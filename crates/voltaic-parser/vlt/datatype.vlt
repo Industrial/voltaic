@@ -129,6 +129,12 @@ data_decl p leading start visibility =
       depth += 1
       continue
 
+    | depth > 0 && !constructors.is_empty () && (member_line p || signature_line p) =
+      p.member_owner := Some $ name.text.clone ()
+      lower_member p (&Vec::new ())
+      p.member_owner := None
+      continue
+
     | constructors.is_empty () && starts_a_field_type (&p.peek ().kind) =
       row_leading = p.peek_leading ()
       shape       = constructor_fields p
@@ -466,7 +472,8 @@ take_member p =
       depth -= 1
     taken.push (t.clone ())
     p.advance ()
-    | depth == 0 && t.kind == TokenKind::Dedent =
+    carries_on = (p.peek_at 0).is_some_and (\n -> n.kind == TokenKind::RParen || n.kind == TokenKind::RBracket || n.kind == TokenKind::RBrace || n.kind == TokenKind::Comma)
+    | depth == 0 && t.kind == TokenKind::Dedent && !carries_on =
       break
   taken
 

@@ -22,9 +22,9 @@ members_among program restrict allowed =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data decl && decl.generics.is_empty () && is_record decl =
+    | item is Item::Data decl && decl.generics.is_empty () && !decl.is_newtype && !decl.is_union =
       declared.push $ decl.name.text.clone ()
-      | &decl.constructors[0].fields is ConstructorFields::Record list =
+      | is_record decl && &decl.constructors[0].fields is ConstructorFields::Record list =
         fields.extend $ list.iter ().map (\f -> (decl.name.text.clone (), f.name.text.clone ()))
     | item is Item::Data decl && decl.generics.is_empty () =
       shaped.push $ decl.name.text.clone ()
@@ -113,5 +113,5 @@ owner_of decl declared generic shaped fields =
   | generic.contains (&name) =
     return Err $ String::from "generic type"
   | shaped.contains (&name) =
-    return Err $ String::from "type is not a record"
+    return Err $ String::from "type is a newtype or union"
   Err $ String::from "type declared elsewhere, or not spelled by value"

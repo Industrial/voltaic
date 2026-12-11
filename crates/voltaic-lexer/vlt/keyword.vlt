@@ -40,6 +40,87 @@ pub data Keyword
   | Extern
   | Union
 
+  pub text : self -> &'static str
+  text =
+    | self is Mut =
+      "mut"
+    | self is Const =
+      "const"
+    | self is Static =
+      "static"
+    | self is Type =
+      "type"
+    | self is Impl =
+      "impl"
+    | self is Class =
+      "class"
+    | self is Instance =
+      "instance"
+    | self is Module =
+      "module"
+    | self is Data =
+      "data"
+    | self is Newtype =
+      "newtype"
+    | self is Deriving =
+      "deriving"
+    | self is Errors =
+      "errors"
+    | self is Else =
+      "else"
+    | self is With =
+      "with"
+    | self is Loop =
+      "loop"
+    | self is Do =
+      "do"
+    | self is Break =
+      "break"
+    | self is Continue =
+      "continue"
+    | self is Return =
+      "return"
+    | self is Is =
+      "is"
+    | self is Where =
+      "where"
+    | self is Given =
+      "given"
+    | self is Or =
+      "or"
+    | self is As =
+      "as"
+    | self is Dyn =
+      "dyn"
+    | self is Fn =
+      "fn"
+    | self is Move =
+      "move"
+    | self is Async =
+      "async"
+    | self is Import =
+      "import"
+    | self is Pub =
+      "pub"
+    | self is SelfValue =
+      "self"
+    | self is SelfType =
+      "Self"
+    | self is True =
+      "true"
+    | self is False =
+      "false"
+    | self is Test =
+      "test"
+    | self is Rust =
+      "rust"
+    | self is Unsafe =
+      "unsafe"
+    | self is Extern =
+      "extern"
+    | self is Union =
+      "union"
+
 pub Keyword::from_text : &str -> Option Self
 Keyword::from_text "mut"      = Some Mut
 Keyword::from_text "const"    = Some Const
@@ -81,87 +162,6 @@ Keyword::from_text "unsafe"   = Some Unsafe
 Keyword::from_text "extern"   = Some Extern
 Keyword::from_text "union"    = Some Union
 Keyword::from_text _          = None
-
-pub text : self -> &'static str
-text (self Keyword) =
-  | self is Mut =
-    "mut"
-  | self is Const =
-    "const"
-  | self is Static =
-    "static"
-  | self is Type =
-    "type"
-  | self is Impl =
-    "impl"
-  | self is Class =
-    "class"
-  | self is Instance =
-    "instance"
-  | self is Module =
-    "module"
-  | self is Data =
-    "data"
-  | self is Newtype =
-    "newtype"
-  | self is Deriving =
-    "deriving"
-  | self is Errors =
-    "errors"
-  | self is Else =
-    "else"
-  | self is With =
-    "with"
-  | self is Loop =
-    "loop"
-  | self is Do =
-    "do"
-  | self is Break =
-    "break"
-  | self is Continue =
-    "continue"
-  | self is Return =
-    "return"
-  | self is Is =
-    "is"
-  | self is Where =
-    "where"
-  | self is Given =
-    "given"
-  | self is Or =
-    "or"
-  | self is As =
-    "as"
-  | self is Dyn =
-    "dyn"
-  | self is Fn =
-    "fn"
-  | self is Move =
-    "move"
-  | self is Async =
-    "async"
-  | self is Import =
-    "import"
-  | self is Pub =
-    "pub"
-  | self is SelfValue =
-    "self"
-  | self is SelfType =
-    "Self"
-  | self is True =
-    "true"
-  | self is False =
-    "false"
-  | self is Test =
-    "test"
-  | self is Rust =
-    "rust"
-  | self is Unsafe =
-    "unsafe"
-  | self is Extern =
-    "extern"
-  | self is Union =
-    "union"
 
 test "round trips every spelling"
   mut it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "loop", "Self", "self", "true", "errors"].into_iter ()

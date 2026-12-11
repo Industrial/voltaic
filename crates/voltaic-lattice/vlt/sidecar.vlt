@@ -64,27 +64,27 @@ pub data Change
     before String
     after  String
 
-pub is_breaking : &self -> bool
-is_breaking (self Change) =
-  | self is Change::Added _ =
-    false
-  | self is Change::Removed _ =
-    true
-  | self is Change::Widened { .. } =
-    false
-  | self is Change::Narrowed { .. } =
-    true
+  pub is_breaking : &self -> bool
+  is_breaking =
+    | self is Change::Added _ =
+      false
+    | self is Change::Removed _ =
+      true
+    | self is Change::Widened { .. } =
+      false
+    | self is Change::Narrowed { .. } =
+      true
 
-pub name : &self -> &str
-name (self Change) =
-  | self is Change::Added n =
-    n
-  | self is Change::Removed n =
-    n
-  | self is Change::Widened { name, .. } =
-    name
-  | self is Change::Narrowed { name, .. } =
-    name
+  pub name : &self -> &str
+  name =
+    | self is Change::Added n =
+      n
+    | self is Change::Removed n =
+      n
+    | self is Change::Widened { name, .. } =
+      name
+    | self is Change::Narrowed { name, .. } =
+      name
 
 instance Display Change
   fmt : &self -> &mut Formatter<'_> -> Result

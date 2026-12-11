@@ -47,29 +47,29 @@ pub data Binding
 pub data Condition
   pub operands (Vec crate::ConditionOperand)
 
+  pub sources : &self -> Vec (&Expr)
+  sources =
+    mut found = Vec::new ()
+    mut it = operands.iter ()
+    loop
+      Some operand = it.next () else break
+      | operand is ConditionOperand::Expr held =
+        found.push held
+      | operand is ConditionOperand::Pattern { source, .. } =
+        found.push source
+    found
+
+  pub has_pattern : &self -> bool
+  has_pattern = operands.iter ().any (\o ->
+    | o is ConditionOperand::Pattern { .. } =
+      true
+    | _ =
+      false)
+
 pub Condition::plain : Expr -> Self
 Condition::plain expr = Condition {
   operands = [ConditionOperand::Expr expr] : Vec ConditionOperand,
 }
-
-pub sources : &self -> Vec (&Expr)
-sources (self Condition) =
-  mut found = Vec::new ()
-  mut it = self.operands.iter ()
-  loop
-    Some operand = it.next () else break
-    | operand is ConditionOperand::Expr held =
-      found.push held
-    | operand is ConditionOperand::Pattern { source, .. } =
-      found.push source
-  found
-
-pub has_pattern : &self -> bool
-has_pattern (self Condition) = self.operands.iter ().any (\o ->
-  | o is ConditionOperand::Pattern { .. } =
-    true
-  | _ =
-    false)
 
 @derive Debug Clone PartialEq Eq
 pub data ConditionOperand

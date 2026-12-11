@@ -33,9 +33,9 @@ pub data TriviaKind
   | InnerAttribute
   | BlankLines
 
-pub is_doc : &self -> bool
-is_doc (self TriviaKind) =
-  | self is DocComment or InnerDocComment =
-    true
-  | _ =
-    false
+  pub is_doc : &self -> bool
+  is_doc =
+    | self is DocComment or InnerDocComment =
+      true
+    | _ =
+      false

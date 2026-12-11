@@ -38,6 +38,34 @@ pub data Gate
     side     Side
     problems (Vec Diagnostic)
 
+  pub passed : &self -> bool
+  passed =
+    | self is Gate::Identical =
+      true
+    | _ =
+      false
+
+  pub original_unreadable : &self -> bool
+  original_unreadable =
+    | self is Gate::Unreadable { side, .. } =
+      *side == Side::Original
+    | _ =
+      false
+
+  pub explain : &self -> String
+  explain =
+    | self is Gate::Identical =
+      "the generated Rust is byte-identical".to_string ()
+    | self is Gate::Differs { line, was, now } =
+      format! \-> "the generated Rust differs at line {line}:\n  was: {was}\n  now: {now}"
+    | self is Gate::Unreadable { side, problems } =
+      which =
+        | side is Side::Original =
+          "the original"
+        | side is Side::Migrated =
+          "the migrated source"
+      format! \-> "{which} does not compile: {(.len problems)} diagnostics"
+
 pub gate : &Path -> &str -> &str -> Gate
 gate path original migrated = gate_with true path original migrated
 
@@ -181,34 +209,6 @@ first_difference before after =
       return Some (i + 1, left.to_string (), right.to_string ())
     i += 1
   None
-
-pub passed : &self -> bool
-passed (self Gate) =
-  | self is Gate::Identical =
-    true
-  | _ =
-    false
-
-pub original_unreadable : &self -> bool
-original_unreadable (self Gate) =
-  | self is Gate::Unreadable { side, .. } =
-    *side == Side::Original
-  | _ =
-    false
-
-pub explain : &self -> String
-explain (self Gate) =
-  | self is Gate::Identical =
-    "the generated Rust is byte-identical".to_string ()
-  | self is Gate::Differs { line, was, now } =
-    format! \-> "the generated Rust differs at line {line}:\n  was: {was}\n  now: {now}"
-  | self is Gate::Unreadable { side, problems } =
-    which =
-      | side is Side::Original =
-        "the original"
-      | side is Side::Migrated =
-        "the migrated source"
-    format! \-> "{which} does not compile: {(.len problems)} diagnostics"
 
 pub apply : &Path -> &str -> Result Gate String
 apply path migrated =

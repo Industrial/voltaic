@@ -10,12 +10,12 @@ minus : &Term -> Term -> Term @ other shared, self shared
 fmt : Term -> &mut Formatter<'_> -> Result @ self shared, f shared
 label : Comparison -> &str @ self shared
 negated : Comparison -> Comparison @ self shared
-always : Predicate
-never : Predicate
-compare : Term -> Comparison -> Term -> Predicate @ left owned, op owned, right owned
 negated : Predicate -> Predicate @ self shared
 mentions : Predicate -> Vec<String> @ self shared
 collect_mentions : &mut Vec<String> -> Predicate -> () @ out shared, self shared
+always : Predicate
+never : Predicate
+compare : Term -> Comparison -> Term -> Predicate @ left owned, op owned, right owned
 fmt : Predicate -> &mut Formatter<'_> -> Result @ self shared, f shared
 LEN : &str
 Term.weights field
@@ -35,10 +35,10 @@ Predicate.left field
 Predicate.op field
 Predicate.right field
 Predicate.0 field
-Predicate.always method
-Predicate.never method
-Predicate.compare method
 Predicate.negated method
 Predicate.mentions method
 Predicate.collect_mentions method
+Predicate.always method
+Predicate.never method
+Predicate.compare method
 Predicate.fmt method

@@ -66,167 +66,167 @@ pub data Code
   | RefinementUnproved
   | AmbiguousName
 
-pub number : self -> u16
-number (self Code) =
-  | self is Code::TabIndent =
-    1
-  | self is Code::InconsistentDedent =
-    2
-  | self is Code::UnterminatedString =
-    3
-  | self is Code::UnterminatedRawString =
-    4
-  | self is Code::UnterminatedInterpolation =
-    5
-  | self is Code::UnterminatedFence =
-    6
-  | self is Code::UnterminatedAttribute =
-    7
-  | self is Code::UnterminatedByteLiteral =
-    8
-  | self is Code::UnknownEscape =
-    9
-  | self is Code::MalformedNumber =
-    10
-  | self is Code::UnexpectedCharacter =
-    11
-  | self is Code::UnbalancedDelimiter =
-    12
-  | self is Code::BadQuote =
-    13
-  | self is Code::ExpectedToken =
-    101
-  | self is Code::ExpectedExpression =
-    102
-  | self is Code::ExpectedName =
-    103
-  | self is Code::ExpectedType =
-    104
-  | self is Code::EmptyBody =
-    105
-  | self is Code::ModuleScopeBinding =
-    106
-  | self is Code::EllipsisRestPattern =
-    108
-  | self is Code::NestingTooDeep =
-    109
-  | self is Code::SpacedPathSeparator =
-    110
-  | self is Code::NewtypeShape =
-    111
-  | self is Code::LocalTest =
-    112
-  | self is Code::UnitTail =
-    113
-  | self is Code::ReservedWord =
-    114
-  | self is Code::MethodCallSyntax =
-    115
-  | self is Code::PipelineSection =
-    116
-  | self is Code::OptionalChaining =
-    117
-  | self is Code::RetiredSpelling =
-    118
-  | self is Code::WhereGroupShape =
-    119
-  | self is Code::BoundClauseShape =
-    120
-  | self is Code::PatternSynonymShape =
-    121
-  | self is Code::UndeclaredOperator =
-    123
-  | self is Code::OperatorPrecedence =
-    124
-  | self is Code::NonAssociativeOperator =
-    125
-  | self is Code::OperatorShape =
-    126
-  | self is Code::OverShape =
-    127
-  | self is Code::SignatureNotInferred =
-    128
-  | self is Code::KindShape =
-    129
-  | self is Code::InstanceUnresolved =
-    130
-  | self is Code::LoweringShape =
-    131
-  | self is Code::TemplateEscape =
-    135
-  | self is Code::SpecialisationDiverges =
-    132
-  | self is Code::ArrowPosition =
-    136
-  | self is Code::ParameterPosition =
-    133
-  | self is Code::ContinuationCapture =
-    134
-  | self is Code::UnwrapUsed =
-    1001
-  | self is Code::CommentAllowPragma =
-    1002
-  | self is Code::ShadowedBinding =
-    1003
-  | self is Code::LatticeConflict =
-    1004
-  | self is Code::ReturnInCallbackTail =
-    44
-  | self is Code::ReservedIdentifier =
-    301
-  | self is Code::ModeConflict =
-    601
-  | self is Code::StaleSidecar =
-    901
-  | self is Code::MissingMember =
-    310
-  | self is Code::RefinementOutsideFragment =
-    801
-  | self is Code::RefinementUnanswered =
-    802
-  | self is Code::RefinementUnproved =
-    803
-  | self is Code::NothingToDischarge =
-    701
-  | self is Code::TwoLayers =
-    702
-  | self is Code::HandlerWithoutError =
-    703
-  | self is Code::AmbiguousName =
-    501
-  | self is Code::ValueUnknown =
-    704
-  | self is Code::EffectNotAdmitted =
-    705
+  pub number : self -> u16
+  number =
+    | self is Code::TabIndent =
+      1
+    | self is Code::InconsistentDedent =
+      2
+    | self is Code::UnterminatedString =
+      3
+    | self is Code::UnterminatedRawString =
+      4
+    | self is Code::UnterminatedInterpolation =
+      5
+    | self is Code::UnterminatedFence =
+      6
+    | self is Code::UnterminatedAttribute =
+      7
+    | self is Code::UnterminatedByteLiteral =
+      8
+    | self is Code::UnknownEscape =
+      9
+    | self is Code::MalformedNumber =
+      10
+    | self is Code::UnexpectedCharacter =
+      11
+    | self is Code::UnbalancedDelimiter =
+      12
+    | self is Code::BadQuote =
+      13
+    | self is Code::ExpectedToken =
+      101
+    | self is Code::ExpectedExpression =
+      102
+    | self is Code::ExpectedName =
+      103
+    | self is Code::ExpectedType =
+      104
+    | self is Code::EmptyBody =
+      105
+    | self is Code::ModuleScopeBinding =
+      106
+    | self is Code::EllipsisRestPattern =
+      108
+    | self is Code::NestingTooDeep =
+      109
+    | self is Code::SpacedPathSeparator =
+      110
+    | self is Code::NewtypeShape =
+      111
+    | self is Code::LocalTest =
+      112
+    | self is Code::UnitTail =
+      113
+    | self is Code::ReservedWord =
+      114
+    | self is Code::MethodCallSyntax =
+      115
+    | self is Code::PipelineSection =
+      116
+    | self is Code::OptionalChaining =
+      117
+    | self is Code::RetiredSpelling =
+      118
+    | self is Code::WhereGroupShape =
+      119
+    | self is Code::BoundClauseShape =
+      120
+    | self is Code::PatternSynonymShape =
+      121
+    | self is Code::UndeclaredOperator =
+      123
+    | self is Code::OperatorPrecedence =
+      124
+    | self is Code::NonAssociativeOperator =
+      125
+    | self is Code::OperatorShape =
+      126
+    | self is Code::OverShape =
+      127
+    | self is Code::SignatureNotInferred =
+      128
+    | self is Code::KindShape =
+      129
+    | self is Code::InstanceUnresolved =
+      130
+    | self is Code::LoweringShape =
+      131
+    | self is Code::TemplateEscape =
+      135
+    | self is Code::SpecialisationDiverges =
+      132
+    | self is Code::ArrowPosition =
+      136
+    | self is Code::ParameterPosition =
+      133
+    | self is Code::ContinuationCapture =
+      134
+    | self is Code::UnwrapUsed =
+      1001
+    | self is Code::CommentAllowPragma =
+      1002
+    | self is Code::ShadowedBinding =
+      1003
+    | self is Code::LatticeConflict =
+      1004
+    | self is Code::ReturnInCallbackTail =
+      44
+    | self is Code::ReservedIdentifier =
+      301
+    | self is Code::ModeConflict =
+      601
+    | self is Code::StaleSidecar =
+      901
+    | self is Code::MissingMember =
+      310
+    | self is Code::RefinementOutsideFragment =
+      801
+    | self is Code::RefinementUnanswered =
+      802
+    | self is Code::RefinementUnproved =
+      803
+    | self is Code::NothingToDischarge =
+      701
+    | self is Code::TwoLayers =
+      702
+    | self is Code::HandlerWithoutError =
+      703
+    | self is Code::AmbiguousName =
+      501
+    | self is Code::ValueUnknown =
+      704
+    | self is Code::EffectNotAdmitted =
+      705
 
-pub text : self -> String
-text (self Code) = format! \-> "VLT{(.number self) | 04}"
+  pub text : self -> String
+  text = format! \-> "VLT{(.number self) | 04}"
+
+  @cfg test
+  is_lexical : self -> bool
+  is_lexical = self.number () <= 39
 
 pub Code::all : &'static [Code]
 Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted]
-
-@cfg test
-is_lexical : self -> bool
-is_lexical (self Code) = self.number () <= 39
 
 @derive Debug Clone PartialEq Eq
 pub data DiagnosticCode
   = Voltaic Code
   | Foreign String
 
-pub text : &self -> String
-text (self DiagnosticCode) =
-  | self is DiagnosticCode::Voltaic code =
-    code.text ()
-  | self is DiagnosticCode::Foreign text =
-    text.clone ()
+  pub text : &self -> String
+  text =
+    | self is DiagnosticCode::Voltaic code =
+      code.text ()
+    | self is DiagnosticCode::Foreign text =
+      text.clone ()
 
-pub is_voltaic : &self -> bool
-is_voltaic (self DiagnosticCode) =
-  | self is DiagnosticCode::Voltaic _ =
-    true
-  | _ =
-    false
+  pub is_voltaic : &self -> bool
+  is_voltaic =
+    | self is DiagnosticCode::Voltaic _ =
+      true
+    | _ =
+      false
 
 instance From Code DiagnosticCode
   from : Code -> Self
@@ -237,28 +237,28 @@ pub data Lint
   = Unwrap
   | Shadow
 
+  pub name : self -> &'static str
+  name =
+    | self is Lint::Unwrap =
+      "unwrap"
+    | self is Lint::Shadow =
+      "shadow"
+
+  pub code : self -> Code
+  code =
+    | self is Lint::Unwrap =
+      Code::UnwrapUsed
+    | self is Lint::Shadow =
+      Code::ShadowedBinding
+
+  pub allow_attribute : self -> String
+  allow_attribute = format! \-> "voltaic::allow({(.name self)})"
+
+  pub allow_comment : self -> String
+  allow_comment = format! \-> "voltaic: allow {(.name self)}"
+
 pub Lint::all : &'static [Lint]
 Lint::all = &[Lint::Unwrap, Lint::Shadow]
-
-pub name : self -> &'static str
-name (self Lint) =
-  | self is Lint::Unwrap =
-    "unwrap"
-  | self is Lint::Shadow =
-    "shadow"
-
-pub code : self -> Code
-code (self Lint) =
-  | self is Lint::Unwrap =
-    Code::UnwrapUsed
-  | self is Lint::Shadow =
-    Code::ShadowedBinding
-
-pub allow_attribute : self -> String
-allow_attribute (self Lint) = format! \-> "voltaic::allow({(.name self)})"
-
-pub allow_comment : self -> String
-allow_comment (self Lint) = format! \-> "voltaic: allow {(.name self)}"
 
 pub Lint::from_allow_attribute : &str -> Option Self
 Lint::from_allow_attribute text = ~(Lint::all ()).iter ().copied ().find (\lint -> text == lint.allow_attribute ())

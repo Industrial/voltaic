@@ -14,45 +14,45 @@ pub data Effect
   | Panics
   | Diverges
 
-pub label : &self -> &'static str
-label (self Effect) =
-  | self is Effect::Fails _ =
-    "fail"
-  | self is Effect::Absent =
-    "none"
-  | self is Effect::Suspends =
-    "async"
-  | self is Effect::Performs =
-    "io"
-  | self is Effect::Mutates _ =
-    "mut"
-  | self is Effect::Panics =
-    "panic"
-  | self is Effect::Diverges =
-    "diverge"
+  pub label : &self -> &'static str
+  label =
+    | self is Effect::Fails _ =
+      "fail"
+    | self is Effect::Absent =
+      "none"
+    | self is Effect::Suspends =
+      "async"
+    | self is Effect::Performs =
+      "io"
+    | self is Effect::Mutates _ =
+      "mut"
+    | self is Effect::Panics =
+      "panic"
+    | self is Effect::Diverges =
+      "diverge"
 
-pub is_fallible : &self -> bool
-is_fallible (self Effect) =
-  | self is Effect::Fails _ =
-    true
-  | self is Effect::Absent =
-    true
-  | _ =
-    false
+  pub is_fallible : &self -> bool
+  is_fallible =
+    | self is Effect::Fails _ =
+      true
+    | self is Effect::Absent =
+      true
+    | _ =
+      false
 
-pub error_type : &self -> Option (&Ty)
-error_type (self Effect) =
-  | self is Effect::Fails t =
-    Some t
-  | _ =
-    None
+  pub error_type : &self -> Option (&Ty)
+  error_type =
+    | self is Effect::Fails t =
+      Some t
+    | _ =
+      None
 
-pub region : &self -> Option (&str)
-region (self Effect) =
-  | self is Effect::Mutates r =
-    Some r
-  | _ =
-    None
+  pub region : &self -> Option (&str)
+  region =
+    | self is Effect::Mutates r =
+      Some r
+    | _ =
+      None
 
 instance Display Effect
   fmt : &self -> &mut Formatter<'_> -> Result
