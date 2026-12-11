@@ -289,7 +289,7 @@ chosen_class classes chosen member =
     named = class_head written
     | classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == member)) =
       return Some named
-  attaching_class classes member
+  ~attaching_class classes member
 
 pub(crate) class_block_problems : &[Item] -> Vec Known -> Vec (String, String, Span)
 class_block_problems items known =
