@@ -686,9 +686,7 @@ binders taken index starts fields =
         inner += 1
       | t.kind == TokenKind::RBrace =
         inner := inner.saturating_sub 1
-      | t.kind == TokenKind::Eq && inner == 0 =
-        break
-      | t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
+      | t.kind == TokenKind::Eq && inner == 0 || t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
         break
       | t.kind == TokenKind::Kw Keyword::Is =
         in_pattern := true
