@@ -17,6 +17,25 @@ pub data Scope
   pub params       (Vec (String, String))
   pub short        bool
 
+  pub hint : &self -> &Expr -> Option String
+  hint expr =
+    | expr is Expr::Ident ident && ident.text == "self" =
+      self.owner.clone ()
+    | expr is Expr::Ident ident =
+      ~self.param_type (&ident.text)
+    | expr is Expr::SelfField { name, .. } =
+      owner = self.owner.clone ()?
+      ~self.field_type (&owner) (&name.text)
+    | expr is Expr::Field { recv, name, .. } =
+      owner = self.hint recv
+      ~self.field_type (&owner) (&name.text)
+    | expr is Expr::Paren { inner, .. } =
+      ~self.hint inner
+    | expr is Expr::Unary { operand, .. } =
+      ~self.hint operand
+    | _ =
+      None
+
   pub knows_type : &self -> &str -> bool
   knows_type name = types.iter ().any (\held -> held == name)
 
@@ -133,25 +152,6 @@ field_type (self Scope) owner field =
     | entry.0 == owner && entry.1 == field =
       return Some $ type_head (&entry.2) self
   None
-
-pub hint : &self -> &Expr -> Option String
-hint (self Scope) expr =
-  | expr is Expr::Ident ident && ident.text == "self" =
-    self.owner.clone ()
-  | expr is Expr::Ident ident =
-    ~self.param_type (&ident.text)
-  | expr is Expr::SelfField { name, .. } =
-    owner = self.owner.clone ()?
-    ~self.field_type (&owner) (&name.text)
-  | expr is Expr::Field { recv, name, .. } =
-    owner = self.hint recv
-    ~self.field_type (&owner) (&name.text)
-  | expr is Expr::Paren { inner, .. } =
-    ~self.hint inner
-  | expr is Expr::Unary { operand, .. } =
-    ~self.hint operand
-  | _ =
-    None
 
 joined : &str -> &str -> String
 joined owner name = format! \-> "{(lean_name owner)}.{(lean_name name)}"

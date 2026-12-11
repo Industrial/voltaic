@@ -1750,8 +1750,7 @@ struct Counter {
 }
 
 impl Counter {
-    fn shifted(&self) -> i32 {
-        let value = 5;
+    fn shifted(&self, value: i32) -> i32 {
         self.value + value
     }
 }
@@ -1759,7 +1758,7 @@ impl Counter {
 fn main() {
     let s = Square { side: 2.0 };
     let c = Counter { value: 1 };
-    println!("{} {}", s.area(), c.shifted());
+    println!("{} {}", s.area(), c.shifted(5));
 }
 === crates/voltaic-cli/tests/migrate/members_partial.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -1779,8 +1778,7 @@ struct Counter {
 }
 
 impl Counter {
-    fn shifted(&self) -> i32 {
-        let value = 5;
+    fn shifted(&self, value: i32) -> i32 {
         self.value + value
     }
 }
@@ -1788,7 +1786,7 @@ impl Counter {
 fn main() {
     let s = Square { side: 2.0 };
     let c = Counter { value: 1 };
-    println!("{} {}", s.area(), c.shifted());
+    println!("{} {}", s.area(), c.shifted(5));
 }
 === crates/voltaic-cli/tests/migrate/members_sum.migrated.vlt
 // Receiver equations for members_sum.vlt.
@@ -3461,6 +3459,119 @@ impl Shape {
 fn main() {
     let s = Shape { w: 2.0, h: 1.75 };
     println!("{} {}", s.grow(0.0), s.area());
+}
+=== crates/voltaic-cli/tests/run/members_scope.vlt
+// Members under a brace-free data (#320): a bare field name is the field until a local binds it, and a field read in a ladder condition resolves.
+// members_scope_twin.vlt is the same program as receiver equations and must print the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Gauge {
+    low: u32,
+    high: u32,
+    armed: bool,
+}
+
+impl Gauge {
+    fn span(&self) -> u32 {
+        let gap = self.high - self.low;
+        let low = gap + 1;
+        low + self.high
+    }
+
+    fn doubled(&self) -> u32 {
+        let total = (|high| high * 2)(self.low);
+        total + self.high
+    }
+
+    fn pick(&self) -> u32 {
+        if self.armed {
+            return self.high;
+        }
+        self.low
+    }
+
+    fn loud(&self) -> u32 {
+        let Some(high) = Some(self.low) else {
+            return 0;
+        };
+        high
+    }
+}
+
+fn main() {
+    let g = Gauge {
+        low: 3,
+        high: 10,
+        armed: true,
+    };
+    let h = Gauge {
+        low: 3,
+        high: 10,
+        armed: false,
+    };
+    println!(
+        "{} {} {} {} {}",
+        g.span(),
+        g.doubled(),
+        g.pick(),
+        h.pick(),
+        g.loud()
+    );
+}
+=== crates/voltaic-cli/tests/run/members_scope_twin.vlt
+// Receiver equations for members_scope.vlt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Gauge {
+    low: u32,
+    high: u32,
+    armed: bool,
+}
+
+impl Gauge {
+    fn span(&self) -> u32 {
+        let gap = self.high - self.low;
+        let low = gap + 1;
+        low + self.high
+    }
+
+    fn doubled(&self) -> u32 {
+        let total = (|high| high * 2)(self.low);
+        total + self.high
+    }
+
+    fn pick(&self) -> u32 {
+        if self.armed {
+            return self.high;
+        }
+        self.low
+    }
+
+    fn loud(&self) -> u32 {
+        let Some(high) = Some(self.low) else {
+            return 0;
+        };
+        high
+    }
+}
+
+fn main() {
+    let g = Gauge {
+        low: 3,
+        high: 10,
+        armed: true,
+    };
+    let h = Gauge {
+        low: 3,
+        high: 10,
+        armed: false,
+    };
+    println!(
+        "{} {} {} {} {}",
+        g.span(),
+        g.doubled(),
+        g.pick(),
+        h.pick(),
+        g.loud()
+    );
 }
 === crates/voltaic-cli/tests/run/members_signed.vlt
 // Signed and pub members under their data block (#320): each lowers to the receiver equation of members_signed_twin.vlt, and both emit the same Rust.

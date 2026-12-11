@@ -71,7 +71,7 @@ pub data Store
   all = constraints.as_slice ()
 
   pub sites : &self -> &[crate::instantiation::Instantiation]
-  sites = sites.as_slice ()
+  sites = self.sites.as_slice ()
 
 pub Store::new : Self
 Store::new = Store {

@@ -6,9 +6,7 @@ data Square
 data Counter
   value i32
 
-shifted (self Counter) =
-  value = 5
-  self.value + value
+shifted value (self Counter) = self.value + value
 
 main : ()
 main =
@@ -18,5 +16,5 @@ main =
   c = Counter {
     value = 1,
   }
-  println! \-> "{s.area ()} {c.shifted ()}"
+  println! \-> "{s.area ()} {c.shifted 5}"
   ()

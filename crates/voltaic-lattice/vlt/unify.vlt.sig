@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-between : &Ty -> &Ty -> Mismatch @ left shared, right shared
-cycle : Variable -> &Ty -> Mismatch @ v owned, right shared
 is_cycle : Mismatch -> bool @ self shared
 is_ground_conflict : Mismatch -> bool @ self shared
+between : &Ty -> &Ty -> Mismatch @ left shared, right shared
+cycle : Variable -> &Ty -> Mismatch @ v owned, right shared
 unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left shared, right shared, subst shared
 may_alias : &Ty -> &Ty -> bool @ seen shared, named shared
 rename : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ side shared, named shared, subst shared
@@ -14,7 +14,7 @@ unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result<(), Mismatch> ! fail M
 Mismatch.left field
 Mismatch.right field
 Mismatch.occurs field
-Mismatch.between method
-Mismatch.cycle method
 Mismatch.is_cycle method
 Mismatch.is_ground_conflict method
+Mismatch.between method
+Mismatch.cycle method

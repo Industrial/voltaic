@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-judged : &crate::driver::Outcome -> Inferred -> Ty @ outcome shared, self owned
 declared : Inferred -> Option<Ty> ! none @ self owned
+judged : &crate::driver::Outcome -> Inferred -> Ty @ outcome shared, self owned
 self_free : &Ty -> &Inferred -> Ty @ t owned, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : &str -> Report -> Option<&Inferred> ! none @ name shared, self shared
@@ -63,8 +63,8 @@ Inferred.published field
 Inferred.opaque field
 Inferred.owner field
 Inferred.span field
-Inferred.judged method
 Inferred.declared method
+Inferred.judged method
 Report.store field
 Report.definitions field
 Report.known field

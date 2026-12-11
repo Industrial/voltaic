@@ -7,6 +7,39 @@ pub data Term
   pub weights  (BTreeMap String i64)
   pub constant i64
 
+  pub plus : &Term -> &self -> Self
+  plus other =
+    mut weights = self.weights.clone ()
+    mut it = other.weights.iter ()
+    loop
+      Some pair = it.next () else break
+      running = (weights.get pair.0).copied ().unwrap_or 0
+      total   = running + *pair.1
+      | total == 0 =
+        weights.remove pair.0
+      | _ =
+        weights.insert (pair.0.clone ()) total
+      ()
+    Term {
+      weights,
+      constant = self.constant + other.constant,
+    }
+
+  pub scaled : i64 -> &self -> Self
+  scaled factor =
+    | factor == 0 =
+      return Term::literal 0
+    mut weights = BTreeMap::new ()
+    mut it = self.weights.iter ()
+    loop
+      Some pair = it.next () else break
+      weights.insert (pair.0.clone ()) (*pair.1 * factor)
+      ()
+    Term {
+      weights,
+      constant = self.constant * factor,
+    }
+
   pub minus : &Term -> &self -> Self
   minus other = self.plus (&other.scaled (-1))
 
@@ -33,39 +66,6 @@ Term::variable name =
 
 pub Term::length_of : &str -> Self
 Term::length_of name = Term::variable $ &format! \-> "{LEN}{name}"
-
-pub plus : &Term -> &self -> Self
-plus other (self Term) =
-  mut weights = self.weights.clone ()
-  mut it = other.weights.iter ()
-  loop
-    Some pair = it.next () else break
-    running = (weights.get pair.0).copied ().unwrap_or 0
-    total   = running + *pair.1
-    | total == 0 =
-      weights.remove pair.0
-    | _ =
-      weights.insert (pair.0.clone ()) total
-    ()
-  Term {
-    weights,
-    constant = self.constant + other.constant,
-  }
-
-pub scaled : i64 -> &self -> Self
-scaled factor (self Term) =
-  | factor == 0 =
-    return Term::literal 0
-  mut weights = BTreeMap::new ()
-  mut it = self.weights.iter ()
-  loop
-    Some pair = it.next () else break
-    weights.insert (pair.0.clone ()) (*pair.1 * factor)
-    ()
-  Term {
-    weights,
-    constant = self.constant * factor,
-  }
 
 instance Display Term
   fmt : &self -> &mut Formatter<'_> -> Result

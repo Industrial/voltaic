@@ -40,7 +40,7 @@ pub data Solver
     | &mut input is Some pipe =
       _ = pipe.write_all (script.as_bytes ())
     drop input
-    deadline = Instant::now () + Duration::from_millis (timeout_ms + GRACE_MS)
+    deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
     loop
       | child.try_wait () is Ok (Some _) =
         break

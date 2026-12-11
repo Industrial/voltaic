@@ -11,15 +11,15 @@ pub(crate) data Variant
   pub(crate) fields   (Vec Ty)
   pub(crate) labels   (Option (Vec String))
 
-pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec (String, Ty))
-instantiate (self Variant) store =
-  mut variables = Vec::new ()
-  mut it = self.generics.iter ()
-  loop
-    Some name = it.next () else break
-    variables.push (name.clone (), store.fresh_hole ())
-  shape = Ty::applied (&self.owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
-  (shape, variables)
+  pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec (String, Ty))
+  instantiate store =
+    mut variables = Vec::new ()
+    mut it = generics.iter ()
+    loop
+      Some name = it.next () else break
+      variables.push (name.clone (), store.fresh_hole ())
+    shape = Ty::applied (&owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
+    (shape, variables)
 
 pub(crate) variants_of : &Program -> Vec Variant
 variants_of program =

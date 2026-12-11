@@ -1,0 +1,43 @@
+-- Members under a brace-free data (#320): a bare field name is the field until a local binds it, and a field read in a ladder condition resolves.
+-- members_scope_twin.vlt is the same program as receiver equations and must print the same.
+data Gauge
+  low   u32
+  high  u32
+  armed bool
+
+  span : &self -> u32
+  span =
+    gap = high - low
+    low = gap + 1
+    low + high
+
+  doubled : &self -> u32
+  doubled =
+    total = (\high -> high * 2) low
+    total + high
+
+  pick : &self -> u32
+  pick =
+    | armed =
+      return high
+    low
+
+  loud : &self -> u32
+  loud =
+    Some high = Some low else return 0
+    high
+
+main : ()
+main =
+  g = Gauge {
+    low = 3,
+    high = 10,
+    armed = true,
+  }
+  h = Gauge {
+    low = 3,
+    high = 10,
+    armed = false,
+  }
+  println! \-> "{g.span ()} {g.doubled ()} {g.pick ()} {h.pick ()} {g.loud ()}"
+  ()

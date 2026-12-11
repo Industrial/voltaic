@@ -1,4 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
+hint : Scope -> &Expr -> Option<String> ! none @ self owned, expr shared
 knows_type : Scope -> &str -> bool @ self shared, name shared
 is_record : Scope -> &str -> bool @ self shared, name shared
 knows_function : Scope -> &str -> bool @ self shared, key shared
@@ -13,7 +14,6 @@ resolved : Scope -> &str -> String @ self shared, head shared
 function : Scope -> &str -> Option<String> ! none @ self shared, path shared
 over : Vec<(String, String)> -> Scope @ every_method owned
 field_type : Scope -> &str -> &str -> Option<String> ! none @ self owned, owner shared, field shared
-hint : Scope -> &Expr -> Option<String> ! none @ self owned, expr shared
 joined : &str -> &str -> String @ owner shared, name shared
 type_head : &str -> &Scope -> String @ text shared, scope shared
 Scope.types field
@@ -28,6 +28,7 @@ Scope.owner field
 Scope.current field
 Scope.params field
 Scope.short field
+Scope.hint method
 Scope.knows_type method
 Scope.is_record method
 Scope.knows_function method
@@ -42,4 +43,3 @@ Scope.resolved method
 Scope.function method
 Scope.over method
 Scope.field_type method
-Scope.hint method

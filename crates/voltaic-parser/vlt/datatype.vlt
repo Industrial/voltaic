@@ -568,6 +568,11 @@ member_tokens taken owner fields slot =
   mut out = vec! \-> head.clone ()
   at = receiver_at taken slot
   mut in_head = true
+  mut hidden : Vec (String, usize, usize, usize) = Vec::new ()
+  mut skips : Vec usize = Vec::new ()
+  mut depth : usize = 0
+  mut parens : usize = 0
+  mut braces : usize = 0
   mut index : usize = 1
   loop
     Some t = taken.get index else break
@@ -577,23 +582,54 @@ member_tokens taken owner fields slot =
       out.push $ synthetic (TokenKind::Ident $ owner.to_string ()) t.span true
       out.push $ synthetic TokenKind::RParen t.span false
 
+    | t.kind == TokenKind::Indent =
+      depth += 1
+    | t.kind == TokenKind::Dedent =
+      depth := depth.saturating_sub 1
+      hidden.retain (\h -> h.1 <= depth)
+    | t.kind == TokenKind::Newline && !(taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Indent) =
+      hidden.retain (\h -> h.1 <= depth)
+    | t.kind == TokenKind::LParen || t.kind == TokenKind::LBracket =
+      parens += 1
+    | t.kind == TokenKind::RParen || t.kind == TokenKind::RBracket =
+      parens := parens.saturating_sub 1
+      hidden.retain (\h -> h.2 <= parens)
+    | t.kind == TokenKind::LBrace =
+      braces += 1
+    | t.kind == TokenKind::RBrace =
+      braces := braces.saturating_sub 1
+
+    | !in_head =
+      before = (taken.get (index - 1)).map_or TokenKind::Newline (\q -> q.kind.clone ())
+      starts = braces == 0 && (before == TokenKind::Newline || before == TokenKind::Indent || before == TokenKind::Dedent || before == TokenKind::Eq)
+      found = binders taken index starts fields
+      mut at_found : usize = 0
+      loop
+        Some b = found.get at_found else break
+        at_found += 1
+        name = taken[b.0].kind.clone ()
+        | name is TokenKind::Ident text =
+          hidden.push $ (text.clone (), depth + b.2, parens, b.1)
+          skips.push b.0
+
     named = match_field (&t.kind) fields
     after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
-    labelled  = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
+    labelled  = braces > 0 && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
+    covered   = skips.contains (&index) || hides (&hidden) (&t.kind) index
     | t.kind == TokenKind::Eq =
       in_head := false
       out.push (t.clone ())
     | &t.kind is TokenKind::Str { parts, raw } && !in_head =
       mut shown = t.clone ()
       shown.kind := TokenKind::Str {
-        parts = hole_parts parts fields,
+        parts = hole_parts parts (&visible fields (&hidden) index),
         raw = raw.clone (),
       }
       out.push shown
     | named && !after_dot && in_head =
       message = format! \-> "a parameter named like a field of `{owner}` hides it; one name, one meaning, so rename the parameter"
       return Err $ ParseError::r#with voltaic_diag::Code::ExpectedName message t.span
-    | named && !after_dot && !labelled =
+    | named && !after_dot && !labelled && !covered =
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
       out.push $ synthetic TokenKind::Dot t.span false
       out.push $ synthetic (t.kind.clone ()) t.span false
@@ -601,6 +637,91 @@ member_tokens taken owner fields slot =
       out.push (t.clone ())
     index += 1
   Ok out
+
+hides : &[(String, usize, usize, usize)] -> &TokenKind -> usize -> bool
+hides hidden (TokenKind::Ident text) index = hidden.iter ().any (\h -> &h.0 == text && h.3 <= index)
+hides _ _ _ = false
+
+visible : &[FieldDecl] -> &[(String, usize, usize, usize)] -> usize -> Vec FieldDecl
+visible fields hidden index = (fields.iter ().filter (\f -> !hidden.iter ().any (\h -> h.0 == f.name.text && h.3 <= index))).cloned ().collect ()
+
+binder_at : &[Token] -> usize -> &[FieldDecl] -> bool
+binder_at taken index fields =
+  Some t = taken.get index else return false
+  named  = match_field (&t.kind) fields
+  after  = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
+  before = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Dot || n.kind == TokenKind::ColonColon)
+  named && !after && !before
+
+binders : &[Token] -> usize -> bool -> &[FieldDecl] -> Vec (usize, usize, usize)
+binders taken index starts fields =
+  Some first = taken.get index else return Vec::new ()
+  | first.kind == TokenKind::Backslash =
+    mut found : Vec (usize, usize, usize) = Vec::new ()
+    mut at = index + 1
+    loop
+      Some t = taken.get at else return Vec::new ()
+      | t.kind == TokenKind::Arrow =
+        break
+      | t.kind == TokenKind::Newline =
+        return Vec::new ()
+      | binder_at taken at fields =
+        found.push $ (at, at, 1)
+      at += 1
+    mut spread : Vec (usize, usize, usize) = Vec::new ()
+    loop
+      Some f = found.get (spread.len ()) else break
+      spread.push $ (f.0, at, 1)
+    return spread
+  | !starts =
+    return Vec::new ()
+  | first.kind == TokenKind::Or =
+    mut found : Vec (usize, usize, usize) = Vec::new ()
+    mut in_pattern = false
+    mut inner : usize = 0
+    mut at = index + 1
+    loop
+      Some t = taken.get at else break
+      | t.kind == TokenKind::LBrace =
+        inner += 1
+      | t.kind == TokenKind::RBrace =
+        inner := inner.saturating_sub 1
+      | t.kind == TokenKind::Eq && inner == 0 =
+        break
+      | t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
+        break
+      | t.kind == TokenKind::Kw Keyword::Is =
+        in_pattern := true
+      | (t.kind == TokenKind::AndAnd || t.kind == TokenKind::OrOr) && inner == 0 =
+        in_pattern := false
+      | in_pattern && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)) =
+        found.push $ (at, at, 1)
+      at += 1
+    return found
+  mut found : Vec (usize, usize, usize) = Vec::new ()
+  mut inner : usize = 0
+  mut typed = false
+  mut at = index
+  loop
+    Some t = taken.get at else return Vec::new ()
+    | t.kind == TokenKind::LBrace =
+      inner += 1
+    | t.kind == TokenKind::RBrace =
+      inner := inner.saturating_sub 1
+    | t.kind == TokenKind::Eq && inner == 0 =
+      break
+    | inner == 0 && (t.kind == TokenKind::ColonEq || t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent || t.kind == TokenKind::Arrow) =
+      return Vec::new ()
+    | t.kind == TokenKind::Colon && inner == 0 =
+      typed := true
+    | !typed && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)) =
+      found.push $ (at, at, 0)
+    at += 1
+  mut settled : Vec (usize, usize, usize) = Vec::new ()
+  loop
+    Some f = found.get (settled.len ()) else break
+    settled.push $ (f.0, at, 0)
+  settled
 
 hole_parts : &[StrPart] -> &[FieldDecl] -> Vec StrPart
 hole_parts parts fields =
