@@ -5,6 +5,53 @@ pub data Row
   effects   (BTreeSet Effect)
   variables (BTreeSet EffectVariable)
 
+  pub is_empty : &self -> bool
+  is_empty = effects.is_empty () && variables.is_empty ()
+
+  pub len : &self -> usize
+  len = effects.len ()
+
+  pub holds : &Effect -> &self -> bool
+  holds effect = effects.contains effect
+
+  pub effects : &self -> Vec (&Effect)
+  effects = effects.iter ().collect ()
+
+  pub variables : &self -> Vec (&EffectVariable)
+  variables = variables.iter ().collect ()
+
+  pub labels : &self -> Vec String
+  labels =
+    mut shown = (effects.iter ().map (\e -> e.to_string ())).collect () : Vec String
+    mut it = variables.iter ()
+    loop
+      Some v = it.next () else break
+      shown.push (v.to_string ())
+    shown
+
+  pub is_subrow_of : &Row -> &self -> bool
+  is_subrow_of other = effects.is_subset (&other.effects) && variables.is_subset (&other.variables)
+
+  pub instantiated : &str -> &[Row] -> &self -> Row
+  instantiated owner arguments =
+    mut found = Row {
+      effects = effects.clone (),
+      variables = BTreeSet::new (),
+    }
+    mut it = variables.iter ()
+    loop
+      Some v = it.next () else break
+      | v.owner != owner =
+        found.variables.insert (v.clone ())
+        continue
+
+      | arguments.get v.index is Some argument =
+        found := found.join argument
+    found
+
+  pub fallible : &self -> Vec (&Effect)
+  fallible = (effects.iter ().filter (\e -> e.is_fallible ())).collect ()
+
 pub Row::empty : Self
 Row::empty = Row {
   effects = BTreeSet::new (),
@@ -41,30 +88,6 @@ Row::from_effects every =
     variables = BTreeSet::new (),
   }
 
-pub is_empty : &self -> bool
-is_empty (self Row) = self.effects.is_empty () && self.variables.is_empty ()
-
-pub len : &self -> usize
-len (self Row) = self.effects.len ()
-
-pub holds : &Effect -> &self -> bool
-holds effect (self Row) = self.effects.contains effect
-
-pub effects : &self -> Vec (&Effect)
-effects (self Row) = self.effects.iter ().collect ()
-
-pub variables : &self -> Vec (&EffectVariable)
-variables (self Row) = self.variables.iter ().collect ()
-
-pub labels : &self -> Vec String
-labels (self Row) =
-  mut shown = (self.effects.iter ().map (\e -> e.to_string ())).collect () : Vec String
-  mut it = self.variables.iter ()
-  loop
-    Some v = it.next () else break
-    shown.push (v.to_string ())
-  shown
-
 pub join : &Row -> &self -> Row
 join other (self Row) =
   mut effects = self.effects.clone ()
@@ -81,9 +104,6 @@ join other (self Row) =
     effects,
     variables,
   }
-
-pub is_subrow_of : &Row -> &self -> bool
-is_subrow_of other (self Row) = self.effects.is_subset (&other.effects) && self.variables.is_subset (&other.variables)
 
 pub without : &Effect -> &self -> Row
 without effect (self Row) =
@@ -106,26 +126,6 @@ discharge_fallible (self Row) =
     effects,
     variables = self.variables.clone (),
   }
-
-pub instantiated : &str -> &[Row] -> &self -> Row
-instantiated owner arguments (self Row) =
-  mut found = Row {
-    effects = self.effects.clone (),
-    variables = BTreeSet::new (),
-  }
-  mut it = self.variables.iter ()
-  loop
-    Some v = it.next () else break
-    | v.owner != owner =
-      found.variables.insert (v.clone ())
-      continue
-
-    | arguments.get v.index is Some argument =
-      found := found.join argument
-  found
-
-pub fallible : &self -> Vec (&Effect)
-fallible (self Row) = (self.effects.iter ().filter (\e -> e.is_fallible ())).collect ()
 
 instance Display Row
   fmt : &self -> &mut Formatter<'_> -> Result

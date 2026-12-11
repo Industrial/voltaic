@@ -63,6 +63,9 @@ pub data CheckOutcome
 
 pub(crate) data ScratchDir PathBuf
 
+  pub(crate) path : &self -> &Path
+  path = &self.0
+
 pub(crate) ScratchDir::new : &str -> Result Self String
 ScratchDir::new tag =
   n     = NEXT.fetch_add 1 std::sync::atomic::Ordering::Relaxed
@@ -71,9 +74,6 @@ ScratchDir::new tag =
   shown = dir.display ().to_string ()
   ((std::fs::create_dir_all $ &dir).map_err (\e -> format! \-> "error: cannot create {shown}: {e}"))?
   Ok $ ScratchDir dir
-
-pub(crate) path : &self -> &Path
-path (self ScratchDir) = &self.0
 
 instance Drop ScratchDir
   drop : &mut self -> ()

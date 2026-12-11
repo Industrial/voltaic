@@ -12,56 +12,56 @@ pub data Threads
   called   (RefCell (Vec Span))
   open     (RefCell (Vec Unresolved))
 
-arity : &str -> &self -> Option usize
-arity name (self Threads) =
-  mut it = self.stateful.iter ()
-  loop
-    Some s = it.next () else break
-    | s.0 == name =
-      return Some s.1
-  None
+  arity : &str -> &self -> Option usize
+  arity name =
+    mut it = stateful.iter ()
+    loop
+      Some s = it.next () else break
+      | s.0 == name =
+        return Some s.1
+    None
 
-refuse : String -> Span -> &str -> &self -> ()
-refuse shown span name (self Threads) =
-  self.open.borrow_mut ().push (Unresolved {
-    name = name.to_string (),
-    shown,
-    span,
-    code = Code::ParameterPosition,
-    related = Vec::new (),
-  })
-  ()
+  refuse : String -> Span -> &str -> &self -> ()
+  refuse shown span name =
+    open.borrow_mut ().push (Unresolved {
+      name = name.to_string (),
+      shown,
+      span,
+      code = Code::ParameterPosition,
+      related = Vec::new (),
+    })
+    ()
 
-threaded : &Expr -> &self -> Expr
-threaded e (self Threads) =
-  | e is Expr::Paren { inner, span } =
-    Expr::Paren {
-      inner = Box::new $ self.threaded inner,
-      span = *span,
-    }
-  | e is Expr::Ident id && self.arity (&id.text) == Some 0 =
-    Expr::Call {
-      callee = Box::new $ e.clone (),
-      args = vec! \-> state_at id.span,
-      is_dollar = false,
-      span = id.span,
-    }
-  | e is Expr::Call { callee, args, is_dollar, span } && self.callee_arity callee == Some (args.len ()) =
-    mut more = args.clone ()
-    more.push (state_at $ *span)
-    Expr::Call {
-      callee = callee.clone (),
-      args = more,
-      is_dollar = *is_dollar,
-      span = *span,
-    }
-  | _ =
-    e.clone ()
+  threaded : &Expr -> &self -> Expr
+  threaded e =
+    | e is Expr::Paren { inner, span } =
+      Expr::Paren {
+        inner = Box::new $ self.threaded inner,
+        span = *span,
+      }
+    | e is Expr::Ident id && self.arity (&id.text) == Some 0 =
+      Expr::Call {
+        callee = Box::new $ e.clone (),
+        args = vec! \-> state_at id.span,
+        is_dollar = false,
+        span = id.span,
+      }
+    | e is Expr::Call { callee, args, is_dollar, span } && self.callee_arity callee == Some (args.len ()) =
+      mut more = args.clone ()
+      more.push (state_at $ *span)
+      Expr::Call {
+        callee = callee.clone (),
+        args = more,
+        is_dollar = *is_dollar,
+        span = *span,
+      }
+    | _ =
+      e.clone ()
 
-callee_arity : &Expr -> &self -> Option usize
-callee_arity callee (self Threads) =
-  Expr::Ident id = callee else return None
-  self.arity (&id.text)
+  callee_arity : &Expr -> &self -> Option usize
+  callee_arity callee =
+    Expr::Ident id = callee else return None
+    self.arity (&id.text)
 
 finish : self -> Vec Unresolved
 finish (self Threads) =

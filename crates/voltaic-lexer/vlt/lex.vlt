@@ -14,10 +14,10 @@ pub data LexError
   pub span    Span
   pub help    (Option String)
 
-pub(crate) offset_by : usize -> mut self -> Self
-offset_by base (self LexError) =
-  self.span := (self.span.0 + base, self.span.1 + base)
-  self
+  pub(crate) offset_by : usize -> mut self -> Self
+  offset_by base =
+    span := (span.0 + base, span.1 + base)
+    self
 
 pub(crate) data Lexer
   cur           Cursor<'a>

@@ -105,6 +105,9 @@ instance Drop MethodScope
 pub data MethodTable
   spans (BTreeSet Span)
 
+  pub(crate) holds : Span -> &self -> bool
+  holds at = spans.contains (&at)
+
   pub len : &self -> usize
   len = spans.len ()
 
@@ -115,9 +118,6 @@ pub MethodTable::from_spans : &[Span] -> Self
 MethodTable::from_spans every = MethodTable {
   spans = every.iter ().copied ().collect (),
 }
-
-pub(crate) holds : Span -> &self -> bool
-holds at (self MethodTable) = self.spans.contains (&at)
 
 test "an empty table holds nothing, so a dot stays a field access"
   table = MethodTable::default ()

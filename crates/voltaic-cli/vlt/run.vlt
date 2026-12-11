@@ -61,21 +61,21 @@ pub(crate) data Command
   pub(crate) summary &'static str
   pub(crate) state   State
 
-pub(crate) matches : &str -> &self -> bool
-matches arg (self Command) =
-  | self.name == "--help" =
-    return arg == "--help" || arg == "-h" || arg == "help"
+  pub(crate) matches : &str -> &self -> bool
+  matches arg =
+    | name == "--help" =
+      return arg == "--help" || arg == "-h" || arg == "help"
 
-  | self.name == "--version" =
-    return arg == "--version" || arg == "-V"
-  arg == self.name
+    | name == "--version" =
+      return arg == "--version" || arg == "-V"
+    arg == name
 
-pub(crate) not_yet : &self -> Option String
-not_yet (self Command) =
-  | self.state is State::Ready =
-    None
-  | self.state is State::Planned { plan, id } =
-    Some $ format! \-> "error: `{self.name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
+  pub(crate) not_yet : &self -> Option String
+  not_yet =
+    | state is State::Ready =
+      None
+    | state is State::Planned { plan, id } =
+      Some $ format! \-> "error: `{name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
 
 @cfg test
 const FMT : Command = Command {

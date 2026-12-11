@@ -7,6 +7,9 @@ pub data Term
   pub weights  (BTreeMap String i64)
   pub constant i64
 
+  pub minus : &Term -> &self -> Self
+  minus other = self.plus (&other.scaled (-1))
+
   pub is_constant : &self -> bool
   is_constant = weights.is_empty ()
 
@@ -63,9 +66,6 @@ scaled factor (self Term) =
     weights,
     constant = self.constant * factor,
   }
-
-pub minus : &Term -> &self -> Self
-minus other (self Term) = self.plus (&other.scaled (-1))
 
 instance Display Term
   fmt : &self -> &mut Formatter<'_> -> Result

@@ -8,10 +8,10 @@ from_items : &[Item] -> MemberTable @ items shared
 enter : MethodTable -> MethodScope @ table shared
 is_method : Span -> bool @ at shared
 drop : MethodScope -> () @ self shared
+holds : Span -> MethodTable -> bool @ at shared, self shared
 len : MethodTable -> usize @ self shared
 is_empty : MethodTable -> bool @ self shared
 from_spans : &[Span] -> MethodTable @ every shared
-holds : Span -> MethodTable -> bool @ at shared, self shared
 STD_METHODS : &[&str]
 MemberScope.previous field
 MemberScope.enter method
@@ -26,7 +26,7 @@ MethodScope.enter method
 MethodScope.is_method method
 MethodScope.drop method
 MethodTable.spans field
+MethodTable.holds method
 MethodTable.len method
 MethodTable.is_empty method
 MethodTable.from_spans method
-MethodTable.holds method

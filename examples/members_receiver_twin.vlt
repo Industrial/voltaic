@@ -3,20 +3,20 @@
 data Square
   side f64
 
-area (self Square) = self.side * self.side
+  area = side * side
 
-perimeter (self Square) = 4.0 * self.side
+  perimeter = 4.0 * side
 
 data Counter
   value u32
 
-current (self Counter) = self.value
+  current = value
 
-bump (self Counter) =
-  self.value += 1
-  ()
+  bump =
+    value += 1
+    ()
 
-plus (self Counter) n = self.value + n
+  plus n = value + n
 
 main : ()
 main =

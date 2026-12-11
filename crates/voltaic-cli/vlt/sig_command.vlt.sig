@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : Agreement
 absorb : &Agreement -> Agreement -> () ! mut self @ other shared, self unique
+new : Agreement
 parse_sig_args : &[String] -> Result<SigArgs, String> ! fail String + mut against + mut emit + mut index + mut json + mut require + mut verify + mut why @ args shared
 sig_command : &[String] -> Result<(), String> ! fail String + io + mut against + mut contradictions + mut emit + mut index + mut json + mut missing + mut offending + mut require + mut self + mut tally + mut verify + mut why + panic @ args shared
 sidecar_path : &Path -> PathBuf @ input shared
@@ -37,5 +37,5 @@ SigArgs.deny field
 Agreement.checked field
 Agreement.agreed field
 Agreement.differed field
-Agreement.new method
 Agreement.absorb method
+Agreement.new method

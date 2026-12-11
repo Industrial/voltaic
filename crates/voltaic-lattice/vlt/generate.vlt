@@ -26,8 +26,8 @@ pub data Inferred
   pub owner         (Option String)
   pub span          voltaic_ast::Span
 
-pub judged : &crate::driver::Outcome -> &self -> Ty
-judged outcome (self Inferred) = self_free (&outcome.resolved (&self.ty)) self
+  pub judged : &crate::driver::Outcome -> &self -> Ty
+  judged outcome = self_free (&outcome.resolved (&ty)) self
 
 pub declared : &self -> Option Ty
 declared (self Inferred) =
