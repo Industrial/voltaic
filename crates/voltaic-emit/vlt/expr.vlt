@@ -107,9 +107,9 @@ pub(crate) ArityScope::arity_of : &str -> Option usize
 ArityScope::arity_of name = IN_SCOPE.with_borrow (\table -> table.arity_of name)
 
 instance Drop ArityScope
-  drop : &mut self -> ()
-  drop self =
-    restored = std::mem::take $ &mut self.previous
+  drop : &mut Self -> ()
+  drop it =
+    restored = std::mem::take $ &mut it.previous
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
@@ -134,7 +134,7 @@ pub(crate) data ArityTable
         ()
     ()
 
-  pub(crate) arity_of : &str -> &self -> Option usize
+  pub(crate) arity_of : &str -> Option usize
   arity_of name = (arities.get name).copied ()
 
 pub(crate) ArityTable::from_items : &[Item] -> Self

@@ -33,9 +33,9 @@ pub(crate) MemberScope::is_known : &str -> bool
 MemberScope::is_known name = STD_METHODS.contains (&name) || DECLARED.with_borrow (\table -> table.names.contains name)
 
 instance Drop MemberScope
-  drop : &mut self -> ()
-  drop self =
-    restored = std::mem::take $ &mut self.previous
+  drop : &mut Self -> ()
+  drop it =
+    restored = std::mem::take $ &mut it.previous
     _dropped = DECLARED.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
@@ -95,9 +95,9 @@ pub(crate) MethodScope::is_method : Span -> bool
 MethodScope::is_method at = IN_SCOPE.with_borrow (\table -> table.holds at)
 
 instance Drop MethodScope
-  drop : &mut self -> ()
-  drop self =
-    restored = std::mem::take $ &mut self.previous
+  drop : &mut Self -> ()
+  drop it =
+    restored = std::mem::take $ &mut it.previous
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
@@ -105,13 +105,13 @@ instance Drop MethodScope
 pub data MethodTable
   spans (BTreeSet Span)
 
-  pub(crate) holds : Span -> &self -> bool
+  pub(crate) holds : Span -> bool
   holds at = spans.contains (&at)
 
-  pub len : &self -> usize
+  pub len : usize
   len = spans.len ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = spans.is_empty ()
 
 pub MethodTable::from_spans : &[Span] -> Self

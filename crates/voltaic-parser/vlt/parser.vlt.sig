@@ -5,20 +5,20 @@ run : usize -> Parser -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError>
 program : Parser -> Vec<Item> ! mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic @ it unique
 items_until_dedent : Parser -> Result<Vec<Item>, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic @ it unique
 item : Parser -> Result<Item, ParseError> ! fail ParseError + mut decl + mut equation + mut it + mut settled + mut sig + panic @ it unique
-function : &[String] -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut decl + mut equation + mut it + mut settled + mut sig + panic @ reserved shared, it unique
+function : Parser -> &[String] -> Result<FnDecl, ParseError> ! fail ParseError + none + mut decl + mut equation + mut it + mut settled + mut sig + panic @ it unique, reserved shared
 where_function : Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut it + mut settled + mut sig + panic @ it unique
 owner_path : Parser -> Option<Ident> ! none @ it shared
 skip_owner : &str -> Parser -> () ! none + mut it @ name shared, it unique
 check_type_name : Parser -> bool @ it shared
 signed : Parser -> bool ! none @ it shared
 peeked_name : &str -> Parser -> Result<Ident, ParseError> ! fail ParseError @ message shared, it shared
-signature_head : &Ident -> Parser -> Result<SignatureHead, ParseError> ! fail ParseError + mut it + panic @ name shared, it unique
+signature_head : Parser -> &Ident -> Result<SignatureHead, ParseError> ! fail ParseError + mut it + panic @ it unique, name shared
 signature_abi : Parser -> Result<Option<String>, ParseError> ! fail ParseError + mut it @ it unique
 equations : Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut it + mut settled + mut sig @ name owned, leading owned, start owned, head shared, reserved shared, ends_on_a_new_name shared, it unique
 unsigned_equations : Ident -> Vec<Trivia> -> usize -> &[String] -> bool -> Parser -> Result<FnDecl, ParseError> ! fail ParseError + none + mut equation + mut it + mut sig @ name owned, leading owned, start owned, reserved shared, ends_on_a_new_name shared, it unique
 statements : Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic @ it unique
-indented_block : Code -> &str -> Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic @ code shared, message shared, it unique
-statement_block : &str -> Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic @ message shared, it unique
+indented_block : Parser -> Code -> &str -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic @ it unique, code shared, message shared
+statement_block : Parser -> &str -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic @ it unique, message shared
 at_statement_end : Parser -> bool @ it shared
 inline_body : Parser -> Result<Block, ParseError> ! fail ParseError @ it shared
 opens_a_guard_list : Parser -> bool ! none @ it shared
@@ -29,11 +29,11 @@ names_the_retired_catch_all : Parser -> bool ! none @ it shared
 try_draw : Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut it + panic @ it unique
 try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut scrutinee + mut it + mut stmts + panic @ it owned
 else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic @ it unique
-one_statement : Expr -> usize -> Parser -> Block @ expr owned, start owned, it shared
+one_statement : Parser -> Expr -> usize -> Block @ it shared, expr owned, start owned
 value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic @ it owned
 ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic @ it unique
 ladder_from : Vec<Trivia> -> Parser -> Result<Expr, ParseError> ! fail ParseError + none + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic @ first shared, it unique
-scrutinee_tokens : usize -> &Option<Condition> -> Parser -> Option<Vec<TokenKind>> ! none + mut depth + mut i @ from shared, cond shared, it shared
+scrutinee_tokens : Parser -> usize -> &Option<Condition> -> Option<Vec<TokenKind>> ! none + mut depth + mut i @ it shared, from shared, cond shared
 looks_like_a_binding : Parser -> bool ! mut depth + mut i + mut past_eq @ it shared
 reaches_an_else_tail : Parser -> bool ! mut depth + mut i + mut past_eq @ it shared
 reaches_a_binding_eq : Parser -> bool ! mut depth + mut i @ it shared
@@ -41,22 +41,22 @@ type_expr : &str -> Parser -> Result<TypeExpr, ParseError> ! fail ParseError @ m
 peek : Parser -> &Token @ it shared
 peek_at : usize -> Parser -> Option<&Token> ! none @ n shared, it shared
 peek_span : Parser -> Span @ it shared
-mentions_within : &str -> Span -> Parser -> usize @ name shared, within shared, it shared
-rebound_first : &str -> Span -> Parser -> bool @ name shared, within shared, it shared
+mentions_within : Parser -> &str -> Span -> usize @ it shared, name shared, within shared
+rebound_first : Parser -> &str -> Span -> bool @ it shared, name shared, within shared
 peek_leading : Parser -> Vec<Trivia> @ it shared
 prev_span : Parser -> Span @ it shared
 at_eof : Parser -> bool @ it shared
-check : &TokenKind -> Parser -> bool @ kind shared, it shared
+check : Parser -> &TokenKind -> bool @ it shared, kind shared
 advance : Parser -> () ! mut it @ it unique
-expect : &TokenKind -> &str -> Parser -> Result<(), ParseError> ! fail ParseError + mut it @ kind shared, message shared, it unique
-expect_with : Code -> &TokenKind -> &str -> Parser -> Result<(), ParseError> ! fail ParseError + mut it @ code owned, kind shared, message owned, it unique
-eat_keyword : Keyword -> Parser -> bool ! mut it @ kw shared, it unique
-mentions : &str -> (usize, usize) -> Parser -> bool ! mut i @ name shared, range shared, it shared
+expect : Parser -> &TokenKind -> &str -> Result<(), ParseError> ! fail ParseError + mut it @ it unique, kind shared, message shared
+expect_with : Parser -> Code -> &TokenKind -> &str -> Result<(), ParseError> ! fail ParseError + mut it @ it unique, code owned, kind shared, message owned
+eat_keyword : Parser -> Keyword -> bool ! mut it @ it unique, kw shared
+mentions : Parser -> &str -> (usize, usize) -> bool ! mut i @ it shared, name shared, range shared
 position : Parser -> usize @ it shared
-rewind : usize -> Parser -> () ! mut it @ mark shared, it unique
+rewind : Parser -> usize -> () ! mut it @ it unique, mark shared
 try_ident : Parser -> Option<Ident> ! none + mut it @ it unique
 ident : &str -> Parser -> Result<Ident, ParseError> ! fail ParseError + mut it @ message owned, it unique
-newline_with_trailing : &str -> Parser -> Result<Option<Trivia>, ParseError> ! fail ParseError + mut it @ message owned, it unique
+newline_with_trailing : Parser -> &str -> Result<Option<Trivia>, ParseError> ! fail ParseError + mut it @ it unique, message owned
 just_dedented : Parser -> bool @ it shared
 skip_separators : Parser -> () ! mut it @ it unique
 skip_layout : Parser -> () ! mut it @ it unique

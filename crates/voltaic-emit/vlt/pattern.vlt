@@ -122,9 +122,9 @@ pub(crate) SynonymScope::lookup : &str -> Option voltaic_ast::PatternSynonym
 SynonymScope::lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
 
 instance Drop SynonymScope
-  drop : &mut self -> ()
-  drop self =
-    restored = std::mem::take $ &mut self.previous
+  drop : &mut Self -> ()
+  drop it =
+    restored = std::mem::take $ &mut it.previous
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
@@ -132,7 +132,7 @@ instance Drop SynonymScope
 pub(crate) data SynonymTable
   by_name (std::collections::BTreeMap String PatternSynonym)
 
-  pub(crate) get : &str -> &self -> Option PatternSynonym
+  pub(crate) get : &str -> Option PatternSynonym
   get name = (by_name.get name).cloned ()
 
 pub(crate) SynonymTable::from_items : &[Item] -> Self

@@ -234,31 +234,31 @@ emit_item out item indent =
     unreachable! \-> "tests are gathered, not emitted in place"
   ()
 
-emit out indent (self Item) = emit_item out self indent
+emit out indent (it Item) = emit_item out it indent
 
-emit out indent (self FnDecl) = emit_fn out self indent
+emit out indent (it FnDecl) = emit_fn out it indent
 
-emit out indent (self DataDecl) = emit_data out self indent
+emit out indent (it DataDecl) = emit_data out it indent
 
-emit out indent (self TypeAlias) = emit_type_alias out self indent
+emit out indent (it TypeAlias) = emit_type_alias out it indent
 
-emit out indent (self ClassDecl) = emit_class out self indent
+emit out indent (it ClassDecl) = emit_class out it indent
 
-emit out indent (self ClassMember) = emit_member out self indent
+emit out indent (it ClassMember) = emit_member out it indent
 
-emit out indent (self InstanceDecl) = emit_instance out self indent
+emit out indent (it InstanceDecl) = emit_instance out it indent
 
-emit out indent (self ErrorsDecl) = emit_errors out self (&["Debug"]) indent
+emit out indent (it ErrorsDecl) = emit_errors out it (&["Debug"]) indent
 
-emit out indent (self ImportDecl) = emit_import out self indent
+emit out indent (it ImportDecl) = emit_import out it indent
 
-emit out indent (self ModuleDecl) = emit_module out self indent
+emit out indent (it ModuleDecl) = emit_module out it indent
 
-emit out indent (self ConstDecl) = emit_const out self indent
+emit out indent (it ConstDecl) = emit_const out it indent
 
-emit out indent (self InlineRust) = emit_inline_rust out self indent
+emit out indent (it InlineRust) = emit_inline_rust out it indent
 
-emit out indent (self ExternBlock) = emit_extern_block out self indent
+emit out indent (it ExternBlock) = emit_extern_block out it indent
 
 pub(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =

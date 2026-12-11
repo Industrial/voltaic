@@ -150,9 +150,9 @@ pub(crate) BindScope::mode : BindMode
 BindScope::mode = MODE.get ()
 
 instance Drop BindScope
-  drop : &mut self -> ()
-  drop self =
-    MODE.set self.previous
+  drop : &mut Self -> ()
+  drop it =
+    MODE.set it.previous
     ()
 
 @derive Debug Clone Copy PartialEq Eq
@@ -181,9 +181,9 @@ pub(crate) BindingScope::kind_of : &str -> Option BindingKind
 BindingScope::kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
 
 instance Drop BindingScope
-  drop : &mut self -> ()
-  drop self =
-    restored = std::mem::take $ &mut self.previous
+  drop : &mut Self -> ()
+  drop it =
+    restored = std::mem::take $ &mut it.previous
     _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
     ()
 
@@ -220,7 +220,7 @@ pub(crate) data BindingTable
       ambiguous.push key
     ()
 
-  pub(crate) kind_of : &str -> &self -> Option BindingKind
+  pub(crate) kind_of : &str -> Option BindingKind
   kind_of name = (kinds.get name).copied ()
 
 pub(crate) BindingTable::from_items : &[Item] -> Self

@@ -12,18 +12,18 @@ rust_hatch_text : &str -> usize -> String ! none + mut pos + mut rest + mut seen
 macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String ! none + mut common + mut pos + mut rest + mut seen + mut it @ name shared, open shared, body shared, indented shared, at shared, indent shared
 line_origin : usize -> usize -> String @ at shared, breaks shared
 resolve_origin : &str -> &str -> Option<usize> ! none + mut pos + mut seen @ source shared, marker shared
-mark : Span -> Sink -> () ! mut it @ span shared, it unique
+mark : Sink -> Span -> () ! mut it @ it unique, span shared
 unmark : Sink -> () ! mut it @ it unique
-push : char -> Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ ch shared, it unique
-push_str : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ s shared, it unique
+push : Sink -> char -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique, ch shared
+push_str : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique, s shared
 pop : Sink -> Option<char> ! none @ it shared
-ends_with : &str -> Sink -> bool @ s owned, it shared
+ends_with : Sink -> &str -> bool @ it shared, s owned
 is_empty : Sink -> bool @ it shared
 finish : &str -> Sink -> (String, SourceMap) ! none + mut pos + mut rest + mut seen + mut it @ source_path owned, it unique
 close_line : Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique
-origin_of : Span -> Sink -> Option<Origin> ! none @ span owned, it shared
+origin_of : Sink -> Span -> Option<Origin> ! none @ it shared, span owned
 gen_col_of_current_line : Sink -> usize @ it shared
-take_origin : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ part shared, it unique
+take_origin : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique, part shared
 write_text : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ s shared, it unique
 new : &str -> Sink @ source owned
 nested : &str -> Sink @ source owned

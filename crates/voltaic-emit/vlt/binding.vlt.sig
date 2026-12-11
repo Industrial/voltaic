@@ -17,7 +17,7 @@ kind_of : &str -> Option<BindingKind> ! none @ name shared
 drop : BindingScope -> () @ it shared
 gather : &[Item] -> &[String] -> &mut Vec<String> -> BindingTable -> () @ items shared, prefix shared, ambiguous shared, it shared
 insert : String -> BindingKind -> &mut Vec<String> -> BindingTable -> () @ key shared, kind shared, ambiguous shared, it shared
-kind_of : &str -> BindingTable -> Option<BindingKind> ! none @ name shared, it shared
+kind_of : BindingTable -> &str -> Option<BindingKind> ! none @ it shared, name shared
 from_items : &[Item] -> BindingTable @ items shared
 classify : &FnDecl -> Option<BindingKind> ! none @ decl shared
 is_upper_case : &str -> bool @ name shared
