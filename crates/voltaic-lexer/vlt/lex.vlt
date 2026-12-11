@@ -38,7 +38,7 @@ pub(crate) data Lexer
     it.finish ()?
     Ok toks
 
-  step : &mut self -> Result () LexError
+  step : Result () LexError
   step =
     ws = cur.eat_spaces () > 0
 
@@ -85,7 +85,7 @@ pub(crate) data Lexer
         ()
     Ok ()
 
-  scan_macro_body : &mut self -> Result () LexError
+  scan_macro_body : Result () LexError
   scan_macro_body =
     mark   = cur.mark ()
     spaced = cur.eat_spaces () > 0
@@ -123,7 +123,7 @@ pub(crate) data Lexer
       cur.reset_to body_start
     Ok ()
 
-  scan_token : &mut self -> Result TokenKind LexError
+  scan_token : &mut Self -> Result TokenKind LexError
   scan_token =
     ch = cur.peek ().expect "step checked for eof"
 
@@ -178,7 +178,7 @@ pub(crate) data Lexer
       span = (start, cur.pos ()),
     })
 
-  scan_hash : &mut self -> Result bool LexError
+  scan_hash : &mut Self -> Result bool LexError
   scan_hash =
     | cur.peek () != Some '#' =
       return Ok false
@@ -221,10 +221,10 @@ pub(crate) data Lexer
 
     Ok false
 
-  in_braces : &self -> bool
+  in_braces : bool
   in_braces = open_delims.last ().is_some_and (\d -> cur.slice (d.0, d.0 + 1) == "{{")
 
-  scan_at : &mut self -> bool
+  scan_at : bool
   scan_at =
     start = cur.pos ()
     width = cur.column ()
@@ -251,7 +251,7 @@ pub(crate) data Lexer
     pending.push (Trivia::comment marker text (start, cur.pos ()))
     true
 
-  scan_dashes : &mut self -> Result bool LexError
+  scan_dashes : Result bool LexError
   scan_dashes =
     start = cur.pos ()
 
@@ -307,7 +307,7 @@ pub(crate) data Lexer
       pending.push trivium
     Ok true
 
-  track_delims : &TokenKind -> usize -> &mut self -> ()
+  track_delims : &TokenKind -> usize -> ()
   track_delims kind start =
     | kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
       open_delims.push (start, indents.len ())
@@ -326,12 +326,12 @@ pub(crate) data Lexer
       ()
     ()
 
-  line_starts_with_with : &self -> bool
+  line_starts_with_with : bool
   line_starts_with_with =
     head = (toks.iter ().rev ().take_while (\t -> !t.kind.is_structural ())).last ()
     head.is_some_and (\t -> t.kind == TokenKind::Kw Keyword::With)
 
-  next_line_continues : &mut self -> bool
+  next_line_continues : &mut Self -> bool
   next_line_continues =
     leading : &[&str] = &[">>>", "<<<"]
     after_expression = toks.last ().is_some_and (\t -> t.kind.ends_expression ()) && !it.line_starts_with_with ()
@@ -365,7 +365,7 @@ pub(crate) data Lexer
       last.trailing := trailing
     ()
 
-  start_of_line : &mut self -> Result () LexError
+  start_of_line : Result () LexError
   start_of_line =
     loop
       line_start = cur.pos ()
@@ -400,7 +400,7 @@ pub(crate) data Lexer
       | cur.peek () is Some _ =
         return ~it.sync_indent width line_start
 
-  measure_indent : &mut self -> Result usize LexError
+  measure_indent : &mut Self -> Result usize LexError
   measure_indent =
     mut width : usize = 0
     loop
@@ -419,7 +419,7 @@ pub(crate) data Lexer
       | _ =
         return Ok width
 
-  sync_indent : usize -> usize -> &mut self -> Result () LexError
+  sync_indent : usize -> usize -> Result () LexError
   sync_indent width line_start =
     closes =
       | cur.peek () is Some ')' or Some ']' or Some '}' =
@@ -451,7 +451,7 @@ pub(crate) data Lexer
       })
     Ok ()
 
-  finish : &mut self -> Result () LexError
+  finish : Result () LexError
   finish =
     | open_delims.first () is Some opened =
       pos = opened.0
@@ -473,7 +473,7 @@ pub(crate) data Lexer
     it.push TokenKind::Eof (end, end) false
     Ok ()
 
-  push : TokenKind -> Span -> bool -> &mut self -> ()
+  push : TokenKind -> Span -> bool -> ()
   push kind span ws_before =
     | !kind.is_structural () =
       at_line_start := false
@@ -491,7 +491,7 @@ pub(crate) data Lexer
     })
     ()
 
-  push_blank : usize -> usize -> &mut self -> ()
+  push_blank : usize -> usize -> ()
   push_blank start end =
     | pending.last_mut () is Some t && t.kind == TriviaKind::BlankLines =
       t.span.1 := end

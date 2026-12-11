@@ -5,7 +5,7 @@ pub data Block
   pub stmts (Vec Stmt)
   pub span  Span
 
-  pub sole_expression : &self -> Option (&Expr)
+  pub sole_expression : Option (&Expr)
   sole_expression =
     | stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
       Some $ &stmt.expr
@@ -19,7 +19,7 @@ pub data Stmt
   pub leading  (Vec Trivia)
   pub trailing (Option Trivia)
 
-  pub where_entry_name : &self -> Option String
+  pub where_entry_name : Option String
   where_entry_name =
     | &expr is Expr::Binding b =
       | b.pattern.binders ().as_slice () is [one] =
@@ -47,7 +47,7 @@ pub data Binding
 pub data Condition
   pub operands (Vec crate::ConditionOperand)
 
-  pub sources : &self -> Vec (&Expr)
+  pub sources : Vec (&Expr)
   sources =
     mut found = Vec::new ()
     mut it = operands.iter ()
@@ -59,7 +59,7 @@ pub data Condition
         found.push source
     found
 
-  pub has_pattern : &self -> bool
+  pub has_pattern : bool
   has_pattern = operands.iter ().any (\o ->
     | o is ConditionOperand::Pattern { .. } =
       true

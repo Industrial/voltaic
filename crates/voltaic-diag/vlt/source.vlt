@@ -11,7 +11,7 @@ pub data Origin
   pub src_col  usize
   pub gen_col  usize
 
-  pub map_col : &self -> usize -> usize
+  pub map_col : usize -> usize
   map_col gen_col =
     shift = gen_col.saturating_sub it.gen_col
     src_col.saturating_add shift
@@ -21,24 +21,24 @@ pub data SourceMap
   pub source_path String
   origins         (Vec (Option Origin))
 
-  pub len : &self -> usize
+  pub len : usize
   len = origins.len ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = origins.is_empty ()
 
-  pub origin : &self -> usize -> Option (&Origin)
+  pub origin : usize -> Option (&Origin)
   origin gen_line =
     at   = gen_line.checked_sub 1
     slot = origins.get at
     slot.as_ref ()
 
-  pub resolve : &self -> usize -> usize -> Option (usize, usize)
+  pub resolve : usize -> usize -> Option (usize, usize)
   resolve gen_line gen_col = do .map
     found <- ~it.origin gen_line
     (found.src_line, found.map_col gen_col)
 
-  pub synthetic_lines : &self -> Vec usize
+  pub synthetic_lines : Vec usize
   synthetic_lines = ((origins.iter ().enumerate ().filter (\pair -> pair.1.is_none ())).map (\pair -> pair.0 + 1)).collect ()
 
 pub SourceMap::new : impl Into String -> Vec (Option Origin) -> Self

@@ -7,14 +7,14 @@ pub data Severity
   = Error
   | Warning
 
-  pub is_fatal : self -> bool
+  pub is_fatal : Self -> bool
   is_fatal =
     | it is Severity::Error =
       true
     | _ =
       false
 
-  pub to_miette : self -> miette::Severity
+  pub to_miette : Self -> miette::Severity
   to_miette =
     | it is Severity::Error =
       miette::Severity::Error
@@ -34,7 +34,7 @@ pub data Diagnostic
   pub source   String
 
 instance Display Diagnostic
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "{self.message}"
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f = write! \-> f \-> "{it.message}"
 
 instance Error Diagnostic

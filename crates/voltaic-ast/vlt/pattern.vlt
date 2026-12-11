@@ -46,7 +46,7 @@ pub data Pattern
     ty     crate::TypeExpr
     span   Span
 
-  pub span : &self -> Span
+  pub span : Span
   span =
     | it is Binding ident =
       ident.span
@@ -57,14 +57,14 @@ pub data Pattern
       hi = alts.last ().map_or 0 (\a -> a.span ().1)
       (lo, hi)
 
-  pub is_irrefutable : &self -> bool
+  pub is_irrefutable : bool
   is_irrefutable =
     | it is Binding _ or Wildcard _ =
       true
     | _ =
       false
 
-  pub rust_text : &self -> String
+  pub rust_text : String
   rust_text =
     | it is Binding ident =
       rust_word $ &ident.text
@@ -112,13 +112,13 @@ pub data Pattern
     | it is Receiver { .. } =
       "self".to_string ()
 
-  pub binders : &self -> Vec String
+  pub binders : Vec String
   binders =
     mut names = Vec::new ()
     it.collect_binders (&mut names)
     names
 
-  collect_binders : &self -> &mut Vec String -> ()
+  collect_binders : &Self -> &mut Vec String -> ()
   collect_binders into =
     | self is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } =
       into.push (name.text.clone ())
@@ -157,7 +157,7 @@ pub data RecordPatternField
   pub name    Ident
   pub pattern (Option Pattern)
 
-  pub rust_text : &self -> String
+  pub rust_text : String
   rust_text =
     | &self.pattern is Some pattern =
       format! \-> "{name.text}: {(.rust_text pattern)}"

@@ -104,28 +104,28 @@ pub data TokenKind
   | Shl
   | Shr
 
-  pub(crate) is_structural : &self -> bool
+  pub(crate) is_structural : bool
   is_structural =
     | it is Indent or Dedent or Newline =
       true
     | _ =
       false
 
-  pub(crate) is_ident : &self -> bool
+  pub(crate) is_ident : bool
   is_ident =
     | it is Ident _ =
       true
     | _ =
       false
 
-  pub(crate) ends_expression : &self -> bool
+  pub(crate) ends_expression : bool
   ends_expression =
     | it is Ident _ or Int _ or Float _ or Str { .. } or RawStr { .. } or ByteStr _ or CStr _ or Char _ or Byte _ or RParen or RBracket or RBrace or Question =
       true
     | _ =
       false
 
-  pub(crate) continues_line : &self -> bool
+  pub(crate) continues_line : bool
   continues_line =
     | it is ComposeBack or Comma or Plus or Minus or Slash or Percent or EqEq or Ne or Lt or Le or Ge or AndAnd or OrOr or Amp or Or or Caret or Shl or Coalesce or DotDot or DotDotEq =
       true
