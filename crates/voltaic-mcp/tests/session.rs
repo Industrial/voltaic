@@ -50,9 +50,9 @@ async fn connected() -> rmcp::service::RunningService<rmcp::service::RoleClient,
     .expect("the client should complete the handshake")
 }
 
-/// All four tools are advertised, with schemas.
+/// All five tools are advertised, with schemas.
 #[tokio::test]
-async fn the_server_advertises_its_four_tools() {
+async fn the_server_advertises_its_five_tools() {
   let client = connected().await;
   let tools = client
     .list_all_tools()
@@ -65,27 +65,35 @@ async fn the_server_advertises_its_four_tools() {
     "voltaic_build",
     "voltaic_fmt",
     "voltaic_source_map",
+    "voltaic_reference",
   ] {
     assert!(
       names.contains(&expected),
       "{expected} should be advertised, found {names:?}"
     );
   }
-  assert_eq!(names.len(), 4, "and nothing else: {names:?}");
+  assert_eq!(names.len(), 5, "and nothing else: {names:?}");
 
   // The schemas are derived from the request types by `schemars`, so a
   // parameter cannot be documented as something it is not. Asserted because a
   // tool with no input schema is callable and undiscoverable.
   for tool in &tools {
     let schema = serde_json::to_value(&tool.input_schema).expect("should serialise");
-    assert_eq!(
-      schema["properties"]["path"]["type"], "string",
-      "{} should take a string `path`: {schema:#}",
-      tool.name
-    );
     assert!(
       tool.description.as_ref().is_some_and(|d| d.len() > 20),
       "{} should describe itself — the description is all a client sees",
+      tool.name
+    );
+    if tool.name == "voltaic_reference" {
+      assert_eq!(
+        schema["type"], "object",
+        "voltaic_reference takes no arguments, and says so with an empty object: {schema:#}"
+      );
+      continue;
+    }
+    assert_eq!(
+      schema["properties"]["path"]["type"], "string",
+      "{} should take a string `path`: {schema:#}",
       tool.name
     );
   }
@@ -175,6 +183,21 @@ async fn each_remaining_tool_is_callable() {
   assert!(
     structured.get("source").is_some(),
     "it should name the .vlt it is about: {structured:#}"
+  );
+
+  // `voltaic_reference` takes no arguments; the answer is `reference.rs`'s.
+  let result = client
+    .call_tool(call("voltaic_reference", serde_json::json!({})))
+    .await
+    .expect("voltaic_reference should answer");
+  let structured = result
+    .structured_content
+    .as_ref()
+    .expect("structured content");
+  assert_eq!(
+    structured["reference"],
+    voltaic_mcp::REFERENCE,
+    "it should return the embedded reference whole"
   );
 
   client.cancel().await.ok();

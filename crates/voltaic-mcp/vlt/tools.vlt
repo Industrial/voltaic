@@ -126,6 +126,17 @@ pub data FormatResponse
   pub changed     bool
   pub diagnostics (Vec Diagnostic)
 
+pub const REFERENCE : &str = include_str! \-> "../reference.md"
+
+pub reference : Result ReferenceResponse String
+reference = Ok (ReferenceResponse {
+  reference = REFERENCE.to_string (),
+})
+
+@derive Debug Clone serde::Serialize schemars::JsonSchema
+pub data ReferenceResponse
+  pub reference String
+
 pub source_map : &SourceMapRequest -> Result SourceMapResponse String
 source_map request =
   vrs    = std::path::Path::new $ &request.path
