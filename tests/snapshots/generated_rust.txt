@@ -3546,6 +3546,74 @@ fn main() {
     let n = width!("{x}");
     println!("{n}");
 }
+=== crates/voltaic-cli/tests/run/members_class_block.vlt
+// A class implemented as a block nested under the type (#320): the lines under `Tally` are its members, with the fields in scope and `it` the receiver. The receiver-equation twin is members_class_block_twin.vlt; both emit the same Rust.
+trait Tally {
+    fn total(&self) -> i32;
+    fn bump(&self, __vlt_a1: i32) -> i32;
+
+    fn label(&self) -> i32 {
+        0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Tally for Counter {
+    fn total(&self) -> i32 {
+        self.value * 2
+    }
+
+    fn bump(&self, by: i32) -> i32 {
+        self.value + by
+    }
+
+    fn label(&self) -> i32 {
+        7
+    }
+}
+
+fn main() {
+    let c = Counter { value: 4 };
+    println!("{} {} {}", c.total(), c.bump(3), c.label());
+}
+=== crates/voltaic-cli/tests/run/members_class_block_twin.vlt
+// The receiver-equation twin of members_class_block.vlt: the same program, written the long way.
+trait Tally {
+    fn total(&self) -> i32;
+    fn bump(&self, __vlt_a1: i32) -> i32;
+
+    fn label(&self) -> i32 {
+        0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Tally for Counter {
+    fn total(&self) -> i32 {
+        self.value * 2
+    }
+
+    fn bump(&self, by: i32) -> i32 {
+        self.value + by
+    }
+
+    fn label(&self) -> i32 {
+        7
+    }
+}
+
+fn main() {
+    let c = Counter { value: 4 };
+    println!("{} {} {}", c.total(), c.bump(3), c.label());
+}
 === crates/voltaic-cli/tests/run/members_generic.vlt
 // Members under a data block inherit its lifetimes and type parameters (#320): each lowers to the receiver equation of members_generic_twin.vlt, and both emit the same Rust.
 struct Cursor<'a> {
@@ -5902,6 +5970,8 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/chain_past_a_closure.vlt
 !! rejected VLT0115
+=== crates/voltaic-cli/tests/ui/class_block_unknown.vlt
+!! rejected VLT0310
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/copy_name_collision.vlt
@@ -6177,6 +6247,21 @@ struct Square {
 }
 
 impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+trait Shape {
+    fn area(&self) -> f64;
+}
+=== crates/voltaic-driver/tests/attach/class_block_after.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Shape for Square {
     fn area(&self) -> f64 {
         self.side * self.side
     }

@@ -229,15 +229,16 @@ Fixity::from_keyword _        = None
 
 @derive Debug Clone PartialEq Eq
 pub data FnDecl
-  pub name       Ident
-  pub owner      (Option Ident)
-  pub sig        Signature
-  pub clauses    (Vec Clause)
-  pub visibility Visibility
-  pub span       Span
-  pub leading    (Vec Trivia)
-  pub trailing   (Option Trivia)
-  pub member     bool
+  pub name        Ident
+  pub owner       (Option Ident)
+  pub sig         Signature
+  pub clauses     (Vec Clause)
+  pub visibility  Visibility
+  pub span        Span
+  pub leading     (Vec Trivia)
+  pub trailing    (Option Trivia)
+  pub member      bool
+  pub class_block (Option String)
 
 @derive Debug Clone PartialEq Eq
 pub data ForeignFn

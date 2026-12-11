@@ -150,6 +150,16 @@ settle program from =
   mut known   = crate::resolve::upstream_requirements program from
   mut retired = retired_headers program (known.as_slice ())
   retired.extend (crate::names::resolve_names program from)
+  mut issues = (crate::attach::class_block_problems (program.items.as_slice ()) (crate::attach::published $ known.as_slice ())).into_iter ()
+  loop
+    Some issue = issues.next () else break
+    retired.push (Unresolved {
+      name = issue.0,
+      shown = issue.1,
+      span = issue.2,
+      code = Code::MissingMember,
+      related = Vec::new (),
+    })
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known) (&mut Vec::new ())
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =

@@ -51,17 +51,27 @@ published upstream =
 attach_items : &mut Vec Item -> Vec Known -> Vec Attached
 attach_items items known =
   taken = std::mem::take items
-  mut classes = known
+  mut classes = known.clone ()
+  mut ahead = known
   mut blocks : Vec Attached = Vec::new ()
+  mut scan = taken.iter ()
+  loop
+    Some item = scan.next () else break
+    | item is Item::Class c =
+      ahead.push (requirements_of c)
+    | _ =
+      ()
   mut it = taken.into_iter ()
   loop
     Some item = it.next () else break
     | item is Item::Fn f =
+      chosen = f.class_block.clone ()
+      pool   = pool_for (&chosen) (classes.as_slice ()) (ahead.as_slice ())
       mut it1 = (split_receivers f).into_iter ()
       loop
         Some group = it1.next () else break
-        Some placed = member_of group (classes.as_slice ()) items else continue
-        place items (&mut blocks) (classes.as_slice ()) placed
+        Some placed = member_of group (pool.as_slice ()) items else continue
+        place items (&mut blocks) (pool.as_slice ()) placed (chosen.clone ())
     | item is Item::Const c && c.owner.is_some () =
       owner = c.owner.clone ().expect "the guard checked the owner"
       place items (&mut blocks) (classes.as_slice ()) (Placed {
@@ -76,7 +86,7 @@ attach_items items known =
           visibility = c.visibility,
           leading = c.leading,
         },
-      })
+      }) None
     | item is Item::Type a && a.owner.is_some () =
       owner = a.owner.clone ().expect "the guard checked the owner"
       place items (&mut blocks) (classes.as_slice ()) (Placed {
@@ -90,7 +100,7 @@ attach_items items known =
           value = Some a.ty,
           leading = a.leading,
         },
-      })
+      }) None
     | item is Item::Class c =
       classes.push (requirements_of $ &c)
       items.push (Item::Class c)
@@ -155,9 +165,9 @@ member_of f classes items =
   items.push (Item::Fn decl)
   None
 
-place : &mut Vec Item -> &mut Vec Attached -> &[Known] -> Placed -> ()
-place items blocks classes placed =
-  class_name = attaching_class classes (&placed.name)
+place : &mut Vec Item -> &mut Vec Attached -> &[Known] -> Placed -> Option String -> ()
+place items blocks classes placed chosen =
+  class_name = chosen_class classes (&chosen) (&placed.name)
   bound      = placed.r#given.clone ().unwrap_or_default ()
   shown      = placed.target.rust_text ()
   key        = format! \-> "{bound}{shown}"
@@ -269,6 +279,53 @@ attaching_class classes member =
     | held.names.iter ().any (\n -> n == member) =
       return Some $ held.class_name.clone ()
   None
+
+pool_for : &Option String -> &[Known] -> &[Known] -> Vec Known
+pool_for chosen classes ahead =
+  | chosen.is_some () =
+    return ahead.to_vec ()
+  classes.to_vec ()
+
+pub(crate) class_head : &str -> String
+class_head written =
+  head  = ((written.split_once '<').map (\pair -> pair.0)).unwrap_or written
+  first = head.split_whitespace ().next ()
+  (first.unwrap_or $ head.trim ()).to_string ()
+
+chosen_class : &[Known] -> &Option String -> &str -> Option String
+chosen_class classes chosen member =
+  | chosen is Some written =
+    named = class_head written
+    | classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == member)) =
+      return Some named
+  ~attaching_class classes member
+
+pub(crate) class_block_problems : &[Item] -> Vec Known -> Vec (String, String, Span)
+class_block_problems items known =
+  mut classes = known
+  mut scan = items.iter ()
+  loop
+    Some item = scan.next () else break
+    | item is Item::Class c =
+      classes.push (requirements_of c)
+    | _ =
+      ()
+  mut found : Vec (String, String, Span) = Vec::new ()
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && &f.class_block is Some written =
+      named  = class_head written
+      member = f.name.text.clone ()
+      | !classes.iter ().any (\k -> k.class_name == named) =
+        found.push (named.clone (), format! \-> "`{named}` is not a class, so `{member}` cannot be implemented under it", f.span)
+      | !classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == &member)) =
+        found.push (named.clone (), format! \-> "`{member}` is not a member of the class `{named}`", f.span)
+    | item is Item::Module m && &m.items is Some nested =
+      found.extend (class_block_problems (nested.as_slice ()) (classes.clone ()))
+    | _ =
+      ()
+  found
 
 target_of : &str -> Span -> TypeApp
 target_of text span =

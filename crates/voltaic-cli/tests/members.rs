@@ -61,6 +61,17 @@ fn it_is_the_whole_receiver_inside_a_member() {
 }
 
 #[test]
+fn a_class_block_under_a_type_emits_the_receiver_equation_rust() {
+  if support::skip_without_rustc("a_class_block_under_a_type_emits_the_receiver_equation_rust") {
+    return;
+  }
+  assert_eq!(
+    code("members_class_block.vlt"),
+    code("members_class_block_twin.vlt")
+  );
+}
+
+#[test]
 fn a_member_under_a_generic_type_emits_the_receiver_equation_rust() {
   if support::skip_without_rustc("a_member_under_a_generic_type_emits_the_receiver_equation_rust") {
     return;

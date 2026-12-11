@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-item_text : &Item -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut text + mut vis @ item owned, indent owned, source owned
-item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut text + mut vis @ item shared, lead shared, indent owned, source owned
+item_text : &Item -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut text + mut vis @ item owned, indent owned, source owned
+item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut text + mut vis @ item shared, lead shared, indent owned, source owned
 class_text : &ClassDecl -> usize -> &str -> String ! mut end + mut named + mut next + mut pending + mut previous + mut spaced + mut vis @ decl shared, indent shared, source shared
 clause_head : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
 clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String @ clause shared, name shared, signed shared, width shared, indent shared, source shared
@@ -52,7 +52,8 @@ keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>) @ key ow
 item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ item shared, lead owned, text shared
 member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ member shared, lead owned, text shared
 spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous @ pieces shared
-items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut text + mut vis @ items shared, indent shared, source shared
+flush_group : &mut Vec<(String, Option<String>, Option<String>)> -> &mut Vec<(String, Option<String>, Option<String>)> -> &Option<String> -> usize -> () ! mut previous @ owned shared, group shared, open shared, indent shared
+items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut text + mut vis @ items shared, indent shared, source shared
 field_names : &DataDecl -> Vec<String> @ decl shared
 ident_char : char -> bool @ c shared
 bare_use : &str -> &str -> bool ! mut at + mut quoted @ text shared, word shared

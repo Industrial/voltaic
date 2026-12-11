@@ -19,9 +19,9 @@ plan 64 changed its answer.
 
 ## The answer
 
-**Yes — no blocking occurrence is left.**
+**Almost — and what is left is the `as` cast.**
 
-**0 blocking occurrences**, down from 964 — and the construct that was 952 of them is gone. Plan 48 measured macro invocation at 99% of the obstacle and wrote *"spell it, and what remains is the `as` casts below"*; plan 64 spelled it, as `name! \-> e`, and this is what remained.
+**1 blocking occurrence**, down from 964 — and the construct that was 952 of them is gone. Plan 48 measured macro invocation at 99% of the obstacle and wrote *"spell it, and what remains is the `as` casts below"*; plan 64 spelled it, as `name! \-> e`, and this is what remained.
 
 That is the whole arc of the measurement in three rows: plan 45 §1.5 **found** the gap and declined to spell it because it needed a surface decision in doc 03; plan 48 **priced** it, which is what made the decision worth taking; plan 64 **took** it. A count is what turned an unreachability note into a priority.
 
@@ -35,7 +35,7 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 
 | Blocker | Occurrences |
 |---|---:|
-| `as` cast | 0 |
+| `as` cast | 1 |
 | Macro definition | 0 |
 | `\|` or-pattern | *not counted* |
 
@@ -55,7 +55,7 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | `voltaic-diag` | 5 | 0 | 0% |
 | `voltaic-driver` | 35 | 0 | 0% |
 | `voltaic-emit` | 10 | 0 | 0% |
-| `voltaic-fmt` | 6 | 0 | 0% |
+| `voltaic-fmt` | 6 | 1 | 17% |
 | `voltaic-fuzz` | 2 | 0 | 0% |
 | `voltaic-lattice` | 32 | 0 | 0% |
 | `voltaic-lean` | 9 | 0 | 0% |
@@ -64,7 +64,7 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | `voltaic-mcp` | 5 | 0 | 0% |
 | `voltaic-parser` | 14 | 0 | 0% |
 | `voltaic-seed` | 2 | 0 | 0% |
-| **total** | **162** | **0** | **0%** |
+| **total** | **162** | **1** | **1%** |
 
 ---
 
