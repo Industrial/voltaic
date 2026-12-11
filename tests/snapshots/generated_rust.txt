@@ -5499,10 +5499,26 @@ fn either(flag: bool, a: &str) -> Result<i32, String> {
 }
 
 fn main() {
-    println!("{} {}", forward("1").unwrap_or(0), forward("x").unwrap_or(0));
-    println!("{} {}", chosen("fixed", "x").unwrap_or(0), chosen("any", "a").unwrap_or(0));
-    println!("{} {}", either(true, "1").unwrap_or(0), either(true, "x").unwrap_or(0));
-    println!("{} {}", chosen("any", "x").unwrap_or(0), either(false, "x").unwrap_or(0));
+    println!(
+        "{} {}",
+        forward("1").unwrap_or(0),
+        forward("x").unwrap_or(0)
+    );
+    println!(
+        "{} {}",
+        chosen("fixed", "x").unwrap_or(0),
+        chosen("any", "a").unwrap_or(0)
+    );
+    println!(
+        "{} {}",
+        either(true, "1").unwrap_or(0),
+        either(true, "x").unwrap_or(0)
+    );
+    println!(
+        "{} {}",
+        chosen("any", "x").unwrap_or(0),
+        either(false, "x").unwrap_or(0)
+    );
 }
 === crates/voltaic-cli/tests/run/raw_borrow.vlt
 // Rust's raw borrow, `&raw const` and `&raw mut`: a pointer to a place with no
