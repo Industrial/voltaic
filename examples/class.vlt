@@ -69,7 +69,7 @@ type Pair<T> Square = (T, T)
 
 -- A member no class requires goes to the inherent impl, so no `for`. The receiver
 -- pattern is the same here, which is what makes one notation serve both forms.
--- An associated constant keeps its `export` and its attributes, the way a
+-- An associated constant keeps its `pub` and its attributes, the way a
 -- method does.
 -- | How many corners a square has.
 @doc alias "vertices"
