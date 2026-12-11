@@ -97,7 +97,7 @@ header_of block classes =
       | !named.args.is_empty () =
         return Header::Keeps
       Some held = classes.iter ().rev ().find (\k -> k.class_name == named.head.text) else return Header::Keeps
-      | held.names.is_empty () =
+      | held.names.is_empty () || crate::attach::parameterised held =
         return Header::Keeps
       Some $ named.head.text.clone ()
   received = block.members.iter ().any takes_self
