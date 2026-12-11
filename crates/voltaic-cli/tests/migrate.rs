@@ -1001,6 +1001,25 @@ fn equations_over_a_lifetime_or_type_parameter_type_move_under_it() {
   assert!(shown.contains("3 receiver equations moved"), "{shown}");
 }
 
+/// A generic type's `impl<'a> Cursor<'a>` is compared like any other impl: the
+/// equations it gathers may sit apart in the original, and the gate must not
+/// read their reordering as a change of meaning (#320).
+#[test]
+fn equations_over_a_lifetime_type_move_though_the_impl_gathers_them() {
+  let dir = scratch(
+    "members-generic-apart",
+    &[("members_generic_apart.vlt", "members_generic_apart.vlt")],
+  );
+  let out = voltaic(&["migrate", "--members", "members_generic_apart.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members_generic_apart.vlt")),
+    read(&fixture("members_generic_apart.migrated.vlt"))
+  );
+  assert!(shown.contains("2 receiver equations moved"), "{shown}");
+}
+
 /// One type's group is refused (a parameter named like its field would change
 /// meaning) and the other still moves: a refusal is per type, not per file.
 #[test]

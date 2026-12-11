@@ -6,81 +6,81 @@ pub(crate) data Cursor
   src &'a str
   pos usize
 
+  pub(crate) column : &self -> usize
+  column =
+    before     = (src.get (0..self.pos)).unwrap_or ""
+    line_start = (before.rfind '\n').map (\i -> i + 1)
+    before.len () - line_start.unwrap_or 0
+
+  pub(crate) pos : &self -> usize
+  pos = self.pos
+
+  pub(crate) is_eof : &self -> bool
+  is_eof = pos >= src.len ()
+
+  pub(crate) peek : &self -> Option char
+  peek = ~((src.get (pos..self.src.len ())).unwrap_or "").chars ().next ()
+
+  pub(crate) peek_at : usize -> &self -> Option char
+  peek_at n = ((src.get (pos..self.src.len ())).unwrap_or "").chars ().nth n
+
+  pub(crate) starts_with : &str -> &self -> bool
+  starts_with s = ((src.get (pos..self.src.len ())).unwrap_or "").starts_with s
+
+  pub(crate) rest : &self -> &'a str
+  rest = (src.get (pos..self.src.len ())).unwrap_or ""
+
+  pub(crate) bump : &mut self -> Option char
+  bump =
+    ch = self.peek ()
+    pos += ch.len_utf8 ()
+    Some ch
+
+  pub(crate) eat : &str -> &mut self -> bool
+  eat s =
+    | !self.starts_with s =
+      return false
+    mut it = (0..s.chars ().count ()).into_iter ()
+    loop
+      Some _step = it.next () else break
+      self.bump ()
+    true
+
+  pub(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
+  eat_while pred =
+    start = pos
+    loop
+      | !self.peek ().is_some_and (&pred) =
+        break
+      self.bump ()
+    (start, pos)
+
+  pub(crate) eat_spaces : &mut self -> usize
+  eat_spaces =
+    mut n = 0
+    loop
+      | !(self.peek () == Some ' ') =
+        break
+      self.bump ()
+      n += 1
+    n
+
+  pub(crate) slice : Span -> &self -> &'a str
+  slice span = (src.get (span.0..span.1)).unwrap_or ""
+
+  pub(crate) reset_to : usize -> &mut self -> ()
+  reset_to at =
+    pos := at
+    ()
+
+  pub(crate) mark : &self -> usize
+  mark = pos
+
 pub(crate) Cursor::new : &'a str -> Self
 Cursor::new src = Cursor {
   src,
   pos = 0,
 }
-
-pub(crate) column : &self -> usize
-column (self Cursor<'a>) =
-  before     = (self.src.get (0..self.pos)).unwrap_or ""
-  line_start = (before.rfind '\n').map (\i -> i + 1)
-  before.len () - line_start.unwrap_or 0
-
-pub(crate) pos : &self -> usize
-pos (self Cursor<'a>) = self.pos
-
-pub(crate) is_eof : &self -> bool
-is_eof (self Cursor<'a>) = self.pos >= self.src.len ()
-
-pub(crate) peek : &self -> Option char
-peek (self Cursor<'a>) = ~((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().next ()
-
-pub(crate) peek_at : usize -> &self -> Option char
-peek_at n (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").chars ().nth n
-
-pub(crate) starts_with : &str -> &self -> bool
-starts_with s (self Cursor<'a>) = ((self.src.get (self.pos..self.src.len ())).unwrap_or "").starts_with s
-
-pub(crate) rest : &self -> &'a str
-rest (self Cursor<'a>) = (self.src.get (self.pos..self.src.len ())).unwrap_or ""
-
-pub(crate) bump : &mut self -> Option char
-bump (self Cursor<'a>) =
-  ch = self.peek ()
-  self.pos += ch.len_utf8 ()
-  Some ch
-
-pub(crate) eat : &str -> &mut self -> bool
-eat s (self Cursor<'a>) =
-  | !self.starts_with s =
-    return false
-  mut it = (0..s.chars ().count ()).into_iter ()
-  loop
-    Some _step = it.next () else break
-    self.bump ()
-  true
-
-pub(crate) eat_while : (impl Fn(char) -> bool) -> &mut self -> Span
-eat_while pred (self Cursor<'a>) =
-  start = self.pos
-  loop
-    | !self.peek ().is_some_and (&pred) =
-      break
-    self.bump ()
-  (start, self.pos)
-
-pub(crate) eat_spaces : &mut self -> usize
-eat_spaces (self Cursor<'a>) =
-  mut n = 0
-  loop
-    | !(self.peek () == Some ' ') =
-      break
-    self.bump ()
-    n += 1
-  n
-
-pub(crate) slice : Span -> &self -> &'a str
-slice span (self Cursor<'a>) = (self.src.get (span.0..span.1)).unwrap_or ""
-
-pub(crate) reset_to : usize -> &mut self -> ()
-reset_to at (self Cursor<'a>) =
-  self.pos := at
-  ()
-
-pub(crate) mark : &self -> usize
-mark (self Cursor<'a>) = self.pos
 
 test "eat matches only an exact prefix"
   mut c = Cursor::new "...x"

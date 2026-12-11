@@ -1,5 +1,4 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : &str -> Cursor @ src owned
 column : Cursor -> usize @ self shared
 pos : Cursor -> usize @ self shared
 is_eof : Cursor -> bool @ self shared
@@ -14,9 +13,9 @@ eat_spaces : Cursor -> usize ! none + mut n + mut self @ self unique
 slice : Span -> Cursor -> &str @ span shared, self shared
 reset_to : usize -> Cursor -> () ! mut self @ at shared, self unique
 mark : Cursor -> usize @ self shared
+new : &str -> Cursor @ src owned
 Cursor.src field
 Cursor.pos field
-Cursor.new method
 Cursor.column method
 Cursor.pos method
 Cursor.is_eof method
@@ -31,3 +30,4 @@ Cursor.eat_spaces method
 Cursor.slice method
 Cursor.reset_to method
 Cursor.mark method
+Cursor.new method

@@ -298,6 +298,106 @@ pub(crate) data Sink
   nested  bool
   pinned  (Option usize)
 
+  pub(crate) mark : Span -> &mut self -> ()
+  mark span =
+    current := Some span
+    ()
+
+  pub(crate) unmark : &mut self -> ()
+  unmark =
+    current := None
+    ()
+
+  pub(crate) push : char -> &mut self -> ()
+  push ch =
+    self.write_text (&ch.to_string ())
+    ()
+
+  pub(crate) push_str : &str -> &mut self -> ()
+  push_str s =
+    self.write_text s
+    ()
+
+  pub(crate) pop : &mut self -> Option char
+  pop =
+    ch = ~out.pop ()
+    | ch == Some '\n' =
+      ~origins.pop ()
+    ch
+
+  pub(crate) ends_with : &str -> &self -> bool
+  ends_with s = out.ends_with s
+
+  pub(crate) is_empty : &self -> bool
+  is_empty = out.is_empty ()
+
+  pub(crate) finish : &str -> mut self -> (String, SourceMap)
+  finish source_path =
+    | !out.is_empty () && !out.ends_with '\n' =
+      self.close_line ()
+    (out, SourceMap::new source_path origins)
+
+  close_line =
+    origin =
+      | pinned.take () is Some at =
+        self.origin_of (at, at)
+      | pinned.take () is None =
+        current.and_then (\span -> self.origin_of span)
+    origins.push origin
+    ()
+
+  origin_of : Span -> &self -> Option Origin
+  origin_of span =
+    | span.0 > source.len () =
+      return None
+    before   = &source[0..span.0]
+    src_line = (before.matches '\n').count () + 1
+    src_col  = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
+    Some (Origin {
+      span,
+      src_line,
+      src_col,
+      gen_col = self.gen_col_of_current_line (),
+    })
+
+  gen_col_of_current_line : &self -> usize
+  gen_col_of_current_line =
+    line_start = (out.rfind '\n').map_or 0 (+ 1)
+    n          = out.len ()
+    text       = &out[line_start..n]
+    trimmed    = text.trim_start ()
+    | trimmed.is_empty () =
+      return text.chars ().count () + 1
+    text.chars ().count () - trimmed.chars ().count () + 1
+
+  take_origin : &str -> &mut self -> ()
+  take_origin part =
+    mut rest = part
+    loop
+      Some open = rest.find LINE_ORIGIN else break
+      out.push_str (&rest[0..open])
+      after = &rest[open + LINE_ORIGIN.len_utf8 ()..rest.len ()]
+      close = (after.find LINE_ORIGIN_END).unwrap_or 0
+      pinned := resolve_origin source (&after[0..close])
+      rest := &after[close + LINE_ORIGIN_END.len_utf8 ()..after.len ()]
+    out.push_str rest
+    ()
+
+  write_text : &str -> &mut self -> ()
+  write_text s =
+    mut it = s.split_inclusive '\n'
+    loop
+      Some part = it.next () else break
+      | !nested && part.contains LINE_ORIGIN =
+        self.take_origin part
+      | _ =
+        out.push_str part
+      | part.ends_with '\n' =
+        out.pop ()
+        self.close_line ()
+        out.push '\n'
+    ()
+
 pub(crate) Sink::new : &'a str -> Self
 Sink::new source = Sink {
   out = String::new (),
@@ -317,106 +417,6 @@ Sink::nested source = Sink {
   nested = true,
   pinned = None,
 }
-
-pub(crate) mark : Span -> &mut self -> ()
-mark span (self Sink<'a>) =
-  self.current := Some span
-  ()
-
-pub(crate) unmark : &mut self -> ()
-unmark (self Sink<'a>) =
-  self.current := None
-  ()
-
-pub(crate) push : char -> &mut self -> ()
-push ch (self Sink<'a>) =
-  self.write_text (&ch.to_string ())
-  ()
-
-pub(crate) push_str : &str -> &mut self -> ()
-push_str s (self Sink<'a>) =
-  self.write_text s
-  ()
-
-pub(crate) pop : &mut self -> Option char
-pop (self Sink<'a>) =
-  ch = ~self.out.pop ()
-  | ch == Some '\n' =
-    ~self.origins.pop ()
-  ch
-
-pub(crate) ends_with : &str -> &self -> bool
-ends_with s (self Sink<'a>) = self.out.ends_with s
-
-pub(crate) is_empty : &self -> bool
-is_empty (self Sink<'a>) = self.out.is_empty ()
-
-pub(crate) finish : &str -> mut self -> (String, SourceMap)
-finish source_path (self Sink<'a>) =
-  | !self.out.is_empty () && !self.out.ends_with '\n' =
-    self.close_line ()
-  (self.out, SourceMap::new source_path self.origins)
-
-close_line (self Sink<'a>) =
-  origin =
-    | self.pinned.take () is Some at =
-      self.origin_of (at, at)
-    | self.pinned.take () is None =
-      self.current.and_then (\span -> self.origin_of span)
-  self.origins.push origin
-  ()
-
-origin_of : Span -> &self -> Option Origin
-origin_of span (self Sink<'a>) =
-  | span.0 > self.source.len () =
-    return None
-  before   = &self.source[0..span.0]
-  src_line = (before.matches '\n').count () + 1
-  src_col  = (before.rsplit '\n').next ().map_or 1 (\l -> l.chars ().count () + 1)
-  Some (Origin {
-    span,
-    src_line,
-    src_col,
-    gen_col = self.gen_col_of_current_line (),
-  })
-
-gen_col_of_current_line : &self -> usize
-gen_col_of_current_line (self Sink<'a>) =
-  line_start = (self.out.rfind '\n').map_or 0 (+ 1)
-  n          = self.out.len ()
-  text       = &self.out[line_start..n]
-  trimmed    = text.trim_start ()
-  | trimmed.is_empty () =
-    return text.chars ().count () + 1
-  text.chars ().count () - trimmed.chars ().count () + 1
-
-take_origin : &str -> &mut self -> ()
-take_origin part (self Sink<'a>) =
-  mut rest = part
-  loop
-    Some open = rest.find LINE_ORIGIN else break
-    self.out.push_str (&rest[0..open])
-    after = &rest[open + LINE_ORIGIN.len_utf8 ()..rest.len ()]
-    close = (after.find LINE_ORIGIN_END).unwrap_or 0
-    self.pinned := resolve_origin self.source (&after[0..close])
-    rest := &after[close + LINE_ORIGIN_END.len_utf8 ()..after.len ()]
-  self.out.push_str rest
-  ()
-
-write_text : &str -> &mut self -> ()
-write_text s (self Sink<'a>) =
-  mut it = s.split_inclusive '\n'
-  loop
-    Some part = it.next () else break
-    | !self.nested && part.contains LINE_ORIGIN =
-      self.take_origin part
-    | _ =
-      self.out.push_str part
-    | part.ends_with '\n' =
-      self.out.pop ()
-      self.close_line ()
-      self.out.push '\n'
-  ()
 
 instance Write (Sink '_)
   write_str : &str -> &mut self -> std::fmt::Result
