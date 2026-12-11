@@ -96,6 +96,11 @@ is_record decl =
 shadows_field : &FnDecl -> &str -> &[(String, String)] -> bool
 shadows_field decl owner fields = decl.clauses.iter ().any (\clause -> clause.patterns.iter ().any (\pattern -> pattern.binders ().iter ().any (\b -> b != "self" && fields.iter ().any (\pair -> pair.0 == owner && &pair.1 == b))))
 
+local_shadows_field : &FnDecl -> &str -> &[(String, String)] -> bool
+local_shadows_field decl owner fields =
+  mut copy = decl.clone ()
+  (crate::scope::bound_in_fn $ &mut copy).iter ().any (\bound -> bound.0 != "self" && fields.iter ().any (\pair -> pair.0 == owner && pair.1 == bound.0))
+
 owner_of : &FnDecl -> &[String] -> &[String] -> &[String] -> &[(String, String)] -> Result String String
 owner_of decl declared generic shaped fields =
   | decl.member =
@@ -108,6 +113,8 @@ owner_of decl declared generic shaped fields =
     return Err $ String::from "several clauses"
   | declared.contains (&name) && shadows_field decl (&name) fields =
     return Err $ String::from "parameter shadows a field"
+  | declared.contains (&name) && local_shadows_field decl (&name) fields =
+    return Err $ String::from "a local binding shadows a field"
   | declared.contains (&name) =
     return Ok name
   | generic.contains (&name) =

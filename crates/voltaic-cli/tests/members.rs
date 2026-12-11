@@ -30,6 +30,18 @@ fn a_signed_and_a_pub_member_emit_the_receiver_equation_rust() {
 }
 
 #[test]
+fn a_restricted_visibility_member_emits_the_receiver_equation_rust() {
+  if support::skip_without_rustc("a_restricted_visibility_member_emits_the_receiver_equation_rust")
+  {
+    return;
+  }
+  assert_eq!(
+    code("members_restricted.vlt"),
+    code("members_restricted_twin.vlt")
+  );
+}
+
+#[test]
 fn a_member_under_its_type_emits_the_receiver_equation_rust() {
   if support::skip_without_rustc("a_member_under_its_type_emits_the_receiver_equation_rust") {
     return;
