@@ -103,7 +103,7 @@ gated path source found =
     return Err $ String::from "the generated Rust differs"
   Ok migrated
 
-members_compared : &std::path::Path -> &str -> &str -> Result (Option String) String
+pub(crate) members_compared : &std::path::Path -> &str -> &str -> Result (Option String) String
 members_compared path original migrated =
   Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile"
   Ok after = voltaic_driver::transpile path migrated else return Ok $ Some $ String::from "the rewritten source does not compile"

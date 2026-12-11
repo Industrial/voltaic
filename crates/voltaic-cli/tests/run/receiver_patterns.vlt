@@ -5,10 +5,10 @@ data Circle
   radius f64
 
   Shape
-    area : &self -> f64
+    area : f64
     area = 3.0 * radius * radius
 
-    scaled : &self -> f64 -> f64
+    scaled : f64 -> f64
     scaled k = k * radius
 
 class Shape

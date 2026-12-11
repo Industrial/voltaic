@@ -17,7 +17,7 @@ newtype Meters = Meters f64
 
   -- An inherent `instance` beside the trait ones, so the result can be read
   -- without a destructuring `let` the surface does not have.
-  value : &self -> f64
+  value : f64
   value = it.0
 
 class Convert t

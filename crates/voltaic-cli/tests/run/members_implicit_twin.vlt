@@ -4,18 +4,18 @@ data Shape
   h    f64
   name String
 
-  area : &self -> f64
+  area : f64
   area = w * h
 
-  grow : &mut self -> f64 -> ()
+  grow : f64 -> ()
   grow k =
     w += k
     ()
 
-  scaled : &self -> f64 -> f64
+  scaled : f64 -> f64
   scaled k = w * k
 
-  into_name : &self -> String
+  into_name : String
   into_name = name.clone ()
 
 main : ()

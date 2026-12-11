@@ -101,7 +101,7 @@ gated path source found allowed =
     return Err $ String::from "the generated Rust differs"
   Ok migrated
 
-splice : &str -> &[(usize, usize, String)] -> String
+pub(crate) splice : &str -> &[(usize, usize, String)] -> String
 splice source edits =
   mut out = String::new ()
   mut at  = 0
@@ -173,7 +173,7 @@ equations source =
     i := k
   found
 
-string_edits : &str -> usize -> usize -> Vec (usize, usize, String)
+pub(crate) string_edits : &str -> usize -> usize -> Vec (usize, usize, String)
 string_edits source from to =
   mut out : Vec (usize, usize, String) = Vec::new ()
   text = &source[from..to]
@@ -191,7 +191,7 @@ string_edits source from to =
       out.push (from + start + 1, from + after, "it".to_string ())
   out
 
-named : &Token -> bool
+pub(crate) named : &Token -> bool
 named token =
   | &token.kind is TokenKind::Ident _ =
     true
@@ -216,14 +216,14 @@ structural token =
   | _ =
     false
 
-ends_line : &Token -> bool
+pub(crate) ends_line : &Token -> bool
 ends_line token =
   | &token.kind is TokenKind::Newline or TokenKind::Eof =
     true
   | _ =
     structural token
 
-opens_line : &[Token] -> usize -> bool
+pub(crate) opens_line : &[Token] -> usize -> bool
 opens_line tokens i =
   | structural (&tokens[i]) || tokens[i].kind == TokenKind::Eof =
     false
@@ -232,21 +232,21 @@ opens_line tokens i =
   | _ =
     structural $ &tokens[i - 1]
 
-opens : &Token -> bool
+pub(crate) opens : &Token -> bool
 opens token =
   | &token.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
     true
   | _ =
     false
 
-closes : &Token -> bool
+pub(crate) closes : &Token -> bool
 closes token =
   | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
     true
   | _ =
     false
 
-column : &str -> usize -> usize
+pub(crate) column : &str -> usize -> usize
 column source at =
   head = &source[0..at]
   | head.rfind '\n' is Some n =

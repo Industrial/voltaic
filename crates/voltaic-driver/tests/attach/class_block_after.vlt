@@ -2,7 +2,7 @@ data Square
   side f64
 
   Shape
-    area : &self -> f64
+    area : f64
     area = side * side
 
 class Shape

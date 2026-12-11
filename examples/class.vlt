@@ -11,11 +11,11 @@
 data Square
   side f64
 
-  pub perimeter : &self -> f64
+  pub perimeter : f64
   perimeter = 4.0 * side
 
   Shape
-    area : &self -> f64
+    area : f64
     area = side * side
 
     describe : &self -> &'static str
@@ -29,7 +29,7 @@ data Circle
   radius f64
 
   Shape
-    area : &self -> f64
+    area : f64
     area = 3.0 * radius * radius
 
 -- `class` is Rust's `trait`. The superclass becomes a supertrait bound, and

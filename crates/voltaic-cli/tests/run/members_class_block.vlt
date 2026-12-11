@@ -10,13 +10,13 @@ data Counter
   value i32
 
   Tally
-    total : &self -> i32
+    total : i32
     total = value * 2
 
-    bump : &self -> i32 -> i32
+    bump : i32 -> i32
     bump by = value + by
 
-    label : &self -> i32
+    label : i32
     label = 7
 
 main : ()

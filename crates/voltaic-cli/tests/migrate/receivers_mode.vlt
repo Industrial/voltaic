@@ -1,0 +1,17 @@
+-- A written &mut self that the body never mutates would be inferred as &self: the Rust would differ, so it is refused.
+data Gauge
+  level u32
+
+  read : &mut self -> u32
+  read = level
+
+  twice : &self -> u32
+  twice = level * 2
+
+main : ()
+main =
+  mut g = Gauge {
+    level = 3,
+  }
+  println! \-> "{g.read ()} {g.twice ()}"
+  ()

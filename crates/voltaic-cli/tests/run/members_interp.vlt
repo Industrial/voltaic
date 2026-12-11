@@ -3,10 +3,10 @@ data Tag
   name  String
   count u32
 
-  label : &self -> String
+  label : String
   label = format! \-> "{name}:{count}:{name.len ()}"
 
-  twice : &self -> String
+  twice : String
   twice = format! \-> "{name}{name.len ()}"
 
 main : ()
