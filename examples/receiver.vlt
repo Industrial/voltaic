@@ -16,10 +16,10 @@ data Counter
   value u32
 
   Tally
-    current : &self -> u32
+    current : u32
     current = value
 
-    bump : &mut self -> ()
+    bump : ()
     bump =
       value += 1
       ()
@@ -27,13 +27,13 @@ data Counter
     total : self -> u32
     total = value
 
-    plus : &self -> u32 -> u32
+    plus : u32 -> u32
     plus n = value + n
 
-    minus : u32 -> &self -> u32
+    minus : u32 -> u32
     minus n = value - n
 
-    label : &self -> String
+    label : String
     label = value.to_string ()
 
 -- A superclass survives the class losing its variable: `=>` before the name,

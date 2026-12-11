@@ -2522,6 +2522,122 @@ fn run(n: i64) -> Result<(), String> {
     }
     Ok(())
 }
+=== crates/voltaic-cli/tests/migrate/receivers.migrated.vlt
+// Member receivers spelled with self: a borrowed one is implicit, an owned one is a receiver equation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+    step: u32,
+}
+
+impl Counter {
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn bump(&mut self) {
+        self.value += self.step;
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn total(self) -> u32 {
+        self.value
+    }
+
+    fn shifted(self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let mut c = Counter { value: 1, step: 2 };
+    c.bump();
+    println!("{} {}", c.current(), c.plus(5));
+    println!("{}", c.shifted(4));
+    println!("{}", c.total());
+}
+=== crates/voltaic-cli/tests/migrate/receivers.vlt
+// Member receivers spelled with self: a borrowed one is implicit, an owned one is a receiver equation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+    step: u32,
+}
+
+impl Counter {
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn bump(&mut self) {
+        self.value += self.step;
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn total(self) -> u32 {
+        self.value
+    }
+
+    fn shifted(self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let mut c = Counter { value: 1, step: 2 };
+    c.bump();
+    println!("{} {}", c.current(), c.plus(5));
+    println!("{}", c.shifted(4));
+    println!("{}", c.total());
+}
+=== crates/voltaic-cli/tests/migrate/receivers_mode.migrated.vlt
+// A written &mut self that the body never mutates would be inferred as &self: the Rust would differ, so it is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Gauge {
+    level: u32,
+}
+
+impl Gauge {
+    fn read(&mut self) -> u32 {
+        self.level
+    }
+
+    fn twice(&self) -> u32 {
+        self.level * 2
+    }
+}
+
+fn main() {
+    let mut g = Gauge { level: 3 };
+    println!("{} {}", g.read(), g.twice());
+}
+=== crates/voltaic-cli/tests/migrate/receivers_mode.vlt
+// A written &mut self that the body never mutates would be inferred as &self: the Rust would differ, so it is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Gauge {
+    level: u32,
+}
+
+impl Gauge {
+    fn read(&mut self) -> u32 {
+        self.level
+    }
+
+    fn twice(&self) -> u32 {
+        self.level * 2
+    }
+}
+
+fn main() {
+    let mut g = Gauge { level: 3 };
+    println!("{} {}", g.read(), g.twice());
+}
 === crates/voltaic-cli/tests/migrate/retired.migrated.vlt
 // Seven spellings row 99 deleted: `otherwise`, `guard`, `until`, `while`, `for`, `if`
 // (as a statement and as a value), and `case`/`of`. The tree can no longer read this

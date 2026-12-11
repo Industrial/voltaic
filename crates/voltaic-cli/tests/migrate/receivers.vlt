@@ -1,0 +1,33 @@
+-- Member receivers spelled with self: a borrowed one is implicit, an owned one is a receiver equation.
+data Counter
+  value u32
+  step  u32
+
+  current : &self -> u32
+  current = value
+
+  bump : &mut self -> ()
+  bump =
+    value += step
+    ()
+
+  plus : &self -> u32 -> u32
+  plus n = value + n
+
+  total : self -> u32
+  total = value
+
+  shifted : u32 -> self -> u32
+  shifted n = value + n
+
+main : ()
+main =
+  mut c = Counter {
+    value = 1,
+    step = 2,
+  }
+  c.bump ()
+  println! \-> "{c.current ()} {c.plus 5}"
+  println! \-> "{c.shifted 4}"
+  println! \-> "{c.total ()}"
+  ()

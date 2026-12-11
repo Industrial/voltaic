@@ -1,0 +1,28 @@
+# voltaic 2 signature sidecar — generated, do not edit
+receivers_command : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut by_ref + mut c + mut changed + mut chosen + mut colon + mut count + mut depth + mut e + mut end + mut f + mut g + mut h + mut i + mut item + mut j + mut k + mut level + mut moved + mut n + mut plain_field + mut recv + mut run + mut selfs + mut skip + mut start + mut top + mut used @ files shared, dry_run shared
+receivers_one : &PathBuf -> &str -> bool -> Result<(usize, Vec<String>), String> ! fail String + mut at + mut by_ref + mut c + mut chosen + mut colon + mut count + mut depth + mut e + mut end + mut f + mut g + mut h + mut i + mut item + mut j + mut k + mut level + mut n + mut plain_field + mut recv + mut selfs + mut skip + mut start + mut top + mut used @ path shared, source shared, dry_run shared
+gated : &std::path::Path -> &str -> &[(usize, usize, String)] -> Result<String, String> ! fail String @ path shared, source shared, edits shared
+pieces : &str -> Vec<Piece> ! mut at + mut by_ref + mut c + mut colon + mut depth + mut e + mut end + mut f + mut g + mut h + mut i + mut item + mut j + mut k + mut level + mut n + mut plain_field + mut recv + mut selfs + mut skip + mut start + mut top + mut used @ source shared
+signature : &[Token] -> usize -> usize -> Option<Sig> ! none + mut by_ref + mut c + mut colon + mut depth + mut j + mut level + mut n + mut recv + mut selfs + mut start @ tokens shared, from shared, to owned
+refused : &str -> String -> Piece @ name shared, why owned
+piece : &str -> &[Token] -> usize -> usize -> &Sig -> Piece ! mut at + mut depth + mut end + mut f + mut g + mut h + mut item + mut j + mut k + mut plain_field + mut skip + mut top + mut used @ source owned, tokens owned, from owned, to shared, sig owned
+equals : &[Token] -> usize -> usize ! mut depth + mut j @ tokens shared, from shared
+ident_is : &Token -> &str -> bool @ token shared, text shared
+units : &[Token] -> usize -> usize -> Vec<(usize, usize)> ! mut depth + mut end + mut j @ tokens shared, from shared, to shared
+body_end : &[usize] -> usize -> usize -> usize @ heads shared, at shared, region owned
+bound_elsewhere : &[Token] -> usize -> usize -> &str -> usize -> bool ! mut j @ tokens shared, from shared, to shared, word shared, skip shared
+method_next : &[Token] -> usize -> bool @ tokens shared, at shared
+ref_piece : &str -> &[Token] -> &Sig -> &[usize] -> usize -> Piece ! mut at + mut depth + mut end + mut j + mut skip + mut used @ source shared, tokens shared, sig shared, heads shared, region shared
+line_start : &str -> usize -> usize @ source shared, at shared
+owned_piece : &str -> &[Token] -> usize -> &Sig -> &[usize] -> usize -> Piece ! mut at + mut depth + mut end + mut f + mut g + mut h + mut item + mut j + mut plain_field + mut skip + mut top @ source shared, tokens shared, from shared, sig shared, heads shared, region shared
+hides : &[Token] -> usize -> usize -> &[String] -> bool ! mut j @ tokens shared, from shared, to shared, fields shared
+Piece.name field
+Piece.short field
+Piece.plain field
+Piece.why field
+Sig.name field
+Sig.public field
+Sig.chunks field
+Sig.recv field
+Sig.by_ref field
+Sig.odd field

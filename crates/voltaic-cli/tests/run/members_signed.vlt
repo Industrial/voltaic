@@ -3,13 +3,13 @@ data Shape
   w f64
   h f64
 
-  area : &self -> f64
+  area : f64
   area = w * h
 
-  pub grow : &self -> f64 -> f64
+  pub grow : f64 -> f64
   grow k = w + k
 
-  pub tag : &self -> i32
+  pub tag : i32
   tag = 1
 
 main : ()

@@ -2,5 +2,5 @@ data Point
   x f64
   y f64
 
-  pub depth : &self -> f64
+  pub depth : f64
   depth = y

@@ -10,11 +10,11 @@ data Holder
   box  u32
   enum u32
 
-  trait : &self -> u32
+  trait : u32
   trait = ref * enum
 
   Producer
-    yield : &self -> u32
+    yield : u32
     yield = ref + box
 
 class Producer

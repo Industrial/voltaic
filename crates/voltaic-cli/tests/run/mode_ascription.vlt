@@ -8,7 +8,7 @@
 data Tally
   count u32
 
-  bump : &mut self -> ()
+  bump : ()
   bump =
     count += 1
     ()

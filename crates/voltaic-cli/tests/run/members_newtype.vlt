@@ -1,21 +1,21 @@
 -- Members under a newtype and a union (#320) lower to impl blocks like their receiver equations. The receiver-equation twin is members_newtype_twin.vlt; both emit the same Rust.
 newtype Meters = Meters f64
 
-  doubled : &self -> f64
+  doubled : f64
   doubled = it.0 * 2.0
 
-  plus : &self -> f64 -> f64
+  plus : f64 -> f64
   plus n = it.0 + n
 
 union Word
   whole  u32
   halves u16
 
-  read : &self -> u32
+  read : u32
   read = unsafe
     it.whole
 
-  low : &self -> u16
+  low : u16
   low = unsafe
     it.halves
 

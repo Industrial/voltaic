@@ -1138,3 +1138,42 @@ fn it_is_refused_where_it_is_already_bound() {
     "{shown}"
   );
 }
+
+/// `migrate --receivers` (#320 S5): a borrowed receiver becomes implicit, an
+/// owned or non-first one a receiver equation; a second run changes nothing.
+#[test]
+fn member_receivers_are_dropped_or_become_receiver_equations() {
+  let dir = scratch("receivers", &[("receivers.vlt", "r.vlt")]);
+  let out = voltaic(&["migrate", "--receivers", "r.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("r.vlt")),
+    read(&fixture("receivers.migrated.vlt"))
+  );
+  assert!(shown.contains("5 member receivers respelled"), "{shown}");
+  let again = scratch("receivers-again", &[("receivers.migrated.vlt", "r.vlt")]);
+  let out = voltaic(&["migrate", "--receivers", "r.vlt"], &again);
+  assert!(
+    stdout(&out).contains("0 member receivers respelled"),
+    "{}",
+    stdout(&out)
+  );
+}
+
+/// A written mode that inference would change is refused by name; the rest still move.
+#[test]
+fn a_receiver_whose_inferred_mode_differs_is_refused_by_name() {
+  let dir = scratch("receivers-mode", &[("receivers_mode.vlt", "m.vlt")]);
+  let out = voltaic(&["migrate", "--receivers", "m.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("m.vlt")),
+    read(&fixture("receivers_mode.migrated.vlt"))
+  );
+  assert!(
+    shown.contains("`read`: respelling is refused: the generated Rust differs"),
+    "{shown}"
+  );
+}
