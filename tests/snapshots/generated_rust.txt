@@ -4223,6 +4223,64 @@ fn main() {
         p.combine(4)
     );
 }
+=== crates/voltaic-cli/tests/run/members_owned.vlt
+// Inference never picks an owned receiver for a receiver-less member that moves a field out (it picks &self, #320), so an owned-self member is written as a receiver equation with a by-value signature, take_name : Shape -> String, which gives an owned self. The twin, members_owned_twin.vlt, spells the receiver self -> and prints the same.
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    name: String,
+}
+
+impl Shape {
+    fn take_name(self: Shape) -> String {
+        self.name
+    }
+
+    fn take_pair(self: Shape) -> (f64, String) {
+        (self.w, self.name)
+    }
+}
+
+fn main() {
+    let a = Shape {
+        w: 2.0,
+        name: "box".to_string(),
+    };
+    let b = Shape {
+        w: 3.0,
+        name: "crate".to_string(),
+    };
+    println!("{} {}", a.take_name(), b.take_pair().1);
+}
+=== crates/voltaic-cli/tests/run/members_owned_twin.vlt
+// The twin of members_owned.vlt with the receiver spelled self -> in the signature: same output.
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    name: String,
+}
+
+impl Shape {
+    fn take_name(self) -> String {
+        self.name
+    }
+
+    fn take_pair(self) -> (f64, String) {
+        (self.w, self.name)
+    }
+}
+
+fn main() {
+    let a = Shape {
+        w: 2.0,
+        name: "box".to_string(),
+    };
+    let b = Shape {
+        w: 3.0,
+        name: "crate".to_string(),
+    };
+    println!("{} {}", a.take_name(), b.take_pair().1);
+}
 === crates/voltaic-cli/tests/run/members_restricted.vlt
 // Members with a restricted visibility under their data block (#320): pub(crate) and pub(in crate) lower to the receiver equation of members_restricted_twin.vlt.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
