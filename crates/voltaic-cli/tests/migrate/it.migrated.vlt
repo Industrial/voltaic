@@ -1,0 +1,34 @@
+-- A receiver equation spelled with `self`; the word in a string or comment stays.
+data Square
+  side f64
+
+area (it Square) = it.side * it.side
+
+perimeter (it Square) = 4.0 * it.side
+
+data Counter
+  value u32
+
+current (it Counter) = it.value
+
+label (it Counter) = "self is {it.value}"
+
+bump (it Counter) =
+  it.value += 1
+  ()
+
+plus (it Counter) n = it.value + n
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  println! \-> "{s.area ()} {s.perimeter ()}"
+  println! \-> "{s.area ()}"
+  mut c = Counter {
+    value = 1,
+  }
+  c.bump ()
+  println! \-> "{c.current ()} {c.plus 5} {c.label ()}"
+  ()

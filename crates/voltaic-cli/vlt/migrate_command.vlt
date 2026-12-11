@@ -21,6 +21,7 @@ pub(crate) data MigrateArgs
   pub(crate) propagate     bool
   pub(crate) interpolation bool
   pub(crate) members       bool
+  pub(crate) respell_it    bool
   pub(crate) strict        bool
   pub(crate) original      (Option PathBuf)
 
@@ -42,6 +43,9 @@ migrate_command args =
 
   | parsed.propagate =
     return crate::propagate_command::propagate_command (&files) parsed.dry_run
+
+  | parsed.respell_it =
+    return ~crate::it_command::it_command (files.as_slice ()) parsed.dry_run
 
   | parsed.members =
     return ~crate::members_command::members_command (files.as_slice ()) parsed.dry_run
@@ -573,6 +577,7 @@ parse_migrate_args args =
   mut propagate      = false
   mut interpolation  = false
   mut members        = false
+  mut respell_it     = false
   mut strict         = false
   mut original       = None
   mut wants_original = false
@@ -600,6 +605,8 @@ parse_migrate_args args =
       simplify := true
     | arg.as_str () is "--imports" =
       imports := true
+    | arg.as_str () is "--it" =
+      respell_it := true
     | arg.as_str () is "--members" =
       members := true
     | arg.as_str () is "--interpolation" =
@@ -636,6 +643,7 @@ parse_migrate_args args =
     propagate,
     interpolation,
     members,
+    respell_it,
     strict,
     original,
   })

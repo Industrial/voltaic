@@ -42,6 +42,7 @@ voltaic-fmt.workspace = true
 voltaic-lattice.workspace = true
 # Industrial/voltaic#65: `voltaic lean`.
 voltaic-lean.workspace = true
+voltaic-lexer.workspace = true
 voltaic-parser.workspace = true
 
 [dev-dependencies]
@@ -49,7 +50,6 @@ voltaic-parser.workspace = true
 # stream**, not on its text, so `|>` inside a comment and `$` inside a string
 # do not count as coverage. That needs the lexer itself — a second tokenizer
 # in a test would be the one thing guaranteed to disagree with the compiler.
-voltaic-lexer = { path = "../voltaic-lexer" }
 # Plan 97 leaf 5: `refine.rs` cuts each refinement out of a corpus program by
 # the span the parser recorded on it, to build the unrefined twin the erasure
 # identity compares against. Already a transitive dependency through the parser.

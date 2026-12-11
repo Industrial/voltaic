@@ -3,10 +3,10 @@ data Counter
   value i32
 
 shifted : &self -> i32 -> i32
-shifted (self Counter) value = self.value + value
+shifted (it Counter) value = it.value + value
 
 scored : &self -> i32
-scored (self Counter) = weigh self
+scored (it Counter) = weigh it
 
 looped : &self -> i32
 looped (self Counter) =

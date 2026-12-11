@@ -167,7 +167,7 @@ class Container
   first : &self -> Self::Item
 
   describe : &self -> &'static str
-  describe self = "a container"
+  describe it = "a container"
 
 class Debug => Tally
   tally : &mut self -> u32 -> ()
@@ -180,12 +180,12 @@ type Pair<T> Square = (T, T)
 
 const SIDES Square : u32 = 4
 
-first (self Square) = self.side
+first (it Square) = it.side
 
 pub const CORNERS Square : u32 = 4
 
 pub perimeter : &self -> f64
-perimeter (self Square) = 4.0 * self.side
+perimeter (it Square) = 4.0 * it.side
 
 instance Scale f64 Meters
   scale self k = Meters $ self.0 * k

@@ -44,7 +44,7 @@ class Shape
   -- A default method, which is an ordinary equation: anything a function's
   -- body can be, this can be.
   describe : &self -> &'static str
-  describe self = "a shape"
+  describe it = "a shape"
 
 const SIDES Square : u32 = 4
 

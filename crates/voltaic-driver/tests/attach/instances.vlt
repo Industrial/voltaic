@@ -8,7 +8,7 @@ class Shape
   area : &self -> f64
 
   describe : &self -> &'static str
-  describe self = "a shape"
+  describe it = "a shape"
 
   scaled : &self -> f64 -> f64
 
@@ -16,7 +16,7 @@ instance Shape Square
   -- The square's area.
   area self = self.side * self.side
 
-  describe self = "a square"
+  describe it = "a square"
 
   scaled self k = k * self.side
 
