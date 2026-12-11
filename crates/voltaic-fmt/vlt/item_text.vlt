@@ -775,10 +775,16 @@ bare_use text word =
 
 pub(crate) unqualify : &str -> &str -> &[String] -> String
 unqualify text owner fields =
-  out = text.replacen (&format! \-> " (self {owner})") "" 1
+  marker           = format! \-> " (self {owner}"
+  mut out : String = text.to_string ()
+  | text.find (&marker) is Some from =
+    tail  = &text[from + marker.len ()..text.len ()]
+    glued = tail.starts_with ')' || tail.starts_with '<' || tail.starts_with ' '
+    | glued && tail.find ')' is Some close =
+      out := format! \-> "{(&text[0..from])}{(&tail[close + 1..tail.len ()])}"
   open : Vec String = (fields.iter ().filter (\f -> !bare_use (&out) f)).cloned ().collect ()
-  mut done = String::new ()
-  mut rest : &str = &out
+  mut done          = String::new ()
+  mut rest : &str   = &out
   loop
     Some at = rest.find "self." else break
     done.push_str (&rest[0..at])

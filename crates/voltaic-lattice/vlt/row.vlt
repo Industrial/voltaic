@@ -5,6 +5,45 @@ pub data Row
   effects   (BTreeSet Effect)
   variables (BTreeSet EffectVariable)
 
+  pub join : &Row -> &self -> Row
+  join other =
+    mut effects = self.effects.clone ()
+    mut it = other.effects.iter ()
+    loop
+      Some e = it.next () else break
+      effects.insert (e.clone ())
+    mut variables = self.variables.clone ()
+    mut it = other.variables.iter ()
+    loop
+      Some v = it.next () else break
+      variables.insert (v.clone ())
+    Row {
+      effects,
+      variables,
+    }
+
+  pub without : &Effect -> &self -> Row
+  without effect =
+    mut effects = self.effects.clone ()
+    effects.remove effect
+    Row {
+      effects,
+      variables = self.variables.clone (),
+    }
+
+  pub discharge_fallible : &self -> Row
+  discharge_fallible =
+    mut effects = BTreeSet::new ()
+    mut it = self.effects.iter ()
+    loop
+      Some e = it.next () else break
+      | !e.is_fallible () =
+        effects.insert (e.clone ())
+    Row {
+      effects,
+      variables = self.variables.clone (),
+    }
+
   pub is_empty : &self -> bool
   is_empty = effects.is_empty () && variables.is_empty ()
 
@@ -86,45 +125,6 @@ Row::from_effects every =
   Row {
     effects,
     variables = BTreeSet::new (),
-  }
-
-pub join : &Row -> &self -> Row
-join other (self Row) =
-  mut effects = self.effects.clone ()
-  mut it = other.effects.iter ()
-  loop
-    Some e = it.next () else break
-    effects.insert (e.clone ())
-  mut variables = self.variables.clone ()
-  mut it = other.variables.iter ()
-  loop
-    Some v = it.next () else break
-    variables.insert (v.clone ())
-  Row {
-    effects,
-    variables,
-  }
-
-pub without : &Effect -> &self -> Row
-without effect (self Row) =
-  mut effects = self.effects.clone ()
-  effects.remove effect
-  Row {
-    effects,
-    variables = self.variables.clone (),
-  }
-
-pub discharge_fallible : &self -> Row
-discharge_fallible (self Row) =
-  mut effects = BTreeSet::new ()
-  mut it = self.effects.iter ()
-  loop
-    Some e = it.next () else break
-    | !e.is_fallible () =
-      effects.insert (e.clone ())
-  Row {
-    effects,
-    variables = self.variables.clone (),
   }
 
 instance Display Row

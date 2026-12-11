@@ -15,15 +15,18 @@ members program = members_among program false (&Vec::new ())
 
 pub members_among : &Program -> bool -> &[usize] -> Moved
 members_among program restrict allowed =
-  mut declared : Vec String         = Vec::new ()
-  mut generic : Vec String          = Vec::new ()
-  mut shaped : Vec String           = Vec::new ()
-  mut fields : Vec (String, String) = Vec::new ()
+  mut declared : Vec String          = Vec::new ()
+  mut generic : Vec String           = Vec::new ()
+  mut shaped : Vec String            = Vec::new ()
+  mut spelled : Vec (String, String) = Vec::new ()
+  mut fields : Vec (String, String)  = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data decl && decl.generics.is_empty () && !decl.is_newtype && !decl.is_union =
+    | item is Item::Data decl && !decl.is_newtype && !decl.is_union =
       declared.push $ decl.name.text.clone ()
+      | !decl.generics.is_empty () =
+        spelled.push $ (decl.name.text.clone (), spelling decl)
       | is_record decl && &decl.constructors[0].fields is ConstructorFields::Record list =
         fields.extend $ list.iter ().map (\f -> (decl.name.text.clone (), f.name.text.clone ()))
     | item is Item::Data decl && decl.generics.is_empty () =
@@ -38,7 +41,7 @@ members_among program restrict allowed =
   loop
     Some item = seen.next () else break
     | item is Item::Fn decl =
-      verdict = owner_of decl (&declared) (&generic) (&shaped) (&fields)
+      verdict = owner_of decl (&declared) (&generic) (&shaped) (&fields) (&spelled)
       | verdict is Ok _ && restrict && !allowed.contains (&owners.len ()) =
         owners.push None
       | verdict is Ok owner =
@@ -96,12 +99,23 @@ is_record decl =
 shadows_field : &FnDecl -> &str -> &[(String, String)] -> bool
 shadows_field decl owner fields = decl.clauses.iter ().any (\clause -> clause.patterns.iter ().any (\pattern -> pattern.binders ().iter ().any (\b -> b != "self" && fields.iter ().any (\pair -> pair.0 == owner && &pair.1 == b))))
 
-owner_of : &FnDecl -> &[String] -> &[String] -> &[String] -> &[(String, String)] -> Result String String
-owner_of decl declared generic shaped fields =
+spelling : &DataDecl -> String
+spelling decl = format! \-> "{decl.name.text}<{(.join ", " $ decl.generics)}>"
+
+squeezed : &str -> String
+squeezed text = (text.replace " " "").to_lowercase ()
+
+owner_of : &FnDecl -> &[String] -> &[String] -> &[String] -> &[(String, String)] -> &[(String, String)] -> Result String String
+owner_of decl declared generic shaped fields spelled =
   | decl.member =
     return Err $ String::new ()
   Some found = crate::attach::receiver_of decl else return Err $ String::new ()
-  name = found.1.text.clone ()
+  written = found.1.text.clone ()
+  name =
+    | spelled.iter ().find (\pair -> squeezed (&pair.1) == squeezed (&written)) is Some pair =
+      pair.0.clone ()
+    | _ =
+      written
   | found.2 != "self" =
     return Err $ String::from "receiver is not named self"
   | declared.contains (&name) && decl.clauses.len () != 1 =
