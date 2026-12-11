@@ -157,9 +157,9 @@ pub data RecordPatternField
   pub name    Ident
   pub pattern (Option Pattern)
 
-pub rust_text : &self -> String
-rust_text (self RecordPatternField) =
-  | &self.pattern is Some pattern =
-    format! \-> "{self.name.text}: {(.rust_text pattern)}"
-  | &self.pattern is None =
-    self.name.text.clone ()
+  pub rust_text : &self -> String
+  rust_text =
+    | &self.pattern is Some pattern =
+      format! \-> "{name.text}: {(.rust_text pattern)}"
+    | &self.pattern is None =
+      name.text.clone ()

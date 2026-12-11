@@ -55,11 +55,11 @@ spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous 
 items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut named + mut next + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut spaced + mut vis @ items shared, indent shared, source shared
 field_names : &DataDecl -> Vec<String> @ decl shared
 ident_char : char -> bool @ c shared
-bare_use : &str -> &str -> bool ! mut rest @ text shared, word shared
+bare_use : &str -> &str -> bool ! mut at + mut quoted @ text shared, word shared
 unqualify : &str -> &str -> &[String] -> String ! mut at + mut commented + mut out + mut quoted + mut rest + mut signed @ text shared, owner shared, fields shared
 spells : &[char] -> usize -> &str -> bool @ chars shared, at shared, word shared
 signature_row : &[char] -> usize -> bool @ chars shared, at shared
-itify : &str -> String ! mut at + mut commented + mut quoted + mut rest + mut signed @ text shared
+itify : &str -> String ! mut at + mut commented + mut quoted + mut signed @ text shared
 members_text : &[ClassMember] -> usize -> &str -> String ! mut end + mut named + mut next + mut pending + mut previous + mut spaced + mut vis @ members shared, indent shared, source shared
 member_leading : &ClassMember -> &[Trivia] @ member shared
 member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut end + mut named + mut next + mut previous + mut spaced + mut vis @ member shared, lead shared, indent shared, source shared

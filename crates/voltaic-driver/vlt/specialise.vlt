@@ -261,10 +261,10 @@ pub data Rewrites
   pure_call oracle id args =
     Some pure = &oracle.pure else
       user = (inside.as_ref ().map (\i -> i.0.as_str ())).unwrap_or "this call"
-      self.refuse Code::LoweringShape (format! \-> "`{oracle.constructor}`'s instance of `{oracle.r#class}` writes no `pure`, and `{user}` needs one here") id.span (&id.text)
+      it.refuse Code::LoweringShape (format! \-> "`{oracle.constructor}`'s instance of `{oracle.r#class}` writes no `pure`, and `{user}` needs one here") id.span (&id.text)
       return None
     [value] = args else
-      self.refuse Code::LoweringShape ("`pure` is inlined by substitution, so it is called with exactly one argument".to_string ()) id.span (&id.text)
+      it.refuse Code::LoweringShape ("`pure` is inlined by substitution, so it is called with exactly one argument".to_string ()) id.span (&id.text)
       return None
     Some $ inlined pure value
 
@@ -301,13 +301,13 @@ pub data Rewrites
         span,
       })
     | &oracle.lowering is Lowering::Awaited =
-      self.refuse Code::LoweringShape ("an explicit `bind` at a `Future` instance is not lowered: write a `do`, which becomes an `async` function or block".to_string ()) id.span (&id.text)
+      it.refuse Code::LoweringShape ("an explicit `bind` at a `Future` instance is not lowered: write a `do`, which becomes an `async` function or block".to_string ()) id.span (&id.text)
       None
     | &oracle.lowering is Lowering::Parameter _ or Lowering::Stacked { .. } =
-      self.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
+      it.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
       None
     | _ =
-      self.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
+      it.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
       None
 
   lowered : &Block -> Span -> &self -> Option Expr

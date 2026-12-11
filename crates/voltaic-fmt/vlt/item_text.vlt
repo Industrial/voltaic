@@ -762,15 +762,23 @@ ident_char c = c.is_alphanumeric () || c == '_'
 
 bare_use : &str -> &str -> bool
 bare_use text word =
-  mut rest : &str = text
+  chars : Vec char = text.chars ().collect ()
+  mut quoted       = false
+  mut at : usize   = 0
   loop
-    Some at = rest.find word else break
-    before = rest[0..at].chars ().last ()
-    after  = rest[at + word.len ()..rest.len ()].chars ().next ()
-    joined = before.is_some_and (\c -> ident_char c || c == '.') || after.is_some_and ident_char
-    | !joined =
-      return true
-    rest := &rest[at + word.len ()..rest.len ()]
+    Some c = chars.get at else break
+    | quoted =
+      | *c == '"' && chars[at - 1] != '\\' =
+        quoted := false
+    | *c == '"' =
+      quoted := true
+    | spells (&chars) at word =
+      before = chars[0..at].last ()
+      after  = chars.get (at + word.len ())
+      joined = before.is_some_and (\b -> ident_char (*b) || *b == '.') || after.is_some_and (\n -> ident_char $ *n)
+      | !joined =
+        return true
+    at += 1
   false
 
 pub(crate) unqualify : &str -> &str -> &[String] -> String

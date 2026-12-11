@@ -17,6 +17,15 @@ pub data Scope
   pub params       (Vec (String, String))
   pub short        bool
 
+  pub field_type : &self -> &str -> &str -> Option String
+  field_type owner field =
+    mut it = (&fields).into_iter ()
+    loop
+      Some entry = it.next () else break
+      | entry.0 == owner && entry.1 == field =
+        return Some $ type_head (&entry.2) self
+    None
+
   pub hint : &self -> &Expr -> Option String
   hint expr =
     | expr is Expr::Ident ident && ident.text == "self" =
@@ -143,15 +152,6 @@ Scope::over every_method = Scope {
   params = Vec::new (),
   short = false,
 }
-
-pub field_type : &self -> &str -> &str -> Option String
-field_type (self Scope) owner field =
-  mut it = (&self.fields).into_iter ()
-  loop
-    Some entry = it.next () else break
-    | entry.0 == owner && entry.1 == field =
-      return Some $ type_head (&entry.2) self
-  None
 
 joined : &str -> &str -> String
 joined owner name = format! \-> "{(lean_name owner)}.{(lean_name name)}"

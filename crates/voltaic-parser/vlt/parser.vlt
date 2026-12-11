@@ -199,24 +199,24 @@ pub(crate) data Parser
 
   pub(crate) function : &[String] -> &mut self -> Result FnDecl ParseError
   function reserved =
-    leading = self.peek_leading ()
-    start   = self.peek_span ().0
-    owner   = self.owner_path ()
+    leading = it.peek_leading ()
+    start   = it.peek_span ().0
+    owner   = it.owner_path ()
     | owner.is_some () =
-      self.advance ()
-      self.advance ()
-    self.owner := owner.as_ref ().map (\o -> o.text.clone ())
-    | !self.signed () =
-      name      = self.peeked_name "expected a name to begin a declaration"
-      mut found = ~self.unsigned_equations name leading start reserved false
-      self.owner := None
+      it.advance ()
+      it.advance ()
+    it.owner := owner.as_ref ().map (\o -> o.text.clone ())
+    | !it.signed () =
+      name      = it.peeked_name "expected a name to begin a declaration"
+      mut found = ~it.unsigned_equations name leading start reserved false
+      it.owner := None
       | &mut found is Ok decl =
         decl.owner := owner
       return found
-    name  = self.ident "expected a name to begin a declaration"
-    head  = self.signature_head (&name)
-    found = ~self.equations (name.clone ()) leading start (&head) reserved true
-    self.owner := None
+    name  = it.ident "expected a name to begin a declaration"
+    head  = it.signature_head (&name)
+    found = ~it.equations (name.clone ()) leading start (&head) reserved true
+    it.owner := None
     mut decl = found?
     decl.owner := owner
     | decl.clauses.is_empty () =
@@ -349,16 +349,16 @@ pub(crate) data Parser
     mut ranges  = Vec::new ()
     mut sig     = None
     loop
-      self.skip_owner (&name.text)
+      it.skip_owner (&name.text)
       is_equation =
         | &self.peek ().kind is TokenKind::Ident _ =
-          !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
+          !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
         | _ =
           false
       | !is_equation =
         break
 
-      | declares_an_operator self =
+      | declares_an_operator it =
         break
       same_name =
         | &self.peek ().kind is TokenKind::Ident text && text == &name.text =
@@ -367,27 +367,27 @@ pub(crate) data Parser
           false
       | ends_on_a_new_name && !same_name =
         break
-      equation_leading = self.peek_leading ()
-      again            = self.ident "expected the equation to repeat the name"
+      equation_leading = it.peek_leading ()
+      again            = it.ident "expected the equation to repeat the name"
       | again.text != name.text =
         message = format! \-> "this equation defines `{again.text}`, but the signature above it is for `{name.text}`"
         return Err $ ParseError::r#with Code::ExpectedName message again.span
-      from         = self.position ()
-      headed       = head_patterns self
+      from         = it.position ()
+      headed       = head_patterns it
       row          = headed.0
-      built        = signature_from spine (&row) (again.span.0, self.prev_span ().1)
+      built        = signature_from spine (&row) (again.span.0, it.prev_span ().1)
       returns_unit = built.returns_unit ()
       | sig.is_none () =
         sig := Some built
-      mut equation = clause row (&name) returns_unit self
+      mut equation = clause row (&name) returns_unit it
       equation.leading := equation_leading
       equation.refinements := headed.1
       clauses.push equation
-      ranges.push (from, self.position ())
-      self.skip_separators ()
+      ranges.push (from, it.position ())
+      it.skip_separators ()
     (sole_equation_attributes $ &clauses)?
-    mut settled = sig.unwrap_or_else (\-> signature_only spine (name.span.0, self.prev_span ().1))
-    lend_names (&mut settled) (&clauses) (&ranges) self
+    mut settled = sig.unwrap_or_else (\-> signature_only spine (name.span.0, it.prev_span ().1))
+    lend_names (&mut settled) (&clauses) (&ranges) it
     settled.r#given := head.r#given.clone ()
     settled.predicates := head.predicates.clone ()
     generalise (&mut settled) bounds reserved
@@ -395,7 +395,7 @@ pub(crate) data Parser
     settled.is_async := head.is_async
     settled.is_unsafe := head.is_unsafe
     settled.abi := head.abi.clone ()
-    end      = self.prev_span ().1
+    end      = it.prev_span ().1
     trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {
       name,
@@ -411,23 +411,23 @@ pub(crate) data Parser
 
   pub(crate) unsigned_equations : Ident -> Vec Trivia -> usize -> &[String] -> bool -> &mut self -> Result FnDecl ParseError
   unsigned_equations name leading start reserved ends_on_a_new_name =
-    | self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) =
+    | it.check (&TokenKind::Eq) && (it.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) =
       message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
       return Err $ ParseError::r#with Code::ModuleScopeBinding message name.span
     mut clauses = Vec::new ()
     mut ranges  = Vec::new ()
     mut sig     = None
     loop
-      self.skip_owner (&name.text)
+      it.skip_owner (&name.text)
       is_equation =
         | &self.peek ().kind is TokenKind::Ident _ =
-          !(self.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
+          !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
         | _ =
           false
       | !is_equation =
         break
 
-      | declares_an_operator self =
+      | declares_an_operator it =
         break
       same_name =
         | &self.peek ().kind is TokenKind::Ident text && text == &name.text =
@@ -440,30 +440,30 @@ pub(crate) data Parser
         | clauses.is_empty () =
           Vec::new ()
         | _ =
-          self.peek_leading ()
-      again = self.ident "expected the equation to repeat the name"
+          it.peek_leading ()
+      again = it.ident "expected the equation to repeat the name"
       | again.text != name.text =
         message = format! \-> "this equation defines `{again.text}`, but the one above it defines `{name.text}`"
         return Err $ ParseError::r#with Code::ExpectedName message again.span
-      from   = self.position ()
-      headed = head_patterns self
+      from   = it.position ()
+      headed = head_patterns it
       row    = headed.0
-      | self.check (&TokenKind::Eq) && (self.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty () && self.owner.is_none () =
+      | it.check (&TokenKind::Eq) && (it.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) && row.is_empty () && it.owner.is_none () =
         message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
         return Err $ ParseError::r#with Code::ModuleScopeBinding message again.span
-      built = signature_unsigned (&row) (again.span.0, self.prev_span ().1)
+      built = signature_unsigned (&row) (again.span.0, it.prev_span ().1)
       | sig.is_none () =
         sig := Some built
-      mut equation = clause row (&name) false self
+      mut equation = clause row (&name) false it
       equation.leading := equation_leading
       equation.refinements := headed.1
       clauses.push equation
-      ranges.push (from, self.position ())
-      self.skip_separators ()
-    mut settled = sig.unwrap_or_else (\-> signature_unsigned (&[]) (name.span.0, self.prev_span ().1))
-    lend_names (&mut settled) (&clauses) (&ranges) self
+      ranges.push (from, it.position ())
+      it.skip_separators ()
+    mut settled = sig.unwrap_or_else (\-> signature_unsigned (&[]) (name.span.0, it.prev_span ().1))
+    lend_names (&mut settled) (&clauses) (&ranges) it
     generalise (&mut settled) (&[]) reserved
-    end      = self.prev_span ().1
+    end      = it.prev_span ().1
     trailing = clauses.last ().and_then (\c -> c.trailing.clone ())
     Ok (FnDecl {
       name,
