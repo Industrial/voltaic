@@ -7,14 +7,14 @@ data Gauge
 
   span : &self -> u32
   span =
-    gap = high - low
+    gap = high - self.low
     low = gap + 1
     low + high
 
   doubled : &self -> u32
   doubled =
     total = (\high -> high * 2) low
-    total + high
+    total + self.high
 
   pick : &self -> u32
   pick =
