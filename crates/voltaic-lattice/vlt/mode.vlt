@@ -18,7 +18,7 @@ pub data Mode
   pub permits : Mode -> self -> bool
   permits needed = it >= needed
 
-  pub label : self -> &'static str
+  pub label : Self -> &'static str
   label =
     | it is Mode::Shared =
       "shared"
@@ -27,7 +27,7 @@ pub data Mode
     | it is Mode::Owned =
       "owned"
 
-  pub emits : self -> &'static str
+  pub emits : Self -> &'static str
   emits =
     | it is Mode::Shared =
       "&"
@@ -68,8 +68,8 @@ Mode::of_written written =
     Mode::Owned
 
 instance Display Mode
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "{(.label (*self))}"
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f = write! \-> f \-> "{(.label (*self))}"
 
 test "the chain has three elements in cost order"
   assert! \-> Mode::Shared < Mode::Unique

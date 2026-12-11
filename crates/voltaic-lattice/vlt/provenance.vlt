@@ -6,7 +6,7 @@ pub data Provenance
   pub reason       Reason
   pub derived_from (Option usize)
 
-  pub is_root : &self -> bool
+  pub is_root : bool
   is_root = derived_from.is_none ()
 
 pub Provenance::at : Span -> Reason -> Self

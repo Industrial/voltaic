@@ -3,15 +3,15 @@ import std::fmt::{Display, Formatter, Result}
 @derive Debug Clone Copy PartialEq Eq Hash PartialOrd Ord
 pub data Variable u32
 
-  pub index : self -> u32
+  pub index : Self -> u32
   index = it.0
 
 pub Variable::new : u32 -> Self
 Variable::new index = Variable index
 
 instance Display Variable
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "?{self.0}"
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f = write! \-> f \-> "?{it.0}"
 
 test "a variable prints as a question mark and its index"
   assert_eq! \-> (Variable::new 3).to_string () \-> "?3"

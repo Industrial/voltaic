@@ -4,7 +4,7 @@ import crate::ty::Ty
 pub data Substitution
   bound (BTreeMap Variable Ty)
 
-  pub get : &Variable -> &self -> Option (&Ty)
+  pub get : &Variable -> Option (&Ty)
   get v = ~bound.get v
 
   pub bind : Variable -> Ty -> &mut self -> ()
@@ -32,13 +32,13 @@ pub data Substitution
     | t is Ty::Apply { head, args, .. } =
       flatten (*head) ((args.iter ().map (\a -> it.resolve a)).collect ()) it
 
-  pub len : &self -> usize
+  pub len : usize
   len = bound.len ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = bound.is_empty ()
 
-  pub bound_variables : &self -> Vec Variable
+  pub bound_variables : Vec Variable
   bound_variables = bound.keys ().copied ().collect ()
 
 pub Substitution::new : Self

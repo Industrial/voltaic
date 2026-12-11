@@ -43,10 +43,10 @@ pub data Term
   pub minus : &Term -> &self -> Self
   minus other = it.plus (&other.scaled (-1))
 
-  pub is_constant : &self -> bool
+  pub is_constant : bool
   is_constant = weights.is_empty ()
 
-  pub mentions : &self -> Vec (&String)
+  pub mentions : Vec (&String)
   mentions = weights.keys ().collect ()
 
 pub Term::literal : i64 -> Self
@@ -68,7 +68,7 @@ pub Term::length_of : &str -> Self
 Term::length_of name = Term::variable $ &format! \-> "{LEN}{name}"
 
 instance Display Term
-  fmt : &self -> &mut Formatter<'_> -> Result
+  fmt : &Self -> &mut Formatter<'_> -> Result
   fmt self f =
     | self.is_constant () =
       return write! \-> f \-> "{self.constant}"
@@ -93,7 +93,7 @@ pub data Comparison
   | AtLeast
   | Above
 
-  pub label : self -> &'static str
+  pub label : Self -> &'static str
   label =
     | it is Comparison::Below =
       "<"
@@ -108,7 +108,7 @@ pub data Comparison
     | it is Comparison::Above =
       ">"
 
-  pub negated : self -> Self
+  pub negated : Self -> Self
   negated =
     | it is Comparison::Below =
       Comparison::AtLeast
@@ -132,7 +132,7 @@ pub data Predicate
   | All (Vec Predicate)
   | Any (Vec Predicate)
 
-  pub negated : &self -> Self
+  pub negated : &Self -> Self
   negated =
     | it is Predicate::Compare { left, op, right } =
       Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
@@ -141,7 +141,7 @@ pub data Predicate
     | it is Predicate::Any every =
       Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
-  pub mentions : &self -> Vec String
+  pub mentions : Vec String
   mentions =
     mut found = Vec::new ()
     it.collect_mentions (&mut found)
@@ -186,16 +186,16 @@ Predicate::compare left op right = Predicate::Compare {
 }
 
 instance Display Predicate
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self is Predicate::Compare { left, op, right } =
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it is Predicate::Compare { left, op, right } =
       write! \-> f \-> "{left} {(.label (*op))} {right}"
-    | self is Predicate::All every =
+    | it is Predicate::All every =
       | every.is_empty () =
         return write! \-> f \-> "true"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
       write! \-> f \-> "{(.join " and " (.as_slice shown))}"
-    | self is Predicate::Any every =
+    | it is Predicate::Any every =
       | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String

@@ -18,7 +18,7 @@ pub data Ty
     head Variable
     args (Vec Ty)
 
-  pub drawn : &self -> Option Ty
+  pub drawn : Option Ty
   drawn =
     | it is Ty::Con { name, args, .. } && args.len () == 1 && DRAWN.contains (&name.as_str ()) =
       Some $ args[0].clone ()
@@ -28,14 +28,14 @@ pub data Ty
     | _ =
       None
 
-  pub is_arrow : &self -> bool
+  pub is_arrow : bool
   is_arrow =
     | it is Ty::Con { name, args, .. } =
       name == ARROW && args.len () == 2
     | _ =
       false
 
-  pub is_resolved : &self -> bool
+  pub is_resolved : bool
   is_resolved =
     | it is Ty::Hole _ =
       false
@@ -46,7 +46,7 @@ pub data Ty
     | it is Ty::Apply { .. } =
       false
 
-  pub holes : &self -> Vec Variable
+  pub holes : Vec Variable
   holes =
     mut found = Vec::new ()
     it.collect_holes (&mut found)
@@ -135,13 +135,13 @@ same_name left right =
   right.ends_with (&format! \-> "::{left}")
 
 instance Display Ty
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self is Ty::Hole v =
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it is Ty::Hole v =
       write! \-> f \-> "{v}"
-    | self is Ty::Nil =
+    | it is Ty::Nil =
       write! \-> f \-> "()"
-    | self is Ty::Con { name, args, .. } =
+    | it is Ty::Con { name, args, .. } =
       | name == ARROW && args.len () == 2 =
         | args[0].is_arrow () =
           return write! \-> f \-> "({args[0]}) -> {args[1]}"
@@ -167,7 +167,7 @@ instance Display Ty
       | args.len () == 1 && crate::annotation::impl_bound name is Some bound =
         return write! \-> f \-> "{bound.0}<{bound.1} = {shown[0]}>"
       write! \-> f \-> "{name}<{(.join ", " (.as_slice shown))}>"
-    | self is Ty::Apply { head, args, .. } =
+    | it is Ty::Apply { head, args, .. } =
       shown = (args.iter ().map (\a -> a.to_string ())).collect () : Vec String
       write! \-> f \-> "{head}<{(.join ", " (.as_slice shown))}>"
 

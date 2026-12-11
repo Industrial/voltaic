@@ -3,7 +3,7 @@ declared : Inferred -> Option<Ty> ! none @ it owned
 judged : &crate::driver::Outcome -> Inferred -> Ty @ outcome shared, it owned
 self_free : &Ty -> &Inferred -> Ty @ t owned, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
-find : &str -> Report -> Option<&Inferred> ! none @ name shared, it shared
+find : Report -> &str -> Option<&Inferred> ! none @ it shared, name shared
 walk : &Program -> Report ! mut built + mut field + mut found + mut globals + mut last + mut rounds + mut scope @ program shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut field + mut found + mut last + mut scope @ program shared, globals shared, schematic shared, generic shared, known shared

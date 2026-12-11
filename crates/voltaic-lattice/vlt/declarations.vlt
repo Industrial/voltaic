@@ -62,7 +62,7 @@ pub data Declarations
   pub kinded       (Vec String)
   pub fallible     (Vec (String, u8))
 
-  pub alias : &str -> &self -> Option (&Ty)
+  pub alias : &str -> Option (&Ty)
   alias name =
     mut it = aliases.iter ()
     loop
@@ -74,16 +74,16 @@ pub data Declarations
   pub expand : &Ty -> &self -> Ty
   expand t = expand_within t it (Vec::new ())
 
-  pub is_higher_kinded : &str -> &self -> bool
+  pub is_higher_kinded : &str -> bool
   is_higher_kinded class_name = kinded.iter ().any (\k -> k == class_name)
 
-  pub constructors_of : &voltaic_ast::Signature -> &self -> Vec String
+  pub constructors_of : &voltaic_ast::Signature -> Vec String
   constructors_of sig = crate::kind::constructor_variables sig (kinded.as_slice ())
 
-  pub knows : &str -> &self -> bool
+  pub knows : &str -> bool
   knows name = types.iter ().any (\t -> t == name)
 
-  pub member : &str -> &str -> &self -> Option (&Ty)
+  pub member : &str -> &str -> Option (&Ty)
   member owner name =
     mut it = members.iter ()
     loop
@@ -92,22 +92,22 @@ pub data Declarations
         return Some $ &held.ty
     None
 
-  pub kind_of : &str -> &str -> &self -> Option MemberKind
+  pub kind_of : &str -> &str -> Option MemberKind
   kind_of owner name = (members.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> m.kind)
 
-  pub is_field : &str -> &str -> &self -> bool
+  pub is_field : &str -> &str -> bool
   is_field owner name = it.kind_of owner name == Some MemberKind::Field
 
-  pub is_method : &str -> &str -> &self -> bool
+  pub is_method : &str -> &str -> bool
   is_method owner name = it.kind_of owner name == Some MemberKind::Method
 
-  pub members_of : &str -> &self -> Vec (&Member)
+  pub members_of : &str -> Vec (&Member)
   members_of owner = (members.iter ().filter (\m -> m.owner == owner)).collect ()
 
-  pub requires : &str -> &self -> Vec (&Requirement)
+  pub requires : &str -> Vec (&Requirement)
   requires class_name = (requirements.iter ().filter (\r -> r.class_name == class_name)).collect ()
 
-  pub satisfies : &str -> &str -> &self -> bool
+  pub satisfies : &str -> &str -> bool
   satisfies owner class_name = !(it.requires class_name).is_empty () && (it.missing owner class_name).is_empty ()
 
   pub missing : &str -> &str -> &self -> Vec String
@@ -120,10 +120,10 @@ pub data Declarations
         absent.push (requirement.name.clone ())
     absent
 
-  pub len : &self -> usize
+  pub len : usize
   len = members.len ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = members.is_empty ()
 
 pub Declarations::empty : Self

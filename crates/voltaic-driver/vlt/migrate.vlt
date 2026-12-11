@@ -38,21 +38,21 @@ pub data Gate
     side     Side
     problems (Vec Diagnostic)
 
-  pub passed : &self -> bool
+  pub passed : bool
   passed =
     | it is Gate::Identical =
       true
     | _ =
       false
 
-  pub original_unreadable : &self -> bool
+  pub original_unreadable : bool
   original_unreadable =
     | it is Gate::Unreadable { side, .. } =
       *side == Side::Original
     | _ =
       false
 
-  pub explain : &self -> String
+  pub explain : String
   explain =
     | it is Gate::Identical =
       "the generated Rust is byte-identical".to_string ()

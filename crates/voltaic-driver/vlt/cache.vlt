@@ -35,7 +35,7 @@ test "renders as hex"
 @derive Debug Clone Copy PartialEq Eq
 pub newtype Fingerprint = Fingerprint blake3::Hash
 
-  pub(crate) as_bytes : &self -> &[u8; 32]
+  pub(crate) as_bytes : &[u8; 32]
   as_bytes = it.0.as_bytes ()
 
 pub Fingerprint::current : Self
@@ -61,20 +61,20 @@ test "the current compiler has a stable fingerprint"
   assert_eq! \-> Fingerprint::current () \-> Fingerprint::current ()
 
 pub class CacheReporter
-  report : &self -> &str -> bool -> ()
+  report : &Self -> &str -> bool -> ()
 
 @cfg test
 data Collect (std::cell::RefCell (Vec String))
 
 @cfg test
 instance CacheReporter Collect
-  report self label hit =
+  report it label hit =
     outcome =
       | hit =
         "HIT"
       | _ =
         "MISS"
-    self.0.borrow_mut ().push (format! \-> "{label} {outcome}")
+    it.0.borrow_mut ().push (format! \-> "{label} {outcome}")
     ()
 
 test "a reporter sees both outcomes"
@@ -85,7 +85,7 @@ test "a reporter sees both outcomes"
 
 pub data Silent = Silent
 
-report (self Silent) _label _hit = ()
+report (it Silent) _label _hit = ()
 
 test "accepts everything and says nothing"
   Silent.report "a.vlt" true
@@ -94,13 +94,13 @@ test "accepts everything and says nothing"
 pub(crate) data Store
   dir PathBuf
 
-  paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
+  paths : &blake3::Hash -> (PathBuf, PathBuf)
   paths key =
     rust_path = dir.join (format! \-> "{key}.rs")
     map_path  = dir.join (format! \-> "{key}.rs.map")
     (rust_path, map_path)
 
-  pub(crate) get : &blake3::Hash -> &self -> Option Cached
+  pub(crate) get : &blake3::Hash -> Option Cached
   get key =
     found = it.paths key
     text  = (std::fs::read_to_string found.0).ok ()
@@ -111,7 +111,7 @@ pub(crate) data Store
       map,
     })
 
-  pub(crate) put : &blake3::Hash -> &Cached -> &self -> ()
+  pub(crate) put : &blake3::Hash -> &Cached -> ()
   put key cached =
     | (std::fs::create_dir_all $ &dir).is_err () =
       return ()
@@ -146,9 +146,9 @@ instance Dir
 
 @cfg test
 instance Drop Dir
-  drop : &mut self -> ()
-  drop self =
-    _dropped = (std::fs::remove_dir_all $ &self.0).ok ()
+  drop : &mut Self -> ()
+  drop it =
+    _dropped = (std::fs::remove_dir_all $ &it.0).ok ()
     ()
 
 @cfg test

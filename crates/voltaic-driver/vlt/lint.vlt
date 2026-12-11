@@ -138,13 +138,13 @@ pub(crate) data PragmaWalk
   pub(crate) found (Vec Span)
 
 instance ProgramWalk PragmaWalk
-  item : &mut self -> &Item -> ()
-  item self item =
-    | (voltaic_ast::leading item).iter ().any (\t -> allow_pragma t self.lint) =
-      self.found.push (item.span ())
+  item : &mut Self -> &Item -> ()
+  item it item =
+    | (voltaic_ast::leading item).iter ().any (\t -> allow_pragma t it.lint) =
+      it.found.push (item.span ())
     ()
 
-  stmts : &mut self -> &[Stmt] -> ()
+  stmts : &mut Self -> &[Stmt] -> ()
   stmts self stmts =
     mut it = stmts.into_iter ()
     loop
@@ -154,8 +154,8 @@ instance ProgramWalk PragmaWalk
     ()
 
 pub(crate) class ProgramWalk
-  item : &mut self -> &Item -> ()
-  stmts : &mut self -> &[Stmt] -> ()
+  item : &mut Self -> &Item -> ()
+  stmts : &mut Self -> &[Stmt] -> ()
 
 pub(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
 
@@ -180,10 +180,10 @@ shadow_sites program =
 pub(crate) data ShadowWalk
   pub(crate) found (Vec (Span, String))
 
-  item : &mut self -> &Item -> ()
+  item : &mut Self -> &Item -> ()
   item _item = ()
 
-  stmts : &mut self -> &[Stmt] -> ()
+  stmts : &mut Self -> &[Stmt] -> ()
   stmts stmts =
     mut bound : Vec (&str) = Vec::new ()
     mut it = stmts.into_iter ()
