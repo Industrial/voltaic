@@ -4,4 +4,4 @@ module tools
 
 pub import diagnostic::Diagnostic
 pub import server::Server
-pub import tools::{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, SourceMapRequest, SourceMapResponse, build, check, format, source_map}
+pub import tools::{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, REFERENCE, ReferenceResponse, SourceMapRequest, SourceMapResponse, build, check, format, reference, source_map}
