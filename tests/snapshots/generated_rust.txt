@@ -1912,6 +1912,56 @@ fn main() {
     let c = Counter { value: 1 };
     println!("{} {}", s.area(), c.shifted(5));
 }
+=== crates/voltaic-cli/tests/migrate/members_renamed.migrated.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn twice(&self) -> u32 {
+        self.value * 2
+    }
+
+    fn capture(&self) -> u32 {
+        let it = 3;
+        self.value + it
+    }
+}
+
+fn main() {
+    let c = Counter { value: 9 };
+    println!("{} {} {}", c.plus(2), c.twice(), c.capture());
+}
+=== crates/voltaic-cli/tests/migrate/members_renamed.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn twice(&self) -> u32 {
+        self.value * 2
+    }
+
+    fn capture(&self) -> u32 {
+        let it = 3;
+        self.value + it
+    }
+}
+
+fn main() {
+    let c = Counter { value: 9 };
+    println!("{} {} {}", c.plus(2), c.twice(), c.capture());
+}
 === crates/voltaic-cli/tests/migrate/members_sum.migrated.vlt
 // Receiver equations for members_sum.vlt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
