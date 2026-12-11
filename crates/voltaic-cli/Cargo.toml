@@ -28,7 +28,7 @@ path = "src/main.rs"
 # platform APIs behind one interface, which is exactly the library function
 # doc 02 §5.5 says not to write. The alternative is polling mtime on a
 # timer, the heuristic plan 12 §1.1 exists to avoid.
-notify = "8"
+notify = "9"
 # Leaf v4: `voltaic cargo-check` reads `cargo check --message-format=json`, one
 # object per line. Parsing JSON is a library function (AGENTS.md), and this was
 # already a dev-dependency for the editor-manifest tests, which keep using it.
