@@ -50,13 +50,12 @@ pub data Report
   to_json = (serde_json::to_string_pretty it).expect "a report is strings, numbers and booleans"
 
 pub Report::new : bool -> &[Diagnostic] -> Report
-Report::new ok diagnostics =
-  Report {
-    schema = SCHEMA,
-    ok,
-    diagnostics = (diagnostics.iter ().map Record::from_diagnostic).collect (),
-    out_of_date = Vec::new (),
-  }
+Report::new ok diagnostics = Report {
+  schema = SCHEMA,
+  ok,
+  diagnostics = (diagnostics.iter ().map Record::from_diagnostic).collect (),
+  out_of_date = Vec::new (),
+}
 
 pub position : &str -> usize -> (usize, usize)
 position source offset =
