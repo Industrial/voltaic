@@ -567,6 +567,11 @@ expr_type e store env =
     | record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed =
       return typed
     store.fresh_hole ()
+  | e is Expr::Assign { target, op, value, span } =
+    held = expr_type target store env
+    seen = expr_type value store env
+    _    = binary_type ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
+    Ty::unit ()
   | _ =
     store.fresh_hole ()
 
@@ -801,7 +806,7 @@ condition_scope condition store env =
   ()
 
 widened : &Expr -> bool
-widened (Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Assign { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. }) = true
+widened (Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. }) = true
 widened (Expr::Call { callee, args, .. }) = is_method_ref callee && !args.is_empty ()
 widened _ = false
 
@@ -918,9 +923,6 @@ deeper e store env =
     | (*value).as_ref () is Some held =
       _ = expr_type held store env
     store.fresh_hole ()
-  | e is Expr::Assign { value, .. } =
-    _ = expr_type value store env
-    Ty::unit ()
   | e is Expr::For { binder, source, body, .. } =
     _         = expr_type source store env
     mut inner = env.clone ()

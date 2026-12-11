@@ -3010,6 +3010,43 @@ fn main() {
     let offset = 10;
     println!("{} {}", apply(bump, 1), twice(|n| n + offset, 1));
 }
+=== crates/voltaic-cli/tests/run/assignment_value_type.vlt
+// An assignment constrains its value to the type of its target.
+//
+// Industrial/voltaic#423. Lattice typed neither side of an assignment unless
+// the program declared a higher-kinded class, so a parameter used only as an
+// assignment's value stayed a hole and an unsigned member failed VLT0128
+// "cannot infer a signature". `scale`, `reset` and `grow` have no written
+// signature; `k` reaches its type through `*=`, `:=` and `+=` alone.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Sq {
+    side: u32,
+}
+
+impl Sq {
+    fn scale(&mut self, k: u32) {
+        self.side *= k;
+    }
+
+    fn reset(&mut self, k: u32) {
+        self.side = k;
+    }
+
+    fn grow(&mut self, k: u32) {
+        self.side += k;
+    }
+}
+
+fn main() {
+    let mut s = Sq { side: 3 };
+    (&mut s).scale(4);
+    println!("{}", s.side);
+    (&mut s).reset(5);
+    println!("{}", s.side);
+    (&mut s).grow(2);
+    println!("{}", s.side);
+}
 === crates/voltaic-cli/tests/run/borrowed_arithmetic.vlt
 // Arithmetic on a primitive number reads a reference operand through, and a
 // constructor payload matched through a reference is bound by reference.
