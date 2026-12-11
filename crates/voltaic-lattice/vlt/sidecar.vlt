@@ -415,7 +415,7 @@ unwritten found outcome =
   mut it = found.definitions.iter ()
   loop
     Some definition = it.next () else break
-    | definition.published && !definition.opaque && definition.written.is_none () =
+    | definition.published && !definition.opaque && definition.written.is_none () && !definition.receiverless =
       missing.push (Unwritten {
         name = definition.name.clone (),
         inferred = judgement_of definition outcome,

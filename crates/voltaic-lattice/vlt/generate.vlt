@@ -21,6 +21,7 @@ pub data Inferred
   pub modes         (Vec (String, crate::mode::Mode))
   pub written       (Option Ty)
   pub written_modes (Vec (String, crate::mode::Mode))
+  pub receiverless  bool
   pub published     bool
   pub opaque        bool
   pub owner         (Option String)
@@ -334,8 +335,9 @@ one f owner store scope under =
       left = body.clone (),
       right = owned (&annotation::read_under written under) owner,
     }) f.sig.span Reason::Ascribed
-  whole   = arrow_of (params.as_slice ()) (&body)
-  written = signature_type (&f.sig) owner
+  whole        = arrow_of (params.as_slice ()) (&body)
+  written      = signature_type (&f.sig) owner
+  receiverless = written.is_none () && f.sig.ret.is_some () && f.sig.params.iter ().any (\p -> p.ty.is_none () && p.span.0 == p.span.1 && crate::infer_mode::binder_of (&p.name.text) == "self")
   Inferred {
     name = f.name.text.clone (),
     ty = whole,
@@ -343,6 +345,7 @@ one f owner store scope under =
     modes = modes_of (&f.sig) (f.clauses.as_slice ()),
     written,
     written_modes = written_modes_of $ &f.sig,
+    receiverless,
     published = is_published $ &f.visibility,
     opaque = f.leading.iter ().any (\t -> t.is_opaque ()),
     owner = owner.map (\o -> o.to_string ()),
