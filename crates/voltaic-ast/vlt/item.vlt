@@ -385,6 +385,13 @@ pub data TypeApp
   pub args (Vec Ident)
   pub span Span
 
+  pub rust_text : &self -> String
+  rust_text =
+    | it.args.is_empty () =
+      return head.text.clone ()
+    args : Vec String = (it.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
+    format! \-> "{head.text}<{(.join ", " args)}>"
+
   pub vars : &self -> Vec (&str)
   vars =
     mut seen : Vec (&str) = Vec::new ()
@@ -394,13 +401,6 @@ pub data TypeApp
       | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) =
         seen.push (&a.text)
     seen
-
-pub rust_text : &self -> String
-rust_text (self TypeApp) =
-  | self.args.is_empty () =
-    return self.head.text.clone ()
-  args : Vec String = (self.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
-  format! \-> "{self.head.text}<{(.join ", " args)}>"
 
 pub TypeApp::is_lifetime : &str -> bool
 TypeApp::is_lifetime text = text.starts_with '\'' && text != "'static" && text != "'_"

@@ -983,6 +983,20 @@ fn receiver_equations_on_a_sum_type_move_under_its_variants() {
   assert!(shown.contains("4 receiver equations moved"), "{shown}");
 }
 
+/// A unit `data` takes no member block, so its receiver equation stays (#320).
+#[test]
+fn a_receiver_equation_on_a_unit_data_stays_put() {
+  let dir = scratch("members-unit", &[("members_unit.vlt", "members_unit.vlt")]);
+  let out = voltaic(&["migrate", "--members", "members_unit.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members_unit.vlt")),
+    read(&fixture("members_unit.vlt"))
+  );
+  assert!(shown.contains("0 receiver equations moved"), "{shown}");
+}
+
 /// Equations whose receiver spells the lifetimes or type parameters of a
 /// same-file type move under it (#320).
 #[test]

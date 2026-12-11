@@ -2040,6 +2040,20 @@ fn main() {
     );
     println!("{} {}", Red.code(), Green.code());
 }
+=== crates/voltaic-cli/tests/migrate/members_unit.vlt
+// A unit data has no member block: its receiver equation stays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Silent;
+
+impl Silent {
+    fn report(&self) -> u32 {
+        0
+    }
+}
+
+fn main() {
+    println!("{}", Silent.report());
+}
 === crates/voltaic-cli/tests/migrate/multi_pipe.migrated.vlt
 // A multi-line `|>` chain: `voltaic migrate` joins it upward and parenthesises it.
 fn evens_doubled(xs: Vec<u32>) -> usize {

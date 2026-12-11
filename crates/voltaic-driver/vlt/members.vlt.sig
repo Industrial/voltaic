@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 members : &Program -> Moved ! mut at + mut member + mut moved + mut nth + mut out + panic @ program owned
 members_among : &Program -> bool -> &[usize] -> Moved ! mut at + mut member + mut moved + mut nth + mut out + panic @ program shared, restrict shared, allowed shared
+is_unit : &DataDecl -> bool @ decl shared
 spelling : &DataDecl -> String @ decl shared
 squeezed : &str -> String @ text shared
 owner_of : &FnDecl -> &[String] -> &[String] -> &[String] -> &[(String, String)] -> Result<String, String> ! fail String @ decl shared, declared shared, generic shared, shaped shared, spelled shared

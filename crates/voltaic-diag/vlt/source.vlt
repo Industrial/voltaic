@@ -11,10 +11,10 @@ pub data Origin
   pub src_col  usize
   pub gen_col  usize
 
-pub map_col : &self -> usize -> usize
-map_col (self Origin) gen_col =
-  shift = gen_col.saturating_sub self.gen_col
-  self.src_col.saturating_add shift
+  pub map_col : &self -> usize -> usize
+  map_col gen_col =
+    shift = gen_col.saturating_sub it.gen_col
+    src_col.saturating_add shift
 
 @derive Debug Clone Default PartialEq Eq
 pub data SourceMap

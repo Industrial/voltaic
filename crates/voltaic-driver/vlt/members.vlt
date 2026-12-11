@@ -22,7 +22,7 @@ members_among program restrict allowed =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data decl && !decl.is_newtype && !decl.is_union =
+    | item is Item::Data decl && !decl.is_newtype && !decl.is_union && !is_unit decl =
       declared.push $ decl.name.text.clone ()
       | !decl.generics.is_empty () =
         spelled.push $ (decl.name.text.clone (), spelling decl)
@@ -84,6 +84,16 @@ members_among program restrict allowed =
     indices,
     names,
   }
+
+is_unit : &DataDecl -> bool
+is_unit decl =
+  Some only = decl.constructors.first () else return false
+  | decl.constructors.len () != 1 =
+    false
+  | &only.fields is ConstructorFields::Unit =
+    true
+  | _ =
+    false
 
 spelling : &DataDecl -> String
 spelling decl = format! \-> "{decl.name.text}<{(.join ", " $ decl.generics)}>"

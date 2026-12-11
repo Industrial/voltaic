@@ -1,0 +1,10 @@
+-- A unit data has no member block: its receiver equation stays.
+pub data Silent = Silent
+
+report : &self -> u32
+report (self Silent) = 0
+
+main : ()
+main =
+  println! \-> "{Silent.report ()}"
+  ()
