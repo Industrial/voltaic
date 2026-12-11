@@ -143,7 +143,8 @@ equations source =
         seen := true
         break
       j += 1
-    | !seen || !named (&tokens[i]) || !has_self (&tokens) i eq =
+    h = head_at (&tokens) i
+    | !seen || h >= eq || !named (&tokens[h]) || !has_self (&tokens) h eq =
       i += 1
       continue
     indent = column source tokens[i].span.0
@@ -161,7 +162,7 @@ equations source =
         edits.extend $ string_edits source tokens[k].span.0 tokens[k].span.1
       k += 1
     name =
-      | &tokens[i].kind is TokenKind::Ident word =
+      | &tokens[h].kind is TokenKind::Ident word =
         word.clone ()
       | _ =
         String::new ()
@@ -172,6 +173,19 @@ equations source =
     }
     i := k
   found
+
+head_at : &[Token] -> usize -> usize
+head_at tokens i =
+  mut h = i
+  | tokens[h].kind == TokenKind::Kw Keyword::Pub =
+    h += 1
+    | h < tokens.len () && tokens[h].kind == TokenKind::LParen =
+      loop
+        | h >= tokens.len () || tokens[h].kind == TokenKind::RParen =
+          break
+        h += 1
+      h += 1
+  h
 
 pub(crate) string_edits : &str -> usize -> usize -> Vec (usize, usize, String)
 string_edits source from to =

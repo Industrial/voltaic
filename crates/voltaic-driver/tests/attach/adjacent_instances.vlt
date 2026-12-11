@@ -9,12 +9,12 @@ class Shape
   sides : &Self -> u32
 
 instance Shape Square
-  area self = self.side * self.side
+  area it = it.side * it.side
 
   sides it = 4
 
 instance Shape Circle
-  area self = 3.0 * self.radius * self.radius
+  area it = 3.0 * it.radius * it.radius
 
   sides it = 0
 
@@ -22,7 +22,7 @@ class Describe
   describe : &Self -> String
 
 instance Describe u8
-  describe self = format! \-> "byte {self}"
+  describe it = format! \-> "byte {it}"
 
 main : ()
 main =

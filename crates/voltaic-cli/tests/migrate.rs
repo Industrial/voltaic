@@ -1177,3 +1177,17 @@ fn a_receiver_whose_inferred_mode_differs_is_refused_by_name() {
     "{shown}"
   );
 }
+
+/// A `pub` or `pub(crate)` receiver equation is respelled with `it` like any other.
+#[test]
+fn a_public_receiver_equation_becomes_it() {
+  let dir = scratch("it-pub", &[("it_pub.vlt", "it.vlt")]);
+  let out = voltaic(&["migrate", "--it", "it.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("it.vlt")),
+    read(&fixture("it_pub.migrated.vlt"))
+  );
+  assert!(shown.contains("2 receiver equations respelled"), "{shown}");
+}

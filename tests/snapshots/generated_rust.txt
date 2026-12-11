@@ -1658,6 +1658,48 @@ fn main() {
     let c = Counter { value: 1 };
     println!("{} {}", c.twice(), c.current());
 }
+=== crates/voltaic-cli/tests/migrate/it_pub.migrated.vlt
+// A public receiver equation, bare or restricted, is respelled with it as well.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    pub fn current(&self) -> u32 {
+        self.value
+    }
+
+    pub(crate) fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let c = Counter { value: 1 };
+    println!("{} {}", c.current(), c.plus(2));
+}
+=== crates/voltaic-cli/tests/migrate/it_pub.vlt
+// A public receiver equation, bare or restricted, is respelled with it as well.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    pub fn current(&self) -> u32 {
+        self.value
+    }
+
+    pub(crate) fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let c = Counter { value: 1 };
+    println!("{} {}", c.current(), c.plus(2));
+}
 === crates/voltaic-cli/tests/migrate/ladder_pipe.migrated.vlt
 // Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
 // condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
