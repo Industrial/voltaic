@@ -11,7 +11,7 @@ pub(crate) data Variant
   pub(crate) fields   (Vec Ty)
   pub(crate) labels   (Option (Vec String))
 
-  pub(crate) instantiate : &self -> &mut crate::store::Store -> (Ty, Vec (String, Ty))
+  pub(crate) instantiate : &mut crate::store::Store -> (Ty, Vec (String, Ty))
   instantiate store =
     mut variables = Vec::new ()
     mut it = generics.iter ()

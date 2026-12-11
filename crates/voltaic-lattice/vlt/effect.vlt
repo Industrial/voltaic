@@ -14,7 +14,7 @@ pub data Effect
   | Panics
   | Diverges
 
-  pub label : &self -> &'static str
+  pub label : &Self -> &'static str
   label =
     | it is Effect::Fails _ =
       "fail"
@@ -31,7 +31,7 @@ pub data Effect
     | it is Effect::Diverges =
       "diverge"
 
-  pub is_fallible : &self -> bool
+  pub is_fallible : bool
   is_fallible =
     | it is Effect::Fails _ =
       true
@@ -40,14 +40,14 @@ pub data Effect
     | _ =
       false
 
-  pub error_type : &self -> Option (&Ty)
+  pub error_type : Option (&Ty)
   error_type =
     | it is Effect::Fails t =
       Some t
     | _ =
       None
 
-  pub region : &self -> Option (&str)
+  pub region : Option (&str)
   region =
     | it is Effect::Mutates r =
       Some r
@@ -55,15 +55,15 @@ pub data Effect
       None
 
 instance Display Effect
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self is Effect::Fails t =
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it is Effect::Fails t =
       write! \-> f \-> "fail {t}"
-    | self is Effect::Mutates r && r == "self" =
+    | it is Effect::Mutates r && r == "self" =
       write! \-> f \-> "mut it"
-    | self is Effect::Mutates r =
+    | it is Effect::Mutates r =
       write! \-> f \-> "mut {r}"
-    | self is other =
+    | it is other =
       write! \-> f \-> "{(.label other)}"
 
 test "every effect in the alphabet has a label"

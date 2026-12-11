@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-find : &str -> Sidecar -> Option<&Published> ! none @ name shared, it shared
-member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, it shared
-declares : &str -> Sidecar -> bool @ owner shared, it shared
+find : Sidecar -> &str -> Option<&Published> ! none @ it shared, name shared
+member : Sidecar -> &str -> &str -> Option<&Member> ! none @ it shared, owner shared, name shared
+declares : Sidecar -> &str -> bool @ it shared, owner shared
 len : Sidecar -> usize @ it shared
 is_empty : Sidecar -> bool @ it shared
 new : Sidecar

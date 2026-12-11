@@ -8,10 +8,10 @@ pub data Mismatch
   pub right  Ty
   pub occurs bool
 
-  pub is_cycle : &self -> bool
+  pub is_cycle : bool
   is_cycle = occurs
 
-  pub is_ground_conflict : &self -> bool
+  pub is_ground_conflict : bool
   is_ground_conflict =
     | occurs =
       return false

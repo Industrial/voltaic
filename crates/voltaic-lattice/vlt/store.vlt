@@ -20,7 +20,7 @@ pub data Store
   pub require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
   require_from parent obligation span reason = it.push obligation (Provenance::from parent span reason)
 
-  pub at : usize -> &self -> Option (&Constraint)
+  pub at : usize -> Option (&Constraint)
   at index = ~constraints.get index
 
   pub site : Span -> Ty -> &mut self -> ()
@@ -36,7 +36,7 @@ pub data Store
         walked.push c.provenance
     walked
 
-  pub chain_indices : usize -> &self -> Vec usize
+  pub chain_indices : usize -> Vec usize
   chain_indices index =
     mut walked = Vec::new ()
     mut cursor = Some index
@@ -49,28 +49,28 @@ pub data Store
         cursor := None
     walked
 
-  pub fresh : &mut self -> Variable
+  pub fresh : Variable
   fresh =
     v = Variable::new next
     next += 1
     v
 
-  pub fresh_hole : &mut self -> Ty
+  pub fresh_hole : Ty
   fresh_hole = Ty::hole $ it.fresh ()
 
-  pub len : &self -> usize
+  pub len : usize
   len = constraints.len ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = constraints.is_empty ()
 
-  pub variables : &self -> u32
+  pub variables : u32
   variables = next
 
-  pub all : &self -> &[Constraint]
+  pub all : &[Constraint]
   all = constraints.as_slice ()
 
-  pub sites : &self -> &[crate::instantiation::Instantiation]
+  pub sites : &[crate::instantiation::Instantiation]
   sites = it.sites.as_slice ()
 
 pub Store::new : Self
