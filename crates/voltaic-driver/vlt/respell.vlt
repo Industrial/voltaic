@@ -119,6 +119,8 @@ try_tail tokens source i =
 type_arguments : &[Token] -> &str -> usize -> Option (usize, usize, String)
 type_arguments tokens source i =
   TokenKind::Ident name = &tokens[i].kind else return None
+  | i > 0 && tokens[i - 1].kind == TokenKind::Kw Keyword::Type =
+    return None
   | !(i + 1 < tokens.len ()) || tokens[i + 1].kind != TokenKind::Lt || tokens[i + 1].ws_before || !name.chars ().next ().is_some_and (\c -> c.is_uppercase ()) =
     return None
   mut depth : i32 = 0

@@ -27,7 +27,8 @@
 
 use std::path::PathBuf;
 
-const FIXTURES: [&str; 4] = [
+const FIXTURES: [&str; 5] = [
+  "assoc_generic",
   "generic_fields",
   "guard_blocks",
   "lambda_params",

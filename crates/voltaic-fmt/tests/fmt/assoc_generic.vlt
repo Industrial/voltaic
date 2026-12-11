@@ -1,0 +1,8 @@
+class Container
+  type Item
+  type Pair<T>
+
+  first : &self -> Self::Item
+
+type Item Square = f64
+type Pair<T> Square = (T, T)

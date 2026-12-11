@@ -567,6 +567,25 @@ fn a_compound_assignment_is_respelled_under_the_gate() {
     read(&fixture("compound.migrated.vlt"))
   );
 }
+/// Industrial/voltaic#404: `type Pair<T>` names a generic associated type; juxtaposing
+/// it to `type Pair T` would make `Pair` an associated type owned by `T` (#259).
+#[test]
+fn a_generic_type_name_keeps_its_angle_brackets() {
+  let dir = scratch(
+    "assoc-generic",
+    &[
+      ("assoc_generic.vlt", "assoc_generic.vlt"),
+      ("assoc_generic.vrs", "assoc_generic.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "assoc_generic.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("assoc_generic.vlt")),
+    read(&fixture("assoc_generic.migrated.vlt"))
+  );
+}
+
 /// Industrial/voltaic#309: `--original <binary>` builds the original with a generation-1
 /// compiler and gates the migration on that Rust, so a file with no `.vrs` beside it
 /// migrates. The stand-in binary answers `build <file>` with the recorded Rust, the way
