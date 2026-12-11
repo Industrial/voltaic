@@ -1,0 +1,2 @@
+apply_all : Vec (u8 -> u8) -> u8 -> u8
+apply_all fs x = x

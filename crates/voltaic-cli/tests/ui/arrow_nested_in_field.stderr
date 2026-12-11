@@ -1,0 +1,7 @@
+error[VLT0136]: `Option<u8 -> u8>` has an arrow type nested inside it, and Rust has no spelling for that: only a parameter's own outermost arrow is lowered, to `impl Fn(A) -> B`
+  --> arrow_nested_in_field.vlt:2:7
+  |
+2 |   run (Option (u8 -> u8))
+  |       ^^^^^^^^^^^^^^^^^^^
+  = help: an arrow type has a Rust spelling only as a parameter, where it becomes `impl Fn(A) -> B`. Elsewhere write the Rust type, such as `Box<dyn Fn(A) -> B>` or `fn(A) -> B`, or take a generic with a bound, as in `given <F: Fn(A) -> B>`. A parameter that takes a function returning a function is not lowered: write `impl Fn(A) -> Box<dyn Fn(B) -> C>`.
+

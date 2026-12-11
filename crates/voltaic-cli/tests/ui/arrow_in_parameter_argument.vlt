@@ -1,0 +1,2 @@
+twice : ((u8 -> u8) -> u8) -> u8
+twice f = 1
