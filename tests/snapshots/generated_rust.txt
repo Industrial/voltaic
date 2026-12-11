@@ -321,6 +321,14 @@ fn main() {
 #[repr(transparent)]
 struct Meters(f64);
 
+impl Meters {
+    // An inherent `instance` beside the trait ones, so the result can be read
+    // without a destructuring `let` the surface does not have.
+    fn value(&self) -> f64 {
+        self.0
+    }
+}
+
 trait Convert<T> {
     fn wrap(__vlt_a0: T) -> Self;
 }
@@ -334,14 +342,6 @@ impl Convert<f64> for Meters {
 impl Convert<u32> for Meters {
     fn wrap(n: u32) -> Self {
         Meters(f64::from(n))
-    }
-}
-
-impl Meters {
-    // An inherent `instance` beside the trait ones, so the result can be read
-    // without a destructuring `let` the surface does not have.
-    fn value(&self) -> f64 {
-        self.0
     }
 }
 
@@ -3504,8 +3504,10 @@ struct Holder {
     r#enum: u32,
 }
 
-trait Producer {
-    fn r#yield(&self) -> u32;
+impl Holder {
+    fn r#trait(&self) -> u32 {
+        self.r#ref * self.r#enum
+    }
 }
 
 impl Producer for Holder {
@@ -3514,10 +3516,8 @@ impl Producer for Holder {
     }
 }
 
-impl Holder {
-    fn r#trait(&self) -> u32 {
-        self.r#ref * self.r#enum
-    }
+trait Producer {
+    fn r#yield(&self) -> u32;
 }
 
 fn r#match(r#struct: u32, r#await: u32) -> u32 {
@@ -5002,6 +5002,16 @@ struct Circle {
     radius: f64,
 }
 
+impl Shape for Circle {
+    fn area(&self) -> f64 {
+        3.0 * self.radius * self.radius
+    }
+
+    fn scaled(&self, k: f64) -> f64 {
+        k * self.radius
+    }
+}
+
 trait Shape {
     fn area(&self) -> f64;
 
@@ -5025,16 +5035,6 @@ impl Shape for Square {
 
     fn scaled(&self, k: f64) -> f64 {
         k * self.side
-    }
-}
-
-impl Shape for Circle {
-    fn area(&self) -> f64 {
-        3.0 * self.radius * self.radius
-    }
-
-    fn scaled(&self, k: f64) -> f64 {
-        k * self.radius
     }
 }
 
@@ -7432,7 +7432,6 @@ impl Table {
         let slot = self.rows.get(at)?;
         *slot
     }
-
     pub fn doubled(&self, line: usize) -> Option<u32> {
         self.cell(line)?.checked_mul(2)
     }
@@ -10436,7 +10435,6 @@ impl Point {
     pub fn depth(&self) -> f64 {
         self.y
     }
-
     pub(crate) fn across(&self) -> f64 {
         self.x
     }

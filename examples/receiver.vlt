@@ -15,6 +15,27 @@ newtype Meters = Meters f64
 data Counter
   value u32
 
+  Tally
+    current : &self -> u32
+    current = value
+
+    bump : &mut self -> ()
+    bump =
+      value += 1
+      ()
+
+    total : self -> u32
+    total = value
+
+    plus : &self -> u32 -> u32
+    plus n = value + n
+
+    minus : u32 -> &self -> u32
+    minus n = value - n
+
+    label : &self -> String
+    label = value.to_string ()
+
 -- A superclass survives the class losing its variable: `=>` before the name,
 -- and nothing after it. A bound on a trait *parameter* is a different row —
 -- plan 67 §6.
@@ -46,30 +67,10 @@ class Debug => Tally
   -- full of methods was ported.
   label : &self -> String
 
-current : &self -> u32
-current (self Counter) = self.value
-
-bump : &mut self -> ()
-bump (self Counter) =
-  self.value += 1
-  ()
-
-total : self -> u32
-total (self Counter) = self.value
-
-plus : &self -> u32 -> u32
-plus (self Counter) n = self.value + n
-
-minus : u32 -> &self -> u32
-minus n (self Counter) = self.value - n
-
 Counter::start : u32 -> Self
 Counter::start n = Counter {
   value = n,
 }
-
-label : &self -> String
-label (self Counter) = self.value.to_string ()
 
 -- A class with a parameter of its own, which is `trait From<T>`'s shape and
 -- was unreachable until plan 67: the one slot a class head had was spent on

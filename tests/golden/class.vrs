@@ -13,9 +13,55 @@ struct Square {
     side: f64,
 }
 
+impl Square {
+    pub fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+
+    // A member no class requires goes to the inherent impl, so no `for`. The receiver
+    // pattern is the same here, which is what makes one notation serve both forms.
+    // An associated constant keeps its `export` and its attributes, the way a
+    // method does.
+    /// How many corners a square has.
+    #[doc(alias = "vertices")]
+    pub const CORNERS: u32 = 4;
+}
+
+impl Shape for Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+
+    fn describe(&self) -> &'static str {
+        "a square"
+    }
+
+    const SIDES: u32 = 4;
+}
+
+impl Container for Square {
+    fn first(&self) -> Self::Item {
+        self.side
+    }
+
+    /// A square holds its side.
+    type Item = f64;
+
+    type Pair<T> = (T, T);
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Circle {
     radius: f64,
+}
+
+impl Shape for Circle {
+    fn area(&self) -> f64 {
+        3.0 * self.radius * self.radius
+    }
+
+    // No `describe`, so the class's default is used.
+    const SIDES: u32 = 0;
 }
 
 // `class` is Rust's `trait`. The superclass becomes a supertrait bound, and
@@ -34,27 +80,6 @@ trait Shape {
     }
 }
 
-impl Shape for Square {
-    const SIDES: u32 = 4;
-
-    fn area(&self) -> f64 {
-        self.side * self.side
-    }
-
-    fn describe(&self) -> &'static str {
-        "a square"
-    }
-}
-
-impl Shape for Circle {
-    // No `describe`, so the class's default is used.
-    const SIDES: u32 = 0;
-
-    fn area(&self) -> f64 {
-        3.0 * self.radius * self.radius
-    }
-}
-
 // A class can leave a type for its instances to choose, and a type chooses
 // it with `type Name Square = <a Rust type>`, written verbatim. A generic
 // associated type carries its parameters the way Rust spells them.
@@ -65,31 +90,6 @@ trait Container {
     type Pair<T>;
 
     fn first(&self) -> Self::Item;
-}
-
-impl Container for Square {
-    /// A square holds its side.
-    type Item = f64;
-
-    type Pair<T> = (T, T);
-
-    fn first(&self) -> Self::Item {
-        self.side
-    }
-}
-
-impl Square {
-    // A member no class requires goes to the inherent impl, so no `for`. The receiver
-    // pattern is the same here, which is what makes one notation serve both forms.
-    // An associated constant keeps its `export` and its attributes, the way a
-    // method does.
-    /// How many corners a square has.
-    #[doc(alias = "vertices")]
-    pub const CORNERS: u32 = 4;
-
-    pub fn perimeter(&self) -> f64 {
-        4.0 * self.side
-    }
 }
 
 // A trait named by path needs no import: the class head takes `::`.

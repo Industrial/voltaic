@@ -10,13 +10,15 @@ data Holder
   box  u32
   enum u32
 
+  trait : &self -> u32
+  trait = ref * enum
+
+  Producer
+    yield : &self -> u32
+    yield = ref + box
+
 class Producer
   yield : &self -> u32
-
-yield (self Holder) = self.ref + self.box
-
-trait : &self -> u32
-trait (self Holder) = self.ref * self.enum
 
 match : u32 -> u32 -> u32
 match struct await = struct * 10 + await
