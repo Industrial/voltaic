@@ -1068,3 +1068,18 @@ fn a_parameter_that_shadows_a_field_moves_and_reaches_it_through_it() {
   );
   assert!(shown.contains("2 receiver equations moved"), "{shown}");
 }
+
+/// A newtype and a union (#320): the receiver equations move under the
+/// declaration like those of a sum type. The Rust is the same.
+#[test]
+fn receiver_equations_move_under_a_newtype_and_a_union() {
+  let dir = scratch("members-newtype", &[("members_newtype.vlt", "members.vlt")]);
+  let out = voltaic(&["migrate", "--members", "members.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members.vlt")),
+    read(&fixture("members_newtype.migrated.vlt"))
+  );
+  assert!(shown.contains("2 receiver equations moved"), "{shown}");
+}

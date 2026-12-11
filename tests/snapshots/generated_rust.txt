@@ -1770,6 +1770,62 @@ fn main() {
     };
     println!("{} {}", c.rest(), c.at());
 }
+=== crates/voltaic-cli/tests/migrate/members_newtype.migrated.vlt
+// Receiver equations for members_newtype.vlt.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl Meters {
+    fn doubled(&self) -> f64 {
+        self.0 * 2.0
+    }
+}
+
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+impl Word {
+    fn read(&self) -> u32 {
+        unsafe { self.whole }
+    }
+}
+
+fn main() {
+    let m = Meters(1.5);
+    let w = Word { whole: 7 };
+    println!("{} {}", m.doubled(), w.read());
+}
+=== crates/voltaic-cli/tests/migrate/members_newtype.vlt
+// Receiver equations for members_newtype.vlt.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl Meters {
+    fn doubled(&self) -> f64 {
+        self.0 * 2.0
+    }
+}
+
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+impl Word {
+    fn read(&self) -> u32 {
+        unsafe { self.whole }
+    }
+}
+
+fn main() {
+    let m = Meters(1.5);
+    let w = Word { whole: 7 };
+    println!("{} {}", m.doubled(), w.read());
+}
 === crates/voltaic-cli/tests/migrate/members_nonfirst.migrated.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Counter {
@@ -3648,6 +3704,78 @@ fn weigh(c: &Counter) -> i32 {
 fn main() {
     let c = Counter { value: 4 };
     println!("{} {} {}", c.shifted(5), c.scored(), c.looped());
+}
+=== crates/voltaic-cli/tests/run/members_newtype.vlt
+// Members under a newtype and a union (#320) lower to impl blocks like their receiver equations. The receiver-equation twin is members_newtype_twin.vlt; both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl Meters {
+    fn doubled(&self) -> f64 {
+        self.0 * 2.0
+    }
+
+    fn plus(&self, n: f64) -> f64 {
+        self.0 + n
+    }
+}
+
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+impl Word {
+    fn read(&self) -> u32 {
+        unsafe { self.whole }
+    }
+
+    fn low(&self) -> u16 {
+        unsafe { self.halves }
+    }
+}
+
+fn main() {
+    let m = Meters(1.5);
+    let w = Word { whole: 7 };
+    println!("{} {} {} {}", m.doubled(), m.plus(2.0), w.read(), w.low());
+}
+=== crates/voltaic-cli/tests/run/members_newtype_twin.vlt
+// Members under a newtype and a union (#320) lower to impl blocks like their receiver equations. The receiver-equation twin is members_newtype_twin.vlt; both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl Meters {
+    fn doubled(&self) -> f64 {
+        self.0 * 2.0
+    }
+
+    fn plus(&self, n: f64) -> f64 {
+        self.0 + n
+    }
+}
+
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+impl Word {
+    fn read(&self) -> u32 {
+        unsafe { self.whole }
+    }
+
+    fn low(&self) -> u16 {
+        unsafe { self.halves }
+    }
+}
+
+fn main() {
+    let m = Meters(1.5);
+    let w = Word { whole: 7 };
+    println!("{} {} {} {}", m.doubled(), m.plus(2.0), w.read(), w.low());
 }
 === crates/voltaic-cli/tests/run/members_nonfirst_twin.vlt
 // Receivers that are not the first parameter, written as receiver equations;
