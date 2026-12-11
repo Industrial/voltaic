@@ -104,10 +104,13 @@ includes = ["*.{js,jsx,ts,tsx,json}"]
 # bytes `voltaic sig --json` prints, compared as text by `sig_json.rs` and
 # rewritten by `VOLTAIC_UPDATE=1`. Biome collapses short arrays onto one line,
 # the update writes them back, and the comparison then fails on layout alone.
+# `crates/voltaic-cli/tests/json/*.json` are the same kind of file, for the
+# `--json` diagnostic report (#38, `json.rs`).
 excludes = [
   "tree-sitter-voltaic/src/*",
   "editors/*/themes/*.json",
   "crates/voltaic-cli/tests/sig_json/*.json",
+  "crates/voltaic-cli/tests/json/*.json",
 ]
 priority = 4
 
