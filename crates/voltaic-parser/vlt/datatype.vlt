@@ -55,7 +55,7 @@ constructor_fields p =
       | p.check (&TokenKind::Dedent) =
         break
       | p.member_owner.is_some () && (member_line p || signature_line p) =
-        lower_member p (&fields)
+        lower_member p (&fields) (&(field_args $ &fields))
         continue
       fields.push (field_decl p)
     (p.expect (&TokenKind::Dedent) "expected the record to end")?
@@ -131,7 +131,7 @@ data_decl p leading start visibility =
 
     | depth > 0 && !constructors.is_empty () && (member_line p || signature_line p) =
       p.member_owner := Some $ name.text.clone ()
-      lower_member p (&Vec::new ())
+      lower_member p (&Vec::new ()) (&(constructor_args $ &constructors))
       p.member_owner := None
       continue
 
@@ -562,8 +562,55 @@ receiver_at taken slot =
     left -= 1
   index
 
-member_tokens : &[Token] -> &str -> &[FieldDecl] -> usize -> Result (Vec Token) ParseError
-member_tokens taken owner fields slot =
+field_args : &[FieldDecl] -> Vec String
+field_args fields =
+  refs : Vec (&str) = (fields.iter ().map (\f -> f.ty.text.as_str ())).collect ()
+  type_vars $ &refs
+
+constructor_args : &[Constructor] -> Vec String
+constructor_args constructors =
+  mut texts : Vec String = Vec::new ()
+  mut it = constructors.iter ()
+  loop
+    Some c = it.next () else break
+    | &c.fields is ConstructorFields::Unit =
+      ()
+    | &c.fields is ConstructorFields::Tuple ts =
+      texts.extend (ts.iter ().map (\t -> t.text.clone ()))
+    | &c.fields is ConstructorFields::Record fs =
+      texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
+  refs : Vec (&str) = (texts.iter ().map String::as_str).collect ()
+  type_vars $ &refs
+
+separator : usize -> Span -> Vec Token
+separator at span =
+  | at > 0 =
+    return vec! \-> synthetic TokenKind::Comma span false
+  Vec::new ()
+
+owner_type : &str -> &[String] -> Span -> Vec Token
+owner_type owner args span =
+  mut out = vec! \-> synthetic (TokenKind::Ident $ owner.to_string ()) span true
+  lifetimes : Vec String = (args.iter ().filter (\a -> a.starts_with '\'')).cloned ().collect ()
+  vars : Vec String = (args.iter ().filter (\a -> !a.starts_with '\'')).cloned ().collect ()
+  | !lifetimes.is_empty () =
+    out.push $ synthetic TokenKind::Lt span false
+    mut at : usize = 0
+    loop
+      Some a = lifetimes.get at else break
+      out.extend $ separator at span
+      out.push $ synthetic (TokenKind::Label $ (a.trim_start_matches '\'').to_string ()) span false
+      at += 1
+    out.push $ synthetic TokenKind::Gt span false
+  mut seen : usize = 0
+  loop
+    Some v = vars.get seen else break
+    out.push $ synthetic (TokenKind::Ident $ v.clone ()) span true
+    seen += 1
+  out
+
+member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> Result (Vec Token) ParseError
+member_tokens taken owner args fields slot =
   Some head = taken.first () else return Ok $ Vec::new ()
   mut out = vec! \-> head.clone ()
   at = receiver_at taken slot
@@ -579,7 +626,7 @@ member_tokens taken owner fields slot =
     | index == at =
       out.push $ synthetic TokenKind::LParen t.span true
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span false
-      out.push $ synthetic (TokenKind::Ident $ owner.to_string ()) t.span true
+      out.extend $ owner_type owner args t.span
       out.push $ synthetic TokenKind::RParen t.span false
 
     | t.kind == TokenKind::Indent =
@@ -771,8 +818,8 @@ signature_line p =
   named = (p.peek_at at).is_some_and (\t -> lowercase_name $ &t.kind)
   named && (p.peek_at (at + 1)).is_some_and (\t -> t.kind == TokenKind::Colon)
 
-pub(crate) lower_member : &mut Parser -> &[FieldDecl] -> ()
-lower_member p fields =
+pub(crate) lower_member : &mut Parser -> &[FieldDecl] -> &[String] -> ()
+lower_member p fields args =
   owner = p.member_owner.clone ().unwrap_or_default ()
   mut head : Vec Token = Vec::new ()
   mut public = false
@@ -795,7 +842,7 @@ lower_member p fields =
     chosen := found.0
     public_start := found.1
     public := true
-  built = member_tokens (&taken) (&owner) fields (receiver_slot $ &head)
+  built = member_tokens (&taken) (&owner) args fields (receiver_slot $ &head)
   | built is Err e =
     p.r#errors.push (e.clone ())
     return ()

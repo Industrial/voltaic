@@ -983,6 +983,24 @@ fn receiver_equations_on_a_sum_type_move_under_its_variants() {
   assert!(shown.contains("4 receiver equations moved"), "{shown}");
 }
 
+/// Equations whose receiver spells the lifetimes or type parameters of a
+/// same-file type move under it (#320).
+#[test]
+fn equations_over_a_lifetime_or_type_parameter_type_move_under_it() {
+  let dir = scratch(
+    "members-generic",
+    &[("members_generic.vlt", "members_generic.vlt")],
+  );
+  let out = voltaic(&["migrate", "--members", "members_generic.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members_generic.vlt")),
+    read(&fixture("members_generic.migrated.vlt"))
+  );
+  assert!(shown.contains("3 receiver equations moved"), "{shown}");
+}
+
 /// One type's group is refused (a parameter named like its field would change
 /// meaning) and the other still moves: a refusal is per type, not per file.
 #[test]

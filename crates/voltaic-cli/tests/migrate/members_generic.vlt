@@ -1,0 +1,28 @@
+data Cursor
+  text &'a str
+  pos  usize
+
+rest : &self -> &str
+rest (self Cursor<'a>) = self.text
+
+at : &self -> usize
+at (self Cursor<'a>) = self.pos
+
+data Holder
+  item a
+
+first : &self -> &a
+first (self Holder a) = &self.item
+
+main : ()
+main =
+  c = Cursor {
+    text = "hello",
+    pos = 2,
+  }
+  println! \-> "{c.rest ()} {c.at ()}"
+  h = Holder {
+    item = 7,
+  }
+  println! \-> "{h.first ()}"
+  ()
