@@ -7432,6 +7432,7 @@ impl Table {
         let slot = self.rows.get(at)?;
         *slot
     }
+
     pub fn doubled(&self, line: usize) -> Option<u32> {
         self.cell(line)?.checked_mul(2)
     }
@@ -10435,6 +10436,7 @@ impl Point {
     pub fn depth(&self) -> f64 {
         self.y
     }
+
     pub(crate) fn across(&self) -> f64 {
         self.x
     }
