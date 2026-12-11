@@ -1020,10 +1020,10 @@ fn equations_over_a_lifetime_type_move_though_the_impl_gathers_them() {
   assert!(shown.contains("2 receiver equations moved"), "{shown}");
 }
 
-/// One type's group is refused (a parameter named like its field would change
-/// meaning) and the other still moves: a refusal is per type, not per file.
+/// A parameter named like a field no longer blocks the move: the field is
+/// reached through `it` (#320).
 #[test]
-fn a_movable_group_moves_when_another_types_group_is_refused() {
+fn a_parameter_that_shadows_a_field_moves_and_reaches_it_through_it() {
   let dir = scratch(
     "members-partial",
     &[("members_partial.vlt", "members_partial.vlt")],
@@ -1035,23 +1035,5 @@ fn a_movable_group_moves_when_another_types_group_is_refused() {
     read(&dir.join("members_partial.vlt")),
     read(&fixture("members_partial.migrated.vlt"))
   );
-  assert!(shown.contains("1 receiver equations moved"), "{shown}");
-}
-
-#[test]
-fn a_parameter_that_shadows_a_field_is_refused_by_name() {
-  let dir = scratch(
-    "members-shadow",
-    &[("members_partial.vlt", "members_partial.vlt")],
-  );
-  let out = voltaic(
-    &["migrate", "--members", "--dry-run", "members_partial.vlt"],
-    &dir,
-  );
-  let shown = stdout(&out);
-  assert!(out.status.success(), "{shown}");
-  assert!(
-    shown.contains("kept: parameter shadows a field: 1"),
-    "{shown}"
-  );
+  assert!(shown.contains("2 receiver equations moved"), "{shown}");
 }

@@ -1,0 +1,26 @@
+-- The receiver-equation twin of members_it.vlt: the same program, written the long way.
+data Counter
+  value i32
+
+shifted : &self -> i32 -> i32
+shifted (self Counter) value = self.value + value
+
+scored : &self -> i32
+scored (self Counter) = weigh self
+
+looped : &self -> i32
+looped (self Counter) =
+  mut it = 3
+  it += self.value
+  it
+
+weigh : &Counter -> i32
+weigh c = c.value * 2
+
+main : ()
+main =
+  c = Counter {
+    value = 4,
+  }
+  println! \-> "{c.shifted 5} {c.scored ()} {c.looped ()}"
+  ()

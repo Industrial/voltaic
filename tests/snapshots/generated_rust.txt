@@ -3523,6 +3523,68 @@ fn main() {
     };
     println!("{} {}", t.label(), t.twice());
 }
+=== crates/voltaic-cli/tests/run/members_it.vlt
+// `it` is the whole receiver inside a member (#320): it lowers to `self`, reaches a field a local hides and can be passed on. The receiver-equation twin is members_it_twin.vlt; both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    fn shifted(&self, value: i32) -> i32 {
+        self.value + value
+    }
+
+    fn scored(&self) -> i32 {
+        weigh(self)
+    }
+
+    fn looped(&self) -> i32 {
+        let mut it = 3;
+        it += self.value;
+        it
+    }
+}
+
+fn weigh(c: &Counter) -> i32 {
+    c.value * 2
+}
+
+fn main() {
+    let c = Counter { value: 4 };
+    println!("{} {} {}", c.shifted(5), c.scored(), c.looped());
+}
+=== crates/voltaic-cli/tests/run/members_it_twin.vlt
+// The receiver-equation twin of members_it.vlt: the same program, written the long way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    fn shifted(&self, value: i32) -> i32 {
+        self.value + value
+    }
+
+    fn scored(&self) -> i32 {
+        weigh(self)
+    }
+
+    fn looped(&self) -> i32 {
+        let mut it = 3;
+        it += self.value;
+        it
+    }
+}
+
+fn weigh(c: &Counter) -> i32 {
+    c.value * 2
+}
+
+fn main() {
+    let c = Counter { value: 4 };
+    println!("{} {} {}", c.shifted(5), c.scored(), c.looped());
+}
 === crates/voltaic-cli/tests/run/members_nonfirst_twin.vlt
 // Receivers that are not the first parameter, written as receiver equations;
 // members_nonfirst_under_type.vlt is the same program as members.

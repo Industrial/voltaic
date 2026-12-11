@@ -6,7 +6,7 @@ data Square
 data Counter
   value i32
 
-shifted value (self Counter) = self.value + value
+  shifted value = it.value + value
 
 main : ()
 main =

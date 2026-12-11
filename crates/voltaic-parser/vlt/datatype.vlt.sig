@@ -27,6 +27,11 @@ constructor_args : &[Constructor] -> Vec<String> @ constructors shared
 separator : usize -> Span -> Vec<Token> @ at shared, span shared
 owner_type : &str -> &[String] -> Span -> Vec<Token> ! mut at + mut seen @ owner shared, args shared, span shared
 member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> Result<Vec<Token>, ParseError> ! fail ParseError + mut at + mut at_found + mut braces + mut depth + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut parens + mut seen + mut shown + mut typed @ taken shared, owner shared, args shared, fields shared, slot shared
+it_named : &TokenKind -> bool @ __vlt_a0 shared
+it_bound : &[Token] -> bool ! mut in_head + mut index @ taken shared
+it_binding : &[Token] -> usize -> bool @ taken shared, index shared
+it_self : &[Token] -> Vec<Token> ! mut index + mut shown @ taken shared
+it_parts : &[StrPart] -> Vec<StrPart> ! mut index + mut shown @ parts shared
 hides : &[(String, usize, usize, usize)] -> &TokenKind -> usize -> bool @ hidden shared, __vlt_a1 shared, index shared
 visible : &[FieldDecl] -> &[(String, usize, usize, usize)] -> usize -> Vec<FieldDecl> @ fields shared, hidden shared, index shared
 binder_at : &[Token] -> usize -> &[FieldDecl] -> bool @ taken shared, index shared, fields shared
