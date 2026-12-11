@@ -280,8 +280,8 @@ signature_from spine bound span =
 pub(crate) signature_receiverless : bool -> &[TypeExpr] -> &[Pattern] -> Span -> Result Signature ParseError
 signature_receiverless implicit spine bound span =
   | !implicit || bound.len () != spine.len () =
-    return Ok $ signature_from spine bound span
-  Some split = bound.split_first () else return Ok $ signature_from spine bound span
+    return signature_from spine bound span
+  Some split = bound.split_first () else return signature_from spine bound span
   | split.0 is Pattern::Receiver { .. } =
     mut sig = signature_from spine split.1 span
     sig.params.insert 0 (Param {
@@ -293,7 +293,8 @@ signature_receiverless implicit spine bound span =
       span = (split.0.span ().0, split.0.span ().0),
     })
     return Ok sig
-  Ok $ signature_from spine bound span
+  built = signature_from spine bound span
+  Ok built
 
 pub(crate) lend_names : &mut Signature -> &[Clause] -> &[(usize, usize)] -> &Parser -> ()
 lend_names sig clauses ranges p =
