@@ -100,7 +100,7 @@ shadows_field : &FnDecl -> &str -> &[(String, String)] -> bool
 shadows_field decl owner fields = decl.clauses.iter ().any (\clause -> clause.patterns.iter ().any (\pattern -> pattern.binders ().iter ().any (\b -> b != "self" && fields.iter ().any (\pair -> pair.0 == owner && &pair.1 == b))))
 
 spelling : &DataDecl -> String
-spelling decl = format! \-> "{decl.name.text}<{(.join ", " $ &decl.generics)}>"
+spelling decl = format! \-> "{decl.name.text}<{(.join ", " $ decl.generics)}>"
 
 squeezed : &str -> String
 squeezed text = (text.replace " " "").to_lowercase ()

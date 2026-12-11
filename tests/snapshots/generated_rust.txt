@@ -1646,6 +1646,76 @@ fn main() {
     c.bump();
     println!("{} {}", c.current(), c.plus(5));
 }
+=== crates/voltaic-cli/tests/migrate/members_generic.migrated.vlt
+struct Cursor<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        self.text
+    }
+
+    fn at(&self) -> usize {
+        self.pos
+    }
+}
+
+struct Holder<A> {
+    item: A,
+}
+
+impl<A> Holder<A> {
+    fn first(&self) -> &A {
+        &self.item
+    }
+}
+
+fn main() {
+    let c = Cursor {
+        text: "hello",
+        pos: 2,
+    };
+    println!("{} {}", c.rest(), c.at());
+    let h = Holder { item: 7 };
+    println!("{}", h.first());
+}
+=== crates/voltaic-cli/tests/migrate/members_generic.vlt
+struct Cursor<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        self.text
+    }
+
+    fn at(&self) -> usize {
+        self.pos
+    }
+}
+
+struct Holder<A> {
+    item: A,
+}
+
+impl<A> Holder<A> {
+    fn first(&self) -> &A {
+        &self.item
+    }
+}
+
+fn main() {
+    let c = Cursor {
+        text: "hello",
+        pos: 2,
+    };
+    println!("{} {}", c.rest(), c.at());
+    let h = Holder { item: 7 };
+    println!("{}", h.first());
+}
 === crates/voltaic-cli/tests/migrate/members_nonfirst.migrated.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Counter {
@@ -3301,6 +3371,78 @@ fn main() {
     println!("{{");
     let n = width!("{x}");
     println!("{n}");
+}
+=== crates/voltaic-cli/tests/run/members_generic.vlt
+// Members under a data block inherit its lifetimes and type parameters (#320): each lowers to the receiver equation of members_generic_twin.vlt, and both emit the same Rust.
+struct Cursor<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        self.text
+    }
+
+    fn at(&self) -> usize {
+        self.pos
+    }
+}
+
+struct Holder<A> {
+    item: A,
+}
+
+impl<A> Holder<A> {
+    fn first(&self) -> &A {
+        &self.item
+    }
+}
+
+fn main() {
+    let c = Cursor {
+        text: "hello",
+        pos: 2,
+    };
+    println!("{} {}", c.rest(), c.at());
+    let h = Holder { item: 7 };
+    println!("{}", h.first());
+}
+=== crates/voltaic-cli/tests/run/members_generic_twin.vlt
+// The receiver-equation twin of members_generic.vlt: the same program, written the long way.
+struct Cursor<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        self.text
+    }
+
+    fn at(&self) -> usize {
+        self.pos
+    }
+}
+
+struct Holder<A> {
+    item: A,
+}
+
+impl<A> Holder<A> {
+    fn first(&self) -> &A {
+        &self.item
+    }
+}
+
+fn main() {
+    let c = Cursor {
+        text: "hello",
+        pos: 2,
+    };
+    println!("{} {}", c.rest(), c.at());
+    let h = Holder { item: 7 };
+    println!("{}", h.first());
 }
 === crates/voltaic-cli/tests/run/members_interp.vlt
 // A field named bare inside a string hole of a member means the field (#320): `{name.len ()}` reads self.name, `{count}` reads self.count.
