@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-is_cycle : Mismatch -> bool @ self shared
-is_ground_conflict : Mismatch -> bool @ self shared
+is_cycle : Mismatch -> bool @ it shared
+is_ground_conflict : Mismatch -> bool @ it shared
 between : &Ty -> &Ty -> Mismatch @ left shared, right shared
 cycle : Variable -> &Ty -> Mismatch @ v owned, right shared
 unify : &Ty -> &Ty -> &mut Substitution -> Result<(), Mismatch> ! fail Mismatch @ left shared, right shared, subst shared

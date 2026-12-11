@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-instantiate : Variant -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>) @ self shared, store shared
+instantiate : Variant -> &mut crate::store::Store -> (Ty, Vec<(String, Ty)>) @ it shared, store shared
 variants_of : &Program -> Vec<Variant> @ program shared
 variant_of : &[Variant] -> &str -> usize -> Option<Variant> ! none @ variants shared, path shared, count shared
 record_of : &[Variant] -> &str -> Option<Variant> ! none @ variants shared, path shared

@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-sole_expression : Block -> Option<&Expr> ! none @ self shared
-where_entry_name : Stmt -> Option<String> ! none @ self shared
-sources : Condition -> Vec<&Expr> @ self shared
-has_pattern : Condition -> bool @ self shared
+sole_expression : Block -> Option<&Expr> ! none @ it shared
+where_entry_name : Stmt -> Option<String> ! none @ it shared
+sources : Condition -> Vec<&Expr> @ it shared
+has_pattern : Condition -> bool @ it shared
 plain : Expr -> Condition @ expr owned
 Block.stmts field
 Block.span field

@@ -11,13 +11,13 @@ break_valued : &Expr -> Option<&str> -> bool -> bool @ e shared, own owned, nest
 sequenced : &Block -> Block ! mut at + mut row @ body shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode
-drop : BindScope -> () @ self shared
+drop : BindScope -> () @ it shared
 enter : BindingTable -> BindingScope @ table shared
 kind_of : &str -> Option<BindingKind> ! none @ name shared
-drop : BindingScope -> () @ self shared
-gather : &[Item] -> &[String] -> &mut Vec<String> -> BindingTable -> () @ items shared, prefix shared, ambiguous shared, self shared
-insert : String -> BindingKind -> &mut Vec<String> -> BindingTable -> () @ key shared, kind shared, ambiguous shared, self shared
-kind_of : &str -> BindingTable -> Option<BindingKind> ! none @ name shared, self shared
+drop : BindingScope -> () @ it shared
+gather : &[Item] -> &[String] -> &mut Vec<String> -> BindingTable -> () @ items shared, prefix shared, ambiguous shared, it shared
+insert : String -> BindingKind -> &mut Vec<String> -> BindingTable -> () @ key shared, kind shared, ambiguous shared, it shared
+kind_of : &str -> BindingTable -> Option<BindingKind> ! none @ name shared, it shared
 from_items : &[Item] -> BindingTable @ items shared
 classify : &FnDecl -> Option<BindingKind> ! none @ decl shared
 is_upper_case : &str -> bool @ name shared

@@ -110,7 +110,7 @@ fn the_refusal_suggests_the_type_and_not_the_judgement() {
   let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/unsigned.vlt");
   let stderr = String::from_utf8_lossy(&require(&[fixture]).stderr).into_owned();
   assert!(
-    stderr.contains("  write  depth : &self -> f64\n"),
+    stderr.contains("  write  depth : &Self -> f64\n"),
     "the suggestion is the type alone, with the receiver borrowed as inferred:\n{stderr}"
   );
   assert!(

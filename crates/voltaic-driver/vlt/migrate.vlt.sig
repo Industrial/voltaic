@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 transpile : &Path -> &str -> Result<String, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ path owned, text owned
-passed : Gate -> bool @ self shared
-original_unreadable : Gate -> bool @ self shared
-explain : Gate -> String @ self shared
+passed : Gate -> bool @ it shared
+original_unreadable : Gate -> bool @ it shared
+explain : Gate -> String @ it shared
 gate : &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ path owned, original owned, migrated owned
 gate_with : bool -> &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ strict owned, path shared, original shared, migrated shared
 gate_recorded : &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ path owned, recorded owned, migrated owned

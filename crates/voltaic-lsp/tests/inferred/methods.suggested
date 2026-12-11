@@ -1,7 +1,7 @@
 crates/voltaic-lsp/tests/inferred/methods.vlt:5:1: `depth` is published with no written signature
-  write  depth : &self -> f64
+  write  depth : &Self -> f64
 crates/voltaic-lsp/tests/inferred/methods.vlt:7:1: `across` is published with no written signature
-  write  across : &self -> f64
+  write  across : &Self -> f64
 crates/voltaic-lsp/tests/inferred/methods.vlt:12:1: `shown` is published with no written signature
   write  shown : &Point -> f64
 crates/voltaic-lsp/tests/inferred/methods.vlt:17:1: `applied` is published with no written signature

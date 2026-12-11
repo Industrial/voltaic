@@ -1,15 +1,15 @@
 # voltaic 2 signature sidecar — generated, do not edit
-span : Expr -> Span @ self shared
-is_statement_form : Expr -> bool @ self shared
-is_control_flow : Expr -> bool @ self shared
-statement_blocks : Expr -> Vec<&crate::Block> @ self shared
-rust_text : BinaryOp -> Option<&str> ! none @ self shared
-voltaic_text : BinaryOp -> &str @ self shared
-power : BinaryOp -> u8 @ self shared
-is_range : BinaryOp -> bool @ self shared
-compare_method : BinaryOp -> Option<&str> ! none @ self shared
-flipped : BinaryOp -> Option<BinaryOp> ! none @ self shared
-rust_text : UnaryOp -> &str @ self shared
+span : Expr -> Span @ it shared
+is_statement_form : Expr -> bool @ it shared
+is_control_flow : Expr -> bool @ it shared
+statement_blocks : Expr -> Vec<&crate::Block> @ it shared
+rust_text : BinaryOp -> Option<&str> ! none @ it shared
+voltaic_text : BinaryOp -> &str @ it shared
+power : BinaryOp -> u8 @ it shared
+is_range : BinaryOp -> bool @ it shared
+compare_method : BinaryOp -> Option<&str> ! none @ it shared
+flipped : BinaryOp -> Option<BinaryOp> ! none @ it shared
+rust_text : UnaryOp -> &str @ it shared
 Expr.callee field
 Expr.args field
 Expr.is_dollar field

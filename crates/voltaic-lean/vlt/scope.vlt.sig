@@ -1,18 +1,18 @@
 # voltaic 2 signature sidecar — generated, do not edit
-field_type : Scope -> &str -> &str -> Option<String> ! none @ self owned, owner shared, field shared
-hint : Scope -> &Expr -> Option<String> ! none @ self owned, expr shared
-knows_type : Scope -> &str -> bool @ self shared, name shared
-is_record : Scope -> &str -> bool @ self shared, name shared
-knows_function : Scope -> &str -> bool @ self shared, key shared
-is_fallible : Scope -> &str -> bool @ self shared, key shared
-is_current : Scope -> &str -> bool @ self shared, key shared
-method_owners : Scope -> &str -> Vec<String> @ self shared, name shared
-param_type : Scope -> &str -> Option<String> ! none @ self owned, name shared
-constructor : Scope -> &str -> Option<String> ! none @ self shared, path shared
-bare : Scope -> &str -> Option<String> ! none @ self shared, name shared
-qualified : Scope -> &str -> &str -> Option<String> ! none @ self shared, head shared, name shared
-resolved : Scope -> &str -> String @ self shared, head shared
-function : Scope -> &str -> Option<String> ! none @ self shared, path shared
+field_type : Scope -> &str -> &str -> Option<String> ! none @ it owned, owner shared, field shared
+hint : Scope -> &Expr -> Option<String> ! none @ it owned, expr shared
+knows_type : Scope -> &str -> bool @ it shared, name shared
+is_record : Scope -> &str -> bool @ it shared, name shared
+knows_function : Scope -> &str -> bool @ it shared, key shared
+is_fallible : Scope -> &str -> bool @ it shared, key shared
+is_current : Scope -> &str -> bool @ it shared, key shared
+method_owners : Scope -> &str -> Vec<String> @ it shared, name shared
+param_type : Scope -> &str -> Option<String> ! none @ it owned, name shared
+constructor : Scope -> &str -> Option<String> ! none @ it shared, path shared
+bare : Scope -> &str -> Option<String> ! none @ it shared, name shared
+qualified : Scope -> &str -> &str -> Option<String> ! none @ it shared, head shared, name shared
+resolved : Scope -> &str -> String @ it shared, head shared
+function : Scope -> &str -> Option<String> ! none @ it shared, path shared
 over : Vec<(String, String)> -> Scope @ every_method owned
 joined : &str -> &str -> String @ owner shared, name shared
 type_head : &str -> &Scope -> String @ text shared, scope shared

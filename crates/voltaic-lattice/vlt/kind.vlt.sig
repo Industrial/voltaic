@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 new : KindFault -> &str -> Span -> KindError @ fault owned, name shared, span owned
-fmt : KindError -> &mut Formatter<'_> -> Result @ self shared, f shared
+fmt : KindError -> &mut Formatter<'_> -> Result @ it shared, f shared
 is_higher_kinded : &ClassDecl -> bool ! mut count + mut depth + mut i @ declared shared
 constructor_variables : &Signature -> &[String] -> Vec<String> @ sig shared, kinded shared
 check : &Program -> Vec<KindError> ! mut count + mut depth + mut i @ program shared

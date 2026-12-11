@@ -1,21 +1,21 @@
 # voltaic 2 signature sidecar — generated, do not edit
-join : &Row -> Row -> Row @ other shared, self shared
-without : &Effect -> Row -> Row @ effect shared, self shared
-discharge_fallible : Row -> Row @ self shared
-is_empty : Row -> bool @ self shared
-len : Row -> usize @ self shared
-holds : &Effect -> Row -> bool @ effect owned, self shared
-effects : Row -> Vec<&Effect> @ self shared
-variables : Row -> Vec<&EffectVariable> @ self shared
-labels : Row -> Vec<String> @ self shared
-is_subrow_of : &Row -> Row -> bool @ other shared, self shared
-instantiated : &str -> &[Row] -> Row -> Row ! mut found @ owner shared, arguments shared, self shared
-fallible : Row -> Vec<&Effect> @ self shared
+join : &Row -> Row -> Row @ other shared, it shared
+without : &Effect -> Row -> Row @ effect shared, it shared
+discharge_fallible : Row -> Row @ it shared
+is_empty : Row -> bool @ it shared
+len : Row -> usize @ it shared
+holds : &Effect -> Row -> bool @ effect owned, it shared
+effects : Row -> Vec<&Effect> @ it shared
+variables : Row -> Vec<&EffectVariable> @ it shared
+labels : Row -> Vec<String> @ it shared
+is_subrow_of : &Row -> Row -> bool @ other shared, it shared
+instantiated : &str -> &[Row] -> Row -> Row ! mut found @ owner shared, arguments shared, it shared
+fallible : Row -> Vec<&Effect> @ it shared
 empty : Row
 single : Effect -> Row @ effect shared
 variable : EffectVariable -> Row @ held shared
 from_effects : Vec<Effect> -> Row @ every shared
-fmt : Row -> &mut Formatter<'_> -> Result @ self shared, f shared
+fmt : Row -> &mut Formatter<'_> -> Result @ it shared, f shared
 Row.effects field
 Row.variables field
 Row.join method

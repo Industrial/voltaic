@@ -5,8 +5,8 @@ rebuilt : &Pattern -> usize -> Pattern ! mut body @ pattern shared, depth shared
 substituted : &Pattern -> &str -> &Pattern -> Pattern @ body shared, param owned, actual owned
 enter : SynonymTable -> SynonymScope @ table shared
 lookup : &str -> Option<voltaic_ast::PatternSynonym> ! none @ name shared
-drop : SynonymScope -> () @ self shared
-get : &str -> SynonymTable -> Option<PatternSynonym> ! none @ name shared, self shared
+drop : SynonymScope -> () @ it shared
+get : &str -> SynonymTable -> Option<PatternSynonym> ! none @ name shared, it shared
 from_items : &[Item] -> SynonymTable @ items shared
 SynonymScope.previous field
 SynonymScope.enter method

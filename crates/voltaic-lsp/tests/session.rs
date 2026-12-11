@@ -1088,7 +1088,7 @@ fn the_code_action_writes_a_methods_signature_with_its_receiver() {
     .find(|s| s.1 == "depth")
     .expect("the command suggests a signature for `depth`");
   assert!(
-    ty.contains("self"),
+    ty.contains("Self"),
     "the suggestion spells the receiver: {ty}"
   );
   let found = actions_at(&session, 1, at);

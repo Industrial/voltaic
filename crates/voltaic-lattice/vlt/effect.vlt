@@ -59,6 +59,8 @@ instance Display Effect
   fmt self f =
     | self is Effect::Fails t =
       write! \-> f \-> "fail {t}"
+    | self is Effect::Mutates r && r == "self" =
+      write! \-> f \-> "mut it"
     | self is Effect::Mutates r =
       write! \-> f \-> "mut {r}"
     | self is other =
@@ -89,7 +91,7 @@ test "mut names the region it mutates"
 test "fail prints with its error type"
   assert_eq! \-> (Effect::Fails $ Ty::named "String").to_string () \-> "fail String"
   assert_eq! \-> Effect::Suspends.to_string () \-> "async"
-  assert_eq! \-> (Effect::Mutates $ "self".to_string ()).to_string () \-> "mut self"
+  assert_eq! \-> (Effect::Mutates $ "self".to_string ()).to_string () \-> "mut it"
 
 test "two fails with different error types are different effects"
   assert! \-> Effect::Fails (Ty::named "String") != Effect::Fails (Ty::named "ParseIntError")

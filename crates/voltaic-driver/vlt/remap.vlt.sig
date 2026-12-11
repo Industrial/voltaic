@@ -10,7 +10,7 @@ run : &RustcMessage -> Diagnostic ! mut offset @ m owned
 char_offset : &str -> usize -> usize -> Option<usize> ! none + mut offset @ source shared, line shared, col shared
 generated_offset : &str -> usize -> usize -> usize ! none + mut offset @ source owned, line owned, col owned
 narrow : Span -> &str -> usize -> usize -> Span ! mut offset @ span owned, source shared, line shared, col shared
-is_error : RustcMessage -> bool @ self shared
+is_error : RustcMessage -> bool @ it shared
 parse : &str -> Option<RustcMessage> ! none @ line shared
 RustcMessage.path field
 RustcMessage.line field

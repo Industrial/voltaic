@@ -1,5 +1,5 @@
-width : ?0 -> f64 @ self shared
-width : Box -> f64 @ self shared
+width : ?0 -> f64 @ it shared
+width : Box -> f64 @ it shared
 measured : &Box -> f64 @ b shared
 ---
 why measured : &Box -> f64

@@ -1,18 +1,18 @@
 # voltaic 2 signature sidecar — generated, do not edit
-span : Item -> Span @ self shared
-plain : ClauseBody -> Option<&Block> ! none @ self shared
-powers : u8 -> Fixity -> (u8, u8) @ precedence shared, self shared
-keyword : Fixity -> &str @ self shared
+span : Item -> Span @ it shared
+plain : ClauseBody -> Option<&Block> ! none @ it shared
+powers : u8 -> Fixity -> (u8, u8) @ precedence shared, it shared
+keyword : Fixity -> &str @ it shared
 from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
 leading : &Item -> &[Trivia] @ item shared
 primitive_type : &str -> bool @ __vlt_a0 shared
-returns_unit : Signature -> bool @ self shared
-rust_text : TypeApp -> String @ self shared
-vars : TypeApp -> Vec<&str> @ self shared
+returns_unit : Signature -> bool @ it shared
+rust_text : TypeApp -> String @ it shared
+vars : TypeApp -> Vec<&str> @ it shared
 is_lifetime : &str -> bool @ text shared
 is_var : &str -> bool @ text shared
 rust_name : &str -> String @ text shared
-rust_text : Visibility -> String @ self shared
+rust_text : Visibility -> String @ it shared
 Program.items field
 Program.span field
 Program.trailing field

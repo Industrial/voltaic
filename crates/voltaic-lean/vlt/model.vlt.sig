@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-modelled : Model -> usize @ self shared
-skipped : Model -> usize @ self shared
+modelled : Model -> usize @ it shared
+skipped : Model -> usize @ it shared
 model : &Program -> &str -> Model ! mut held + mut pending + mut progressed @ program shared, namespace owned
 assembled : &str -> &[String] -> &[Outcome] -> String @ namespace shared, emitted shared, outcomes shared
 candidates : &Program -> Vec<Candidate> @ program shared
