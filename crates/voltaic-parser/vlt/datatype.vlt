@@ -959,6 +959,7 @@ lower_member p fields args =
     p.r#errors.push (e.clone ())
     return ()
   Ok rest = built else return ()
+  implicit = head.len () > 1 && !head.iter ().any (\t -> t.kind == TokenKind::Kw Keyword::SelfValue)
   mut toks = head
   toks.extend rest
   end = taken.last ().map_or 0 (\t -> t.span.1)
@@ -966,6 +967,7 @@ lower_member p fields args =
   mut sub = Parser::new $ &toks
   sub.fixities := p.fixities.clone ()
   sub.legacy_data := p.legacy_data
+  sub.implicit_receiver := implicit
   found = sub.function (&[])
   | found is Ok decl =
     mut marked = decl.clone ()

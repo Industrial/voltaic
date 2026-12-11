@@ -3902,6 +3902,78 @@ fn main() {
     let h = Holder { item: 7 };
     println!("{}", h.first());
 }
+=== crates/voltaic-cli/tests/run/members_implicit.vlt
+// A member signature under `data` may leave the receiver out (#320): it is implicit, not counted in the arity, and its mode comes from the body. The twin, members_implicit_twin.vlt, spells the receiver; both emit the same Rust.
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    h: f64,
+    name: String,
+}
+
+impl Shape {
+    fn area(&self) -> f64 {
+        self.w * self.h
+    }
+
+    fn grow(&mut self, k: f64) {
+        self.w += k;
+    }
+
+    fn scaled(&self, k: f64) -> f64 {
+        self.w * k
+    }
+
+    fn into_name(&self) -> String {
+        self.name.clone()
+    }
+}
+
+fn main() {
+    let mut s = Shape {
+        w: 2.0,
+        h: 1.5,
+        name: "box".to_string(),
+    };
+    s.grow(1.0);
+    println!("{} {} {}", s.area(), s.scaled(2.0), s.into_name());
+}
+=== crates/voltaic-cli/tests/run/members_implicit_twin.vlt
+// The explicit-receiver twin of members_implicit.vlt: the same program with every receiver spelled in its signature.
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    h: f64,
+    name: String,
+}
+
+impl Shape {
+    fn area(&self) -> f64 {
+        self.w * self.h
+    }
+
+    fn grow(&mut self, k: f64) {
+        self.w += k;
+    }
+
+    fn scaled(&self, k: f64) -> f64 {
+        self.w * k
+    }
+
+    fn into_name(&self) -> String {
+        self.name.clone()
+    }
+}
+
+fn main() {
+    let mut s = Shape {
+        w: 2.0,
+        h: 1.5,
+        name: "box".to_string(),
+    };
+    s.grow(1.0);
+    println!("{} {} {}", s.area(), s.scaled(2.0), s.into_name());
+}
 === crates/voltaic-cli/tests/run/members_interp.vlt
 // A field named bare inside a string hole of a member means the field (#320): `{name.len ()}` reads self.name, `{count}` reads self.count.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -6291,6 +6363,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0010
 === crates/voltaic-cli/tests/ui/receiver_applied_type.vlt
 !! rejected VLT0104
+=== crates/voltaic-cli/tests/ui/receiverless_toplevel.vlt
+!! rejected VLT0103
 === crates/voltaic-cli/tests/ui/refinement_as_value.vlt
 !! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_outside_fragment.vlt

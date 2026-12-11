@@ -10,7 +10,7 @@ import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
 import crate::pattern::{head_patterns, pattern_alt}
-import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_from, signature_only, signature_unsigned, sole_equation_attributes}
+import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
 import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses}
 import crate::token::{inline_rust, unbrace}
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
@@ -46,6 +46,7 @@ pub(crate) data Parser
   pub(crate) owner (Option String)
   pub(crate) bare_else bool
   pub(crate) legacy_data bool
+  pub(crate) implicit_receiver bool
   pub(crate) member_owner (Option String)
   pub(crate) queued (Vec Item)
 
@@ -375,7 +376,8 @@ pub(crate) data Parser
       from         = it.position ()
       headed       = head_patterns it
       row          = headed.0
-      built        = signature_from spine (&row) (again.span.0, it.prev_span ().1)
+      span         = (again.span.0, it.prev_span ().1)
+      built        = signature_receiverless implicit_receiver spine (&row) span
       returns_unit = built.returns_unit ()
       | sig.is_none () =
         sig := Some built
@@ -1090,6 +1092,7 @@ Parser::new toks = Parser {
   owner = None,
   bare_else = false,
   legacy_data = false,
+  implicit_receiver = false,
   member_owner = None,
   queued = Vec::new (),
 }
