@@ -1,4 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
+finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none + mut at + mut depth + mut i @ self shared
+classes_inside : Rewrites -> Vec<&str> @ self shared
+context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, self shared
+shown_inside : Rewrites -> String @ self shared
+called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ callee shared, args shared, is_dollar owned, span owned, self shared
 shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
 borrow_from : Vec<(String, String)> -> Rewrites -> () @ names shared, self shared
 role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
@@ -17,11 +22,6 @@ awaited_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 parameter_at : Span -> Option<&str> -> Rewrites -> Option<String> ! none @ span shared, head shared, self shared
 new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates owned, members owned, oracles shared, declared owned, sites owned, inside owned
-finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none + mut at + mut depth + mut i @ self shared
-classes_inside : Rewrites -> Vec<&str> @ self shared
-context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, self shared
-shown_inside : Rewrites -> String @ self shared
-called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ callee shared, args shared, is_dollar owned, span owned, self shared
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut depth + mut f + mut first + mut grown + mut i + mut written @ program shared, store shared, outcome shared, published shared, oracles shared
 bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt> ! mut at + mut depth + mut i @ m shared, f shared, at owned
 row : Expr -> Span -> Stmt @ expr owned, at owned
@@ -83,6 +83,10 @@ Rewrites.open field
 Rewrites.named field
 Rewrites.called field
 Rewrites.tails field
+Rewrites.finish method
+Rewrites.context_at method
+Rewrites.shown_inside method
+Rewrites.called method
 Rewrites.shadow method
 Rewrites.borrow_from method
 Rewrites.role method
@@ -101,7 +105,3 @@ Rewrites.awaited_at method
 Rewrites.statement_at method
 Rewrites.parameter_at method
 Rewrites.new method
-Rewrites.finish method
-Rewrites.context_at method
-Rewrites.shown_inside method
-Rewrites.called method

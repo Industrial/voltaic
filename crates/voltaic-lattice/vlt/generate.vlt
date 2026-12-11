@@ -26,13 +26,13 @@ pub data Inferred
   pub owner         (Option String)
   pub span          voltaic_ast::Span
 
+  pub declared : &self -> Option Ty
+  declared =
+    written = self.written.as_ref ()?
+    Some $ self_free written self
+
   pub judged : &crate::driver::Outcome -> &self -> Ty
   judged outcome = self_free (&outcome.resolved (&ty)) self
-
-pub declared : &self -> Option Ty
-declared (self Inferred) =
-  written = self.written.as_ref ()?
-  Some $ self_free written self
 
 self_free : &Ty -> &Inferred -> Ty
 self_free t definition = owned t (definition.owner.as_deref ())

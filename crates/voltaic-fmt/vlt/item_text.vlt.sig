@@ -54,6 +54,8 @@ member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<Strin
 spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous @ pieces shared
 items_text : &[Item] -> usize -> &str -> String ! mut at + mut end + mut moved + mut named + mut next + mut pending + mut previous + mut rest + mut spaced + mut vis @ items shared, indent shared, source shared
 field_names : &DataDecl -> Vec<String> @ decl shared
+ident_char : char -> bool @ c shared
+bare_use : &str -> &str -> bool ! mut rest @ text shared, word shared
 unqualify : &str -> &str -> &[String] -> String ! mut rest @ text shared, owner shared, fields shared
 members_text : &[ClassMember] -> usize -> &str -> String ! mut end + mut named + mut next + mut pending + mut previous + mut spaced + mut vis @ members shared, indent shared, source shared
 member_leading : &ClassMember -> &[Trivia] @ member shared

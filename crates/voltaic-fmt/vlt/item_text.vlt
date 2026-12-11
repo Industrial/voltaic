@@ -757,10 +757,27 @@ field_names decl =
   | _ =
     Vec::new ()
 
+ident_char : char -> bool
+ident_char c = c.is_alphanumeric () || c == '_'
+
+bare_use : &str -> &str -> bool
+bare_use text word =
+  mut rest : &str = text
+  loop
+    Some at = rest.find word else break
+    before = rest[0..at].chars ().last ()
+    after  = rest[at + word.len ()..rest.len ()].chars ().next ()
+    joined = before.is_some_and (\c -> ident_char c || c == '.') || after.is_some_and ident_char
+    | !joined =
+      return true
+    rest := &rest[at + word.len ()..rest.len ()]
+  false
+
 pub(crate) unqualify : &str -> &str -> &[String] -> String
 unqualify text owner fields =
-  out             = text.replacen (&format! \-> " (self {owner})") "" 1
-  mut done        = String::new ()
+  out = text.replacen (&format! \-> " (self {owner})") "" 1
+  open : Vec String = (fields.iter ().filter (\f -> !bare_use (&out) f)).cloned ().collect ()
+  mut done = String::new ()
   mut rest : &str = &out
   loop
     Some at = rest.find "self." else break
@@ -768,7 +785,7 @@ unqualify text owner fields =
     after         = &rest[at + 5..rest.len ()]
     word : String = (after.chars ().take_while (\c -> c.is_alphanumeric () || *c == '_')).collect ()
     glued         = done.chars ().last ().is_some_and (\c -> c.is_alphanumeric () || c == '_' || c == '.')
-    | !glued && fields.contains (&word) =
+    | !glued && open.contains (&word) =
       ()
     | _ =
       done.push_str "self."

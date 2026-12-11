@@ -12,6 +12,17 @@ pub data Threads
   called   (RefCell (Vec Span))
   open     (RefCell (Vec Unresolved))
 
+  finish : self -> Vec Unresolved
+  finish =
+    called   = self.called.into_inner ()
+    mut open = self.open.into_inner ()
+    mut it = self.named.into_inner ().into_iter ()
+    loop
+      Some named = it.next () else break
+      | !called.contains (&named.0) =
+        open.push (stray (&named.1) named.0)
+    open
+
   arity : &str -> &self -> Option usize
   arity name =
     mut it = stateful.iter ()
@@ -62,17 +73,6 @@ pub data Threads
   callee_arity callee =
     Expr::Ident id = callee else return None
     self.arity (&id.text)
-
-finish : self -> Vec Unresolved
-finish (self Threads) =
-  called   = self.called.into_inner ()
-  mut open = self.open.into_inner ()
-  mut it = self.named.into_inner ().into_iter ()
-  loop
-    Some named = it.next () else break
-    | !called.contains (&named.0) =
-      open.push (stray (&named.1) named.0)
-  open
 
 pub thread : &mut Program -> &[Oracle] -> Vec Unresolved
 thread program oracles =

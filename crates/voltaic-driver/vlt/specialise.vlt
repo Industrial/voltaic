@@ -44,6 +44,134 @@ pub data Rewrites
   called    (RefCell (Vec Span))
   tails     (RefCell (Vec (Span, String)))
 
+  finish : self -> (Vec Unresolved, Vec Pair)
+  finish =
+    called   = self.called.into_inner ()
+    mut open = self.open.into_inner ()
+    mut it = self.named.into_inner ().into_iter ()
+    loop
+      Some named = it.next () else break
+      | !called.contains (&named.0) =
+        open.push (Unresolved {
+          name = named.1.clone (),
+          shown = format! \-> "`{named.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
+          span = named.0,
+          code = Code::InstanceUnresolved,
+          related = Vec::new (),
+        })
+    | open.iter ().any (\u -> u.code == Code::SpecialisationDiverges) =
+      open.retain (\u -> u.code == Code::SpecialisationDiverges)
+    (open, pairs.into_inner ())
+
+  classes_inside =
+    mut found : Vec (&str) = Vec::new ()
+    | &self.inside is Some inside =
+      mut it = inside.1.iter ()
+      loop
+        Some bound = it.next () else break
+        | !found.iter ().any (\c -> *c == bound.0) =
+          found.push (bound.0.as_str ())
+    found
+
+  context_at : &str -> &self -> Option (&str)
+  context_at constructor =
+    Some inside = &self.inside else return None
+    | inside.1.len () == 1 =
+      return Some $ inside.1[0].0.as_str ()
+    mut found : Vec (&str) = Vec::new ()
+    mut it = inside.1.iter ()
+    loop
+      Some bound = it.next () else break
+      | bound.1 == constructor && !found.iter ().any (\c -> *c == bound.0) =
+        found.push (bound.0.as_str ())
+    | found.len () == 1 =
+      return ~found.pop ()
+    None
+
+  shown_inside : &self -> String
+  shown_inside =
+    Some inside = &self.inside else return String::new ()
+    shown : Vec (&str) = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
+    shown.join ", "
+
+  called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option Expr
+  called callee args is_dollar span =
+    Expr::Ident id = callee else return None
+    role = self.role (&id.text) id.span
+    self.called.borrow_mut ().push id.span
+    wanted =
+      | &role is Role::Template classes =
+        classes.len ()
+      | &role is Role::Member _ =
+        1
+    Some found = (self.site_all id.span).filter (\f -> f.len () >= wanted) else
+      self.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
+      return None
+    mut constructors = Vec::new ()
+    mut it = found.iter ().take wanted
+    loop
+      Some slot = it.next () else break
+      Some constructor = slot else
+        | role is Role::Template _ && &self.inside is Some inside =
+          self.refuse Code::SpecialisationDiverges (format! \-> "`{id.text}` is called inside `{inside.0}`'s copy at `{(.shown_inside self)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
+        | _ =
+          self.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
+        return None
+      constructors.push (constructor.clone ())
+    | role is Role::Template classes =
+      mut it = (0..wanted).into_iter ()
+      loop
+        Some at = it.next () else break
+        owner       = &classes[at]
+        constructor = &constructors[at]
+        | (self.oracle (Some $ owner.as_str ()) constructor).is_none () =
+          | !self.declares (Some $ owner.as_str ()) constructor =
+            self.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has no copy to call") id.span (&id.text)
+          return None
+
+        | (self.oracle (Some $ owner.as_str ()) constructor).is_some_and (\o -> o.has "static") =
+          self.refuse Code::LoweringShape (format! \-> "`{id.text}` is a template, and a template is not copied at `{constructor}`: its `static` instance needs `Send + 'static` bounds on the copy's generics that nothing writes. Call it with a concrete `{constructor}` written out, or write the `do` here") id.span (&id.text)
+          return None
+      pairs.borrow_mut ().push (Pair {
+        template = id.text.clone (),
+        constructors = constructors.clone (),
+        span = id.span,
+        root = 0,
+      })
+      Some (Expr::Call {
+        callee = Box::new $ Expr::Ident (Ident {
+          text = copy_name (&id.text) (constructors.as_slice ()),
+          span = id.span,
+        }),
+        args = args.to_vec (),
+        is_dollar,
+        span,
+      })
+    | role is Role::Member first =
+      constructor = constructors[0].clone ()
+      owners =
+        | self.context_at (&constructor) is Some own && members.iter ().any (\m -> m.0 == id.text && m.1 == own) =
+          vec! \-> own.to_string ()
+        | self.context_at (&constructor) is Some _ =
+          vec! \-> first.clone ()
+        | self.context_at (&constructor) is None =
+          self.owners (&id.text) (&constructor)
+      | owners.len () > 1 =
+        self.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `{constructor}` could answer this `{id.text}`: {(.join ", " owners)}") id.span (&id.text)
+        return None
+      owner = (owners.first ().unwrap_or (&first)).clone ()
+      Some oracle = self.oracle (Some $ &owner) (&constructor) else
+        | !self.declares (Some $ &owner) (&constructor) =
+          self.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has nothing to lower to") id.span (&id.text)
+        return None
+      | id.text.as_str () is "pure" =
+        ~self.pure_call oracle id args
+      | id.text.as_str () is "bind" =
+        ~self.bind_call oracle id args span
+      | _ =
+        self.refuse Code::LoweringShape (format! \-> "`{id.text}` is a member of `{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
+        None
+
   shadow : Vec (String, Span) -> &self -> ()
   shadow names =
     _previous = shadowed.replace names
@@ -274,134 +402,6 @@ Rewrites::new templates members oracles declared sites inside = Rewrites {
   called = RefCell::new $ Vec::new (),
   tails = RefCell::new $ Vec::new (),
 }
-
-finish : self -> (Vec Unresolved, Vec Pair)
-finish (self Rewrites) =
-  called   = self.called.into_inner ()
-  mut open = self.open.into_inner ()
-  mut it = self.named.into_inner ().into_iter ()
-  loop
-    Some named = it.next () else break
-    | !called.contains (&named.0) =
-      open.push (Unresolved {
-        name = named.1.clone (),
-        shown = format! \-> "`{named.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
-        span = named.0,
-        code = Code::InstanceUnresolved,
-        related = Vec::new (),
-      })
-  | open.iter ().any (\u -> u.code == Code::SpecialisationDiverges) =
-    open.retain (\u -> u.code == Code::SpecialisationDiverges)
-  (open, self.pairs.into_inner ())
-
-classes_inside (self Rewrites) =
-  mut found : Vec (&str) = Vec::new ()
-  | &self.inside is Some inside =
-    mut it = inside.1.iter ()
-    loop
-      Some bound = it.next () else break
-      | !found.iter ().any (\c -> *c == bound.0) =
-        found.push (bound.0.as_str ())
-  found
-
-context_at : &str -> &self -> Option (&str)
-context_at constructor (self Rewrites) =
-  Some inside = &self.inside else return None
-  | inside.1.len () == 1 =
-    return Some $ inside.1[0].0.as_str ()
-  mut found : Vec (&str) = Vec::new ()
-  mut it = inside.1.iter ()
-  loop
-    Some bound = it.next () else break
-    | bound.1 == constructor && !found.iter ().any (\c -> *c == bound.0) =
-      found.push (bound.0.as_str ())
-  | found.len () == 1 =
-    return ~found.pop ()
-  None
-
-shown_inside : &self -> String
-shown_inside (self Rewrites) =
-  Some inside = &self.inside else return String::new ()
-  shown : Vec (&str) = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
-  shown.join ", "
-
-called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option Expr
-called callee args is_dollar span (self Rewrites) =
-  Expr::Ident id = callee else return None
-  role = self.role (&id.text) id.span
-  self.called.borrow_mut ().push id.span
-  wanted =
-    | &role is Role::Template classes =
-      classes.len ()
-    | &role is Role::Member _ =
-      1
-  Some found = (self.site_all id.span).filter (\f -> f.len () >= wanted) else
-    self.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
-    return None
-  mut constructors = Vec::new ()
-  mut it = found.iter ().take wanted
-  loop
-    Some slot = it.next () else break
-    Some constructor = slot else
-      | role is Role::Template _ && &self.inside is Some inside =
-        self.refuse Code::SpecialisationDiverges (format! \-> "`{id.text}` is called inside `{inside.0}`'s copy at `{(.shown_inside self)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
-      | _ =
-        self.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
-      return None
-    constructors.push (constructor.clone ())
-  | role is Role::Template classes =
-    mut it = (0..wanted).into_iter ()
-    loop
-      Some at = it.next () else break
-      owner       = &classes[at]
-      constructor = &constructors[at]
-      | (self.oracle (Some $ owner.as_str ()) constructor).is_none () =
-        | !self.declares (Some $ owner.as_str ()) constructor =
-          self.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has no copy to call") id.span (&id.text)
-        return None
-
-      | (self.oracle (Some $ owner.as_str ()) constructor).is_some_and (\o -> o.has "static") =
-        self.refuse Code::LoweringShape (format! \-> "`{id.text}` is a template, and a template is not copied at `{constructor}`: its `static` instance needs `Send + 'static` bounds on the copy's generics that nothing writes. Call it with a concrete `{constructor}` written out, or write the `do` here") id.span (&id.text)
-        return None
-    self.pairs.borrow_mut ().push (Pair {
-      template = id.text.clone (),
-      constructors = constructors.clone (),
-      span = id.span,
-      root = 0,
-    })
-    Some (Expr::Call {
-      callee = Box::new $ Expr::Ident (Ident {
-        text = copy_name (&id.text) (constructors.as_slice ()),
-        span = id.span,
-      }),
-      args = args.to_vec (),
-      is_dollar,
-      span,
-    })
-  | role is Role::Member first =
-    constructor = constructors[0].clone ()
-    owners =
-      | self.context_at (&constructor) is Some own && self.members.iter ().any (\m -> m.0 == id.text && m.1 == own) =
-        vec! \-> own.to_string ()
-      | self.context_at (&constructor) is Some _ =
-        vec! \-> first.clone ()
-      | self.context_at (&constructor) is None =
-        self.owners (&id.text) (&constructor)
-    | owners.len () > 1 =
-      self.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `{constructor}` could answer this `{id.text}`: {(.join ", " owners)}") id.span (&id.text)
-      return None
-    owner = (owners.first ().unwrap_or (&first)).clone ()
-    Some oracle = self.oracle (Some $ &owner) (&constructor) else
-      | !self.declares (Some $ &owner) (&constructor) =
-        self.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has nothing to lower to") id.span (&id.text)
-      return None
-    | id.text.as_str () is "pure" =
-      ~self.pure_call oracle id args
-    | id.text.as_str () is "bind" =
-      ~self.bind_call oracle id args span
-    | _ =
-      self.refuse Code::LoweringShape (format! \-> "`{id.text}` is a member of `{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
-      None
 
 pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec Unresolved
 specialise program store outcome published oracles =

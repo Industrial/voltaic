@@ -1,10 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError> ! fail ParseError + mut arrows + mut chosen + mut depth + mut head + mut i + mut in_head + mut index + mut left + mut marked + mut public + mut public_start + mut shown + mut sub + mut width + panic @ p shared, leading owned
+constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError> ! fail ParseError + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut i + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut shown + mut sub + mut typed + mut width + panic @ p shared, leading owned
 trailing_message : &mut Parser -> Result<Option<String>, ParseError> ! fail ParseError @ p shared
 lowercase_name : &TokenKind -> bool @ __vlt_a0 shared
 at_record_block : &Parser -> bool @ p shared
-constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError> ! fail ParseError + mut arrows + mut chosen + mut depth + mut head + mut i + mut in_head + mut index + mut left + mut marked + mut public + mut public_start + mut shown + mut sub + mut width + panic @ p shared
-data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError> ! fail ParseError + mut ? + mut arrows + mut chosen + mut d + mut depth + mut derives + mut head + mut i + mut in_head + mut index + mut left + mut marked + mut name + mut p + mut public + mut public_start + mut shown + mut sub + mut width + panic @ p unique, leading owned, start owned, visibility owned
+constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError> ! fail ParseError + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut i + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut shown + mut sub + mut typed + mut width + panic @ p shared
+data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError> ! fail ParseError + mut ? + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut d + mut depth + mut derives + mut head + mut i + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut name + mut p + mut parens + mut public + mut public_start + mut shown + mut sub + mut typed + mut width + panic @ p unique, leading owned, start owned, visibility owned
 refuse_braced_data : &mut Parser -> () @ p shared
 refuse_deriving : &mut Parser -> () @ p shared
 r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError + mut name + panic @ p shared
@@ -22,9 +22,13 @@ take_member : &mut Parser -> Vec<Token> ! mut depth @ p shared
 synthetic : TokenKind -> Span -> bool -> Token @ kind owned, span owned, ws_before owned
 receiver_slot : &[Token] -> usize ! mut arrows + mut depth + mut index @ head shared
 receiver_at : &[Token] -> usize -> usize ! mut depth + mut index + mut left @ taken shared, slot shared
-member_tokens : &[Token] -> &str -> &[FieldDecl] -> usize -> Result<Vec<Token>, ParseError> ! fail ParseError + mut depth + mut in_head + mut index + mut left + mut shown @ taken shared, owner shared, fields owned, slot shared
+member_tokens : &[Token] -> &str -> &[FieldDecl] -> usize -> Result<Vec<Token>, ParseError> ! fail ParseError + mut at + mut at_found + mut braces + mut depth + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut parens + mut shown + mut typed @ taken shared, owner shared, fields shared, slot shared
+hides : &[(String, usize, usize, usize)] -> &TokenKind -> usize -> bool @ hidden shared, __vlt_a1 shared, index shared
+visible : &[FieldDecl] -> &[(String, usize, usize, usize)] -> usize -> Vec<FieldDecl> @ fields shared, hidden shared, index shared
+binder_at : &[Token] -> usize -> &[FieldDecl] -> bool @ taken shared, index shared, fields shared
+binders : &[Token] -> usize -> bool -> &[FieldDecl] -> Vec<(usize, usize, usize)> ! mut at + mut in_pattern + mut inner + mut typed @ taken shared, index shared, starts shared, fields shared
 hole_parts : &[StrPart] -> &[FieldDecl] -> Vec<StrPart> ! mut index + mut shown @ parts shared, fields owned
 hole_tokens : &[Token] -> &[FieldDecl] -> Vec<Token> ! mut index + mut shown @ taken shared, fields owned
 match_field : &TokenKind -> &[FieldDecl] -> bool @ __vlt_a0 shared, fields shared
 signature_line : &Parser -> bool ! mut i @ p shared
-lower_member : &mut Parser -> &[FieldDecl] -> () ! mut arrows + mut chosen + mut depth + mut head + mut i + mut in_head + mut index + mut left + mut marked + mut public + mut public_start + mut shown + mut sub + mut width @ p shared, fields shared
+lower_member : &mut Parser -> &[FieldDecl] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut i + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut shown + mut sub + mut typed + mut width @ p shared, fields shared

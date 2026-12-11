@@ -983,7 +983,7 @@ fn receiver_equations_on_a_sum_type_move_under_its_variants() {
   assert!(shown.contains("4 receiver equations moved"), "{shown}");
 }
 
-/// One type's group is refused (a local named like its field would change
+/// One type's group is refused (a parameter named like its field would change
 /// meaning) and the other still moves: a refusal is per type, not per file.
 #[test]
 fn a_movable_group_moves_when_another_types_group_is_refused() {
@@ -1002,7 +1002,7 @@ fn a_movable_group_moves_when_another_types_group_is_refused() {
 }
 
 #[test]
-fn a_local_binding_that_shadows_a_field_is_refused_by_name() {
+fn a_parameter_that_shadows_a_field_is_refused_by_name() {
   let dir = scratch(
     "members-shadow",
     &[("members_partial.vlt", "members_partial.vlt")],
@@ -1014,7 +1014,7 @@ fn a_local_binding_that_shadows_a_field_is_refused_by_name() {
   let shown = stdout(&out);
   assert!(out.status.success(), "{shown}");
   assert!(
-    shown.contains("kept: a local binding shadows a field: 1"),
+    shown.contains("kept: parameter shadows a field: 1"),
     "{shown}"
   );
 }

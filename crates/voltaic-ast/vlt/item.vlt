@@ -359,8 +359,8 @@ pub data Signature
   pub abi        (Option String)
   pub span       Span
 
-pub returns_unit : &self -> bool
-returns_unit (self Signature) = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
+  pub returns_unit : &self -> bool
+  returns_unit = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
 @derive Debug Clone PartialEq Eq
 pub data TestDecl

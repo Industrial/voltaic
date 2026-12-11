@@ -15,10 +15,10 @@ pub data Row
   holds effect = effects.contains effect
 
   pub effects : &self -> Vec (&Effect)
-  effects = effects.iter ().collect ()
+  effects = self.effects.iter ().collect ()
 
   pub variables : &self -> Vec (&EffectVariable)
-  variables = variables.iter ().collect ()
+  variables = self.variables.iter ().collect ()
 
   pub labels : &self -> Vec String
   labels =
@@ -35,10 +35,10 @@ pub data Row
   pub instantiated : &str -> &[Row] -> &self -> Row
   instantiated owner arguments =
     mut found = Row {
-      effects = effects.clone (),
+      effects = self.effects.clone (),
       variables = BTreeSet::new (),
     }
-    mut it = variables.iter ()
+    mut it = self.variables.iter ()
     loop
       Some v = it.next () else break
       | v.owner != owner =

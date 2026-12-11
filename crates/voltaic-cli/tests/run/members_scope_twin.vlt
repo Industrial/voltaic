@@ -1,0 +1,42 @@
+-- Receiver equations for members_scope.vlt.
+data Gauge
+  low   u32
+  high  u32
+  armed bool
+
+span : &self -> u32
+span (self Gauge) =
+  gap = self.high - self.low
+  low = gap + 1
+  low + self.high
+
+doubled : &self -> u32
+doubled (self Gauge) =
+  total = (\high -> high * 2) self.low
+  total + self.high
+
+pick : &self -> u32
+pick (self Gauge) =
+  | self.armed =
+    return self.high
+  self.low
+
+loud : &self -> u32
+loud (self Gauge) =
+  Some high = Some self.low else return 0
+  high
+
+main : ()
+main =
+  g = Gauge {
+    low = 3,
+    high = 10,
+    armed = true,
+  }
+  h = Gauge {
+    low = 3,
+    high = 10,
+    armed = false,
+  }
+  println! \-> "{g.span ()} {g.doubled ()} {g.pick ()} {h.pick ()} {g.loud ()}"
+  ()
