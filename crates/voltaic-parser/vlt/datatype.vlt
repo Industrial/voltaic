@@ -440,11 +440,42 @@ retired_template p =
       ()
   ParseError::with_help Code::RetiredSpelling ("`deriving template` was deleted by plan 98".to_string ()) "write the `impl` per type with receiver equations, as in `fmt (m Meters) f = Display::fmt (&m.0) f`, or name a class constraint as the receiver, `describe (s impl Display) = …`, for one impl over every type that satisfies it. Forwarding to each declaration's own fields has no replacement (docs/DECLINED.md)" at
 
+vis_width : &Parser -> usize
+vis_width p =
+  | !p.check (&TokenKind::Kw Keyword::Pub) =
+    return 0
+  | !(p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::LParen) =
+    return 1
+  mut i : usize = 2
+  loop
+    Some t = p.peek_at i else return 1
+    i += 1
+    | t.kind == TokenKind::RParen =
+      return i
+
+split_visibility : &mut Vec Token -> Option (Visibility, usize)
+split_visibility toks =
+  | !toks.first ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub) =
+    return None
+  start             = toks[0].span.0
+  mut width : usize = 1
+  | (toks.get 1).is_some_and (\t -> t.kind == TokenKind::LParen) =
+    mut i : usize = 2
+    loop
+      Some t = toks.get i else break
+      i += 1
+      | t.kind == TokenKind::RParen =
+        width := i
+        break
+  mut head : Vec Token = (toks.drain (0..width)).collect ()
+  head.push $ synthetic TokenKind::Eof (start, start) false
+  mut sub = Parser::new $ &head
+  found   = (visibility $ &mut sub).unwrap_or Visibility::Public
+  Some (found, start)
+
 pub(crate) member_line : &Parser -> bool
 member_line p =
-  mut start : usize = 0
-  | p.check (&TokenKind::Kw Keyword::Pub) =
-    start := 1
+  start         = vis_width p
   mut i : usize = start
   loop
     Some t = p.peek_at i else return false
@@ -617,9 +648,7 @@ match_field _ _ = false
 
 pub(crate) signature_line : &Parser -> bool
 signature_line p =
-  mut at : usize = 0
-  | p.check (&TokenKind::Kw Keyword::Pub) =
-    at := 1
+  at    = vis_width p
   named = (p.peek_at at).is_some_and (\t -> lowercase_name $ &t.kind)
   named && (p.peek_at (at + 1)).is_some_and (\t -> t.kind == TokenKind::Colon)
 
@@ -628,12 +657,13 @@ lower_member p fields =
   owner = p.member_owner.clone ().unwrap_or_default ()
   mut head : Vec Token = Vec::new ()
   mut public = false
+  mut chosen = Visibility::Private
   mut public_start : usize = 0
   | signature_line p =
     head := take_member p
-    | head.first ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub) =
-      public_start := head[0].span.0
-      head.remove 0
+    | split_visibility (&mut head) is Some found =
+      chosen := found.0
+      public_start := found.1
       public := true
     p.skip_separators ()
     | !member_line p =
@@ -642,9 +672,9 @@ lower_member p fields =
     Some first = head.first () else return ()
     head.push $ synthetic TokenKind::Newline first.span false
   mut taken = take_member p
-  | taken.first ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::Pub) =
-    public_start := taken[0].span.0
-    taken.remove 0
+  | split_visibility (&mut taken) is Some found =
+    chosen := found.0
+    public_start := found.1
     public := true
   built = member_tokens (&taken) (&owner) fields (receiver_slot $ &head)
   | built is Err e =
@@ -663,7 +693,7 @@ lower_member p fields =
     mut marked = decl.clone ()
     marked.member := true
     | public =
-      marked.visibility := Visibility::Public
+      marked.visibility := chosen.clone ()
       marked.span := (public_start, marked.span.1)
     p.queued.push $ Item::Fn marked
   | found is Err e =

@@ -1000,3 +1000,21 @@ fn a_movable_group_moves_when_another_types_group_is_refused() {
   );
   assert!(shown.contains("1 receiver equations moved"), "{shown}");
 }
+
+#[test]
+fn a_local_binding_that_shadows_a_field_is_refused_by_name() {
+  let dir = scratch(
+    "members-shadow",
+    &[("members_partial.vlt", "members_partial.vlt")],
+  );
+  let out = voltaic(
+    &["migrate", "--members", "--dry-run", "members_partial.vlt"],
+    &dir,
+  );
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert!(
+    shown.contains("kept: a local binding shadows a field: 1"),
+    "{shown}"
+  );
+}

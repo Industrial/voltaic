@@ -3419,6 +3419,49 @@ fn main() {
         p.combine(4)
     );
 }
+=== crates/voltaic-cli/tests/run/members_restricted.vlt
+// Members with a restricted visibility under their data block (#320): pub(crate) and pub(in crate) lower to the receiver equation of members_restricted_twin.vlt.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    h: f64,
+}
+
+impl Shape {
+    pub(crate) fn area(&self) -> f64 {
+        self.w * self.h
+    }
+    pub(in crate) fn grow(&self, k: f64) -> f64 {
+        self.w + k
+    }
+}
+
+fn main() {
+    let s = Shape { w: 2.0, h: 1.75 };
+    println!("{} {}", s.grow(0.0), s.area());
+}
+=== crates/voltaic-cli/tests/run/members_restricted_twin.vlt
+// The receiver-equation twin of members_restricted.vlt: the same program, written the long way.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Shape {
+    w: f64,
+    h: f64,
+}
+
+impl Shape {
+    pub(crate) fn area(&self) -> f64 {
+        self.w * self.h
+    }
+
+    pub(in crate) fn grow(&self, k: f64) -> f64 {
+        self.w + k
+    }
+}
+
+fn main() {
+    let s = Shape { w: 2.0, h: 1.75 };
+    println!("{} {}", s.grow(0.0), s.area());
+}
 === crates/voltaic-cli/tests/run/members_signed.vlt
 // Signed and pub members under their data block (#320): each lowers to the receiver equation of members_signed_twin.vlt, and both emit the same Rust.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
