@@ -1,7 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ toks owned, src_len unique
 parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut parser + mut running + mut self + mut settled + mut sig + panic @ toks shared, src_len shared
-new : &[Token] -> Parser @ toks owned
 run : usize -> Parser -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ src_len owned, self unique
 program : Parser -> Vec<Item> ! mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ self unique
 items_until_dedent : Parser -> Result<Vec<Item>, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut self + mut settled + mut sig + panic @ self unique
@@ -64,6 +63,7 @@ skip_layout : Parser -> () ! mut self @ self unique
 eof_trivia : Parser -> Vec<Trivia> @ self shared
 recover_to_item : Parser -> () ! mut depth + mut running + mut self @ self unique
 recover_to_stmt : Parser -> () ! mut depth + mut running + mut self @ self unique
+new : &[Token] -> Parser @ toks owned
 one_scrutinee : &[Option<Vec<TokenKind>>] -> &[(Option<Condition>, Block, usize, Vec<Trivia>)] -> bool @ heads shared, rows shared
 same_kinds : &[TokenKind] -> &[TokenKind] -> bool @ a shared, b shared
 same_kind : &TokenKind -> &TokenKind -> bool @ a shared, b shared
@@ -77,7 +77,6 @@ Parser.bare_else field
 Parser.legacy_data field
 Parser.member_owner field
 Parser.queued field
-Parser.new method
 Parser.run method
 Parser.program method
 Parser.items_until_dedent method
@@ -136,3 +135,4 @@ Parser.just_dedented method
 Parser.skip_separators method
 Parser.skip_layout method
 Parser.eof_trivia method
+Parser.new method

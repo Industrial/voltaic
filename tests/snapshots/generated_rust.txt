@@ -1716,6 +1716,60 @@ fn main() {
     let h = Holder { item: 7 };
     println!("{}", h.first());
 }
+=== crates/voltaic-cli/tests/migrate/members_generic_apart.migrated.vlt
+struct Cursor<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        self.text
+    }
+
+    fn at(&self) -> usize {
+        self.pos
+    }
+}
+
+fn twice(n: usize) -> usize {
+    n * 2
+}
+
+fn main() {
+    let c = Cursor {
+        text: "hello",
+        pos: twice(1),
+    };
+    println!("{} {}", c.rest(), c.at());
+}
+=== crates/voltaic-cli/tests/migrate/members_generic_apart.vlt
+struct Cursor<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        self.text
+    }
+
+    fn at(&self) -> usize {
+        self.pos
+    }
+}
+
+fn twice(n: usize) -> usize {
+    n * 2
+}
+
+fn main() {
+    let c = Cursor {
+        text: "hello",
+        pos: twice(1),
+    };
+    println!("{} {}", c.rest(), c.at());
+}
 === crates/voltaic-cli/tests/migrate/members_nonfirst.migrated.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Counter {

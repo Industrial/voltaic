@@ -1,0 +1,21 @@
+data Cursor
+  text &'a str
+  pos  usize
+
+  rest : &self -> &str
+  rest = text
+
+  at : &self -> usize
+  at = pos
+
+twice : usize -> usize
+twice n = n * 2
+
+main : ()
+main =
+  c = Cursor {
+    text = "hello",
+    pos = twice 1,
+  }
+  println! \-> "{c.rest ()} {c.at ()}"
+  ()

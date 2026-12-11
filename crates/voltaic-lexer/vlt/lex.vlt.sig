@@ -1,7 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ src shared
 offset_by : usize -> LexError -> LexError ! mut self @ base shared, self owned
-new : &str -> Lexer @ src owned
 run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
 step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ self unique
@@ -20,6 +19,7 @@ sync_indent : usize -> usize -> Lexer -> Result<(), LexError> ! fail LexError + 
 finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self + panic @ self unique
 push : TokenKind -> Span -> bool -> Lexer -> () ! mut self @ kind owned, span owned, ws_before owned, self unique
 push_blank : usize -> usize -> Lexer -> () ! mut self + mut t @ start owned, end owned, self unique
+new : &str -> Lexer @ src owned
 LexError.code field
 LexError.message field
 LexError.span field
@@ -32,7 +32,6 @@ Lexer.pending field
 Lexer.open_delims field
 Lexer.trailing field
 Lexer.at_line_start field
-Lexer.new method
 Lexer.run method
 Lexer.step method
 Lexer.scan_macro_body method
@@ -50,3 +49,4 @@ Lexer.sync_indent method
 Lexer.finish method
 Lexer.push method
 Lexer.push_blank method
+Lexer.new method

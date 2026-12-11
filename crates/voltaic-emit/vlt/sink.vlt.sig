@@ -12,8 +12,6 @@ rust_hatch_text : &str -> usize -> String ! none + mut pos + mut rest + mut seen
 macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String ! none + mut common + mut pos + mut rest + mut seen + mut self @ name shared, open shared, body shared, indented shared, at shared, indent shared
 line_origin : usize -> usize -> String @ at shared, breaks shared
 resolve_origin : &str -> &str -> Option<usize> ! none + mut pos + mut seen @ source shared, marker shared
-new : &str -> Sink @ source owned
-nested : &str -> Sink @ source owned
 mark : Span -> Sink -> () ! mut self @ span shared, self unique
 unmark : Sink -> () ! mut self @ self unique
 push : char -> Sink -> () ! none + mut pos + mut rest + mut seen + mut self @ ch shared, self unique
@@ -27,6 +25,8 @@ origin_of : Span -> Sink -> Option<Origin> ! none @ span owned, self shared
 gen_col_of_current_line : Sink -> usize @ self shared
 take_origin : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut self @ part shared, self unique
 write_text : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut self @ s shared, self unique
+new : &str -> Sink @ source owned
+nested : &str -> Sink @ source owned
 write_str : &str -> Sink -> std::fmt::Result ! none + mut pos + mut rest + mut seen + mut self @ s shared, self unique
 emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> () ! none + mut pos + mut rest + mut seen + mut self @ out unique, trivia shared, indent shared
 emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> () ! none + mut pos + mut rest + mut seen + mut self @ out shared, trivia shared
@@ -40,8 +40,6 @@ Sink.current field
 Sink.origins field
 Sink.nested field
 Sink.pinned field
-Sink.new method
-Sink.nested method
 Sink.mark method
 Sink.unmark method
 Sink.push method
@@ -54,4 +52,6 @@ Sink.origin_of method
 Sink.gen_col_of_current_line method
 Sink.take_origin method
 Sink.write_text method
+Sink.new method
+Sink.nested method
 Sink.write_str method

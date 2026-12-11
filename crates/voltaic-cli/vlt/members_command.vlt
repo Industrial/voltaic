@@ -127,7 +127,7 @@ impl_set text =
     indent  = line.len () - trimmed.len ()
     | line.trim ().is_empty () =
       continue
-    | !inside && line.starts_with "impl " && line.ends_with '{' =
+    | !inside && (line.starts_with "impl " || line.starts_with "impl<") && line.ends_with '{' =
       header := line.to_string ()
       inside := true
       pad := 0
