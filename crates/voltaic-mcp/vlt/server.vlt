@@ -46,6 +46,12 @@ instance Server
     outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
     ~server_content outcome
 
+  @tool(description = "Learn Voltaic in one call: the language reference, generated from docs/GRAMMAR.md's working rows, one example program per construct from examples/, and the diagnostic code table. Takes no arguments. Returns {{reference}}, Markdown.")
+  voltaic_reference : &self -> Result CallToolResult ErrorData
+  voltaic_reference it =
+    outcome = ~crate::tools::reference ()
+    ~server_content outcome
+
 @tool_handler
 instance ServerHandler Server
   get_info : &Self -> ServerConfig

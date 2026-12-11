@@ -45,10 +45,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lean` | 1907 | 142 |
 | `voltaic-lexer` | 2669 | 1421 |
 | `voltaic-lsp` | 975 | 1221 |
-| `voltaic-mcp` | 425 | 776 |
+| `voltaic-mcp` | 447 | 1054 |
 | `voltaic-parser` | 8860 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **56975** | **39071** |
+| **total** | **56997** | **39349** |
 
 ---
 
