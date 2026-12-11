@@ -43,43 +43,43 @@ instance Drop MemberScope
 pub data MemberTable
   names (BTreeSet String)
 
+  gather : &[Item] -> &mut self -> ()
+  gather items =
+    mut it = items.into_iter ()
+    loop
+      Some item = it.next () else break
+      | item is Item::Fn decl =
+        | decl.owner.is_some () || decl.sig.params.first ().is_some_and (\p -> p.name.text == "self") =
+          names.insert (decl.name.text.clone ())
+          ()
+      | item is Item::Instance decl =
+        self.gather_members (&decl.members)
+      | item is Item::Class decl =
+        self.gather_members (&decl.members)
+      | item is Item::Module decl =
+        | &decl.items is Some inner =
+          self.gather inner
+      | _ =
+        ()
+    ()
+
+  gather_members : &[ClassMember] -> &mut self -> ()
+  gather_members members =
+    mut it = members.into_iter ()
+    loop
+      Some member = it.next () else break
+      | member is ClassMember::Method decl =
+        names.insert (decl.name.text.clone ())
+        ()
+      | _ =
+        ()
+    ()
+
 pub MemberTable::from_items : &[Item] -> Self
 MemberTable::from_items items =
   mut table = MemberTable::default ()
   table.gather items
   table
-
-gather : &[Item] -> &mut self -> ()
-gather items (self MemberTable) =
-  mut it = items.into_iter ()
-  loop
-    Some item = it.next () else break
-    | item is Item::Fn decl =
-      | decl.owner.is_some () || decl.sig.params.first ().is_some_and (\p -> p.name.text == "self") =
-        self.names.insert (decl.name.text.clone ())
-        ()
-    | item is Item::Instance decl =
-      self.gather_members (&decl.members)
-    | item is Item::Class decl =
-      self.gather_members (&decl.members)
-    | item is Item::Module decl =
-      | &decl.items is Some inner =
-        self.gather inner
-    | _ =
-      ()
-  ()
-
-gather_members : &[ClassMember] -> &mut self -> ()
-gather_members members (self MemberTable) =
-  mut it = members.into_iter ()
-  loop
-    Some member = it.next () else break
-    | member is ClassMember::Method decl =
-      self.names.insert (decl.name.text.clone ())
-      ()
-    | _ =
-      ()
-  ()
 
 pub data MethodScope
   previous MethodTable

@@ -930,6 +930,25 @@ fn receiver_equations_move_under_their_type_in_the_same_file() {
   );
 }
 
+/// A receiver that is not the first parameter (#320): the member keeps the
+/// signature's order, so `minus : u32 -> &self -> u32` stays as written and the
+/// equation drops the receiver wherever it sat. The Rust is the same.
+#[test]
+fn a_receiver_that_is_not_first_moves_under_its_type() {
+  let dir = scratch(
+    "members-nonfirst",
+    &[("members_nonfirst.vlt", "members.vlt")],
+  );
+  let out = voltaic(&["migrate", "--members", "members.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members.vlt")),
+    read(&fixture("members_nonfirst.migrated.vlt"))
+  );
+  assert!(shown.contains("4 receiver equations moved"), "{shown}");
+}
+
 /// One type's group is refused (a local named like its field would change
 /// meaning) and the other still moves: a refusal is per type, not per file.
 #[test]

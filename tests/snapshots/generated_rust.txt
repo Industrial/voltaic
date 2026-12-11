@@ -1628,6 +1628,92 @@ fn main() {
     c.bump();
     println!("{} {}", c.current(), c.plus(5));
 }
+=== crates/voltaic-cli/tests/migrate/members_nonfirst.migrated.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn minus(&self, n: u32) -> u32 {
+        self.value - n
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn between(&self, low: u32, high: u32) -> u32 {
+        self.value + low + high
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Pair {
+    left: u32,
+    right: u32,
+}
+
+impl Pair {
+    fn combine(&self, extra: u32) -> u32 {
+        self.left + self.right + extra
+    }
+}
+
+fn main() {
+    let c = Counter { value: 9 };
+    let p = Pair { left: 1, right: 2 };
+    println!(
+        "{} {} {} {}",
+        c.minus(1),
+        c.plus(2),
+        c.between(1, 2),
+        p.combine(4)
+    );
+}
+=== crates/voltaic-cli/tests/migrate/members_nonfirst.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn minus(&self, n: u32) -> u32 {
+        self.value - n
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn between(&self, low: u32, high: u32) -> u32 {
+        self.value + low + high
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Pair {
+    left: u32,
+    right: u32,
+}
+
+impl Pair {
+    fn combine(&self, extra: u32) -> u32 {
+        self.left + self.right + extra
+    }
+}
+
+fn main() {
+    let c = Counter { value: 9 };
+    let p = Pair { left: 1, right: 2 };
+    println!(
+        "{} {} {} {}",
+        c.minus(1),
+        c.plus(2),
+        c.between(1, 2),
+        p.combine(4)
+    );
+}
 === crates/voltaic-cli/tests/migrate/members_partial.migrated.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -3097,6 +3183,96 @@ fn main() {
         count: 2,
     };
     println!("{} {}", t.label(), t.twice());
+}
+=== crates/voltaic-cli/tests/run/members_nonfirst_twin.vlt
+// Receivers that are not the first parameter, written as receiver equations;
+// members_nonfirst_under_type.vlt is the same program as members.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn minus(&self, n: u32) -> u32 {
+        self.value - n
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn between(&self, low: u32, high: u32) -> u32 {
+        self.value + low + high
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Pair {
+    left: u32,
+    right: u32,
+}
+
+impl Pair {
+    fn combine(&self, extra: u32) -> u32 {
+        self.left + self.right + extra
+    }
+}
+
+fn main() {
+    let c = Counter { value: 9 };
+    let p = Pair { left: 1, right: 2 };
+    println!(
+        "{} {} {} {}",
+        c.minus(1),
+        c.plus(2),
+        c.between(1, 2),
+        p.combine(4)
+    );
+}
+=== crates/voltaic-cli/tests/run/members_nonfirst_under_type.vlt
+// Members whose receiver sat in the middle or last: the signature keeps the
+// order and the receiver stays implicit. Same Rust as members_nonfirst_twin.vlt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn minus(&self, n: u32) -> u32 {
+        self.value - n
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn between(&self, low: u32, high: u32) -> u32 {
+        self.value + low + high
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Pair {
+    left: u32,
+    right: u32,
+}
+
+impl Pair {
+    fn combine(&self, extra: u32) -> u32 {
+        self.left + self.right + extra
+    }
+}
+
+fn main() {
+    let c = Counter { value: 9 };
+    let p = Pair { left: 1, right: 2 };
+    println!(
+        "{} {} {} {}",
+        c.minus(1),
+        c.plus(2),
+        c.between(1, 2),
+        p.combine(4)
+    );
 }
 === crates/voltaic-cli/tests/run/members_signed.vlt
 // Signed and pub members under their data block (#320): each lowers to the receiver equation of members_signed_twin.vlt, and both emit the same Rust.

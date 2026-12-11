@@ -479,19 +479,67 @@ synthetic kind span ws_before = Token {
   trailing = None,
 }
 
-member_tokens : &[Token] -> &str -> &[FieldDecl] -> Result (Vec Token) ParseError
-member_tokens taken owner fields =
+receiver_slot : &[Token] -> usize
+receiver_slot head =
+  mut depth : usize  = 0
+  mut arrows : usize = 0
+  mut index : usize  = 0
+  loop
+    Some t = head.get index else break
+    index += 1
+    | t.kind == TokenKind::LParen || t.kind == TokenKind::LBracket =
+      depth += 1
+    | t.kind == TokenKind::RParen || t.kind == TokenKind::RBracket =
+      depth := depth.saturating_sub 1
+    | t.kind == TokenKind::Arrow && depth == 0 =
+      arrows += 1
+    | t.kind == TokenKind::Kw Keyword::SelfValue && depth == 0 =
+      return arrows
+  0
+
+receiver_at : &[Token] -> usize -> usize
+receiver_at taken slot =
+  mut index : usize = 1
+  mut left : usize  = slot
+  loop
+    | left == 0 =
+      break
+    Some t = taken.get index else break
+    | t.kind == TokenKind::Eq =
+      break
+    | t.kind == TokenKind::LParen || t.kind == TokenKind::LBracket =
+      mut depth : usize = 0
+      loop
+        Some u = taken.get index else break
+        index += 1
+        | u.kind == TokenKind::LParen || u.kind == TokenKind::LBracket =
+          depth += 1
+        | u.kind == TokenKind::RParen || u.kind == TokenKind::RBracket =
+          depth := depth.saturating_sub 1
+
+        | depth == 0 =
+          break
+    | _ =
+      index += 1
+    left -= 1
+  index
+
+member_tokens : &[Token] -> &str -> &[FieldDecl] -> usize -> Result (Vec Token) ParseError
+member_tokens taken owner fields slot =
   Some head = taken.first () else return Ok $ Vec::new ()
   mut out = vec! \-> head.clone ()
-  out.push $ synthetic TokenKind::LParen head.span true
-  out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) head.span false
-  out.push $ synthetic (TokenKind::Ident $ owner.to_string ()) head.span true
-  out.push $ synthetic TokenKind::RParen head.span false
-  mut in_head       = true
+  at = receiver_at taken slot
+  mut in_head = true
   mut index : usize = 1
   loop
     Some t = taken.get index else break
-    named     = match_field (&t.kind) fields
+    | index == at =
+      out.push $ synthetic TokenKind::LParen t.span true
+      out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span false
+      out.push $ synthetic (TokenKind::Ident $ owner.to_string ()) t.span true
+      out.push $ synthetic TokenKind::RParen t.span false
+
+    named = match_field (&t.kind) fields
     after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
     labelled  = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
     | t.kind == TokenKind::Eq =
@@ -591,7 +639,7 @@ lower_member p fields =
     public_start := taken[0].span.0
     taken.remove 0
     public := true
-  built = member_tokens (&taken) (&owner) fields
+  built = member_tokens (&taken) (&owner) fields (receiver_slot $ &head)
   | built is Err e =
     p.r#errors.push (e.clone ())
     return ()

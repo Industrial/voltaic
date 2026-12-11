@@ -102,8 +102,8 @@ owner_of decl declared generic shaped fields =
     return Err $ String::new ()
   Some found = crate::attach::receiver_of decl else return Err $ String::new ()
   name = found.1.text.clone ()
-  | found.0 != 0 || found.2 != "self" =
-    return Err $ String::from "receiver is not the first parameter"
+  | found.2 != "self" =
+    return Err $ String::from "receiver is not named self"
   | declared.contains (&name) && decl.clauses.len () != 1 =
     return Err $ String::from "several clauses"
   | declared.contains (&name) && shadows_field decl (&name) fields =

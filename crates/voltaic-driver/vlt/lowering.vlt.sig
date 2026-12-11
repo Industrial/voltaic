@@ -2,10 +2,10 @@
 access : Lowering -> Option<Access> ! none @ self shared
 base : Lowering -> Option<&str> ! none @ self shared
 reference : Access -> &str @ self shared
-trait_constructor : &str -> String @ name shared
-trait_bound : &str -> Option<&str> ! none @ constructor shared
 has : &str -> Oracle -> bool @ word shared, self shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
+trait_constructor : &str -> String @ name shared
+trait_bound : &str -> Option<&str> ! none @ constructor shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
 oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut total @ program shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared

@@ -55,6 +55,9 @@ pub data Oracle
   pub modifiers   (Vec String)
   pub span        Span
 
+  pub has : &str -> &self -> bool
+  has word = modifiers.iter ().any (\m -> m == word)
+
 pub const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
 
 pub trait_constructor : &str -> String
@@ -65,9 +68,6 @@ trait_constructor name =
 
 pub trait_bound : &str -> Option (&'static str)
 trait_bound constructor = (TRAITS.iter ().find (\t -> t.0 == constructor)).map (\t -> t.1)
-
-pub has : &str -> &self -> bool
-has word (self Oracle) = self.modifiers.iter ().any (\m -> m == word)
 
 pub Oracle::lookup : &str -> &'a [Oracle] -> Option (&'a Oracle)
 Oracle::lookup constructor table = ~table.iter ().find (\o -> o.constructor == constructor)

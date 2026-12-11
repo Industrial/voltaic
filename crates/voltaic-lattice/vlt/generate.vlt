@@ -50,8 +50,8 @@ pub data Report
   pub known       crate::declarations::Declarations
   pub constants   (Vec (String, Ty))
 
-pub find : &str -> &self -> Option (&Inferred)
-find name (self Report) = ~self.definitions.iter ().find (\d -> d.name == name)
+  pub find : &str -> &self -> Option (&Inferred)
+  find name = ~definitions.iter ().find (\d -> d.name == name)
 
 pub const GLOBAL_ROUNDS : u32 = 4
 

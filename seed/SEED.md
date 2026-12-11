@@ -101,8 +101,8 @@ compiler and has to be looked at rather than absorbed into a green build.
 | compiles | g2 |
 | built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `9411e98e59ce5e5288d1aa95e5fb3474504aedae10d6a577ad1946f8bf5cdc2e` |
-| size | 1917467 bytes |
-| blake3 | `1d1379790bbb8a78e14c8193417d293099ab1b60e0438058d28621dfdda6ecf6` |
+| size | 1917963 bytes |
+| blake3 | `fb904da2260a02092af99fa2a545a42690ecf6ec9d7058ad472ddd0cc2479180` |
 
 This is the invariant's **ordinary** case, where g1's was the base case. The
 compiler in the tree reads generation 2 — doc 87 §5.6's `else` tail and §5.7's

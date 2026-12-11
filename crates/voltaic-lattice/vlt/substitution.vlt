@@ -4,6 +4,34 @@ import crate::ty::Ty
 pub data Substitution
   bound (BTreeMap Variable Ty)
 
+  pub get : &Variable -> &self -> Option (&Ty)
+  get v = ~bound.get v
+
+  pub bind : Variable -> Ty -> &mut self -> ()
+  bind v t =
+    bound.insert v t
+    ()
+
+  pub resolve : &Ty -> &self -> Ty
+  resolve t =
+    | t is Ty::Hole v =
+      | self.get v is Some found =
+        | found == t =
+          t.clone ()
+        | _ =
+          self.resolve found
+      | _ =
+        t.clone ()
+    | t is Ty::Con { name, args, .. } =
+      Ty::Con {
+        name = name.clone (),
+        args = (args.iter ().map (\a -> self.resolve a)).collect (),
+      }
+    | t is Ty::Nil =
+      Ty::Nil
+    | t is Ty::Apply { head, args, .. } =
+      flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
+
   pub len : &self -> usize
   len = bound.len ()
 
@@ -17,34 +45,6 @@ pub Substitution::new : Self
 Substitution::new = Substitution {
   bound = BTreeMap::new (),
 }
-
-pub get : &Variable -> &self -> Option (&Ty)
-get v (self Substitution) = ~self.bound.get v
-
-pub bind : Variable -> Ty -> &mut self -> ()
-bind v t (self Substitution) =
-  self.bound.insert v t
-  ()
-
-pub resolve : &Ty -> &self -> Ty
-resolve t (self Substitution) =
-  | t is Ty::Hole v =
-    | self.get v is Some found =
-      | found == t =
-        t.clone ()
-      | _ =
-        self.resolve found
-    | _ =
-      t.clone ()
-  | t is Ty::Con { name, args, .. } =
-    Ty::Con {
-      name = name.clone (),
-      args = (args.iter ().map (\a -> self.resolve a)).collect (),
-    }
-  | t is Ty::Nil =
-    Ty::Nil
-  | t is Ty::Apply { head, args, .. } =
-    flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
 
 flatten : Variable -> Vec Ty -> &Substitution -> Ty
 flatten head applied subst =

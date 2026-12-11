@@ -1,0 +1,31 @@
+-- Receivers that are not the first parameter, written as receiver equations;
+-- members_nonfirst_under_type.vlt is the same program as members.
+data Counter
+  value u32
+
+minus n (self Counter) = self.value - n
+
+plus : &self -> u32 -> u32
+plus (self Counter) n = self.value + n
+
+between : u32 -> &self -> u32 -> u32
+between low (self Counter) high = self.value + low + high
+
+data Pair
+  left  u32
+  right u32
+
+combine : u32 -> &self -> u32
+combine extra (self Pair) = self.left + self.right + extra
+
+main : ()
+main =
+  c = Counter {
+    value = 9,
+  }
+  p = Pair {
+    left = 1,
+    right = 2,
+  }
+  println! \-> "{c.minus 1} {c.plus 2} {c.between 1 2} {p.combine 4}"
+  ()

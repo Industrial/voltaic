@@ -2089,6 +2089,10 @@
           "value": "where"
         },
         {
+          "type": "STRING",
+          "value": "&"
+        },
+        {
           "type": "SYMBOL",
           "name": "_type_punctuation"
         }
