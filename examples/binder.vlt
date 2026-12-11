@@ -73,7 +73,7 @@ trimmed f = (f "  x  ").to_string ()
 -- the generic list comes out empty and the `=>` bound goes with it. A synthesis
 -- failure, not a type one — so writing the list is the whole fix.
 class Describe
-  describe : &self -> String
+  describe : &Self -> String
 
 instance given <T: Display> Describe T
   describe : &self -> String

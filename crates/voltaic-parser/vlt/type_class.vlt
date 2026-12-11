@@ -118,7 +118,8 @@ class_member p ctx =
     receiver $ &mut inferred.sig
     return Ok (ClassMember::Method inferred, None)
   declared = p.ident "expected a member's name"
-  head     = p.signature_head (&declared)
+  mut head = p.signature_head (&declared)
+  self_receiver $ &mut head
   mut decl = p.equations name leading start (&head) (&reserved) true
   decl.visibility := member_visibility
   receiver $ &mut decl.sig
@@ -127,6 +128,23 @@ class_member p ctx =
     Some pair = it.next () else break
     substitute_var (&mut decl.sig) (&pair.0) (&pair.1)
   Ok (ClassMember::Method decl, Some (declared.text, head))
+
+self_receiver : &mut SignatureHead -> ()
+self_receiver sig =
+  | sig.types.len () < 2 =
+    return ()
+  Some ty = sig.types.first_mut () else return ()
+  spelled =
+    | ty.text.trim () == "Self" =
+      "self"
+    | ty.text.trim () == "&Self" =
+      "&self"
+    | ty.text.trim () == "&mut Self" =
+      "&mut self"
+    | _ =
+      return ()
+  ty.text := spelled.to_string ()
+  ()
 
 pub as_method : &mut voltaic_ast::Signature -> ()
 as_method sig =

@@ -1,0 +1,28 @@
+// A class declaration writes a method's receiver as its type: `Self`,
+// `&Self` or `&mut Self`, which lower to `self`, `&self` and `&mut self`
+// in the trait (#320). Only the first parameter is a receiver.
+trait Counter {
+    fn total(&self) -> u32;
+    fn bump(&mut self, __vlt_a1: u32);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tally {
+    n: u32,
+}
+
+impl Counter for Tally {
+    fn total(&self) -> u32 {
+        self.n
+    }
+
+    fn bump(&mut self, k: u32) {
+        self.n += k;
+    }
+}
+
+fn main() {
+    let mut t = Tally { n: 1 };
+    t.bump(2);
+    println!("{}", t.total());
+}

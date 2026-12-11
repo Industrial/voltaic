@@ -49,6 +49,82 @@ data Piece
 
 receivers_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
 receivers_one path source dry_run =
+  classed = (classes_pass path source dry_run)?
+  | classed.0 > 0 && !dry_run =
+    next = classed.1
+    rest = (receivers_data path (&next) dry_run)?
+    return Ok (classed.0 + rest.0, rest.1)
+  rest = (receivers_data path source dry_run)?
+  Ok (classed.0 + rest.0, rest.1)
+
+classes_pass : &PathBuf -> &str -> bool -> Result (usize, String) String
+classes_pass path source dry_run =
+  edits = class_edits source
+  | edits.is_empty () =
+    return Ok (0, String::new ())
+  | !settled source =
+    return Err $ String::from "not a formatter fixpoint before the respell"
+  migrated = (gated path source (&edits))?
+  | !dry_run =
+    (replace path (&migrated))?
+    | (crate::sig_command::sidecar_path path).exists () =
+      crate::sig_command::write_sidecar path
+  Ok (edits.len (), migrated)
+
+class_edits : &str -> Vec (usize, usize, String)
+class_edits source =
+  mut found : Vec (usize, usize, String) = Vec::new ()
+  Ok tokens = voltaic_lexer::lex source else return found
+  mut in_class = false
+  mut i        = 0
+  loop
+    | i >= tokens.len () =
+      break
+    | !opens_line (&tokens) i =
+      i += 1
+      continue
+    mut e = i
+    loop
+      | e >= tokens.len () || ends_line (&tokens[e]) =
+        break
+      e += 1
+    | column source tokens[i].span.0 == 0 =
+      in_class := tokens[i].kind == TokenKind::Kw Keyword::Class || tokens[i].kind == TokenKind::Kw Keyword::Pub && i + 1 < e && tokens[i + 1].kind == TokenKind::Kw Keyword::Class
+    | in_class =
+      mut c     = i
+      mut depth = 0
+      mut colon = false
+      loop
+        | c >= e =
+          break
+        | opens $ &tokens[c] =
+          depth += 1
+        | closes $ &tokens[c] =
+          depth -= 1
+        | tokens[c].kind == TokenKind::Eq && depth == 0 =
+          break
+        | tokens[c].kind == TokenKind::Colon && depth == 0 =
+          colon := true
+          break
+        c += 1
+      | colon && c > i && named (&tokens[c - 1]) && c + 3 < e =
+        a = c + 1
+        at =
+          | tokens[a].kind == TokenKind::Kw Keyword::SelfValue && tokens[a + 1].kind == TokenKind::Arrow =
+            a
+          | tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::SelfValue && tokens[a + 2].kind == TokenKind::Arrow =
+            a + 1
+          | tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::Mut && tokens[a + 2].kind == TokenKind::Kw Keyword::SelfValue && tokens[a + 3].kind == TokenKind::Arrow =
+            a + 2
+          | _ =
+            0
+        | at > 0 =
+          found.push (tokens[at].span.0, tokens[at].span.1, String::from "Self")
+    i := e + 1
+  found
+
+receivers_data : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
+receivers_data path source dry_run =
   found = pieces source
   mut left : Vec String = Vec::new ()
   mut wanted : Vec usize = Vec::new ()

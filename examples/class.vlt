@@ -39,11 +39,11 @@ class Shape
   -- A comment above an associated constant reaches the trait.
   const SIDES : u32
 
-  area : &self -> f64
+  area : &Self -> f64
 
   -- A default method, which is an ordinary equation: anything a function's
   -- body can be, this can be.
-  describe : &self -> &'static str
+  describe : &Self -> &'static str
   describe it = "a shape"
 
 const SIDES Square : u32 = 4
@@ -60,7 +60,7 @@ class Container
 
   type Pair<T>
 
-  first : &self -> Self::Item
+  first : &Self -> Self::Item
 
 -- | A square holds its side.
 type Item Square = f64
