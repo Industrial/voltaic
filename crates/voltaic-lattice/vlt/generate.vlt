@@ -27,7 +27,7 @@ pub data Inferred
   pub owner         (Option String)
   pub span          voltaic_ast::Span
 
-  pub declared : &self -> Option Ty
+  pub declared : &Self -> Option Ty
   declared =
     written = it.written.as_ref ()?
     Some $ self_free written it
@@ -51,7 +51,7 @@ pub data Report
   pub known       crate::declarations::Declarations
   pub constants   (Vec (String, Ty))
 
-  pub find : &str -> &self -> Option (&Inferred)
+  pub find : &str -> Option (&Inferred)
   find name = ~definitions.iter ().find (\d -> d.name == name)
 
 pub const GLOBAL_ROUNDS : u32 = 4

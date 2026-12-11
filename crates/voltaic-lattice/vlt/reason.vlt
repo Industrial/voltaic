@@ -15,7 +15,7 @@ pub data Reason
   | PayloadOf
   | FieldValue
 
-  pub label : self -> &'static str
+  pub label : Self -> &'static str
   label =
     | it is ParameterUse =
       "a parameter is used here"
@@ -46,14 +46,14 @@ pub data Reason
     | it is FieldValue =
       "a record's field is given here"
 
-  pub phrasing : self -> String
+  pub phrasing : Self -> String
   phrasing =
     | it is CallArgument n =
       format! \-> "passed as argument {n + 1} here"
     | _ =
       it.label ().to_string ()
 
-  pub argument_index : self -> Option u32
+  pub argument_index : Self -> Option u32
   argument_index =
     | it is CallArgument n =
       Some n

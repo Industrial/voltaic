@@ -5,10 +5,10 @@ pub data Scheme
   pub quantified (Vec Variable)
   pub body       Ty
 
-  pub is_polymorphic : &self -> bool
+  pub is_polymorphic : bool
   is_polymorphic = !quantified.is_empty ()
 
-  pub arity : &self -> usize
+  pub arity : usize
   arity = quantified.len ()
 
 pub Scheme::monomorphic : Ty -> Self

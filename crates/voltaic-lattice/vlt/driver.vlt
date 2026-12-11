@@ -20,13 +20,13 @@ pub data Outcome
   pub deferred       (Vec usize)
   pub instantiations (Vec crate::instantiation::Instantiation)
 
-  pub resolved : &Ty -> &self -> Ty
+  pub resolved : &Ty -> Ty
   resolved t = substitution.resolve t
 
-  pub contradictions : &Store -> &self -> Vec (&Failure)
+  pub contradictions : &Store -> Vec (&Failure)
   contradictions store = (failures.iter ().filter (\f -> is_contradiction store f)).collect ()
 
-  pub is_solved : &self -> bool
+  pub is_solved : bool
   is_solved = failures.is_empty ()
 
 pub solve : &Store -> Outcome

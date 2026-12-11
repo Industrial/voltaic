@@ -71,12 +71,12 @@ pub data Compiled
   pub inputs  (Vec PathBuf)
   pub outputs (Vec PathBuf)
 
-  pub rerun_directives : &self -> Vec String
+  pub rerun_directives : Vec String
   rerun_directives = (inputs.iter ().map (\p ->
     shown = p.display ()
     format! \-> "cargo::rerun-if-changed={shown}")).collect ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = inputs.is_empty ()
 
 test "names every input for cargo"
@@ -121,9 +121,9 @@ instance Dir
 
 @cfg test
 instance Drop Dir
-  drop : &mut self -> ()
-  drop self =
-    _dropped = (std::fs::remove_dir_all $ &self.0).ok ()
+  drop : &mut Self -> ()
+  drop it =
+    _dropped = (std::fs::remove_dir_all $ &it.0).ok ()
     ()
 
 test "finds vlt files and sorts them"

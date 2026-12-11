@@ -44,7 +44,7 @@ pub data Rewrites
   called    (RefCell (Vec Span))
   tails     (RefCell (Vec (Span, String)))
 
-  finish : self -> (Vec Unresolved, Vec Pair)
+  finish : Self -> (Vec Unresolved, Vec Pair)
   finish =
     called   = self.called.into_inner ()
     mut open = self.open.into_inner ()
@@ -88,7 +88,7 @@ pub data Rewrites
       return ~found.pop ()
     None
 
-  shown_inside : &self -> String
+  shown_inside : String
   shown_inside =
     Some inside = &self.inside else return String::new ()
     shown : Vec (&str) = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
@@ -172,12 +172,12 @@ pub data Rewrites
         self.refuse Code::LoweringShape (format! \-> "`{id.text}` is a member of `{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
         None
 
-  shadow : Vec (String, Span) -> &self -> ()
+  shadow : Vec (String, Span) -> ()
   shadow names =
     _previous = shadowed.replace names
     ()
 
-  borrow_from : Vec (String, String) -> &self -> ()
+  borrow_from : Vec (String, String) -> ()
   borrow_from names =
     _previous = borrowed.replace names
     ()
@@ -203,10 +203,10 @@ pub data Rewrites
         return Some $ Role::Member $ m.1.clone ()
     None
 
-  site : Span -> &self -> Option (Option String)
+  site : Span -> Option (Option String)
   site span = (it.site_all span).map (\found -> found.first ().cloned ().flatten ())
 
-  site_all : Span -> &self -> Option (Vec (Option String))
+  site_all : Span -> Option (Vec (Option String))
   site_all span =
     mut it = sites.iter ()
     loop
@@ -215,23 +215,23 @@ pub data Rewrites
         return Some $ s.1.clone ()
     None
 
-  oracle : Option (&str) -> &str -> &self -> Option (&Oracle)
+  oracle : Option (&str) -> &str -> Option (&Oracle)
   oracle wanted constructor =
     mut found = it.candidates wanted constructor
     | found.len () == 1 =
       return ~found.pop ()
     None
 
-  candidates : Option (&str) -> &str -> &self -> Vec (&Oracle)
+  candidates : Option (&str) -> &str -> Vec (&Oracle)
   candidates wanted constructor = (oracles.iter ().filter (\o -> o.constructor == constructor && wanted.is_none_or (\c -> c == o.r#class))).collect ()
 
-  declares : Option (&str) -> &str -> &self -> bool
+  declares : Option (&str) -> &str -> bool
   declares wanted constructor = declared.iter ().any (\d -> d.1 == constructor && wanted.is_none_or (\c -> c == d.0))
 
-  owners : &str -> &str -> &self -> Vec String
+  owners : &str -> &str -> Vec String
   owners name constructor = ((members.iter ().filter (\m -> m.0 == name && (it.oracle (Some $ &m.1) constructor).is_some ())).map (\m -> m.1.clone ())).collect ()
 
-  refuse : Code -> String -> Span -> &str -> &self -> ()
+  refuse : Code -> String -> Span -> &str -> ()
   refuse code shown span name =
     open.borrow_mut ().push (Unresolved {
       name = name.to_string (),
@@ -242,7 +242,7 @@ pub data Rewrites
     })
     ()
 
-  replacement : &Expr -> &self -> Option Expr
+  replacement : &Expr -> Option Expr
   replacement e =
     | e is Expr::Ident id =
       | (it.role (&id.text) id.span).is_some () =
@@ -257,7 +257,7 @@ pub data Rewrites
     | _ =
       None
 
-  pure_call : &Oracle -> &Ident -> &[Expr] -> &self -> Option Expr
+  pure_call : &Oracle -> &Ident -> &[Expr] -> Option Expr
   pure_call oracle id args =
     Some pure = &oracle.pure else
       user = (inside.as_ref ().map (\i -> i.0.as_str ())).unwrap_or "this call"
@@ -268,7 +268,7 @@ pub data Rewrites
       return None
     Some $ inlined pure value
 
-  bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> &self -> Option Expr
+  bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Option Expr
   bind_call oracle id args span =
     | &oracle.lowering is Lowering::Closure method && args.len () == 2 =
       Some (Expr::Dot {
@@ -362,21 +362,21 @@ pub data Rewrites
         self.refuse Code::ParameterPosition (format! \-> "this `do` is at `{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `{constructor}<…>` has it") keyword "do"
       None
 
-  pub(crate) awaited_at : Span -> Option (&str) -> &self -> bool
+  pub(crate) awaited_at : Span -> Option (&str) -> bool
   awaited_at span head =
     Some (Some constructor) = it.site span else return false
     | head != Some (constructor.as_str ()) =
       return false
     (it.oracle (it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited)
 
-  statement_at : Span -> Option (&str) -> &self -> bool
+  statement_at : Span -> Option (&str) -> bool
   statement_at span head =
     Some (Some constructor) = it.site span else return false
     | head != Some (constructor.as_str ()) =
       return false
     (it.oracle (it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Statement)
 
-  parameter_at : Span -> Option (&str) -> &self -> Option String
+  parameter_at : Span -> Option (&str) -> Option String
   parameter_at span head =
     Some (Some constructor) = it.site span else return None
     | head != Some (constructor.as_str ()) =

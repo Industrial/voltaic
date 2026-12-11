@@ -8,9 +8,9 @@ r#of : &[u8] -> Fingerprint @ bytes owned
 report : ?46 -> &str -> bool -> () @ it shared, __vlt_a1 shared, __vlt_a2 shared
 report : Collect -> &str -> bool -> () @ it shared, label shared, hit shared
 report : Silent -> &str -> bool -> () @ it shared, _label shared, _hit shared
-paths : &blake3::Hash -> Store -> (PathBuf, PathBuf) @ key shared, it shared
-get : &blake3::Hash -> Store -> Option<Cached> ! none + io @ key shared, it shared
-put : &blake3::Hash -> &Cached -> Store -> () ! io @ key shared, cached shared, it shared
+paths : Store -> &blake3::Hash -> (PathBuf, PathBuf) @ it shared, key shared
+get : Store -> &blake3::Hash -> Option<Cached> ! none + io @ it shared, key shared
+put : Store -> &blake3::Hash -> &Cached -> () ! io @ it shared, key shared, cached shared
 new : &Path -> Store ! io + panic @ out shared
 new : &str -> Dir ! io + panic @ tag shared
 drop : Dir -> () ! io @ it shared

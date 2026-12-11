@@ -22,7 +22,7 @@ pub data Row
       variables,
     }
 
-  pub without : &Effect -> &self -> Row
+  pub without : &Effect -> Row
   without effect =
     mut effects = it.effects.clone ()
     effects.remove effect
@@ -31,7 +31,7 @@ pub data Row
       variables = it.variables.clone (),
     }
 
-  pub discharge_fallible : &self -> Row
+  pub discharge_fallible : &Self -> Row
   discharge_fallible =
     mut effects = BTreeSet::new ()
     mut it = self.effects.iter ()
@@ -44,22 +44,22 @@ pub data Row
       variables = self.variables.clone (),
     }
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = effects.is_empty () && variables.is_empty ()
 
-  pub len : &self -> usize
+  pub len : usize
   len = effects.len ()
 
-  pub holds : &Effect -> &self -> bool
+  pub holds : &Effect -> bool
   holds effect = effects.contains effect
 
-  pub effects : &self -> Vec (&Effect)
+  pub effects : Vec (&Effect)
   effects = it.effects.iter ().collect ()
 
-  pub variables : &self -> Vec (&EffectVariable)
+  pub variables : Vec (&EffectVariable)
   variables = it.variables.iter ().collect ()
 
-  pub labels : &self -> Vec String
+  pub labels : Vec String
   labels =
     mut shown = (effects.iter ().map (\e -> e.to_string ())).collect () : Vec String
     mut it = variables.iter ()
@@ -68,7 +68,7 @@ pub data Row
       shown.push (v.to_string ())
     shown
 
-  pub is_subrow_of : &Row -> &self -> bool
+  pub is_subrow_of : &Row -> bool
   is_subrow_of other = effects.is_subset (&other.effects) && variables.is_subset (&other.variables)
 
   pub instantiated : &str -> &[Row] -> &self -> Row
@@ -88,7 +88,7 @@ pub data Row
         found := found.join argument
     found
 
-  pub fallible : &self -> Vec (&Effect)
+  pub fallible : Vec (&Effect)
   fallible = (effects.iter ().filter (\e -> e.is_fallible ())).collect ()
 
 pub Row::empty : Self
@@ -128,11 +128,11 @@ Row::from_effects every =
   }
 
 instance Display Row
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self.is_empty () =
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it.is_empty () =
       return write! \-> f \-> "pure"
-    shown = self.labels ()
+    shown = it.labels ()
     write! \-> f \-> "{(.join " + " (.as_slice shown))}"
 
 test "an effect variable prints after the effects and keeps the row from being pure"

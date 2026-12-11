@@ -63,7 +63,7 @@ pub data CheckOutcome
 
 pub(crate) data ScratchDir PathBuf
 
-  pub(crate) path : &self -> &Path
+  pub(crate) path : &Path
   path = &self.0
 
 pub(crate) ScratchDir::new : &str -> Result Self String
@@ -76,9 +76,9 @@ ScratchDir::new tag =
   Ok $ ScratchDir dir
 
 instance Drop ScratchDir
-  drop : &mut self -> ()
-  drop self =
-    _dropped = (std::fs::remove_dir_all $ &self.0).ok ()
+  drop : &mut Self -> ()
+  drop it =
+    _dropped = (std::fs::remove_dir_all $ &it.0).ok ()
     ()
 
 test "creates and removes itself"

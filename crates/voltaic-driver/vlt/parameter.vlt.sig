@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 finish : Threads -> Vec<Unresolved> @ it shared
-arity : &str -> Threads -> Option<usize> ! none @ name shared, it shared
-refuse : String -> Span -> &str -> Threads -> () @ shown owned, span owned, name shared, it shared
-threaded : &Expr -> Threads -> Expr ! none @ e shared, it shared
-callee_arity : &Expr -> Threads -> Option<usize> ! none @ callee shared, it shared
+arity : Threads -> &str -> Option<usize> ! none @ it shared, name shared
+refuse : Threads -> String -> Span -> &str -> () @ it shared, shown owned, span owned, name shared
+threaded : Threads -> &Expr -> Expr ! none @ it shared, e shared
+callee_arity : Threads -> &Expr -> Option<usize> ! none @ it shared, callee shared
 thread : &mut Program -> &[Oracle] -> Vec<Unresolved> ! mut at + mut current + mut depth + mut f + mut rows @ program shared, oracles shared
 carrier : &FnDecl -> &[&'a Oracle] -> Option<&Oracle> ! none @ f shared, carriers shared
 head_of : &str -> Option<String> ! none @ text shared

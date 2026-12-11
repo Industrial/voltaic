@@ -12,7 +12,7 @@ pub data Lowering
     access Access
     base   String
 
-  pub access : &self -> Option Access
+  pub access : Option Access
   access =
     | it is Lowering::Parameter held =
       Some $ *held
@@ -21,7 +21,7 @@ pub data Lowering
     | _ =
       None
 
-  pub base : &self -> Option (&str)
+  pub base : Option (&str)
   base =
     | it is Lowering::Stacked { base, .. } =
       Some $ base.as_str ()
@@ -33,7 +33,7 @@ pub data Access
   = Exclusive
   | Borrowed
 
-  pub reference : self -> &'static str
+  pub reference : Self -> &'static str
   reference =
     | it is Access::Exclusive =
       "&mut "
@@ -55,7 +55,7 @@ pub data Oracle
   pub modifiers   (Vec String)
   pub span        Span
 
-  pub has : &str -> &self -> bool
+  pub has : &str -> bool
   has word = modifiers.iter ().any (\m -> m == word)
 
 pub const TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
