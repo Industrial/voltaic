@@ -1,0 +1,62 @@
+import crate::run::usage
+
+pub(crate) new_command : &[String] -> Result () String
+new_command args =
+  Some target = args.first () else
+    help = usage ()
+    return Err $ format! \-> "error: new needs a directory\n\n{help}"
+  | args.len () > 1 =
+    help = usage ()
+    return Err $ format! \-> "error: new takes one directory\n\n{help}"
+  root  = Path::new target
+  shown = root.display ().to_string ()
+  | occupied root =
+    return Err $ format! \-> "error: {shown} exists and is not empty; new writes only into an empty directory"
+  Some name = root.file_name ().and_then (\s -> s.to_str ()) else return Err $ format! \-> "error: cannot name a project after {shown}"
+  | !valid_name name =
+    return Err $ format! \-> "error: `{name}` is not a package name: use ASCII letters, digits, `-` and `_`, starting with a letter"
+  version = env! \-> "CARGO_PKG_VERSION"
+  mut it = (template ()).into_iter ()
+  loop
+    Some file = it.next () else break
+    (relative, text) = file
+    path             = root.join relative
+    written          = path.display ().to_string ()
+    | path.parent () is Some parent && (std::fs::create_dir_all parent).is_err () =
+      return Err $ format! \-> "error: cannot create the directory of {written}"
+    filled = (text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version
+    | std::fs::write (&path) filled is Err e =
+      return Err $ format! \-> "error: cannot write {written}: {e}"
+  println! \-> "created {shown}; run it with: cd {shown} && cargo run"
+  Ok ()
+
+pub(crate) template : [(&'static str, &'static str); 4]
+template = [("Cargo.toml", include_str! \-> "../template/Cargo.toml.in"), ("build.rs", include_str! \-> "../template/build.rs"), ("src/main.rs", include_str! \-> "../template/src/main.rs"), ("src/app.vlt", include_str! \-> "../template/src/app.vlt")]
+
+pub(crate) occupied : &Path -> bool
+occupied root =
+  | root.is_file () =
+    return true
+  | std::fs::read_dir root is Ok entries =
+    return entries.count () > 0
+  false
+
+pub(crate) valid_name : &str -> bool
+valid_name name =
+  mut chars = name.chars ()
+  | chars.next () is Some first && first.is_ascii_alphabetic () =
+    return chars.all (\c -> c.is_ascii_alphanumeric () || c == '-' || c == '_')
+  false
+
+test "refuses a name cargo would refuse"
+  assert! \-> !valid_name "1st"
+  assert! \-> !valid_name "has space"
+  assert! \-> !valid_name ""
+  assert! \-> valid_name "my-service_2"
+
+test "every template file is embedded"
+  mut it = (template ()).into_iter ()
+  loop
+    Some file = it.next () else break
+    (relative, text) = file
+    assert! \-> !text.is_empty () \-> "{relative} is empty"

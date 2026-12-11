@@ -163,9 +163,17 @@ fn every_published_crate_includes_its_generated_rust() {
   let mut broken = Vec::new();
   for name in crate_names().into_iter().filter(|n| is_published(n)) {
     let manifest = manifest_of(&name);
-    let include = section(&manifest, "[package]")
-      .into_iter()
-      .find(|line| line.starts_with("include"));
+    // The whole array, which treefmt wraps one entry per line once it is long.
+    let lines = section(&manifest, "[package]");
+    let include = lines
+      .iter()
+      .position(|line| line.starts_with("include"))
+      .map(|start| {
+        let end = (start..lines.len())
+          .find(|&i| lines[i].contains(']'))
+          .unwrap_or(start);
+        lines[start..=end].join(" ")
+      });
     match include {
       Some(line) if line.contains("\"src/**/*.rs\"") => {}
       Some(line) => broken.push(format!("{name}: include does not list src/**/*.rs: {line}")),

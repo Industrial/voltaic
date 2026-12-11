@@ -736,6 +736,32 @@ a checklist of every non-`auto` finding, one `- [ ]` line each.
 Until the release that removes it, `build` and `check` print a deprecation note
 for a `.sdx` input naming `voltaic migrate` and that release, **2.1.0**.
 
+### 8.9 A project starts in one command
+
+```
+voltaic new <dir>
+```
+
+`new` writes a Cargo project whose sources are `.vlt` into `<dir>`, which must be
+missing or empty (Industrial/voltaic#37). The project is named after the
+directory's last component, and that name must be a Cargo package name. Doc 01
+§27 declined `new` because `cargo new` makes a crate; this one exists because
+`cargo new` cannot make a crate that compiles `.vlt`. Cargo owns everything after
+it, and `init` stays declined.
+
+The template is `crates/voltaic-cli/template/`, kept as files and embedded in the
+binary one by one: `Cargo.toml` (from `Cargo.toml.in`), `build.rs`, `src/main.rs`
+and `src/app.vlt`, a handler with its tests. It has two placeholders, `{{name}}`
+and `{{voltaic_version}}`; the second pins `voltaic-driver` and `voltaic-diag` to
+the compiler's own version, exactly. `crates/voltaic-cli/tests/new_project.rs`
+creates the project and runs `cargo test` and `cargo run` in it on every CI run,
+with both crates patched to the tree, so the template cannot rot.
+
+A template is a project the user owns, so "no implied dependency" does not bind
+its `Cargo.toml`: that rule governs what a *lowering* names. The id_effect
+handler, capability and Layer template follows once `do` over `Effect` lands
+(Industrial/voltaic#78).
+
 ---
 
 ## 9. Surface inventory

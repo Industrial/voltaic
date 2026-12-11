@@ -11,9 +11,16 @@ keywords = ["compiler", "transpiler", "language", "voltaic"]
 categories = ["development-tools", "compilers", "command-line-utilities"]
 
 # Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
+# `template/**` is what `voltaic new` embeds with `include_str!` (#37).
 # `README.md` is listed because this is the crate a user reaches for with
 # `cargo install`, so it is the one whose crates.io page needs to say something.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "README.md", "Cargo.toml"]
+include = [
+  "src/**/*.rs",
+  "vlt/**/*.vlt",
+  "template/**",
+  "README.md",
+  "Cargo.toml",
+]
 
 # The shipped binary is `voltaic`; the crate stays `voltaic-cli` so
 # `cargo build -p voltaic-cli` keeps working. Emerald's own convention, adopted

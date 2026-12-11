@@ -181,6 +181,29 @@ fn scale(o: Option<i32>) -> Option<i32> {
         v * 2
     })
 }
+=== crates/voltaic-cli/template/src/app.vlt
+// The handler: a request path in, a response body out.
+pub fn respond(path: &str) -> String {
+    match path.strip_prefix("/hello/") {
+        Some(name) => format!("hello, {name}"),
+        None => String::from("not found"),
+    }
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    #[test]
+    fn greets_the_name_in_the_path() {
+        assert_eq!(respond("/hello/voltaic"), "hello, voltaic");
+    }
+
+    #[test]
+    fn answers_anything_else_with_not_found() {
+        assert_eq!(respond("/elsewhere"), "not found");
+    }
+}
 === crates/voltaic-cli/tests/check/ascription_does_not_convert.vlt
 // An ascription pins a type; it never inserts a conversion (#133).
 //

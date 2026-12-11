@@ -1,0 +1,16 @@
+[package]
+name = "{{name}}"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# An empty table: this crate is its own workspace, so it builds the same
+# wherever it is created.
+[workspace]
+
+# Voltaic is a library of the build script, not a tool on PATH: `build.rs`
+# compiles `src/*.vlt` into `OUT_DIR`. Pinned exactly to the compiler that
+# created this project; move both pins together.
+[build-dependencies]
+voltaic-driver = "={{voltaic_version}}"
+voltaic-diag = "={{voltaic_version}}"
