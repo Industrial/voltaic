@@ -308,8 +308,20 @@ module.exports = grammar({
 						// #320: the signature of a member under its type,
 						// `and_then : self -> impl Fn(u64) -> Tally -> Tally`.
 						$.signature,
+						// #418: a class block, a type at member indent with its
+						// members indented under it.
+						$.class_block,
 					),
 				),
+				$._dedent,
+			),
+
+		class_block: ($) =>
+			seq(
+				field("class", $.type_identifier),
+				repeat($.type_expression),
+				$._indent,
+				repeat1(choice($.equation, $.signature, $._newline)),
 				$._dedent,
 			),
 

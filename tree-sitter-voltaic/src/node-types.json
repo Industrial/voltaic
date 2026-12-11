@@ -812,6 +812,40 @@
     }
   },
   {
+    "type": "class_block",
+    "named": true,
+    "fields": {
+      "class": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "equation",
+          "named": true
+        },
+        {
+          "type": "signature",
+          "named": true
+        },
+        {
+          "type": "type_expression",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "class_declaration",
     "named": true,
     "fields": {
@@ -4263,6 +4297,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "class_block",
+          "named": true
+        },
         {
           "type": "equation",
           "named": true
