@@ -126,3 +126,13 @@ fn a_member_under_a_newtype_and_a_union_emits_the_receiver_equation_rust() {
     code("members_newtype_twin.vlt")
   );
 }
+
+#[test]
+fn an_owned_receiver_member_emits_bare_self_like_its_twin() {
+  if support::skip_without_rustc("an_owned_receiver_member_emits_bare_self_like_its_twin") {
+    return;
+  }
+  let owned = code("members_owned.vlt");
+  assert_eq!(owned, code("members_owned_twin.vlt"));
+  assert!(!owned.contains("self:"), "{owned}");
+}

@@ -4232,11 +4232,11 @@ struct Shape {
 }
 
 impl Shape {
-    fn take_name(self: Shape) -> String {
+    fn take_name(self) -> String {
         self.name
     }
 
-    fn take_pair(self: Shape) -> (f64, String) {
+    fn take_pair(self) -> (f64, String) {
         (self.w, self.name)
     }
 }
