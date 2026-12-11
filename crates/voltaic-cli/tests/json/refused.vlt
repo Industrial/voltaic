@@ -1,0 +1,5 @@
+-- A parse error: `voltaic build --json` and `voltaic check --json` both report
+-- it as one diagnostic in the versioned report, and exit non-zero.
+main : ()
+main =
+  + 1

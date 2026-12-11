@@ -9,6 +9,7 @@ import voltaic_driver::map_beside
 pub(crate) data CargoCheckArgs
   pub(crate) forwarded (Vec String)
   pub(crate) plain     bool
+  pub(crate) json      bool
 
 @derive Debug Clone
 pub(crate) data Reported
@@ -18,10 +19,12 @@ pub(crate) data Reported
 pub(crate) parse_cargo_check_args : &[String] -> CargoCheckArgs
 parse_cargo_check_args args =
   plain = args.iter ().any (\a -> a == "--plain")
-  forwarded : Vec String = (args.iter ().filter (\a -> a.as_str () != "--plain")).cloned ().collect ()
+  json = args.iter ().any (\a -> a == "--json")
+  forwarded : Vec String = (args.iter ().filter (\a -> a.as_str () != "--plain" && a.as_str () != "--json")).cloned ().collect ()
   CargoCheckArgs {
     forwarded,
     plain,
+    json,
   }
 
 pub(crate) cargo_check_command : &[String] -> Result () String
@@ -46,6 +49,9 @@ cargo_check_command args =
     | compiler_message line (&here) is None =
       ()
 
+  | parsed.json =
+    text = (voltaic_diag::Report::new (out.status.success ()) (&diagnostics)).to_json ()
+    println! \-> "{text}"
   | !diagnostics.is_empty () =
     rendered = voltaic_diag::render (&diagnostics) parsed.plain
     eprintln! \-> "{rendered}"

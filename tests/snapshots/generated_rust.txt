@@ -675,6 +675,25 @@ pub const VALUE: u32 = 3;
 fn probe() -> u32 {
     1
 }
+=== crates/voltaic-cli/tests/json/clean.vlt
+// A clean program: the report says `ok` with an empty list.
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn main() {
+    println!("{}", add(1, 2));
+}
+=== crates/voltaic-cli/tests/json/refused.vlt
+!! rejected VLT0102
+=== crates/voltaic-cli/tests/json/tree/lib.vlt
+pub fn scaled(n: u64) -> u64 {
+    n * 2
+}
+=== crates/voltaic-cli/tests/json/unformatted.vlt
+pub fn scaled(n: u64) -> u64 {
+    n * 2
+}
 === crates/voltaic-cli/tests/laws/option_closure.vlt
 // The three monad laws over `instance Monad Option`, a `closure` instance.
 //

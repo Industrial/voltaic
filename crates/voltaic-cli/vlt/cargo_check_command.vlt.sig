@@ -14,4 +14,5 @@ cargo_path : Option<PathBuf> ! none + io
 is_real_cargo : &Path -> bool ! io @ candidate shared
 CargoCheckArgs.forwarded field
 CargoCheckArgs.plain field
+CargoCheckArgs.json field
 Reported.0 field

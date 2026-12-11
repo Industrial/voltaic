@@ -2,7 +2,7 @@
 
 import voltaic_driver::diagnose
 
-import crate::build_command::parse_build_args
+import crate::build_command::{parse_build_args, print_report, refused}
 import crate::run::usage
 
 pub(crate) check_command : &[String] -> Result () String
@@ -17,6 +17,8 @@ check_command args =
   source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
 
   outcome = voltaic_driver::check (&parsed.input) (&source)
+  | parsed.json =
+    return ~print_report (&voltaic_diag::Report::new (!outcome.failed) (&outcome.diagnostics))
   ~report (&outcome) parsed.plain
 
 pub(crate) report : &CheckOutcome -> bool -> Result () String
@@ -41,7 +43,11 @@ fmt_command args =
     shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
 
-    program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain)
+    program =
+      | (voltaic_parser::parse_source $ &source) is Ok parsed_program =
+        parsed_program
+      | (voltaic_parser::parse_source $ &source) is Err failure =
+        return ~refused parsed.json parsed.plain (&diagnose path (&source) (&failure))
 
     formatted = voltaic_fmt::format (&program) (&source)
     | parsed.check =
@@ -56,6 +62,11 @@ fmt_command args =
       unformatted.push shown
     | _ =
       (std::fs::write path (&formatted)).map_err (\e -> format! \-> "error: cannot write {shown}: {e}")
+
+  | parsed.json =
+    mut report = voltaic_diag::Report::new (unformatted.is_empty () && stale.is_empty ()) (&stale)
+    report.out_of_date := unformatted
+    return ~print_report (&report)
 
   | unformatted.is_empty () && stale.is_empty () =
     return Ok ()
@@ -74,12 +85,14 @@ pub(crate) data FmtArgs
   pub(crate) inputs (Vec PathBuf)
   pub(crate) check  bool
   pub(crate) plain  bool
+  pub(crate) json   bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
   mut inputs = Vec::new ()
   mut check  = false
   mut plain  = false
+  mut json   = false
 
   mut it = args.into_iter ()
   loop
@@ -88,6 +101,8 @@ parse_fmt_args args =
       check := true
     | arg.as_str () is "--plain" =
       plain := true
+    | arg.as_str () is "--json" =
+      json := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -98,8 +113,12 @@ parse_fmt_args args =
     help = usage ()
     return Err $ format! \-> "error: fmt needs at least one .vlt\n\n{help}"
 
+  | json && !check =
+    return Err $ "error: `fmt --json` reports a `--check`; formatting in place has nothing to report".to_string ()
+
   Ok (FmtArgs {
     inputs,
     check,
     plain,
+    json,
   })

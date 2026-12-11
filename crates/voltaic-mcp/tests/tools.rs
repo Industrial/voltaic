@@ -45,7 +45,7 @@ fn check_reports_a_rustc_error_against_the_vlt() {
   );
   assert_eq!(first["severity"], "error");
   assert!(
-    first["path"]
+    first["file"]
       .as_str()
       .is_some_and(|p| p.ends_with("type_error.vlt")),
     "reported against the .vlt the user wrote, not the generated .vrs: {json:#}"

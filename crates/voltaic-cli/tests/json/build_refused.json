@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "ok": false,
+  "diagnostics": [
+    {
+      "code": "VLT0102",
+      "severity": "error",
+      "message": "expected an expression",
+      "file": "tests/json/refused.vlt",
+      "line": 5,
+      "column": 3,
+      "end_line": 5,
+      "end_column": 4,
+      "notes": []
+    }
+  ]
+}

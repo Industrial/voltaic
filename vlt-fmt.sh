@@ -47,6 +47,9 @@ cd "$(dirname "$0")"
 # - `crates/voltaic-cli/tests/check/syntax.vlt` — a deliberate parse error. The
 #   other nine files in that directory are canonical and are **not** excluded,
 #   which is why this is a file and not a directory.
+# - `crates/voltaic-cli/tests/json/refused.vlt` and `unformatted.vlt` — the
+#   `--json` fixtures (#38): a deliberate parse error, and a file `fmt --check
+#   --json` must report as not formatted.
 #
 # Three more files were excluded until Industrial/voltaic#18 was fixed, because
 # `voltaic fmt` printed a `data` field's type variable as the Rust generic
@@ -68,7 +71,7 @@ cd "$(dirname "$0")"
 #   layouts `voltaic fmt` must fold back; `docs/canonical/check.sh` formats a
 #   copy of it and compares the result to `canonical.vlt`, which is in the
 #   corpus above.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^crates/voltaic-lean/tests/model/words\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic)\.vlt$'
+EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^crates/voltaic-lean/tests/model/words\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic)\.vlt$|^crates/voltaic-cli/tests/json/(refused|unformatted)\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 
