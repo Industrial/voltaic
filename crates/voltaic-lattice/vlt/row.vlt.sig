@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-join : &Row -> Row -> Row @ other shared, it shared
+join : Row -> &Row -> Row @ it shared, other shared
 without : Row -> &Effect -> Row @ it shared, effect shared
 discharge_fallible : Row -> Row @ it shared
 is_empty : Row -> bool @ it shared
@@ -9,7 +9,7 @@ effects : Row -> Vec<&Effect> @ it shared
 variables : Row -> Vec<&EffectVariable> @ it shared
 labels : Row -> Vec<String> @ it shared
 is_subrow_of : Row -> &Row -> bool @ it shared, other shared
-instantiated : &str -> &[Row] -> Row -> Row ! mut found @ owner shared, arguments shared, it shared
+instantiated : Row -> &str -> &[Row] -> Row ! mut found @ it shared, owner shared, arguments shared
 fallible : Row -> Vec<&Effect> @ it shared
 empty : Row
 single : Effect -> Row @ effect shared

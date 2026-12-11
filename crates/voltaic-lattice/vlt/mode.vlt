@@ -9,13 +9,13 @@ pub data Mode
   | Unique
   | Owned
 
-  pub join : Mode -> self -> Self
+  pub join : Self -> Mode -> Self
   join other =
     | other > it =
       return other
     it
 
-  pub permits : Mode -> self -> bool
+  pub permits : Self -> Mode -> bool
   permits needed = it >= needed
 
   pub label : Self -> &'static str

@@ -1,12 +1,12 @@
 # voltaic 2 signature sidecar — generated, do not edit
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none + mut at + mut depth + mut i @ it shared
 classes_inside : Rewrites -> Vec<&str> @ it shared
-context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, it shared
+context_at : Rewrites -> &str -> Option<&str> ! none @ it shared, constructor shared
 shown_inside : Rewrites -> String @ it shared
-called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ callee shared, args shared, is_dollar owned, span owned, it shared
+called : Rewrites -> &Expr -> &[Expr] -> bool -> Span -> Option<Expr> ! none + mut at + mut depth + mut i @ it shared, callee shared, args shared, is_dollar owned, span owned
 shadow : Rewrites -> Vec<(String, Span)> -> () @ it shared, names shared
 borrow_from : Rewrites -> Vec<(String, String)> -> () @ it shared, names shared
-role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, it shared
+role : Rewrites -> &str -> Span -> Option<Role> ! none @ it shared, name shared, at shared
 site : Rewrites -> Span -> Option<Option<String>> ! none @ it shared, span shared
 site_all : Rewrites -> Span -> Option<Vec<Option<String>>> ! none @ it shared, span shared
 oracle : Rewrites -> Option<&str> -> &str -> Option<&Oracle> ! none @ it shared, wanted shared, constructor shared
@@ -17,7 +17,7 @@ refuse : Rewrites -> Code -> String -> Span -> &str -> () @ it shared, code owne
 replacement : Rewrites -> &Expr -> Option<Expr> ! none + mut at + mut depth + mut i @ it shared, e shared
 pure_call : Rewrites -> &Oracle -> &Ident -> &[Expr] -> Option<Expr> ! none @ it shared, oracle shared, id shared, args shared
 bind_call : Rewrites -> &Oracle -> &Ident -> &[Expr] -> Span -> Option<Expr> ! none + mut at + mut depth + mut i @ it shared, oracle shared, id shared, args shared, span owned
-lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span owned, it shared
+lowered : Rewrites -> &Block -> Span -> Option<Expr> ! none @ it shared, body owned, span owned
 awaited_at : Rewrites -> Span -> Option<&str> -> bool ! none @ it shared, span shared, head shared
 statement_at : Rewrites -> Span -> Option<&str> -> bool ! none @ it shared, span shared, head shared
 parameter_at : Rewrites -> Span -> Option<&str> -> Option<String> ! none @ it shared, span shared, head shared

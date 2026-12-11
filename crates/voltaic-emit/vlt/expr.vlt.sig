@@ -5,7 +5,7 @@ emit_application : &Expr -> &[Expr] -> usize -> String ! none + mut chain + mut 
 enter : ArityTable -> ArityScope @ table shared
 arity_of : &str -> Option<usize> ! none @ name shared
 drop : ArityScope -> () @ it shared
-gather : &[Item] -> &mut Vec<String> -> ArityTable -> () @ items shared, ambiguous shared, it shared
+gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
 arity_of : ArityTable -> &str -> Option<usize> ! none @ it shared, name shared
 from_items : &[Item] -> ArityTable @ items shared
 chain : &str -> &[String] -> usize -> String ! none + mut chain + mut taken @ receiver shared, segments shared, base shared

@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 get : Substitution -> &Variable -> Option<&Ty> ! none @ it shared, v shared
-bind : Variable -> Ty -> Substitution -> () @ v shared, t shared, it shared
-resolve : &Ty -> Substitution -> Ty @ t shared, it owned
+bind : Substitution -> Variable -> Ty -> () @ it shared, v shared, t shared
+resolve : Substitution -> &Ty -> Ty @ it owned, t shared
 len : Substitution -> usize @ it shared
 is_empty : Substitution -> bool @ it shared
 bound_variables : Substitution -> Vec<Variable> @ it shared

@@ -43,7 +43,7 @@ instance Drop MemberScope
 pub data MemberTable
   names (BTreeSet String)
 
-  gather : &[Item] -> &mut self -> ()
+  gather : &mut Self -> &[Item] -> ()
   gather items =
     mut it = items.into_iter ()
     loop
@@ -63,7 +63,7 @@ pub data MemberTable
         ()
     ()
 
-  gather_members : &[ClassMember] -> &mut self -> ()
+  gather_members : &mut Self -> &[ClassMember] -> ()
   gather_members members =
     mut it = members.into_iter ()
     loop

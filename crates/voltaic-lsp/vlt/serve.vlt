@@ -269,12 +269,12 @@ path_of uri =
 pub(crate) data Documents
   open (HashMap Uri String)
 
-  pub(crate) set : Uri -> String -> &mut self -> ()
+  pub(crate) set : &mut Self -> Uri -> String -> ()
   set uri text =
     open.insert uri text
     ()
 
-  pub(crate) close : &Uri -> &mut self -> ()
+  pub(crate) close : &mut Self -> &Uri -> ()
   close uri =
     open.remove uri
     ()

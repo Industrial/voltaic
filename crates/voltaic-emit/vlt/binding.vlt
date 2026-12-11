@@ -191,7 +191,7 @@ instance Drop BindingScope
 pub(crate) data BindingTable
   kinds (BTreeMap String BindingKind)
 
-  gather : &[Item] -> &[String] -> &mut Vec String -> &mut self -> ()
+  gather : &mut Self -> &[Item] -> &[String] -> &mut Vec String -> ()
   gather items prefix ambiguous =
     mut it = items.into_iter ()
     loop
@@ -214,7 +214,7 @@ pub(crate) data BindingTable
         ()
     ()
 
-  insert : String -> BindingKind -> &mut Vec String -> &mut self -> ()
+  insert : &mut Self -> String -> BindingKind -> &mut Vec String -> ()
   insert key kind ambiguous =
     | (kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
       ambiguous.push key
