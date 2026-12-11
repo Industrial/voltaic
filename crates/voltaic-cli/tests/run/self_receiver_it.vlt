@@ -16,8 +16,9 @@ grow (it Counter) k =
 
 class Named
   name : &Self -> String
+
   shout : &Self -> String
-  shout it = (it.name ()).to_uppercase ()
+  shout it = it.name ().to_uppercase ()
 
 name : &Self -> String
 name (it Counter) = format! \-> "counter{it.n}"
