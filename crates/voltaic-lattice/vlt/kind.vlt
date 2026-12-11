@@ -24,18 +24,18 @@ KindError::new fault name span = KindError {
 }
 
 instance Display KindError
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self.fault is KindFault::Arity =
-      write! \-> f \-> "`{self.name}` is a type constructor of one argument, and is applied here to more than one"
-    | self.fault is KindFault::Bare =
-      write! \-> f \-> "`{self.name}` is a type constructor, not a type, and needs its argument"
-    | self.fault is KindFault::FieldEscape =
-      write! \-> f \-> "a field cannot hold the type constructor `{self.name}`"
-    | self.fault is KindFault::ReceiverMember =
-      write! \-> f \-> "`{self.name}` takes a receiver, so its class cannot apply its parameter"
-    | self.fault is KindFault::ManyParameters =
-      write! \-> f \-> "`{self.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it.fault is KindFault::Arity =
+      write! \-> f \-> "`{it.name}` is a type constructor of one argument, and is applied here to more than one"
+    | it.fault is KindFault::Bare =
+      write! \-> f \-> "`{it.name}` is a type constructor, not a type, and needs its argument"
+    | it.fault is KindFault::FieldEscape =
+      write! \-> f \-> "a field cannot hold the type constructor `{it.name}`"
+    | it.fault is KindFault::ReceiverMember =
+      write! \-> f \-> "`{it.name}` takes a receiver, so its class cannot apply its parameter"
+    | it.fault is KindFault::ManyParameters =
+      write! \-> f \-> "`{it.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
 
 pub is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =

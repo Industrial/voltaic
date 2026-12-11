@@ -248,7 +248,7 @@ pub data RustcMessage
   pub code    (Option String)
   pub message String
 
-  pub is_error : &self -> bool
+  pub is_error : bool
   is_error = level == "error"
 
 pub RustcMessage::parse : &str -> Option Self

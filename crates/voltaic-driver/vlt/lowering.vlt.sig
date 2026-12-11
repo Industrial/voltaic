@@ -2,7 +2,7 @@
 access : Lowering -> Option<Access> ! none @ it shared
 base : Lowering -> Option<&str> ! none @ it shared
 reference : Access -> &str @ it shared
-has : &str -> Oracle -> bool @ word shared, it shared
+has : Oracle -> &str -> bool @ it shared, word shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared

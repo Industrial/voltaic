@@ -29,19 +29,19 @@ pub data Sidecar
   pub members      (Vec Member)
   pub requirements (Vec Required)
 
-  pub find : &str -> &self -> Option (&Published)
+  pub find : &str -> Option (&Published)
   find name = ~published.iter ().find (\row -> row.name == name)
 
-  pub member : &str -> &str -> &self -> Option (&Member)
+  pub member : &str -> &str -> Option (&Member)
   member owner name = ~members.iter ().find (\m -> m.owner == owner && m.name == name)
 
-  pub declares : &str -> &self -> bool
+  pub declares : &str -> bool
   declares owner = members.iter ().any (\m -> m.owner == owner)
 
-  pub len : &self -> usize
+  pub len : usize
   len = published.len ()
 
-  pub is_empty : &self -> bool
+  pub is_empty : bool
   is_empty = published.is_empty ()
 
 pub Sidecar::new : Self
@@ -64,7 +64,7 @@ pub data Change
     before String
     after  String
 
-  pub is_breaking : &self -> bool
+  pub is_breaking : bool
   is_breaking =
     | it is Change::Added _ =
       false
@@ -75,7 +75,7 @@ pub data Change
     | it is Change::Narrowed { .. } =
       true
 
-  pub name : &self -> &str
+  pub name : &Self -> &str
   name =
     | it is Change::Added n =
       n
@@ -87,15 +87,15 @@ pub data Change
       name
 
 instance Display Change
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self is Change::Added n =
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it is Change::Added n =
       write! \-> f \-> "added    {n}"
-    | self is Change::Removed n =
+    | it is Change::Removed n =
       write! \-> f \-> "removed  {n}"
-    | self is Change::Widened { name, before, after, .. } =
+    | it is Change::Widened { name, before, after, .. } =
       write! \-> f \-> "widened  {name}\n  was {before}\n  now {after}"
-    | self is Change::Narrowed { name, before, after, .. } =
+    | it is Change::Narrowed { name, before, after, .. } =
       write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
 
 @derive Debug Clone PartialEq Eq

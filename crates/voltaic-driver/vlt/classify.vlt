@@ -7,13 +7,13 @@ pub data Class
   | Manual
 
 instance Display Class
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self is Class::Auto =
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it is Class::Auto =
       write! \-> f \-> "auto"
-    | self is Class::Review =
+    | it is Class::Review =
       write! \-> f \-> "review"
-    | self is Class::Manual =
+    | it is Class::Manual =
       write! \-> f \-> "manual"
 
 @derive Debug Clone Copy PartialEq Eq
@@ -89,7 +89,7 @@ pub data Verdict
   pub kind     Class
   pub findings (Vec Finding)
 
-  pub of_class : Class -> &self -> Vec (&Finding)
+  pub of_class : Class -> Vec (&Finding)
   of_class wanted = (findings.iter ().filter (\f -> f.kind == wanted)).collect ()
 
 pub classify : &str -> Verdict
@@ -268,17 +268,17 @@ pub data Tally
   pub files    usize
   pub by_class (BTreeMap Class usize)
 
-  pub record : Class -> &mut self -> ()
+  pub record : Class -> ()
   record kind =
     files += 1
     counter = (by_class.entry kind).or_insert 0
     *counter += 1
     ()
 
-  pub count : Class -> &self -> usize
+  pub count : Class -> usize
   count kind = (by_class.get (&kind)).copied ().unwrap_or 0
 
-  pub blocking : &self -> usize
+  pub blocking : usize
   blocking = it.count Class::Manual
 
 pub Tally::new : Self

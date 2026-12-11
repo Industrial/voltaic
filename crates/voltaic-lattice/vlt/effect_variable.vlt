@@ -20,8 +20,8 @@ spelled rank =
   format! \-> "e{rank + 1}"
 
 instance Display EffectVariable
-  fmt : &self -> &mut Formatter<'_> -> Result
-  fmt self f = write! \-> f \-> "{self.name}"
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f = write! \-> f \-> "{it.name}"
 
 test "the first variable is e and the next are numbered from two"
   assert_eq! \-> spelled 0 \-> "e"

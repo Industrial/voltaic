@@ -5,7 +5,7 @@ add : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned
 at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
-of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, it shared
+of_class : Verdict -> Class -> Vec<&Finding> @ it shared, wanted shared
 classify : &str -> Verdict ! mut worst @ source shared
 classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ source shared
 composed : &str -> Vec<Finding> @ source shared
@@ -21,8 +21,8 @@ mentions : &str -> &str -> bool @ text shared, raw owned
 is_word : &str -> bool @ needle shared
 is_word_byte : &str -> bool @ held shared
 is_comment : &str -> bool @ text shared
-record : Class -> Tally -> () ! mut ? + mut it @ kind shared, it unique
-count : Class -> Tally -> usize @ kind shared, it shared
+record : Tally -> Class -> () ! mut ? + mut it @ it unique, kind shared
+count : Tally -> Class -> usize @ it shared, kind shared
 blocking : Tally -> usize @ it shared
 new : Tally
 KEPT_AS_WRITTEN : &str

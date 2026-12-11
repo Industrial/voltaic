@@ -16,7 +16,7 @@ pub data Verdict
   | Unanswered String
   | Missing String
 
-  pub is_proved : &self -> bool
+  pub is_proved : bool
   is_proved = *it == Verdict::Proved
 
 @derive Debug Clone PartialEq Eq
@@ -27,7 +27,7 @@ pub data Solver
   pub prove : &[Predicate] -> &Predicate -> &self -> Verdict
   prove held goal = it.ask $ &encode held goal
 
-  pub ask : &str -> &self -> Verdict
+  pub ask : &str -> Verdict
   ask script =
     shown   = program.display ().to_string ()
     spawned = (((((((Command::new $ &program).arg "-in").arg "-smt2").arg (format! \-> "-t:{timeout_ms}")).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::null ())).spawn ()

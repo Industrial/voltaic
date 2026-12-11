@@ -2,10 +2,10 @@
 push : Obligation -> Provenance -> Store -> usize ! none @ obligation shared, provenance shared, it shared
 require : Obligation -> Span -> Reason -> Store -> usize ! none @ obligation owned, span owned, reason owned, it shared
 require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ parent owned, obligation owned, span owned, reason owned, it shared
-at : usize -> Store -> Option<&Constraint> ! none @ index shared, it shared
+at : Store -> usize -> Option<&Constraint> ! none @ it shared, index shared
 site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, it shared
 chain : usize -> Store -> Vec<Provenance> ! none + mut cursor @ index shared, it shared
-chain_indices : usize -> Store -> Vec<usize> ! none + mut cursor @ index shared, it shared
+chain_indices : Store -> usize -> Vec<usize> ! none + mut cursor @ it shared, index shared
 fresh : Store -> Variable ! mut it @ it unique
 fresh_hole : Store -> Ty ! mut it @ it unique
 len : Store -> usize @ it shared

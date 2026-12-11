@@ -26,7 +26,7 @@ pub data Obligation
     collection Ty
     element    Ty
 
-  pub is_written : &self -> bool
+  pub is_written : bool
   is_written =
     | it is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
       true
@@ -38,7 +38,7 @@ pub data Constraint
   pub obligation Obligation
   pub provenance Provenance
 
-  pub holes : &self -> Vec Variable
+  pub holes : &Self -> Vec Variable
   holes =
     mut found = Vec::new ()
     mut it = self.types ().into_iter ()
@@ -51,7 +51,7 @@ pub data Constraint
           found.push v
     found
 
-  pub types : &self -> Vec (&Ty)
+  pub types : Vec (&Ty)
   types =
     | &obligation is Obligation::Unify { left, right, .. } =
       vec! \-> left \-> right

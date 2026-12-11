@@ -12,7 +12,7 @@ pub data Threads
   called   (RefCell (Vec Span))
   open     (RefCell (Vec Unresolved))
 
-  finish : self -> Vec Unresolved
+  finish : Self -> Vec Unresolved
   finish =
     called   = self.called.into_inner ()
     mut open = self.open.into_inner ()
@@ -23,7 +23,7 @@ pub data Threads
         open.push (stray (&named.1) named.0)
     open
 
-  arity : &str -> &self -> Option usize
+  arity : &str -> Option usize
   arity name =
     mut it = stateful.iter ()
     loop
@@ -32,7 +32,7 @@ pub data Threads
         return Some s.1
     None
 
-  refuse : String -> Span -> &str -> &self -> ()
+  refuse : String -> Span -> &str -> ()
   refuse shown span name =
     open.borrow_mut ().push (Unresolved {
       name = name.to_string (),
@@ -43,7 +43,7 @@ pub data Threads
     })
     ()
 
-  threaded : &Expr -> &self -> Expr
+  threaded : &Expr -> Expr
   threaded e =
     | e is Expr::Paren { inner, span } =
       Expr::Paren {
@@ -69,7 +69,7 @@ pub data Threads
     | _ =
       e.clone ()
 
-  callee_arity : &Expr -> &self -> Option usize
+  callee_arity : &Expr -> Option usize
   callee_arity callee =
     Expr::Ident id = callee else return None
     it.arity (&id.text)

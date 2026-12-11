@@ -5,7 +5,7 @@ pub data Discharge
   | Must
   | Reify
 
-  pub removes : &Effect -> &self -> bool
+  pub removes : &Effect -> bool
   removes effect =
     | it is Discharge::Handler =
       effect.error_type ().is_some ()
@@ -29,7 +29,7 @@ pub data Discharge
       found := found.join (&Row::variable (v.clone ()))
     found
 
-  pub lowering : &Row -> &Row -> &self -> Option Lowering
+  pub lowering : &Row -> &Row -> Option Lowering
   lowering subject fallback =
     layers = (subject.effects ().iter ().filter (\e -> it.removes e)).count ()
     | layers == 0 =
