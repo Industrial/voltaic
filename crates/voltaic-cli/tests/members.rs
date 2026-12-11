@@ -91,3 +91,16 @@ fn a_member_whose_receiver_is_not_first_emits_the_receiver_equation_rust() {
     code("members_nonfirst_twin.vlt")
   );
 }
+
+#[test]
+fn a_member_under_a_newtype_and_a_union_emits_the_receiver_equation_rust() {
+  if support::skip_without_rustc(
+    "a_member_under_a_newtype_and_a_union_emits_the_receiver_equation_rust",
+  ) {
+    return;
+  }
+  assert_eq!(
+    code("members_newtype.vlt"),
+    code("members_newtype_twin.vlt")
+  );
+}

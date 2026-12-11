@@ -35,6 +35,9 @@ test "renders as hex"
 @derive Debug Clone Copy PartialEq Eq
 pub newtype Fingerprint = Fingerprint blake3::Hash
 
+  pub(crate) as_bytes : &self -> &[u8; 32]
+  as_bytes = it.0.as_bytes ()
+
 pub Fingerprint::current : Self
 Fingerprint::current =
   | (std::env::current_exe ()).and_then std::fs::read is Ok bytes =
@@ -47,9 +50,6 @@ Fingerprint::now = ((std::time::SystemTime::now ()).duration_since std::time::UN
 
 pub Fingerprint::r#of : &[u8] -> Self
 Fingerprint::r#of bytes = Fingerprint $ blake3::hash bytes
-
-pub(crate) as_bytes : &self -> &[u8; 32]
-as_bytes (self Fingerprint) = self.0.as_bytes ()
 
 test "differs for different bytes"
   assert_ne! \-> Fingerprint::r#of b"compiler-a" \-> Fingerprint::r#of b"compiler-b"

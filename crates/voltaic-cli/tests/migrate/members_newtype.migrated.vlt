@@ -1,0 +1,22 @@
+-- Receiver equations for members_newtype.vlt.
+newtype Meters = Meters f64
+
+  doubled : &self -> f64
+  doubled = it.0 * 2.0
+
+union Word
+  whole  u32
+  halves u16
+
+  read : &self -> u32
+  read = unsafe
+    whole
+
+main : ()
+main =
+  m = Meters 1.5
+  w = Word {
+    whole = 7,
+  }
+  println! \-> "{m.doubled ()} {w.read ()}"
+  ()

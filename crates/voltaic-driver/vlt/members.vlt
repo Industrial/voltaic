@@ -22,7 +22,7 @@ members_among program restrict allowed =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data decl && !decl.is_newtype && !decl.is_union && !is_unit decl =
+    | item is Item::Data decl && !is_unit decl =
       declared.push $ decl.name.text.clone ()
       | !decl.generics.is_empty () =
         spelled.push $ (decl.name.text.clone (), spelling decl)
