@@ -384,6 +384,49 @@ as_member decl at target =
   rename_receivers decl (binders.as_slice ())
   ()
 
+pub it_items : &mut [Item] -> ()
+it_items items =
+  mut each = items.iter_mut ()
+  loop
+    Some item = each.next () else break
+    | item is Item::Instance block =
+      it_members $ &mut block.members
+    | item is Item::Class c =
+      it_members $ &mut c.members
+    | item is Item::Module m =
+      | &mut m.items is Some nested =
+        it_items nested
+    | _ =
+      ()
+  ()
+
+it_members : &mut [ClassMember] -> ()
+it_members members =
+  mut each = members.iter_mut ()
+  loop
+    Some member = each.next () else break
+    | member is ClassMember::Method decl =
+      it_receiver decl
+  ()
+
+it_receiver : &mut FnDecl -> ()
+it_receiver decl =
+  Some at = decl.sig.params.iter ().position (\p -> ["self", "&self", "&mut self", "mut self"].contains (&p.name.text.as_str ())) else return ()
+  mut wanted = false
+  mut each = decl.clauses.iter_mut ()
+  loop
+    Some clause = each.next () else break
+    Some slot = clause.patterns.get_mut at else continue
+    | slot is Pattern::Binding binder && binder.text == "it" =
+      wanted := true
+      *slot := Pattern::Binding (Ident {
+        text = "self".to_string (),
+        span = binder.span,
+      })
+  | wanted =
+    rename_receivers decl (&["it".to_string ()])
+  ()
+
 rename_receivers : &mut FnDecl -> &[String] -> ()
 rename_receivers decl binders =
   shadows = crate::scope::bound_in_fn decl

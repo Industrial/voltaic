@@ -162,6 +162,7 @@ settle program from =
     })
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known) (&mut Vec::new ())
+  crate::attach::it_items $ &mut program.items
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
     return retired
   declared  = voltaic_lattice::collect program
