@@ -24,7 +24,7 @@ data Counter
       value += 1
       ()
 
-    total : self -> u32
+    total : Self -> u32
     total = value
 
     plus : u32 -> u32
@@ -85,11 +85,11 @@ class Scale t
 -- type, so this reads in the same order as the `impl Scale<f64> for Meters`
 -- it becomes.
 instance Scale f64 Meters
-  times : &self -> f64 -> f64
+  times : &Self -> f64 -> f64
   times self k = self.0 * k
 
 instance Scale u32 Meters
-  times : &self -> u32 -> f64
+  times : &Self -> u32 -> f64
   times self k = self.0 * f64::from k
 
 main : ()

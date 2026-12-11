@@ -5526,6 +5526,74 @@ fn main() {
     println!("{}", len_of((String::from("abc"), 1)));
     println!("{}", grow(String::from("hey")));
 }
+=== crates/voltaic-cli/tests/run/self_receiver_instance.vlt
+// A receiver written as its type in an instance block of a foreign trait and in an inherent block (#320). The explicit-receiver twin is self_receiver_instance_twin.vlt; both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Square {
+    side: u32,
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    n: u32,
+}
+
+impl Counter {
+    fn grow(&mut self, k: u32) {
+        self.n += k;
+    }
+
+    fn total(&self) -> u32 {
+        self.n
+    }
+}
+
+fn main() {
+    let s = Square { side: 2 };
+    let mut c = Counter { n: 1 };
+    c.grow(2);
+    println!("{s} {}", c.total());
+}
+=== crates/voltaic-cli/tests/run/self_receiver_instance_twin.vlt
+// The explicit-receiver twin of self_receiver_instance.vlt: the same program, written with `self`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Square {
+    side: u32,
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    n: u32,
+}
+
+impl Counter {
+    fn grow(&mut self, k: u32) {
+        self.n += k;
+    }
+
+    fn total(&self) -> u32 {
+        self.n
+    }
+}
+
+fn main() {
+    let s = Square { side: 2 };
+    let mut c = Counter { n: 1 };
+    c.grow(2);
+    println!("{s} {}", c.total());
+}
 === crates/voltaic-cli/tests/run/short_lambdas.vlt
 // #316, run. `_` stands for the one argument of a section on either side of
 // an operator, `(.f)` is a method call when `f` is a std method or a member

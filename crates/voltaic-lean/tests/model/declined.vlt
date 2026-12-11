@@ -3,15 +3,15 @@ pub data Tally
   pub total u32
 
 instance Tally
-  pub bump : &mut self -> ()
+  pub bump : &mut Self -> ()
   bump self =
     self.total += 1
     ()
 
-  pub doubled : &self -> u32
+  pub doubled : &Self -> u32
   doubled self = self.total * 2
 
-  pub described : &self -> String
+  pub described : &Self -> String
   described self = format! \-> "total {self.total}"
 
 pub sum : &[u32] -> u32

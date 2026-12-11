@@ -13,7 +13,7 @@ import crate::pattern::{head_patterns, pattern_alt}
 import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
 import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses}
 import crate::token::{inline_rust, unbrace}
-import crate::type_class::{class_decl, constraints, given_clause, instance_decl}
+import crate::type_class::{class_decl, constraints, given_clause, instance_decl, self_receiver}
 import crate::where_clause::where_predicates
 
 pub parse : &[Token] -> usize -> Result Program (Vec ParseError)
@@ -214,8 +214,9 @@ pub(crate) data Parser
       | &mut found is Ok decl =
         decl.owner := owner
       return found
-    name  = it.ident "expected a name to begin a declaration"
-    head  = it.signature_head (&name)
+    name     = it.ident "expected a name to begin a declaration"
+    mut head = it.signature_head (&name)
+    self_receiver $ &mut head
     found = ~it.equations (name.clone ()) leading start (&head) reserved true
     it.owner := None
     mut decl = found?

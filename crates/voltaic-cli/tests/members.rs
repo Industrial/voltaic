@@ -136,3 +136,14 @@ fn an_owned_receiver_member_emits_bare_self_like_its_twin() {
   assert_eq!(owned, code("members_owned_twin.vlt"));
   assert!(!owned.contains("self:"), "{owned}");
 }
+
+#[test]
+fn a_receiver_written_as_its_type_in_an_instance_and_inherent_block_emits_self() {
+  if support::skip_without_rustc("a_receiver_written_as_its_type_in_an_instance_and_inherent_block_emits_self") {
+    return;
+  }
+  assert_eq!(
+    code("self_receiver_instance.vlt"),
+    code("self_receiver_instance_twin.vlt")
+  );
+}

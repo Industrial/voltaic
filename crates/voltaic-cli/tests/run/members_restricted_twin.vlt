@@ -3,10 +3,10 @@ data Shape
   w f64
   h f64
 
-pub(crate) area : &self -> f64
+pub(crate) area : &Self -> f64
 area (it Shape) = it.w * it.h
 
-pub(in crate) grow : &self -> f64 -> f64
+pub(in crate) grow : &Self -> f64 -> f64
 grow (it Shape) k = it.w + k
 
 main : ()

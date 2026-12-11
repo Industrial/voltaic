@@ -38,10 +38,10 @@ describe n =
   -- `impl` lands in the right place: an `impl` emitted at module scope for a
   -- type declared in a function body does not compile at all.
   class Named
-    name : &self -> &'static str
+    name : &Self -> &'static str
 
   instance Named Shade
-    name : &self -> &'static str
+    name : &Self -> &'static str
     name Deep = "deep"
     name _    = "pale"
 
