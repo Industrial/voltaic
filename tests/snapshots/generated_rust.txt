@@ -3070,6 +3070,25 @@ fn main() {
     println!("{} {}", width(&rect), width(&circle));
     println!("{} {}", scaled(&1.5), bumped(&41));
 }
+=== crates/voltaic-cli/tests/run/boxed_closure_nested.vlt
+// #305, run. An arrow in Rust's own spelling inside another type is not
+// refused: `dyn Fn(u8) -> u8` is a Rust type wherever it sits, so only an
+// arrow with no Rust spelling is VLT0136.
+struct Pipeline {
+    steps: Vec<Box<dyn Fn(u8) -> u8>>,
+}
+
+fn run_all(pipeline: &Pipeline, x: u8) -> u8 {
+    pipeline.steps.iter().fold(x, |acc, f| f(acc))
+}
+
+fn main() {
+    let mut steps: Vec<Box<dyn Fn(u8) -> u8>> = Vec::new();
+    steps.push(Box::new(|n| n + 1));
+    steps.push(Box::new(|n| n * 2));
+    let pipeline = Pipeline { steps };
+    println!("{}", run_all(&pipeline, 20));
+}
 === crates/voltaic-cli/tests/run/brace_free_data.vlt
 // #319, run. A record written as a header and indented `name Type` lines,
 // a record variant whose fields follow on deeper lines, and `@derive` for the
@@ -6654,7 +6673,13 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0136
 === crates/voltaic-cli/tests/ui/arrow_in_field.vlt
 !! rejected VLT0136
+=== crates/voltaic-cli/tests/ui/arrow_in_parameter_argument.vlt
+!! rejected VLT0136
 === crates/voltaic-cli/tests/ui/arrow_in_return.vlt
+!! rejected VLT0136
+=== crates/voltaic-cli/tests/ui/arrow_nested_in_field.vlt
+!! rejected VLT0136
+=== crates/voltaic-cli/tests/ui/arrow_nested_in_parameter.vlt
 !! rejected VLT0136
 === crates/voltaic-cli/tests/ui/async_move_not_block.vlt
 !! rejected VLT0101

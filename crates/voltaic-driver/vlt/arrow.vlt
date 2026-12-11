@@ -15,25 +15,49 @@ arrows program =
 
 refusal : Span -> String -> bool -> Unresolved
 refusal span text curried =
-  | curried =
-    return Unresolved {
-      name = text.clone (),
-      shown = format! \-> "`{text}` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position",
-      span,
-      code = Code::ArrowPosition,
-      related = Vec::new (),
-    }
+  shown =
+    | curried =
+      format! \-> "`{text}` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position"
+    | nested_arrow $ &text =
+      format! \-> "`{text}` has an arrow type nested inside it, and Rust has no spelling for that: only a parameter's own outermost arrow is lowered, to `impl Fn(A) -> B`"
+    | _ =
+      format! \-> "`{text}` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`"
   Unresolved {
     name = text.clone (),
-    shown = format! \-> "`{text}` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`",
+    shown,
     span,
     code = Code::ArrowPosition,
     related = Vec::new (),
   }
 
+nested_arrow : &str -> bool
+nested_arrow text =
+  chars : Vec char = text.chars ().collect ()
+  mut starts : Vec usize = Vec::new ()
+  mut i = 0
+  loop
+    | !(i < chars.len ()) =
+      break
+    c      = chars[i]
+    closes = c == ')' || c == ']' || c == '>' && !(i > 0 && chars[i - 1] == '-')
+    | c == '(' || c == '<' || c == '[' =
+      starts.push (i + 1)
+    | (c == ',' || closes) && !starts.is_empty () =
+      start            = starts[starts.len () - 1]
+      element : String = chars[start..i].iter ().collect ()
+      | voltaic_arrow $ &element =
+        return true
+      starts.truncate (starts.len () - 1)
+      | c == ',' =
+        starts.push (i + 1)
+    | _ =
+      ()
+    i += 1
+  false
+
 note : &RefCell (Vec (Span, String, bool)) -> &TypeExpr -> ()
 note found ty =
-  | voltaic_arrow $ &ty.text =
+  | voltaic_arrow (&ty.text) || nested_arrow (&ty.text) =
     found.borrow_mut ().push (ty.span, ty.text.clone (), false)
   ()
 
@@ -42,8 +66,11 @@ fn_arrows f found =
   mut it = f.sig.params.iter ()
   loop
     Some p = it.next () else break
-    | &p.ty is Some ty && curried_arrow (&ty.text) =
+    Some ty = &p.ty else continue
+    | curried_arrow $ &ty.text =
       found.borrow_mut ().push (ty.span, ty.text.clone (), true)
+    | nested_arrow $ &ty.text =
+      found.borrow_mut ().push (ty.span, ty.text.clone (), false)
   | &f.sig.ret is Some ret =
     note found ret
   ()
