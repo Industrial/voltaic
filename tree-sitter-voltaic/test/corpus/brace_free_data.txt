@@ -84,3 +84,44 @@ data Square
           (identifier)
           (operator)
           (identifier))))))
+
+================================================================
+a nested class block whose class takes type arguments
+================================================================
+
+data Meters
+  value f64
+
+  Scale (Vec u8) f64
+    scale : f64 -> f64
+    scale by = value * by
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (identifier)))
+      (class_block
+        (type_identifier)
+        (type_expression
+          (type_expression
+            (type_identifier)
+            (identifier)))
+        (type_expression
+          (identifier))
+        (signature
+          (identifier)
+          (signature_type
+            (identifier)
+            (identifier)))
+        (equation
+          (identifier)
+          (identifier)
+          (identifier)
+          (operator)
+          (identifier))))))

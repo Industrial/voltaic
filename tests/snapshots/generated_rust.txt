@@ -4048,6 +4048,64 @@ fn main() {
     let c = Counter { value: 4 };
     println!("{} {} {}", c.total(), c.bump(3), c.label());
 }
+=== crates/voltaic-cli/tests/run/members_class_block_args.vlt
+// A class block whose header names the class with its type arguments (#418): `Scale f64` under `Meters` is `impl Scale<f64> for Meters`, and a second block with other arguments is a second impl. The `instance` twin is members_class_block_args_twin.vlt; both emit the same Rust.
+trait Scale<T> {
+    fn scale(&self, __vlt_a1: T) -> T;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters {
+    value: f64,
+}
+
+impl Scale<f64> for Meters {
+    fn scale(&self, by: f64) -> f64 {
+        self.value * by
+    }
+}
+
+impl Scale<i32> for Meters {
+    fn scale(&self, by: i32) -> i32 {
+        by * 2
+    }
+}
+
+fn main() {
+    let m = Meters { value: 1.5 };
+    let wide: f64 = 2.0;
+    let narrow: i32 = 3;
+    println!("{} {}", m.scale(wide), m.scale(narrow));
+}
+=== crates/voltaic-cli/tests/run/members_class_block_args_twin.vlt
+// The `instance` twin of members_class_block_args.vlt: the same program, with each impl written under its header.
+trait Scale<T> {
+    fn scale(&self, __vlt_a1: T) -> T;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters {
+    value: f64,
+}
+
+impl Scale<f64> for Meters {
+    fn scale(&self, by: f64) -> f64 {
+        self.value * by
+    }
+}
+
+impl Scale<i32> for Meters {
+    fn scale(&self, by: i32) -> i32 {
+        by * 2
+    }
+}
+
+fn main() {
+    let m = Meters { value: 1.5 };
+    let wide: f64 = 2.0;
+    let narrow: i32 = 3;
+    println!("{} {}", m.scale(wide), m.scale(narrow));
+}
 === crates/voltaic-cli/tests/run/members_class_block_twin.vlt
 // The receiver-equation twin of members_class_block.vlt: the same program, written the long way.
 trait Tally {
@@ -6783,6 +6841,8 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/chain_past_a_closure.vlt
 !! rejected VLT0115
+=== crates/voltaic-cli/tests/ui/class_block_arguments.vlt
+!! rejected VLT0310
 === crates/voltaic-cli/tests/ui/class_block_unknown.vlt
 !! rejected VLT0310
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt

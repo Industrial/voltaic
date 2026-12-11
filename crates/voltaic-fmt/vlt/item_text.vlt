@@ -728,7 +728,7 @@ flush_group owned group open indent =
   taken = std::mem::take group
   | open is Some name =
     pad = "  ".repeat (indent + 1)
-    owned.push $ (format! \-> "{pad}{name}\n{(spaced taken)}", None, None)
+    owned.push $ (format! \-> "{pad}{(voltaic_parser::juxtaposed name)}\n{(spaced taken)}", None, None)
     return ()
   owned.extend taken
   ()

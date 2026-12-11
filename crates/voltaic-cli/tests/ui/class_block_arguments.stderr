@@ -1,0 +1,14 @@
+error[VLT0310]: `Scale` takes 1 type arguments and the block gives it 0, so `scale` cannot be implemented under it
+  --> class_block_arguments.vlt:12:5
+   |
+12 |     scale : f64 -> f64
+   |     ^^^^^^^^^^^^^^^^^^
+  = help: an equation whose receiver pattern names a type attaches to `Scale`, because `Scale` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5).
+
+error[VLT0310]: `Tally` takes 0 type arguments and the block gives it 1, so `total` cannot be implemented under it
+  --> class_block_arguments.vlt:16:5
+   |
+16 |     total : i32
+   |     ^^^^^^^^^^^
+  = help: an equation whose receiver pattern names a type attaches to `Tally`, because `Tally` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5).
+

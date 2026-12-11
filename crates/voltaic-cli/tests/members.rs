@@ -83,6 +83,17 @@ fn a_class_block_under_a_type_emits_the_receiver_equation_rust() {
 }
 
 #[test]
+fn a_class_block_with_type_arguments_emits_the_instance_rust() {
+  if support::skip_without_rustc("a_class_block_with_type_arguments_emits_the_instance_rust") {
+    return;
+  }
+  assert_eq!(
+    code("members_class_block_args.vlt"),
+    code("members_class_block_args_twin.vlt")
+  );
+}
+
+#[test]
 fn a_member_under_a_generic_type_emits_the_receiver_equation_rust() {
   if support::skip_without_rustc("a_member_under_a_generic_type_emits_the_receiver_equation_rust") {
     return;

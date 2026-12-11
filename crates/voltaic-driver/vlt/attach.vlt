@@ -11,6 +11,7 @@ pub data Rename
 pub data Attached
   at             usize
   pub class_name (Option String)
+  pub class_args (Vec String)
   pub target     String
   pub owner      String
   pub blanket    bool
@@ -20,6 +21,7 @@ pub data Attached
 pub(crate) data Known
   pub(crate) class_name String
   pub(crate) names      (Vec String)
+  pub(crate) params     (Option usize)
   constants             (Vec (String, TypeExpr))
 
 data Placed
@@ -44,6 +46,7 @@ published upstream =
     classes.push (Known {
       class_name = r.class_name.clone (),
       names = vec! \-> r.name.clone (),
+      params = None,
       constants = Vec::new (),
     })
   classes
@@ -168,13 +171,14 @@ member_of f classes items =
 place : &mut Vec Item -> &mut Vec Attached -> &[Known] -> Placed -> Option String -> ()
 place items blocks classes placed chosen =
   class_name = chosen_class classes (&chosen) (&placed.name)
+  args       = written_args (&chosen) (&class_name)
   bound      = placed.r#given.clone ().unwrap_or_default ()
   shown      = placed.target.rust_text ()
   key        = format! \-> "{bound}{shown}"
   head       = placed.target.head.text.clone ()
   bare       = placed.target.args.is_empty () && placed.r#given.is_none ()
-  exact      = blocks.iter ().position (\b -> b.class_name == class_name && b.target == key)
-  akin       = blocks.iter ().position (\b -> b.class_name == class_name && !b.blanket && b.owner == head && (bare || b.target == head))
+  exact      = blocks.iter ().position (\b -> b.class_name == class_name && b.class_args == args && b.target == key)
+  akin       = blocks.iter ().position (\b -> b.class_name == class_name && b.class_args == args && !b.blanket && b.owner == head && (bare || b.target == head))
   | exact.or akin is Some found && &mut items[blocks[found].at] is Item::Instance existing =
     existing.span := (existing.span.0, placed.span.1)
     existing.members.push placed.member
@@ -185,12 +189,13 @@ place items blocks classes placed chosen =
   blocks.push (Attached {
     at = items.len (),
     class_name = class_name.clone (),
+    class_args = args.clone (),
     target = key,
     owner = placed.target.head.text.clone (),
     blanket = placed.r#given.is_some (),
     span = placed.span,
   })
-  mut block = instance_of class_name placed.target placed.span placed.member
+  mut block = instance_of class_name args placed.target placed.span placed.member
   block.r#given := placed.r#given
   items.push (Item::Instance block)
   ()
@@ -246,7 +251,7 @@ constant_type classes name =
   mut it = classes.iter ().rev ()
   loop
     Some held = it.next () else break
-    | held.constants.iter ().find (\pair -> pair.0 == name) is Some pair =
+    | !parameterised held && held.constants.iter ().find (\pair -> pair.0 == name) is Some pair =
       return Some $ pair.1.clone ()
   None
 
@@ -254,29 +259,32 @@ pub(crate) requirements_of : &ClassDecl -> Known
 requirements_of c =
   mut names     = Vec::new ()
   mut constants = Vec::new ()
-  | c.params.is_empty () =
-    mut it = c.members.iter ()
-    loop
-      Some member = it.next () else break
-      | member is ClassMember::Method f =
-        names.push (f.name.text.clone ())
-      | member is ClassMember::AssocConst { name, ty, .. } =
-        names.push (name.text.clone ())
-        constants.push (name.text.clone (), ty.clone ())
-      | member is ClassMember::AssocType { name, .. } =
-        names.push (name.text.clone ())
+  mut it = c.members.iter ()
+  loop
+    Some member = it.next () else break
+    | member is ClassMember::Method f =
+      names.push (f.name.text.clone ())
+    | member is ClassMember::AssocConst { name, ty, .. } =
+      names.push (name.text.clone ())
+      constants.push (name.text.clone (), ty.clone ())
+    | member is ClassMember::AssocType { name, .. } =
+      names.push (name.text.clone ())
   Known {
     class_name = c.name.text.clone (),
     names,
+    params = Some $ c.params.len (),
     constants,
   }
+
+pub(crate) parameterised : &Known -> bool
+parameterised held = held.params.is_some_and (\n -> n > 0)
 
 pub(crate) attaching_class : &[Known] -> &str -> Option String
 attaching_class classes member =
   mut it = classes.iter ().rev ()
   loop
     Some held = it.next () else break
-    | held.names.iter ().any (\n -> n == member) =
+    | !parameterised held && held.names.iter ().any (\n -> n == member) =
       return Some $ held.class_name.clone ()
   None
 
@@ -291,6 +299,36 @@ class_head written =
   head  = ((written.split_once '<').map (\pair -> pair.0)).unwrap_or written
   first = head.split_whitespace ().next ()
   (first.unwrap_or $ head.trim ()).to_string ()
+
+pub(crate) class_args : &str -> Vec String
+class_args written =
+  Some pair = written.split_once '<' else return Vec::new ()
+  tail      = pair.1
+  inner     = (tail.strip_suffix '>').unwrap_or tail
+  mut args  = Vec::new ()
+  mut piece = String::new ()
+  mut depth = 0
+  mut it = inner.chars ()
+  loop
+    Some c = it.next () else break
+    | c == ',' && depth == 0 =
+      args.push (piece.trim ().to_string ())
+      piece := String::new ()
+      continue
+    | c == '<' || c == '(' || c == '[' =
+      depth += 1
+    | c == '>' || c == ')' || c == ']' =
+      depth -= 1
+    piece.push c
+  | !piece.trim ().is_empty () =
+    args.push (piece.trim ().to_string ())
+  args
+
+written_args : &Option String -> &Option String -> Vec String
+written_args chosen class_name =
+  | chosen is Some written && class_name.as_ref () == Some (&class_head written) =
+    return class_args written
+  Vec::new ()
 
 chosen_class : &[Known] -> &Option String -> &str -> Option String
 chosen_class classes chosen member =
@@ -321,6 +359,10 @@ class_block_problems items known =
         found.push (named.clone (), format! \-> "`{named}` is not a class, so `{member}` cannot be implemented under it", f.span)
       | !classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == &member)) =
         found.push (named.clone (), format! \-> "`{member}` is not a member of the class `{named}`", f.span)
+      | classes.iter ().rev ().find (\k -> k.class_name == named) is Some held && held.params.is_some_and (\n -> n != (class_args written).len ()) =
+        wanted = held.params.unwrap_or_default ()
+        count  = (class_args written).len ()
+        found.push (named.clone (), format! \-> "`{named}` takes {wanted} type arguments and the block gives it {count}, so `{member}` cannot be implemented under it", f.span)
     | item is Item::Module m && &m.items is Some nested =
       found.extend (class_block_problems (nested.as_slice ()) (classes.clone ()))
     | _ =
@@ -446,8 +488,8 @@ rename_site e rename =
     id.text := "self".to_string ()
   ()
 
-instance_of : Option String -> TypeApp -> Span -> ClassMember -> InstanceDecl
-instance_of class_name target span member =
+instance_of : Option String -> Vec String -> TypeApp -> Span -> ClassMember -> InstanceDecl
+instance_of class_name args target span member =
   at = target.span
   InstanceDecl {
     r#class = class_name.map (\named -> TypeApp {
@@ -455,7 +497,10 @@ instance_of class_name target span member =
         text = named,
         span = at,
       },
-      args = Vec::new (),
+      args = (args.iter ().map (\a -> Ident {
+        text = a.clone (),
+        span = at,
+      })).collect (),
       span = at,
     }),
     target,
