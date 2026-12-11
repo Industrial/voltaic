@@ -79,6 +79,14 @@ than one parameter, `unsafe instance`, and a constrained or attributed block. A
 member whose body does not settle its type is `VLT0128`, *"cannot infer a
 signature"*; see [Functions](functions.md).
 
+In a class declaration a method's receiver is written as its type, `Self`,
+`&Self` or `&mut Self`, which lower to `self`, `&self` and `&mut self`. Only the
+first parameter is a receiver.
+
+```voltaic
+{{#include ../../../examples/class_self_receiver.vlt}}
+```
+
 ## Specialised classes
 
 ```voltaic
