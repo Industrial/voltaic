@@ -3,10 +3,10 @@ data Shape
   w    f64
   name String
 
-take_name : self -> String
+take_name : Self -> String
 take_name (it Shape) = it.name
 
-take_pair : self -> (f64, String)
+take_pair : Self -> (f64, String)
 take_pair (it Shape) = (it.w, it.name)
 
 main : ()

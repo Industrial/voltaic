@@ -5,5 +5,5 @@ data Pt
   x u32
 
 instance std::fmt::Display Pt
-  fmt : &self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt self f = write! \-> f \-> "pt"
+  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
+  fmt it f = write! \-> f \-> "pt"

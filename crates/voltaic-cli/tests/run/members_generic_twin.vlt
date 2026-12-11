@@ -3,16 +3,16 @@ data Cursor
   text &'a str
   pos  usize
 
-rest : &self -> &str
+rest : &Self -> &str
 rest (it Cursor<'a>) = it.text
 
-at : &self -> usize
+at : &Self -> usize
 at (it Cursor<'a>) = it.pos
 
 data Holder
   item a
 
-first : &self -> &a
+first : &Self -> &a
 first (it Holder a) = &it.item
 
 main : ()

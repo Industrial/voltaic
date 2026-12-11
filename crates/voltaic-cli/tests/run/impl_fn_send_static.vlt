@@ -6,7 +6,7 @@ data Effect
 
 @allow dead_code
 instance (Effect a e)
-  flat_map : self -> impl FnOnce(a) -> Effect b e + Send + 'static -> Effect b e
+  flat_map : Self -> impl FnOnce(a) -> Effect b e + Send + 'static -> Effect b e
   flat_map self f =
     | self.value is Ok v =
       f v

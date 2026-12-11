@@ -16,7 +16,7 @@ data Rgb
   b u8
 
 unsafe class Plain
-  width : &self -> usize
+  width : &Self -> usize
 
 unsafe instance Plain Rgb
   width self = std::mem::size_of_val self

@@ -8,35 +8,35 @@ pub data Table
   pub rows (Vec (Option Entry))
 
 instance Table
-  pub size : &self -> usize
+  pub size : &Self -> usize
   size self = self.rows.len ()
 
-  pub row : &self -> usize -> Option (&Entry)
+  pub row : &Self -> usize -> Option (&Entry)
   row self line =
     at   = (line.checked_sub 1)?
     slot = (self.rows.get at)?
     slot.as_ref ()
 
-  pub weight_of : &self -> usize -> Option u32
+  pub weight_of : &Self -> usize -> Option u32
   weight_of self line =
     found = (self.row line)?
     Some found.weight
 
-  pub has : &self -> usize -> bool
+  pub has : &Self -> usize -> bool
   has self line =
     | self.row line is Some _ =
       true
     | self.row line is None =
       false
 
-  pub weight_or : &self -> usize -> u32 -> u32
+  pub weight_or : &Self -> usize -> u32 -> u32
   weight_or self line fallback =
     | self.weight_of line is Some weight =
       weight
     | self.weight_of line is None =
       fallback
 
-  pub doubled_weight : &self -> usize -> u32 -> u32
+  pub doubled_weight : &Self -> usize -> u32 -> u32
   doubled_weight self line fallback =
     | self.weight_of line is Some weight =
       weight + weight

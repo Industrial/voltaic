@@ -1,0 +1,30 @@
+-- The explicit-receiver twin of self_receiver_instance.vlt: the same program, written with `self`.
+data Square
+  side u32
+
+instance std::fmt::Display Square
+  fmt : &self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
+  fmt self f = write! \-> f \-> "square of {self.side}"
+
+data Counter
+  n u32
+
+grow : &mut self -> u32 -> ()
+grow (it Counter) k =
+  it.n += k
+  ()
+
+total : &self -> u32
+total (it Counter) = it.n
+
+main : ()
+main =
+  s = Square {
+    side = 2,
+  }
+  mut c = Counter {
+    n = 1,
+  }
+  c.grow 2
+  println! \-> "{s} {c.total ()}"
+  ()

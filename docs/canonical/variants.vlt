@@ -184,7 +184,7 @@ first (it Square) = it.side
 
 pub const CORNERS Square : u32 = 4
 
-pub perimeter : &self -> f64
+pub perimeter : &Self -> f64
 perimeter (it Square) = 4.0 * it.side
 
 instance Scale f64 Meters
@@ -194,15 +194,15 @@ instance Ord t => Show (Holder t)
   show self = "holder"
 
 instance given <T: Display> Describe T
-  describe : &self -> String
+  describe : &Self -> String
   describe self = format! \-> "<{self}>"
 
 instance std::fmt::Display Square
-  fmt : &self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
+  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
   fmt self f = write! \-> f \-> "square of {self.side}"
 
 instance Display Wrapper
-  fmt : &self -> &mut Formatter<'_> -> Result
+  fmt : &Self -> &mut Formatter<'_> -> Result
   fmt self f = Display::fmt (&self.0) f
 
 -- 8. Modules, operators, pattern synonyms, extern blocks, inline Rust.

@@ -4,18 +4,18 @@ pub data Counter
   pub step  u32
 
 instance Counter
-  pub next : &self -> u32
+  pub next : &Self -> u32
   next self = self.count + self.step
 
-  pub behind : &self -> u32 -> u32
+  pub behind : &Self -> u32 -> u32
   behind self target = target.saturating_sub self.count
 
-  pub advance : &self -> u32 -> u32
+  pub advance : &Self -> u32 -> u32
   advance self times =
     travelled = self.step * times
     self.count + travelled
 
-  pub capped : &self -> u32 -> u32
+  pub capped : &Self -> u32 -> u32
   capped self limit =
     reached = self.next ()
     | reached > limit =
@@ -23,7 +23,7 @@ instance Counter
     | _ =
       reached
 
-  pub settle : &self -> u32 -> u32
+  pub settle : &Self -> u32 -> u32
   settle self limit =
     | self.count > limit =
       self.count - limit

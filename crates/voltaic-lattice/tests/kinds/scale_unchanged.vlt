@@ -4,9 +4,9 @@ class Scale t
   times : &Self -> t -> f64
 
 instance Scale f64 Meters
-  times : &self -> f64 -> f64
+  times : &Self -> f64 -> f64
   times self k = self.0 * k
 
 instance Scale u32 Meters
-  times : &self -> u32 -> f64
+  times : &Self -> u32 -> f64
   times self k = self.0 * f64::from k

@@ -65,7 +65,7 @@ data Tally
   -- `examples/bindings.vlt`'s `twice : impl Fn() -> u32 -> u32` is the
   -- precedent, and `and_then` needs no visibility because its only caller is
   -- in this file.
-  and_then : self -> impl Fn(u64) -> Tally -> Tally
+  and_then : Self -> impl Fn(u64) -> Tally -> Tally
   and_then f = f value
 
 doubled : Tally

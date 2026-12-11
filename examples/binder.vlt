@@ -76,7 +76,7 @@ class Describe
   describe : &Self -> String
 
 instance given <T: Display> Describe T
-  describe : &self -> String
+  describe : &Self -> String
   describe self = format! \-> "<{self}>"
 
 main : ()

@@ -49,17 +49,25 @@ data Piece
 
 receivers_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
 receivers_one path source dry_run =
-  classed = (classes_pass path source dry_run)?
+  classed = (classes_pass path source dry_run false)?
   | classed.0 > 0 && !dry_run =
     next = classed.1
     rest = (receivers_data path (&next) dry_run)?
-    return Ok (classed.0 + rest.0, rest.1)
+    return Ok (classed.0 + rest.0 + (remaining path dry_run)?, rest.1)
   rest = (receivers_data path source dry_run)?
-  Ok (classed.0 + rest.0, rest.1)
+  Ok (classed.0 + rest.0 + (remaining path dry_run)?, rest.1)
 
-classes_pass : &PathBuf -> &str -> bool -> Result (usize, String) String
-classes_pass path source dry_run =
-  edits = class_edits source
+remaining : &PathBuf -> bool -> Result usize String
+remaining path dry_run =
+  | dry_run =
+    return Ok 0
+  Ok after = std::fs::read_to_string path else return Ok 0
+  done = (classes_pass path (&after) false true)?
+  Ok done.0
+
+classes_pass : &PathBuf -> &str -> bool -> bool -> Result (usize, String) String
+classes_pass path source dry_run wide =
+  edits = class_edits source wide
   | edits.is_empty () =
     return Ok (0, String::new ())
   | !settled source =
@@ -71,8 +79,8 @@ classes_pass path source dry_run =
       crate::sig_command::write_sidecar path
   Ok (edits.len (), migrated)
 
-class_edits : &str -> Vec (usize, usize, String)
-class_edits source =
+class_edits : &str -> bool -> Vec (usize, usize, String)
+class_edits source wide =
   mut found : Vec (usize, usize, String) = Vec::new ()
   Ok tokens = voltaic_lexer::lex source else return found
   mut in_class = false
@@ -88,9 +96,9 @@ class_edits source =
       | e >= tokens.len () || ends_line (&tokens[e]) =
         break
       e += 1
-    | column source tokens[i].span.0 == 0 =
+    | !wide && column source tokens[i].span.0 == 0 =
       in_class := tokens[i].kind == TokenKind::Kw Keyword::Class || tokens[i].kind == TokenKind::Kw Keyword::Pub && i + 1 < e && tokens[i + 1].kind == TokenKind::Kw Keyword::Class
-    | in_class =
+    | in_class || wide =
       mut c     = i
       mut depth = 0
       mut colon = false

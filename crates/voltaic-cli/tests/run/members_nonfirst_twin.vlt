@@ -5,7 +5,7 @@ data Counter
 
 minus n (it Counter) = it.value - n
 
-plus : &self -> u32 -> u32
+plus : &Self -> u32 -> u32
 plus (it Counter) n = it.value + n
 
 between : u32 -> &self -> u32 -> u32

@@ -2,7 +2,7 @@
 data Gauge
   level u32
 
-  read : &mut self -> u32
+  read : &mut Self -> u32
   read = level
 
   twice : u32

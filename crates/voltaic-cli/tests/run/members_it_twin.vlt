@@ -2,13 +2,13 @@
 data Counter
   value i32
 
-shifted : &self -> i32 -> i32
+shifted : &Self -> i32 -> i32
 shifted (it Counter) value = it.value + value
 
-scored : &self -> i32
+scored : &Self -> i32
 scored (it Counter) = weigh it
 
-looped : &self -> i32
+looped : &Self -> i32
 looped (self Counter) =
   mut it = 3
   it += self.value

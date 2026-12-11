@@ -5,7 +5,7 @@ data Counter
   shifted : i32 -> i32
   shifted value = it.value + value
 
-  scored : &self -> i32
+  scored : &Self -> i32
   scored = weigh it
 
   looped : i32
