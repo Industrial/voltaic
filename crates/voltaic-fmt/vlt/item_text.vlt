@@ -757,7 +757,7 @@ items_text items indent source =
           flush_group (&mut owned) (&mut group) (&open) indent
           open := found.class_block.clone ()
         inner   = settled_leading $ voltaic_ast::leading next
-        depth   = indent + 1 + (open.is_some ()) as usize
+        depth   = indent + 1 + open.is_some () as usize
         printed = item_text_led next (&inner) depth source
         group.push $ (unqualify (&printed) (&decl.name.text) (&names), None, None)
         at += 1

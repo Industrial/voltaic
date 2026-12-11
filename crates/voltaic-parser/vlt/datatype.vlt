@@ -508,13 +508,9 @@ class_line p =
 
 class_block : &mut Parser -> &[FieldDecl] -> ()
 class_block p fields =
-  heading = p.peek ().kind.clone ()
-  TokenKind::Ident named = heading else return ()
   from = p.queued.len ()
-  loop
-    | p.check (&TokenKind::Newline) || p.check (&TokenKind::Eof) =
-      break
-    p.advance ()
+  Ok header = p.type_expr "expected the class name" else return ()
+  named = header.text.clone ()
   p.advance ()
   p.advance ()
   loop
@@ -526,7 +522,7 @@ class_block p fields =
       continue
     p.r#errors.push $ ParseError::r#with Code::ExpectedName "expected a member of the class" (p.peek_span ())
     take_member p
-  p.expect (&TokenKind::Dedent) "expected the class block to end"
+  _      = p.expect (&TokenKind::Dedent) "expected the class block to end"
   mut at = from
   loop
     | at >= p.queued.len () =

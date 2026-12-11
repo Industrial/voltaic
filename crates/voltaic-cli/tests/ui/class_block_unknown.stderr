@@ -1,0 +1,14 @@
+error[VLT0310]: `bump` is not a member of the class `Tally`
+  --> class_block_unknown.vlt:12:5
+   |
+12 |     bump : &self -> i32
+   |     ^^^^^^^^^^^^^^^^^^^
+  = help: an equation whose receiver pattern names a type attaches to `Tally`, because `Tally` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5).
+
+error[VLT0310]: `Missing` is not a class, so `label` cannot be implemented under it
+  --> class_block_unknown.vlt:16:5
+   |
+16 |     label : &self -> i32
+   |     ^^^^^^^^^^^^^^^^^^^^
+  = help: an equation whose receiver pattern names a type attaches to `Missing`, because `Missing` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5).
+
