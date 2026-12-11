@@ -24,7 +24,7 @@ pub data Solver
   pub program    PathBuf
   pub timeout_ms u64
 
-  pub prove : &[Predicate] -> &Predicate -> &self -> Verdict
+  pub prove : &Self -> &[Predicate] -> &Predicate -> Verdict
   prove held goal = it.ask $ &encode held goal
 
   pub ask : &str -> Verdict

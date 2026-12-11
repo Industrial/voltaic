@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 span : Item -> Span @ it shared
 plain : ClauseBody -> Option<&Block> ! none @ it shared
-powers : u8 -> Fixity -> (u8, u8) @ precedence shared, it shared
+powers : Fixity -> u8 -> (u8, u8) @ it shared, precedence shared
 keyword : Fixity -> &str @ it shared
 from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
 leading : &Item -> &[Trivia] @ item shared

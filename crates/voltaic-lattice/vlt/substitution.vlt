@@ -7,12 +7,12 @@ pub data Substitution
   pub get : &Variable -> Option (&Ty)
   get v = ~bound.get v
 
-  pub bind : Variable -> Ty -> &mut self -> ()
+  pub bind : &mut Self -> Variable -> Ty -> ()
   bind v t =
     bound.insert v t
     ()
 
-  pub resolve : &Ty -> &self -> Ty
+  pub resolve : &Self -> &Ty -> Ty
   resolve t =
     | t is Ty::Hole v =
       | it.get v is Some found =

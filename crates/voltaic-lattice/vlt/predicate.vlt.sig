@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-plus : &Term -> Term -> Term @ other shared, it shared
-scaled : i64 -> Term -> Term @ factor shared, it shared
-minus : &Term -> Term -> Term @ other shared, it shared
+plus : Term -> &Term -> Term @ it shared, other shared
+scaled : Term -> i64 -> Term @ it shared, factor shared
+minus : Term -> &Term -> Term @ it shared, other shared
 is_constant : Term -> bool @ it shared
 mentions : Term -> Vec<&String> @ it shared
 literal : i64 -> Term @ constant owned
@@ -12,7 +12,7 @@ label : Comparison -> &str @ it shared
 negated : Comparison -> Comparison @ it shared
 negated : Predicate -> Predicate @ it shared
 mentions : Predicate -> Vec<String> @ it shared
-collect_mentions : &mut Vec<String> -> Predicate -> () @ out shared, it shared
+collect_mentions : Predicate -> &mut Vec<String> -> () @ it shared, out shared
 always : Predicate
 never : Predicate
 compare : Term -> Comparison -> Term -> Predicate @ left owned, op owned, right owned

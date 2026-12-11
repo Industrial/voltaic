@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 declared : Inferred -> Option<Ty> ! none @ it owned
-judged : &crate::driver::Outcome -> Inferred -> Ty @ outcome shared, it owned
+judged : Inferred -> &crate::driver::Outcome -> Ty @ it owned, outcome shared
 self_free : &Ty -> &Inferred -> Ty @ t owned, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : Report -> &str -> Option<&Inferred> ! none @ it shared, name shared

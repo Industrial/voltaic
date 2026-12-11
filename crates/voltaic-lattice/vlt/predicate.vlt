@@ -7,7 +7,7 @@ pub data Term
   pub weights  (BTreeMap String i64)
   pub constant i64
 
-  pub plus : &Term -> &self -> Self
+  pub plus : &Self -> &Term -> Self
   plus other =
     mut weights = self.weights.clone ()
     mut it = other.weights.iter ()
@@ -25,7 +25,7 @@ pub data Term
       constant = self.constant + other.constant,
     }
 
-  pub scaled : i64 -> &self -> Self
+  pub scaled : &Self -> i64 -> Self
   scaled factor =
     | factor == 0 =
       return Term::literal 0
@@ -40,7 +40,7 @@ pub data Term
       constant = self.constant * factor,
     }
 
-  pub minus : &Term -> &self -> Self
+  pub minus : &Self -> &Term -> Self
   minus other = it.plus (&other.scaled (-1))
 
   pub is_constant : bool
@@ -147,7 +147,7 @@ pub data Predicate
     it.collect_mentions (&mut found)
     found
 
-  collect_mentions : &mut Vec String -> &self -> ()
+  collect_mentions : &Self -> &mut Vec String -> ()
   collect_mentions out =
     | self is Predicate::Compare { left, right, .. } =
       mut it = left.mentions ().into_iter ()

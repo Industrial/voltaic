@@ -24,7 +24,7 @@ close_line : Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ it uni
 origin_of : Sink -> Span -> Option<Origin> ! none @ it shared, span owned
 gen_col_of_current_line : Sink -> usize @ it shared
 take_origin : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique, part shared
-write_text : &str -> Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ s shared, it unique
+write_text : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique, s shared
 new : &str -> Sink @ source owned
 nested : &str -> Sink @ source owned
 write_str : &str -> Sink -> std::fmt::Result ! none + mut pos + mut rest + mut seen + mut it @ s shared, it unique

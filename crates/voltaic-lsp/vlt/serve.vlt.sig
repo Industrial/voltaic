@@ -9,8 +9,8 @@ word_at : &str -> usize -> Option<String> ! none + mut hi + mut index + mut lo @
 diagnostics : &Uri -> &str -> Vec<Diagnostic> ! none @ uri shared, source shared
 convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic ! none @ diagnostic shared, source owned
 path_of : &Uri -> std::path::PathBuf ! none @ uri shared
-set : Uri -> String -> Documents -> () ! none @ uri shared, text shared, it shared
-close : &Uri -> Documents -> () @ uri shared, it shared
+set : Documents -> Uri -> String -> () ! none @ it shared, uri shared, text shared
+close : Documents -> &Uri -> () @ it shared, uri shared
 text : Documents -> &Uri -> Option<&str> ! none @ it shared, uri shared
 new : Documents
 folding : &str -> Vec<FoldingRange> ! mut last @ source shared

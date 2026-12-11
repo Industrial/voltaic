@@ -12,7 +12,7 @@ pub data Discharge
     | _ =
       effect.is_fallible ()
 
-  pub applied : &Row -> &self -> Row
+  pub applied : &Self -> &Row -> Row
   applied subject =
     mut kept = Vec::new ()
     mut it = subject.effects ().into_iter ()
