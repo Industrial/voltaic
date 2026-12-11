@@ -11,8 +11,26 @@
 data Square
   side f64
 
+  pub perimeter : &self -> f64
+  perimeter = 4.0 * side
+
+  Shape
+    area : &self -> f64
+    area = side * side
+
+    describe : &self -> &'static str
+    describe = "a square"
+
+  Container
+    first : &self -> Self::Item
+    first = side
+
 data Circle
   radius f64
+
+  Shape
+    area : &self -> f64
+    area = 3.0 * radius * radius
 
 -- `class` is Rust's `trait`. The superclass becomes a supertrait bound, and
 -- `self` in a type marks the receiver — doc 18 §2.5, plan 67. The class
@@ -30,14 +48,8 @@ class Shape
 
 const SIDES Square : u32 = 4
 
-area (self Square) = self.side * self.side
-
-describe (self Square) = "a square"
-
 -- No `describe`, so the class's default is used.
 const SIDES Circle : u32 = 0
-
-area (self Circle) = 3.0 * self.radius * self.radius
 
 -- A class can leave a type for its instances to choose, and a type chooses
 -- it with `type Name Square = <a Rust type>`, written verbatim. A generic
@@ -55,8 +67,6 @@ type Item Square = f64
 
 type Pair<T> Square = (T, T)
 
-first (self Square) = self.side
-
 -- A member no class requires goes to the inherent impl, so no `for`. The receiver
 -- pattern is the same here, which is what makes one notation serve both forms.
 -- An associated constant keeps its `export` and its attributes, the way a
@@ -64,9 +74,6 @@ first (self Square) = self.side
 -- | How many corners a square has.
 @doc alias "vertices"
 pub const CORNERS Square : u32 = 4
-
-pub perimeter : &self -> f64
-perimeter (self Square) = 4.0 * self.side
 
 -- A trait named by path needs no import: the class head takes `::`.
 instance std::fmt::Display Square

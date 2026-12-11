@@ -18,6 +18,36 @@ struct Counter {
     value: u32,
 }
 
+impl Tally for Counter {
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn bump(&mut self) {
+        self.value += 1;
+    }
+
+    fn total(self) -> u32 {
+        self.value
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+
+    fn minus(&self, n: u32) -> u32 {
+        self.value - n
+    }
+
+    fn label(&self) -> String {
+        self.value.to_string()
+    }
+
+    fn start(n: u32) -> Self {
+        Counter { value: n }
+    }
+}
+
 // A superclass survives the class losing its variable: `=>` before the name,
 // and nothing after it. A bound on a trait *parameter* is a different row —
 // plan 67 §6.
@@ -48,36 +78,6 @@ trait Tally: Debug {
     // a whole body or an operand, which is why nothing caught it until a crate
     // full of methods was ported.
     fn label(&self) -> String;
-}
-
-impl Tally for Counter {
-    fn current(&self) -> u32 {
-        self.value
-    }
-
-    fn bump(&mut self) {
-        self.value += 1;
-    }
-
-    fn total(self) -> u32 {
-        self.value
-    }
-
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-
-    fn minus(&self, n: u32) -> u32 {
-        self.value - n
-    }
-
-    fn start(n: u32) -> Self {
-        Counter { value: n }
-    }
-
-    fn label(&self) -> String {
-        self.value.to_string()
-    }
 }
 
 // A class with a parameter of its own, which is `trait From<T>`'s shape and

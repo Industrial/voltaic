@@ -4,6 +4,13 @@ data Square
 data Circle
   radius f64
 
+  Shape
+    area : &self -> f64
+    area = 3.0 * radius * radius
+
+    scaled : &self -> f64 -> f64
+    scaled k = k * radius
+
 class Shape
   area : &self -> f64
 
@@ -18,10 +25,6 @@ area (s Square) = s.side * s.side
 describe (s Square) = "a square"
 
 scaled (s Square) k = k * s.side
-
-area (c Circle) = 3.0 * c.radius * c.radius
-
-scaled (self Circle) k = k * self.radius
 
 pub perimeter (s Square) = 4.0 * s.side
 

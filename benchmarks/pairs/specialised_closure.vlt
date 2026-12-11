@@ -11,14 +11,14 @@ class Monad m
 data Parser
   value (Option a)
 
-and_then : self -> impl FnOnce(a) -> Parser b -> Parser b
-and_then (self Parser a) f =
-  | self.value is Some v =
-    f v
-  | self.value is None =
-    Parser {
-      value = None,
-    }
+  and_then : self -> impl FnOnce(a) -> Parser b -> Parser b
+  and_then f =
+    | it.value is Some v =
+      f v
+    | it.value is None =
+      Parser {
+        value = None,
+      }
 
 @voltaic::lowering closure
 instance Monad Parser

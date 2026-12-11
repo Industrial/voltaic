@@ -15,6 +15,11 @@
 -- each recorded that; this is the fourth.
 newtype Meters = Meters f64
 
+  -- An inherent `instance` beside the trait ones, so the result can be read
+  -- without a destructuring `let` the surface does not have.
+  value : &self -> f64
+  value = it.0
+
 class Convert t
   wrap : t -> Self
 
@@ -25,11 +30,6 @@ instance Convert f64 Meters
 instance Convert u32 Meters
   wrap : u32 -> Self
   wrap n = Meters $ f64::from n
-
--- An inherent `instance` beside the trait ones, so the result can be read
--- without a destructuring `let` the surface does not have.
-value : &self -> f64
-value (self Meters) = self.0
 
 main : ()
 main =
