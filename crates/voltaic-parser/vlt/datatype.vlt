@@ -57,6 +57,9 @@ constructor_fields p =
       | p.member_owner.is_some () && (member_line p || signature_line p) =
         lower_member p (&fields) (&(field_args $ &fields))
         continue
+      | p.member_owner.is_some () && class_line p =
+        class_block p (&fields)
+        continue
       fields.push (field_decl p)
     (p.expect (&TokenKind::Dedent) "expected the record to end")?
     return Ok (ConstructorFields::Record fields, Vec::new ())
@@ -485,6 +488,53 @@ member_line p =
     | t.kind == TokenKind::Eq =
       return (p.peek_at start).is_some_and (\t -> lowercase_name $ &t.kind)
     i += 1
+
+upper_name : &TokenKind -> bool
+upper_name (TokenKind::Ident text) = text.chars ().next ().is_some_and char::is_uppercase
+upper_name _ = false
+
+pub(crate) class_line : &Parser -> bool
+class_line p =
+  | !(upper_name $ &p.peek ().kind) =
+    return false
+  mut i : usize = 1
+  loop
+    Some t = p.peek_at i else return false
+    | t.kind == TokenKind::Newline =
+      return (p.peek_at (i + 1)).is_some_and (\n -> n.kind == TokenKind::Indent)
+    | t.kind == TokenKind::Eof || t.kind == TokenKind::Eq || t.kind == TokenKind::Colon =
+      return false
+    i += 1
+
+class_block : &mut Parser -> &[FieldDecl] -> ()
+class_block p fields =
+  heading = p.peek ().kind.clone ()
+  TokenKind::Ident named = heading else return ()
+  from = p.queued.len ()
+  loop
+    | p.check (&TokenKind::Newline) || p.check (&TokenKind::Eof) =
+      break
+    p.advance ()
+  p.advance ()
+  p.advance ()
+  loop
+    p.skip_separators ()
+    | p.check (&TokenKind::Dedent) || p.check (&TokenKind::Eof) =
+      break
+    | member_line p || signature_line p =
+      lower_member p fields (&field_args fields)
+      continue
+    p.r#errors.push $ ParseError::r#with Code::ExpectedName "expected a member of the class" (p.peek_span ())
+    take_member p
+  p.expect (&TokenKind::Dedent) "expected the class block to end"
+  mut at = from
+  loop
+    | at >= p.queued.len () =
+      break
+    | &mut p.queued[at] is Item::Fn found =
+      found.class_block := Some $ named.clone ()
+    at += 1
+  ()
 
 take_member : &mut Parser -> Vec Token
 take_member p =

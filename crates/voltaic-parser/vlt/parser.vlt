@@ -407,6 +407,7 @@ pub(crate) data Parser
       leading,
       trailing,
       member = false,
+      class_block = None,
     })
 
   pub(crate) unsigned_equations : Ident -> Vec Trivia -> usize -> &[String] -> bool -> &mut self -> Result FnDecl ParseError
@@ -475,6 +476,7 @@ pub(crate) data Parser
       leading,
       trailing,
       member = false,
+      class_block = None,
     })
 
   pub(crate) statements : &mut self -> Result Block ParseError

@@ -238,6 +238,7 @@ pub data FnDecl
   pub leading    (Vec Trivia)
   pub trailing   (Option Trivia)
   pub member     bool
+  pub class_block (Option String)
 
 @derive Debug Clone PartialEq Eq
 pub data ForeignFn

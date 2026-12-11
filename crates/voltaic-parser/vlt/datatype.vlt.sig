@@ -1,10 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError> ! fail ParseError + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p shared, leading owned
+constructor : &mut Parser -> Vec<voltaic_lexer::Trivia> -> Result<Constructor, ParseError> ! fail ParseError + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p shared, leading owned
 trailing_message : &mut Parser -> Result<Option<String>, ParseError> ! fail ParseError @ p shared
 lowercase_name : &TokenKind -> bool @ __vlt_a0 shared
 at_record_block : &Parser -> bool @ p shared
-constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError> ! fail ParseError + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p shared
-data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError> ! fail ParseError + mut ? + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut d + mut depth + mut derives + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut name + mut p + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p unique, leading owned, start owned, visibility owned
+constructor_fields : &mut Parser -> Result<(ConstructorFields, Vec<Visibility>), ParseError> ! fail ParseError + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p shared
+data_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<DataDecl, ParseError> ! fail ParseError + mut ? + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut d + mut depth + mut derives + mut found + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut name + mut p + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p unique, leading owned, start owned, visibility owned
 refuse_braced_data : &mut Parser -> () @ p shared
 refuse_deriving : &mut Parser -> () @ p shared
 r#deriving : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError + mut name + panic @ p shared
@@ -18,6 +18,9 @@ retired_template : &mut Parser -> ParseError ! mut depth @ p shared
 vis_width : &Parser -> usize ! mut i @ p shared
 split_visibility : &mut Vec<Token> -> Option<(Visibility, usize)> ! none + mut i + mut width @ toks shared
 member_line : &Parser -> bool ! mut i @ p shared
+upper_name : &TokenKind -> bool @ __vlt_a0 shared
+class_line : &Parser -> bool ! mut i @ p shared
+class_block : &mut Parser -> &[FieldDecl] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + mut width + panic @ p shared, fields shared
 take_member : &mut Parser -> Vec<Token> ! mut depth @ p shared
 synthetic : TokenKind -> Span -> bool -> Token @ kind owned, span owned, ws_before owned
 receiver_slot : &[Token] -> usize ! mut arrows + mut depth + mut index @ head shared

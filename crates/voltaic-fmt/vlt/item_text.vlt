@@ -721,6 +721,18 @@ spaced pieces =
     previous := piece.2
   out
 
+flush_group : &mut Vec (String, Option String, Option String) -> &mut Vec (String, Option String, Option String) -> &Option String -> usize -> ()
+flush_group owned group open indent =
+  | group.is_empty () =
+    return ()
+  taken = std::mem::take group
+  | open is Some name =
+    pad = "  ".repeat (indent + 1)
+    owned.push $ (format! \-> "{pad}{name}\n{(spaced taken)}", None, None)
+    return ()
+  owned.extend taken
+  ()
+
 pub(crate) items_text : &[Item] -> usize -> &str -> String
 items_text items indent source =
   mut pieces : Vec (String, Option String, Option String) = Vec::new ()
@@ -734,15 +746,22 @@ items_text items indent source =
     | item is Item::Data decl =
       names = field_names decl
       mut owned : Vec (String, Option String, Option String) = Vec::new ()
+      mut group : Vec (String, Option String, Option String) = Vec::new ()
+      mut open : Option String = None
       loop
         Some next = items.get at else break
         Item::Fn found = next else break
         | !found.member =
           break
+        | found.class_block != open =
+          flush_group (&mut owned) (&mut group) (&open) indent
+          open := found.class_block.clone ()
         inner   = settled_leading $ voltaic_ast::leading next
-        printed = item_text_led next (&inner) (indent + 1) source
-        owned.push $ (unqualify (&printed) (&decl.name.text) (&names), None, None)
+        depth   = indent + 1 + (open.is_some ()) as usize
+        printed = item_text_led next (&inner) depth source
+        group.push $ (unqualify (&printed) (&decl.name.text) (&names), None, None)
         at += 1
+      flush_group (&mut owned) (&mut group) (&open) indent
       | !owned.is_empty () =
         text.push_str "\n\n"
         text.push_str (&spaced owned)

@@ -115,6 +115,7 @@ FnDecl.span field
 FnDecl.leading field
 FnDecl.trailing field
 FnDecl.member field
+FnDecl.class_block field
 ForeignFn.name field
 ForeignFn.sig field
 ForeignFn.span field
