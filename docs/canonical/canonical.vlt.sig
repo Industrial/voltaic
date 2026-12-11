@@ -16,17 +16,17 @@ fib : u64 -> u64 @ n shared
 sign : i32 -> i32 @ n shared
 scaled : u32 -> u32 @ n shared
 fast : u32 -> u32 @ x owned
-first : ?70 -> Self::Item @ self shared
-describe : ?72 -> &str @ self shared
-tally : ?74 -> u32 -> () @ self shared, __vlt_a1 shared
-scale : ?77 -> T -> Self @ self shared, __vlt_a1 shared
-first : Square -> Self::Item @ self shared
-perimeter : Square -> f64 @ self shared
-scale : Meters -> T -> Meters @ self shared, k shared
-show : Holder -> &str @ self shared
-describe : T -> String @ self shared
-fmt : Square -> &mut std::fmt::Formatter<'_> -> std::fmt::Result @ self shared, f shared
-fmt : Wrapper -> &mut Formatter<'_> -> Result @ self shared, f owned
+first : ?70 -> Self::Item @ it shared
+describe : ?72 -> &str @ it shared
+tally : ?74 -> u32 -> () @ it shared, __vlt_a1 shared
+scale : ?77 -> T -> Self @ it shared, __vlt_a1 shared
+first : Square -> Self::Item @ it shared
+perimeter : Square -> f64 @ it shared
+scale : Meters -> T -> Meters @ it shared, k shared
+show : Holder -> &str @ it shared
+describe : T -> String @ it shared
+fmt : Square -> &mut std::fmt::Formatter<'_> -> std::fmt::Result @ it shared, f shared
+fmt : Wrapper -> &mut Formatter<'_> -> Result @ it shared, f owned
 expressions : Vec<u32> -> u32 @ xs shared
 binary : u32 -> u32 -> bool @ a shared, b shared
 application : u32 -> u32 @ n shared

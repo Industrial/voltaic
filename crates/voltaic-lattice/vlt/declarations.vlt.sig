@@ -1,20 +1,20 @@
 # voltaic 2 signature sidecar — generated, do not edit
 of_class : &ClassDecl -> Vec<Requirement> @ c shared
-alias : &str -> Declarations -> Option<&Ty> ! none @ name shared, self shared
-expand : &Ty -> Declarations -> Ty @ t owned, self owned
-is_higher_kinded : &str -> Declarations -> bool @ class_name shared, self shared
-constructors_of : &voltaic_ast::Signature -> Declarations -> Vec<String> @ sig owned, self shared
-knows : &str -> Declarations -> bool @ name shared, self shared
-member : &str -> &str -> Declarations -> Option<&Ty> ! none @ owner shared, name shared, self shared
-kind_of : &str -> &str -> Declarations -> Option<MemberKind> ! none @ owner shared, name shared, self shared
-is_field : &str -> &str -> Declarations -> bool ! none @ owner shared, name shared, self shared
-is_method : &str -> &str -> Declarations -> bool ! none @ owner shared, name shared, self shared
-members_of : &str -> Declarations -> Vec<&Member> @ owner shared, self shared
-requires : &str -> Declarations -> Vec<&Requirement> @ class_name shared, self shared
-satisfies : &str -> &str -> Declarations -> bool ! none @ owner shared, class_name shared, self shared
-missing : &str -> &str -> Declarations -> Vec<String> ! none @ owner shared, class_name shared, self shared
-len : Declarations -> usize @ self shared
-is_empty : Declarations -> bool @ self shared
+alias : &str -> Declarations -> Option<&Ty> ! none @ name shared, it shared
+expand : &Ty -> Declarations -> Ty @ t owned, it owned
+is_higher_kinded : &str -> Declarations -> bool @ class_name shared, it shared
+constructors_of : &voltaic_ast::Signature -> Declarations -> Vec<String> @ sig owned, it shared
+knows : &str -> Declarations -> bool @ name shared, it shared
+member : &str -> &str -> Declarations -> Option<&Ty> ! none @ owner shared, name shared, it shared
+kind_of : &str -> &str -> Declarations -> Option<MemberKind> ! none @ owner shared, name shared, it shared
+is_field : &str -> &str -> Declarations -> bool ! none @ owner shared, name shared, it shared
+is_method : &str -> &str -> Declarations -> bool ! none @ owner shared, name shared, it shared
+members_of : &str -> Declarations -> Vec<&Member> @ owner shared, it shared
+requires : &str -> Declarations -> Vec<&Requirement> @ class_name shared, it shared
+satisfies : &str -> &str -> Declarations -> bool ! none @ owner shared, class_name shared, it shared
+missing : &str -> &str -> Declarations -> Vec<String> ! none @ owner shared, class_name shared, it shared
+len : Declarations -> usize @ it shared
+is_empty : Declarations -> bool @ it shared
 empty : Declarations
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty @ t shared, known owned, seen shared
 collect : &Program -> Declarations @ program shared

@@ -9,13 +9,13 @@ plain_one : &Diagnostic -> String ! mut n @ d shared
 explained : &Diagnostic -> Option<String> ! none @ d shared
 graphical_one : &Diagnostic -> String @ d shared
 new : &Diagnostic -> Reportable ! none @ d owned
-fmt : Reportable -> &mut Formatter<'_> -> Result @ self shared, f shared
-fmt : Reportable -> &mut Formatter<'_> -> Result @ self shared, f shared
-code : Reportable -> Option<Box<dyn Display + '_>> ! none @ self shared
-severity : Reportable -> Option<miette::Severity> ! none @ self shared
-help : Reportable -> Option<Box<dyn Display + '_>> ! none @ self shared
-source_code : Reportable -> Option<&dyn miette::SourceCode> ! none @ self shared
-labels : Reportable -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> ! none @ self shared
+fmt : Reportable -> &mut Formatter<'_> -> Result @ it shared, f shared
+fmt : Reportable -> &mut Formatter<'_> -> Result @ it shared, f shared
+code : Reportable -> Option<Box<dyn Display + '_>> ! none @ it shared
+severity : Reportable -> Option<miette::Severity> ! none @ it shared
+help : Reportable -> Option<Box<dyn Display + '_>> ! none @ it shared
+source_code : Reportable -> Option<&dyn miette::SourceCode> ! none @ it shared
+labels : Reportable -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> ! none @ it shared
 Reportable.message field
 Reportable.code field
 Reportable.help field

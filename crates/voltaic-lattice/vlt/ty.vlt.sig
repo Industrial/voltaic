@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
-drawn : Ty -> Option<Ty> ! none @ self shared
-is_arrow : Ty -> bool @ self shared
-is_resolved : Ty -> bool @ self shared
-holes : Ty -> Vec<Variable> @ self shared
-collect_holes : &mut Vec<Variable> -> Ty -> () @ out shared, self shared
+drawn : Ty -> Option<Ty> ! none @ it shared
+is_arrow : Ty -> bool @ it shared
+is_resolved : Ty -> bool @ it shared
+holes : Ty -> Vec<Variable> @ it shared
+collect_holes : &mut Vec<Variable> -> Ty -> () @ out shared, it shared
 hole : Variable -> Ty @ v owned
 named : &str -> Ty @ name shared
 applied : &str -> Vec<Ty> -> Ty @ name shared, args owned
@@ -13,7 +13,7 @@ tuple : Vec<Ty> -> Ty @ items owned
 unit : Ty
 congruent : &Ty -> &Ty -> bool @ left shared, right shared
 same_name : &str -> &str -> bool @ left shared, right shared
-fmt : Ty -> &mut Formatter<'_> -> Result @ self shared, f shared
+fmt : Ty -> &mut Formatter<'_> -> Result @ it shared, f shared
 ARROW : &str
 TUPLE : &str
 DRAWN : &[&str]

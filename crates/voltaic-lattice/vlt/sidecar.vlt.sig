@@ -1,18 +1,21 @@
 # voltaic 2 signature sidecar — generated, do not edit
-find : &str -> Sidecar -> Option<&Published> ! none @ name shared, self shared
-member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, self shared
-declares : &str -> Sidecar -> bool @ owner shared, self shared
-len : Sidecar -> usize @ self shared
-is_empty : Sidecar -> bool @ self shared
+find : &str -> Sidecar -> Option<&Published> ! none @ name shared, it shared
+member : &str -> &str -> Sidecar -> Option<&Member> ! none @ owner shared, name shared, it shared
+declares : &str -> Sidecar -> bool @ owner shared, it shared
+len : Sidecar -> usize @ it shared
+is_empty : Sidecar -> bool @ it shared
 new : Sidecar
-is_breaking : Change -> bool @ self shared
-name : Change -> &str @ self shared
-fmt : Change -> &mut Formatter<'_> -> Result @ self shared, f shared
+is_breaking : Change -> bool @ it shared
+name : Change -> &str @ it shared
+fmt : Change -> &mut Formatter<'_> -> Result @ it shared, f shared
 read : &str -> Judgement ! mut depth + mut head + mut previous + mut row + mut ty @ text shared
 top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared
 mode_rank : &str -> u8 @ __vlt_a0 shared
 narrows : &str -> &str -> bool @ before shared, after shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest @ definition shared, outcome shared
+shown_binder : &str -> &str @ name owned
+read_binder : &str -> String @ name shared
+read_effect : &str -> String @ text shared
 annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest @ typed shared, row shared, owner shared
 marked : &crate::row::Row -> &str -> usize -> Option<String> ! none @ row shared, owner shared, index shared
 parameter_text : &Ty -> Option<String> -> String @ param shared, mark shared

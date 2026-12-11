@@ -114,13 +114,13 @@ Judgement::read text =
     loop
       Some part = it.next () else break
       | part.trim ().rsplit_once ' ' is Some pair =
-        modes.push (pair.0.trim ().to_string (), pair.1.trim ().to_string ())
+        modes.push (read_binder $ pair.0.trim (), pair.1.trim ().to_string ())
   mut ty = head.trim ().to_string ()
   mut row : Vec String = Vec::new ()
   | top_level_split head " ! " is Some halves =
     ty := halves.0.trim ().to_string ()
     effects = halves.1.split " + "
-    row := (effects.map (\e -> e.trim ().to_string ())).collect ()
+    row := (effects.map (\e -> read_effect $ e.trim ())).collect ()
   Judgement {
     ty,
     row,
@@ -181,9 +181,21 @@ judgement_of definition outcome =
     shown.push_str (&format! \-> " ! {definition.row}")
 
   | !definition.modes.is_empty () =
-    every = (definition.modes.iter ().map (\m -> format! \-> "{m.0} {m.1}")).collect () : Vec String
+    every = (definition.modes.iter ().map (\m -> format! \-> "{(shown_binder (&m.0))} {m.1}")).collect () : Vec String
     shown.push_str (&format! \-> " @ {(.join ", " (.as_slice every))}")
   shown
+
+pub shown_binder : &str -> &str
+shown_binder "self" = "it"
+shown_binder name   = name
+
+read_binder : &str -> String
+read_binder "self" = "it".to_string ()
+read_binder name   = name.to_string ()
+
+read_effect : &str -> String
+read_effect "mut self" = "mut it".to_string ()
+read_effect text       = text.to_string ()
 
 pub annotated : &Ty -> &crate::row::Row -> &str -> String
 annotated typed row owner =
@@ -227,7 +239,7 @@ signature_of definition outcome =
     return None
   receiver = ~definition.modes.iter ().find (\m -> m.0 == "self")
   | definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. } =
-    return Some $ format! \-> "{held.1.emits ()}self -> {args[1]}"
+    return Some $ format! \-> "{held.1.emits ()}Self -> {args[1]}"
   Some $ typed.to_string ()
 
 pub of_report : &Report -> &crate::driver::Outcome -> Sidecar
@@ -465,7 +477,7 @@ test "a method's suggested signature spells its receiver the way it is borrowed"
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) (&outcome)
   assert_eq! \-> missing.len () \-> 1
-  assert_eq! \-> missing[0].signature \-> Some $ "&self -> f64".to_string () \-> "the owner by value would emit `self: Point`, which consumes the receiver"
+  assert_eq! \-> missing[0].signature \-> Some $ "&Self -> f64".to_string () \-> "the owner by value would emit `Self`, which consumes the receiver"
 
 test "an unsigned private definition is not reported"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
@@ -503,11 +515,11 @@ test "a sidecar round-trips through render and read"
   mut original = Sidecar::new ()
   original.published.push (Published {
     name = "peek".to_string (),
-    judgement = "Option<char> @ self shared".to_string (),
+    judgement = "Option<char> @ it shared".to_string (),
   })
   original.published.push (Published {
     name = "bump".to_string (),
-    judgement = "Option<char> ! mut self @ self unique".to_string (),
+    judgement = "Option<char> ! mut it @ it unique".to_string (),
   })
   assert_eq! \-> read_sidecar $ &render_sidecar (&original) \-> original
 
@@ -590,10 +602,15 @@ test "a widened row with a narrowed mode is a narrowing"
 test "a judgement reads into its type, row and modes"
   read = Judgement::read "&str -> Cursor -> bool ! none + mut self @ s shared, self unique"
   assert_eq! \-> read.ty \-> "&str -> Cursor -> bool"
-  assert_eq! \-> read.row.join "|" \-> "none|mut self"
+  assert_eq! \-> read.row.join "|" \-> "none|mut it"
   assert_eq! \-> read.modes.len () \-> 2
-  assert_eq! \-> read.modes[1].0 \-> "self"
+  assert_eq! \-> read.modes[1].0 \-> "it"
   assert_eq! \-> read.modes[1].1 \-> "unique"
+
+test "a judgement spelled with the receiver's value name reads the same as the old spelling"
+  now = Judgement::read "&str -> Cursor -> bool ! none + mut it @ s shared, it unique"
+  was = Judgement::read "&str -> Cursor -> bool ! none + mut self @ s shared, self unique"
+  assert_eq! \-> now \-> was
 
 test "an unchanged sidecar compares as no changes at all"
   text = "width : f64\nheight : f64\n"

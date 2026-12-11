@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-is_polymorphic : Scheme -> bool @ self shared
-arity : Scheme -> usize @ self shared
+is_polymorphic : Scheme -> bool @ it shared
+arity : Scheme -> usize @ it shared
 monomorphic : Ty -> Scheme @ body owned
 generalise : &Ty -> &[Variable] -> Scheme @ t shared, bound_outside shared
 instantiate : &Scheme -> &mut Store -> Ty @ scheme shared, store shared

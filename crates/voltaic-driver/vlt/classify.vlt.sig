@@ -1,11 +1,11 @@
 # voltaic 2 signature sidecar — generated, do not edit
-fmt : Class -> &mut Formatter<'_> -> Result @ self shared, f shared
+fmt : Class -> &mut Formatter<'_> -> Result @ it shared, f shared
 markers : Vec<Marker>
 add : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
-of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, self shared
+of_class : Class -> Verdict -> Vec<&Finding> @ wanted shared, it shared
 classify : &str -> Verdict ! mut worst @ source shared
 classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ source shared
 composed : &str -> Vec<Finding> @ source shared
@@ -21,9 +21,9 @@ mentions : &str -> &str -> bool @ text shared, raw owned
 is_word : &str -> bool @ needle shared
 is_word_byte : &str -> bool @ held shared
 is_comment : &str -> bool @ text shared
-record : Class -> Tally -> () ! mut ? + mut self @ kind shared, self unique
-count : Class -> Tally -> usize @ kind shared, self shared
-blocking : Tally -> usize @ self shared
+record : Class -> Tally -> () ! mut ? + mut it @ kind shared, it unique
+count : Class -> Tally -> usize @ kind shared, it shared
+blocking : Tally -> usize @ it shared
 new : Tally
 KEPT_AS_WRITTEN : &str
 COMPOSITION : &str

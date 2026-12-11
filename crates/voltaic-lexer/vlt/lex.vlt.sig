@@ -1,24 +1,24 @@
 # voltaic 2 signature sidecar — generated, do not edit
-lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ src shared
-offset_by : usize -> LexError -> LexError ! mut self @ base shared, self owned
-run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
-step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut self + mut t + mut width + panic @ self unique
-scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ self unique
-scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ self shared
-scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth @ self shared
-in_braces : Lexer -> bool @ self shared
-scan_at : Lexer -> bool ! mut self @ self unique
-scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut self @ self unique
-track_delims : &TokenKind -> usize -> Lexer -> () ! mut self @ kind shared, start owned, self unique
-line_starts_with_with : Lexer -> bool @ self shared
-next_line_continues : Lexer -> bool ! mut width + panic @ self shared
-end_of_line : Lexer -> () ! mut last + mut self + panic @ self unique
-start_of_line : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut self + mut t + mut width + panic @ self unique
-measure_indent : Lexer -> Result<usize, LexError> ! fail LexError + mut width @ self shared
-sync_indent : usize -> usize -> Lexer -> Result<(), LexError> ! fail LexError + mut self + panic @ width shared, line_start shared, self unique
-finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut self + panic @ self unique
-push : TokenKind -> Span -> bool -> Lexer -> () ! mut self @ kind owned, span owned, ws_before owned, self unique
-push_blank : usize -> usize -> Lexer -> () ! mut self + mut t @ start owned, end owned, self unique
+lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic @ src shared
+offset_by : usize -> LexError -> LexError ! mut it @ base shared, it owned
+run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic @ it unique
+step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic @ it unique
+scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut it + panic @ it unique
+scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ it shared
+scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth @ it shared
+in_braces : Lexer -> bool @ it shared
+scan_at : Lexer -> bool ! mut it @ it unique
+scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut it @ it unique
+track_delims : &TokenKind -> usize -> Lexer -> () ! mut it @ kind shared, start owned, it unique
+line_starts_with_with : Lexer -> bool @ it shared
+next_line_continues : Lexer -> bool ! mut width + panic @ it shared
+end_of_line : Lexer -> () ! mut last + mut it + panic @ it unique
+start_of_line : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut it + mut t + mut width + panic @ it unique
+measure_indent : Lexer -> Result<usize, LexError> ! fail LexError + mut width @ it shared
+sync_indent : usize -> usize -> Lexer -> Result<(), LexError> ! fail LexError + mut it + panic @ width shared, line_start shared, it unique
+finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut it + panic @ it unique
+push : TokenKind -> Span -> bool -> Lexer -> () ! mut it @ kind owned, span owned, ws_before owned, it unique
+push_blank : usize -> usize -> Lexer -> () ! mut it + mut t @ start owned, end owned, it unique
 new : &str -> Lexer @ src owned
 LexError.code field
 LexError.message field

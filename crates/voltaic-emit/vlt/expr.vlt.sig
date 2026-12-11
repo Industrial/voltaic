@@ -4,9 +4,9 @@ emit_dot : &Expr -> &Ident -> &[Expr] -> usize -> String ! mut chain + mut taken
 emit_application : &Expr -> &[Expr] -> usize -> String ! none + mut chain + mut taken @ callee shared, args owned, indent owned
 enter : ArityTable -> ArityScope @ table shared
 arity_of : &str -> Option<usize> ! none @ name shared
-drop : ArityScope -> () @ self shared
-gather : &[Item] -> &mut Vec<String> -> ArityTable -> () @ items shared, ambiguous shared, self shared
-arity_of : &str -> ArityTable -> Option<usize> ! none @ name shared, self shared
+drop : ArityScope -> () @ it shared
+gather : &[Item] -> &mut Vec<String> -> ArityTable -> () @ items shared, ambiguous shared, it shared
+arity_of : &str -> ArityTable -> Option<usize> ! none @ name shared, it shared
 from_items : &[Item] -> ArityTable @ items shared
 chain : &str -> &[String] -> usize -> String ! none + mut chain + mut taken @ receiver shared, segments shared, base shared
 closure : &[String] -> &str -> String @ params shared, body shared

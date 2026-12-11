@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 check : &Path -> &str -> Result<CheckOutcome, String> ! fail String + io @ path owned, source owned
-path : ScratchDir -> &Path @ self shared
+path : ScratchDir -> &Path @ it shared
 new : &str -> Result<ScratchDir, String> ! fail String + io @ tag shared
-drop : ScratchDir -> () ! io @ self shared
+drop : ScratchDir -> () ! io @ it shared
 diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic> @ path shared, source shared, failure shared
 io_diagnostic : &str -> String -> Diagnostic @ path shared, message owned
 rustc_path : Option<PathBuf> ! none + io

@@ -1,10 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-span : Pattern -> Span @ self shared
-is_irrefutable : Pattern -> bool @ self shared
-rust_text : Pattern -> String @ self shared
-binders : Pattern -> Vec<String> @ self shared
-collect_binders : Pattern -> &mut Vec<String> -> () @ self shared, into shared
-rust_text : RecordPatternField -> String @ self shared
+span : Pattern -> Span @ it shared
+is_irrefutable : Pattern -> bool @ it shared
+rust_text : Pattern -> String @ it shared
+binders : Pattern -> Vec<String> @ it shared
+collect_binders : Pattern -> &mut Vec<String> -> () @ it shared, into shared
+rust_text : RecordPatternField -> String @ it shared
 Pattern.0 field
 Pattern.text field
 Pattern.span field

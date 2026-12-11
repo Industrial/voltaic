@@ -1,18 +1,18 @@
 # voltaic 2 signature sidecar — generated, do not edit
-push : Obligation -> Provenance -> Store -> usize ! none @ obligation shared, provenance shared, self shared
-require : Obligation -> Span -> Reason -> Store -> usize ! none @ obligation owned, span owned, reason owned, self shared
-require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ parent owned, obligation owned, span owned, reason owned, self shared
-at : usize -> Store -> Option<&Constraint> ! none @ index shared, self shared
-site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, self shared
-chain : usize -> Store -> Vec<Provenance> ! none + mut cursor @ index shared, self shared
-chain_indices : usize -> Store -> Vec<usize> ! none + mut cursor @ index shared, self shared
-fresh : Store -> Variable ! mut self @ self unique
-fresh_hole : Store -> Ty ! mut self @ self unique
-len : Store -> usize @ self shared
-is_empty : Store -> bool @ self shared
-variables : Store -> u32 @ self shared
-all : Store -> &[Constraint] @ self shared
-sites : Store -> &[crate::instantiation::Instantiation] @ self shared
+push : Obligation -> Provenance -> Store -> usize ! none @ obligation shared, provenance shared, it shared
+require : Obligation -> Span -> Reason -> Store -> usize ! none @ obligation owned, span owned, reason owned, it shared
+require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ parent owned, obligation owned, span owned, reason owned, it shared
+at : usize -> Store -> Option<&Constraint> ! none @ index shared, it shared
+site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, it shared
+chain : usize -> Store -> Vec<Provenance> ! none + mut cursor @ index shared, it shared
+chain_indices : usize -> Store -> Vec<usize> ! none + mut cursor @ index shared, it shared
+fresh : Store -> Variable ! mut it @ it unique
+fresh_hole : Store -> Ty ! mut it @ it unique
+len : Store -> usize @ it shared
+is_empty : Store -> bool @ it shared
+variables : Store -> u32 @ it shared
+all : Store -> &[Constraint] @ it shared
+sites : Store -> &[crate::instantiation::Instantiation] @ it shared
 new : Store
 Store.constraints field
 Store.next field

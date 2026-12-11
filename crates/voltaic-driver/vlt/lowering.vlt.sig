@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-access : Lowering -> Option<Access> ! none @ self shared
-base : Lowering -> Option<&str> ! none @ self shared
-reference : Access -> &str @ self shared
-has : &str -> Oracle -> bool @ word shared, self shared
+access : Lowering -> Option<Access> ! none @ it shared
+base : Lowering -> Option<&str> ! none @ it shared
+reference : Access -> &str @ it shared
+has : &str -> Oracle -> bool @ word shared, it shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared

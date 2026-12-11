@@ -6,12 +6,12 @@
           "modes": [
             {
               "mode": "unique",
-              "parameter": "self"
+              "parameter": "it"
             }
           ],
           "name": "bump",
           "row": [
-            "mut self"
+            "mut it"
           ],
           "type": "Counter -> ()"
         },
