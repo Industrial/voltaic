@@ -5,7 +5,7 @@
 import std::fmt::Display
 
 class Describe
-  describe : &self -> String
+  describe : &Self -> String
 
 describe (s impl Display) = format! \-> "<{s}>"
 

@@ -4,8 +4,8 @@ data Square
 class Shape
   const SIDES : u32
 
-  area : &self -> f64
-  describe : &self -> &'static str
+  area : &Self -> f64
+  describe : &Self -> &'static str
 
 instance Shape Square
   const SIDES : u32 = 4

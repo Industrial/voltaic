@@ -5,7 +5,7 @@
 
 --- Above a class.
 class Describe
-  describe : &self -> String
+  describe : &Self -> String
 
 --- Above an instance.
 describe : &self -> String

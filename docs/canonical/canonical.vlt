@@ -167,16 +167,16 @@ class Container
 
   const SIDES : u32
 
-  first : &self -> Self::Item
+  first : &Self -> Self::Item
 
-  describe : &self -> &'static str
+  describe : &Self -> &'static str
   describe it = "a container"
 
 class Debug => Tally
-  tally : &mut self -> u32 -> ()
+  tally : &mut Self -> u32 -> ()
 
 class Scale t
-  scale : &self -> t -> Self
+  scale : &Self -> t -> Self
 
 type Item Square = f64
 type Pair<T> Square = (T, T)

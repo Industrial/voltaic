@@ -12,7 +12,7 @@ class Container
   type Item
   type Pair<T>
 
-  first : &self -> Self::Item
+  first : &Self -> Self::Item
 
 instance Sided Square
   const SIDES : u32 = 4

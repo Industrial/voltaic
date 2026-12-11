@@ -4,7 +4,7 @@
 class HasSchema
   type Schema
 
-  schema : &self -> u32
+  schema : &Self -> u32
 
 data User
   id u32

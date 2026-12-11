@@ -1,9 +1,9 @@
 -- The receiver-equation twin of members_class_block.vlt: the same program, written the long way.
 class Tally
-  total : &self -> i32
-  bump : &self -> i32 -> i32
+  total : &Self -> i32
+  bump : &Self -> i32 -> i32
 
-  label : &self -> i32
+  label : &Self -> i32
   label it = 0
 
 data Counter

@@ -4,7 +4,7 @@
 import std::sync::Arc
 
 pub class Clock
-  now : &self -> u64
+  now : &Self -> u64
 
 pub newtype ClockCap = ClockCap (Arc<dyn Clock + Send + Sync>)
 

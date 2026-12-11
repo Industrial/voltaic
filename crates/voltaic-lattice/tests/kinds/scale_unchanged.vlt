@@ -1,7 +1,7 @@
 newtype Meters = Meters f64
 
 class Scale t
-  times : &self -> t -> f64
+  times : &Self -> t -> f64
 
 instance Scale f64 Meters
   times : &self -> f64 -> f64

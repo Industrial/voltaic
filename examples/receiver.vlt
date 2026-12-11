@@ -41,13 +41,13 @@ data Counter
 -- plan 67 §6.
 class Debug => Tally
   -- All three receivers, from the prefix on the marker and nothing else.
-  current : &self -> u32
+  current : &Self -> u32
 
-  bump : &mut self -> ()
-  total : self -> u32
+  bump : &mut Self -> ()
+  total : Self -> u32
 
   -- Two arguments with the receiver **first**, which is Rust's order.
-  plus : &self -> u32 -> u32
+  plus : &Self -> u32 -> u32
 
   -- Two arguments with the receiver **last**, which is the order plan 57's
   -- call reads: `.minus 1 c`. Both emit `fn …(&self, n: u32) -> u32`, so
@@ -65,7 +65,7 @@ class Debug => Tally
   -- left `self.label` a stray expression. Every other `self` in this file is
   -- a whole body or an operand, which is why nothing caught it until a crate
   -- full of methods was ported.
-  label : &self -> String
+  label : &Self -> String
 
 Counter::start : u32 -> Self
 Counter::start n = Counter {
@@ -78,7 +78,7 @@ Counter::start n = Counter {
 -- and rustc answered `E0049`. The implementing type is `Self`, so the slot is
 -- free and the names in it are the trait's.
 class Scale t
-  times : &self -> t -> f64
+  times : &Self -> t -> f64
 
 -- Two impls for one type, differing only in the argument — the shape §1.4
 -- measured as impossible. The **last** name in the head is the implementing

@@ -1,5 +1,5 @@
 class Sized
-  width : &self -> f64
+  width : &Self -> f64
 
 data Box
   side f64

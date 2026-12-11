@@ -5,12 +5,12 @@ data Circle
   radius f64
 
 class Shape
-  area : &self -> f64
+  area : &Self -> f64
 
-  describe : &self -> &'static str
+  describe : &Self -> &'static str
   describe it = "a shape"
 
-  scaled : &self -> f64 -> f64
+  scaled : &Self -> f64 -> f64
 
 instance Shape Square
   -- The square's area.

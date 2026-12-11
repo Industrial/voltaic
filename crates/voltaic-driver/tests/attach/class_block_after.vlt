@@ -6,4 +6,4 @@ data Square
     area = side * side
 
 class Shape
-  area : &self -> f64
+  area : &Self -> f64

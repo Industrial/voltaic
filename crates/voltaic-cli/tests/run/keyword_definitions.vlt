@@ -18,7 +18,7 @@ data Holder
     yield = ref + box
 
 class Producer
-  yield : &self -> u32
+  yield : &Self -> u32
 
 match : u32 -> u32 -> u32
 match struct await = struct * 10 + await

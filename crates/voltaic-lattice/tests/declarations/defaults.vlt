@@ -8,9 +8,9 @@ class Shape
   const SIDES : u32
   const CORNERS : u32 = 0
 
-  area : &self -> f64
+  area : &Self -> f64
 
-  describe : &self -> &'static str
+  describe : &Self -> &'static str
   describe it = "a shape"
 
 instance Shape Square
