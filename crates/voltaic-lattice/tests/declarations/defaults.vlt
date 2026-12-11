@@ -17,4 +17,4 @@ instance Shape Square
   const SIDES : u32 = 4
 
   area : &Self -> f64
-  area self = self.side * self.side
+  area it = it.side * it.side

@@ -21,7 +21,7 @@ instance Container Square
   type Item = f64
   type Pair<T> = (T, T)
 
-  first self = self.side
+  first it = it.side
 
 instance Square
   -- | How many corners a square has.

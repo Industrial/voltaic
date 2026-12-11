@@ -4,7 +4,7 @@ data Square
 
 instance std::fmt::Display Square
   fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt self f = write! \-> f \-> "square of {self.side}"
+  fmt it f = write! \-> f \-> "square of {it.side}"
 
 data Counter
   n u32

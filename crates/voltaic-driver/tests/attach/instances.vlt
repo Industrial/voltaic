@@ -14,16 +14,16 @@ class Shape
 
 instance Shape Square
   -- The square's area.
-  area self = self.side * self.side
+  area it = it.side * it.side
 
   describe it = "a square"
 
-  scaled self k = k * self.side
+  scaled it k = k * it.side
 
 instance Shape Circle
-  area self = 3.0 * self.radius * self.radius
+  area it = 3.0 * it.radius * it.radius
 
-  scaled self k = k * self.radius
+  scaled it k = k * it.radius
 
 instance Square
   pub perimeter self = 4.0 * self.side

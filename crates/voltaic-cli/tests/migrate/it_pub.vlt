@@ -1,0 +1,15 @@
+-- A public receiver equation, bare or restricted, is respelled with it as well.
+data Counter
+  value u32
+
+pub current (self Counter) = self.value
+
+pub(crate) plus (self Counter) n = self.value + n
+
+main : ()
+main =
+  c = Counter {
+    value = 1,
+  }
+  println! \-> "{c.current ()} {c.plus 2}"
+  ()
