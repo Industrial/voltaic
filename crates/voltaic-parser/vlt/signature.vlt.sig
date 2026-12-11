@@ -7,6 +7,7 @@ lone_expression : &Block -> Option<Block> ! none @ block shared
 settle_comment : Block -> Option<Trivia> -> (Block, Option<Trivia>) @ block owned, trailing owned
 rust_generic : &str -> String @ name shared
 signature_from : &[TypeExpr] -> &[Pattern] -> Span -> Result<Signature, ParseError> ! fail ParseError + panic @ spine shared, bound shared, span owned
+signature_receiverless : bool -> &[TypeExpr] -> &[Pattern] -> Span -> Result<Signature, ParseError> ! fail ParseError + panic @ implicit owned, spine shared, bound shared, span owned
 lend_names : &mut Signature -> &[Clause] -> &[(usize, usize)] -> &Parser -> () ! mut chosen + mut sig + panic @ sig unique, clauses shared, ranges shared, p shared
 sole_equation_attributes : &[Clause] -> Result<(), ParseError> ! fail ParseError @ clauses shared
 lendable : &str -> usize -> &[Clause] -> &[(usize, usize)] -> &Parser -> bool ! panic @ name shared, i shared, clauses shared, ranges shared, p shared

@@ -1,0 +1,30 @@
+-- The explicit-receiver twin of members_implicit.vlt: the same program with every receiver spelled in its signature.
+data Shape
+  w f64
+  h f64
+  name String
+
+  area : &self -> f64
+  area = w * h
+
+  grow : &mut self -> f64 -> ()
+  grow k =
+    w += k
+    ()
+
+  scaled : &self -> f64 -> f64
+  scaled k = w * k
+
+  into_name : self -> String
+  into_name = name
+
+main : ()
+main =
+  mut s = Shape {
+    w = 2.0,
+    h = 1.5,
+    name = "box".to_string (),
+  }
+  s.grow 1.0
+  println! \-> "{s.area ()} {s.scaled 2.0} {s.into_name ()}"
+  ()

@@ -30,6 +30,17 @@ fn a_signed_and_a_pub_member_emit_the_receiver_equation_rust() {
 }
 
 #[test]
+fn a_receiverless_signature_emits_the_explicit_receiver_rust() {
+  if support::skip_without_rustc("a_receiverless_signature_emits_the_explicit_receiver_rust") {
+    return;
+  }
+  assert_eq!(
+    code("members_implicit.vlt"),
+    code("members_implicit_twin.vlt")
+  );
+}
+
+#[test]
 fn a_restricted_visibility_member_emits_the_receiver_equation_rust() {
   if support::skip_without_rustc("a_restricted_visibility_member_emits_the_receiver_equation_rust")
   {

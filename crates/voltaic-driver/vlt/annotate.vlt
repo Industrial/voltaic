@@ -91,7 +91,7 @@ analyse_with program from refining =
     mut it1 = (methods_of item).into_iter ()
     loop
       Some f = it1.next () else break
-      | f.sig.ret.is_none () =
+      | f.sig.ret.is_none () || f.member && f.sig.params.iter ().any (\p -> p.ty.is_none () && (Mode::of_receiver $ &p.name.text).is_none ()) =
         | written_for (&f.name.text) f.span (filled.as_slice ()) is Some whole =
           inferred_modes = modes_for (&f.name.text) f.span (filled.as_slice ())
           | !fill f (&whole) (&inferred_modes) (&borrowing) (&owned_types) (&mut sites) =
@@ -282,13 +282,20 @@ fill f whole modes borrowing owned_types sites =
   parts = spine_of whole (f.sig.params.len ())
   | parts is Some rows =
     free      = borrowing.contains (&f.span)
+    member    = f.member
     mut flags = Vec::new ()
     mut it = f.sig.params.iter_mut ().zip (rows.0.iter ())
     loop
       Some pair = it.next () else break
-      | Mode::of_receiver (&pair.0.name.text) is Some _written =
+      implicit = member && pair.0.ty.is_none () && flags.is_empty ()
+      | implicit || (Mode::of_receiver $ &pair.0.name.text).is_some () =
         flags.push false
-        prefix = (receiver_mode modes).emits ()
+        chosen =
+          | implicit =
+            crate::borrow::mode_of modes (&pair.0.name.text)
+          | _ =
+            receiver_mode modes
+        prefix = chosen.emits ()
         pair.0.name.text := format! \-> "{prefix}self"
       | _ =
         borrow = free && crate::borrow::mode_of modes (&pair.0.name.text) == Mode::Shared && crate::borrow::borrowable pair.1 owned_types
