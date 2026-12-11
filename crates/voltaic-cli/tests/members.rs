@@ -139,7 +139,9 @@ fn an_owned_receiver_member_emits_bare_self_like_its_twin() {
 
 #[test]
 fn a_receiver_written_as_its_type_in_an_instance_and_inherent_block_emits_self() {
-  if support::skip_without_rustc("a_receiver_written_as_its_type_in_an_instance_and_inherent_block_emits_self") {
+  if support::skip_without_rustc(
+    "a_receiver_written_as_its_type_in_an_instance_and_inherent_block_emits_self",
+  ) {
     return;
   }
   assert_eq!(
