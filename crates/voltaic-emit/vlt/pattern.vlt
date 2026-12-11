@@ -132,6 +132,9 @@ instance Drop SynonymScope
 pub(crate) data SynonymTable
   by_name (std::collections::BTreeMap String PatternSynonym)
 
+  pub(crate) get : &str -> &self -> Option PatternSynonym
+  get name = (by_name.get name).cloned ()
+
 pub(crate) SynonymTable::from_items : &[Item] -> Self
 SynonymTable::from_items items =
   mut by_name = std::collections::BTreeMap::new ()
@@ -143,6 +146,3 @@ SynonymTable::from_items items =
   SynonymTable {
     by_name,
   }
-
-pub(crate) get : &str -> &self -> Option PatternSynonym
-get name (self SynonymTable) = (self.by_name.get name).cloned ()

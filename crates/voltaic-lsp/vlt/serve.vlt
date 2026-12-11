@@ -269,21 +269,21 @@ path_of uri =
 pub(crate) data Documents
   open (HashMap Uri String)
 
+  pub(crate) set : Uri -> String -> &mut self -> ()
+  set uri text =
+    open.insert uri text
+    ()
+
+  pub(crate) close : &Uri -> &mut self -> ()
+  close uri =
+    open.remove uri
+    ()
+
+  pub(crate) text : &Uri -> &self -> Option (&str)
+  text uri = (open.get uri).map String::as_str
+
 pub(crate) Documents::new : Self
 Documents::new = Documents::default ()
-
-pub(crate) set : Uri -> String -> &mut self -> ()
-set uri text (self Documents) =
-  self.open.insert uri text
-  ()
-
-pub(crate) close : &Uri -> &mut self -> ()
-close uri (self Documents) =
-  self.open.remove uri
-  ()
-
-pub(crate) text : &Uri -> &self -> Option (&str)
-text uri (self Documents) = (self.open.get uri).map String::as_str
 
 pub(crate) folding : &str -> Vec FoldingRange
 folding source =

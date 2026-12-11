@@ -191,6 +191,38 @@ instance Drop BindingScope
 pub(crate) data BindingTable
   kinds (BTreeMap String BindingKind)
 
+  gather : &[Item] -> &[String] -> &mut Vec String -> &mut self -> ()
+  gather items prefix ambiguous =
+    mut it = items.into_iter ()
+    loop
+      Some item = it.next () else break
+      | item is Item::Fn decl =
+        Some kind = classify decl else continue
+        bare = decl.name.text.clone ()
+        self.insert (bare.clone ()) kind ambiguous
+        | !prefix.is_empty () =
+          mut path = prefix.join "::"
+          path.push_str "::"
+          path.push_str (&bare)
+          self.insert path kind ambiguous
+      | item is Item::Module decl =
+        | &decl.items is Some inner =
+          mut nested = prefix.to_vec ()
+          nested.push (decl.name.text.clone ())
+          self.gather inner (&nested) ambiguous
+      | _ =
+        ()
+    ()
+
+  insert : String -> BindingKind -> &mut Vec String -> &mut self -> ()
+  insert key kind ambiguous =
+    | (kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
+      ambiguous.push key
+    ()
+
+  pub(crate) kind_of : &str -> &self -> Option BindingKind
+  kind_of name = (kinds.get name).copied ()
+
 pub(crate) BindingTable::from_items : &[Item] -> Self
 BindingTable::from_items items =
   mut table     = BindingTable::default ()
@@ -201,38 +233,6 @@ BindingTable::from_items items =
     Some name = it.next () else break
     table.kinds.remove (&name)
   table
-
-gather : &[Item] -> &[String] -> &mut Vec String -> &mut self -> ()
-gather items prefix ambiguous (self BindingTable) =
-  mut it = items.into_iter ()
-  loop
-    Some item = it.next () else break
-    | item is Item::Fn decl =
-      Some kind = classify decl else continue
-      bare = decl.name.text.clone ()
-      self.insert (bare.clone ()) kind ambiguous
-      | !prefix.is_empty () =
-        mut path = prefix.join "::"
-        path.push_str "::"
-        path.push_str (&bare)
-        self.insert path kind ambiguous
-    | item is Item::Module decl =
-      | &decl.items is Some inner =
-        mut nested = prefix.to_vec ()
-        nested.push (decl.name.text.clone ())
-        self.gather inner (&nested) ambiguous
-    | _ =
-      ()
-  ()
-
-insert : String -> BindingKind -> &mut Vec String -> &mut self -> ()
-insert key kind ambiguous (self BindingTable) =
-  | (self.kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
-    ambiguous.push key
-  ()
-
-pub(crate) kind_of : &str -> &self -> Option BindingKind
-kind_of name (self BindingTable) = (self.kinds.get name).copied ()
 
 pub(crate) classify : &FnDecl -> Option BindingKind
 classify decl =

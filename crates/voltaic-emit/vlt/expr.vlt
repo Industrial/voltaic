@@ -117,6 +117,26 @@ instance Drop ArityScope
 pub(crate) data ArityTable
   arities (BTreeMap String usize)
 
+  gather : &[Item] -> &mut Vec String -> &mut self -> ()
+  gather items ambiguous =
+    mut it = items.into_iter ()
+    loop
+      Some item = it.next () else break
+      | item is Item::Fn decl =
+        arity = decl.sig.params.len ()
+        clash = (arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
+        | clash =
+          ambiguous.push (decl.name.text.clone ())
+      | item is Item::Module decl =
+        | &decl.items is Some inner =
+          self.gather inner ambiguous
+      | _ =
+        ()
+    ()
+
+  pub(crate) arity_of : &str -> &self -> Option usize
+  arity_of name = (arities.get name).copied ()
+
 pub(crate) ArityTable::from_items : &[Item] -> Self
 ArityTable::from_items items =
   mut table     = ArityTable::default ()
@@ -127,26 +147,6 @@ ArityTable::from_items items =
     Some name = it.next () else break
     table.arities.remove (&name)
   table
-
-gather : &[Item] -> &mut Vec String -> &mut self -> ()
-gather items ambiguous (self ArityTable) =
-  mut it = items.into_iter ()
-  loop
-    Some item = it.next () else break
-    | item is Item::Fn decl =
-      arity = decl.sig.params.len ()
-      clash = (self.arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
-      | clash =
-        ambiguous.push (decl.name.text.clone ())
-    | item is Item::Module decl =
-      | &decl.items is Some inner =
-        self.gather inner ambiguous
-    | _ =
-      ()
-  ()
-
-pub(crate) arity_of : &str -> &self -> Option usize
-arity_of name (self ArityTable) = (self.arities.get name).copied ()
 
 pub(crate) chain : &str -> &[String] -> usize -> String
 chain receiver segments base =

@@ -17,6 +17,98 @@ pub data Scope
   pub params       (Vec (String, String))
   pub short        bool
 
+  pub knows_type : &self -> &str -> bool
+  knows_type name = types.iter ().any (\held -> held == name)
+
+  pub is_record : &self -> &str -> bool
+  is_record name = records.iter ().any (\held -> held == name)
+
+  pub knows_function : &self -> &str -> bool
+  knows_function key = functions.iter ().any (\held -> held == key)
+
+  pub is_fallible : &self -> &str -> bool
+  is_fallible key = fallible.iter ().any (\held -> held == key)
+
+  pub is_current : &self -> &str -> bool
+  is_current key = current.as_ref ().is_some_and (\held -> held == key)
+
+  pub method_owners : &self -> &str -> Vec String
+  method_owners name =
+    mut owners : Vec String = Vec::new ()
+    mut it = (&every_method).into_iter ()
+    loop
+      Some pair = it.next () else break
+      | pair.0 == name =
+        owners.push (pair.1.clone ())
+    owners
+
+  pub param_type : &self -> &str -> Option String
+  param_type name =
+    mut it = (&params).into_iter ()
+    loop
+      Some pair = it.next () else break
+      | pair.0 == name =
+        return Some $ type_head (&pair.1) self
+    None
+
+  pub constructor : &self -> &str -> Option String
+  constructor path =
+    | path.rsplit_once "::" is Some pair =
+      ~self.qualified pair.0 pair.1
+    | path.rsplit_once "::" is None =
+      ~self.bare path
+
+  bare : &self -> &str -> Option String
+  bare name =
+    | name == "None" =
+      return Some $ String::from "none"
+
+    | name == "Some" =
+      return Some $ String::from "some"
+
+    | newtypes.iter ().any (\held -> held == name) =
+      return Some $ format! \-> "{(lean_name name)}.mk"
+    mut found : Vec String = Vec::new ()
+    mut it = (&constructors).into_iter ()
+    loop
+      Some pair = it.next () else break
+      | pair.0 == name =
+        found.push (joined (&pair.1) (&pair.0))
+    | found.len () == 1 =
+      ~found.pop ()
+    | _ =
+      None
+
+  qualified : &self -> &str -> &str -> Option String
+  qualified head name =
+    wanted = self.resolved head
+    mut it = (&constructors).into_iter ()
+    loop
+      Some pair = it.next () else break
+      | pair.0 == name && pair.1 == wanted =
+        return Some $ joined (&pair.1) (&pair.0)
+    None
+
+  pub resolved : &self -> &str -> String
+  resolved head =
+    last = (head.rsplit "::").next ().unwrap_or head
+    | last == "Self" =
+      owner.clone ().unwrap_or_default ()
+    | _ =
+      last.to_string ()
+
+  pub function : &self -> &str -> Option String
+  function path =
+    key =
+      | path.rsplit_once "::" is Some pair =
+        format! \-> "{(.resolved pair.0 self)}.{pair.1}"
+      | path.rsplit_once "::" is None =
+        path.to_string ()
+    | self.knows_function (&key) || self.is_current (&key) =
+      Some key
+    | _ =
+      None
+
 pub Scope::over : Vec (String, String) -> Self
 Scope::over every_method = Scope {
   types = Vec::new (),
@@ -33,31 +125,6 @@ Scope::over every_method = Scope {
   short = false,
 }
 
-pub knows_type : &self -> &str -> bool
-knows_type (self Scope) name = self.types.iter ().any (\held -> held == name)
-
-pub is_record : &self -> &str -> bool
-is_record (self Scope) name = self.records.iter ().any (\held -> held == name)
-
-pub knows_function : &self -> &str -> bool
-knows_function (self Scope) key = self.functions.iter ().any (\held -> held == key)
-
-pub is_fallible : &self -> &str -> bool
-is_fallible (self Scope) key = self.fallible.iter ().any (\held -> held == key)
-
-pub is_current : &self -> &str -> bool
-is_current (self Scope) key = self.current.as_ref ().is_some_and (\held -> held == key)
-
-pub method_owners : &self -> &str -> Vec String
-method_owners (self Scope) name =
-  mut owners : Vec String = Vec::new ()
-  mut it = (&self.every_method).into_iter ()
-  loop
-    Some pair = it.next () else break
-    | pair.0 == name =
-      owners.push (pair.1.clone ())
-  owners
-
 pub field_type : &self -> &str -> &str -> Option String
 field_type (self Scope) owner field =
   mut it = (&self.fields).into_iter ()
@@ -65,15 +132,6 @@ field_type (self Scope) owner field =
     Some entry = it.next () else break
     | entry.0 == owner && entry.1 == field =
       return Some $ type_head (&entry.2) self
-  None
-
-pub param_type : &self -> &str -> Option String
-param_type (self Scope) name =
-  mut it = (&self.params).into_iter ()
-  loop
-    Some pair = it.next () else break
-    | pair.0 == name =
-      return Some $ type_head (&pair.1) self
   None
 
 pub hint : &self -> &Expr -> Option String
@@ -92,64 +150,6 @@ hint (self Scope) expr =
     ~self.hint inner
   | expr is Expr::Unary { operand, .. } =
     ~self.hint operand
-  | _ =
-    None
-
-pub constructor : &self -> &str -> Option String
-constructor (self Scope) path =
-  | path.rsplit_once "::" is Some pair =
-    ~self.qualified pair.0 pair.1
-  | path.rsplit_once "::" is None =
-    ~self.bare path
-
-bare : &self -> &str -> Option String
-bare (self Scope) name =
-  | name == "None" =
-    return Some $ String::from "none"
-
-  | name == "Some" =
-    return Some $ String::from "some"
-
-  | self.newtypes.iter ().any (\held -> held == name) =
-    return Some $ format! \-> "{(lean_name name)}.mk"
-  mut found : Vec String = Vec::new ()
-  mut it = (&self.constructors).into_iter ()
-  loop
-    Some pair = it.next () else break
-    | pair.0 == name =
-      found.push (joined (&pair.1) (&pair.0))
-  | found.len () == 1 =
-    ~found.pop ()
-  | _ =
-    None
-
-qualified : &self -> &str -> &str -> Option String
-qualified (self Scope) head name =
-  wanted = self.resolved head
-  mut it = (&self.constructors).into_iter ()
-  loop
-    Some pair = it.next () else break
-    | pair.0 == name && pair.1 == wanted =
-      return Some $ joined (&pair.1) (&pair.0)
-  None
-
-pub resolved : &self -> &str -> String
-resolved (self Scope) head =
-  last = (head.rsplit "::").next ().unwrap_or head
-  | last == "Self" =
-    self.owner.clone ().unwrap_or_default ()
-  | _ =
-    last.to_string ()
-
-pub function : &self -> &str -> Option String
-function (self Scope) path =
-  key =
-    | path.rsplit_once "::" is Some pair =
-      format! \-> "{(.resolved pair.0 self)}.{pair.1}"
-    | path.rsplit_once "::" is None =
-      path.to_string ()
-  | self.knows_function (&key) || self.is_current (&key) =
-    Some key
   | _ =
     None
 

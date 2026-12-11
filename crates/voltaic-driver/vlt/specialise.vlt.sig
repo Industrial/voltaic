@@ -1,6 +1,4 @@
 # voltaic 2 signature sidecar — generated, do not edit
-new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates owned, members owned, oracles shared, declared owned, sites owned, inside owned
-finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none + mut at + mut depth + mut i @ self shared
 shadow : Vec<(String, Span)> -> Rewrites -> () @ names shared, self shared
 borrow_from : Vec<(String, String)> -> Rewrites -> () @ names shared, self shared
 role : &str -> Span -> Rewrites -> Option<Role> ! none @ name shared, at shared, self shared
@@ -10,18 +8,20 @@ oracle : Option<&str> -> &str -> Rewrites -> Option<&Oracle> ! none @ wanted sha
 candidates : Option<&str> -> &str -> Rewrites -> Vec<&Oracle> @ wanted shared, constructor shared, self shared
 declares : Option<&str> -> &str -> Rewrites -> bool @ wanted shared, constructor shared, self shared
 owners : &str -> &str -> Rewrites -> Vec<String> @ name shared, constructor shared, self shared
-classes_inside : Rewrites -> Vec<&str> @ self shared
-context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, self shared
-shown_inside : Rewrites -> String @ self shared
 refuse : Code -> String -> Span -> &str -> Rewrites -> () @ code owned, shown owned, span owned, name shared, self shared
 replacement : &Expr -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ e shared, self shared
-called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ callee shared, args shared, is_dollar owned, span owned, self shared
 pure_call : &Oracle -> &Ident -> &[Expr] -> Rewrites -> Option<Expr> ! none @ oracle shared, id shared, args shared, self shared
 bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ oracle shared, id shared, args shared, span owned, self shared
 lowered : &Block -> Span -> Rewrites -> Option<Expr> ! none @ body owned, span owned, self shared
 awaited_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 statement_at : Span -> Option<&str> -> Rewrites -> bool ! none @ span shared, head shared, self shared
 parameter_at : Span -> Option<&str> -> Rewrites -> Option<String> ! none @ span shared, head shared, self shared
+new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates owned, members owned, oracles shared, declared owned, sites owned, inside owned
+finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none + mut at + mut depth + mut i @ self shared
+classes_inside : Rewrites -> Vec<&str> @ self shared
+context_at : &str -> Rewrites -> Option<&str> ! none @ constructor shared, self shared
+shown_inside : Rewrites -> String @ self shared
+called : &Expr -> &[Expr] -> bool -> Span -> Rewrites -> Option<Expr> ! none + mut at + mut depth + mut i @ callee shared, args shared, is_dollar owned, span owned, self shared
 specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut depth + mut f + mut first + mut grown + mut i + mut written @ program shared, store shared, outcome shared, published shared, oracles shared
 bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt> ! mut at + mut depth + mut i @ m shared, f shared, at owned
 row : Expr -> Span -> Stmt @ expr owned, at owned
@@ -83,8 +83,6 @@ Rewrites.open field
 Rewrites.named field
 Rewrites.called field
 Rewrites.tails field
-Rewrites.new method
-Rewrites.finish method
 Rewrites.shadow method
 Rewrites.borrow_from method
 Rewrites.role method
@@ -94,14 +92,16 @@ Rewrites.oracle method
 Rewrites.candidates method
 Rewrites.declares method
 Rewrites.owners method
-Rewrites.context_at method
-Rewrites.shown_inside method
 Rewrites.refuse method
 Rewrites.replacement method
-Rewrites.called method
 Rewrites.pure_call method
 Rewrites.bind_call method
 Rewrites.lowered method
 Rewrites.awaited_at method
 Rewrites.statement_at method
 Rewrites.parameter_at method
+Rewrites.new method
+Rewrites.finish method
+Rewrites.context_at method
+Rewrites.shown_inside method
+Rewrites.called method

@@ -6,12 +6,12 @@ substituted : &Pattern -> &str -> &Pattern -> Pattern @ body shared, param owned
 enter : SynonymTable -> SynonymScope @ table shared
 lookup : &str -> Option<voltaic_ast::PatternSynonym> ! none @ name shared
 drop : SynonymScope -> () @ self shared
-from_items : &[Item] -> SynonymTable @ items shared
 get : &str -> SynonymTable -> Option<PatternSynonym> ! none @ name shared, self shared
+from_items : &[Item] -> SynonymTable @ items shared
 SynonymScope.previous field
 SynonymScope.enter method
 SynonymScope.lookup method
 SynonymScope.drop method
 SynonymTable.by_name field
-SynonymTable.from_items method
 SynonymTable.get method
+SynonymTable.from_items method

@@ -13,9 +13,9 @@ handler : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p 
 lambda_ladder : Expr -> Expr @ body shared
 macro_call : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through @ p shared
 method_call_syntax : &str -> Span -> ParseError @ name shared, span owned
+reserved : MethodContext -> Vec<String> @ self shared
 for_class : &[Ident] -> MethodContext @ params shared
 for_instance : &[&str] -> MethodContext @ names shared
-reserved : MethodContext -> Vec<String> @ self shared
 opens_a_section : &TokenKind -> bool @ __vlt_a0 shared
 opens_an_over : &Parser -> bool @ p shared
 optional_chaining : Span -> ParseError @ span owned
@@ -35,6 +35,6 @@ try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + 
 ungrouped : &str -> String ! mut depth + mut i + mut top_level_arrow + mut top_level_comma @ text shared
 unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError @ name shared, block shared
 MethodContext.vars field
+MethodContext.reserved method
 MethodContext.for_class method
 MethodContext.for_instance method
-MethodContext.reserved method

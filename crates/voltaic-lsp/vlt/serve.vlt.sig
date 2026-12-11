@@ -9,10 +9,10 @@ word_at : &str -> usize -> Option<String> ! none + mut hi + mut index + mut lo @
 diagnostics : &Uri -> &str -> Vec<Diagnostic> ! none @ uri shared, source shared
 convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic ! none @ diagnostic shared, source owned
 path_of : &Uri -> std::path::PathBuf ! none @ uri shared
-new : Documents
 set : Uri -> String -> Documents -> () ! none @ uri shared, text shared, self shared
 close : &Uri -> Documents -> () @ uri shared, self shared
 text : &Uri -> Documents -> Option<&str> ! none @ uri shared, self shared
+new : Documents
 folding : &str -> Vec<FoldingRange> ! mut last @ source shared
 formatting : &str -> Option<Vec<TextEdit>> ! none @ source owned
 hover : &str -> Position -> Option<Hover> ! none + mut best + mut offset + mut units + mut within @ source owned, at shared
@@ -27,7 +27,7 @@ token_index : &TokenKind -> Option<u32> ! none @ __vlt_a0 shared
 symbols : &str -> DocumentSymbolResponse @ source shared
 symbol_of : &Item -> &str -> DocumentSymbol @ item shared, source owned
 Documents.open field
-Documents.new method
 Documents.set method
 Documents.close method
 Documents.text method
+Documents.new method

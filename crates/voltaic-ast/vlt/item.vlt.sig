@@ -7,8 +7,8 @@ from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
 leading : &Item -> &[Trivia] @ item shared
 primitive_type : &str -> bool @ __vlt_a0 shared
 returns_unit : Signature -> bool @ self shared
-rust_text : TypeApp -> String @ self shared
 vars : TypeApp -> Vec<&str> @ self shared
+rust_text : TypeApp -> String @ self shared
 is_lifetime : &str -> bool @ text shared
 is_var : &str -> bool @ text shared
 rust_name : &str -> String @ text shared
@@ -183,8 +183,8 @@ TypeAlias.leading field
 TypeApp.head field
 TypeApp.args field
 TypeApp.span field
-TypeApp.rust_text method
 TypeApp.vars method
+TypeApp.rust_text method
 TypeApp.is_lifetime method
 TypeApp.is_var method
 TypeApp.rust_name method

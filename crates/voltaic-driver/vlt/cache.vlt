@@ -94,39 +94,39 @@ test "accepts everything and says nothing"
 pub(crate) data Store
   dir PathBuf
 
+  paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
+  paths key =
+    rust_path = dir.join (format! \-> "{key}.rs")
+    map_path  = dir.join (format! \-> "{key}.rs.map")
+    (rust_path, map_path)
+
+  pub(crate) get : &blake3::Hash -> &self -> Option Cached
+  get key =
+    found = self.paths key
+    text  = (std::fs::read_to_string found.0).ok ()
+    map   = (std::fs::read_to_string found.1).ok ()
+    (voltaic_diag::parse_map $ &map).ok ()?
+    Some (Cached {
+      r#rust = text,
+      map,
+    })
+
+  pub(crate) put : &blake3::Hash -> &Cached -> &self -> ()
+  put key cached =
+    | (std::fs::create_dir_all $ &dir).is_err () =
+      return ()
+    found = self.paths key
+    | (std::fs::write (&found.1) (&cached.map)).is_err () =
+      return ()
+
+    | (std::fs::write (&found.0) (&cached.r#rust)).is_err () =
+      _dropped = (std::fs::remove_file $ &found.1).ok ()
+    ()
+
 pub(crate) Store::new : &Path -> Self
 Store::new out = Store {
   dir = out.join ".voltaic-cache",
 }
-
-paths : &blake3::Hash -> &self -> (PathBuf, PathBuf)
-paths key (self Store) =
-  rust_path = self.dir.join (format! \-> "{key}.rs")
-  map_path  = self.dir.join (format! \-> "{key}.rs.map")
-  (rust_path, map_path)
-
-pub(crate) get : &blake3::Hash -> &self -> Option Cached
-get key (self Store) =
-  found = self.paths key
-  text  = (std::fs::read_to_string found.0).ok ()
-  map   = (std::fs::read_to_string found.1).ok ()
-  (voltaic_diag::parse_map $ &map).ok ()?
-  Some (Cached {
-    r#rust = text,
-    map,
-  })
-
-pub(crate) put : &blake3::Hash -> &Cached -> &self -> ()
-put key cached (self Store) =
-  | (std::fs::create_dir_all $ &self.dir).is_err () =
-    return ()
-  found = self.paths key
-  | (std::fs::write (&found.1) (&cached.map)).is_err () =
-    return ()
-
-  | (std::fs::write (&found.0) (&cached.r#rust)).is_err () =
-    _dropped = (std::fs::remove_file $ &found.1).ok ()
-  ()
 
 @cfg test
 static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new 0

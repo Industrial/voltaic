@@ -15,10 +15,10 @@ drop : BindScope -> () @ self shared
 enter : BindingTable -> BindingScope @ table shared
 kind_of : &str -> Option<BindingKind> ! none @ name shared
 drop : BindingScope -> () @ self shared
-from_items : &[Item] -> BindingTable @ items shared
 gather : &[Item] -> &[String] -> &mut Vec<String> -> BindingTable -> () @ items shared, prefix shared, ambiguous shared, self shared
 insert : String -> BindingKind -> &mut Vec<String> -> BindingTable -> () @ key shared, kind shared, ambiguous shared, self shared
 kind_of : &str -> BindingTable -> Option<BindingKind> ! none @ name shared, self shared
+from_items : &[Item] -> BindingTable @ items shared
 classify : &FnDecl -> Option<BindingKind> ! none @ decl shared
 is_upper_case : &str -> bool @ name shared
 binding_text : &str -> String @ name owned
@@ -38,7 +38,7 @@ BindingScope.enter method
 BindingScope.kind_of method
 BindingScope.drop method
 BindingTable.kinds field
-BindingTable.from_items method
 BindingTable.gather method
 BindingTable.insert method
 BindingTable.kind_of method
+BindingTable.from_items method

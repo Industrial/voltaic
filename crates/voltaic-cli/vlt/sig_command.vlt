@@ -25,22 +25,22 @@ pub(crate) data Agreement
   pub(crate) agreed   usize
   pub(crate) differed (Vec (String, String, String))
 
+  pub(crate) absorb : &Agreement -> &mut self -> ()
+  absorb other =
+    checked += other.checked
+    agreed += other.agreed
+    mut it = other.differed.iter ()
+    loop
+      Some row = it.next () else break
+      differed.push (row.clone ())
+    ()
+
 pub(crate) Agreement::new : Self
 Agreement::new = Agreement {
   checked = 0,
   agreed = 0,
   differed = Vec::new (),
 }
-
-pub(crate) absorb : &Agreement -> &mut self -> ()
-absorb other (self Agreement) =
-  self.checked += other.checked
-  self.agreed += other.agreed
-  mut it = other.differed.iter ()
-  loop
-    Some row = it.next () else break
-    self.differed.push (row.clone ())
-  ()
 
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
 parse_sig_args args =
