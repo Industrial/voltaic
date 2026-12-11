@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + panic @ program shared, upstream owned
+attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut ty + panic @ program shared, upstream owned
 published : &[Requirement] -> Vec<Known> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + panic @ items shared, known shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut ty + panic @ items shared, known shared
 unbind_target_vars : &mut InstanceDecl -> () @ block shared
-member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param @ f shared, classes shared, items shared
+member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param + mut ty @ f shared, classes shared, items shared
 place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> Option<String> -> () ! mut block + mut blocks + mut existing @ items shared, blocks unique, classes shared, placed shared, chosen shared
 receiver_of : &FnDecl -> Option<(usize, TypeExpr, String)> ! none @ f shared
 type_parameter : &str -> String @ binder shared
@@ -17,7 +17,7 @@ class_head : &str -> String @ written shared
 chosen_class : &[Known] -> &Option<String> -> &str -> Option<String> ! none @ classes shared, chosen shared, member shared
 class_block_problems : &[Item] -> Vec<Known> -> Vec<(String, String, Span)> @ items shared, known shared
 target_of : &str -> Span -> TypeApp ! mut head @ text shared, span owned
-as_member : &mut FnDecl -> usize -> () ! mut ? + mut param @ decl shared, at shared
+as_member : &mut FnDecl -> usize -> &str -> () ! mut ? + mut param + mut ty @ decl shared, at shared, target shared
 rename_receivers : &mut FnDecl -> &[String] -> () @ decl shared, binders shared
 rename_site : &mut Expr -> &Rename -> () ! mut id @ e shared, rename shared
 instance_of : Option<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl @ class_name shared, target owned, span owned, member shared

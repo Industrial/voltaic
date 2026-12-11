@@ -134,7 +134,7 @@ member_of : FnDecl -> &[Known] -> &mut Vec Item -> Option Placed
 member_of f classes items =
   mut decl = f
   | receiver_of (&decl) is Some found =
-    as_member (&mut decl) found.0
+    as_member (&mut decl) found.0 (&found.1.text)
     bound = ~found.1.text.strip_prefix "impl "
     param = type_parameter $ &found.2
     target =
@@ -349,8 +349,8 @@ target_of text span =
     span,
   }
 
-as_member : &mut FnDecl -> usize -> ()
-as_member decl at =
+as_member : &mut FnDecl -> usize -> &str -> ()
+as_member decl at target =
   mut binders : Vec String = Vec::new ()
   mut it = decl.clauses.iter_mut ()
   loop
@@ -375,6 +375,11 @@ as_member decl at =
     })
   | decl.sig.params.get_mut at is Some param =
     param.name.text := "self".to_string ()
+    | &mut param.ty is Some ty =
+      written  = ty.text.clone ()
+      stripped = (written.trim_start_matches "&mut ").trim_start_matches '&'
+      | stripped == target =
+        ty.text := format! \-> "{(written.strip_suffix target).unwrap_or_default ()}self"
   voltaic_parser::as_method $ &mut decl.sig
   rename_receivers decl (binders.as_slice ())
   ()
