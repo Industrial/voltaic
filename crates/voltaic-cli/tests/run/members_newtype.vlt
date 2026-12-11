@@ -12,14 +12,12 @@ union Word
   halves u16
 
   read : &self -> u32
-  read =
-    unsafe
-      it.whole
+  read = unsafe
+    it.whole
 
   low : &self -> u16
-  low =
-    unsafe
-      it.halves
+  low = unsafe
+    it.halves
 
 main : ()
 main =

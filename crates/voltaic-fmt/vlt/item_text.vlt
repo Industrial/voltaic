@@ -751,6 +751,8 @@ items_text items indent source =
 
 pub(crate) field_names : &DataDecl -> Vec String
 field_names decl =
+  | decl.is_union =
+    return Vec::new ()
   Some only = decl.constructors.first () else return Vec::new ()
   | &only.fields is ConstructorFields::Record fields =
     (fields.iter ().map (\f -> f.name.text.clone ())).collect ()

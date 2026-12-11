@@ -10,7 +10,7 @@ union Word
 
   read : &self -> u32
   read = unsafe
-    whole
+    it.whole
 
 main : ()
 main =
