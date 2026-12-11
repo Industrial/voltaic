@@ -1,5 +1,5 @@
--- A published definition with no written signature keeps its `export`. The
--- `export` of a signed definition lives on the signature line, which the
+-- A published definition with no written signature keeps its `pub`. The
+-- `pub` of a signed definition lives on the signature line, which the
 -- printer copies from the source; an unsigned one has no such line, and the
 -- printer used to drop the marker, so `pub fn` became `fn`
 -- (Industrial/voltaic#170).
