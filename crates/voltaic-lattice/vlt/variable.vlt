@@ -4,7 +4,7 @@ import std::fmt::{Display, Formatter, Result}
 pub data Variable u32
 
   pub index : self -> u32
-  index = self.0
+  index = it.0
 
 pub Variable::new : u32 -> Self
 Variable::new index = Variable index

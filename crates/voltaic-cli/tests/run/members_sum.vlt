@@ -6,23 +6,23 @@ data Shape
 
   sides : &self -> u32
   sides =
-    | self is Circle _ =
+    | it is Circle _ =
       0
     | _ =
       4
 
   scaled : &self -> u32 -> u32
   scaled n =
-    | self is Circle r =
+    | it is Circle r =
       r * n
-    | self is Square s =
+    | it is Square s =
       s * n * n
 
   size : &self -> u32
   size =
-    | self is Circle r =
+    | it is Circle r =
       r + 0
-    | self is Square s =
+    | it is Square s =
       s + 0
 
 data Light
@@ -31,7 +31,7 @@ data Light
 
   code : &self -> u32
   code =
-    | self is Red =
+    | it is Red =
       1
     | _ =
       2

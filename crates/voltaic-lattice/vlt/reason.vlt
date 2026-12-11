@@ -17,45 +17,45 @@ pub data Reason
 
   pub label : self -> &'static str
   label =
-    | self is ParameterUse =
+    | it is ParameterUse =
       "a parameter is used here"
-    | self is FieldAccess =
+    | it is FieldAccess =
       "a field is read here"
-    | self is CallCallee =
+    | it is CallCallee =
       "this is called"
-    | self is CallArgument _ =
+    | it is CallArgument _ =
       "passed as an argument here"
-    | self is LiteralKind =
+    | it is LiteralKind =
       "this literal fixes the type"
-    | self is EquationBody =
+    | it is EquationBody =
       "an equation's body returns this"
-    | self is GuardCondition =
+    | it is GuardCondition =
       "a guard must be a bool"
-    | self is ReturnPosition =
+    | it is ReturnPosition =
       "returned from here"
-    | self is Ascribed =
+    | it is Ascribed =
       "pinned by an ascription"
-    | self is ClassRequirement =
+    | it is ClassRequirement =
       "required by a class"
-    | self is Discharged =
+    | it is Discharged =
       "an effect is discharged here"
-    | self is ElementOf =
+    | it is ElementOf =
       "an element of this collection"
-    | self is PayloadOf =
+    | it is PayloadOf =
       "a constructor pattern binds its payload here"
-    | self is FieldValue =
+    | it is FieldValue =
       "a record's field is given here"
 
   pub phrasing : self -> String
   phrasing =
-    | self is CallArgument n =
+    | it is CallArgument n =
       format! \-> "passed as argument {n + 1} here"
     | _ =
-      self.label ().to_string ()
+      it.label ().to_string ()
 
   pub argument_index : self -> Option u32
   argument_index =
-    | self is CallArgument n =
+    | it is CallArgument n =
       Some n
     | _ =
       None

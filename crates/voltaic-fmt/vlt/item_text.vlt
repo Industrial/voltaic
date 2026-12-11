@@ -797,7 +797,53 @@ unqualify text owner fields =
       done.push_str "self."
     rest := after
   done.push_str rest
-  done
+  itify $ &done
+
+spells : &[char] -> usize -> &str -> bool
+spells chars at word = chars.len () >= at + word.len () && word.chars ().enumerate ().all (\p -> chars[at + p.0] == p.1)
+
+signature_row : &[char] -> usize -> bool
+signature_row chars at =
+  line : String = (chars[at..chars.len ()].iter ().take_while (\x -> **x != '\n')).collect ()
+  line.contains " : " && !line.contains " = "
+
+itify : &str -> String
+itify text =
+  | bare_use text "it" =
+    return text.to_string ()
+  chars : Vec char = text.chars ().collect ()
+  mut out          = String::new ()
+  mut quoted       = false
+  mut commented    = false
+  mut signed       = false
+  mut at : usize   = 0
+  loop
+    Some c = chars.get at else break
+    | at == 0 || chars[at - 1] == '\n' =
+      signed := signature_row (&chars) at
+    swap = !signed && !quoted && !commented && *c == 's' && spells (&chars) at "self" && (at == 0 || !(ident_char chars[at - 1] || chars[at - 1] == '.' || chars[at - 1] == '&' || at > 4 && spells (&chars) (at - 4) "mut ")) && !(chars.get (at + 4)).is_some_and (\n -> ident_char $ *n)
+    | swap =
+      out.push_str "it"
+    | _ =
+      out.push (*c)
+    step =
+      | swap =
+        4
+      | _ =
+        1
+    ahead = at + 1 < chars.len () && chars[at + 1] == '-'
+    | commented =
+      | *c == '\n' =
+        commented := false
+    | quoted =
+      | *c == '"' && chars[at - 1] != '\\' =
+        quoted := false
+    | *c == '"' =
+      quoted := true
+    | *c == '-' && ahead =
+      commented := true
+    at += step
+  out
 
 pub(crate) members_text : &[ClassMember] -> usize -> &str -> String
 members_text members indent source =

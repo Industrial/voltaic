@@ -25,33 +25,33 @@ pub data Item
 
   pub span : &self -> Span
   span =
-    | self is Item::Fn f =
+    | it is Item::Fn f =
       f.span
-    | self is Item::Data d =
+    | it is Item::Data d =
       d.span
-    | self is Item::Type a =
+    | it is Item::Type a =
       a.span
-    | self is Item::Class c =
+    | it is Item::Class c =
       c.span
-    | self is Item::Instance i =
+    | it is Item::Instance i =
       i.span
-    | self is Item::Errors e =
+    | it is Item::Errors e =
       e.span
-    | self is Item::Test t =
+    | it is Item::Test t =
       t.span
-    | self is Item::Import i =
+    | it is Item::Import i =
       i.span
-    | self is Item::Module m =
+    | it is Item::Module m =
       m.span
-    | self is Item::Const c =
+    | it is Item::Const c =
       c.span
-    | self is Item::InlineRust r =
+    | it is Item::InlineRust r =
       r.span
-    | self is Item::Extern e =
+    | it is Item::Extern e =
       e.span
-    | self is Item::PatternSynonym p =
+    | it is Item::PatternSynonym p =
       p.span
-    | self is Item::OperatorDecl o =
+    | it is Item::OperatorDecl o =
       o.span
 
 @derive Debug Clone PartialEq Eq
@@ -105,9 +105,9 @@ pub data ClauseBody
 
   pub plain : &self -> Option (&Block)
   plain =
-    | self is Plain block =
+    | it is Plain block =
       Some block
-    | self is Guarded _ =
+    | it is Guarded _ =
       None
 
 @derive Debug Clone PartialEq Eq
@@ -207,18 +207,18 @@ pub data Fixity
   pub powers : u8 -> self -> (u8, u8)
   powers precedence =
     left = 2 * precedence + 2
-    | self is Fixity::LeftAssoc or Fixity::NonAssoc =
+    | it is Fixity::LeftAssoc or Fixity::NonAssoc =
       (left, left + 1)
-    | self is Fixity::RightAssoc =
+    | it is Fixity::RightAssoc =
       (left, left)
 
   pub keyword : self -> &'static str
   keyword =
-    | self is Fixity::LeftAssoc =
+    | it is Fixity::LeftAssoc =
       "infixl"
-    | self is Fixity::RightAssoc =
+    | it is Fixity::RightAssoc =
       "infixr"
-    | self is Fixity::NonAssoc =
+    | it is Fixity::NonAssoc =
       "infix"
 
 pub Fixity::from_keyword : &str -> Option Self
@@ -360,7 +360,7 @@ pub data Signature
   pub span       Span
 
   pub returns_unit : &self -> bool
-  returns_unit = self.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
+  returns_unit = it.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
 
 @derive Debug Clone PartialEq Eq
 pub data TestDecl
@@ -431,13 +431,13 @@ pub data Visibility
 
   pub rust_text : &self -> String
   rust_text =
-    | self is Private =
+    | it is Private =
       String::new ()
-    | self is Public =
+    | it is Public =
       "pub ".to_string ()
-    | self is Crate =
+    | it is Crate =
       "pub(crate) ".to_string ()
-    | self is Super =
+    | it is Super =
       "pub(super) ".to_string ()
-    | self is In path =
+    | it is In path =
       format! \-> "pub(in {path}) "

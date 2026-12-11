@@ -17,7 +17,7 @@ pub data LexError
   pub(crate) offset_by : usize -> mut self -> Self
   offset_by base =
     span := (span.0 + base, span.1 + base)
-    self
+    it
 
 pub(crate) data Lexer
   cur           Cursor<'a>
@@ -30,12 +30,12 @@ pub(crate) data Lexer
 
   pub(crate) run : mut self -> Result (Vec Token) LexError
   run =
-    self.start_of_line ()?
+    it.start_of_line ()?
     loop
       | !!cur.is_eof () =
         break
-      self.step ()
-    self.finish ()?
+      it.step ()
+    it.finish ()?
     Ok toks
 
   step : &mut self -> Result () LexError
@@ -49,38 +49,38 @@ pub(crate) data Lexer
       trailing_continues = toks.last ().is_some_and (\t -> t.kind.continues_line ())
       cur.bump ()
       at_line_start := true
-      | trailing_continues || self.next_line_continues () =
+      | trailing_continues || it.next_line_continues () =
         cur.eat_spaces ()
         return Ok ()
-      self.end_of_line ()
-      self.start_of_line ()?
+      it.end_of_line ()
+      it.start_of_line ()?
       return Ok ()
 
     | cur.peek () == Some '\r' =
       cur.bump ()
       return Ok ()
 
-    | self.scan_dashes () || self.scan_hash () =
+    | it.scan_dashes () || it.scan_hash () =
       return Ok ()
 
-    | at_line_start && cur.peek () == Some '@' && self.in_braces () && self.scan_at () =
+    | at_line_start && cur.peek () == Some '@' && it.in_braces () && it.scan_at () =
       return Ok ()
 
     start = cur.pos ()
-    kind = self.scan_token ()
+    kind = it.scan_token ()
     opens_a_rust_block = kind == TokenKind::Kw Keyword::Rust
     opens_a_macro_body = kind == TokenKind::Bang && !ws && toks.last ().is_some_and (\t -> t.kind.is_ident () && t.span.1 == start)
-    self.track_delims (&kind) start
-    self.push kind (start, cur.pos ()) ws
+    it.track_delims (&kind) start
+    it.push kind (start, cur.pos ()) ws
 
     | opens_a_macro_body =
-      return ~self.scan_macro_body ()
+      return ~it.scan_macro_body ()
 
     | opens_a_rust_block =
       base       = *indents.last ().expect "the base level is never popped"
       body_start = cur.pos ()
       | scan_rust_block (&mut cur) base is Some code =
-        self.push (TokenKind::RustBlock code) (body_start, cur.pos ()) true
+        it.push (TokenKind::RustBlock code) (body_start, cur.pos ()) true
       | scan_rust_block (&mut cur) base is None =
         ()
     Ok ()
@@ -104,7 +104,7 @@ pub(crate) data Lexer
       end  = cur.pos ()
       text = cur.slice (at, end)
       code = ((text.get (1..text.len () - 1)).unwrap_or "").to_string ()
-      self.push (TokenKind::MacroBody {
+      it.push (TokenKind::MacroBody {
         open,
         code,
         indented = false,
@@ -114,7 +114,7 @@ pub(crate) data Lexer
     base       = *indents.last ().expect "the base level is never popped"
     body_start = cur.pos ()
     | scan_rust_block (&mut cur) base is Some code =
-      self.push (TokenKind::MacroBody {
+      it.push (TokenKind::MacroBody {
         open = '{',
         code,
         indented = true,
@@ -321,7 +321,7 @@ pub(crate) data Lexer
         | !(indents.len () > mark) =
           break
         indents.pop ()
-        self.push TokenKind::Dedent (start, start) false
+        it.push TokenKind::Dedent (start, start) false
     | _ =
       ()
     ()
@@ -334,7 +334,7 @@ pub(crate) data Lexer
   next_line_continues : &mut self -> bool
   next_line_continues =
     leading : &[&str] = &[">>>", "<<<"]
-    after_expression = toks.last ().is_some_and (\t -> t.kind.ends_expression ()) && !self.line_starts_with_with ()
+    after_expression = toks.last ().is_some_and (\t -> t.kind.ends_expression ()) && !it.line_starts_with_with ()
     top = *indents.last ().expect "indent stack is never empty"
     mark = cur.mark ()
     mut width = cur.eat_spaces ()
@@ -359,8 +359,8 @@ pub(crate) data Lexer
 
     | toks.last ().is_some_and (\t -> !t.kind.is_structural ()) =
       at = (cur.pos (), cur.pos ())
-      self.push TokenKind::Newline at false
-      trailing = self.trailing.take ()
+      it.push TokenKind::Newline at false
+      trailing = it.trailing.take ()
       last     = toks.last_mut ().expect "a Newline was just pushed"
       last.trailing := trailing
     ()
@@ -369,10 +369,10 @@ pub(crate) data Lexer
   start_of_line =
     loop
       line_start = cur.pos ()
-      width      = self.measure_indent ()
+      width      = it.measure_indent ()
 
-      | cur.peek () == Some '@' && self.scan_at () =
-        (self.sync_indent width line_start)?
+      | cur.peek () == Some '@' && it.scan_at () =
+        (it.sync_indent width line_start)?
         | cur.peek () == Some '\n' =
           cur.bump ()
         continue
@@ -381,24 +381,24 @@ pub(crate) data Lexer
         return Ok ()
       | cur.peek () is Some '\n' =
         cur.bump ()
-        self.push_blank line_start (cur.pos ())
+        it.push_blank line_start (cur.pos ())
         continue
       | cur.peek () is Some '\r' =
         cur.bump ()
         continue
       | cur.peek () is Some '#' or Some '-' or Some '{' =
         before = cur.pos ()
-        | !self.scan_dashes () && !self.scan_hash () =
-          return ~self.sync_indent width line_start
+        | !it.scan_dashes () && !it.scan_hash () =
+          return ~it.sync_indent width line_start
 
         | toks.last ().is_some_and (\t -> t.span.0 >= before) =
-          return ~self.sync_indent width line_start
+          return ~it.sync_indent width line_start
 
         | cur.peek () == Some '\n' =
           cur.bump ()
         continue
       | cur.peek () is Some _ =
-        return ~self.sync_indent width line_start
+        return ~it.sync_indent width line_start
 
   measure_indent : &mut self -> Result usize LexError
   measure_indent =
@@ -434,14 +434,14 @@ pub(crate) data Lexer
 
     | width > top =
       indents.push width
-      self.push TokenKind::Indent at false
+      it.push TokenKind::Indent at false
       return Ok ()
 
     loop
       | !(width < *indents.last ().expect "indent stack is never empty") =
         break
       indents.pop ()
-      self.push TokenKind::Dedent at false
+      it.push TokenKind::Dedent at false
     | width != *indents.last ().expect "indent stack is never empty" =
       return Err (LexError {
         code = Code::InconsistentDedent,
@@ -463,15 +463,14 @@ pub(crate) data Lexer
       })
     | open_delims.first () is None =
       ()
-
-    self.end_of_line ()
+    it.end_of_line ()
     end = cur.pos ()
     loop
       | !(indents.len () > 1) =
         break
       indents.pop ()
-      self.push TokenKind::Dedent (end, end) false
-    self.push TokenKind::Eof (end, end) false
+      it.push TokenKind::Dedent (end, end) false
+    it.push TokenKind::Eof (end, end) false
     Ok ()
 
   push : TokenKind -> Span -> bool -> &mut self -> ()

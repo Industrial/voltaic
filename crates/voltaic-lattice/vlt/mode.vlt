@@ -11,29 +11,29 @@ pub data Mode
 
   pub join : Mode -> self -> Self
   join other =
-    | other > self =
+    | other > it =
       return other
-    self
+    it
 
   pub permits : Mode -> self -> bool
-  permits needed = self >= needed
+  permits needed = it >= needed
 
   pub label : self -> &'static str
   label =
-    | self is Mode::Shared =
+    | it is Mode::Shared =
       "shared"
-    | self is Mode::Unique =
+    | it is Mode::Unique =
       "unique"
-    | self is Mode::Owned =
+    | it is Mode::Owned =
       "owned"
 
   pub emits : self -> &'static str
   emits =
-    | self is Mode::Shared =
+    | it is Mode::Shared =
       "&"
-    | self is Mode::Unique =
+    | it is Mode::Unique =
       "&mut "
-    | self is Mode::Owned =
+    | it is Mode::Owned =
       ""
 
 pub Mode::least : Self

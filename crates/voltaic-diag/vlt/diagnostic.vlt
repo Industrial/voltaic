@@ -9,16 +9,16 @@ pub data Severity
 
   pub is_fatal : self -> bool
   is_fatal =
-    | self is Severity::Error =
+    | it is Severity::Error =
       true
     | _ =
       false
 
   pub to_miette : self -> miette::Severity
   to_miette =
-    | self is Severity::Error =
+    | it is Severity::Error =
       miette::Severity::Error
-    | self is Severity::Warning =
+    | it is Severity::Warning =
       miette::Severity::Warning
 
 @derive Debug Clone

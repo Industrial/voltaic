@@ -14,16 +14,16 @@ pub data Lowering
 
   pub access : &self -> Option Access
   access =
-    | self is Lowering::Parameter held =
+    | it is Lowering::Parameter held =
       Some $ *held
-    | self is Lowering::Stacked { access, .. } =
+    | it is Lowering::Stacked { access, .. } =
       Some $ *access
     | _ =
       None
 
   pub base : &self -> Option (&str)
   base =
-    | self is Lowering::Stacked { base, .. } =
+    | it is Lowering::Stacked { base, .. } =
       Some $ base.as_str ()
     | _ =
       None
@@ -35,9 +35,9 @@ pub data Access
 
   pub reference : self -> &'static str
   reference =
-    | self is Access::Exclusive =
+    | it is Access::Exclusive =
       "&mut "
-    | self is Access::Borrowed =
+    | it is Access::Borrowed =
       "&"
 
 @derive Debug Clone PartialEq Eq

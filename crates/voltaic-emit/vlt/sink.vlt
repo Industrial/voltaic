@@ -310,12 +310,12 @@ pub(crate) data Sink
 
   pub(crate) push : char -> &mut self -> ()
   push ch =
-    self.write_text (&ch.to_string ())
+    it.write_text (&ch.to_string ())
     ()
 
   pub(crate) push_str : &str -> &mut self -> ()
   push_str s =
-    self.write_text s
+    it.write_text s
     ()
 
   pub(crate) pop : &mut self -> Option char
@@ -334,15 +334,15 @@ pub(crate) data Sink
   pub(crate) finish : &str -> mut self -> (String, SourceMap)
   finish source_path =
     | !out.is_empty () && !out.ends_with '\n' =
-      self.close_line ()
+      it.close_line ()
     (out, SourceMap::new source_path origins)
 
   close_line =
     origin =
       | pinned.take () is Some at =
-        self.origin_of (at, at)
+        it.origin_of (at, at)
       | pinned.take () is None =
-        current.and_then (\span -> self.origin_of span)
+        current.and_then (\span -> it.origin_of span)
     origins.push origin
     ()
 
@@ -357,7 +357,7 @@ pub(crate) data Sink
       span,
       src_line,
       src_col,
-      gen_col = self.gen_col_of_current_line (),
+      gen_col = it.gen_col_of_current_line (),
     })
 
   gen_col_of_current_line : &self -> usize

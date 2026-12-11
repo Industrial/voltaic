@@ -24,11 +24,11 @@ pub data Row
 
   pub without : &Effect -> &self -> Row
   without effect =
-    mut effects = self.effects.clone ()
+    mut effects = it.effects.clone ()
     effects.remove effect
     Row {
       effects,
-      variables = self.variables.clone (),
+      variables = it.variables.clone (),
     }
 
   pub discharge_fallible : &self -> Row
@@ -54,10 +54,10 @@ pub data Row
   holds effect = effects.contains effect
 
   pub effects : &self -> Vec (&Effect)
-  effects = self.effects.iter ().collect ()
+  effects = it.effects.iter ().collect ()
 
   pub variables : &self -> Vec (&EffectVariable)
-  variables = self.variables.iter ().collect ()
+  variables = it.variables.iter ().collect ()
 
   pub labels : &self -> Vec String
   labels =

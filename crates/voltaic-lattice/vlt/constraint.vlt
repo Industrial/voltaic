@@ -28,7 +28,7 @@ pub data Obligation
 
   pub is_written : &self -> bool
   is_written =
-    | self is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
+    | it is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
       true
     | _ =
       false

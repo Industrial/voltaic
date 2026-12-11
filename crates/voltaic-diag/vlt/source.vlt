@@ -35,7 +35,7 @@ pub data SourceMap
 
   pub resolve : &self -> usize -> usize -> Option (usize, usize)
   resolve gen_line gen_col = do .map
-    found <- ~self.origin gen_line
+    found <- ~it.origin gen_line
     (found.src_line, found.map_col gen_col)
 
   pub synthetic_lines : &self -> Vec usize

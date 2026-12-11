@@ -106,30 +106,30 @@ pub data TokenKind
 
   pub(crate) is_structural : &self -> bool
   is_structural =
-    | self is Indent or Dedent or Newline =
+    | it is Indent or Dedent or Newline =
       true
     | _ =
       false
 
   pub(crate) is_ident : &self -> bool
   is_ident =
-    | self is Ident _ =
+    | it is Ident _ =
       true
     | _ =
       false
 
   pub(crate) ends_expression : &self -> bool
   ends_expression =
-    | self is Ident _ or Int _ or Float _ or Str { .. } or RawStr { .. } or ByteStr _ or CStr _ or Char _ or Byte _ or RParen or RBracket or RBrace or Question =
+    | it is Ident _ or Int _ or Float _ or Str { .. } or RawStr { .. } or ByteStr _ or CStr _ or Char _ or Byte _ or RParen or RBracket or RBrace or Question =
       true
     | _ =
       false
 
   pub(crate) continues_line : &self -> bool
   continues_line =
-    | self is ComposeBack or Comma or Plus or Minus or Slash or Percent or EqEq or Ne or Lt or Le or Ge or AndAnd or OrOr or Amp or Or or Caret or Shl or Coalesce or DotDot or DotDotEq =
+    | it is ComposeBack or Comma or Plus or Minus or Slash or Percent or EqEq or Ne or Lt or Le or Ge or AndAnd or OrOr or Amp or Or or Caret or Shl or Coalesce or DotDot or DotDotEq =
       true
-    | self is UserOp _ =
+    | it is UserOp _ =
       true
     | _ =
       false

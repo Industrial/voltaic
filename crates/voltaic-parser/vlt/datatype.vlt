@@ -674,8 +674,9 @@ member_tokens taken owner args fields slot =
       }
       out.push shown
     | named && !after_dot && in_head =
-      message = format! \-> "a parameter named like a field of `{owner}` hides it; one name, one meaning, so rename the parameter"
-      return Err $ ParseError::r#with voltaic_diag::Code::ExpectedName message t.span
+      | &t.kind is TokenKind::Ident text =
+        hidden.push $ (text.clone (), 0, 0, 0)
+      out.push (t.clone ())
     | named && !after_dot && !labelled && !covered =
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
       out.push $ synthetic TokenKind::Dot t.span false
@@ -683,7 +684,72 @@ member_tokens taken owner args fields slot =
     | _ =
       out.push (t.clone ())
     index += 1
-  Ok out
+  | it_bound taken =
+    return Ok out
+  Ok $ it_self $ &out
+
+it_named : &TokenKind -> bool
+it_named (TokenKind::Ident text) = text.as_str () == "it"
+it_named _ = false
+
+it_bound : &[Token] -> bool
+it_bound taken =
+  mut in_head       = true
+  mut in_guard      = false
+  mut index : usize = 0
+  loop
+    Some t = taken.get index else break
+    | t.kind == TokenKind::Eq || t.kind == TokenKind::Or =
+      in_head := false
+      in_guard := t.kind == TokenKind::Or
+    | t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
+      in_guard := false
+    | it_named (&t.kind) && (in_head || it_binding taken index in_guard) =
+      return true
+    index += 1
+  false
+
+it_binding : &[Token] -> usize -> bool -> bool
+it_binding taken index in_guard =
+  behind = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Kw Keyword::Mut || q.kind == TokenKind::Backslash)
+  ahead  = !in_guard && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq || n.kind == TokenKind::ColonEq)
+  behind || ahead
+
+it_self : &[Token] -> Vec Token
+it_self taken =
+  mut out : Vec Token = Vec::new ()
+  mut index : usize   = 0
+  loop
+    Some t = taken.get index else break
+    after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
+    | &t.kind is TokenKind::Str { parts, raw } =
+      mut shown = t.clone ()
+      shown.kind := TokenKind::Str {
+        parts = it_parts parts,
+        raw = raw.clone (),
+      }
+      out.push shown
+    | it_named (&t.kind) && !after_dot =
+      out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
+    | _ =
+      out.push (t.clone ())
+    index += 1
+  out
+
+it_parts : &[StrPart] -> Vec StrPart
+it_parts parts =
+  mut out : Vec StrPart = Vec::new ()
+  mut walk = parts.iter ()
+  loop
+    Some part = walk.next () else break
+    | part is StrPart::Interp { tokens, spec } =
+      out.push $ StrPart::Interp {
+        tokens = it_self tokens,
+        spec = spec.clone (),
+      }
+    | _ =
+      out.push $ part.clone ()
+  out
 
 hides : &[(String, usize, usize, usize)] -> &TokenKind -> usize -> bool
 hides hidden (TokenKind::Ident text) index = hidden.iter ().any (\h -> &h.0 == text && h.3 <= index)

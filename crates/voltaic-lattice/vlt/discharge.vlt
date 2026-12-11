@@ -7,7 +7,7 @@ pub data Discharge
 
   pub removes : &Effect -> &self -> bool
   removes effect =
-    | self is Discharge::Handler =
+    | it is Discharge::Handler =
       effect.error_type ().is_some ()
     | _ =
       effect.is_fallible ()
@@ -31,22 +31,22 @@ pub data Discharge
 
   pub lowering : &Row -> &Row -> &self -> Option Lowering
   lowering subject fallback =
-    layers = (subject.effects ().iter ().filter (\e -> self.removes e)).count ()
+    layers = (subject.effects ().iter ().filter (\e -> it.removes e)).count ()
     | layers == 0 =
       return None
 
-    | self is Discharge::Must =
+    | it is Discharge::Must =
       Some Lowering::Unwrap
-    | self is Discharge::Reify =
+    | it is Discharge::Reify =
       Some Lowering::Reified
-    | self is Discharge::Fallback =
+    | it is Discharge::Fallback =
       | layers > 1 || fallback.holds (&Effect::Diverges) =
         return Some Lowering::Match
 
       | fallback.is_empty () =
         return Some Lowering::UnwrapOr
       Some Lowering::UnwrapOrElse
-    | self is Discharge::Handler =
+    | it is Discharge::Handler =
       | layers > 1 || fallback.holds (&Effect::Diverges) =
         return Some Lowering::Match
       Some Lowering::UnwrapOrElse

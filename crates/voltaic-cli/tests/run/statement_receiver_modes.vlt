@@ -14,11 +14,11 @@ data Counter
     value
 
   twice =
-    first = self.bump ()
+    first = it.bump ()
     first + value
 
   over_three =
-    | self.bump () > 2 =
+    | it.bump () > 2 =
       true
     | _ =
       false
