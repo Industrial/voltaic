@@ -90,9 +90,9 @@ gated path source found allowed =
   mut each = allowed.iter ()
   loop
     Some at = each.next () else break
-    edits.extend ((found[*at].edits).clone ())
-  spliced = splice source (&edits)
-  program = (voltaic_parser::parse_source (&spliced)).map_err (\_ -> String::from "the rewritten source does not parse")
+    edits.extend (found[*at].edits.clone ())
+  spliced  = splice source (&edits)
+  program  = (voltaic_parser::parse_source $ &spliced).map_err (\_ -> String::from "the rewritten source does not parse")
   migrated = voltaic_fmt::format (&program) (&spliced)
   | !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
@@ -127,16 +127,16 @@ equations source =
     | !opens_line (&tokens) i =
       i += 1
       continue
-    mut j = i
+    mut j     = i
     mut depth = 0
-    mut eq = 0
-    mut seen = false
+    mut eq    = 0
+    mut seen  = false
     loop
       | j >= tokens.len () || ends_line (&tokens[j]) =
         break
-      | opens (&tokens[j]) =
+      | opens $ &tokens[j] =
         depth += 1
-      | closes (&tokens[j]) =
+      | closes $ &tokens[j] =
         depth -= 1
       | tokens[j].kind == TokenKind::Eq && depth == 0 =
         eq := j
@@ -151,7 +151,7 @@ equations source =
     mut captured = false
     mut k = i
     loop
-      | k >= tokens.len () || tokens[k].kind == TokenKind::Eof || (k > eq && opens_line (&tokens) k && column source tokens[k].span.0 <= indent) =
+      | k >= tokens.len () || tokens[k].kind == TokenKind::Eof || k > eq && opens_line (&tokens) k && column source tokens[k].span.0 <= indent =
         break
       | tokens[k].kind == TokenKind::Kw Keyword::SelfValue =
         edits.push (tokens[k].span.0, tokens[k].span.1, "it".to_string ())
@@ -165,7 +165,11 @@ equations source =
         word.clone ()
       | _ =
         String::new ()
-    found.push $ Equation { name, edits, captured }
+    found.push $ Equation {
+      name,
+      edits,
+      captured,
+    }
     i := k
   found
 
@@ -226,7 +230,7 @@ opens_line tokens i =
   | i == 0 =
     true
   | _ =
-    structural (&tokens[i - 1])
+    structural $ &tokens[i - 1]
 
 opens : &Token -> bool
 opens token =
