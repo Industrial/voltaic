@@ -102,7 +102,7 @@ pub(crate) data Store
 
   pub(crate) get : &blake3::Hash -> &self -> Option Cached
   get key =
-    found = self.paths key
+    found = it.paths key
     text  = (std::fs::read_to_string found.0).ok ()
     map   = (std::fs::read_to_string found.1).ok ()
     (voltaic_diag::parse_map $ &map).ok ()?
@@ -115,7 +115,7 @@ pub(crate) data Store
   put key cached =
     | (std::fs::create_dir_all $ &dir).is_err () =
       return ()
-    found = self.paths key
+    found = it.paths key
     | (std::fs::write (&found.1) (&cached.map)).is_err () =
       return ()
 

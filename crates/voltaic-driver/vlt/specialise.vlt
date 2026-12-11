@@ -204,7 +204,7 @@ pub data Rewrites
     None
 
   site : Span -> &self -> Option (Option String)
-  site span = (self.site_all span).map (\found -> found.first ().cloned ().flatten ())
+  site span = (it.site_all span).map (\found -> found.first ().cloned ().flatten ())
 
   site_all : Span -> &self -> Option (Vec (Option String))
   site_all span =
@@ -217,7 +217,7 @@ pub data Rewrites
 
   oracle : Option (&str) -> &str -> &self -> Option (&Oracle)
   oracle wanted constructor =
-    mut found = self.candidates wanted constructor
+    mut found = it.candidates wanted constructor
     | found.len () == 1 =
       return ~found.pop ()
     None
@@ -229,7 +229,7 @@ pub data Rewrites
   declares wanted constructor = declared.iter ().any (\d -> d.1 == constructor && wanted.is_none_or (\c -> c == d.0))
 
   owners : &str -> &str -> &self -> Vec String
-  owners name constructor = ((members.iter ().filter (\m -> m.0 == name && (self.oracle (Some $ &m.1) constructor).is_some ())).map (\m -> m.1.clone ())).collect ()
+  owners name constructor = ((members.iter ().filter (\m -> m.0 == name && (it.oracle (Some $ &m.1) constructor).is_some ())).map (\m -> m.1.clone ())).collect ()
 
   refuse : Code -> String -> Span -> &str -> &self -> ()
   refuse code shown span name =
@@ -245,7 +245,7 @@ pub data Rewrites
   replacement : &Expr -> &self -> Option Expr
   replacement e =
     | e is Expr::Ident id =
-      | (self.role (&id.text) id.span).is_some () =
+      | (it.role (&id.text) id.span).is_some () =
         named.borrow_mut ().push (id.span, id.text.clone ())
       None
     | e is Expr::Call { callee, args, is_dollar, span } =
@@ -253,7 +253,7 @@ pub data Rewrites
     | e is Expr::Do { body, form, span } =
       | *form == DoForm::Statement =
         return None
-      ~self.lowered body (*span)
+      ~it.lowered body (*span)
     | _ =
       None
 
@@ -364,25 +364,25 @@ pub data Rewrites
 
   pub(crate) awaited_at : Span -> Option (&str) -> &self -> bool
   awaited_at span head =
-    Some (Some constructor) = self.site span else return false
+    Some (Some constructor) = it.site span else return false
     | head != Some (constructor.as_str ()) =
       return false
-    (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited)
+    (it.oracle (it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited)
 
   statement_at : Span -> Option (&str) -> &self -> bool
   statement_at span head =
-    Some (Some constructor) = self.site span else return false
+    Some (Some constructor) = it.site span else return false
     | head != Some (constructor.as_str ()) =
       return false
-    (self.oracle (self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Statement)
+    (it.oracle (it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Statement)
 
   parameter_at : Span -> Option (&str) -> &self -> Option String
   parameter_at span head =
-    Some (Some constructor) = self.site span else return None
+    Some (Some constructor) = it.site span else return None
     | head != Some (constructor.as_str ()) =
       return None
 
-    | (self.oracle (~self.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering.access ().is_some ()) =
+    | (it.oracle (~it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering.access ().is_some ()) =
       return Some constructor
     None
 

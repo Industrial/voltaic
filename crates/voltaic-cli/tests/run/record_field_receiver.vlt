@@ -16,7 +16,7 @@ data Counter
     value
 
   in_record = total (Pair {
-    left = self.bump (),
+    left = it.bump (),
     right = 1,
   })
 

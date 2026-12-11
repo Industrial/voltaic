@@ -279,7 +279,7 @@ pub data Tally
   count kind = (by_class.get (&kind)).copied ().unwrap_or 0
 
   pub blocking : &self -> usize
-  blocking = self.count Class::Manual
+  blocking = it.count Class::Manual
 
 pub Tally::new : Self
 Tally::new = Tally {

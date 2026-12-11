@@ -15,22 +15,22 @@ pub data Substitution
   pub resolve : &Ty -> &self -> Ty
   resolve t =
     | t is Ty::Hole v =
-      | self.get v is Some found =
+      | it.get v is Some found =
         | found == t =
           t.clone ()
         | _ =
-          self.resolve found
+          it.resolve found
       | _ =
         t.clone ()
     | t is Ty::Con { name, args, .. } =
       Ty::Con {
         name = name.clone (),
-        args = (args.iter ().map (\a -> self.resolve a)).collect (),
+        args = (args.iter ().map (\a -> it.resolve a)).collect (),
       }
     | t is Ty::Nil =
       Ty::Nil
     | t is Ty::Apply { head, args, .. } =
-      flatten (*head) ((args.iter ().map (\a -> self.resolve a)).collect ()) self
+      flatten (*head) ((args.iter ().map (\a -> it.resolve a)).collect ()) it
 
   pub len : &self -> usize
   len = bound.len ()

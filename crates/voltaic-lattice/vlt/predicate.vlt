@@ -41,7 +41,7 @@ pub data Term
     }
 
   pub minus : &Term -> &self -> Self
-  minus other = self.plus (&other.scaled (-1))
+  minus other = it.plus (&other.scaled (-1))
 
   pub is_constant : &self -> bool
   is_constant = weights.is_empty ()
@@ -95,32 +95,32 @@ pub data Comparison
 
   pub label : self -> &'static str
   label =
-    | self is Comparison::Below =
+    | it is Comparison::Below =
       "<"
-    | self is Comparison::AtMost =
+    | it is Comparison::AtMost =
       "<="
-    | self is Comparison::Same =
+    | it is Comparison::Same =
       "=="
-    | self is Comparison::Different =
+    | it is Comparison::Different =
       "!="
-    | self is Comparison::AtLeast =
+    | it is Comparison::AtLeast =
       ">="
-    | self is Comparison::Above =
+    | it is Comparison::Above =
       ">"
 
   pub negated : self -> Self
   negated =
-    | self is Comparison::Below =
+    | it is Comparison::Below =
       Comparison::AtLeast
-    | self is Comparison::AtMost =
+    | it is Comparison::AtMost =
       Comparison::Above
-    | self is Comparison::Same =
+    | it is Comparison::Same =
       Comparison::Different
-    | self is Comparison::Different =
+    | it is Comparison::Different =
       Comparison::Same
-    | self is Comparison::AtLeast =
+    | it is Comparison::AtLeast =
       Comparison::Below
-    | self is Comparison::Above =
+    | it is Comparison::Above =
       Comparison::AtMost
 
 @derive Debug Clone PartialEq Eq
@@ -134,17 +134,17 @@ pub data Predicate
 
   pub negated : &self -> Self
   negated =
-    | self is Predicate::Compare { left, op, right } =
+    | it is Predicate::Compare { left, op, right } =
       Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
-    | self is Predicate::All every =
+    | it is Predicate::All every =
       Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
-    | self is Predicate::Any every =
+    | it is Predicate::Any every =
       Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
   pub mentions : &self -> Vec String
   mentions =
     mut found = Vec::new ()
-    self.collect_mentions (&mut found)
+    it.collect_mentions (&mut found)
     found
 
   collect_mentions : &mut Vec String -> &self -> ()

@@ -13,7 +13,7 @@ pub(crate) data Cursor
     before.len () - line_start.unwrap_or 0
 
   pub(crate) pos : &self -> usize
-  pos = self.pos
+  pos = it.pos
 
   pub(crate) is_eof : &self -> bool
   is_eof = pos >= src.len ()
@@ -32,7 +32,7 @@ pub(crate) data Cursor
 
   pub(crate) bump : &mut self -> Option char
   bump =
-    ch = self.peek ()
+    ch = it.peek ()
     pos += ch.len_utf8 ()
     Some ch
 
@@ -50,18 +50,18 @@ pub(crate) data Cursor
   eat_while pred =
     start = pos
     loop
-      | !self.peek ().is_some_and (&pred) =
+      | !it.peek ().is_some_and (&pred) =
         break
-      self.bump ()
+      it.bump ()
     (start, pos)
 
   pub(crate) eat_spaces : &mut self -> usize
   eat_spaces =
     mut n = 0
     loop
-      | !(self.peek () == Some ' ') =
+      | !(it.peek () == Some ' ') =
         break
-      self.bump ()
+      it.bump ()
       n += 1
     n
 

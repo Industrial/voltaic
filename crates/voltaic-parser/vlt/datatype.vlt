@@ -695,20 +695,24 @@ it_named _ = false
 it_bound : &[Token] -> bool
 it_bound taken =
   mut in_head       = true
+  mut in_guard      = false
   mut index : usize = 0
   loop
     Some t = taken.get index else break
     | t.kind == TokenKind::Eq || t.kind == TokenKind::Or =
       in_head := false
-    | it_named (&t.kind) && (in_head || it_binding taken index) =
+      in_guard := t.kind == TokenKind::Or
+    | t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
+      in_guard := false
+    | it_named (&t.kind) && (in_head || it_binding taken index in_guard) =
       return true
     index += 1
   false
 
-it_binding : &[Token] -> usize -> bool
-it_binding taken index =
+it_binding : &[Token] -> usize -> bool -> bool
+it_binding taken index in_guard =
   behind = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Kw Keyword::Mut || q.kind == TokenKind::Backslash)
-  ahead  = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq || n.kind == TokenKind::ColonEq)
+  ahead  = !in_guard && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq || n.kind == TokenKind::ColonEq)
   behind || ahead
 
 it_self : &[Token] -> Vec Token

@@ -48,74 +48,74 @@ pub data Pattern
 
   pub span : &self -> Span
   span =
-    | self is Binding ident =
+    | it is Binding ident =
       ident.span
-    | self is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } =
+    | it is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } =
       *span
-    | self is Or alts =
+    | it is Or alts =
       lo = alts.first ().map_or 0 (\a -> a.span ().0)
       hi = alts.last ().map_or 0 (\a -> a.span ().1)
       (lo, hi)
 
   pub is_irrefutable : &self -> bool
   is_irrefutable =
-    | self is Binding _ or Wildcard _ =
+    | it is Binding _ or Wildcard _ =
       true
     | _ =
       false
 
   pub rust_text : &self -> String
   rust_text =
-    | self is Binding ident =
+    | it is Binding ident =
       rust_word $ &ident.text
-    | self is Literal { text, .. } =
+    | it is Literal { text, .. } =
       text.clone ()
-    | self is Wildcard _ =
+    | it is Wildcard _ =
       "_".to_string ()
-    | self is Range { lo, hi, inclusive, .. } =
+    | it is Range { lo, hi, inclusive, .. } =
       marker =
         | *inclusive =
           "..="
         | _ =
           ".."
       format! \-> "{lo}{marker}{hi}"
-    | self is Tuple { items, .. } =
+    | it is Tuple { items, .. } =
       inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
       | items.len () == 1 =
         format! \-> "({inner},)"
       | _ =
         format! \-> "({inner})"
-    | self is Slice { items, .. } =
+    | it is Slice { items, .. } =
       inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
       format! \-> "[{inner}]"
-    | self is Record { path, fields, rest, .. } =
+    | it is Record { path, fields, rest, .. } =
       mut parts : Vec String = (fields.iter ().map (\p -> p.rust_text ())).collect ()
       | *rest =
         parts.push ("..".to_string ())
       format! \-> "{path} {{ {(.join ", " parts)} }}"
-    | self is As { name, inner, .. } =
+    | it is As { name, inner, .. } =
       format! \-> "{(rust_word (&name.text))} @ {(.rust_text inner)}"
-    | self is Rest _ =
+    | it is Rest _ =
       "..".to_string ()
-    | self is NamedRest { name, .. } =
+    | it is NamedRest { name, .. } =
       format! \-> "{(rust_word (&name.text))} @ .."
-    | self is RefBinding { name, mutable, .. } =
+    | it is RefBinding { name, mutable, .. } =
       | *mutable =
         format! \-> "ref mut {(rust_word (&name.text))}"
       | _ =
         format! \-> "ref {(rust_word (&name.text))}"
-    | self is Apply { path, args, .. } =
+    | it is Apply { path, args, .. } =
       inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
       format! \-> "{path}({inner})"
-    | self is Or alts =
+    | it is Or alts =
       (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join " | "
-    | self is Receiver { .. } =
+    | it is Receiver { .. } =
       "self".to_string ()
 
   pub binders : &self -> Vec String
   binders =
     mut names = Vec::new ()
-    self.collect_binders (&mut names)
+    it.collect_binders (&mut names)
     names
 
   collect_binders : &self -> &mut Vec String -> ()

@@ -47,17 +47,17 @@ pub data Threads
   threaded e =
     | e is Expr::Paren { inner, span } =
       Expr::Paren {
-        inner = Box::new $ self.threaded inner,
+        inner = Box::new $ it.threaded inner,
         span = *span,
       }
-    | e is Expr::Ident id && self.arity (&id.text) == Some 0 =
+    | e is Expr::Ident id && it.arity (&id.text) == Some 0 =
       Expr::Call {
         callee = Box::new $ e.clone (),
         args = vec! \-> state_at id.span,
         is_dollar = false,
         span = id.span,
       }
-    | e is Expr::Call { callee, args, is_dollar, span } && self.callee_arity callee == Some (args.len ()) =
+    | e is Expr::Call { callee, args, is_dollar, span } && it.callee_arity callee == Some (args.len ()) =
       mut more = args.clone ()
       more.push (state_at $ *span)
       Expr::Call {
@@ -72,7 +72,7 @@ pub data Threads
   callee_arity : &Expr -> &self -> Option usize
   callee_arity callee =
     Expr::Ident id = callee else return None
-    self.arity (&id.text)
+    it.arity (&id.text)
 
 pub thread : &mut Program -> &[Oracle] -> Vec Unresolved
 thread program oracles =

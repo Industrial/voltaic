@@ -14,23 +14,23 @@ data Gauge
   value u32
 
   first =
-    self.second ()
+    it.second ()
     ()
 
   second =
-    self.third ()
+    it.third ()
     ()
 
   third =
-    self.fourth ()
+    it.fourth ()
     ()
 
   fourth =
-    self.fifth ()
+    it.fifth ()
     ()
 
   fifth =
-    self.sixth ()
+    it.sixth ()
     ()
 
   sixth =

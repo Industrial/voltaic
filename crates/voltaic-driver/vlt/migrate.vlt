@@ -40,25 +40,25 @@ pub data Gate
 
   pub passed : &self -> bool
   passed =
-    | self is Gate::Identical =
+    | it is Gate::Identical =
       true
     | _ =
       false
 
   pub original_unreadable : &self -> bool
   original_unreadable =
-    | self is Gate::Unreadable { side, .. } =
+    | it is Gate::Unreadable { side, .. } =
       *side == Side::Original
     | _ =
       false
 
   pub explain : &self -> String
   explain =
-    | self is Gate::Identical =
+    | it is Gate::Identical =
       "the generated Rust is byte-identical".to_string ()
-    | self is Gate::Differs { line, was, now } =
+    | it is Gate::Differs { line, was, now } =
       format! \-> "the generated Rust differs at line {line}:\n  was: {was}\n  now: {now}"
-    | self is Gate::Unreadable { side, problems } =
+    | it is Gate::Unreadable { side, problems } =
       which =
         | side is Side::Original =
           "the original"

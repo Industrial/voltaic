@@ -15,10 +15,10 @@ pub data Store
     at
 
   pub require : Obligation -> Span -> Reason -> &mut self -> usize
-  require obligation span reason = self.push obligation (Provenance::at span reason)
+  require obligation span reason = it.push obligation (Provenance::at span reason)
 
   pub require_from : usize -> Obligation -> Span -> Reason -> &mut self -> usize
-  require_from parent obligation span reason = self.push obligation (Provenance::from parent span reason)
+  require_from parent obligation span reason = it.push obligation (Provenance::from parent span reason)
 
   pub at : usize -> &self -> Option (&Constraint)
   at index = ~constraints.get index
@@ -56,7 +56,7 @@ pub data Store
     v
 
   pub fresh_hole : &mut self -> Ty
-  fresh_hole = Ty::hole $ self.fresh ()
+  fresh_hole = Ty::hole $ it.fresh ()
 
   pub len : &self -> usize
   len = constraints.len ()
@@ -71,7 +71,7 @@ pub data Store
   all = constraints.as_slice ()
 
   pub sites : &self -> &[crate::instantiation::Instantiation]
-  sites = self.sites.as_slice ()
+  sites = it.sites.as_slice ()
 
 pub Store::new : Self
 Store::new = Store {

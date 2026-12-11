@@ -28,11 +28,11 @@ pub data Inferred
 
   pub declared : &self -> Option Ty
   declared =
-    written = self.written.as_ref ()?
-    Some $ self_free written self
+    written = it.written.as_ref ()?
+    Some $ self_free written it
 
   pub judged : &crate::driver::Outcome -> &self -> Ty
-  judged outcome = self_free (&outcome.resolved (&ty)) self
+  judged outcome = self_free (&outcome.resolved (&ty)) it
 
 self_free : &Ty -> &Inferred -> Ty
 self_free t definition = owned t (definition.owner.as_deref ())

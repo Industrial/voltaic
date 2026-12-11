@@ -17,7 +17,7 @@ pub data Verdict
   | Missing String
 
   pub is_proved : &self -> bool
-  is_proved = *self == Verdict::Proved
+  is_proved = *it == Verdict::Proved
 
 @derive Debug Clone PartialEq Eq
 pub data Solver
@@ -25,7 +25,7 @@ pub data Solver
   pub timeout_ms u64
 
   pub prove : &[Predicate] -> &Predicate -> &self -> Verdict
-  prove held goal = self.ask $ &encode held goal
+  prove held goal = it.ask $ &encode held goal
 
   pub ask : &str -> &self -> Verdict
   ask script =
@@ -40,7 +40,7 @@ pub data Solver
     | &mut input is Some pipe =
       _ = pipe.write_all (script.as_bytes ())
     drop input
-    deadline = Instant::now () + Duration::from_millis (self.timeout_ms + GRACE_MS)
+    deadline = Instant::now () + Duration::from_millis (it.timeout_ms + GRACE_MS)
     loop
       | child.try_wait () is Ok (Some _) =
         break

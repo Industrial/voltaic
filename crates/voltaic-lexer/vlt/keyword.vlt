@@ -42,83 +42,83 @@ pub data Keyword
 
   pub text : self -> &'static str
   text =
-    | self is Mut =
+    | it is Mut =
       "mut"
-    | self is Const =
+    | it is Const =
       "const"
-    | self is Static =
+    | it is Static =
       "static"
-    | self is Type =
+    | it is Type =
       "type"
-    | self is Impl =
+    | it is Impl =
       "impl"
-    | self is Class =
+    | it is Class =
       "class"
-    | self is Instance =
+    | it is Instance =
       "instance"
-    | self is Module =
+    | it is Module =
       "module"
-    | self is Data =
+    | it is Data =
       "data"
-    | self is Newtype =
+    | it is Newtype =
       "newtype"
-    | self is Deriving =
+    | it is Deriving =
       "deriving"
-    | self is Errors =
+    | it is Errors =
       "errors"
-    | self is Else =
+    | it is Else =
       "else"
-    | self is With =
+    | it is With =
       "with"
-    | self is Loop =
+    | it is Loop =
       "loop"
-    | self is Do =
+    | it is Do =
       "do"
-    | self is Break =
+    | it is Break =
       "break"
-    | self is Continue =
+    | it is Continue =
       "continue"
-    | self is Return =
+    | it is Return =
       "return"
-    | self is Is =
+    | it is Is =
       "is"
-    | self is Where =
+    | it is Where =
       "where"
-    | self is Given =
+    | it is Given =
       "given"
-    | self is Or =
+    | it is Or =
       "or"
-    | self is As =
+    | it is As =
       "as"
-    | self is Dyn =
+    | it is Dyn =
       "dyn"
-    | self is Fn =
+    | it is Fn =
       "fn"
-    | self is Move =
+    | it is Move =
       "move"
-    | self is Async =
+    | it is Async =
       "async"
-    | self is Import =
+    | it is Import =
       "import"
-    | self is Pub =
+    | it is Pub =
       "pub"
-    | self is SelfValue =
+    | it is SelfValue =
       "self"
-    | self is SelfType =
+    | it is SelfType =
       "Self"
-    | self is True =
+    | it is True =
       "true"
-    | self is False =
+    | it is False =
       "false"
-    | self is Test =
+    | it is Test =
       "test"
-    | self is Rust =
+    | it is Rust =
       "rust"
-    | self is Unsafe =
+    | it is Unsafe =
       "unsafe"
-    | self is Extern =
+    | it is Extern =
       "extern"
-    | self is Union =
+    | it is Union =
       "union"
 
 pub Keyword::from_text : &str -> Option Self

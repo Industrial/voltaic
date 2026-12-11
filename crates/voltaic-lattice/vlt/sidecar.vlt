@@ -66,24 +66,24 @@ pub data Change
 
   pub is_breaking : &self -> bool
   is_breaking =
-    | self is Change::Added _ =
+    | it is Change::Added _ =
       false
-    | self is Change::Removed _ =
+    | it is Change::Removed _ =
       true
-    | self is Change::Widened { .. } =
+    | it is Change::Widened { .. } =
       false
-    | self is Change::Narrowed { .. } =
+    | it is Change::Narrowed { .. } =
       true
 
   pub name : &self -> &str
   name =
-    | self is Change::Added n =
+    | it is Change::Added n =
       n
-    | self is Change::Removed n =
+    | it is Change::Removed n =
       n
-    | self is Change::Widened { name, .. } =
+    | it is Change::Widened { name, .. } =
       name
-    | self is Change::Narrowed { name, .. } =
+    | it is Change::Narrowed { name, .. } =
       name
 
 instance Display Change
