@@ -1,7 +1,7 @@
 -- A member signature under `data` may leave the receiver out (#320): it is implicit, not counted in the arity, and its mode comes from the body. The twin, members_implicit_twin.vlt, spells the receiver; both emit the same Rust.
 data Shape
-  w f64
-  h f64
+  w    f64
+  h    f64
   name String
 
   area : f64
@@ -16,7 +16,7 @@ data Shape
   scaled k = w * k
 
   into_name : String
-  into_name = name
+  into_name = name.clone ()
 
 main : ()
 main =

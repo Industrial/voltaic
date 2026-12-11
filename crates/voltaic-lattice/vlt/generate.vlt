@@ -394,6 +394,8 @@ signature_type sig owner =
     Some p = it.next () else break
     | p.ty.as_ref () is Some written =
       params.push (annotation::read written)
+    | p.span.0 == p.span.1 =
+      return None
     | crate::infer_mode::binder_of (&p.name.text) == "self" && owner is Some target =
       params.push (Ty::named target)
     | _ =

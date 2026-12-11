@@ -1,7 +1,7 @@
 -- The explicit-receiver twin of members_implicit.vlt: the same program with every receiver spelled in its signature.
 data Shape
-  w f64
-  h f64
+  w    f64
+  h    f64
   name String
 
   area : &self -> f64
@@ -15,8 +15,8 @@ data Shape
   scaled : &self -> f64 -> f64
   scaled k = w * k
 
-  into_name : self -> String
-  into_name = name
+  into_name : &self -> String
+  into_name = name.clone ()
 
 main : ()
 main =

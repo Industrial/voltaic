@@ -1,0 +1,6 @@
+error[VLT0103]: the signature and the equation disagree about arity: this equation binds 2, but the signature takes 1
+  --> receiverless_toplevel.vlt:2:1
+  |
+2 | grow k j =
+  | ^^^^^^^^
+

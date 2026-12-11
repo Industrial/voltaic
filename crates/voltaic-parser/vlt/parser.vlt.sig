@@ -75,6 +75,7 @@ Parser.fixities field
 Parser.owner field
 Parser.bare_else field
 Parser.legacy_data field
+Parser.implicit_receiver field
 Parser.member_owner field
 Parser.queued field
 Parser.run method
