@@ -2839,6 +2839,21 @@ fn kept(a: &str) -> Result<i32, String> {
 }
 === crates/voltaic-cli/tests/require_signatures/holes.vlt
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/require_signatures/receiverless.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+impl Point {
+    pub fn across(&self) -> f64 {
+        self.x
+    }
+    pub fn scaled(&self, k: f64) -> f64 {
+        self.x * k
+    }
+}
 === crates/voltaic-cli/tests/require_signatures/suggested.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Point {

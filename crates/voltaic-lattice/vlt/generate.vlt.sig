@@ -59,6 +59,7 @@ Inferred.row field
 Inferred.modes field
 Inferred.written field
 Inferred.written_modes field
+Inferred.receiverless field
 Inferred.published field
 Inferred.opaque field
 Inferred.owner field

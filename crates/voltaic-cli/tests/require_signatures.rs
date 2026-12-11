@@ -95,6 +95,17 @@ fn the_flag_refuses_an_unsigned_published_definition() {
 }
 
 #[test]
+fn a_receiverless_signature_counts_as_written() {
+  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/receiverless.vlt");
+  let run = require(&[fixture]);
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  assert!(
+    run.status.success(),
+    "members signed without a receiver are written signatures:\n{stderr}"
+  );
+}
+
+#[test]
 fn the_refusal_suggests_the_type_and_not_the_judgement() {
   let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/unsigned.vlt");
   let stderr = String::from_utf8_lossy(&require(&[fixture]).stderr).into_owned();

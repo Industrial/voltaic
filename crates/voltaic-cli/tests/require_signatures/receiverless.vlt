@@ -1,0 +1,9 @@
+data Point
+  x f64
+  y f64
+
+  pub across : f64
+  across = x
+
+  pub scaled : f64 -> f64
+  scaled k = x * k
