@@ -298,37 +298,37 @@ pub(crate) data Sink
   nested  bool
   pinned  (Option usize)
 
-  pub(crate) mark : Span -> &mut self -> ()
+  pub(crate) mark : Span -> ()
   mark span =
     current := Some span
     ()
 
-  pub(crate) unmark : &mut self -> ()
+  pub(crate) unmark : ()
   unmark =
     current := None
     ()
 
-  pub(crate) push : char -> &mut self -> ()
+  pub(crate) push : char -> ()
   push ch =
     it.write_text (&ch.to_string ())
     ()
 
-  pub(crate) push_str : &str -> &mut self -> ()
+  pub(crate) push_str : &str -> ()
   push_str s =
     it.write_text s
     ()
 
-  pub(crate) pop : &mut self -> Option char
+  pub(crate) pop : &mut Self -> Option char
   pop =
     ch = ~out.pop ()
     | ch == Some '\n' =
       ~origins.pop ()
     ch
 
-  pub(crate) ends_with : &str -> &self -> bool
+  pub(crate) ends_with : &str -> bool
   ends_with s = out.ends_with s
 
-  pub(crate) is_empty : &self -> bool
+  pub(crate) is_empty : bool
   is_empty = out.is_empty ()
 
   pub(crate) finish : &str -> mut self -> (String, SourceMap)
@@ -346,7 +346,7 @@ pub(crate) data Sink
     origins.push origin
     ()
 
-  origin_of : Span -> &self -> Option Origin
+  origin_of : Span -> Option Origin
   origin_of span =
     | span.0 > source.len () =
       return None
@@ -360,7 +360,7 @@ pub(crate) data Sink
       gen_col = it.gen_col_of_current_line (),
     })
 
-  gen_col_of_current_line : &self -> usize
+  gen_col_of_current_line : usize
   gen_col_of_current_line =
     line_start = (out.rfind '\n').map_or 0 (+ 1)
     n          = out.len ()
@@ -370,7 +370,7 @@ pub(crate) data Sink
       return text.chars ().count () + 1
     text.chars ().count () - trimmed.chars ().count () + 1
 
-  take_origin : &str -> &mut self -> ()
+  take_origin : &str -> ()
   take_origin part =
     mut rest = part
     loop
@@ -420,8 +420,8 @@ Sink::nested source = Sink {
 
 instance Write (Sink '_)
   write_str : &str -> &mut self -> std::fmt::Result
-  write_str s self =
-    self.write_text s
+  write_str s it =
+    it.write_text s
     Ok ()
 
 test "attributes a line to the current mark"

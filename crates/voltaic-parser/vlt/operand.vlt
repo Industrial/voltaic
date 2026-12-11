@@ -344,7 +344,7 @@ method_call_syntax name span =
 pub(crate) data MethodContext
   pub vars (Vec (String, String))
 
-  pub(crate) reserved : &self -> Vec String
+  pub(crate) reserved : Vec String
   reserved = (vars.iter ().map (\pair -> pair.0.clone ())).collect ()
 
 pub(crate) MethodContext::for_class : &[Ident] -> Self

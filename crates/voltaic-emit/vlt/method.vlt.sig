@@ -8,7 +8,7 @@ from_items : &[Item] -> MemberTable @ items shared
 enter : MethodTable -> MethodScope @ table shared
 is_method : Span -> bool @ at shared
 drop : MethodScope -> () @ it shared
-holds : Span -> MethodTable -> bool @ at shared, it shared
+holds : MethodTable -> Span -> bool @ it shared, at shared
 len : MethodTable -> usize @ it shared
 is_empty : MethodTable -> bool @ it shared
 from_spans : &[Span] -> MethodTable @ every shared

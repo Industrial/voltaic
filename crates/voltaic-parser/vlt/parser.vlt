@@ -70,7 +70,7 @@ pub(crate) data Parser
       })
     Err it.r#errors
 
-  program : &mut self -> Vec Item
+  program : Vec Item
   program =
     mut items = Vec::new ()
     it.skip_separators ()
@@ -87,7 +87,7 @@ pub(crate) data Parser
       it.skip_separators ()
     items
 
-  pub(crate) items_until_dedent : &mut self -> Result (Vec Item) ParseError
+  pub(crate) items_until_dedent : Result (Vec Item) ParseError
   items_until_dedent =
     mut items = Vec::new ()
     loop
@@ -104,7 +104,7 @@ pub(crate) data Parser
     (it.expect (&TokenKind::Dedent) "expected the module body to end")?
     Ok items
 
-  pub(crate) item : &mut self -> Result Item ParseError
+  pub(crate) item : &mut Self -> Result Item ParseError
   item =
     leading = it.peek_leading ()
     start   = it.peek_span ().0
@@ -198,7 +198,7 @@ pub(crate) data Parser
     decl.span := (start, decl.span.1)
     Ok $ Item::Fn decl
 
-  pub(crate) function : &[String] -> &mut self -> Result FnDecl ParseError
+  pub(crate) function : &[String] -> Result FnDecl ParseError
   function reserved =
     leading = it.peek_leading ()
     start   = it.peek_span ().0
@@ -226,7 +226,7 @@ pub(crate) data Parser
       return Err $ ParseError::r#with Code::EmptyBody message name.span
     Ok decl
 
-  pub(crate) where_function : &mut self -> Result FnDecl ParseError
+  pub(crate) where_function : Result FnDecl ParseError
   where_function =
     leading = it.peek_leading ()
     start   = it.peek_span ().0
@@ -237,7 +237,7 @@ pub(crate) data Parser
     head = it.signature_head (&name)
     ~it.equations name leading start (&head) (&[]) true
 
-  pub(crate) owner_path : &self -> Option Ident
+  pub(crate) owner_path : &Self -> Option Ident
   owner_path =
     TokenKind::Ident text = &self.peek ().kind else return None
     | !text.chars ().next ().is_some_and char::is_uppercase =
@@ -276,14 +276,14 @@ pub(crate) data Parser
       it.advance ()
     ()
 
-  pub(crate) check_type_name : &self -> bool
+  pub(crate) check_type_name : bool
   check_type_name =
     | &self.peek ().kind is TokenKind::Ident text =
       text.chars ().next ().is_some_and char::is_uppercase
     | _ =
       false
 
-  pub(crate) signed : &self -> bool
+  pub(crate) signed : &Self -> bool
   signed =
     | &self.peek ().kind is TokenKind::Ident _ =
       (it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
@@ -300,7 +300,7 @@ pub(crate) data Parser
     | _ =
       Err $ ParseError::r#with Code::ExpectedName (message.to_string ()) (it.peek_span ())
 
-  pub(crate) signature_head : &Ident -> &mut self -> Result SignatureHead ParseError
+  pub(crate) signature_head : &Ident -> Result SignatureHead ParseError
   signature_head name =
     binds_on_this_line = it.check (&TokenKind::Eq) && (it.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline)
     | binds_on_this_line =
@@ -331,7 +331,7 @@ pub(crate) data Parser
       abi,
     })
 
-  pub(crate) signature_abi : &mut self -> Result (Option String) ParseError
+  pub(crate) signature_abi : &mut Self -> Result (Option String) ParseError
   signature_abi =
     | !it.eat_keyword Keyword::Extern =
       return Ok None
@@ -482,7 +482,7 @@ pub(crate) data Parser
       class_block = None,
     })
 
-  pub(crate) statements : &mut self -> Result Block ParseError
+  pub(crate) statements : Result Block ParseError
   statements =
     start     = it.peek_span ().0
     mut stmts = Vec::new ()
@@ -508,12 +508,12 @@ pub(crate) data Parser
       span = (start, end),
     })
 
-  pub(crate) indented_block : Code -> &str -> &mut self -> Result Block ParseError
+  pub(crate) indented_block : Code -> &str -> Result Block ParseError
   indented_block code message =
     (it.expect_with code (&TokenKind::Indent) message)?
     ~it.statements ()
 
-  pub(crate) statement_block : &str -> &mut self -> Result Block ParseError
+  pub(crate) statement_block : &str -> Result Block ParseError
   statement_block message =
     opening   = it.newline_with_trailing "expected a line break before the body"
     mut block = it.indented_block Code::EmptyBody message
@@ -521,10 +521,10 @@ pub(crate) data Parser
       block.stmts[0].leading.insert 0 comment
     Ok block
 
-  pub(crate) at_statement_end : &self -> bool
+  pub(crate) at_statement_end : bool
   at_statement_end = it.check (&TokenKind::Newline) || it.check (&TokenKind::Dedent) || it.at_eof ()
 
-  pub(crate) inline_body : &mut self -> Result Block ParseError
+  pub(crate) inline_body : &mut Self -> Result Block ParseError
   inline_body =
     start = it.peek_span ().0
     value = parse_expr it 0
@@ -540,10 +540,10 @@ pub(crate) data Parser
       span = (start, end),
     })
 
-  pub(crate) opens_a_guard_list : &self -> bool
+  pub(crate) opens_a_guard_list : bool
   opens_a_guard_list = it.check (&TokenKind::Newline) && (it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent) && (it.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Or)
 
-  pub(crate) guards : &mut self -> Result (Vec Guard) ParseError
+  pub(crate) guards : Result (Vec Guard) ParseError
   guards =
     mut rows = Vec::new ()
     loop
@@ -599,14 +599,14 @@ pub(crate) data Parser
       i += 1
     equals > 1
 
-  pub(crate) is_wildcard : &self -> bool
+  pub(crate) is_wildcard : bool
   is_wildcard =
     | &self.peek ().kind is TokenKind::Ident text && text == "_" =
       true
     | _ =
       false
 
-  pub(crate) names_the_retired_catch_all : &self -> bool
+  pub(crate) names_the_retired_catch_all : &Self -> bool
   names_the_retired_catch_all =
     | !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Eq) =
       return false
@@ -616,7 +616,7 @@ pub(crate) data Parser
     | _ =
       false
 
-  pub(crate) try_draw : &mut self -> Result (Option Expr) ParseError
+  pub(crate) try_draw : Result (Option Expr) ParseError
   try_draw =
     | !it.check (&TokenKind::Kw Keyword::With) =
       return Ok None
@@ -631,7 +631,7 @@ pub(crate) data Parser
       span = (start, it.prev_span ().1),
     }
 
-  pub(crate) try_binding : &mut self -> Result (Option Binding) ParseError
+  pub(crate) try_binding : &mut Self -> Result (Option Binding) ParseError
   try_binding =
     is_mut = it.check (&TokenKind::Kw Keyword::Mut)
     | !is_mut && !it.looks_like_a_binding () =
@@ -658,7 +658,7 @@ pub(crate) data Parser
       span = (start, it.prev_span ().1),
     }
 
-  pub(crate) else_tail : &mut self -> Result (Option Block) ParseError
+  pub(crate) else_tail : Result (Option Block) ParseError
   else_tail =
     | !it.check (&TokenKind::Kw Keyword::Else) =
       return Ok None
@@ -682,7 +682,7 @@ pub(crate) data Parser
       return Ok $ Some $ it.one_statement diverging start
     it.inline_body ().map Some
 
-  pub(crate) one_statement : Expr -> usize -> &self -> Block
+  pub(crate) one_statement : Expr -> usize -> Block
   one_statement expr start =
     end = it.prev_span ().1
     only = Stmt {
@@ -696,7 +696,7 @@ pub(crate) data Parser
       span = (start, end),
     }
 
-  pub(crate) value_or_ladder : &mut self -> Result Expr ParseError
+  pub(crate) value_or_ladder : &mut Self -> Result Expr ParseError
   value_or_ladder =
     | names_the_retired_if it =
       return Err $ retired_if it
@@ -714,7 +714,7 @@ pub(crate) data Parser
     (it.expect (&TokenKind::Dedent) "expected the ladder to end")?
     Ok found
 
-  pub(crate) ladder : &mut self -> Result Expr ParseError
+  pub(crate) ladder : Result Expr ParseError
   ladder = ~it.ladder_from (Vec::new ())
 
   ladder_from : Vec Trivia -> &mut self -> Result Expr ParseError
@@ -807,7 +807,7 @@ pub(crate) data Parser
       }
     Ok $ chained.expect "the first row has a condition, so the fold ends on an `if`"
 
-  scrutinee_tokens : usize -> &Option Condition -> &self -> Option (Vec TokenKind)
+  scrutinee_tokens : usize -> &Option Condition -> Option (Vec TokenKind)
   scrutinee_tokens from cond =
     Some held = cond else return None
     Some (ConditionOperand::Pattern { .. }) = held.operands.first () else return None
@@ -845,7 +845,7 @@ pub(crate) data Parser
     | _ =
       false
 
-  pub(crate) reaches_an_else_tail : &self -> bool
+  pub(crate) reaches_an_else_tail : bool
   reaches_an_else_tail =
     mut depth : i32 = 0
     mut i           = 0
@@ -869,7 +869,7 @@ pub(crate) data Parser
       i += 1
     false
 
-  pub(crate) reaches_a_binding_eq : &self -> bool
+  pub(crate) reaches_a_binding_eq : bool
   reaches_a_binding_eq =
     mut depth : i32 = 0
     mut i           = 0
@@ -893,19 +893,19 @@ pub(crate) data Parser
   pub(crate) type_expr : &str -> &mut self -> Result TypeExpr ParseError
   type_expr message = ~capture_type it message TypeStop::Greedy
 
-  pub(crate) peek : &self -> &'a Token
+  pub(crate) peek : &Self -> &'a Token
   peek = (toks.get pos).unwrap_or_else (\-> toks.last ().expect "the token stream always contains at least Eof")
 
   pub(crate) peek_at : usize -> &self -> Option (&'a Token)
   peek_at n = ~toks.get (pos + n)
 
-  pub(crate) peek_span : &self -> Span
+  pub(crate) peek_span : Span
   peek_span = it.peek ().span
 
-  pub(crate) mentions_within : &str -> Span -> &self -> usize
+  pub(crate) mentions_within : &str -> Span -> usize
   mentions_within name within = (toks.iter ().filter (\t -> t.span.0 >= within.0 && t.span.1 <= within.1 && t.kind == TokenKind::Ident (name.to_string ()))).count ()
 
-  pub(crate) rebound_first : &str -> Span -> &self -> bool
+  pub(crate) rebound_first : &str -> Span -> bool
   rebound_first name within =
     wanted = TokenKind::Ident $ name.to_string ()
     Some at = toks.iter ().position (\t -> t.span.0 >= within.0 && t.span.1 <= within.1 && t.kind == wanted) else return true
@@ -913,49 +913,49 @@ pub(crate) data Parser
     before_eq = (toks.get (at + 1)).is_some_and (\t -> t.kind == TokenKind::Eq)
     after_mut || before_eq
 
-  pub(crate) peek_leading : &self -> Vec Trivia
+  pub(crate) peek_leading : Vec Trivia
   peek_leading = it.peek ().leading.clone ()
 
-  pub(crate) prev_span : &self -> Span
+  pub(crate) prev_span : Span
   prev_span =
     | pos == 0 =
       return (0, 0)
     toks[pos - 1].span
 
-  pub(crate) at_eof : &self -> bool
+  pub(crate) at_eof : bool
   at_eof =
     | it.peek ().kind is TokenKind::Eof =
       true
     | _ =
       false
 
-  pub(crate) check : &TokenKind -> &self -> bool
+  pub(crate) check : &TokenKind -> bool
   check kind = &self.peek ().kind == kind
 
-  pub(crate) advance : &mut self -> ()
+  pub(crate) advance : ()
   advance =
     | !it.at_eof () =
       pos += 1
     ()
 
-  pub(crate) expect : &TokenKind -> &str -> &mut self -> Result () ParseError
+  pub(crate) expect : &TokenKind -> &str -> Result () ParseError
   expect kind message = ~it.expect_with Code::ExpectedToken kind message
 
-  pub(crate) expect_with : Code -> &TokenKind -> &str -> &mut self -> Result () ParseError
+  pub(crate) expect_with : Code -> &TokenKind -> &str -> Result () ParseError
   expect_with code kind message =
     | it.check kind =
       it.advance ()
       return Ok ()
     Err $ ParseError::r#with code message (it.peek_span ())
 
-  pub(crate) eat_keyword : Keyword -> &mut self -> bool
+  pub(crate) eat_keyword : Keyword -> bool
   eat_keyword kw =
     | it.check (&TokenKind::Kw kw) =
       it.advance ()
       return true
     false
 
-  pub(crate) mentions : &str -> (usize, usize) -> &self -> bool
+  pub(crate) mentions : &str -> (usize, usize) -> bool
   mentions name range =
     mut i = range.0
     loop
@@ -967,15 +967,15 @@ pub(crate) data Parser
       i += 1
     false
 
-  pub(crate) position : &self -> usize
+  pub(crate) position : usize
   position = pos
 
-  pub(crate) rewind : usize -> &mut self -> ()
+  pub(crate) rewind : usize -> ()
   rewind mark =
     pos := mark
     ()
 
-  pub(crate) try_ident : &mut self -> Option Ident
+  pub(crate) try_ident : &mut Self -> Option Ident
   try_ident =
     | &self.peek ().kind is TokenKind::Ident text =
       found = Ident {
@@ -997,7 +997,7 @@ pub(crate) data Parser
       return Ok found
     Err $ ParseError::r#with Code::ExpectedName message (it.peek_span ())
 
-  pub(crate) newline_with_trailing : &str -> &mut self -> Result (Option Trivia) ParseError
+  pub(crate) newline_with_trailing : &str -> Result (Option Trivia) ParseError
   newline_with_trailing message =
     | it.check (&TokenKind::Newline) =
       trailing = it.peek ().trailing.clone ()
@@ -1008,10 +1008,10 @@ pub(crate) data Parser
       return Ok None
     Err $ ParseError::expected message (it.peek_span ())
 
-  pub(crate) just_dedented : &self -> bool
+  pub(crate) just_dedented : bool
   just_dedented = ((pos.checked_sub 1).and_then (\i -> toks.get i)).is_some_and (\t -> t.kind == TokenKind::Dedent)
 
-  pub(crate) skip_separators : &mut self -> ()
+  pub(crate) skip_separators : ()
   skip_separators =
     loop
       | !it.check (&TokenKind::Newline) =
@@ -1019,7 +1019,7 @@ pub(crate) data Parser
       it.advance ()
     ()
 
-  pub(crate) skip_layout : &mut self -> ()
+  pub(crate) skip_layout : ()
   skip_layout =
     loop
       | !(it.check (&TokenKind::Newline) || it.check (&TokenKind::Indent) || it.check (&TokenKind::Dedent)) =
@@ -1027,7 +1027,7 @@ pub(crate) data Parser
       it.advance ()
     ()
 
-  eof_trivia : &self -> Vec Trivia
+  eof_trivia : Vec Trivia
   eof_trivia =
     Some last = toks.last () else return Vec::new ()
     ends =
