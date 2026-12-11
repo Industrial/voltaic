@@ -880,7 +880,7 @@ fn propagate_reifies_the_results_a_function_keeps() {
     read(&fixture("propagate.migrated.vlt"))
   );
   assert!(
-    stdout(&out).contains("2 calls reified with `~`, 0 kept, 1 `?` dropped"),
+    stdout(&out).contains("1 calls reified with `~`, 0 kept, 1 `?` dropped"),
     "{}",
     stdout(&out)
   );

@@ -18,6 +18,10 @@ discharge_site : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 lower_else : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 propagate : &mut Program -> &Declarations -> Vec<Unresolved> ! mut ? + mut found + mut lift @ program shared, declared shared
 walk_fns : &mut Program -> &Propagation -> () @ program shared, plan shared
+cover_tails : &FnDecl -> &Propagation -> () @ f shared, plan shared
+cover_tail_rows : &[Guard] -> &Propagation -> () @ rows shared, plan shared
+cover_tail_block : &Block -> &Propagation -> () @ block shared, plan shared
+cover_tail : &Expr -> &Propagation -> () @ e shared, plan shared
 opted_in : &Program -> bool @ program shared
 fn_shape : &FnDecl -> u8 @ f shared
 callee_name : &Expr -> Option<String> ! none @ e shared

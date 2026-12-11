@@ -348,6 +348,7 @@ walk_fns program plan =
     Some item = it.next () else break
     | item is Item::Fn f =
       plan.admits.set $ fn_shape f
+      cover_tails f plan
       crate::visit::rewrite_fn f (Pass::Propagate plan)
     | item is Item::Instance block =
       mut members = block.members.iter_mut ()
@@ -355,9 +356,57 @@ walk_fns program plan =
         Some member = members.next () else break
         | member is ClassMember::Method f =
           plan.admits.set $ fn_shape f
+          cover_tails f plan
           crate::visit::rewrite_fn f (Pass::Propagate plan)
     | _ =
       ()
+  ()
+
+cover_tails : &FnDecl -> &Propagation -> ()
+cover_tails f plan =
+  mut it = f.clauses.iter ()
+  loop
+    Some clause = it.next () else break
+    | &clause.body is ClauseBody::Plain block =
+      cover_tail_block block plan
+    | &clause.body is ClauseBody::Guarded rows =
+      cover_tail_rows rows plan
+  ()
+
+cover_tail_rows : &[Guard] -> &Propagation -> ()
+cover_tail_rows rows plan =
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
+    cover_tail_block (&row.body) plan
+  ()
+
+cover_tail_block : &Block -> &Propagation -> ()
+cover_tail_block block plan =
+  Some last = block.stmts.last () else return ()
+  cover_tail (&last.expr) plan
+  ()
+
+cover_tail : &Expr -> &Propagation -> ()
+cover_tail e plan =
+  tail = bare e
+  | tail is Expr::If { then_block, r#otherwise, .. } =
+    cover_tail_block then_block plan
+    | r#otherwise is Some block =
+      cover_tail_block block plan
+    ()
+  | tail is Expr::Block { body, .. } =
+    cover_tail_block body plan
+  | tail is Expr::Ladder { rows, .. } =
+    cover_tail_rows rows plan
+  | tail is Expr::Case { arms, .. } =
+    mut it = arms.iter ()
+    loop
+      Some arm = it.next () else break
+      cover_tail (&arm.body) plan
+    ()
+  | plan.strict && fallible_here tail plan =
+    plan.covered.borrow_mut ().push $ tail.span ()
   ()
 
 opted_in : &Program -> bool

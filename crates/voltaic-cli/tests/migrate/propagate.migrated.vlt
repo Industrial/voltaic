@@ -9,7 +9,7 @@ kept n =
   | first is Ok v =
     Ok v
   | _ =
-    ~half n
+    half n
 
 explicit : i64 -> Result i64 String
 explicit n =
