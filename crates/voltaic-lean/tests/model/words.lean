@@ -8,8 +8,8 @@ inductive Colour where
   | Blue
   deriving DecidableEq, Repr
 
-def Colour.from_text (text : String) : Option Colour :=
-  match text with
+def Colour.from_text (__vlt_a0 : String) : Option Colour :=
+  match __vlt_a0 with
     | "red" => some Colour.Red
     | "green" => some Colour.Green
     | "blue" | "azure" => some Colour.Blue

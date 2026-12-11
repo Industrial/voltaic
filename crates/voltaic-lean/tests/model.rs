@@ -68,6 +68,12 @@ fn words_models_a_case_over_string_literals() {
 }
 
 #[test]
+fn equations_model_a_function_of_several_clauses_as_one_match() {
+  let result = matches_expectation("equations", "Equations");
+  assert_eq!(result.skipped(), 0, "{:#?}", result.outcomes);
+}
+
+#[test]
 fn declined_names_a_reason_for_everything_it_leaves_out() {
   let result = matches_expectation("declined", "Declined");
   assert_eq!(result.modelled(), 3, "{:#?}", result.outcomes);
