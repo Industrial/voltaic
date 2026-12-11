@@ -204,7 +204,7 @@ pub data Fixity
   | RightAssoc
   | NonAssoc
 
-  pub powers : u8 -> self -> (u8, u8)
+  pub powers : Self -> u8 -> (u8, u8)
   powers precedence =
     left = 2 * precedence + 2
     | it is Fixity::LeftAssoc or Fixity::NonAssoc =

@@ -3,15 +3,15 @@ column : Cursor -> usize @ it shared
 pos : Cursor -> usize @ it shared
 is_eof : Cursor -> bool @ it shared
 peek : Cursor -> Option<char> ! none @ it shared
-peek_at : usize -> Cursor -> Option<char> ! none @ n owned, it shared
-starts_with : &str -> Cursor -> bool @ s owned, it shared
+peek_at : Cursor -> usize -> Option<char> ! none @ it shared, n owned
+starts_with : Cursor -> &str -> bool @ it shared, s owned
 rest : Cursor -> &str @ it shared
 bump : Cursor -> Option<char> ! none + mut it @ it unique
-eat : &str -> Cursor -> bool ! none + mut it @ s shared, it unique
-eat_while : (char -> bool ! e) -> Cursor -> Span ! none + mut it + e @ pred shared, it unique
+eat : Cursor -> &str -> bool ! none + mut it @ it unique, s shared
+eat_while : Cursor -> (char -> bool ! e) -> Span ! none + mut it + e @ it unique, pred shared
 eat_spaces : Cursor -> usize ! none + mut n + mut it @ it unique
-slice : Span -> Cursor -> &str @ span shared, it shared
-reset_to : usize -> Cursor -> () ! mut it @ at shared, it unique
+slice : Cursor -> Span -> &str @ it shared, span shared
+reset_to : Cursor -> usize -> () ! mut it @ it unique, at shared
 mark : Cursor -> usize @ it shared
 new : &str -> Cursor @ src owned
 Cursor.src field

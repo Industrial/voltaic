@@ -260,7 +260,7 @@ pub(crate) data Parser
       span = it.peek_span (),
     })
 
-  pub(crate) skip_owner : &str -> &mut self -> ()
+  pub(crate) skip_owner : &mut Self -> &str -> ()
   skip_owner name =
     Some owner = it.owner.clone () else return ()
     named =
@@ -290,7 +290,7 @@ pub(crate) data Parser
     | _ =
       true
 
-  pub(crate) peeked_name : &str -> &self -> Result Ident ParseError
+  pub(crate) peeked_name : &Self -> &str -> Result Ident ParseError
   peeked_name message =
     | &self.peek ().kind is TokenKind::Ident text =
       Ok (Ident {
@@ -343,7 +343,7 @@ pub(crate) data Parser
     it.advance ()
     Ok $ Some abi
 
-  pub(crate) equations : Ident -> Vec Trivia -> usize -> &SignatureHead -> &[String] -> bool -> &mut self -> Result FnDecl ParseError
+  pub(crate) equations : &mut Self -> Ident -> Vec Trivia -> usize -> &SignatureHead -> &[String] -> bool -> Result FnDecl ParseError
   equations name leading start head reserved ends_on_a_new_name =
     spine       = &head.types
     bounds      = &head.bounds
@@ -413,7 +413,7 @@ pub(crate) data Parser
       class_block = None,
     })
 
-  pub(crate) unsigned_equations : Ident -> Vec Trivia -> usize -> &[String] -> bool -> &mut self -> Result FnDecl ParseError
+  pub(crate) unsigned_equations : &mut Self -> Ident -> Vec Trivia -> usize -> &[String] -> bool -> Result FnDecl ParseError
   unsigned_equations name leading start reserved ends_on_a_new_name =
     | it.check (&TokenKind::Eq) && (it.peek_at 1).is_some_and (\t -> t.kind != TokenKind::Newline) =
       message = format! \-> "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
@@ -717,7 +717,7 @@ pub(crate) data Parser
   pub(crate) ladder : Result Expr ParseError
   ladder = ~it.ladder_from (Vec::new ())
 
-  ladder_from : Vec Trivia -> &mut self -> Result Expr ParseError
+  ladder_from : &mut Self -> Vec Trivia -> Result Expr ParseError
   ladder_from first =
     mut rows : Vec (Option Condition, Block, usize, Vec Trivia) = Vec::new ()
     mut heads : Vec (Option (Vec TokenKind)) = Vec::new ()
@@ -890,13 +890,13 @@ pub(crate) data Parser
       i += 1
     false
 
-  pub(crate) type_expr : &str -> &mut self -> Result TypeExpr ParseError
+  pub(crate) type_expr : &mut Self -> &str -> Result TypeExpr ParseError
   type_expr message = ~capture_type it message TypeStop::Greedy
 
   pub(crate) peek : &Self -> &'a Token
   peek = (toks.get pos).unwrap_or_else (\-> toks.last ().expect "the token stream always contains at least Eof")
 
-  pub(crate) peek_at : usize -> &self -> Option (&'a Token)
+  pub(crate) peek_at : &Self -> usize -> Option (&'a Token)
   peek_at n = ~toks.get (pos + n)
 
   pub(crate) peek_span : Span
@@ -986,7 +986,7 @@ pub(crate) data Parser
       return Some found
     None
 
-  pub(crate) ident : &str -> &mut self -> Result Ident ParseError
+  pub(crate) ident : &mut Self -> &str -> Result Ident ParseError
   ident message =
     | &self.peek ().kind is TokenKind::Ident text =
       found = Ident {

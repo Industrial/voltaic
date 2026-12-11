@@ -2,8 +2,8 @@
 enter : MemberTable -> MemberScope @ table shared
 is_known : &str -> bool @ name shared
 drop : MemberScope -> () @ it shared
-gather : &[Item] -> MemberTable -> () @ items shared, it shared
-gather_members : &[ClassMember] -> MemberTable -> () @ members shared, it shared
+gather : MemberTable -> &[Item] -> () @ it shared, items shared
+gather_members : MemberTable -> &[ClassMember] -> () @ it shared, members shared
 from_items : &[Item] -> MemberTable @ items shared
 enter : MethodTable -> MethodScope @ table shared
 is_method : Span -> bool @ at shared

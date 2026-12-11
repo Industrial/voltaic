@@ -1,10 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-push : Obligation -> Provenance -> Store -> usize ! none @ obligation shared, provenance shared, it shared
-require : Obligation -> Span -> Reason -> Store -> usize ! none @ obligation owned, span owned, reason owned, it shared
-require_from : usize -> Obligation -> Span -> Reason -> Store -> usize ! none @ parent owned, obligation owned, span owned, reason owned, it shared
+push : Store -> Obligation -> Provenance -> usize ! none @ it shared, obligation shared, provenance shared
+require : Store -> Obligation -> Span -> Reason -> usize ! none @ it shared, obligation owned, span owned, reason owned
+require_from : Store -> usize -> Obligation -> Span -> Reason -> usize ! none @ it shared, parent owned, obligation owned, span owned, reason owned
 at : Store -> usize -> Option<&Constraint> ! none @ it shared, index shared
-site : Span -> Ty -> Store -> () ! none @ span owned, constructor owned, it shared
-chain : usize -> Store -> Vec<Provenance> ! none + mut cursor @ index shared, it shared
+site : Store -> Span -> Ty -> () ! none @ it shared, span owned, constructor owned
+chain : Store -> usize -> Vec<Provenance> ! none + mut cursor @ it shared, index shared
 chain_indices : Store -> usize -> Vec<usize> ! none + mut cursor @ it shared, index shared
 fresh : Store -> Variable ! mut it @ it unique
 fresh_hole : Store -> Ty ! mut it @ it unique

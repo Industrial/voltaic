@@ -383,7 +383,7 @@ pub(crate) data Sink
     out.push_str rest
     ()
 
-  write_text : &str -> &mut self -> ()
+  write_text : &mut Self -> &str -> ()
   write_text s =
     mut it = s.split_inclusive '\n'
     loop

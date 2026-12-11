@@ -5,7 +5,7 @@ pub data Row
   effects   (BTreeSet Effect)
   variables (BTreeSet EffectVariable)
 
-  pub join : &Row -> &self -> Row
+  pub join : &Self -> &Row -> Row
   join other =
     mut effects = self.effects.clone ()
     mut it = other.effects.iter ()
@@ -71,7 +71,7 @@ pub data Row
   pub is_subrow_of : &Row -> bool
   is_subrow_of other = effects.is_subset (&other.effects) && variables.is_subset (&other.variables)
 
-  pub instantiated : &str -> &[Row] -> &self -> Row
+  pub instantiated : &Self -> &str -> &[Row] -> Row
   instantiated owner arguments =
     mut found = Row {
       effects = self.effects.clone (),

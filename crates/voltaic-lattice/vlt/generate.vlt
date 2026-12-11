@@ -32,7 +32,7 @@ pub data Inferred
     written = it.written.as_ref ()?
     Some $ self_free written it
 
-  pub judged : &crate::driver::Outcome -> &self -> Ty
+  pub judged : &Self -> &crate::driver::Outcome -> Ty
   judged outcome = self_free (&outcome.resolved (&ty)) it
 
 self_free : &Ty -> &Inferred -> Ty

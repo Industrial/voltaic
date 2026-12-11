@@ -3,7 +3,7 @@ drawn : Ty -> Option<Ty> ! none @ it shared
 is_arrow : Ty -> bool @ it shared
 is_resolved : Ty -> bool @ it shared
 holes : Ty -> Vec<Variable> @ it shared
-collect_holes : &mut Vec<Variable> -> Ty -> () @ out shared, it shared
+collect_holes : Ty -> &mut Vec<Variable> -> () @ it shared, out shared
 hole : Variable -> Ty @ v owned
 named : &str -> Ty @ name shared
 applied : &str -> Vec<Ty> -> Ty @ name shared, args owned

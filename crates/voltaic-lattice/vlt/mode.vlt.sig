@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-join : Mode -> Mode -> Mode @ other owned, it owned
-permits : Mode -> Mode -> bool @ needed shared, it shared
+join : Mode -> Mode -> Mode @ it owned, other owned
+permits : Mode -> Mode -> bool @ it shared, needed shared
 label : Mode -> &str @ it shared
 emits : Mode -> &str @ it shared
 least : Mode

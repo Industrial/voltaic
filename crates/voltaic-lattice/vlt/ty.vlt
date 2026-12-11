@@ -52,7 +52,7 @@ pub data Ty
     it.collect_holes (&mut found)
     found
 
-  collect_holes : &mut Vec Variable -> &self -> ()
+  collect_holes : &Self -> &mut Vec Variable -> ()
   collect_holes out =
     | self is Ty::Hole v =
       | !out.contains v =

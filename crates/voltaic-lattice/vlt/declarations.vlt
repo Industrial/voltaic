@@ -71,7 +71,7 @@ pub data Declarations
         return Some $ &held.ty
     None
 
-  pub expand : &Ty -> &self -> Ty
+  pub expand : &Self -> &Ty -> Ty
   expand t = expand_within t it (Vec::new ())
 
   pub is_higher_kinded : &str -> bool
@@ -110,7 +110,7 @@ pub data Declarations
   pub satisfies : &str -> &str -> bool
   satisfies owner class_name = !(it.requires class_name).is_empty () && (it.missing owner class_name).is_empty ()
 
-  pub missing : &str -> &str -> &self -> Vec String
+  pub missing : &Self -> &str -> &str -> Vec String
   missing owner class_name =
     mut absent = Vec::new ()
     mut it = (self.requires class_name).into_iter ()

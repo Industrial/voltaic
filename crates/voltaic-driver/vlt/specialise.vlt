@@ -73,7 +73,7 @@ pub data Rewrites
           found.push (bound.0.as_str ())
     found
 
-  context_at : &str -> &self -> Option (&str)
+  context_at : &Self -> &str -> Option (&str)
   context_at constructor =
     Some inside = &self.inside else return None
     | inside.1.len () == 1 =
@@ -94,7 +94,7 @@ pub data Rewrites
     shown : Vec (&str) = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
     shown.join ", "
 
-  called : &Expr -> &[Expr] -> bool -> Span -> &self -> Option Expr
+  called : &Self -> &Expr -> &[Expr] -> bool -> Span -> Option Expr
   called callee args is_dollar span =
     Expr::Ident id = callee else return None
     role = self.role (&id.text) id.span
@@ -182,7 +182,7 @@ pub data Rewrites
     _previous = borrowed.replace names
     ()
 
-  role : &str -> Span -> &self -> Option Role
+  role : &Self -> &str -> Span -> Option Role
   role name at =
     | shadowed.borrow ().iter ().any (\s -> s.0 == name && encloses s.1 at) =
       return None
@@ -310,7 +310,7 @@ pub data Rewrites
       it.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
       None
 
-  lowered : &Block -> Span -> &self -> Option Expr
+  lowered : &Self -> &Block -> Span -> Option Expr
   lowered body span =
     keyword = (span.0, span.0 + 2)
     Some (Some constructor) = self.site span else
