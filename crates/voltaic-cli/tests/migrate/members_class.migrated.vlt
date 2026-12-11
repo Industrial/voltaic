@@ -1,0 +1,30 @@
+class Tally
+  total : &self -> i32
+  bump : &self -> i32 -> i32
+
+  label : &self -> i32
+  label self = 0
+
+data Counter
+  value i32
+
+  extra : &self -> i32
+  extra = value + 1
+
+  Tally
+    total : &self -> i32
+    total = value * 2
+
+    bump : &self -> i32 -> i32
+    bump by = value + by
+
+    label : &self -> i32
+    label = 7
+
+main : ()
+main =
+  c = Counter {
+    value = 4,
+  }
+  println! \-> "{(.total c)} {(.bump 3 c)} {(.label c)} {(.extra c)}"
+  ()

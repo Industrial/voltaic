@@ -1000,6 +1000,25 @@ fn receiver_equations_on_a_sum_type_move_under_its_variants() {
   assert!(shown.contains("4 receiver equations moved"), "{shown}");
 }
 
+/// A class-implementing receiver equation (#320) moves into a nested class
+/// block under its data, grouped per class, with the class's signature
+/// restated; an inherent member stays above the block. The Rust is the same.
+#[test]
+fn class_equations_move_into_a_class_block_under_their_type() {
+  let dir = scratch(
+    "members-class",
+    &[("members_class.vlt", "members_class.vlt")],
+  );
+  let out = voltaic(&["migrate", "--members", "members_class.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members_class.vlt")),
+    read(&fixture("members_class.migrated.vlt"))
+  );
+  assert!(shown.contains("4 receiver equations moved"), "{shown}");
+}
+
 /// A unit `data` takes no member block, so its receiver equation stays (#320).
 #[test]
 fn a_receiver_equation_on_a_unit_data_stays_put() {
