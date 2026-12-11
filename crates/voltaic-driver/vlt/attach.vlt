@@ -51,13 +51,14 @@ published upstream =
 attach_items : &mut Vec Item -> Vec Known -> Vec Attached
 attach_items items known =
   taken = std::mem::take items
-  mut classes = known
+  mut classes = known.clone ()
+  mut ahead = known
   mut blocks : Vec Attached = Vec::new ()
   mut scan = taken.iter ()
   loop
     Some item = scan.next () else break
     | item is Item::Class c =
-      classes.push (requirements_of c)
+      ahead.push (requirements_of c)
     | _ =
       ()
   mut it = taken.into_iter ()
@@ -65,11 +66,12 @@ attach_items items known =
     Some item = it.next () else break
     | item is Item::Fn f =
       chosen = f.class_block.clone ()
+      pool   = pool_for (&chosen) (classes.as_slice ()) (ahead.as_slice ())
       mut it1 = (split_receivers f).into_iter ()
       loop
         Some group = it1.next () else break
-        Some placed = member_of group (classes.as_slice ()) items else continue
-        place items (&mut blocks) (classes.as_slice ()) placed (chosen.clone ())
+        Some placed = member_of group (pool.as_slice ()) items else continue
+        place items (&mut blocks) (pool.as_slice ()) placed (chosen.clone ())
     | item is Item::Const c && c.owner.is_some () =
       owner = c.owner.clone ().expect "the guard checked the owner"
       place items (&mut blocks) (classes.as_slice ()) (Placed {
@@ -100,6 +102,7 @@ attach_items items known =
         },
       }) None
     | item is Item::Class c =
+      classes.push (requirements_of $ &c)
       items.push (Item::Class c)
     | item is Item::Module m =
       mut inner = m
@@ -276,6 +279,12 @@ attaching_class classes member =
     | held.names.iter ().any (\n -> n == member) =
       return Some $ held.class_name.clone ()
   None
+
+pool_for : &Option String -> &[Known] -> &[Known] -> Vec Known
+pool_for chosen classes ahead =
+  | chosen.is_some () =
+    return ahead.to_vec ()
+  classes.to_vec ()
 
 pub(crate) class_head : &str -> String
 class_head written =

@@ -12,6 +12,7 @@ is_constant_name : &str -> bool @ name shared
 constant_type : &[Known] -> &str -> Option<TypeExpr> ! none @ classes shared, name shared
 requirements_of : &ClassDecl -> Known @ c shared
 attaching_class : &[Known] -> &str -> Option<String> ! none @ classes shared, member shared
+pool_for : &Option<String> -> &[Known] -> &[Known] -> Vec<Known> @ chosen shared, classes shared, ahead shared
 class_head : &str -> String @ written shared
 chosen_class : &[Known] -> &Option<String> -> &str -> Option<String> ! none @ classes shared, chosen shared, member shared
 class_block_problems : &[Item] -> Vec<Known> -> Vec<(String, String, Span)> @ items shared, known shared

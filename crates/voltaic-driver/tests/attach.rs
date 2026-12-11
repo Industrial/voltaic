@@ -126,6 +126,15 @@ fn a_class_declared_after_the_equation_does_not_attach_it() {
 }
 
 #[test]
+fn a_nested_class_block_may_name_a_class_declared_after_the_data() {
+  assert_eq!(
+    heads(&settled("class_block_after.vlt")),
+    [(Some("Shape"), "Square")],
+    "the block header names its class, so order does not matter"
+  );
+}
+
+#[test]
 fn of_two_classes_requiring_a_name_the_later_one_takes_it() {
   assert_eq!(
     heads(&settled("two_classes.vlt")),

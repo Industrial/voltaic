@@ -6241,7 +6241,35 @@ fn main() {
     println!("{}", 7u8.describe());
 }
 === crates/voltaic-driver/tests/attach/class_after.vlt
-!! rejected VLT0310
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+trait Shape {
+    fn area(&self) -> f64;
+}
+=== crates/voltaic-driver/tests/attach/class_block_after.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Shape for Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+trait Shape {
+    fn area(&self) -> f64;
+}
 === crates/voltaic-driver/tests/attach/instances.vlt
 !! rejected VLT0118
 === crates/voltaic-driver/tests/attach/members_instances.vlt
