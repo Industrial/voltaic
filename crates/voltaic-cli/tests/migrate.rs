@@ -968,6 +968,21 @@ fn a_receiver_that_is_not_first_moves_under_its_type() {
   assert!(shown.contains("4 receiver equations moved"), "{shown}");
 }
 
+/// A sum type (#320): the receiver equations move under the `data`, after its
+/// variants, and the receiver stays `self` in their bodies. The Rust is the same.
+#[test]
+fn receiver_equations_on_a_sum_type_move_under_its_variants() {
+  let dir = scratch("members-sum", &[("members_sum.vlt", "members_sum.vlt")]);
+  let out = voltaic(&["migrate", "--members", "members_sum.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members_sum.vlt")),
+    read(&fixture("members_sum.migrated.vlt"))
+  );
+  assert!(shown.contains("4 receiver equations moved"), "{shown}");
+}
+
 /// One type's group is refused (a local named like its field would change
 /// meaning) and the other still moves: a refusal is per type, not per file.
 #[test]

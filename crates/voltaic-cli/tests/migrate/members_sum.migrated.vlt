@@ -1,0 +1,44 @@
+-- Receiver equations for members_sum.vlt.
+data Shape
+  = Circle u32
+  | Square u32
+
+  sides : &self -> u32
+  sides =
+    | self is Circle _ =
+      0
+    | _ =
+      4
+
+  scaled : &self -> u32 -> u32
+  scaled n =
+    | self is Circle r =
+      r * n
+    | self is Square s =
+      s * n * n
+
+  size : &self -> u32
+  size =
+    | self is Circle r =
+      r
+    | self is Square s =
+      s
+
+data Light
+  = Red
+  | Green
+
+  code : &self -> u32
+  code =
+    | self is Red =
+      1
+    | _ =
+      2
+
+main : ()
+main =
+  a = Circle 2
+  b = Square 3
+  println! \-> "{a.sides ()} {b.sides ()} {a.size ()} {b.size ()} {a.scaled 2} {b.scaled 3}"
+  println! \-> "{Red.code ()} {Green.code ()}"
+  ()
