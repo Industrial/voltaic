@@ -137,23 +137,23 @@ pub(crate) data State
 
 pub(crate) const COMMANDS : &[Command] = &[Command {
   name = "build",
-  summary = "transpile a .vlt to .vrs",
+  summary = "transpile a .vlt to .vrs; --json prints the diagnostics as data",
   state = State::Ready,
 }, Command {
   name = "check",
-  summary = "transpile, then report rustc's errors against the .vlt",
+  summary = "transpile, then report rustc's errors against the .vlt; --json",
   state = State::Ready,
 }, Command {
   name = "cargo-check",
-  summary = "cargo check <args>, reporting its errors against the .vlt; --plain is not forwarded",
+  summary = "cargo check <args>, reporting its errors against the .vlt; --plain and --json are not forwarded",
   state = State::Ready,
 }, Command {
   name = "fmt",
-  summary = "format .vlt files in place, or --check them",
+  summary = "format .vlt files in place, or --check them; --json with --check",
   state = State::Ready,
 }, Command {
   name = "gen",
-  summary = "transpile a .vlt tree, or every crate with --workspace, rewriting only what changed; --check, --rustfmt",
+  summary = "transpile a .vlt tree, or every crate with --workspace, rewriting only what changed; --check, --rustfmt, --json with --check",
   state = State::Ready,
 }, Command {
   name = "lean",

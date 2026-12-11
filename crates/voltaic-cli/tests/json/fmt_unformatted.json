@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "ok": false,
+  "diagnostics": [],
+  "out_of_date": [
+    "tests/json/unformatted.vlt"
+  ]
+}

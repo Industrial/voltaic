@@ -116,6 +116,40 @@ fn errors_are_reported_against_the_vlt_with_cargos_exit_code() {
   );
 }
 
+/// #38: `--json` prints the same errors as the versioned report on stdout,
+/// still against the `.vlt`, keeps cargo's exit code, and is not forwarded.
+#[test]
+fn json_reports_the_errors_as_the_versioned_document() {
+  if skip("json_reports_the_errors_as_the_versioned_document") {
+    return;
+  }
+  let root = generated("json");
+  let out = voltaic(&["cargo-check", "--json"], &root);
+  let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+
+  assert_eq!(
+    out.status.code(),
+    Some(101),
+    "cargo's exit code:\n{}",
+    stderr(&out)
+  );
+  let report: serde_json::Value = serde_json::from_str(&stdout)
+    .unwrap_or_else(|e| panic!("stdout should be one JSON document ({e}):\n{stdout}"));
+  assert_eq!(report["schema"], 1, "{stdout}");
+  assert_eq!(report["ok"], false, "{stdout}");
+  let diagnostics = report["diagnostics"].as_array().expect("an array");
+  assert!(
+    diagnostics.iter().any(|d| {
+      d["code"] == "E0308"
+        && d["line"] == 7
+        && d["file"]
+          .as_str()
+          .is_some_and(|f| f.ends_with("crates/beta/vlt/lib.vlt"))
+    }),
+    "the ordinary error should be E0308 on .vlt line 7:\n{stdout}"
+  );
+}
+
 /// Criterion 5: a span inside a `rust """` hatch maps to the hatch's line.
 #[test]
 fn an_error_inside_a_hatch_is_reported_at_the_hatch() {

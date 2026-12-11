@@ -2,7 +2,7 @@
 
 import voltaic_driver::diagnose
 
-import crate::diagnostic::diagnostic_from_voltaic
+import crate::diagnostic::{Diagnostic, diagnostic_from_voltaic}
 
 pub build : &BuildRequest -> Result BuildResponse String
 build request =

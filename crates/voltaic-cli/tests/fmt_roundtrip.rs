@@ -45,7 +45,7 @@ const EXCLUDED_DIRS: [&str; 6] = [
   "crates/voltaic-mcp/tests/fixtures/",
 ];
 
-const EXCLUDED_FILES: [&str; 20] = [
+const EXCLUDED_FILES: [&str; 21] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
@@ -65,7 +65,8 @@ const EXCLUDED_FILES: [&str; 20] = [
   "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
   "crates/voltaic-cli/tests/migrate/compound.vlt",
-  "",
+  "crates/voltaic-cli/tests/json/refused.vlt",
+  "crates/voltaic-cli/tests/json/unformatted.vlt",
 ];
 
 fn workspace_root() -> PathBuf {

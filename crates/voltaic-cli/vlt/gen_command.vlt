@@ -5,6 +5,7 @@ import std::process::{Command, Stdio}
 
 import voltaic_driver::map_beside
 
+import crate::build_command::{print_report, refused}
 import crate::run::usage
 import crate::sig_command::{built, sidecar_path}
 
@@ -15,6 +16,7 @@ pub(crate) data GenArgs
   pub(crate) check     bool
   pub(crate) rustfmt   bool
   pub(crate) plain     bool
+  pub(crate) json      bool
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Job
@@ -36,6 +38,7 @@ parse_gen_args args =
   mut check = false
   mut rustfmt = false
   mut plain = false
+  mut json = false
   mut it = args.into_iter ()
   loop
     Some arg = it.next () else break
@@ -47,11 +50,15 @@ parse_gen_args args =
       rustfmt := true
     | arg.as_str () is "--plain" =
       plain := true
+    | arg.as_str () is "--json" =
+      json := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str () is path =
       paths.push (PathBuf::from path)
+  | json && !check =
+    return Err $ "error: `gen --json` reports a `--check`; writing the tree has nothing to report".to_string ()
   | workspace =
     | !paths.is_empty () =
       return Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string ()
@@ -61,6 +68,7 @@ parse_gen_args args =
       check,
       rustfmt,
       plain,
+      json,
     })
 
   | paths.len () != 2 =
@@ -72,6 +80,7 @@ parse_gen_args args =
     check,
     rustfmt,
     plain,
+    json,
   })
 
 pub(crate) gen_command : &[String] -> Result () String
@@ -115,12 +124,12 @@ gen_command args =
         warnings.extend (emitted.warnings.clone ())
         write_pair (&target) (&emitted) parsed.rustfmt parsed.check (&mut tally)
 
-  | !warnings.is_empty () =
+  | !parsed.json && !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain
     eprint! \-> "{rendered}"
 
   | !diagnostics.is_empty () =
-    return Err $ voltaic_diag::render (&diagnostics) parsed.plain
+    return ~refused parsed.json parsed.plain (&diagnostics)
 
   mut it = (&planned).into_iter ()
   loop
@@ -129,6 +138,11 @@ gen_command args =
     loop
       Some stale = it1.next () else break
       sweep (&job.out) (&stale) parsed.check (&mut tally)
+
+  | parsed.json =
+    mut report = voltaic_diag::Report::new (tally.drift.is_empty ()) (&warnings)
+    report.out_of_date := tally.drift
+    return ~print_report (&report)
 
   ~summary tally parsed.check
 

@@ -1,0 +1,97 @@
+import crate::diagnostic::{Diagnostic, Severity}
+
+pub const SCHEMA : u32 = 1
+
+@derive Debug Clone PartialEq Eq serde::Serialize schemars::JsonSchema
+pub data Record
+  pub code       String
+  pub severity   String
+  pub message    String
+  pub file       String
+  pub line       usize
+  pub column     usize
+  pub end_line   usize
+  pub end_column usize
+  pub notes      (Vec String)
+  @serde skip_serializing_if "Option::is_none"
+  pub help (Option String)
+
+pub Record::from_diagnostic : &Diagnostic -> Record
+Record::from_diagnostic diagnostic =
+  start = position (&diagnostic.source) diagnostic.span.0
+  end   = position (&diagnostic.source) diagnostic.span.1
+  severity =
+    | diagnostic.severity is Severity::Error =
+      "error"
+    | diagnostic.severity is Severity::Warning =
+      "warning"
+  Record {
+    code = diagnostic.code.text (),
+    severity = severity.to_string (),
+    message = diagnostic.message.clone (),
+    file = diagnostic.path.clone (),
+    line = start.0,
+    column = start.1,
+    end_line = end.0,
+    end_column = end.1,
+    notes = diagnostic.notes.clone (),
+    help = diagnostic.help.clone (),
+  }
+
+@derive Debug Clone PartialEq Eq serde::Serialize schemars::JsonSchema
+pub data Report
+  pub schema      u32
+  pub ok          bool
+  pub diagnostics (Vec Record)
+  @serde skip_serializing_if "Vec::is_empty"
+  pub out_of_date (Vec String)
+
+  pub to_json : String
+  to_json = (serde_json::to_string_pretty it).expect "a report is strings, numbers and booleans"
+
+pub Report::new : bool -> &[Diagnostic] -> Report
+Report::new ok diagnostics =
+  Report {
+    schema = SCHEMA,
+    ok,
+    diagnostics = (diagnostics.iter ().map Record::from_diagnostic).collect (),
+    out_of_date = Vec::new (),
+  }
+
+pub position : &str -> usize -> (usize, usize)
+position source offset =
+  at         = offset.min (source.len ())
+  prefix     = (source.get (0..at)).unwrap_or ""
+  line_start = (prefix.rfind '\n').map_or 0 (\a -> a + '\n'.len_utf8 ())
+  line       = (prefix.matches '\n').count () + 1
+  column     = ((source.get (line_start..at)).unwrap_or "").chars ().count () + 1
+  (line, column)
+
+test "the first byte is one one"
+  assert_eq! \-> position "abc" 0 \-> (1, 1)
+
+test "a later line counts from its own start"
+  source = "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
+  at     = (source.find "print").expect "should be there"
+  assert_eq! \-> position source at \-> (3, 3)
+
+test "a column counts characters and not bytes"
+  source = "-- é\nx"
+  at     = (source.find 'x').expect "should be there"
+  assert_eq! \-> position source at \-> (2, 1)
+
+  line = "aéb"
+  b_at = (line.find 'b').expect "should be there"
+  assert_eq! \-> b_at \-> 3 \-> "the byte offset is 3"
+  assert_eq! \-> position line b_at \-> (1, 3)
+
+test "an offset past the end clamps"
+  source = "ab\n"
+  assert_eq! \-> position source 9999 \-> (2, 1)
+
+test "a report carries its schema version and leaves an empty out_of_date out"
+  report = Report::new true (&[])
+  text   = report.to_json ()
+  assert! \-> text.contains "\"schema\": 1" \-> "{text}"
+  assert! \-> text.contains "\"ok\": true" \-> "{text}"
+  assert! \-> !text.contains "out_of_date" \-> "{text}"

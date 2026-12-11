@@ -1,10 +1,12 @@
 module code
 module diagnostic
+module json
 module render
 module source
 
 pub import code::{Code, DiagnosticCode, Lint}
 pub import diagnostic::{Diagnostic, Severity}
+pub import json::{Record, Report, SCHEMA}
 pub import render::{line_col, render}
 pub import source::VERSION as MAP_VERSION
 pub import source::{Origin, SourceMap, Span, parse_map, render_map}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "ok": false,
+  "diagnostics": [],
+  "out_of_date": [
+    "missing: tests/json/tree/lib.vlt.sig",
+    "missing: <scratch>/out/lib.rs",
+    "missing: <scratch>/out/lib.rs.map"
+  ]
+}

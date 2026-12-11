@@ -12,12 +12,16 @@ build_command args =
   shown  = parsed.input.display ().to_string ()
   source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
 
-  mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain)
+  mut program =
+    | (voltaic_parser::parse_source $ &source) is Ok parsed_program =
+      parsed_program
+    | (voltaic_parser::parse_source $ &source) is Err failure =
+      return ~refused parsed.json parsed.plain (&diagnose (&parsed.input) (&source) (&failure))
   analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
   | !analysis.open.is_empty () =
-    return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ())) parsed.plain
+    return ~refused parsed.json parsed.plain (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ()))
   warnings = voltaic_driver::lint (&parsed.input) (&source) (Some $ &program)
-  | !warnings.is_empty () =
+  | !parsed.json && !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain
     eprint! \-> "{rendered}"
 
@@ -34,13 +38,30 @@ build_command args =
   sidecar = map_path $ &parsed.output
   sidecar_shown = sidecar.display ().to_string ()
   ((std::fs::write (&sidecar) (voltaic_diag::render_map $ &emitted.1)).map_err (\e -> format! \-> "error: cannot write {sidecar_shown}: {e}"))?
+  | parsed.json =
+    return ~print_report (&voltaic_diag::Report::new true (&warnings))
   Ok ()
+
+pub(crate) refused : bool -> bool -> &[voltaic_diag::Diagnostic] -> Result () String
+refused json plain diagnostics =
+  | json =
+    return ~print_report (&voltaic_diag::Report::new false diagnostics)
+  Err $ voltaic_diag::render diagnostics plain
+
+pub(crate) print_report : &voltaic_diag::Report -> Result () String
+print_report report =
+  text = report.to_json ()
+  println! \-> "{text}"
+  | report.ok =
+    return Ok ()
+  Err $ String::new ()
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data BuildArgs
   pub(crate) input      PathBuf
   pub(crate) output     PathBuf
   pub(crate) plain      bool
+  pub(crate) json       bool
   pub(crate) verifiable bool
   pub(crate) refine     bool
 
@@ -79,6 +100,7 @@ parse_build_args args =
   mut input : Option PathBuf = None
   mut output : Option PathBuf = None
   mut plain = false
+  mut json = false
   mut verifiable = false
   mut refine = true
   mut i = 0
@@ -92,6 +114,9 @@ parse_build_args args =
       i += 2
     | args[i].as_str () is "--plain" =
       plain := true
+      i += 1
+    | args[i].as_str () is "--json" =
+      json := true
       i += 1
     | args[i].as_str () is "--verifiable" =
       verifiable := true
@@ -115,6 +140,7 @@ parse_build_args args =
     input = resolved,
     output = out,
     plain,
+    json,
     verifiable,
     refine,
   })
@@ -160,6 +186,12 @@ test "refinements are checked unless the stage is skipped"
   skipped = ["a.vlt".to_string (), "--no-refine".to_string ()]
   assert! \-> (.expect "should parse" $ parse_build_args $ &plain).refine
   assert! \-> !(.expect "should parse" $ parse_build_args $ &skipped).refine
+
+test "json output is opt-in"
+  plain   = ["a.vlt".to_string ()]
+  flagged = ["a.vlt".to_string (), "--json".to_string ()]
+  assert! \-> !(.expect "should parse" $ parse_build_args $ &plain).json
+  assert! \-> (.expect "should parse" $ parse_build_args $ &flagged).json
 
 test "defaults to graphical rendering"
   args   = ["a.vlt".to_string ()]
