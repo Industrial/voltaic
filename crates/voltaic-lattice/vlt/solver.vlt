@@ -16,8 +16,8 @@ pub data Verdict
   | Unanswered String
   | Missing String
 
-pub is_proved : &self -> bool
-is_proved (self Verdict) = *self == Verdict::Proved
+  pub is_proved : &self -> bool
+  is_proved = *self == Verdict::Proved
 
 @derive Debug Clone PartialEq Eq
 pub data Solver

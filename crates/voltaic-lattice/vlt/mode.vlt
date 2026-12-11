@@ -9,38 +9,38 @@ pub data Mode
   | Unique
   | Owned
 
+  pub join : Mode -> self -> Self
+  join other =
+    | other > self =
+      return other
+    self
+
+  pub permits : Mode -> self -> bool
+  permits needed = self >= needed
+
+  pub label : self -> &'static str
+  label =
+    | self is Mode::Shared =
+      "shared"
+    | self is Mode::Unique =
+      "unique"
+    | self is Mode::Owned =
+      "owned"
+
+  pub emits : self -> &'static str
+  emits =
+    | self is Mode::Shared =
+      "&"
+    | self is Mode::Unique =
+      "&mut "
+    | self is Mode::Owned =
+      ""
+
 pub Mode::least : Self
 Mode::least = Mode::Shared
 
 pub Mode::greatest : Self
 Mode::greatest = Mode::Owned
-
-pub join : Mode -> self -> Self
-join other (self Mode) =
-  | other > self =
-    return other
-  self
-
-pub permits : Mode -> self -> bool
-permits needed (self Mode) = self >= needed
-
-pub label : self -> &'static str
-label (self Mode) =
-  | self is Mode::Shared =
-    "shared"
-  | self is Mode::Unique =
-    "unique"
-  | self is Mode::Owned =
-    "owned"
-
-pub emits : self -> &'static str
-emits (self Mode) =
-  | self is Mode::Shared =
-    "&"
-  | self is Mode::Unique =
-    "&mut "
-  | self is Mode::Owned =
-    ""
 
 pub Mode::of_receiver : &str -> Option Self
 Mode::of_receiver name =

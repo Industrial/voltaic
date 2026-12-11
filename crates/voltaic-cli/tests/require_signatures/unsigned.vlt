@@ -2,7 +2,7 @@ data Point
   x f64
   y f64
 
-pub depth (self Point) = self.y
+  pub depth = y
 
-pub across : &self -> f64
-across (self Point) = self.x
+  pub across : &self -> f64
+  across = x

@@ -18,18 +18,63 @@ pub data Ty
     head Variable
     args (Vec Ty)
 
+  pub drawn : &self -> Option Ty
+  drawn =
+    | self is Ty::Con { name, args, .. } && args.len () == 1 && DRAWN.contains (&name.as_str ()) =
+      Some $ args[0].clone ()
+    | self is Ty::Con { name, args, .. } && args.len () == 1 && (name == "&" || name == "&mut") =
+      inner = args[0].drawn ()
+      Some $ Ty::applied name (vec! \-> inner)
+    | _ =
+      None
+
+  pub is_arrow : &self -> bool
+  is_arrow =
+    | self is Ty::Con { name, args, .. } =
+      name == ARROW && args.len () == 2
+    | _ =
+      false
+
+  pub is_resolved : &self -> bool
+  is_resolved =
+    | self is Ty::Hole _ =
+      false
+    | self is Ty::Con { args, .. } =
+      args.iter ().all (\a -> a.is_resolved ())
+    | self is Ty::Nil =
+      true
+    | self is Ty::Apply { .. } =
+      false
+
+  pub holes : &self -> Vec Variable
+  holes =
+    mut found = Vec::new ()
+    self.collect_holes (&mut found)
+    found
+
+  collect_holes : &mut Vec Variable -> &self -> ()
+  collect_holes out =
+    | self is Ty::Hole v =
+      | !out.contains v =
+        out.push (*v)
+    | self is Ty::Con { args, .. } =
+      mut it = args.iter ()
+      loop
+        Some a = it.next () else break
+        a.collect_holes out
+    | self is Ty::Nil =
+      ()
+    | self is Ty::Apply { head, args, .. } =
+      | !out.contains head =
+        out.push (*head)
+      mut it = args.iter ()
+      loop
+        Some a = it.next () else break
+        a.collect_holes out
+    ()
+
 pub Ty::hole : Variable -> Self
 Ty::hole v = Ty::Hole v
-
-pub drawn : &self -> Option Ty
-drawn (self Ty) =
-  | self is Ty::Con { name, args, .. } && args.len () == 1 && DRAWN.contains (&name.as_str ()) =
-    Some $ args[0].clone ()
-  | self is Ty::Con { name, args, .. } && args.len () == 1 && (name == "&" || name == "&mut") =
-    inner = args[0].drawn ()
-    Some $ Ty::applied name (vec! \-> inner)
-  | _ =
-    None
 
 pub Ty::named : &str -> Self
 Ty::named name = Ty::Con {
@@ -63,51 +108,6 @@ Ty::tuple items = Ty::Con {
 
 pub Ty::unit : Self
 Ty::unit = Ty::Nil
-
-pub is_arrow : &self -> bool
-is_arrow (self Ty) =
-  | self is Ty::Con { name, args, .. } =
-    name == ARROW && args.len () == 2
-  | _ =
-    false
-
-pub is_resolved : &self -> bool
-is_resolved (self Ty) =
-  | self is Ty::Hole _ =
-    false
-  | self is Ty::Con { args, .. } =
-    args.iter ().all (\a -> a.is_resolved ())
-  | self is Ty::Nil =
-    true
-  | self is Ty::Apply { .. } =
-    false
-
-pub holes : &self -> Vec Variable
-holes (self Ty) =
-  mut found = Vec::new ()
-  self.collect_holes (&mut found)
-  found
-
-collect_holes : &mut Vec Variable -> &self -> ()
-collect_holes out (self Ty) =
-  | self is Ty::Hole v =
-    | !out.contains v =
-      out.push (*v)
-  | self is Ty::Con { args, .. } =
-    mut it = args.iter ()
-    loop
-      Some a = it.next () else break
-      a.collect_holes out
-  | self is Ty::Nil =
-    ()
-  | self is Ty::Apply { head, args, .. } =
-    | !out.contains head =
-      out.push (*head)
-    mut it = args.iter ()
-    loop
-      Some a = it.next () else break
-      a.collect_holes out
-  ()
 
 pub congruent : &Ty -> &Ty -> bool
 congruent left right =

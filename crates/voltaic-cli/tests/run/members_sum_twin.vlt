@@ -20,9 +20,9 @@ scaled (self Shape) n =
 size : &self -> u32
 size (self Shape) =
   | self is Circle r =
-    r
+    r + 0
   | self is Square s =
-    s
+    s + 0
 
 data Light
   = Red

@@ -26,12 +26,12 @@ pub data Obligation
     collection Ty
     element    Ty
 
-pub is_written : &self -> bool
-is_written (self Obligation) =
-  | self is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
-    true
-  | _ =
-    false
+  pub is_written : &self -> bool
+  is_written =
+    | self is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
+      true
+    | _ =
+      false
 
 @derive Debug Clone PartialEq Eq
 pub data Constraint

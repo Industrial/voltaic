@@ -93,35 +93,35 @@ pub data Comparison
   | AtLeast
   | Above
 
-pub label : self -> &'static str
-label (self Comparison) =
-  | self is Comparison::Below =
-    "<"
-  | self is Comparison::AtMost =
-    "<="
-  | self is Comparison::Same =
-    "=="
-  | self is Comparison::Different =
-    "!="
-  | self is Comparison::AtLeast =
-    ">="
-  | self is Comparison::Above =
-    ">"
+  pub label : self -> &'static str
+  label =
+    | self is Comparison::Below =
+      "<"
+    | self is Comparison::AtMost =
+      "<="
+    | self is Comparison::Same =
+      "=="
+    | self is Comparison::Different =
+      "!="
+    | self is Comparison::AtLeast =
+      ">="
+    | self is Comparison::Above =
+      ">"
 
-pub negated : self -> Self
-negated (self Comparison) =
-  | self is Comparison::Below =
-    Comparison::AtLeast
-  | self is Comparison::AtMost =
-    Comparison::Above
-  | self is Comparison::Same =
-    Comparison::Different
-  | self is Comparison::Different =
-    Comparison::Same
-  | self is Comparison::AtLeast =
-    Comparison::Below
-  | self is Comparison::Above =
-    Comparison::AtMost
+  pub negated : self -> Self
+  negated =
+    | self is Comparison::Below =
+      Comparison::AtLeast
+    | self is Comparison::AtMost =
+      Comparison::Above
+    | self is Comparison::Same =
+      Comparison::Different
+    | self is Comparison::Different =
+      Comparison::Same
+    | self is Comparison::AtLeast =
+      Comparison::Below
+    | self is Comparison::Above =
+      Comparison::AtMost
 
 @derive Debug Clone PartialEq Eq
 pub data Predicate
@@ -131,6 +131,46 @@ pub data Predicate
     right Term
   | All (Vec Predicate)
   | Any (Vec Predicate)
+
+  pub negated : &self -> Self
+  negated =
+    | self is Predicate::Compare { left, op, right } =
+      Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
+    | self is Predicate::All every =
+      Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
+    | self is Predicate::Any every =
+      Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
+
+  pub mentions : &self -> Vec String
+  mentions =
+    mut found = Vec::new ()
+    self.collect_mentions (&mut found)
+    found
+
+  collect_mentions : &mut Vec String -> &self -> ()
+  collect_mentions out =
+    | self is Predicate::Compare { left, right, .. } =
+      mut it = left.mentions ().into_iter ()
+      loop
+        Some name = it.next () else break
+        | !out.contains name =
+          out.push (name.clone ())
+      mut it = right.mentions ().into_iter ()
+      loop
+        Some name = it.next () else break
+        | !out.contains name =
+          out.push (name.clone ())
+    | self is Predicate::All every =
+      mut it = every.iter ()
+      loop
+        Some p = it.next () else break
+        p.collect_mentions out
+    | self is Predicate::Any every =
+      mut it = every.iter ()
+      loop
+        Some p = it.next () else break
+        p.collect_mentions out
+    ()
 
 pub Predicate::always : Self
 Predicate::always = Predicate::All $ Vec::new ()
@@ -144,46 +184,6 @@ Predicate::compare left op right = Predicate::Compare {
   op,
   right,
 }
-
-pub negated : &self -> Self
-negated (self Predicate) =
-  | self is Predicate::Compare { left, op, right } =
-    Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
-  | self is Predicate::All every =
-    Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
-  | self is Predicate::Any every =
-    Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
-
-pub mentions : &self -> Vec String
-mentions (self Predicate) =
-  mut found = Vec::new ()
-  self.collect_mentions (&mut found)
-  found
-
-collect_mentions : &mut Vec String -> &self -> ()
-collect_mentions out (self Predicate) =
-  | self is Predicate::Compare { left, right, .. } =
-    mut it = left.mentions ().into_iter ()
-    loop
-      Some name = it.next () else break
-      | !out.contains name =
-        out.push (name.clone ())
-    mut it = right.mentions ().into_iter ()
-    loop
-      Some name = it.next () else break
-      | !out.contains name =
-        out.push (name.clone ())
-  | self is Predicate::All every =
-    mut it = every.iter ()
-    loop
-      Some p = it.next () else break
-      p.collect_mentions out
-  | self is Predicate::Any every =
-    mut it = every.iter ()
-    loop
-      Some p = it.next () else break
-      p.collect_mentions out
-  ()
 
 instance Display Predicate
   fmt : &self -> &mut Formatter<'_> -> Result

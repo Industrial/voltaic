@@ -71,13 +71,13 @@ pub data Compiled
   pub inputs  (Vec PathBuf)
   pub outputs (Vec PathBuf)
 
-pub rerun_directives : &self -> Vec String
-rerun_directives (self Compiled) = (self.inputs.iter ().map (\p ->
-  shown = p.display ()
-  format! \-> "cargo::rerun-if-changed={shown}")).collect ()
+  pub rerun_directives : &self -> Vec String
+  rerun_directives = (inputs.iter ().map (\p ->
+    shown = p.display ()
+    format! \-> "cargo::rerun-if-changed={shown}")).collect ()
 
-pub is_empty : &self -> bool
-is_empty (self Compiled) = self.inputs.is_empty ()
+  pub is_empty : &self -> bool
+  is_empty = inputs.is_empty ()
 
 test "names every input for cargo"
   compiled = Compiled {

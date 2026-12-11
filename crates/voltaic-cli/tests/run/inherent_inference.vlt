@@ -35,13 +35,13 @@
 data Counter
   value u32
 
+  plus extra = value + extra
+
   current = value
 
   bump =
     value += 1
     ()
-
-plus extra (self Counter) = self.value + extra
 
 main : ()
 main =
