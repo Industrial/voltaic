@@ -1,44 +1,79 @@
 #!/usr/bin/env python3
-"""Rewrite canonical.vlt into variants.vlt, one non-canonical layout per decision.
+"""Derive `variants.vlt` from `canonical.vlt` by un-canonicalising it.
 
-Each rewrite names a decision of Industrial/voltaic#21, finds one canonical
-snippet (it must occur exactly once) and replaces it with the layout `voltaic
-fmt` must fold back. `variants.vlt` therefore formats to `canonical.vlt` byte
-for byte. Run with `--check` to fail when the committed file is out of date.
+`canonical.vlt` is the owner's reference corpus (Industrial/voltaic#118),
+migrated to the Voltaic 2 surface. Each rewrite below is one spelling
+`voltaic fmt` must fold back into the canonical one, named by the decision of
+Industrial/voltaic#21 it checks. `check.sh` formats the result and requires it
+to equal `canonical.vlt` byte for byte, so a rewrite that stops folding fails
+loudly.
+
+A rewrite is `(decision, line prefix, old, new)`: the one line that starts with
+the prefix has `old` (which occurs once in it) replaced by `new`. A `None` old
+squeezes the runs of spaces after the first word. `(decision, text, new)`
+rewrites a multi-line snippet that occurs once in the file.
+
+Run with `--check` to fail when the committed file is out of date.
 """
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 
-REWRITES = [
-    ("F1 signature spacing", "add : u32 -> u32 -> u32\n", "add   :   u32->u32  ->  u32\n"),
-    ("F2 one-expression body on the = line", "add a b = a + b\n", "add a b =\n  a + b\n"),
-    ("F3 guard equals signs aligned", "  | _     = 0\n", "  | _ = 0\n"),
-    ("F5 dollar for the final compound argument", "twice f x = f $ f x\n", "twice f x = f (f x)\n"),
-    ("E2 one record field per line", "origin = Point {\n  x = 0,\n  y = 0,\n}\n", "origin = Point { x = 0, y = 0 }\n"),
-    ("A1 aligned fields", "  id       u32\n  label    String\n  mut_flag bool\n", "  id u32\n  label String\n  mut_flag bool\n"),
-    ("A2 aligned equations", "align_name 0             = \"none\"\nalign_name 1             = \"one\"\n", "align_name 0 = \"none\"\nalign_name 1 = \"one\"\n"),
-    ("A3 aligned bindings", "  a         = 1\n  total     = 2\n  mut third = 3\n", "  a = 1\n  total = 2\n  mut third = 3\n"),
-    ("E3 record pattern", "corner (Point { x = 0, y, .. }) = *y\n", "corner (Point {x = 0, y, ..}) = *y\n"),
-    ("E4 receiver first", "std::cmp::max 1 $ xs.len ()\n", "std::cmp::max 1 $ .len xs\n"),
-    ("E5 tight comprehension brackets", "[x * 2 | x in xs, x > 1]", "[ x * 2 | x in xs, x > 1 ]"),
-    ("E6 tight ranges", "[i | i in 0..n]", "[i | i in 0 .. n]"),
-    ("E6 tight inclusive ranges", "[i | i in 0..=n]", "[i | i in 0 ..= n]"),
-    ("C3 else tail on the binding's line", "  Ok n = s.parse () else return 0\n", "  Ok n = s.parse () else\n    return 0\n"),
-    ("C4 trailing comments aligned", "  first  = m.get \"a\"   -- the first key\n  second = m.get \"bb\"  -- the second key\n  third  = 3           -- a constant\n", "  first = m.get \"a\" -- the first key\n  second = m.get \"bb\"      -- the second key\n  third = 3 -- a constant\n"),
-    ("D5 imports merged into one brace group", "import std::collections::{BTreeMap, HashMap}\nimport std::fmt::{Display, Write}\n", "import std::fmt::Write\nimport std::collections::HashMap\nimport std::fmt::Display\nimport std::collections::BTreeMap\n"),
-    ("D6.4 imports in std, external and crate groups", "\nimport serde::Serialize\nimport voltaic_ast::{Expr, Item}\n\nimport crate::shapes::Shape\nimport super::Helper\n", "import super::Helper\nimport voltaic_ast::Item\nimport crate::shapes::Shape\nimport serde::Serialize\nimport voltaic_ast::Expr\n"),
-    ("D6.1 a tight run broken by blank lines", "type Grid = Vec (Vec u8)\ntype Depth = f64\n", "type Grid = Vec (Vec u8)\n\n\ntype Depth = f64\n"),
-    ("D6.1 no blank line between functions", "\n\ntwice :", "\ntwice :"),
-    ("D6.1 several blank lines in a row", "data Marker = Marker\n\n", "data Marker = Marker\n\n\n\n"),
-    ("D6.2 a comment directly above an item belongs to it", "describe x = x.show ()\n\n-- Guard rows align their equals signs\nsign", "describe x = x.show ()\n-- Guard rows align their equals signs\nsign"),
-    ("D6.3 class members in a tight run", "  type Item\n  type Pair<T>\n\n  first", "  type Item\n\n  type Pair<T>\n  first"),
+LINES = [
+    ("D5 imports merged into one brace group", "import std::fmt::{Display", "{Display, Write}", "{Display,Write}"),
+    ("F2 operator spacing", "add a b =", "a + b", "a+b"),
+    ("F2 a redundant parenthesis goes", "  grouped  ", "(1 + 2) * 3", "((1+2))*3"),
+    ("F2 a redundant parenthesis goes", "  loose ", "1 * 2 + 3", "(1 * 2) + 3"),
+    ("F2 unary minus is tight", "  negated ", "-1", "- 1"),
+    ("E6 tight ranges", "  ranged ", "0..10", "0 .. 10"),
+    ("E6 tight inclusive ranges", "  inclusive ", "0..=10", "0 ..= 10"),
+    ("F2 list spacing", "  list ", "[1, 2, 3]", "[1,2 ,  3]"),
+    ("F2 tuple spacing", "  pair ", "(1, 2)", "( 1 , 2 )"),
+    ("F2 one-tuple spacing", "  single ", "(1,)", "( 1 , )"),
+    ("F2 repeat spacing", "  repeated ", "[0; 4]", "[0;4]"),
+    ("E4 receiver first", "  receiver_first ", "xs.len ()", "xs.len ( )"),
+    ("F2 a redundant parenthesis goes", "  ascribed ", "s.parse () :", "(s.parse ()) :"),
+    ("F2 lambda spacing", "  one ", "\\x -> x + 1", "\\x->x+1"),
+    ("F2 lambda spacing", "  two ", "\\x y -> x * y", "\\ x y  ->  x*y"),
+    ("E5 tight comprehension brackets", "comprehension xs =", "[x * 2 | x in xs, x > 1]", "[ x * 2 | x in xs, x > 1 ]"),
+    ("F2 a verbatim macro body keeps its bracket", "  m = matches!", "matches!(n, 1 | 2)", "matches! (n, 1 | 2)"),
+    ("C4 trailing comments keep two spaces", "  counter  --", "counter  --", "counter        --"),
+    ("A2 errors rows aligned", "  Empty ", None, None),
+    ("A2 errors rows aligned", "  BadDigit ", None, None),
+    ("A2 errors rows aligned", "  from std::num::ParseIntError ", None, None),
+    ("F1 signature spacing", "add : ", "u32 -> u32 -> u32", "  u32->u32  ->  u32"),
+    ("F3 guard equals signs aligned", "  | _     = 0", "| _     = 0", "| _ = 0"),
+]
+
+SNIPPETS = [
+    ("D6.1 several blank lines collapse", "\n\nmain : ()", "\n\n\n\nmain : ()"),
+    ("A1 aligned enum rows", "data Color\n  = Red\n  | Green\n  | Blue\n", "data Color = Red | Green | Blue\n"),
 ]
 
 
+def squeeze(line):
+    head, _, rest = line.lstrip().partition(" ")
+    indent = line[: len(line) - len(line.lstrip())]
+    return indent + head + " " + re.sub(r" {2,}", " ", rest)
+
+
 def variants(text):
-    for name, old, new in REWRITES:
+    lines = text.split("\n")
+    for name, prefix, old, new in LINES:
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix) and (old is None or old in l)]
+        if len(hits) != 1:
+            sys.exit("rewrite %r (%r): expected one line, found %d" % (name, prefix, len(hits)))
+        i = hits[0]
+        if old is None:
+            lines[i] = squeeze(lines[i])
+            continue
+        if lines[i].count(old) != 1:
+            sys.exit("rewrite %r: %r not once in %r" % (name, old, lines[i]))
+        lines[i] = lines[i].replace(old, new)
+    text = "\n".join(lines)
+    for name, old, new in SNIPPETS:
         if text.count(old) != 1:
             sys.exit("rewrite %r: expected one occurrence, found %d" % (name, text.count(old)))
         text = text.replace(old, new)
