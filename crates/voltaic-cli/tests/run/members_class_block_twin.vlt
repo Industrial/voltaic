@@ -4,16 +4,16 @@ class Tally
   bump : &self -> i32 -> i32
 
   label : &self -> i32
-  label self = 0
+  label it = 0
 
 data Counter
   value i32
 
-total (self Counter) = self.value * 2
+total (it Counter) = it.value * 2
 
-bump (self Counter) by = self.value + by
+bump (it Counter) by = it.value + by
 
-label (self Counter) = 7
+label (it Counter) = 7
 
 main : ()
 main =

@@ -11,7 +11,7 @@ class Shape
   area : &self -> f64
 
   describe : &self -> &'static str
-  describe self = "a shape"
+  describe it = "a shape"
 
 instance Shape Square
   const SIDES : u32 = 4

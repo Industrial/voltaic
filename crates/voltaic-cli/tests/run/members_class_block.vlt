@@ -4,7 +4,7 @@ class Tally
   bump : &self -> i32 -> i32
 
   label : &self -> i32
-  label self = 0
+  label it = 0
 
 data Counter
   value i32

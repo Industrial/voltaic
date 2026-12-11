@@ -15,7 +15,7 @@ class Shape
   area : &self -> f64
 
   describe : &self -> &'static str
-  describe self = "a shape"
+  describe it = "a shape"
 
   scaled : &self -> f64 -> f64
 

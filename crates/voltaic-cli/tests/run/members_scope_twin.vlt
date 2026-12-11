@@ -5,25 +5,25 @@ data Gauge
   armed bool
 
 span : &self -> u32
-span (self Gauge) =
-  gap = self.high - self.low
+span (it Gauge) =
+  gap = it.high - it.low
   low = gap + 1
-  low + self.high
+  low + it.high
 
 doubled : &self -> u32
-doubled (self Gauge) =
-  total = (\high -> high * 2) self.low
-  total + self.high
+doubled (it Gauge) =
+  total = (\high -> high * 2) it.low
+  total + it.high
 
 pick : &self -> u32
-pick (self Gauge) =
-  | self.armed =
-    return self.high
-  self.low
+pick (it Gauge) =
+  | it.armed =
+    return it.high
+  it.low
 
 loud : &self -> u32
-loud (self Gauge) =
-  Some high = Some self.low else return 0
+loud (it Gauge) =
+  Some high = Some it.low else return 0
   high
 
 main : ()

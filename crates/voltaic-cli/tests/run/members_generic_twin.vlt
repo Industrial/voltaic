@@ -4,16 +4,16 @@ data Cursor
   pos  usize
 
 rest : &self -> &str
-rest (self Cursor<'a>) = self.text
+rest (it Cursor<'a>) = it.text
 
 at : &self -> usize
-at (self Cursor<'a>) = self.pos
+at (it Cursor<'a>) = it.pos
 
 data Holder
   item a
 
 first : &self -> &a
-first (self Holder a) = &self.item
+first (it Holder a) = &it.item
 
 main : ()
 main =

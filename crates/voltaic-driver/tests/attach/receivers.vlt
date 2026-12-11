@@ -8,7 +8,7 @@ class Shape
   area : &self -> f64
 
   describe : &self -> &'static str
-  describe self = "a shape"
+  describe it = "a shape"
 
   scaled : &self -> f64 -> f64
 
@@ -21,7 +21,7 @@ scaled (s Square) k = k * s.side
 
 area (c Circle) = 3.0 * c.radius * c.radius
 
-scaled (self Circle) k = k * self.radius
+scaled (it Circle) k = k * it.radius
 
 pub perimeter (s Square) = 4.0 * s.side
 

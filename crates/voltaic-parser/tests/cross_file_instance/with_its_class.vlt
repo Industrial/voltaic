@@ -12,4 +12,4 @@ instance Shape Square
 
   area self = self.side * self.side
 
-  describe self = "a square"
+  describe it = "a square"

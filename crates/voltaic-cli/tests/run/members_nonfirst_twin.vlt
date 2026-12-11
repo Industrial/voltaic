@@ -3,20 +3,20 @@
 data Counter
   value u32
 
-minus n (self Counter) = self.value - n
+minus n (it Counter) = it.value - n
 
 plus : &self -> u32 -> u32
-plus (self Counter) n = self.value + n
+plus (it Counter) n = it.value + n
 
 between : u32 -> &self -> u32 -> u32
-between low (self Counter) high = self.value + low + high
+between low (it Counter) high = it.value + low + high
 
 data Pair
   left  u32
   right u32
 
 combine : u32 -> &self -> u32
-combine extra (self Pair) = self.left + self.right + extra
+combine extra (it Pair) = it.left + it.right + extra
 
 main : ()
 main =

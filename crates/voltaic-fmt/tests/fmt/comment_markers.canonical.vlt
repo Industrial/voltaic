@@ -9,7 +9,7 @@ class Describe
 
 --- Above an instance.
 describe : &self -> String
-describe (self u8) = format! \-> "byte {self}"
+describe (it u8) = format! \-> "byte {it}"
 
 --- Above a data declaration.
 data Point

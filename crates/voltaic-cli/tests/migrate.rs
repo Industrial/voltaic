@@ -1102,3 +1102,39 @@ fn receiver_equations_move_under_a_newtype_and_a_union() {
   );
   assert!(shown.contains("2 receiver equations moved"), "{shown}");
 }
+
+/// `migrate --it` (#320 S1): a receiver `(self T)` and `self.field` in the
+/// body become `it`; strings and comments keep the word, a second run changes nothing.
+#[test]
+fn self_in_value_position_becomes_it() {
+  let dir = scratch("it", &[("it.vlt", "it.vlt")]);
+  let out = voltaic(&["migrate", "--it", "it.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(read(&dir.join("it.vlt")), read(&fixture("it.migrated.vlt")));
+  assert!(shown.contains("6 receiver equations respelled"), "{shown}");
+  let again = scratch("it-again", &[("it.migrated.vlt", "it.vlt")]);
+  let out = voltaic(&["migrate", "--it", "it.vlt"], &again);
+  assert!(
+    stdout(&out).contains("0 receiver equations respelled"),
+    "{}",
+    stdout(&out)
+  );
+}
+
+/// An equation that already binds `it` is refused by name; the others still move.
+#[test]
+fn it_is_refused_where_it_is_already_bound() {
+  let dir = scratch("it-capture", &[("it_capture.vlt", "it.vlt")]);
+  let out = voltaic(&["migrate", "--it", "it.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("it.vlt")),
+    read(&fixture("it_capture.migrated.vlt"))
+  );
+  assert!(
+    shown.contains("`it` is already bound in `twice`"),
+    "{shown}"
+  );
+}

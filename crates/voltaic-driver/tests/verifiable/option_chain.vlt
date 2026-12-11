@@ -2,10 +2,10 @@ pub data Table
   rows (Vec (Option u32))
 
 pub cell : &self -> usize -> Option u32
-cell (self Table) line =
+cell (it Table) line =
   at   = (line.checked_sub 1)?
-  slot = (self.rows.get at)?
+  slot = (it.rows.get at)?
   *slot
 
 pub doubled : &self -> usize -> Option u32
-doubled (self Table) line = (self.cell line)? .checked_mul 2
+doubled (it Table) line = (it.cell line)? .checked_mul 2

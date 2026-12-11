@@ -1520,6 +1520,144 @@ fn main() {
     let text = format!("{}", n);
     println!("#{text}");
 }
+=== crates/voltaic-cli/tests/migrate/it.migrated.vlt
+// A receiver equation spelled with `self`; the word in a string or comment stays.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+
+    fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn label(&self) -> String {
+        format!("self is {}", self.value)
+    }
+
+    fn bump(&mut self) {
+        self.value += 1;
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    println!("{} {}", s.area(), s.perimeter());
+    println!("{}", s.area());
+    let mut c = Counter { value: 1 };
+    c.bump();
+    println!("{} {} {}", c.current(), c.plus(5), c.label());
+}
+=== crates/voltaic-cli/tests/migrate/it.vlt
+// A receiver equation spelled with `self`; the word in a string or comment stays.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+
+    fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn label(&self) -> String {
+        format!("self is {}", self.value)
+    }
+
+    fn bump(&mut self) {
+        self.value += 1;
+    }
+
+    fn plus(&self, n: u32) -> u32 {
+        self.value + n
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    println!("{} {}", s.area(), s.perimeter());
+    println!("{}", s.area());
+    let mut c = Counter { value: 1 };
+    c.bump();
+    println!("{} {} {}", c.current(), c.plus(5), c.label());
+}
+=== crates/voltaic-cli/tests/migrate/it_capture.migrated.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn twice(&self) -> u32 {
+        let it = self.value;
+        it + it
+    }
+
+    fn current(&self) -> u32 {
+        self.value
+    }
+}
+
+fn main() {
+    let c = Counter { value: 1 };
+    println!("{} {}", c.twice(), c.current());
+}
+=== crates/voltaic-cli/tests/migrate/it_capture.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn twice(&self) -> u32 {
+        let it = self.value;
+        it + it
+    }
+
+    fn current(&self) -> u32 {
+        self.value
+    }
+}
+
+fn main() {
+    let c = Counter { value: 1 };
+    println!("{} {}", c.twice(), c.current());
+}
 === crates/voltaic-cli/tests/migrate/ladder_pipe.migrated.vlt
 // Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
 // condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
