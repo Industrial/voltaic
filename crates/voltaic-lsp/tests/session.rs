@@ -1095,7 +1095,7 @@ fn the_code_action_writes_a_methods_signature_with_its_receiver() {
   assert_eq!(found.len(), 1, "one action on `depth`, got {found:?}");
   let edited = applied(&source, &found[0]);
   let indent = indent_at(&source, at);
-  let expected = format!("{indent}pub {name} : {ty}\n{indent}{name} (self Point) =");
+  let expected = format!("{indent}pub {name} : {ty}\n{indent}{name} (it Point) =");
   assert!(
     edited.contains(&expected),
     "the action should write `{name} : {ty}` above the member:\n{edited}"

@@ -28,7 +28,7 @@ pub data Scope
 
   pub hint : &self -> &Expr -> Option String
   hint expr =
-    | expr is Expr::Ident ident && ident.text == "self" =
+    | expr is Expr::Ident ident && (ident.text == "self" || ident.text == "it") =
       it.owner.clone ()
     | expr is Expr::Ident ident =
       ~it.param_type (&ident.text)

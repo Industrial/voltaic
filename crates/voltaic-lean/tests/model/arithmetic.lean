@@ -7,28 +7,28 @@ structure Counter where
   step : Voltaic.U32
   deriving DecidableEq, Repr
 
-def Counter.next (self : Counter) : Voltaic.Run Voltaic.U32 := do
-  Voltaic.add self.count self.step
+def Counter.next (it : Counter) : Voltaic.Run Voltaic.U32 := do
+  Voltaic.add it.count it.step
 
-def Counter.behind (self : Counter) (target : Voltaic.U32) : Voltaic.U32 :=
-  Voltaic.saturating_sub target self.count
+def Counter.behind (it : Counter) (target : Voltaic.U32) : Voltaic.U32 :=
+  Voltaic.saturating_sub target it.count
 
-def Counter.advance (self : Counter) (times : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
-  let travelled ← Voltaic.mul self.step times
-  Voltaic.add self.count travelled
+def Counter.advance (it : Counter) (times : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
+  let travelled ← Voltaic.mul it.step times
+  Voltaic.add it.count travelled
 
-def Counter.capped (self : Counter) (limit : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
-  let reached ← Counter.next self
+def Counter.capped (it : Counter) (limit : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
+  let reached ← Counter.next it
   if (reached > limit) then do
     pure limit
   else do
     pure reached
 
-def Counter.settle (self : Counter) (limit : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
-  if (self.count > limit) then do
-    Voltaic.sub self.count limit
+def Counter.settle (it : Counter) (limit : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
+  if (it.count > limit) then do
+    Voltaic.sub it.count limit
   else do
-    Voltaic.sub limit self.count
+    Voltaic.sub limit it.count
 
 def double (n : Voltaic.U32) : Voltaic.Run Voltaic.U32 := do
   Voltaic.mul n 2

@@ -6,8 +6,8 @@ structure Tally where
   total : Voltaic.U32
   deriving DecidableEq, Repr
 
-def Tally.doubled (self : Tally) : Voltaic.Run Voltaic.U32 := do
-  Voltaic.mul self.total 2
+def Tally.doubled (it : Tally) : Voltaic.Run Voltaic.U32 := do
+  Voltaic.mul it.total 2
 
 def twice_doubled (tally : Tally) : Voltaic.Run Voltaic.U32 := do
   Voltaic.add (← Tally.doubled tally) (← Tally.doubled tally)

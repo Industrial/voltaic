@@ -9,36 +9,36 @@ pub data Table
 
 instance Table
   pub size : &Self -> usize
-  size self = self.rows.len ()
+  size it = it.rows.len ()
 
   pub row : &Self -> usize -> Option (&Entry)
-  row self line =
+  row it line =
     at   = (line.checked_sub 1)?
-    slot = (self.rows.get at)?
+    slot = (it.rows.get at)?
     slot.as_ref ()
 
   pub weight_of : &Self -> usize -> Option u32
-  weight_of self line =
-    found = (self.row line)?
+  weight_of it line =
+    found = (it.row line)?
     Some found.weight
 
   pub has : &Self -> usize -> bool
-  has self line =
-    | self.row line is Some _ =
+  has it line =
+    | it.row line is Some _ =
       true
-    | self.row line is None =
+    | it.row line is None =
       false
 
   pub weight_or : &Self -> usize -> u32 -> u32
-  weight_or self line fallback =
-    | self.weight_of line is Some weight =
+  weight_or it line fallback =
+    | it.weight_of line is Some weight =
       weight
-    | self.weight_of line is None =
+    | it.weight_of line is None =
       fallback
 
   pub doubled_weight : &Self -> usize -> u32 -> u32
-  doubled_weight self line fallback =
-    | self.weight_of line is Some weight =
+  doubled_weight it line fallback =
+    | it.weight_of line is Some weight =
       weight + weight
-    | self.weight_of line is None =
+    | it.weight_of line is None =
       fallback

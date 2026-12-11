@@ -15,13 +15,13 @@ def Colour.from_text (text : String) : Option Colour :=
     | "blue" | "azure" => some Colour.Blue
     | _ => none
 
-def Colour.text (self : Colour) : String :=
-  match self with
+def Colour.text (it : Colour) : String :=
+  match it with
     | Colour.Red => "red"
     | Colour.Green => "green"
     | Colour.Blue => "blue"
 
-def Colour.is_warm (self : Colour) : Bool :=
-  self == Colour.Red
+def Colour.is_warm (it : Colour) : Bool :=
+  it == Colour.Red
 
 end Words

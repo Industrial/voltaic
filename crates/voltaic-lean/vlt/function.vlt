@@ -93,6 +93,15 @@ receiver_owner name scope =
   | _ =
     Err $ format! \-> "parameter `{name}` has no type"
 
+receiver_spelled_it : &FnDecl -> bool
+receiver_spelled_it decl =
+  Some clause = decl.clauses.first () else return false
+  Some first = clause.patterns.first () else return false
+  | first is Pattern::Binding ident =
+    ident.text == "it"
+  | _ =
+    false
+
 parameters : &FnDecl -> &Scope -> Result String String
 parameters decl scope =
   mut out = String::new ()
@@ -105,5 +114,8 @@ parameters decl scope =
       out.push_str (&format! \-> " ({(lean_name name)} : {shown})")
     | &param.ty is None =
       owner = receiver_owner name scope
-      out.push_str (&format! \-> " (self : {(lean_name (&owner))})")
+      | receiver_spelled_it decl =
+        out.push_str (&format! \-> " (it : {(lean_name (&owner))})")
+      | _ =
+        out.push_str (&format! \-> " (self : {(lean_name (&owner))})")
   Ok out

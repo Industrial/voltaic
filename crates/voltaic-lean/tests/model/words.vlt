@@ -17,13 +17,13 @@ instance Colour
       None
 
   pub text : self -> &'static str
-  text self =
-    | self is Red =
+  text it =
+    | it is Red =
       "red"
-    | self is Green =
+    | it is Green =
       "green"
-    | self is Blue =
+    | it is Blue =
       "blue"
 
   pub is_warm : self -> bool
-  is_warm self = self == Colour::Red
+  is_warm it = it == Colour::Red
