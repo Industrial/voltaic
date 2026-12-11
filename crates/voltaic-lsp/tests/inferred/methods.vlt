@@ -2,9 +2,9 @@ pub data Point
   x f64
   y f64
 
-pub depth (self Point) = self.y
+pub depth (it Point) = it.y
 
-pub(crate) across (self Point) = self.x
+pub(crate) across (it Point) = it.x
 
 label : &Point -> f64
 label p = p.x

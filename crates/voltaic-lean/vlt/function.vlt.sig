@@ -4,6 +4,7 @@ function_text : &FnDecl -> Option<&str> -> &Scope -> Result<Definition, String> 
 sole_body : &FnDecl -> Result<&Block, String> ! fail String @ decl shared
 declared : &FnDecl -> Vec<(String, String)> @ decl shared
 receiver_owner : &str -> &Scope -> Result<String, String> ! fail String @ name owned, scope shared
+receiver_spelled_it : &FnDecl -> bool @ decl shared
 parameters : &FnDecl -> &Scope -> Result<String, String> ! fail String @ decl shared, scope shared
 Definition.text field
 Definition.fallible field

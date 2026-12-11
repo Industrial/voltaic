@@ -86,11 +86,11 @@ class Scale t
 -- it becomes.
 instance Scale f64 Meters
   times : &Self -> f64 -> f64
-  times self k = self.0 * k
+  times it k = it.0 * k
 
 instance Scale u32 Meters
   times : &Self -> u32 -> f64
-  times self k = self.0 * f64::from k
+  times it k = it.0 * f64::from k
 
 main : ()
 main =
