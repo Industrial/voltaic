@@ -1,0 +1,21 @@
+data Counter
+  value u32
+
+  plus : &self -> u32 -> u32
+  plus n = value + n
+
+  twice : &self -> u32
+  twice = value * 2
+
+capture : &self -> u32
+capture (c Counter) =
+  it = 3
+  c.value + it
+
+main : ()
+main =
+  c = Counter {
+    value = 9,
+  }
+  println! \-> "{c.plus 2} {c.twice ()} {c.capture ()}"
+  ()

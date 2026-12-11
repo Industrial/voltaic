@@ -112,8 +112,10 @@ owner_of decl declared generic shaped spelled =
       pair.0.clone ()
     | _ =
       written
-  | found.2 != "self" =
-    return Err $ String::from "receiver is not named self"
+  mut copy = decl.clone ()
+  taken    = (crate::scope::bound_in_fn $ &mut copy).iter ().any (\pair -> pair.0 == "it")
+  | found.2 != "it" && taken =
+    return Err $ String::from "receiver renamed to it would capture"
   | declared.contains (&name) && decl.clauses.len () != 1 =
     return Err $ String::from "several clauses"
   | declared.contains (&name) =

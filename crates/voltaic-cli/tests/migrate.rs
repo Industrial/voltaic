@@ -968,6 +968,23 @@ fn a_receiver_that_is_not_first_moves_under_its_type() {
   assert!(shown.contains("4 receiver equations moved"), "{shown}");
 }
 
+/// A receiver not named `self` (#320): the equation moves and the receiver
+/// becomes `it` in its body; a body that already binds `it` stays a free
+/// equation. The Rust is the same.
+#[test]
+fn a_receiver_named_otherwise_moves_and_is_renamed() {
+  let dir = scratch("members-renamed", &[("members_renamed.vlt", "members.vlt")]);
+  let out = voltaic(&["migrate", "--members", "members.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert_eq!(
+    read(&dir.join("members.vlt")),
+    read(&fixture("members_renamed.migrated.vlt"))
+  );
+  assert!(shown.contains("2 receiver equations moved"), "{shown}");
+  assert!(shown.contains("would capture"), "{shown}");
+}
+
 /// A sum type (#320): the receiver equations move under the `data`, after its
 /// variants, and the receiver stays `self` in their bodies. The Rust is the same.
 #[test]

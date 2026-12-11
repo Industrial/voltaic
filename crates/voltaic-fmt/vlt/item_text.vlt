@@ -781,10 +781,54 @@ bare_use text word =
     at += 1
   false
 
+receiver_name : &str -> &str -> Option String
+receiver_name text owner =
+  chars : Vec char = text.chars ().collect ()
+  mut at : usize   = 0
+  loop
+    Some c = chars.get at else break
+    at += 1
+    | *c != ' ' || !(chars.get at).is_some_and (\n -> *n == '(') =
+      continue
+    mut end = at + 1
+    loop
+      Some d = chars.get end else break
+      | !ident_char (*d) =
+        break
+      end += 1
+    | end == at + 1 || !(chars.get end).is_some_and (\n -> *n == ' ') || !spells (&chars) (end + 1) owner =
+      continue
+    after = chars.get (end + 1 + owner.len ())
+    | after.is_some_and (\n -> *n == ')' || *n == '<' || *n == ' ') =
+      return Some $ chars[at + 1..end].iter ().collect ()
+  None
+
+renamed_to_self : &str -> &str -> String
+renamed_to_self text name =
+  chars : Vec char = text.chars ().collect ()
+  mut out          = String::new ()
+  mut quoted       = false
+  mut at : usize   = 0
+  loop
+    Some c = chars.get at else break
+    swap = !quoted && spells (&chars) at name && (at == 0 || !(ident_char chars[at - 1] || chars[at - 1] == '.')) && !(chars.get (at + name.len ())).is_some_and (\n -> ident_char $ *n)
+    | swap =
+      out.push_str "self"
+      at += name.len ()
+      continue
+    | *c == '"' && (at == 0 || chars[at - 1] != '\\') =
+      quoted := !quoted
+    out.push (*c)
+    at += 1
+  out
+
 pub(crate) unqualify : &str -> &str -> &[String] -> String
-unqualify text owner fields =
+unqualify written owner fields =
+  mut text = written.to_string ()
+  | receiver_name written owner is Some name && name != "self" =
+    text := renamed_to_self written (&name)
   marker           = format! \-> " (self {owner}"
-  mut out : String = text.to_string ()
+  mut out : String = text.clone ()
   | text.find (&marker) is Some from =
     tail  = &text[from + marker.len ()..text.len ()]
     glued = tail.starts_with ')' || tail.starts_with '<' || tail.starts_with ' '

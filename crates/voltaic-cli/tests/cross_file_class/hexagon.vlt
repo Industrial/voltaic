@@ -3,6 +3,6 @@ import crate::shape::Shape
 data Hexagon
   side f64
 
-area (h Hexagon) = 2.6 * h.side * h.side
+  area = 2.6 * side * side
 
-describe (h Hexagon) = "a hexagon"
+  describe = "a hexagon"
