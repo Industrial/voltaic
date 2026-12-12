@@ -40,6 +40,7 @@ second checker. Voltaic never decides whether a program is correct.
 | `bool`, `String`, `&str`, `char`, `()` | `Bool`, `String`, `String`, `Char`, `Unit` |
 | `Option<T>`, `Vec<T>`, `[T]`, `(A, B)`, `&T`, `Box<T>` | `Option T`, `List T`, `List T`, `A × B`, `T`, `T` |
 | `case` over constructors, literals, tuples and `or` | `match` |
+| a function of several clauses (an equation group) | one `match` over its parameters, a clause per arm |
 | `if` with an `else`, bindings, tuples, records, field access | the same in Lean |
 | `deriving (PartialEq, Debug, PartialOrd)` | `deriving DecidableEq, Repr, Ord`, with `LT` and `LE` instances |
 

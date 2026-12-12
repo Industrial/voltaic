@@ -42,13 +42,13 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-fmt` | 3262 | 2703 |
 | `voltaic-fuzz` | 73 | 409 |
 | `voltaic-lattice` | 10633 | 3481 |
-| `voltaic-lean` | 1907 | 142 |
+| `voltaic-lean` | 1967 | 148 |
 | `voltaic-lexer` | 2669 | 1421 |
 | `voltaic-lsp` | 975 | 1221 |
 | `voltaic-mcp` | 447 | 1054 |
 | `voltaic-parser` | 8860 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **57271** | **39571** |
+| **total** | **57331** | **39577** |
 
 ---
 

@@ -4,6 +4,7 @@ import voltaic_ast::Pattern
 
 import crate::expr::{TRY_REASON, block_lines}
 import crate::name::{effectful, lean_name, lean_path}
+import crate::pattern::pattern_text
 import crate::ty::lean_type
 
 @derive Debug Clone PartialEq Eq
@@ -25,7 +26,6 @@ function_text decl owner scope =
 
   | decl.sig.is_async || decl.sig.is_unsafe =
     return Err $ String::from "an `async` or `unsafe` function has no model"
-  body      = sole_body decl
   key       = function_key decl owner
   mut local = scope.clone ()
   local.owner := owner.map String::from
@@ -38,30 +38,76 @@ function_text decl owner scope =
     | &decl.sig.ret is None =
       String::from "Unit"
   head = format! \-> "def {(lean_path (&key))}{binders}"
-  | block_lines body (&local) 1 None is Ok text && !effectful (&text) =
+  | body_text decl (&local) None is Ok text && !effectful (&text) =
     Ok (Definition {
       text = format! \-> "{head} : {ret} :=\n{text}",
       fallible = false,
     })
-  | block_lines body (&local) 1 None is Ok _ =
-    lines = block_lines body (&local) 1 (Some true)
+  | body_text decl (&local) None is Ok _ =
+    lines = body_text decl (&local) (Some true)
     Ok (Definition {
       text = format! \-> "{head} : Voltaic.Run {(crate::name::argument (&ret))} := do\n{lines}",
       fallible = true,
     })
-  | block_lines body (&local) 1 None is Err reason && reason == TRY_REASON && ret.starts_with "Option " =
+  | body_text decl (&local) None is Err reason && reason == TRY_REASON && ret.starts_with "Option " =
     local.short := true
-    lines = block_lines body (&local) 1 (Some false)
+    lines = body_text decl (&local) (Some false)
     Ok (Definition {
       text = format! \-> "{head} : {ret} := do\n{lines}",
       fallible = false,
     })
-  | block_lines body (&local) 1 None is Err reason =
+  | body_text decl (&local) None is Err reason =
     Err reason
+
+body_text : &FnDecl -> &Scope -> Option bool -> Result String String
+body_text decl scope ending =
+  | decl.clauses.len () > 1 =
+    return equations decl scope ending
+  body = sole_body decl
+  ~block_lines body scope 1 ending
+
+equations : &FnDecl -> &Scope -> Option bool -> Result String String
+equations decl scope ending =
+  names : Vec String = (decl.sig.params.iter ().map (\p -> lean_name $ &p.name.text)).collect ()
+  mut out            = format! \-> "  match {(.join ", " names)} with"
+  mut it = (&decl.clauses).into_iter ()
+  loop
+    Some clause = it.next () else break
+    line = equation clause scope ending
+    out.push_str (&line)
+  Ok out
+
+equation : &Clause -> &Scope -> Option bool -> Result String String
+equation clause scope ending =
+  | !clause.wheres.is_empty () =
+    return Err $ String::from "a `where` block has no model"
+
+  | !clause.refinements.is_empty () =
+    return Err $ String::from "a refinement has no model"
+  body   = clause.body.plain ().ok_or (String::from "a guarded clause has no model")
+  shapes = clause_patterns clause scope
+  | ending is Some wrap =
+    lines = block_lines body scope 3 (Some wrap)
+    return Ok $ format! \-> "\n    | {shapes} => do\n{lines}"
+  lines = block_lines body scope 3 None
+  | lines.contains '\n' =
+    return Ok $ format! \-> "\n    | {shapes} =>\n{lines}"
+  Ok $ format! \-> "\n    | {shapes} => {(.trim_start lines)}"
+
+clause_patterns : &Clause -> &Scope -> Result String String
+clause_patterns clause scope =
+  top = clause.patterns.len () == 1
+  mut out : Vec String = Vec::new ()
+  mut it = (&clause.patterns).into_iter ()
+  loop
+    Some pattern = it.next () else break
+    shape = pattern_text pattern scope top
+    out.push shape
+  Ok $ out.join ", "
 
 sole_body : &FnDecl -> Result (&Block) String
 sole_body decl =
-  [clause] = decl.clauses.as_slice () else return Err $ String::from "a function with several clauses has no model"
+  [clause] = decl.clauses.as_slice () else return Err $ String::from "a function with no clause has no model"
   | !clause.wheres.is_empty () =
     return Err $ String::from "a `where` block has no model"
 

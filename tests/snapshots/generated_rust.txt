@@ -11145,6 +11145,40 @@ fn wrong(n: u32) -> (u32, bool) {
 !! rejected VLT0118
 === crates/voltaic-lean/tests/model/declined.vlt
 !! rejected VLT0118
+=== crates/voltaic-lean/tests/model/equations.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Dot,
+    Line(u32),
+    Square(u32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+pub fn both(__vlt_a0: bool, __vlt_a1: bool) -> bool {
+    match (__vlt_a0, __vlt_a1) {
+        (true, true) => true,
+        (_, _) => false,
+    }
+}
+
+pub fn area(__vlt_a0: Shape) -> u32 {
+    match __vlt_a0 {
+        Dot => 0,
+        Line(_) => 0,
+        Square(side) => side * side,
+    }
+}
+
+pub fn swap_if(__vlt_a0: bool, pair: (u32, u32)) -> (u32, u32) {
+    match (__vlt_a0, pair) {
+        (true, pair) => {
+            let (a, b) = pair;
+            (b, a)
+        }
+        (false, pair) => pair,
+    }
+}
 === crates/voltaic-lean/tests/model/lookup.vlt
 !! rejected VLT0118
 === crates/voltaic-lean/tests/model/shapes.vlt

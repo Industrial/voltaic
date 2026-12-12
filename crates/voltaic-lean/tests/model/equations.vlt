@@ -1,0 +1,20 @@
+@derive Debug Clone Copy PartialEq Eq
+pub data Shape
+  = Dot
+  | Line u32
+  | Square u32
+
+pub both : bool -> bool -> bool
+both true true = true
+both _ _       = false
+
+pub area : Shape -> u32
+area Dot           = 0
+area (Line _)      = 0
+area (Square side) = side * side
+
+pub swap_if : bool -> (u32, u32) -> (u32, u32)
+swap_if true pair =
+  (a, b) = pair
+  (b, a)
+swap_if false pair = pair
