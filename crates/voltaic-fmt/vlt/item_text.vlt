@@ -894,7 +894,9 @@ itify text =
     Some c = chars.get at else break
     | at == 0 || chars[at - 1] == '\n' =
       signed := signature_row (&chars) at
-    swap = !signed && !quoted && !commented && *c == 's' && spells (&chars) at "self" && (at == 0 || !(ident_char chars[at - 1] || chars[at - 1] == '.' || chars[at - 1] == '&' || at > 4 && spells (&chars) (at - 4) "mut ")) && !(chars.get (at + 4)).is_some_and (\n -> ident_char $ *n)
+    read  = (chars.get (at + 4)).is_some_and (\n -> *n == '.')
+    range = at > 1 && chars[at - 1] == '.' && chars[at - 2] == '.'
+    swap  = !signed && !quoted && !commented && *c == 's' && spells (&chars) at "self" && (at == 0 || !(ident_char chars[at - 1] || chars[at - 1] == '.' && !range || chars[at - 1] == '&' && !read || at > 4 && spells (&chars) (at - 4) "mut ")) && !(chars.get (at + 4)).is_some_and (\n -> ident_char $ *n)
     | swap =
       out.push_str "it"
     | _ =

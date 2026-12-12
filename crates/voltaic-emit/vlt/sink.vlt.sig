@@ -19,7 +19,7 @@ push_str : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ 
 pop : Sink -> Option<char> ! none @ it shared
 ends_with : Sink -> &str -> bool @ it shared, s owned
 is_empty : Sink -> bool @ it shared
-finish : &str -> Sink -> (String, SourceMap) ! none + mut pos + mut rest + mut seen + mut it @ source_path owned, it unique
+finish : Sink -> &str -> (String, SourceMap) ! none + mut pos + mut rest + mut seen + mut it @ it unique, source_path owned
 close_line : Sink -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique
 origin_of : Sink -> Span -> Option<Origin> ! none @ it shared, span owned
 gen_col_of_current_line : Sink -> usize @ it shared
@@ -27,7 +27,7 @@ take_origin : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it
 write_text : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ it unique, s shared
 new : &str -> Sink @ source owned
 nested : &str -> Sink @ source owned
-write_str : &str -> Sink -> std::fmt::Result ! none + mut pos + mut rest + mut seen + mut it @ s shared, it unique
+write_str : Sink -> &str -> std::fmt::Result ! none + mut pos + mut rest + mut seen + mut it @ it unique, s shared
 emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> () ! none + mut pos + mut rest + mut seen + mut it @ out unique, trivia shared, indent shared
 emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> () ! none + mut pos + mut rest + mut seen + mut it @ out shared, trivia shared
 line : &mut Sink<'_> -> usize -> &str -> &str -> () ! none + mut pos + mut rest + mut seen + mut it @ out unique, indent shared, marker shared, text shared

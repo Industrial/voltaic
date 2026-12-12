@@ -1,0 +1,21 @@
+-- The `mut self` twin of members_mut_self.vlt (#320): both emit the same Rust.
+data Tally
+  n u32
+
+  bumped : u32 -> mut self -> Self
+  bumped k =
+    n += k
+    it
+
+  first : &u32
+  first = &n
+
+main : ()
+main =
+  t = Tally {
+    n = 1,
+  }
+  u    = t.bumped 2
+  head = u.first ()
+  println! \-> "{u.n} {head}"
+  ()

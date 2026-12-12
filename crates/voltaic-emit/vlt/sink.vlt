@@ -331,7 +331,7 @@ pub(crate) data Sink
   pub(crate) is_empty : bool
   is_empty = out.is_empty ()
 
-  pub(crate) finish : &str -> mut self -> (String, SourceMap)
+  pub(crate) finish : mut Self -> &str -> (String, SourceMap)
   finish source_path =
     | !out.is_empty () && !out.ends_with '\n' =
       it.close_line ()
@@ -385,16 +385,16 @@ pub(crate) data Sink
 
   write_text : &mut Self -> &str -> ()
   write_text s =
-    mut it = s.split_inclusive '\n'
+    mut each = s.split_inclusive '\n'
     loop
-      Some part = it.next () else break
+      Some part = each.next () else break
       | !nested && part.contains LINE_ORIGIN =
-        self.take_origin part
+        it.take_origin part
       | _ =
         out.push_str part
       | part.ends_with '\n' =
         out.pop ()
-        self.close_line ()
+        it.close_line ()
         out.push '\n'
     ()
 
@@ -419,8 +419,8 @@ Sink::nested source = Sink {
 }
 
 instance Write (Sink '_)
-  write_str : &str -> &mut self -> std::fmt::Result
-  write_str s it =
+  write_str : &mut Self -> &str -> std::fmt::Result
+  write_str it s =
     it.write_text s
     Ok ()
 

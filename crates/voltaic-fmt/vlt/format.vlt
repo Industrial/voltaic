@@ -8,7 +8,7 @@ import crate::pattern_text::pattern_text
 import crate::stmt_text::{stmt_text, trivia_text}
 
 pub class Render
-  render : usize -> &str -> &self -> String
+  render : &Self -> usize -> &str -> String
 
 pub format : &Program -> &str -> String
 format program source =
@@ -140,13 +140,13 @@ braced prefix names =
     out.push '}'
     out
 
-render indent src (it Item) = item_text it indent src
+render (it Item) indent src = item_text it indent src
 
-render indent src (it Stmt) = stmt_text it indent src
+render (it Stmt) indent src = stmt_text it indent src
 
-render indent src (it Expr) = expr_text it 0 indent src
+render (it Expr) indent src = expr_text it 0 indent src
 
-render _indent _src (it Pattern) = pattern_text it
+render (it Pattern) _indent _src = pattern_text it
 
 pub(crate) import_group : &ImportDecl -> u8
 import_group decl =

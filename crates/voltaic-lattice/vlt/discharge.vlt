@@ -15,17 +15,17 @@ pub data Discharge
   pub applied : &Self -> &Row -> Row
   applied subject =
     mut kept = Vec::new ()
-    mut it = subject.effects ().into_iter ()
+    mut each = subject.effects ().into_iter ()
     loop
-      Some e = it.next () else break
-      | !self.removes e =
+      Some e = each.next () else break
+      | !it.removes e =
         kept.push (e.clone ())
-    | *self == Discharge::Must =
+    | *it == Discharge::Must =
       kept.push Effect::Panics
     mut found = Row::from_effects kept
-    mut it = subject.variables ().into_iter ()
+    mut each = subject.variables ().into_iter ()
     loop
-      Some v = it.next () else break
+      Some v = each.next () else break
       found := found.join (&Row::variable (v.clone ()))
     found
 

@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 new : Server
-voltaic_check : Parameters<CheckRequest> -> Server -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ params shared, it shared
-voltaic_build : Parameters<BuildRequest> -> Server -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ params shared, it shared
-voltaic_fmt : Parameters<FormatRequest> -> Server -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ params shared, it shared
-voltaic_source_map : Parameters<SourceMapRequest> -> Server -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ params shared, it shared
+voltaic_check : Server -> Parameters<CheckRequest> -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ it shared, params shared
+voltaic_build : Server -> Parameters<BuildRequest> -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ it shared, params shared
+voltaic_fmt : Server -> Parameters<FormatRequest> -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ it shared, params shared
+voltaic_source_map : Server -> Parameters<SourceMapRequest> -> Result<CallToolResult, ErrorData> ! fail ErrorData + async @ it shared, params shared
 voltaic_reference : Server -> Result<CallToolResult, ErrorData> ! fail ErrorData @ it shared
 get_info : Server -> ServerConfig ! mut config @ it shared
 server_content : Result<T, String> -> Result<CallToolResult, ErrorData> ! fail ErrorData @ outcome shared

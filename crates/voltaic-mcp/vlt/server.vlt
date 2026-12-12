@@ -15,39 +15,39 @@ instance Server
   new = Server
 
   @tool(description = "Check a .vlt file: transpile it, compile the generated Rust with rustc, and return rustc's diagnostics reported against the .vlt. Returns {{ok, diagnostics}}.")
-  voltaic_check : async Parameters CheckRequest -> &self -> Result CallToolResult ErrorData
-  voltaic_check params it =
+  voltaic_check : async &Self -> Parameters CheckRequest -> Result CallToolResult ErrorData
+  voltaic_check it params =
     request = params.0
     joined <- tokio::task::spawn_blocking $ move \-> crate::tools::check $ &request
     outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
     ~server_content outcome
 
   @tool(description = "Transpile a .vlt file to .vrs beside it, with its .vrs.map source-map sidecar. Returns {{ok, output, map, diagnostics}}.")
-  voltaic_build : async Parameters BuildRequest -> &self -> Result CallToolResult ErrorData
-  voltaic_build params it =
+  voltaic_build : async &Self -> Parameters BuildRequest -> Result CallToolResult ErrorData
+  voltaic_build it params =
     request = params.0
     joined <- tokio::task::spawn_blocking $ move \-> crate::tools::build $ &request
     outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
     ~server_content outcome
 
   @tool(description = "Return the canonical formatting of a .vlt file. Reads only — the file is never written. Returns {{ok, formatted, changed, diagnostics}}.")
-  voltaic_fmt : async Parameters FormatRequest -> &self -> Result CallToolResult ErrorData
-  voltaic_fmt params it =
+  voltaic_fmt : async &Self -> Parameters FormatRequest -> Result CallToolResult ErrorData
+  voltaic_fmt it params =
     request = params.0
     joined <- tokio::task::spawn_blocking $ move \-> crate::tools::format $ &request
     outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
     ~server_content outcome
 
   @tool(description = "Which .vlt line is this .vrs line? Resolves a position in generated Rust back to the source, from the .vrs.map sidecar. Returns {{source, line, column}} or {{reason}} when the line is synthetic or out of range.")
-  voltaic_source_map : async Parameters SourceMapRequest -> &self -> Result CallToolResult ErrorData
-  voltaic_source_map params it =
+  voltaic_source_map : async &Self -> Parameters SourceMapRequest -> Result CallToolResult ErrorData
+  voltaic_source_map it params =
     request = params.0
     joined <- tokio::task::spawn_blocking $ move \-> crate::tools::source_map $ &request
     outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
     ~server_content outcome
 
   @tool(description = "Learn Voltaic in one call: the language reference, generated from docs/GRAMMAR.md's working rows, one example program per construct from examples/, and the diagnostic code table. Takes no arguments. Returns {{reference}}, Markdown.")
-  voltaic_reference : &self -> Result CallToolResult ErrorData
+  voltaic_reference : &Self -> Result CallToolResult ErrorData
   voltaic_reference it =
     outcome = ~crate::tools::reference ()
     ~server_content outcome

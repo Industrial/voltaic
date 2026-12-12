@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic @ src shared
-offset_by : usize -> LexError -> LexError ! mut it @ base shared, it owned
+offset_by : LexError -> usize -> LexError ! mut it @ it owned, base shared
 run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic @ it unique
 step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic @ it unique
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut it + panic @ it unique

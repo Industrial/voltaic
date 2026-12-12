@@ -29,9 +29,9 @@ pub data Store
   pub chain : &Self -> usize -> Vec Provenance
   chain index =
     mut walked = Vec::new ()
-    mut it = (self.chain_indices index).into_iter ()
+    mut each = (it.chain_indices index).into_iter ()
     loop
-      Some i = it.next () else break
+      Some i = each.next () else break
       | constraints.get i is Some c =
         walked.push c.provenance
     walked

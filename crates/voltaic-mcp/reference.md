@@ -695,7 +695,7 @@ class Debug => Tally
 
   plus : &Self -> u32 -> u32
 
-  minus : u32 -> &self -> u32
+  minus : &Self -> u32 -> u32
 
   start : u32 -> Self
 

@@ -199,23 +199,23 @@ pub(crate) data BindingTable
 
   gather : &mut Self -> &[Item] -> &[String] -> &mut Vec String -> ()
   gather items prefix ambiguous =
-    mut it = items.into_iter ()
+    mut each = items.into_iter ()
     loop
-      Some item = it.next () else break
+      Some item = each.next () else break
       | item is Item::Fn decl =
         Some kind = classify decl else continue
         bare = decl.name.text.clone ()
-        self.insert (bare.clone ()) kind ambiguous
+        it.insert (bare.clone ()) kind ambiguous
         | !prefix.is_empty () =
           mut path = prefix.join "::"
           path.push_str "::"
           path.push_str (&bare)
-          self.insert path kind ambiguous
+          it.insert path kind ambiguous
       | item is Item::Module decl =
         | &decl.items is Some inner =
           mut nested = prefix.to_vec ()
           nested.push (decl.name.text.clone ())
-          self.gather inner (&nested) ambiguous
+          it.gather inner (&nested) ambiguous
       | _ =
         ()
     ()

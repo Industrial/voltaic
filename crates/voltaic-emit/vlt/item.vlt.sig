@@ -9,21 +9,21 @@ generics : &TypeApp -> &[Constraint] -> String @ target shared, constraints shar
 emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> () @ out shared, i shared, indent shared
 emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> () @ out shared, r shared, indent shared
 is_shareable : &Expr -> bool @ __vlt_a0 shared
-emit : &mut Sink<'_> -> usize -> ?234 -> () ! mut index + mut name + mut written @ __vlt_a1 shared, __vlt_a2 shared, it shared
+emit : ?232 -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it shared, __vlt_a1 shared, __vlt_a2 shared
 emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut index + mut name + mut written @ out shared, item shared, indent shared
-emit : &mut Sink<'_> -> usize -> Item -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> FnDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> DataDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> TypeAlias -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ClassDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ClassMember -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> InstanceDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ErrorsDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ImportDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ModuleDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ConstDecl -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> InlineRust -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
-emit : &mut Sink<'_> -> usize -> ExternBlock -> () ! mut index + mut name + mut written @ out owned, indent owned, it owned
+emit : Item -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : FnDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : DataDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : TypeAlias -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ClassDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ClassMember -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : InstanceDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ErrorsDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ImportDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ModuleDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ConstDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : InlineRust -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
+emit : ExternBlock -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
 emit_items : &mut Sink<'_> -> &[Item] -> usize -> () ! mut index + mut name + mut written @ out shared, items shared, indent shared
 emit_module : &mut Sink<'_> -> &ModuleDecl -> usize -> () ! mut index + mut name + mut written @ out shared, m shared, indent shared
 shared_const : &FnDecl -> Option<ConstDecl> ! none @ decl shared
@@ -48,4 +48,4 @@ ModuleDecl.emit method
 ConstDecl.emit method
 InlineRust.emit method
 ExternBlock.emit method
-Emit.emit requires &mut Sink<'_> -> usize -> &self -> ()
+Emit.emit requires &self -> &mut Sink<'_> -> usize -> ()

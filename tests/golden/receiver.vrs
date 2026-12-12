@@ -61,9 +61,9 @@ trait Tally: Debug {
     // Two arguments with the receiver **first**, which is Rust's order.
     fn plus(&self, __vlt_a1: u32) -> u32;
 
-    // Two arguments with the receiver **last**, which is the order plan 57's
-    // call reads: `.minus 1 c`. Both emit `fn …(&self, n: u32) -> u32`, so
-    // position carries no meaning and an author writes whichever reads better.
+    // The call puts the receiver **last**, which is the order plan 57's call
+    // reads: `.minus 1 c`. The signature still writes it first, as its type,
+    // so `plus` and `minus` both emit `fn …(&self, n: u32) -> u32`.
     fn minus(&self, __vlt_a1: u32) -> u32;
 
     // No `self` in any type, so no receiver at all: an associated function,

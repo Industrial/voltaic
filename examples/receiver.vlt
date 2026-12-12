@@ -49,10 +49,10 @@ class Debug => Tally
   -- Two arguments with the receiver **first**, which is Rust's order.
   plus : &Self -> u32 -> u32
 
-  -- Two arguments with the receiver **last**, which is the order plan 57's
-  -- call reads: `.minus 1 c`. Both emit `fn …(&self, n: u32) -> u32`, so
-  -- position carries no meaning and an author writes whichever reads better.
-  minus : u32 -> &self -> u32
+  -- The call puts the receiver **last**, which is the order plan 57's call
+  -- reads: `.minus 1 c`. The signature still writes it first, as its type,
+  -- so `plus` and `minus` both emit `fn …(&self, n: u32) -> u32`.
+  minus : &Self -> u32 -> u32
 
   -- No `self` in any type, so no receiver at all: an associated function,
   -- reached through the type rather than through a value.
