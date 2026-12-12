@@ -195,7 +195,7 @@ fn an_empty_program_solves_to_nothing() {
 #[test]
 fn a_method_does_not_enter_the_global_scope_under_its_bare_name() {
   let program = voltaic_parser::parse_source(
-    "data Bag = Bag { count : u64 }\n\ninstance Bag\n  pub push : u64 -> &mut self -> ()\n  push n self =\n    self.count += n\n    ()\n\nholder : Vec u64 -> Vec u64\nholder xs = xs\n\nstacked ys = holder ys\n",
+    "data Bag = Bag { count : u64 }\n\ninstance Bag\n  pub push : u64 -> &mut Self -> ()\n  push n it =\n    it.count += n\n    ()\n\nholder : Vec u64 -> Vec u64\nholder xs = xs\n\nstacked ys = holder ys\n",
   )
   .expect("should parse");
   let found = voltaic_lattice::walk(&program);

@@ -1,0 +1,14 @@
+-- Industrial/voltaic#320 deleted the `self` keyword: the receiver is `it` in a
+-- body and an equation, and its type in a signature. Every use is `VLT0118`,
+-- inside a string hole too; `{self}` in an import and a `self::` path stay.
+import std::fmt::{self, Write}
+
+data Counter
+  value u32
+
+bump : &mut self -> ()
+bump (self Counter) =
+  self.value += 1
+  ()
+
+label (it Counter) = "value {self.value}"

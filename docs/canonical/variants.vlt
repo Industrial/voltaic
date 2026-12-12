@@ -191,7 +191,7 @@ instance Scale f64 Meters
   scale it k = Meters $ it.0 * k
 
 instance Ord t => Show (Holder t)
-  show self = "holder"
+  show it = "holder"
 
 instance given <T: Display> Describe T
   describe : &Self -> String

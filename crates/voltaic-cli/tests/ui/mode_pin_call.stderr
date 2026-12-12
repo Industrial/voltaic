@@ -1,11 +1,11 @@
 error[VLT0601]: `twice` writes `self` as `&` (shared), and this use needs `&mut` (unique)
   --> mode_pin_call.vlt:17:3
    |
-17 |   self.bump ()
-   |   ^^^^^^^^^^^^
+17 |   it.bump ()
+   |   ^^^^^^^^^^
   --> mode_pin_call.vlt:15:1
    |
-15 | twice : &self -> ()
+15 | twice : &Self -> ()
    | ^^^^^ `self` is pinned shared here
   = help: a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.
 

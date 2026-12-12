@@ -7,7 +7,7 @@ class Monad m
 data Effect
   value (Result a e)
 
-flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect B E
+flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> Self -> F -> Effect B E
 flat_map (it Effect a e) f =
   | it.value is Ok v =
     f v

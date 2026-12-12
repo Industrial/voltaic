@@ -4,6 +4,6 @@ data Square
 instance Shape Square
   const SIDES : u32 = 4
 
-  area self = self.side * self.side
+  area it = it.side * it.side
 
-  describe self = "a square"
+  describe it = "a square"

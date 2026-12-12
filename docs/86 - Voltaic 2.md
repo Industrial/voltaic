@@ -780,10 +780,18 @@ handler, capability and Layer template follows once `do` over `Effect` lands
 ### 9.1 Keywords
 
 ```
-data  class  where  pub  mut  self  test  loop  break  rust  else
+data  class  where  pub  mut  test  loop  break  rust  else
 ```
 
-**Eleven.** Generation 1 has 74.
+**Ten.** Generation 1 has 74.
+
+> **`self` left the list at #320, 2026-12-12.** A member's receiver is implicit: its
+> fields are in scope by name, the whole receiver is `it`, and a signature writes the
+> receiver as its type (`Self`, `&Self`, `&mut Self`, `mut Self`). `self` is `VLT0118`
+> everywhere but an `import` and a `self::` path, and `voltaic migrate` respells it
+> (`docs/MIGRATION.md` §3.11). The list read eleven, with `self`, until then. The
+> lexer's own count is larger (38, `keyword_usage.rs`) for the reasons
+> `docs/DECLINED.md` records under the keyword cull.
 
 > **Correction, recorded rather than quietly fixed.** The design dossier that argued
 > for this generation claimed ten and listed ten, omitting `break`. `break` is not

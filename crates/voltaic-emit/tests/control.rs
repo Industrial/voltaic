@@ -333,11 +333,11 @@ fn the_five_compound_operators_assign() {
   }
 }
 
-/// Doc 18 §2.5 assigns to `self.value`, so the target is an expression and not
-/// a name.
+/// Doc 18 §2.5 assigns to a field of the receiver (`it.value` since #320), so
+/// the target is an expression and not a name.
 #[test]
 fn a_compound_assignment_targets_a_place_expression() {
-  assert_eq!(body("  self.value += 1\n"), "self.value += 1;");
+  assert_eq!(body("  it.value += 1\n"), "it.value += 1;");
 }
 
 /// Both halves of the boundary plan 54 moved.
@@ -379,7 +379,7 @@ fn plain_assignment_emits_rusts_bare_equals() {
 fn assignment_targets_every_place_form() {
   for (vlt, want) in [
     ("n := 1", "n = 1;"),
-    ("self.value := 1", "self.value = 1;"),
+    ("it.value := 1", "it.value = 1;"),
     ("v[0] := 1", "v[0] = 1;"),
     ("*r := 1", "*r = 1;"),
     ("(a, b) := (b, a)", "(a, b) = (b, a);"),

@@ -37,7 +37,7 @@ fn a_records_fields_are_looked_up_by_owner_and_name() {
 
 #[test]
 fn a_class_contributes_requirements_rather_than_members() {
-  let found = known("class Shape\n  area : &self -> f64\n  sides : &self -> u32\n");
+  let found = known("class Shape\n  area : &Self -> f64\n  sides : &Self -> u32\n");
   let required: Vec<&str> = found
     .requires("Shape")
     .iter()
@@ -51,12 +51,12 @@ fn a_class_contributes_requirements_rather_than_members() {
 fn a_type_satisfies_a_class_exactly_when_it_has_the_required_members() {
   let source = concat!(
     "class Shape\n",
-    "  area : &self -> f64\n",
+    "  area : &Self -> f64\n",
     "data Square = Square { side : f64 }\n",
     "data Blob = Blob { size : f64 }\n",
     "instance Shape Square\n",
-    "  area : &self -> f64\n",
-    "  area self = self.side * self.side\n",
+    "  area : &Self -> f64\n",
+    "  area it = it.side * it.side\n",
   );
   let found = known(source);
 
@@ -158,8 +158,8 @@ fn an_instance_members_receiver_is_bound_to_the_instance_target() {
   let source = concat!(
     "data Square = Square { side : f64 }\n",
     "instance Square\n",
-    "  area : &self -> f64\n",
-    "  area self = self.side * self.side\n",
+    "  area : &Self -> f64\n",
+    "  area it = it.side * it.side\n",
   );
   let program = parse_source(source).expect("should parse");
   let report = walk(&program);

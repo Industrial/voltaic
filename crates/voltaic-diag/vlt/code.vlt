@@ -200,7 +200,7 @@ pub data Code
       705
 
   pub text : Self -> String
-  text = format! \-> "VLT{(.number self) | 04}"
+  text = format! \-> "VLT{(.number it) | 04}"
 
   @cfg test
   is_lexical : Self -> bool
@@ -252,10 +252,10 @@ pub data Lint
       Code::ShadowedBinding
 
   pub allow_attribute : Self -> String
-  allow_attribute = format! \-> "voltaic::allow({(.name self)})"
+  allow_attribute = format! \-> "voltaic::allow({(.name it)})"
 
   pub allow_comment : Self -> String
-  allow_comment = format! \-> "voltaic: allow {(.name self)}"
+  allow_comment = format! \-> "voltaic: allow {(.name it)}"
 
 pub Lint::all : &'static [Lint]
 Lint::all = &[Lint::Unwrap, Lint::Shadow]

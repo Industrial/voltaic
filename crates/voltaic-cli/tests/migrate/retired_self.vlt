@@ -1,0 +1,33 @@
+-- `self` stopped being a keyword (#320): `voltaic migrate` respells it, `it` in an
+-- equation and a body, `Self` in a signature. The word in a string or comment stays.
+import std::fmt::{self, Write}
+
+data Square
+  side f64
+
+area : &self -> f64
+area (self Square) = self.side * self.side
+
+data Counter
+  value u32
+
+label : &self -> String
+label (self Counter) = "self is {self.value}"
+
+bump : &mut self -> ()
+bump (self Counter) =
+  self.value += 1
+  ()
+
+main : ()
+main =
+  s = Square {
+    side = 2.0,
+  }
+  mut c = Counter {
+    value = 1,
+  }
+  c.bump ()
+  println! \-> "{s.area ()} {c.label ()}"
+  _ = fmt::Error
+  ()

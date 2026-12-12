@@ -1,0 +1,28 @@
+error[VLT0118]: `self` is no longer a keyword
+  --> retired_self.vlt:9:13
+  |
+9 | bump : &mut self -> ()
+  |             ^^^^
+  = help: the receiver is implicit. A member reads its fields by name and the whole receiver as `it`; a signature writes the receiver as its type, `Self`, `&Self`, `&mut Self` or `mut Self`; a receiver equation names it `it`, as in `area (it Square) = …`. `voltaic migrate` respells it. Industrial/voltaic#320 deleted the keyword: one receiver, one spelling
+
+error[VLT0118]: `self` is no longer a keyword
+  --> retired_self.vlt:10:7
+   |
+10 | bump (self Counter) =
+   |       ^^^^
+  = help: the receiver is implicit. A member reads its fields by name and the whole receiver as `it`; a signature writes the receiver as its type, `Self`, `&Self`, `&mut Self` or `mut Self`; a receiver equation names it `it`, as in `area (it Square) = …`. `voltaic migrate` respells it. Industrial/voltaic#320 deleted the keyword: one receiver, one spelling
+
+error[VLT0118]: `self` is no longer a keyword
+  --> retired_self.vlt:11:3
+   |
+11 |   self.value += 1
+   |   ^^^^
+  = help: the receiver is implicit. A member reads its fields by name and the whole receiver as `it`; a signature writes the receiver as its type, `Self`, `&Self`, `&mut Self` or `mut Self`; a receiver equation names it `it`, as in `area (it Square) = …`. `voltaic migrate` respells it. Industrial/voltaic#320 deleted the keyword: one receiver, one spelling
+
+error[VLT0118]: `self` is no longer a keyword
+  --> retired_self.vlt:14:30
+   |
+14 | label (it Counter) = "value {self.value}"
+   |                              ^^^^
+  = help: the receiver is implicit. A member reads its fields by name and the whole receiver as `it`; a signature writes the receiver as its type, `Self`, `&Self`, `&mut Self` or `mut Self`; a receiver equation names it `it`, as in `area (it Square) = …`. `voltaic migrate` respells it. Industrial/voltaic#320 deleted the keyword: one receiver, one spelling
+

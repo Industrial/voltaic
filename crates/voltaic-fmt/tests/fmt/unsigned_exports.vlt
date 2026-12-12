@@ -8,12 +8,12 @@ data Point
   x f64
   y f64
 
-pub depth (self Point) = self.y
+pub depth (it Point) = it.y
 
-pub(crate) width (self Point) = self.x
+pub(crate) width (it Point) = it.x
 
-pub across : &self -> f64
-across (self Point) = self.x
+pub across : &Self -> f64
+across (it Point) = it.x
 
 pub   next n = n + 1
 

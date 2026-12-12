@@ -234,7 +234,10 @@ fn reparse(text: &str, context: &str) -> Option<(Stmt, String)> {
     text.trim_start()
   );
   for whole in [indented, tail] {
-    let Ok(program) = voltaic_parser::parse_source(&whole) else {
+    // A member body prints its receiver as `self` (`self.value`) until the
+    // file-level printer rewrites it under the type, so the probe accepts the
+    // spelling the user may no longer write (#320).
+    let Ok(program) = voltaic_parser::parse_source_accepting_self(&whole) else {
       continue;
     };
     if let Some(stmt) = bodies(&program)

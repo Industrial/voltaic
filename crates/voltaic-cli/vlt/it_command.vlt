@@ -3,6 +3,7 @@
 import voltaic_lexer::{Keyword, Token, TokenKind}
 
 import crate::migrate_command::{compared, replace, settled}
+import crate::receivers_command::ident_is
 
 pub(crate) it_command : &[PathBuf] -> bool -> Result () String
 it_command files dry_run =
@@ -92,7 +93,7 @@ gated path source found allowed =
     Some at = each.next () else break
     edits.extend (found[*at].edits.clone ())
   spliced  = splice source $ &edits
-  program  = (voltaic_parser::parse_source $ &spliced).map_err (\_ -> String::from "the rewritten source does not parse")
+  program  = (voltaic_parser::parse_source_accepting_self $ &spliced).map_err (\_ -> String::from "the rewritten source does not parse")
   migrated = voltaic_fmt::format (&program) (&spliced)
   | !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
@@ -154,7 +155,7 @@ equations source =
     loop
       | k >= tokens.len () || tokens[k].kind == TokenKind::Eof || k > eq && opens_line (&tokens) k && column source tokens[k].span.0 <= indent =
         break
-      | tokens[k].kind == TokenKind::Kw Keyword::SelfValue =
+      | ident_is (&tokens[k]) "self" =
         edits.push (tokens[k].span.0, tokens[k].span.1, "it".to_string ())
       | &tokens[k].kind is TokenKind::Ident word && word == "it" =
         captured := true
@@ -218,7 +219,7 @@ has_self tokens from to =
   loop
     | j >= to =
       break
-    | tokens[j].kind == TokenKind::Kw Keyword::SelfValue =
+    | ident_is (&tokens[j]) "self" =
       return true
     j += 1
   false

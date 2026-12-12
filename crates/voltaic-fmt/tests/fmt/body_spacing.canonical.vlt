@@ -5,14 +5,14 @@ class Container
   const SIDES : u32
   const SIZE : u32
 
-  first : &self -> Self::Item
-  second : &self -> Self::Item
+  first : &Self -> Self::Item
+  second : &Self -> Self::Item
 
-  describe : &self -> &'static str
-  describe self = "a container"
+  describe : &Self -> &'static str
+  describe it = "a container"
 
   -- | The last one.
-  last : &self -> Self::Item
+  last : &Self -> Self::Item
 
 data Square
   side f64
@@ -22,7 +22,7 @@ type Pair<T> Square = (T, T)
 
 const SIDES Square : u32 = 4
 
-first (self Square) = self.side
+first (it Square) = it.side
 
 module inner
   type A = u8

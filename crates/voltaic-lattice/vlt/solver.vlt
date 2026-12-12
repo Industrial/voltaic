@@ -63,7 +63,7 @@ pub data Session
     wait = Duration::from_millis $ timeout_ms + GRACE_MS
     sent = format! \-> "{opening}(push)\n{script}(pop)\n"
     answer =
-      | it.running.as_mut () is Some running =
+      | &mut it.running is Some running =
         running.exchange (&sent) wait
       | _ =
         Err RecvTimeoutError::Disconnected

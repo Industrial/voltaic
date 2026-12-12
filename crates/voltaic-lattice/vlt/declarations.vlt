@@ -225,7 +225,7 @@ collect program =
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"
-  source  = "data Cursor = Cursor {{ src : String, pos : usize }}\n\ninstance Cursor\n  bump : &mut self -> usize\n  bump self = self.pos\n"
+  source  = "data Cursor = Cursor {{ src : String, pos : usize }}\n\ninstance Cursor\n  bump : &mut Self -> usize\n  bump it = it.pos\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = collect $ &program
   assert! \-> found.is_field "Cursor" "pos"
@@ -315,7 +315,7 @@ test "a unit constructor contributes a type and no members"
   assert! \-> found.is_empty ()
 
 test "a class's methods become its requirements"
-  source  = "class Shape\n  area : &self -> f64\n"
+  source  = "class Shape\n  area : &Self -> f64\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = collect $ &program
   assert_eq! \-> (found.requires "Shape").len () \-> 1

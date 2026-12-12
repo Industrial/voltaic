@@ -3,10 +3,10 @@ an unsafe class and an unsafe instance
 ================================================================
 
 unsafe class Plain
-  width : &self -> usize
+  width : &Self -> usize
 
 unsafe instance Plain Rgb
-  width self = 3
+  width it = 3
 
 ----------------------------------------------------------------
 
@@ -17,7 +17,7 @@ unsafe instance Plain Rgb
       (signature
         (identifier)
         (signature_type
-          (identifier)
+          (type_identifier)
           (identifier)))))
   (instance_declaration
     (type_identifier)

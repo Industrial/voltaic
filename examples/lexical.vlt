@@ -36,6 +36,6 @@ main =
   -- for real, and they are lexed here.
   lambda = \n -> n + 1
   applied = twice $ show 7
-  field = self.name
+  field = it.name
   static_call = Self::create
   method_ref = .name

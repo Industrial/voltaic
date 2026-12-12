@@ -477,7 +477,7 @@ refusal_help one =
     format! \-> "Lattice reached `{one.shown}`, which has no Rust spelling. Write the signature, or annotate a parameter so inference can reach one. `voltaic sig --why {one.name}` shows the chain."
 
 test "the solver resolves a method and a field through an annotated receiver"
-  source  = "data Cursor = Cursor {{ pos : usize }}\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"
+  source  = "data Cursor = Cursor {{ pos : usize }}\n\ninstance Cursor\n  pub depth : &Self -> usize\n  depth it = 1\n\nreach : &Cursor -> usize\nreach c = c.depth\n\nread : &Cursor -> usize\nread c = c.pos\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = voltaic_lattice::walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -493,13 +493,13 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert! \-> named.contains (&"Cursor.pos".to_string ())
 
 test "a self receiver is not resolved, so a method call on self stays a field read"
-  source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\npub twice : &self -> usize\ntwice (self Cursor) = self.depth\n"
+  source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\npub twice : &Self -> usize\ntwice (it Cursor) = it.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   analysis    = analyse $ &mut program
   assert! \-> analysis.methods.is_empty ()
 
 test "analyse reports the method call's span, which is what the emitter asks about"
-  source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &self -> usize\ndepth (self Cursor) = self.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
+  source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
   mut program = (voltaic_parser::parse_source source).expect "should parse"
   analysis    = analyse $ &mut program
   assert! \-> analysis.open.is_empty ()

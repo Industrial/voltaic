@@ -1,19 +1,19 @@
 -- A class block names the class that implements it (#320): a name that is no class, and a member the named class does not have, are both refused.
 class Tally
-  total : &self -> i32
+  total : &Self -> i32
 
 data Counter
   value i32
 
   Tally
-    total : &self -> i32
+    total : &Self -> i32
     total = value * 2
 
-    bump : &self -> i32
+    bump : &Self -> i32
     bump = value
 
   Missing
-    label : &self -> i32
+    label : &Self -> i32
     label = 7
 
 main : ()

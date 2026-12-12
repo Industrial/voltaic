@@ -21,9 +21,10 @@ chosen_class : &[Known] -> &Option<String> -> &str -> Option<String> ! none @ cl
 class_block_problems : &[Item] -> Vec<Known> -> Vec<(String, String, Span)> ! mut depth + mut piece @ items shared, known shared
 target_of : &str -> Span -> TypeApp ! mut head @ text shared, span owned
 as_member : &mut FnDecl -> usize -> &str -> () ! mut ? + mut param + mut ty @ decl shared, at shared, target shared
-it_items : &mut [Item] -> () ! mut ? + mut wanted @ items shared
-it_members : &mut [ClassMember] -> () ! mut ? + mut wanted @ members shared
-it_receiver : &mut FnDecl -> () ! mut ? + mut wanted @ decl shared
+it_items : &mut [Item] -> () ! mut ? + mut first + mut wanted @ items shared
+it_members : &mut [ClassMember] -> () ! mut ? + mut first + mut wanted @ members shared
+it_receiver : &mut FnDecl -> () ! mut ? + mut first + mut wanted @ decl shared
+unsigned_it : &FnDecl -> bool @ decl shared
 rename_receivers : &mut FnDecl -> &[String] -> () @ decl shared, binders shared
 rename_site : &mut Expr -> &Rename -> () ! mut id @ e shared, rename shared
 instance_of : Option<String> -> Vec<String> -> TypeApp -> Span -> ClassMember -> InstanceDecl @ class_name shared, args shared, target owned, span owned, member shared

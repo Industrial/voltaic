@@ -1,11 +1,11 @@
 error[VLT0601]: `bump` writes `self` as `&` (shared), and this use needs `&mut` (unique)
   --> mode_pin_write.vlt:13:3
    |
-13 |   self.value += 1
-   |   ^^^^^^^^^^^^^^^
+13 |   it.value += 1
+   |   ^^^^^^^^^^^^^
   --> mode_pin_write.vlt:11:1
    |
-11 | bump : &self -> ()
+11 | bump : &Self -> ()
    | ^^^^ `self` is pinned shared here
   = help: a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.
 

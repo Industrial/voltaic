@@ -1,4 +1,4 @@
--- A receiver taken by value and rebound mutably is written as its type, `mut Self` (#320). The twin is members_mut_self_twin.vlt, spelled `mut self`; both emit the same Rust.
+-- A receiver taken by value and rebound mutably is written as its type, `mut Self` (#320). The twin is members_mut_self_twin.vlt, a receiver equation; both emit the same Rust.
 data Tally
   n u32
 

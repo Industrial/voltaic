@@ -293,6 +293,7 @@ below live in `crates/voltaic-cli/tests/migrate/` as `<name>.vlt` beside
 | #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `voltaic migrate --interpolation` |
 | #317 | `x := x + v` (same pure place both sides) | `x += v`; also `-= *= /= %= ^= &= \|= <<= >>=` | default pass (`voltaic fmt`) |
 | 9 | ladders of `\| x is A =` rows | or-patterns, `as`, `ref` | manual |
+| #320 | `area (self Square) = self.side`, `area : &self -> f64`, `{self.x}` | `area (it Square) = it.side` (or a member under its type, `area = side`), `area : &Self -> f64`, `{it.x}`; `self` is `VLT0118` | default pass (`retired_self.vlt`); `--members`, `--receivers`, `--it` |
 | #316 | none: additive. `(_ + 1)` and `(10 - _)` are new spellings of the right and left sections, and `(.f)` is now a call when `f` is a declared or std method | nothing to migrate; a field named like a std method (`len`) is the one case that changes, write the lambda out | none |
 
 #### Wave 3: `|>` deleted, multi-line `.` chains
@@ -358,6 +359,34 @@ Or-patterns (`| age is 13 or 14 =`), `n as u8` casts (`as T` ends the cast: a tr
 2.0 program needs. **Manual:** nothing is deleted, so there is nothing to rewrite; a
 ladder, a `: T` ascription and a binding keep working.
 
+#### Implicit receivers: `self` is no longer a keyword (#320)
+
+```
+area : &self -> f64                    -- 2.0
+area (self Square) = self.side * self.side
+
+area : &Self -> f64                    -- 3.0
+area (it Square) = it.side * it.side
+
+data Square                            -- 3.0, a member under its type
+  side f64
+
+  area = side * side
+```
+
+The keyword count goes from 39 to 38 (doc 86 §9.1's list from eleven to ten). `self`
+is `VLT0118` everywhere but an `import` (`import std::fmt::{self, Write}`) and a
+`self::` path. The default pass respells it: a signature writes the receiver as its
+type (`Self`, `&Self`, `&mut Self`, `mut Self`), and an equation, a body and a string
+hole name it `it` (fixture `retired_self`). The tree still reads the old spelling when it
+migrates, so the gate compares the generated Rust of both sides, and it must be
+byte-identical. `voltaic migrate --members` then moves a receiver equation under its
+type, where fields are in scope by name; `--receivers` drops a signature's receiver and
+`--it` respells `self` alone, each with the same gate. **Manual:** a member whose body
+already binds `it` (a loop cursor, a lambda parameter) is refused by the gate, because
+`it` would then name two things; rename the local, or name the receiver
+(`looped (c Counter) = …`).
+
 #### Interpolation: `#{x:spec}` to `{x | spec}` (#315)
 
 A hole is `{expr}`, its format spec follows ` | ` (the first depth-0 pipe with whitespace
@@ -395,12 +424,12 @@ is equivalent, and the migrate gate accepts exactly that difference. Fixture:
 | `<-` | the bind of `do`; no other spelling reads as sequencing |
 | `import` | the resolver makes it optional, and a visible dependency line is cheaper than a hidden one |
 | `&` | the call-site borrow for a signed callee; inference cannot see a callee it has no signature for (wave 8d) |
-| 39 keywords | each remaining keyword names a construct no position or name could carry (wave 4) |
+| 38 keywords | each remaining keyword names a construct no position or name could carry (wave 4; #320 removed `self`) |
 
 #### Still ahead: the surface of #321
 
 Juxtaposed type arguments (#313), bracket-chosen comprehensions (#314), `print` (#315, interpolation done above), `.f` and `_` (#316), `op=` (#317), `@` attributes (#318),
-off-side `data` (#319) and implicit receivers (#320, which deletes `self`) land with
+off-side `data` (#319) and implicit receivers (#320, which deleted `self`, above) land with
 their own transforms. Until they do, 2.0 spellings still compile.
 
 ---

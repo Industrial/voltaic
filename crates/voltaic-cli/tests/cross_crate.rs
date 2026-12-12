@@ -59,7 +59,7 @@ fn workspace(label: &str) -> PathBuf {
   std::fs::write(
     root.join("crates/upcrate/vlt/point.vlt"),
     "data Point = Point { x : f64, y : f64 }\n\n\
-     pub depth : &self -> f64\ndepth (self Point) = self.y\n",
+     pub depth : &Self -> f64\ndepth (it Point) = it.y\n",
   )
   .expect("should write the upstream source");
   std::fs::write(

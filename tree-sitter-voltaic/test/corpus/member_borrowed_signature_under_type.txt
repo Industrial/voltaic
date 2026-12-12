@@ -5,10 +5,10 @@ a member signature that opens with a borrowed receiver
 data Cursor
   pos usize
 
-  pub depth : &self -> usize
+  pub depth : &Self -> usize
   depth = pos
 
-  minus : u32 -> &mut self -> u32
+  minus : u32 -> &mut Self -> u32
   minus n = pos - n
 
 ----------------------------------------------------------------
@@ -25,7 +25,7 @@ data Cursor
         (visibility)
         (identifier)
         (signature_type
-          (identifier)
+          (type_identifier)
           (identifier)))
       (equation
         (identifier)
@@ -34,7 +34,7 @@ data Cursor
         (identifier)
         (signature_type
           (identifier)
-          (identifier)
+          (type_identifier)
           (identifier)))
       (equation
         (identifier)

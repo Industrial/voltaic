@@ -4,10 +4,15 @@ r#with : Code -> impl Into<String> -> Span -> ParseError @ code owned, message s
 with_help : Code -> impl Into<String> -> impl Into<String> -> Span -> ParseError @ code owned, message shared, help shared, span owned
 nesting_depth : &[Token] -> usize ! mut deepest + mut depth @ toks shared
 reserved_prefix_uses : &[Token] -> Vec<ParseError> @ toks shared
+names_self : &Token -> bool @ token shared
+retired_self_uses : &[Token] -> Vec<ParseError> ! mut importing + mut index @ toks shared
+self_keyworded : &[Token] -> Vec<Token> ! mut shown @ toks shared
+self_keyworded_parts : &[StrPart] -> Vec<StrPart> ! mut shown @ parts shared
 above_bitor : u8 ! panic
 binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)> ! none + panic @ kind shared
 power : TokenKind -> u8 ! none + panic @ kind shared
-parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared
+parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut shown @ src shared
+parse_source_accepting_self : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut shown @ src shared
 parse_source : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared
 MAX_NESTING : usize
 PREFIX_POWER : u8

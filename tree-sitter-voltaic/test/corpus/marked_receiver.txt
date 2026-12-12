@@ -3,10 +3,10 @@ a class head with no parameters, and all three marked receivers
 ================================================================
 
 class Shape
-  area : &self -> f64
-  consume : self -> u32
-  resize : &mut self -> u32
-  minus : u32 -> &self -> u32
+  area : &Self -> f64
+  consume : Self -> u32
+  resize : &mut Self -> u32
+  minus : u32 -> &Self -> u32
   unit : f64 -> Self
 
 ----------------------------------------------------------------
@@ -18,23 +18,23 @@ class Shape
       (signature
         name: (identifier)
         type: (signature_type
-          (identifier)
+          (type_identifier)
+          (identifier)))
+      (signature
+        name: (identifier)
+        type: (signature_type
+          (type_identifier)
+          (identifier)))
+      (signature
+        name: (identifier)
+        type: (signature_type
+          (type_identifier)
           (identifier)))
       (signature
         name: (identifier)
         type: (signature_type
           (identifier)
-          (identifier)))
-      (signature
-        name: (identifier)
-        type: (signature_type
-          (identifier)
-          (identifier)))
-      (signature
-        name: (identifier)
-        type: (signature_type
-          (identifier)
-          (identifier)
+          (type_identifier)
           (identifier)))
       (signature
         name: (identifier)

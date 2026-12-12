@@ -84,8 +84,8 @@ a blanket impl: the binder on an instance head, target intact
 ================================================================
 
 instance given <T: Display> Describe T
-  describe : &self -> String
-  describe self = "x"
+  describe : &Self -> String
+  describe it = "x"
 
 ----------------------------------------------------------------
 
@@ -100,7 +100,7 @@ instance given <T: Display> Describe T
       (signature
         (identifier)
         (signature_type
-          (identifier)
+          (type_identifier)
           (type_identifier)))
       (equation
         (identifier)

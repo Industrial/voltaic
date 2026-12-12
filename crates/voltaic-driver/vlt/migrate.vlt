@@ -6,7 +6,7 @@ import crate::check::diagnose
 
 pub transpile : &Path -> &str -> Result String (Vec Diagnostic)
 transpile path text =
-  mut program = (voltaic_parser::parse_source text).map_err (\failure -> diagnose path text (&failure))
+  mut program = (voltaic_parser::parse_source_accepting_self text).map_err (\failure -> diagnose path text (&failure))
   analysis = crate::annotate::analyse_at (&mut program) path
   mut open : Vec crate::annotate::Unresolved = Vec::new ()
   mut it = analysis.open.iter ()

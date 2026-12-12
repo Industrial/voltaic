@@ -77,7 +77,7 @@ fn indented_attributes_above_a_member_count() {
 
 #[test]
 fn a_self_field_is_not_an_attribute() {
-  let src = "f (self T) =\n  @count += 1\n  @count\n";
+  let src = "f (it T) =\n  @count += 1\n  @count\n";
   assert!(attributes(src).is_empty());
   let kinds: Vec<TokenKind> = lex(src)
     .expect("lexes")

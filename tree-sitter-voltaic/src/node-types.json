@@ -4186,10 +4186,6 @@
           {
             "type": "identifier",
             "named": true
-          },
-          {
-            "type": "self_expression",
-            "named": true
           }
         ]
       },

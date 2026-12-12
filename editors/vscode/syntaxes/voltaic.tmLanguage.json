@@ -117,7 +117,7 @@
 				},
 				{
 					"name": "variable.language.self.voltaic",
-					"match": "\\b(self|Self)\\b"
+					"match": "\\bSelf\\b"
 				},
 				{
 					"name": "entity.name.label.voltaic",

@@ -186,11 +186,18 @@ built input =
   ~built_at input (&shown) (&source)
 
 pub(crate) built_from : &str -> &str -> Result voltaic_lattice::Sidecar String
-built_from shown source = ~built_at (Path::new "") shown source
+built_from shown source = ~built_with true (Path::new "") shown source
 
 built_at : &Path -> &str -> &str -> Result voltaic_lattice::Sidecar String
-built_at at shown source =
-  mut program = (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
+built_at at shown source = ~built_with false at shown source
+
+built_with : bool -> &Path -> &str -> &str -> Result voltaic_lattice::Sidecar String
+built_with accepting at shown source =
+  mut program =
+    | accepting =
+      (voltaic_parser::parse_source_accepting_self source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
+    | _ =
+      (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members_at (&mut program) at
   found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)

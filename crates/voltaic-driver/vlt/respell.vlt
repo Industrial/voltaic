@@ -63,6 +63,9 @@ respelled_tokens source =
       edit = (tokens[i].span.0, tokens[i].span.1, "pub".to_string ())
       edits.push edit
 
+    | self_respelled (&tokens) i is Some edit =
+      edits.push edit
+
     | try_tail (&tokens) source i is Some edit =
       edits.push edit
 
@@ -88,8 +91,59 @@ respelled_tokens source =
 
     | if_row source (&tokens) i is Some edit =
       edits.push edit
+
+    | &tokens[i].kind is TokenKind::Str { parts, .. } =
+      mut holes = hole_selves parts
+      edits.append (&mut holes)
     i += 1
   spliced source $ &edits
+
+self_respelled : &[Token] -> usize -> Option (usize, usize, String)
+self_respelled tokens i =
+  | !names (&tokens[i]) "self" || (tokens.get (i + 1)).is_some_and (\n -> n.kind == TokenKind::ColonColon) =
+    return None
+  mut at    = i
+  mut typed = false
+  loop
+    | at == 0 =
+      break
+    at -= 1
+    kind = tokens[at].kind.clone ()
+    | kind == TokenKind::Newline || kind == TokenKind::Indent || kind == TokenKind::Dedent =
+      break
+    | kind == TokenKind::Kw Keyword::Import =
+      return None
+    | kind == TokenKind::Eq || kind == TokenKind::ColonEq =
+      break
+    | kind == TokenKind::Colon =
+      typed := true
+      break
+  spelling =
+    | typed =
+      "Self"
+    | _ =
+      "it"
+  Some (tokens[i].span.0, tokens[i].span.1, spelling.to_string ())
+
+hole_selves : &[StrPart] -> Vec (usize, usize, String)
+hole_selves parts =
+  mut out : Vec (usize, usize, String) = Vec::new ()
+  mut walk = parts.iter ()
+  loop
+    Some part = walk.next () else break
+    Some tokens = hole_tokens part else continue
+    mut at = 0
+    loop
+      Some token = tokens.get at else break
+      after_path = (tokens.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::ColonColon)
+      | names token "self" && !after_path =
+        out.push (token.span.0, token.span.1, "it".to_string ())
+      at += 1
+  out
+
+hole_tokens : &StrPart -> Option (&[Token])
+hole_tokens (StrPart::Interp { tokens, .. }) = Some $ tokens.as_slice ()
+hole_tokens _ = None
 
 spliced : &str -> &[(usize, usize, String)] -> String
 spliced source edits =

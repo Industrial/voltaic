@@ -1,5 +1,5 @@
-// Doc 18 §2.5's **marked** receiver — plan 67. `self` in a type is the
-// receiver, wherever in the signature it is written, and the borrow prefix on
+// Doc 18 §2.5's **marked** receiver — plan 67. `Self` in the first position of a
+// signature is the receiver (spelled `self` until #320), and the borrow prefix on
 // the marker chooses between Rust's three forms.
 //
 // `examples/class.vlt` is the ordinary shape: one class, one argument per
@@ -66,7 +66,7 @@ trait Tally: Debug {
     // so `plus` and `minus` both emit `fn …(&self, n: u32) -> u32`.
     fn minus(&self, __vlt_a1: u32) -> u32;
 
-    // No `self` in any type, so no receiver at all: an associated function,
+    // No receiver in the first position, so no receiver at all: an associated function,
     // reached through the type rather than through a value.
     fn start(__vlt_a0: u32) -> Self;
 

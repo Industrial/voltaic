@@ -75,6 +75,68 @@ reserved_prefix_uses toks =
       found.push $ ParseError::with_help Code::ReservedIdentifier (format! \-> "`{text}` begins with `__vlt_`, which is reserved for the names the compiler generates") "rename it: the emitted Rust holds generated names with this prefix, and a hand-written one can collide with them" token.span
   found
 
+pub(crate) names_self : &Token -> bool
+names_self token =
+  | &token.kind is TokenKind::Ident text =
+    text.as_str () == "self"
+  | _ =
+    false
+
+pub(crate) retired_self_uses : &[Token] -> Vec ParseError
+retired_self_uses toks =
+  mut found         = Vec::new ()
+  mut importing     = false
+  mut index : usize = 0
+  loop
+    Some token = toks.get index else break
+    path_head = (toks.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::ColonColon)
+    | token.kind == TokenKind::Kw Keyword::Import =
+      importing := true
+    | token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      importing := false
+    | &token.kind is TokenKind::Str { parts, .. } =
+      mut holes = parts.iter ()
+      loop
+        Some part = holes.next () else break
+        | part is StrPart::Interp { tokens, .. } =
+          found.extend (retired_self_uses tokens)
+    | names_self token && !importing && !path_head =
+      found.push $ ParseError::with_help Code::RetiredSpelling "`self` is no longer a keyword" "the receiver is implicit. A member reads its fields by name and the whole receiver as `it`; a signature writes the receiver as its type, `Self`, `&Self`, `&mut Self` or `mut Self`; a receiver equation names it `it`, as in `area (it Square) = …`. `voltaic migrate` respells it. Industrial/voltaic#320 deleted the keyword: one receiver, one spelling" token.span
+    index += 1
+  found
+
+pub(crate) self_keyworded : &[Token] -> Vec Token
+self_keyworded toks =
+  mut out : Vec Token = Vec::new ()
+  mut walk = toks.iter ()
+  loop
+    Some token = walk.next () else break
+    mut shown = token.clone ()
+    | names_self token =
+      shown.kind := TokenKind::Kw Keyword::SelfValue
+    | &token.kind is TokenKind::Str { parts, raw } =
+      shown.kind := TokenKind::Str {
+        parts = self_keyworded_parts parts,
+        raw = raw.clone (),
+      }
+    out.push shown
+  out
+
+self_keyworded_parts : &[StrPart] -> Vec StrPart
+self_keyworded_parts parts =
+  mut out : Vec StrPart = Vec::new ()
+  mut walk = parts.iter ()
+  loop
+    Some part = walk.next () else break
+    | part is StrPart::Interp { tokens, spec } =
+      out.push $ StrPart::Interp {
+        tokens = self_keyworded tokens,
+        spec = spec.clone (),
+      }
+    | _ =
+      out.push $ part.clone ()
+  out
+
 pub(crate) above_bitor : u8
 above_bitor =
   found = .expect "`|` is in the precedence table" $ binary_power $ &TokenKind::Or
@@ -174,8 +236,15 @@ pub(crate) const PREFIX_POWER : u8 = 25
 
 pub parse_source_legacy : &str -> Result Program ParseFailure
 parse_source_legacy src =
-  toks = (voltaic_lexer::lex src).map_err ParseFailure::Lex
+  lexed = (voltaic_lexer::lex src).map_err ParseFailure::Lex
+  toks  = self_keyworded $ &lexed
   .map_err ParseFailure::Parse $ ~crate::parser::parse_legacy (&toks) (src.len ())
+
+pub parse_source_accepting_self : &str -> Result Program ParseFailure
+parse_source_accepting_self src =
+  lexed = (voltaic_lexer::lex src).map_err ParseFailure::Lex
+  toks  = self_keyworded $ &lexed
+  .map_err ParseFailure::Parse $ ~parse (&toks) (src.len ())
 
 pub parse_source : &str -> Result Program ParseFailure
 parse_source src =

@@ -5,7 +5,7 @@ class Container
   type Item
   type Pair<T>
 
-  first : &self -> Self::Item
+  first : &Self -> Self::Item
 
 wrap : Vec u32 -> Option (Vec u32)
 wrap xs = Some xs

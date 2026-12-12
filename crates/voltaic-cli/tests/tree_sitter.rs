@@ -202,8 +202,9 @@ fn the_generated_parser_is_abi_15() {
 /// matches something.
 ///
 /// A query naming a node type the grammar does not have is an **error**, not a
-/// no-op, which is how `self` was found in it — the grammar spells `self` and
-/// `Self` as one `self_expression` token rather than as two keywords. So
+/// no-op, which is how `self` was found in it — the grammar spelled `self` and
+/// `Self` as one `self_expression` token rather than as two keywords, and since
+/// #320 that token is `Self` alone. So
 /// running the query at all is a real check on the pair.
 #[test]
 fn the_highlight_query_loads_and_matches() {

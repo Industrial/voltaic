@@ -152,7 +152,6 @@ Keyword::from_text "move"     = Some Move
 Keyword::from_text "async"    = Some Async
 Keyword::from_text "import"   = Some Import
 Keyword::from_text "pub"      = Some Pub
-Keyword::from_text "self"     = Some SelfValue
 Keyword::from_text "Self"     = Some SelfType
 Keyword::from_text "true"     = Some True
 Keyword::from_text "false"    = Some False
@@ -164,14 +163,14 @@ Keyword::from_text "union"    = Some Union
 Keyword::from_text _          = None
 
 test "round trips every spelling"
-  mut it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "loop", "Self", "self", "true", "errors"].into_iter ()
+  mut it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "loop", "Self", "true", "errors"].into_iter ()
   loop
     Some word = it.next () else break
     kw = .expect "should be reserved" $ Keyword::from_text word
     assert_eq! \-> kw.text () \-> word
 
 test "leaves ordinary identifiers alone"
-  mut it = ["main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter ()
+  mut it = ["self", "it", "main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter ()
   loop
     Some word = it.next () else break
     assert! \-> (Keyword::from_text word).is_none () \-> "{word} should not reserve"

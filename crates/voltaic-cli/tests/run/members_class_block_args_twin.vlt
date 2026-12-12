@@ -6,12 +6,12 @@ data Meters
   value f64
 
 instance Scale f64 Meters
-  scale : &self -> f64 -> f64
-  scale self by = self.value * by
+  scale : &Self -> f64 -> f64
+  scale it by = it.value * by
 
 instance Scale i32 Meters
-  scale : &self -> i32 -> i32
-  scale self by = by * 2
+  scale : &Self -> i32 -> i32
+  scale it by = by * 2
 
 main : ()
 main =

@@ -220,7 +220,7 @@ pub(crate) unheader_one : &PathBuf -> bool -> Result bool String
 unheader_one path dry_run =
   shown    = path.display ().to_string ()
   source   = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read {shown}: {e}")
-  program  = (voltaic_parser::parse_source $ &source).map_err (\failure -> unreadable path (&source) $ &failure)
+  program  = (voltaic_parser::parse_source_accepting_self $ &source).map_err (\failure -> unreadable path (&source) $ &failure)
   upstream = voltaic_driver::upstream_requirements (&program) path
   found    = voltaic_driver::unheader (&program) (&upstream)
   mut it = found.1.iter ()
@@ -370,7 +370,7 @@ uncommented text =
 
 unformatted : &Path -> &str -> String -> String
 unformatted path source reason =
-  Ok program = voltaic_parser::parse_source source else return reason
+  Ok program = voltaic_parser::parse_source_accepting_self source else return reason
   canonical = voltaic_fmt::format (&program) source
   | canonical == source =
     return reason
@@ -407,9 +407,9 @@ spelling_note path original migrated strict =
 
 pub(crate) settled : &str -> bool
 settled text =
-  | voltaic_parser::parse_source text is Ok program =
+  | voltaic_parser::parse_source_accepting_self text is Ok program =
     voltaic_fmt::format (&program) text == text
-  | voltaic_parser::parse_source text is Err _ =
+  | voltaic_parser::parse_source_accepting_self text is Err _ =
     false
 
 sidecar_change : &Path -> &str -> &str -> Result (Option String) String

@@ -472,7 +472,7 @@ test "a field access on an unannotated binder does not determine the receiver"
   assert_eq! \-> missing[0].signature \-> None \-> "a hole has no Rust spelling, so there is no line to paste"
 
 test "a method's suggested signature spells its receiver the way it is borrowed"
-  program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\n\ninstance Point\n  pub depth self = self.x\n").expect "should parse"
+  program = (voltaic_parser::parse_source_accepting_self "data Point = Point {{ x : f64 }}\n\ninstance Point\n  pub depth self = self.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
   missing = unwritten (&found) $ &outcome
@@ -658,7 +658,7 @@ test "a sidecar publishes a declaration's members, so another crate can read the
   assert! \-> (sidecar.member "Point" "z").is_none ()
 
 test "an instance method is published as a method, not a field"
-  source  = "data Cursor = Cursor {{ pos : usize }}\n\ninstance Cursor\n  pub depth : &self -> usize\n  depth self = 1\n"
+  source  = "data Cursor = Cursor {{ pos : usize }}\n\ninstance Cursor\n  pub depth : &Self -> usize\n  depth it = 1\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
@@ -700,7 +700,7 @@ test "a Rust attribute is not opacity"
   assert! \-> ((of_report (&found) $ &outcome).find "shown").is_some ()
 
 test "a class publishes each requirement with its written signature"
-  source  = "class Shape\n  area : &self -> f64\n  const SIDES : u32\n"
+  source  = "class Shape\n  area : &Self -> f64\n  const SIDES : u32\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)

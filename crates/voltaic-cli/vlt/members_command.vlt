@@ -39,7 +39,7 @@ members_command files dry_run =
 
 members_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
 members_one path source dry_run =
-  program = (voltaic_parser::parse_source source).map_err (\_ -> String::from "does not parse")
+  program = (voltaic_parser::parse_source_accepting_self source).map_err (\_ -> String::from "does not parse")
   all     = voltaic_driver::members $ &program
   | all.moved == 0 =
     return Ok (0, all.kept)
@@ -96,7 +96,7 @@ gated path source found =
   migrated = voltaic_fmt::format (&found.program) source
   | !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
-  | (voltaic_parser::parse_source $ &migrated).is_err () =
+  | (voltaic_parser::parse_source_accepting_self $ &migrated).is_err () =
     return Err $ String::from "the rewritten source does not parse"
   note = (members_compared path source $ &migrated)?
   | note.is_some () =
