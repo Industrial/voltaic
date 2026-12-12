@@ -11,7 +11,8 @@
 //! Every hypothesis is an assumption the solver will not question, so the rule
 //! is one-sided: a condition outside the fragment contributes **nothing**, and
 //! anything that might change or shadow a name a hypothesis mentions — a
-//! rebinding, an assignment, a method call on it, passing it on, a loop body
+//! rebinding, an assignment, a method call on it, passing it on (unless its
+//! written type says a callee cannot change it, #248), a loop body
 //! that runs again — drops that hypothesis. A construct the walk does not know
 //! drops them all.
 //!
@@ -105,11 +106,47 @@ fn a_partly_admitted_condition_keeps_its_admitted_conjunct_and_negates_nothing()
   assert!(at("partial_conjunction", "other").is_empty());
 }
 
-/// `f i` may take `i` by mutable reference, which nothing here can rule out
-/// without types, so a name passed on is a name no longer known.
+/// `xs` is a `&mut Vec i64`, so `f xs` may change its length: a name passed
+/// on whose type does not rule that out is a name no longer known.
 #[test]
 fn a_name_passed_to_a_call_is_no_longer_known() {
   assert!(at("passed_on", "probe").is_empty());
+}
+
+/// #248: a parameter typed as a shared reference cannot be changed by a callee,
+/// so `f xs` leaves `i < len xs` standing; `g i` passes a `usize`, which is
+/// `Copy`, and leaves it standing too.
+#[test]
+fn a_shared_reference_or_copy_parameter_passed_to_a_call_is_still_known() {
+  assert_eq!(at("passed_shared", "probe"), ["i < len xs"]);
+}
+
+/// The same for an `i64` parameter, which is `Copy`: `f i` cannot change `i`.
+#[test]
+fn a_copy_parameter_passed_to_a_call_is_still_known() {
+  assert_eq!(at("passed_copy", "probe"), ["i < n"]);
+}
+
+/// The type is the parameter's, so a name the body rebinds anywhere is no
+/// longer known to have it, and passing it forgets it again.
+#[test]
+fn a_parameter_the_body_rebinds_is_forgotten_when_passed() {
+  assert!(at("passed_shadowed", "probe").is_empty());
+}
+
+/// #248's second shape: a range over `xs.len ()` keeps its bound when the body
+/// passes the shared reference `xs` and the binder to a call. The binder of an
+/// integer range is `Copy` and the body never rebinds it.
+#[test]
+fn a_range_bound_by_a_shared_reference_survives_passing_it() {
+  assert_eq!(at("for_range_passed", "probe"), ["0 <= i", "i < len xs"]);
+}
+
+/// A binder the body rebinds is not known to stay the range's integer, so
+/// passing it forgets its bounds.
+#[test]
+fn a_range_binder_the_body_rebinds_is_forgotten_when_passed() {
+  assert!(at("for_range_rebound", "probe").is_empty());
 }
 
 #[test]

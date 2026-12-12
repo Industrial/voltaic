@@ -1,0 +1,9 @@
+walk : &[i64] -> i64
+walk xs =
+  mut it = (0..xs.len ()).into_iter ()
+  loop
+    Some i = it.next () else break
+    f xs i
+    probe i
+    i = g ()
+  0

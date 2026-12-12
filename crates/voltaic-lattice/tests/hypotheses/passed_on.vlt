@@ -1,6 +1,6 @@
-scan : i64 -> i64 -> i64
-scan i n =
-  | i < n && f i =
+scan : &mut Vec i64 -> usize -> usize
+scan xs i =
+  | i < xs.len () && f xs =
     probe i
   | _ =
     0
