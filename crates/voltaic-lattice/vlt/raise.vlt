@@ -38,10 +38,10 @@ raise_rows definitions program outcome =
       mut it1 = (methods_of item).into_iter ()
       loop
         Some f = it1.next () else break
-        mut local = parameters_of (parameters.as_slice ()) (&f.name.text)
+        mut local = parameters_of (parameters.as_slice ()) $ &f.name.text
         local.extend (known.iter ().cloned ())
         reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (local.as_slice ())
-        | join_into definitions (&f.name.text) (&reached) =
+        | join_into definitions (&f.name.text) $ &reached =
           changed := true
   ()
 

@@ -1,6 +1,8 @@
--- F5 does not reach the last of several arguments. `add 1 $ x` is a call of
--- the call `add 1`, which becomes one Rust call only for a function whose
--- arity the file declares, so `add 1 (twice n)` keeps its parentheses.
+-- F5 reaches the last of several arguments where `$` means the same call.
+-- `add 1 $ x` is a call of the call `add 1`, which becomes one Rust call for a
+-- function whose arity the file declares, so `add 1 (twice n)` takes `$`.
+-- `i32::max` is not declared here, so its call keeps its parentheses, and so
+-- does an operand of a tighter operator.
 
 add : i32 -> i32 -> i32
 add a b = a + b
@@ -12,4 +14,5 @@ dollar_several_arguments : i32 -> i32
 dollar_several_arguments n =
   near = add 1 (twice n)
   far = i32::max n (twice n)
-  near + far
+  operand = 1 + add 1 (twice n)
+  near + far + operand

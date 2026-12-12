@@ -1,0 +1,22 @@
+@!voltaic::propagate
+
+-- #122. `voltaic fmt` prints `scaled k (&text)` as `scaled k $ &text`, because
+-- `scaled` is declared here and the two spellings are one call. They must also
+-- propagate as one call: the `?` goes on the whole call, not on `scaled k`.
+scaled : i32 -> &str -> Result i32 String
+scaled k text =
+  | text == "1" =
+    Ok k
+  | _ =
+    Err $ "bad".to_string ()
+
+doubled : i32 -> &str -> Result i32 String
+doubled k text =
+  spelled = text.to_string ()
+  once    = scaled k $ &spelled
+  Ok $ once * 2
+
+main : ()
+main =
+  println! \-> "{(doubled 3 "1" else 0)} {(doubled 3 "x" else 0)}"
+  ()

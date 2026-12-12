@@ -34,7 +34,7 @@ emit_dot recv name args indent =
   | !at.is_empty () =
     params : Vec String = ((0..at.len ()).map closure_param).collect ()
     body = emit_dot recv name (&fill_holes args (&params)) indent
-    return closure (&params) (&body)
+    return closure (&params) $ &body
   head   = receiver recv indent
   listed = expr_list args indent
   format! \-> "{head}.{(member_word (&name.text))}({listed})"
@@ -45,7 +45,7 @@ emit_application callee args indent =
   | !at.is_empty () =
     params : Vec String = ((0..at.len ()).map closure_param).collect ()
     body = emit_application callee (&fill_holes args (&params)) indent
-    return closure (&params) (&body)
+    return closure (&params) $ &body
 
   | unparen callee is Expr::Call { callee = inner, args = inner_args, .. } =
     inner_is_method_ref =
@@ -80,7 +80,7 @@ emit_application callee args indent =
   listed = expr_list args indent
   joined = params.join ", "
   body = format! \-> "{head}({listed}, {joined})"
-  closure (&params) (&body)
+  closure (&params) $ &body
 
 rust """
   thread_local! {{
@@ -177,7 +177,7 @@ coalesce lhs rhs indent =
   arm_pad   = " ".repeat (indent + RUST_INDENT)
   close_pad = " ".repeat indent
   scrutinee = emit_expr (unparen lhs) indent
-  fallback  = emit_expr (unparen rhs) (indent + RUST_INDENT)
+  fallback  = emit_expr (unparen rhs) $ indent + RUST_INDENT
   format! \-> "match {scrutinee} {{\n{arm_pad}Some(__vlt_v) => __vlt_v,\n{arm_pad}None => {fallback},\n{close_pad}}}"
 
 pub(crate) emit_expr : &Expr -> usize -> String
@@ -200,7 +200,7 @@ emit_expr e indent =
     inner_pad = " ".repeat (indent + RUST_INDENT)
     close_pad = " ".repeat indent
     bare      = unparen inner
-    value     = (ascribed_list bare ty (indent + RUST_INDENT)).unwrap_or_else (\-> emit_expr bare (indent + RUST_INDENT))
+    value     = (ascribed_list bare ty (indent + RUST_INDENT)).unwrap_or_else (\-> emit_expr bare $ indent + RUST_INDENT)
     format! \-> "{{\n{inner_pad}let __vlt_t: {ty.text} = {value};\n{inner_pad}__vlt_t\n{close_pad}}}"
   | e is Expr::Cast { inner, ty, .. } =
     format! \-> "{(emit_expr inner indent)} as {ty.text}"
@@ -412,7 +412,7 @@ macro_call name args indent =
   inner_pad          = " ".repeat (indent + RUST_INDENT)
   close_pad          = " ".repeat indent
   separator          = format! \-> ",\n{inner_pad}"
-  parts : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) (indent + RUST_INDENT))).collect ()
+  parts : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) $ indent + RUST_INDENT)).collect ()
   spread             = parts.join (&separator)
   format! \-> "{name}!(\n{inner_pad}{spread}\n{close_pad})"
 
@@ -458,7 +458,7 @@ method_ref name args indent =
   Some split = args.split_last () else
     param = closure_param 0
     body  = format! \-> "{param}.{(member_word (&name.text))}()"
-    return closure (&[param]) (&body)
+    return closure (&[param]) $ &body
   recv = receiver split.0 indent
   rest = expr_list split.1 indent
   format! \-> "{recv}.{(member_word (&name.text))}({rest})"
@@ -531,7 +531,7 @@ emit_section section indent =
       | op.flipped ().and_then voltaic_ast::BinaryOp::compare_method is None =
         spelling = op.rust_text ().unwrap_or "/* unsupported */"
         format! \-> "{value} {spelling} {param}"
-  closure (&[param]) (&body)
+  closure (&[param]) $ &body
 
 pub(crate) sole_expression : &Guard -> usize -> Option String
 sole_expression row indent = .map (\e -> emit_expr (unparen e) indent) $ row.body.sole_expression ()

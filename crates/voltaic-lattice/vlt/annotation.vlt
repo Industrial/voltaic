@@ -94,7 +94,7 @@ read_under written constructors = from_text_under (written.text.trim ()) constru
 pub from_text : &str -> Ty
 from_text text =
   trimmed = text.trim ()
-  from_text_under trimmed (&[])
+  from_text_under trimmed $ &[]
 
 pub from_text_under : &str -> &[(String, Variable)] -> Ty
 from_text_under text constructors =
@@ -354,14 +354,14 @@ test "a lifetime is dropped, because Lattice does not infer lifetimes"
 test "an application of a named constructor variable reads as an application"
   m     = crate::variable::Variable::new 0
   under = vec! \-> ("M".to_string (), m)
-  assert_eq! \-> from_text_under "M<(A, B)>" (under.as_slice ()) \-> Ty::apply m (vec! \-> Ty::tuple $ vec! \-> Ty::named "A" \-> Ty::named "B")
-  assert_eq! \-> from_text_under "A -> M<B>" (under.as_slice ()) \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
-  assert_eq! \-> from_text_under "Vec<M<u8>>" (under.as_slice ()) \-> Ty::applied "Vec" (vec! \-> Ty::apply m (vec! \-> Ty::named "u8"))
+  assert_eq! \-> from_text_under "M<(A, B)>" $ under.as_slice () \-> Ty::apply m (vec! \-> Ty::tuple $ vec! \-> Ty::named "A" \-> Ty::named "B")
+  assert_eq! \-> from_text_under "A -> M<B>" $ under.as_slice () \-> Ty::arrow (Ty::named "A") (Ty::apply m (vec! \-> Ty::named "B"))
+  assert_eq! \-> from_text_under "Vec<M<u8>>" $ under.as_slice () \-> Ty::applied "Vec" (vec! \-> Ty::apply m (vec! \-> Ty::named "u8"))
 
 test "a name that is not a constructor variable still reads as a constructor"
   under = vec! \-> ("M".to_string (), crate::variable::Variable::new 0)
-  assert_eq! \-> from_text_under "Option<M>" (under.as_slice ()) \-> Ty::applied "Option" (vec! \-> Ty::named "M")
-  assert_eq! \-> from_text_under "Option<u8>" (under.as_slice ()) \-> from_text "Option<u8>"
+  assert_eq! \-> from_text_under "Option<M>" $ under.as_slice () \-> Ty::applied "Option" (vec! \-> Ty::named "M")
+  assert_eq! \-> from_text_under "Option<u8>" $ under.as_slice () \-> from_text "Option<u8>"
 
 test "an application has no Rust spelling until its head is bound"
   applied = Ty::apply (crate::variable::Variable::new 0) (vec! \-> Ty::named "u8")
@@ -370,7 +370,7 @@ test "an application has no Rust spelling until its head is bound"
 test "an impl Fn with arguments reads as the arrow it is called as"
   m     = crate::variable::Variable::new 0
   under = vec! \-> ("M".to_string (), m)
-  assert_eq! \-> from_text_under "impl Fn(u8) -> M<u8>" (under.as_slice ()) \-> Ty::arrow (Ty::named "u8") (Ty::apply m (vec! \-> Ty::named "u8"))
+  assert_eq! \-> from_text_under "impl Fn(u8) -> M<u8>" $ under.as_slice () \-> Ty::arrow (Ty::named "u8") (Ty::apply m (vec! \-> Ty::named "u8"))
   assert_eq! \-> (from_text "impl FnOnce(A) -> Option<B>").to_string () \-> "A -> Option<B>"
   assert_eq! \-> (from_text "impl FnMut(u8, &str) -> bool").to_string () \-> "u8 -> &str -> bool"
   assert_eq! \-> (from_text "impl Fn((u8, u8)) -> bool").to_string () \-> "(u8, u8) -> bool"

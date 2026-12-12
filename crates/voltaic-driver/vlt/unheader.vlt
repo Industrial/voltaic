@@ -25,13 +25,13 @@ pub unheader : &Program -> &[Requirement] -> (Vec Spread, Vec Kept)
 unheader program upstream =
   mut spreads = Vec::new ()
   mut kept    = Vec::new ()
-  unheader_items (&program.items) (published upstream) (&mut spreads) (&mut kept)
+  unheader_items (&program.items) (published upstream) (&mut spreads) $ &mut kept
   (spreads, kept)
 
 pub headers : &Program -> &[Requirement] -> Vec (Span, Header)
 headers program upstream =
   mut found = Vec::new ()
-  headers_in (&program.items) (published upstream) (&mut found)
+  headers_in (&program.items) (published upstream) $ &mut found
   found
 
 headers_in : &[Item] -> Vec Known -> &mut Vec (Span, Header) -> ()
@@ -46,7 +46,7 @@ headers_in items known found =
       | &m.items is Some nested =
         headers_in nested (classes.clone ()) found
     | item is Item::Instance block =
-      found.push ((block.span.0, block.span.0 + 8), header_of block (classes.as_slice ()))
+      found.push ((block.span.0, block.span.0 + 8), header_of block $ classes.as_slice ())
     | _ =
       ()
   ()
@@ -155,7 +155,7 @@ spread block =
   mut it = block.members.into_iter ()
   loop
     Some member = it.next () else break
-    out.extend (item_of member (&head) (&shown))
+    out.extend (item_of member (&head) $ &shown)
   out
 
 item_of : ClassMember -> &Ident -> &str -> Option Item

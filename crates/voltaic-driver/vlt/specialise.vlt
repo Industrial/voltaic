@@ -140,7 +140,7 @@ pub data Rewrites
       })
       Some (Expr::Call {
         callee = Box::new $ Expr::Ident (Ident {
-          text = copy_name (&id.text) (constructors.as_slice ()),
+          text = copy_name (&id.text) $ constructors.as_slice (),
           span = id.span,
         }),
         args = args.to_vec (),
@@ -406,23 +406,23 @@ Rewrites::new templates members oracles declared sites inside = Rewrites {
 pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec Unresolved
 specialise program store outcome published oracles =
   kinded   = crate::lowering::kinded_classes program
-  named    = templates_named program (kinded.as_slice ())
-  members  = members_of program (kinded.as_slice ())
+  named    = templates_named program $ kinded.as_slice ()
+  members  = members_of program $ kinded.as_slice ()
   declared = crate::lowering::declared_instances program
   plan     = Rewrites::new (named.clone ()) (members.clone ()) oracles (declared.clone ()) (sites_of store outcome) None
   | named.is_empty () =
-    ordinary program (kinded.as_slice ()) (&plan)
+    ordinary program (kinded.as_slice ()) $ &plan
     return ordered (plan.finish ().0)
   pristine  = program.clone ()
-  templates = templates_of program (kinded.as_slice ())
-  ordinary program (kinded.as_slice ()) (&plan)
+  templates = templates_of program $ kinded.as_slice ()
+  ordinary program (kinded.as_slice ()) $ &plan
   finished  = plan.finish ()
   mut open  = finished.0
   mut queue = Vec::new ()
   mut it = finished.1.into_iter ()
   loop
     Some pair = it.next () else break
-    queue.push (rooted pair (queue.len ()))
+    queue.push (rooted pair $ queue.len ())
   mut grown : Vec usize = (std::iter::repeat_n 0 (queue.len ())).collect ()
   mut made : Vec (String, Vec String) = Vec::new ()
   mut copies : Vec (String, FnDecl) = Vec::new ()
@@ -458,11 +458,11 @@ specialise program store outcome published oracles =
         related = Vec::new (),
       })
       continue
-    mut copy = copied template (chosen.as_slice ())
+    mut copy = copied template $ chosen.as_slice ()
     fixed : Vec (String, String) = (chosen.iter ().map (\o -> (o.r#class.clone (), o.constructor.clone ()))).collect ()
     inner = Rewrites::new (named.clone ()) (members.clone ()) oracles (declared.clone ()) (copy_sites (&pristine) template (&copy) published) (Some (template.name.clone (), fixed))
     inner.shadow (crate::scope::bound_in_fn $ &mut copy)
-    mark_tail (&mut copy) (&inner)
+    mark_tail (&mut copy) $ &inner
     crate::visit::rewrite_fn (&mut copy) (Pass::Specialise $ &inner)
     done = inner.finish ()
     open.extend done.0
@@ -557,7 +557,7 @@ collisions spelled program =
         code = Code::KindShape,
         related = Vec::new (),
       })
-    | names_a_function program (&one.0) =
+    | names_a_function program $ &one.0 =
       found.push (Unresolved {
         name = one.0.clone (),
         shown = format! \-> "`{one.1}` at `{one.2}` would be copied to `{one.0}`, which a function here is already named",
@@ -758,7 +758,7 @@ copy_sites pristine template copy published =
     Some t = it.next () else break
     found.known.types.push (t.clone ())
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
-  ((sites_of (&found.store) (&outcome)).into_iter ().filter (\s -> encloses template.decl.span s.0)).collect ()
+  ((sites_of (&found.store) $ &outcome).into_iter ().filter (\s -> encloses template.decl.span s.0)).collect ()
 
 encloses : Span -> Span -> bool
 encloses outer inner = outer.0 <= inner.0 && inner.1 <= outer.1
@@ -768,7 +768,7 @@ copied template chosen =
   mut copy = template.decl.clone ()
   constructors : Vec String = (chosen.iter ().map (\o -> o.constructor.clone ())).collect ()
   copy.name := Ident {
-    text = copy_name (&template.name) (constructors.as_slice ()),
+    text = copy_name (&template.name) $ constructors.as_slice (),
     span = template.decl.name.span,
   }
   mut it = template.bounds.iter ().zip (chosen.iter ())
@@ -794,11 +794,11 @@ copied template chosen =
   copy
 
 spelled : &str -> &str -> &Oracle -> String
-spelled text variable oracle = spelled_at text variable (&oracle.constructor) (oracle.rest.as_slice ())
+spelled text variable oracle = spelled_at text variable (&oracle.constructor) $ oracle.rest.as_slice ()
 
 spelled_at text variable constructor rest =
   | crate::lowering::trait_bound constructor is Some bound =
-    applied_trait text variable (&format! \-> "impl {constructor}<{bound} = ")
+    applied_trait text variable $ &format! \-> "impl {constructor}<{bound} = "
   | crate::lowering::trait_bound constructor is None =
     applied text variable constructor rest
 
@@ -1026,21 +1026,21 @@ substitute_site e argument =
 
 test "a constructor applied to the class parameter is replaced, nested generics and arrows included"
   rest = vec! \-> "E".to_string ()
-  assert_eq! \-> applied "M<(A, B)>" "M" "Result" (&rest) \-> "Result<(A, B), E>"
-  assert_eq! \-> applied "impl FnOnce(A) -> M<B>" "M" "Option" (&[]) \-> "impl FnOnce(A) -> Option<B>"
-  assert_eq! \-> applied "M<impl Fn(A) -> B>" "M" "Option" (&[]) \-> "Option<impl Fn(A) -> B>"
-  assert_eq! \-> applied "M<M<A>>" "M" "Result" (&rest) \-> "Result<Result<A, E>, E>"
+  assert_eq! \-> applied "M<(A, B)>" "M" "Result" $ &rest \-> "Result<(A, B), E>"
+  assert_eq! \-> applied "impl FnOnce(A) -> M<B>" "M" "Option" $ &[] \-> "impl FnOnce(A) -> Option<B>"
+  assert_eq! \-> applied "M<impl Fn(A) -> B>" "M" "Option" $ &[] \-> "Option<impl Fn(A) -> B>"
+  assert_eq! \-> applied "M<M<A>>" "M" "Result" $ &rest \-> "Result<Result<A, E>, E>"
 
 test "a name that only contains the class parameter is left alone"
-  assert_eq! \-> applied "MyM<A>" "M" "Option" (&[]) \-> "MyM<A>"
-  assert_eq! \-> applied "x::M<A>" "M" "Option" (&[]) \-> "x::M<A>"
-  assert_eq! \-> applied "Vec<A>" "M" "Option" (&[]) \-> "Vec<A>"
+  assert_eq! \-> applied "MyM<A>" "M" "Option" $ &[] \-> "MyM<A>"
+  assert_eq! \-> applied "x::M<A>" "M" "Option" $ &[] \-> "x::M<A>"
+  assert_eq! \-> applied "Vec<A>" "M" "Option" $ &[] \-> "Vec<A>"
 
 test "a copy is named for its template and its constructor in snake case"
-  assert_eq! \-> copy_name "both" (&["Option".to_string ()]) \-> "__vlt_both_option"
-  assert_eq! \-> copy_name "both" (&["ParseResult".to_string ()]) \-> "__vlt_both_parse_result"
-  assert_eq! \-> copy_name "both" (&["std::io::Result".to_string ()]) \-> "__vlt_both_std_io_result"
+  assert_eq! \-> copy_name "both" $ &["Option".to_string ()] \-> "__vlt_both_option"
+  assert_eq! \-> copy_name "both" $ &["ParseResult".to_string ()] \-> "__vlt_both_parse_result"
+  assert_eq! \-> copy_name "both" $ &["std::io::Result".to_string ()] \-> "__vlt_both_std_io_result"
 
 test "a copy of a template with two constructor variables is named for both, in order"
-  assert_eq! \-> copy_name "paired" (&["Option".to_string (), "Result".to_string ()]) \-> "__vlt_paired_option_result"
-  assert_eq! \-> copy_name "paired" (&["Result".to_string (), "Option".to_string ()]) \-> "__vlt_paired_result_option"
+  assert_eq! \-> copy_name "paired" $ &["Option".to_string (), "Result".to_string ()] \-> "__vlt_paired_option_result"
+  assert_eq! \-> copy_name "paired" $ &["Result".to_string (), "Option".to_string ()] \-> "__vlt_paired_result_option"

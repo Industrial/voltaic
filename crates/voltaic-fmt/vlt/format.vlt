@@ -1,5 +1,7 @@
 @!voltaic::propagate
 
+import std::cell::RefCell
+
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
@@ -12,6 +14,7 @@ pub class Render
 
 pub format : &Program -> &str -> String
 format program source =
+  _arity   = ArityScope::enter $ ArityTable::from_items $ &program.items
   merged   = merged_imports $ &program.items
   mut out  = items_text (&merged) 0 source
   trailing = settled_leading $ &program.trailing
@@ -157,3 +160,64 @@ import_group decl =
     3
   | _ =
     2
+
+rust """
+  thread_local! {{
+    static IN_SCOPE: RefCell<ArityTable> = RefCell::new(ArityTable::default());
+  }}
+"""
+
+pub(crate) data ArityScope
+  previous ArityTable
+
+pub(crate) ArityScope::enter : ArityTable -> Self
+ArityScope::enter table =
+  previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
+  ArityScope {
+    previous,
+  }
+
+pub(crate) ArityScope::arity_of : &str -> Option usize
+ArityScope::arity_of name = IN_SCOPE.with_borrow (\table -> table.arity_of name)
+
+instance Drop ArityScope
+  drop : &mut Self -> ()
+  drop it =
+    restored = std::mem::take $ &mut it.previous
+    _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
+    ()
+
+@derive Debug Clone Default
+pub(crate) data ArityTable
+  arities (BTreeMap String usize)
+
+  gather : &mut Self -> &[Item] -> &mut Vec String -> ()
+  gather items ambiguous =
+    mut each = items.into_iter ()
+    loop
+      Some item = each.next () else break
+      | item is Item::Fn decl =
+        arity = decl.sig.params.len ()
+        clash = (arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
+        | clash =
+          ambiguous.push (decl.name.text.clone ())
+      | item is Item::Module decl =
+        | &decl.items is Some inner =
+          it.gather inner ambiguous
+      | _ =
+        ()
+    ()
+
+  pub(crate) arity_of : &str -> Option usize
+  arity_of name = (arities.get name).copied ()
+
+pub(crate) ArityTable::from_items : &[Item] -> Self
+ArityTable::from_items items =
+  mut table     = ArityTable::default ()
+  mut ambiguous = Vec::new ()
+  table.gather items (&mut ambiguous)
+  mut it = ambiguous.into_iter ()
+  loop
+    Some name = it.next () else break
+    table.arities.remove (&name)
+  table

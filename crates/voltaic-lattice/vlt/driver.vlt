@@ -30,7 +30,7 @@ pub data Outcome
   is_solved = failures.is_empty ()
 
 pub solve : &Store -> Outcome
-solve store = solve_with store (&crate::declarations::Declarations::empty ())
+solve store = solve_with store $ &crate::declarations::Declarations::empty ()
 
 pub solve_with : &Store -> &crate::declarations::Declarations -> Outcome
 solve_with store known =
@@ -52,13 +52,13 @@ solve_with store known =
     mut it = store.all ().iter ().enumerate ()
     loop
       Some pair = it.next () else break
-      apply pair.0 pair.1 known settle (&mut subst) (&mut failures) (&mut deferred)
+      apply pair.0 pair.1 known settle (&mut subst) (&mut failures) $ &mut deferred
     | subst.len () != before =
       changed := true
-    | !settle && deferred.iter ().any (\at -> is_arithmetic store (*at)) =
+    | !settle && deferred.iter ().any (\at -> is_arithmetic store $ *at) =
       settle := true
       changed := true
-  instantiations = grounded store (&subst)
+  instantiations = grounded store $ &subst
   Outcome {
     substitution = subst,
     failures,
@@ -304,12 +304,12 @@ test "a contradiction is reported against the constraint that caused it"
 
 test "an arrow is built right-associated from the argument list"
   args  = vec! \-> Ty::named "u64" \-> Ty::named "bool"
-  built = arrow_of (args.as_slice ()) (&Ty::named "char")
+  built = arrow_of (args.as_slice ()) $ &Ty::named "char"
   assert_eq! \-> built.to_string () \-> "u64 -> bool -> char"
 
 test "a nullary call's expected type is just its result"
   args = Vec::new () : Vec Ty
-  assert_eq! \-> arrow_of (args.as_slice ()) (&Ty::named "u64") \-> Ty::named "u64"
+  assert_eq! \-> arrow_of (args.as_slice ()) $ &Ty::named "u64" \-> Ty::named "u64"
 
 test "a callable constraint unifies the callee against the arrow its use implies"
   mut s  = Store::new ()
@@ -344,7 +344,7 @@ test "a member constraint is discharged once the declarations are known"
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate::declarations::collect $ &program
-  outcome = solve_with (&s) (&known)
+  outcome = solve_with (&s) $ &known
   assert! \-> outcome.is_solved ()
   assert! \-> outcome.deferred.is_empty () \-> "a known field must not be deferred"
   assert_eq! \-> outcome.resolved (&slot) \-> Ty::named "f64"
@@ -358,7 +358,7 @@ test "a member a type does not have is a reported mismatch, not a silence"
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate::declarations::collect $ &program
-  outcome = solve_with (&s) (&known)
+  outcome = solve_with (&s) $ &known
   assert! \-> !outcome.is_solved () \-> "f64 is not String"
 
 test "the receiver's owner is readable at the access's span"
@@ -418,7 +418,7 @@ test "a field read through a reference resolves to the owner's field"
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate::declarations::collect $ &program
-  outcome = solve_with (&s) (&known)
+  outcome = solve_with (&s) $ &known
   assert_eq! \-> outcome.resolved (&slot) \-> Ty::named "f64"
 
 test "a callable obligation on a type Lattice cannot model reports nothing"
@@ -462,7 +462,7 @@ test "two names that are the same type through an alias do not conflict"
   }) (0, 5) crate::reason::Reason::Ascribed
   program = (voltaic_parser::parse_source "type Depth = f64\n").expect "should parse"
   known   = crate::declarations::collect $ &program
-  outcome = solve_with (&s) (&known)
+  outcome = solve_with (&s) $ &known
   assert! \-> outcome.is_solved () \-> "an alias is transparent, as it is to rustc"
 
 test "a genuine ground conflict is reported as a contradiction"

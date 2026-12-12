@@ -45,7 +45,7 @@ where_edges entries =
   (entries.iter ().map (\entry ->
     | &entry.expr is Expr::Binding b =
       mut found = Vec::new ()
-      mentions (&b.value) (&named) (&mut found)
+      mentions (&b.value) (&named) $ &mut found
       found.sort_unstable ()
       found.dedup ()
       found

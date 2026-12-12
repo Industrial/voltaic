@@ -194,8 +194,8 @@ test "a constructor merely named `&` with the wrong arity falls back to the gene
   assert_eq! \-> (Ty::applied "&" (vec! \-> Ty::named "a" \-> Ty::named "b")).to_string () \-> "&<a, b>"
 
 test "a qualified name is congruent with its own final segment"
-  assert! \-> congruent (&Ty::named "voltaic_diag::Diagnostic") (&Ty::named "Diagnostic")
-  assert! \-> congruent (&Ty::named "Diagnostic") (&Ty::named "voltaic_diag::Diagnostic") \-> "congruence is symmetric"
+  assert! \-> congruent (&Ty::named "voltaic_diag::Diagnostic") $ &Ty::named "Diagnostic"
+  assert! \-> congruent (&Ty::named "Diagnostic") $ &Ty::named "voltaic_diag::Diagnostic" \-> "congruence is symmetric"
 
 test "two differently qualified names are not congruent"
   assert! \-> !congruent (&Ty::named "a::T") (&Ty::named "b::T") \-> "only a name and its own suffix, never two paths"
@@ -206,7 +206,7 @@ test "a partial segment match is not a suffix match"
 test "congruence descends into arguments"
   left  = Ty::applied "Vec" (vec! \-> Ty::named "voltaic_diag::Diagnostic")
   right = Ty::applied "Vec" (vec! \-> Ty::named "Diagnostic")
-  assert! \-> congruent (&left) (&right)
+  assert! \-> congruent (&left) $ &right
 
 test "congruence still separates genuinely different types"
   assert! \-> !congruent (&Ty::named "u64") (&Ty::named "bool")
@@ -214,7 +214,7 @@ test "congruence still separates genuinely different types"
 
 test "congruence is reflexive on a hole"
   held = Ty::hole $ Variable::new 2
-  assert! \-> congruent (&held) (&held)
+  assert! \-> congruent (&held) $ &held
   assert! \-> !congruent (&held) (&Ty::hole (Variable::new 3))
 
 test "a nullary constructor prints as its name"

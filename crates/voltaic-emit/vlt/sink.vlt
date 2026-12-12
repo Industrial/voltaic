@@ -111,7 +111,7 @@ nest draws guards item base nested =
       pad_to (&mut text) inner_base
       text.push_str (&inner)
       text.push '\n'
-      pad_to (&mut text) (base + RUST_INDENT)
+      pad_to (&mut text) $ base + RUST_INDENT
       text.push '}'
       text
     | _ =
@@ -211,7 +211,7 @@ macro_verbatim name open body indented at indent =
       out.push '\n'
       | !pair.1.trim ().is_empty () =
         out.push_str (&line_origin at (pair.0 + 1))
-        pad_to (&mut out) (indent + RUST_INDENT)
+        pad_to (&mut out) $ indent + RUST_INDENT
         out.push_str (pair.1.trim_end ())
     out.push '\n'
     pad_to (&mut out) indent
@@ -240,7 +240,7 @@ macro_verbatim name open body indented at indent =
       continue
     out.push_str (&line_origin at pair.0)
     width = pair.1.len () - (pair.1.trim_start_matches ' ').len ()
-    pad_to (&mut out) (indent + width - common.min width)
+    pad_to (&mut out) $ indent + width - common.min width
     out.push_str text
   out.push close
   out
@@ -378,7 +378,7 @@ pub(crate) data Sink
       out.push_str (&rest[0..open])
       after = &rest[open + LINE_ORIGIN.len_utf8 ()..rest.len ()]
       close = (after.find LINE_ORIGIN_END).unwrap_or 0
-      pinned := resolve_origin source (&after[0..close])
+      pinned := resolve_origin source $ &after[0..close]
       rest := &after[close + LINE_ORIGIN_END.len_utf8 ()..after.len ()]
     out.push_str rest
     ()
@@ -503,11 +503,11 @@ emit_trivia out trivia indent =
       out.mark t.span
 
     | t.kind is TriviaKind::LineComment =
-      line out indent "//" (&t.text)
+      line out indent "//" $ &t.text
     | t.kind is TriviaKind::DocComment =
-      line out indent "///" (&t.text)
+      line out indent "///" $ &t.text
     | t.kind is TriviaKind::InnerDocComment =
-      line out indent "//!" (&t.text)
+      line out indent "//!" $ &t.text
     | t.kind is TriviaKind::FencedComment =
       pad out indent
       _dropped = writeln! \-> out \-> "/* {t.text} */"

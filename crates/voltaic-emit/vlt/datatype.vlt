@@ -29,7 +29,7 @@ emit_class out c indent =
   mut it = (&c.members).into_iter ()
   loop
     Some m = it.next () else break
-    emit_member out m (indent + RUST_INDENT)
+    emit_member out m $ indent + RUST_INDENT
   out.unmark ()
   pad out indent
   out.push_str "}}\n"
@@ -438,7 +438,7 @@ emit_instance out i indent =
   mut it = (&i.members).into_iter ()
   loop
     Some m = it.next () else break
-    emit_member out m (indent + RUST_INDENT)
+    emit_member out m $ indent + RUST_INDENT
   out.unmark ()
   pad out indent
   out.push_str "}}\n"
@@ -545,7 +545,7 @@ emit_record head fields rest indent =
   mut it = fields.into_iter ()
   loop
     Some f = it.next () else break
-    one = one_field f (indent + RUST_INDENT)
+    one = one_field f $ indent + RUST_INDENT
     text.push_str (&format! \-> "{inner_pad}{one},\n")
   | rest is Some spread =
     text.push_str (&format! \-> "{inner_pad}..{(emit_expr spread (indent + RUST_INDENT))}\n")

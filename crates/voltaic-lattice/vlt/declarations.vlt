@@ -72,7 +72,7 @@ pub data Declarations
     None
 
   pub expand : &Self -> &Ty -> Ty
-  expand t = expand_within t it (Vec::new ())
+  expand t = expand_within t it $ Vec::new ()
 
   pub is_higher_kinded : &str -> bool
   is_higher_kinded class_name = kinded.iter ().any (\k -> k == class_name)
@@ -143,7 +143,7 @@ expand_within t known seen =
       mut deeper = seen.clone ()
       deeper.push (name.clone ())
       return expand_within defined known deeper
-    Ty::applied name ((args.iter ().map (\a -> expand_within a known (seen.clone ()))).collect ())
+    Ty::applied name ((args.iter ().map (\a -> expand_within a known $ seen.clone ())).collect ())
   | _ =
     t.clone ()
 

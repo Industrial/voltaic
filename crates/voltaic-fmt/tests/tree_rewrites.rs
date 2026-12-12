@@ -3,14 +3,17 @@
 //! (Industrial/voltaic#122).
 //!
 //! - **F5** `final_dollar`: a call's one compound argument takes `$`, so
-//!   `g (h x)` is printed `g $ h x`.
+//!   `g (h x)` is printed `g $ h x`. So does the last of several arguments to
+//!   a function the file declares (`dollar_several_arguments`): `add 1 (h x)`
+//!   is printed `add 1 $ h x`, which the emitter and the driver read as the
+//!   same call because they know `add` takes two.
 //! - **E4** `receiver_first`: a method call is printed receiver first, so
 //!   `.len xs` is `xs.len ()` and `.insert k v m` is `m.insert k v`.
 //!
 //! Every other fixture under `tests/fmt/rewrites/` is a position where one of
 //! the two rewrites would change the program, or would not parse, and so does
-//! not happen: an operand of a tighter operator, the last of several arguments,
-//! a list's first element, a condition holding a pattern test, an
+//! not happen: an operand of a tighter operator, the last of several arguments
+//! to a function the file does not declare, a list's first element, a condition holding a pattern test, an
 //! interpolation, a hole, a section, `over`'s function, a
 //! method call that is itself called, a composition, and a number receiver.
 //! Two more show a rewrite that does happen where it might look unsafe: inside
@@ -100,6 +103,12 @@ fn each_canonical_form_is_a_fixed_point() {
 fn both_rewrites_happen() {
   let dollar = format(&read("final_dollar.vlt"), "final_dollar.vlt");
   assert!(dollar.contains("twice $ twice $ twice n"), "{dollar}");
+  let several = format(
+    &read("dollar_several_arguments.vlt"),
+    "dollar_several_arguments.vlt",
+  );
+  assert!(several.contains("add 1 $ twice n"), "{several}");
+  assert!(several.contains("i32::max n (twice n)"), "{several}");
   assert!(dollar.contains("(h.f) $ twice n"), "{dollar}");
   let method = format(&read("receiver_first.vlt"), "receiver_first.vlt");
   assert!(method.contains("m.insert 1 2"), "{method}");

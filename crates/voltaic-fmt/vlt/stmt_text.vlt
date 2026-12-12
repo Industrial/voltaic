@@ -339,7 +339,7 @@ condition_text condition indent source =
 pub(crate) ladder_text : &Expr -> usize -> &str -> String
 ladder_text expr indent source =
   mut rows : Vec String = Vec::new ()
-  ladder_rows expr indent source (&mut rows)
+  ladder_rows expr indent source $ &mut rows
   rows.join "\n"
 
 pub(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec String -> ()
@@ -387,17 +387,17 @@ trivia_text trivium indent =
   | trivium.kind is TriviaKind::LineComment && trivium.span.1 - trivium.span.0 == 2 + trivium.text.len () =
     format! \-> "{pad}--{trivium.text}"
   | trivium.kind is TriviaKind::LineComment =
-    with_marker (&pad) "--" (&trivium.text)
+    with_marker (&pad) "--" $ &trivium.text
   | trivium.kind is TriviaKind::DocComment =
-    with_marker (&pad) "-- |" (&trivium.text)
+    with_marker (&pad) "-- |" $ &trivium.text
   | trivium.kind is TriviaKind::InnerDocComment =
-    with_marker (&pad) "-- !" (&trivium.text)
+    with_marker (&pad) "-- !" $ &trivium.text
   | trivium.kind is TriviaKind::FencedComment =
     format! \-> "{pad}{{- {trivium.text} -}}"
   | trivium.kind is TriviaKind::Attribute =
-    attribute_line (&pad) false (&trivium.text)
+    attribute_line (&pad) false $ &trivium.text
   | trivium.kind is TriviaKind::InnerAttribute =
-    attribute_line (&pad) true (&trivium.text)
+    attribute_line (&pad) true $ &trivium.text
 
 pub(crate) attribute_line : &str -> bool -> &str -> String
 attribute_line pad inner text =

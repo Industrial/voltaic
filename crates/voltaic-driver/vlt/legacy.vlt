@@ -168,7 +168,7 @@ group_end cs from =
 
 indented_end : &[char] -> usize -> usize
 indented_end cs from =
-  base    = indent_from cs (line_start cs from)
+  base    = indent_from cs $ line_start cs from
   mut pos = line_end cs from
   loop
     next = pos + 1
@@ -196,7 +196,7 @@ body_text body =
       out.push '{'
       i += 3
     | c == '\\' =
-      push_range (&mut out) body i ((i + 2).min (body.len ()))
+      push_range (&mut out) body i $ (i + 2).min (body.len ())
       i += 2
     | c == '#' && at body (i + 1) == '{' =
       | find_end body i is Some e =
@@ -236,7 +236,7 @@ convert cs =
     | !(i < cs.len ()) =
       break
     c = cs[i]
-    | c == '-' && at cs (i + 1) == '-' && " \n-|!\t\0".contains (at cs (i + 2)) =
+    | c == '-' && at cs (i + 1) == '-' && " \n-|!\t\0".contains (at cs $ i + 2) =
       j = line_end cs i
       push_range (&mut out) cs i j
       i := j
@@ -258,8 +258,8 @@ convert cs =
       | _ =
         out.push c
         i += 1
-    | c == '!' && i > 0 && is_ident cs[i - 1] && "([{{".contains (at cs (i + 1)) =
-      j = group_end cs (i + 1)
+    | c == '!' && i > 0 && is_ident cs[i - 1] && "([{{".contains (at cs $ i + 1) =
+      j = group_end cs $ i + 1
       push_range (&mut out) cs i j
       i := j
     | c == '!' && i > 0 && is_ident cs[i - 1] && at cs (i + 1) == '\n' =

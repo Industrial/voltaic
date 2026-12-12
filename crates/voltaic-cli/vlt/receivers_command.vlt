@@ -72,7 +72,7 @@ classes_pass path source dry_run wide =
     return Ok (0, String::new ())
   | !settled source =
     return Err $ String::from "not a formatter fixpoint before the respell"
-  migrated = (gated path source (&edits))?
+  migrated = (gated path source $ &edits)?
   | !dry_run =
     (replace path (&migrated))?
     | (crate::sig_command::sidecar_path path).exists () =
@@ -167,17 +167,17 @@ receivers_data path source dry_run =
       mut other = chosen.clone ()
       other.extend $ found[*one].plain.clone ()
       name = found[*one].name.clone ()
-      | (gated path source (&trial)).is_ok () =
+      | (gated path source $ &trial).is_ok () =
         chosen := trial
         count += 1
-      | (gated path source (&other)).is_ok () =
+      | (gated path source $ &other).is_ok () =
         chosen := other
         count += 1
       | gated path source (&other) is Err why =
         left.push $ format! \-> "`{name}`: respelling is refused: {why}"
   | chosen.is_empty () =
     return Ok (0, left)
-  migrated = (gated path source (&chosen))?
+  migrated = (gated path source $ &chosen)?
   | !dry_run =
     (replace path (&migrated))?
     | (crate::sig_command::sidecar_path path).exists () =
@@ -223,7 +223,7 @@ pieces source =
         break
       e += 1
     | signature (&tokens) i e is Some sig =
-      found.push $ piece source (&tokens) i e (&sig)
+      found.push $ piece source (&tokens) i e $ &sig
     i := e + 1
   found
 
@@ -414,7 +414,7 @@ ref_piece source tokens sig heads region =
   loop
     Some head = heads.get at else break
     end      = body_end heads at region
-    q        = equals tokens (*head)
+    q        = equals tokens $ *head
     params   = units tokens (*head + 1) q
     explicit = params.len () == nargs
     | !explicit && params.len () + 1 != nargs =
@@ -534,7 +534,7 @@ owned_piece source tokens from sig heads region =
   loop
     Some head = heads.get at else break
     end      = body_end heads at region
-    q        = equals tokens (*head)
+    q        = equals tokens $ *head
     params   = units tokens (*head + 1) q
     explicit = params.len () == nargs
     | !explicit && params.len () + 1 != nargs =

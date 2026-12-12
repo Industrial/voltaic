@@ -222,10 +222,10 @@ test "a line that is not a compiler message is skipped"
   assert! \-> (compiler_message "not json" here).is_none ()
 
 test "an absolute rust path is kept"
-  assert_eq! \-> resolve_rust "/x/y.rs" None (Path::new "/") \-> PathBuf::from "/x/y.rs"
+  assert_eq! \-> resolve_rust "/x/y.rs" None $ Path::new "/" \-> PathBuf::from "/x/y.rs"
 
 test "a relative rust path with nothing found falls back to the current directory"
-  assert_eq! \-> resolve_rust "nowhere/y.rs" None (Path::new "/base") \-> PathBuf::from "/base/nowhere/y.rs"
+  assert_eq! \-> resolve_rust "nowhere/y.rs" None $ Path::new "/base" \-> PathBuf::from "/base/nowhere/y.rs"
 
 test "rejects a program that is not cargo"
   assert! \-> !is_real_cargo (Path::new "/bin/sh")

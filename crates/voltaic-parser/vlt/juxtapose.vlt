@@ -177,7 +177,7 @@ juxtapose text =
   inner_first    = toks.get 1
   holds_a_prefix = inner_first.is_some_and (\t -> t.text == "dyn" || t.text == "impl" || t.text == "for")
   | wrapped && !holds_a_prefix =
-    return render (&toks) 1 (n - 1)
+    return render (&toks) 1 $ n - 1
   whole
 
 matching : &[char] -> usize -> usize

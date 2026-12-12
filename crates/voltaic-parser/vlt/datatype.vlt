@@ -55,10 +55,10 @@ constructor_fields p =
       | p.check (&TokenKind::Dedent) =
         break
       | p.member_owner.is_some () && (member_line p || signature_line p) =
-        lower_member p (&fields) (&(field_args $ &fields))
+        lower_member p (&fields) $ &(field_args $ &fields)
         continue
       | p.member_owner.is_some () && class_line p =
-        class_block p (&fields)
+        class_block p $ &fields
         continue
       fields.push (field_decl p)
     (p.expect (&TokenKind::Dedent) "expected the record to end")?
@@ -134,7 +134,7 @@ data_decl p leading start visibility =
 
     | depth > 0 && !constructors.is_empty () && (member_line p || signature_line p) =
       p.member_owner := Some $ name.text.clone ()
-      lower_member p (&Vec::new ()) (&(constructor_args $ &constructors))
+      lower_member p (&Vec::new ()) $ &(constructor_args $ &constructors)
       p.member_owner := None
       continue
 
@@ -518,7 +518,7 @@ class_block p fields =
     | p.check (&TokenKind::Dedent) || p.check (&TokenKind::Eof) =
       break
     | member_line p || signature_line p =
-      lower_member p fields (&field_args fields)
+      lower_member p fields $ &field_args fields
       continue
     p.r#errors.push $ ParseError::r#with Code::ExpectedName "expected a member of the class" (p.peek_span ())
     take_member p
@@ -715,7 +715,7 @@ member_tokens taken owner args fields slot =
     | &t.kind is TokenKind::Str { parts, raw } && !in_head =
       mut shown = t.clone ()
       shown.kind := TokenKind::Str {
-        parts = hole_parts parts (&visible fields (&hidden) index),
+        parts = hole_parts parts $ &visible fields (&hidden) index,
         raw = raw.clone (),
       }
       out.push shown
@@ -955,7 +955,7 @@ lower_member p fields args =
     chosen := found.0
     public_start := found.1
     public := true
-  built = member_tokens (&taken) (&owner) args fields (receiver_slot $ &head)
+  built = member_tokens (&taken) (&owner) args fields $ receiver_slot $ &head
   | built is Err e =
     p.r#errors.push (e.clone ())
     return ()

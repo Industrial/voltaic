@@ -34,6 +34,7 @@ LINES = [
     ("F2 one-tuple spacing", "  single ", "(1,)", "( 1 , )"),
     ("F2 repeat spacing", "  repeated ", "[0; 4]", "[0;4]"),
     ("E4 receiver first", "  receiver_first ", "xs.len ()", "xs.len ( )"),
+    ("F5 the last of several arguments takes $", "  dollar ", "add n $ add n 1", "add n (add n 1)"),
     ("F2 a redundant parenthesis goes", "  ascribed ", "s.parse () :", "(s.parse ()) :"),
     ("F2 lambda spacing", "  one ", "\\x -> x + 1", "\\x->x+1"),
     ("F2 lambda spacing", "  two ", "\\x y -> x * y", "\\ x y  ->  x*y"),

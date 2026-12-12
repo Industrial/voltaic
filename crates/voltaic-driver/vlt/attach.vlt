@@ -32,7 +32,7 @@ data Placed
   span    Span
 
 pub attach : &mut Program -> &[Requirement] -> Vec Attached
-attach program upstream = attach_items (&mut program.items) (published upstream)
+attach program upstream = attach_items (&mut program.items) $ published upstream
 
 pub(crate) published : &[Requirement] -> Vec Known
 published upstream =
@@ -69,12 +69,12 @@ attach_items items known =
     Some item = it.next () else break
     | item is Item::Fn f =
       chosen = f.class_block.clone ()
-      pool   = pool_for (&chosen) (classes.as_slice ()) (ahead.as_slice ())
+      pool   = pool_for (&chosen) (classes.as_slice ()) $ ahead.as_slice ()
       mut it1 = (split_receivers f).into_iter ()
       loop
         Some group = it1.next () else break
         Some placed = member_of group (pool.as_slice ()) items else continue
-        place items (&mut blocks) (pool.as_slice ()) placed (chosen.clone ())
+        place items (&mut blocks) (pool.as_slice ()) placed $ chosen.clone ()
     | item is Item::Const c && c.owner.is_some () =
       owner = c.owner.clone ().expect "the guard checked the owner"
       place items (&mut blocks) (classes.as_slice ()) (Placed {
@@ -110,7 +110,7 @@ attach_items items known =
     | item is Item::Module m =
       mut inner = m
       | &mut inner.items is Some nested =
-        _ = attach_items nested (classes.clone ())
+        _ = attach_items nested $ classes.clone ()
       items.push (Item::Module inner)
     | item is other =
       items.push other
@@ -137,7 +137,7 @@ member_of : FnDecl -> &[Known] -> &mut Vec Item -> Option Placed
 member_of f classes items =
   mut decl = f
   | receiver_of (&decl) is Some found =
-    as_member (&mut decl) found.0 (&found.1.text)
+    as_member (&mut decl) found.0 $ &found.1.text
     bound = ~found.1.text.strip_prefix "impl "
     param = type_parameter $ &found.2
     target =
@@ -170,8 +170,8 @@ member_of f classes items =
 
 place : &mut Vec Item -> &mut Vec Attached -> &[Known] -> Placed -> Option String -> ()
 place items blocks classes placed chosen =
-  class_name = chosen_class classes (&chosen) (&placed.name)
-  args       = written_args (&chosen) (&class_name)
+  class_name = chosen_class classes (&chosen) $ &placed.name
+  args       = written_args (&chosen) $ &class_name
   bound      = placed.r#given.clone ().unwrap_or_default ()
   shown      = placed.target.rust_text ()
   key        = format! \-> "{bound}{shown}"
@@ -228,7 +228,7 @@ constant_of decl classes =
     return None
   ClauseBody::Plain block = &clause.body else return None
   [stmt] = block.stmts.as_slice () else return None
-  ty = constant_type classes (&decl.name.text)
+  ty = constant_type classes $ &decl.name.text
   Some (Placed {
     name = decl.name.text.clone (),
     target = target_of (&owner.text) owner.span,
@@ -364,7 +364,7 @@ class_block_problems items known =
         count  = (class_args written).len ()
         found.push (named.clone (), format! \-> "`{named}` takes {wanted} type arguments and the block gives it {count}, so `{member}` cannot be implemented under it", f.span)
     | item is Item::Module m && &m.items is Some nested =
-      found.extend (class_block_problems (nested.as_slice ()) (classes.clone ()))
+      found.extend (class_block_problems (nested.as_slice ()) $ classes.clone ())
     | _ =
       ()
   found
@@ -423,7 +423,7 @@ as_member decl at target =
       | stripped == target =
         ty.text := format! \-> "{(written.strip_suffix target).unwrap_or_default ()}self"
   voltaic_parser::as_method $ &mut decl.sig
-  rename_receivers decl (binders.as_slice ())
+  rename_receivers decl $ binders.as_slice ()
   ()
 
 pub it_items : &mut [Item] -> ()
@@ -466,7 +466,7 @@ it_receiver decl =
         span = binder.span,
       })
   | wanted =
-    rename_receivers decl (&["it".to_string ()])
+    rename_receivers decl $ &["it".to_string ()]
   ()
 
 rename_receivers : &mut FnDecl -> &[String] -> ()
@@ -529,7 +529,7 @@ split_receivers f =
       group.span := clause.span
       | pair.0 > 0 =
         group.leading := clause.leading.clone ()
-        rename_params (&mut group) (&clause)
+        rename_params (&mut group) $ &clause
       group.clauses.push (unled clause)
       groups.push group
       continue

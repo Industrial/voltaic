@@ -40,7 +40,7 @@ cache_dir =
   (std::env::var_os "HOME").map (\home -> (PathBuf::from home).join ".cache/voltaic/refine")
 
 pub refine : &Program -> &Solver -> Vec Unresolved
-refine program solver = (refine_in program solver (cache_dir ())).0
+refine program solver = (refine_in program solver $ cache_dir ()).0
 
 pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
 refine_in program solver cache =
@@ -223,7 +223,7 @@ placed clause predicate =
         found := Some pair.0
     index = found?
     map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&placeholder index))
-  Some $ substituted predicate (&map)
+  Some $ substituted predicate $ &map
 
 substituted : &Predicate -> &BTreeMap String Term -> Predicate
 substituted predicate map =
@@ -301,7 +301,7 @@ checked one refined owner session fresh cache queries =
       Ok at = index else continue
       Some arg = args.get at else continue
       map.insert (mention.clone ()) (argument (&mention) arg at fresh)
-    wanted  = substituted goal (&map)
+    wanted  = substituted goal $ &map
     written = &refined.written[pair.0]
     | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Proved =
       ()

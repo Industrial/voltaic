@@ -35,13 +35,13 @@ calls_on clauses =
   loop
     Some clause = it.next () else break
     | &clause.body is ClauseBody::Plain block =
-      collect_calls_block block (&mut found)
+      collect_calls_block block $ &mut found
       ()
     | &clause.body is ClauseBody::Guarded arms =
       mut it1 = arms.iter ()
       loop
         Some arm = it1.next () else break
-        collect_calls_block (&arm.body) (&mut found)
+        collect_calls_block (&arm.body) $ &mut found
   found
 
 collect_calls_block : &Block -> &mut Vec (String, String, voltaic_ast::Span) -> ()
@@ -224,7 +224,7 @@ walk_expr e found escaping =
         mode = Mode::Unique,
         span = *span,
       })
-    walk_expr inner found (escaping && mode.text == "owned")
+    walk_expr inner found $ escaping && mode.text == "owned"
   | e is Expr::Binary { lhs, rhs, .. } =
     walk_expr lhs found false
     walk_expr rhs found false

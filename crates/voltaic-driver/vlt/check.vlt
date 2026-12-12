@@ -13,7 +13,7 @@ check path source =
       parsed
     | voltaic_parser::parse_source source is Err failure =
       return Ok (CheckOutcome {
-        diagnostics = diagnose path source (&failure),
+        diagnostics = diagnose path source $ &failure,
         failed = true,
       })
 
@@ -127,7 +127,7 @@ diagnose path source failure =
 test "carries a lex errors code and help across"
   source      = "main : ()\nmain =\n\tprint 1\n"
   failure     = .expect_err "a tab is an error" $ voltaic_parser::parse_source source
-  diagnostics = diagnose (Path::new "a.vlt") source (&failure)
+  diagnostics = diagnose (Path::new "a.vlt") source $ &failure
   assert_eq! \-> diagnostics.len () \-> 1
   assert_eq! \-> diagnostics[0].code.text () \-> "VLT0001"
   assert_eq! \-> diagnostics[0].path \-> "a.vlt"
@@ -136,7 +136,7 @@ test "carries a lex errors code and help across"
 test "reports every recovered parse error"
   source      = "a : ()\na =\n  + 1\n\nb : ()\nb =\n  * \n"
   failure     = .expect_err "should fail" $ voltaic_parser::parse_source source
-  diagnostics = diagnose (Path::new "a.vlt") source (&failure)
+  diagnostics = diagnose (Path::new "a.vlt") source $ &failure
   count       = diagnostics.len ()
   assert! \-> count >= 2 \-> "expected a diagnostic per error, got {count}"
   assert! \-> diagnostics.iter ().all (\d -> d.source == source)
@@ -155,7 +155,7 @@ io_diagnostic path message = Diagnostic {
 }
 
 test "renders without a snippet"
-  d = io_diagnostic "a.vlt" ("cannot read a.vlt: missing".to_string ())
+  d = io_diagnostic "a.vlt" $ "cannot read a.vlt: missing".to_string ()
   assert_eq! \-> d.code.text () \-> "io"
   assert_eq! \-> d.path \-> "a.vlt"
   out = voltaic_diag::render (std::slice::from_ref $ &d) true

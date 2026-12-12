@@ -16,5 +16,5 @@ both ma mb = do
 
 paired : ()
 paired =
-  pair = both (Some 1) (Some 2)
+  pair = both (Some 1) $ Some 2
   ()

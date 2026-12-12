@@ -41,46 +41,46 @@ instantiate_with scheme store =
   (made, fresh)
 
 test "a type with no free holes generalises to a monomorphic scheme"
-  s = generalise (&Ty::named "u64") (&Vec::new ())
+  s = generalise (&Ty::named "u64") $ &Vec::new ()
   assert! \-> !s.is_polymorphic ()
   assert_eq! \-> s.body \-> Ty::named "u64"
 
 test "a free hole is quantified"
   t = Ty::arrow (Ty::hole $ Variable::new 0) (Ty::hole $ Variable::new 0)
-  s = generalise (&t) (&Vec::new ())
+  s = generalise (&t) $ &Vec::new ()
   assert_eq! \-> s.arity () \-> 1
   assert_eq! \-> s.quantified \-> vec! \-> Variable::new 0
 
 test "a hole bound in the enclosing scope is not quantified"
   t     = Ty::arrow (Ty::hole $ Variable::new 0) (Ty::hole $ Variable::new 1)
   outer = vec! \-> Variable::new 0
-  s     = generalise (&t) (outer.as_slice ())
+  s     = generalise (&t) $ outer.as_slice ()
   assert_eq! \-> s.quantified \-> vec! \-> Variable::new 1
 
 test "instantiating a monomorphic scheme changes nothing"
   mut store = Store::new ()
   s         = Scheme::monomorphic $ Ty::named "u64"
-  assert_eq! \-> instantiate (&s) (&mut store) \-> Ty::named "u64"
+  assert_eq! \-> instantiate (&s) $ &mut store \-> Ty::named "u64"
 
 test "instantiating a polymorphic scheme hands out fresh holes"
   mut store = Store::new ()
-  s         = generalise (&Ty::arrow (Ty::hole $ Variable::new 0) (Ty::hole $ Variable::new 0)) (&Vec::new ())
-  first     = instantiate (&s) (&mut store)
-  second    = instantiate (&s) (&mut store)
+  s         = generalise (&Ty::arrow (Ty::hole $ Variable::new 0) (Ty::hole $ Variable::new 0)) $ &Vec::new ()
+  first     = instantiate (&s) $ &mut store
+  second    = instantiate (&s) $ &mut store
   assert! \-> first != second \-> "{first} and {second} should not share a hole"
   assert_eq! \-> first.to_string () \-> "?0 -> ?0"
   assert_eq! \-> second.to_string () \-> "?1 -> ?1"
 
 test "instantiation keeps a repeated variable repeated"
   mut store = Store::new ()
-  s         = generalise (&Ty::applied "Pair" (vec! \-> Ty::hole $ Variable::new 0 \-> Ty::hole $ Variable::new 0)) (&Vec::new ())
-  made      = instantiate (&s) (&mut store)
+  s         = generalise (&Ty::applied "Pair" (vec! \-> Ty::hole $ Variable::new 0 \-> Ty::hole $ Variable::new 0)) $ &Vec::new ()
+  made      = instantiate (&s) $ &mut store
   assert_eq! \-> made.holes ().len () \-> 1
 
 test "a fresh hole that collides with a quantified variable is the identity"
   mut store = Store::new ()
-  s         = generalise (&Ty::hole (Variable::new 0)) (&Vec::new ())
-  made      = instantiate (&s) (&mut store)
+  s         = generalise (&Ty::hole (Variable::new 0)) $ &Vec::new ()
+  made      = instantiate (&s) $ &mut store
   assert_eq! \-> made \-> Ty::hole $ Variable::new 0
 
 test "a substitution binding a hole to itself resolves rather than diverging"

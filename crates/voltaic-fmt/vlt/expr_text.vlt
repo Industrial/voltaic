@@ -1,5 +1,6 @@
 @!voltaic::propagate
 
+import crate::format::ArityScope
 import crate::item_text::guard_arm
 import crate::stmt_text::{block_text, case_text, code_text, condition_text, indent_text, ladder_text}
 
@@ -9,6 +10,15 @@ expr_text expr required indent source =
     receiver_first_text expr indent source
   | expr is Expr::Call { callee, args, .. } && required == 0 && takes_a_dollar callee args =
     dollar_text callee (unparen $ &args[0]) indent source
+  | expr is Expr::Call { callee, args, span, is_dollar = false } && required == 0 && folds_a_dollar callee args =
+    last = args.len () - 1
+    head = Expr::Call {
+      callee = callee.clone (),
+      args = args[0..last].to_vec (),
+      is_dollar = false,
+      span = *span,
+    }
+    format! \-> "{(head_text (&head) indent source)} $ {(expr_text (unparen $ &args[last]) 0 indent source)}"
   | expr is Expr::Call { .. } =
     head_text expr indent source
   | expr is Expr::MethodRef { name, .. } =
@@ -366,6 +376,16 @@ takes_a_dollar callee args =
       false
   named && is_compound (unparen $ &args[0])
 
+pub(crate) folds_a_dollar : &Expr -> &[Expr] -> bool
+folds_a_dollar callee args =
+  Expr::Ident ident = callee else return false
+  Some arity = ArityScope::arity_of $ &ident.text else return false
+  | args.len () < 2 || args.len () > arity || args.iter ().any is_hole =
+    return false
+  | args.len () == 2 && args[0] is Expr::Unit { .. } =
+    return false
+  is_compound $ unparen $ &args[args.len () - 1]
+
 pub(crate) is_compound : &Expr -> bool
 is_compound (Expr::Call { args, .. } or Expr::Dot { args, .. }) = !args.iter ().any is_hole
 is_compound (Expr::Binary { .. }) = true
@@ -544,6 +564,8 @@ open_on_the_right expr =
     can_drop_paren inner 0 && open_on_the_right inner
   | expr is Expr::Call { callee, args, .. } && takes_a_dollar callee args =
     open_on_the_right $ unparen $ &args[0]
+  | expr is Expr::Call { callee, args, is_dollar = false, .. } && folds_a_dollar callee args =
+    open_on_the_right $ unparen $ &args[args.len () - 1]
   | _ =
     reaches_right expr
 

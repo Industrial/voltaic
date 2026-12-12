@@ -5585,6 +5585,31 @@ fn main() {
     println!("{} {}", number("41").unwrap_or(0), number("z").unwrap_or(0));
     println!("{} {}", kept("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
+=== crates/voltaic-cli/tests/run/propagate_dollar_argument.vlt
+// #122. `voltaic fmt` prints `scaled k (&text)` as `scaled k $ &text`, because
+// `scaled` is declared here and the two spellings are one call. They must also
+// propagate as one call: the `?` goes on the whole call, not on `scaled k`.
+fn scaled(k: i32, text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(k)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn doubled(k: i32, text: &str) -> Result<i32, String> {
+    let spelled = text.to_string();
+    let once = scaled(k, &spelled)?;
+    Ok(once * 2)
+}
+
+fn main() {
+    println!(
+        "{} {}",
+        doubled(3, "1").unwrap_or(0),
+        doubled(3, "x").unwrap_or(0)
+    );
+}
 === crates/voltaic-cli/tests/run/propagate_opt_out.vlt
 // #332 PR 2b, run. Without `#![voltaic::propagate]` the rule is unchanged: a
 // call kept as a value stays a Result, with no `?` added.
@@ -8659,10 +8684,10 @@ fn main() {
     // `add 1`, and it keeps no brackets of its own.
     let trailing = add(1, 2 + 3);
     // The parenthesised spelling stays parenthesised where a `$` would not mean
-    // the same: as the last of several arguments, `add 1 $ x` is a call of the
-    // call `add 1`, which lowers back to one call only for a function whose
-    // arity the file declares, and the formatter does not look arities up.
-    let kept = add(1, add(2, 3));
+    // the same: as the last of several arguments, `max 1 $ x` is a call of the
+    // call `max 1`, which lowers back to one call only for a function whose
+    // arity the file declares, and `i32::max` is not declared here.
+    let kept = i32::max(1, add(2, 3));
     // §3 row 1's droppable parenthesis — `twice (s)` → `twice s` — is pinned by
     // `expressions.vlt` and deliberately absent here: dropping one is a change
     // to the tree, and this fixture's point is that the tree comes back
@@ -8725,10 +8750,10 @@ fn main() {
     // `add 1`, and it keeps no brackets of its own.
     let trailing = add(1, 2 + 3);
     // The parenthesised spelling stays parenthesised where a `$` would not mean
-    // the same: as the last of several arguments, `add 1 $ x` is a call of the
-    // call `add 1`, which lowers back to one call only for a function whose
-    // arity the file declares, and the formatter does not look arities up.
-    let kept = add(1, add(2, 3));
+    // the same: as the last of several arguments, `max 1 $ x` is a call of the
+    // call `max 1`, which lowers back to one call only for a function whose
+    // arity the file declares, and `i32::max` is not declared here.
+    let kept = i32::max(1, add(2, 3));
     // §3 row 1's droppable parenthesis — `twice (s)` → `twice s` — is pinned by
     // `expressions.vlt` and deliberately absent here: dropping one is a change
     // to the tree, and this fixture's point is that the tree comes back
@@ -9873,9 +9898,11 @@ fn dollar_pattern_test(n: i32) -> i32 {
     0
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_several_arguments.canonical.vlt
-// F5 does not reach the last of several arguments. `add 1 $ x` is a call of
-// the call `add 1`, which becomes one Rust call only for a function whose
-// arity the file declares, so `add 1 (twice n)` keeps its parentheses.
+// F5 reaches the last of several arguments where `$` means the same call.
+// `add 1 $ x` is a call of the call `add 1`, which becomes one Rust call for a
+// function whose arity the file declares, so `add 1 (twice n)` takes `$`.
+// `i32::max` is not declared here, so its call keeps its parentheses, and so
+// does an operand of a tighter operator.
 
 fn add(a: i32, b: i32) -> i32 {
     a + b
@@ -9888,12 +9915,15 @@ fn twice(n: i32) -> i32 {
 fn dollar_several_arguments(n: i32) -> i32 {
     let near = add(1, twice(n));
     let far = i32::max(n, twice(n));
-    near + far
+    let operand = 1 + add(1, twice(n));
+    near + far + operand
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_several_arguments.vlt
-// F5 does not reach the last of several arguments. `add 1 $ x` is a call of
-// the call `add 1`, which becomes one Rust call only for a function whose
-// arity the file declares, so `add 1 (twice n)` keeps its parentheses.
+// F5 reaches the last of several arguments where `$` means the same call.
+// `add 1 $ x` is a call of the call `add 1`, which becomes one Rust call for a
+// function whose arity the file declares, so `add 1 (twice n)` takes `$`.
+// `i32::max` is not declared here, so its call keeps its parentheses, and so
+// does an operand of a tighter operator.
 
 fn add(a: i32, b: i32) -> i32 {
     a + b
@@ -9906,7 +9936,8 @@ fn twice(n: i32) -> i32 {
 fn dollar_several_arguments(n: i32) -> i32 {
     let near = add(1, twice(n));
     let far = i32::max(n, twice(n));
-    near + far
+    let operand = 1 + add(1, twice(n));
+    near + far + operand
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/final_dollar.canonical.vlt
 // F5: a final compound argument takes `$`. Each call here has one argument,

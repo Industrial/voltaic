@@ -336,7 +336,7 @@ where_order entries =
   mut it = (&bindings).into_iter ()
   loop
     Some i = it.next () else break
-    visit (*i) (&graph) (&mut done) (&mut visiting) (&mut sorted)
+    visit (*i) (&graph) (&mut done) (&mut visiting) $ &mut sorted
   mut queued = sorted.into_iter ()
   ((0..n).map (\i ->
     | entries[i].expr is Expr::Binding _ =

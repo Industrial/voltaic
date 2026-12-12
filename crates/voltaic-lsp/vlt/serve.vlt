@@ -22,11 +22,11 @@ serve connection =
       stopping = (connection.handle_shutdown (&request)).map_err (\e -> e.to_string ())
       | stopping =
         return Ok ()
-      response = answer (&request) (&documents)
+      response = answer (&request) $ &documents
       (connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ())
     | message is Message::Notification notification =
       | absorb (&notification) (&mut documents) is Some uri =
-        publish connection (&uri) (&documents)
+        publish connection (&uri) $ &documents
       | absorb (&notification) (&mut documents) is None =
         ()
     | message is Message::Response _ =
@@ -63,15 +63,15 @@ answer request documents =
 
   | method == DocumentSymbolRequest::METHOD =
     got : Result DocumentSymbolParams (ExtractError Request) = cast request DocumentSymbolRequest::METHOD
-    return reply id got (\params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
+    return reply id got $ \params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default ()
 
   | method == Formatting::METHOD =
     got : Result DocumentFormattingParams (ExtractError Request) = cast request Formatting::METHOD
-    return reply id got (\params -> formatting $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
+    return reply id got $ \params -> formatting $ (documents.text (&params.text_document.uri)).unwrap_or_default ()
 
   | method == SemanticTokensFullRequest::METHOD =
     got : Result SemanticTokensParams (ExtractError Request) = cast request SemanticTokensFullRequest::METHOD
-    return reply id got (\params -> semantic_tokens $ (documents.text (&params.text_document.uri)).unwrap_or_default ())
+    return reply id got $ \params -> semantic_tokens $ (documents.text (&params.text_document.uri)).unwrap_or_default ()
 
   | method == HoverRequest::METHOD =
     got : Result HoverParams (ExtractError Request) = cast request HoverRequest::METHOD

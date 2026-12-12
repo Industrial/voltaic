@@ -28,7 +28,7 @@ pub sidecars_of : &Path -> &str -> Vec PathBuf
 sidecars_of root named =
   mut found = Vec::new ()
   dir       = ((root.join "crates").join named).join "vlt"
-  gather (&dir) (&mut found)
+  gather (&dir) $ &mut found
   found.sort ()
   found
 
@@ -67,12 +67,12 @@ upstream program from =
     mut paths : Vec PathBuf = Vec::new ()
     | named == "crate" =
       | vlt_above from is Some dir =
-        gather (&dir) (&mut paths)
+        gather (&dir) $ &mut paths
       own = own_sidecar from
       paths.retain (\p -> p != &own)
       paths.sort ()
     | _ =
-      paths := sidecars_of (&root) (named.as_str ())
+      paths := sidecars_of (&root) $ named.as_str ()
     mut it1 = paths.into_iter ()
     loop
       Some path = it1.next () else break
@@ -85,7 +85,7 @@ upstream program from =
           Some m = it4.next () else break
           | m.is_field =
             continue
-          shape = (shape_named (shapes.as_slice ()) (m.name.as_str ())).unwrap_or 0
+          shape = (shape_named (shapes.as_slice ()) $ m.name.as_str ()).unwrap_or 0
           known.fallible.push (format! \-> "{m.owner}::{m.name}", shape)
         published.members.clear ()
       mut it2 = published.members.iter ()
@@ -162,7 +162,7 @@ qualified_in from =
   own = own_sidecar from
   | vlt_above from is Some dir =
     mut paths : Vec PathBuf = Vec::new ()
-    gather (&dir) (&mut paths)
+    gather (&dir) $ &mut paths
     paths.retain (\p -> p != &own)
     paths.sort ()
     mut it = paths.into_iter ()
@@ -175,10 +175,10 @@ qualified_in from =
     Some dirent = it1.next () else break
     named = dirent.file_name ().to_string_lossy ().to_string ()
     head  = named.replace "-" "_"
-    mut it2 = (sidecars_of (&root) (named.as_str ())).into_iter ()
+    mut it2 = (sidecars_of (&root) $ named.as_str ()).into_iter ()
     loop
       Some path = it2.next () else break
-      qualify (&mut found) (&path) (head.as_str ())
+      qualify (&mut found) (&path) $ head.as_str ()
   found
 
 qualify : &mut Vec (String, u8) -> &Path -> &str -> ()
@@ -267,14 +267,14 @@ requirement_sidecars program from =
         continue
       seen.push (head.to_string ())
       Some dir = vlt_above from else continue
-      gather (&dir) (&mut found)
+      gather (&dir) $ &mut found
       continue
     Some named = crate_of $ decl.path.as_str () else continue
     | seen.as_slice ().contains (&named) =
       continue
     seen.push (named.clone ())
     | &root is Some at =
-      found.extend (sidecars_of at (named.as_str ()))
+      found.extend (sidecars_of at $ named.as_str ())
   found.retain (\p -> p != &own)
   found.sort ()
   found
@@ -320,7 +320,7 @@ test "a path outside any workspace finds none rather than climbing forever"
 test "a program with no crate-qualified import resolves nothing"
   source  = "import std::path::Path\n\nf : u64 -> u64\nf n = n\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
-  known   = upstream (&program) (Path::new "crates/voltaic-driver/vlt/resolve.vlt")
+  known   = upstream (&program) $ Path::new "crates/voltaic-driver/vlt/resolve.vlt"
   assert! \-> known.is_empty ()
 
 import_crate : &str -> Option String

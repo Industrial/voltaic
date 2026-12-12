@@ -18,14 +18,14 @@ data_text decl scope =
   | decl.constructors.as_slice () is [only] && only.name.text == decl.name.text =
     lines =
       | &only.fields is ConstructorFields::Record fields =
-        field_lines fields (&local)
+        field_lines fields $ &local
       | &only.fields is ConstructorFields::Tuple types =
-        position_lines types (&local)
+        position_lines types $ &local
       | &only.fields is ConstructorFields::Unit =
         String::new ()
     Ok $ format! \-> "structure {name} where{lines}{suffix}{(ordering (&name) decl)}"
   | _ =
-    body = inductive (&name) decl (&local) (&suffix)
+    body = inductive (&name) decl (&local) $ &suffix
     Ok $ format! \-> "{body}{(ordering (&name) decl)}"
 
 field_lines : &[FieldDecl] -> &Scope -> Result String String
@@ -68,7 +68,7 @@ derives_any decl names =
   found
 
 is_ordered : &DataDecl -> bool
-is_ordered decl = derives_any decl (&["PartialOrd", "Ord"])
+is_ordered decl = derives_any decl $ &["PartialOrd", "Ord"]
 
 inductive : &str -> &DataDecl -> &Scope -> &str -> Result String String
 inductive name decl scope suffix =
@@ -110,10 +110,10 @@ derived_classes decl =
   | mentions_itself decl =
     return String::new ()
   mut classes : Vec (&str) = Vec::new ()
-  | derives_any decl (&["PartialEq", "Eq"]) =
+  | derives_any decl $ &["PartialEq", "Eq"] =
     classes.push "DecidableEq"
 
-  | derives_any decl (&["Debug"]) =
+  | derives_any decl $ &["Debug"] =
     classes.push "Repr"
 
   | is_ordered decl =

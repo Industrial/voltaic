@@ -13,8 +13,22 @@ render : Stmt -> usize -> &str -> String @ it owned, indent owned, src owned
 render : Expr -> usize -> &str -> String @ it owned, indent owned, src owned
 render : Pattern -> usize -> &str -> String @ it owned, _indent shared, _src shared
 import_group : &ImportDecl -> u8 @ decl shared
+enter : ArityTable -> ArityScope @ table shared
+arity_of : &str -> Option<usize> ! none @ name shared
+drop : ArityScope -> () @ it shared
+gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
+arity_of : ArityTable -> &str -> Option<usize> ! none @ it shared, name shared
+from_items : &[Item] -> ArityTable @ items shared
 Item.render method
 Stmt.render method
 Expr.render method
 Pattern.render method
+ArityScope.previous field
+ArityScope.enter method
+ArityScope.arity_of method
+ArityScope.drop method
+ArityTable.arities field
+ArityTable.gather method
+ArityTable.arity_of method
+ArityTable.from_items method
 Render.render requires &self -> usize -> &str -> String

@@ -772,7 +772,7 @@ pub(crate) data Parser
       | skip == 1 =
         it.advance ()
     end = it.prev_span ().1
-    | one_scrutinee (&heads) (&rows) =
+    | one_scrutinee (&heads) $ &rows =
       return Ok $ match_rows rows end
     mut fallback : Option Block = None
     mut chained : Option Expr   = None
@@ -1109,7 +1109,7 @@ one_scrutinee heads rows =
     Some at = it.next () else break
     | at + 1 == n && rows[at].0.is_none () =
       continue
-    | !heads[at].as_ref ().is_some_and (\head -> same_kinds (head.as_slice ()) (first.as_slice ())) =
+    | !heads[at].as_ref ().is_some_and (\head -> same_kinds (head.as_slice ()) $ first.as_slice ()) =
       return false
   true
 
@@ -1117,7 +1117,7 @@ same_kinds : &[TokenKind] -> &[TokenKind] -> bool
 same_kinds a b =
   | a.len () != b.len () =
     return false
-  (0..a.len ()).all (\i -> same_kind (&a[i]) (&b[i]))
+  (0..a.len ()).all (\i -> same_kind (&a[i]) $ &b[i])
 
 same_kind : &TokenKind -> &TokenKind -> bool
 same_kind a b =

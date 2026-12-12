@@ -14,21 +14,21 @@ fp : Fingerprint
 fp = Fingerprint::r#of b"compiler"
 
 test "the same source and compiler give the same key"
-  assert_eq! \-> cache_key "main : ()\nmain =\n" (&fp ()) \-> cache_key "main : ()\nmain =\n" (&fp ())
+  assert_eq! \-> cache_key "main : ()\nmain =\n" $ &fp () \-> cache_key "main : ()\nmain =\n" $ &fp ()
 
 test "one changed byte changes the key"
-  assert_ne! \-> cache_key "print 1\n" (&fp ()) \-> cache_key "print 2\n" (&fp ())
+  assert_ne! \-> cache_key "print 1\n" $ &fp () \-> cache_key "print 2\n" $ &fp ()
 
 test "a different compiler changes the key"
-  a = cache_key "main : ()\nmain =\n" (&Fingerprint::r#of b"old")
-  b = cache_key "main : ()\nmain =\n" (&Fingerprint::r#of b"new")
+  a = cache_key "main : ()\nmain =\n" $ &Fingerprint::r#of b"old"
+  b = cache_key "main : ()\nmain =\n" $ &Fingerprint::r#of b"new"
   assert_ne! \-> a \-> b
 
 test "the boundary between fields is unambiguous"
-  assert_ne! \-> cache_key "ab" (&Fingerprint::r#of b"c") \-> cache_key "a" (&Fingerprint::r#of b"bc")
+  assert_ne! \-> cache_key "ab" $ &Fingerprint::r#of b"c" \-> cache_key "a" $ &Fingerprint::r#of b"bc"
 
 test "renders as hex"
-  hex = (cache_key "x" (&fp ())).to_string ()
+  hex = (cache_key "x" $ &fp ()).to_string ()
   assert_eq! \-> hex.len () \-> 64
   assert! \-> hex.chars ().all (\c -> c.is_ascii_hexdigit ())
 

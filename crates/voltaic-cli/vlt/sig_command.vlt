@@ -170,7 +170,7 @@ sig_command args =
   mut it = parsed.inputs.iter ()
   loop
     Some input = it.next () else break
-    report input (parsed.why.as_deref ())
+    report input $ parsed.why.as_deref ()
   Ok ()
 
 pub(crate) sidecar_path : &Path -> PathBuf
@@ -212,11 +212,11 @@ sidecar_disagreement input source =
     expected = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &built input) input
     | recorded == expected =
       return Ok None
-    Ok $ Some $ stale_sidecar input source (format! \-> "{shown} disagrees with its source")
+    Ok $ Some $ stale_sidecar input source $ format! \-> "{shown} disagrees with its source"
   | (std::fs::read_to_string $ &target) is Err _ =
     | !publishes input =
       return Ok None
-    Ok $ Some $ stale_sidecar input source (format! \-> "{shown} is missing")
+    Ok $ Some $ stale_sidecar input source $ format! \-> "{shown} is missing"
 
 pub(crate) publishes : &Path -> bool
 publishes input = input.parent ().is_some_and (\dir -> dir.components ().any (\part -> part.as_os_str () == "vlt"))
@@ -269,7 +269,7 @@ deny_gate inputs denied =
   mut it = inputs.iter ()
   loop
     Some input = it.next () else break
-    gather input (&mut files)
+    gather input $ &mut files
   files.sort ()
   shown_denied  = denied.join ", "
   mut offending = 0
@@ -395,7 +395,7 @@ report input why =
     | found.find name is Some definition =
       println! \-> "---"
       println! \-> "why {definition.name} : {(.judged (&outcome) definition)}"
-      mut it = (touching definition (&found.store)).into_iter ()
+      mut it = (touching definition $ &found.store).into_iter ()
       loop
         Some at = it.next () else break
         print! \-> "{(voltaic_lattice::rendered at (&found.store) (&source))}"
@@ -447,7 +447,7 @@ listed_one input =
   voltaic_driver::settle_members $ &mut program
   found       = walk $ &program
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
-  definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome))).collect () : Vec Value
+  definitions = (found.definitions.iter ().map (\d -> judgement d $ &outcome)).collect () : Vec Value
   conflicting = outcome.contradictions (&found.store)
   mut it = conflicting.iter ()
   loop
@@ -463,7 +463,7 @@ listed_one input =
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
 judgement definition outcome =
   row       = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec Value
-  modes     = (definition.modes.iter ().map (\m -> parameter_mode (voltaic_lattice::shown_binder $ &m.0) (&m.1))).collect () : Vec Value
+  modes     = (definition.modes.iter ().map (\m -> parameter_mode (voltaic_lattice::shown_binder $ &m.0) $ &m.1)).collect () : Vec Value
   mut entry = Map::new ()
   entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
   entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))

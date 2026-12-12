@@ -96,7 +96,8 @@ pub fn same_derives(debug: &str) -> String {
 /// The debug form of a span-blanked tree, with both rewrites folded into one
 /// spelling: `is_dollar` cleared, the arguments and receiver of a call or a
 /// method call without their brackets, a call of a method reference as the method
-/// call it lowers to, and a lone `()` argument as none.
+/// call it lowers to, a lone `()` argument as none, and a `$` after a call of a
+/// bare name as one call with the argument appended (see [`named`]).
 pub fn without_rewrites(debug: &str) -> String {
   let debug = &same_derives(debug);
   let mut parser = Parser {
@@ -358,6 +359,20 @@ fn call(mut fields: Vec<(String, Node)>) -> Node {
     _ => Vec::new(),
   };
   let span = take(&mut fields, "span").unwrap_or(Node::Atom("_".into()));
+  let dollar = matches!(take(&mut fields, "is_dollar"), Some(Node::Atom(bit)) if bit == "true");
+  let (callee, args) = match callee {
+    Node::Struct(head, mut inner) if dollar && head == "Call" && named(&inner) => {
+      let callee = take(&mut inner, "callee").unwrap_or(Node::Atom(String::new()));
+      let mut joined = match take(&mut inner, "args") {
+        Some(Node::List(items)) => items,
+        _ => Vec::new(),
+      };
+      joined.append(&mut args);
+      (callee, joined)
+    }
+    other => (other, args),
+  };
+  let mut args = args;
   match (callee, args.pop()) {
     (Node::Struct(head, mut method), Some(recv)) if head == "MethodRef" => {
       let name = take(&mut method, "name").unwrap_or(Node::Atom(String::new()));
@@ -381,6 +396,18 @@ fn call(mut fields: Vec<(String, Node)>) -> Node {
       )
     }
   }
+}
+
+/// Whether a call's callee is a bare name. F5 prints `f a (g x)` as
+/// `f a $ g x` only for a function the file declares, which is always a bare
+/// name, and the `$` spelling parses as a call of the call `f a`. Folding that
+/// back into one call is how this module sees the two as the same program;
+/// a path such as `i32::max` is never folded, so a `$` the formatter wrongly
+/// put after one still shows as a difference.
+fn named(call: &[(String, Node)]) -> bool {
+  call.iter().any(|(field, value)| {
+    field == "callee" && matches!(value, Node::Tuple(head, _) if head == "Ident")
+  })
 }
 
 fn dot(mut fields: Vec<(String, Node)>) -> Node {

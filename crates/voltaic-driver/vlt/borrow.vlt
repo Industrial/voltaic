@@ -96,7 +96,7 @@ apply program rows =
   mut it = program.items.iter_mut ()
   loop
     Some item = it.next () else break
-    *sites.held.borrow_mut () := held_of item (&sites.rows)
+    *sites.held.borrow_mut () := held_of item $ &sites.rows
     crate::visit::rewrite_item item (Pass::Borrow $ &sites)
   ()
 

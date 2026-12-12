@@ -123,7 +123,7 @@ emit_case scrutinee arms indent =
         block.sole_expression ().unwrap_or (&arm.body)
       | &arm.body is other =
         other
-    ascribed = arm.ty.as_ref ().and_then (\ty -> ascribed_arm (&arm.pattern) (&ty.text))
+    ascribed = arm.ty.as_ref ().and_then (\ty -> ascribed_arm (&arm.pattern) $ &ty.text)
     | ascribed is Some binding =
       inner_pad = " ".repeat (indent + RUST_INDENT + RUST_INDENT)
       out.push_str "{{\n"
@@ -343,7 +343,7 @@ emit_control out expr indent tail =
       return ()
     pad out indent
     out.push_str (&condition_head "if" condition indent)
-    emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) (tail && r#otherwise.is_some ())
+    emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) $ tail && r#otherwise.is_some ()
     Some other = r#otherwise else
       out.unmark ()
       pad out indent
@@ -411,7 +411,7 @@ pub(crate) emit_control_inline : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control_inline out expr indent tail =
   Expr::If { condition, then_block, r#otherwise, .. } = expr else unreachable! \-> "only an `if` is written inline"
   out.push_str (&condition_head "if" condition indent)
-  emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) (tail && r#otherwise.is_some ())
+  emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) $ tail && r#otherwise.is_some ()
   Some other = r#otherwise else
     out.unmark ()
     pad out indent
@@ -445,7 +445,7 @@ emit_stmts out stmts indent tail =
   rest  = split.1
   Expr::Draw { name, value, .. } = &first.expr else
     last = rest.is_empty ()
-    emit_stmt out first indent (tail && last)
+    emit_stmt out first indent $ tail && last
     emit_stmts out rest indent tail
     return ()
   out.mark first.span

@@ -30,7 +30,7 @@ rewrite_site : &mut Expr -> &Propagation -> () ! mut ? @ e shared, plan shared
 lift : &mut Expr -> &Propagation -> () ! mut ? @ operand shared, plan shared
 note_not_admitted : &Propagation -> Span -> () @ plan shared, span owned
 skips : &Expr -> Pass -> bool @ e owned, step shared
-propagation_edits : &Program -> &Path -> Edits ! mut found @ program owned, from shared
+propagation_edits : &Program -> &Path -> Edits ! mut found @ program shared, from shared
 bare : &Expr -> &Expr @ e owned
 method_want : &Propagation -> &str -> u8 @ plan shared, name shared
 cover_source : &Expr -> Pass -> () @ e shared, step shared

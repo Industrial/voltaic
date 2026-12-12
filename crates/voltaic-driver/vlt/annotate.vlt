@@ -24,18 +24,19 @@ pub data Analysis
   pub instances (Vec crate::lowering::Oracle)
 
 pub annotate : &mut Program -> Vec Unresolved
-annotate program = (analyse_at program (Path::new "")).open
+annotate program = (analyse_at program $ Path::new "").open
 
 pub analyse : &mut Program -> Analysis
-analyse program = analyse_at program (Path::new "")
+analyse program = analyse_at program $ Path::new ""
 
 pub analyse_at : &mut Program -> &Path -> Analysis
 analyse_at program from = analyse_with program from true
 
 pub analyse_with : &mut Program -> &Path -> bool -> Analysis
 analyse_with program from refining =
-  injected  = crate::publish::inject program from
-  unmet     = settle program from
+  injected = crate::publish::inject program from
+  unmet    = settle program from
+  crate::fold::fold_dollars program
   mut found = voltaic_lattice::walk program
   published = crate::resolve::upstream program from
   mut it = published.members.iter ()
@@ -48,7 +49,7 @@ analyse_with program from refining =
     found.known.types.push (t.clone ())
   found.known.fallible.extend (published.fallible.clone ())
   outcome    = voltaic_lattice::solve_with (&found.store) (&found.known)
-  methods    = method_spans (&found.store) (&outcome) (&found.known)
+  methods    = method_spans (&found.store) (&outcome) $ &found.known
   mut filled = Vec::new ()
   mut it = found.definitions.iter ()
   loop
@@ -63,7 +64,7 @@ analyse_with program from refining =
   mut open = crate::lowering::kind_refusals program
   open.extend injected
   open.extend unmet
-  open.extend (pinned_below program (found.definitions.as_slice ()))
+  open.extend (pinned_below program $ found.definitions.as_slice ())
   read = crate::lowering::oracles program
   open.extend read.1
   instances = read.0
@@ -93,7 +94,7 @@ analyse_with program from refining =
       Some f = it1.next () else break
       | f.sig.ret.is_none () || f.member && f.sig.params.iter ().any (\p -> p.ty.is_none () && p.span.0 == p.span.1) =
         | written_for (&f.name.text) f.span (filled.as_slice ()) is Some whole =
-          inferred_modes = modes_for (&f.name.text) f.span (filled.as_slice ())
+          inferred_modes = modes_for (&f.name.text) f.span $ filled.as_slice ()
           | !fill f (&whole) (&inferred_modes) (&borrowing) (&owned_types) (&mut sites) =
             open.push (Unresolved {
               name = f.name.text.clone (),
@@ -137,7 +138,7 @@ pinned_below program definitions =
 
 pub settle_members : &mut Program -> ()
 settle_members program =
-  _ = settle program (Path::new "")
+  _ = settle program $ Path::new ""
   ()
 
 pub settle_members_at : &mut Program -> &Path -> ()
@@ -148,7 +149,7 @@ settle_members_at program from =
 settle : &mut Program -> &Path -> Vec Unresolved
 settle program from =
   mut known   = crate::resolve::upstream_requirements program from
-  mut retired = retired_headers program (known.as_slice ())
+  mut retired = retired_headers program $ known.as_slice ()
   retired.extend (crate::names::resolve_names program from)
   mut issues = (crate::attach::class_block_problems (program.items.as_slice ()) (crate::attach::published $ known.as_slice ())).into_iter ()
   loop
@@ -161,7 +162,7 @@ settle program from =
       related = Vec::new (),
     })
   attached = crate::attach::attach program (known.as_slice ())
-  settle_items (&mut program.items) (&mut known) (&mut Vec::new ())
+  settle_items (&mut program.items) (&mut known) $ &mut Vec::new ()
   crate::attach::it_items $ &mut program.items
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
     return retired
@@ -280,7 +281,7 @@ receiver_mode modes =
 
 fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> &[voltaic_ast::Span] -> &[String] -> &mut Vec (String, Vec bool) -> bool
 fill f whole modes borrowing owned_types sites =
-  parts = spine_of whole (f.sig.params.len ())
+  parts = spine_of whole $ f.sig.params.len ()
   | parts is Some rows =
     free      = borrowing.contains (&f.span)
     member    = f.member
@@ -539,7 +540,7 @@ test "a definition inference cannot reach is refused, not guessed"
 test "a refusal is an error naming the type it got to and the command that explains it"
   mut program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
   open        = annotate $ &mut program
-  shown       = refusals (Path::new "probe.vlt") "" (open.as_slice ())
+  shown       = refusals (Path::new "probe.vlt") "" $ open.as_slice ()
   assert_eq! \-> shown.len () \-> 1
   assert_eq! \-> shown[0].severity \-> Severity::Error \-> "an unemittable program must not build"
   help = shown[0].help.clone ().expect "a help line"

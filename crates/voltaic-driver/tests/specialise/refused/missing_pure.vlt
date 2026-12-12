@@ -15,4 +15,4 @@ both ma mb = do
   pure (x, y)
 
 paired : Option (u8, u8)
-paired = both (Some 1) (Some 2)
+paired = both (Some 1) $ Some 2
