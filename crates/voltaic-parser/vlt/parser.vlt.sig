@@ -78,6 +78,8 @@ Parser.legacy_data field
 Parser.implicit_receiver field
 Parser.member_owner field
 Parser.queued field
+Parser.in_braces field
+Parser.labels field
 Parser.run method
 Parser.program method
 Parser.items_until_dedent method

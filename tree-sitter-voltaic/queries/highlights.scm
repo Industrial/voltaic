@@ -73,6 +73,7 @@
 (field_declaration name: (identifier) @property)
 (record_literal_field name: (identifier) @property)
 (record_pattern_field name: (identifier) @property)
+(argument_label name: (identifier) @property)
 (test_declaration description: (string) @string.special)
 
 (identifier) @variable

@@ -2234,6 +2234,34 @@ fn size(n: u64) -> usize {
 fn area(s: &Shape) -> f64 {
     s.side
 }
+=== crates/voltaic-cli/tests/run/argument_labels.vlt
+// #148, run. A call may label its arguments with the callee's parameter names.
+// Each label is checked against the name the definition binds at that
+// position and then erased, so the Rust is a plain positional call. Labels
+// follow the declared order, any subset may be written, and a partial
+// application is labelled the same way. The arguments are evaluated in the
+// order written, which the `probe` lines show.
+fn probe(n: u64) -> u64 {
+    println!("probe {n}");
+    n
+}
+
+fn transfer(from: u64, to: u64, amount: u64) -> u64 {
+    from * 100 + to * 10 + amount
+}
+
+fn scaled(factor: u64, n: u64) -> u64 {
+    factor * n
+}
+
+fn main() {
+    let every = transfer(1, 2, 3);
+    let some = transfer(4, 5, 6);
+    let order = transfer(probe(7), probe(8), probe(9));
+    let triple = |__vlt_1| scaled(3, __vlt_1);
+    let twelve = triple(4);
+    println!("{every} {some} {order} {twelve}");
+}
 === crates/voltaic-cli/tests/run/arrow_parameter.vlt
 // #113, run. A parameter written as an arrow, `(u8 -> u8)`, is not a Rust
 // type; it is emitted as `impl Fn(u8) -> u8`, which takes a named function and
@@ -6191,6 +6219,14 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0130
 === crates/voltaic-cli/tests/ui/ambiguous_name.vlt
 !! rejected VLT0501
+=== crates/voltaic-cli/tests/ui/argument_label_foreign.vlt
+!! rejected VLT0137
+=== crates/voltaic-cli/tests/ui/argument_label_order.vlt
+!! rejected VLT0137
+=== crates/voltaic-cli/tests/ui/argument_label_unnamed.vlt
+!! rejected VLT0137
+=== crates/voltaic-cli/tests/ui/argument_label_wrong.vlt
+!! rejected VLT0137
 === crates/voltaic-cli/tests/ui/arity_mismatch.vlt
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/arrow_curried_parameter.vlt

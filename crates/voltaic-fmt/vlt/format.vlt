@@ -2,6 +2,7 @@
 
 import std::cell::RefCell
 
+import voltaic_ast::{ArgLabel, Span}
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
@@ -14,7 +15,7 @@ pub class Render
 
 pub format : &Program -> &str -> String
 format program source =
-  _arity   = ArityScope::enter $ ArityTable::from_items $ &program.items
+  _arity   = ArityScope::enter $ (ArityTable::from_items $ &program.items).labelled $ &program.labels
   merged   = merged_imports $ &program.items
   mut out  = items_text (&merged) 0 source
   trailing = settled_leading $ &program.trailing
@@ -35,6 +36,7 @@ format_items items source =
     items = items.to_vec (),
     span = (0, 0),
     trailing = Vec::new (),
+    labels = Vec::new (),
   }
   format (&program) source
 
@@ -180,6 +182,9 @@ ArityScope::enter table =
 pub(crate) ArityScope::arity_of : &str -> Option usize
 ArityScope::arity_of name = IN_SCOPE.with_borrow (\table -> table.arity_of name)
 
+pub(crate) ArityScope::label_of : Span -> Option String
+ArityScope::label_of span = IN_SCOPE.with_borrow (\table -> table.label_of span)
+
 instance Drop ArityScope
   drop : &mut Self -> ()
   drop it =
@@ -190,6 +195,7 @@ instance Drop ArityScope
 @derive Debug Clone Default
 pub(crate) data ArityTable
   arities (BTreeMap String usize)
+  labels  (BTreeMap Span String)
 
   gather : &mut Self -> &[Item] -> &mut Vec String -> ()
   gather items ambiguous =
@@ -210,6 +216,18 @@ pub(crate) data ArityTable
 
   pub(crate) arity_of : &str -> Option usize
   arity_of name = (arities.get name).copied ()
+
+  pub(crate) label_of : Span -> Option String
+  label_of span = (labels.get (&span)).cloned ()
+
+  pub(crate) labelled : Self -> &[ArgLabel] -> Self
+  labelled found =
+    mut table = it
+    mut each = found.iter ()
+    loop
+      Some one = each.next () else break
+      table.labels.insert one.span (one.name.text.clone ())
+    table
 
 pub(crate) ArityTable::from_items : &[Item] -> Self
 ArityTable::from_items items =

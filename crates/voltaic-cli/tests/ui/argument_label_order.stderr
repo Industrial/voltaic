@@ -1,0 +1,14 @@
+error[VLT0137]: `to:` is out of order: this argument is `transfer`'s `from`
+  --> argument_label_order.vlt:8:18
+  |
+8 |   sum = transfer to: 2 from: 1
+  |                  ^^^
+  = help: labels follow the declared order and never move an argument: `to` is parameter 2 of `transfer`, and parameter 1 is `from`. Write the arguments in the order `transfer` declares them, and label this one `from:`
+
+error[VLT0137]: `from:` is out of order: this argument is `transfer`'s `to`
+  --> argument_label_order.vlt:8:24
+  |
+8 |   sum = transfer to: 2 from: 1
+  |                        ^^^^^
+  = help: labels follow the declared order and never move an argument: `from` is parameter 1 of `transfer`, and parameter 2 is `to`. Write the arguments in the order `transfer` declares them, and label this one `to:`
+

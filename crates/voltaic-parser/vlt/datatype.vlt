@@ -970,6 +970,7 @@ lower_member p fields args =
   sub.legacy_data := p.legacy_data
   sub.implicit_receiver := implicit
   found = sub.function (&[])
+  p.labels.append (&mut sub.labels)
   | found is Ok decl =
     mut marked = decl.clone ()
     marked.member := true

@@ -274,8 +274,14 @@ admitting a construct at all, not a quality to aim for.
 > calls its *"load-bearing precondition"*. Making it reachable means a defaulted call and an
 > under-applied one are spelled the same.
 >
-> **Labelled arguments (doc 03 §8.2) remain the answer to the readability motivation**, and they
-> compose with currying precisely because they are erased positionally rather than filled in.
+> **Labelled arguments are the answer to the readability motivation**, and they compose with
+> currying precisely because they are erased positionally rather than filled in.
+>
+> *Corrected 2026-12-12 (#148).* This sentence used to cite doc 03 §8.2 as if its labels still
+> existed, when doc 18 §7 had deleted them; it was stale until #148 reinstated them. A label is
+> now checked against the callee's parameter names, kept in declared order and erased, so a
+> labelled partial application is still a positional prefix of the spine (`docs/GRAMMAR.md`,
+> *Argument labels*). The default-argument decline above is unchanged.
 >
 > The same §8.7 reason is also what plan 85 §9 decision 1 cites against lowering a curried
 > function into a *chain* of functions — `fn add(x) -> impl Fn(u64) -> u64` fabricates the same

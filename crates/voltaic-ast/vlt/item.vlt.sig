@@ -16,6 +16,9 @@ rust_text : Visibility -> String @ it shared
 Program.items field
 Program.span field
 Program.trailing field
+Program.labels field
+ArgLabel.name field
+ArgLabel.span field
 Item.0 field
 Item.span method
 ClassDecl.name field

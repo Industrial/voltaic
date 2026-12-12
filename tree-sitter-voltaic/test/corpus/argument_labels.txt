@@ -1,0 +1,68 @@
+================================================================
+a label is a name glued to its colon, beside a spaced ascription
+================================================================
+
+total = transfer from: a to: (f b) 10
+cast = g x : u8
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (argument_label
+      (identifier))
+    (identifier)
+    (argument_label
+      (identifier))
+    (parenthesized
+      (identifier)
+      (identifier))
+    (number))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (ascription
+      (type_expression
+        (identifier)))))
+
+================================================================
+a path, a turbofish and a map key are not labels
+================================================================
+
+ages = {p.name: p.age | p in people}
+both = f std::cmp::max xs.iter ().collect::<Vec u8> ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (comprehension
+      (identifier)
+      (operator)
+      (identifier)
+      (identifier)
+      (operator)
+      (identifier)
+      (generator
+        (identifier)
+        (identifier))))
+  (equation
+    (identifier)
+    (identifier)
+    (path)
+    (identifier)
+    (operator)
+    (identifier)
+    (parenthesized)
+    (operator)
+    (identifier)
+    (operator)
+    (operator)
+    (type_identifier)
+    (identifier)
+    (operator)
+    (parenthesized)))

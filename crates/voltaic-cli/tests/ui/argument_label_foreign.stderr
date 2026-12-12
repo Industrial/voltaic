@@ -1,0 +1,14 @@
+error[VLT0137]: `max` is not defined in this file, so the label `v1:` cannot be checked
+  --> argument_label_foreign.vlt:8:16
+  |
+8 |   bigger = max v1: 2 3
+  |                ^^^
+  = help: a label is checked against the callee's parameter names and then erased, and Voltaic sees those names only for one function of that name defined in the same file. A label it cannot check would be a silent claim, so drop it
+
+error[VLT0137]: `other:` labels an argument of a callee with no parameter names to check
+  --> argument_label_foreign.vlt:9:23
+  |
+9 |   larger = bigger.max other: 4
+  |                       ^^^^^^
+  = help: a label is checked against the parameter names of a function defined in this file and called by its name, as in `transfer from: a to: b`, and then erased. A method, a macro, a path or a computed callee has no names Voltaic can see, so drop the label
+

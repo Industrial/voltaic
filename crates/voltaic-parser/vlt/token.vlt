@@ -18,7 +18,10 @@ expr_from_tokens tokens span =
     trailing = None,
   })
   mut p = Parser::new $ &toks
-  expr  = parse_expr (&mut p) 0
+  p.in_braces := true
+  expr = parse_expr (&mut p) 0
+  | p.labels.first () is Some one =
+    return Err $ ParseError::with_help voltaic_diag::Code::ArgumentLabel "an interpolation cannot label an argument" "a string hole sits inside `{{ … }}`, where a label is refused. Bind the call to a name before the string and interpolate the name" one.label.span
   | !p.at_eof () =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}}` was expected here" (p.peek_span ())
   Ok expr

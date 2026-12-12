@@ -5,6 +5,12 @@ pub data Program
   pub items    (Vec Item)
   pub span     Span
   pub trailing (Vec Trivia)
+  pub labels   (Vec ArgLabel)
+
+@derive Debug Clone PartialEq Eq
+pub data ArgLabel
+  pub name Ident
+  pub span Span
 
 @derive Debug Clone PartialEq Eq
 pub data Item

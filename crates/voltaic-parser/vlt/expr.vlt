@@ -4,6 +4,7 @@ import voltaic_lexer::Span
 
 import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
+import crate::label::{argument_label, record_labels}
 import crate::operand::{braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_an_over, optional_chaining, record_literal, section}
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
@@ -21,12 +22,16 @@ application p =
     | !(!p.just_dedented () && starts_argument (&p.peek ().kind)) =
       break
     mut args = Vec::new ()
+    mut labelled : Vec (usize, Ident, Span) = Vec::new ()
     loop
       | !(starts_argument $ &p.peek ().kind) =
         break
       | retired_catch p is Some retired =
         return Err retired
-      arg = atom p
+      label = argument_label p
+      arg   = atom p
+      | label is Some named =
+        labelled.push (args.len (), named, arg.span ())
       | field_of_a_closure (&arg) is Some at =
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
       args.push arg
@@ -52,6 +57,7 @@ application p =
           is_dollar = false,
           span,
         }
+    record_labels p (&built) labelled
     head := built
     loop
       | (postfix p head)? is Ok grown =
@@ -325,7 +331,11 @@ postfix p lhs =
     })
 
   | p.check (&TokenKind::LBrace) =
-    return Ok $ Ok $ record_literal p lhs
+    braces = p.in_braces
+    p.in_braces := true
+    held = ~record_literal p lhs
+    p.in_braces := braces
+    return ~held.map Ok
 
   | p.check (&TokenKind::Dot) =
     p.advance ()
@@ -501,22 +511,31 @@ prefix p =
       span,
     })
   | p.peek ().kind.clone () is TokenKind::LBracket =
-    outer = p.bare_else
+    outer  = p.bare_else
+    braces = p.in_braces
     p.bare_else := false
+    p.in_braces := false
     held = ~bracketed p
     p.bare_else := outer
+    p.in_braces := braces
     held
   | p.peek ().kind.clone () is TokenKind::LBrace =
-    outer = p.bare_else
+    outer  = p.bare_else
+    braces = p.in_braces
     p.bare_else := false
+    p.in_braces := true
     held = ~braced p
     p.bare_else := outer
+    p.in_braces := braces
     held
   | p.peek ().kind.clone () is TokenKind::LParen =
-    outer = p.bare_else
+    outer  = p.bare_else
+    braces = p.in_braces
     p.bare_else := false
+    p.in_braces := false
     held = ~group p start
     p.bare_else := outer
+    p.in_braces := braces
     held
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Rust) =
     p.advance ()

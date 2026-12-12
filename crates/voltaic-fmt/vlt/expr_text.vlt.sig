@@ -19,6 +19,7 @@ is_hole : &Expr -> bool @ __vlt_a0 shared
 leads_a_chain : &Expr -> bool ! none @ expr shared
 takes_a_dollar : &Expr -> &[Expr] -> bool ! none @ callee shared, args shared
 folds_a_dollar : &Expr -> &[Expr] -> bool ! none @ callee shared, args shared
+labelled : &[Expr] -> bool @ args shared
 is_compound : &Expr -> bool ! none @ __vlt_a0 shared
 unparen : &Expr -> &Expr @ expr shared
 field_callee_text : &Expr -> usize -> &str -> Option<String> ! none + mut first + mut text @ callee shared, indent shared, source shared
