@@ -1169,6 +1169,7 @@ module.exports = grammar({
 				$.char,
 				$.rest_pattern,
 				$.slice_pattern,
+				$.binary_pattern,
 				$.record_pattern,
 				$.parenthesized_pattern,
 				$.receiver_pattern,
@@ -1184,6 +1185,23 @@ module.exports = grammar({
 		// The elements are **runs**: `[_head, rest @ ..]` has an `@` in one of
 		// them, which a single pattern cannot hold.
 		slice_pattern: ($) => seq("[", optional(sep1($.pattern_run, ",")), "]"),
+
+		// #145: Erlang's bit syntax over a byte slice, `<<version:4, ihl:4, rest @
+		// ..>>`. A field is a name, `_` or an integer, a `:` and its width in bits;
+		// the tail is `..` or `rest @ ..`. `<<` and `>>` are the shift operators
+		// everywhere else, but a pattern never holds a shift.
+		binary_pattern: ($) =>
+			seq("<<", sep1(choice($.bit_field, $.binary_tail), ","), ">>"),
+
+		bit_field: ($) =>
+			seq(
+				field("value", choice($.identifier, $.wildcard, $.number)),
+				":",
+				field("width", $.number),
+			),
+
+		binary_tail: ($) =>
+			seq(optional(seq(field("name", $.identifier), "@")), $.rest_pattern),
 
 		record_pattern: ($) =>
 			prec(

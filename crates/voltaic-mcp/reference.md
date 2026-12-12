@@ -134,6 +134,7 @@ Voltaic is written in `.vlt` files and transpiles to ordinary Rust (`.vrs`). Lay
 | Struct and record patterns | `SUGARED` | `examples/destructuring.vlt` |
 | Tuple patterns | `PASSTHROUGH` | `examples/destructuring.vlt` |
 | Slice patterns, with `..` | `PASSTHROUGH` | `examples/destructuring.vlt` |
+| Binary patterns | `SUGARED` | `examples/binary_pattern.vlt` — #145, Erlang's bit syntax over a `&[u8]`, pattern position only. Lowers to a **slice pattern** with one element per byte, so rows on one slice still fold into a `match` and rustc checks its coverage; each field becomes a `let` that shifts and masks the bytes it covers. Fields are read in **runs** whose widths sum to whole bytes, each run big-endian into the smallest unsigned integer that holds it (up to `u128`), so a field may cross a byte boundary and the whole IPv4 header is one pattern. A field is 1 to 64 bits and binds the smallest of `u8`/`u16`/`u32`/`u64` holding it; the tail `rest @ ..` binds `&[u8]`, and with no tail the length is exact. A **literal** field lowers only to a pattern — whole bytes to byte literals, the high bits of a byte to a range (`4:4` is `0x40..=0x4F`) — and never to a guard, which is what kept view patterns declined. Big-endian only. The whole pattern of an `is` test (folded into a `match` or left as an `if let` chain), a binding with an `else` tail, or a `pattern` synonym (`examples/binary_pattern.vlt`'s `Ipv6`), and never nested inside another pattern or an `or`. A run ending inside a byte, a literal needing a guard, a field bound twice, a nested pattern and an `or` alternative are each `VLT0138` (`crates/voltaic-cli/tests/ui/binary_pattern_unaligned.vlt` and its four `binary_pattern_` neighbours); the other positions are `crates/voltaic-cli/tests/run/binary_pattern_positions.vlt` |
 | Range patterns | `PASSTHROUGH` | `examples/case.vlt` |
 | `ref` and `ref mut` | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/ref_pattern.vlt` — Industrial/voltaic#289 wave 9. `ref` stays an ordinary word: a pattern that starts with `ref` followed by a name (or `mut` and a name) is a `ref` binder, as in `(ref a, _) = pair` and `(ref mut a, _) = t`, and `ref in` and a lone `ref` read as before. Emitted verbatim. Additive: no existing program changes its generated Rust |
 | `\|` or-patterns | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/or_pattern.vlt` — Industrial/voltaic#289 wave 9. A `|` that follows a pattern on the same line joins alternatives (`| n is 1 \| 2 \| 3 = true`, `(1 \| 2, _)`); a `|` at the start of a line still opens a ladder row, so the two never meet. `or` keeps working and the spellings mix. Lowers to Rust's `|`. Additive: no existing program changes its generated Rust |
@@ -1969,6 +1970,41 @@ main =
   ()
 ```
 
+### `examples/binary_pattern.vlt`
+
+```voltaic
+pattern Ipv6 traffic = <<6:4, traffic:8, _:4, ..>>
+
+show : &[u8] -> ()
+show bytes =
+  | bytes is <<4:4, ihl:4, _:8, total:16, _:16, flags:3, fragment:13, ttl:8, protocol:8, _:16, source:32, destination:32, options @ ..>> =
+    println! \-> "IPv4, header of {ihl} words, {total} bytes in all"
+    println! \-> "flags {flags}, fragment offset {fragment}"
+    println! \-> "ttl {ttl}, protocol {protocol}"
+    println! \-> "from {(dotted source)} to {(dotted destination)}"
+    println! \-> "{(options.len ())} bytes after the header"
+  | bytes is Ipv6 traffic                                                                                                                = println! \-> "IPv6, traffic class {traffic}"
+  | bytes is <<version:4, _:4, ..>>                                                                                                      = println! \-> "not IP: version {version}"
+  | _                                                                                                                                    = println! \-> "empty"
+
+dotted : u32 -> String
+dotted address =
+  octets = address.to_be_bytes ()
+  format! \-> "{(octets[0])}.{(octets[1])}.{(octets[2])}.{(octets[3])}"
+
+main : ()
+main =
+  mut packet : Vec u8 = Vec::new ()
+  packet.extend ([0x45, 0x00, 0x00, 0x54, 0x1c, 0x46, 0x40, 0x00])
+  packet.extend ([0x40, 0x01, 0xb1, 0xe6, 0xc0, 0xa8, 0x00, 0x01])
+  packet.extend ([0xc0, 0xa8, 0x00, 0xc7, 0xde, 0xad])
+  show $ &packet
+  show $ &[0x6b, 0x80, 0x00, 0x00]
+  show $ &[0x20]
+  show $ &[]
+  ()
+```
+
 ### `examples/ladder.vlt`
 
 ```voltaic
@@ -2257,3 +2293,4 @@ test "halves evenly"
 | `VLT0704` | value unknown |
 | `VLT0705` | effect not admitted |
 | `VLT0137` | argument label |
+| `VLT0138` | binary pattern shape |

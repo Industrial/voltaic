@@ -1009,6 +1009,11 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["[", "«id»", ",", "..", ","]),
   },
   Covers {
+    row: "Binary patterns",
+    spelling: "`<<version:4, ihl:4, rest @ ..>>`, a field and its width in bits (#145)",
+    witness: Witness::Toks(&["is", "<<", "«id»", ":", "«int»", ","]),
+  },
+  Covers {
     row: "Range patterns",
     spelling: "`| age is 18..=64 = …`",
     witness: Witness::Toks(&["«int»", "..=", "«int»", "="]),

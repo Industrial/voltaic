@@ -1,0 +1,8 @@
+IPv4, header of 5 words, 84 bytes in all
+flags 2, fragment offset 0
+ttl 64, protocol 1
+from 192.168.0.1 to 192.168.0.199
+2 bytes after the header
+IPv6, traffic class 184
+not IP: version 2
+empty

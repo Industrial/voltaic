@@ -45,12 +45,16 @@ pub data Pattern
     binder crate::Ident
     ty     crate::TypeExpr
     span   Span
+  | Binary
+    fields (Vec crate::BitField)
+    tail   (Option (Box Pattern))
+    span   Span
 
   pub span : Span
   span =
-    | it is Binding ident                                                                                                                                                                                                                                                      = ident.span
-    | it is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } = *span
-    | it is Or alts                                                                                                                                                                                                                                                            =
+    | it is Binding ident                                                                                                                                                                                                                                                                             = ident.span
+    | it is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } or Binary { span, .. } = *span
+    | it is Or alts                                                                                                                                                                                                                                                                                   =
       lo = alts.first ().map_or 0 (\a -> a.span ().0)
       hi = alts.last ().map_or 0 (\a -> a.span ().1)
       (lo, hi)
@@ -92,6 +96,9 @@ pub data Pattern
       format! \-> "{path}({inner})"
     | it is Or alts                           = (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join " | "
     | it is Receiver { .. }                   = "self".to_string ()
+    | it is Binary { fields, tail, .. }       =
+      | binary_lowering fields (tail.as_deref ()) is Ok lowered  = lowered.slice
+      | binary_lowering fields (tail.as_deref ()) is Err refused = format! \-> "compile_error!({refused.0 | ?})"
 
   pub binders : Vec String
   binders =
@@ -126,6 +133,12 @@ pub data Pattern
         Some field = each.next () else break
         | &field.pattern is Some pattern = pattern.collect_binders into
         | &field.pattern is None         = into.push (field.name.text.clone ())
+    | it is Binary { fields, tail, .. }                                                                         =
+      mut each = fields.into_iter ()
+      loop
+        Some field = each.next () else break
+        field.value.collect_binders into
+      | tail is Some rest = rest.collect_binders into
     | it is Literal { .. } or Wildcard _ or Range { .. } or Rest _                                              = ()
     ()
 
@@ -138,3 +151,171 @@ pub data RecordPatternField
   rust_text =
     | &it.pattern is Some pattern = format! \-> "{name.text}: {(.rust_text pattern)}"
     | &it.pattern is None         = name.text.clone ()
+
+@derive Debug Clone PartialEq Eq
+pub data BitField
+  pub value Pattern
+  pub width usize
+  pub span  Span
+
+@derive Debug Clone PartialEq Eq
+pub data BinaryLowering
+  pub slice  String
+  pub items  (Vec String)
+  pub fields (Vec (String, String))
+
+pub binary_lowering : &[BitField] -> Option (&Pattern) -> Result BinaryLowering (String, Span)
+binary_lowering fields tail =
+  runs = (bit_runs fields)?
+  total = runs.last ().map_or 0 (\r -> r.1)
+  bytes = total / 8
+  mut needed : Vec bool = (std::iter::repeat_n false bytes).collect ()
+  mut exact : Vec (Option String) = (std::iter::repeat_n None bytes).collect ()
+  mut ranged : Vec (Option String) = (std::iter::repeat_n None bytes).collect ()
+  mut names : Vec String = Vec::new ()
+  mut lets : Vec (String, String) = Vec::new ()
+  mut at : usize = 0
+  mut it = fields.iter ()
+  loop
+    Some field = it.next () else break
+    run = runs[run_index (&runs) at]
+    | &field.value is Pattern::Literal { text, span } =
+      Some value = literal_value text else return Err (format! \-> "`{text}` is not an integer literal a bit field can match", *span)
+      | value >> field.width != 0 =
+        return Err (format! \-> "`{text}` does not fit in {field.width} bits", *span)
+      first = at / 8
+      | at.is_multiple_of 8 && field.width.is_multiple_of 8 =
+        n     = field.width / 8
+        mut k = 0
+        loop
+          | k == n =
+            break
+          shift   = 8 * (n - 1 - k)
+          shifted = value >> shift
+          byte    = shifted & 0xFF
+          | n == 1 =
+            exact[first] := Some $ text.clone ()
+          | _      =
+            exact[first + k] := Some $ format! \-> "0x{byte | 02X}"
+          k += 1
+      | at.is_multiple_of 8 && field.width < 8              =
+        spare = 8 - field.width
+        lo    = value << spare
+        fill  = (1 << spare) - 1
+        hi    = lo | fill
+        ranged[first] := Some $ format! \-> "0x{lo | 02X}..=0x{hi | 02X}"
+      | _                                                   =
+        return Err (format! \-> "the literal `{text}` would need a guard: a literal field must be whole bytes, or the high bits of one byte", *span)
+    | &field.value is Pattern::Binding name           =
+      | names.contains (&name.text) =
+        return Err (format! \-> "`{name.text}` is bound twice in this binary pattern", name.span)
+      names.push (name.text.clone ())
+      mut b = run.0 / 8
+      loop
+        | b == run.1 / 8 =
+          break
+        needed[b] := true
+        b += 1
+      lets.push (rust_word $ &name.text, field_expr run at field.width)
+    | &field.value is Pattern::Wildcard _             = ()
+    | _                                               =
+      return Err ("a bit field is a name, `_` or an integer literal".to_string (), field.span)
+    at += field.width
+  mut items : Vec String = Vec::new ()
+  mut b = 0
+  loop
+    | b == bytes =
+      break
+    binder = format! \-> "__vlt_b{b}"
+    item =
+      | &exact[b] is Some text            = text.clone ()
+      | needed[b] && ranged[b].is_some () = format! \-> "{binder} @ {(ranged[b].clone ().unwrap_or_default ())}"
+      | &ranged[b] is Some range          = range.clone ()
+      | needed[b]                         = binder
+      | _                                 = "_".to_string ()
+    items.push item
+    b += 1
+  | tail is Some (Pattern::NamedRest { name, .. }) =
+    | names.contains (&name.text) =
+      return Err (format! \-> "`{name.text}` is bound twice in this binary pattern", name.span)
+    items.push (format! \-> "{(rust_word (&name.text))} @ ..")
+  | tail.is_some ()                                = items.push ("..".to_string ())
+  Ok (BinaryLowering {
+    slice = format! \-> "[{(.join ", " items)}]",
+    items,
+    fields = lets,
+  })
+
+bit_runs : &[BitField] -> Result (Vec (usize, usize)) (String, Span)
+bit_runs fields =
+  mut runs : Vec (usize, usize) = Vec::new ()
+  mut start : usize = 0
+  mut at : usize = 0
+  mut it = fields.iter ()
+  loop
+    Some field = it.next () else break
+    | field.width == 0 || field.width > 64 =
+      return Err (format! \-> "a bit field is 1 to 64 bits wide, and this one is {field.width}", field.span)
+    at += field.width
+    | at.is_multiple_of 8 && at - start > 128 =
+      return Err (format! \-> "this run of fields is {(at - start)} bits, and a run is read into one integer of at most 128", field.span)
+    | at.is_multiple_of 8                     =
+      runs.push (start, at)
+      start := at
+  | at != start =
+    last = fields.last ().map_or (0, 0) (\f -> f.span)
+    return Err (format! \-> "these fields end {(at % 8)} bits into a byte: a run of fields must add up to whole bytes", last)
+  Ok runs
+
+run_index : &[(usize, usize)] -> usize -> usize
+run_index runs at = (runs.iter ().position (\r -> r.0 <= at && at < r.1)).unwrap_or 0
+
+unsigned_type : usize -> &'static str
+unsigned_type bits =
+  | bits <= 8  = "u8"
+  | bits <= 16 = "u16"
+  | bits <= 32 = "u32"
+  | bits <= 64 = "u64"
+  | _          = "u128"
+
+unsigned_bytes : usize -> usize
+unsigned_bytes bits =
+  | bits <= 8  = 1
+  | bits <= 16 = 2
+  | bits <= 32 = 4
+  | bits <= 64 = 8
+  | _          = 16
+
+field_expr : (usize, usize) -> usize -> usize -> String
+field_expr run at width =
+  run_bits = run.1 - run.0
+  run_type = unsigned_type run_bits
+  read =
+    | run_bits == 8 = format! \-> "*__vlt_b{(run.0 / 8)}"
+    | _             =
+      padding = unsigned_bytes run_bits - run_bits / 8
+      mut parts : Vec String = (std::iter::repeat_n (String::from "0") padding).collect ()
+      parts.extend ((run.0 / 8..run.1 / 8).map (\b -> format! \-> "*__vlt_b{b}"))
+      format! \-> "{run_type}::from_be_bytes([{(.join ", " parts)}])"
+  | width == run_bits =
+    return read
+  shift = run.1 - at - width
+  mask  = (1u128 << width) - 1
+  shaped =
+    | at == run.0 = format! \-> "{read} >> {shift}"
+    | shift == 0  = format! \-> "{read} & 0x{mask | X}"
+    | _           = format! \-> "({read} >> {shift}) & 0x{mask | X}"
+  field_type = unsigned_type width
+  | field_type == run_type = shaped
+  | _                      = format! \-> "({shaped}) as {field_type}"
+
+literal_value : &str -> Option u128
+literal_value text =
+  digits : String = (text.chars ().filter (\c -> *c != '_')).collect ()
+  | digits.strip_prefix "0x" is Some hex =
+    return (u128::from_str_radix hex 16).ok ()
+  | digits.strip_prefix "0o" is Some oct =
+    return (u128::from_str_radix oct 8).ok ()
+  | digits.strip_prefix "0b" is Some bin =
+    return (u128::from_str_radix bin 2).ok ()
+  digits.parse ().ok ()

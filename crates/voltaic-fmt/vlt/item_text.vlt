@@ -331,6 +331,10 @@ pub(crate) is_wildcard : &Pattern -> bool
 is_wildcard (Pattern::Wildcard _) = true
 is_wildcard _ = false
 
+is_binary : &Pattern -> bool
+is_binary (Pattern::Binary { .. }) = true
+is_binary _ = false
+
 pub(crate) is_ident : &Expr -> bool
 is_ident (Expr::Ident _) = true
 is_ident _ = false
@@ -407,7 +411,7 @@ ladder_equations clause source =
       next.patterns[at] := Pattern::Wildcard row.span
     | _                                          =
       found = (test_of row)?
-      | found.0 != first.0 || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+      | found.0 != first.0 || is_binary (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
         return None
       next.patterns[at] := found.1
     body_text = block_text (&row.body) 0 source

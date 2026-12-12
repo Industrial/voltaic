@@ -5,7 +5,7 @@ import voltaic_lexer::{TokenKind, Trivia}
 import crate::ParseError
 import crate::block::return_in_tail
 import crate::expr::{digit_precedence, parse_expr, parse_spine}
-import crate::pattern::pattern_alt
+import crate::pattern::pattern_test
 import crate::signature::{capture_type, signature_only}
 import crate::token::{flush_word, token_text, unbrace}
 import crate::type_class::{angle_group, walk_member_for_tails}
@@ -227,7 +227,7 @@ pattern_synonym p leading start =
     Some param = p.try_ident () else break
     params.push param
   (p.expect (&TokenKind::Eq) "expected `=` after the pattern synonym's name")?
-  body = pattern_alt p
+  body = pattern_test p
   (p.newline_with_trailing "expected a line break after the pattern synonym")?
   declared : Vec String = (params.iter ().map (\i -> i.text.clone ())).collect ()
   mut it = body.binders ().into_iter ()

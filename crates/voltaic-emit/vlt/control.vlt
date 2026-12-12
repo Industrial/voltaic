@@ -3,7 +3,7 @@
 import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
 import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}
 import crate::item::{emit_body, emit_item}
-import crate::pattern::pattern_text
+import crate::pattern::{arm_pattern_text, field_lets, pattern_text}
 import crate::sink::{RUST_INDENT, emit_inline_comment, emit_trivia, nest, pad, pad_to}
 
 pub(crate) emit_arm : &mut Sink<'_> -> &Clause -> &str -> usize -> bool -> ()
@@ -107,11 +107,28 @@ emit_case scrutinee arms indent =
       finished = inner.finish ""
       out.push_str (&finished.0)
     out.push_str (&arm_pad)
-    out.push_str (&pattern_text (&arm.pattern))
-    | &arm.r#guard is Some row =
+    lets = field_lets $ &arm.pattern
+    out.push_str (&arm_pattern_text (&arm.pattern) (indent + RUST_INDENT) 5)
+    | &arm.r#guard is Some row && !lets.is_empty () =
+      tested = emit_condition row $ indent + RUST_INDENT
+      out.push_str " if {{ "
+      mut each = lets.iter ()
+      loop
+        Some line = each.next () else break
+        | names_a_word (&tested) line =
+          out.push_str line
+          out.push ' '
+      out.push_str (&tested)
+      out.push_str " }}"
+    | &arm.r#guard is Some row                      =
       out.push_str " if "
       out.push_str (&emit_condition row (indent + RUST_INDENT))
+    | _                                             = ()
     out.push_str " => "
+    | !lets.is_empty () =
+      out.push_str (&arm_after_lets (&lets) arm indent)
+      out.push '\n'
+      continue
     body =
       | &arm.body is Expr::Block { label = None, body = block, .. } && block.stmts.first ().is_some_and (\stmt -> stmt.leading.is_empty () && stmt.trailing.is_none ()) = block.sole_expression ().unwrap_or (&arm.body)
       | &arm.body is other                                                                                                                                              = other
@@ -140,6 +157,38 @@ emit_case scrutinee arms indent =
         out.push_str (&t.text)
     out.push '\n'
   out.push_str (&close_pad)
+  out.push '}'
+  out
+
+names_a_word : &str -> &str -> bool
+names_a_word text line =
+  name = ((line.trim_start_matches "let ").split ' ').next ().unwrap_or ""
+  (text.split not_a_word_char).any (\word -> word == name)
+
+not_a_word_char : char -> bool
+not_a_word_char c = !(c.is_alphanumeric () || c == '_')
+
+arm_after_lets : &[String] -> &CaseArm -> usize -> String
+arm_after_lets lets arm indent =
+  inner_pad = " ".repeat (indent + RUST_INDENT + RUST_INDENT)
+  mut inner = Sink::nested ""
+  | &arm.body is Expr::Block { label = None, body = block, .. } = emit_stmts (&mut inner) (&block.stmts) (indent + RUST_INDENT + RUST_INDENT) true
+  | &arm.body is other                                          =
+    inner.push_str (&inner_pad)
+    inner.push_str (&emit_expr (unparen other) (indent + RUST_INDENT + RUST_INDENT))
+    inner.push '\n'
+  finished = inner.finish ""
+  mut prelude : Vec String = (lets.iter ().filter (\line -> names_a_word (&finished.0) line)).cloned ().collect ()
+  | arm.ty.as_ref ().and_then (\ty -> ascribed_arm (&arm.pattern) $ &ty.text) is Some binding = prelude.push binding
+  mut out = String::from "{{\n"
+  mut it = prelude.iter ()
+  loop
+    Some line = it.next () else break
+    out.push_str (&inner_pad)
+    out.push_str line
+    out.push '\n'
+  out.push_str (&finished.0)
+  pad_to (&mut out) (indent + RUST_INDENT)
   out.push '}'
   out
 
@@ -243,7 +292,13 @@ emit_operand operand several indent =
   | operand is ConditionOperand::Pattern { pattern, source }          =
     lowered = pattern_text pattern
     value   = emit_expr (unparen source) indent
-    format! \-> "let {lowered} = {value}"
+    mut out = format! \-> "let {lowered} = {value}"
+    mut it = (field_lets pattern).into_iter ()
+    loop
+      Some line = it.next () else break
+      out.push_str " && "
+      out.push_str (line.trim_end_matches ';')
+    out
 
 loose_operand : &Expr -> bool
 loose_operand e =
@@ -508,6 +563,12 @@ emit_stmt out stmt indent tail =
       pad out indent
       out.push_str "}}"
     out.push ';'
+    mut it = (field_lets $ &b.pattern).into_iter ()
+    loop
+      Some line = it.next () else break
+      out.push '\n'
+      pad out indent
+      out.push_str (&line)
   | &stmt.expr is Expr::Draw { .. }                      = unreachable! \-> "a draw arrow must be emitted by `emit_stmts`, which has the following statements its callback body needs"
   | &stmt.expr is Expr::Await { pattern, value, .. }     = out.push_str (&emit_bind pattern value indent)
   | &stmt.expr is Expr::Assign { target, op, value, .. } =

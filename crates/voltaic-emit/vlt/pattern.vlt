@@ -1,7 +1,45 @@
 import std::cell::RefCell
 
+import voltaic_ast::binary_lowering
+
+import crate::sink::RUST_INDENT
+
 pub(crate) pattern_text : &Pattern -> String
 pattern_text pattern = (expanded pattern 0).rust_text ()
+
+pub(crate) binary_of : &Pattern -> Option BinaryLowering
+binary_of pattern =
+  Pattern::Binary {
+    fields,
+    tail,
+    ..
+  } = expanded pattern 0 else return None
+  (binary_lowering (&fields) (tail.as_deref ())).ok ()
+
+pub(crate) field_lets : &Pattern -> Vec String
+field_lets pattern =
+  Some lowered = binary_of pattern else return Vec::new ()
+  (lowered.fields.iter ().map (\f -> format! \-> "let {f.0} = {f.1};")).collect ()
+
+pub(crate) arm_pattern_text : &Pattern -> usize -> usize -> String
+arm_pattern_text pattern indent after =
+  flat = pattern_text pattern
+  | indent + flat.len () + after <= RUST_MAX_WIDTH =
+    return flat
+  Some lowered = binary_of pattern else return flat
+  inner   = " ".repeat (indent + RUST_INDENT)
+  mut out = String::from "[\n"
+  mut it = lowered.items.iter ()
+  loop
+    Some item = it.next () else break
+    out.push_str (&inner)
+    out.push_str item
+    out.push_str ",\n"
+  out.push_str (&" ".repeat indent)
+  out.push ']'
+  out
+
+pub(crate) const RUST_MAX_WIDTH : usize = 100
 
 pub(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
@@ -56,39 +94,60 @@ rebuilt pattern depth =
   }
   | _                                              = pattern.clone ()
 
+substituted_field : &BitField -> &str -> &Pattern -> BitField
+substituted_field field param actual = BitField {
+  value = substituted (&field.value) param actual,
+  width = field.width,
+  span = field.span,
+}
+
+substituted_tail : &Pattern -> &str -> &Pattern -> Pattern
+substituted_tail tail param actual =
+  | tail is Pattern::NamedRest { name, span } && name.text == param && actual is Pattern::Binding renamed = Pattern::NamedRest {
+    name = renamed.clone (),
+    span = *span,
+  }
+  | tail is Pattern::NamedRest { name, span } && name.text == param && actual is Pattern::Wildcard _      = Pattern::Rest $ *span
+  | _                                                                                                     = tail.clone ()
+
 pub(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
 substituted body param actual =
-  | body is Pattern::Binding name               =
+  | body is Pattern::Binding name                  =
     | name.text == param = actual.clone ()
     | _                  = body.clone ()
-  | body is Pattern::Apply { path, args, span } =
+  | body is Pattern::Apply { path, args, span }    =
     grown : Vec Pattern = (args.iter ().map (\a -> substituted a param actual)).collect ()
     Pattern::Apply {
       path = path.clone (),
       args = grown,
       span = *span,
     }
-  | body is Pattern::Tuple { items, span }      =
+  | body is Pattern::Tuple { items, span }         =
     grown : Vec Pattern = (items.iter ().map (\i -> substituted i param actual)).collect ()
     Pattern::Tuple {
       items = grown,
       span = *span,
     }
-  | body is Pattern::Slice { items, span }      =
+  | body is Pattern::Slice { items, span }         =
     grown : Vec Pattern = (items.iter ().map (\i -> substituted i param actual)).collect ()
     Pattern::Slice {
       items = grown,
       span = *span,
     }
-  | body is Pattern::Or alts                    =
+  | body is Pattern::Or alts                       =
     grown : Vec Pattern = (alts.iter ().map (\a -> substituted a param actual)).collect ()
     Pattern::Or grown
-  | body is Pattern::As { name, inner, span }   = Pattern::As {
+  | body is Pattern::As { name, inner, span }      = Pattern::As {
     name = name.clone (),
     inner = Box::new $ substituted inner param actual,
     span = *span,
   }
-  | _                                           = body.clone ()
+  | body is Pattern::Binary { fields, tail, span } = Pattern::Binary {
+    fields = (fields.iter ().map (\f -> substituted_field f param actual)).collect (),
+    tail = tail.as_ref ().map (\t -> Box::new $ substituted_tail t param actual),
+    span = *span,
+  }
+  | _                                              = body.clone ()
 
 rust """
   thread_local! {{

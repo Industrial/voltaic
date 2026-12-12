@@ -1,0 +1,6 @@
+error[VLT0138]: these fields end 7 bits into a byte: a run of fields must add up to whole bytes
+  --> binary_pattern_unaligned.vlt:6:21
+  |
+6 |   | bytes is <<v:4, ihl:3, ..>> =
+  |                     ^^^^^
+
