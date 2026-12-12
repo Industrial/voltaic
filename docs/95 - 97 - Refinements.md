@@ -3,7 +3,7 @@
 Plan ID: `refine`
 Depends on: 94
 Milestone: 15 — *the solver*
-Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10)
+Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10); the cold threshold met 2026-12-12 (#247, §10.12)
 
 ---
 
@@ -490,9 +490,9 @@ build would sit near 12× on a corpus this small. Two things bound its weight: a
 with no refinements (every one of the compiler's own crates, and every example) asks nothing and pays
 nothing, and a warm rebuild runs at 0.4× transpile because every verdict is remembered.
 The remedy is batching every query of a build into one Z3 process with `(push)`/`(pop)`,
-which keeps the boundary and pays startup once; it is filed as #247 rather than
+which keeps the boundary and pays startup once; it was filed as #247 rather than
 built here, because it changes the timeout's unit from a query to a batch and that wants
-its own measurement.
+its own measurement. **#247 shipped it, and the cold ratio is now 6× (§10.12).**
 
 ### 10.10 What is not yet a hypothesis, and why that is the safe side
 
@@ -530,3 +530,53 @@ pin each side of the rule.
 
 A parameter with no written type, whose type only Lattice infers, is not consulted yet: it
 is still forgotten when passed, which is the safe side.
+
+### 10.12 One Z3 process per build, and the cold threshold now holds (#247)
+
+§10.9's remedy shipped. `voltaic_lattice::Session` holds one Z3 process and sends it
+each query between `(push)` and `(pop)`; `(set-logic QF_LIA)` is sent once, when the
+process starts. The driver keeps one session for the life of the compiler process and
+`refine_in` takes it, so every file of a build, and every query of every file, reaches
+the same process. A program with no refinement still starts nothing. The process
+boundary the owner chose (#30, question 1) is unchanged: Z3 is still a child process
+speaking SMT-LIB2, and nothing of it is linked.
+
+**The timeout is still per query, not per batch.** Each `check-sat` has Z3's own `-t`
+and the caller's deadline 1,000 ms beyond it, as before. The verdict is the next line
+the process prints. Anything but a clean `sat` or `unsat` (a deadline missed, an
+`unknown`, a line that is not a verdict, the process ending) is `VLT0802` for that
+query, and the process is killed. The next query starts a fresh one. A hung query
+therefore costs its own deadline and nothing else, and a process that printed an
+`(error …)` is never trusted to stay in step. `crates/voltaic-lattice/tests/solver.rs`
+pins both: `counting.sh` answers `unsat` only to the first query a process sees, so
+`Proved, Refuted, Refuted` shows three queries reached one process, and `Proved` after a
+hung query shows the next one got a fresh process.
+
+**The cache key is unchanged.** It is still the BLAKE3 hash of the whole script,
+`(set-logic QF_LIA)` included (`encode` is `LOGIC` followed by `query`), so every verdict
+remembered before #247 is still found.
+
+Measured 2026-12-12 with `cargo run -p voltaic-bench`, debug build, Z3 5.4.1, over the
+six programs `tests/refine/` now holds (ten queries; #248 added one program). Both
+columns are on the same machine and the same corpus, three runs each. The "before"
+column kills the process after every query, which is the old one-process-per-query
+behaviour:
+
+| | process per query (before) | one process per build (#247) |
+|---|---:|---:|
+| cold solve | 72.2–91.4 ms | **8.4–9.0 ms** |
+| cold solve / transpile (1.41 ms) | 51–64× | **6×** |
+| warm solve | 0.4–0.6× transpile | 0.3× transpile |
+| hit rate after the one-literal edit | 80% (2 of 10 asked) | 80% (2 of 10 asked) |
+
+**The cold threshold now holds:** 6× against doc 88 §4.2's 10×. A build pays Z3's startup
+once, and each query after the first costs well under a millisecond. The hit-rate
+threshold still holds, but only just. It reads 80% rather than §10.9's 83% because #248's
+corpus has ten queries and the edit re-asks two of them. The edit is the same; there are
+more queries for it to touch.
+
+`cargo run -p voltaic-bench` panics on `examples/` in the emitter on main
+("an unresolved `do` reached the emitter"), before it reaches this section. That has
+nothing to do with the solver. The figures above were taken with the throughput corpus
+pointed at `tests/refine/`, and `benchmarks/REPORT.md`'s Refinements table was updated
+from them by hand.

@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{LEN, Verdict, encode, hypotheses, read_predicate, term_of}
+import voltaic_lattice::{LEN, LOGIC, Session, Verdict, hypotheses, query, read_predicate, term_of}
 
 import crate::visit::rewrite_item
 
@@ -22,6 +22,8 @@ pub data Refined
 pub const RULE_PARAMETER : &str = "a predicate may mention only the parameters of the function it refines"
 pub const RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
 pub const CACHE_VARIABLE : &str = "VOLTAIC_REFINE_CACHE"
+
+static SESSION : Mutex (Option Session) = Mutex::new None
 
 @derive Debug Clone Copy Default PartialEq Eq
 pub data Queries
@@ -69,6 +71,10 @@ refine_in program solver cache =
       ()
   | table.is_empty () =
     return (open, queries)
+  mut shared = SESSION.lock ().unwrap_or_else std::sync::PoisonError::into_inner
+  | !shared.as_ref ().is_some_and (\s -> s.serves solver) =
+    _ = shared.replace $ Session::open solver
+  Some session = shared.as_mut () else return (open, queries)
   mut fresh = 0
   mut it = program.items.iter ()
   loop
@@ -90,13 +96,14 @@ refine_in program solver cache =
       | one.args.is_none () && called.contains (&one.span) =
         continue
       fresh += 1
-      | checked one refined owner solver fresh (cache.as_deref ()) (&mut queries) is Some problem =
+      | checked one refined owner session fresh (cache.as_deref ()) (&mut queries) is Some problem =
         open.push problem
   (open, queries)
 
-remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option (&Path) -> &mut Queries -> Verdict
-remembered_verdict solver held goal cache queries =
-  script = encode held goal
+remembered_verdict : &mut Session -> &[Predicate] -> &Predicate -> Option (&Path) -> &mut Queries -> Verdict
+remembered_verdict session held goal cache queries =
+  body   = query held goal
+  script = format! \-> "{LOGIC}{body}"
   key    = (blake3::hash $ script.as_bytes ()).to_string ()
   | cache is Some dir && (std::fs::read_to_string $ dir.join (&key)).ok () is Some text =
     | text == PROVED =
@@ -107,7 +114,7 @@ remembered_verdict solver held goal cache queries =
       queries.remembered += 1
       return Verdict::Refuted
   queries.asked += 1
-  verdict = solver.ask (&script)
+  verdict = session.ask (&body)
   | cache is Some dir =
     word =
       | &verdict is Verdict::Proved =
@@ -274,8 +281,8 @@ argument mention arg index fresh =
     return term
   Term::variable $ &reroot mention (&format! \-> "__vlt_c{fresh}_{index}")
 
-checked : &Use -> &Refined -> Option (&FnDecl) -> &Solver -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
-checked one refined owner solver fresh cache queries =
+checked : &Use -> &Refined -> Option (&FnDecl) -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
+checked one refined owner session fresh cache queries =
   Some args = &one.args else return Some $ unchecked one refined
   | args.len () < refined.arity =
     return Some $ unchecked one refined
@@ -296,9 +303,9 @@ checked one refined owner solver fresh cache queries =
       map.insert (mention.clone ()) (argument (&mention) arg at fresh)
     wanted  = substituted goal (&map)
     written = &refined.written[pair.0]
-    | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Proved =
+    | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Proved =
       ()
-    | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Refuted =
+    | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Refuted =
       return Some (Unresolved {
         name = refined.name.clone (),
         shown = format! \-> "this call does not establish `{written}`, which `{refined.name}` requires: what is known here does not rule out `{(wanted.negated ())}`",
@@ -306,7 +313,7 @@ checked one refined owner solver fresh cache queries =
         code = Code::RefinementUnproved,
         related = Vec::new (),
       })
-    | remembered_verdict solver (held.as_slice ()) (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
+    | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
       return Some (Unresolved {
         name = refined.name.clone (),
         shown = format! \-> "the refinement `{written}` of `{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: {reason}",

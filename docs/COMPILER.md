@@ -248,11 +248,11 @@ owner's decision on its question 1).
 |---|---|
 | Solver | Z3 4.16.0 (`z3 -in -smt2 -t:<ms>`) |
 | License | MIT, which the repository is |
-| Boundary | a child process per query, the script on stdin, the verdict on stdout — no library binding, so nothing of Z3's is linked into the compiler and **nothing reaches the generated Rust** |
+| Boundary | a child process, one per build since #247, each query between `(push)` and `(pop)` on its stdin and its verdict the next line on its stdout — no library binding, so nothing of Z3's is linked into the compiler and **nothing reaches the generated Rust** |
 | Dev shell | `pkgs.z3` in `devenv.nix` (4.16.0 at the pinned nixpkgs) |
 | CI | `z3-4.16.0-x64-glibc-2.39.zip` from the Z3 release, checked against `7288c49a5bd6dbafd7b0b0d1f65956b91672da24b08f09242919af159be3418e` (`Z3_VERSION`/`Z3_SHA256` in `ci.yml`; the `install-solver` input of `setup-voltaic`), exactly as wasmtime is pinned |
 | Found by | `VOLTAIC_SOLVER`, else `z3` on `PATH` (`voltaic_lattice::Solver::discover`) |
-| Timeout | Z3's own `-t` (2,000 ms per query) **and** a caller-side deadline 1,000 ms beyond it, after which the process is killed. Either one firing is `Verdict::Unanswered`, never a pass |
+| Timeout | Z3's own `-t` (2,000 ms per query) **and** a caller-side deadline 1,000 ms beyond it, after which the process is killed and the next query starts a fresh one. Either one firing is `Verdict::Unanswered`, never a pass |
 | Fallback | cvc5 (BSD) speaks the same SMT-LIB2 and is the named replacement; Yices is excluded (GPL) |
 
 **The startup measurement**, on drakkar, 100 runs each:
@@ -269,6 +269,14 @@ crate has, and **the cache (leaf 3) is sufficient**; incremental solving would s
 9.7 ms per query only by holding a long-lived process, which is the second boundary this
 pin deliberately avoids. The revisit trigger above stands: a warm edit whose hit rate
 falls below 80% reopens this.
+
+**Corrected 2026-12-12 (#247): a build now holds one long-lived process.** The paragraph
+above was right about the cache and wrong about the cold build. Doc 95 §10.9 measured a
+cold solve at 78× transpile against doc 88 §4.2's 10×, because every query paid the
+9.7 ms startup. The process is still a child speaking SMT-LIB2, so the owner's boundary
+holds. What changed is that it now lives for the whole build: each query goes between
+`(push)` and `(pop)`, and the timeout is still per query. The cold ratio is 6× (doc 95
+§10.12).
 
 **The fragment is QF_LIA plus `.len`, not QF_ALIA** (the owner's decision on #30's
 question 2). Indexing is the "A" and no proof target of doc 95 §3 needs it; it is routed
