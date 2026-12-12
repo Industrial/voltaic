@@ -17,4 +17,4 @@ tag n = n + 1
 pub tagged : Monad m => m u8 -> m u8
 tagged ma = do
   a <- ma
-  pure (tag a)
+  pure $ tag a

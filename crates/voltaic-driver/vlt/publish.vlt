@@ -77,7 +77,7 @@ read_published text =
     source.push '\n'
   (source, escaped)
 
-published :&Item -> &[String] -> bool
+published : &Item -> &[String] -> bool
 published item kinded =
   | item is Item::Fn f =
     f.visibility != Visibility::Private && crate::lowering::erased item kinded
@@ -223,18 +223,18 @@ sibling_home root path =
   kinded    = crate::lowering::kinded_classes $ &program
   templates = templates_of (&program) (kinded.as_slice ())
   escaped   = escapes (&program) (kinded.as_slice ()) (templates.as_slice ())
-  Some Home {
+  Some (Home {
     source,
     program,
     names = target.1,
     escaped,
-  }
+  })
 
 upstream_home : &Path -> &str -> Option Home
 upstream_home workspace path =
-  named = (crate::resolve::crate_of path)?
-  split = (path.split_once "::")?
-  inner = (split.1.rsplit_once "::")?
+  named    = (crate::resolve::crate_of path)?
+  split    = (path.split_once "::")?
+  inner    = (split.1.rsplit_once "::")?
   mut file = ((workspace.join "crates").join named).join "vlt"
   mut it = inner.0.split "::"
   loop
@@ -246,12 +246,12 @@ upstream_home workspace path =
   | read.0.trim ().is_empty () =
     return None
   Ok program = voltaic_parser::parse_source $ &read.0 else return None
-  Some Home {
+  Some (Home {
     source = read.0,
     program,
     names = names_in inner.1,
     escaped = read.1,
-  }
+  })
 
 sibling : &Path -> &str -> Option (PathBuf, Vec String)
 sibling root path =
