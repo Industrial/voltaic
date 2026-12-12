@@ -983,8 +983,20 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Struct and record patterns",
-    spelling: "`Point { label, .. }`",
-    witness: Witness::Toks(&["«id»", "{", "«id»", ",", "..", "}"]),
+    // A binding's record pattern is one field per line since #120, so the
+    // witness is that layout: the lexer puts no line break after `label,`.
+    spelling: "`Point {` / `label,` / `..` / `} = p`",
+    witness: Witness::Toks(&[
+      "«id»",
+      "{",
+      "«nl»",
+      "«indent»",
+      "«id»",
+      ",",
+      "..",
+      "«dedent»",
+      "}",
+    ]),
   },
   Covers {
     row: "Tuple patterns",
