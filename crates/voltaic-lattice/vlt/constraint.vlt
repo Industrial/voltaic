@@ -41,9 +41,9 @@ pub data Constraint
   pub holes : &Self -> Vec Variable
   holes =
     mut found = Vec::new ()
-    mut it = self.types ().into_iter ()
+    mut each = it.types ().into_iter ()
     loop
-      Some t = it.next () else break
+      Some t = each.next () else break
       mut it1 = t.holes ().into_iter ()
       loop
         Some v = it1.next () else break

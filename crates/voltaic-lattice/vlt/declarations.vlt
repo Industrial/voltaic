@@ -113,10 +113,10 @@ pub data Declarations
   pub missing : &Self -> &str -> &str -> Vec String
   missing owner class_name =
     mut absent = Vec::new ()
-    mut it = (self.requires class_name).into_iter ()
+    mut each = (it.requires class_name).into_iter ()
     loop
-      Some requirement = it.next () else break
-      | !requirement.defaulted && (self.member owner (&requirement.name)).is_none () =
+      Some requirement = each.next () else break
+      | !requirement.defaulted && (it.member owner (&requirement.name)).is_none () =
         absent.push (requirement.name.clone ())
     absent
 

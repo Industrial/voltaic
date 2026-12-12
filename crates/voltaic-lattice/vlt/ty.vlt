@@ -54,22 +54,22 @@ pub data Ty
 
   collect_holes : &Self -> &mut Vec Variable -> ()
   collect_holes out =
-    | self is Ty::Hole v =
+    | it is Ty::Hole v =
       | !out.contains v =
         out.push (*v)
-    | self is Ty::Con { args, .. } =
-      mut it = args.iter ()
+    | it is Ty::Con { args, .. } =
+      mut each = args.iter ()
       loop
-        Some a = it.next () else break
+        Some a = each.next () else break
         a.collect_holes out
-    | self is Ty::Nil =
+    | it is Ty::Nil =
       ()
-    | self is Ty::Apply { head, args, .. } =
+    | it is Ty::Apply { head, args, .. } =
       | !out.contains head =
         out.push (*head)
-      mut it = args.iter ()
+      mut each = args.iter ()
       loop
-        Some a = it.next () else break
+        Some a = each.next () else break
         a.collect_holes out
     ()
 

@@ -119,9 +119,9 @@ pub(crate) data ArityTable
 
   gather : &mut Self -> &[Item] -> &mut Vec String -> ()
   gather items ambiguous =
-    mut it = items.into_iter ()
+    mut each = items.into_iter ()
     loop
-      Some item = it.next () else break
+      Some item = each.next () else break
       | item is Item::Fn decl =
         arity = decl.sig.params.len ()
         clash = (arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
@@ -129,7 +129,7 @@ pub(crate) data ArityTable
           ambiguous.push (decl.name.text.clone ())
       | item is Item::Module decl =
         | &decl.items is Some inner =
-          self.gather inner ambiguous
+          it.gather inner ambiguous
       | _ =
         ()
     ()

@@ -141,6 +141,8 @@ self_receiver sig =
       "&self"
     | ty.text.trim () == "&mut Self" =
       "&mut self"
+    | ty.text.trim () == "mut Self" =
+      "mut self"
     | _ =
       return ()
   ty.text := spelled.to_string ()

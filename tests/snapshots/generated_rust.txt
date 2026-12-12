@@ -4371,6 +4371,54 @@ fn main() {
     let c = Counter { value: 4 };
     println!("{} {} {}", c.shifted(5), c.scored(), c.looped());
 }
+=== crates/voltaic-cli/tests/run/members_mut_self.vlt
+// A receiver taken by value and rebound mutably is written as its type, `mut Self` (#320). The twin is members_mut_self_twin.vlt, spelled `mut self`; both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tally {
+    n: u32,
+}
+
+impl Tally {
+    fn bumped(mut self, k: u32) -> Self {
+        self.n += k;
+        self
+    }
+
+    fn first(&self) -> &u32 {
+        &self.n
+    }
+}
+
+fn main() {
+    let t = Tally { n: 1 };
+    let u = t.bumped(2);
+    let head = u.first();
+    println!("{} {head}", u.n);
+}
+=== crates/voltaic-cli/tests/run/members_mut_self_twin.vlt
+// The `mut self` twin of members_mut_self.vlt (#320): both emit the same Rust.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tally {
+    n: u32,
+}
+
+impl Tally {
+    fn bumped(mut self, k: u32) -> Self {
+        self.n += k;
+        self
+    }
+
+    fn first(&self) -> &u32 {
+        &self.n
+    }
+}
+
+fn main() {
+    let t = Tally { n: 1 };
+    let u = t.bumped(2);
+    let head = u.first();
+    println!("{} {head}", u.n);
+}
 === crates/voltaic-cli/tests/run/members_newtype.vlt
 // Members under a newtype and a union (#320) lower to impl blocks like their receiver equations. The receiver-equation twin is members_newtype_twin.vlt; both emit the same Rust.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]

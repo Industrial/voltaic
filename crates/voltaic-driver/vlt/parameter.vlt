@@ -14,11 +14,11 @@ pub data Threads
 
   finish : Self -> Vec Unresolved
   finish =
-    called   = self.called.into_inner ()
-    mut open = self.open.into_inner ()
-    mut it = self.named.into_inner ().into_iter ()
+    called   = it.called.into_inner ()
+    mut open = it.open.into_inner ()
+    mut each = it.named.into_inner ().into_iter ()
     loop
-      Some named = it.next () else break
+      Some named = each.next () else break
       | !called.contains (&named.0) =
         open.push (stray (&named.1) named.0)
     open

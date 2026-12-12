@@ -64,7 +64,7 @@ pub data CheckOutcome
 pub(crate) data ScratchDir PathBuf
 
   pub(crate) path : &Path
-  path = &self.0
+  path = &it.0
 
 pub(crate) ScratchDir::new : &str -> Result Self String
 ScratchDir::new tag =

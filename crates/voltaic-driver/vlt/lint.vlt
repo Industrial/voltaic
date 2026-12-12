@@ -145,12 +145,12 @@ instance ProgramWalk PragmaWalk
     ()
 
   stmts : &mut Self -> &[Stmt] -> ()
-  stmts self stmts =
-    mut it = stmts.into_iter ()
+  stmts it stmts =
+    mut each = stmts.into_iter ()
     loop
-      Some stmt = it.next () else break
-      | stmt.leading.iter ().any (\t -> allow_pragma t self.lint) =
-        self.found.push stmt.span
+      Some stmt = each.next () else break
+      | stmt.leading.iter ().any (\t -> allow_pragma t it.lint) =
+        it.found.push stmt.span
     ()
 
 pub(crate) class ProgramWalk

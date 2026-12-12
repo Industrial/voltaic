@@ -120,35 +120,35 @@ pub data Pattern
 
   collect_binders : &Self -> &mut Vec String -> ()
   collect_binders into =
-    | self is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } =
+    | it is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } =
       into.push (name.text.clone ())
-    | self is As { name, inner, .. } =
+    | it is As { name, inner, .. } =
       into.push (name.text.clone ())
       inner.collect_binders into
-    | self is Apply { args, .. } =
-      mut it = args.into_iter ()
+    | it is Apply { args, .. } =
+      mut each = args.into_iter ()
       loop
-        Some arg = it.next () else break
+        Some arg = each.next () else break
         arg.collect_binders into
-    | self is Tuple { items, .. } or Slice { items, .. } =
-      mut it = items.into_iter ()
+    | it is Tuple { items, .. } or Slice { items, .. } =
+      mut each = items.into_iter ()
       loop
-        Some item = it.next () else break
+        Some item = each.next () else break
         item.collect_binders into
-    | self is Or items =
-      mut it = items.into_iter ()
+    | it is Or items =
+      mut each = items.into_iter ()
       loop
-        Some item = it.next () else break
+        Some item = each.next () else break
         item.collect_binders into
-    | self is Record { fields, .. } =
-      mut it = fields.into_iter ()
+    | it is Record { fields, .. } =
+      mut each = fields.into_iter ()
       loop
-        Some field = it.next () else break
+        Some field = each.next () else break
         | &field.pattern is Some pattern =
           pattern.collect_binders into
         | &field.pattern is None =
           into.push (field.name.text.clone ())
-    | self is Literal { .. } or Wildcard _ or Range { .. } or Rest _ =
+    | it is Literal { .. } or Wildcard _ or Range { .. } or Rest _ =
       ()
     ()
 
@@ -159,7 +159,7 @@ pub data RecordPatternField
 
   pub rust_text : String
   rust_text =
-    | &self.pattern is Some pattern =
+    | &it.pattern is Some pattern =
       format! \-> "{name.text}: {(.rust_text pattern)}"
-    | &self.pattern is None =
+    | &it.pattern is None =
       name.text.clone ()

@@ -19,11 +19,11 @@ pub data Scope
 
   pub field_type : &Self -> &str -> &str -> Option String
   field_type owner field =
-    mut it = (&fields).into_iter ()
+    mut each = (&fields).into_iter ()
     loop
-      Some entry = it.next () else break
+      Some entry = each.next () else break
       | entry.0 == owner && entry.1 == field =
-        return Some $ type_head (&entry.2) self
+        return Some $ type_head (&entry.2) it
     None
 
   pub hint : &Self -> &Expr -> Option String
@@ -72,11 +72,11 @@ pub data Scope
 
   pub param_type : &Self -> &str -> Option String
   param_type name =
-    mut it = (&params).into_iter ()
+    mut each = (&params).into_iter ()
     loop
-      Some pair = it.next () else break
+      Some pair = each.next () else break
       | pair.0 == name =
-        return Some $ type_head (&pair.1) self
+        return Some $ type_head (&pair.1) it
     None
 
   pub constructor : &str -> Option String
@@ -109,10 +109,10 @@ pub data Scope
 
   qualified : &Self -> &str -> &str -> Option String
   qualified head name =
-    wanted = self.resolved head
-    mut it = (&constructors).into_iter ()
+    wanted = it.resolved head
+    mut each = (&constructors).into_iter ()
     loop
-      Some pair = it.next () else break
+      Some pair = each.next () else break
       | pair.0 == name && pair.1 == wanted =
         return Some $ joined (&pair.1) (&pair.0)
     None
@@ -129,7 +129,7 @@ pub data Scope
   function path =
     key =
       | path.rsplit_once "::" is Some pair =
-        format! \-> "{(.resolved pair.0 self)}.{pair.1}"
+        format! \-> "{(.resolved pair.0 it)}.{pair.1}"
       | path.rsplit_once "::" is None =
         path.to_string ()
     | it.knows_function (&key) || it.is_current (&key) =

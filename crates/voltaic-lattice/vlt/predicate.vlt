@@ -9,10 +9,10 @@ pub data Term
 
   pub plus : &Self -> &Term -> Self
   plus other =
-    mut weights = self.weights.clone ()
-    mut it = other.weights.iter ()
+    mut weights = it.weights.clone ()
+    mut each = other.weights.iter ()
     loop
-      Some pair = it.next () else break
+      Some pair = each.next () else break
       running = (weights.get pair.0).copied ().unwrap_or 0
       total   = running + *pair.1
       | total == 0 =
@@ -22,7 +22,7 @@ pub data Term
       ()
     Term {
       weights,
-      constant = self.constant + other.constant,
+      constant = it.constant + other.constant,
     }
 
   pub scaled : &Self -> i64 -> Self
@@ -30,14 +30,14 @@ pub data Term
     | factor == 0 =
       return Term::literal 0
     mut weights = BTreeMap::new ()
-    mut it = self.weights.iter ()
+    mut each = it.weights.iter ()
     loop
-      Some pair = it.next () else break
+      Some pair = each.next () else break
       weights.insert (pair.0.clone ()) (*pair.1 * factor)
       ()
     Term {
       weights,
-      constant = self.constant * factor,
+      constant = it.constant * factor,
     }
 
   pub minus : &Self -> &Term -> Self
@@ -69,19 +69,19 @@ Term::length_of name = Term::variable $ &format! \-> "{LEN}{name}"
 
 instance Display Term
   fmt : &Self -> &mut Formatter<'_> -> Result
-  fmt self f =
-    | self.is_constant () =
-      return write! \-> f \-> "{self.constant}"
+  fmt it f =
+    | it.is_constant () =
+      return write! \-> f \-> "{it.constant}"
     mut parts = Vec::new ()
-    mut it = self.weights.iter ()
+    mut each = it.weights.iter ()
     loop
-      Some pair = it.next () else break
+      Some pair = each.next () else break
       | *pair.1 == 1 =
         parts.push (pair.0.clone ())
       | _ =
         parts.push (format! \-> "{pair.1}*{pair.0}")
-    | self.constant != 0 =
-      parts.push (format! \-> "{self.constant}")
+    | it.constant != 0 =
+      parts.push (format! \-> "{it.constant}")
     write! \-> f \-> "{(.join " + " (.as_slice parts))}"
 
 @derive Debug Clone Copy PartialEq Eq
@@ -149,26 +149,26 @@ pub data Predicate
 
   collect_mentions : &Self -> &mut Vec String -> ()
   collect_mentions out =
-    | self is Predicate::Compare { left, right, .. } =
-      mut it = left.mentions ().into_iter ()
+    | it is Predicate::Compare { left, right, .. } =
+      mut each = left.mentions ().into_iter ()
       loop
-        Some name = it.next () else break
+        Some name = each.next () else break
         | !out.contains name =
           out.push (name.clone ())
-      mut it = right.mentions ().into_iter ()
+      mut each = right.mentions ().into_iter ()
       loop
-        Some name = it.next () else break
+        Some name = each.next () else break
         | !out.contains name =
           out.push (name.clone ())
-    | self is Predicate::All every =
-      mut it = every.iter ()
+    | it is Predicate::All every =
+      mut each = every.iter ()
       loop
-        Some p = it.next () else break
+        Some p = each.next () else break
         p.collect_mentions out
-    | self is Predicate::Any every =
-      mut it = every.iter ()
+    | it is Predicate::Any every =
+      mut each = every.iter ()
       loop
-        Some p = it.next () else break
+        Some p = each.next () else break
         p.collect_mentions out
     ()
 

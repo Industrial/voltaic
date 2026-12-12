@@ -14,7 +14,7 @@ pub data LexError
   pub span    Span
   pub help    (Option String)
 
-  pub(crate) offset_by : usize -> mut self -> Self
+  pub(crate) offset_by : mut Self -> usize -> Self
   offset_by base =
     span := (span.0 + base, span.1 + base)
     it
@@ -28,7 +28,7 @@ pub(crate) data Lexer
   trailing      (Option Trivia)
   at_line_start bool
 
-  pub(crate) run : mut self -> Result (Vec Token) LexError
+  pub(crate) run : mut Self -> Result (Vec Token) LexError
   run =
     it.start_of_line ()?
     loop

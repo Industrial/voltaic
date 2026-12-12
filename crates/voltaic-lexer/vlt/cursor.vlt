@@ -8,7 +8,7 @@ pub(crate) data Cursor
 
   pub(crate) column : &Self -> usize
   column =
-    before     = (src.get (0..self.pos)).unwrap_or ""
+    before     = (src.get (0..it.pos)).unwrap_or ""
     line_start = (before.rfind '\n').map (\i -> i + 1)
     before.len () - line_start.unwrap_or 0
 
@@ -19,16 +19,16 @@ pub(crate) data Cursor
   is_eof = pos >= src.len ()
 
   pub(crate) peek : &Self -> Option char
-  peek = ~((src.get (pos..self.src.len ())).unwrap_or "").chars ().next ()
+  peek = ~((src.get (pos..it.src.len ())).unwrap_or "").chars ().next ()
 
   pub(crate) peek_at : &Self -> usize -> Option char
-  peek_at n = ((src.get (pos..self.src.len ())).unwrap_or "").chars ().nth n
+  peek_at n = ((src.get (pos..it.src.len ())).unwrap_or "").chars ().nth n
 
   pub(crate) starts_with : &Self -> &str -> bool
-  starts_with s = ((src.get (pos..self.src.len ())).unwrap_or "").starts_with s
+  starts_with s = ((src.get (pos..it.src.len ())).unwrap_or "").starts_with s
 
   pub(crate) rest : &Self -> &'a str
-  rest = (src.get (pos..self.src.len ())).unwrap_or ""
+  rest = (src.get (pos..it.src.len ())).unwrap_or ""
 
   pub(crate) bump : &mut Self -> Option char
   bump =
@@ -38,12 +38,12 @@ pub(crate) data Cursor
 
   pub(crate) eat : &mut Self -> &str -> bool
   eat s =
-    | !self.starts_with s =
+    | !it.starts_with s =
       return false
-    mut it = (0..s.chars ().count ()).into_iter ()
+    mut each = (0..s.chars ().count ()).into_iter ()
     loop
-      Some _step = it.next () else break
-      self.bump ()
+      Some _step = each.next () else break
+      it.bump ()
     true
 
   pub(crate) eat_while : &mut Self -> (impl Fn(char) -> bool) -> Span

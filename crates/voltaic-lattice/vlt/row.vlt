@@ -7,15 +7,15 @@ pub data Row
 
   pub join : &Self -> &Row -> Row
   join other =
-    mut effects = self.effects.clone ()
-    mut it = other.effects.iter ()
+    mut effects = it.effects.clone ()
+    mut each = other.effects.iter ()
     loop
-      Some e = it.next () else break
+      Some e = each.next () else break
       effects.insert (e.clone ())
-    mut variables = self.variables.clone ()
-    mut it = other.variables.iter ()
+    mut variables = it.variables.clone ()
+    mut each = other.variables.iter ()
     loop
-      Some v = it.next () else break
+      Some v = each.next () else break
       variables.insert (v.clone ())
     Row {
       effects,
@@ -34,14 +34,14 @@ pub data Row
   pub discharge_fallible : &Self -> Row
   discharge_fallible =
     mut effects = BTreeSet::new ()
-    mut it = self.effects.iter ()
+    mut each = it.effects.iter ()
     loop
-      Some e = it.next () else break
+      Some e = each.next () else break
       | !e.is_fallible () =
         effects.insert (e.clone ())
     Row {
       effects,
-      variables = self.variables.clone (),
+      variables = it.variables.clone (),
     }
 
   pub is_empty : bool
@@ -74,12 +74,12 @@ pub data Row
   pub instantiated : &Self -> &str -> &[Row] -> Row
   instantiated owner arguments =
     mut found = Row {
-      effects = self.effects.clone (),
+      effects = it.effects.clone (),
       variables = BTreeSet::new (),
     }
-    mut it = self.variables.iter ()
+    mut each = it.variables.iter ()
     loop
-      Some v = it.next () else break
+      Some v = each.next () else break
       | v.owner != owner =
         found.variables.insert (v.clone ())
         continue
