@@ -10487,6 +10487,23 @@ fn walk(n: i64) -> i64 {
     }
     0
 }
+=== crates/voltaic-lattice/tests/hypotheses/for_range_passed.vlt
+fn walk(xs: &[i64]) -> i64 {
+    for i in 0..xs.len() {
+        f(xs, i);
+        probe(i);
+    }
+    0
+}
+=== crates/voltaic-lattice/tests/hypotheses/for_range_rebound.vlt
+fn walk(xs: &[i64]) -> i64 {
+    for i in 0..xs.len() {
+        f(xs, i);
+        probe(i);
+        let i = g();
+    }
+    0
+}
 === crates/voltaic-lattice/tests/hypotheses/ladder.vlt
 fn tier(spend: i64) -> i64 {
     if spend > 100 {
@@ -10554,9 +10571,31 @@ fn scan(i: i64, j: i64, n: i64) -> i64 {
 fn scan(i: i64, n: i64, k: i64) -> i64 {
     if i < n && f(k) { probe(i) } else { other(i) }
 }
-=== crates/voltaic-lattice/tests/hypotheses/passed_on.vlt
+=== crates/voltaic-lattice/tests/hypotheses/passed_copy.vlt
 fn scan(i: i64, n: i64) -> i64 {
     if i < n && f(i) { probe(i) } else { 0 }
+}
+=== crates/voltaic-lattice/tests/hypotheses/passed_on.vlt
+fn scan(xs: &mut Vec<i64>, i: usize) -> usize {
+    if i < xs.len() && f(xs) { probe(i) } else { 0 }
+}
+=== crates/voltaic-lattice/tests/hypotheses/passed_shadowed.vlt
+fn scan(xs: &[i64], i: usize) -> usize {
+    if i < xs.len() {
+        f(xs);
+        probe(i)
+    } else {
+        let xs = g();
+        h(xs)
+    }
+}
+=== crates/voltaic-lattice/tests/hypotheses/passed_shared.vlt
+fn scan(xs: &[i64], i: usize) -> usize {
+    if i < xs.len() && f(xs) && g(i) {
+        probe(i)
+    } else {
+        0
+    }
 }
 === crates/voltaic-lattice/tests/hypotheses/rebinding.vlt
 fn grow(xs: Vec<i64>, i: usize) -> usize {
@@ -13178,6 +13217,34 @@ fn first(xs: &[i64]) -> i64 {
 fn main() {
     let ys = [3];
     println!("{}", first(&ys));
+}
+=== tests/refine/shared_argument.vlt
+// #248: a name a call cannot change keeps what is known about it. `xs` is a
+// shared reference, so `get xs 1` leaves `xs.len > 1` standing for `head xs`,
+// and passing `xs` and the range's binder to `get` keeps `i < xs.len`.
+fn head(xs: &[i64]) -> i64 {
+    xs[0]
+}
+
+fn get(xs: &[i64], i: usize) -> i64 {
+    xs[i]
+}
+
+fn second(xs: &[i64]) -> i64 {
+    get(xs, 1) + head(xs)
+}
+
+fn total(xs: &[i64]) -> i64 {
+    let mut sum = 0;
+    for i in 0..xs.len() {
+        sum += get(xs, i);
+    }
+    sum
+}
+
+fn main() {
+    let ys = [4, 5, 6];
+    println!("{} {}", second(&ys), total(&ys));
 }
 === tests/unreachable/macro_def.vlt
 !! rejected VLT0101

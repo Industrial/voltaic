@@ -496,10 +496,37 @@ its own measurement.
 
 ### 10.10 What is not yet a hypothesis, and why that is the safe side
 
-**Passing a name to a call still forgets it**, as §10.4 said. `second (xs where xs.len > 1)
+**Passing a name to a call still forgot it** until #248 (§10.11), as §10.4 said. `second (xs where xs.len > 1)
 = get xs 1 + head xs` is therefore `VLT0803` at `head xs`: `get xs 1` might, as far as the
 walk can tell, have changed `xs`. With types it could not — `xs : &[i64]` is a shared
 reference — and the narrowing is to ask Lattice which arguments are shared or `Copy`, which
 the walk does not yet consult (#248). The same rule makes `for i in 0..xs.len ()` with
 `get xs i` in the body unprovable. Both fail closed, with a diagnostic the author can
 answer by restructuring; neither can make a wrong program compile.
+
+### 10.11 A name a call cannot change is not forgotten (#248)
+
+§10.10's narrowing shipped, from the **written** types rather than from Lattice's result:
+`hypotheses` takes a `FnDecl`, and the parameter types in its signature are already there,
+so the walk needs no second input. A parameter stays known across a call that receives it
+when three things hold:
+
+- its signature type is a **shared reference** (`&T`, `&'a T`; not `&mut`) or an integer,
+  `bool` or `char` — which a callee cannot change: a shared reference cannot be written
+  through, and a `Copy` value is passed as a copy;
+- its pattern is a plain binding, so it is immutable, and `&mut` of it is rustc's error;
+- **nothing in the clause rebinds it** — no binding, `for`, lambda parameter or case arm of
+  the same name, and no `:=` to it. The type is the parameter's, so a shadowing binding of
+  another type must not inherit it.
+
+Such a name is also kept across a method call on it. The binder of a `for` over a range in
+the fragment is kept the same way when its body never rebinds it, because a range of
+integers yields integers. Everything else is forgotten as before: an unannotated
+parameter, a `&mut`, an owned value, a field path, and any name a construct the walk does
+not know might touch. `second` and `for i in 0..xs.len ()` with `get xs i` in the body
+(§10.10) are now accepted; `tests/refine/shared_argument.vlt` runs both, and
+`crates/voltaic-lattice/tests/hypotheses/passed_*.vlt` and `for_range_{passed,rebound}.vlt`
+pin each side of the rule.
+
+A parameter with no written type, whose type only Lattice infers, is not consulted yet: it
+is still forgotten when passed, which is the safe side.
