@@ -240,8 +240,7 @@ pub data Expr
   comparison_chain =
     Expr::Binary { op = BinaryOp::And, lhs, rhs, .. } = it else return None
     Expr::Binary { op = last, lhs = middle, rhs = right, .. } = rhs.as_ref () else return None
-    | last.compare_method ().is_none () =
-      return None
+    last.compare_method ()?
     mut found =
       | lhs.comparison_chain () is Some nested =
         nested
