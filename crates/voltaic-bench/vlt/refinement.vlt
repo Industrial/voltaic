@@ -33,7 +33,8 @@ refinements corpus cache =
   mut it = corpus.iter ()
   loop
     Some entry = it.next () else break
-    out.transpile += (throughput (&entry.1) 20).1
+    timed = (throughput (&entry.1) 20).ok_or (format! \-> "{entry.0} does not transpile")
+    out.transpile += timed.1
     program = (voltaic_parser::parse_source $ &entry.1).map_err (\_ -> format! \-> "{entry.0} does not parse")
     started = Instant::now ()
     cold    = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
