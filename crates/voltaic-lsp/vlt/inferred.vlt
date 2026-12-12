@@ -84,14 +84,15 @@ hints source within =
     Some local = it1.next () else break
     labelled.push (local.0.1, local.1)
   mut found = Vec::new ()
-  mut it2   = labelled.into_iter ()
+  mut it2 = labelled.into_iter ()
   loop
-    Some (at, shown) = it2.next () else break
+    Some hint = it2.next () else break
+    at = hint.0
     | at < low || at > high =
       continue
     found.push (InlayHint {
       position = position_of source at,
-      label = InlayHintLabel::String $ format! \-> ": {shown}",
+      label = InlayHintLabel::String $ format! \-> ": {hint.1}",
       kind = Some InlayHintKind::TYPE,
       text_edits = None,
       tooltip = None,
