@@ -46,9 +46,14 @@ LINES = [
     ("A2 errors rows aligned", "  from std::num::ParseIntError ", None, None),
     ("F1 signature spacing", "add : ", "u32 -> u32 -> u32", "  u32->u32  ->  u32"),
     ("F3 guard equals signs aligned", "  | _     = 0", "| _     = 0", "| _ = 0"),
+    ("F3 ladder equals signs aligned", "    | _     = 2", "| _     = 2", "| _ = 2"),
+    ("F1 arrows in type text", "type Step ", "fn(u32) -> u32", "fn(u32)->u32"),
+    ("F1 commas in type text", "pub const ORIGIN ", "(i32, i32) =", "(i32 ,i32) ="),
+    ("F1 commas in type text", "type Pair<T> Square ", "(T, T)", "(T,T)"),
 ]
 
 SNIPPETS = [
+    ("F3 a ladder row's one-expression body moves onto the row", "    | n > 100 = 100\n    | _       = n\n", "    | n > 100 =\n      100\n    | _ =\n      n\n"),
     ("D6.1 several blank lines collapse", "\n\nmain : ()", "\n\n\n\nmain : ()"),
     ("A1 aligned enum rows", "data Color\n  = Red\n  | Green\n  | Blue\n", "data Color = Red | Green | Blue\n"),
 ]

@@ -17,10 +17,8 @@ attributes_respelled source =
   loop
     Some line = lines.next () else break
     replaced =
-      | inside =
-        None
-      | _ =
-        attribute_line line
+      | inside = None
+      | _      = attribute_line line
     text = replaced.unwrap_or (line.to_string ())
     | (line.matches "\"\"\"").count () % 2 == 1 =
       inside := !inside
@@ -35,17 +33,13 @@ attribute_line line =
     return None
   inner = trimmed.starts_with "\#!["
   skip =
-    | inner =
-      3
-    | _ =
-      2
+    | inner = 3
+    | _     = 2
   body = ((trimmed.get (skip..trimmed.len ())).and_then (\t -> t.trim_end ().strip_suffix ']'))?
   text = (attribute_spelling body)?
   marker =
-    | inner =
-      "@!"
-    | _ =
-      "@"
+    | inner = "@!"
+    | _     = "@"
   Some $ format! \-> "{indent}{marker}{text}"
 
 respelled_tokens source =
@@ -56,18 +50,15 @@ respelled_tokens source =
     | !(i < tokens.len ()) =
       break
 
-    | type_arguments (&tokens) source i is Some edit =
-      edits.push edit
+    | type_arguments (&tokens) source i is Some edit = edits.push edit
 
     | names (&tokens[i]) "export" && i + 1 < tokens.len () && tokens[i + 1].kind != TokenKind::Eq && tokens[i + 1].kind != TokenKind::ColonEq && tokens[i + 1].kind != TokenKind::Colon && tokens[i + 1].kind != TokenKind::Newline =
       edit = (tokens[i].span.0, tokens[i].span.1, "pub".to_string ())
       edits.push edit
 
-    | self_respelled (&tokens) i is Some edit =
-      edits.push edit
+    | self_respelled (&tokens) i is Some edit = edits.push edit
 
-    | try_tail (&tokens) source i is Some edit =
-      edits.push edit
+    | try_tail (&tokens) source i is Some edit = edits.push edit
 
     | catch_all (&tokens) i =
       edit = (tokens[i].span.0, tokens[i].span.1, "_".to_string ())
@@ -77,20 +68,15 @@ respelled_tokens source =
       mut made = else_edits (&tokens) i
       edits.append (&mut made)
 
-    | until_loop source (&tokens) i is Some edit =
-      edits.push edit
+    | until_loop source (&tokens) i is Some edit = edits.push edit
 
-    | while_loop source (&tokens) i is Some edit =
-      edits.push edit
+    | while_loop source (&tokens) i is Some edit = edits.push edit
 
-    | for_loop source (&tokens) i is Some edit =
-      edits.push edit
+    | for_loop source (&tokens) i is Some edit = edits.push edit
 
-    | guard_statement source (&tokens) i is Some edit =
-      edits.push edit
+    | guard_statement source (&tokens) i is Some edit = edits.push edit
 
-    | if_row source (&tokens) i is Some edit =
-      edits.push edit
+    | if_row source (&tokens) i is Some edit = edits.push edit
 
     | &tokens[i].kind is TokenKind::Str { parts, .. } =
       mut holes = hole_selves parts
@@ -111,18 +97,16 @@ self_respelled tokens i =
     kind = tokens[at].kind.clone ()
     | kind == TokenKind::Newline || kind == TokenKind::Indent || kind == TokenKind::Dedent =
       break
-    | kind == TokenKind::Kw Keyword::Import =
+    | kind == TokenKind::Kw Keyword::Import                                                =
       return None
-    | kind == TokenKind::Eq || kind == TokenKind::ColonEq =
+    | kind == TokenKind::Eq || kind == TokenKind::ColonEq                                  =
       break
-    | kind == TokenKind::Colon =
+    | kind == TokenKind::Colon                                                             =
       typed := true
       break
   spelling =
-    | typed =
-      "Self"
-    | _ =
-      "it"
+    | typed = "Self"
+    | _     = "it"
   Some (tokens[i].span.0, tokens[i].span.1, spelling.to_string ())
 
 hole_selves : &[StrPart] -> Vec (usize, usize, String)
@@ -136,8 +120,7 @@ hole_selves parts =
     loop
       Some token = tokens.get at else break
       after_path = (tokens.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::ColonColon)
-      | names token "self" && !after_path =
-        out.push (token.span.0, token.span.1, "it".to_string ())
+      | names token "self" && !after_path = out.push (token.span.0, token.span.1, "it".to_string ())
       at += 1
   out
 
@@ -165,10 +148,8 @@ at_top_level source at = !(indent_of source at).starts_with " "
 
 try_tail : &[Token] -> &str -> usize -> Option (usize, usize, String)
 try_tail tokens source i =
-  | tokens[i].kind == TokenKind::Eq && i + 2 < tokens.len () && names (&tokens[i + 1]) "try" && tokens[i + 2].kind == TokenKind::Newline && at_top_level source tokens[i].span.0 =
-    Some (tokens[i].span.1, tokens[i + 1].span.1, String::new ())
-  | _ =
-    None
+  | tokens[i].kind == TokenKind::Eq && i + 2 < tokens.len () && names (&tokens[i + 1]) "try" && tokens[i + 2].kind == TokenKind::Newline && at_top_level source tokens[i].span.0 = Some (tokens[i].span.1, tokens[i + 1].span.1, String::new ())
+  | _                                                                                                                                                                            = None
 
 type_arguments : &[Token] -> &str -> usize -> Option (usize, usize, String)
 type_arguments tokens source i =
@@ -185,18 +166,17 @@ type_arguments tokens source i =
     | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
       return None
 
-    | kind is TokenKind::Lt =
+    | kind is TokenKind::Lt      =
       depth += 1
-    | kind is TokenKind::Gt =
+    | kind is TokenKind::Gt      =
       depth -= 1
-    | kind is TokenKind::Shr =
+    | kind is TokenKind::Shr     =
       depth -= 2
     | kind is TokenKind::Compose =
       depth -= 3
-    | _ =
-      ()
+    | _                          = ()
 
-    | depth < 0 =
+    | depth < 0  =
       return None
     | depth == 0 =
       break
@@ -211,27 +191,21 @@ type_arguments tokens source i =
 
 names : &Token -> &str -> bool
 names token word =
-  | &token.kind is TokenKind::Ident text && text == word =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::Ident text && text == word = true
+  | _                                                    = false
 
 opens_statement : &[Token] -> usize -> bool
 opens_statement tokens i =
   | i == 0 =
     return true
 
-  | &tokens[i - 1].kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent =
-    true
-  | _ =
-    false
+  | &tokens[i - 1].kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent = true
+  | _                                                                                   = false
 
 ends_line : &Token -> bool
 ends_line token =
-  | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof = true
+  | _                                                                                             = false
 
 line_end : &[Token] -> usize -> usize
 line_end tokens from =
@@ -249,10 +223,8 @@ is_else_spelling tokens i =
   | tokens[i].kind == TokenKind::Coalesce =
     return true
 
-  | names (&tokens[i]) "catch" =
-    !(tokens[i + 1].kind == TokenKind::LParen && tokens[i + 2].kind == TokenKind::Backslash)
-  | _ =
-    false
+  | names (&tokens[i]) "catch" = !(tokens[i + 1].kind == TokenKind::LParen && tokens[i + 2].kind == TokenKind::Backslash)
+  | _                          = false
 
 else_edits : &[Token] -> usize -> Vec (usize, usize, String)
 else_edits tokens i =
@@ -295,10 +267,8 @@ until_loop source tokens i =
   condition = &source[first..last]
   head      = &source[0..start]
   pad =
-    | head.rfind '\n' is Some at =
-      &head[at + 1..head.len ()]
-    | head.rfind '\n' is None =
-      head
+    | head.rfind '\n' is Some at = &head[at + 1..head.len ()]
+    | head.rfind '\n' is None    = head
   Some (start, last, format! \-> "loop\n{pad}  | !!({condition}) =\n{pad}    break")
 
 while_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
@@ -322,14 +292,13 @@ while_loop source tokens i =
 
     | &tokens[j].kind is TokenKind::Kw (Keyword::Is) && depth == 0 && tested.is_none () =
       tested := Some j
-    | &tokens[j].kind is TokenKind::AndAnd or TokenKind::OrOr && depth == 0 =
+    | &tokens[j].kind is TokenKind::AndAnd or TokenKind::OrOr && depth == 0             =
       chained := true
-    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace  =
       depth += 1
-    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace  =
       depth -= 1
-    | _ =
-      ()
+    | _                                                                                 = ()
     j += 1
   | tested is Some is_at =
     | chained || is_at == i + 1 || is_at + 1 >= end =
@@ -354,14 +323,13 @@ for_loop source tokens i =
     | !(j < end) =
       break
 
-    | names (&tokens[j]) "in" && depth == 0 && at.is_none () =
+    | names (&tokens[j]) "in" && depth == 0 && at.is_none ()                           =
       at := Some j
     | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
       depth += 1
     | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
       depth -= 1
-    | _ =
-      ()
+    | _                                                                                = ()
     j += 1
   in_at = at?
   | in_at == i + 1 || in_at + 1 >= end =
@@ -372,16 +340,12 @@ for_loop source tokens i =
   pattern = &source[tokens[i + 1].span.0..tokens[in_at - 1].span.1]
   expr    = &source[tokens[in_at + 1].span.0..last]
   held =
-    | is_postfix_path tokens (in_at + 1) end =
-      expr.to_string ()
-    | _ =
-      format! \-> "({expr})"
+    | is_postfix_path tokens (in_at + 1) end = expr.to_string ()
+    | _                                      = format! \-> "({expr})"
   nested = enclosing_fors source start
   cursor =
-    | nested == 0 =
-      "it".to_string ()
-    | _ =
-      format! \-> "it{nested}"
+    | nested == 0 = "it".to_string ()
+    | _           = format! \-> "it{nested}"
   Some (start, last, format! \-> "mut {cursor} = {held}.into_iter ()\n{pad}loop\n{pad}  Some {pattern} = {cursor}.next () else break")
 
 is_postfix_path : &[Token] -> usize -> usize -> bool
@@ -392,13 +356,12 @@ is_postfix_path tokens from end =
     | !(j < end) =
       break
 
-    | &tokens[j].kind is TokenKind::Dot =
+    | &tokens[j].kind is TokenKind::Dot                                                                         =
       dotted := true
     | &tokens[j].kind is TokenKind::LParen && dotted && j + 1 < end && &tokens[j + 1].kind is TokenKind::RParen =
       j += 1
-    | &tokens[j].kind is TokenKind::Ident _ or TokenKind::ColonColon =
-      ()
-    | _ =
+    | &tokens[j].kind is TokenKind::Ident _ or TokenKind::ColonColon                                            = ()
+    | _                                                                                                         =
       return false
     j += 1
   from < end
@@ -479,17 +442,13 @@ follows_a_ladder source start pad =
 indent_of : &str -> usize -> &str
 indent_of source start =
   head = &source[0..start]
-  | head.rfind '\n' is Some at =
-    &head[at + 1..head.len ()]
-  | head.rfind '\n' is None =
-    head
+  | head.rfind '\n' is Some at = &head[at + 1..head.len ()]
+  | head.rfind '\n' is None    = head
 
 binds : &Token -> bool
 binds token =
-  | &token.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon = true
+  | _                                                                      = false
 
 guard_statement : &str -> &[Token] -> usize -> Option (usize, usize, String)
 guard_statement source tokens i =
@@ -502,23 +461,22 @@ guard_statement source tokens i =
     | !(j < tokens.len ()) =
       break
 
-    | &tokens[j].kind is TokenKind::Kw (Keyword::Is) && depth == 0 && tested.is_none () =
+    | &tokens[j].kind is TokenKind::Kw (Keyword::Is) && depth == 0 && tested.is_none ()                 =
       tested := Some j
-    | &tokens[j].kind is TokenKind::Kw (Keyword::Else) && depth == 0 =
+    | &tokens[j].kind is TokenKind::Kw (Keyword::Else) && depth == 0                                    =
       is_at = tested?
       | is_at == i + 1 || j == is_at + 1 =
         return None
       scrutinee = &source[tokens[i + 1].span.0..tokens[is_at - 1].span.1]
       pattern   = &source[tokens[is_at + 1].span.0..tokens[j - 1].span.1]
       return Some (tokens[i].span.0, tokens[j].span.0, format! \-> "{pattern} = {scrutinee} ")
-    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+    | &tokens[j].kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
       depth += 1
-    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+    | &tokens[j].kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
       depth -= 1
     | &tokens[j].kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
       return None
-    | _ =
-      ()
+    | _                                                                                                 = ()
     j += 1
   None
 
@@ -630,7 +588,7 @@ pipe_edit : &str -> &[Token] -> usize -> Option String
 pipe_edit source tokens i =
   after = tokens[i + 1].span.1
   rest  = source[after..source.len ()].trim_start_matches ' '
-  | !rest.starts_with '.' =
+  | !rest.starts_with '.'    =
     return None
   | opens_statement tokens i =
     head  = source[0..tokens[i].span.0].trim_end ()
@@ -641,8 +599,7 @@ pipe_edit source tokens i =
     return None
   name_end = tokens[i + 3].span.1
   mut tail = source[cut..name_end].to_string ()
-  | takes_no_arguments $ &tokens[i + 4] =
-    tail.push_str " ()"
+  | takes_no_arguments $ &tokens[i + 4] = tail.push_str " ()"
   tail.push_str (&source[name_end..source.len ()])
   from = tokens[chain_start tokens i].span.0
   head = &source[0..from]
@@ -651,12 +608,9 @@ pipe_edit source tokens i =
 
 takes_no_arguments : &Token -> bool
 takes_no_arguments token =
-  | ends_line token =
-    true
-  | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace or TokenKind::Colon or TokenKind::Comma or TokenKind::Or or TokenKind::Question =
-    true
-  | _ =
-    names token "of"
+  | ends_line token                                                                                                                                              = true
+  | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace or TokenKind::Colon or TokenKind::Comma or TokenKind::Or or TokenKind::Question = true
+  | _                                                                                                                                                            = names token "of"
 
 chain_start : &[Token] -> usize -> usize
 chain_start tokens i =
@@ -685,7 +639,5 @@ chain_start tokens i =
 
 stops_operand : &Token -> bool
 stops_operand token =
-  | &token.kind is TokenKind::Eq or TokenKind::Arrow or TokenKind::FatArrow or TokenKind::Comma or TokenKind::Or or TokenKind::Kw _ =
-    true
-  | _ =
-    names token "if" || names token "case" || names token "of" || names token "while" || names token "until" || names token "guard" || names token "for"
+  | &token.kind is TokenKind::Eq or TokenKind::Arrow or TokenKind::FatArrow or TokenKind::Comma or TokenKind::Or or TokenKind::Kw _ = true
+  | _                                                                                                                               = names token "if" || names token "case" || names token "of" || names token "while" || names token "until" || names token "guard" || names token "for"

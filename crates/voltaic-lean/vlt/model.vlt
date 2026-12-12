@@ -51,7 +51,7 @@ model program namespace =
           reason = None,
         })
         progressed := true
-      | attempt program (&candidate) (&scope) is Err reason =
+      | attempt program (&candidate) (&scope) is Err reason    =
         mut held = candidate
         held.reason := reason
         waiting.push held
@@ -82,12 +82,9 @@ assembled namespace emitted outcomes =
   mut it = outcomes.into_iter ()
   loop
     Some outcome = it.next () else break
-    | &outcome.reason is Some reason =
-      out.push_str (&format! \-> "\n-- not modelled: {outcome.kind} {outcome.name}: {reason}")
-    | &outcome.reason is None =
-      ()
-  | outcomes.iter ().any (\o -> o.reason.is_some ()) =
-    out.push '\n'
+    | &outcome.reason is Some reason = out.push_str (&format! \-> "\n-- not modelled: {outcome.kind} {outcome.name}: {reason}")
+    | &outcome.reason is None        = ()
+  | outcomes.iter ().any (\o -> o.reason.is_some ()) = out.push '\n'
   out
 
 candidates : &Program -> Vec Candidate
@@ -96,25 +93,18 @@ candidates program =
   mut it = program.items.iter ().enumerate ()
   loop
     Some pair = it.next () else break
-    | pair.1 is Item::Data decl =
-      found.push (candidate (&decl.name.text) "data" pair.0 None)
-    | pair.1 is Item::Type decl =
-      found.push (candidate (&decl.name.text) "type" pair.0 None)
-    | pair.1 is Item::Const decl =
-      found.push (candidate (&decl.name.text) "const" pair.0 None)
-    | pair.1 is Item::Fn decl =
-      found.push (candidate (&decl.name.text) "fn" pair.0 None)
-    | pair.1 is Item::Class decl =
-      found.push (candidate (&decl.name.text) "class" pair.0 None)
-    | pair.1 is Item::Errors decl =
-      found.push (candidate (&decl.name.text) "errors" pair.0 None)
+    | pair.1 is Item::Data decl     = found.push (candidate (&decl.name.text) "data" pair.0 None)
+    | pair.1 is Item::Type decl     = found.push (candidate (&decl.name.text) "type" pair.0 None)
+    | pair.1 is Item::Const decl    = found.push (candidate (&decl.name.text) "const" pair.0 None)
+    | pair.1 is Item::Fn decl       = found.push (candidate (&decl.name.text) "fn" pair.0 None)
+    | pair.1 is Item::Class decl    = found.push (candidate (&decl.name.text) "class" pair.0 None)
+    | pair.1 is Item::Errors decl   = found.push (candidate (&decl.name.text) "errors" pair.0 None)
     | pair.1 is Item::Instance decl =
       mut it1 = decl.members.iter ().enumerate ()
       loop
         Some inner = it1.next () else break
         found.push (candidate (&member_name decl inner.1) "fn" pair.0 $ Some inner.0)
-    | _ =
-      ()
+    | _                             = ()
   found
 
 candidate : &str -> &'static str -> usize -> Option usize -> Candidate
@@ -129,12 +119,9 @@ candidate name kind item member = Candidate {
 member_name : &InstanceDecl -> &ClassMember -> String
 member_name decl member =
   inner =
-    | member is ClassMember::Method held =
-      held.name.text.clone ()
-    | member is ClassMember::AssocType { name, .. } =
-      name.text.clone ()
-    | member is ClassMember::AssocConst { name, .. } =
-      name.text.clone ()
+    | member is ClassMember::Method held             = held.name.text.clone ()
+    | member is ClassMember::AssocType { name, .. }  = name.text.clone ()
+    | member is ClassMember::AssocConst { name, .. } = name.text.clone ()
   format! \-> "{decl.target.head.text}.{inner}"
 
 every_method : &Program -> Vec (String, String)
@@ -147,32 +134,21 @@ every_method program =
       mut it1 = (&decl.members).into_iter ()
       loop
         Some member = it1.next () else break
-        | member is ClassMember::Method held =
-          found.push (held.name.text.clone (), decl.target.head.text.clone ())
-        | _ =
-          ()
-    | _ =
-      ()
+        | member is ClassMember::Method held = found.push (held.name.text.clone (), decl.target.head.text.clone ())
+        | _                                  = ()
+    | _                           = ()
   found
 
 attempt : &Program -> &Candidate -> &Scope -> Result Definition String
 attempt program candidate scope =
-  | &program.items[candidate.item] is Item::Data decl =
-    ~plain $ ~data_text decl scope
-  | &program.items[candidate.item] is Item::Type decl =
-    ~plain $ ~alias_text decl scope
-  | &program.items[candidate.item] is Item::Const decl =
-    ~plain $ ~const_text decl scope
-  | &program.items[candidate.item] is Item::Fn decl =
-    ~function_text decl None scope
-  | &program.items[candidate.item] is Item::Instance decl =
-    ~member_attempt decl candidate scope
-  | &program.items[candidate.item] is Item::Class _ =
-    Err $ String::from "a class has no model"
-  | &program.items[candidate.item] is Item::Errors _ =
-    Err $ String::from "an `errors` declaration has no model"
-  | _ =
-    Err $ String::from "this declaration has no model"
+  | &program.items[candidate.item] is Item::Data decl     = ~plain $ ~data_text decl scope
+  | &program.items[candidate.item] is Item::Type decl     = ~plain $ ~alias_text decl scope
+  | &program.items[candidate.item] is Item::Const decl    = ~plain $ ~const_text decl scope
+  | &program.items[candidate.item] is Item::Fn decl       = ~function_text decl None scope
+  | &program.items[candidate.item] is Item::Instance decl = ~member_attempt decl candidate scope
+  | &program.items[candidate.item] is Item::Class _       = Err $ String::from "a class has no model"
+  | &program.items[candidate.item] is Item::Errors _      = Err $ String::from "an `errors` declaration has no model"
+  | _                                                     = Err $ String::from "this declaration has no model"
 
 plain : Result String String -> Result Definition String
 plain text = text.map (\held -> Definition {
@@ -188,31 +164,22 @@ member_attempt decl candidate scope =
   | !decl.target.args.is_empty () =
     return Err $ String::from "a member of a generic type has no model"
   at = candidate.member.ok_or (String::from "this member has no model")
-  | &decl.members[at] is ClassMember::Method held =
-    ~function_text held (Some $ decl.target.head.text.as_str ()) scope
-  | _ =
-    Err $ String::from "an associated type or constant has no model"
+  | &decl.members[at] is ClassMember::Method held = ~function_text held (Some $ decl.target.head.text.as_str ()) scope
+  | _                                             = Err $ String::from "an associated type or constant has no model"
 
 register : &mut Scope -> &Program -> &Candidate -> bool -> ()
 register scope program candidate fallible =
-  | &program.items[candidate.item] is Item::Data decl =
-    register_data scope decl
-  | &program.items[candidate.item] is Item::Type decl =
-    scope.types.push (decl.name.text.clone ())
-  | &program.items[candidate.item] is Item::Const decl =
-    scope.functions.push (decl.name.text.clone ())
-  | &program.items[candidate.item] is Item::Fn decl =
-    register_function scope (function_key decl None) fallible
-  | &program.items[candidate.item] is Item::Instance _ =
-    register_function scope (candidate.name.clone ()) fallible
-  | _ =
-    ()
+  | &program.items[candidate.item] is Item::Data decl  = register_data scope decl
+  | &program.items[candidate.item] is Item::Type decl  = scope.types.push (decl.name.text.clone ())
+  | &program.items[candidate.item] is Item::Const decl = scope.functions.push (decl.name.text.clone ())
+  | &program.items[candidate.item] is Item::Fn decl    = register_function scope (function_key decl None) fallible
+  | &program.items[candidate.item] is Item::Instance _ = register_function scope (candidate.name.clone ()) fallible
+  | _                                                  = ()
   ()
 
 register_function : &mut Scope -> String -> bool -> ()
 register_function scope key fallible =
-  | fallible =
-    scope.fallible.push (key.clone ())
+  | fallible = scope.fallible.push (key.clone ())
   scope.functions.push key
   ()
 
@@ -230,8 +197,6 @@ register_data scope decl =
       loop
         Some field = it1.next () else break
         scope.fields.push (owner.clone (), field.name.text.clone (), field.ty.text.clone ())
-    | &constructor.fields is _ && sole =
-      scope.newtypes.push (owner.clone ())
-    | _ =
-      scope.constructors.push (constructor.name.text.clone (), owner.clone ())
+    | &constructor.fields is _ && sole                                = scope.newtypes.push (owner.clone ())
+    | _                                                               = scope.constructors.push (constructor.name.text.clone (), owner.clone ())
   ()

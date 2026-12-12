@@ -9,16 +9,13 @@ pub data Arities
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
-      | item is Item::Fn decl =
+      | item is Item::Fn decl     =
         arity = decl.sig.params.len ()
         clash = (known.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
-        | clash =
-          ambiguous.push (decl.name.text.clone ())
+        | clash = ambiguous.push (decl.name.text.clone ())
       | item is Item::Module decl =
-        | &decl.items is Some inner =
-          it.gather inner ambiguous
-      | _ =
-        ()
+        | &decl.items is Some inner = it.gather inner ambiguous
+      | _                         = ()
     ()
 
 pub(crate) Arities::from_items : &[Item] -> Self
@@ -54,7 +51,7 @@ folded e table =
   arity = (table.known.get (&name.text)).copied ()?
   | inner_args.is_empty () || inner_args.len () >= arity =
     return None
-  | inner_args.as_slice () is [Expr::Unit { .. }] =
+  | inner_args.as_slice () is [Expr::Unit { .. }]        =
     return None
   mut joined = inner_args.clone ()
   joined.extend (args.iter ().cloned ())
@@ -67,7 +64,5 @@ folded e table =
 
 bare : &Expr -> &Expr
 bare e =
-  | e is Expr::Paren { inner, .. } =
-    bare $ inner.as_ref ()
-  | _ =
-    e
+  | e is Expr::Paren { inner, .. } = bare $ inner.as_ref ()
+  | _                              = e

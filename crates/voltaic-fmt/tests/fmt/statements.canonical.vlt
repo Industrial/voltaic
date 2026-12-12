@@ -9,12 +9,9 @@
   total += 2
   println! \-> "x"  -- a trailing comment
   {- a fenced comment -}
-  | n > 0 && o is Some v =
-    println! \-> "both"
-  | n < 0 =
-    println! \-> "negative"
-  | _ =
-    println! \-> "zero"
+  | n > 0 && o is Some v = println! \-> "both"
+  | n < 0                = println! \-> "negative"
+  | _                    = println! \-> "zero"
   loop
     | !(n < 3) =
       break
@@ -45,14 +42,14 @@
       break
     | c is 3 =
       return c
-    | _ = ()
+    | _      = ()
   assert! \-> total > 0
   kind =
     -- The literals first.
     | o is Some 1 or Some 2 = "small"
     @allow unused_variables
-    | o is Some v && v > 9 = "big"  -- a guard
-    | _ = "none"
+    | o is Some v && v > 9  = "big"  -- a guard
+    | _                     = "none"
   nested = 'search
     mut it = (1..20).into_iter ()
     loop
@@ -63,10 +60,8 @@
     inner = n * 2
     inner + 1
   branch =
-    | n > 0 =
-      "pos"
-    | _ =
-      "neg"
+    | n > 0 = "pos"
+    | _     = "neg"
   println! \-> "{kind}"
   println! \-> "{nested}"
   println! \-> "{plain}"

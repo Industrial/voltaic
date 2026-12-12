@@ -14,10 +14,8 @@ moved name =
   keep held
 
 shorter name =
-  | keep name > 3 is true =
-    keep name
-  | keep name > 3 is false =
-    0
+  | keep name > 3 is true  = keep name
+  | keep name > 3 is false = 0
 
 bound name =
   held = name

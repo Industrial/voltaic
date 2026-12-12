@@ -11,14 +11,17 @@ binding_head : &Binding -> &str -> String @ binding shared, source shared
 binding_text : &Binding -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ binding shared, indent shared, source shared
 bracketed_binder : &str -> bool @ text shared
 block_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ block shared, indent owned, source owned
-case_text : &Expr -> &[CaseArm] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ scrutinee shared, arms shared, indent shared, source shared
+case_text : &Expr -> &[CaseArm] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ scrutinee shared, arms shared, indent owned, source shared
+on_its_row : &Expr -> bool -> bool @ expr shared, commented_last shared
+aligned_rows : &[(String, Option<String>)] -> String @ rows shared
 compound_op : &BinaryOp -> bool @ __vlt_a0 shared
 pure_place : &Expr -> bool @ expr shared
 compound_text : &Expr -> &Expr -> usize -> &str -> Option<String> ! none @ target shared, value shared, indent shared, source shared
 code_text : &Expr -> usize -> &str -> String ! none + mut at + mut end + mut i + mut j + mut out + mut widest @ expr shared, indent owned, source owned
 condition_text : &Condition -> usize -> &str -> String @ condition shared, indent shared, source shared
 ladder_text : &Expr -> usize -> &str -> String @ expr shared, indent shared, source shared
-ladder_rows : &Expr -> usize -> &str -> &mut Vec<String> -> () @ expr shared, indent shared, source shared, rows shared
+ladder_rows : &Expr -> usize -> &str -> &mut Vec<(String, Option<String>)> -> () @ expr shared, indent owned, source owned, rows shared
+ladder_arm : &Block -> bool -> usize -> &str -> String @ body owned, last shared, indent owned, source owned
 chained_row : &Block -> Option<&Expr> ! none @ block shared
 indent_text : usize -> String @ indent owned
 label_text : &Option<String> -> String @ label shared

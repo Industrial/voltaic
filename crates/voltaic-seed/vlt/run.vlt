@@ -21,7 +21,7 @@ run =
     | compile_dir_with (&from) (&into) (&Silent) is Ok compiled =
       written += compiled.outputs.len ()
       report $ &compiled
-    | compile_dir_with (&from) (&into) (&Silent) is Err found =
+    | compile_dir_with (&from) (&into) (&Silent) is Err found   =
       failed := true
       diagnostics.extend found
     tidy $ &into

@@ -10,14 +10,10 @@ import crate::sink::emit_trivia
 
 pub(crate) annotated_binding : &Binding -> (Option String, &Expr)
 annotated_binding b =
-  | (&b.ty, &b.value) is (None, Expr::Ascribe { inner, ty, .. }) && !selects_a_container inner =
-    (Some $ ty.text.clone (), inner.as_ref ())
-  | (&b.ty, &b.value) is (Some ty, value) =
-    (Some $ ty.text.clone (), value)
-  | (&b.ty, &b.value) is (None, value) && collects_a_sequence (unparen value) =
-    (Some $ "Vec<_>".to_string (), value)
-  | (&b.ty, &b.value) is (None, value) =
-    (None, value)
+  | (&b.ty, &b.value) is (None, Expr::Ascribe { inner, ty, .. }) && !selects_a_container inner = (Some $ ty.text.clone (), inner.as_ref ())
+  | (&b.ty, &b.value) is (Some ty, value)                                                      = (Some $ ty.text.clone (), value)
+  | (&b.ty, &b.value) is (None, value) && collects_a_sequence (unparen value)                  = (Some $ "Vec<_>".to_string (), value)
+  | (&b.ty, &b.value) is (None, value)                                                         = (None, value)
 
 pub(crate) selects_a_container : &Expr -> bool
 selects_a_container (Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Comprehension { container = Container::Set or Container::Map, .. }) = true
@@ -41,31 +37,25 @@ bind_block method stmts indent =
   | &head.expr is Expr::Await { pattern, value, .. } =
     recv = receiver (unparen value) indent
     binder =
-      | pattern is Some p =
-        pattern_text p
-      | pattern is None =
-        "_".to_string ()
+      | pattern is Some p = pattern_text p
+      | pattern is None   = "_".to_string ()
     format! \-> "{recv}.{name}(move |{binder}| {rest})"
-  | &head.expr is other =
+  | &head.expr is other                              =
     recv = receiver (unparen other) indent
     format! \-> "{recv}.{name}(move |_| {rest})"
 
 pub(crate) do_block : DoForm -> String
 do_block form =
-  | form is DoForm::Unresolved =
-    panic! \-> "an unresolved `do` reached the emitter: the driver's `specialise` pass resolves every `do` and `analyse_at` refuses one it cannot"
-  | form is DoForm::Statement =
-    panic! \-> "a statement-form `do` is emitted by `emit_body` at a function's tail; `specialise` rewrites every other one to a `try` block"
+  | form is DoForm::Unresolved = panic! \-> "an unresolved `do` reached the emitter: the driver's `specialise` pass resolves every `do` and `analyse_at` refuses one it cannot"
+  | form is DoForm::Statement  = panic! \-> "a statement-form `do` is emitted by `emit_body` at a function's tail; `specialise` rewrites every other one to a `try` block"
 
 pub(crate) statement_do : &[Stmt] -> Option (&[Stmt], &Stmt, &Block)
 statement_do stmts =
   split = stmts.split_last ()?
   Expr::Do { body, form, .. } = &split.0.expr else return None
   drawn = split.1.iter ().any (\s ->
-    | &s.expr is Expr::Draw { .. } =
-      true
-    | _ =
-      false)
+    | &s.expr is Expr::Draw { .. } = true
+    | _                            = false)
   | *form != DoForm::Statement || drawn =
     return None
   Some (split.1, split.0, body)
@@ -82,33 +72,23 @@ emit_statement_do out prefix stmt body indent =
 
 pub(crate) do_binds : &Expr -> bool
 do_binds e =
-  | e is Expr::If { r#otherwise, .. } =
-    r#otherwise.is_some ()
-  | e is Expr::Loop { body, label, .. } =
-    breaks_with_value body (label.as_deref ()) false
-  | _ =
-    !e.is_statement_form ()
+  | e is Expr::If { r#otherwise, .. }   = r#otherwise.is_some ()
+  | e is Expr::Loop { body, label, .. } = breaks_with_value body (label.as_deref ()) false
+  | _                                   = !e.is_statement_form ()
 
 pub(crate) breaks_with_value : &Block -> Option (&str) -> bool -> bool
 breaks_with_value body own nested = body.stmts.iter ().any (\s -> break_valued (&s.expr) own nested)
 
 pub(crate) break_valued : &Expr -> Option (&str) -> bool -> bool
 break_valued e own nested =
-  | e is Expr::Break { label, value, .. } && value.is_some () =
-    | label is Some name =
-      own == Some (name.as_str ())
-    | label is None =
-      !nested
-  | e is Expr::For { body, .. } or Expr::Loop { body, .. } =
-    breaks_with_value body own true
-  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } =
-    breaks_with_value body own nested
-  | e is Expr::Case { arms, .. } =
-    arms.iter ().any (\arm -> break_valued (&arm.body) own nested)
-  | e is Expr::Ladder { rows, .. } =
-    rows.iter ().any (\row -> breaks_with_value (&row.body) own nested)
-  | e is other =
-    other.statement_blocks ().into_iter ().any (\b -> breaks_with_value b own nested)
+  | e is Expr::Break { label, value, .. } && value.is_some ()       =
+    | label is Some name = own == Some (name.as_str ())
+    | label is None      = !nested
+  | e is Expr::For { body, .. } or Expr::Loop { body, .. }          = breaks_with_value body own true
+  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } = breaks_with_value body own nested
+  | e is Expr::Case { arms, .. }                                    = arms.iter ().any (\arm -> break_valued (&arm.body) own nested)
+  | e is Expr::Ladder { rows, .. }                                  = rows.iter ().any (\row -> breaks_with_value (&row.body) own nested)
+  | e is other                                                      = other.statement_blocks ().into_iter ().any (\b -> breaks_with_value b own nested)
 
 pub sequenced : &Block -> Block
 sequenced body =
@@ -202,7 +182,7 @@ pub(crate) data BindingTable
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
-      | item is Item::Fn decl =
+      | item is Item::Fn decl     =
         Some kind = classify decl else continue
         bare = decl.name.text.clone ()
         it.insert (bare.clone ()) kind ambiguous
@@ -216,14 +196,12 @@ pub(crate) data BindingTable
           mut nested = prefix.to_vec ()
           nested.push (decl.name.text.clone ())
           it.gather inner (&nested) ambiguous
-      | _ =
-        ()
+      | _                         = ()
     ()
 
   insert : &mut Self -> String -> BindingKind -> &mut Vec String -> ()
   insert key kind ambiguous =
-    | (kinds.insert (key.clone ()) kind).is_some_and (!= kind) =
-      ambiguous.push key
+    | (kinds.insert (key.clone ()) kind).is_some_and (!= kind) = ambiguous.push key
     ()
 
   pub(crate) kind_of : &str -> Option BindingKind
@@ -259,10 +237,8 @@ is_upper_case name = name.chars ().any char::is_alphabetic && !name.chars ().any
 
 pub(crate) binding_text : &str -> String
 binding_text name =
-  | BindingScope::kind_of name is Some (BindingKind::Called) =
-    format! \-> "{(voltaic_ast::rust_word name)}()"
-  | _ =
-    path_word name
+  | BindingScope::kind_of name is Some (BindingKind::Called) = format! \-> "{(voltaic_ast::rust_word name)}()"
+  | _                                                        = path_word name
 
 pub(crate) member_word : &str -> String
 member_word name =
@@ -280,23 +256,18 @@ path_word name =
 pub(crate) emit_bind : &Option Pattern -> &Expr -> usize -> String
 emit_bind pattern value indent =
   postfix =
-    | BindScope::mode () is BindMode::Await =
-      ".await"
-    | BindScope::mode () is BindMode::Question =
-      "?"
+    | BindScope::mode () is BindMode::Await    = ".await"
+    | BindScope::mode () is BindMode::Question = "?"
   inner = unparen value
   text  = receiver inner indent
   recv =
-    | inner is Expr::Loop { .. } =
-      format! \-> "({text})"
-    | _ =
-      text
+    | inner is Expr::Loop { .. } = format! \-> "({text})"
+    | _                          = text
   bound = format! \-> "{recv}{postfix}"
   | pattern is Some p =
     lowered = pattern_text p
     format! \-> "let {lowered} = {bound};"
-  | pattern is None =
-    format! \-> "{bound};"
+  | pattern is None   = format! \-> "{bound};"
 
 pub(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
 emit_where_locals out wheres indent =
@@ -312,19 +283,15 @@ one_tail_expression clause tail =
   | !tail =
     return None
   plain = clause.body.plain ()?
-  | plain.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && (statement_do $ &plain.stmts).is_none () =
-    Some stmt
-  | _ =
-    None
+  | plain.stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && (statement_do $ &plain.stmts).is_none () = Some stmt
+  | _                                                                                                                                            = None
 
 pub(crate) where_order : &[Stmt] -> Vec usize
 where_order entries =
   n = entries.len ()
   bindings : Vec usize = ((entries.iter ().enumerate ().filter (\pair ->
-    | pair.1.expr is Expr::Binding _ =
-      true
-    | _ =
-      false)).map (\pair -> pair.0)).collect ()
+    | pair.1.expr is Expr::Binding _ = true
+    | _                              = false)).map (\pair -> pair.0)).collect ()
   | bindings.len () < 2 =
     return (0..n).collect ()
   graph = where_edges entries
@@ -339,10 +306,8 @@ where_order entries =
     visit (*i) (&graph) (&mut done) (&mut visiting) $ &mut sorted
   mut queued = sorted.into_iter ()
   ((0..n).map (\i ->
-    | entries[i].expr is Expr::Binding _ =
-      queued.next ().unwrap_or i
-    | _ =
-      i)).collect ()
+    | entries[i].expr is Expr::Binding _ = queued.next ().unwrap_or i
+    | _                                  = i)).collect ()
 
 pub(crate) visit : usize -> &[Vec usize] -> &mut [bool] -> &mut [bool] -> &mut Vec usize -> ()
 visit at graph done visiting sorted =

@@ -2,22 +2,15 @@
 
 classify : i32 -> &'static str
 classify n =
-  | n > 0 =
-    "positive"
-  | n < 0 =
-    "negative"
-  | n == 0 =
-    "zero"
-  | _ =
-    "unreachable"
+  | n > 0  = "positive"
+  | n < 0  = "negative"
+  | n == 0 = "zero"
+  | _      = "unreachable"
 
 sign : i32 -> i32
 sign n =
   answer =
-    | n > 0 =
-      1
-    | n < 0 =
-      -1
-    | _ =
-      0
+    | n > 0 = 1
+    | n < 0 = -1
+    | _     = 0
   answer

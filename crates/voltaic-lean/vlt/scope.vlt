@@ -28,22 +28,17 @@ pub data Scope
 
   pub hint : &Self -> &Expr -> Option String
   hint expr =
-    | expr is Expr::Ident ident && (ident.text == "self" || ident.text == "it") =
-      it.owner.clone ()
-    | expr is Expr::Ident ident =
-      ~it.param_type (&ident.text)
-    | expr is Expr::SelfField { name, .. } =
+    | expr is Expr::Ident ident && (ident.text == "self" || ident.text == "it") = it.owner.clone ()
+    | expr is Expr::Ident ident                                                 = ~it.param_type (&ident.text)
+    | expr is Expr::SelfField { name, .. }                                      =
       owner = it.owner.clone ()?
       ~it.field_type (&owner) (&name.text)
-    | expr is Expr::Field { recv, name, .. } =
+    | expr is Expr::Field { recv, name, .. }                                    =
       owner = it.hint recv
       ~it.field_type (&owner) (&name.text)
-    | expr is Expr::Paren { inner, .. } =
-      ~it.hint inner
-    | expr is Expr::Unary { operand, .. } =
-      ~it.hint operand
-    | _ =
-      None
+    | expr is Expr::Paren { inner, .. }                                         = ~it.hint inner
+    | expr is Expr::Unary { operand, .. }                                       = ~it.hint operand
+    | _                                                                         = None
 
   pub knows_type : &str -> bool
   knows_type name = types.iter ().any (\held -> held == name)
@@ -66,8 +61,7 @@ pub data Scope
     mut it = (&every_method).into_iter ()
     loop
       Some pair = it.next () else break
-      | pair.0 == name =
-        owners.push (pair.1.clone ())
+      | pair.0 == name = owners.push (pair.1.clone ())
     owners
 
   pub param_type : &Self -> &str -> Option String
@@ -81,10 +75,8 @@ pub data Scope
 
   pub constructor : &str -> Option String
   constructor path =
-    | path.rsplit_once "::" is Some pair =
-      ~it.qualified pair.0 pair.1
-    | path.rsplit_once "::" is None =
-      ~it.bare path
+    | path.rsplit_once "::" is Some pair = ~it.qualified pair.0 pair.1
+    | path.rsplit_once "::" is None      = ~it.bare path
 
   bare : &str -> Option String
   bare name =
@@ -100,12 +92,9 @@ pub data Scope
     mut it = (&constructors).into_iter ()
     loop
       Some pair = it.next () else break
-      | pair.0 == name =
-        found.push (joined (&pair.1) $ &pair.0)
-    | found.len () == 1 =
-      ~found.pop ()
-    | _ =
-      None
+      | pair.0 == name = found.push (joined (&pair.1) $ &pair.0)
+    | found.len () == 1 = ~found.pop ()
+    | _                 = None
 
   qualified : &Self -> &str -> &str -> Option String
   qualified head name =
@@ -120,22 +109,16 @@ pub data Scope
   pub resolved : &str -> String
   resolved head =
     last = (head.rsplit "::").next ().unwrap_or head
-    | last == "Self" =
-      owner.clone ().unwrap_or_default ()
-    | _ =
-      last.to_string ()
+    | last == "Self" = owner.clone ().unwrap_or_default ()
+    | _              = last.to_string ()
 
   pub function : &str -> Option String
   function path =
     key =
-      | path.rsplit_once "::" is Some pair =
-        format! \-> "{(.resolved pair.0 it)}.{pair.1}"
-      | path.rsplit_once "::" is None =
-        path.to_string ()
-    | it.knows_function (&key) || it.is_current (&key) =
-      Some key
-    | _ =
-      None
+      | path.rsplit_once "::" is Some pair = format! \-> "{(.resolved pair.0 it)}.{pair.1}"
+      | path.rsplit_once "::" is None      = path.to_string ()
+    | it.knows_function (&key) || it.is_current (&key) = Some key
+    | _                                                    = None
 
 pub Scope::over : Vec (String, String) -> Self
 Scope::over every_method = Scope {
@@ -160,7 +143,5 @@ pub(crate) type_head : &str -> &Scope -> String
 type_head text scope =
   bare = ((text.trim ().trim_start_matches '&').trim ().trim_start_matches "mut ").trim ()
   head = ((bare.split '<').next ().unwrap_or bare).trim ()
-  | head == "Self" =
-    scope.owner.clone ().unwrap_or_default ()
-  | _ =
-    head.to_string ()
+  | head == "Self" = scope.owner.clone ().unwrap_or_default ()
+  | _              = head.to_string ()

@@ -31,34 +31,20 @@ pub data Item
 
   pub span : Span
   span =
-    | it is Item::Fn f =
-      f.span
-    | it is Item::Data d =
-      d.span
-    | it is Item::Type a =
-      a.span
-    | it is Item::Class c =
-      c.span
-    | it is Item::Instance i =
-      i.span
-    | it is Item::Errors e =
-      e.span
-    | it is Item::Test t =
-      t.span
-    | it is Item::Import i =
-      i.span
-    | it is Item::Module m =
-      m.span
-    | it is Item::Const c =
-      c.span
-    | it is Item::InlineRust r =
-      r.span
-    | it is Item::Extern e =
-      e.span
-    | it is Item::PatternSynonym p =
-      p.span
-    | it is Item::OperatorDecl o =
-      o.span
+    | it is Item::Fn f             = f.span
+    | it is Item::Data d           = d.span
+    | it is Item::Type a           = a.span
+    | it is Item::Class c          = c.span
+    | it is Item::Instance i       = i.span
+    | it is Item::Errors e         = e.span
+    | it is Item::Test t           = t.span
+    | it is Item::Import i         = i.span
+    | it is Item::Module m         = m.span
+    | it is Item::Const c          = c.span
+    | it is Item::InlineRust r     = r.span
+    | it is Item::Extern e         = e.span
+    | it is Item::PatternSynonym p = p.span
+    | it is Item::OperatorDecl o   = o.span
 
 @derive Debug Clone PartialEq Eq
 pub data ClassDecl
@@ -111,10 +97,8 @@ pub data ClauseBody
 
   pub plain : Option (&Block)
   plain =
-    | it is Plain block =
-      Some block
-    | it is Guarded _ =
-      None
+    | it is Plain block = Some block
+    | it is Guarded _   = None
 
 @derive Debug Clone PartialEq Eq
 pub data ConstDecl
@@ -213,19 +197,14 @@ pub data Fixity
   pub powers : Self -> u8 -> (u8, u8)
   powers precedence =
     left = 2 * precedence + 2
-    | it is Fixity::LeftAssoc or Fixity::NonAssoc =
-      (left, left + 1)
-    | it is Fixity::RightAssoc =
-      (left, left)
+    | it is Fixity::LeftAssoc or Fixity::NonAssoc = (left, left + 1)
+    | it is Fixity::RightAssoc                    = (left, left)
 
   pub keyword : Self -> &'static str
   keyword =
-    | it is Fixity::LeftAssoc =
-      "infixl"
-    | it is Fixity::RightAssoc =
-      "infixr"
-    | it is Fixity::NonAssoc =
-      "infix"
+    | it is Fixity::LeftAssoc  = "infixl"
+    | it is Fixity::RightAssoc = "infixr"
+    | it is Fixity::NonAssoc   = "infix"
 
 pub Fixity::from_keyword : &str -> Option Self
 Fixity::from_keyword "infixl" = Some Fixity::LeftAssoc
@@ -286,34 +265,20 @@ pub data InstanceDecl
 
 pub leading : &Item -> &[Trivia]
 leading item =
-  | item is Item::Fn f =
-    &f.leading
-  | item is Item::Data d =
-    &d.leading
-  | item is Item::Type a =
-    &a.leading
-  | item is Item::Class c =
-    &c.leading
-  | item is Item::Instance i =
-    &i.leading
-  | item is Item::Errors e =
-    &e.leading
-  | item is Item::Test t =
-    &t.leading
-  | item is Item::Import i =
-    &i.leading
-  | item is Item::Module m =
-    &m.leading
-  | item is Item::Const c =
-    &c.leading
-  | item is Item::InlineRust r =
-    &r.leading
-  | item is Item::Extern e =
-    &e.leading
-  | item is Item::PatternSynonym p =
-    &p.leading
-  | item is Item::OperatorDecl o =
-    &o.leading
+  | item is Item::Fn f             = &f.leading
+  | item is Item::Data d           = &d.leading
+  | item is Item::Type a           = &a.leading
+  | item is Item::Class c          = &c.leading
+  | item is Item::Instance i       = &i.leading
+  | item is Item::Errors e         = &e.leading
+  | item is Item::Test t           = &t.leading
+  | item is Item::Import i         = &i.leading
+  | item is Item::Module m         = &m.leading
+  | item is Item::Const c          = &c.leading
+  | item is Item::InlineRust r     = &r.leading
+  | item is Item::Extern e         = &e.leading
+  | item is Item::PatternSynonym p = &p.leading
+  | item is Item::OperatorDecl o   = &o.leading
 
 @derive Debug Clone PartialEq Eq
 pub data ModuleDecl
@@ -405,8 +370,7 @@ pub data TypeApp
     mut it = (&args).into_iter ()
     loop
       Some a = it.next () else break
-      | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) =
-        seen.push (&a.text)
+      | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) = seen.push (&a.text)
     seen
 
 pub TypeApp::is_lifetime : &str -> bool
@@ -438,13 +402,8 @@ pub data Visibility
 
   pub rust_text : String
   rust_text =
-    | it is Private =
-      String::new ()
-    | it is Public =
-      "pub ".to_string ()
-    | it is Crate =
-      "pub(crate) ".to_string ()
-    | it is Super =
-      "pub(super) ".to_string ()
-    | it is In path =
-      format! \-> "pub(in {path}) "
+    | it is Private = String::new ()
+    | it is Public  = "pub ".to_string ()
+    | it is Crate   = "pub(crate) ".to_string ()
+    | it is Super   = "pub(super) ".to_string ()
+    | it is In path = format! \-> "pub(in {path}) "

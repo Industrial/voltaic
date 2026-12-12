@@ -10,28 +10,21 @@ without_unit_tail stmts tail =
   Some split = stmts.split_last () else return stmts
   last = split.0
   bare =
-    | &last.expr is Expr::Unit { .. } =
-      last.leading.is_empty () && last.trailing.is_none ()
-    | _ =
-      false
+    | &last.expr is Expr::Unit { .. } = last.leading.is_empty () && last.trailing.is_none ()
+    | _                               = false
   draws = stmts.iter ().any (\s ->
-    | &s.expr is Expr::Draw { .. } =
-      true
-    | _ =
-      false)
+    | &s.expr is Expr::Draw { .. } = true
+    | _                            = false)
   | tail || !bare || draws || split.1.is_empty () =
     return stmts
   split.1
 
 pub(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool -> ()
 emit_body out body indent tail joinable =
-  | body is ClauseBody::Plain block =
-    | tail && statement_do (&block.stmts) is Some found =
-      emit_statement_do out found.0 found.1 found.2 indent
-    | _ =
-      emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
-  | body is ClauseBody::Guarded guards =
-    emit_guards out guards indent tail joinable
+  | body is ClauseBody::Plain block    =
+    | tail && statement_do (&block.stmts) is Some found = emit_statement_do out found.0 found.1 found.2 indent
+    | _                                                 = emit_stmts out (without_unit_tail (&block.stmts) tail) indent tail
+  | body is ClauseBody::Guarded guards = emit_guards out guards indent tail joinable
   ()
 
 pub(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
@@ -46,10 +39,8 @@ emit_clauses out f base =
     return ()
   names : Vec String = (f.sig.params.iter ().map (\p -> voltaic_ast::rust_word $ &p.name.text)).collect ()
   scrutinee =
-    | names.as_slice () is [one] =
-      one.clone ()
-    | names.as_slice () is many =
-      format! \-> "({.join ", " many})"
+    | names.as_slice () is [one] = one.clone ()
+    | names.as_slice () is many  = format! \-> "({.join ", " many})"
   pad out (base + RUST_INDENT)
   out.push_str (&format! \-> "match {scrutinee} {{\n")
   mut it = (&f.clauses).into_iter ()
@@ -57,10 +48,8 @@ emit_clauses out f base =
     Some clause = it.next () else break
     row : Vec String = (clause.patterns.iter ().map pattern_text).collect ()
     arm =
-      | row.as_slice () is [one] =
-        one.clone ()
-      | row.as_slice () is many =
-        format! \-> "({.join ", " many})"
+      | row.as_slice () is [one] = one.clone ()
+      | row.as_slice () is many  = format! \-> "({.join ", " many})"
     emit_arm out clause (&arm) (base + RUST_INDENT * 2) tail
   pad out (base + RUST_INDENT)
   out.push_str "}}\n"
@@ -73,10 +62,8 @@ emit_const out c indent =
   out.mark c.span
   pad out indent
   keyword =
-    | c.is_static =
-      "static"
-    | _ =
-      "const"
+    | c.is_static = "static"
+    | _           = "const"
   vis   = c.visibility.rust_text ()
   value = emit_expr (&c.value) indent
   name  = voltaic_ast::rust_word $ &c.name.text
@@ -90,17 +77,13 @@ emit_fn out f indent =
   out.mark f.span
   pad out indent
   out.push_str (&f.visibility.rust_text ())
-  | f.sig.is_const =
-    out.push_str "const "
+  | f.sig.is_const = out.push_str "const "
 
-  | f.sig.is_async =
-    out.push_str "async "
+  | f.sig.is_async = out.push_str "async "
 
-  | f.sig.is_unsafe =
-    out.push_str "unsafe "
+  | f.sig.is_unsafe = out.push_str "unsafe "
 
-  | &f.sig.abi is Some abi =
-    out.push_str (&format! \-> "extern {abi} ")
+  | &f.sig.abi is Some abi = out.push_str (&format! \-> "extern {abi} ")
   out.push_str "fn "
   name = voltaic_ast::rust_word $ &f.name.text
   out.push_str (&name)
@@ -110,8 +93,7 @@ emit_fn out f indent =
     out.push '\n'
     pad out indent
     out.push '{'
-  | _ =
-    out.push_str " {{"
+  | _                 = out.push_str " {{"
   emit_inline_comment out (f.trailing.as_ref ())
   out.push '\n'
   emit_clauses out f indent
@@ -149,9 +131,8 @@ generics target constraints =
   params : Vec String = (vars.iter ().map (\v ->
     bounds : Vec (&str) = ((constraints.iter ().filter (\c -> c.var.text == *v)).map (\c -> c.trait_name.text.as_str ())).collect ()
     name = TypeApp::rust_name v
-    | bounds.is_empty () =
-      name
-    | _ =
+    | bounds.is_empty () = name
+    | _                  =
       joined = bounds.join " + "
       format! \-> "{name}: {joined}")).collect ()
   joined = params.join ", "
@@ -165,8 +146,7 @@ emit_import out i indent =
   pad out indent
   vis = i.visibility.rust_text ()
   out.push_str (&format! \-> "{vis}use {i.path}")
-  | &i.alias is Some alias =
-    out.push_str (&format! \-> " as {(voltaic_ast::rust_word (&alias.text))}")
+  | &i.alias is Some alias = out.push_str (&format! \-> " as {(voltaic_ast::rust_word (&alias.text))}")
   out.push_str ";\n"
   ()
 
@@ -198,40 +178,26 @@ pub(crate) class Emit
 pub(crate) emit_item : &mut Sink<'_> -> &Item -> usize -> ()
 emit_item out item indent =
   | item is Item::Fn f && BindingScope::kind_of (&f.name.text) == Some BindingKind::Shared =
-    | shared_const f is Some c =
-      emit_const out (&c) indent
-    | shared_const f is None =
-      emit_fn out f indent
-  | item is Item::Fn f =
-    emit_fn out f indent
-  | item is Item::Data d =
-    d.emit out indent
-  | item is Item::Type a =
-    a.emit out indent
-  | item is Item::Class c =
-    c.emit out indent
-  | item is Item::Instance i =
-    i.emit out indent
-  | item is Item::Errors e =
-    e.emit out indent
-  | item is Item::Import i =
-    i.emit out indent
-  | item is Item::Module m =
-    m.emit out indent
-  | item is Item::Const c =
-    c.emit out indent
-  | item is Item::InlineRust r =
-    r.emit out indent
-  | item is Item::Extern e =
-    e.emit out indent
-  | item is Item::PatternSynonym p =
+    | shared_const f is Some c = emit_const out (&c) indent
+    | shared_const f is None   = emit_fn out f indent
+  | item is Item::Fn f                                                                     = emit_fn out f indent
+  | item is Item::Data d                                                                   = d.emit out indent
+  | item is Item::Type a                                                                   = a.emit out indent
+  | item is Item::Class c                                                                  = c.emit out indent
+  | item is Item::Instance i                                                               = i.emit out indent
+  | item is Item::Errors e                                                                 = e.emit out indent
+  | item is Item::Import i                                                                 = i.emit out indent
+  | item is Item::Module m                                                                 = m.emit out indent
+  | item is Item::Const c                                                                  = c.emit out indent
+  | item is Item::InlineRust r                                                             = r.emit out indent
+  | item is Item::Extern e                                                                 = e.emit out indent
+  | item is Item::PatternSynonym p                                                         =
     out.unmark ()
     emit_trivia out (&p.leading) indent
-  | item is Item::OperatorDecl o =
+  | item is Item::OperatorDecl o                                                           =
     out.unmark ()
     emit_trivia out (&o.leading) indent
-  | item is Item::Test _ =
-    unreachable! \-> "tests are gathered, not emitted in place"
+  | item is Item::Test _                                                                   = unreachable! \-> "tests are gathered, not emitted in place"
   ()
 
 emit (it Item) out indent = emit_item out it indent
@@ -263,19 +229,15 @@ emit (it ExternBlock) out indent = emit_extern_block out it indent
 pub(crate) emit_items : &mut Sink<'_> -> &[Item] -> usize -> ()
 emit_items out items indent =
   tests : Vec (&TestDecl) = (items.iter ().filter_map (\item ->
-    | item is Item::Test t =
-      Some t
-    | _ =
-      None)).collect ()
+    | item is Item::Test t = Some t
+    | _                    = None)).collect ()
   mut written : usize = 0
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
     is_test =
-      | item is Item::Test _ =
-        true
-      | _ =
-        false
+      | item is Item::Test _ = true
+      | _                    = false
     | is_test =
       continue
 
@@ -367,22 +329,18 @@ param_type text =
   Some at = arrow_at text else return text.to_string ()
   left  = text[0..at].trim ()
   right = text[at + 2..text.len ()].trim ()
-  | left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(" =
-    text.to_string ()
-  | left.starts_with '(' && left.ends_with ')' =
+  | left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(" = text.to_string ()
+  | left.starts_with '(' && left.ends_with ')'                                                      =
     inner = left[1..left.len () - 1].trim ()
     format! \-> "impl Fn({inner}) -> {right}"
-  | _ =
-    format! \-> "impl Fn({left}) -> {right}"
+  | _                                                                                               = format! \-> "impl Fn({left}) -> {right}"
 
 pub(crate) signature : &Signature -> usize -> String
 signature sig indent =
   generic_list =
-    | &sig.r#given is Some text =
-      text.clone ()
-    | sig.generics.is_empty () =
-      String::new ()
-    | _ =
+    | &sig.r#given is Some text = text.clone ()
+    | sig.generics.is_empty ()  = String::new ()
+    | _                         =
       joined = sig.generics.join ", "
       format! \-> "<{joined}>"
   mut ordered : Vec (&Param) = sig.params.iter ().collect ()
@@ -422,10 +380,8 @@ test_slug description =
   mut it = text.chars ()
   loop
     Some ch = it.next () else break
-    | ch.is_alphanumeric () =
-      out.extend (ch.to_lowercase ())
-    | !out.ends_with '_' =
-      out.push '_'
+    | ch.is_alphanumeric () = out.extend (ch.to_lowercase ())
+    | !out.ends_with '_'    = out.push '_'
   trimmed = (out.trim_matches '_').to_string ()
   | trimmed.is_empty () =
     return "_".to_string ()

@@ -30,10 +30,8 @@ outside m =
 
 armed : Option u8 -> Option u8
 armed m =
-  | m is Some pure =
-    Some $ pure + 1
-  | m is None =
-    pure 0
+  | m is Some pure = Some $ pure + 1
+  | m is None      = pure 0
 
 main : ()
 main =

@@ -65,8 +65,7 @@ read_published text =
       template  = words.next ().unwrap_or ""
       verb      = words.next ().unwrap_or ""
       name      = words.next ().unwrap_or ""
-      | verb == "names" && !name.is_empty () =
-        escaped.push (template.to_string (), name.to_string ())
+      | verb == "names" && !name.is_empty () = escaped.push (template.to_string (), name.to_string ())
       continue
 
     | line == "|" =
@@ -79,22 +78,17 @@ read_published text =
 
 published : &Item -> &[String] -> bool
 published item kinded =
-  | item is Item::Fn f =
-    f.visibility != Visibility::Private && crate::lowering::erased item kinded
-  | item is Item::Class _ or Item::Instance _ =
-    crate::lowering::erased item kinded
-  | _ =
-    false
+  | item is Item::Fn f                        = f.visibility != Visibility::Private && crate::lowering::erased item kinded
+  | item is Item::Class _ or Item::Instance _ = crate::lowering::erased item kinded
+  | _                                         = false
 
 slice : &str -> Span -> &str
 slice source at =
   end   = at.1.min (source.len ())
   start = at.0.min end
   text  = source[start..end].trim_end ()
-  | text.find "\n#[" is Some cut =
-    text[0..cut].trim_end ()
-  | text.find "\n#[" is None =
-    text
+  | text.find "\n#[" is Some cut = text[0..cut].trim_end ()
+  | text.find "\n#[" is None     = text
 
 pub import_templates : &Program -> &Path -> Imported
 import_templates program from =
@@ -114,10 +108,8 @@ import_templates program from =
     Some item = it.next () else break
     Item::Import decl = item else continue
     reached =
-      | decl.path.starts_with "crate::" =
-        root.as_ref ().and_then (\at -> sibling_home at $ &decl.path)
-      | _ =
-        workspace.as_ref ().and_then (\at -> upstream_home at $ &decl.path)
+      | decl.path.starts_with "crate::" = root.as_ref ().and_then (\at -> sibling_home at $ &decl.path)
+      | _                               = workspace.as_ref ().and_then (\at -> upstream_home at $ &decl.path)
     Some found_home = reached else continue
     source = found_home.source
     home   = found_home.program
@@ -126,7 +118,7 @@ import_templates program from =
       continue
     templates           = templates_of (&home) $ kinded.as_slice ()
     wanted : Vec String = (found_home.names.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
-    | wanted.is_empty () =
+    | wanted.is_empty ()                                                         =
       continue
     | found_home.escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad =
       found.refused.push (Unresolved {
@@ -177,10 +169,8 @@ inject program from =
   loop
     Some item = it.next () else break
     | item is Item::Import decl =
-      | pruned decl (imported.erased.as_slice ()) is Some kept =
-        program.items.push (Item::Import kept)
-    | item is other =
-      program.items.push other
+      | pruned decl (imported.erased.as_slice ()) is Some kept = program.items.push (Item::Import kept)
+    | item is other             = program.items.push other
   program.items.extend imported.items
   imported.refused
 
@@ -197,10 +187,8 @@ pruned decl erased =
     return None
   mut changed = decl
   changed.path :=
-    | kept.len () == 1 =
-      format! \-> "{split.0}::{kept[0]}"
-    | _ =
-      format! \-> "{split.0}::{{{(.join ", " kept)}}}"
+    | kept.len () == 1 = format! \-> "{split.0}::{kept[0]}"
+    | _                = format! \-> "{split.0}::{{{(.join ", " kept)}}}"
   Some changed
 
 names_in : &str -> Vec String
@@ -303,8 +291,7 @@ templates_of program kinded =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f && published item kinded =
-      found.push (f.name.text.clone ())
+    | item is Item::Fn f && published item kinded = found.push (f.name.text.clone ())
   found
 
 escapes : &Program -> &[String] -> &[String] -> Vec (String, String)
@@ -313,8 +300,7 @@ escapes program kinded templates =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | !published item kinded && top_name item is Some name =
-      local.push name
+    | !published item kinded && top_name item is Some name = local.push name
   mut found = Vec::new ()
   mut it = program.items.iter ()
   loop
@@ -326,8 +312,7 @@ escapes program kinded templates =
     mut it1 = local.iter ()
     loop
       Some name = it1.next () else break
-      | text.contains (&format! \-> "text: {name | ?}") =
-        found.push (f.name.text.clone (), name.clone ())
+      | text.contains (&format! \-> "text: {name | ?}") = found.push (f.name.text.clone (), name.clone ())
   found
 
 top_name : &Item -> Option String

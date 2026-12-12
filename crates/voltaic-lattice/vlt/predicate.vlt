@@ -15,10 +15,8 @@ pub data Term
       Some pair = each.next () else break
       running = (weights.get pair.0).copied ().unwrap_or 0
       total   = running + *pair.1
-      | total == 0 =
-        weights.remove pair.0
-      | _ =
-        weights.insert (pair.0.clone ()) total
+      | total == 0 = weights.remove pair.0
+      | _          = weights.insert (pair.0.clone ()) total
       ()
     Term {
       weights,
@@ -76,12 +74,9 @@ instance Display Term
     mut each = it.weights.iter ()
     loop
       Some pair = each.next () else break
-      | *pair.1 == 1 =
-        parts.push (pair.0.clone ())
-      | _ =
-        parts.push (format! \-> "{pair.1}*{pair.0}")
-    | it.constant != 0 =
-      parts.push (format! \-> "{it.constant}")
+      | *pair.1 == 1 = parts.push (pair.0.clone ())
+      | _            = parts.push (format! \-> "{pair.1}*{pair.0}")
+    | it.constant != 0 = parts.push (format! \-> "{it.constant}")
     write! \-> f \-> "{(.join " + " (.as_slice parts))}"
 
 @derive Debug Clone Copy PartialEq Eq
@@ -95,33 +90,21 @@ pub data Comparison
 
   pub label : Self -> &'static str
   label =
-    | it is Comparison::Below =
-      "<"
-    | it is Comparison::AtMost =
-      "<="
-    | it is Comparison::Same =
-      "=="
-    | it is Comparison::Different =
-      "!="
-    | it is Comparison::AtLeast =
-      ">="
-    | it is Comparison::Above =
-      ">"
+    | it is Comparison::Below     = "<"
+    | it is Comparison::AtMost    = "<="
+    | it is Comparison::Same      = "=="
+    | it is Comparison::Different = "!="
+    | it is Comparison::AtLeast   = ">="
+    | it is Comparison::Above     = ">"
 
   pub negated : Self -> Self
   negated =
-    | it is Comparison::Below =
-      Comparison::AtLeast
-    | it is Comparison::AtMost =
-      Comparison::Above
-    | it is Comparison::Same =
-      Comparison::Different
-    | it is Comparison::Different =
-      Comparison::Same
-    | it is Comparison::AtLeast =
-      Comparison::Below
-    | it is Comparison::Above =
-      Comparison::AtMost
+    | it is Comparison::Below     = Comparison::AtLeast
+    | it is Comparison::AtMost    = Comparison::Above
+    | it is Comparison::Same      = Comparison::Different
+    | it is Comparison::Different = Comparison::Same
+    | it is Comparison::AtLeast   = Comparison::Below
+    | it is Comparison::Above     = Comparison::AtMost
 
 @derive Debug Clone PartialEq Eq
 pub data Predicate
@@ -134,12 +117,9 @@ pub data Predicate
 
   pub negated : &Self -> Self
   negated =
-    | it is Predicate::Compare { left, op, right } =
-      Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
-    | it is Predicate::All every =
-      Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
-    | it is Predicate::Any every =
-      Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
+    | it is Predicate::Compare { left, op, right } = Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
+    | it is Predicate::All every                   = Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
+    | it is Predicate::Any every                   = Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
 
   pub mentions : Vec String
   mentions =
@@ -153,19 +133,17 @@ pub data Predicate
       mut each = left.mentions ().into_iter ()
       loop
         Some name = each.next () else break
-        | !out.contains name =
-          out.push (name.clone ())
+        | !out.contains name = out.push (name.clone ())
       mut each = right.mentions ().into_iter ()
       loop
         Some name = each.next () else break
-        | !out.contains name =
-          out.push (name.clone ())
-    | it is Predicate::All every =
+        | !out.contains name = out.push (name.clone ())
+    | it is Predicate::All every                   =
       mut each = every.iter ()
       loop
         Some p = each.next () else break
         p.collect_mentions out
-    | it is Predicate::Any every =
+    | it is Predicate::Any every                   =
       mut each = every.iter ()
       loop
         Some p = each.next () else break
@@ -188,14 +166,13 @@ Predicate::compare left op right = Predicate::Compare {
 instance Display Predicate
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it is Predicate::Compare { left, op, right } =
-      write! \-> f \-> "{left} {(.label (*op))} {right}"
-    | it is Predicate::All every =
+    | it is Predicate::Compare { left, op, right } = write! \-> f \-> "{left} {(.label (*op))} {right}"
+    | it is Predicate::All every                   =
       | every.is_empty () =
         return write! \-> f \-> "true"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
       write! \-> f \-> "{(.join " and " (.as_slice shown))}"
-    | it is Predicate::Any every =
+    | it is Predicate::Any every                   =
       | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String

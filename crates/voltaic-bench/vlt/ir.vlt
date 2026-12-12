@@ -50,10 +50,8 @@ listing_of text name =
 
 pub(crate) strip_asm_comment : &str -> &str
 strip_asm_comment line =
-  | line.find '#' is Some at =
-    (line.get (0..at)).unwrap_or line
-  | line.find '#' is None =
-    line
+  | line.find '#' is Some at = (line.get (0..at)).unwrap_or line
+  | line.find '#' is None    = line
 
 pub(crate) labels_renamed : &str -> String
 labels_renamed listing =
@@ -62,9 +60,8 @@ labels_renamed listing =
   mut rest = listing
   loop
     at =
-      | rest.find ".L" is Some a =
-        a
-      | rest.find ".L" is None =
+      | rest.find ".L" is Some a = a
+      | rest.find ".L" is None   =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
     rest := (rest.get (at + 2..rest.len ())).unwrap_or ""
@@ -72,9 +69,8 @@ labels_renamed listing =
     end   = found.unwrap_or (rest.len ())
     name  = (rest.get (0..end)).unwrap_or ""
     index =
-      | names.iter ().position (== name) is Some i =
-        i
-      | names.iter ().position (== name) is None =
+      | names.iter ().position (== name) is Some i = i
+      | names.iter ().position (== name) is None   =
         names.push (name.to_string ())
         names.len () - 1
     out.push_str (&format! \-> ".L{index}")
@@ -89,9 +85,8 @@ alpha_renamed body =
   mut rest = body
   loop
     at =
-      | rest.find '%' is Some a =
-        a
-      | rest.find '%' is None =
+      | rest.find '%' is Some a = a
+      | rest.find '%' is None   =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
     rest := (rest.get (at + 1..rest.len ())).unwrap_or ""
@@ -101,11 +96,10 @@ alpha_renamed body =
     | name.chars ().all (\c -> c.is_ascii_digit ()) =
       out.push '%'
       out.push_str name
-    | _ =
+    | _                                             =
       index =
-        | names.iter ().position (== name) is Some i =
-          i
-        | names.iter ().position (== name) is None =
+        | names.iter ().position (== name) is Some i = i
+        | names.iter ().position (== name) is None   =
           names.push (name.to_string ())
           names.len () - 1
       out.push_str (&format! \-> "%v{index}")
@@ -146,18 +140,13 @@ mark_target source name =
     trimmed = line.trim_start ()
     | trimmed.starts_with (&signature) || trimmed.starts_with (&pub_signature) =
       body =
-        | trimmed.starts_with "pub " =
-          line.to_string ()
-        | _ =
-          format! \-> "pub {line}"
+        | trimmed.starts_with "pub " = line.to_string ()
+        | _                          = format! \-> "pub {line}"
       parts.push (format! \-> "#[no_mangle]\n#[inline(never)]\n{body}")
-    | _ =
-      parts.push (line.to_string ())
+    | _                                                                        = parts.push (line.to_string ())
   parts.join "\n"
 
 pub(crate) strip_debug : &str -> &str
 strip_debug line =
-  | line.find ", !dbg" is Some at =
-    (line.get (0..at)).unwrap_or line
-  | line.find ", !dbg" is None =
-    line
+  | line.find ", !dbg" is Some at = (line.get (0..at)).unwrap_or line
+  | line.find ", !dbg" is None    = line

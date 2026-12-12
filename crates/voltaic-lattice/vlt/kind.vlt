@@ -26,16 +26,11 @@ KindError::new fault name span = KindError {
 instance Display KindError
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it.fault is KindFault::Arity =
-      write! \-> f \-> "`{it.name}` is a type constructor of one argument, and is applied here to more than one"
-    | it.fault is KindFault::Bare =
-      write! \-> f \-> "`{it.name}` is a type constructor, not a type, and needs its argument"
-    | it.fault is KindFault::FieldEscape =
-      write! \-> f \-> "a field cannot hold the type constructor `{it.name}`"
-    | it.fault is KindFault::ReceiverMember =
-      write! \-> f \-> "`{it.name}` takes a receiver, so its class cannot apply its parameter"
-    | it.fault is KindFault::ManyParameters =
-      write! \-> f \-> "`{it.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
+    | it.fault is KindFault::Arity          = write! \-> f \-> "`{it.name}` is a type constructor of one argument, and is applied here to more than one"
+    | it.fault is KindFault::Bare           = write! \-> f \-> "`{it.name}` is a type constructor, not a type, and needs its argument"
+    | it.fault is KindFault::FieldEscape    = write! \-> f \-> "a field cannot hold the type constructor `{it.name}`"
+    | it.fault is KindFault::ReceiverMember = write! \-> f \-> "`{it.name}` takes a receiver, so its class cannot apply its parameter"
+    | it.fault is KindFault::ManyParameters = write! \-> f \-> "`{it.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
 
 pub is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
@@ -50,8 +45,7 @@ constructor_variables sig kinded =
   mut it = sig.bounds.iter ()
   loop
     Some bound = it.next () else break
-    | kinded.contains (&bound.1) && !found.contains (&bound.0) =
-      found.push (bound.0.clone ())
+    | kinded.contains (&bound.1) && !found.contains (&bound.0) = found.push (bound.0.clone ())
   found
 
 pub check : &Program -> Vec KindError
@@ -63,16 +57,13 @@ check program =
     Some item = it.next () else break
     | item is Item::Class declared =
       found.extend (check_class declared)
-      | is_higher_kinded declared =
-        kinded.push (declared.name.text.clone ())
+      | is_higher_kinded declared = kinded.push (declared.name.text.clone ())
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f =
-      found.extend (check_signature (&f.sig) $ kinded.as_slice ())
+    | item is Item::Fn f = found.extend (check_signature (&f.sig) $ kinded.as_slice ())
 
-    | item is Item::Data held =
-      found.extend (check_fields held)
+    | item is Item::Data held = found.extend (check_fields held)
   found
 
 check_class : &ClassDecl -> Vec KindError
@@ -87,8 +78,7 @@ check_class declared =
   mut it = (methods_of declared).into_iter ()
   loop
     Some f = it.next () else break
-    | takes_receiver f =
-      found.push (KindError::new KindFault::ReceiverMember (&f.name.text) f.name.span)
+    | takes_receiver f = found.push (KindError::new KindFault::ReceiverMember (&f.name.text) f.name.span)
   | !found.is_empty () =
     return found
   mut it = (methods_of declared).into_iter ()
@@ -119,14 +109,13 @@ check_fields held =
         Some field = it1.next () else break
         written.push (&field.ty)
       ()
-    | &constructor.fields is ConstructorFields::Tuple every =
+    | &constructor.fields is ConstructorFields::Tuple every   =
       mut it1 = every.iter ()
       loop
         Some t = it1.next () else break
         written.push t
       ()
-    | &constructor.fields is ConstructorFields::Unit =
-      ()
+    | &constructor.fields is ConstructorFields::Unit          = ()
   mut found = Vec::new ()
   mut it = held.generics.iter ()
   loop
@@ -134,8 +123,7 @@ check_fields held =
     mut it1 = written.iter ()
     loop
       Some t = it1.next () else break
-      | is_applied (&t.text) generic =
-        found.push (KindError::new KindFault::FieldEscape generic t.span)
+      | is_applied (&t.text) generic = found.push (KindError::new KindFault::FieldEscape generic t.span)
   found
 
 check_uses : &[&TypeExpr] -> &str -> Vec KindError
@@ -147,10 +135,8 @@ check_uses written name =
     mut it1 = (uses (&t.text) name).into_iter ()
     loop
       Some one = it1.next () else break
-      | one.is_none () =
-        found.push (KindError::new KindFault::Bare name t.span)
-      | one != Some 1 =
-        found.push (KindError::new KindFault::Arity name t.span)
+      | one.is_none () = found.push (KindError::new KindFault::Bare name t.span)
+      | one != Some 1  = found.push (KindError::new KindFault::Arity name t.span)
   found
 
 applies : &ClassDecl -> &str -> bool
@@ -171,8 +157,7 @@ methods_of declared =
   mut it = declared.members.iter ()
   loop
     Some member = it.next () else break
-    | member is ClassMember::Method f =
-      found.push f
+    | member is ClassMember::Method f = found.push f
   found
 
 takes_receiver : &FnDecl -> bool
@@ -184,10 +169,8 @@ written_types sig =
   mut it = sig.params.iter ()
   loop
     Some p = it.next () else break
-    | p.ty.as_ref () is Some written =
-      found.push written
-  | sig.ret.as_ref () is Some written =
-    found.push written
+    | p.ty.as_ref () is Some written = found.push written
+  | sig.ret.as_ref () is Some written = found.push written
   found
 
 is_applied : &str -> &str -> bool
@@ -216,10 +199,8 @@ uses text name =
     | word != name || after_colons =
       continue
 
-    | i < n && chars[i] == '<' =
-      found.push (Some $ arity_at (chars.as_slice ()) i)
-    | _ =
-      found.push None
+    | i < n && chars[i] == '<' = found.push (Some $ arity_at (chars.as_slice ()) i)
+    | _                        = found.push None
   found
 
 arity_at : &[char] -> usize -> usize
@@ -233,13 +214,13 @@ arity_at chars open =
     c = chars[i]
     | c == '<' || c == '(' || c == '[' =
       depth += 1
-    | c == '>' && chars[i - 1] != '-' =
+    | c == '>' && chars[i - 1] != '-'  =
       | depth == 0 =
         return count
       depth -= 1
-    | c == ')' || c == ']' =
+    | c == ')' || c == ']'             =
       depth -= 1
-    | c == ',' && depth == 0 =
+    | c == ',' && depth == 0           =
       count += 1
     i += 1
   count

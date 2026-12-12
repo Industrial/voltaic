@@ -19,12 +19,11 @@ marks text =
     mut it1 = numbered.1.chars ().enumerate ()
     loop
       Some indexed = it1.next () else break
-      | !indexed.1.is_whitespace () =
-        found.push (Mark {
-          ch = indexed.1,
-          line,
-          col = indexed.0 + 1,
-        })
+      | !indexed.1.is_whitespace () = found.push (Mark {
+        ch = indexed.1,
+        line,
+        col = indexed.0 + 1,
+      })
   found
 
 agree : &[Mark] -> usize -> &[Mark] -> usize -> bool
@@ -64,10 +63,8 @@ shifted map entry =
   aligned = entry?
   found   = (map.origin aligned.0)?
   gen_col =
-    | aligned.2 + found.gen_col > aligned.1 =
-      aligned.2 + found.gen_col - aligned.1
-    | _ =
-      1
+    | aligned.2 + found.gen_col > aligned.1 = aligned.2 + found.gen_col - aligned.1
+    | _                                     = 1
   Some (Origin {
     span = found.span,
     src_line = found.src_line,
@@ -97,11 +94,11 @@ realign before after map =
         first.push (Some (old[i].line, old[i].col, new[j].col))
       i += 1
       j += 1
-    | _ =
+    | _                      =
       | resync (&old) i (&new) j is Some skips =
         i += skips.0
         j += skips.1
-      | resync (&old) i (&new) j is None =
+      | resync (&old) i (&new) j is None       =
         i += 1
         j += 1
   lines = after.lines ().count ()

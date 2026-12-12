@@ -27,88 +27,67 @@ capture_type p message stop =
   loop
     kind = &p.peek ().kind
     arrow_continues =
-      | kind is TokenKind::Arrow =
-        closed_a_named_group
-      | _ =
-        false
+      | kind is TokenKind::Arrow = closed_a_named_group
+      | _                        = false
     | depth == 0 && stop == TypeStop::Atom && !text.is_empty () && p.peek ().ws_before && can_end_a_type (&prev_kind) && !arrow_continues =
       break
     at_eof =
-      | kind is TokenKind::Eof =
-        true
-      | _ =
-        false
+      | kind is TokenKind::Eof = true
+      | _                      = false
     | at_eof =
       | depth > 0 =
         return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed" "a `<`, `(`, `[` or `{{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().1)
       break
     crosses_a_line =
-      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent =
-        depth > 0
-      | _ =
-        false
+      | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent = depth > 0
+      | _                                                                    = false
     | crosses_a_line =
       return Err $ ParseError::with_help Code::ExpectedType "this type's brackets are not closed on this line" "a `<`, `(`, `[` or `{{` in a type is closed on the same line — a type runs to the end of its line and no further" (start, p.peek_span ().0)
 
     | depth == 0 =
       ends =
-        | kind is TokenKind::Comma or TokenKind::RParen or TokenKind::Eq =
-          true
-        | kind is TokenKind::RBrace or TokenKind::Or =
-          true
-        | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. } =
-          true
-        | kind is TokenKind::Kw (Keyword::As) =
-          true
-        | kind is TokenKind::Kw (Keyword::Where) =
-          true
-        | kind is TokenKind::Arrow =
-          !closed_a_named_group
-        | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
-          true
-        | kind is TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RBracket =
-          true
-        | _ =
-          false
+        | kind is TokenKind::Comma or TokenKind::RParen or TokenKind::Eq                         = true
+        | kind is TokenKind::RBrace or TokenKind::Or                                             = true
+        | kind is TokenKind::Str { .. } or TokenKind::RawStr { .. }                              = true
+        | kind is TokenKind::Kw (Keyword::As)                                                    = true
+        | kind is TokenKind::Kw (Keyword::Where)                                                 = true
+        | kind is TokenKind::Arrow                                                               = !closed_a_named_group
+        | kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof = true
+        | kind is TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RBracket   = true
+        | _                                                                                      = false
       | ends =
         break
 
     | kind is TokenKind::Dollar =
       return Err $ ParseError::with_help Code::ExpectedType "`$` has no place in a type" "a type is Rust's own spelling, and `$name` is a macro variable that only a `macro_rules!` body can hold. Write the type itself, such as `&str`" (p.peek_span ())
 
-    | kind is TokenKind::LParen =
+    | kind is TokenKind::LParen                                                              =
       | depth == 0 =
         group_followed_a_name := prev_was_a_name && !p.peek ().ws_before
       depth += 1
-    | kind is TokenKind::Lt or TokenKind::LBracket or TokenKind::LBrace =
+    | kind is TokenKind::Lt or TokenKind::LBracket or TokenKind::LBrace                      =
       depth += 1
     | kind is TokenKind::Gt or TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
       depth -= 1
-    | kind is TokenKind::Shr =
+    | kind is TokenKind::Shr                                                                 =
       depth -= 2
-    | kind is TokenKind::Compose =
+    | kind is TokenKind::Compose                                                             =
       depth -= 3
-    | _ =
-      ()
+    | _                                                                                      = ()
     is_rparen =
-      | kind is TokenKind::RParen =
-        true
-      | _ =
-        false
+      | kind is TokenKind::RParen = true
+      | _                         = false
     closed_a_named_group := is_rparen && group_followed_a_name
     prev_was_a_name :=
-      | kind is TokenKind::Ident _ or TokenKind::Kw (Keyword::Fn) =
-        true
-      | _ =
-        false
-    | !text.is_empty () && p.peek ().ws_before =
-      text.push ' '
+      | kind is TokenKind::Ident _ or TokenKind::Kw (Keyword::Fn) = true
+      | _                                                         = false
+    | !text.is_empty () && p.peek ().ws_before = text.push ' '
     text.push_str (&token_text kind)
     prev_kind := kind.clone ()
     p.advance ()
-  | text.is_empty () =
+  | text.is_empty ()                                                  =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
-  | prev_kind is TokenKind::Minus =
+  | prev_kind is TokenKind::Minus                                     =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
   | text.contains '<' && crate::juxtapose::juxtaposed (&text) != text =
     return Err $ ParseError::with_help Code::RetiredSpelling ("type arguments in `<…>` are no longer a spelling".to_string ()) "write the arguments by juxtaposition: `Vec<i32>` is `Vec i32`, `Map<K, V>` is `Map K V`, and a compound argument takes parentheses, as in `Vec (Vec i32)`. Lifetimes, const arguments and associated-type bindings (`Iterator<Item = X>`) have no juxtaposed spelling and keep `<…>`" (start, p.prev_span ().1)
@@ -155,13 +134,10 @@ clause row name returns_unit p =
   settled  = settle_comment (p.statements ()) after
   block    = settled.0
   trailing = settled.1
-  | returns_unit && p.r#errors.len () == reported =
-    unit_tail name (&block)
+  | returns_unit && p.r#errors.len () == reported = unit_tail name (&block)
   wheres =
-    | p.check (&TokenKind::Kw Keyword::Where) =
-      where_body (&row) p
-    | _ =
-      where_locals (&row) p
+    | p.check (&TokenKind::Kw Keyword::Where) = where_body (&row) p
+    | _                                       = where_locals (&row) p
   Ok (Clause {
     patterns = row,
     body = ClauseBody::Plain $ block.clone (),
@@ -175,35 +151,27 @@ clause row name returns_unit p =
 pub(crate) settle_rung : Guard -> Guard
 settle_rung rung =
   settled =
-    | rung.body.sole_expression () is Some (Expr::Block { label = None, body, .. }) =
-      lone_expression body
-    | _ =
-      None
-  | settled is Some body =
-    Guard {
-      body,
-      ...rung
-    }
-  | settled is None =
-    rung
+    | rung.body.sole_expression () is Some (Expr::Block { label = None, body, .. }) = lone_expression body
+    | _                                                                             = None
+  | settled is Some body = Guard {
+    body,
+    ...rung
+  }
+  | settled is None      = rung
 
 pub(crate) lone_expression : &Block -> Option Block
 lone_expression block =
-  | block.stmts.as_slice () is [only] && only.leading.is_empty () && only.trailing.is_none () && !only.expr.is_statement_form () =
-    Some (Block {
-      stmts = vec! \-> only.clone (),
-      span = only.span,
-    })
-  | _ =
-    None
+  | block.stmts.as_slice () is [only] && only.leading.is_empty () && only.trailing.is_none () && !only.expr.is_statement_form () = Some (Block {
+    stmts = vec! \-> only.clone (),
+    span = only.span,
+  })
+  | _                                                                                                                            = None
 
 pub(crate) settle_comment : Block -> Option Trivia -> (Block, Option Trivia)
 settle_comment block trailing =
   moves =
-    | block.stmts.as_slice () is [only] =
-      trailing.is_none () && only.trailing.is_some () && only.leading.is_empty () && !only.expr.is_statement_form ()
-    | _ =
-      false
+    | block.stmts.as_slice () is [only] = trailing.is_none () && only.trailing.is_some () && only.leading.is_empty () && !only.expr.is_statement_form ()
+    | _                                 = false
   | !moves =
     return (block, trailing)
   mut block = block
@@ -225,10 +193,8 @@ signature_from spine bound span =
   names       = bound.len ()
   | arrows != names =
     detail =
-      | names < arrows =
-        format! \-> "the signature takes {arrows}, but this equation binds {names}"
-      | _ =
-        format! \-> "this equation binds {names}, but the signature takes {arrows}"
+      | names < arrows = format! \-> "the signature takes {arrows}, but this equation binds {names}"
+      | _              = format! \-> "this equation binds {names}, but the signature takes {arrows}"
     message = format! \-> "the signature and the equation disagree about arity: {detail}"
     return Err $ ParseError::r#with Code::ExpectedName message span
   mut params = Vec::new ()
@@ -240,24 +206,19 @@ signature_from spine bound span =
     binder = row.0
     ty     = row.1
     lends_its_name =
-      | binder is Pattern::Binding ident =
-        !ident.text.chars ().next ().is_some_and char::is_uppercase
-      | _ =
-        false
+      | binder is Pattern::Binding ident = !ident.text.chars ().next ().is_some_and char::is_uppercase
+      | _                                = false
     name =
       | lends_its_name =
-        | binder is Pattern::Binding ident =
-          ident.clone ()
-        | _ =
-          Ident {
-            text = format! \-> "__vlt_a{i}",
-            span = binder.span (),
-          }
-      | _ =
-        Ident {
+        | binder is Pattern::Binding ident = ident.clone ()
+        | _                                = Ident {
           text = format! \-> "__vlt_a{i}",
           span = binder.span (),
         }
+      | _              = Ident {
+        text = format! \-> "__vlt_a{i}",
+        span = binder.span (),
+      }
     params.push (Param {
       name,
       ty = Some $ ty.clone (),
@@ -332,10 +293,8 @@ lendable name i clauses ranges p =
     clause = pair.0
     range  = pair.1
     binds =
-      | clause.patterns.get i is Some (Pattern::Binding ident) =
-        ident.text == name
-      | _ =
-        false
+      | clause.patterns.get i is Some (Pattern::Binding ident) = ident.text == name
+      | _                                                      = false
     | !binds && p.mentions name (*range) =
       return false
   true
@@ -349,24 +308,19 @@ signature_unsigned bound span =
     i      = entry.0
     binder = entry.1
     lends_its_name =
-      | binder is Pattern::Binding ident =
-        !ident.text.chars ().next ().is_some_and char::is_uppercase
-      | _ =
-        false
+      | binder is Pattern::Binding ident = !ident.text.chars ().next ().is_some_and char::is_uppercase
+      | _                                = false
     name =
       | lends_its_name =
-        | binder is Pattern::Binding ident =
-          ident.clone ()
-        | _ =
-          Ident {
-            text = format! \-> "__vlt_a{i}",
-            span = binder.span (),
-          }
-      | _ =
-        Ident {
+        | binder is Pattern::Binding ident = ident.clone ()
+        | _                                = Ident {
           text = format! \-> "__vlt_a{i}",
           span = binder.span (),
         }
+      | _              = Ident {
+        text = format! \-> "__vlt_a{i}",
+        span = binder.span (),
+      }
     params.push (Param {
       name,
       ty = None,
@@ -482,8 +436,7 @@ pub(crate) type_app : &mut Parser -> Result TypeApp ParseError
 type_app p =
   start   = p.peek_span ().0
   grouped = p.check (&TokenKind::LParen)
-  | grouped =
-    p.advance ()
+  | grouped = p.advance ()
   mut head = p.ident "expected a type name"
   loop
     | !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before) =
@@ -508,8 +461,7 @@ type_app p =
       args.push arg
       continue
     break
-  | grouped =
-    p.expect (&TokenKind::RParen) "expected `)` to close the type"
+  | grouped = p.expect (&TokenKind::RParen) "expected `)` to close the type"
   Ok (TypeApp {
     head,
     args,
@@ -554,20 +506,16 @@ type_vars types =
       | is_lifetime =
         | word != "static" && word != "_" =
           named = format! \-> "'{word}"
-          | !lifetimes.contains (&named) =
-            lifetimes.push named
+          | !lifetimes.contains (&named) = lifetimes.push named
         continue
       is_type_word =
-        | word.as_str () is "dyn" or "impl" or "mut" or "as" or "fn" or "unsafe" or "extern" =
-          true
-        | _ =
-          false
+        | word.as_str () is "dyn" or "impl" or "mut" or "as" or "fn" or "unsafe" or "extern" = true
+        | _                                                                                  = false
       lowercase_head = word.chars ().next ().is_some_and char::is_lowercase
       excluded       = !lowercase_head || primitive_type (&word) || word == "self" || is_type_word
       | excluded =
         continue
 
-      | !vars.contains (&word) =
-        vars.push word
+      | !vars.contains (&word) = vars.push word
   lifetimes.extend vars
   lifetimes

@@ -17,8 +17,7 @@ candidates program =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f && f.owner.is_none () && f.sig.ret.is_none () && f.visibility == Visibility::Private && !f.sig.params.is_empty () && f.sig.params.iter ().all (\p -> p.ty.is_none () && (Mode::of_receiver $ &p.name.text).is_none ()) =
-      found.push (f.name.text.clone (), f.sig.params.len (), f.span)
+    | item is Item::Fn f && f.owner.is_none () && f.sig.ret.is_none () && f.visibility == Visibility::Private && !f.sig.params.is_empty () && f.sig.params.iter ().all (\p -> p.ty.is_none () && (Mode::of_receiver $ &p.name.text).is_none ()) = found.push (f.name.text.clone (), f.sig.params.len (), f.span)
   found
 
 pub(crate) eligible : &mut Program -> Vec Span
@@ -36,8 +35,7 @@ eligible program =
   mut it = named.iter ().zip (tallies.iter ())
   loop
     Some pair = it.next () else break
-    | pair.1.0 == pair.1.1 =
-      spans.push pair.0.2
+    | pair.1.0 == pair.1.1 = spans.push pair.0.2
   spans
 
 pub(crate) tally_site : &mut Expr -> &Counts -> ()
@@ -64,8 +62,7 @@ owned_types program =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data d && !d.is_union && !voltaic_emit::is_copy d =
-      found.push (d.name.text.clone ())
+    | item is Item::Data d && !d.is_union && !voltaic_emit::is_copy d = found.push (d.name.text.clone ())
   found
 
 pub(crate) borrowable : &str -> &[String] -> bool
@@ -107,8 +104,7 @@ held_of item rows =
     mut it = f.sig.params.iter ().zip (row.1.iter ())
     loop
       Some pair = it.next () else break
-      | *pair.1 =
-        held.push (pair.0.name.text.clone ())
+      | *pair.1 = held.push (pair.0.name.text.clone ())
   held
 
 is_held : &Expr -> &Sites -> bool

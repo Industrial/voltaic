@@ -20,19 +20,16 @@ both ma mb = do
 
 chosen : bool -> Option u8 -> Option char -> Option (u8, char)
 chosen flag x y =
-  | flag is true =
-    both x y
-  | flag is false =
-    None
+  | flag is true  = both x y
+  | flag is false = None
 
 picked : bool -> Vec u8 -> Option u8
 picked flag xs =
-  | flag is true =
+  | flag is true  =
     do
       a <- xs.first ().copied ()
       Some a
-  | flag is false =
-    None
+  | flag is false = None
 
 main : ()
 main =

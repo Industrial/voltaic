@@ -51,16 +51,14 @@ pub data Rewrites
     mut each = it.named.into_inner ().into_iter ()
     loop
       Some named = each.next () else break
-      | !called.contains (&named.0) =
-        open.push (Unresolved {
-          name = named.1.clone (),
-          shown = format! \-> "`{named.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
-          span = named.0,
-          code = Code::InstanceUnresolved,
-          related = Vec::new (),
-        })
-    | open.iter ().any (\u -> u.code == Code::SpecialisationDiverges) =
-      open.retain (\u -> u.code == Code::SpecialisationDiverges)
+      | !called.contains (&named.0) = open.push (Unresolved {
+        name = named.1.clone (),
+        shown = format! \-> "`{named.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
+        span = named.0,
+        code = Code::InstanceUnresolved,
+        related = Vec::new (),
+      })
+    | open.iter ().any (\u -> u.code == Code::SpecialisationDiverges) = open.retain (\u -> u.code == Code::SpecialisationDiverges)
     (open, pairs.into_inner ())
 
   classes_inside =
@@ -69,8 +67,7 @@ pub data Rewrites
       mut each = inside.1.iter ()
       loop
         Some bound = each.next () else break
-        | !found.iter ().any (\c -> *c == bound.0) =
-          found.push (bound.0.as_str ())
+        | !found.iter ().any (\c -> *c == bound.0) = found.push (bound.0.as_str ())
     found
 
   context_at : &Self -> &str -> Option (&str)
@@ -82,8 +79,7 @@ pub data Rewrites
     mut each = inside.1.iter ()
     loop
       Some bound = each.next () else break
-      | bound.1 == constructor && !found.iter ().any (\c -> *c == bound.0) =
-        found.push (bound.0.as_str ())
+      | bound.1 == constructor && !found.iter ().any (\c -> *c == bound.0) = found.push (bound.0.as_str ())
     | found.len () == 1 =
       return ~found.pop ()
     None
@@ -100,10 +96,8 @@ pub data Rewrites
     role = it.role (&id.text) id.span
     it.called.borrow_mut ().push id.span
     wanted =
-      | &role is Role::Template classes =
-        classes.len ()
-      | &role is Role::Member _ =
-        1
+      | &role is Role::Template classes = classes.len ()
+      | &role is Role::Member _         = 1
     Some found = (it.site_all id.span).filter (\f -> f.len () >= wanted) else
       it.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
       return None
@@ -112,10 +106,8 @@ pub data Rewrites
     loop
       Some slot = each.next () else break
       Some constructor = slot else
-        | role is Role::Template _ && &it.inside is Some inside =
-          it.refuse Code::SpecialisationDiverges (format! \-> "`{id.text}` is called inside `{inside.0}`'s copy at `{(.shown_inside it)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
-        | _ =
-          it.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
+        | role is Role::Template _ && &it.inside is Some inside = it.refuse Code::SpecialisationDiverges (format! \-> "`{id.text}` is called inside `{inside.0}`'s copy at `{(.shown_inside it)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
+        | _                                                       = it.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
         return None
       constructors.push (constructor.clone ())
     | role is Role::Template classes =
@@ -125,8 +117,7 @@ pub data Rewrites
         owner       = &classes[at]
         constructor = &constructors[at]
         | (it.oracle (Some $ owner.as_str ()) constructor).is_none () =
-          | !it.declares (Some $ owner.as_str ()) constructor =
-            it.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has no copy to call") id.span (&id.text)
+          | !it.declares (Some $ owner.as_str ()) constructor = it.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has no copy to call") id.span (&id.text)
           return None
 
         | (it.oracle (Some $ owner.as_str ()) constructor).is_some_and (\o -> o.has "static") =
@@ -147,28 +138,22 @@ pub data Rewrites
         is_dollar,
         span,
       })
-    | role is Role::Member first =
+    | role is Role::Member first     =
       constructor = constructors[0].clone ()
       owners =
-        | it.context_at (&constructor) is Some own && members.iter ().any (\m -> m.0 == id.text && m.1 == own) =
-          vec! \-> own.to_string ()
-        | it.context_at (&constructor) is Some _ =
-          vec! \-> first.clone ()
-        | it.context_at (&constructor) is None =
-          it.owners (&id.text) (&constructor)
+        | it.context_at (&constructor) is Some own && members.iter ().any (\m -> m.0 == id.text && m.1 == own) = vec! \-> own.to_string ()
+        | it.context_at (&constructor) is Some _                                                                    = vec! \-> first.clone ()
+        | it.context_at (&constructor) is None                                                                      = it.owners (&id.text) (&constructor)
       | owners.len () > 1 =
         it.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `{constructor}` could answer this `{id.text}`: {(.join ", " owners)}") id.span (&id.text)
         return None
       owner = (owners.first ().unwrap_or (&first)).clone ()
       Some oracle = it.oracle (Some $ &owner) (&constructor) else
-        | !it.declares (Some $ &owner) (&constructor) =
-          it.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has nothing to lower to") id.span (&id.text)
+        | !it.declares (Some $ &owner) (&constructor) = it.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has nothing to lower to") id.span (&id.text)
         return None
-      | id.text.as_str () is "pure" =
-        ~it.pure_call oracle id args
-      | id.text.as_str () is "bind" =
-        ~it.bind_call oracle id args span
-      | _ =
+      | id.text.as_str () is "pure" = ~it.pure_call oracle id args
+      | id.text.as_str () is "bind" = ~it.bind_call oracle id args span
+      | _                           =
         it.refuse Code::LoweringShape (format! \-> "`{id.text}` is a member of `{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
         None
 
@@ -244,18 +229,15 @@ pub data Rewrites
 
   replacement : &Expr -> Option Expr
   replacement e =
-    | e is Expr::Ident id =
-      | (it.role (&id.text) id.span).is_some () =
-        named.borrow_mut ().push (id.span, id.text.clone ())
+    | e is Expr::Ident id                               =
+      | (it.role (&id.text) id.span).is_some () = named.borrow_mut ().push (id.span, id.text.clone ())
       None
-    | e is Expr::Call { callee, args, is_dollar, span } =
-      ~called callee (args.as_slice ()) (*is_dollar) (*span)
-    | e is Expr::Do { body, form, span } =
+    | e is Expr::Call { callee, args, is_dollar, span } = ~called callee (args.as_slice ()) (*is_dollar) (*span)
+    | e is Expr::Do { body, form, span }                =
       | *form == DoForm::Statement =
         return None
       ~it.lowered body (*span)
-    | _ =
-      None
+    | _                                                 = None
 
   pure_call : &Oracle -> &Ident -> &[Expr] -> Option Expr
   pure_call oracle id args =
@@ -270,17 +252,16 @@ pub data Rewrites
 
   bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Option Expr
   bind_call oracle id args span =
-    | &oracle.lowering is Lowering::Closure method && args.len () == 2 =
-      Some (Expr::Dot {
-        recv = Box::new $ args[0].clone (),
-        name = Ident {
-          text = method.text.clone (),
-          span = id.span,
-        },
-        args = vec! \-> args[1].clone (),
-        span,
-      })
-    | &oracle.lowering is Lowering::Statement && args.len () == 2 =
+    | &oracle.lowering is Lowering::Closure method && args.len () == 2      = Some (Expr::Dot {
+      recv = Box::new $ args[0].clone (),
+      name = Ident {
+        text = method.text.clone (),
+        span = id.span,
+      },
+      args = vec! \-> args[1].clone (),
+      span,
+    })
+    | &oracle.lowering is Lowering::Statement && args.len () == 2           =
       mut rows = bind_rows (&args[0]) (&args[1]) span
       | tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == oracle.constructor) =
         | rows.len () == 1 =
@@ -300,13 +281,13 @@ pub data Rewrites
         },
         span,
       })
-    | &oracle.lowering is Lowering::Awaited =
+    | &oracle.lowering is Lowering::Awaited                                 =
       it.refuse Code::LoweringShape ("an explicit `bind` at a `Future` instance is not lowered: write a `do`, which becomes an `async` function or block".to_string ()) id.span (&id.text)
       None
     | &oracle.lowering is Lowering::Parameter _ or Lowering::Stacked { .. } =
       it.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
       None
-    | _ =
+    | _                                                                     =
       it.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
       None
 
@@ -322,22 +303,19 @@ pub data Rewrites
       it.refuse Code::InstanceUnresolved (format! \-> "more than one instance of `{constructor}` could bind this `do`: {(.join ", " classes)}") keyword "do"
       return None
     Some oracle = found.first () else
-      | !it.declares (~it.context_at (&constructor)) (&constructor) =
-        it.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
+      | !it.declares (~it.context_at (&constructor)) (&constructor) = it.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
       return None
     open.borrow_mut ().extend (crate::unit_row::unit_rows body)
-    | &oracle.lowering is Lowering::Statement =
-      Some (Expr::TryBlock {
-        body = voltaic_emit::sequenced body,
-        span,
-      })
-    | &oracle.lowering is Lowering::Awaited =
-      Some (Expr::AsyncBlock {
-        body = crate::awaited::awaited_rows body,
-        is_move = true,
-        span,
-      })
-    | &oracle.lowering is Lowering::Closure method =
+    | &oracle.lowering is Lowering::Statement                               = Some (Expr::TryBlock {
+      body = voltaic_emit::sequenced body,
+      span,
+    })
+    | &oracle.lowering is Lowering::Awaited                                 = Some (Expr::AsyncBlock {
+      body = crate::awaited::awaited_rows body,
+      is_move = true,
+      span,
+    })
+    | &oracle.lowering is Lowering::Closure method                          =
       | oracle.has "repeated" =
         mut each = (crate::capture::captured_sources body).into_iter ()
         loop
@@ -358,8 +336,7 @@ pub data Rewrites
         span,
       })
     | &oracle.lowering is Lowering::Parameter _ or Lowering::Stacked { .. } =
-      | !tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == constructor) =
-        it.refuse Code::ParameterPosition (format! \-> "this `do` is at `{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `{constructor}<…>` has it") keyword "do"
+      | !tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == constructor) = it.refuse Code::ParameterPosition (format! \-> "this `do` is at `{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `{constructor}<…>` has it") keyword "do"
       None
 
   pub(crate) awaited_at : Span -> Option (&str) -> bool
@@ -483,10 +460,8 @@ bind_rows m f at =
     span = m.span (),
   }
   bare =
-    | f is Expr::Paren { inner, .. } =
-      inner.as_ref ()
-    | _ =
-      f
+    | f is Expr::Paren { inner, .. } = inner.as_ref ()
+    | _                              = f
   | bare is Expr::Lambda { params, body, .. } && params.len () == 1 =
     param = &params[0]
     bound = Expr::Binding $ Box::new (Binding {
@@ -549,22 +524,20 @@ collisions spelled program =
       break
     one = &spelled[at]
     at += 1
-    | (spelled.iter ().take (at - 1)).find (\other -> other.0 == one.0) is Some earlier =
-      found.push (Unresolved {
-        name = one.0.clone (),
-        shown = format! \-> "`{earlier.1}` at `{earlier.2}` and `{one.1}` at `{one.2}` would both be copied to `{one.0}`, and Rust takes one function of a name",
-        span = one.3,
-        code = Code::KindShape,
-        related = Vec::new (),
-      })
-    | names_a_function program $ &one.0 =
-      found.push (Unresolved {
-        name = one.0.clone (),
-        shown = format! \-> "`{one.1}` at `{one.2}` would be copied to `{one.0}`, which a function here is already named",
-        span = one.3,
-        code = Code::KindShape,
-        related = Vec::new (),
-      })
+    | (spelled.iter ().take (at - 1)).find (\other -> other.0 == one.0) is Some earlier = found.push (Unresolved {
+      name = one.0.clone (),
+      shown = format! \-> "`{earlier.1}` at `{earlier.2}` and `{one.1}` at `{one.2}` would both be copied to `{one.0}`, and Rust takes one function of a name",
+      span = one.3,
+      code = Code::KindShape,
+      related = Vec::new (),
+    })
+    | names_a_function program $ &one.0                                                 = found.push (Unresolved {
+      name = one.0.clone (),
+      shown = format! \-> "`{one.1}` at `{one.2}` would be copied to `{one.0}`, which a function here is already named",
+      span = one.3,
+      code = Code::KindShape,
+      related = Vec::new (),
+    })
   found
 
 names_a_function : &Program -> &str -> bool
@@ -596,39 +569,34 @@ ordinary program kinded plan =
   mut it = program.items.iter_mut ()
   loop
     Some item = it.next () else break
-    | !crate::lowering::erased item kinded =
-      specialise_item item plan
+    | !crate::lowering::erased item kinded = specialise_item item plan
   ()
 
 specialise_item : &mut Item -> &Rewrites -> ()
 specialise_item item plan =
   plan.shadow (crate::scope::bound_in item)
   plan.borrow_from (crate::capture::borrowed_in item)
-  | item is Item::Fn f =
-    mark_tail f plan
+  | item is Item::Fn f           = mark_tail f plan
   | item is Item::Instance block =
     mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        mark_tail f plan
+      | member is ClassMember::Method f = mark_tail f plan
     ()
-  | item is Item::Class block =
+  | item is Item::Class block    =
     mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        crate::visit::rewrite_fn f (Pass::Specialise plan)
+      | member is ClassMember::Method f = crate::visit::rewrite_fn f (Pass::Specialise plan)
     ()
-  | item is Item::Module m =
+  | item is Item::Module m       =
     | &mut m.items is Some inner =
       mut it = inner.iter_mut ()
       loop
         Some nested = it.next () else break
         specialise_item nested plan
     ()
-  | _ =
-    ()
+  | _                            = ()
   crate::visit::rewrite_item item (Pass::Specialise plan)
   ()
 
@@ -649,27 +617,21 @@ mark_clause clause head plan =
   ClauseBody::Plain block = &mut clause.body else return ()
   Some split = block.stmts.split_last_mut () else return ()
   drawn = split.1.iter ().any (\s ->
-    | &s.expr is Expr::Draw { .. } =
-      true
-    | _ =
-      false)
-  | !drawn && &split.0.expr is Expr::Call { callee, span, .. } && callee.as_ref () is Expr::Ident id && id.text == "bind" && head is Some written =
-    plan.tails.borrow_mut ().push (*span, written.to_string ())
+    | &s.expr is Expr::Draw { .. } = true
+    | _                            = false)
+  | !drawn && &split.0.expr is Expr::Call { callee, span, .. } && callee.as_ref () is Expr::Ident id && id.text == "bind" && head is Some written = plan.tails.borrow_mut ().push (*span, written.to_string ())
   Expr::Do { body, form, span } = &mut split.0.expr else return ()
   | !drawn && plan.statement_at (*span) head =
     *form := DoForm::Statement
     plan.open.borrow_mut ().extend (crate::unit_row::unit_rows body)
 
-  | !drawn && plan.parameter_at (*span) head is Some constructor =
-    plan.tails.borrow_mut ().push (*span, constructor)
+  | !drawn && plan.parameter_at (*span) head is Some constructor = plan.tails.borrow_mut ().push (*span, constructor)
   ()
 
 return_head : &str -> Option String
 return_head text =
-  | voltaic_lattice::from_text text is Ty::Con { name, .. } =
-    Some $ crate::lowering::trait_constructor $ &name
-  | _ =
-    None
+  | voltaic_lattice::from_text text is Ty::Con { name, .. } = Some $ crate::lowering::trait_constructor $ &name
+  | _                                                       = None
 
 templates_named : &Program -> &[String] -> Vec (String, Vec String)
 templates_named program kinded =
@@ -693,14 +655,12 @@ templates_of program kinded =
       mut it1 = (voltaic_lattice::constructor_variables (&f.sig) kinded).into_iter ()
       loop
         Some variable = it1.next () else break
-        | f.sig.bounds.iter ().find (\b -> b.0 == variable && kinded.contains (&b.1)) is Some bound =
-          bounds.push (variable, bound.1.clone ())
-      | !bounds.is_empty () =
-        found.push (Template {
-          name = f.name.text.clone (),
-          bounds,
-          decl = f.clone (),
-        })
+        | f.sig.bounds.iter ().find (\b -> b.0 == variable && kinded.contains (&b.1)) is Some bound = bounds.push (variable, bound.1.clone ())
+      | !bounds.is_empty () = found.push (Template {
+        name = f.name.text.clone (),
+        bounds,
+        decl = f.clone (),
+      })
   found
 
 members_of : &Program -> &[String] -> Vec (String, String)
@@ -713,8 +673,7 @@ members_of program kinded =
       mut it1 = declared.members.iter ()
       loop
         Some member = it1.next () else break
-        | member is ClassMember::Method f =
-          found.push (f.name.text.clone (), declared.name.text.clone ())
+        | member is ClassMember::Method f = found.push (f.name.text.clone (), declared.name.text.clone ())
   found
 
 sites_of : &Store -> &Outcome -> Vec (Span, Vec (Option String))
@@ -724,10 +683,8 @@ sites_of store outcome =
   loop
     Some site = it.next () else break
     resolved = Instantiation::at site.span (outcome.resolved (&site.constructor))
-    | found.iter ().position (\s -> s.0 == site.span) is Some at =
-      found[at].1.push (ground_name $ &resolved)
-    | found.iter ().position (\s -> s.0 == site.span) is None =
-      found.push (site.span, vec! \-> ground_name $ &resolved)
+    | found.iter ().position (\s -> s.0 == site.span) is Some at = found[at].1.push (ground_name $ &resolved)
+    | found.iter ().position (\s -> s.0 == site.span) is None    = found.push (site.span, vec! \-> ground_name $ &resolved)
   found
 
 ground_name : &Instantiation -> Option String
@@ -736,8 +693,7 @@ ground_name site =
     | voltaic_lattice::impl_bound name is Some bound && (bound.0.strip_prefix "impl ").is_some_and (\t -> crate::lowering::trait_bound (t.trim ()) == Some bound.1) =
       return Some $ bound.0[5..bound.0.len ()].trim ().to_string ()
     Some $ name.clone ()
-  | _ =
-    None
+  | _                                                                           = None
 
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec (Span, Vec (Option String))
 copy_sites pristine template copy published =
@@ -787,8 +743,7 @@ copied template chosen =
     mut it1 = oracle.rest.iter ()
     loop
       Some r = it1.next () else break
-      | !copy.sig.generics.contains r =
-        copy.sig.generics.push (r.clone ())
+      | !copy.sig.generics.contains r = copy.sig.generics.push (r.clone ())
     copy.sig.bounds.retain (\b -> &b.0 != variable)
   copy.leading.retain (\t -> t.kind == TriviaKind::Attribute)
   copy
@@ -797,10 +752,8 @@ spelled : &str -> &str -> &Oracle -> String
 spelled text variable oracle = spelled_at text variable (&oracle.constructor) $ oracle.rest.as_slice ()
 
 spelled_at text variable constructor rest =
-  | crate::lowering::trait_bound constructor is Some bound =
-    applied_trait text variable $ &format! \-> "impl {constructor}<{bound} = "
-  | crate::lowering::trait_bound constructor is None =
-    applied text variable constructor rest
+  | crate::lowering::trait_bound constructor is Some bound = applied_trait text variable $ &format! \-> "impl {constructor}<{bound} = "
+  | crate::lowering::trait_bound constructor is None       = applied text variable constructor rest
 
 pub(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option (&Lowering) -> ()
 at_instance f variable target lowering =
@@ -810,7 +763,7 @@ at_instance f variable target lowering =
   | lowering.and_then (\l -> l.base ()) is Some base =
     constructor := base.to_string ()
     rest := rest.split_off (rest.len ().min 1)
-  | element =
+  | element                                          =
     rest := Vec::new ()
   mut it = f.sig.params.iter_mut ()
   loop
@@ -823,8 +776,7 @@ at_instance f variable target lowering =
   mut it = rest.iter ()
   loop
     Some r = it.next () else break
-    | !f.sig.generics.contains r =
-      f.sig.generics.push (r.clone ())
+    | !f.sig.generics.contains r = f.sig.generics.push (r.clone ())
   f.sig.bounds.retain (\b -> b.0 != variable)
   ()
 
@@ -850,7 +802,7 @@ unwrapped text variable =
       inner : String = chars[i + width + 1..end].iter ().collect ()
       out.push_str (&unwrapped (&inner) variable)
       i := end + 1
-    | _ =
+    | _                                                                                                                                                      =
       out.push chars[i]
       i += 1
   out
@@ -873,7 +825,7 @@ applied_trait text variable opening =
       out.push_str (&applied_trait (&inner) variable opening)
       out.push '>'
       i := end + 1
-    | _ =
+    | _                                                                                                                                                      =
       out.push chars[i]
       i += 1
   out
@@ -887,10 +839,8 @@ place program copies =
   loop
     Some item = it.next () else break
     name =
-      | &item is Item::Fn f =
-        Some $ f.name.text.clone ()
-      | _ =
-        None
+      | &item is Item::Fn f = Some $ f.name.text.clone ()
+      | _                   = None
     program.items.push item
     | name is Some held =
       mut first = true
@@ -921,15 +871,12 @@ snake text =
   mut it = text.chars ()
   loop
     Some ch = it.next () else break
-    | ch == ':' =
-      | !out.is_empty () && !out.ends_with '_' =
-        out.push '_'
+    | ch == ':'          =
+      | !out.is_empty () && !out.ends_with '_' = out.push '_'
     | ch.is_uppercase () =
-      | !out.is_empty () && !out.ends_with '_' =
-        out.push '_'
+      | !out.is_empty () && !out.ends_with '_' = out.push '_'
       out.extend (ch.to_lowercase ())
-    | _ =
-      out.push ch
+    | _                  = out.push ch
   out
 
 pub(crate) applied : &str -> &str -> &str -> &[String] -> String
@@ -956,7 +903,7 @@ applied text variable head rest =
         out.push_str r
       out.push '>'
       i := end + 1
-    | _ =
+    | _                                                                                                                                                      =
       out.push chars[i]
       i += 1
   out
@@ -1014,14 +961,13 @@ pub(crate) substitute_site : &mut Expr -> &Argument -> ()
 substitute_site e argument =
   | e is Expr::Ident id && id.text == argument.param =
     *e := argument.value.clone ()
-  | e is Expr::Record { fields, .. } =
+  | e is Expr::Record { fields, .. }                 =
     mut it = fields.iter_mut ()
     loop
       Some field = it.next () else break
       | field.value.is_none () && field.name.text == argument.param =
         field.value := Some $ argument.value.clone ()
-  | _ =
-    ()
+  | _                                                = ()
   ()
 
 test "a constructor applied to the class parameter is replaced, nested generics and arrows included"

@@ -28,10 +28,8 @@ pub data Obligation
 
   pub is_written : bool
   is_written =
-    | it is Obligation::Unify { .. } or Obligation::Arithmetic { .. } =
-      true
-    | _ =
-      false
+    | it is Obligation::Unify { .. } or Obligation::Arithmetic { .. } = true
+    | _                                                                 = false
 
 @derive Debug Clone PartialEq Eq
 pub data Constraint
@@ -47,17 +45,14 @@ pub data Constraint
       mut it1 = t.holes ().into_iter ()
       loop
         Some v = it1.next () else break
-        | !found.contains (&v) =
-          found.push v
+        | !found.contains (&v) = found.push v
     found
 
   pub types : Vec (&Ty)
   types =
-    | &obligation is Obligation::Unify { left, right, .. } =
-      vec! \-> left \-> right
-    | &obligation is Obligation::Member { recv, result, .. } =
-      vec! \-> recv \-> result
-    | &obligation is Obligation::Callable { callee, args, result, .. } =
+    | &obligation is Obligation::Unify { left, right, .. }                  = vec! \-> left \-> right
+    | &obligation is Obligation::Member { recv, result, .. }                = vec! \-> recv \-> result
+    | &obligation is Obligation::Callable { callee, args, result, .. }      =
       mut all = vec! \-> callee
       mut it = args.iter ()
       loop
@@ -65,12 +60,9 @@ pub data Constraint
         all.push a
       all.push result
       all
-    | &obligation is Obligation::Payload { recv, shape, field, result, .. } =
-      vec! \-> recv \-> shape \-> field \-> result
-    | &obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
-      vec! \-> lhs \-> rhs \-> result
-    | &obligation is Obligation::Element { collection, element, .. } =
-      vec! \-> collection \-> element
+    | &obligation is Obligation::Payload { recv, shape, field, result, .. } = vec! \-> recv \-> shape \-> field \-> result
+    | &obligation is Obligation::Arithmetic { lhs, rhs, result, .. }        = vec! \-> lhs \-> rhs \-> result
+    | &obligation is Obligation::Element { collection, element, .. }        = vec! \-> collection \-> element
 
 pub Constraint::new : Obligation -> Provenance -> Self
 Constraint::new obligation provenance = Constraint {

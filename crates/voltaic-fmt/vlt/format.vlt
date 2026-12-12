@@ -21,8 +21,7 @@ format program source =
   trailing = settled_leading $ &program.trailing
   | !out.is_empty () =
     out.push '\n'
-    | !trailing.is_empty () =
-      out.push '\n'
+    | !trailing.is_empty () = out.push '\n'
   mut it = (&trailing).into_iter ()
   loop
     Some trivium = it.next () else break
@@ -56,9 +55,8 @@ merged_imports items =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Import decl =
-      run.push (decl.clone ())
-    | _ =
+    | item is Item::Import decl = run.push (decl.clone ())
+    | _                         =
       out.extend (import_run $ std::mem::take $ &mut run)
       out.push (item.clone ())
   out.extend (import_run run)
@@ -77,22 +75,19 @@ import_run run =
     Some pair = it.next () else break
     mut decl = pair.1.clone ()
     skip =
-      | pair.0 == 0 =
-        cut
-      | _ =
-        0
+      | pair.0 == 0 = cut
+      | _           = 0
     decl.leading := ((decl.leading.iter ().skip skip).filter (\t -> t.kind != TriviaKind::BlankLines)).cloned ().collect ()
     | (mergeable $ &decl) is Some split =
       found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
       | found is Some at =
         groups[at].leading.extend decl.leading
         members[at].extend split.1
-      | found is None =
+      | found is None    =
         decl.path := split.0
         groups.push decl
         members.push split.1
-    | (mergeable $ &decl) is None =
-      kept.push decl
+    | (mergeable $ &decl) is None       = kept.push decl
   mut it = groups.iter_mut ().zip members
   loop
     Some pair = it.next () else break
@@ -107,10 +102,8 @@ import_run run =
 
 pub(crate) stays_on_top : &Trivia -> bool
 stays_on_top trivium =
-  | trivium.kind is TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment =
-    true
-  | _ =
-    false
+  | trivium.kind is TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment = true
+  | _                                                                                                   = false
 
 pub(crate) mergeable : &ImportDecl -> Option (String, Vec String)
 mergeable decl =
@@ -136,9 +129,8 @@ braced prefix names =
   mut names = names
   names.sort_by_key (\name -> (name != "self", name.clone ()))
   names.dedup ()
-  | names.as_slice () is [only] && only != "self" =
-    format! \-> "{prefix}::{only}"
-  | _ =
+  | names.as_slice () is [only] && only != "self" = format! \-> "{prefix}::{only}"
+  | _                                             =
     mut out = format! \-> "{prefix}::"
     out.push '{'
     out.push_str (&names.join ", ")
@@ -156,12 +148,9 @@ render (it Pattern) _indent _src = pattern_text it
 pub(crate) import_group : &ImportDecl -> u8
 import_group decl =
   first = (decl.path.split "::").next ().unwrap_or ""
-  | first == "std" || first == "core" || first == "alloc" =
-    1
-  | first == "crate" || first == "super" || first == "self" =
-    3
-  | _ =
-    2
+  | first == "std" || first == "core" || first == "alloc"   = 1
+  | first == "crate" || first == "super" || first == "self" = 3
+  | _                                                       = 2
 
 rust """
   thread_local! {{
@@ -202,16 +191,13 @@ pub(crate) data ArityTable
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
-      | item is Item::Fn decl =
+      | item is Item::Fn decl     =
         arity = decl.sig.params.len ()
         clash = (arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
-        | clash =
-          ambiguous.push (decl.name.text.clone ())
+        | clash = ambiguous.push (decl.name.text.clone ())
       | item is Item::Module decl =
-        | &decl.items is Some inner =
-          it.gather inner ambiguous
-      | _ =
-        ()
+        | &decl.items is Some inner = it.gather inner ambiguous
+      | _                         = ()
     ()
 
   pub(crate) arity_of : &str -> Option usize

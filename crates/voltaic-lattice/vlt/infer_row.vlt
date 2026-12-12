@@ -14,7 +14,7 @@ clause_row_with clauses known =
   mut it = clauses.iter ()
   loop
     Some clause = it.next () else break
-    | &clause.body is ClauseBody::Plain block =
+    | &clause.body is ClauseBody::Plain block  =
       found := found.join (&block_row_with block known)
       ()
     | &clause.body is ClauseBody::Guarded arms =
@@ -46,15 +46,11 @@ expr_row e = expr_row_with e NO_CALLEES
 
 pub expr_row_with : &Expr -> &[(String, Row)] -> Row
 expr_row_with e known =
-  | e is Expr::Try { inner, .. } =
-    (expr_row_with inner known).discharge_fallible ()
-  | e is Expr::TryBlock { body, .. } =
-    (block_row_with body known).discharge_fallible ()
-  | e is Expr::Await { value, .. } =
-    (expr_row_with value known).join (&Row::single Effect::Suspends)
-  | e is Expr::AsyncBlock { body, .. } =
-    (block_row_with body known).join (&Row::single Effect::Suspends)
-  | e is Expr::MacroCall { name, args, .. } =
+  | e is Expr::Try { inner, .. }                                                                    = (expr_row_with inner known).discharge_fallible ()
+  | e is Expr::TryBlock { body, .. }                                                                = (block_row_with body known).discharge_fallible ()
+  | e is Expr::Await { value, .. }                                                                  = (expr_row_with value known).join (&Row::single Effect::Suspends)
+  | e is Expr::AsyncBlock { body, .. }                                                              = (block_row_with body known).join (&Row::single Effect::Suspends)
+  | e is Expr::MacroCall { name, args, .. }                                                         =
     mut found = Row::empty ()
     mut it = args.iter ()
     loop
@@ -63,24 +59,21 @@ expr_row_with e known =
     | IO_MACROS.contains (&name.as_str ()) =
       found := found.join (&Row::single Effect::Performs)
     found
-  | e is Expr::MacroVerbatim { name, .. } && IO_MACROS.contains (&name.as_str ()) =
-    Row::single Effect::Performs
-  | e is Expr::Assign { target, value, .. } =
+  | e is Expr::MacroVerbatim { name, .. } && IO_MACROS.contains (&name.as_str ())                   = Row::single Effect::Performs
+  | e is Expr::Assign { target, value, .. }                                                         =
     region = root_of target
     ((expr_row_with target known).join (&expr_row_with value known)).join (&Row::single (Effect::Mutates region))
-  | e is Expr::Binary { op, lhs, rhs, .. } =
+  | e is Expr::Binary { op, lhs, rhs, .. }                                                          =
     both = (expr_row_with lhs known).join (&expr_row_with rhs known)
-    | *op == BinaryOp::Else =
+    | *op == BinaryOp::Else                               =
       form =
-        | rhs.as_ref () is Expr::Lambda { .. } =
-          crate::discharge::Discharge::Handler
-        | _ =
-          crate::discharge::Discharge::Fallback
+        | rhs.as_ref () is Expr::Lambda { .. } = crate::discharge::Discharge::Handler
+        | _                                    = crate::discharge::Discharge::Fallback
       return (form.applied (&expr_row_with lhs known)).join (&expr_row_with rhs known)
     | *op == BinaryOp::Catch || *op == BinaryOp::Coalesce =
       return both.discharge_fallible ()
     both
-  | e is Expr::Call { callee, args, .. } =
+  | e is Expr::Call { callee, args, .. }                                                            =
     mut found  = Row::empty ()
     mut passed = Vec::new ()
     mut it = args.iter ()
@@ -92,10 +85,10 @@ expr_row_with e known =
       found := found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
       | imported_io (&name.text) known || name.text == "print" =
         found := found.join (&Row::single Effect::Performs)
-    | callee.as_ref () is other =
+    | callee.as_ref () is other            =
       found := found.join (&expr_row_with other known)
     found
-  | e is Expr::Dot { recv, name, args, .. } =
+  | e is Expr::Dot { recv, name, args, .. }                                                         =
     mut found  = expr_row_with recv known
     mut passed = vec! \-> found.clone ()
     mut it = args.iter ()
@@ -106,76 +99,59 @@ expr_row_with e known =
     | PANICKING.contains (&name.text.as_str ()) =
       return found.join (&Row::single Effect::Panics)
     found.join (&(called (&name.text) known).instantiated (&name.text) (passed.as_slice ()))
-  | e is Expr::Ident name =
+  | e is Expr::Ident name                                                                           =
     mentioned = (called (&name.text) known).instantiated (&name.text) (&[])
     | imported_io (&name.text) known =
       return mentioned.join (&Row::single Effect::Performs)
     mentioned
-  | e is Expr::Path { text, .. } =
+  | e is Expr::Path { text, .. }                                                                    =
     | io_path text || imported_io text known =
       return Row::single Effect::Performs
     Row::empty ()
-  | e is Expr::MethodRef { name, .. } =
+  | e is Expr::MethodRef { name, .. }                                                               =
     | PANICKING.contains (&name.text.as_str ()) =
       return Row::single Effect::Panics
     called (&name.text) known
-  | e is Expr::Field { recv, .. } =
-    expr_row_with recv known
-  | e is Expr::Index { recv, index, .. } =
-    (expr_row_with recv known).join (&expr_row_with index known)
-  | e is Expr::Paren { inner, .. } =
-    expr_row_with inner known
-  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } =
-    expr_row_with inner known
-  | e is Expr::Block { body, .. } =
-    block_row_with body known
-  | e is Expr::UnsafeBlock { body, .. } =
-    block_row_with body known
-  | e is Expr::BindBlock { body, .. } =
-    (block_row_with body known).discharge_fallible ()
-  | e is Expr::Do { body, .. } =
-    (do_row_with body known).discharge_fallible ()
-  | e is Expr::Draw { value, .. } =
-    expr_row_with value known
-  | e is Expr::Return { value, .. } =
+  | e is Expr::Field { recv, .. }                                                                   = expr_row_with recv known
+  | e is Expr::Index { recv, index, .. }                                                            = (expr_row_with recv known).join (&expr_row_with index known)
+  | e is Expr::Paren { inner, .. }                                                                  = expr_row_with inner known
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } = expr_row_with inner known
+  | e is Expr::Block { body, .. }                                                                   = block_row_with body known
+  | e is Expr::UnsafeBlock { body, .. }                                                             = block_row_with body known
+  | e is Expr::BindBlock { body, .. }                                                               = (block_row_with body known).discharge_fallible ()
+  | e is Expr::Do { body, .. }                                                                      = (do_row_with body known).discharge_fallible ()
+  | e is Expr::Draw { value, .. }                                                                   = expr_row_with value known
+  | e is Expr::Return { value, .. }                                                                 =
     | (*value).as_ref () is Some held =
       return expr_row_with held known
     Row::empty ()
-  | e is Expr::If { condition, then_block, r#otherwise, .. } =
+  | e is Expr::If { condition, then_block, r#otherwise, .. }                                        =
     mut found = (condition_row_with condition known).join (&block_row_with then_block known)
     | (*r#otherwise).as_ref () is Some other =
       found := found.join (&block_row_with other known)
     found
-  | e is Expr::Break { value, .. } =
+  | e is Expr::Break { value, .. }                                                                  =
     mut found = Row::single Effect::Diverges
     | (*value).as_ref () is Some held =
       found := found.join (&expr_row_with held known)
     found
-  | e is Expr::Unary { operand, .. } =
-    expr_row_with operand known
-  | e is Expr::UserBinary { target, lhs, rhs, .. } =
-    ((expr_row_with lhs known).join (&expr_row_with rhs known)).join (&called (target.as_str ()) known)
-  | e is Expr::Over { function, place, .. } =
-    (expr_row_with function known).join (&expr_row_with place known)
-  | e is Expr::StrInterp { parts, .. } =
+  | e is Expr::Unary { operand, .. }                                                                = expr_row_with operand known
+  | e is Expr::UserBinary { target, lhs, rhs, .. }                                                  = ((expr_row_with lhs known).join (&expr_row_with rhs known)).join (&called (target.as_str ()) known)
+  | e is Expr::Over { function, place, .. }                                                         = (expr_row_with function known).join (&expr_row_with place known)
+  | e is Expr::StrInterp { parts, .. }                                                              =
     mut found = Row::empty ()
     mut it = parts.iter ()
     loop
       Some part = it.next () else break
       reached =
-        | part is StrInterpPart::Interp { expr, .. } =
-          expr_row_with expr known
-        | part is StrInterpPart::Text _ =
-          Row::empty ()
+        | part is StrInterpPart::Interp { expr, .. } = expr_row_with expr known
+        | part is StrInterpPart::Text _              = Row::empty ()
       found := found.join (&reached)
     found
-  | e is Expr::Tuple { items, .. } =
-    all_rows_with (items.as_slice ()) known
-  | e is Expr::List { items, .. } =
-    all_rows_with (items.as_slice ()) known
-  | e is Expr::ArrayRepeat { value, count, .. } =
-    (expr_row_with value known).join (&expr_row_with count known)
-  | e is Expr::Record { fields, base, .. } =
+  | e is Expr::Tuple { items, .. }                                                                  = all_rows_with (items.as_slice ()) known
+  | e is Expr::List { items, .. }                                                                   = all_rows_with (items.as_slice ()) known
+  | e is Expr::ArrayRepeat { value, count, .. }                                                     = (expr_row_with value known).join (&expr_row_with count known)
+  | e is Expr::Record { fields, base, .. }                                                          =
     mut found = Row::empty ()
     mut it = fields.iter ()
     loop
@@ -185,19 +161,17 @@ expr_row_with e known =
     | (*base).as_ref () is Some held =
       found := found.join (&expr_row_with held known)
     found
-  | e is Expr::Comprehension { element, qualifiers, .. } =
+  | e is Expr::Comprehension { element, qualifiers, .. }                                            =
     mut found = expr_row_with element known
     mut it = qualifiers.iter ()
     loop
       Some qualifier = it.next () else break
       reached =
-        | qualifier is Qualifier::Draw { source, .. } =
-          expr_row_with source known
-        | qualifier is Qualifier::Guard held =
-          expr_row_with held known
+        | qualifier is Qualifier::Draw { source, .. } = expr_row_with source known
+        | qualifier is Qualifier::Guard held          = expr_row_with held known
       found := found.join (&reached)
     found
-  | e is Expr::Case { scrutinee, arms, .. } =
+  | e is Expr::Case { scrutinee, arms, .. }                                                         =
     mut found = (expr_row_with scrutinee known).discharge_fallible ()
     mut it = arms.iter ()
     loop
@@ -206,7 +180,7 @@ expr_row_with e known =
         found := found.join (&condition_row_with held known)
       found := found.join (&expr_row_with (&arm.body) known)
     found
-  | e is Expr::Ladder { rows, .. } =
+  | e is Expr::Ladder { rows, .. }                                                                  =
     mut found = Row::empty ()
     mut it = rows.iter ()
     loop
@@ -215,27 +189,20 @@ expr_row_with e known =
         found := found.join (&condition_row_with held known)
       found := found.join (&block_row_with (&row.body) known)
     found
-  | e is Expr::Binding held =
+  | e is Expr::Binding held                                                                         =
     mut found = (expr_row_with (&held.value) known).discharge_fallible ()
     | held.r#otherwise.as_ref () is Some other =
       found := found.join (&block_row_with other known)
     found
-  | e is Expr::For { source, body, .. } =
-    ((expr_row_with source known).join (&block_row_with body known)).without (&Effect::Diverges)
-  | e is Expr::Loop { body, .. } =
-    (block_row_with body known).without (&Effect::Diverges)
-  | e is Expr::Continue { .. } =
-    Row::single Effect::Diverges
-  | _ =
-    Row::empty ()
+  | e is Expr::For { source, body, .. }                                                             = ((expr_row_with source known).join (&block_row_with body known)).without (&Effect::Diverges)
+  | e is Expr::Loop { body, .. }                                                                    = (block_row_with body known).without (&Effect::Diverges)
+  | e is Expr::Continue { .. }                                                                      = Row::single Effect::Diverges
+  | _                                                                                               = Row::empty ()
 
 argument_row argument known =
-  | argument is Expr::Lambda { body, .. } =
-    expr_row_with body known
-  | argument is Expr::Paren { inner, .. } =
-    argument_row inner known
-  | argument is other =
-    expr_row_with other known
+  | argument is Expr::Lambda { body, .. } = expr_row_with body known
+  | argument is Expr::Paren { inner, .. } = argument_row inner known
+  | argument is other                     = expr_row_with other known
 
 condition_row_with : &Condition -> &[(String, Row)] -> Row
 condition_row_with condition known =
@@ -244,10 +211,8 @@ condition_row_with condition known =
   loop
     Some operand = it.next () else break
     reached =
-      | operand is ConditionOperand::Expr held =
-        expr_row_with held known
-      | operand is ConditionOperand::Pattern { source, .. } =
-        (expr_row_with source known).discharge_fallible ()
+      | operand is ConditionOperand::Expr held              = expr_row_with held known
+      | operand is ConditionOperand::Pattern { source, .. } = (expr_row_with source known).discharge_fallible ()
     found := found.join (&reached)
   found
 
@@ -267,10 +232,8 @@ do_row_with body known =
   loop
     Some stmt = it.next () else break
     reached =
-      | &stmt.expr is Expr::Await { value, .. } =
-        expr_row_with value known
-      | &stmt.expr is other =
-        expr_row_with other known
+      | &stmt.expr is Expr::Await { value, .. } = expr_row_with value known
+      | &stmt.expr is other                     = expr_row_with other known
     found := found.join (&reached)
   found
 
@@ -327,8 +290,7 @@ expand : &str -> &str -> &mut Vec (String, String) -> ()
 expand prefix text found =
   trimmed = text.trim ()
   Some opened = trimmed.split_once '{' else
-    | leaf prefix trimmed is Some named =
-      found.push named
+    | leaf prefix trimmed is Some named = found.push named
     return ()
   head  = joined prefix $ opened.0.trim_end_matches "::"
   inner = (opened.1.trim_end ().strip_suffix '}').unwrap_or opened.1
@@ -355,8 +317,7 @@ top_level_parts text =
     | c == ',' && depth == 0 =
       parts.push (current.clone ())
       current := String::new ()
-    | _ =
-      current.push c
+    | _                      = current.push c
   parts.push current
   parts
 
@@ -392,8 +353,7 @@ io_aliases local full =
   mut it = IO_PATHS.iter ()
   loop
     Some entry = it.next () else break
-    | entry.strip_prefix (marker.as_str ()) is Some rest =
-      found.push (format! \-> "{local}::{rest}")
+    | entry.strip_prefix (marker.as_str ()) is Some rest = found.push (format! \-> "{local}::{rest}")
   found
 
 root_of : &Expr -> String
@@ -413,8 +373,7 @@ fail_of declared =
     | name == "Option" && args.len () == 1 =
       return Some Effect::Absent
     None
-  | _ =
-    None
+  | _                                      = None
 
 test "a pure body has a pure row"
   assert! \-> (expr_row $ &Expr::Unit {

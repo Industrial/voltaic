@@ -42,8 +42,14 @@
 //! - F3 `guard_rows`: a guard row's body is on the row, and the `=` signs of
 //!   one guard list share a column. A block body stays indented under its row.
 //!   The parser reads a lone indented expression in a row as that expression.
-//!   Ladders (`x =` then `| c = e` rows) are not changed: whether they follow
-//!   the same rule is a question for the owner on Industrial/voltaic#119.
+//! - F3 `ladder_rows`: a ladder (`x =` then `| c = e` rows) follows the same
+//!   rule, as the owner ruled on Industrial/voltaic#119 (2b): a one-expression
+//!   body moves onto its row and the `=` signs share a column. A block body or a
+//!   statement stays indented, and so does the body of a last row that carries a
+//!   comment, since a comment after an inline last row is the statement's.
+//! - F1 `type_text`: the signature rule reaches all type text, also ruled on
+//!   #119: ` -> ` and ` => ` in aliases, constants, fields and ascriptions, and
+//!   `, ` inside every type, signatures included.
 //!
 //! And one defect, Industrial/voltaic#192:
 //!
@@ -61,7 +67,7 @@ use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 20] = [
+const DECISIONS: [&str; 22] = [
   "item_spacing",
   "attached_comments",
   "body_spacing",
@@ -76,6 +82,8 @@ const DECISIONS: [&str; 20] = [
   "signatures",
   "one_expression_bodies",
   "guard_rows",
+  "ladder_rows",
+  "type_text",
   "head_comments",
   "lambda_tuple",
   "dot_chain_lines",

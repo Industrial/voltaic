@@ -17,14 +17,11 @@ data_text decl scope =
   suffix = derived_classes decl
   | decl.constructors.as_slice () is [only] && only.name.text == decl.name.text =
     lines =
-      | &only.fields is ConstructorFields::Record fields =
-        field_lines fields $ &local
-      | &only.fields is ConstructorFields::Tuple types =
-        position_lines types $ &local
-      | &only.fields is ConstructorFields::Unit =
-        String::new ()
+      | &only.fields is ConstructorFields::Record fields = field_lines fields $ &local
+      | &only.fields is ConstructorFields::Tuple types   = position_lines types $ &local
+      | &only.fields is ConstructorFields::Unit          = String::new ()
     Ok $ format! \-> "structure {name} where{lines}{suffix}{(ordering (&name) decl)}"
-  | _ =
+  | _                                                                           =
     body = inductive (&name) decl (&local) $ &suffix
     Ok $ format! \-> "{body}{(ordering (&name) decl)}"
 
@@ -50,10 +47,8 @@ position_lines types scope =
 
 ordering : &str -> &DataDecl -> String
 ordering name decl =
-  | mentions_itself decl || !is_ordered decl =
-    String::new ()
-  | _ =
-    format! \-> "\n\ninstance : LT {name} := ltOfOrd\ninstance : LE {name} := leOfOrd"
+  | mentions_itself decl || !is_ordered decl = String::new ()
+  | _                                        = format! \-> "\n\ninstance : LT {name} := ltOfOrd\ninstance : LE {name} := leOfOrd"
 
 derives_any : &DataDecl -> &[&str] -> bool
 derives_any decl names =
@@ -86,9 +81,8 @@ inductive name decl scope suffix =
 constructor_line : &str -> &Constructor -> &Scope -> Result String String
 constructor_line owner constructor scope =
   head = lean_name $ &constructor.name.text
-  | &constructor.fields is ConstructorFields::Unit =
-    Ok $ format! \-> "\n  | {head}"
-  | &constructor.fields is ConstructorFields::Tuple types =
+  | &constructor.fields is ConstructorFields::Unit          = Ok $ format! \-> "\n  | {head}"
+  | &constructor.fields is ConstructorFields::Tuple types   =
     mut arrows = String::new ()
     mut it = types.into_iter ()
     loop
@@ -110,19 +104,14 @@ derived_classes decl =
   | mentions_itself decl =
     return String::new ()
   mut classes : Vec (&str) = Vec::new ()
-  | derives_any decl $ &["PartialEq", "Eq"] =
-    classes.push "DecidableEq"
+  | derives_any decl $ &["PartialEq", "Eq"] = classes.push "DecidableEq"
 
-  | derives_any decl $ &["Debug"] =
-    classes.push "Repr"
+  | derives_any decl $ &["Debug"] = classes.push "Repr"
 
-  | is_ordered decl =
-    classes.push "Ord"
+  | is_ordered decl = classes.push "Ord"
 
-  | classes.is_empty () =
-    String::new ()
-  | _ =
-    format! \-> "\n  deriving {(.join ", " classes)}"
+  | classes.is_empty () = String::new ()
+  | _                   = format! \-> "\n  deriving {(.join ", " classes)}"
 
 mentions_itself : &DataDecl -> bool
 mentions_itself decl =
@@ -131,9 +120,8 @@ mentions_itself decl =
   mut it = (&decl.constructors).into_iter ()
   loop
     Some constructor = it.next () else break
-    | &constructor.fields is ConstructorFields::Unit =
-      ()
-    | &constructor.fields is ConstructorFields::Tuple types =
+    | &constructor.fields is ConstructorFields::Unit          = ()
+    | &constructor.fields is ConstructorFields::Tuple types   =
       | types.iter ().any (\ty -> ty.text.contains (name.as_str ())) =
         found := true
     | &constructor.fields is ConstructorFields::Record fields =

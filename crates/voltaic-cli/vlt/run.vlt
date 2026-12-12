@@ -27,36 +27,25 @@ run args =
   n = args.len ()
   rest = &args[1..n]
 
-  | command.name is "--help" =
+  | command.name is "--help"      =
     help = usage ()
     print! \-> "{help}"
     Ok ()
-  | command.name is "--version" =
+  | command.name is "--version"   =
     version = env! \-> "CARGO_PKG_VERSION"
     println! \-> "voltaic {version}"
     Ok ()
-  | command.name is "build" =
-    ~build_command rest
-  | command.name is "cargo-check" =
-    ~cargo_check_command rest
-  | command.name is "check" =
-    ~check_command rest
-  | command.name is "fmt" =
-    ~fmt_command rest
-  | command.name is "gen" =
-    ~gen_command rest
-  | command.name is "lean" =
-    ~lean_command rest
-  | command.name is "migrate" =
-    ~migrate_command rest
-  | command.name is "new" =
-    ~new_command rest
-  | command.name is "sig" =
-    ~sig_command rest
-  | command.name is "watch" =
-    ~watch_command rest
-  | command.name is other =
-    unreachable! \-> "`{other}` is Ready in COMMANDS but has no dispatch arm"
+  | command.name is "build"       = ~build_command rest
+  | command.name is "cargo-check" = ~cargo_check_command rest
+  | command.name is "check"       = ~check_command rest
+  | command.name is "fmt"         = ~fmt_command rest
+  | command.name is "gen"         = ~gen_command rest
+  | command.name is "lean"        = ~lean_command rest
+  | command.name is "migrate"     = ~migrate_command rest
+  | command.name is "new"         = ~new_command rest
+  | command.name is "sig"         = ~sig_command rest
+  | command.name is "watch"       = ~watch_command rest
+  | command.name is other         = unreachable! \-> "`{other}` is Ready in COMMANDS but has no dispatch arm"
 
 @derive Debug Clone Copy PartialEq Eq
 pub(crate) data Command
@@ -75,10 +64,8 @@ pub(crate) data Command
 
   pub(crate) not_yet : Option String
   not_yet =
-    | state is State::Ready =
-      None
-    | state is State::Planned { plan, id } =
-      Some $ format! \-> "error: `{name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
+    | state is State::Ready                = None
+    | state is State::Planned { plan, id } = Some $ format! \-> "error: `{name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
 
 @cfg test
 const FMT : Command = Command {
@@ -230,8 +217,7 @@ usage =
     _dropped = write! \-> out \-> "  voltaic {name | <width$}  {command.summary}"
     | command.state is State::Planned { plan, id } =
       _planned = write! \-> out \-> " (plan {plan | 02}, `{id}`)"
-    | command.state is State::Ready =
-      ()
+    | command.state is State::Ready                = ()
     out.push '\n'
 
   out.push_str "\nCargo owns build, test, docs and dependencies (doc 01 §27).\n"

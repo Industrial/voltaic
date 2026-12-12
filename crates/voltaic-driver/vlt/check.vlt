@@ -9,8 +9,7 @@ check path source =
   vlt_path = path.display ().to_string ()
 
   mut program =
-    | voltaic_parser::parse_source source is Ok parsed =
-      parsed
+    | voltaic_parser::parse_source source is Ok parsed   = parsed
     | voltaic_parser::parse_source source is Err failure =
       return Ok (CheckOutcome {
         diagnostics = diagnose path source $ &failure,
@@ -99,30 +98,28 @@ pub(crate) static NEXT : std::sync::atomic::AtomicUsize = std::sync::atomic::Ato
 pub diagnose : &Path -> &str -> &ParseFailure -> Vec Diagnostic
 diagnose path source failure =
   shown = path.display ().to_string ()
-  | failure is ParseFailure::Lex e =
-    vec! \-> Diagnostic {
-      code = e.code.into (),
-      severity = voltaic_diag::Severity::Error,
-      message = e.message.clone (),
-      span = e.span,
-      related = Vec::new (),
-      notes = Vec::new (),
-      help = e.help.clone (),
-      path = shown,
-      source = source.to_string (),
-    }
-  | failure is ParseFailure::Parse problems =
-    (problems.iter ().map (\e -> Diagnostic {
-      code = e.code.into (),
-      severity = voltaic_diag::Severity::Error,
-      message = e.message.clone (),
-      span = e.span,
-      related = Vec::new (),
-      notes = Vec::new (),
-      help = e.help.clone (),
-      path = shown.clone (),
-      source = source.to_string (),
-    })).collect ()
+  | failure is ParseFailure::Lex e          = vec! \-> Diagnostic {
+    code = e.code.into (),
+    severity = voltaic_diag::Severity::Error,
+    message = e.message.clone (),
+    span = e.span,
+    related = Vec::new (),
+    notes = Vec::new (),
+    help = e.help.clone (),
+    path = shown,
+    source = source.to_string (),
+  }
+  | failure is ParseFailure::Parse problems = (problems.iter ().map (\e -> Diagnostic {
+    code = e.code.into (),
+    severity = voltaic_diag::Severity::Error,
+    message = e.message.clone (),
+    span = e.span,
+    related = Vec::new (),
+    notes = Vec::new (),
+    help = e.help.clone (),
+    path = shown.clone (),
+    source = source.to_string (),
+  })).collect ()
 
 test "carries a lex errors code and help across"
   source      = "main : ()\nmain =\n\tprint 1\n"

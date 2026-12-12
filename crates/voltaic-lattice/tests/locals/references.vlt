@@ -29,19 +29,13 @@ owned n = n * 2 + 1
 combined n = measured n + measured n
 
 area s =
-  | pick s is Circle r =
-    3.0 * r * r
-  | pick s is Rect w _ =
-    w * w
+  | pick s is Circle r = 3.0 * r * r
+  | pick s is Rect w _ = w * w
 
 width s =
-  | pick s is Rect w _ =
-    w
-  | _ =
-    &0.0
+  | pick s is Rect w _ = w
+  | _                  = &0.0
 
 sides s =
-  | pick s is Rect _ count =
-    count + 1
-  | pick s is Circle _ =
-    0
+  | pick s is Rect _ count = count + 1
+  | pick s is Circle _     = 0

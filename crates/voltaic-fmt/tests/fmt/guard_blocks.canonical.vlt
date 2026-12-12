@@ -15,7 +15,7 @@ pick : u32 -> u32
 pick i =
   r =
     | i == 2 = 0
-    | _ =
+    | _      =
       j = i + 1
       j
   r
@@ -34,5 +34,5 @@ choose i =
     | i == 2 =
       j = i + 1
       j
-    | _ = i
+    | _      = i
   r

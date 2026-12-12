@@ -6,24 +6,18 @@ data Shape
 
   sides : u32
   sides =
-    | it is Circle _ =
-      0
-    | _ =
-      4
+    | it is Circle _ = 0
+    | _                = 4
 
   scaled : u32 -> u32
   scaled n =
-    | it is Circle r =
-      r * n
-    | it is Square s =
-      s * n * n
+    | it is Circle r = r * n
+    | it is Square s = s * n * n
 
   size : u32
   size =
-    | it is Circle r =
-      r + 0
-    | it is Square s =
-      s + 0
+    | it is Circle r = r + 0
+    | it is Square s = s + 0
 
 data Light
   = Red
@@ -31,10 +25,8 @@ data Light
 
   code : u32
   code =
-    | it is Red =
-      1
-    | _ =
-      2
+    | it is Red = 1
+    | _           = 2
 
 main : ()
 main =

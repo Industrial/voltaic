@@ -9,10 +9,8 @@ pub data Instantiation
 
   pub is_ground : bool
   is_ground =
-    | &constructor is Ty::Con { name, .. } =
-      name != crate::ty::ARROW && constructor.is_resolved ()
-    | _ =
-      false
+    | &constructor is Ty::Con { name, .. } = name != crate::ty::ARROW && constructor.is_resolved ()
+    | _                                         = false
 
 pub Instantiation::at : Span -> Ty -> Self
 Instantiation::at span constructor = Instantiation {

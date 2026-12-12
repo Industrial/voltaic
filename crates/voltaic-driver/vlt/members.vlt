@@ -23,16 +23,12 @@ members_among program restrict allowed =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data decl && !is_unit decl =
+    | item is Item::Data decl && !is_unit decl             =
       declared.push $ decl.name.text.clone ()
-      | !decl.generics.is_empty () =
-        spelled.push $ (decl.name.text.clone (), spelling decl)
-    | item is Item::Data decl && decl.generics.is_empty () =
-      shaped.push $ decl.name.text.clone ()
-    | item is Item::Data decl =
-      generic.push $ decl.name.text.clone ()
-    | _ =
-      ()
+      | !decl.generics.is_empty () = spelled.push $ (decl.name.text.clone (), spelling decl)
+    | item is Item::Data decl && decl.generics.is_empty () = shaped.push $ decl.name.text.clone ()
+    | item is Item::Data decl                              = generic.push $ decl.name.text.clone ()
+    | _                                                    = ()
   mut owners : Vec (Option String) = Vec::new ()
   mut classes_of : Vec (Option String) = Vec::new ()
   mut known : Vec crate::attach::Known = Vec::new ()
@@ -46,21 +42,20 @@ members_among program restrict allowed =
       verdict = owner_of decl (&declared) (&generic) (&shaped) $ &spelled
       chosen  = crate::attach::attaching_class (known.as_slice ()) (&decl.name.text)
       shadow  = param_members.iter ().find (\pair -> pair.1 == decl.name.text)
-      | verdict is Ok _ && shadow.is_some () && chosen.is_none () =
+      | verdict is Ok _ && shadow.is_some () && chosen.is_none ()         =
         owners.push None
         classes_of.push None
         kept.push $ format! \-> "member of a class with parameters: {(shadow.unwrap ()).0}"
       | verdict is Ok _ && restrict && !allowed.contains (&owners.len ()) =
         owners.push None
         classes_of.push None
-      | verdict is Ok owner =
+      | verdict is Ok owner                                               =
         owners.push $ Some owner
         classes_of.push chosen
-      | verdict is Err reason =
+      | verdict is Err reason                                             =
         owners.push None
         classes_of.push None
-        | !reason.is_empty () =
-          kept.push reason
+        | !reason.is_empty () = kept.push reason
     | item is Item::Class c =
       owners.push None
       classes_of.push None
@@ -68,11 +63,9 @@ members_among program restrict allowed =
       mut each = c.members.iter ()
       loop
         Some member = each.next () else break
-        | !c.params.is_empty () && member is ClassMember::Method f =
-          param_members.push (c.name.text.clone (), f.name.text.clone ())
-        | member is ClassMember::Method f =
-          class_sigs.push (c.name.text.clone (), f.name.text.clone (), f.span)
-    | _ =
+        | !c.params.is_empty () && member is ClassMember::Method f = param_members.push (c.name.text.clone (), f.name.text.clone ())
+        | member is ClassMember::Method f                          = class_sigs.push (c.name.text.clone (), f.name.text.clone (), f.span)
+    | _                     =
       owners.push None
       classes_of.push None
   mut items : Vec Item = Vec::new ()
@@ -99,8 +92,7 @@ members_among program restrict allowed =
       loop
         Some other = program.items.get pos else break
         mine = owners[pos].clone ()
-        | other is Item::Fn _ && mine == wanted && !order.contains (&classes_of[pos]) =
-          order.push $ classes_of[pos].clone ()
+        | other is Item::Fn _ && mine == wanted && !order.contains (&classes_of[pos]) = order.push $ classes_of[pos].clone ()
         pos += 1
       mut turn = 0
       loop
@@ -132,12 +124,9 @@ members_among program restrict allowed =
 is_unit : &DataDecl -> bool
 is_unit decl =
   Some only = decl.constructors.first () else return false
-  | decl.constructors.len () != 1 =
-    false
-  | &only.fields is ConstructorFields::Unit =
-    true
-  | _ =
-    false
+  | decl.constructors.len () != 1           = false
+  | &only.fields is ConstructorFields::Unit = true
+  | _                                       = false
 
 spelling : &DataDecl -> String
 spelling decl = format! \-> "{decl.name.text}<{(.join ", " $ decl.generics)}>"
@@ -152,20 +141,18 @@ owner_of decl declared generic shaped spelled =
   Some found = crate::attach::receiver_of decl else return Err $ String::new ()
   written = found.1.text.clone ()
   name =
-    | spelled.iter ().find (\pair -> squeezed (&pair.1) == squeezed (&written)) is Some pair =
-      pair.0.clone ()
-    | _ =
-      written
+    | spelled.iter ().find (\pair -> squeezed (&pair.1) == squeezed (&written)) is Some pair = pair.0.clone ()
+    | _                                                                                      = written
   mut copy = decl.clone ()
   taken    = (crate::scope::bound_in_fn $ &mut copy).iter ().any (\pair -> pair.0 == "it")
-  | found.2 != "it" && taken =
+  | found.2 != "it" && taken                              =
     return Err $ String::from "receiver renamed to it would capture"
   | declared.contains (&name) && decl.clauses.len () != 1 =
     return Err $ String::from "several clauses"
-  | declared.contains (&name) =
+  | declared.contains (&name)                             =
     return Ok name
-  | generic.contains (&name) =
+  | generic.contains (&name)                              =
     return Err $ String::from "generic type"
-  | shaped.contains (&name) =
+  | shaped.contains (&name)                               =
     return Err $ String::from "type is a newtype or union"
   Err $ String::from "type declared elsewhere, or not spelled by value"

@@ -29,28 +29,20 @@ format_template parts indent =
   mut it = parts.into_iter ()
   loop
     Some part = it.next () else break
-    | part is StrInterpPart::Text text =
-      template.push_str (&double_braces text)
+    | part is StrInterpPart::Text text             = template.push_str (&double_braces text)
     | part is StrInterpPart::Interp { expr, spec } =
       bare    = unparen expr
       emitted = emit_expr bare indent
       named =
-        | bare is Expr::Ident _ =
-          inlinable $ &emitted
-        | _ =
-          false
+        | bare is Expr::Ident _ = inlinable $ &emitted
+        | _                     = false
       shown =
-        | named =
-          emitted.clone ()
-        | _ =
-          String::new ()
-      | spec is Some s =
-        template.push_str (&format! \-> "{{{shown}:{s}}}")
-      | spec is None =
-        template.push_str (&format! \-> "{{{shown}}}")
+        | named = emitted.clone ()
+        | _     = String::new ()
+      | spec is Some s = template.push_str (&format! \-> "{{{shown}:{s}}}")
+      | spec is None   = template.push_str (&format! \-> "{{{shown}}}")
 
-      | !named =
-        args.push emitted
+      | !named = args.push emitted
   (template, args)
 
 pub(crate) inlinable : &str -> bool
@@ -65,20 +57,16 @@ holes args =
   loop
     Some pair = it.next () else break
     is_hole =
-      | pair.1 is Expr::Ident i =
-        i.text == "_"
-      | _ =
-        false
-    | is_hole =
-      found.push pair.0
+      | pair.1 is Expr::Ident i = i.text == "_"
+      | _                       = false
+    | is_hole = found.push pair.0
   found
 
 pub(crate) emit_inline_comment : &mut Sink<'_> -> Option (&Trivia) -> ()
 emit_inline_comment out trivia =
   | trivia is Some t && t.kind == TriviaKind::LineComment =
-    | t.text.is_empty () =
-      out.push_str " //"
-    | _ =
+    | t.text.is_empty () = out.push_str " //"
+    | _                  =
       _dropped = write! \-> out \-> " // {t.text}"
   ()
 
@@ -90,15 +78,12 @@ nest draws guards item base nested =
   name   = voltaic_ast::rust_word first.0
   source = first.1
   mv =
-    | nested =
-      "move "
-    | _ =
-      ""
+    | nested = "move "
+    | _      = ""
   | rest.is_empty () =
     last =
-      | guards.is_empty () =
-        format! \-> ".map({mv}|{name}| {item})"
-      | _ =
+      | guards.is_empty () = format! \-> ".map({mv}|{name}| {item})"
+      | _                  =
         joined = guards.join " && "
         format! \-> ".filter_map({mv}|{name}| if {joined} {{ Some({item}) }} else {{ None }})"
     return (receiver source base, vec! \-> ".into_iter()".to_string () \-> last)
@@ -114,8 +99,7 @@ nest draws guards item base nested =
       pad_to (&mut text) $ base + RUST_INDENT
       text.push '}'
       text
-    | _ =
-      format! \-> "move |{name}| {inner}"
+    | _                   = format! \-> "move |{name}| {inner}"
   flat = format! \-> ".flat_map({arg})"
   (receiver source base, vec! \-> ".into_iter()".to_string () \-> flat)
 
@@ -145,13 +129,11 @@ rust_escapes raw =
       out.push ch
       continue
 
-    | chars.next () is Some '#' =
-      out.push '#'
+    | chars.next () is Some '#'   = out.push '#'
     | chars.next () is Some other =
       out.push '\\'
       out.push other
-    | chars.next () is None =
-      out.push '\\'
+    | chars.next () is None       = out.push '\\'
   out
 
 test "translates the one escape rust lacks"
@@ -185,25 +167,19 @@ rust_hatch_text code indent =
     text = pair.1
     | i > 0 =
       out.push '\n'
-      | !text.trim ().is_empty () =
-        out.push_str (&padding)
+      | !text.trim ().is_empty () = out.push_str (&padding)
     out.push_str text
   out
 
 pub(crate) macro_verbatim : &str -> char -> &str -> bool -> usize -> usize -> String
 macro_verbatim name open body indented at indent =
   close =
-    | open is '(' =
-      ')'
-    | open is '[' =
-      ']'
-    | _ =
-      '}'
+    | open is '(' = ')'
+    | open is '[' = ']'
+    | _           = '}'
   mut out =
-    | open == '{' =
-      format! \-> "{name}! {{"
-    | _ =
-      format! \-> "{name}!{open}"
+    | open == '{' = format! \-> "{name}! {{"
+    | _           = format! \-> "{name}!{open}"
   | indented =
     mut it = body.lines ().enumerate ()
     loop
@@ -229,10 +205,8 @@ macro_verbatim name open body indented at indent =
   loop
     Some pair = it.next () else break
     | pair.0 == 0 =
-      | last == 0 =
-        out.push_str pair.1
-      | _ =
-        out.push_str (pair.1.trim_end ())
+      | last == 0 = out.push_str pair.1
+      | _         = out.push_str (pair.1.trim_end ())
       continue
     out.push '\n'
     text = pair.1.trim ()
@@ -321,8 +295,7 @@ pub(crate) data Sink
   pub(crate) pop : &mut Self -> Option char
   pop =
     ch = ~out.pop ()
-    | ch == Some '\n' =
-      ~origins.pop ()
+    | ch == Some '\n' = ~origins.pop ()
     ch
 
   pub(crate) ends_with : &str -> bool
@@ -333,16 +306,13 @@ pub(crate) data Sink
 
   pub(crate) finish : mut Self -> &str -> (String, SourceMap)
   finish source_path =
-    | !out.is_empty () && !out.ends_with '\n' =
-      it.close_line ()
+    | !out.is_empty () && !out.ends_with '\n' = it.close_line ()
     (out, SourceMap::new source_path origins)
 
   close_line =
     origin =
-      | pinned.take () is Some at =
-        it.origin_of (at, at)
-      | pinned.take () is None =
-        current.and_then (\span -> it.origin_of span)
+      | pinned.take () is Some at = it.origin_of (at, at)
+      | pinned.take () is None    = current.and_then (\span -> it.origin_of span)
     origins.push origin
     ()
 
@@ -388,10 +358,8 @@ pub(crate) data Sink
     mut each = s.split_inclusive '\n'
     loop
       Some part = each.next () else break
-      | !nested && part.contains LINE_ORIGIN =
-        it.take_origin part
-      | _ =
-        out.push_str part
+      | !nested && part.contains LINE_ORIGIN = it.take_origin part
+      | _                                         = out.push_str part
       | part.ends_with '\n' =
         out.pop ()
         it.close_line ()
@@ -484,10 +452,8 @@ emit_trivia out trivia indent =
   loop
     Some t = it.next () else break
     is_attribute =
-      | t.kind is TriviaKind::Attribute =
-        true
-      | _ =
-        false
+      | t.kind is TriviaKind::Attribute = true
+      | _                               = false
     | is_attribute && (Lint::from_allow_attribute $ t.text.trim ()).is_some () =
       continue
 
@@ -497,29 +463,23 @@ emit_trivia out trivia indent =
     | t.is_opaque () =
       continue
 
-    | t.kind is TriviaKind::BlankLines =
-      out.unmark ()
-    | _ =
-      out.mark t.span
+    | t.kind is TriviaKind::BlankLines = out.unmark ()
+    | _                                = out.mark t.span
 
-    | t.kind is TriviaKind::LineComment =
-      line out indent "//" $ &t.text
-    | t.kind is TriviaKind::DocComment =
-      line out indent "///" $ &t.text
-    | t.kind is TriviaKind::InnerDocComment =
-      line out indent "//!" $ &t.text
-    | t.kind is TriviaKind::FencedComment =
+    | t.kind is TriviaKind::LineComment     = line out indent "//" $ &t.text
+    | t.kind is TriviaKind::DocComment      = line out indent "///" $ &t.text
+    | t.kind is TriviaKind::InnerDocComment = line out indent "//!" $ &t.text
+    | t.kind is TriviaKind::FencedComment   =
       pad out indent
       _dropped = writeln! \-> out \-> "/* {t.text} */"
-    | t.kind is TriviaKind::Attribute =
+    | t.kind is TriviaKind::Attribute       =
       pad out indent
       _dropped = writeln! \-> out \-> "\#[{t.text}]"
-    | t.kind is TriviaKind::InnerAttribute =
+    | t.kind is TriviaKind::InnerAttribute  =
       pad out indent
       _dropped = writeln! \-> out \-> "\#![{t.text}]"
-    | t.kind is TriviaKind::BlankLines =
-      | !out.is_empty () && !out.ends_with "{{\n" && !out.ends_with "\n\n" =
-        out.push '\n'
+    | t.kind is TriviaKind::BlankLines      =
+      | !out.is_empty () && !out.ends_with "{{\n" && !out.ends_with "\n\n" = out.push '\n'
   ()
 
 pub(crate) emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> ()
@@ -528,13 +488,11 @@ emit_trailing_trivia out trivia =
   mut it = trivia.into_iter ()
   loop
     Some t = it.next () else break
-    | t.kind is TriviaKind::DocComment =
-      kept.push (Trivia {
-        kind = TriviaKind::LineComment,
-        ...t.clone ()
-      })
-    | _ =
-      kept.push (t.clone ())
+    | t.kind is TriviaKind::DocComment = kept.push (Trivia {
+      kind = TriviaKind::LineComment,
+      ...t.clone ()
+    })
+    | _                                = kept.push (t.clone ())
   emit_trivia out (&kept) 0
   ()
 
@@ -544,6 +502,6 @@ line out indent marker text =
   | text.is_empty () =
     out.push_str marker
     out.push '\n'
-  | _ =
+  | _                =
     _dropped = writeln! \-> out \-> "{marker} {text}"
   ()

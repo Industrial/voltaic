@@ -31,10 +31,8 @@ applied op = (op.f) op.seed
 
 folded : Strategy -> i32 -> i32 -> i32
 folded s a b =
-  | s is Fold f =
-    f a b
-  | s is Keep =
-    a
+  | s is Fold f = f a b
+  | s is Keep   = a
 
 lifted : i32 -> (fn(i32) -> i32) -> i32
 lifted x g = g x

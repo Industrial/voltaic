@@ -30,11 +30,10 @@ resolve_names program from =
       loaded := true
     asked = name.clone ()
     hits  = hits_for asked (inside.as_slice ()) $ outside.as_slice ()
-    | hits.len () > 1 =
+    | hits.len () > 1                                                  =
       open.push (ambiguity name pair.1.span hits)
       continue
-    | hits.len () == 1 && import_of (hits[0].0.as_str ()) is Some item =
-      fresh.push item
+    | hits.len () == 1 && import_of (hits[0].0.as_str ()) is Some item = fresh.push item
   mut at = 0
   mut it = program.items.iter ().enumerate ()
   loop
@@ -91,16 +90,14 @@ hits_for name inside outside =
   mut it = outside.iter ()
   loop
     Some c = it.next () else break
-    | c.0 == name && !far.iter ().any (\f -> f.0 == c.1) =
-      far.push (c.1.clone (), c.2.clone ())
+    | c.0 == name && !far.iter ().any (\f -> f.0 == c.1) = far.push (c.1.clone (), c.2.clone ())
   | !far.is_empty () =
     return far
   mut std = Vec::new ()
   mut it = STD_NAMES.iter ()
   loop
     Some row = it.next () else break
-    | row.0 == name =
-      std.push (row.1.to_string (), "the standard library".to_string ())
+    | row.0 == name = std.push (row.1.to_string (), "the standard library".to_string ())
   std
 
 taken_names : &Program -> &str -> Vec String
@@ -111,25 +108,21 @@ taken_names program source =
     Some item = it.next () else break
     Item::Import decl = item else continue
     taken.extend (imported_names $ decl.path.as_str ())
-    | &decl.alias is Some a =
-      taken.push (a.text.clone ())
+    | &decl.alias is Some a = taken.push (a.text.clone ())
   taken
 
 imported_names : &str -> Vec String
 imported_names path =
   inner =
-    | path.find '{' is Some open =
-      (path.split_at (open + 1)).1.trim_end_matches '}'
-    | _ =
-      path
+    | path.find '{' is Some open = (path.split_at (open + 1)).1.trim_end_matches '}'
+    | _                          = path
   mut names = Vec::new ()
   mut it = inner.split ','
   loop
     Some piece = it.next () else break
     named = (piece.rsplit " as ").next ().unwrap_or ""
     word  = ((named.rsplit "::").next ().unwrap_or "").trim ()
-    | !word.is_empty () =
-      names.push (word.to_string ())
+    | !word.is_empty () = names.push (word.to_string ())
   names
 
 declared_in : &str -> Vec String
@@ -151,8 +144,7 @@ exported_by text reexports =
       continue
     after = after_visibility line
     | after.starts_with "import " =
-      | reexports =
-        found.extend (imported_names $ (after.trim_start_matches "import ").trim ())
+      | reexports = found.extend (imported_names $ (after.trim_start_matches "import ").trim ())
       continue
     found.extend (declared_head after)
   found
@@ -160,10 +152,8 @@ exported_by text reexports =
 after_visibility : &str -> &str
 after_visibility line =
   trimmed = line.trim_start ()
-  | trimmed.starts_with "pub" =
-    (trimmed.split_once ' ').map_or "" (\pair -> pair.1.trim_start ())
-  | _ =
-    trimmed
+  | trimmed.starts_with "pub" = (trimmed.split_once ' ').map_or "" (\pair -> pair.1.trim_start ())
+  | _                         = trimmed
 
 declared_head : &str -> Vec String
 declared_head rest =
@@ -173,7 +163,7 @@ declared_head rest =
   name = ident_prefix second
   | !name.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ()) =
     return Vec::new ()
-  | first == "=" || first == "|" || DECLARERS.contains (&first) =
+  | first == "=" || first == "|" || DECLARERS.contains (&first)        =
     return vec! \-> name
   Vec::new ()
 
@@ -200,10 +190,8 @@ crate_names from =
     loop
       Some name = it1.next () else break
       home =
-        | stem == "lib" =
-          format! \-> "crate::{name}"
-        | _ =
-          format! \-> "crate::{stem}::{name}"
+        | stem == "lib" = format! \-> "crate::{name}"
+        | _             = format! \-> "crate::{stem}::{name}"
       found.push (name, home, "this crate".to_string ())
   found
 
@@ -234,19 +222,18 @@ declared_dependencies from =
   loop
     Some raw = it.next () else break
     line = raw.trim ()
-    | line.starts_with "[dependencies." =
+    | line.starts_with "[dependencies."                            =
       tail = line.trim_start_matches "[dependencies."
       names.push $ (tail.trim_end_matches ']').to_string ()
       listed := false
       continue
-    | line.starts_with "[" =
+    | line.starts_with "["                                         =
       listed := line == "[dependencies]" || line == "[dev-dependencies]"
       continue
     | listed && !line.starts_with "#" && line.find '=' is Some cut =
       key  = line[0..cut].trim ()
       bare = (key.split '.').next ().unwrap_or key
-      | !bare.is_empty () =
-        names.push (bare.to_string ())
+      | !bare.is_empty () = names.push (bare.to_string ())
   names
 
 manifest_above : &Path -> Option PathBuf

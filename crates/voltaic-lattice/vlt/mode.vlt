@@ -20,21 +20,15 @@ pub data Mode
 
   pub label : Self -> &'static str
   label =
-    | it is Mode::Shared =
-      "shared"
-    | it is Mode::Unique =
-      "unique"
-    | it is Mode::Owned =
-      "owned"
+    | it is Mode::Shared = "shared"
+    | it is Mode::Unique = "unique"
+    | it is Mode::Owned  = "owned"
 
   pub emits : Self -> &'static str
   emits =
-    | it is Mode::Shared =
-      "&"
-    | it is Mode::Unique =
-      "&mut "
-    | it is Mode::Owned =
-      ""
+    | it is Mode::Shared = "&"
+    | it is Mode::Unique = "&mut "
+    | it is Mode::Owned  = ""
 
 pub Mode::least : Self
 Mode::least = Mode::Shared
@@ -64,8 +58,7 @@ Mode::of_written written =
     | name == "&mut" && args.len () == 1 =
       return Mode::Unique
     Mode::Owned
-  | _ =
-    Mode::Owned
+  | _                                     = Mode::Owned
 
 instance Display Mode
   fmt : &Self -> &mut Formatter<'_> -> Result

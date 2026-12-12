@@ -27,11 +27,9 @@ propagate_command files dry_run =
     println! \-> "{shown}: {gone} calls reified with `~`, {held} kept, {removed} `?` dropped, {left} `?` kept"
     | !dry_run && result.1 + result.3 > 0 =
       (replace path (&result.0))?
-      | (crate::sig_command::sidecar_path path).exists () =
-        crate::sig_command::write_sidecar path
+      | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar path
   println! \-> "{added} calls reified with `~`, {kept} kept, {dropped} `?` dropped, {stayed} `?` kept"
-  | dry_run =
-    println! \-> "dry run: nothing was written"
+  | dry_run = println! \-> "dry run: nothing was written"
   Ok ()
 
 pub(crate) reified : &Path -> &str -> (String, usize, usize, usize, usize)
@@ -41,14 +39,12 @@ reified path source =
   armed   = source.lines ().any (\l -> l.trim () == "@!voltaic::propagate" || l.trim () == "#![voltaic::propagate]")
   settled = armed && !edits.drops.iter ().any (\s -> s.1 > s.0 && chained (&source[s.0..s.1]))
   marked =
-    | settled =
-      (source.to_string (), 0)
-    | _ =
-      marking path source edits.marks armed
+    | settled = (source.to_string (), 0)
+    | _       = marking path source edits.marks armed
   result = dropping path (marked.0.as_str ()) marked.1
   | !armed && result.3 > 0 && result.2 == 0 =
     return (format! \-> "@!voltaic::propagate\n\n{result.0}", result.1, result.2, result.3, result.4)
-  | !armed && result.3 > 0 =
+  | !armed && result.3 > 0                  =
     return (marked.0, marked.1, result.2, 0, result.4 + result.3)
   result
 
@@ -68,7 +64,7 @@ marking path source found armed =
   loop
     Some site = it.next () else break
     all := spelled (all.as_str ()) site.0 site.1 false
-  | armed =
+  | armed                                              =
     return (all, sites.len ())
   | tried path source (all.as_str ()) is Some accepted =
     return (accepted, sites.len ())
@@ -79,7 +75,7 @@ marking path source found armed =
     Some site = walk.next () else break
     plain   = spelled (text.as_str ()) site.0 site.1 false
     wrapped = spelled (text.as_str ()) site.0 site.1 true
-    | (tried path (text.as_str ()) $ plain.as_str ()).is_some () =
+    | (tried path (text.as_str ()) $ plain.as_str ()).is_some ()   =
       text := plain
       added += 1
       continue
@@ -114,7 +110,7 @@ dropping path text added =
     Some site = walk.next () else break
     bare  = cut (now.as_str ()) site.0 site.1 true
     plain = cut (now.as_str ()) site.0 site.1 false
-    | (tried_on path text $ bare.as_str ()).is_some () =
+    | (tried_on path text $ bare.as_str ()).is_some ()  =
       now := bare
       dropped += 1
       continue

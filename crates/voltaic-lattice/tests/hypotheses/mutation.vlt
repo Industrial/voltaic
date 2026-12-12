@@ -4,5 +4,4 @@ grow xs i =
   | i < ys.len =
     ys.clear ()
     probe ys i
-  | _ =
-    0
+  | _          = 0

@@ -34,7 +34,7 @@ calls_on clauses =
   mut it = clauses.iter ()
   loop
     Some clause = it.next () else break
-    | &clause.body is ClauseBody::Plain block =
+    | &clause.body is ClauseBody::Plain block  =
       collect_calls_block block $ &mut found
       ()
     | &clause.body is ClauseBody::Guarded arms =
@@ -54,104 +54,85 @@ collect_calls_block block found =
 
 collect_calls : &Expr -> &mut Vec (String, String, voltaic_ast::Span) -> ()
 collect_calls e found =
-  | e is Expr::Call { callee, args, span, .. } =
-    | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder =
-      found.push (name.text.clone (), binder, *span)
+  | e is Expr::Call { callee, args, span, .. }                                                      =
+    | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder = found.push (name.text.clone (), binder, *span)
     collect_calls callee found
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       collect_calls a found
-  | e is Expr::Dot { recv, name, args, span, .. } =
-    | root_name recv is Some binder =
-      found.push (name.text.clone (), binder, *span)
+  | e is Expr::Dot { recv, name, args, span, .. }                                                   =
+    | root_name recv is Some binder = found.push (name.text.clone (), binder, *span)
     collect_calls recv found
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       collect_calls a found
-  | e is Expr::Paren { inner, .. } =
-    collect_calls inner found
-  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } =
-    collect_calls inner found
-  | e is Expr::Binary { lhs, rhs, .. } =
+  | e is Expr::Paren { inner, .. }                                                                  = collect_calls inner found
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } = collect_calls inner found
+  | e is Expr::Binary { lhs, rhs, .. }                                                              =
     collect_calls lhs found
     collect_calls rhs found
-  | e is Expr::Unary { operand, .. } =
-    collect_calls operand found
-  | e is Expr::Field { recv, .. } =
-    collect_calls recv found
-  | e is Expr::Index { recv, index, .. } =
+  | e is Expr::Unary { operand, .. }                                                                = collect_calls operand found
+  | e is Expr::Field { recv, .. }                                                                   = collect_calls recv found
+  | e is Expr::Index { recv, index, .. }                                                            =
     collect_calls recv found
     collect_calls index found
-  | e is Expr::Assign { target, value, .. } =
+  | e is Expr::Assign { target, value, .. }                                                         =
     collect_calls target found
     collect_calls value found
-  | e is Expr::Block { body, .. } =
-    collect_calls_block body found
-  | e is Expr::If { condition, then_block, r#otherwise, .. } =
+  | e is Expr::Block { body, .. }                                                                   = collect_calls_block body found
+  | e is Expr::If { condition, then_block, r#otherwise, .. }                                        =
     mut it = condition.sources ().into_iter ()
     loop
       Some held = it.next () else break
       collect_calls held found
     collect_calls_block then_block found
-    | (*r#otherwise).as_ref () is Some other =
-      collect_calls_block other found
-  | e is Expr::Try { inner, .. } =
-    collect_calls inner found
-  | e is Expr::Await { value, .. } =
-    collect_calls value found
-  | e is Expr::Draw { value, .. } =
-    collect_calls value found
-  | e is Expr::Return { value, .. } =
-    | (*value).as_ref () is Some held =
-      collect_calls held found
-  | e is Expr::MacroCall { args, .. } =
+    | (*r#otherwise).as_ref () is Some other = collect_calls_block other found
+  | e is Expr::Try { inner, .. }                                                                    = collect_calls inner found
+  | e is Expr::Await { value, .. }                                                                  = collect_calls value found
+  | e is Expr::Draw { value, .. }                                                                   = collect_calls value found
+  | e is Expr::Return { value, .. }                                                                 =
+    | (*value).as_ref () is Some held = collect_calls held found
+  | e is Expr::MacroCall { args, .. }                                                               =
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       collect_calls a found
-  | e is Expr::Tuple { items, .. } =
+  | e is Expr::Tuple { items, .. }                                                                  =
     mut it = items.iter ()
     loop
       Some item = it.next () else break
       collect_calls item found
-  | e is Expr::List { items, .. } =
+  | e is Expr::List { items, .. }                                                                   =
     mut it = items.iter ()
     loop
       Some item = it.next () else break
       collect_calls item found
-  | e is Expr::Record { head, fields, base, .. } =
+  | e is Expr::Record { head, fields, base, .. }                                                    =
     collect_calls head found
     mut it = fields.iter ()
     loop
       Some f = it.next () else break
-      | f.value.as_ref () is Some held =
-        collect_calls held found
-    | base is Some spread =
-      collect_calls spread found
-  | e is Expr::Break { value, .. } =
-    | (*value).as_ref () is Some held =
-      collect_calls held found
-  | e is Expr::For { source, body, .. } =
+      | f.value.as_ref () is Some held = collect_calls held found
+    | base is Some spread = collect_calls spread found
+  | e is Expr::Break { value, .. }                                                                  =
+    | (*value).as_ref () is Some held = collect_calls held found
+  | e is Expr::For { source, body, .. }                                                             =
     collect_calls source found
     collect_calls_block body found
-  | e is Expr::Loop { body, .. } =
-    collect_calls_block body found
-  | e is Expr::Case { scrutinee, arms, .. } =
+  | e is Expr::Loop { body, .. }                                                                    = collect_calls_block body found
+  | e is Expr::Case { scrutinee, arms, .. }                                                         =
     collect_calls scrutinee found
     mut it = arms.iter ()
     loop
       Some arm = it.next () else break
       collect_calls (&arm.body) found
-  | e is Expr::Lambda { body, .. } =
-    collect_calls body found
-  | e is Expr::Binding b =
+  | e is Expr::Lambda { body, .. }                                                                  = collect_calls body found
+  | e is Expr::Binding b                                                                            =
     collect_calls (&b.value) found
-    | &b.r#otherwise is Some fallback =
-      collect_calls_block fallback found
-  | _ =
-    ()
+    | &b.r#otherwise is Some fallback = collect_calls_block fallback found
+  | _                                                                                               = ()
   ()
 
 pub demands_of : &[voltaic_ast::Clause] -> Vec Demand
@@ -160,7 +141,7 @@ demands_of clauses =
   mut it = clauses.iter ()
   loop
     Some clause = it.next () else break
-    | &clause.body is ClauseBody::Plain block =
+    | &clause.body is ClauseBody::Plain block  =
       walk_block block (&mut found) true
       ()
     | &clause.body is ClauseBody::Guarded arms =
@@ -189,137 +170,114 @@ walk_block block found escaping =
 
 walk_expr : &Expr -> &mut Vec Demand -> bool -> ()
 walk_expr e found escaping =
-  | e is Expr::Ident name =
+  | e is Expr::Ident name                                                             =
     mode =
-      | escaping =
-        Mode::Owned
-      | _ =
-        Mode::Shared
+      | escaping = Mode::Owned
+      | _        = Mode::Shared
     found.push (Demand {
       name = name.text.clone (),
       mode,
       span = name.span,
     })
-  | e is Expr::Assign { target, value, span, .. } =
-    | root_name target is Some name =
-      found.push (Demand {
-        name,
-        mode = Mode::Unique,
-        span = *span,
-      })
+  | e is Expr::Assign { target, value, span, .. }                                     =
+    | root_name target is Some name = found.push (Demand {
+      name,
+      mode = Mode::Unique,
+      span = *span,
+    })
     walk_expr value found false
-  | e is Expr::Field { recv, .. } =
-    walk_expr recv found false
-  | e is Expr::Index { recv, index, .. } =
+  | e is Expr::Field { recv, .. }                                                     = walk_expr recv found false
+  | e is Expr::Index { recv, index, .. }                                              =
     walk_expr recv found false
     walk_expr index found false
-  | e is Expr::Paren { inner, .. } =
-    walk_expr inner found escaping
-  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } =
-    walk_expr inner found escaping
-  | e is Expr::ModeAscribe { inner, mode, span } =
-    | mode.text == "unique" && root_name inner is Some name =
-      found.push (Demand {
-        name,
-        mode = Mode::Unique,
-        span = *span,
-      })
+  | e is Expr::Paren { inner, .. }                                                    = walk_expr inner found escaping
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. }                      = walk_expr inner found escaping
+  | e is Expr::ModeAscribe { inner, mode, span }                                      =
+    | mode.text == "unique" && root_name inner is Some name = found.push (Demand {
+      name,
+      mode = Mode::Unique,
+      span = *span,
+    })
     walk_expr inner found $ escaping && mode.text == "owned"
-  | e is Expr::Binary { lhs, rhs, .. } =
+  | e is Expr::Binary { lhs, rhs, .. }                                                =
     walk_expr lhs found false
     walk_expr rhs found false
-  | e is Expr::Unary { operand, .. } =
-    walk_expr operand found false
+  | e is Expr::Unary { operand, .. }                                                  = walk_expr operand found false
   | e is Expr::Call { callee, args, .. } && is_method_ref callee && !args.is_empty () =
-    | args.last () is Some recv =
-      walk_expr recv found false
+    | args.last () is Some recv = walk_expr recv found false
     mut it = args.iter ().take (args.len () - 1)
     loop
       Some a = it.next () else break
       walk_expr a found escaping
-  | e is Expr::Call { callee, args, .. } =
+  | e is Expr::Call { callee, args, .. }                                              =
     walk_expr callee found false
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       walk_expr a found escaping
-  | e is Expr::Dot { recv, args, .. } =
+  | e is Expr::Dot { recv, args, .. }                                                 =
     walk_expr recv found false
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       walk_expr a found escaping
-  | e is Expr::Record { head, fields, base, .. } =
+  | e is Expr::Record { head, fields, base, .. }                                      =
     walk_expr head found false
     mut it = fields.iter ()
     loop
       Some f = it.next () else break
-      | f.value.as_ref () is Some held =
-        walk_expr held found true
-      | _ =
-        found.push (Demand {
-          name = f.name.text.clone (),
-          mode = Mode::Owned,
-          span = f.name.span,
-        })
-    | base is Some spread =
-      walk_expr spread found true
-  | e is Expr::Tuple { items, .. } =
+      | f.value.as_ref () is Some held = walk_expr held found true
+      | _                              = found.push (Demand {
+        name = f.name.text.clone (),
+        mode = Mode::Owned,
+        span = f.name.span,
+      })
+    | base is Some spread = walk_expr spread found true
+  | e is Expr::Tuple { items, .. }                                                    =
     mut it = items.iter ()
     loop
       Some item = it.next () else break
       walk_expr item found true
-  | e is Expr::List { items, .. } =
+  | e is Expr::List { items, .. }                                                     =
     mut it = items.iter ()
     loop
       Some item = it.next () else break
       walk_expr item found true
-  | e is Expr::Return { value, .. } =
-    | (*value).as_ref () is Some held =
-      walk_expr held found true
-  | e is Expr::Block { body, .. } =
-    walk_block body found escaping
-  | e is Expr::If { condition, then_block, r#otherwise, .. } =
+  | e is Expr::Return { value, .. }                                                   =
+    | (*value).as_ref () is Some held = walk_expr held found true
+  | e is Expr::Block { body, .. }                                                     = walk_block body found escaping
+  | e is Expr::If { condition, then_block, r#otherwise, .. }                          =
     mut it = condition.sources ().into_iter ()
     loop
       Some held = it.next () else break
       walk_expr held found false
     walk_block then_block found escaping
-    | (*r#otherwise).as_ref () is Some other =
-      walk_block other found escaping
-  | e is Expr::Try { inner, .. } =
-    walk_expr inner found escaping
-  | e is Expr::Await { value, .. } =
-    walk_expr value found escaping
-  | e is Expr::Draw { value, .. } =
-    walk_expr value found false
-  | e is Expr::MacroCall { args, .. } =
+    | (*r#otherwise).as_ref () is Some other = walk_block other found escaping
+  | e is Expr::Try { inner, .. }                                                      = walk_expr inner found escaping
+  | e is Expr::Await { value, .. }                                                    = walk_expr value found escaping
+  | e is Expr::Draw { value, .. }                                                     = walk_expr value found false
+  | e is Expr::MacroCall { args, .. }                                                 =
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       walk_expr a found false
-  | e is Expr::Break { value, .. } =
-    | (*value).as_ref () is Some held =
-      walk_expr held found false
-  | e is Expr::For { source, body, .. } =
+  | e is Expr::Break { value, .. }                                                    =
+    | (*value).as_ref () is Some held = walk_expr held found false
+  | e is Expr::For { source, body, .. }                                               =
     walk_expr source found false
     walk_block body found false
-  | e is Expr::Loop { body, .. } =
-    walk_block body found false
-  | e is Expr::Case { scrutinee, arms, .. } =
+  | e is Expr::Loop { body, .. }                                                      = walk_block body found false
+  | e is Expr::Case { scrutinee, arms, .. }                                           =
     walk_expr scrutinee found false
     mut it = arms.iter ()
     loop
       Some arm = it.next () else break
       walk_expr (&arm.body) found escaping
-  | e is Expr::Lambda { body, .. } =
-    walk_expr body found false
-  | e is Expr::Binding b =
+  | e is Expr::Lambda { body, .. }                                                    = walk_expr body found false
+  | e is Expr::Binding b                                                              =
     walk_expr (&b.value) found false
-    | &b.r#otherwise is Some fallback =
-      walk_block fallback found escaping
-  | _ =
-    ()
+    | &b.r#otherwise is Some fallback = walk_block fallback found escaping
+  | _                                                                                 = ()
   ()
 
 is_method_ref : &Expr -> bool

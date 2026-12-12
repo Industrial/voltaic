@@ -25,8 +25,7 @@ unchain_fn f =
   mut it = f.clauses.iter_mut ()
   loop
     Some clause = it.next () else break
-    | &mut clause.body is ClauseBody::Plain block =
-      unchain_block block returns_vec
+    | &mut clause.body is ClauseBody::Plain block = unchain_block block returns_vec
   ()
 
 unchain_block : &mut Block -> bool -> ()
@@ -38,10 +37,8 @@ unchain_block block returns_vec =
   loop
     Some pair = it.next () else break
     at_tail = returns_vec && pair.0 + 1 == count
-    | replacement (&pair.1) at_tail is Some stmts =
-      fresh.extend stmts
-    | replacement (&pair.1) at_tail is None =
-      fresh.push pair.1
+    | replacement (&pair.1) at_tail is Some stmts = fresh.extend stmts
+    | replacement (&pair.1) at_tail is None       = fresh.push pair.1
   block.stmts := fresh
   ()
 
@@ -52,7 +49,7 @@ replacement stmt at_tail =
       return None
     chain = chain_of $ &binding.value
     Some $ looped chain stmt.span $ Some binding
-  | &stmt.expr is other =
+  | &stmt.expr is other                 =
     | !at_tail =
       return None
     chain = chain_of other
@@ -62,10 +59,8 @@ wants_vec : &Binding -> bool
 wants_vec binding =
   typed = binding.ty.as_ref ().is_some_and (\ty -> ty.text.trim ().starts_with "Vec<")
   simple =
-    | &binding.pattern is Pattern::Binding _ =
-      true
-    | _ =
-      false
+    | &binding.pattern is Pattern::Binding _ = true
+    | _                                      = false
   typed && simple && binding.r#otherwise.is_none ()
 
 chain_of : &Expr -> Option Chain
@@ -85,16 +80,14 @@ chain_of expr =
     | param.ty.is_some () || leaves body =
       return None
     binder = param.name.clone ()
-    | inner.0 == "filter" =
-      stages.push (Stage::Keep {
-        binder,
-        check = body.as_ref ().clone (),
-      })
-    | _ =
-      stages.push (Stage::Turn {
-        binder,
-        value = body.as_ref ().clone (),
-      })
+    | inner.0 == "filter" = stages.push (Stage::Keep {
+      binder,
+      check = body.as_ref ().clone (),
+    })
+    | _                   = stages.push (Stage::Turn {
+      binder,
+      value = body.as_ref ().clone (),
+    })
     current := bare inner.1
   | stages.is_empty () =
     return None
@@ -111,28 +104,22 @@ leaves body =
 
 bare : &Expr -> &Expr
 bare expr =
-  | expr is Expr::Paren { inner, .. } =
-    bare inner
-  | expr is other =
-    other
+  | expr is Expr::Paren { inner, .. } = bare inner
+  | expr is other                     = other
 
 real : &[Expr] -> &[Expr]
 real args =
-  | args is [Expr::Unit { .. }] =
-    (args.split_at 0).0
-  | args is other =
-    other
+  | args is [Expr::Unit { .. }] = (args.split_at 0).0
+  | args is other               = other
 
 method_call : &Expr -> Option (&str, &Expr, &[Expr])
 method_call expr =
-  | expr is Expr::Dot { recv, name, args, .. } =
-    Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
-  | expr is Expr::Call { callee, args, .. } =
+  | expr is Expr::Dot { recv, name, args, .. } = Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
+  | expr is Expr::Call { callee, args, .. }    =
     Expr::MethodRef { name, .. } = bare callee else return None
     split = args.split_last ()?
     Some (name.text.as_str (), split.0, split.1)
-  | _ =
-    None
+  | _                                          = None
 
 looped : Chain -> Span -> Option (&Binding) -> Vec Stmt
 looped chain at binding =
@@ -157,22 +144,20 @@ looped chain at binding =
     span = at,
   }) at
   closing =
-    | binding is Some held =
-      stmt (Expr::Binding $ Box::new (Binding {
-        pattern = held.pattern.clone (),
-        ty = held.ty.clone (),
-        value = named OUT at,
-        is_mut = held.is_mut,
-        r#otherwise = None,
-        span = at,
-      })) at
-    | binding is None =
-      stmt (named OUT at) at
+    | binding is Some held = stmt (Expr::Binding $ Box::new (Binding {
+      pattern = held.pattern.clone (),
+      ty = held.ty.clone (),
+      value = named OUT at,
+      is_mut = held.is_mut,
+      r#otherwise = None,
+      span = at,
+    })) at
+    | binding is None      = stmt (named OUT at) at
   vec! \-> opening \-> walk \-> closing
 
 stage_block : &[Stage] -> usize -> Expr -> Span -> Block
 stage_block stages index current at =
-  | stages.get index is None =
+  | stages.get index is None                                 =
     pushed = Expr::Dot {
       recv = Box::new $ named OUT at,
       name = ident "push" at,

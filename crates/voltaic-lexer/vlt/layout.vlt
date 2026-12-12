@@ -14,8 +14,7 @@ dedent_block body =
     Some pair = it.next () else break
     i    = pair.0
     line = pair.1
-    | i > 0 =
-      out.push '\n'
+    | i > 0 = out.push '\n'
 
     | line.trim ().is_empty () =
       continue

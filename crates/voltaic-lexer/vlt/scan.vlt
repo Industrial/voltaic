@@ -24,10 +24,9 @@ scan_byte cur =
       | cur.peek () == Some '\\' =
         cur.bump ()
         scan_escape cur
-      | _ =
-        | cur.bump () is Some c =
-          c
-        | cur.bump () is None =
+      | _                        =
+        | cur.bump () is Some c = c
+        | cur.bump () is None   =
           return Err (LexError {
             code = Code::UnterminatedByteLiteral,
             help = None,
@@ -42,8 +41,7 @@ scan_byte cur =
         span = (start, cur.pos ()),
       })
     value =
-      | (u8::try_from $ u32::from ch) is Ok v =
-        v
+      | (u8::try_from $ u32::from ch) is Ok v  = v
       | (u8::try_from $ u32::from ch) is Err _ =
         return Err (LexError {
           code = Code::UnterminatedByteLiteral,
@@ -70,8 +68,7 @@ scan_byte cur =
       | cur.peek () == Some '\\' =
         cur.bump ()
         text.push (scan_escape cur)
-      | _ =
-        text.push (cur.bump ().expect "not at eof")
+      | _                        = text.push (cur.bump ().expect "not at eof")
     cur.eat "\""
     return Ok $ TokenKind::ByteStr text
 
@@ -93,10 +90,8 @@ scan_comment rest =
     return Some (TriviaKind::InnerDocComment, 4)
 
   opens =
-    | after.chars ().next () is None =
-      true
-    | after.chars ().next () is Some c =
-      c.is_whitespace () || c == '-'
+    | after.chars ().next () is None   = true
+    | after.chars ().next () is Some c = c.is_whitespace () || c == '-'
   opens.then_some (TriviaKind::LineComment, 2)
 
 test "a dash dash space opens a line comment"
@@ -150,8 +145,7 @@ scan_cstring cur =
     | cur.peek () == Some '\\' =
       cur.bump ()
       text.push (scan_escape cur)
-    | _ =
-      text.push (cur.bump ().expect "not at eof")
+    | _                        = text.push (cur.bump ().expect "not at eof")
   cur.eat "\""
   Ok $ TokenKind::CStr text
 
@@ -160,9 +154,8 @@ scan_escape cur =
   start = cur.pos ().saturating_sub 1
 
   ch =
-    | cur.bump () is Some c =
-      c
-    | cur.bump () is None =
+    | cur.bump () is Some c = c
+    | cur.bump () is None   =
       return Err (LexError {
         code = Code::UnknownEscape,
         help = None,
@@ -171,62 +164,43 @@ scan_escape cur =
       })
 
   decoded : Result char String =
-    | ch is 'n' =
-      Ok '\n'
-    | ch is 'r' =
-      Ok '\r'
-    | ch is 't' =
-      Ok '\t'
-    | ch is '0' =
-      Ok '\0'
-    | ch is '\\' =
-      Ok '\\'
-    | ch is '"' =
-      Ok '"'
-    | ch is '\'' =
-      Ok '\''
-    | ch is '#' =
-      Ok '#'
-    | ch is 'x' =
+    | ch is 'n'   = Ok '\n'
+    | ch is 'r'   = Ok '\r'
+    | ch is 't'   = Ok '\t'
+    | ch is '0'   = Ok '\0'
+    | ch is '\\'  = Ok '\\'
+    | ch is '"'   = Ok '"'
+    | ch is '\''  = Ok '\''
+    | ch is '#'   = Ok '#'
+    | ch is 'x'   =
       at = cur.pos ()
       cur.bump ()
       cur.bump ()
       text = cur.slice (at, cur.pos ())
-      | text.len () != 2 || !text.chars ().all (\c -> c.is_ascii_hexdigit ()) =
-        Err $ "`\\x` takes exactly two hexadecimal digits".to_string ()
-      | _ =
-        | u8::from_str_radix text 16 is Ok v =
-          Ok $ char::from v
-        | u8::from_str_radix text 16 is Err _ =
-          Err $ format! \-> "`\\x{text}` is not a valid byte escape"
-    | ch is 'u' =
-      | !cur.eat "{{" =
-        Err $ "`\\u` must be followed by `{{`".to_string ()
-      | _ =
+      | text.len () != 2 || !text.chars ().all (\c -> c.is_ascii_hexdigit ()) = Err $ "`\\x` takes exactly two hexadecimal digits".to_string ()
+      | _                                                                     =
+        | u8::from_str_radix text 16 is Ok v  = Ok $ char::from v
+        | u8::from_str_radix text 16 is Err _ = Err $ format! \-> "`\\x{text}` is not a valid byte escape"
+    | ch is 'u'   =
+      | !cur.eat "{{" = Err $ "`\\u` must be followed by `{{`".to_string ()
+      | _             =
         digits = cur.eat_while (\c -> c.is_ascii_hexdigit ())
         text   = (cur.slice digits).to_string ()
-        | !cur.eat "}}" =
-          Err $ "unterminated `\\u{{…}}` escape".to_string ()
-        | _ =
-          | u32::from_str_radix (&text) 16 is Err _ =
-            Err $ format! \-> "`\\u{{{text}}}` is not valid hexadecimal"
+        | !cur.eat "}}" = Err $ "unterminated `\\u{{…}}` escape".to_string ()
+        | _             =
+          | u32::from_str_radix (&text) 16 is Err _    = Err $ format! \-> "`\\u{{{text}}}` is not valid hexadecimal"
           | u32::from_str_radix (&text) 16 is Ok value =
-            | char::from_u32 value is Some c =
-              Ok c
-            | char::from_u32 value is None =
-              Err $ format! \-> "`\\u{{{text}}}` is not a Unicode scalar value"
-    | ch is other =
-      Err $ format! \-> "unknown escape sequence `\\{other}`"
+            | char::from_u32 value is Some c = Ok c
+            | char::from_u32 value is None   = Err $ format! \-> "`\\u{{{text}}}` is not a Unicode scalar value"
+    | ch is other = Err $ format! \-> "unknown escape sequence `\\{other}`"
 
-  | decoded is Ok c =
-    Ok c
-  | decoded is Err message =
-    Err (LexError {
-      code = Code::UnknownEscape,
-      help = None,
-      message,
-      span = (start, cur.pos ()),
-    })
+  | decoded is Ok c        = Ok c
+  | decoded is Err message = Err (LexError {
+    code = Code::UnknownEscape,
+    help = None,
+    message,
+    span = (start, cur.pos ()),
+  })
 
 @cfg test
 decode : &str -> Result char String
@@ -259,14 +233,10 @@ scan_number cur =
   | cur.peek () == Some '0' =
     radix = (cur.peek_at 1).unwrap_or '\0'
     pair : (&str, fn(char) -> bool) =
-      | radix is 'x' or 'X' =
-        ("hexadecimal", \c -> c.is_ascii_hexdigit ())
-      | radix is 'o' or 'O' =
-        ("octal", \c -> ('0'..='7').contains (&c))
-      | radix is 'b' or 'B' =
-        ("binary", \c -> c == '0' || c == '1')
-      | _ =
-        ("", \_c -> false)
+      | radix is 'x' or 'X' = ("hexadecimal", \c -> c.is_ascii_hexdigit ())
+      | radix is 'o' or 'O' = ("octal", \c -> ('0'..='7').contains (&c))
+      | radix is 'b' or 'B' = ("binary", \c -> c == '0' || c == '1')
+      | _                   = ("", \_c -> false)
     name  = pair.0
     valid = pair.1
     | !name.is_empty () =
@@ -295,20 +265,15 @@ scan_number cur =
     cur.eat_while (\c -> c.is_ascii_digit () || c == '_')
 
   exponent =
-    | cur.peek () is Some 'e' or Some 'E' =
-      true
-    | _ =
-      false
+    | cur.peek () is Some 'e' or Some 'E' = true
+    | _                                   = false
   | exponent && (cur.peek_at 1).is_some_and (\c -> c.is_ascii_digit () || c == '+' || c == '-') =
     is_float := true
     cur.bump ()
     signed =
-      | cur.peek () is Some '+' or Some '-' =
-        true
-      | _ =
-        false
-    | signed =
-      cur.bump ()
+      | cur.peek () is Some '+' or Some '-' = true
+      | _                                   = false
+    | signed = cur.bump ()
     digits = cur.eat_while (\c -> c.is_ascii_digit () || c == '_')
     | (cur.slice digits).is_empty () =
       return Err (LexError {
@@ -421,8 +386,7 @@ test "longer operators are tried before their prefixes"
       j     = inner.0
       right = inner.1
       other = right.0
-      | i != j && text.starts_with other && text.len () > other.len () =
-        assert! \-> i < j \-> "`{text}` must be listed before its prefix `{other}`"
+      | i != j && text.starts_with other && text.len () > other.len () = assert! \-> i < j \-> "`{text}` must be listed before its prefix `{other}`"
 
 test "scans the three character operators whole"
   assert_eq! \-> scan_operator_probe "..." \-> (Some TokenKind::DotDotDot, 3)
@@ -503,14 +467,12 @@ scan_quote cur =
     | cur.peek () == Some '\\' =
       cur.bump ()
       (scan_escape cur).ok ()
-    | _ =
-      cur.bump ()
+    | _                        = cur.bump ()
 
   | decoded is Some ch && cur.peek () == Some '\'' =
     cur.bump ()
     return Ok $ TokenKind::Char ch
-  | _ =
-    ()
+  | _                                              = ()
 
   cur.reset_to mark
   cur.bump ()
@@ -606,22 +568,18 @@ scan_token_tree cur =
   loop
     at = cur.pos ()
     ch =
-      | cur.bump () is Some c =
-        c
-      | cur.bump () is None =
+      | cur.bump () is Some c = c
+      | cur.bump () is None   =
         return Err (LexError {
           code = Code::UnbalancedDelimiter,
           help = Some $ "close the macro body with its matching delimiter".to_string (),
           message = "unbalanced delimiter: this macro body is never closed".to_string (),
           span = (start, start + 1),
         })
-    | ch is '(' =
-      closers.push ')'
-    | ch is '[' =
-      closers.push ']'
-    | ch is '{' =
-      closers.push '}'
-    | ch is ')' or ']' or '}' =
+    | ch is '('                            = closers.push ')'
+    | ch is '['                            = closers.push ']'
+    | ch is '{'                            = closers.push '}'
+    | ch is ')' or ']' or '}'              =
       expected = closers.pop ()
       | expected != Some ch =
         wanted = expected.map_or ("nothing".to_string ()) (\c -> format! \-> "`{c}`")
@@ -634,19 +592,14 @@ scan_token_tree cur =
 
       | closers.is_empty () =
         return Ok ()
-    | ch is '"' =
-      skip_rust_string cur at
-    | ch is '\'' =
-      skip_rust_quote cur
+    | ch is '"'                            = skip_rust_string cur at
+    | ch is '\''                           = skip_rust_quote cur
     | ch is '/' && cur.peek () == Some '/' =
       cur.eat_while (!= '\n')
       ()
-    | ch is '/' && cur.peek () == Some '*' =
-      skip_rust_block_comment cur at
-    | ch is c && is_ident_start c =
-      skip_rust_word cur at
-    | _ =
-      ()
+    | ch is '/' && cur.peek () == Some '*' = skip_rust_block_comment cur at
+    | ch is c && is_ident_start c          = skip_rust_word cur at
+    | _                                    = ()
 
 skip_rust_string : &mut Cursor<'_> -> usize -> Result () LexError
 skip_rust_string cur start =
@@ -654,11 +607,10 @@ skip_rust_string cur start =
     | cur.bump () is Some '\\' =
       cur.bump ()
       ()
-    | cur.bump () is Some '"' =
+    | cur.bump () is Some '"'  =
       return Ok ()
-    | cur.bump () is Some _ =
-      ()
-    | cur.bump () is None =
+    | cur.bump () is Some _    = ()
+    | cur.bump () is None      =
       return Err (LexError {
         code = Code::UnterminatedString,
         help = None,
@@ -752,10 +704,8 @@ scan_string cur =
 
   triple = cur.starts_with "\"\"\""
   delim =
-    | triple =
-      "\"\"\""
-    | _ =
-      "\""
+    | triple = "\"\"\""
+    | _      = "\""
   cur.eat delim
 
   body_start = cur.pos ()
@@ -800,10 +750,8 @@ scan_string cur =
   body = cur.slice (body_start, body_end)
 
   owned =
-    | triple =
-      crate::scan::dedent_triple_body body
-    | _ =
-      body.to_string ()
+    | triple = crate::scan::dedent_triple_body body
+    | _      = body.to_string ()
 
   Ok (TokenKind::Str {
     parts = split_parts (&owned) body_start,
@@ -826,8 +774,7 @@ split_parts body base =
       continue
 
     | cur.starts_with "{{" =
-      | !text.is_empty () =
-        parts.push (StrPart::Text $ std::mem::take $ &mut text)
+      | !text.is_empty () = parts.push (StrPart::Text $ std::mem::take $ &mut text)
 
       bounds = skip_interpolation (&mut cur) base
       open  = bounds.0
@@ -850,8 +797,7 @@ split_parts body base =
 
     text.push (cur.bump ().expect "not at eof")
 
-  | !text.is_empty () =
-    parts.push (StrPart::Text text)
+  | !text.is_empty () = parts.push (StrPart::Text text)
   Ok parts
 
 pub(crate) skip_interpolation : &mut Cursor -> usize -> Result (usize, usize) LexError
@@ -865,9 +811,8 @@ skip_interpolation cur base =
     | !(depth > 0) =
       break
     ch =
-      | cur.bump () is Some c =
-        c
-      | cur.bump () is None =
+      | cur.bump () is Some c = c
+      | cur.bump () is None   =
         return Err (LexError {
           code = Code::UnterminatedInterpolation,
           help = None,
@@ -880,7 +825,7 @@ skip_interpolation cur base =
       depth -= 1
     | ch is '"' =
       loop
-        | cur.bump () is None =
+        | cur.bump () is None      =
           return Err (LexError {
             code = Code::UnterminatedInterpolation,
             help = None,
@@ -890,12 +835,10 @@ skip_interpolation cur base =
         | cur.bump () is Some '\\' =
           cur.bump ()
           ()
-        | cur.bump () is Some '"' =
+        | cur.bump () is Some '"'  =
           break
-        | cur.bump () is Some _ =
-          ()
-    | _ =
-      ()
+        | cur.bump () is Some _    = ()
+    | _         = ()
   Ok (body_start, cur.pos () - 1)
 
 pub(crate) split_format_spec : &str -> (&str, Option (&str))
@@ -912,18 +855,18 @@ split_format_spec body =
       depth += 1
     | byte is b')' or b']' or b'}' =
       depth -= 1
-    | byte is b'"' =
+    | byte is b'"'                 =
       i += 1
       loop
-        | !(i < bytes.len ()) =
+        | !(i < bytes.len ())          =
           break
         | bytes.get i == Some (&b'\\') =
           i += 2
           continue
-        | bytes.get i == Some (&b'"') =
+        | bytes.get i == Some (&b'"')  =
           break
         i += 1
-    | byte is b'|' && depth == 0 =
+    | byte is b'|' && depth == 0   =
       | i == 0 =
         i += 1
         continue
@@ -934,10 +877,8 @@ split_format_spec body =
         head = (body.get (0..i)).unwrap_or ""
         tail = (body.get (i + 1..len)).unwrap_or ""
         return (head.trim_end (), Some $ tail.trim ())
-      | _ =
-        ()
-    | _ =
-      ()
+      | _                                                             = ()
+    | _                            = ()
     i += 1
   (body, None)
 
@@ -993,19 +934,19 @@ tokenise_attribute tail =
   mut out : (Vec String) = Vec::new ()
   loop
     cur.eat_spaces ()
-    | cur.is_eof () =
+    | cur.is_eof ()                                   =
       break
-    | cur.peek () == Some '"' =
+    | cur.peek () == Some '"'                         =
       start = cur.pos ()
       cur.bump ()
       loop
-        | cur.peek ().is_none () =
+        | cur.peek ().is_none ()   =
           return None
         | cur.peek () == Some '\\' =
           cur.bump ()
           cur.bump ()
           continue
-        | cur.peek () == Some '"' =
+        | cur.peek () == Some '"'  =
           cur.bump ()
           break
         cur.bump ()
@@ -1015,7 +956,7 @@ tokenise_attribute tail =
       ch = cur.bump ().unwrap_or ' '
       out.push $ ch.to_string ()
       continue
-    | cur.peek ().is_some_and is_path_char =
+    | cur.peek ().is_some_and is_path_char            =
       span = cur.eat_while is_path_char
       out.push $ (cur.slice span).to_string ()
       continue
@@ -1050,17 +991,17 @@ render_attribute_args toks =
       (stack.last_mut ().expect "the base group stays").push call
       i += 1
       continue
-    | tok.starts_with '"' =
+    | tok.starts_with '"'  =
       (stack.last_mut ().expect "the base group stays").push (tok.clone ())
       i += 1
       continue
-    | next_is_string =
+    | next_is_string       =
       lit  = next.cloned ().unwrap_or_default ()
       pair = format! \-> "{tok} = {lit}"
       (stack.last_mut ().expect "the base group stays").push pair
       i += 2
       continue
-    | next_is_open =
+    | next_is_open         =
       names.push (tok.clone ())
       stack.push (Vec::new ())
       i += 2
@@ -1123,8 +1064,8 @@ attribute_spelling body =
 
   | call && spaced_ok =
     return Some spaced
-  | call =
+  | call              =
     return Some $ body.to_string ()
-  | lit && keyed_ok =
+  | lit && keyed_ok   =
     return Some keyed
   None

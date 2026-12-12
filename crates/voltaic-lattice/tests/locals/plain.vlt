@@ -19,10 +19,8 @@ ascribed name =
   held
 
 shorter name =
-  | keep name > 3 is true =
-    keep name
-  | keep name > 3 is false =
-    0
+  | keep name > 3 is true  = keep name
+  | keep name > 3 is false = 0
 
 bound name =
   held = name
@@ -32,8 +30,7 @@ scoped name =
   | keep name > 3 =
     inner = name
     keep inner
-  | _ =
-    0
+  | _             = 0
 
 pair : u32 -> (u32, bool)
 pair n = (n, n > 2)

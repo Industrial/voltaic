@@ -12,8 +12,7 @@ transpile path text =
   mut it = analysis.open.iter ()
   loop
     Some one = it.next () else break
-    | one.name != crate::annotate::RETIRED_HEADER || one.code != voltaic_diag::Code::RetiredSpelling =
-      open.push (one.clone ())
+    | one.name != crate::annotate::RETIRED_HEADER || one.code != voltaic_diag::Code::RetiredSpelling = open.push (one.clone ())
   | !open.is_empty () =
     return Err $ crate::annotate::refusals path text (open.as_slice ())
   shown   = path.display ().to_string ()
@@ -40,30 +39,22 @@ pub data Gate
 
   pub passed : bool
   passed =
-    | it is Gate::Identical =
-      true
-    | _ =
-      false
+    | it is Gate::Identical = true
+    | _                       = false
 
   pub original_unreadable : bool
   original_unreadable =
-    | it is Gate::Unreadable { side, .. } =
-      *side == Side::Original
-    | _ =
-      false
+    | it is Gate::Unreadable { side, .. } = *side == Side::Original
+    | _                                     = false
 
   pub explain : String
   explain =
-    | it is Gate::Identical =
-      "the generated Rust is byte-identical".to_string ()
-    | it is Gate::Differs { line, was, now } =
-      format! \-> "the generated Rust differs at line {line}:\n  was: {was}\n  now: {now}"
+    | it is Gate::Identical                     = "the generated Rust is byte-identical".to_string ()
+    | it is Gate::Differs { line, was, now }    = format! \-> "the generated Rust differs at line {line}:\n  was: {was}\n  now: {now}"
     | it is Gate::Unreadable { side, problems } =
       which =
-        | side is Side::Original =
-          "the original"
-        | side is Side::Migrated =
-          "the migrated source"
+        | side is Side::Original = "the original"
+        | side is Side::Migrated = "the migrated source"
       format! \-> "{which} does not compile: {(.len problems)} diagnostics"
 
 pub gate : &Path -> &str -> &str -> Gate
@@ -71,39 +62,32 @@ gate path original migrated = gate_with true path original migrated
 
 pub gate_with : bool -> &Path -> &str -> &str -> Gate
 gate_with strict path original migrated =
-  | transpile path original is Err problems =
-    Gate::Unreadable {
-      side = Side::Original,
+  | transpile path original is Err problems = Gate::Unreadable {
+    side = Side::Original,
+    problems,
+  }
+  | transpile path original is Ok before    =
+    | transpile path migrated is Err problems = Gate::Unreadable {
+      side = Side::Migrated,
       problems,
     }
-  | transpile path original is Ok before =
-    | transpile path migrated is Err problems =
-      Gate::Unreadable {
-        side = Side::Migrated,
-        problems,
-      }
-    | transpile path migrated is Ok after =
-      compare_with strict (&before) $ &after
+    | transpile path migrated is Ok after     = compare_with strict (&before) $ &after
 
 pub gate_recorded : &Path -> &str -> &str -> Gate
 gate_recorded path recorded migrated = gate_recorded_with true path recorded migrated
 
 pub gate_recorded_with : bool -> &Path -> &str -> &str -> Gate
 gate_recorded_with strict path recorded migrated =
-  | transpile path migrated is Err problems =
-    Gate::Unreadable {
-      side = Side::Migrated,
-      problems,
-    }
-  | transpile path migrated is Ok after =
-    compare_with strict recorded $ &after
+  | transpile path migrated is Err problems = Gate::Unreadable {
+    side = Side::Migrated,
+    problems,
+  }
+  | transpile path migrated is Ok after     = compare_with strict recorded $ &after
 
 pub compare_with : bool -> &str -> &str -> Gate
 compare_with strict before after =
-  | !strict && normalised before == normalised after =
-    Gate::Identical
-  | _ =
-    compare before after
+  | !strict && normalised before == normalised after = Gate::Identical
+  | _                                                = compare before after
 
 pub normalised : &str -> String
 normalised text =
@@ -124,13 +108,11 @@ normalised text =
       Some c = chars.next () else break
       | c.is_whitespace () || c == '{' || c == '}' || c == ',' =
         continue
-      | c == '(' =
+      | c == '('                                               =
         stack.push (rest.len ())
         rest.push c
-      | c == ')' =
-        close_paren (&mut rest) $ &mut stack
-      | _ =
-        rest.push c
+      | c == ')'                                               = close_paren (&mut rest) $ &mut stack
+      | _                                                      = rest.push c
   uses.sort ()
   uses.dedup ()
   head          = uses.join "\n"
@@ -141,10 +123,8 @@ close_paren : &mut Vec char -> &mut Vec usize -> ()
 close_paren rest stack =
   Some open = stack.pop () else return rest.push ')'
   wraps = (rest.iter ().skip (open + 1)).any (\c -> "+-*/%&|<>=!^?:".contains (*c))
-  | wraps =
-    rest.push ')'
-  | _ =
-    rest.remove open
+  | wraps = rest.push ')'
+  | _     = rest.remove open
   ()
 
 use_paths : &str -> Vec String
@@ -175,25 +155,22 @@ split_top text =
       parts.push (current.clone ())
       current := String::new ()
       continue
-    | c == '{' =
+    | c == '{'               =
       depth += 1
-    | c == '}' =
+    | c == '}'               =
       depth -= 1
     current.push c
-  | !current.is_empty () =
-    parts.push current
+  | !current.is_empty () = parts.push current
   parts
 
 pub compare : &str -> &str -> Gate
 compare before after =
-  | first_difference before after is Some found =
-    Gate::Differs {
-      line = found.0,
-      was = found.1,
-      now = found.2,
-    }
-  | first_difference before after is None =
-    Gate::Identical
+  | first_difference before after is Some found = Gate::Differs {
+    line = found.0,
+    was = found.1,
+    now = found.2,
+  }
+  | first_difference before after is None       = Gate::Identical
 
 pub first_difference : &str -> &str -> Option (usize, String, String)
 first_difference before after =
@@ -227,10 +204,8 @@ test "an unchanged file passes the gate"
 test "a changed body fails the gate, and names the line"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
   after  = "twice : u64 -> u64\ntwice n = n * 2\n"
-  | gate (Path::new "probe.vlt") before after is Gate::Differs { line, .. } =
-    line > 0
-  | _ =
-    false
+  | gate (Path::new "probe.vlt") before after is Gate::Differs { line, .. } = line > 0
+  | _                                                                       = false
 
 test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
@@ -250,7 +225,5 @@ test "only an unreadable original asks for the recorded output"
 
 test "source the compiler cannot read is rejected, not compared"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
-  | gate (Path::new "probe.vlt") before "twice n = = =\n" is Gate::Unreadable { side, .. } =
-    side == Side::Migrated
-  | _ =
-    false
+  | gate (Path::new "probe.vlt") before "twice n = = =\n" is Gate::Unreadable { side, .. } = side == Side::Migrated
+  | _                                                                                      = false

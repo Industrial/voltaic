@@ -40,15 +40,11 @@ headers_in items known found =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Class c =
-      classes.push (requirements_of c)
-    | item is Item::Module m =
-      | &m.items is Some nested =
-        headers_in nested (classes.clone ()) found
-    | item is Item::Instance block =
-      found.push ((block.span.0, block.span.0 + 8), header_of block $ classes.as_slice ())
-    | _ =
-      ()
+    | item is Item::Class c        = classes.push (requirements_of c)
+    | item is Item::Module m       =
+      | &m.items is Some nested = headers_in nested (classes.clone ()) found
+    | item is Item::Instance block = found.push ((block.span.0, block.span.0 + 8), header_of block $ classes.as_slice ())
+    | _                            = ()
   ()
 
 unheader_items : &[Item] -> Vec Known -> &mut Vec Spread -> &mut Vec Kept -> ()
@@ -57,27 +53,21 @@ unheader_items items known spreads kept =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Class c =
-      classes.push (requirements_of c)
-    | item is Item::Module m =
-      | &m.items is Some nested =
-        unheader_items nested (classes.clone ()) spreads kept
+    | item is Item::Class c        = classes.push (requirements_of c)
+    | item is Item::Module m       =
+      | &m.items is Some nested = unheader_items nested (classes.clone ()) spreads kept
     | item is Item::Instance block =
-      | header_of block (classes.as_slice ()) is Header::Goes =
-        spreads.push (Spread {
-          span = block.span,
-          items = spread $ block.clone (),
-        })
-      | header_of block (classes.as_slice ()) is Header::Keeps =
-        ()
-      | header_of block (classes.as_slice ()) is Header::Stuck reason =
-        kept.push (Kept {
-          span = block.span,
-          target = block.target.rust_text (),
-          reason,
-        })
-    | _ =
-      ()
+      | header_of block (classes.as_slice ()) is Header::Goes         = spreads.push (Spread {
+        span = block.span,
+        items = spread $ block.clone (),
+      })
+      | header_of block (classes.as_slice ()) is Header::Keeps        = ()
+      | header_of block (classes.as_slice ()) is Header::Stuck reason = kept.push (Kept {
+        span = block.span,
+        target = block.target.rust_text (),
+        reason,
+      })
+    | _                            = ()
   ()
 
 pub(crate) header_of : &InstanceDecl -> &[Known] -> Header
@@ -91,8 +81,7 @@ header_of block classes =
   | TypeApp::is_var $ &block.target.head.text =
     return Header::Keeps
   wanted =
-    | &block.r#class is None =
-      None
+    | &block.r#class is None       = None
     | &block.r#class is Some named =
       | !named.args.is_empty () =
         return Header::Keeps
@@ -116,16 +105,13 @@ header_of block classes =
 
     | member is ClassMember::AssocConst { value = None, .. } or ClassMember::AssocType { value = None, .. } =
       return Header::Stuck $ format! \-> "`{name}` has no value"
-    | _ =
-      ()
+    | _                                                                                                     = ()
   Header::Goes
 
 member_name : &ClassMember -> String
 member_name member =
-  | member is ClassMember::Method f =
-    f.name.text.clone ()
-  | member is ClassMember::AssocConst { name, .. } or ClassMember::AssocType { name, .. } =
-    name.text.clone ()
+  | member is ClassMember::Method f                                                       = f.name.text.clone ()
+  | member is ClassMember::AssocConst { name, .. } or ClassMember::AssocType { name, .. } = name.text.clone ()
 
 takes_self : &ClassMember -> bool
 takes_self (ClassMember::Method f) = (self_at f).is_some ()
@@ -160,31 +146,27 @@ spread block =
 
 item_of : ClassMember -> &Ident -> &str -> Option Item
 item_of member head shown =
-  | member is ClassMember::Method f =
-    Some $ Item::Fn $ unheaded f head shown
-  | member is ClassMember::AssocConst { name, ty, value = Some value, visibility, leading } =
-    Some $ Item::Const (ConstDecl {
-      span = name.span,
-      name,
-      owner = Some $ head.clone (),
-      ty,
-      value,
-      is_static = false,
-      visibility,
-      leading,
-    })
-  | member is ClassMember::AssocType { name, generics, value = Some value, leading } =
-    Some $ Item::Type (TypeAlias {
-      span = name.span,
-      name,
-      generics,
-      owner = Some $ head.clone (),
-      ty = value,
-      visibility = Visibility::Private,
-      leading,
-    })
-  | _ =
-    None
+  | member is ClassMember::Method f                                                         = Some $ Item::Fn $ unheaded f head shown
+  | member is ClassMember::AssocConst { name, ty, value = Some value, visibility, leading } = Some $ Item::Const (ConstDecl {
+    span = name.span,
+    name,
+    owner = Some $ head.clone (),
+    ty,
+    value,
+    is_static = false,
+    visibility,
+    leading,
+  })
+  | member is ClassMember::AssocType { name, generics, value = Some value, leading }        = Some $ Item::Type (TypeAlias {
+    span = name.span,
+    name,
+    generics,
+    owner = Some $ head.clone (),
+    ty = value,
+    visibility = Visibility::Private,
+    leading,
+  })
+  | _                                                                                       = None
 
 unheaded : FnDecl -> &Ident -> &str -> FnDecl
 unheaded f head shown =
@@ -213,7 +195,5 @@ owned_by f head =
 
 bound_self : &Pattern -> Option Ident
 bound_self pattern =
-  | pattern is Pattern::Binding binder && binder.text == "self" =
-    Some $ binder.clone ()
-  | _ =
-    None
+  | pattern is Pattern::Binding binder && binder.text == "self" = Some $ binder.clone ()
+  | _                                                           = None

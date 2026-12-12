@@ -13,7 +13,5 @@ width : &Point -> f64
 width p =
   across = p.x
   ready  = across > 0.0
-  | ready =
-    across
-  | _ =
-    0.0
+  | ready = across
+  | _     = 0.0

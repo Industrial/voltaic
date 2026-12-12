@@ -11,5 +11,5 @@ tally xs =
     total += x  -- alone in its block
   bonus =
     | count is 0 = 0  -- none
-    | _ = 10
+    | _          = 10
   total + bonus          -- the answer

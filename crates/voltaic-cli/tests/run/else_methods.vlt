@@ -3,17 +3,13 @@
 -- binding's value is the infix form, not the binding's own tail.
 port : &str -> Result u16 String
 port text =
-  | text == "80" =
-    Ok 80
-  | _ =
-    Err $ "no port".to_string ()
+  | text == "80" = Ok 80
+  | _            = Err $ "no port".to_string ()
 
 first : &str -> Option u16
 first text =
-  | text == "a" =
-    Some 7
-  | _ =
-    None
+  | text == "a" = Some 7
+  | _           = None
 
 parsed : &str -> u16
 parsed text = (text.parse () else 0)

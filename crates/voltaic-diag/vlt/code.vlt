@@ -69,138 +69,72 @@ pub data Code
 
   pub number : Self -> u16
   number =
-    | it is Code::TabIndent =
-      1
-    | it is Code::InconsistentDedent =
-      2
-    | it is Code::UnterminatedString =
-      3
-    | it is Code::UnterminatedRawString =
-      4
-    | it is Code::UnterminatedInterpolation =
-      5
-    | it is Code::UnterminatedFence =
-      6
-    | it is Code::UnterminatedAttribute =
-      7
-    | it is Code::UnterminatedByteLiteral =
-      8
-    | it is Code::UnknownEscape =
-      9
-    | it is Code::MalformedNumber =
-      10
-    | it is Code::UnexpectedCharacter =
-      11
-    | it is Code::UnbalancedDelimiter =
-      12
-    | it is Code::BadQuote =
-      13
-    | it is Code::ExpectedToken =
-      101
-    | it is Code::ExpectedExpression =
-      102
-    | it is Code::ExpectedName =
-      103
-    | it is Code::ExpectedType =
-      104
-    | it is Code::EmptyBody =
-      105
-    | it is Code::ModuleScopeBinding =
-      106
-    | it is Code::EllipsisRestPattern =
-      108
-    | it is Code::NestingTooDeep =
-      109
-    | it is Code::SpacedPathSeparator =
-      110
-    | it is Code::NewtypeShape =
-      111
-    | it is Code::LocalTest =
-      112
-    | it is Code::UnitTail =
-      113
-    | it is Code::ReservedWord =
-      114
-    | it is Code::MethodCallSyntax =
-      115
-    | it is Code::PipelineSection =
-      116
-    | it is Code::OptionalChaining =
-      117
-    | it is Code::RetiredSpelling =
-      118
-    | it is Code::WhereGroupShape =
-      119
-    | it is Code::BoundClauseShape =
-      120
-    | it is Code::PatternSynonymShape =
-      121
-    | it is Code::UndeclaredOperator =
-      123
-    | it is Code::OperatorPrecedence =
-      124
-    | it is Code::NonAssociativeOperator =
-      125
-    | it is Code::OperatorShape =
-      126
-    | it is Code::OverShape =
-      127
-    | it is Code::SignatureNotInferred =
-      128
-    | it is Code::KindShape =
-      129
-    | it is Code::InstanceUnresolved =
-      130
-    | it is Code::LoweringShape =
-      131
-    | it is Code::TemplateEscape =
-      135
-    | it is Code::SpecialisationDiverges =
-      132
-    | it is Code::ArrowPosition =
-      136
-    | it is Code::ParameterPosition =
-      133
-    | it is Code::ContinuationCapture =
-      134
-    | it is Code::ArgumentLabel =
-      137
-    | it is Code::UnwrapUsed =
-      1001
-    | it is Code::CommentAllowPragma =
-      1002
-    | it is Code::ShadowedBinding =
-      1003
-    | it is Code::LatticeConflict =
-      1004
-    | it is Code::ReturnInCallbackTail =
-      44
-    | it is Code::ReservedIdentifier =
-      301
-    | it is Code::ModeConflict =
-      601
-    | it is Code::StaleSidecar =
-      901
-    | it is Code::MissingMember =
-      310
-    | it is Code::RefinementOutsideFragment =
-      801
-    | it is Code::RefinementUnanswered =
-      802
-    | it is Code::RefinementUnproved =
-      803
-    | it is Code::NothingToDischarge =
-      701
-    | it is Code::TwoLayers =
-      702
-    | it is Code::HandlerWithoutError =
-      703
-    | it is Code::AmbiguousName =
-      501
-    | it is Code::ValueUnknown =
-      704
-    | it is Code::EffectNotAdmitted =
-      705
+    | it is Code::TabIndent                 = 1
+    | it is Code::InconsistentDedent        = 2
+    | it is Code::UnterminatedString        = 3
+    | it is Code::UnterminatedRawString     = 4
+    | it is Code::UnterminatedInterpolation = 5
+    | it is Code::UnterminatedFence         = 6
+    | it is Code::UnterminatedAttribute     = 7
+    | it is Code::UnterminatedByteLiteral   = 8
+    | it is Code::UnknownEscape             = 9
+    | it is Code::MalformedNumber           = 10
+    | it is Code::UnexpectedCharacter       = 11
+    | it is Code::UnbalancedDelimiter       = 12
+    | it is Code::BadQuote                  = 13
+    | it is Code::ExpectedToken             = 101
+    | it is Code::ExpectedExpression        = 102
+    | it is Code::ExpectedName              = 103
+    | it is Code::ExpectedType              = 104
+    | it is Code::EmptyBody                 = 105
+    | it is Code::ModuleScopeBinding        = 106
+    | it is Code::EllipsisRestPattern       = 108
+    | it is Code::NestingTooDeep            = 109
+    | it is Code::SpacedPathSeparator       = 110
+    | it is Code::NewtypeShape              = 111
+    | it is Code::LocalTest                 = 112
+    | it is Code::UnitTail                  = 113
+    | it is Code::ReservedWord              = 114
+    | it is Code::MethodCallSyntax          = 115
+    | it is Code::PipelineSection           = 116
+    | it is Code::OptionalChaining          = 117
+    | it is Code::RetiredSpelling           = 118
+    | it is Code::WhereGroupShape           = 119
+    | it is Code::BoundClauseShape          = 120
+    | it is Code::PatternSynonymShape       = 121
+    | it is Code::UndeclaredOperator        = 123
+    | it is Code::OperatorPrecedence        = 124
+    | it is Code::NonAssociativeOperator    = 125
+    | it is Code::OperatorShape             = 126
+    | it is Code::OverShape                 = 127
+    | it is Code::SignatureNotInferred      = 128
+    | it is Code::KindShape                 = 129
+    | it is Code::InstanceUnresolved        = 130
+    | it is Code::LoweringShape             = 131
+    | it is Code::TemplateEscape            = 135
+    | it is Code::SpecialisationDiverges    = 132
+    | it is Code::ArrowPosition             = 136
+    | it is Code::ParameterPosition         = 133
+    | it is Code::ContinuationCapture       = 134
+    | it is Code::ArgumentLabel             = 137
+    | it is Code::UnwrapUsed                = 1001
+    | it is Code::CommentAllowPragma        = 1002
+    | it is Code::ShadowedBinding           = 1003
+    | it is Code::LatticeConflict           = 1004
+    | it is Code::ReturnInCallbackTail      = 44
+    | it is Code::ReservedIdentifier        = 301
+    | it is Code::ModeConflict              = 601
+    | it is Code::StaleSidecar              = 901
+    | it is Code::MissingMember             = 310
+    | it is Code::RefinementOutsideFragment = 801
+    | it is Code::RefinementUnanswered      = 802
+    | it is Code::RefinementUnproved        = 803
+    | it is Code::NothingToDischarge        = 701
+    | it is Code::TwoLayers                 = 702
+    | it is Code::HandlerWithoutError       = 703
+    | it is Code::AmbiguousName             = 501
+    | it is Code::ValueUnknown              = 704
+    | it is Code::EffectNotAdmitted         = 705
 
   pub text : Self -> String
   text = format! \-> "VLT{(.number it) | 04}"
@@ -219,17 +153,13 @@ pub data DiagnosticCode
 
   pub text : String
   text =
-    | it is DiagnosticCode::Voltaic code =
-      code.text ()
-    | it is DiagnosticCode::Foreign text =
-      text.clone ()
+    | it is DiagnosticCode::Voltaic code = code.text ()
+    | it is DiagnosticCode::Foreign text = text.clone ()
 
   pub is_voltaic : bool
   is_voltaic =
-    | it is DiagnosticCode::Voltaic _ =
-      true
-    | _ =
-      false
+    | it is DiagnosticCode::Voltaic _ = true
+    | _                                 = false
 
 instance From Code DiagnosticCode
   from : Code -> Self
@@ -242,17 +172,13 @@ pub data Lint
 
   pub name : Self -> &'static str
   name =
-    | it is Lint::Unwrap =
-      "unwrap"
-    | it is Lint::Shadow =
-      "shadow"
+    | it is Lint::Unwrap = "unwrap"
+    | it is Lint::Shadow = "shadow"
 
   pub code : Self -> Code
   code =
-    | it is Lint::Unwrap =
-      Code::UnwrapUsed
-    | it is Lint::Shadow =
-      Code::ShadowedBinding
+    | it is Lint::Unwrap = Code::UnwrapUsed
+    | it is Lint::Shadow = Code::ShadowedBinding
 
   pub allow_attribute : Self -> String
   allow_attribute = format! \-> "voltaic::allow({(.name it)})"
@@ -279,10 +205,8 @@ test "every code is in its declared range"
   loop
     Some code = it.next () else break
     n = code.number ()
-    | code.is_lexical () =
-      assert! \-> (1..=39).contains (&n) \-> "{code | ?} is {n}, outside VLT0001-0039"
-    | _ =
-      assert! \-> BANDS.iter ().any (\b -> b.0 <= n && n <= b.1) \-> "{code | ?} is {n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
+    | code.is_lexical () = assert! \-> (1..=39).contains (&n) \-> "{code | ?} is {n}, outside VLT0001-0039"
+    | _                  = assert! \-> BANDS.iter ().any (\b -> b.0 <= n && n <= b.1) \-> "{code | ?} is {n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
   const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]

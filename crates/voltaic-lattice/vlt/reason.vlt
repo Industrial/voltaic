@@ -17,48 +17,30 @@ pub data Reason
 
   pub label : Self -> &'static str
   label =
-    | it is ParameterUse =
-      "a parameter is used here"
-    | it is FieldAccess =
-      "a field is read here"
-    | it is CallCallee =
-      "this is called"
-    | it is CallArgument _ =
-      "passed as an argument here"
-    | it is LiteralKind =
-      "this literal fixes the type"
-    | it is EquationBody =
-      "an equation's body returns this"
-    | it is GuardCondition =
-      "a guard must be a bool"
-    | it is ReturnPosition =
-      "returned from here"
-    | it is Ascribed =
-      "pinned by an ascription"
-    | it is ClassRequirement =
-      "required by a class"
-    | it is Discharged =
-      "an effect is discharged here"
-    | it is ElementOf =
-      "an element of this collection"
-    | it is PayloadOf =
-      "a constructor pattern binds its payload here"
-    | it is FieldValue =
-      "a record's field is given here"
+    | it is ParameterUse     = "a parameter is used here"
+    | it is FieldAccess      = "a field is read here"
+    | it is CallCallee       = "this is called"
+    | it is CallArgument _   = "passed as an argument here"
+    | it is LiteralKind      = "this literal fixes the type"
+    | it is EquationBody     = "an equation's body returns this"
+    | it is GuardCondition   = "a guard must be a bool"
+    | it is ReturnPosition   = "returned from here"
+    | it is Ascribed         = "pinned by an ascription"
+    | it is ClassRequirement = "required by a class"
+    | it is Discharged       = "an effect is discharged here"
+    | it is ElementOf        = "an element of this collection"
+    | it is PayloadOf        = "a constructor pattern binds its payload here"
+    | it is FieldValue       = "a record's field is given here"
 
   pub phrasing : Self -> String
   phrasing =
-    | it is CallArgument n =
-      format! \-> "passed as argument {n + 1} here"
-    | _ =
-      it.label ().to_string ()
+    | it is CallArgument n = format! \-> "passed as argument {n + 1} here"
+    | _                      = it.label ().to_string ()
 
   pub argument_index : Self -> Option u32
   argument_index =
-    | it is CallArgument n =
-      Some n
-    | _ =
-      None
+    | it is CallArgument n = Some n
+    | _                      = None
 
 test "every reason has a label"
   reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue]

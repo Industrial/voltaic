@@ -20,7 +20,7 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
       path = vlt_path.to_string (),
       source = vlt_source.to_string (),
     }
-  | map.origin message.line is None =
+  | map.origin message.line is None        =
     offset = generated_offset vrs_source message.line message.col
     note   = format! \-> "this is on a line Voltaic generated, so it has no place in your source; see {vrs_path}:{message.line}:{message.col}"
     Diagnostic {

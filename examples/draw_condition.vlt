@@ -34,12 +34,9 @@ first_or o fallback =
 -- rung is the function's tail.
 describe : Option i32 -> &'static str
 describe o =
-  | o is Some v && v > 2 =
-    "big"
-  | o is Some _ =
-    "small"
-  | _ =
-    "nothing"
+  | o is Some v && v > 2 = "big"
+  | o is Some _          = "small"
+  | _                    = "nothing"
 
 -- `while P <- e` drains, and the collection is mutated by a **method** — not
 -- by rebinding `stack`, which plan 20 §10.2 records as unspelled. A wrong
@@ -71,12 +68,9 @@ halve o =
 -- AGENTS.md states — but the parentheses are the spelling.
 unwrap_nested : Option (Option i32) -> i32
 unwrap_nested o =
-  | o is y && y is Some (Some v) =
-    v
-  | o is y && y is Some _ =
-    -1
-  | _ =
-    -2
+  | o is y && y is Some (Some v) = v
+  | o is y && y is Some _        = -1
+  | _                            = -2
 
 -- A pattern test carries a **value** out of an `if`, not only an effect.
 --

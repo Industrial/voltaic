@@ -18,22 +18,16 @@ whered_tuple n = flag
     (a, flag) = pair n
 
 tested name =
-  | keep name is held =
-    held
-  | _ =
-    0
+  | keep name is held = held
+  | _                 = 0
 
 tested_literal n =
-  | pair n is (m, true) =
-    m
-  | _ =
-    0
+  | pair n is (m, true) = m
+  | _                   = 0
 
 tested_tuple n =
-  | pair n is (a, flag) =
-    flag
-  | _ =
-    false
+  | pair n is (a, flag) = flag
+  | _                   = false
 
 lambda_shared name =
   check = \s -> s == name && keep s > 2

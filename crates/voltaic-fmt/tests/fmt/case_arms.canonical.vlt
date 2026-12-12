@@ -6,19 +6,18 @@ describe : Option u32 -> u32 -> u32
 describe o n =
   mut seen = 0
   label =
-    | o is Some 0 = 1
+    | o is Some 0          = 1
     | o is Some v && v > 9 = v * 2  -- the large ones
-    | o is Some v =
-      v
-    | o is None =
+    | o is Some v          = v
+    | o is None            =
       | n is 0 = 0
-      | _ = n
+      | _      = n
   | n is 0 = seen := 1
   | n is 1 =
     return label
-  | _ =
+  | _      =
     seen := 2
   apply = \k ->
     | k is 0 = 1
-    | _ = k
+    | _      = k
   label + seen + apply n

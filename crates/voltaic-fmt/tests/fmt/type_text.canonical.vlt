@@ -1,0 +1,24 @@
+-- F1, all type text: outside a signature too, every `->` and `=>` has one
+-- space each side, and a comma is followed by one space and preceded by none.
+-- Signatures get the same commas. Spelling and case are never changed.
+
+type Step = fn(u32) -> u32
+type Pair = (u32, u32)
+
+const IDENTITY : fn(u32) -> u32 = same
+
+data Holder
+  step (Box (dyn Fn(u32) -> u32))
+  pair (u32, u32)
+
+same : u32 -> u32
+same x = x
+
+swap : (u32, u32) -> (u32, u32)
+swap p = (p.1, p.0)
+
+local : u32 -> u32
+local n =
+  step : fn(u32) -> u32 = same
+  pair : (u32, u32)     = (n, n)
+  step pair.0

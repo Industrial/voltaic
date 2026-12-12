@@ -5,10 +5,8 @@
 -- propagate as one call: the `?` goes on the whole call, not on `scaled k`.
 scaled : i32 -> &str -> Result i32 String
 scaled k text =
-  | text == "1" =
-    Ok k
-  | _ =
-    Err $ "bad".to_string ()
+  | text == "1" = Ok k
+  | _           = Err $ "bad".to_string ()
 
 doubled : i32 -> &str -> Result i32 String
 doubled k text =

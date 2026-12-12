@@ -14,23 +14,17 @@ pub data Substitution
 
   pub resolve : &Self -> &Ty -> Ty
   resolve t =
-    | t is Ty::Hole v =
+    | t is Ty::Hole v                   =
       | it.get v is Some found =
-        | found == t =
-          t.clone ()
-        | _ =
-          it.resolve found
-      | _ =
-        t.clone ()
-    | t is Ty::Con { name, args, .. } =
-      Ty::Con {
-        name = name.clone (),
-        args = (args.iter ().map (\a -> it.resolve a)).collect (),
-      }
-    | t is Ty::Nil =
-      Ty::Nil
-    | t is Ty::Apply { head, args, .. } =
-      flatten (*head) ((args.iter ().map (\a -> it.resolve a)).collect ()) it
+        | found == t = t.clone ()
+        | _          = it.resolve found
+      | _                        = t.clone ()
+    | t is Ty::Con { name, args, .. }   = Ty::Con {
+      name = name.clone (),
+      args = (args.iter ().map (\a -> it.resolve a)).collect (),
+    }
+    | t is Ty::Nil                      = Ty::Nil
+    | t is Ty::Apply { head, args, .. } = flatten (*head) ((args.iter ().map (\a -> it.resolve a)).collect ()) it
 
   pub len : usize
   len = bound.len ()
@@ -55,10 +49,8 @@ flatten head applied subst =
       name,
       args = whole,
     }
-  | subst.resolve (&Ty::hole head) is Ty::Hole v =
-    Ty::apply v applied
-  | _ =
-    Ty::apply head applied
+  | subst.resolve (&Ty::hole head) is Ty::Hole v                 = Ty::apply v applied
+  | _                                                            = Ty::apply head applied
 
 test "a fresh substitution binds nothing"
   s = Substitution::new ()

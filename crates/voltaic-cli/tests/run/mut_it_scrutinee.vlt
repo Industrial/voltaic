@@ -13,8 +13,7 @@ data Slot
       | &mut it.b is Some b && *b > 1 =
         *b += k
         *b
-      | _ =
-        0
+      | _                               = 0
     x + y
 
 main : ()
