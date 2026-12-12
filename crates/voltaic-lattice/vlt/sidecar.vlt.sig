@@ -24,6 +24,7 @@ of_report : &Report -> &crate::driver::Outcome -> Sidecar ! mut index + mut rest
 head_text : &voltaic_ast::SignatureHead -> Option<String> ! none @ head shared
 render_sidecar : &Sidecar -> String @ sidecar shared
 read_sidecar : &str -> Sidecar @ text shared
+refines_line : &str -> Option<Refines> ! none @ line shared
 required_line : &str -> Option<Required> ! none @ line shared
 compare : &Sidecar -> &Sidecar -> Vec<Change> ! none @ before shared, after shared
 unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none + mut index + mut rest @ found shared, outcome owned
@@ -37,9 +38,13 @@ Member.is_field field
 Required.class_name field
 Required.name field
 Required.signature field
+Refines.type_name field
+Refines.predicate field
+Refines.check field
 Sidecar.published field
 Sidecar.members field
 Sidecar.requirements field
+Sidecar.refinements field
 Sidecar.find method
 Sidecar.member method
 Sidecar.declares method

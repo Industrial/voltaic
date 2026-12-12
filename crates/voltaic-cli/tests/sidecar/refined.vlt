@@ -1,0 +1,10 @@
+-- A refined type publishes its predicate, in the linear form the solver
+-- holds, and the function that checks it at run time (#52).
+@voltaic::refine check = Port::parse
+data Port u16 where it.0 >= 1 && it.0 <= 49151
+
+pub Port::parse : &str -> Option Port
+Port::parse text =
+  Ok n = text.parse () else return None
+  | n >= 1 && n <= 49151 = Some $ Port n
+  | _                    = None

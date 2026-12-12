@@ -1,6 +1,7 @@
 module annotation
 module conflict
 module constraint
+module contract
 module declarations
 module discharge
 module driver
@@ -33,6 +34,7 @@ module variant
 pub import annotation::{from_text, from_text_under, impl_bound, read, read_under, type_variables, with_owner, write_type}
 pub import conflict::{ModeConflict, mode_conflicts}
 pub import constraint::{Constraint, Obligation}
+pub import contract::{Checked, Problem, SUBJECT, Schema, checked_types, schema_of}
 pub import declarations::{Declarations, Member, MemberKind, Requirement, collect}
 pub import discharge::{Discharge, Lowering}
 pub import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
@@ -42,7 +44,7 @@ pub import explain::{Step, explain, rendered, steps, summarise}
 pub import fragment::read as read_predicate
 pub import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
 pub import generate::{Inferred, Report, walk}
-pub import hypothesis::{admitted, hypotheses}
+pub import hypothesis::{admitted, hypotheses, hypotheses_checked}
 pub import infer_mode::{Demand, demands_of, mode_of}
 pub import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path}
 pub import instantiation::Instantiation
@@ -54,7 +56,7 @@ pub import provenance::Provenance
 pub import reason::Reason
 pub import row::Row
 pub import scheme::{Scheme, generalise, instantiate, instantiate_with}
-pub import sidecar::{Change, Judgement, Published, Sidecar, Unwritten, annotated, breaking, compare, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
+pub import sidecar::{Change, Judgement, Published, Refines, Sidecar, Unwritten, annotated, breaking, compare, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
 pub import solver::{DEFAULT_SOLVER, GRACE_MS, LOGIC, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, encode, query}
 pub import store::Store
 pub import substitution::Substitution

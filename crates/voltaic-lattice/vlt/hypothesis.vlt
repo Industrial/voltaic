@@ -2,11 +2,15 @@
 
 import voltaic_ast::Span
 
+import crate::contract::Checked
 import crate::fragment::{no_arguments, read, term_of}
 import crate::predicate::LEN
 
 pub hypotheses : &FnDecl -> usize -> Vec Predicate
-hypotheses declaration at =
+hypotheses declaration at = hypotheses_checked declaration at $ &[]
+
+pub hypotheses_checked : &FnDecl -> usize -> &[Checked] -> Vec Predicate
+hypotheses_checked declaration at checks =
   mut it = declaration.clauses.iter ()
   loop
     Some clause = it.next () else break
@@ -17,8 +21,8 @@ hypotheses declaration at =
       Some refined = it1.next () else break
       | admitted (&refined.predicate) is Some p = spread p $ &mut held
     found =
-      | &clause.body is ClauseBody::Plain block  = in_block block at (&mut held) $ &steady
-      | &clause.body is ClauseBody::Guarded rows = in_rows rows at (&mut held) $ &steady
+      | &clause.body is ClauseBody::Plain block  = in_block block at (&mut held) (&steady) checks
+      | &clause.body is ClauseBody::Guarded rows = in_rows rows at (&mut held) (&steady) checks
     | found =
       return held
   Vec::new ()
@@ -91,17 +95,38 @@ source_of operand =
 within : &Condition -> usize -> bool
 within condition at = condition.operands.iter ().any (\o -> contains ((source_of o).span ()) at)
 
-in_block : &Block -> usize -> &mut Vec Predicate -> &[String] -> bool
-in_block block at held steady =
+in_block : &Block -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> bool
+in_block block at held steady checks =
   mut it = block.stmts.iter ()
   loop
     Some stmt = it.next () else break
     | contains (stmt.expr.span ()) at =
-      return in_expr (&stmt.expr) at held steady
+      return in_expr (&stmt.expr) at held steady checks
     forget held (&stmt.expr) steady
     after_exit (&stmt.expr) held steady
     after_binding (&stmt.expr) held
+    after_check (&stmt.expr) held checks
   false
+
+after_check : &Expr -> &mut Vec Predicate -> &[Checked] -> ()
+after_check e held checks =
+  | e is Expr::Binding b && b.r#otherwise.is_some () && vouched (&b.pattern) (&b.value) checks is Some p = spread p held
+  ()
+
+vouched : &Pattern -> &Expr -> &[Checked] -> Option Predicate
+vouched pattern source checks =
+  | pattern is Pattern::Apply { path, args, .. } && (path == "Some" || path == "Ok") && args.as_slice () is [Pattern::Binding name] =
+    callee = called source
+    found  = checks.iter ().find (\c -> c.check == callee)
+    return Some $ found.granted $ &name.text
+  None
+
+called : &Expr -> Option String
+called e =
+  | e is Expr::Paren { inner, .. }                                                = ~called inner
+  | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Ident name        = Some $ name.text.clone ()
+  | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } = Some $ text.clone ()
+  | _                                                                             = None
 
 after_binding : &Expr -> &mut Vec Predicate -> ()
 after_binding e held =
@@ -191,64 +216,65 @@ bounds_of binder source body held steady =
     | touch_block body (&mut names) steady && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m)) = spread bounds held
   ()
 
-in_rows : &[Guard] -> usize -> &mut Vec Predicate -> &[String] -> bool
-in_rows rows at held steady =
+in_rows : &[Guard] -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> bool
+in_rows rows at held steady checks =
   mut it = rows.iter ()
   loop
     Some row = it.next () else break
     inside = holds (&row.body) at
     | &row.condition is Some condition =
       | within condition at =
-        return in_condition condition at held steady
+        return in_condition condition at held steady checks
 
       | inside =
-        assume condition held steady
-        return in_block (&row.body) at held steady
+        assume condition held steady checks
+        return in_block (&row.body) at held steady checks
       refute condition held steady
 
     | inside =
-      return in_block (&row.body) at held steady
+      return in_block (&row.body) at held steady checks
   false
 
-in_condition : &Condition -> usize -> &mut Vec Predicate -> &[String] -> bool
-in_condition condition at held steady =
+in_condition : &Condition -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> bool
+in_condition condition at held steady checks =
   mut it = condition.operands.iter ()
   loop
     Some operand = it.next () else break
     source = source_of operand
     | contains (source.span ()) at =
-      return in_expr source at held steady
-    assume_operand operand held steady
+      return in_expr source at held steady checks
+    assume_operand operand held steady checks
   true
 
-in_arm : &CaseArm -> usize -> &mut Vec Predicate -> &[String] -> bool
-in_arm arm at held steady =
+in_arm : &CaseArm -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> Option Predicate -> bool
+in_arm arm at held steady checks granted =
   drop_names held $ &arm.pattern.binders ()
+  | granted is Some p              = spread p held
   | &arm.r#guard is Some condition =
     | within condition at =
-      return in_condition condition at held steady
-    assume condition held steady
-  in_expr (&arm.body) at held steady
+      return in_condition condition at held steady checks
+    assume condition held steady checks
+  in_expr (&arm.body) at held steady checks
 
-in_expr e at held steady =
+in_expr e at held steady checks =
   | !contains (e.span ()) at =
     return false
 
   | e is Expr::If { condition, then_block, r#otherwise, .. }        =
     | within condition at =
-      return in_condition condition at held steady
+      return in_condition condition at held steady checks
 
     | holds then_block at =
-      assume condition held steady
-      return in_block then_block at held steady
+      assume condition held steady checks
+      return in_block then_block at held steady checks
 
     | r#otherwise is Some other && holds other at =
       refute condition held steady
-      return in_block other at held steady
+      return in_block other at held steady checks
     true
   | e is Expr::Case { scrutinee, arms, .. }                         =
     | contains (scrutinee.span ()) at =
-      return in_expr scrutinee at held steady
+      return in_expr scrutinee at held steady checks
     forget held scrutinee steady
     subject = (term_of scrutinee).ok ()
     mut it = arms.iter ()
@@ -256,40 +282,41 @@ in_expr e at held steady =
       Some arm = it.next () else break
       | contains arm.span at =
         | &subject is Some t && matched (&arm.pattern) t is Some p = spread p held
-        return in_arm arm at held steady
+        granted = ~vouched (&arm.pattern) scrutinee checks
+        return in_arm arm at held steady checks granted
       skip_arm arm (subject.as_ref ()) held steady
     true
   | e is Expr::Ladder { rows, .. }                                  =
-    in_rows rows at held steady
+    in_rows rows at held steady checks
     true
   | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } =
-    in_block body at held steady
+    in_block body at held steady checks
     true
   | e is Expr::For { binder, source, body, .. }                     =
     | contains (source.span ()) at =
-      return in_expr source at held steady
+      return in_expr source at held steady checks
     forget held source steady
     inner = counted (&binder.text) source body steady
     forget_block held body $ &inner
     drop_names held $ std::slice::from_ref $ &binder.text
     bounds_of (&binder.text) source body held $ &inner
-    in_block body at held $ &inner
+    in_block body at held (&inner) checks
     true
   | e is Expr::Loop { body, .. }                                    =
     forget_block held body steady
-    in_block body at held steady
+    in_block body at held steady checks
     true
   | e is Expr::Lambda { params, body, .. }                          =
     forget held body steady
     names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec String
     drop_names held $ &names
-    in_expr body at held steady
+    in_expr body at held steady checks
     true
   | e is Expr::Binding b                                            =
     | contains (b.value.span ()) at =
-      return in_expr (&b.value) at held steady
+      return in_expr (&b.value) at held steady checks
     forget held (&b.value) steady
-    | &b.r#otherwise is Some other = in_block other at held steady
+    | &b.r#otherwise is Some other = in_block other at held steady checks
     true
   | _                                                               =
     | e is Expr::Assign { .. } && operands e is Some list =
@@ -301,7 +328,7 @@ in_expr e at held steady =
           loop
             Some other = it1.next () else break
             | other.span () != child.span () = forget held other steady
-          return in_expr child at held steady
+          return in_expr child at held steady checks
       return true
 
     | operands e is Some list =
@@ -309,28 +336,29 @@ in_expr e at held steady =
       loop
         Some child = it.next () else break
         | contains (child.span ()) at =
-          return in_expr child at held steady
+          return in_expr child at held steady checks
         forget held child steady
       return true
     held.clear ()
     true
 
-assume : &Condition -> &mut Vec Predicate -> &[String] -> ()
-assume condition held steady =
+assume : &Condition -> &mut Vec Predicate -> &[String] -> &[Checked] -> ()
+assume condition held steady checks =
   mut it = condition.operands.iter ()
   loop
     Some operand = it.next () else break
-    assume_operand operand held steady
+    assume_operand operand held steady checks
   ()
 
-assume_operand : &ConditionOperand -> &mut Vec Predicate -> &[String] -> ()
-assume_operand operand held steady =
+assume_operand : &ConditionOperand -> &mut Vec Predicate -> &[String] -> &[Checked] -> ()
+assume_operand operand held steady checks =
   | operand is ConditionOperand::Expr source                 =
     conjuncts source held
     forget held source steady
   | operand is ConditionOperand::Pattern { pattern, source } =
     forget held source steady
     drop_names held $ &pattern.binders ()
+    | vouched pattern source checks is Some p = spread p held
   ()
 
 refute condition held steady =

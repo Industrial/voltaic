@@ -17,6 +17,7 @@ always : Predicate
 never : Predicate
 compare : Term -> Comparison -> Term -> Predicate @ left owned, op owned, right owned
 fmt : Predicate -> &mut Formatter<'_> -> Result @ it shared, f shared
+conjunct : &Predicate -> String @ p shared
 LEN : &str
 Term.weights field
 Term.constant field

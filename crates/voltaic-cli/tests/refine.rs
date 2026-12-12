@@ -13,6 +13,17 @@
 //! program is known to be a working one. The rejected programs are UI cases
 //! (`tests/ui/refinement_*.vlt`), one per `VLT08xx` code.
 //!
+//! # The one exception: a checking constructor (#52)
+//!
+//! A refined `data` names the function that checks it at run time
+//! (`@voltaic::refine check = Port::parse`). That check is the author's own
+//! code, returning the author's own `Option Port`, so the identity still holds
+//! with the type's `where` and its attribute cut away as well: the compiler
+//! inserts nothing for them either. Only the text search for `Option<` is
+//! skipped for such a program, because the `Option` is the author's. Doc 95
+//! §10.13 records the exception; every program without such a declaration is
+//! held to the full search.
+//!
 //! The stage needs Z3 (`VOLTAIC_SOLVER`, or `z3` on `PATH`); without it every
 //! program here is `VLT0802` and the suite fails, which is the point.
 
@@ -31,22 +42,47 @@ fn corpus() -> Vec<PathBuf> {
   found
 }
 
+/// Whether the program declares a refined type with a checking constructor.
+fn checks_at_the_boundary(source: &str) -> bool {
+  let program = voltaic_parser::parse_source(source).expect("a corpus program should parse");
+  program
+    .items
+    .iter()
+    .any(|item| matches!(item, voltaic_ast::Item::Data(d) if d.refinement.is_some()))
+}
+
 /// The source with every refinement cut back to its parameter's name, from the
-/// spans the parser recorded.
+/// spans the parser recorded, and every refined type's `where` and
+/// `@voltaic::refine` line cut away.
 fn unrefined(source: &str) -> String {
   let program = voltaic_parser::parse_source(source).expect("a corpus program should parse");
   let mut cuts: Vec<(usize, usize, String)> = Vec::new();
   for item in &program.items {
-    if let voltaic_ast::Item::Fn(f) = item {
-      for clause in &f.clauses {
-        for refinement in &clause.refinements {
-          cuts.push((
-            refinement.span.0,
-            refinement.span.1,
-            refinement.name.text.clone(),
-          ));
+    match item {
+      voltaic_ast::Item::Fn(f) => {
+        for clause in &f.clauses {
+          for refinement in &clause.refinements {
+            cuts.push((
+              refinement.span.0,
+              refinement.span.1,
+              refinement.name.text.clone(),
+            ));
+          }
         }
       }
+      voltaic_ast::Item::Data(d) => {
+        let Some(refinement) = &d.refinement else {
+          continue;
+        };
+        cuts.push((refinement.span.0, refinement.span.1, String::new()));
+        for hook in d.leading.iter().filter(|t| t.is_refine_hook()) {
+          let end = source[hook.span.1..]
+            .find('\n')
+            .map_or(source.len(), |n| hook.span.1 + n + 1);
+          cuts.push((hook.span.0, end, String::new()));
+        }
+      }
+      _ => {}
     }
   }
   assert!(!cuts.is_empty(), "a corpus program should refine something");
@@ -110,7 +146,11 @@ fn a_refinement_is_erased_from_the_generated_rust() {
       "{}: the refinement changed the generated Rust",
       source.display()
     );
+    let checking = checks_at_the_boundary(&text);
     for trace in ["assert", "panic!", "unreachable!", "Option<"] {
+      if checking && trace == "Option<" {
+        continue;
+      }
       assert!(
         !refined.rust.contains(trace),
         "{}: the generated Rust contains `{trace}`",

@@ -1,0 +1,203 @@
+import voltaic_ast::Span
+
+import crate::fragment::read
+import crate::predicate::LEN
+
+pub const SUBJECT : &str = "it.0"
+
+@derive Debug Clone PartialEq Eq
+pub data Checked
+  pub type_name   String
+  pub constructor String
+  pub check       String
+  pub predicate   Predicate
+  pub span        Span
+
+  pub granted : &Self -> &str -> Predicate
+  granted binder = renamed (&predicate) SUBJECT $ &format! \-> "{binder}.0"
+
+  pub demanded : &Self -> &str -> Predicate
+  demanded name = renamed (&predicate) SUBJECT name
+
+@derive Debug Clone PartialEq Eq
+pub data Problem
+  pub message  String
+  pub span     Span
+  pub fragment bool
+
+@derive Debug Clone Default PartialEq Eq
+pub data Schema
+  pub keywords (Vec (String, i64))
+  pub unmapped (Vec String)
+
+pub checked_types : &Program -> Vec (Result Checked Problem)
+checked_types program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Data d && checked_type d program is Some one = found.push one
+  found
+
+checked_type : &DataDecl -> &Program -> Option (Result Checked Problem)
+checked_type d program =
+  name = &d.name.text
+  hook = d.leading.iter ().find (\t -> t.is_refine_hook ())
+  | d.refinement.is_none () && hook.is_none () =
+    return None
+  Some refined = &d.refinement else return Some $ Err $ problem (format! \-> "`{name}` names a checking constructor but states no predicate: write `where` and the predicate after its field, as in `data {name} u16 where it.0 >= 1`") (hook.map_or d.span (\t -> t.span)) false
+  Some hooked = hook else return Some $ Err $ problem (format! \-> "`{name}` states a refinement but names no checking constructor: write `@voltaic::refine check = {name}::parse` above it, naming the function that checks a value where it enters the program") d.name.span false
+  Some check = hooked.refine_check () else return Some $ Err $ problem ("`@voltaic::refine` takes one argument, `check = Type::function`, naming the checking constructor".to_string ()) hooked.span false
+  | !single_field d =
+    return Some $ Err $ problem (format! \-> "only a type with one constructor and one unnamed field can be refined, because the predicate is about that field, `it.0`, and `{name}` is not one") d.name.span false
+  constructor = d.constructors[0].name.text.clone ()
+  | read (&refined.predicate) is Err refusal =
+    return Some $ Err $ problem (format! \-> "the refinement on `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
+  predicate = (read $ &refined.predicate).unwrap_or_else (\_ -> Predicate::always ())
+  stray     = predicate.mentions ().into_iter ().find (\m -> m != SUBJECT && *m != (format! \-> "{LEN}{SUBJECT}"))
+  | stray is Some m =
+    return Some $ Err $ problem (format! \-> "the refinement on `{name}` is outside the decidable fragment at `{m}`: a type's refinement may mention only its field, `{SUBJECT}`") (refined.predicate.span ()) true
+  Some f = checker program check else return Some $ Err $ problem (format! \-> "`{check}`, the checking constructor `{name}` names, is not a function in this file") hooked.span false
+  | !returns_checked (&f.sig) name =
+    return Some $ Err $ problem (format! \-> "`{check}` must return `Option {name}` or `Result {name} _`, so that a value it refuses never becomes a `{name}`") f.name.span false
+  Some $ Ok (Checked {
+    type_name = name.clone (),
+    constructor,
+    check = check.to_string (),
+    predicate,
+    span = d.span,
+  })
+
+single_field : &DataDecl -> bool
+single_field d =
+  | d.constructors.as_slice () is [only] && &only.fields is ConstructorFields::Tuple fields =
+    return fields.len () == 1
+  false
+
+problem : String -> Span -> bool -> Problem
+problem message span fragment = Problem {
+  message,
+  span,
+  fragment,
+}
+
+checker : &'a Program -> &str -> Option (&'a FnDecl)
+checker program check =
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && qualified f == check                                                 =
+      return Some f
+    | item is Item::Instance block && block.r#class.is_none () && inherent block check is Some f =
+      return Some f
+    | _                                                                                          = ()
+  None
+
+inherent : &'a InstanceDecl -> &str -> Option (&'a FnDecl)
+inherent block check =
+  halves = (check.rsplit_once "::")?
+  | block.target.head.text != halves.0 =
+    return None
+  mut it = block.members.iter ()
+  loop
+    Some member = it.next () else break
+    | member is ClassMember::Method f && f.name.text == halves.1 =
+      return Some f
+    | _                                                          = ()
+  None
+
+qualified : &FnDecl -> String
+qualified f =
+  | &f.owner is Some owner =
+    return format! \-> "{owner.text}::{f.name.text}"
+  f.name.text.clone ()
+
+returns_checked : &Signature -> &str -> bool
+returns_checked sig name =
+  Some ret = &sig.ret else return false
+  spaced = ((((ret.text.replace "<" " ").replace ">" " ").replace "," " ").replace "(" " ").replace ")" " "
+  words  = spaced.split_whitespace ().collect () : Vec (&str)
+  | words.as_slice () is ["Option", inner]     = *inner == name
+  | words.as_slice () is ["Result", inner, ..] = *inner == name
+  | _                                          = false
+
+renamed : &Predicate -> &str -> &str -> Predicate
+renamed predicate from to =
+  | predicate is Predicate::Compare { left, op, right } = Predicate::compare (renamed_term left from to) (*op) (renamed_term right from to)
+  | predicate is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> renamed p from to)).collect ()
+  | predicate is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> renamed p from to)).collect ()
+
+renamed_term : &Term -> &str -> &str -> Term
+renamed_term term from to =
+  length  = format! \-> "{LEN}{from}"
+  mut out = Term::literal term.constant
+  mut it = term.weights.iter ()
+  loop
+    Some pair = it.next () else break
+    name =
+      | pair.0.as_str () == from = to.to_string ()
+      | *pair.0 == length        = format! \-> "{LEN}{to}"
+      | _                        = pair.0.clone ()
+    out := out.plus (&(Term::variable $ &name).scaled (*pair.1))
+  out
+
+pub schema_of : &Predicate -> &str -> Schema
+schema_of predicate subject =
+  mut out = Schema::default ()
+  collect_schema predicate subject $ &mut out
+  out
+
+collect_schema : &Predicate -> &str -> &mut Schema -> ()
+collect_schema predicate subject out =
+  | predicate is Predicate::All every       =
+    mut it = every.iter ()
+    loop
+      Some p = it.next () else break
+      collect_schema p subject out
+    return ()
+  | bound predicate subject is Some keyword =
+    out.keywords.push keyword
+    return ()
+  out.unmapped.push (predicate.to_string ())
+  ()
+
+bound : &Predicate -> &str -> Option (String, i64)
+bound predicate subject =
+  Predicate::Compare { left, op, right } = predicate else return None
+  difference = left.minus right
+  | difference.weights.len () != 1 =
+    return None
+  pair   = difference.weights.iter ().next ()?
+  weight = *pair.1
+  | weight != 1 && weight != -1 =
+    return None
+  relation =
+    | weight == 1 = *op
+    | _           = mirrored $ *op
+  value =
+    | weight == 1 = -difference.constant
+    | _           = difference.constant
+  length = format! \-> "{LEN}{subject}"
+  | pair.0.as_str () == subject =
+    return keyword_of relation value "minimum" "exclusiveMinimum" "maximum" "exclusiveMaximum"
+  | *pair.0 == length           =
+    return keyword_of relation value "minLength" "" "maxLength" ""
+  None
+
+keyword_of : Comparison -> i64 -> &str -> &str -> &str -> &str -> Option (String, i64)
+keyword_of relation value least above most below =
+  | relation is Comparison::AtLeast                     = Some (least.to_string (), value)
+  | relation is Comparison::AtMost                      = Some (most.to_string (), value)
+  | relation is Comparison::Above && !above.is_empty () = Some (above.to_string (), value)
+  | relation is Comparison::Above                       = Some (least.to_string (), value + 1)
+  | relation is Comparison::Below && !below.is_empty () = Some (below.to_string (), value)
+  | relation is Comparison::Below                       = Some (most.to_string (), value - 1)
+  | relation is Comparison::Same && !above.is_empty ()  = Some ("const".to_string (), value)
+  | _                                                   = None
+
+mirrored : Comparison -> Comparison
+mirrored (Comparison::Below) = Comparison::Above
+mirrored (Comparison::AtMost) = Comparison::AtLeast
+mirrored (Comparison::AtLeast) = Comparison::AtMost
+mirrored (Comparison::Above) = Comparison::Below
+mirrored other = other

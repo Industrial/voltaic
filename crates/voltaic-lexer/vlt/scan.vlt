@@ -934,9 +934,9 @@ tokenise_attribute tail =
   mut out : (Vec String) = Vec::new ()
   loop
     cur.eat_spaces ()
-    | cur.is_eof ()                                   =
+    | cur.is_eof ()                                               =
       break
-    | cur.peek () == Some '"'                         =
+    | cur.peek () == Some '"'                                     =
       start = cur.pos ()
       cur.bump ()
       loop
@@ -952,11 +952,11 @@ tokenise_attribute tail =
         cur.bump ()
       out.push $ (cur.slice (start, cur.pos ())).to_string ()
       continue
-    | cur.peek () is Some '(' or Some ')' or Some ',' =
+    | cur.peek () is Some '(' or Some ')' or Some ',' or Some '=' =
       ch = cur.bump ().unwrap_or ' '
       out.push $ ch.to_string ()
       continue
-    | cur.peek ().is_some_and is_path_char            =
+    | cur.peek ().is_some_and is_path_char                        =
       span = cur.eat_while is_path_char
       out.push $ (cur.slice span).to_string ()
       continue
@@ -973,8 +973,19 @@ render_attribute_args toks =
     next           = ~toks.get (i + 1)
     next_is_string = next.is_some_and (\n -> n.starts_with '"')
     next_is_open   = next.is_some_and (\n -> n.as_str () == "(")
+    next_is_equals = next.is_some_and (\n -> n.as_str () == "=")
     | tok.as_str () == "," =
       i += 1
+      continue
+    | tok.as_str () == "=" =
+      return None
+    | next_is_equals       =
+      value = toks.get (i + 2)
+      | ["(", ")", ",", "="].contains (&value.as_str ()) =
+        return None
+      pair = format! \-> "{tok} = {value}"
+      (stack.last_mut ().expect "the base group stays").push pair
+      i += 3
       continue
     | tok.as_str () == "(" =
       names.push (String::new ())
@@ -1059,11 +1070,15 @@ attribute_spelling body =
   keyed     = format! \-> "{path} {rest}"
   call      = tail.starts_with '(' && tail.ends_with ')'
   lit       = tail.starts_with " = \""
+  equated   = format! \-> "{path} {(inner.replace ", " " ")}"
   spaced_ok = ~attribute_text (&spaced) == want
   keyed_ok  = ~attribute_text (&keyed) == want
+  equal_ok  = ~attribute_text (&equated) == want
 
   | call && spaced_ok =
     return Some spaced
+  | call && equal_ok  =
+    return Some equated
   | call              =
     return Some $ body.to_string ()
   | lit && keyed_ok   =

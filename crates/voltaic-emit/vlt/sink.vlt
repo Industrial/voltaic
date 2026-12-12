@@ -460,7 +460,7 @@ emit_trivia out trivia indent =
     | (t.kind == TriviaKind::Attribute || t.kind == TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate" =
       continue
 
-    | t.is_opaque () =
+    | t.is_opaque () || t.is_refine_hook () =
       continue
 
     | t.kind is TriviaKind::BlankLines = out.unmark ()

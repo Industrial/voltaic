@@ -1,5 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_opaque : Trivia -> bool @ it shared
+refine_check : Trivia -> Option<&str> ! none @ it shared
+is_refine_hook : Trivia -> bool @ it shared
 comment : TriviaKind -> String -> Span -> Trivia @ kind owned, text owned, span owned
 blank : Span -> Trivia @ span owned
 is_doc : TriviaKind -> bool @ it shared
@@ -7,6 +9,8 @@ Trivia.kind field
 Trivia.text field
 Trivia.span field
 Trivia.is_opaque method
+Trivia.refine_check method
+Trivia.is_refine_hook method
 Trivia.comment method
 Trivia.blank method
 TriviaKind.is_doc method

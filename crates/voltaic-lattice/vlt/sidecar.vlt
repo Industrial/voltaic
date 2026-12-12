@@ -23,11 +23,18 @@ pub data Required
   pub name       String
   pub signature  (Option String)
 
+@derive Debug Clone PartialEq Eq
+pub data Refines
+  pub type_name String
+  pub predicate String
+  pub check     String
+
 @derive Debug Clone Default PartialEq Eq
 pub data Sidecar
   pub published    (Vec Published)
   pub members      (Vec Member)
   pub requirements (Vec Required)
+  pub refinements  (Vec Refines)
 
   pub find : &str -> Option (&Published)
   find name = ~published.iter ().find (\row -> row.name == name)
@@ -49,6 +56,7 @@ Sidecar::new = Sidecar {
   published = Vec::new (),
   members = Vec::new (),
   requirements = Vec::new (),
+  refinements = Vec::new (),
 }
 
 @derive Debug Clone PartialEq Eq
@@ -269,10 +277,16 @@ of_report found outcome =
       signature = r.head.as_ref ().and_then head_text,
     }
     | !requirements.as_slice ().contains (&row) = requirements.push row
+  refinements = (found.known.refinements.iter ().map (\c -> Refines {
+    type_name = c.type_name.clone (),
+    predicate = c.predicate.to_string (),
+    check = c.check.clone (),
+  })).collect ()
   Sidecar {
     published = rows,
     members,
     requirements,
+    refinements,
   }
 
 pub head_text : &voltaic_ast::SignatureHead -> Option String
@@ -307,6 +321,10 @@ render_sidecar sidecar =
     Some r = it.next () else break
     | &r.signature is Some written = out.push_str (&format! \-> "{r.class_name}.{r.name} requires {written}\n")
     | &r.signature is None         = out.push_str (&format! \-> "{r.class_name}.{r.name} requires\n")
+  mut it = sidecar.refinements.iter ()
+  loop
+    Some r = it.next () else break
+    out.push_str (&format! \-> "{r.type_name} refines {r.predicate} by {r.check}\n")
   out
 
 pub read_sidecar : &str -> Sidecar
@@ -314,11 +332,16 @@ read_sidecar text =
   mut rows         = Vec::new ()
   mut members      = Vec::new ()
   mut requirements = Vec::new ()
+  mut refinements  = Vec::new ()
   mut it = text.lines ()
   loop
     Some line = it.next () else break
     trimmed = line.trim ()
     | trimmed.is_empty () || trimmed.starts_with '#' || trimmed.starts_with '|' =
+      continue
+
+    | refines_line trimmed is Some found =
+      refinements.push found
       continue
 
     | required_line trimmed is Some found =
@@ -343,7 +366,20 @@ read_sidecar text =
     published = rows,
     members,
     requirements,
+    refinements,
   }
+
+refines_line : &str -> Option Refines
+refines_line line =
+  halves = line.split_once " refines "
+  parts  = (halves.1.rsplit_once " by ")?
+  | halves.0.contains ' ' || halves.0.contains '.' =
+    return None
+  Some (Refines {
+    type_name = halves.0.to_string (),
+    predicate = parts.0.trim ().to_string (),
+    check = parts.1.trim ().to_string (),
+  })
 
 required_line : &str -> Option Required
 required_line line =

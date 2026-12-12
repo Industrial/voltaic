@@ -17,6 +17,7 @@ constructor_head : &Constructor -> usize -> &str -> String @ constructor shared,
 record_lines : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 headless_text : &Constructor -> usize -> &str -> String @ constructor shared, indent shared, source shared
 data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
+data_body : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
 expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! none + mut next + mut previous @ decl shared, source shared

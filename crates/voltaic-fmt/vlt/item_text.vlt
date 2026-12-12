@@ -221,6 +221,15 @@ headless_text constructor indent source =
 
 pub(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
+  body = data_body decl indent source
+  Some refined = &decl.refinement else return body
+  predicate = expr_text (&refined.predicate) 0 indent source
+  | body.split_once '\n' is Some halves =
+    return format! \-> "{halves.0} where {predicate}\n{halves.1}"
+  format! \-> "{body} where {predicate}"
+
+data_body : &DataDecl -> usize -> &str -> String
+data_body decl indent source =
   keyword =
     | decl.is_union   = "union"
     | decl.is_newtype = "newtype"

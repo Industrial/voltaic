@@ -6161,6 +6161,24 @@ fn announce() {
 fn main() {
     announce();
 }
+=== crates/voltaic-cli/tests/sidecar/refined.vlt
+// A refined type publishes its predicate, in the linear form the solver
+// holds, and the function that checks it at run time (#52).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Port(u16);
+
+impl Port {
+    pub fn parse(text: &str) -> Option<Port> {
+        let Ok(n) = text.parse() else {
+            return None;
+        };
+        if n >= 1 && n <= 49151 {
+            Some(Port(n))
+        } else {
+            None
+        }
+    }
+}
 === crates/voltaic-cli/tests/sidecar/surface.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Point {
@@ -6214,6 +6232,21 @@ fn shown(text: &str) -> Result<u64, String> {
     let value = parsed(text)?;
     println!("{value}");
     Ok(value)
+}
+=== crates/voltaic-cli/tests/sig_json/refined.vlt
+// A refined type's predicate in `--json`: the linear form, and the JSON Schema
+// keywords for its single-variable bounds, with anything else unmapped (#52).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Percent(u8);
+
+impl Percent {
+    pub fn parse(n: u8) -> Option<Percent> {
+        if n <= 100 && (n == 0 || n >= 5) {
+            Some(Percent(n))
+        } else {
+            None
+        }
+    }
 }
 === crates/voltaic-cli/tests/ui/ambiguous_instance.vlt
 !! rejected VLT0130
@@ -6368,10 +6401,16 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/refinement_as_value.vlt
 !! rejected VLT0803
+=== crates/voltaic-cli/tests/ui/refinement_check_shape.vlt
+!! rejected VLT0804
+=== crates/voltaic-cli/tests/ui/refinement_construction.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_outside_fragment.vlt
 !! rejected VLT0801
 === crates/voltaic-cli/tests/ui/refinement_unanswered.vlt
 !! rejected VLT0802
+=== crates/voltaic-cli/tests/ui/refinement_unchecked_type.vlt
+!! rejected VLT0804
 === crates/voltaic-cli/tests/ui/refinement_unproved.vlt
 !! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refused_instance.vlt
@@ -9881,6 +9920,72 @@ pub union Wide {
 !! rejected VLT0128
 === crates/voltaic-fmt/tests/fmt/unsigned_exports.vlt
 !! rejected VLT0128
+=== crates/voltaic-lattice/tests/contract/checked.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Port(u16);
+
+impl Port {
+    fn parse(n: u16) -> Option<Port> {
+        if n >= 1 && n <= 49151 {
+            Some(Port(n))
+        } else {
+            None
+        }
+    }
+}
+
+fn serve(raw: u16) -> u16 {
+    if let Some(port) = Port::parse(raw) {
+        probe(port);
+    }
+    let Some(other) = Port::parse(raw) else {
+        return 0;
+    };
+    report(other);
+    0
+}
+=== crates/voltaic-lattice/tests/contract/guarded.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Port(u16);
+
+impl Port {
+    fn parse(text: &str) -> Option<Port> {
+        let Ok(n) = text.parse() else {
+            return None;
+        };
+        if n >= 1 { Some(Port(n)) } else { None }
+    }
+}
+
+fn serve(text: &str) -> u16 {
+    match Port::parse(text) {
+        Some(port) => probe(port),
+        _ => 0,
+    }
+}
+=== crates/voltaic-lattice/tests/contract/missing_check.vlt
+!! rejected VLT0804
+=== crates/voltaic-lattice/tests/contract/no_check.vlt
+!! rejected VLT0804
+=== crates/voltaic-lattice/tests/contract/no_predicate.vlt
+!! rejected VLT0804
+=== crates/voltaic-lattice/tests/contract/plain.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Port(u16);
+
+impl Port {
+    fn parse(n: u16) -> Option<Port> {
+        Some(Port(n))
+    }
+}
+=== crates/voltaic-lattice/tests/contract/product.vlt
+!! rejected VLT0801
+=== crates/voltaic-lattice/tests/contract/stray_name.vlt
+!! rejected VLT0801
+=== crates/voltaic-lattice/tests/contract/two_fields.vlt
+!! rejected VLT0804
+=== crates/voltaic-lattice/tests/contract/wrong_return.vlt
+!! rejected VLT0804
 === crates/voltaic-lattice/tests/declarations/defaults.vlt
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/generic/genuine_conflict.vlt
@@ -12707,6 +12812,58 @@ fn per_head(total: i64, n: i64) -> i64 {
 
 fn main() {
     println!("{} {}", per_head(12, 0), per_head(12, 4));
+}
+=== tests/refine/checked_port.vlt
+// Industrial/voltaic#52: a refined type carries the runtime check its author
+// names. The predicate is written once, on `Port`. `Port::parse` is the one
+// place a value is checked at run time, and the solver proves that it builds a
+// `Port` only where the predicate holds. Past the check, on the `Some` branch,
+// the predicate is a hypothesis, so `listen` and `registered` are proved without
+// a second check. "0" and "50000" are rejected at decode: they are the values
+// the proof assumes cannot exist inside. Passing the value to a call forgets what
+// is known about it, as for any name with no written type (doc 95 §10.11), so
+// each branch makes one refined call.
+#[derive(Debug, Clone, Copy)]
+struct Port(u16);
+
+impl Port {
+    fn parse(text: &str) -> Option<Port> {
+        let Ok(n) = text.parse() else {
+            return None;
+        };
+        if n >= 1 && n <= 49151 {
+            Some(Port(n))
+        } else {
+            None
+        }
+    }
+}
+
+fn listen(port: Port) -> u16 {
+    port.0
+}
+
+fn registered(port: Port) -> bool {
+    port.0 >= 1024
+}
+
+fn describe(text: &str) -> String {
+    match Port::parse(text) {
+        Some(port) => format!("{text}: listening on {}", listen(port)),
+        _ => format!("{text}: rejected at the boundary"),
+    }
+}
+
+fn main() {
+    println!("{}", describe("8080"));
+    println!("{}", describe("80"));
+    println!("{}", describe("0"));
+    println!("{}", describe("50000"));
+    println!("{}", describe("70000"));
+    let Some(admin) = Port::parse("8443") else {
+        return ();
+    };
+    println!("admin: registered {}", registered(admin));
 }
 === tests/refine/early_exit.vlt
 // An early return leaves the rest of the block knowing its condition failed.

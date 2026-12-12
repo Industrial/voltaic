@@ -1,0 +1,5 @@
+@voltaic::refine check = Port::parse
+data Port u16 where it.0 * it.0 >= 1
+
+Port::parse : u16 -> Option Port
+Port::parse n = Some $ Port n
