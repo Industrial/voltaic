@@ -13,6 +13,14 @@
 //! - C2 `case_arms`: a one-expression arm is indented under `->`.
 //! - C4 `trailing_comments`: the trailing comments of one block share a column,
 //!   two spaces past the longest code line that carries one.
+//! - E3 `record_bindings`: a record pattern in a binding has one field per
+//!   line with a trailing comma and `}` back at the binding's depth, as a
+//!   record literal does; `..` is last and takes no comma. `P {}` and
+//!   `P { .. }` stay on one line, and so does a pattern nested in the top one.
+//! - E3 `record_patterns_inline`: every other position keeps a record pattern
+//!   on one line, as the owner ruled on #120: a pattern row and any other `is`
+//!   test, a parameter, and a nested or `or` pattern. `case` arms became
+//!   pattern rows at row 99 wave 2, so their heads are `is` tests too.
 //!
 //! And D1, D2 and D5, the declarations family (Industrial/voltaic#121):
 //!
@@ -67,7 +75,7 @@ use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 22] = [
+const DECISIONS: [&str; 24] = [
   "item_spacing",
   "attached_comments",
   "body_spacing",
@@ -90,6 +98,8 @@ const DECISIONS: [&str; 22] = [
   "alignment",
   "alignment_cap",
   "mut_it_borrow",
+  "record_bindings",
+  "record_patterns_inline",
 ];
 
 fn fixtures() -> PathBuf {

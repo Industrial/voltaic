@@ -163,7 +163,11 @@ collect_schema predicate subject out =
 
 bound : &Predicate -> &str -> Option (String, i64)
 bound predicate subject =
-  Predicate::Compare { left, op, right } = predicate else return None
+  Predicate::Compare {
+    left,
+    op,
+    right,
+  } = predicate else return None
   difference = left.minus right
   | difference.weights.len () != 1 =
     return None

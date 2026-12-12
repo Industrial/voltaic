@@ -620,7 +620,11 @@ mark_clause clause head plan =
     | &s.expr is Expr::Draw { .. } = true
     | _                            = false)
   | !drawn && &split.0.expr is Expr::Call { callee, span, .. } && callee.as_ref () is Expr::Ident id && id.text == "bind" && head is Some written = plan.tails.borrow_mut ().push (*span, written.to_string ())
-  Expr::Do { body, form, span } = &mut split.0.expr else return ()
+  Expr::Do {
+    body,
+    form,
+    span,
+  } = &mut split.0.expr else return ()
   | !drawn && plan.statement_at (*span) head =
     *form := DoForm::Statement
     plan.open.borrow_mut ().extend (crate::unit_row::unit_rows body)

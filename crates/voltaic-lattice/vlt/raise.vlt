@@ -61,7 +61,10 @@ effect_parameters definitions program outcome =
       mut it2 = f.sig.params.iter ().enumerate ()
       loop
         Some p = it2.next () else break
-        Ty::Con { args, .. } = rest.clone () else break
+        Ty::Con {
+          args,
+          ..
+        } = rest.clone () else break
         | !rest.is_arrow () =
           break
 

@@ -50,7 +50,10 @@ is_boundary _ = false
 
 pub(crate) lower_try : &mut Expr -> Flavour -> ()
 lower_try e flavour =
-  Expr::Try { inner, span } = e else return ()
+  Expr::Try {
+    inner,
+    span,
+  } = e else return ()
   at = *span
   held = std::mem::replace (inner.as_mut ()) (Expr::Unit {
     span = at,

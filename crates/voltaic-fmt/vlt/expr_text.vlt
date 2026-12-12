@@ -52,7 +52,11 @@ expr_text expr required indent source =
     | left.ends_with '.' || right.starts_with '.' && !spelling.ends_with '=' = format! \-> "{left} {spelling} {right}"
     | _                                                                      = format! \-> "{left}{spelling}{right}"
   | expr is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Else && rhs.as_ref () is Expr::Lambda { params, .. } && params.len () == 1 =
-    Expr::Lambda { params, body, .. } = rhs.as_ref () else return String::new ()
+    Expr::Lambda {
+      params,
+      body,
+      ..
+    } = rhs.as_ref () else return String::new ()
     power = op.power ()
     format! \-> "{(operand lhs power indent source)} else {(params[0].name.text.clone ())} -> {(expr_text body 0 indent source)}"
   | expr is Expr::Binary { .. } && expr.comparison_chain ().is_some ()                                                                       = chain_text expr indent source
@@ -231,8 +235,15 @@ function_text expr required indent source =
 
 pub(crate) method_parts : &Expr -> Option (&Ident, &[Expr])
 method_parts expr =
-  Expr::Call { callee, args, .. } = expr else return None
-  Expr::MethodRef { name, .. } = callee.as_ref () else return None
+  Expr::Call {
+    callee,
+    args,
+    ..
+  } = expr else return None
+  Expr::MethodRef {
+    name,
+    ..
+  } = callee.as_ref () else return None
   Some (name, args.as_slice ())
 
 pub(crate) receiver_first : &Expr -> Option (&Ident, &Expr, &[Expr])

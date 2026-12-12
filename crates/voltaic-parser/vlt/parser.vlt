@@ -799,19 +799,21 @@ pub(crate) data Parser
     mut past_eq     = false
     loop
       Some tok = it.peek_at i else break
-      | &tok.kind is TokenKind::Eq && depth == 0                                                    =
+      | &tok.kind is TokenKind::Eq && depth == 0                                                =
         past_eq := true
-      | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0 && past_eq                         =
+      | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0 && past_eq                     =
         return true
-      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace              =
         depth += 1
-      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace              =
         depth -= 1
         | depth < 0 =
           return false
-      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      | &tok.kind is TokenKind::Eof                                                             =
         return false
-      | _                                                                                           = ()
+      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent && depth == 0 =
+        return false
+      | _                                                                                       = ()
       i += 1
     false
 
@@ -821,17 +823,19 @@ pub(crate) data Parser
     mut i           = 0
     loop
       Some tok = it.peek_at i else break
-      | &tok.kind is TokenKind::Eq && depth == 0                                                    =
+      | &tok.kind is TokenKind::Eq && depth == 0                                                =
         return true
-      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+      | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace              =
         depth += 1
-      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+      | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace              =
         depth -= 1
         | depth < 0 =
           return false
-      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      | &tok.kind is TokenKind::Eof                                                             =
         return false
-      | _                                                                                           = ()
+      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent && depth == 0 =
+        return false
+      | _                                                                                       = ()
       i += 1
     false
 
@@ -1079,7 +1083,10 @@ match_rows rows end =
       | row.0 is Some cond =
         mut operands = cond.operands
         first        = operands.remove 0
-        ConditionOperand::Pattern { pattern, source } = first else unreachable! \-> "a folded row opens on a pattern test"
+        ConditionOperand::Pattern {
+          pattern,
+          source,
+        } = first else unreachable! \-> "a folded row opens on a pattern test"
         | scrutinee.is_none () =
           scrutinee := Some source
         arm_guard =

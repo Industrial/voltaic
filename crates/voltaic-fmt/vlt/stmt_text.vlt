@@ -2,7 +2,7 @@ import voltaic_lexer::{Trivia, TriviaKind, attribute_spelling}
 
 import crate::expr_text::expr_text
 import crate::item_text::{bare_block, continues_its_line, guard_arm, inline_body, item_text, opens_a_block}
-import crate::pattern_text::pattern_text
+import crate::pattern_text::{binding_pattern_text, pattern_text}
 import crate::type_text::type_text
 
 pub stmt_text : &Stmt -> usize -> &str -> String
@@ -22,7 +22,7 @@ stmts_text stmts indent source =
     | heads[i].is_some () && targets[i] > 0 =
       Some stmt = stmts.get i else break
       Expr::Binding binding = &stmt.expr else break
-      head = binding_head binding source
+      head = binding_head binding indent source
       gap  = " ".repeat (targets[i] - head.chars ().count ())
       cut  = lines[i].0.split_at (start + head.len ())
       padded.push (format! \-> "{cut.0}{gap}{cut.1}", lines[i].1.clone ())
@@ -39,7 +39,7 @@ binding_run_head stmt printed source =
     return None
   | &binding.value is Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::If { .. } or Expr::Case { .. } =
     return None
-  Some $ (binding_head binding source).chars ().count ()
+  Some $ (binding_head binding 0 source).chars ().count ()
 
 pub(crate) column_targets : &[Option usize] -> Vec usize
 column_targets heads =
@@ -73,7 +73,10 @@ column_targets heads =
 
 pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option String)
 stmt_parts stmt indent source =
-  Expr::Item { item, .. } = &stmt.expr else
+  Expr::Item {
+    item,
+    ..
+  } = &stmt.expr else
     mut lines : Vec String = Vec::new ()
     mut it = (&stmt.leading).into_iter ()
     loop
@@ -106,15 +109,15 @@ last_width text =
   last = (text.rsplit '\n').next ().unwrap_or ""
   last.chars ().count ()
 
-pub(crate) binding_head : &Binding -> &str -> String
-binding_head binding source =
+pub(crate) binding_head : &Binding -> usize -> &str -> String
+binding_head binding indent source =
   prefix =
     | binding.is_mut = "mut "
     | _              = ""
   ty =
     | &binding.ty is Some ty = format! \-> " : {(type_text ty source)}"
     | &binding.ty is None    = String::new ()
-  shown = pattern_text $ &binding.pattern
+  shown = binding_pattern_text (&binding.pattern) indent
   pattern =
     | binding.r#otherwise.is_none () && bracketed_binder (&shown) = format! \-> "({shown})"
     | _                                                           = shown
@@ -122,7 +125,7 @@ binding_head binding source =
 
 pub(crate) binding_text : &Binding -> usize -> &str -> String
 binding_text binding indent source =
-  head = binding_head binding source
+  head = binding_head binding indent source
   separator =
     | &binding.value is Expr::Block { label = None, .. }                            = "=\n"
     | &binding.value is Expr::Ladder { .. } or Expr::If { .. } or Expr::Case { .. } = "=\n"
@@ -211,7 +214,12 @@ pure_place expr =
 
 compound_text : &Expr -> &Expr -> usize -> &str -> Option String
 compound_text target value indent source =
-  Expr::Binary { op, lhs, rhs, .. } = value else return None
+  Expr::Binary {
+    op,
+    lhs,
+    rhs,
+    ..
+  } = value else return None
   | !compound_op op || !pure_place target = None
   | _                                     =
     place   = expr_text target 0 indent source
@@ -309,7 +317,12 @@ ladder_text expr indent source =
 
 pub(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec (String, Option String) -> ()
 ladder_rows expr indent source rows =
-  Expr::If { condition, then_block, r#otherwise, .. } = expr else unreachable! \-> "a ladder row is an `if`"
+  Expr::If {
+    condition,
+    then_block,
+    r#otherwise,
+    ..
+  } = expr else unreachable! \-> "a ladder row is an `if`"
   pad = indent_text indent
   rows.push (format! \-> "{pad}| {(condition_text condition indent source)}", Some $ ladder_arm then_block (r#otherwise.is_none ()) indent source)
   Some other = r#otherwise else return ()

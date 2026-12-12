@@ -201,7 +201,10 @@ annotated typed row owner =
   loop
     | !rest.is_arrow () =
       break
-    Ty::Con { args, .. } = rest.clone () else break
+    Ty::Con {
+      args,
+      ..
+    } = rest.clone () else break
     parts.push (parameter_text (&args[0]) $ marked row owner index)
     rest := args[1].clone ()
     index += 1

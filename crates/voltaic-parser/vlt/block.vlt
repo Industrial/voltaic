@@ -524,7 +524,11 @@ cursor_loop first second after p =
   Pattern::Binding cursor = &held.pattern else return None
   | !held.is_mut || held.ty.is_some () || held.r#otherwise.is_some () || first.trailing.is_some () || !second.leading.is_empty () =
     return None
-  Expr::Loop { body, label, span } = &second.expr else return None
+  Expr::Loop {
+    body,
+    label,
+    span,
+  } = &second.expr else return None
   split = body.stmts.split_first ()?
   head  = split.0
   Expr::Binding step = &head.expr else return None
@@ -580,7 +584,11 @@ unit_arguments args =
 
 next_binder : &Pattern -> Option Ident
 next_binder pattern =
-  Pattern::Apply { path, args, .. } = pattern else return None
+  Pattern::Apply {
+    path,
+    args,
+    ..
+  } = pattern else return None
   | path == "Some" && args.as_slice () is [Pattern::Binding named] = Some $ named.clone ()
   | path == "Some" && args.as_slice () is [Pattern::Wildcard at]   = Some $ Ident {
     text = "_".to_string (),

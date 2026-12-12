@@ -10,7 +10,11 @@ await_tail f head plan =
   Some element = output_of $ &ret.text else return ()
   ClauseBody::Plain block = &mut f.clauses[0].body else return ()
   Some last = block.stmts.last () else return ()
-  Expr::Do { body, span, .. } = &last.expr else return ()
+  Expr::Do {
+    body,
+    span,
+    ..
+  } = &last.expr else return ()
   | !plan.awaited_at (*span) head =
     return ()
   rows      = awaited_rows body

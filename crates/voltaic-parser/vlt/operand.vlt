@@ -355,7 +355,10 @@ over_update p start =
   at_selector = p.peek_span ()
   (p.expect (&TokenKind::LParen) "expected `(` to open the selector")?
   Some selected = (section p at_selector.0)? else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
-  Expr::Section { section = Section::Field path, .. } = selected else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
+  Expr::Section {
+    section = Section::Field path,
+    ..
+  } = selected else return Err $ ParseError::with_help Code::OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
   function = atom p
   place    = atom p
   Ok (Expr::Over {

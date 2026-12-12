@@ -1,0 +1,59 @@
+================================================================
+a record pattern in a binding, one field per line with a trailing comma
+================================================================
+
+f p =
+  Point {
+    x,
+    y = b,
+  } = p
+  x + b
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (binding
+      pattern: (pattern_run
+        (record_pattern
+          path: (type_identifier)
+          (record_pattern_field
+            name: (identifier))
+          (record_pattern_field
+            name: (identifier)
+            pattern: (identifier))))
+      value: (identifier))
+    body: (expression_statement
+      (identifier)
+      (operator)
+      (identifier))))
+
+================================================================
+a record pattern whose rest marker is on its own line
+================================================================
+
+f p =
+  Point {
+    x,
+    ..
+  } = p
+  x
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (binding
+      pattern: (pattern_run
+        (record_pattern
+          path: (type_identifier)
+          (record_pattern_field
+            name: (identifier))
+          (rest_pattern)))
+      value: (identifier))
+    body: (expression_statement
+      (identifier))))

@@ -1079,7 +1079,10 @@ origin_label p =
 
 label_of : &Point -> &String
 label_of p =
-  Point { label, .. } = p
+  Point {
+    label,
+    ..
+  } = p
   label
 
 area : &Shape -> i32

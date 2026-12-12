@@ -265,6 +265,7 @@ record_pattern p head start =
     | p.check (&TokenKind::DotDot) =
       p.advance ()
       rest := true
+      p.skip_layout ()
       break
     name = p.ident "expected a field name in a record pattern"
     bound =
