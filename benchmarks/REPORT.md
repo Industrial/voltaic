@@ -19,85 +19,98 @@ AMD Ryzen 9 7950X 16-Core Processor, debug build
 ## Methodology
 
 - Each source is transpiled **200 times**, after one discarded warm run.
-- *Transpile* means parse and emit — not `voltaic build`, which also writes a file and consults a cache, so timing it would time the filesystem.
+- *Transpile* means parse, analyse and emit, as `voltaic build` does, with the refinement stage left out (the Refinements section times it on its own). The analysis is placed at `/`, outside any workspace, so it reads no sibling sidecars and the figure does not depend on the directory the bench is run from (#455) — not `voltaic build`, which also writes a file and consults a cache, so timing it would time the filesystem.
 - The figure per file is the **mean**; the total is the sum of the means.
 - Timed with `std::time::Instant`. §1.1 measured that neither `hyperfine` nor `criterion` is available or pinned, and §6 declines to add one: a number reported to three significant figures does not need a statistics library.
 - `examples/lexical.vlt` is excluded, and only here — it does not parse, so transpiling it measures the error path. Every other sweep in the repository includes it deliberately.
 
 ## Throughput
 
-57 files, 161117 bytes, 33.190 ms total — **4.9 MB/s**.
+70 files, 168244 bytes, 90.831 ms total — **1.9 MB/s**.
 
 | File | Bytes | Mean |
 |---|---:|---:|
-| `control.vlt` | 12467 | 2236.1 µs |
-| `fallible.vlt` | 6947 | 1432.1 µs |
-| `destructuring.vlt` | 4036 | 1195.1 µs |
-| `draw_condition.vlt` | 4740 | 975.7 µs |
-| `receiver.vlt` | 3921 | 965.5 µs |
-| `template.vlt` | 3512 | 935.7 µs |
-| `binder.vlt` | 4494 | 919.7 µs |
-| `class.vlt` | 2989 | 908.5 µs |
-| `optic.vlt` | 4343 | 905.2 µs |
-| `async.vlt` | 3861 | 837.2 µs |
-| `compose.vlt` | 3826 | 826.2 µs |
-| `strings.vlt` | 4038 | 745.8 µs |
-| `wheres.vlt` | 3979 | 740.4 µs |
-| `generic.vlt` | 3799 | 725.5 µs |
-| `bind.vlt` | 4042 | 719.7 µs |
-| `receiver_first.vlt` | 4523 | 718.4 µs |
-| `case.vlt` | 2301 | 698.9 µs |
-| `arrays.vlt` | 2567 | 692.2 µs |
-| `currying.vlt` | 3605 | 672.7 µs |
-| `hole.vlt` | 4254 | 670.6 µs |
-| `ascription.vlt` | 3317 | 654.0 µs |
-| `else_tail.vlt` | 2382 | 638.0 µs |
-| `ladder.vlt` | 2588 | 633.8 µs |
-| `reachability.vlt` | 3448 | 565.8 µs |
-| `attributes.vlt` | 3934 | 550.4 µs |
-| `error_data.vlt` | 2442 | 540.2 µs |
-| `section.vlt` | 2456 | 537.7 µs |
-| `derives.vlt` | 2340 | 518.3 µs |
-| `juxtaposed.vlt` | 2099 | 511.6 µs |
-| `synonym.vlt` | 2961 | 496.6 µs |
-| `module.vlt` | 2295 | 491.9 µs |
-| `bindings.vlt` | 2826 | 491.5 µs |
-| `data.vlt` | 3079 | 485.1 µs |
-| `application.vlt` | 3012 | 484.8 µs |
-| `dot_resolution.vlt` | 2838 | 483.9 µs |
-| `macros.vlt` | 4016 | 481.9 µs |
-| `guards.vlt` | 1431 | 477.3 µs |
-| `local.vlt` | 2346 | 456.9 µs |
-| `operator.vlt` | 2458 | 447.2 µs |
-| `errors.vlt` | 1864 | 444.8 µs |
-| `function_pointer.vlt` | 1433 | 432.6 µs |
-| `comprehension.vlt` | 1837 | 417.5 µs |
-| `visibility.vlt` | 1826 | 392.6 µs |
-| `expressions.vlt` | 1619 | 371.0 µs |
-| `rows.vlt` | 1585 | 366.2 µs |
-| `record.vlt` | 1047 | 316.5 µs |
-| `testing.vlt` | 1044 | 301.9 µs |
-| `constants.vlt` | 1878 | 279.7 µs |
-| `coalesce.vlt` | 1303 | 249.8 µs |
-| `unsafe_class.vlt` | 898 | 247.3 µs |
-| `macro_bodies.vlt` | 1339 | 237.3 µs |
-| `keyword_members.vlt` | 580 | 172.9 µs |
-| `extern_export.vlt` | 765 | 160.3 µs |
-| `inferred.vlt` | 1010 | 149.5 µs |
-| `phase1.vlt` | 242 | 88.4 µs |
-| `comments.vlt` | 257 | 57.2 µs |
-| `hello.vlt` | 78 | 36.1 µs |
+| `specialised.vlt` | 2440 | 13354.0 µs |
+| `control.vlt` | 13111 | 5248.9 µs |
+| `fallible.vlt` | 7024 | 3499.9 µs |
+| `destructuring.vlt` | 4012 | 2767.1 µs |
+| `receiver.vlt` | 3811 | 2397.7 µs |
+| `draw_condition.vlt` | 4727 | 2266.0 µs |
+| `borrows.vlt` | 1074 | 1897.8 µs |
+| `compose.vlt` | 2365 | 1757.8 µs |
+| `generic.vlt` | 3772 | 1731.8 µs |
+| `async.vlt` | 3864 | 1625.3 µs |
+| `class.vlt` | 2972 | 1610.7 µs |
+| `binder.vlt` | 4477 | 1589.9 µs |
+| `optic.vlt` | 4263 | 1576.9 µs |
+| `ladder.vlt` | 2575 | 1496.8 µs |
+| `propagate.vlt` | 903 | 1442.4 µs |
+| `strings.vlt` | 4027 | 1436.2 µs |
+| `currying.vlt` | 3573 | 1415.4 µs |
+| `ascription.vlt` | 3257 | 1415.0 µs |
+| `wheres.vlt` | 3977 | 1413.8 µs |
+| `else_tail.vlt` | 2538 | 1375.7 µs |
+| `hole.vlt` | 4190 | 1352.5 µs |
+| `receiver_first.vlt` | 4515 | 1322.1 µs |
+| `receiver_patterns.vlt` | 837 | 1315.4 µs |
+| `bind.vlt` | 4002 | 1290.8 µs |
+| `case.vlt` | 2545 | 1263.2 µs |
+| `arrays.vlt` | 2554 | 1253.1 µs |
+| `function_pointer.vlt` | 1427 | 1172.3 µs |
+| `attributes.vlt` | 4314 | 1170.9 µs |
+| `juxtaposed_types.vlt` | 1072 | 1143.5 µs |
+| `guards.vlt` | 1420 | 1128.1 µs |
+| `dot_resolution.vlt` | 2767 | 1074.5 µs |
+| `reachability.vlt` | 3438 | 1002.7 µs |
+| `juxtaposed.vlt` | 2082 | 991.0 µs |
+| `synonym.vlt` | 2935 | 961.2 µs |
+| `bindings.vlt` | 2814 | 935.4 µs |
+| `application.vlt` | 2987 | 934.2 µs |
+| `error_data.vlt` | 2424 | 932.2 µs |
+| `section.vlt` | 2420 | 926.6 µs |
+| `rows.vlt` | 1543 | 919.1 µs |
+| `data.vlt` | 3055 | 898.9 µs |
+| `module.vlt` | 2242 | 893.1 µs |
+| `operator.vlt` | 2421 | 888.2 µs |
+| `else_must.vlt` | 695 | 856.2 µs |
+| `errors.vlt` | 1874 | 826.0 µs |
+| `cast.vlt` | 687 | 794.8 µs |
+| `visibility.vlt` | 1790 | 791.6 µs |
+| `members_under_type.vlt` | 642 | 785.2 µs |
+| `members_receiver_twin.vlt` | 522 | 777.9 µs |
+| `derives.vlt` | 2291 | 768.7 µs |
+| `macros.vlt` | 4028 | 747.4 µs |
+| `comprehension.vlt` | 1967 | 717.8 µs |
+| `local.vlt` | 2310 | 695.3 µs |
+| `expressions.vlt` | 1609 | 688.9 µs |
+| `testing.vlt` | 1041 | 675.5 µs |
+| `inferred.vlt` | 1009 | 563.4 µs |
+| `class_self_receiver.vlt` | 493 | 557.1 µs |
+| `coalesce.vlt` | 1328 | 543.9 µs |
+| `or_pattern.vlt` | 652 | 539.2 µs |
+| `constants.vlt` | 1867 | 526.2 µs |
+| `record.vlt` | 1026 | 516.9 µs |
+| `ref_pattern.vlt` | 535 | 478.4 µs |
+| `unsafe_class.vlt` | 885 | 457.9 µs |
+| `raw_borrow.vlt` | 544 | 400.8 µs |
+| `macro_bodies.vlt` | 1345 | 393.0 µs |
+| `dot_chain.vlt` | 423 | 392.6 µs |
+| `extern_export.vlt` | 757 | 380.9 µs |
+| `keyword_members.vlt` | 582 | 357.8 µs |
+| `phase1.vlt` | 241 | 233.9 µs |
+| `comments.vlt` | 257 | 150.8 µs |
+| `hello.vlt` | 78 | 125.0 µs |
 
 ## Refinements
 
-Plan 97 (`docs/95 - 97 - Refinements.md`) leaf 3, and doc 88 §4.2's two thresholds, over the 5 programs in `tests/refine/` with the pinned solver (`docs/COMPILER.md` §6). Reported, not asserted. The compiler's own crates and `examples/` hold no refinement, so for them the stage asks nothing and costs nothing.
+Plan 97 (`docs/95 - 97 - Refinements.md`) leaf 3, and doc 88 §4.2's two thresholds, over the 6 programs in `tests/refine/` with the pinned solver (`docs/COMPILER.md` §6). Reported, not asserted. The compiler's own crates and `examples/` hold no refinement, so for them the stage asks nothing and costs nothing.
 
 | Measure | Value | Threshold |
 |---|---:|---|
-| transpile, sum of means | 1.410 ms | |
-| cold solve (10 queries, empty cache) | 8.6 ms | |
-| cold solve / transpile | **6×** | 10× is a design failure |
-| warm solve (all remembered) | 0.391 ms, 0.3× transpile | |
+| transpile, sum of means | 2.721 ms | |
+| cold solve (10 queries, empty cache) | 9.5 ms | |
+| cold solve / transpile | **3×** | 10× is a design failure |
+| warm solve (all remembered) | 0.451 ms, 0.2× transpile | |
 | hit rate, warm rebuild | 100% | |
 | hit rate after editing one literal (`[4, 5, 6]` to `[4, 5, 6, 7]`), 2 asked | **80%** | below 80% means the context hash is too fine |
 

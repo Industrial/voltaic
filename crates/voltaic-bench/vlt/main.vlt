@@ -19,7 +19,7 @@ main =
     Some entry = it.next () else break
     name     = &entry.0
     r#text   = &entry.1
-    measured = throughput r#text RUNS
+    measured = (throughput r#text RUNS).ok_or (format! \-> "{name} does not transpile")
     mean     = measured.1
     total_bytes += r#text.len ()
     total_time += mean
@@ -76,7 +76,7 @@ render rows total_bytes total_time machine_text refined =
   mut out = String::new ()
   out.push_str HEADER
   out.push_str (&format! \-> "## Machine\n\n{machine_text}\n\n")
-  out.push_str (&format! \-> "## Methodology\n\n- Each source is transpiled **{RUNS} times**, after one discarded warm run.\n- *Transpile* means parse and emit — not `voltaic build`, which also writes a file and consults a cache, so timing it would time the filesystem.\n- The figure per file is the **mean**; the total is the sum of the means.\n- Timed with `std::time::Instant`. §1.1 measured that neither `hyperfine` nor `criterion` is available or pinned, and §6 declines to add one: a number reported to three significant figures does not need a statistics library.\n- `examples/lexical.vlt` is excluded, and only here — it does not parse, so transpiling it measures the error path. Every other sweep in the repository includes it deliberately.\n\n")
+  out.push_str (&format! \-> "## Methodology\n\n- Each source is transpiled **{RUNS} times**, after one discarded warm run.\n- *Transpile* means parse, analyse and emit, as `voltaic build` does, with the refinement stage left out (the Refinements section times it on its own). The analysis is placed at `/`, outside any workspace, so it reads no sibling sidecars and the figure does not depend on the directory the bench is run from (#455) — not `voltaic build`, which also writes a file and consults a cache, so timing it would time the filesystem.\n- The figure per file is the **mean**; the total is the sum of the means.\n- Timed with `std::time::Instant`. §1.1 measured that neither `hyperfine` nor `criterion` is available or pinned, and §6 declines to add one: a number reported to three significant figures does not need a statistics library.\n- `examples/lexical.vlt` is excluded, and only here — it does not parse, so transpiling it measures the error path. Every other sweep in the repository includes it deliberately.\n\n")
 
   bytes_f = ((u32::try_from total_bytes).ok ().map f64::from).unwrap_or 0.0
   per_byte =

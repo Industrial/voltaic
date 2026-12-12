@@ -6,5 +6,5 @@ module throughput
 pub import ir::{function_asm, function_ir}
 pub import pair::{Pair, pairs}
 pub import refinement::{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements}
-pub import throughput::throughput
+pub import throughput::{throughput, transpile}
 pub import voltaic_driver::rustc_path
