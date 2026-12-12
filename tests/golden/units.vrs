@@ -1,0 +1,536 @@
+// Units of measure (#141). A quantity is written the way physics writes it,
+// and a type puts the unit after its number type. Each unit lowers to a
+// `#[repr(transparent)]` newtype, so adding metres to seconds is a rustc
+// error against this file, and the machine code is plain `f64` arithmetic.
+//
+// `units.vlt` and `units_ascii.vlt` are one program in two spellings:
+// superscripts and the middle dot in the first, `^` and `*` in the second.
+// Their goldens are the same Rust.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
+#[repr(transparent)]
+pub struct M<T>(pub T);
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
+#[repr(transparent)]
+pub struct S<T>(pub T);
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
+#[repr(transparent)]
+pub struct Kg<T>(pub T);
+
+#[allow(dead_code)]
+type N<T> = MKgPerS2<T>;
+
+fn speed(d: M<f64>, t: S<f64>) -> MPerS<f64> {
+    d / t
+}
+
+fn fall(t: S<f64>) -> M<f64> {
+    MPerS2(9.81) * t * t / 2.0
+}
+
+fn force(mass: Kg<f64>, a: MPerS2<f64>) -> MKgPerS2<f64> {
+    mass * a
+}
+
+fn main() {
+    let v = speed(M(100.0), S(9.58));
+    println!("{}", v.0);
+    let d = fall(S(2.0));
+    println!("{}", d.0);
+    let f = force(Kg(70.0), MPerS2(9.81));
+    println!("{}", f.0);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
+#[repr(transparent)]
+pub struct MKgPerS2<T>(pub T);
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
+#[repr(transparent)]
+pub struct MPerS<T>(pub T);
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
+#[repr(transparent)]
+pub struct MPerS2<T>(pub T);
+
+impl<T: core::ops::Add<Output = T>> core::ops::Add for M<T> {
+    type Output = M<T>;
+    fn add(self, rhs: M<T>) -> M<T> {
+        M(self.0 + rhs.0)
+    }
+}
+
+impl<T: core::ops::Sub<Output = T>> core::ops::Sub for M<T> {
+    type Output = M<T>;
+    fn sub(self, rhs: M<T>) -> M<T> {
+        M(self.0 - rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<T> for M<T> {
+    type Output = M<T>;
+    fn mul(self, rhs: T) -> M<T> {
+        M(self.0 * rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<T> for M<T> {
+    type Output = M<T>;
+    fn div(self, rhs: T) -> M<T> {
+        M(self.0 / rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div for M<T> {
+    type Output = T;
+    fn div(self, rhs: M<T>) -> T {
+        self.0 / rhs.0
+    }
+}
+
+impl<T: core::ops::Neg<Output = T>> core::ops::Neg for M<T> {
+    type Output = M<T>;
+    fn neg(self) -> M<T> {
+        M(-self.0)
+    }
+}
+
+impl<T: core::ops::AddAssign> core::ops::AddAssign for M<T> {
+    fn add_assign(&mut self, rhs: M<T>) {
+        self.0 += rhs.0;
+    }
+}
+
+impl<T: core::ops::SubAssign> core::ops::SubAssign for M<T> {
+    fn sub_assign(&mut self, rhs: M<T>) {
+        self.0 -= rhs.0;
+    }
+}
+
+impl<T: core::ops::MulAssign> core::ops::MulAssign<T> for M<T> {
+    fn mul_assign(&mut self, rhs: T) {
+        self.0 *= rhs;
+    }
+}
+
+impl<T: core::ops::DivAssign> core::ops::DivAssign<T> for M<T> {
+    fn div_assign(&mut self, rhs: T) {
+        self.0 /= rhs;
+    }
+}
+
+impl<T: core::ops::Add<Output = T>> core::ops::Add for S<T> {
+    type Output = S<T>;
+    fn add(self, rhs: S<T>) -> S<T> {
+        S(self.0 + rhs.0)
+    }
+}
+
+impl<T: core::ops::Sub<Output = T>> core::ops::Sub for S<T> {
+    type Output = S<T>;
+    fn sub(self, rhs: S<T>) -> S<T> {
+        S(self.0 - rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<T> for S<T> {
+    type Output = S<T>;
+    fn mul(self, rhs: T) -> S<T> {
+        S(self.0 * rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<T> for S<T> {
+    type Output = S<T>;
+    fn div(self, rhs: T) -> S<T> {
+        S(self.0 / rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div for S<T> {
+    type Output = T;
+    fn div(self, rhs: S<T>) -> T {
+        self.0 / rhs.0
+    }
+}
+
+impl<T: core::ops::Neg<Output = T>> core::ops::Neg for S<T> {
+    type Output = S<T>;
+    fn neg(self) -> S<T> {
+        S(-self.0)
+    }
+}
+
+impl<T: core::ops::AddAssign> core::ops::AddAssign for S<T> {
+    fn add_assign(&mut self, rhs: S<T>) {
+        self.0 += rhs.0;
+    }
+}
+
+impl<T: core::ops::SubAssign> core::ops::SubAssign for S<T> {
+    fn sub_assign(&mut self, rhs: S<T>) {
+        self.0 -= rhs.0;
+    }
+}
+
+impl<T: core::ops::MulAssign> core::ops::MulAssign<T> for S<T> {
+    fn mul_assign(&mut self, rhs: T) {
+        self.0 *= rhs;
+    }
+}
+
+impl<T: core::ops::DivAssign> core::ops::DivAssign<T> for S<T> {
+    fn div_assign(&mut self, rhs: T) {
+        self.0 /= rhs;
+    }
+}
+
+impl<T: core::ops::Add<Output = T>> core::ops::Add for Kg<T> {
+    type Output = Kg<T>;
+    fn add(self, rhs: Kg<T>) -> Kg<T> {
+        Kg(self.0 + rhs.0)
+    }
+}
+
+impl<T: core::ops::Sub<Output = T>> core::ops::Sub for Kg<T> {
+    type Output = Kg<T>;
+    fn sub(self, rhs: Kg<T>) -> Kg<T> {
+        Kg(self.0 - rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<T> for Kg<T> {
+    type Output = Kg<T>;
+    fn mul(self, rhs: T) -> Kg<T> {
+        Kg(self.0 * rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<T> for Kg<T> {
+    type Output = Kg<T>;
+    fn div(self, rhs: T) -> Kg<T> {
+        Kg(self.0 / rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div for Kg<T> {
+    type Output = T;
+    fn div(self, rhs: Kg<T>) -> T {
+        self.0 / rhs.0
+    }
+}
+
+impl<T: core::ops::Neg<Output = T>> core::ops::Neg for Kg<T> {
+    type Output = Kg<T>;
+    fn neg(self) -> Kg<T> {
+        Kg(-self.0)
+    }
+}
+
+impl<T: core::ops::AddAssign> core::ops::AddAssign for Kg<T> {
+    fn add_assign(&mut self, rhs: Kg<T>) {
+        self.0 += rhs.0;
+    }
+}
+
+impl<T: core::ops::SubAssign> core::ops::SubAssign for Kg<T> {
+    fn sub_assign(&mut self, rhs: Kg<T>) {
+        self.0 -= rhs.0;
+    }
+}
+
+impl<T: core::ops::MulAssign> core::ops::MulAssign<T> for Kg<T> {
+    fn mul_assign(&mut self, rhs: T) {
+        self.0 *= rhs;
+    }
+}
+
+impl<T: core::ops::DivAssign> core::ops::DivAssign<T> for Kg<T> {
+    fn div_assign(&mut self, rhs: T) {
+        self.0 /= rhs;
+    }
+}
+
+impl<T: core::ops::Add<Output = T>> core::ops::Add for MKgPerS2<T> {
+    type Output = MKgPerS2<T>;
+    fn add(self, rhs: MKgPerS2<T>) -> MKgPerS2<T> {
+        MKgPerS2(self.0 + rhs.0)
+    }
+}
+
+impl<T: core::ops::Sub<Output = T>> core::ops::Sub for MKgPerS2<T> {
+    type Output = MKgPerS2<T>;
+    fn sub(self, rhs: MKgPerS2<T>) -> MKgPerS2<T> {
+        MKgPerS2(self.0 - rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<T> for MKgPerS2<T> {
+    type Output = MKgPerS2<T>;
+    fn mul(self, rhs: T) -> MKgPerS2<T> {
+        MKgPerS2(self.0 * rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<T> for MKgPerS2<T> {
+    type Output = MKgPerS2<T>;
+    fn div(self, rhs: T) -> MKgPerS2<T> {
+        MKgPerS2(self.0 / rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div for MKgPerS2<T> {
+    type Output = T;
+    fn div(self, rhs: MKgPerS2<T>) -> T {
+        self.0 / rhs.0
+    }
+}
+
+impl<T: core::ops::Neg<Output = T>> core::ops::Neg for MKgPerS2<T> {
+    type Output = MKgPerS2<T>;
+    fn neg(self) -> MKgPerS2<T> {
+        MKgPerS2(-self.0)
+    }
+}
+
+impl<T: core::ops::AddAssign> core::ops::AddAssign for MKgPerS2<T> {
+    fn add_assign(&mut self, rhs: MKgPerS2<T>) {
+        self.0 += rhs.0;
+    }
+}
+
+impl<T: core::ops::SubAssign> core::ops::SubAssign for MKgPerS2<T> {
+    fn sub_assign(&mut self, rhs: MKgPerS2<T>) {
+        self.0 -= rhs.0;
+    }
+}
+
+impl<T: core::ops::MulAssign> core::ops::MulAssign<T> for MKgPerS2<T> {
+    fn mul_assign(&mut self, rhs: T) {
+        self.0 *= rhs;
+    }
+}
+
+impl<T: core::ops::DivAssign> core::ops::DivAssign<T> for MKgPerS2<T> {
+    fn div_assign(&mut self, rhs: T) {
+        self.0 /= rhs;
+    }
+}
+
+impl<T: core::ops::Add<Output = T>> core::ops::Add for MPerS<T> {
+    type Output = MPerS<T>;
+    fn add(self, rhs: MPerS<T>) -> MPerS<T> {
+        MPerS(self.0 + rhs.0)
+    }
+}
+
+impl<T: core::ops::Sub<Output = T>> core::ops::Sub for MPerS<T> {
+    type Output = MPerS<T>;
+    fn sub(self, rhs: MPerS<T>) -> MPerS<T> {
+        MPerS(self.0 - rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<T> for MPerS<T> {
+    type Output = MPerS<T>;
+    fn mul(self, rhs: T) -> MPerS<T> {
+        MPerS(self.0 * rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<T> for MPerS<T> {
+    type Output = MPerS<T>;
+    fn div(self, rhs: T) -> MPerS<T> {
+        MPerS(self.0 / rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div for MPerS<T> {
+    type Output = T;
+    fn div(self, rhs: MPerS<T>) -> T {
+        self.0 / rhs.0
+    }
+}
+
+impl<T: core::ops::Neg<Output = T>> core::ops::Neg for MPerS<T> {
+    type Output = MPerS<T>;
+    fn neg(self) -> MPerS<T> {
+        MPerS(-self.0)
+    }
+}
+
+impl<T: core::ops::AddAssign> core::ops::AddAssign for MPerS<T> {
+    fn add_assign(&mut self, rhs: MPerS<T>) {
+        self.0 += rhs.0;
+    }
+}
+
+impl<T: core::ops::SubAssign> core::ops::SubAssign for MPerS<T> {
+    fn sub_assign(&mut self, rhs: MPerS<T>) {
+        self.0 -= rhs.0;
+    }
+}
+
+impl<T: core::ops::MulAssign> core::ops::MulAssign<T> for MPerS<T> {
+    fn mul_assign(&mut self, rhs: T) {
+        self.0 *= rhs;
+    }
+}
+
+impl<T: core::ops::DivAssign> core::ops::DivAssign<T> for MPerS<T> {
+    fn div_assign(&mut self, rhs: T) {
+        self.0 /= rhs;
+    }
+}
+
+impl<T: core::ops::Add<Output = T>> core::ops::Add for MPerS2<T> {
+    type Output = MPerS2<T>;
+    fn add(self, rhs: MPerS2<T>) -> MPerS2<T> {
+        MPerS2(self.0 + rhs.0)
+    }
+}
+
+impl<T: core::ops::Sub<Output = T>> core::ops::Sub for MPerS2<T> {
+    type Output = MPerS2<T>;
+    fn sub(self, rhs: MPerS2<T>) -> MPerS2<T> {
+        MPerS2(self.0 - rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<T> for MPerS2<T> {
+    type Output = MPerS2<T>;
+    fn mul(self, rhs: T) -> MPerS2<T> {
+        MPerS2(self.0 * rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<T> for MPerS2<T> {
+    type Output = MPerS2<T>;
+    fn div(self, rhs: T) -> MPerS2<T> {
+        MPerS2(self.0 / rhs)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div for MPerS2<T> {
+    type Output = T;
+    fn div(self, rhs: MPerS2<T>) -> T {
+        self.0 / rhs.0
+    }
+}
+
+impl<T: core::ops::Neg<Output = T>> core::ops::Neg for MPerS2<T> {
+    type Output = MPerS2<T>;
+    fn neg(self) -> MPerS2<T> {
+        MPerS2(-self.0)
+    }
+}
+
+impl<T: core::ops::AddAssign> core::ops::AddAssign for MPerS2<T> {
+    fn add_assign(&mut self, rhs: MPerS2<T>) {
+        self.0 += rhs.0;
+    }
+}
+
+impl<T: core::ops::SubAssign> core::ops::SubAssign for MPerS2<T> {
+    fn sub_assign(&mut self, rhs: MPerS2<T>) {
+        self.0 -= rhs.0;
+    }
+}
+
+impl<T: core::ops::MulAssign> core::ops::MulAssign<T> for MPerS2<T> {
+    fn mul_assign(&mut self, rhs: T) {
+        self.0 *= rhs;
+    }
+}
+
+impl<T: core::ops::DivAssign> core::ops::DivAssign<T> for MPerS2<T> {
+    fn div_assign(&mut self, rhs: T) {
+        self.0 /= rhs;
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<S<T>> for M<T> {
+    type Output = MPerS<T>;
+    fn div(self, rhs: S<T>) -> MPerS<T> {
+        MPerS(self.0 / rhs.0)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<MPerS<T>> for M<T> {
+    type Output = S<T>;
+    fn div(self, rhs: MPerS<T>) -> S<T> {
+        S(self.0 / rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<MPerS<T>> for S<T> {
+    type Output = M<T>;
+    fn mul(self, rhs: MPerS<T>) -> M<T> {
+        M(self.0 * rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<MPerS2<T>> for S<T> {
+    type Output = MPerS<T>;
+    fn mul(self, rhs: MPerS2<T>) -> MPerS<T> {
+        MPerS(self.0 * rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<MPerS2<T>> for Kg<T> {
+    type Output = MKgPerS2<T>;
+    fn mul(self, rhs: MPerS2<T>) -> MKgPerS2<T> {
+        MKgPerS2(self.0 * rhs.0)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<Kg<T>> for MKgPerS2<T> {
+    type Output = MPerS2<T>;
+    fn div(self, rhs: Kg<T>) -> MPerS2<T> {
+        MPerS2(self.0 / rhs.0)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<MPerS2<T>> for MKgPerS2<T> {
+    type Output = Kg<T>;
+    fn div(self, rhs: MPerS2<T>) -> Kg<T> {
+        Kg(self.0 / rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<S<T>> for MPerS<T> {
+    type Output = M<T>;
+    fn mul(self, rhs: S<T>) -> M<T> {
+        M(self.0 * rhs.0)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<S<T>> for MPerS<T> {
+    type Output = MPerS2<T>;
+    fn div(self, rhs: S<T>) -> MPerS2<T> {
+        MPerS2(self.0 / rhs.0)
+    }
+}
+
+impl<T: core::ops::Div<Output = T>> core::ops::Div<MPerS2<T>> for MPerS<T> {
+    type Output = S<T>;
+    fn div(self, rhs: MPerS2<T>) -> S<T> {
+        S(self.0 / rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<S<T>> for MPerS2<T> {
+    type Output = MPerS<T>;
+    fn mul(self, rhs: S<T>) -> MPerS<T> {
+        MPerS(self.0 * rhs.0)
+    }
+}
+
+impl<T: core::ops::Mul<Output = T>> core::ops::Mul<Kg<T>> for MPerS2<T> {
+    type Output = MKgPerS2<T>;
+    fn mul(self, rhs: Kg<T>) -> MKgPerS2<T> {
+        MKgPerS2(self.0 * rhs.0)
+    }
+}

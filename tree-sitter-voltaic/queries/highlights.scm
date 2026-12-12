@@ -26,7 +26,7 @@
   "else" "in" "loop" "break" "continue"
   "return" "is" "with" "async"
   "mut" "ref" "move" "or" "fn"
-  "infix" "infixl" "infixr"
+  "infix" "infixl" "infixr" "unit"
   "over"
   "rust" "unsafe" "extern" "union" "impl"
 ] @keyword

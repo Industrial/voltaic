@@ -279,6 +279,32 @@ fn an_ascription_never_inserts_a_conversion() {
   );
 }
 
+/// #141: a unit is a newtype, so seconds passed where metres belong is rustc's
+/// `E0308`, reported on the `.vlt` line that swapped them.
+#[test]
+fn a_unit_mismatch_is_rustcs_error_against_the_vlt() {
+  if support::skip_without_rustc("a_unit_mismatch_is_rustcs_error_against_the_vlt") {
+    return;
+  }
+  let checked = check("unit_mismatch");
+  assert!(!checked.success);
+  assert!(
+    checked.stderr.contains("error[E0308]"),
+    "rustc's mismatched-types error, because `S` is not `M`:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("unit_mismatch.vlt:12:"),
+    "reported against the call on line 12 of the .vlt:\n{}",
+    checked.stderr
+  );
+  assert!(
+    !checked.stderr.contains(".vrs"),
+    "never against the generated Rust:\n{}",
+    checked.stderr
+  );
+}
+
 /// Leaf v5 (gap G4): an equation cannot read a name only another equation
 /// binds, even though the parameter now takes source names from the equations.
 ///

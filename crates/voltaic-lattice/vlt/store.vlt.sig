@@ -19,12 +19,14 @@ locals : Store -> &[(Span, Ty)] @ it shared
 broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it shared, found owned
 broadcasts : Store -> &[crate::broadcast::Broadcast] @ it shared
 new : Store
+measuring : &[voltaic_ast::Dimension] -> Store @ units shared
 binds : &str -> bool @ name shared
 Store.constraints field
 Store.next field
 Store.sites field
 Store.locals field
 Store.broadcasts field
+Store.units field
 Store.push method
 Store.require method
 Store.require_from method
@@ -45,3 +47,4 @@ Store.locals method
 Store.broadcast method
 Store.broadcasts method
 Store.new method
+Store.measuring method

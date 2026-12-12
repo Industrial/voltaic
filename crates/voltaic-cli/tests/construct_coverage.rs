@@ -664,6 +664,14 @@ const WITNESSES: &[Covers] = &[
     spelling: "`infixl 6 <+> = merge`, and `a <+> b` emitting `merge(a, b)`",
     witness: Witness::Toks(&["infixl", "«int»", "<+>"]),
   },
+  // #141's quantity: a number, then a unit written without spaces. The
+  // superscript is what no other construct produces, so the witness cannot be
+  // satisfied by a division that happens to sit after a literal.
+  Covers {
+    row: "Units of measure",
+    spelling: "`9.81 m/s²`, a quantity in a declared unit (#141)",
+    witness: Witness::Toks(&["«float»", "«id»", "/", "«id»", "²"]),
+  },
   // --- plan 87's pattern synonyms ---
   Covers {
     row: "Pattern synonyms",

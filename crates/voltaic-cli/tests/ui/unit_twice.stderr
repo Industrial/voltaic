@@ -1,0 +1,6 @@
+error[VLT0141]: `m` is declared as a unit twice
+  --> unit_twice.vlt:5:6
+  |
+5 | unit m
+  |      ^
+

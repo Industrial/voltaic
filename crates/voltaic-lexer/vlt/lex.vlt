@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import crate::keyword::Keyword
-import crate::scan::{attribute_text, is_ident_continue, is_ident_start, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
+import crate::scan::{attribute_text, is_ident_continue, is_ident_start, is_superscript, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_string, scan_token_tree, trim_comment}
 import crate::{Span, Token, TokenKind, Trivia, TriviaKind}
 
 pub lex : &str -> Result (Vec Token) LexError
@@ -151,6 +151,14 @@ pub(crate) data Lexer
         | Keyword::from_text text is Some kw = TokenKind::Kw kw
         | Keyword::from_text text is None    = TokenKind::Ident $ text.to_string ()
       return Ok word
+
+    | is_superscript ch =
+      span = cur.eat_while is_superscript
+      return Ok $ TokenKind::Superscript $ (cur.slice span).to_string ()
+
+    | ch == '·' =
+      cur.bump ()
+      return Ok TokenKind::MiddleDot
 
     | (scan_operator $ &mut cur) is Some kind =
       return Ok kind

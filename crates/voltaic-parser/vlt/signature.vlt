@@ -31,6 +31,14 @@ capture_type p message stop =
       | _                        = false
     | depth == 0 && stop == TypeStop::Atom && !text.is_empty () && p.peek ().ws_before && can_end_a_type (&prev_kind) && !arrow_continues =
       break
+    spaced = p.peek ().ws_before
+    | crate::unit::measured_word p is Some shown =
+      | !text.is_empty () && spaced = text.push ' '
+      text.push_str (&shown)
+      prev_kind := TokenKind::Ident shown
+      prev_was_a_name := true
+      closed_a_named_group := false
+      continue
     at_eof =
       | kind is TokenKind::Eof = true
       | _                      = false

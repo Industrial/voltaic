@@ -54,6 +54,7 @@ summarise obligation =
   | obligation is Obligation::Payload { recv, shape, field, result, .. } = format! \-> "{recv}, if it is {shape}, must hold {field} as {result}"
   | obligation is Obligation::Arithmetic { lhs, rhs, result, .. }        = format! \-> "{lhs} and {rhs} must be one type, read through a reference for a primitive number, giving {result}"
   | obligation is Obligation::Element { collection, element, .. }        = format! \-> "a draw from {collection} must be {element}"
+  | obligation is Obligation::Measured { lhs, rhs, result, .. }          = format! \-> "{lhs} and {rhs} combine by their units, giving {result}"
 
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()

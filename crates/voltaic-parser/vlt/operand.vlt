@@ -172,15 +172,15 @@ field_init p =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) interpolated_string : &[StrPart] -> Span -> Result Expr ParseError
-interpolated_string parts span =
+pub(crate) interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> Result Expr ParseError
+interpolated_string parts span units =
   mut out = Vec::with_capacity $ parts.len ()
   mut it = parts.into_iter ()
   loop
     Some part = it.next () else break
     | part is StrPart::Text text               = out.push (StrInterpPart::Text $ rust_string_body text)
     | part is StrPart::Interp { tokens, spec } = out.push (StrInterpPart::Interp {
-      expr = expr_from_tokens tokens span,
+      expr = expr_from_tokens tokens span units,
       spec = spec.clone (),
     })
   Ok (Expr::StrInterp {

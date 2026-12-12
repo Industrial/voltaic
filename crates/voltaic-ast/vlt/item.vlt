@@ -6,6 +6,7 @@ pub data Program
   pub span     Span
   pub trailing (Vec Trivia)
   pub labels   (Vec ArgLabel)
+  pub units    (Vec crate::Dimension)
 
 @derive Debug Clone PartialEq Eq
 pub data ArgLabel
@@ -28,9 +29,11 @@ pub data Item
   | Extern ExternBlock
   | PatternSynonym PatternSynonym
   | OperatorDecl OperatorDecl
+  | UnitDecl crate::UnitDecl
 
   pub span : Span
   span =
+    | it is Item::UnitDecl u       = u.span
     | it is Item::Fn f             = f.span
     | it is Item::Data d           = d.span
     | it is Item::Type a           = a.span
@@ -290,6 +293,7 @@ pub data InstanceDecl
 
 pub leading : &Item -> &[Trivia]
 leading item =
+  | item is Item::UnitDecl u       = &u.leading
   | item is Item::Fn f             = &f.leading
   | item is Item::Data d           = &d.leading
   | item is Item::Type a           = &a.leading

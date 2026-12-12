@@ -8,6 +8,7 @@ module method
 module pattern
 module sink
 module typestate
+module unit
 
 pub import binding::sequenced
 pub import datatype::is_copy

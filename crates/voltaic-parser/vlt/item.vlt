@@ -366,7 +366,7 @@ visibility p =
 
 pub(crate) walk_item_for_tails : &Item -> &mut Vec ParseError -> ()
 walk_item_for_tails item problems =
-  | item is Item::Fn decl                                                                                                                                                               =
+  | item is Item::Fn decl                                                                                                                                                                                   =
     mut it = (&decl.clauses).into_iter ()
     loop
       Some clause = it.next () else break
@@ -376,21 +376,21 @@ walk_item_for_tails item problems =
         stmts = clause.wheres.clone (),
         span = clause.span,
       })
-  | item is Item::Class decl                                                                                                                                                            =
+  | item is Item::Class decl                                                                                                                                                                                =
     mut it = (&decl.members).into_iter ()
     loop
       Some member = it.next () else break
       walk_member_for_tails member problems
-  | item is Item::Instance decl                                                                                                                                                         =
+  | item is Item::Instance decl                                                                                                                                                                             =
     mut it = (&decl.members).into_iter ()
     loop
       Some member = it.next () else break
       walk_member_for_tails member problems
-  | item is Item::Test decl                                                                                                                                                             = problems.extend (return_in_tail $ &decl.body)
-  | item is Item::Module decl                                                                                                                                                           =
+  | item is Item::Test decl                                                                                                                                                                                 = problems.extend (return_in_tail $ &decl.body)
+  | item is Item::Module decl                                                                                                                                                                               =
     mut it = decl.items.iter ().flatten ()
     loop
       Some inner = it.next () else break
       walk_item_for_tails inner problems
-  | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ = ()
+  | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ or Item::UnitDecl _ = ()
   ()

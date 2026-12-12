@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_ident_continue : char -> bool @ c shared
 is_ident_start : char -> bool @ c shared
+is_superscript : char -> bool @ c owned
 scan_byte : &mut Cursor -> Result<TokenKind, LexError> ! fail LexError + panic @ cur shared
 scan_comment : &str -> Option<(TriviaKind, usize)> ! none @ rest shared
 scan_cstring : &mut Cursor -> Result<TokenKind, LexError> ! fail LexError + panic @ cur shared

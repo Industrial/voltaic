@@ -33,22 +33,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 2091 | 0 |
+| `voltaic-ast` | 2271 | 0 |
 | `voltaic-bench` | 569 | 399 |
-| `voltaic-cli` | 5682 | 19995 |
-| `voltaic-diag` | 1161 | 125 |
-| `voltaic-driver` | 15561 | 2010 |
-| `voltaic-emit` | 5069 | 4813 |
-| `voltaic-fmt` | 3586 | 2797 |
+| `voltaic-cli` | 5682 | 20034 |
+| `voltaic-diag` | 1164 | 125 |
+| `voltaic-driver` | 15564 | 2010 |
+| `voltaic-emit` | 5266 | 4813 |
+| `voltaic-fmt` | 3637 | 2800 |
 | `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 11680 | 3808 |
+| `voltaic-lattice` | 11845 | 3808 |
 | `voltaic-lean` | 1968 | 148 |
-| `voltaic-lexer` | 2700 | 1442 |
-| `voltaic-lsp` | 994 | 1257 |
+| `voltaic-lexer` | 2716 | 1442 |
+| `voltaic-lsp` | 996 | 1257 |
 | `voltaic-mcp` | 447 | 1054 |
-| `voltaic-parser` | 9537 | 1055 |
+| `voltaic-parser` | 10177 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **61259** | **40455** |
+| **total** | **62516** | **40497** |
 
 ---
 
@@ -69,17 +69,17 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt` | 74 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 73 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt` | 146 | the diagnostic a bad program gets |
+| `examples/*.vlt` | 76 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 75 | the generated Rust, as exact text |
+| `crates/voltaic-cli/tests/ui/*.vlt` | 149 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 106 | what a program prints |
+| `crates/voltaic-cli/tests/run/*.stdout` | 107 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 4 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
-| `benchmarks/pairs/*.vlt` | 14 | generated and hand-written Rust, as identical IR |
+| `benchmarks/pairs/*.vlt` | 15 | generated and hand-written Rust, as identical IR |
 
-**74 examples and 73 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "74 examples, all green" would be rounding up by exactly one file.
+**76 examples and 75 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "76 examples, all green" would be rounding up by exactly one file.
 
 ---
 

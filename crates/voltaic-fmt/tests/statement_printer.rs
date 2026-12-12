@@ -216,12 +216,12 @@ fn reparse(text: &str, context: &str) -> Option<(Stmt, String)> {
   // bare probe is `VLT0123`. The declarations travel with it — only the
   // declarations, since parsing never resolves the alias target.
   // `expression_printer.rs`'s own `reparse` carries the same prelude for the
-  // same reason.
+  // same reason. So do #141's `unit` declarations: a unit's scope is the file.
   let prelude: String = context
     .lines()
     .filter(|line| {
       let word = line.split_whitespace().next().unwrap_or("");
-      matches!(word, "infix" | "infixl" | "infixr")
+      matches!(word, "infix" | "infixl" | "infixr" | "unit")
     })
     .map(|line| format!("{line}\n"))
     .collect();

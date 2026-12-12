@@ -1,0 +1,132 @@
+================================================================
+a base unit and a derived unit, in both spellings
+================================================================
+
+unit m
+unit s
+unit N = kg·m/s²
+pub unit J = kg*m^2/s^2
+
+----------------------------------------------------------------
+
+(source_file
+  (unit_declaration
+    (identifier))
+  (unit_declaration
+    (identifier))
+  (unit_declaration
+    (type_identifier)
+    (unit_expression
+      (identifier)
+      (unit_separator)
+      (identifier)
+      (unit_separator)
+      (identifier)
+      (unit_power)))
+  (unit_declaration
+    (visibility)
+    (type_identifier)
+    (unit_expression
+      (identifier)
+      (unit_separator)
+      (identifier)
+      (unit_power
+        (number))
+      (unit_separator)
+      (identifier)
+      (unit_power
+        (number)))))
+
+================================================================
+a quantity keeps its unit, and a spaced operator stays arithmetic
+================================================================
+
+fall t = 9.81 m/s² * t * t / 2.0
+rate = 1.0 s^-1
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (quantity
+      (number)
+      (unit_expression
+        (identifier)
+        (unit_separator)
+        (identifier)
+        (unit_power)))
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (number))
+  (equation
+    (identifier)
+    (quantity
+      (number)
+      (unit_expression
+        (identifier)
+        (unit_power
+          (number))))))
+
+================================================================
+a number type takes a unit in a signature, a constant and a binding
+================================================================
+
+speed : f64 m -> f64 s -> f64 m/s
+const G : f64 m/s^2 = 9.81 m/s^2
+
+main =
+  d : f64 m = 1.0 m
+  d
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (unit_separator)
+      (identifier)))
+  (const_declaration
+    (type_identifier)
+    (type_expression
+      (identifier)
+      (unit_expression
+        (identifier)
+        (unit_separator)
+        (identifier)
+        (unit_power
+          (number))))
+    (quantity
+      (number)
+      (unit_expression
+        (identifier)
+        (unit_separator)
+        (identifier)
+        (unit_power
+          (number)))))
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_expression
+        (identifier)
+        (unit_expression
+          (identifier)))
+      (quantity
+        (number)
+        (unit_expression
+          (identifier))))
+    (expression_statement
+      (identifier))))

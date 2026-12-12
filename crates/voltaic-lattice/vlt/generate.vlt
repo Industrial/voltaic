@@ -109,7 +109,7 @@ data Scope
 
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec Inferred)
 infer_all program globals schematic generic known =
-  mut store = Store::new ()
+  mut store = Store::measuring $ &program.units
   mut scope = scope_of schematic globals (!known.kinded.is_empty ()) $ &mut store
   scope.generic := generic_schemes generic $ &mut store
   scope.variants := std::rc::Rc::new $ variants_of program
@@ -453,6 +453,7 @@ plain_statement e store env =
 expr_type e store env =
   | e is _ && widened e && (env.deep || crate::broadcast::holds e)                    = deeper e store env
   | e is Expr::Num { .. }                                                             = store.fresh_hole ()
+  | e is Expr::Quantity { unit, .. }                                                  = crate::measure::quantity_type unit store
   | e is Expr::Bool { .. }                                                            = Ty::named "bool"
   | e is Expr::Char { .. }                                                            = Ty::named "char"
   | e is Expr::StrLit { .. }                                                          = str_ref ()
@@ -491,7 +492,7 @@ expr_type e store env =
     right = expr_type rhs store env
     | op.is_broadcast () =
       return crate::broadcast::record e left right store
-    binary_type (*op) left right (*span) store
+    crate::measure::arithmetic (*op) left right (*span) store
   | e is Expr::Call { callee, args, .. } && is_method_ref callee && !args.is_empty () = store.fresh_hole ()
   | e is Expr::Call { callee, args, span, .. }                                        =
     head     = expr_type callee store env
@@ -525,7 +526,7 @@ expr_type e store env =
   | e is Expr::Assign { target, op, value, span }                                     =
     held = expr_type target store env
     seen = expr_type value store env
-    _    = binary_type ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
+    _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
   | _                                                                                 = store.fresh_hole ()
 
@@ -936,7 +937,7 @@ each items store env =
 str_ref : Ty
 str_ref = Ty::applied "&" (vec! \-> Ty::named "str")
 
-binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty
+pub(crate) binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty
 binary_type op left right span store =
   | is_comparison op =
     store.require (Obligation::Unify {

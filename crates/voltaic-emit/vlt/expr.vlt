@@ -231,6 +231,10 @@ emit_expr e indent =
     format! \-> "[{v}; {n}]"
   | e is Expr::RawLit { text, .. }                                                = text.clone ()
   | e is Expr::Num { text, .. }                                                   = text.clone ()
+  | e is Expr::Quantity { value, unit, .. }                                       =
+    number = emit_expr value indent
+    | unit.dimension.is_dimensionless () = number
+    | _                                  = format! \-> "{unit.dimension.rust_name ()}({number})"
   | e is Expr::Bool { value, .. }                                                 = value.to_string ()
   | e is Expr::Char { value, .. }                                                 = format! \-> "{value | ?}"
   | e is Expr::Ident i                                                            = binding_text $ &i.text
@@ -538,6 +542,7 @@ emit_with_map program source source_path =
   _members  = crate::method::MemberScope::enter $ crate::method::MemberTable::from_items $ &program.items
   mut out   = Sink::new source
   emit_items (&mut out) (&program.items) 0
+  crate::unit::emit_units (&mut out) (&program.units)
   out.unmark ()
   emit_trailing_trivia (&mut out) (&program.trailing)
   loop

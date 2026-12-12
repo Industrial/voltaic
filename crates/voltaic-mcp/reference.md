@@ -85,6 +85,7 @@ Voltaic is written in `.vlt` files and transpiles to ordinary Rust (`.vrs`). Lay
 | Higher-ranked bounds `for<'a>` | `SUGARED` | `examples/binder.vlt`'s `trimmed` — `where for<'a> F: Fn(&'a str) -> &'a str`. Synthesis was worse than absent here: it excludes only `dyn`, `impl`, `mut` and `as`, so `for` and `fn` both became type parameters — `fn calls<'a, FOR, FN>(f: FOR<'a> FN(&'a str) -> &'a str)`, `E0109` and `E0618` |
 | Associated types and constants | `SUGARED` | `examples/class.vlt` — a `class` declares `type Item`, and a type defines it with `type Item Square = f64`, the type verbatim and the implementing type after the name, as a receiver pattern names it (plan 98, regraded 2026-12-07 from the `instance` header's `type Item = f64`, which an `instance` that keeps its header still writes); `type Pair<T> Square = (T, T)` carries a generic associated type's parameters as Rust spells them, and a `-- \|` doc above either reaches the `impl` (heimdall gap G24). An associated `const` keeps its `pub`, its doc and its attributes: `pub const CORNERS Square : u32 = 4` is `pub const CORNERS: u32 = 4;` in `Square`'s inherent impl (G25), and `const SIDES Square : u32 = 4` fills a class's constant |
 | Associated functions | `SUGARED` | `examples/receiver.vlt` — a member with no receiver in its first position has none, which is how Rust spells one too: `start : u32 -> Self` is `fn start(__vlt_a0: u32) -> Self`, called `Counter::start 3`. Plan 67 leaf 4; the construct existed before the row and had no witness |
+| Units of measure | `SUGARED` | `examples/units.vlt` and `examples/units_ascii.vlt` — #141. `unit m` declares a base unit and `unit N = kg·m/s²` a derived one; `unit` is read by lookahead at the left margin, like `infixl`, not as a keyword. A quantity is `9.81 m/s²` and a type `f64 m/s`; `m/s^2` and `kg*m` are the ASCII spellings, the two may be mixed, a unit is written without spaces, and everything after a `/` is the denominator. Each dimension becomes one `#[repr(transparent)] pub struct MPerS2<T>(pub T)` named by its canonical form (numerator units, then denominator units, each in declaration order, powers combined), so equivalent spellings are one type. Each gets `+`, `-`, unary `-`, scaling by its number type, and the compound assignments; `*` and `/` between two units are generated only when the result is a dimension the file declares or names. A mismatch is rustc's `E0308` against the `.vlt`, and the IR is plain `f64` arithmetic (`benchmarks/pairs/units.vlt`). Units are per file |
 
 ### 1.4 Expressions
 
@@ -1263,6 +1264,34 @@ main =
   ()
 ```
 
+### `examples/units.vlt`
+
+```voltaic
+unit m
+unit s
+unit kg
+unit N = kg·m/s²
+
+speed : f64 m -> f64 s -> f64 m/s
+speed d t = d / t
+
+fall : f64 s -> f64 m
+fall t = 9.81 m/s² * t * t / 2.0
+
+force : f64 kg -> f64 m/s² -> f64 N
+force mass a = mass * a
+
+main : ()
+main =
+  v = speed (100.0 m) (9.58 s)
+  println! \-> "{v.0}"
+  d = fall (2.0 s)
+  println! \-> "{d.0}"
+  f = force (70.0 kg) (9.81 m/s²)
+  println! \-> "{f.0}"
+  ()
+```
+
 ### `examples/broadcast.vlt`
 
 ```voltaic
@@ -2383,4 +2412,5 @@ test "halves evenly"
 | `VLT0137` | argument label |
 | `VLT0138` | binary pattern shape |
 | `VLT0139` | broadcast shape |
+| `VLT0141` | unit shape |
 | `VLT0142` | state shape |

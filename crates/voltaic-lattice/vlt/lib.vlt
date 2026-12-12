@@ -16,6 +16,7 @@ module infer_mode
 module infer_row
 module instantiation
 module kind
+module measure
 module mode
 module predicate
 module provenance

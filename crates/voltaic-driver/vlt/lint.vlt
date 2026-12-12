@@ -217,7 +217,7 @@ pub(crate) walk_item : &Item -> &mut dyn ProgramWalk -> ()
 walk_item item walk =
   walk.item item
 
-  | item is Item::Fn decl                                                                                                                                                               =
+  | item is Item::Fn decl                                                                                                                                                                                   =
     mut it = (&decl.clauses).into_iter ()
     loop
       Some clause = it.next () else break
@@ -228,23 +228,23 @@ walk_item item walk =
           Some row = it1.next () else break
           walk_stmts (&row.body.stmts) walk
       walk_stmts (&clause.wheres) walk
-  | item is Item::Class decl                                                                                                                                                            =
+  | item is Item::Class decl                                                                                                                                                                                =
     mut it = (&decl.members).into_iter ()
     loop
       Some member = it.next () else break
       walk_member member walk
-  | item is Item::Instance decl                                                                                                                                                         =
+  | item is Item::Instance decl                                                                                                                                                                             =
     mut it = (&decl.members).into_iter ()
     loop
       Some member = it.next () else break
       walk_member member walk
-  | item is Item::Test decl                                                                                                                                                             = walk_stmts (&decl.body.stmts) walk
-  | item is Item::Module decl                                                                                                                                                           =
+  | item is Item::Test decl                                                                                                                                                                                 = walk_stmts (&decl.body.stmts) walk
+  | item is Item::Module decl                                                                                                                                                                               =
     mut it = decl.items.iter ().flatten ()
     loop
       Some inner = it.next () else break
       walk_item inner walk
-  | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ = ()
+  | item is Item::Data _ or Item::Type _ or Item::Errors _ or Item::Import _ or Item::Const _ or Item::InlineRust _ or Item::Extern _ or Item::PatternSynonym _ or Item::OperatorDecl _ or Item::UnitDecl _ = ()
   ()
 
 pub(crate) walk_member : &ClassMember -> &mut dyn ProgramWalk -> ()

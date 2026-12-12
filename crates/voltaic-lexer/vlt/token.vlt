@@ -103,6 +103,8 @@ pub data TokenKind
   | Tilde
   | Shl
   | Shr
+  | Superscript String
+  | MiddleDot
 
   pub(crate) is_structural : bool
   is_structural =

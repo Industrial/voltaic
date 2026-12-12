@@ -231,6 +231,7 @@ descend e step =
     | value is Some v = rewrite_expr v step
     ()
   | e is Expr::Draw { value, .. }                                                                                                                                                                                                                                                                                                          = rewrite_expr value step
+  | e is Expr::Quantity { value, .. }                                                                                                                                                                                                                                                                                                      = rewrite_expr value step
   | e is Expr::Await { value, .. }                                                                                                                                                                                                                                                                                                         = rewrite_expr value step
   | e is Expr::Assign { target, value, .. }                                                                                                                                                                                                                                                                                                =
     rewrite_expr target step

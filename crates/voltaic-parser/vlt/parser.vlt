@@ -53,9 +53,11 @@ pub(crate) data Parser
   pub(crate) queued (Vec Item)
   pub(crate) in_braces bool
   pub(crate) labels (Vec crate::label::LabelUse)
+  pub(crate) units crate::unit::UnitTable
 
   pub(crate) run : mut Self -> usize -> Result Program (Vec ParseError)
   run src_len =
+    it.units := crate::unit::UnitTable::scan toks
     items = it.program ()
     | it.r#errors.is_empty () =
       probe = Program {
@@ -63,6 +65,7 @@ pub(crate) data Parser
         span = (0, src_len),
         trailing = Vec::new (),
         labels = Vec::new (),
+        units = Vec::new (),
       }
       it.r#errors.extend (check_callback_tails $ &probe)
       it.r#errors.extend (crate::label::check_labels (items.as_slice ()) (it.labels.as_slice ()))
@@ -74,8 +77,12 @@ pub(crate) data Parser
         span = (0, src_len),
         trailing,
         labels = crate::label::arg_labels $ it.labels.as_slice (),
+        units = it.units.used (),
       })
     Err it.r#errors
+
+  pub(crate) rest : &Self -> &'a [Token]
+  rest = &toks[pos.min (toks.len ())..it.toks.len ()]
 
   program : Vec Item
   program =
@@ -161,6 +168,9 @@ pub(crate) data Parser
     | declares_an_operator it =
       decl = operator_decl it leading start
       return Ok $ Item::OperatorDecl decl
+
+    | crate::unit::declares_a_unit it =
+      return ~crate::unit::unit_item it leading start marker
 
     | it.check (&TokenKind::Kw Keyword::Deriving) =
       retired = retired_template it
@@ -372,6 +382,7 @@ pub(crate) data Parser
       ranges.push (from, it.position ())
       it.skip_separators ()
     (sole_equation_attributes $ &clauses)?
+    (crate::unit::unit_variables it spine)?
     mut settled = sig.unwrap_or_else (\-> signature_only spine (name.span.0, it.prev_span ().1))
     lend_names (&mut settled) (&clauses) (&ranges) it
     settled.r#given := head.r#given.clone ()
@@ -1043,6 +1054,7 @@ Parser::new toks = Parser {
   queued = Vec::new (),
   in_braces = false,
   labels = Vec::new (),
+  units = crate::unit::UnitTable::default (),
 }
 
 one_scrutinee : &[Option (Vec TokenKind)] -> &[(Option Condition, Block, usize, Vec Trivia)] -> bool

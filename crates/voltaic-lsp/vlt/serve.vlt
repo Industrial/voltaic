@@ -129,6 +129,7 @@ declared item =
   | item is Item::Test decl                                                            = Some ("test", decl.description.clone ())
   | item is Item::PatternSynonym decl                                                  = Some ("pattern", decl.name.text.clone ())
   | item is Item::OperatorDecl decl                                                    = Some ("infix", decl.spelling.text.clone ())
+  | item is Item::UnitDecl decl                                                        = Some ("unit", decl.name.text.clone ())
   | item is Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ = None
 
 pub(crate) definition : &str -> &Uri -> Position -> Option GotoDefinitionResponse
@@ -516,6 +517,7 @@ symbol_of item source =
       (format! \-> "extern {decl.abi}", SymbolKind::NAMESPACE, Some declared)
     | item is Item::PatternSynonym decl = (decl.name.text.clone (), SymbolKind::CONSTANT, None)
     | item is Item::OperatorDecl decl   = (decl.spelling.text.clone (), SymbolKind::OPERATOR, None)
+    | item is Item::UnitDecl decl       = (decl.name.text.clone (), SymbolKind::STRUCT, None)
   name     = described.0
   kind     = described.1
   children = described.2
