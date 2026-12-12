@@ -1,0 +1,12 @@
+-- #454: `&mut it.field` keeps `it` through the formatter, as `it.field` does.
+-- The field is shadowed by the row's binder, so it cannot print bare.
+data Slot
+  b (Option u32)
+
+  pub bump : &mut Self -> u32 -> u32
+  bump k =
+    | &mut it.b is Some b && *b > 1 =
+      *b += k
+      *b
+    | _ =
+      0
