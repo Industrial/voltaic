@@ -19,7 +19,7 @@ use std::fmt::{self, Write};
 use std::collections::HashMap;
 
 // An inline `module` with a body, which doc 03 §13.5 calls "needed for the
-// near-universal test-module convention". Members need `export` to be
+// near-universal test-module convention". Members need `pub` to be
 // reachable from outside, exactly as in Rust.
 mod inner {
     pub fn hello() -> &'static str {

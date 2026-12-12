@@ -12930,7 +12930,7 @@ impl HasSchema for User {
 === tests/probes/gaps/g25_assoc_const_export.vlt
 // leaf: v9
 // gap: G25
-// An associated const in an inherent instance keeps `export` and its doc.
+// An associated const in an inherent instance keeps `pub` and its doc.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Limits {
     pub max: u32,
