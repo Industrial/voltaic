@@ -9,7 +9,7 @@ outside : &str -> &str -> &str -> Span -> Unresolved @ function shared, subterm 
 placeholder : usize -> String @ index shared
 root_of : &str -> &str @ mention shared
 reroot : &str -> &str -> String @ mention shared, to shared
-placed : &Clause -> &Predicate -> Option<Predicate> ! none + mut found + mut out @ clause shared, predicate owned
+placed : &Clause -> &Predicate -> Option<Predicate> ! none + mut found + mut out @ clause shared, predicate shared
 substituted : &Predicate -> &BTreeMap<String, Term> -> Predicate ! mut out @ predicate shared, map owned
 rewritten : &Term -> &BTreeMap<String, Term> -> Term ! mut out @ term shared, map shared
 path_of : &Expr -> Option<String> ! none @ e shared

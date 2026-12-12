@@ -67,7 +67,7 @@ model program namespace =
       reason = Some candidate.reason,
     })
   Model {
-    text = assembled namespace (&emitted) (&outcomes),
+    text = assembled namespace (&emitted) $ &outcomes,
     outcomes,
   }
 
@@ -112,7 +112,7 @@ candidates program =
       mut it1 = decl.members.iter ().enumerate ()
       loop
         Some inner = it1.next () else break
-        found.push (candidate (&member_name decl inner.1) "fn" pair.0 (Some inner.0))
+        found.push (candidate (&member_name decl inner.1) "fn" pair.0 $ Some inner.0)
     | _ =
       ()
   found

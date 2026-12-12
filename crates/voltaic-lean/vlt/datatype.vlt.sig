@@ -4,7 +4,7 @@ field_lines : &[FieldDecl] -> &Scope -> Result<String, String> ! fail String @ f
 position_lines : &[TypeExpr] -> &Scope -> Result<String, String> ! fail String @ types shared, scope shared
 ordering : &str -> &DataDecl -> String ! mut found @ name shared, decl shared
 derives_any : &DataDecl -> &[&str] -> bool ! mut found @ decl shared, names shared
-is_ordered : &DataDecl -> bool ! mut found @ decl owned
+is_ordered : &DataDecl -> bool ! mut found @ decl shared
 inductive : &str -> &DataDecl -> &Scope -> &str -> Result<String, String> ! fail String @ name shared, decl shared, scope shared, suffix shared
 constructor_line : &str -> &Constructor -> &Scope -> Result<String, String> ! fail String @ owner shared, constructor shared, scope shared
 derived_classes : &DataDecl -> String ! mut found @ decl shared

@@ -185,9 +185,9 @@ lower_else e plan =
     | _ =
       false
   known = rows_of $ plan.known.as_slice ()
-  shape = method_shape plan (lhs.as_ref ())
+  shape = method_shape plan $ lhs.as_ref ()
   | shape == Some 3 =
-    note plan at Code::ValueUnknown ("this method call has no type Lattice knows, so `else` cannot tell whether it fails or is absent".to_string ())
+    note plan at Code::ValueUnknown $ "this method call has no type Lattice knows, so `else` cannot tell whether it fails or is absent".to_string ()
     return ()
   subject =
     | shape == Some 1 =
@@ -211,13 +211,13 @@ lower_else e plan =
   fails  = subject.effects ().iter ().any (\f -> f.error_type ().is_some ())
   absent = subject.effects ().iter ().any (\f -> f.is_fallible () && f.error_type ().is_none ())
   | layers == 0 && handler && absent =
-    note plan at Code::HandlerWithoutError ("this value can be absent but cannot fail, so there is no error for `else` to name".to_string ())
+    note plan at Code::HandlerWithoutError $ "this value can be absent but cannot fail, so there is no error for `else` to name".to_string ()
     return ()
   | layers == 0 =
-    note plan at Code::NothingToDischarge ("this `else` has nothing to discharge: the value on its left is not known to fail or to be absent".to_string ())
+    note plan at Code::NothingToDischarge $ "this `else` has nothing to discharge: the value on its left is not known to fail or to be absent".to_string ()
     return ()
   | layers > 1 =
-    note plan at Code::TwoLayers ("this value can fail in more than one way, and one `else` discharges one layer".to_string ())
+    note plan at Code::TwoLayers $ "this value can fail in more than one way, and one `else` discharges one layer".to_string ()
     return ()
   Some picked = form.lowering (&subject) (&fallback) else return ()
   held = std::mem::replace (lhs.as_mut ()) (Expr::Unit {
@@ -320,7 +320,7 @@ propagate program declared =
       tries = RefCell::new $ Vec::new (),
       found = RefCell::new $ Vec::new (),
     }
-    walk_fns (&mut copy) (&survey)
+    walk_fns (&mut copy) $ &survey
     held = survey.covered.borrow ()
     lift := (survey.seen.borrow ().iter ().filter (\s -> !held.contains s)).copied ().collect ()
   plan = Propagation {
@@ -336,7 +336,7 @@ propagate program declared =
     tries = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
-  walk_fns program (&plan)
+  walk_fns program $ &plan
   mut open : Vec Unresolved = (plan.found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
   open.sort_by_key (\u -> u.span)
   open
@@ -518,7 +518,7 @@ propagation_edits program from =
   found.known.types.extend (published.types.clone ())
   found.known.fallible.extend (published.fallible.clone ())
   plan = Propagation {
-    known = known_with program (&found.known),
+    known = known_with program $ &found.known,
     methods = methods_with $ &found.known,
     by_default = true,
     strict = true,
@@ -530,7 +530,7 @@ propagation_edits program from =
     tries = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
-  walk_fns (&mut copy) (&plan)
+  walk_fns (&mut copy) $ &plan
   held = plan.covered.borrow ()
   mut starts : Vec (usize, usize) = ((plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).map (\s -> (s.0, s.1))).collect ()
   starts.sort ()
@@ -586,12 +586,12 @@ fallible_here e plan =
   | plan.by_default && e is Expr::Dot { name, args, .. } =
     | name.text == "expect" && args.len () == 1 =
       return false
-    want = method_want plan (name.text.as_str ())
+    want = method_want plan $ name.text.as_str ()
     return want != 0 && plan.admits.get () == want
   | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } && text.starts_with "std::fs::" =
     return plan.admits.get () == 1
   | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Path { text, .. } =
-    want = path_want plan (text.as_str ())
+    want = path_want plan $ text.as_str ()
     return want != 0 && plan.admits.get () == want
   Some name = callee_name e else return false
   Some hit = plan.known.iter ().position (\k -> k.0 == name) else return false

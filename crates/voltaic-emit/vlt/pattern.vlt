@@ -12,7 +12,7 @@ expanded pattern depth =
     Some decl = SynonymScope::lookup $ &name.text else return pattern.clone ()
     | !decl.params.is_empty () =
       return pattern.clone ()
-    expanded (&decl.body) (depth + 1)
+    expanded (&decl.body) $ depth + 1
   | pattern is Pattern::Apply { path, args, .. } =
     Some decl = SynonymScope::lookup path else return rebuilt pattern depth
     | decl.params.len () != args.len () =
@@ -21,39 +21,39 @@ expanded pattern depth =
     mut it = decl.params.iter ().enumerate ()
     loop
       Some pair = it.next () else break
-      body := substituted (&body) (&pair.1.text) (&args[pair.0])
-    expanded (&body) (depth + 1)
+      body := substituted (&body) (&pair.1.text) $ &args[pair.0]
+    expanded (&body) $ depth + 1
   | _ =
     rebuilt pattern depth
 
 pub(crate) rebuilt : &Pattern -> usize -> Pattern
 rebuilt pattern depth =
   | pattern is Pattern::Apply { path, args, span } =
-    grown : Vec Pattern = (args.iter ().map (\a -> expanded a (depth + 1))).collect ()
+    grown : Vec Pattern = (args.iter ().map (\a -> expanded a $ depth + 1)).collect ()
     Pattern::Apply {
       path = path.clone (),
       args = grown,
       span = *span,
     }
   | pattern is Pattern::Tuple { items, span } =
-    grown : Vec Pattern = (items.iter ().map (\i -> expanded i (depth + 1))).collect ()
+    grown : Vec Pattern = (items.iter ().map (\i -> expanded i $ depth + 1)).collect ()
     Pattern::Tuple {
       items = grown,
       span = *span,
     }
   | pattern is Pattern::Slice { items, span } =
-    grown : Vec Pattern = (items.iter ().map (\i -> expanded i (depth + 1))).collect ()
+    grown : Vec Pattern = (items.iter ().map (\i -> expanded i $ depth + 1)).collect ()
     Pattern::Slice {
       items = grown,
       span = *span,
     }
   | pattern is Pattern::Or alts =
-    grown : Vec Pattern = (alts.iter ().map (\a -> expanded a (depth + 1))).collect ()
+    grown : Vec Pattern = (alts.iter ().map (\a -> expanded a $ depth + 1)).collect ()
     Pattern::Or grown
   | pattern is Pattern::As { name, inner, span } =
     Pattern::As {
       name = name.clone (),
-      inner = Box::new $ expanded inner (depth + 1),
+      inner = Box::new $ expanded inner $ depth + 1,
       span = *span,
     }
   | _ =

@@ -89,7 +89,7 @@ respelled_tokens source =
     | if_row source (&tokens) i is Some edit =
       edits.push edit
     i += 1
-  spliced source (&edits)
+  spliced source $ &edits
 
 spliced : &str -> &[(usize, usize, String)] -> String
 spliced source edits =
@@ -232,7 +232,7 @@ until_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 until_loop source tokens i =
   | !names (&tokens[i]) "until" || !opens_statement tokens i =
     return None
-  end = line_end tokens (i + 1)
+  end = line_end tokens $ i + 1
   | end <= i + 1 || binds (&tokens[i + 1]) =
     return None
   start     = tokens[i].span.0
@@ -251,7 +251,7 @@ while_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 while_loop source tokens i =
   | !names (&tokens[i]) "while" || !opens_statement tokens i =
     return None
-  end = line_end tokens (i + 1)
+  end = line_end tokens $ i + 1
   | end <= i + 1 || binds (&tokens[i + 1]) =
     return None
   start           = tokens[i].span.0
@@ -290,7 +290,7 @@ for_loop : &str -> &[Token] -> usize -> Option (usize, usize, String)
 for_loop source tokens i =
   | !names (&tokens[i]) "for" || !opens_statement tokens i =
     return None
-  end = line_end tokens (i + 1)
+  end = line_end tokens $ i + 1
   | end <= i + 1 || binds (&tokens[i + 1]) || !opens_block tokens end =
     return None
   mut depth : i32 = 0
@@ -374,7 +374,7 @@ if_row source tokens i =
   | !opens_statement tokens i =
     return None
   start = tokens[i].span.0
-  end   = line_end tokens (i + 1)
+  end   = line_end tokens $ i + 1
   | !opens_block tokens end =
     return None
   last = tokens[end - 1].span.1

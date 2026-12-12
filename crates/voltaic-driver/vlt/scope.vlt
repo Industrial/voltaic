@@ -4,23 +4,23 @@ pub(crate) bound_in : &mut Item -> Vec (String, Span)
 bound_in item =
   names = RefCell::new $ Vec::new ()
   | item is Item::Test t =
-    block_scopes (&t.body) (&names)
+    block_scopes (&t.body) $ &names
 
   | item is Item::Fn f =
-    bound_fn f (&names)
+    bound_fn f $ &names
   | item is Item::Instance block =
     mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
       | member is ClassMember::Method f =
-        bound_fn f (&names)
+        bound_fn f $ &names
     ()
   | item is Item::Class block =
     mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
       | member is ClassMember::Method f =
-        bound_fn f (&names)
+        bound_fn f $ &names
     ()
   | _ =
     crate::visit::rewrite_item item (Pass::Binders $ &names)
@@ -29,7 +29,7 @@ bound_in item =
 pub(crate) bound_in_fn : &mut FnDecl -> Vec (String, Span)
 bound_in_fn f =
   names = RefCell::new $ Vec::new ()
-  bound_fn f (&names)
+  bound_fn f $ &names
   names.into_inner ()
 
 bound_fn : &mut FnDecl -> &RefCell (Vec (String, Span)) -> ()

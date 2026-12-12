@@ -121,7 +121,8 @@ fn no_dollar_is_deleted() {
 /// Since F5 (Industrial/voltaic#122) a call's one compound argument *does*
 /// take `$`, so the fixture writes those with `$` already, and the brackets it
 /// still holds are the ones a `$` would change the meaning of: the last of
-/// several arguments, and an operand. A printer that spelled every bracketed
+/// several arguments to a function the file does not declare, and an operand.
+/// A printer that spelled every bracketed
 /// argument with `$` would pass the count above and fail here.
 ///
 /// Counted on the **tree** — the fixture's own text is the fixture's, and an

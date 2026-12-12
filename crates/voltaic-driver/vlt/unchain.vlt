@@ -51,7 +51,7 @@ replacement stmt at_tail =
     | !wants_vec binding =
       return None
     chain = chain_of $ &binding.value
-    Some $ looped chain stmt.span (Some binding)
+    Some $ looped chain stmt.span $ Some binding
   | &stmt.expr is other =
     | !at_tail =
       return None

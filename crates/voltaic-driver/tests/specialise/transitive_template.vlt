@@ -24,7 +24,7 @@ triple ma mb mc = do
   pure (a, b, c)
 
 gathered : Option (u8, u8, u8)
-gathered = triple (Some 1) (Some 2) (Some 3)
+gathered = triple (Some 1) (Some 2) $ Some 3
 
 main : ()
 main =

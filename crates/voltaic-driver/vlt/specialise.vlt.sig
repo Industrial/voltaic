@@ -44,7 +44,7 @@ ground_name : &Instantiation -> Option<String> ! none @ site shared
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)> ! none + mut f @ pristine shared, template shared, copy shared, published shared
 encloses : Span -> Span -> bool @ outer shared, inner shared
 copied : &Template -> &[&Oracle] -> FnDecl ! none + mut at + mut copy + mut depth + mut i + mut written @ template shared, chosen shared
-spelled : &str -> &str -> &Oracle -> String ! none + mut at + mut depth + mut i @ text owned, variable owned, oracle shared
+spelled : &str -> &str -> &Oracle -> String ! none + mut at + mut depth + mut i @ text shared, variable shared, oracle shared
 spelled_at : &str -> &str -> &str -> &[String] -> String ! mut at + mut depth + mut i @ text owned, variable owned, constructor owned, rest owned
 at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> () ! mut at + mut constructor + mut depth + mut i + mut rest + mut written @ f shared, variable shared, target shared, lowering shared
 spelled_for : &str -> &str -> &str -> &[String] -> bool -> String ! mut at + mut depth + mut i @ text owned, variable owned, constructor owned, rest owned, element shared

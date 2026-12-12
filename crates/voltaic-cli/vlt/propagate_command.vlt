@@ -15,7 +15,7 @@ propagate_command files dry_run =
     Some path = it.next () else break
     shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-    result = reified path (&source)
+    result = reified path $ &source
     added += result.1
     kept += result.2
     dropped += result.3
@@ -79,11 +79,11 @@ marking path source found armed =
     Some site = walk.next () else break
     plain   = spelled (text.as_str ()) site.0 site.1 false
     wrapped = spelled (text.as_str ()) site.0 site.1 true
-    | (tried path (text.as_str ()) (plain.as_str ())).is_some () =
+    | (tried path (text.as_str ()) $ plain.as_str ()).is_some () =
       text := plain
       added += 1
       continue
-    | (tried path (text.as_str ()) (wrapped.as_str ())).is_some () =
+    | (tried path (text.as_str ()) $ wrapped.as_str ()).is_some () =
       text := wrapped
       added += 1
       continue
@@ -114,11 +114,11 @@ dropping path text added =
     Some site = walk.next () else break
     bare  = cut (now.as_str ()) site.0 site.1 true
     plain = cut (now.as_str ()) site.0 site.1 false
-    | (tried_on path text (bare.as_str ())).is_some () =
+    | (tried_on path text $ bare.as_str ()).is_some () =
       now := bare
       dropped += 1
       continue
-    | (tried_on path text (plain.as_str ())).is_some () =
+    | (tried_on path text $ plain.as_str ()).is_some () =
       now := plain
       dropped += 1
       continue

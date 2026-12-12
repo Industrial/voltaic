@@ -148,7 +148,7 @@ migrate_one path source verdict strict original =
   noted = (judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason)
   | noted is Some note =
     println! \-> "  review: {note}"
-  (replace (&target) (&migrated))?
+  (replace (&target) $ &migrated)?
   | (crate::sig_command::sidecar_path path).exists () =
     crate::sig_command::write_sidecar $ &target
 
@@ -159,7 +159,7 @@ migrate_one path source verdict strict original =
 pub(crate) rewritten : &Path -> &str -> Result String String
 rewritten path source =
   respelled = voltaic_driver::respell source
-  program   = (voltaic_parser::parse_source_legacy $ &respelled).map_err (\failure -> unreadable path (&respelled) (&failure))
+  program   = (voltaic_parser::parse_source_legacy $ &respelled).map_err (\failure -> unreadable path (&respelled) $ &failure)
   Ok $ voltaic_fmt::format (&program) (&respelled)
 
 interpolation_files : &[PathBuf] -> bool -> Result () String
@@ -220,7 +220,7 @@ pub(crate) unheader_one : &PathBuf -> bool -> Result bool String
 unheader_one path dry_run =
   shown    = path.display ().to_string ()
   source   = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read {shown}: {e}")
-  program  = (voltaic_parser::parse_source $ &source).map_err (\failure -> unreadable path (&source) (&failure))
+  program  = (voltaic_parser::parse_source $ &source).map_err (\failure -> unreadable path (&source) $ &failure)
   upstream = voltaic_driver::upstream_requirements (&program) path
   found    = voltaic_driver::unheader (&program) (&upstream)
   mut it = found.1.iter ()
@@ -230,20 +230,20 @@ unheader_one path dry_run =
     println! \-> "{shown}:{line}: kept the `{held.target}` header: {held.reason}"
   | found.0.is_empty () =
     return Ok false
-  migrated = spliced (&source) (found.0.as_slice ())
+  migrated = spliced (&source) $ found.0.as_slice ()
   | settled (&source) && !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
 
   | comment_lines (&source) != comment_lines (&migrated) =
     return Err $ String::from "a comment inside an `instance` block did not survive the rewrite"
-  noted = compared path (&source) (&migrated)
+  noted = compared path (&source) $ &migrated
   | noted is Some note =
     println! \-> "{shown}: review: {note}"
 
   | dry_run =
     println! \-> "{shown}: would rewrite"
     return Ok true
-  (replace path (&migrated))?
+  (replace path $ &migrated)?
   | (crate::sig_command::sidecar_path path).exists () =
     crate::sig_command::write_sidecar path
   println! \-> "{shown}: rewritten"
@@ -467,7 +467,7 @@ original_record binary path =
   | !binary.is_file () =
     return Err $ format! \-> "--original {shown} is not a file; pass the voltaic 0.3.0 binary"
   scratch = (std::env::temp_dir ()).join (format! \-> "voltaic-migrate-original-{std::process::id ()}")
-  built   = built_in binary path (&scratch)
+  built   = built_in binary path $ &scratch
   (std::fs::remove_dir_all $ &scratch).ok ()
   built
 
@@ -484,7 +484,7 @@ built_in binary path scratch =
     detail = String::from_utf8_lossy $ &output.stderr
     return Err $ format! \-> "{shown} build failed on the original:\n{detail}"
   recorded = ~(std::fs::read_to_string $ staged.with_extension "vrs").map_err (\e -> format! \-> "{shown} build wrote no .vrs: {e}")
-  Ok (recorded?, staged_sidecar binary path (&staged))
+  Ok (recorded?, staged_sidecar binary path $ &staged)
 
 recorded_gate : &Path -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 recorded_gate path migrated strict original =
@@ -532,7 +532,7 @@ sources inputs =
   loop
     Some input = it.next () else break
     | input.is_dir () =
-      (walk_into input (&mut found))?
+      (walk_into input $ &mut found)?
       continue
     found.push (input.clone ())
   found.sort ()

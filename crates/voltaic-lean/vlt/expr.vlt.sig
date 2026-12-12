@@ -22,7 +22,7 @@ call_value : &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String> ! fai
 named_call : &str -> &[Expr] -> &Scope -> usize -> Result<String, String> ! fail String @ name shared, args shared, scope shared, indent shared
 invoke : &str -> &[String] -> &Scope -> Result<String, String> ! fail String @ target shared, parts shared, scope shared
 real_arguments : &[Expr] -> &[Expr] @ args shared
-method_value : &str -> &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String> ! fail String @ name owned, recv shared, args shared, scope shared, indent shared
+method_value : &str -> &Expr -> &[Expr] -> &Scope -> usize -> Result<String, String> ! fail String @ name shared, recv shared, args shared, scope shared, indent shared
 unhinted : &str -> &[String] -> bool -> &str -> &[String] -> &Scope -> Result<String, String> ! fail String @ name owned, owners shared, known shared, subject owned, rest owned, scope shared
 user_method : &str -> &str -> &str -> &[String] -> &Scope -> Result<String, String> ! fail String @ owner shared, name shared, subject shared, rest shared, scope shared
 standard : &str -> usize -> bool @ name owned, count owned

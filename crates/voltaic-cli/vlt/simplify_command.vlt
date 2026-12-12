@@ -60,7 +60,7 @@ simplified path source =
     written += 1
     candidate = without_signature (&current) at
     from := at + 1
-    | keeps_the_rust path (&before) (&candidate) =
+    | keeps_the_rust path (&before) $ &candidate =
       current := candidate
       deleted += 1
       from := at
@@ -80,7 +80,7 @@ keeps_the_rust path before candidate =
 pub(crate) signature_at : &str -> usize -> Option usize
 signature_at text from =
   lines : Vec (&str) = text.lines ().collect ()
-  ~(from..lines.len ()).find (\index -> is_signature (&lines) (*index))
+  ~(from..lines.len ()).find (\index -> is_signature (&lines) $ *index)
 
 is_signature : &[&str] -> usize -> bool
 is_signature lines index =

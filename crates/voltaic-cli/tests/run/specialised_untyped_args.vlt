@@ -19,7 +19,7 @@ both ma mb = do
   pure (a, b)
 
 parsed : &str -> &str -> Result (u8, u8) std::num::ParseIntError
-parsed x y = both (x.parse ()) (y.parse ())
+parsed x y = both (x.parse ()) $ y.parse ()
 
 held : &str -> &str -> Result (u8, u16) std::num::ParseIntError
 held x y =

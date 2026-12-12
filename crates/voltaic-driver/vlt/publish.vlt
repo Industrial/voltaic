@@ -18,14 +18,14 @@ published_source program source =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | published item (kinded.as_slice ()) =
+    | published item $ kinded.as_slice () =
       mut it1 = (voltaic_ast::leading item).into_iter ()
       loop
         Some t = it1.next () else break
         | t.kind == TriviaKind::Attribute && t.span.1 <= item.span ().0 =
           out.push_str (slice source t.span)
           out.push '\n'
-      out.push_str (slice source (item.span ()))
+      out.push_str (slice source $ item.span ())
       out.push_str "\n\n"
   out
 
@@ -33,7 +33,7 @@ pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
   Ok source = std::fs::read_to_string input else return rendered
   Ok program = voltaic_parser::parse_source $ &source else return rendered
-  text = published_source (&program) (&source)
+  text = published_source (&program) $ &source
   | text.is_empty () =
     return rendered
   mut out = rendered
@@ -46,8 +46,8 @@ sidecar_text rendered input =
       out.push_str line
     out.push '\n'
   kinded    = crate::lowering::kinded_classes $ &program
-  templates = templates_of (&program) (kinded.as_slice ())
-  mut it1 = (escapes (&program) (kinded.as_slice ()) (templates.as_slice ())).into_iter ()
+  templates = templates_of (&program) $ kinded.as_slice ()
+  mut it1 = (escapes (&program) (kinded.as_slice ()) $ templates.as_slice ()).into_iter ()
   loop
     Some pair = it1.next () else break
     out.push_str (&format! \-> "|! {pair.0} names {pair.1}\n")
@@ -115,16 +115,16 @@ import_templates program from =
     Item::Import decl = item else continue
     reached =
       | decl.path.starts_with "crate::" =
-        root.as_ref ().and_then (\at -> sibling_home at (&decl.path))
+        root.as_ref ().and_then (\at -> sibling_home at $ &decl.path)
       | _ =
-        workspace.as_ref ().and_then (\at -> upstream_home at (&decl.path))
+        workspace.as_ref ().and_then (\at -> upstream_home at $ &decl.path)
     Some found_home = reached else continue
     source = found_home.source
     home   = found_home.program
     kinded = crate::lowering::kinded_classes $ &home
     | kinded.is_empty () =
       continue
-    templates           = templates_of (&home) (kinded.as_slice ())
+    templates           = templates_of (&home) $ kinded.as_slice ()
     wanted : Vec String = (found_home.names.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
     | wanted.is_empty () =
       continue
@@ -221,8 +221,8 @@ sibling_home root path =
   Ok source = std::fs::read_to_string $ &target.0 else return None
   Ok program = voltaic_parser::parse_source $ &source else return None
   kinded    = crate::lowering::kinded_classes $ &program
-  templates = templates_of (&program) (kinded.as_slice ())
-  escaped   = escapes (&program) (kinded.as_slice ()) (templates.as_slice ())
+  templates = templates_of (&program) $ kinded.as_slice ()
+  escaped   = escapes (&program) (kinded.as_slice ()) $ templates.as_slice ()
   Some (Home {
     source,
     program,

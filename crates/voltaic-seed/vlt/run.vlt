@@ -13,7 +13,7 @@ run =
   mut diagnostics = Vec::new ()
   mut failed = false
   mut written : usize = 0
-  mut it = (walk (&src) (&out)).into_iter ()
+  mut it = (walk (&src) $ &out).into_iter ()
   loop
     Some pair = it.next () else break
     from = pair.0
@@ -89,7 +89,7 @@ test "it mirrors a nested tree"
   root = (std::env::temp_dir ()).join (format! \-> "voltaic-seed-walk-{pid}")
   .expect "should create" $ std::fs::create_dir_all $ root.join "inner/deeper"
 
-  pairs = walk (&root) (std::path::Path::new "/out")
+  pairs = walk (&root) $ std::path::Path::new "/out"
   _dropped = (std::fs::remove_dir_all $ &root).ok ()
 
   assert_eq! \-> pairs.len () \-> 3 \-> "the root plus the two directories beneath it, got {pairs | ?}"

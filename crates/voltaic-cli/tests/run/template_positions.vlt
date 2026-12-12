@@ -40,7 +40,7 @@ chosen flag x y =
 main : ()
 main =
   println! \-> "{(bound (Some 1) (Some 'x'))} {(bound None (Some 'x'))}"
-  printed (Some 2) (Some 'y')
+  printed (Some 2) $ Some 'y'
   println! \-> "{(mapped (vec! \-> Some 3 \-> None) (Some 'z')) | ?}"
   println! \-> "{(chosen true (Some 4) (Some 'w')) | ?} {(chosen false (Some 4) (Some 'w')) | ?}"
   ()

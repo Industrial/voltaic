@@ -43,7 +43,7 @@ class_decl p leading start visibility =
     Some param = p.try_ident () else break
     params.push param
   ctx  = MethodContext::for_class $ &params
-  body = class_body p (&ctx)
+  body = class_body p $ &ctx
   Ok (ClassDecl {
     name,
     params,
@@ -322,7 +322,7 @@ instance_decl p leading start =
   implemented = split.0
   target      = split.1
   ctx         = MethodContext::for_instance $ &target.vars ()
-  body        = class_body p (&ctx)
+  body        = class_body p $ &ctx
   members     = body.0
   Ok (InstanceDecl {
     r#class = implemented,

@@ -15,6 +15,7 @@ pub data Pass
   | Tally &'a crate::borrow::Counts
   | Borrow &'a crate::borrow::Sites
   | Derefs &'a [String]
+  | Fold &'a crate::fold::Arities
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
@@ -322,6 +323,8 @@ apply_pass e pass =
     crate::borrow::borrow_site e sites
   | pass is Pass::Derefs names =
     crate::borrow::deref_site e names
+  | pass is Pass::Fold table =
+    crate::fold::fold_site e table
 
 pub(crate) blank_number : &mut Expr -> ()
 blank_number e =

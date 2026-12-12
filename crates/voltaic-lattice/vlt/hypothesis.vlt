@@ -16,12 +16,12 @@ hypotheses declaration at =
     loop
       Some refined = it1.next () else break
       | admitted (&refined.predicate) is Some p =
-        spread p (&mut held)
+        spread p $ &mut held
     found =
       | &clause.body is ClauseBody::Plain block =
-        in_block block at (&mut held) (&steady)
+        in_block block at (&mut held) $ &steady
       | &clause.body is ClauseBody::Guarded rows =
-        in_rows rows at (&mut held) (&steady)
+        in_rows rows at (&mut held) $ &steady
     | found =
       return held
   Vec::new ()
@@ -35,7 +35,7 @@ steady_in declaration clause =
     | &pair.0.ty is Some written && unchanging (&written.text) && pair.1 is Pattern::Binding name =
       found.push (name.text.clone ())
   mut names      = Vec::new ()
-  mut understood = clause.wheres.iter ().all (\s -> touch (&s.expr) (&mut names) (&found))
+  mut understood = clause.wheres.iter ().all (\s -> touch (&s.expr) (&mut names) $ &found)
   | &clause.body is ClauseBody::Plain block =
     understood := understood && touch_block block (&mut names) (&found)
   | &clause.body is ClauseBody::Guarded rows =
@@ -242,7 +242,7 @@ in_condition condition at held steady =
 
 in_arm : &CaseArm -> usize -> &mut Vec Predicate -> &[String] -> bool
 in_arm arm at held steady =
-  drop_names held (&arm.pattern.binders ())
+  drop_names held $ &arm.pattern.binders ()
   | &arm.r#guard is Some condition =
     | within condition at =
       return in_condition condition at held steady
@@ -290,10 +290,10 @@ in_expr e at held steady =
       return in_expr source at held steady
     forget held source steady
     inner = counted (&binder.text) source body steady
-    forget_block held body (&inner)
-    drop_names held (std::slice::from_ref $ &binder.text)
-    bounds_of (&binder.text) source body held (&inner)
-    in_block body at held (&inner)
+    forget_block held body $ &inner
+    drop_names held $ std::slice::from_ref $ &binder.text
+    bounds_of (&binder.text) source body held $ &inner
+    in_block body at held $ &inner
     true
   | e is Expr::Loop { body, .. } =
     forget_block held body steady
@@ -302,7 +302,7 @@ in_expr e at held steady =
   | e is Expr::Lambda { params, body, .. } =
     forget held body steady
     names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec String
-    drop_names held (&names)
+    drop_names held $ &names
     in_expr body at held steady
     true
   | e is Expr::Binding b =
@@ -352,7 +352,7 @@ assume_operand operand held steady =
     forget held source steady
   | operand is ConditionOperand::Pattern { pattern, source } =
     forget held source steady
-    drop_names held (&pattern.binders ())
+    drop_names held $ &pattern.binders ()
   ()
 
 refute condition held steady =
@@ -422,19 +422,19 @@ settle held understood names =
 forget held e steady =
   mut names  = Vec::new ()
   understood = touch e (&mut names) steady
-  settle held understood (&names)
+  settle held understood $ &names
   ()
 
 forget_block held block steady =
   mut names  = Vec::new ()
   understood = touch_block block (&mut names) steady
-  settle held understood (&names)
+  settle held understood $ &names
   ()
 
 forget_condition held condition steady =
   mut names  = Vec::new ()
   understood = touch_condition condition (&mut names) steady
-  settle held understood (&names)
+  settle held understood $ &names
   ()
 
 operands : &Expr -> Option (Vec (&Expr))

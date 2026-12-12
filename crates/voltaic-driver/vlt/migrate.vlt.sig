@@ -4,9 +4,9 @@ passed : Gate -> bool @ it shared
 original_unreadable : Gate -> bool @ it shared
 explain : Gate -> String @ it shared
 gate : &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ path owned, original owned, migrated owned
-gate_with : bool -> &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ strict owned, path shared, original shared, migrated shared
+gate_with : bool -> &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ strict shared, path shared, original shared, migrated shared
 gate_recorded : &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ path owned, recorded owned, migrated owned
-gate_recorded_with : bool -> &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ strict owned, path shared, recorded owned, migrated shared
+gate_recorded_with : bool -> &Path -> &str -> &str -> Gate ! mut current + mut depth + mut i @ strict shared, path shared, recorded shared, migrated shared
 compare_with : bool -> &str -> &str -> Gate ! mut current + mut depth + mut i @ strict shared, before owned, after owned
 normalised : &str -> String ! mut current + mut depth @ text shared
 close_paren : &mut Vec<char> -> &mut Vec<usize> -> () @ rest shared, stack shared

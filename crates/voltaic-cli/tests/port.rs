@@ -375,6 +375,14 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      `TemplateTable` was one more, until plan 98 deleted `deriving template` \
      (Industrial/voltaic#31)",
   ),
+  (
+    "crates/voltaic-fmt/vlt/format.vlt",
+    "the emitter's arity table again, for the same reason. The formatter \
+     prints `f a (g x)` as `f a $ g x` only where the emitter folds the \
+     second spelling back into one call, which is a function whose arity \
+     the file declares, so it asks the same table the emitter asks \
+     (Industrial/voltaic#122)",
+  ),
 ];
 
 /// Criterion 7: no *undeclared* escape hatch anywhere in the port.

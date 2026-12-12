@@ -101,7 +101,7 @@ pub data Scope
     loop
       Some pair = it.next () else break
       | pair.0 == name =
-        found.push (joined (&pair.1) (&pair.0))
+        found.push (joined (&pair.1) $ &pair.0)
     | found.len () == 1 =
       ~found.pop ()
     | _ =
@@ -114,7 +114,7 @@ pub data Scope
     loop
       Some pair = each.next () else break
       | pair.0 == name && pair.1 == wanted =
-        return Some $ joined (&pair.1) (&pair.0)
+        return Some $ joined (&pair.1) $ &pair.0
     None
 
   pub resolved : &str -> String

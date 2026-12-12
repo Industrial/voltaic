@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-serve : &Connection -> Result<(), String> ! fail String + mut best + mut hi + mut index + mut last + mut last_line + mut last_start + mut lo + mut offset + mut units + mut within @ connection shared
+serve : &Connection -> Result<(), String> ! fail String + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within @ connection shared
 absorb : &Notification -> &mut Documents -> Option<Uri> ! none @ notification shared, documents shared
-answer : &Request -> &Documents -> Response ! none + mut best + mut hi + mut index + mut last + mut last_line + mut last_start + mut lo + mut offset + mut units + mut within @ request shared, documents shared
+answer : &Request -> &Documents -> Response ! none + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within @ request shared, documents shared
 cast : &Request -> &str -> Result<P, ExtractError<Request>> ! fail ExtractError<Request> @ request shared, method shared
 declared : &Item -> Option<(&'static str, String)> ! none @ item shared
 definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse> ! none + mut hi + mut index + mut lo + mut offset + mut units + mut within @ source owned, uri shared, at shared

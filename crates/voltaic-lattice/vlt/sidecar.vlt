@@ -176,7 +176,7 @@ narrows before after =
 
 pub judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =
-  mut shown = annotated (&definition.judged outcome) (&definition.row) (&definition.name)
+  mut shown = annotated (&definition.judged outcome) (&definition.row) $ &definition.name
   | !definition.row.is_empty () =
     shown.push_str (&format! \-> " ! {definition.row}")
 
@@ -208,7 +208,7 @@ annotated typed row owner =
     | !rest.is_arrow () =
       break
     Ty::Con { args, .. } = rest.clone () else break
-    parts.push (parameter_text (&args[0]) (marked row owner index))
+    parts.push (parameter_text (&args[0]) $ marked row owner index)
     rest := args[1].clone ()
     index += 1
   parts.push (rest.to_string ())
@@ -394,7 +394,7 @@ compare before after =
       found.push (Change::Removed $ row.name.clone ())
     | after.find (&row.name) is Some now =
       | now.judgement != row.judgement =
-        | narrows (&row.judgement) (&now.judgement) =
+        | narrows (&row.judgement) $ &now.judgement =
           found.push (Change::Narrowed {
             name = row.name.clone (),
             before = row.judgement.clone (),
@@ -443,13 +443,13 @@ test "a published definition with a written signature satisfies the demand"
   program = (voltaic_parser::parse_source "pub loose : u64\nloose = 1\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> (unwritten (&found) (&outcome)).is_empty ()
+  assert! \-> (unwritten (&found) $ &outcome).is_empty ()
 
 test "a published definition whose type is only inferred is reported"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\npub across p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  missing = unwritten (&found) (&outcome)
+  missing = unwritten (&found) $ &outcome
   assert_eq! \-> missing.len () \-> 1 \-> "wave 1 made the signature optional, so the demand now bites"
   assert_eq! \-> missing[0].name \-> "across"
 
@@ -457,7 +457,7 @@ test "the report names the inferred judgement, so the fix can be pasted"
   program = (voltaic_parser::parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\npub applied n = scaled n\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  missing = unwritten (&found) (&outcome)
+  missing = unwritten (&found) $ &outcome
   assert_eq! \-> missing.len () \-> 1
   assert_eq! \-> missing[0].name \-> "applied"
   assert_eq! \-> missing[0].inferred \-> "u64 -> u64 @ n owned" \-> "inferred from the call alone"
@@ -467,7 +467,7 @@ test "a field access on an unannotated binder does not determine the receiver"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\npub across p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  missing = unwritten (&found) (&outcome)
+  missing = unwritten (&found) $ &outcome
   assert! \-> missing[0].inferred.contains "?" \-> "rustc cannot infer this either; the signature is load-bearing"
   assert_eq! \-> missing[0].signature \-> None \-> "a hole has no Rust spelling, so there is no line to paste"
 
@@ -475,7 +475,7 @@ test "a method's suggested signature spells its receiver the way it is borrowed"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\n\ninstance Point\n  pub depth self = self.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  missing = unwritten (&found) (&outcome)
+  missing = unwritten (&found) $ &outcome
   assert_eq! \-> missing.len () \-> 1
   assert_eq! \-> missing[0].signature \-> Some $ "&Self -> f64".to_string () \-> "the owner by value would emit `Self`, which consumes the receiver"
 
@@ -483,13 +483,13 @@ test "an unsigned private definition is not reported"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "the demand is on the published surface only"
+  assert! \-> (unwritten (&found) $ &outcome).is_empty () \-> "the demand is on the published surface only"
 
 test "a signed private definition is not asked for anything"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "the demand is on the published surface only"
+  assert! \-> (unwritten (&found) $ &outcome).is_empty () \-> "the demand is on the published surface only"
 
 test "visibility reaches the inferred definition, which is what the demand reads"
   program = (voltaic_parser::parse_source "pub shown : u64\nshown = 1\nhidden : u64\nhidden = 2\n").expect "should parse"
@@ -536,7 +536,7 @@ test "reading a line with no separator skips it rather than guessing"
 test "a name appearing only in the newer sidecar is an addition, and additions are not breaking"
   before  = Sidecar::new ()
   after   = read_sidecar "width : f64\n"
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert_eq! \-> changes.len () \-> 1
   assert_eq! \-> changes[0] \-> Change::Added $ "width".to_string ()
   assert_eq! \-> breaking $ changes.as_slice () \-> 0
@@ -544,14 +544,14 @@ test "a name appearing only in the newer sidecar is an addition, and additions a
 test "a name appearing only in the older sidecar is a removal, and removals break"
   before  = read_sidecar "width : f64\n"
   after   = Sidecar::new ()
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert_eq! \-> changes[0] \-> Change::Removed $ "width".to_string ()
   assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
 test "a changed type is a narrowing carrying both sides"
   before  = read_sidecar "width : f64\n"
   after   = read_sidecar "width : f32\n"
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert_eq! \-> changes.len () \-> 1
   assert_eq! \-> changes[0] \-> Change::Narrowed {
     name = "width".to_string (),
@@ -563,19 +563,19 @@ test "a changed type is a narrowing carrying both sides"
 test "a mode change alone is an API change, because `shared` to `owned` is one"
   before  = read_sidecar "take : u64 @ n shared\n"
   after   = read_sidecar "take : u64 @ n owned\n"
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert_eq! \-> changes.len () \-> 1 \-> "the type is identical and the API is not"
   assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
 test "an effect row change alone is an API change"
   before = read_sidecar "run : ()\n"
   after  = read_sidecar "run : () ! io\n"
-  assert_eq! \-> breaking $ (compare (&before) (&after)).as_slice () \-> 1
+  assert_eq! \-> breaking $ (compare (&before) $ &after).as_slice () \-> 1
 
 test "a parameter that asks for less is a widening, and widenings are not breaking"
   before  = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self unique\n"
   after   = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self shared\n"
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert_eq! \-> changes.len () \-> 1
   assert_eq! \-> changes[0].name () \-> "eat"
   assert! \-> changes[0].to_string ().starts_with "widened  eat" \-> "unique to shared asks the caller for less"
@@ -584,20 +584,20 @@ test "a parameter that asks for less is a widening, and widenings are not breaki
 test "the same parameter asking for more is a narrowing"
   before  = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self shared\n"
   after   = read_sidecar "eat : &str -> Cursor -> bool @ s shared, self unique\n"
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert! \-> changes[0].to_string ().starts_with "narrowed eat"
   assert_eq! \-> breaking $ changes.as_slice () \-> 1
 
 test "a shrinking row is a widening, a growing one a narrowing"
   wide   = read_sidecar "run : () ! io + fail String\n"
   narrow = read_sidecar "run : () ! io\n"
-  assert! \-> !(compare (&wide) (&narrow))[0].is_breaking () \-> "the caller now handles fewer effects"
-  assert! \-> (compare (&narrow) (&wide))[0].is_breaking ()
+  assert! \-> !(compare (&wide) $ &narrow)[0].is_breaking () \-> "the caller now handles fewer effects"
+  assert! \-> (compare (&narrow) $ &wide)[0].is_breaking ()
 
 test "a widened row with a narrowed mode is a narrowing"
   before = read_sidecar "run : u64 -> () ! io @ n shared\n"
   after  = read_sidecar "run : u64 -> () @ n owned\n"
-  assert! \-> (compare (&before) (&after))[0].is_breaking () \-> "one narrowing part makes the change breaking"
+  assert! \-> (compare (&before) $ &after)[0].is_breaking () \-> "one narrowing part makes the change breaking"
 
 test "a judgement reads into its type, row and modes"
   read = Judgement::read "&str -> Cursor -> bool ! none + mut self @ s shared, self unique"
@@ -614,12 +614,12 @@ test "a judgement spelled with the receiver's value name reads the same as the o
 
 test "an unchanged sidecar compares as no changes at all"
   text = "width : f64\nheight : f64\n"
-  assert! \-> (compare (&read_sidecar text) (&read_sidecar text)).is_empty ()
+  assert! \-> (compare (&read_sidecar text) $ &read_sidecar text).is_empty ()
 
 test "comparison reports removals before additions, so a rename reads as both"
   before  = read_sidecar "old : u64\n"
   after   = read_sidecar "new : u64\n"
-  changes = compare (&before) (&after)
+  changes = compare (&before) $ &after
   assert_eq! \-> changes.len () \-> 2
   assert_eq! \-> changes[0].name () \-> "old"
   assert_eq! \-> changes[1].name () \-> "new"
@@ -628,7 +628,7 @@ test "a sidecar is built from a report in source order"
   program = (voltaic_parser::parse_source "first : u64\nfirst = 1\nsecond : u64\nsecond = 2\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  built   = of_report (&found) (&outcome)
+  built   = of_report (&found) $ &outcome
   assert_eq! \-> built.len () \-> 2
   assert_eq! \-> built.published[0].name \-> "first" \-> "source order, not hash order"
   assert_eq! \-> built.published[1].name \-> "second"
@@ -638,7 +638,7 @@ test "a judgement carries the modes, not only the type"
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64 }}\nacross : &Point -> f64\nacross p = p.x\n").expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  built   = of_report (&found) (&outcome)
+  built   = of_report (&found) $ &outcome
   assert_eq! \-> built.published[0].judgement \-> "&Point -> f64 @ p shared" \-> "a mode change is an API change, so the mode is in the sidecar"
 
 test "rendering is byte-identical across two runs of the same report"
@@ -652,7 +652,7 @@ test "a sidecar publishes a declaration's members, so another crate can read the
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  sidecar = of_report (&found) (&outcome)
+  sidecar = of_report (&found) $ &outcome
   assert! \-> sidecar.declares "Point"
   assert! \-> (sidecar.member "Point" "x").is_some_and (\m -> m.is_field)
   assert! \-> (sidecar.member "Point" "z").is_none ()
@@ -662,7 +662,7 @@ test "an instance method is published as a method, not a field"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  sidecar = of_report (&found) (&outcome)
+  sidecar = of_report (&found) $ &outcome
   assert! \-> (sidecar.member "Cursor" "pos").is_some_and (\m -> m.is_field)
   assert! \-> (sidecar.member "Cursor" "depth").is_some_and (\m -> !m.is_field)
 
@@ -681,7 +681,7 @@ test "an opaque definition is left out of the sidecar, and its neighbours are no
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  sidecar = of_report (&found) (&outcome)
+  sidecar = of_report (&found) $ &outcome
   assert! \-> (sidecar.find "hidden").is_none () \-> "doc 87 §11: opaque keeps the judgement out of the published set"
   assert! \-> (sidecar.find "shown").is_some ()
 
@@ -690,14 +690,14 @@ test "an unsigned opaque definition is not asked for a signature"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> (unwritten (&found) (&outcome)).is_empty () \-> "an opaque definition publishes no type, so there is none to demand"
+  assert! \-> (unwritten (&found) $ &outcome).is_empty () \-> "an opaque definition publishes no type, so there is none to demand"
 
 test "a Rust attribute is not opacity"
   source  = "@inline\npub shown : u64\nshown = 2\n"
   program = (voltaic_parser::parse_source source).expect "should parse"
   found   = crate::generate::walk $ &program
   outcome = crate::driver::solve_with (&found.store) (&found.known)
-  assert! \-> ((of_report (&found) (&outcome)).find "shown").is_some ()
+  assert! \-> ((of_report (&found) $ &outcome).find "shown").is_some ()
 
 test "a class publishes each requirement with its written signature"
   source  = "class Shape\n  area : &self -> f64\n  const SIDES : u32\n"

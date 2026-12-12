@@ -7,7 +7,7 @@ arrows program =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    item_arrows item (&found)
+    item_arrows item $ &found
   crate::visit::rewrite_program program (Pass::Arrows $ &found)
   mut open : Vec Unresolved = (found.into_inner ().into_iter ().map (\w -> refusal w.0 w.1 w.2)).collect ()
   open.sort_by_key (\u -> u.span)
@@ -110,13 +110,13 @@ item_arrows item found =
         mut it1 = fields.iter ()
         loop
           Some field = it1.next () else break
-          note found (&field.ty)
+          note found $ &field.ty
       | _ =
         ()
   | item is Item::Type a =
-    note found (&a.ty)
+    note found $ &a.ty
   | item is Item::Const c =
-    note found (&c.ty)
+    note found $ &c.ty
   | item is Item::Module m =
     | &m.items is Some inner =
       mut it = inner.iter ()

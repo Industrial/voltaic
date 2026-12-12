@@ -38,13 +38,13 @@ lifted ma nb =
   (left, right)
 
 mixed : (Option (u8, char), Result (i32, bool) String)
-mixed = paired (Some 1) (Some 'x') (Ok 2) (Ok true)
+mixed = paired (Some 1) (Some 'x') (Ok 2) $ Ok true
 
 flipped : (Result (u8, u8) String, Option (char, char))
 flipped = paired (Ok 3) (Err $ String::from "no") (Some 'a') None
 
 same : (Option u8, Option char)
-same = lifted (Some 4) (Some 'y')
+same = lifted (Some 4) $ Some 'y'
 
 main : ()
 main =

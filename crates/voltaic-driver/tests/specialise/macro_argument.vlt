@@ -24,5 +24,5 @@ report x y =
 
 main : ()
 main =
-  report (Some 1) (Some 'x')
+  report (Some 1) $ Some 'x'
   ()

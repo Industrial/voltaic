@@ -278,7 +278,7 @@ raw_words ty source =
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
   as_written = raw_words ty source
-  | same_words (&as_written) (&ty.text) =
+  | same_words (&as_written) $ &ty.text =
     return voltaic_parser::juxtaposed $ &as_written
   voltaic_parser::juxtaposed $ &ty.text
 
@@ -464,7 +464,7 @@ ladder_equations clause source =
   | !clause.wheres.is_empty () || !clause.refinements.is_empty () || rows.len () < 2 =
     return None
   first = (test_of $ &rows[0])?
-  at = (clause.patterns.iter ().position (\p -> binds p (&first.0)))?
+  at = (clause.patterns.iter ().position (\p -> binds p $ &first.0))?
   last = rows.len () - 1
   mut others : Vec String = Vec::new ()
   mut it0 = clause.patterns.iter ().enumerate ()
@@ -742,7 +742,7 @@ items_text items indent source =
     at += 1
     lead     = settled_leading $ voltaic_ast::leading item
     mut text = item_text_led item (&lead) indent source
-    keys     = item_keys item (&lead) (&text)
+    keys     = item_keys item (&lead) $ &text
     | item is Item::Data decl =
       names = field_names decl
       mut owned : Vec (String, Option String, Option String) = Vec::new ()
@@ -759,7 +759,7 @@ items_text items indent source =
         inner   = settled_leading $ voltaic_ast::leading next
         depth   = indent + 1 + open.is_some () as usize
         printed = item_text_led next (&inner) depth source
-        group.push $ (unqualify (&printed) (&decl.name.text) (&names), None, None)
+        group.push $ (unqualify (&printed) (&decl.name.text) $ &names, None, None)
         at += 1
       flush_group (&mut owned) (&mut group) (&open) indent
       | !owned.is_empty () =
@@ -847,7 +847,7 @@ pub(crate) unqualify : &str -> &str -> &[String] -> String
 unqualify written owner fields =
   mut text = written.to_string ()
   | receiver_name written owner is Some name && name != "self" =
-    text := renamed_to_self written (&name)
+    text := renamed_to_self written $ &name
   marker           = format! \-> " (self {owner}"
   mut out : String = text.clone ()
   | text.find (&marker) is Some from =
@@ -928,7 +928,7 @@ members_text members indent source =
     Some member = it.next () else break
     lead = settled_leading $ member_leading member
     text = member_text_led member (&lead) indent source
-    keys = member_keys member (&lead) (&text)
+    keys = member_keys member (&lead) $ &text
     pieces.push $ (text, keys.0, keys.1)
   spaced pieces
 

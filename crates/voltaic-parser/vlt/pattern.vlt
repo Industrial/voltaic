@@ -39,7 +39,7 @@ pattern p =
     Ok $ Pattern::Rest span
   | &p.peek ().kind is TokenKind::LBracket =
     p.advance ()
-    items = pattern_series p (&TokenKind::RBracket)
+    items = pattern_series p $ &TokenKind::RBracket
     (p.expect (&TokenKind::RBracket) "expected `]` to close the slice pattern")?
     Ok (Pattern::Slice {
       items,
@@ -62,7 +62,7 @@ pattern p =
     | p.check (&TokenKind::Comma) =
       p.advance ()
       mut items = vec! \-> inner
-      items.extend (pattern_series p (&TokenKind::RParen))
+      items.extend (pattern_series p $ &TokenKind::RParen)
       (p.expect (&TokenKind::RParen) "expected `)` to close the tuple pattern")?
       return Ok (Pattern::Tuple {
         items,

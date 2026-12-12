@@ -54,16 +54,16 @@ compile_tree src out =
   loop
     Some stale = it.next () else break
     _dropped = (std::fs::remove_file $ &stale).ok ()
-    prune out (&stale)
+    prune out $ &stale
   Ok compiled
 
 settle : &Path -> &Emitted -> Result () (Vec Diagnostic)
 settle target emitted =
   shown = target.display ().to_string ()
-  ((write_changed target (&emitted.r#rust)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write {shown}: {e}")))?
+  ((write_changed target $ &emitted.r#rust).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write {shown}: {e}")))?
   sidecar       = map_beside target
   sidecar_shown = sidecar.display ().to_string ()
-  ((write_changed (&sidecar) (&emitted.map)).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write {sidecar_shown}: {e}")))?
+  ((write_changed (&sidecar) $ &emitted.map).map_err (\e -> vec! \-> io_diagnostic (&shown) (format! \-> "cannot write {sidecar_shown}: {e}")))?
   Ok ()
 
 pub map_beside : &Path -> PathBuf
@@ -89,7 +89,7 @@ pub vlt_tree : &Path -> Vec PathBuf
 vlt_tree root =
   mut found = Vec::new ()
   mut files = Vec::new ()
-  gather root ".vlt" (&mut files)
+  gather root ".vlt" $ &mut files
   mut it = files.into_iter ()
   loop
     Some path = it.next () else break
@@ -101,7 +101,7 @@ vlt_tree root =
 pub orphans : &Path -> &Path -> Vec PathBuf
 orphans src out =
   mut maps = Vec::new ()
-  gather out ".rs.map" (&mut maps)
+  gather out ".rs.map" $ &mut maps
   maps.sort ()
   mut found = Vec::new ()
   mut it = maps.into_iter ()
@@ -120,7 +120,7 @@ orphans src out =
 pub orphan_sidecars : &Path -> Vec PathBuf
 orphan_sidecars src =
   mut sigs = Vec::new ()
-  gather src ".vlt.sig" (&mut sigs)
+  gather src ".vlt.sig" $ &mut sigs
   sigs.sort ()
   (sigs.into_iter ().filter (\p -> !(p.with_extension "").is_file ())).collect ()
 

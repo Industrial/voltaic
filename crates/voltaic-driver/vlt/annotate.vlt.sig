@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 annotate : &mut Program -> Vec<Unresolved> ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program shared
-analyse : &mut Program -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program owned
+analyse : &mut Program -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program shared
 analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program owned, from owned
 analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut reaching + mut shown + mut taken + mut written @ program shared, from shared, refining shared
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared

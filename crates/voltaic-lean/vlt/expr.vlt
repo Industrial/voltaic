@@ -75,7 +75,7 @@ tail expr scope indent wrap =
   | expr is Expr::Case { scrutinee, arms, .. } =
     ~case_text scrutinee arms scope indent true
   | expr is Expr::Block { body, .. } =
-    lines = block_lines body scope indent (Some wrap)
+    lines = block_lines body scope indent $ Some wrap
     Ok $ String::from $ lines.trim_start ()
   | expr is other =
     text = value other scope indent
@@ -139,7 +139,7 @@ block_value block scope indent =
   plain = block_lines block scope (indent + 1) None
   | !effectful (&plain) =
     return Ok $ format! \-> "(\n{plain})"
-  lines = block_lines block scope (indent + 1) (Some true)
+  lines = block_lines block scope (indent + 1) $ Some true
   Ok $ format! \-> "(← (do\n{lines}))"
 
 if_text : &Condition -> &Block -> Option (&Block) -> &Scope -> usize -> bool -> Result String String
@@ -152,8 +152,8 @@ if_text condition then_block otherwise scope indent ending =
   | !ending && !effectful (&yes) && !effectful (&no) =
     return Ok $ format! \-> "(if {check} then\n{yes}\n{pad}else\n{no})"
   wrap    = !ending || !scope.short
-  yes_run = block_lines then_block scope (indent + 1) (Some wrap)
-  no_run  = block_lines other scope (indent + 1) (Some wrap)
+  yes_run = block_lines then_block scope (indent + 1) $ Some wrap
+  no_run  = block_lines other scope (indent + 1) $ Some wrap
   body    = format! \-> "if {check} then do\n{yes_run}\n{pad}else do\n{no_run}"
   | ending =
     Ok body
@@ -174,7 +174,7 @@ case_text scrutinee arms scope indent ending =
   | !ending && !effectful (&plain) =
     return Ok $ format! \-> "(match {subject} with{plain})"
   wrap = !ending || !scope.short
-  run  = arm_lines arms scope indent (Some wrap)
+  run  = arm_lines arms scope indent $ Some wrap
   body = format! \-> "match {subject} with{run}"
   | ending =
     Ok body
@@ -196,7 +196,7 @@ arm_lines arms scope indent ending =
       body = tail (&arm.body) scope (indent + 2) wrap
       out.push_str (&format! \-> "\n{pad}| {shape} => do\n{deep}{(unwrapped (&body))}")
     | ending is None =
-      body = value (&arm.body) scope (indent + 2)
+      body = value (&arm.body) scope $ indent + 2
       out.push_str (&format! \-> "\n{pad}| {shape} => {(unwrapped (&body))}")
   Ok out
 
@@ -316,13 +316,13 @@ method_value name recv args scope indent =
   subject = value recv scope indent
   rest    = values (real_arguments args) scope indent
   owners  = scope.method_owners name
-  known   = standard name (rest.len ())
+  known   = standard name $ rest.len ()
   | scope.hint recv is Some owner && owners.contains (&owner) =
     ~user_method (&owner) name (&subject) (&rest) scope
   | scope.hint recv is Some owner && scope.knows_type (&owner) =
     Err $ format! \-> "calls `{owner}.{name}`, which has no model"
   | scope.hint recv is Some _ && known =
-    Ok $ standard_text name (&subject) (&rest)
+    Ok $ standard_text name (&subject) $ &rest
   | scope.hint recv is Some _ =
     Err $ format! \-> "calls method `.{name}`, which has no model"
   | scope.hint recv is None =

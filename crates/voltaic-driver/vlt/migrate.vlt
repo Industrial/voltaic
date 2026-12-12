@@ -83,7 +83,7 @@ gate_with strict path original migrated =
         problems,
       }
     | transpile path migrated is Ok after =
-      compare_with strict (&before) (&after)
+      compare_with strict (&before) $ &after
 
 pub gate_recorded : &Path -> &str -> &str -> Gate
 gate_recorded path recorded migrated = gate_recorded_with true path recorded migrated
@@ -96,7 +96,7 @@ gate_recorded_with strict path recorded migrated =
       problems,
     }
   | transpile path migrated is Ok after =
-    compare_with strict recorded (&after)
+    compare_with strict recorded $ &after
 
 pub compare_with : bool -> &str -> &str -> Gate
 compare_with strict before after =
@@ -128,7 +128,7 @@ normalised text =
         stack.push (rest.len ())
         rest.push c
       | c == ')' =
-        close_paren (&mut rest) (&mut stack)
+        close_paren (&mut rest) $ &mut stack
       | _ =
         rest.push c
   uses.sort ()

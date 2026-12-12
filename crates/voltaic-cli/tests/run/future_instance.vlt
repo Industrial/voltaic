@@ -33,7 +33,7 @@ both ma mb = do
   pure (a, b)
 
 paired : u8 -> impl Future<Output = (u8, char)>
-paired n = both (std::future::ready n) (std::future::ready 'x')
+paired n = both (std::future::ready n) $ std::future::ready 'x'
 
 summed : u32 -> impl Future<Output = u32>
 summed n = do

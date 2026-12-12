@@ -2,7 +2,7 @@
 resolved : Outcome -> &Ty -> Ty @ it shared, t owned
 contradictions : Outcome -> &Store -> Vec<&Failure> @ it shared, store shared
 is_solved : Outcome -> bool @ it shared
-solve : &Store -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store owned
+solve : &Store -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store shared
 solve_with : &Store -> &crate::declarations::Declarations -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle @ store shared, known shared
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
 is_arithmetic : &Store -> usize -> bool @ store shared, at shared

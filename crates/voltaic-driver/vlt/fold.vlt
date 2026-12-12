@@ -1,0 +1,73 @@
+import crate::visit::{Pass, rewrite_program}
+
+@derive Debug Clone Default PartialEq Eq
+pub data Arities
+  known (BTreeMap String usize)
+
+  gather : &mut Self -> &[Item] -> &mut Vec String -> ()
+  gather items ambiguous =
+    mut each = items.into_iter ()
+    loop
+      Some item = each.next () else break
+      | item is Item::Fn decl =
+        arity = decl.sig.params.len ()
+        clash = (known.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
+        | clash =
+          ambiguous.push (decl.name.text.clone ())
+      | item is Item::Module decl =
+        | &decl.items is Some inner =
+          it.gather inner ambiguous
+      | _ =
+        ()
+    ()
+
+pub(crate) Arities::from_items : &[Item] -> Self
+Arities::from_items items =
+  mut table     = Arities::default ()
+  mut ambiguous = Vec::new ()
+  table.gather items (&mut ambiguous)
+  mut it = ambiguous.into_iter ()
+  loop
+    Some name = it.next () else break
+    table.known.remove (&name)
+  table
+
+pub fold_dollars : &mut Program -> ()
+fold_dollars program =
+  table = Arities::from_items $ &program.items
+  | table.known.is_empty () =
+    return ()
+  rewrite_program program (Pass::Fold $ &table)
+  ()
+
+pub(crate) fold_site : &mut Expr -> &Arities -> ()
+fold_site e table =
+  Some flat = folded e table else return ()
+  *e := flat
+  ()
+
+folded : &Expr -> &Arities -> Option Expr
+folded e table =
+  Expr::Call { callee, args, span, .. } = e else return None
+  Expr::Call { callee = inner, args = inner_args, .. } = bare callee else return None
+  Expr::Ident name = bare inner else return None
+  arity = (table.known.get (&name.text)).copied ()?
+  | inner_args.is_empty () || inner_args.len () >= arity =
+    return None
+  | inner_args.as_slice () is [Expr::Unit { .. }] =
+    return None
+  mut joined = inner_args.clone ()
+  joined.extend (args.iter ().cloned ())
+  Some (Expr::Call {
+    callee = inner.clone (),
+    args = joined,
+    is_dollar = false,
+    span = *span,
+  })
+
+bare : &Expr -> &Expr
+bare e =
+  | e is Expr::Paren { inner, .. } =
+    bare $ inner.as_ref ()
+  | _ =
+    e

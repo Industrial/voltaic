@@ -125,7 +125,7 @@ sample_map : &'static str
 sample_map = "voltaic-map 2 a.vlt\n1 1 1 1\n2 4 1 1\n"
 
 test "a line split by the formatter keeps its source line"
-  found  = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) (sample_map ())
+  found  = .expect "the map parses" $ realign (sample_before ()) (sample_after ()) $ sample_map ()
   parsed = .expect "the result parses" $ voltaic_diag::parse_map $ &found
   assert_eq! \-> parsed.len () \-> 4
   assert_eq! \-> parsed.resolve 1 1 \-> Some (1, 1)
@@ -133,7 +133,7 @@ test "a line split by the formatter keeps its source line"
   assert_eq! \-> parsed.resolve 4 1 \-> Some (4, 1)
 
 test "an unformatted text keeps its map"
-  found = .expect "the map parses" $ realign (sample_before ()) (sample_before ()) (sample_map ())
+  found = .expect "the map parses" $ realign (sample_before ()) (sample_before ()) $ sample_map ()
   assert_eq! \-> found \-> sample_map ()
 
 test "a synthetic line stays synthetic"

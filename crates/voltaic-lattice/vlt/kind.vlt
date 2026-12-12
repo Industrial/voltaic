@@ -69,7 +69,7 @@ check program =
   loop
     Some item = it.next () else break
     | item is Item::Fn f =
-      found.extend (check_signature (&f.sig) (kinded.as_slice ()))
+      found.extend (check_signature (&f.sig) $ kinded.as_slice ())
 
     | item is Item::Data held =
       found.extend (check_fields held)
@@ -94,7 +94,7 @@ check_class declared =
   mut it = (methods_of declared).into_iter ()
   loop
     Some f = it.next () else break
-    found.extend (check_uses ((written_types $ &f.sig).as_slice ()) (&parameters[0]))
+    found.extend (check_uses ((written_types $ &f.sig).as_slice ()) $ &parameters[0])
   found
 
 check_signature : &Signature -> &[String] -> Vec KindError
@@ -104,7 +104,7 @@ check_signature sig kinded =
   mut it = (constructor_variables sig kinded).into_iter ()
   loop
     Some name = it.next () else break
-    found.extend (check_uses (written.as_slice ()) (&name))
+    found.extend (check_uses (written.as_slice ()) $ &name)
   found
 
 check_fields : &DataDecl -> Vec KindError

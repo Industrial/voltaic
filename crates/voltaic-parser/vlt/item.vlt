@@ -227,7 +227,7 @@ operator_decl p leading start =
   }
   p.advance ()
   (p.expect (&TokenKind::Eq) "expected `=` after the operator's spelling")?
-  target = alias_target p (&spelling)
+  target = alias_target p $ &spelling
   p.fixities.insert (spelling.text.clone ()) (fixity, level, target.clone ())
   (p.newline_with_trailing "expected a line break after the operator declaration")?
   Ok (OperatorDecl {

@@ -19,7 +19,7 @@ both ma mb = do
   pure (a, b)
 
 numbers : Option (u8, u16)
-numbers = both (Some 1) (Some 2)
+numbers = both (Some 1) $ Some 2
 
 letters : Option (char, char)
 letters = both (Some 'a') None

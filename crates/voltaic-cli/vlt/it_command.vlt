@@ -72,7 +72,7 @@ it_one path source dry_run =
         left.push $ format! \-> "respelling `{name}` is refused: {why}"
   | allowed.is_empty () =
     return Ok (0, left)
-  migrated = (gated path source (&found) (&allowed))?
+  migrated = (gated path source (&found) $ &allowed)?
   | !dry_run =
     (replace path (&migrated))?
     | (crate::sig_command::sidecar_path path).exists () =
@@ -91,7 +91,7 @@ gated path source found allowed =
   loop
     Some at = each.next () else break
     edits.extend (found[*at].edits.clone ())
-  spliced  = splice source (&edits)
+  spliced  = splice source $ &edits
   program  = (voltaic_parser::parse_source $ &spliced).map_err (\_ -> String::from "the rewritten source does not parse")
   migrated = voltaic_fmt::format (&program) (&spliced)
   | !settled (&migrated) =

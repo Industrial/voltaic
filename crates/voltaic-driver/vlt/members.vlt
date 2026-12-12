@@ -12,7 +12,7 @@ pub data Moved
   pub classes (Vec (Option String))
 
 pub members : &Program -> Moved
-members program = members_among program false (&Vec::new ())
+members program = members_among program false $ &Vec::new ()
 
 pub members_among : &Program -> bool -> &[usize] -> Moved
 members_among program restrict allowed =
@@ -43,7 +43,7 @@ members_among program restrict allowed =
   loop
     Some item = seen.next () else break
     | item is Item::Fn decl =
-      verdict = owner_of decl (&declared) (&generic) (&shaped) (&spelled)
+      verdict = owner_of decl (&declared) (&generic) (&shaped) $ &spelled
       chosen  = crate::attach::attaching_class (known.as_slice ()) (&decl.name.text)
       shadow  = param_members.iter ().find (\pair -> pair.1 == decl.name.text)
       | verdict is Ok _ && shadow.is_some () && chosen.is_none () =

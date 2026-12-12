@@ -106,7 +106,7 @@ thread program oracles =
   loop
     Some item = it.next () else break
     | item is Item::Fn f && carrier f (carriers.as_slice ()) is Some oracle =
-      lower f oracle (&threads)
+      lower f oracle $ &threads
   kinded = crate::lowering::kinded_classes program
   mut it = program.items.iter_mut ()
   loop
@@ -153,7 +153,7 @@ lower f oracle threads =
   | f.clauses.len () != 1 =
     threads.refuse (format! \-> "`{f.name.text}` returns `{oracle.constructor}`, so it gains a state parameter, and only a function of one equation takes one") f.name.span (&f.name.text)
     return ()
-  Some name = body_of (&mut f.clauses[0]) threads (base.is_some ()) else
+  Some name = body_of (&mut f.clauses[0]) threads $ base.is_some () else
     threads.refuse (format! \-> "`{f.name.text}` returns `{oracle.constructor}`, so it gains a state parameter, and a guarded equation has no one body to take it") f.name.span (&f.name.text)
     return ()
   at = f.name.span
@@ -186,7 +186,7 @@ body_of clause threads stacked =
     | body.as_ref () is Expr::Block { label = None, body = inner, .. } =
       block.stmts.extend (inner.stmts.iter ().cloned ())
     | body.as_ref () is other =
-      block.stmts.push (kept (other.clone ()) (&last))
+      block.stmts.push (kept (other.clone ()) $ &last)
     Some $ params[0].name.text.clone ()
   | &last.expr is Expr::Do { body, .. } =
     mut rows = rows_of body threads stacked
@@ -195,7 +195,7 @@ body_of clause threads stacked =
     block.stmts.extend rows
     Some $ STATE.to_string ()
   | &last.expr is other =
-    block.stmts.push (kept (threads.threaded other) (&last))
+    block.stmts.push (kept (threads.threaded other) $ &last)
     Some $ STATE.to_string ()
 
 kept : Expr -> &Stmt -> Stmt

@@ -36,7 +36,7 @@ pub data Inferred
   judged outcome = self_free (&outcome.resolved (&ty)) it
 
 self_free : &Ty -> &Inferred -> Ty
-self_free t definition = owned t (definition.owner.as_deref ())
+self_free t definition = owned t $ definition.owner.as_deref ()
 
 owned : &Ty -> Option (&str) -> Ty
 owned t owner =
@@ -59,23 +59,23 @@ pub const GLOBAL_ROUNDS : u32 = 4
 pub walk : &Program -> Report
 walk program =
   known = crate::declarations::collect program
-  schematic = templates program (&known)
+  schematic = templates program $ &known
   mut skipped : Vec String = (schematic.iter ().map (\t -> t.0.clone ())).collect ()
-  generic = generic_functions program (skipped.as_slice ())
+  generic = generic_functions program $ skipped.as_slice ()
   skipped.extend (generic.iter ().map (\g -> g.0.clone ()))
-  mut globals = written_globals program (skipped.as_slice ())
-  mut built   = infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) (&known)
+  mut globals = written_globals program $ skipped.as_slice ()
+  mut built   = infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
   mut rounds  = 0
   loop
     | !(rounds < GLOBAL_ROUNDS) =
       break
     rounds += 1
     outcome = crate::driver::solve_with (&built.0) (&known)
-    grown   = grown_globals (built.1.as_slice ()) (&outcome) (globals.as_slice ()) (skipped.as_slice ())
+    grown   = grown_globals (built.1.as_slice ()) (&outcome) (globals.as_slice ()) $ skipped.as_slice ()
     | grown.len () == globals.len () =
       break
     globals := grown
-    built := infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) (&known)
+    built := infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
   store           = built.0
   mut definitions = built.1
   raise_receivers (definitions.as_mut_slice ()) program
@@ -110,31 +110,31 @@ data Scope
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec Inferred)
 infer_all program globals schematic generic known =
   mut store = Store::new ()
-  mut scope = scope_of schematic globals (!known.kinded.is_empty ()) (&mut store)
-  scope.generic := generic_schemes generic (&mut store)
+  mut scope = scope_of schematic globals (!known.kinded.is_empty ()) $ &mut store
+  scope.generic := generic_schemes generic $ &mut store
   scope.variants := std::rc::Rc::new $ variants_of program
   | scope.deep =
-    scope.generic.extend (prelude_constructors program (&mut store))
+    scope.generic.extend (prelude_constructors program $ &mut store)
   mut definitions = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
     | item is Item::Fn f =
-      under = constructors_under (&f.sig) known (&mut store)
-      definitions.push (one f None (&mut store) (&scope) (under.as_slice ()))
+      under = constructors_under (&f.sig) known $ &mut store
+      definitions.push (one f None (&mut store) (&scope) $ under.as_slice ())
     | item is Item::Instance block =
       owner = block.target.head.text.clone ()
       mut it1 = block.members.iter ()
       loop
         Some member = it1.next () else break
         | member is ClassMember::Method f =
-          definitions.push (one f (Some $ &owner) (&mut store) (&scope) (&[]))
+          definitions.push (one f (Some $ &owner) (&mut store) (&scope) $ &[])
     | item is Item::Class block =
       mut it1 = block.members.iter ()
       loop
         Some member = it1.next () else break
         | member is ClassMember::Method f =
-          definitions.push (one f None (&mut store) (&scope) (&[]))
+          definitions.push (one f None (&mut store) (&scope) $ &[])
     | _ =
       ()
   (store, definitions)
@@ -250,7 +250,7 @@ quantified t variables store =
       | variables.iter ().find (\v -> &v.0 == name) is Some held =
         return held.1.clone ()
 
-      | variables.iter ().any (\v -> mentions name (&v.0)) =
+      | variables.iter ().any (\v -> mentions name $ &v.0) =
         return store.fresh_hole ()
     mut inner = Vec::new ()
     mut it = args.iter ()
@@ -329,7 +329,7 @@ one f owner store scope under =
       }) p.span Reason::ClassRequirement
     env.values.push (p.name.text.clone (), hole.clone ())
     params.push hole
-  body = clause_type (f.clauses.as_slice ()) store (&env)
+  body = clause_type (f.clauses.as_slice ()) store $ &env
   | f.sig.ret.as_ref () is Some written =
     store.require (Obligation::Unify {
       left = body.clone (),
@@ -341,8 +341,8 @@ one f owner store scope under =
   Inferred {
     name = f.name.text.clone (),
     ty = whole,
-    row = row_of (&f.sig) (f.clauses.as_slice ()),
-    modes = modes_of (&f.sig) (f.clauses.as_slice ()),
+    row = row_of (&f.sig) $ f.clauses.as_slice (),
+    modes = modes_of (&f.sig) $ f.clauses.as_slice (),
     written,
     written_modes = written_modes_of $ &f.sig,
     receiverless,
@@ -417,7 +417,7 @@ clause_type clauses store env =
     Some clause = it.next () else break
     local = where_scope (clause.wheres.as_slice ()) store env
     | &clause.body is ClauseBody::Plain block =
-      found = block_type block store (&local)
+      found = block_type block store $ &local
       store.require (Obligation::Unify {
         left = result.clone (),
         right = found,
@@ -430,17 +430,17 @@ clause_type clauses store env =
         mut inner = local.clone ()
         | arm.condition.as_ref () is Some condition =
           | condition.has_pattern () =
-            condition_scope condition store (&mut inner)
+            condition_scope condition store $ &mut inner
           | _ =
             mut it2 = condition.sources ().into_iter ()
             loop
               Some held = it2.next () else break
-              seen = expr_type held store (&inner)
+              seen = expr_type held store $ &inner
               store.require (Obligation::Unify {
                 left = seen,
                 right = Ty::named "bool",
               }) arm.span Reason::GuardCondition
-        found = block_type (&arm.body) store (&inner)
+        found = block_type (&arm.body) store $ &inner
         store.require (Obligation::Unify {
           left = result.clone (),
           right = found,
@@ -455,9 +455,9 @@ where_scope wheres store env =
     Some stmt = it.next () else break
     _ =
       | local.deep =
-        statement_type (&stmt.expr) store (&mut local)
+        statement_type (&stmt.expr) store $ &mut local
       | _ =
-        plain_statement (&stmt.expr) store (&mut local)
+        plain_statement (&stmt.expr) store $ &mut local
   local
 
 block_type : &Block -> &mut Store -> &Scope -> Ty
@@ -469,7 +469,7 @@ block_type block store env =
   mut it = block.stmts.iter ()
   loop
     Some stmt = it.next () else break
-    last := plain_statement (&stmt.expr) store (&mut inner)
+    last := plain_statement (&stmt.expr) store $ &mut inner
   last
 
 plain_statement e store env =
@@ -660,7 +660,7 @@ do_type body span store env =
     Some pair = it.next () else break
     | &pair.1.expr is Expr::Await { pattern, value, span, .. } =
       element = store.fresh_hole ()
-      seen    = expr_type value store (&inner)
+      seen    = expr_type value store $ &inner
       store.require (Obligation::Unify {
         left = seen,
         right = Ty::apply m (vec! \-> element.clone ()),
@@ -668,13 +668,13 @@ do_type body span store env =
       | pattern is Some (Pattern::Binding name) =
         inner.values.push (name.text.clone (), element)
       | inner.deep && pattern is Some held =
-        bind_pattern held element store (&mut inner)
+        bind_pattern held element store $ &mut inner
     | _ =
       seen =
         | inner.deep =
-          statement_type (&pair.1.expr) store (&mut inner)
+          statement_type (&pair.1.expr) store $ &mut inner
         | _ =
-          plain_statement (&pair.1.expr) store (&mut inner)
+          plain_statement (&pair.1.expr) store $ &mut inner
       | pair.0 + 1 == count =
         store.require (Obligation::Unify {
           left = seen,
@@ -689,7 +689,7 @@ deep_block block store env =
   mut it = block.stmts.iter ()
   loop
     Some stmt = it.next () else break
-    last := statement_type (&stmt.expr) store (&mut inner)
+    last := statement_type (&stmt.expr) store $ &mut inner
   last
 
 statement_type e store env =
@@ -708,7 +708,7 @@ statement_type e store env =
     store.fresh_hole ()
   | e is Expr::Item { item, .. } =
     | item.as_ref () is Item::Fn f && f.sig.generics.is_empty () =
-      local = one f None store env (&[])
+      local = one f None store env $ &[]
       env.values.push (f.name.text.clone (), local.ty)
     store.fresh_hole ()
   | _ =
@@ -812,8 +812,8 @@ deeper : &Expr -> &mut Store -> &Scope -> Ty
 deeper e store env =
   | e is Expr::If { condition, then_block, r#otherwise, span } =
     mut inner = env.clone ()
-    condition_scope condition store (&mut inner)
-    taken = block_type then_block store (&inner)
+    condition_scope condition store $ &mut inner
+    taken = block_type then_block store $ &inner
     | (*r#otherwise).as_ref () is Some other =
       skipped = block_type other store env
       store.require (Obligation::Unify {
@@ -828,10 +828,10 @@ deeper e store env =
     loop
       Some arm = it.next () else break
       mut inner = env.clone ()
-      bind_pattern (&arm.pattern) (seen.clone ()) store (&mut inner)
+      bind_pattern (&arm.pattern) (seen.clone ()) store $ &mut inner
       | arm.r#guard.as_ref () is Some held =
-        condition_scope held store (&mut inner)
-      found = expr_type (&arm.body) store (&inner)
+        condition_scope held store $ &mut inner
+      found = expr_type (&arm.body) store $ &inner
       store.require (Obligation::Unify {
         left = result.clone (),
         right = found,
@@ -844,8 +844,8 @@ deeper e store env =
       Some row = it.next () else break
       mut inner = env.clone ()
       | row.condition.as_ref () is Some held =
-        condition_scope held store (&mut inner)
-      found = block_type (&row.body) store (&inner)
+        condition_scope held store $ &mut inner
+      found = block_type (&row.body) store $ &inner
       store.require (Obligation::Unify {
         left = result.clone (),
         right = found,
@@ -869,7 +869,7 @@ deeper e store env =
         | _ =
           store.fresh_hole ()
       inner.values.push (p.name.text.clone (), seen)
-    _ = expr_type body store (&inner)
+    _ = expr_type body store $ &inner
     store.fresh_hole ()
   | e is Expr::Dot { recv, args, .. } =
     _ = expr_type recv store env
@@ -926,7 +926,7 @@ deeper e store env =
     mut inner = env.clone ()
     held      = store.fresh_hole ()
     inner.values.push (binder.text.clone (), held)
-    _ = block_type body store (&inner)
+    _ = block_type body store $ &inner
     Ty::unit ()
   | e is Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } =
     _ = block_type body store env
@@ -937,7 +937,7 @@ deeper e store env =
     loop
       Some q = it.next () else break
       | q is Qualifier::Draw { name, source } =
-        collection = expr_type source store (&inner)
+        collection = expr_type source store $ &inner
         held       = store.fresh_hole ()
         store.require (Obligation::Element {
           collection,
@@ -945,9 +945,9 @@ deeper e store env =
         }) name.span Reason::ElementOf
         inner.values.push (name.text.clone (), held)
       | q is Qualifier::Guard held =
-        _ = expr_type held store (&inner)
+        _ = expr_type held store $ &inner
         ()
-    _ = expr_type element store (&inner)
+    _ = expr_type element store $ &inner
     store.fresh_hole ()
   | e is Expr::Over { selector, function, place, .. } =
     mut field = expr_type place store env
@@ -985,7 +985,7 @@ over_function function field store env =
         right = annotation::read written,
       }) params[0].span Reason::Ascribed
     inner.values.push (params[0].name.text.clone (), field)
-    _ = expr_type body store (&inner)
+    _ = expr_type body store $ &inner
     ()
   | _ =
     _ = expr_type function store env

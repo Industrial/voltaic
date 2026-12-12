@@ -114,7 +114,7 @@ pub erase : &mut Program -> ()
 erase program =
   kinded = kinded_classes program
   | !kinded.is_empty () =
-    erase_from program (kinded.as_slice ())
+    erase_from program $ kinded.as_slice ()
   ()
 
 erase_from : &mut Program -> &[String] -> ()
@@ -129,7 +129,7 @@ erase_from program kinded =
     | _ =
       mut kept = item
       | !carried.is_empty () =
-        prepend (&mut kept) (std::mem::take $ &mut carried)
+        prepend (&mut kept) $ std::mem::take $ &mut carried
       program.items.push kept
   | !carried.is_empty () =
     carried.append (&mut program.trailing)
@@ -243,7 +243,7 @@ read block owner =
       "statement".to_string ()
     | _ =
       form.clone ()
-  shape    = (bind_shape bind (&read_as)).map_err (\e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
+  shape    = (bind_shape bind $ &read_as).map_err (\e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
   lowering = access.unwrap_or shape
   pure =
     | member block "pure" is Some f =
