@@ -14,12 +14,18 @@ annotated_binding b =
     (Some $ ty.text.clone (), inner.as_ref ())
   | (&b.ty, &b.value) is (Some ty, value) =
     (Some $ ty.text.clone (), value)
+  | (&b.ty, &b.value) is (None, value) && collects_a_sequence (unparen value) =
+    (Some $ "Vec<_>".to_string (), value)
   | (&b.ty, &b.value) is (None, value) =
     (None, value)
 
 pub(crate) selects_a_container : &Expr -> bool
 selects_a_container (Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Comprehension { container = Container::Set or Container::Map, .. }) = true
 selects_a_container _ = false
+
+pub(crate) collects_a_sequence : &Expr -> bool
+collects_a_sequence (Expr::Comprehension { container = Container::Seq, .. }) = true
+collects_a_sequence _ = false
 
 pub(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
 bind_block method stmts indent =

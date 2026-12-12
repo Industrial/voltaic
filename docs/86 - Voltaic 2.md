@@ -187,14 +187,25 @@ are checked, never trusted.
 No definition carries a signature line. The signature of every definition is
 inferred and recorded in a sidecar (§8.2).
 
-An annotation is **required** in exactly four positions, and the list is closed:
+An annotation is **required** in exactly three positions, and the list is closed:
 
 | Position | Why |
 |---|---|
 | A `class` requirement | the requirement *is* the contract; there is nothing to infer it from |
 | A numeric literal whose width is unconstrained by any use | HM would default, and a silent default to `i32` is the kind of invisible choice clause 1 forbids |
-| A container whose element type is used but whose container is not determined (`[c \| c in xs] : Set`) | `collect`'s target is genuinely ambiguous |
 | An `extern` boundary — `rust` blocks, FFI, and anything `pub` whose inferred type the author wants frozen | §8.3 |
+
+**Amended 2026-12-12 (#314): four positions became three.** The fourth was *a
+container whose element type is used but whose container is not determined*
+(`[c \| c in xs] : Set`), because `collect`'s target was genuinely ambiguous. A
+comprehension's brackets now choose it: `{c | c in xs}` collects into a `BTreeSet`,
+`{k: v | …}` into a `BTreeMap` (the owner's ruling of 2026-12-09: ordered iteration
+keeps printed output deterministic), and a `[…]` bound to a name with no ascription
+into a `Vec`. Unlike the numeric default this is not invisible: the brackets are the
+choice, and the emitted Rust writes it down (`Vec<_>`, `BTreeSet<_>`). An ascription
+is still legal and overrides the default (`{c | c in xs} : HashSet i32`). A `[…]` in
+any other position — an argument, a function's result — still takes its container
+from that position, as it always has.
 
 Everywhere else an annotation is legal and is checked. Nowhere else is it required.
 `voltaic check --require-signatures` promotes every `pub` definition's inferred type

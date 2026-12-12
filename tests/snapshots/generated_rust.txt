@@ -463,7 +463,7 @@ fn main() {
 // that still grows under lowering does, and a comprehension grows most.
 fn main() {
     let xs = [1, 2, 3];
-    let ys = xs.into_iter().map(|x| x + "a").collect();
+    let ys: Vec<_> = xs.into_iter().map(|x| x + "a").collect();
     println!("{}", ys.len());
 }
 === crates/voltaic-cli/tests/check/syntax.vlt
@@ -8448,11 +8448,11 @@ fn main() {
 // E5: a comprehension's brackets are tight, whatever the source wrote.
 
 fn evens(xs: Vec<u32>) -> usize {
-    let doubled = xs
+    let doubled: Vec<_> = xs
         .into_iter()
         .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
         .collect();
-    let pairs = (&doubled)
+    let pairs: Vec<_> = (&doubled)
         .into_iter()
         .flat_map(move |a| {
             (&doubled)
@@ -8466,11 +8466,11 @@ fn evens(xs: Vec<u32>) -> usize {
 // E5: a comprehension's brackets are tight, whatever the source wrote.
 
 fn evens(xs: Vec<u32>) -> usize {
-    let doubled = xs
+    let doubled: Vec<_> = xs
         .into_iter()
         .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
         .collect();
-    let pairs = (&doubled)
+    let pairs: Vec<_> = (&doubled)
         .into_iter()
         .flat_map(move |a| {
             (&doubled)
@@ -9610,7 +9610,7 @@ fn twice(n: i32) -> i32 {
 
 fn dollar_list_head(xs: Vec<i32>, n: i32) -> usize {
     let listed = [twice(twice(n)), twice(twice(n))];
-    let made = xs.into_iter().map(|x| twice(twice(x))).collect();
+    let made: Vec<_> = xs.into_iter().map(|x| twice(twice(x))).collect();
     let repeated = [twice(twice(n)); 3];
     listed.len() + made.len() + repeated.len()
 }
@@ -9625,7 +9625,7 @@ fn twice(n: i32) -> i32 {
 
 fn dollar_list_head(xs: Vec<i32>, n: i32) -> usize {
     let listed = [twice(twice(n)), twice(twice(n))];
-    let made = xs.into_iter().map(|x| twice(twice(x))).collect();
+    let made: Vec<_> = xs.into_iter().map(|x| twice(twice(x))).collect();
     let repeated = [twice(twice(n)); 3];
     listed.len() + made.len() + repeated.len()
 }
