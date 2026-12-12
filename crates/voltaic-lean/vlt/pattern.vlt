@@ -18,6 +18,7 @@ pattern_text pattern scope top =
     Ok $ parts.join " | "
   | pattern is Pattern::Range { .. }                        = Err $ String::from "a range pattern has no model"
   | pattern is Pattern::Slice { .. }                        = Err $ String::from "a slice pattern has no model"
+  | pattern is Pattern::Binary { .. }                       = Err $ String::from "a binary pattern has no model"
   | pattern is Pattern::Record { path, fields, rest, .. }   =
     | !fields.is_empty () || !*rest =
       return Err $ String::from "a record pattern that names fields has no model"

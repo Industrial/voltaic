@@ -1,0 +1,6 @@
+error[VLT0138]: the literal `5` would need a guard: a literal field must be whole bytes, or the high bits of one byte
+  --> binary_pattern_literal.vlt:6:21
+  |
+6 |   | bytes is <<_:4, 5:4, ..>> =
+  |                     ^
+

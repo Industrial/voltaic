@@ -1,5 +1,6 @@
 @!voltaic::propagate
 
+import voltaic_ast::binary_lowering
 import voltaic_lexer::TokenKind
 
 import crate::ParseError
@@ -45,6 +46,9 @@ pattern p =
       items,
       span = (span.0, p.prev_span ().1),
     })
+  | &p.peek ().kind is TokenKind::Shl                                                                                                                      =
+    p.r#errors.push (ParseError::with_help voltaic_diag::Code::BinaryPatternShape (String::from "a binary pattern stands alone") "write `<<…>>` as the whole pattern of a row's `is` test, of a binding, or of a `pattern` synonym: its fields become `let`s beside the slice pattern, and there is nowhere to put them inside another pattern" span)
+    ~binary_pattern p
   | &p.peek ().kind is TokenKind::DotDotDot                                                                                                                = Err $ ParseError::r#with voltaic_diag::Code::EllipsisRestPattern "`...` left the language with doc 18 §7 — write a rest pattern Rust's way: `..` to discard, or `rest @ ..` to bind" span
   | &p.peek ().kind is TokenKind::LParen                                                                                                                   =
     p.advance ()
@@ -134,6 +138,81 @@ is_type_argument : &str -> bool
 is_type_argument arg =
   word = (arg.strip_prefix '\'').unwrap_or arg
   !word.is_empty () && word.chars ().all (\c -> c.is_alphanumeric () || c == '_')
+
+pub(crate) pattern_test : &mut Parser -> Result Pattern ParseError
+pattern_test p =
+  | !p.check (&TokenKind::Shl) =
+    return ~pattern_alt p
+  binary = binary_pattern p
+  | p.check (&TokenKind::Kw Keyword::Or) || p.check (&TokenKind::Or) = p.r#errors.push (ParseError::with_help voltaic_diag::Code::BinaryPatternShape (String::from "a binary pattern cannot be one alternative of an `or`") "write each layout as its own row: the alternatives would bind their fields differently, and an `or` pattern binds one set of names" (p.peek_span ()))
+  loop
+    | !p.check (&TokenKind::Kw Keyword::Or) && !p.check (&TokenKind::Or) =
+      break
+    p.advance ()
+    _alternative = pattern_test p
+  Ok binary
+
+pub(crate) binary_pattern : &mut Parser -> Result Pattern ParseError
+binary_pattern p =
+  start = p.peek_span ().0
+  p.advance ()
+  mut fields = Vec::new ()
+  mut tail   = None
+  loop
+    | p.check (&TokenKind::Shr) =
+      break
+    at = p.peek_span ()
+    | p.check (&TokenKind::DotDot)                                                                       =
+      p.advance ()
+      tail := Some $ Box::new $ Pattern::Rest at
+      break
+    | &p.peek ().kind is TokenKind::Ident _ && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::At) =
+      name = p.ident "expected the rest's name"
+      p.advance ()
+      (p.expect (&TokenKind::DotDot) "expected `..` after `@`: only the rest of a binary pattern is bound whole, as `rest @ ..`")?
+      tail := Some $ Box::new $ Pattern::NamedRest {
+        name,
+        span = (at.0, p.prev_span ().1),
+      }
+      break
+    value = bit_value p
+    (p.expect (&TokenKind::Colon) "expected `:` and the field's width in bits, as in `version:4`")?
+    TokenKind::Int digits = &p.peek ().kind else return Err $ ParseError::r#with voltaic_diag::Code::BinaryPatternShape "expected the field's width in bits, a decimal integer" (p.peek_span ())
+    width = digits.parse ().unwrap_or 0
+    p.advance ()
+    fields.push (BitField {
+      value,
+      width,
+      span = (at.0, p.prev_span ().1),
+    })
+    | !p.check (&TokenKind::Comma) =
+      break
+    p.advance ()
+  (p.expect (&TokenKind::Shr) "expected `>>` to close the binary pattern")?
+  span = (start, p.prev_span ().1)
+  | fields.is_empty ()                                          = p.r#errors.push (ParseError::r#with voltaic_diag::Code::BinaryPatternShape "a binary pattern names at least one field" span)
+  | binary_lowering (&fields) (tail.as_deref ()) is Err refused = p.r#errors.push (ParseError::r#with voltaic_diag::Code::BinaryPatternShape refused.0 refused.1)
+  Ok (Pattern::Binary {
+    fields,
+    tail,
+    span,
+  })
+
+bit_value : &mut Parser -> Result Pattern ParseError
+bit_value p =
+  span = p.peek_span ()
+  | &p.peek ().kind is TokenKind::Ident text && text == "_" =
+    p.advance ()
+    Ok $ Pattern::Wildcard span
+  | &p.peek ().kind is TokenKind::Ident _                   = Ok $ Pattern::Binding $ p.ident "expected a field name"
+  | &p.peek ().kind is TokenKind::Int _                     =
+    text = token_text $ &p.peek ().kind
+    p.advance ()
+    Ok (Pattern::Literal {
+      text,
+      span,
+    })
+  | _                                                       = Err $ ParseError::r#with voltaic_diag::Code::BinaryPatternShape "a bit field is a name, `_` or an integer literal, then `:` and its width" span
 
 pub(crate) pattern_alt : &mut Parser -> Result Pattern ParseError
 pattern_alt p =

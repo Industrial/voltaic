@@ -1,0 +1,89 @@
+// #145's **binary patterns**: Erlang's bit syntax, over a byte slice.
+//
+// `<<version:4, ihl:4, rest @ ..>>` matches a `&[u8]` and binds bit fields.
+// It lowers to a Rust **slice pattern**, one element per byte, and the fields
+// become `let`s that shift and mask those bytes. So the `match` stays a real
+// `match`, and rustc still checks that the rows cover every slice.
+//
+// Fields are grouped into **runs** whose widths add up to whole bytes. A run is
+// read big-endian into the smallest unsigned integer that holds it, and each
+// field is shifted and masked out of that, so a field may cross a byte
+// boundary: IPv4's 3-bit flags and 13-bit fragment offset share two bytes. A
+// field binds the smallest unsigned type that holds its width, and the tail
+// binds the rest of the slice.
+//
+// A **literal** field is a pattern, never a guard: `4:4` is the range
+// `0x40..=0x4F` on the first byte, so the row tests the version without hiding
+// the test from rustc's coverage check.
+
+// A **pattern synonym** names a layout. The version nibble is a literal, and
+// the traffic class crosses from the first byte into the second.
+
+// The whole IPv4 header in one pattern: twenty bytes, and the options after
+// them.
+fn show(bytes: &[u8]) {
+    match bytes {
+        [
+            __vlt_b0 @ 0x40..=0x4F,
+            _,
+            __vlt_b2,
+            __vlt_b3,
+            _,
+            _,
+            __vlt_b6,
+            __vlt_b7,
+            __vlt_b8,
+            __vlt_b9,
+            _,
+            _,
+            __vlt_b12,
+            __vlt_b13,
+            __vlt_b14,
+            __vlt_b15,
+            __vlt_b16,
+            __vlt_b17,
+            __vlt_b18,
+            __vlt_b19,
+            options @ ..,
+        ] => {
+            let ihl = *__vlt_b0 & 0xF;
+            let total = u16::from_be_bytes([*__vlt_b2, *__vlt_b3]);
+            let flags = (u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) >> 13) as u8;
+            let fragment = u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) & 0x1FFF;
+            let ttl = *__vlt_b8;
+            let protocol = *__vlt_b9;
+            let source = u32::from_be_bytes([*__vlt_b12, *__vlt_b13, *__vlt_b14, *__vlt_b15]);
+            let destination = u32::from_be_bytes([*__vlt_b16, *__vlt_b17, *__vlt_b18, *__vlt_b19]);
+            println!("IPv4, header of {ihl} words, {total} bytes in all");
+            println!("flags {flags}, fragment offset {fragment}");
+            println!("ttl {ttl}, protocol {protocol}");
+            println!("from {} to {}", dotted(source), dotted(destination));
+            println!("{} bytes after the header", options.len())
+        }
+        [__vlt_b0 @ 0x60..=0x6F, __vlt_b1, ..] => {
+            let traffic = ((u16::from_be_bytes([*__vlt_b0, *__vlt_b1]) >> 4) & 0xFF) as u8;
+            println!("IPv6, traffic class {traffic}")
+        }
+        [__vlt_b0, ..] => {
+            let version = *__vlt_b0 >> 4;
+            println!("not IP: version {version}")
+        }
+        _ => println!("empty"),
+    };
+}
+
+fn dotted(address: u32) -> String {
+    let octets = address.to_be_bytes();
+    format!("{}.{}.{}.{}", octets[0], octets[1], octets[2], octets[3])
+}
+
+fn main() {
+    let mut packet: Vec<u8> = Vec::new();
+    packet.extend([0x45, 0x00, 0x00, 0x54, 0x1c, 0x46, 0x40, 0x00]);
+    packet.extend([0x40, 0x01, 0xb1, 0xe6, 0xc0, 0xa8, 0x00, 0x01]);
+    packet.extend([0xc0, 0xa8, 0x00, 0xc7, 0xde, 0xad]);
+    show(&packet);
+    show(&[0x6b, 0x80, 0x00, 0x00]);
+    show(&[0x20]);
+    show(&[]);
+}

@@ -1,0 +1,97 @@
+================================================================
+a binary pattern after a row's `is`, with a literal field and a named tail
+================================================================
+
+show : &[u8] -> u8
+show bytes =
+  | bytes is <<4:4, ihl:4, _:8, total:16, rest @ ..>> = ihl
+  | _ = 0
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (ladder_statement
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (binary_pattern
+                (bit_field
+                  (number)
+                  (number))
+                (bit_field
+                  (identifier)
+                  (number))
+                (bit_field
+                  (wildcard)
+                  (number))
+                (bit_field
+                  (identifier)
+                  (number))
+                (binary_tail
+                  (identifier)
+                  (rest_pattern))))))
+        (identifier))
+      (guard
+        (number)))))
+
+================================================================
+a binary pattern in a binding with an `else` tail, and in a synonym
+================================================================
+
+pattern Ipv6 traffic = <<6:4, traffic:8, _:4, ..>>
+
+word : &[u8] -> u16
+word bytes =
+  <<w:16, ..>> = bytes else return 0
+  w
+
+----------------------------------------------------------------
+
+(source_file
+  (pattern_synonym
+    (type_identifier)
+    (identifier)
+    (binary_pattern
+      (bit_field
+        (number)
+        (number))
+      (bit_field
+        (identifier)
+        (number))
+      (bit_field
+        (wildcard)
+        (number))
+      (binary_tail
+        (rest_pattern))))
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (binary_pattern
+          (bit_field
+            (identifier)
+            (number))
+          (binary_tail
+            (rest_pattern))))
+      (identifier)
+      (else_tail
+        (return_statement
+          (number))))
+    (expression_statement
+      (identifier))))

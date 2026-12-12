@@ -74,6 +74,30 @@ and it costs **no type knowledge whatsoever**. The lowering is textual
 substitution at emit time, so rustc performs every check it would have on the
 written-out pattern.
 
+## Binary patterns
+
+```voltaic
+{{#include ../../../examples/binary_pattern.vlt}}
+```
+
+Erlang's bit syntax, over a `&[u8]`. `<<version:4, ihl:4, rest @ ..>>` names
+each field and its width in bits, and lowers to a Rust **slice pattern** with
+one element per byte, so rows on one slice still fold into a `match` that rustc
+checks for coverage. The fields become `let`s that shift and mask the bytes
+they cover.
+
+Fields are read in **runs** whose widths add up to whole bytes: a run is read
+big-endian into the smallest unsigned integer that holds it, so a field may
+cross a byte boundary, and a run that stops part-way through a byte is refused
+as `VLT0138`. A field is at most 64 bits wide and binds the smallest of `u8`,
+`u16`, `u32` and `u64` that holds it; the tail, `rest @ ..` or `..`, binds the
+rest of the slice, and without one the slice must be exactly as long as the
+fields. A **literal** field is a pattern, never a guard: whole bytes become
+byte literals and a literal in the high bits of a byte becomes a range, so
+`4:4` is `0x40..=0x4F`. Any other literal is refused. A binary pattern is the
+whole pattern of an `is` test, a binding or a `pattern` synonym, never one
+part of a larger pattern.
+
 ## Exhaustiveness is rustc's
 
 Voltaic does not check that a set of pattern rows covers its scrutinee, and

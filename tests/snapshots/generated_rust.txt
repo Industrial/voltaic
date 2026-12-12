@@ -1,3 +1,21 @@
+=== benchmarks/pairs/binary_pattern.vlt
+// #145: a binary pattern is a slice pattern and the shifts a hand-written
+// parser would make. The 3-bit flags and the 13-bit fragment offset share two
+// bytes, read as one big-endian `u16` on both sides.
+
+fn header(bytes: &[u8]) -> u64 {
+    match bytes {
+        [__vlt_b0 @ 0x40..=0x4F, _, __vlt_b2, __vlt_b3, _, _, __vlt_b6, __vlt_b7, __vlt_b8, ..] => {
+            let ihl = *__vlt_b0 & 0xF;
+            let total = u16::from_be_bytes([*__vlt_b2, *__vlt_b3]);
+            let flags = (u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) >> 13) as u8;
+            let fragment = u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) & 0x1FFF;
+            let ttl = *__vlt_b8;
+            ihl as u64 + total as u64 + flags as u64 + fragment as u64 + ttl as u64
+        }
+        _ => 0,
+    }
+}
 === benchmarks/pairs/borrowed_chain.vlt
 // A `try` block over a `?` run, borrowing — the spelling plan 57 put in
 // `?.`'s place, and this pair is the **zero-cost claim moving with it**.
@@ -2318,6 +2336,131 @@ fn main() {
     println!("{}", s.side);
     (&mut s).grow(2);
     println!("{}", s.side);
+}
+=== crates/voltaic-cli/tests/run/binary_pattern_positions.vlt
+// #145, run. A binary pattern in each position that takes one, and each
+// lowering the run rule has: a field across a byte boundary, a 24-bit field
+// read through a four-byte integer, a run wider than 64 bits read through a
+// `u128`, a two-byte literal split into byte literals, an exact length with no
+// tail, a guard that reads a field, and an `is` test that does not fold into a
+// `match` because its rows test different things.
+
+// A binding with an `else` tail: the fields are `let`s after the let-else.
+fn first_word(bytes: &[u8]) -> u16 {
+    let [__vlt_b0, __vlt_b1, ..] = bytes else {
+        return 0;
+    };
+    let word = u16::from_be_bytes([*__vlt_b0, *__vlt_b1]);
+    word
+}
+
+// A two-byte literal is two byte literals, and a 24-bit length is read as a
+// `u32`.
+fn framed(bytes: &[u8]) -> u32 {
+    match bytes {
+        [0xCA, 0xFE, __vlt_b2, __vlt_b3, __vlt_b4, ..] => {
+            let length = u32::from_be_bytes([0, *__vlt_b2, *__vlt_b3, *__vlt_b4]);
+            length
+        }
+        _ => 0,
+    }
+}
+
+// No tail: the slice must be exactly two bytes long.
+fn pair(bytes: &[u8]) -> u16 {
+    match bytes {
+        [__vlt_b0, __vlt_b1] => {
+            let high = *__vlt_b0;
+            let low = *__vlt_b1;
+            high as u16 * 1000 + low as u16
+        }
+        _ => 0,
+    }
+}
+
+// A run of 72 bits, read as a `u128`: the 64-bit field in the middle crosses
+// nine bytes.
+fn middle(bytes: &[u8]) -> u64 {
+    match bytes {
+        [
+            __vlt_b0,
+            __vlt_b1,
+            __vlt_b2,
+            __vlt_b3,
+            __vlt_b4,
+            __vlt_b5,
+            __vlt_b6,
+            __vlt_b7,
+            __vlt_b8,
+            ..,
+        ] => {
+            let wide = ((u128::from_be_bytes([0, 0, 0, 0, 0, 0, 0, *__vlt_b0, *__vlt_b1, *__vlt_b2, *__vlt_b3, *__vlt_b4, *__vlt_b5, *__vlt_b6, *__vlt_b7, *__vlt_b8]) >> 4) & 0xFFFFFFFFFFFFFFFF) as u64;
+            wide
+        }
+        _ => 0,
+    }
+}
+
+// A guard that reads a field: the field is bound for the guard as well as for
+// the body.
+fn small(bytes: &[u8]) -> &'static str {
+    match bytes {
+        [__vlt_b0, ..] if { let size = *__vlt_b0 & 0xF; size < 8 } => {
+            let kind = *__vlt_b0 >> 4;
+            match_kind(kind)
+        }
+        _ => "large or empty",
+    }
+}
+
+fn match_kind(kind: u8) -> &'static str {
+    if kind == 1 {
+        "small one"
+    } else {
+        "small other"
+    }
+}
+
+// Rows that test different things do not fold into one `match`, so the
+// pattern test is an `if let` and its fields join the let-chain.
+fn chained(strict: bool, bytes: &[u8]) -> u8 {
+    if strict {
+        0
+    } else if let [__vlt_b0, ..] = bytes && let tag = *__vlt_b0
+        && tag > 3
+    {
+        tag
+    } else {
+        1
+    }
+}
+
+fn main() {
+    println!(
+        "{} {}",
+        first_word(&[0x12, 0x34, 0x56]),
+        first_word(&[0x12])
+    );
+    println!(
+        "{} {}",
+        framed(&[0xCA, 0xFE, 0x01, 0x00, 0x02]),
+        framed(&[0xCA, 0xFF, 0, 0, 1])
+    );
+    println!("{} {}", pair(&[7, 9]), pair(&[7, 9, 1]));
+    println!("{}", middle(&[0xF0, 0, 0, 0, 0, 0, 0, 0, 0x1F]));
+    println!(
+        "{} {} {} {}",
+        small(&[0x17]),
+        small(&[0x27]),
+        small(&[0x18]),
+        small(&[])
+    );
+    println!(
+        "{} {} {}",
+        chained(false, &[9]),
+        chained(false, &[2]),
+        chained(true, &[9])
+    );
 }
 === crates/voltaic-cli/tests/run/borrowed_arithmetic.vlt
 // Arithmetic on a primitive number reads a reference operand through, and a
@@ -6278,6 +6421,16 @@ impl Percent {
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/bad_quote.vlt
 !! rejected VLT0013
+=== crates/voltaic-cli/tests/ui/binary_pattern_literal.vlt
+!! rejected VLT0138
+=== crates/voltaic-cli/tests/ui/binary_pattern_nested.vlt
+!! rejected VLT0138
+=== crates/voltaic-cli/tests/ui/binary_pattern_or.vlt
+!! rejected VLT0138
+=== crates/voltaic-cli/tests/ui/binary_pattern_twice.vlt
+!! rejected VLT0138
+=== crates/voltaic-cli/tests/ui/binary_pattern_unaligned.vlt
+!! rejected VLT0138
 === crates/voltaic-cli/tests/ui/bind_block_shape.vlt
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/bound_clause_shape.vlt

@@ -29,6 +29,7 @@ word_char : char -> char @ c owned
 mentions : &str -> &str -> bool ! mut previous @ text shared, name shared
 unused_binding : &Pattern -> &str -> bool ! mut previous @ __vlt_a0 shared, text shared
 is_wildcard : &Pattern -> bool @ __vlt_a0 shared
+is_binary : &Pattern -> bool @ __vlt_a0 shared
 is_ident : &Expr -> bool @ __vlt_a0 shared
 clause_rows : &Clause -> Option<Vec<Guard>> ! none @ clause shared
 ladder_equations : &Clause -> &str -> Option<Vec<Clause>> ! none + mut next + mut previous @ clause shared, source shared

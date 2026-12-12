@@ -9,7 +9,7 @@ import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, 
 import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
-import crate::pattern::{head_patterns, pattern_alt}
+import crate::pattern::{head_patterns, pattern_test}
 import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
 import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses, retired_self_uses}
 import crate::token::{inline_rust, unbrace}
@@ -604,7 +604,7 @@ pub(crate) data Parser
       return Ok None
     start = it.peek_span ().0
     | is_mut = it.advance ()
-    bound = pattern_alt it
+    bound = pattern_test it
     ty =
       | it.check (&TokenKind::Colon) =
         it.advance ()
@@ -782,15 +782,15 @@ pub(crate) data Parser
       i += 1
 
   looks_like_a_binding =
-    | &it.peek ().kind is TokenKind::Ident _                       =
+    | &it.peek ().kind is TokenKind::Ident _                                         =
       opener =
         | it.peek_at 1 is Some next =
           | next.kind is TokenKind::Eq or TokenKind::Colon or TokenKind::LBrace = true
           | _                                                                   = false
         | _                           = false
       (opener || it.reaches_an_else_tail ()) && it.reaches_a_binding_eq ()
-    | &it.peek ().kind is TokenKind::LParen or TokenKind::LBracket = it.reaches_a_binding_eq ()
-    | _                                                              = false
+    | &it.peek ().kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::Shl = it.reaches_a_binding_eq ()
+    | _                                                                                = false
 
   pub(crate) reaches_an_else_tail : bool
   reaches_an_else_tail =

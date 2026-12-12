@@ -7,7 +7,7 @@ import crate::ParseError
 import crate::expr::{ABOVE_AND_AND, parse_expr}
 import crate::item::{local_test, starts_a_declaration, walk_item_for_tails}
 import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
-import crate::pattern::pattern_alt
+import crate::pattern::pattern_test
 import crate::token::{reserved_word, scan_run}
 
 names_the_retired_until : &Parser -> bool
@@ -233,7 +233,7 @@ condition_operand p =
   source = parse_expr p ABOVE_AND_AND
   (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
   Ok (ConditionOperand::Pattern {
-    pattern = pattern_alt p,
+    pattern = pattern_test p,
     source,
   })
 
