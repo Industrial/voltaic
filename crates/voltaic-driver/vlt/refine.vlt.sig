@@ -2,7 +2,7 @@
 cache_dir : Option<PathBuf> ! none + io
 refine : &Program -> &Solver -> Vec<Unresolved> ! none + io + mut arity + mut found + mut fresh + mut held + mut out + mut queries @ program shared, solver shared
 refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut held + mut out + mut queries @ program shared, solver shared, cache shared
-remembered_verdict : &Solver -> &[Predicate] -> &Predicate -> Option<&Path> -> &mut Queries -> Verdict ! io + mut queries @ solver shared, held shared, goal shared, cache shared, queries unique
+remembered_verdict : &mut Session -> &[Predicate] -> &Predicate -> Option<&Path> -> &mut Queries -> Verdict ! io + mut queries @ session shared, held shared, goal shared, cache shared, queries unique
 record : &mut Expr -> &RefCell<Vec<Use>> -> () @ e shared, found shared
 declared : &FnDecl -> &mut Vec<Unresolved> -> Option<Refined> ! none + mut arity + mut found + mut out @ f shared, open shared
 outside : &str -> &str -> &str -> Span -> Unresolved @ function shared, subterm shared, rule shared, span owned
@@ -15,7 +15,7 @@ rewritten : &Term -> &BTreeMap<String, Term> -> Term ! mut out @ term shared, ma
 path_of : &Expr -> Option<String> ! none @ e shared
 length_of : &Expr -> Option<i64> ! none @ e shared
 argument : &str -> &Expr -> usize -> usize -> Term @ mention shared, arg shared, index shared, fresh shared
-checked : &Use -> &Refined -> Option<&FnDecl> -> &Solver -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved> ! none + io + mut held + mut out + mut queries @ one owned, refined owned, owner shared, solver shared, fresh shared, cache shared, queries shared
+checked : &Use -> &Refined -> Option<&FnDecl> -> &mut Session -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved> ! none + io + mut held + mut out + mut queries @ one owned, refined owned, owner shared, session shared, fresh shared, cache shared, queries shared
 unchecked : &Use -> &Refined -> Unresolved @ one shared, refined shared
 RULE_PARAMETER : &str
 RULE_METHOD : &str

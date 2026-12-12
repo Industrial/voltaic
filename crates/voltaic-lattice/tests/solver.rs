@@ -16,7 +16,9 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use voltaic_lattice::{Comparison, GRACE_MS, Predicate, Solver, Term, Verdict, encode};
+use voltaic_lattice::{
+  Comparison, GRACE_MS, LOGIC, Predicate, Session, Solver, Term, Verdict, encode, query,
+};
 
 fn below(left: Term, right: Term) -> Predicate {
   Predicate::compare(left, Comparison::Below, right)
@@ -182,4 +184,70 @@ fn a_missing_solver_is_missing_and_never_proved() {
   let verdict = solver.prove(&[], &Predicate::always());
   assert!(matches!(verdict, Verdict::Missing(_)), "{verdict:?}");
   assert!(!verdict.is_proved());
+}
+
+/// Industrial/voltaic#247: a session sends every query of a build to one
+/// process, each between `(push)` and `(pop)`, so one build pays Z3's startup
+/// once. Against the real solver, a session gives each query the verdict a
+/// process of its own would.
+#[test]
+fn a_session_answers_each_query_as_a_fresh_process_would() {
+  let proved = Predicate::compare(Term::length_of("xs"), Comparison::Above, Term::literal(0));
+  let refuted = Predicate::compare(Term::variable("i"), Comparison::Above, Term::literal(5));
+  let mut session = Session::open(&Solver::discover());
+  for _ in 0..3 {
+    assert_eq!(session.prove(&in_bounds(), &proved), Verdict::Proved);
+    assert_eq!(session.prove(&in_bounds(), &refuted), Verdict::Refuted);
+  }
+}
+
+/// `counting.sh` answers `unsat` to the first `check-sat` it reads and `sat` to
+/// every later one, so a third `Refuted` is only possible if all three queries
+/// reached the same process. A process per query would prove all three.
+#[test]
+fn a_session_asks_every_query_through_one_process() {
+  let solver = Solver {
+    program: fixture("counting.sh"),
+    timeout_ms: 50,
+  };
+  let goal = Predicate::always();
+  let mut session = Session::open(&solver);
+  assert_eq!(session.prove(&[], &goal), Verdict::Proved);
+  assert_eq!(session.prove(&[], &goal), Verdict::Refuted);
+  assert_eq!(session.prove(&[], &goal), Verdict::Refuted);
+}
+
+/// The timeout is still per query, not per batch: a query that hangs is
+/// unanswered at its own deadline, its process is killed, and the next query
+/// is asked in a fresh process rather than poisoned by the hung one.
+#[test]
+fn a_hung_query_is_unanswered_and_the_next_gets_a_fresh_process() {
+  let solver = Solver {
+    program: fixture("counting.sh"),
+    timeout_ms: 50,
+  };
+  let goal = Predicate::always();
+  let hung = at_least(Term::variable("hang"), Term::literal(0));
+  let mut session = Session::open(&solver);
+  assert_eq!(session.prove(&[], &goal), Verdict::Proved);
+  let started = Instant::now();
+  let verdict = session.prove(&[], &hung);
+  assert!(matches!(verdict, Verdict::Unanswered(_)), "{verdict:?}");
+  assert!(
+    started.elapsed() < Duration::from_secs(10),
+    "took {:?}",
+    started.elapsed()
+  );
+  assert_eq!(session.prove(&[], &goal), Verdict::Proved);
+}
+
+/// What a session sends is the cache's key less its logic line, so batching
+/// changes no remembered verdict's key.
+#[test]
+fn the_encoding_is_the_logic_then_the_query() {
+  let goal = at_least(Term::length_of("xs"), Term::literal(0));
+  assert_eq!(
+    encode(&in_bounds(), &goal),
+    format!("{LOGIC}{}", query(&in_bounds(), &goal))
+  );
 }

@@ -94,14 +94,14 @@ Plan 97 (`docs/95 - 97 - Refinements.md`) leaf 3, and doc 88 §4.2's two thresho
 
 | Measure | Value | Threshold |
 |---|---:|---|
-| transpile, sum of means | 0.863 ms | |
-| cold solve (6 queries, empty cache) | 67.5 ms | |
-| cold solve / transpile | **78×** | 10× is a design failure |
-| warm solve (all remembered) | 0.332 ms, 0.4× transpile | |
+| transpile, sum of means | 1.410 ms | |
+| cold solve (10 queries, empty cache) | 8.6 ms | |
+| cold solve / transpile | **6×** | 10× is a design failure |
+| warm solve (all remembered) | 0.391 ms, 0.3× transpile | |
 | hit rate, warm rebuild | 100% | |
-| hit rate after editing one literal (`[4, 5, 6]` to `[4, 5, 6, 7]`), 1 asked | **83%** | below 80% means the context hash is too fine |
+| hit rate after editing one literal (`[4, 5, 6]` to `[4, 5, 6, 7]`), 2 asked | **80%** | below 80% means the context hash is too fine |
 
-Each query starts a Z3 process, about 10 ms of which is startup (`docs/COMPILER.md` §6), against a transpile measured in microseconds. That is why the cold ratio is what it is; doc 95 §10 records it.
+Every query of a build goes to one Z3 process, each between `(push)` and `(pop)` (#247), so a build pays Z3's startup (`docs/COMPILER.md` §6) once rather than once per query; doc 95 §10.12 records the measurement.
 
 ## Watch latency
 
