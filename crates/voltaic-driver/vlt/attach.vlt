@@ -1,6 +1,6 @@
 @!voltaic::propagate
 
-import voltaic_ast::Span
+import voltaic_ast::{Constraint, Span}
 
 @derive Debug Clone PartialEq Eq
 pub data Rename
@@ -115,6 +115,11 @@ attach_items items known =
   loop
     Some block = it.next () else break
     | &mut items[block.at] is Item::Instance held = unbind_target_vars held
+  declared = state_bounds $ items.as_slice ()
+  mut each = items.iter_mut ()
+  loop
+    Some item = each.next () else break
+    | item is Item::Instance held = constrain held $ &declared
   blocks
 
 unbind_target_vars : &mut InstanceDecl -> ()
@@ -343,6 +348,7 @@ class_block_problems items known =
     | item is Item::Fn f && &f.class_block is Some written =
       named  = class_head written
       member = f.name.text.clone ()
+      | state_indexed items $ &named                                                                                                               = ()
       | !classes.iter ().any (\k -> k.class_name == named)                                                                                         = found.push (named.clone (), format! \-> "`{named}` is not a class, so `{member}` cannot be implemented under it", f.span)
       | !classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == &member))                                             = found.push (named.clone (), format! \-> "`{member}` is not a member of the class `{named}`", f.span)
       | classes.iter ().rev ().find (\k -> k.class_name == named) is Some held && held.params.is_some_and (\n -> n != (class_args written).len ()) =
@@ -571,4 +577,45 @@ rename_params decl clause =
     param.name.text :=
       | pair.1 is Pattern::Binding binder or Pattern::Receiver { binder, .. } = binder.text.clone ()
       | _                                                                     = format! \-> "__vlt_a{pair.0}"
+  ()
+
+state_indexed : &[Item] -> &str -> bool
+state_indexed items named = items.iter ().any (\i -> indexes i named)
+
+indexes : &Item -> &str -> bool
+indexes (Item::Data d) named = d.name.text == named && !d.params.is_empty ()
+indexes _ _ = false
+
+state_bounds : &[Item] -> Vec (String, Vec Ident, Vec Constraint)
+state_bounds items =
+  mut found = Vec::new ()
+  mut walk = items.iter ()
+  loop
+    Some item = walk.next () else break
+    | item is Item::Data d && !d.bounds.is_empty () = found.push (d.name.text.clone (), d.params.clone (), d.bounds.clone ())
+  found
+
+constrain : &mut InstanceDecl -> &[(String, Vec Ident, Vec Constraint)] -> ()
+constrain block declared =
+  | block.r#given.is_some () =
+    return ()
+  Some held = declared.iter ().find (\d -> d.0 == block.target.head.text) else return ()
+  mut added : Vec Constraint = Vec::new ()
+  mut at : usize             = 0
+  loop
+    Some arg = block.target.args.get at else break
+    Some param = held.1.get at else break
+    at += 1
+    | !TypeApp::is_var (&arg.text) =
+      continue
+    mut bounds = held.2.iter ()
+    loop
+      Some c = bounds.next () else break
+      fresh = !block.constraints.iter ().any (\k -> k.var.text == arg.text && k.trait_name.text == c.trait_name.text)
+      | c.var.text == param.text && fresh = added.push (Constraint {
+        trait_name = c.trait_name.clone (),
+        var = arg.clone (),
+        span = c.span,
+      })
+  block.constraints.extend added
   ()

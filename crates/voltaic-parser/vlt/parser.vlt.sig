@@ -77,6 +77,7 @@ Parser.bare_else field
 Parser.legacy_data field
 Parser.implicit_receiver field
 Parser.member_owner field
+Parser.member_params field
 Parser.queued field
 Parser.in_braces field
 Parser.labels field

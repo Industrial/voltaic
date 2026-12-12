@@ -28,6 +28,7 @@ module remap
 module resolve
 module respell
 module scope
+module typestate
 module specialise
 module unchain
 module unheader

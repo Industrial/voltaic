@@ -43,7 +43,7 @@ check path source =
   stderr = String::from_utf8_lossy $ &out.stderr
   messages : Vec RustcMessage = (stderr.lines ().filter_map RustcMessage::parse).collect ()
   failed = messages.iter ().any RustcMessage::is_error
-  remapped = messages.iter ().map (\m -> remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0))
+  remapped = messages.iter ().map (\m -> crate::typestate::state_help (&program) (remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0)))
   diagnostics.extend remapped
 
   | messages.is_empty () && !out.status.success () =

@@ -6,6 +6,8 @@ import crate::ParseError
 import crate::expr::parse_expr
 import crate::item::{rewritten, visibility}
 import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_vars}
+import crate::type_class::constraints
+import crate::typestate::{owner_args, refuse_state_field, state_args, state_shape}
 
 pub(crate) constructor : &mut Parser -> Vec voltaic_lexer::Trivia -> Result Constructor ParseError
 constructor p leading =
@@ -55,7 +57,7 @@ constructor_fields p =
       | p.check (&TokenKind::Dedent)                                     =
         break
       | p.member_owner.is_some () && (member_line p || signature_line p) =
-        lower_member p (&fields) $ &(field_args $ &fields)
+        lower_member p (&fields) $ &owner_args p (&field_args (&fields))
         continue
       | p.member_owner.is_some () && class_line p                        =
         class_block p $ &fields
@@ -105,10 +107,17 @@ data_decl p leading start visibility =
   | no_copy =
     p.advance ()
     p.advance ()
+  bounds = constraints p
   name = p.ident "expected a type name after `data`"
-  mut constructors = Vec::new ()
-  mut derives = Vec::new ()
-  mut refinement = None
+  mut params : Vec Ident = Vec::new ()
+  loop
+    | bounds.is_empty () || !(lowercase_name $ &p.peek ().kind) =
+      break
+    params.push (p.ident "expected a type parameter")
+  p.member_params := (params.iter ().map (\v -> v.text.clone ())).collect ()
+  mut constructors  = Vec::new ()
+  mut derives       = Vec::new ()
+  mut refinement    = None
   mut depth : usize = 0
   loop
     | depth > 0                                                                                                   = p.skip_separators ()
@@ -207,9 +216,13 @@ data_decl p leading start visibility =
     span = (start, p.prev_span ().1),
     leading,
     refinement,
+    params,
+    bounds,
   }
+  p.member_params := Vec::new ()
   generalise_data $ &mut decl
   (newtype_shape $ &decl)?
+  state_shape p (&decl)
   Ok decl
 
 refuse_braced_data : &mut Parser -> ()
@@ -375,8 +388,12 @@ generalise_data d =
     | &c.fields is ConstructorFields::Unit      = ()
     | &c.fields is ConstructorFields::Tuple ts  = texts.extend (ts.iter ().map (\t -> t.text.clone ()))
     | &c.fields is ConstructorFields::Record fs = texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
-  refs : Vec (&str) = (texts.iter ().map String::as_str).collect ()
-  found             = type_vars $ &refs
+  refs : Vec (&str)      = (texts.iter ().map String::as_str).collect ()
+  mut found : Vec String = (d.params.iter ().map (\v -> v.text.clone ())).collect ()
+  mut vars = (type_vars $ &refs).into_iter ()
+  loop
+    Some v = vars.next () else break
+    | !found.contains (&v) = found.push v
   | found.is_empty () =
     return ()
   d.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
@@ -509,6 +526,10 @@ class_block p fields =
   from = p.queued.len ()
   Ok header = p.type_expr "expected the class name" else return ()
   named = header.text.clone ()
+  state = state_args p (&named) (&field_args fields)
+  args =
+    | &state is Some held = held.clone ()
+    | _                   = owner_args p (&field_args fields)
   p.advance ()
   p.advance ()
   loop
@@ -516,9 +537,10 @@ class_block p fields =
     | p.check (&TokenKind::Dedent) || p.check (&TokenKind::Eof) =
       break
     | member_line p || signature_line p                         =
-      lower_member p fields $ &field_args fields
+      lower_member p fields $ &args
       continue
-    p.r#errors.push $ ParseError::r#with Code::ExpectedName "expected a member of the class" (p.peek_span ())
+    | state.is_some ()                                          = refuse_state_field p (&named)
+    | _                                                         = p.r#errors.push $ ParseError::r#with Code::ExpectedName "expected a member of the class" (p.peek_span ())
     take_member p
   _      = p.expect (&TokenKind::Dedent) "expected the class block to end"
   mut at = from

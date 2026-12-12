@@ -1,6 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 span : Item -> Span @ it shared
 plain : ClauseBody -> Option<&Block> ! none @ it shared
+is_states : DataDecl -> bool @ it shared
+phantoms : DataDecl -> Vec<String> @ it shared
+mentions_word : &ConstructorFields -> &str -> bool @ fields shared, word shared
 powers : Fixity -> u8 -> (u8, u8) @ it shared, precedence shared
 keyword : Fixity -> &str @ it shared
 from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
@@ -87,6 +90,10 @@ DataDecl.visibility field
 DataDecl.span field
 DataDecl.leading field
 DataDecl.refinement field
+DataDecl.params field
+DataDecl.bounds field
+DataDecl.is_states method
+DataDecl.phantoms method
 ErrorVariant.name field
 ErrorVariant.fields field
 ErrorVariant.from field

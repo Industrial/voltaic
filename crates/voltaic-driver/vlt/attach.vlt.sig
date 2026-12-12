@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic @ program shared, upstream owned
+attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut at + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic @ program shared, upstream owned
 published : &[Requirement] -> Vec<Known> @ upstream shared
-attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic @ items shared, known shared
+attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut at + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic @ items shared, known shared
 unbind_target_vars : &mut InstanceDecl -> () @ block shared
 member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param + mut ty @ f shared, classes shared, items shared
 place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> Option<String> -> () ! mut block + mut blocks + mut depth + mut existing + mut piece @ items shared, blocks unique, classes shared, placed shared, chosen shared
@@ -33,6 +33,10 @@ group_starts : &FnDecl -> Vec<usize> ! mut held @ f shared
 unled : Clause -> Clause ! mut bare @ clause shared
 receiver_key : &Clause -> Option<String> ! none @ clause shared
 rename_params : &mut FnDecl -> &Clause -> () ! mut param @ decl shared, clause shared
+state_indexed : &[Item] -> &str -> bool @ items shared, named shared
+indexes : &Item -> &str -> bool @ __vlt_a0 shared, named shared
+state_bounds : &[Item] -> Vec<(String, Vec<Ident>, Vec<Constraint>)> @ items shared
+constrain : &mut InstanceDecl -> &[(String, Vec<Ident>, Vec<Constraint>)] -> () ! mut at @ block shared, declared shared
 Rename.binder field
 Rename.shadowed field
 Attached.at field

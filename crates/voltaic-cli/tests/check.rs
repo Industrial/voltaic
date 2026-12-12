@@ -565,6 +565,37 @@ fn check_leaves_no_artefacts_behind() {
   std::fs::remove_dir_all(&dir).ok();
 }
 
+/// #142: a call in the wrong state is rustc's E0599, on the `.vlt` line of the
+/// call, with help naming the state block the member is written under.
+///
+/// `tests/check/wrong_state.vlt` calls `close` on a `Door Closed` on line 27,
+/// and `close` is written under `Door Open`.
+#[test]
+fn a_call_in_the_wrong_state_names_the_state_it_needs() {
+  if support::skip_without_rustc("a_call_in_the_wrong_state_names_the_state_it_needs") {
+    return;
+  }
+  let checked = check("wrong_state");
+  assert!(!checked.success, "a wrong-state call must fail the check");
+  assert!(
+    checked.stderr.contains("error[E0599]"),
+    "rustc's own code should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("wrong_state.vlt:27:"),
+    "should point at the call on line 27:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("`close` is written under `Door Open`, and this value is a `Door<Closed>`"),
+    "the help should name the state the call needs:\n{}",
+    checked.stderr
+  );
+}
+
 /// Every fixture is referenced by a test above, and every test's fixture
 /// exists. A fixture nothing reads is dead weight that still looks like
 /// coverage.

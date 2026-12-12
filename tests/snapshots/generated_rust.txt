@@ -205,6 +205,50 @@ fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, 
 fn pair(x: Result<u32, String>, y: Result<u32, String>) -> Result<(u32, u32), String> {
     __vlt_both_result(x, y)
 }
+=== benchmarks/pairs/typestate.vlt
+// #142: a state is a zero-sized marker, so a state-indexed type costs what the
+// same record without its state costs. The `.rs` half is the door with no state
+// at all; `times_opened` compiles to the same optimised IR.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Open;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Closed;
+
+mod __vlt_door_state {
+    pub trait Sealed {}
+    impl Sealed for super::Open {}
+    impl Sealed for super::Closed {}
+}
+
+trait DoorState: __vlt_door_state::Sealed {}
+impl DoorState for Open {}
+impl DoorState for Closed {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Door<S: DoorState> {
+    opened: u32,
+    __vlt_s: std::marker::PhantomData<S>,
+}
+
+impl Door<Closed> {
+    fn open(self) -> Door<Open> {
+        Door {
+            opened: self.opened + 1,
+            __vlt_s: std::marker::PhantomData,
+        }
+    }
+}
+
+fn shut(opened: u32) -> Door<Closed> {
+    Door {
+        opened,
+        __vlt_s: std::marker::PhantomData,
+    }
+}
+
+fn times_opened(n: u32) -> u32 {
+    shut(n).open().opened
+}
 === benchmarks/pairs/unequal.vlt
 // Plan 44's **negative case**, and criterion 4.
 //
@@ -555,6 +599,53 @@ fn add(a: i32, b: i32) -> i32 {
 
 fn main() {
     println!("{}", add(1, 2));
+}
+=== crates/voltaic-cli/tests/check/wrong_state.vlt
+// #142: a member written under `Door Open` exists only on an open door, so
+// calling it on a closed one is rustc's E0599. Voltaic adds no check of its
+// own; the diagnostic lands on this file, with help naming the state the call
+// needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Open;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Closed;
+
+mod __vlt_door_state {
+    pub trait Sealed {}
+    impl Sealed for super::Open {}
+    impl Sealed for super::Closed {}
+}
+
+trait DoorState: __vlt_door_state::Sealed {}
+impl DoorState for Open {}
+impl DoorState for Closed {}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Door<S: DoorState> {
+    name: String,
+    __vlt_s: std::marker::PhantomData<S>,
+}
+
+impl Door<Open> {
+    fn close(self) -> Door<Closed> {
+        Door {
+            name: self.name,
+            __vlt_s: std::marker::PhantomData,
+        }
+    }
+}
+
+fn shut(name: String) -> Door<Closed> {
+    Door {
+        name,
+        __vlt_s: std::marker::PhantomData,
+    }
+}
+
+fn main() {
+    let door = shut("front".to_string());
+    let again = door.close();
+    println!("{}", again.name);
 }
 === crates/voltaic-cli/tests/construct_coverage/decoy.vlt
 // The fixture for plan 51 §5 criterion 6, and the only `.vlt` in the
@@ -6705,6 +6796,12 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0135
 === crates/voltaic-cli/tests/ui/three_errors.vlt
 !! rejected VLT0102
+=== crates/voltaic-cli/tests/ui/typestate_choice.vlt
+!! rejected VLT0142
+=== crates/voltaic-cli/tests/ui/typestate_field.vlt
+!! rejected VLT0142
+=== crates/voltaic-cli/tests/ui/typestate_payload.vlt
+!! rejected VLT0142
 === crates/voltaic-cli/tests/ui/unbalanced_delimiter.vlt
 !! rejected VLT0012
 === crates/voltaic-cli/tests/ui/undeclared_operator.vlt

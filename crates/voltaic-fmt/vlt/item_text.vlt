@@ -238,7 +238,12 @@ data_body decl indent source =
   marker =
     | decl.no_copy = "!Copy "
     | _            = ""
-  header = format! \-> "{(visibility_text (&decl.visibility))}{keyword} {marker}{decl.name.text}"
+  bounds : Vec String = (decl.bounds.iter ().map (\c -> format! \-> "{c.trait_name.text} {c.var.text}")).collect ()
+  context =
+    | bounds.is_empty () = String::new ()
+    | _                  = format! \-> "{(.join ", " bounds)} => "
+  params : String = (decl.params.iter ().map (\v -> format! \-> " {v.text}")).collect ()
+  header          = format! \-> "{(visibility_text (&decl.visibility))}{keyword} {marker}{context}{decl.name.text}{params}"
   | decl.constructors.as_slice () is [only] && headless only decl && &only.fields is ConstructorFields::Record fields && !fields.is_empty () = format! \-> "{header}\n{(record_lines only indent source)}"
   | decl.constructors.as_slice () is [only] && headless only decl                                                                            = format! \-> "{header} {(headless_text only indent source)}"
   | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0                                                      = format! \-> "{header} = {(constructor_text only indent source)}"

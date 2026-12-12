@@ -1769,11 +1769,19 @@
       "required": true,
       "types": [
         {
+          "type": "constraints",
+          "named": true
+        },
+        {
           "type": "constructor",
           "named": true
         },
         {
           "type": "deriving",
+          "named": true
+        },
+        {
+          "type": "identifier",
           "named": true
         },
         {

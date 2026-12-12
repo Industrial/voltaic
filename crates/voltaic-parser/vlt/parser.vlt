@@ -49,6 +49,7 @@ pub(crate) data Parser
   pub(crate) legacy_data bool
   pub(crate) implicit_receiver bool
   pub(crate) member_owner (Option String)
+  pub(crate) member_params (Vec String)
   pub(crate) queued (Vec Item)
   pub(crate) in_braces bool
   pub(crate) labels (Vec crate::label::LabelUse)
@@ -1038,6 +1039,7 @@ Parser::new toks = Parser {
   legacy_data = false,
   implicit_receiver = false,
   member_owner = None,
+  member_params = Vec::new (),
   queued = Vec::new (),
   in_braces = false,
   labels = Vec::new (),

@@ -13,6 +13,13 @@ lookup : &str -> Option<voltaic_ast::PatternSynonym> ! none @ name shared
 drop : SynonymScope -> () @ it shared
 get : SynonymTable -> &str -> Option<PatternSynonym> ! none @ it shared, name shared
 from_items : &[Item] -> SynonymTable @ items shared
+enter : PhantomTable -> PhantomScope @ table shared
+fields_of : &str -> Vec<String> @ path shared
+drop : PhantomScope -> () @ it shared
+markers_of : PhantomTable -> &str -> Vec<String> ! none @ it shared, name shared
+gather : PhantomTable -> &[Item] -> () @ it shared, items shared
+from_items : &[Item] -> PhantomTable @ items shared
+phantom_fields : &DataDecl -> Vec<String> @ decl shared
 RUST_MAX_WIDTH : usize
 SynonymScope.previous field
 SynonymScope.enter method
@@ -21,3 +28,11 @@ SynonymScope.drop method
 SynonymTable.by_name field
 SynonymTable.get method
 SynonymTable.from_items method
+PhantomScope.previous field
+PhantomScope.enter method
+PhantomScope.fields_of method
+PhantomScope.drop method
+PhantomTable.by_name field
+PhantomTable.markers_of method
+PhantomTable.gather method
+PhantomTable.from_items method

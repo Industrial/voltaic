@@ -139,6 +139,9 @@ emit_data out d indent =
   | is_error_type d =
     emit_errors out (&as_errors d) ((error_derives d).as_slice ()) indent
     return ()
+  | d.is_states ()  =
+    crate::typestate::emit_states out d indent
+    return ()
   out.mark d.span
   emit_trivia out (&d.leading) indent
   computed = computed_derives d
@@ -153,13 +156,10 @@ emit_data out d indent =
     | d.constructors.as_slice () is [only] = only.name.text == d.name.text
     | d.constructors.as_slice () is []     = true
     | _                                    = false
-  params =
-    | d.generics.is_empty () = String::new ()
-    | _                      =
-      joined = d.generics.join ", "
-      format! \-> "<{joined}>"
+  params = crate::typestate::bounded_generics d
   | as_struct =
-    fields = d.constructors.first ().map_or (&ConstructorFields::Unit) (\c -> &c.fields)
+    marked = crate::typestate::with_markers d
+    fields = marked.as_ref ().unwrap_or (d.constructors.first ().map_or (&ConstructorFields::Unit) (\c -> &c.fields))
     | d.is_newtype =
       pad out indent
       out.push_str "#[repr(transparent)]\n"
@@ -490,9 +490,13 @@ emit_record head fields rest indent =
     updated.push_str (&format! \-> "{inner_pad}__vlt_r\n{close_pad}}}")
     return updated
   head_text = emit_expr (unparen head) indent
-  | fields.is_empty () && rest.is_none () =
+  markers : Vec String =
+    | rest.is_none () = ((crate::pattern::PhantomScope::fields_of $ &head_text).iter ().map (\m -> format! \-> "{m}: std::marker::PhantomData")).collect ()
+    | _               = Vec::new ()
+  | fields.is_empty () && rest.is_none () && markers.is_empty () =
     return head_text
   mut texts : Vec String = (fields.iter ().map (\f -> one_field f indent)).collect ()
+  texts.extend (markers.iter ().cloned ())
   | rest is Some spread = texts.push (format! \-> "..{(emit_expr spread indent)}")
   joined = texts.join ", "
   | joined.len () <= STRUCT_LIT_WIDTH && !joined.contains '\n' =
@@ -503,6 +507,10 @@ emit_record head fields rest indent =
     Some f = it.next () else break
     one = one_field f $ indent + RUST_INDENT
     text.push_str (&format! \-> "{inner_pad}{one},\n")
+  mut each = markers.iter ()
+  loop
+    Some m = each.next () else break
+    text.push_str (&format! \-> "{inner_pad}{m},\n")
   | rest is Some spread = text.push_str (&format! \-> "{inner_pad}..{(emit_expr spread (indent + RUST_INDENT))}\n")
   text.push_str (&format! \-> "{close_pad}}}")
   text

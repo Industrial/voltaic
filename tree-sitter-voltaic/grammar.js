@@ -254,7 +254,22 @@ module.exports = grammar({
 				$._dedent,
 			),
 
-		data_declaration: ($) =>
+		data_declaration: ($) => choice($._plain_data, $._indexed_data),
+
+		// #142: a record indexed by a declared set of states,
+		// `data DoorState s => Door s`, whose parameters come after the name
+		// because no field need mention them.
+		_indexed_data: ($) =>
+			seq(
+				optional($.visibility),
+				"data",
+				$.constraints,
+				field("name", $.type_identifier),
+				repeat1($.identifier),
+				choice(alias($._field_block, $.record_fields), $._newline),
+			),
+
+		_plain_data: ($) =>
 			seq(
 				optional($.visibility),
 				choice("data", "newtype", "union"),
