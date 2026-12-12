@@ -50,12 +50,18 @@
 //! - `head_comments`: a comment after a block's head (a `case` arm's `->`, an
 //!   `if` condition, `else`, a loop head) is printed as the block's first
 //!   line. The parser used to discard it, so formatting deleted it.
+//!
+//! And one defect, Industrial/voltaic#454:
+//!
+//! - `mut_it_borrow`: `&mut it.field` keeps its `it`. The pass that spells the
+//!   receiver `it` again skipped every `self` after `mut `, which is right for a
+//!   `mut self` binder and wrong for a `&mut` borrow of a field.
 
 use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 19] = [
+const DECISIONS: [&str; 20] = [
   "item_spacing",
   "attached_comments",
   "body_spacing",
@@ -75,6 +81,7 @@ const DECISIONS: [&str; 19] = [
   "dot_chain_lines",
   "alignment",
   "alignment_cap",
+  "mut_it_borrow",
 ];
 
 fn fixtures() -> PathBuf {

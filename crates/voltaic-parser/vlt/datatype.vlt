@@ -757,7 +757,8 @@ it_bound taken =
 
 it_binding : &[Token] -> usize -> bool -> bool
 it_binding taken index in_guard =
-  behind = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Kw Keyword::Mut || q.kind == TokenKind::Backslash)
+  borrow = index > 1 && (taken.get (index - 2)).is_some_and (\q -> q.kind == TokenKind::Amp || q.kind == TokenKind::AndAnd)
+  behind = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Kw Keyword::Mut && !borrow || q.kind == TokenKind::Backslash)
   ahead  = !in_guard && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq || n.kind == TokenKind::ColonEq)
   behind || ahead
 

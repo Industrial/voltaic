@@ -5046,6 +5046,36 @@ fn main() {
     println!("{}", t.count);
     println!("{}", shout(copy));
 }
+=== crates/voltaic-cli/tests/run/mut_it_scrutinee.vlt
+// `&mut it.field` as a ladder scrutinee in a member with an explicit `&mut Self`
+// receiver (#454): the `mut` belongs to the borrow, not to a binder named `it`,
+// so every `it` in the body still becomes `self`. The row's binder shadows the
+// field, which is why the field is read through `it`.
+struct Slot {
+    a: u32,
+    b: Option<u32>,
+}
+
+impl Slot {
+    pub fn bump(&mut self, k: u32) -> u32 {
+        let x = self.a;
+        let y = match &mut self.b {
+            Some(b) if *b > 1 => {
+                *b += k;
+                *b
+            }
+            _ => 0,
+        };
+        x + y
+    }
+}
+
+fn main() {
+    let mut s = Slot { a: 1, b: Some(2) };
+    println!("{}", s.bump(3));
+    let mut t = Slot { a: 1, b: None };
+    println!("{}", t.bump(3));
+}
 === crates/voltaic-cli/tests/run/named_lifetime.vlt
 // Plan 96 leaf 4 and doc 86 §6.3: the emitter writes elided lifetimes, and
 // names one only where Rust's elision rules fail. None of the three
@@ -9297,6 +9327,42 @@ fn later(name: String) -> Element {
         div {
           // a Rust comment, -- not a Voltaic one
           "hello {name}"
+        }
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/mut_it_borrow.canonical.vlt
+// #454: `&mut it.field` keeps `it` through the formatter, as `it.field` does.
+// The field is shadowed by the row's binder, so it cannot print bare.
+struct Slot {
+    b: Option<u32>,
+}
+
+impl Slot {
+    pub fn bump(&mut self, k: u32) -> u32 {
+        match &mut self.b {
+            Some(b) if *b > 1 => {
+                *b += k;
+                *b
+            }
+            _ => 0,
+        }
+    }
+}
+=== crates/voltaic-fmt/tests/fmt/mut_it_borrow.vlt
+// #454: `&mut it.field` keeps `it` through the formatter, as `it.field` does.
+// The field is shadowed by the row's binder, so it cannot print bare.
+struct Slot {
+    b: Option<u32>,
+}
+
+impl Slot {
+    pub fn bump(&mut self, k: u32) -> u32 {
+        match &mut self.b {
+            Some(b) if *b > 1 => {
+                *b += k;
+                *b
+            }
+            _ => 0,
         }
     }
 }
