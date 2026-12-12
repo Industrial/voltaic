@@ -1,0 +1,31 @@
+-- E3 lays out a record pattern one field per line only in a binding. Every
+-- other position keeps it on one line: a pattern row and an `is` test (both
+-- are tests, and rows share a column), a parameter, and a pattern nested in
+-- another or in an `or`. A row written over several lines is folded back.
+
+data Point
+  x u32
+  y u32
+
+sum : Point -> u32
+sum (Point { x, y }) = x + y
+
+pick : Option Point -> u32
+pick o =
+  picked =
+    | o is Some (Point { x, y = 0 }) = x
+    | o is Some (Point { x, .. })    = x + 1
+    | _                              = 0
+  picked
+
+near : Point -> bool
+near p =
+  close =
+    | p is Point { x = 0, .. } or Point { y = 0, .. } = true
+    | _                                               = false
+  close
+
+guarded : u32 -> Option Point -> u32
+guarded n o =
+  | n > 0 && o is Some (Point { x = 1, y }) = y
+  | _                                       = n

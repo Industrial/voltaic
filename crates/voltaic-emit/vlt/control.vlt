@@ -46,7 +46,10 @@ pub(crate) ascribed_list : &Expr -> &TypeExpr -> usize -> Option String
 ascribed_list inner ty indent =
   | unparen inner is Expr::Comprehension { element, qualifiers, container, .. } && *container != Container::Seq =
     return Some $ emit_comprehension_into element qualifiers ".collect()" indent
-  Expr::List { items, .. } = unparen inner else return None
+  Expr::List {
+    items,
+    ..
+  } = unparen inner else return None
   head   = ((ty.text.split '<').next ().unwrap_or (&ty.text)).trim ()
   listed = expr_list items indent
   Some $ format! \-> "{head}::from([{listed}])"
@@ -363,7 +366,12 @@ emit_control out expr indent tail =
 
 pub(crate) emit_control_inline : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control_inline out expr indent tail =
-  Expr::If { condition, then_block, r#otherwise, .. } = expr else unreachable! \-> "only an `if` is written inline"
+  Expr::If {
+    condition,
+    then_block,
+    r#otherwise,
+    ..
+  } = expr else unreachable! \-> "only an `if` is written inline"
   out.push_str (&condition_head "if" condition indent)
   emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) $ tail && r#otherwise.is_some ()
   Some other = r#otherwise else
@@ -394,7 +402,11 @@ emit_stmts out stmts indent tail =
   Some split = stmts.split_first () else return ()
   first = split.0
   rest  = split.1
-  Expr::Draw { name, value, .. } = &first.expr else
+  Expr::Draw {
+    name,
+    value,
+    ..
+  } = &first.expr else
     last = rest.is_empty ()
     emit_stmt out first indent $ tail && last
     emit_stmts out rest indent tail

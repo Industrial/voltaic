@@ -7,7 +7,7 @@ stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>) ! none + mut at 
 comment_text : &Option<Trivia> -> Option<String> ! none @ trailing shared
 aligned_text : &[(String, Option<String>)] -> String ! mut widest @ lines shared
 last_width : &str -> usize @ text shared
-binding_head : &Binding -> &str -> String @ binding shared, source shared
+binding_head : &Binding -> usize -> &str -> String @ binding shared, indent shared, source shared
 binding_text : &Binding -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ binding shared, indent shared, source shared
 bracketed_binder : &str -> bool @ text shared
 block_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ block shared, indent owned, source owned

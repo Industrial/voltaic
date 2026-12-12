@@ -69,7 +69,10 @@ origin_label p =
 -- than moves — so `label` reaches the caller without a clone.
 label_of : &Point -> &String
 label_of p =
-  Point { label, .. } = p
+  Point {
+    label,
+    ..
+  } = p
   label
 
 -- A record pattern on an enum variant, so the path is a test as well as a

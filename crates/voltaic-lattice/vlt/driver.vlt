@@ -161,7 +161,11 @@ apply at c known settle subst failures deferred =
 
 beneath : &Ty -> Option Ty
 beneath t =
-  Ty::Con { name, args, .. } = t else return None
+  Ty::Con {
+    name,
+    args,
+    ..
+  } = t else return None
   | name == "&" && args.len () == 1 =
     return Some $ args[0].clone ()
   None
@@ -184,13 +188,25 @@ const NUMERIC : [&str; 14] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", 
 
 holds_shape : &Ty -> &Ty -> bool
 holds_shape resolved shape =
-  Ty::Con { name, args, .. } = resolved else return false
-  Ty::Con { name = expected, args = wanted, .. } = shape else return false
+  Ty::Con {
+    name,
+    args,
+    ..
+  } = resolved else return false
+  Ty::Con {
+    name = expected,
+    args = wanted,
+    ..
+  } = shape else return false
   name == expected && args.len () == wanted.len ()
 
 tuple_element : &Ty -> &str -> bool -> Option Ty
 tuple_element resolved field bound =
-  Ty::Con { name, args, .. } = resolved else return None
+  Ty::Con {
+    name,
+    args,
+    ..
+  } = resolved else return None
   | (name == "&" || name == "&mut") && args.len () == 1 =
     | bound && !is_tuple (&args[0]) =
       return None

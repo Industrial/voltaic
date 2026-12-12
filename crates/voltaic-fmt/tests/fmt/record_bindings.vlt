@@ -1,0 +1,36 @@
+-- E3: a record pattern in a binding has one field per line, each with a
+-- trailing comma, and `}` back at the binding's depth, as a record literal
+-- does. The rest marker `..` is last and takes no comma. A pattern with no
+-- fields, `P {}` or `P { .. }`, stays on one line, and so does every pattern
+-- nested inside the top one.
+
+data Point
+  x u32
+  y u32
+
+data Segment
+  from Point
+  to   Point
+
+data Shape
+  = Dot
+    at Point
+  | Line
+    along Segment
+
+lengths : Segment -> Shape -> u32
+lengths s shape =
+  Segment { from, to } = s
+  mut Point { x, y } = from
+  Point { x = tx, .. } : Point = to
+  Point {
+    y = ty,
+    ..
+  } = to
+  Segment { from = Point { x = fx, .. }, to = _ } = s
+  Point {} = Point { x = 0, y = 0 }
+  Point { .. } = from
+  Shape::Line { along, .. } = shape else return 0
+  x += 1
+  y += 1
+  x + y + tx + ty + fx + along.to.x

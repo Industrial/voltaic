@@ -1191,7 +1191,19 @@ module.exports = grammar({
 				seq(
 					field("path", $.type_identifier),
 					"{",
-					optional(sep1(choice($.record_pattern_field, $.rest_pattern), ",")),
+					// One field per line is the canonical layout in a binding (#120), so
+					// the last field may take a trailing comma, as in a record literal.
+					// The rest marker `..` is last when present and takes no comma, like
+					// a literal's `...base`.
+					optional(
+						choice(
+							seq(
+								sep1($.record_pattern_field, ","),
+								optional(choice(seq(",", $.rest_pattern), ",")),
+							),
+							$.rest_pattern,
+						),
+					),
 					"}",
 				),
 			),

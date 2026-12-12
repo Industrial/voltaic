@@ -52,7 +52,11 @@ do_block form =
 pub(crate) statement_do : &[Stmt] -> Option (&[Stmt], &Stmt, &Block)
 statement_do stmts =
   split = stmts.split_last ()?
-  Expr::Do { body, form, .. } = &split.0.expr else return None
+  Expr::Do {
+    body,
+    form,
+    ..
+  } = &split.0.expr else return None
   drawn = split.1.iter ().any (\s ->
     | &s.expr is Expr::Draw { .. } = true
     | _                            = false)

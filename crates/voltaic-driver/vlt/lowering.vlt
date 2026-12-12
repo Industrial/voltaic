@@ -327,7 +327,11 @@ bind_refused _           = "`closure` lowering reads exactly `bind m f = m.metho
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k =
-  Expr::Call { callee, args, .. } = body else return false
+  Expr::Call {
+    callee,
+    args,
+    ..
+  } = body else return false
   | !names_local callee k || args.len () != 1 =
     return false
 
@@ -337,7 +341,11 @@ is_statement_bind body m k =
 
 is_awaited_bind : &Expr -> &str -> &str -> bool
 is_awaited_bind body m k =
-  Expr::Call { callee, args, .. } = body else return false
+  Expr::Call {
+    callee,
+    args,
+    ..
+  } = body else return false
   | !names_local callee k || args.len () != 1 =
     return false
 
@@ -347,7 +355,11 @@ is_awaited_bind body m k =
 
 is_applied_bind : &Expr -> &str -> &str -> bool
 is_applied_bind body m k =
-  Expr::Call { callee, args, .. } = body else return false
+  Expr::Call {
+    callee,
+    args,
+    ..
+  } = body else return false
   names_local callee k && args.len () == 1 && names_local (&args[0]) m
 
 closure_method : &Expr -> &str -> &str -> Option Ident

@@ -45,8 +45,17 @@ fold_site e table =
 
 folded : &Expr -> &Arities -> Option Expr
 folded e table =
-  Expr::Call { callee, args, span, .. } = e else return None
-  Expr::Call { callee = inner, args = inner_args, .. } = bare callee else return None
+  Expr::Call {
+    callee,
+    args,
+    span,
+    ..
+  } = e else return None
+  Expr::Call {
+    callee = inner,
+    args = inner_args,
+    ..
+  } = bare callee else return None
   Expr::Ident name = bare inner else return None
   arity = (table.known.get (&name.text)).copied ()?
   | inner_args.is_empty () || inner_args.len () >= arity =

@@ -164,7 +164,11 @@ discharge_site e plan =
 lower_else : &mut Expr -> &Plan -> ()
 lower_else e plan =
   at = e.span ()
-  Expr::Binary { lhs, rhs, .. } = e else return ()
+  Expr::Binary {
+    lhs,
+    rhs,
+    ..
+  } = e else return ()
   handler =
     | rhs.as_ref () is Expr::Lambda { params, .. } = params.len () == 1
     | _                                            = false

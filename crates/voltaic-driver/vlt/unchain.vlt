@@ -75,7 +75,11 @@ chain_of expr =
     | inner.0 != "filter" && inner.0 != "map" =
       break
     [function] = real inner.2 else return None
-    Expr::Lambda { params, body, .. } = bare function else return None
+    Expr::Lambda {
+      params,
+      body,
+      ..
+    } = bare function else return None
     [param] = params.as_slice () else return None
     | param.ty.is_some () || leaves body =
       return None
@@ -116,7 +120,10 @@ method_call : &Expr -> Option (&str, &Expr, &[Expr])
 method_call expr =
   | expr is Expr::Dot { recv, name, args, .. } = Some (name.text.as_str (), recv.as_ref (), args.as_slice ())
   | expr is Expr::Call { callee, args, .. }    =
-    Expr::MethodRef { name, .. } = bare callee else return None
+    Expr::MethodRef {
+      name,
+      ..
+    } = bare callee else return None
     split = args.split_last ()?
     Some (name.text.as_str (), split.0, split.1)
   | _                                          = None

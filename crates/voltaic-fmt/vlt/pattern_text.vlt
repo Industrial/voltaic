@@ -40,6 +40,21 @@ pattern_text pattern =
     printed.join " or "
   | pattern is Pattern::Receiver { binder, ty, .. }       = format! \-> "({binder.text} {(type_words (&ty.text))})"
 
+pub(crate) binding_pattern_text : &Pattern -> usize -> String
+binding_pattern_text pattern indent =
+  Pattern::Record {
+    path,
+    fields,
+    rest,
+    ..
+  } = pattern else return pattern_text pattern
+  | fields.is_empty () =
+    return pattern_text pattern
+  pad = "  ".repeat $ indent + 1
+  mut lines : Vec String = (fields.iter ().map (\field -> format! \-> "{pad}{(record_field_text field)},")).collect ()
+  | *rest = lines.push (format! \-> "{pad}..")
+  format! \-> "{path} {{\n{(.join "\n" lines)}\n{("  ".repeat indent)}}}"
+
 pub(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern =
   | pattern is Pattern::Or _ = format! \-> "({(pattern_text pattern)})"
