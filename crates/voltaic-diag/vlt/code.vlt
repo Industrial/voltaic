@@ -68,6 +68,7 @@ pub data Code
   | AmbiguousName
   | ArgumentLabel
   | BinaryPatternShape
+  | BroadcastShape
 
   pub number : Self -> u16
   number =
@@ -120,6 +121,7 @@ pub data Code
     | it is Code::ContinuationCapture       = 134
     | it is Code::ArgumentLabel             = 137
     | it is Code::BinaryPatternShape        = 138
+    | it is Code::BroadcastShape            = 139
     | it is Code::UnwrapUsed                = 1001
     | it is Code::CommentAllowPragma        = 1002
     | it is Code::ShadowedBinding           = 1003
@@ -148,7 +150,7 @@ pub data Code
   is_lexical = it.number () <= 39
 
 pub Code::all : &'static [Code]
-Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::RefinementCheckShape, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted, Code::ArgumentLabel, Code::BinaryPatternShape]
+Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::RefinementCheckShape, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted, Code::ArgumentLabel, Code::BinaryPatternShape, Code::BroadcastShape]
 
 @derive Debug Clone PartialEq Eq
 pub data DiagnosticCode

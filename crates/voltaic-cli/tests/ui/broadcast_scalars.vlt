@@ -1,0 +1,4 @@
+-- #146: both operands of a broadcast are numbers, so there is nothing to
+-- broadcast over. Refused with help naming the plain operator.
+area : f64 -> f64 -> f64
+area w h = w .* h

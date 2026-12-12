@@ -397,6 +397,11 @@ pipeline_section name span =
   help = format! \-> "write `.{name}` — a method is a function awaiting its receiver, and it lowers to the closure this spelled. `(.{name})` still selects a *field* (plan 57 §1.3)"
   ParseError::with_help Code::PipelineSection "the `(|> name)` method reference is retired" help span
 
+broadcast_section : BinaryOp -> Span -> ParseError
+broadcast_section op at =
+  spelled = op.voltaic_text ()
+  ParseError::with_help Code::BroadcastShape (format! \-> "`{spelled}` has no section") (format! \-> "a broadcast chooses its lowering from the types of both operands, and a section leaves one of them out. Write the lambda, as in `\\xs -> xs {spelled} 2`") at
+
 pub(crate) range_or_literal : &mut Parser -> String -> Span -> Pattern
 range_or_literal p lo span =
   inclusive =
@@ -540,6 +545,8 @@ section p start =
   | placeholder_ahead p =
     p.advance ()
     | binary_op p is Some leading_op =
+      | leading_op.is_broadcast () =
+        return Err $ broadcast_section leading_op $ p.prev_span ()
       operand = parse_expr p 0
       (p.expect (&TokenKind::RParen) "expected `)` to close the placeholder section")?
       return Ok $ Some (Expr::Section {
@@ -554,6 +561,8 @@ section p start =
 
   | opens_a_section $ &p.peek ().kind =
     | binary_op p is Some leading_op =
+      | leading_op.is_broadcast () =
+        return Err $ broadcast_section leading_op $ p.prev_span ()
       operand = parse_expr p 0
       (p.expect (&TokenKind::RParen) "expected `)` to close the section")?
       return Ok $ Some (Expr::Section {
@@ -568,6 +577,8 @@ section p start =
     p.rewind mark
     return Ok None
   | binary_op p is Some trailing_op && closes_trailing p =
+    | trailing_op.is_broadcast () =
+      return Err $ broadcast_section trailing_op $ p.prev_span ()
     p.advance ()
     return Ok $ Some (Expr::Section {
       section = Section::Left {

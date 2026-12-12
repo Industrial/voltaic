@@ -1,0 +1,63 @@
+================================================================
+a broadcast operator is one token, beside a field section and a range
+================================================================
+
+dot a b = (a .* b).sum ()
+
+halves xs = 1.0 ./ xs
+
+shifted a b c = a .+ b .- c
+
+ages people = (people.iter ()).map (.age)
+
+upto n = 0..n
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    body: (parenthesized
+      (identifier)
+      (operator)
+      (identifier))
+    body: (operator)
+    body: (identifier)
+    body: (parenthesized))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (number)
+    body: (operator)
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (operator)
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (parenthesized
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized))
+    body: (operator)
+    body: (identifier)
+    body: (section
+      (operator)
+      (identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (number)
+    body: (operator)
+    body: (identifier)))

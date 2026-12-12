@@ -1,0 +1,7 @@
+error[VLT0139]: `.*` has no section
+  --> broadcast_section.vlt:4:36
+  |
+4 | doubled rows = (rows.iter ()).map (.* 2)
+  |                                    ^^
+  = help: a broadcast chooses its lowering from the types of both operands, and a section leaves one of them out. Write the lambda, as in `\xs -> xs .* 2`
+

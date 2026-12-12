@@ -34,6 +34,9 @@ emit_dot recv name args indent =
     return closure (&params) $ &body
   head   = receiver recv indent
   listed = expr_list args indent
+  | head.starts_with '(' && head.ends_with "})" && head.contains '\n' =
+    pad = " ".repeat indent
+    return format! \-> "{head}\n{pad}.{(member_word (&name.text))}({listed})"
   format! \-> "{head}.{(member_word (&name.text))}({listed})"
 
 pub(crate) emit_application : &Expr -> &[Expr] -> usize -> String

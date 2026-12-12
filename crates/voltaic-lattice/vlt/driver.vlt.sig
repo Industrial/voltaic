@@ -18,6 +18,7 @@ owner_of : &Ty -> Option<String> ! none @ resolved shared
 is_contradiction : &Store -> &Failure -> bool @ store shared, failure shared
 arrow_of : &[Ty] -> &Ty -> Ty ! mut built @ args shared, result shared
 MAX_ROUNDS : u32
+NUMERIC : [&str; 14]
 Failure.at field
 Failure.mismatch field
 Outcome.substitution field

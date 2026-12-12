@@ -16,12 +16,15 @@ variables : Store -> u32 @ it shared
 all : Store -> &[Constraint] @ it shared
 sites : Store -> &[crate::instantiation::Instantiation] @ it shared
 locals : Store -> &[(Span, Ty)] @ it shared
+broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it shared, found owned
+broadcasts : Store -> &[crate::broadcast::Broadcast] @ it shared
 new : Store
 binds : &str -> bool @ name shared
 Store.constraints field
 Store.next field
 Store.sites field
 Store.locals field
+Store.broadcasts field
 Store.push method
 Store.require method
 Store.require_from method
@@ -39,4 +42,6 @@ Store.variables method
 Store.all method
 Store.sites method
 Store.locals method
+Store.broadcast method
+Store.broadcasts method
 Store.new method

@@ -1797,6 +1797,13 @@ module.exports = grammar({
 					// are two tokens now, and the glued spelling is `VLT0117`.
 					"@",
 					"@@",
+					// #146's broadcasts, each one token as the lexer has them, so
+					// `xs .* ys` is one operator between two operands rather than a
+					// `.` and a `*`.
+					".+",
+					".-",
+					".*",
+					"./",
 					".",
 					"::",
 					// `=`, `->`, `=>`, `,`, `;` and `:` are **separators**, not

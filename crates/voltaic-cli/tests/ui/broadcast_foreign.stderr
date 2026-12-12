@@ -1,0 +1,7 @@
+error[VLT0139]: `.*` broadcasts over slices, `Vec`s, arrays and numbers, and `String` is none of them
+  --> broadcast_foreign.vlt:4:22
+  |
+4 | repeated s counts = (s .* counts).collect ()
+  |                      ^^^^^^^^^^^
+  = help: write the element-wise operation with `map`, or broadcast over a slice of the values
+

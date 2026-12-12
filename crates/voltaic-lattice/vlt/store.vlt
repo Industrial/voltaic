@@ -8,6 +8,7 @@ pub data Store
   next        u32
   sites       (Vec crate::instantiation::Instantiation)
   locals      (Vec (Span, Ty))
+  broadcasts  (Vec crate::broadcast::Broadcast)
 
   pub push : &mut Self -> Obligation -> Provenance -> usize
   push obligation provenance =
@@ -84,12 +85,19 @@ pub data Store
   pub locals : &[(Span, Ty)]
   locals = it.locals.as_slice ()
 
+  pub broadcast : &mut Self -> crate::broadcast::Broadcast -> ()
+  broadcast found = broadcasts.push found
+
+  pub broadcasts : &[crate::broadcast::Broadcast]
+  broadcasts = it.broadcasts.as_slice ()
+
 pub Store::new : Self
 Store::new = Store {
   constraints = Vec::new (),
   next = 0,
   sites = Vec::new (),
   locals = Vec::new (),
+  broadcasts = Vec::new (),
 }
 
 pub(crate) binds : &str -> bool

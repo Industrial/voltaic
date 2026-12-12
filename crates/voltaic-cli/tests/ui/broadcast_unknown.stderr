@@ -1,0 +1,7 @@
+error[VLT0139]: Lattice cannot tell the type of the left operand of `.*`, and a broadcast is lowered from its operands' types
+  --> broadcast_unknown.vlt:6:19
+  |
+6 |   scaled = \xs -> xs .* 2
+  |                   ^^^^^^^
+  = help: write the type down: give the function a signature, or bind the operand with an ascription, as in `xs : &[f64]`. Voltaic never guesses a broadcast's lowering
+

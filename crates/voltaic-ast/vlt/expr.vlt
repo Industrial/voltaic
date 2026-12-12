@@ -289,37 +289,46 @@ pub data BinaryOp
   | Coalesce
   | Catch
   | Else
+  | BroadcastAdd
+  | BroadcastSub
+  | BroadcastMul
+  | BroadcastDiv
 
   pub rust_text : Self -> Option (&'static str)
   rust_text =
-    | it is Coalesce or Catch or Else = None
-    | it is Add                       = Some "+"
-    | it is Sub                       = Some "-"
-    | it is Mul                       = Some "*"
-    | it is Div                       = Some "/"
-    | it is Rem                       = Some "%"
-    | it is Eq                        = Some "=="
-    | it is Ne                        = Some "!="
-    | it is Lt                        = Some "<"
-    | it is Gt                        = Some ">"
-    | it is Le                        = Some "<="
-    | it is Ge                        = Some ">="
-    | it is And                       = Some "&&"
-    | it is Or                        = Some "||"
-    | it is BitAnd                    = Some "&"
-    | it is BitOr                     = Some "|"
-    | it is BitXor                    = Some "^"
-    | it is Shl                       = Some "<<"
-    | it is Shr                       = Some ">>"
-    | it is Range                     = Some ".."
-    | it is RangeInclusive            = Some "..="
+    | it is Coalesce or Catch or Else                                    = None
+    | it is BroadcastAdd or BroadcastSub or BroadcastMul or BroadcastDiv = None
+    | it is Add                                                          = Some "+"
+    | it is Sub                                                          = Some "-"
+    | it is Mul                                                          = Some "*"
+    | it is Div                                                          = Some "/"
+    | it is Rem                                                          = Some "%"
+    | it is Eq                                                           = Some "=="
+    | it is Ne                                                           = Some "!="
+    | it is Lt                                                           = Some "<"
+    | it is Gt                                                           = Some ">"
+    | it is Le                                                           = Some "<="
+    | it is Ge                                                           = Some ">="
+    | it is And                                                          = Some "&&"
+    | it is Or                                                           = Some "||"
+    | it is BitAnd                                                       = Some "&"
+    | it is BitOr                                                        = Some "|"
+    | it is BitXor                                                       = Some "^"
+    | it is Shl                                                          = Some "<<"
+    | it is Shr                                                          = Some ">>"
+    | it is Range                                                        = Some ".."
+    | it is RangeInclusive                                               = Some "..="
 
   pub voltaic_text : Self -> &'static str
   voltaic_text =
-    | it is Coalesce = "??"
-    | it is Catch    = "catch"
-    | it is Else     = "else"
-    | it is other    =
+    | it is Coalesce     = "??"
+    | it is Catch        = "catch"
+    | it is Else         = "else"
+    | it is BroadcastAdd = ".+"
+    | it is BroadcastSub = ".-"
+    | it is BroadcastMul = ".*"
+    | it is BroadcastDiv = "./"
+    | it is other        =
       | other.rust_text () is Some text = text
       | other.rust_text () is None      = unreachable!
 
@@ -336,6 +345,19 @@ pub data BinaryOp
     | it is Shl or Shr                       = 19
     | it is Add or Sub                       = 21
     | it is Mul or Div or Rem                = 23
+    | it is BroadcastAdd or BroadcastSub     = 21
+    | it is BroadcastMul or BroadcastDiv     = 23
+
+  pub broadcast_of : Self -> Option Self
+  broadcast_of =
+    | it is BroadcastAdd = Some Add
+    | it is BroadcastSub = Some Sub
+    | it is BroadcastMul = Some Mul
+    | it is BroadcastDiv = Some Div
+    | _                    = None
+
+  pub is_broadcast : Self -> bool
+  is_broadcast = it.broadcast_of ().is_some ()
 
   pub is_range : Self -> bool
   is_range =

@@ -22,6 +22,7 @@ optional_chaining : Span -> ParseError @ span owned
 over_update : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared, start owned
 path_or_ident : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through @ p shared
 pipeline_section : &str -> Span -> ParseError @ name shared, span owned
+broadcast_section : BinaryOp -> Span -> ParseError @ op shared, at owned
 range_or_literal : &mut Parser -> String -> Span -> Pattern @ p shared, lo owned, span owned
 is_receiver : &Param -> bool @ param shared
 receiver_name : &Param -> String @ param shared

@@ -16,8 +16,17 @@ exists because a flat comprehension over a nested source reads as a bug.
 
 ## Broadcasting
 
+```voltaic
+{{#include ../../../examples/broadcast.vlt}}
+```
+
 An operation applied to a collection distributes over its elements, which
-removes the most common one-line `map`. Where it is not what you want, the
+removes the most common one-line `map`. `.+ .- .* ./` are the element-wise
+forms of the four arithmetic operators: `prices .* quantities` multiplies two
+slices pairwise after checking their lengths match, `prices .* 0.5` scales
+every element, and two arrays give an array whose length rustc checks. The
+lowering is chosen from both operands' types, and a broadcast whose types
+Voltaic cannot see is refused rather than guessed. Where it is not what you want, the
 explicit `.map` with a lambda is still the shorter thing to read — and under
 `.map`, `.filter` and `.all` the explicit lambda is already minimal, because
 `(.f)` is a field section rather than a method reference.

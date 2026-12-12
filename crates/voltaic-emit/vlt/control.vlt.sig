@@ -9,6 +9,7 @@ emit_case : &Expr -> &[CaseArm] -> usize -> String @ scrutinee shared, arms shar
 names_a_word : &str -> &str -> bool @ text shared, line shared
 not_a_word_char : char -> bool @ c shared
 arm_after_lets : &[String] -> &CaseArm -> usize -> String @ lets shared, arm shared, indent shared
+overlong : &str -> usize -> bool @ text shared, inner shared
 catch_fallback : &Expr -> &Expr -> usize -> String @ subject shared, fallback shared, indent shared
 emit_comprehension : &Expr -> &[Qualifier] -> Container -> usize -> String @ element owned, qualifiers owned, container shared, indent owned
 emit_comprehension_into : &Expr -> &[Qualifier] -> &str -> usize -> String @ element shared, qualifiers shared, collected shared, indent owned
@@ -34,4 +35,5 @@ try_block : &Block -> usize -> String @ body shared, indent shared
 two_armed : &[Guard] -> usize -> Option<String> ! none @ guards shared, indent shared
 unlowerable : &str -> String @ what shared
 emit_unsafe_block : &Block -> usize -> String @ body shared, indent shared
+MAX_WIDTH : usize
 SINGLE_LINE_IF_ELSE_MAX_WIDTH : usize
