@@ -1219,3 +1219,39 @@ fn the_written_signatures_build_to_the_same_rust() {
     );
   }
 }
+
+/// #220, after the owner's ruling of 2026-12-09 (#321, proposal 13): a binding
+/// written with no ascription shows the type Lattice inferred for it, so the
+/// type the surface lets a reader leave out is still on the screen.
+const LOCALS: &str = "crates/voltaic-lsp/tests/inferred/locals.vlt";
+
+/// The hints [`LOCALS`] should get, one `name : type` per line, in order.
+const LOCAL_HINTS: &str = "crates/voltaic-lsp/tests/inferred/locals.hints";
+
+/// Every unascribed binding whose type is solved shows it after its name, and
+/// an ascribed one (`kept : u64 = …`) shows nothing: its type is on the page.
+/// The fixture's definitions are all signed, so every hint here is a local's.
+#[test]
+fn inlay_hints_show_the_inferred_type_of_each_unascribed_binding() {
+  let session = Session::start();
+  let source = fixture(LOCALS);
+  session.open(&uri(), &source);
+
+  let mut hints = hints_of(&session, 1, &uri(), &source);
+  hints.sort_by_key(|hint| (hint.position.line, hint.position.character));
+  let shown: Vec<String> = hints
+    .iter()
+    .map(|hint| {
+      let lsp_types::InlayHintLabel::String(label) = &hint.label else {
+        panic!("a hint is one string");
+      };
+      assert_eq!(hint.kind, Some(lsp_types::InlayHintKind::TYPE));
+      format!("{} {label}", name_before(&source, hint.position))
+    })
+    .collect();
+  let expected: Vec<String> = fixture(LOCAL_HINTS).lines().map(str::to_string).collect();
+  assert_eq!(
+    shown, expected,
+    "one hint per unascribed binding, none for `kept`"
+  );
+}

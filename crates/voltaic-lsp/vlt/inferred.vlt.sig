@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 unsigned : &str -> Vec<Unsigned> @ source shared
+analyse : &str -> (Vec<Unsigned>, Vec<(Span, String)>) @ source shared
 declaration : &Program -> Span -> Option<Span> ! none @ program shared, at shared
 indentation : &str -> usize -> String @ source shared, at shared
 hints : &str -> Range -> Vec<InlayHint> @ source owned, within shared

@@ -8,7 +8,7 @@ import crate::driver::{arrow_of, borrowed_numeric}
 import crate::raise::{raise_receivers, raise_rows}
 import crate::reason::Reason
 import crate::scheme::Scheme
-import crate::store::Store
+import crate::store::{Store, binds}
 import crate::ty::Ty
 import crate::variable::Variable
 import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
@@ -729,6 +729,7 @@ bind_statement b store env =
       seen
   | b.r#otherwise.as_ref () is Some other =
     _ = block_type other store env
+  store.unascribed b (&bound)
   bind_pattern (&b.pattern) bound store env
   store.fresh_hole ()
 
@@ -788,9 +789,6 @@ bind_pattern pattern seen store env =
 is_rest : &Pattern -> bool
 is_rest (Pattern::Rest _ or Pattern::NamedRest { .. }) = true
 is_rest _ = false
-
-binds : &str -> bool
-binds name = name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
 
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> ()
 condition_scope condition store env =

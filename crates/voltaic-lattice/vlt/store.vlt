@@ -1,4 +1,4 @@
-import voltaic_ast::Span
+import voltaic_ast::{Binding, Pattern, Span}
 
 import crate::ty::Ty
 
@@ -7,6 +7,7 @@ pub data Store
   constraints (Vec Constraint)
   next        u32
   sites       (Vec crate::instantiation::Instantiation)
+  locals      (Vec (Span, Ty))
 
   pub push : &mut Self -> Obligation -> Provenance -> usize
   push obligation provenance =
@@ -25,6 +26,15 @@ pub data Store
 
   pub site : &mut Self -> Span -> Ty -> ()
   site span constructor = sites.push (crate::instantiation::Instantiation::at span constructor)
+
+  pub local : &mut Self -> Span -> Ty -> ()
+  local span held = locals.push (span, held)
+
+  pub unascribed : &mut Self -> &Binding -> &Ty -> ()
+  unascribed binding held =
+    | binding.ty.is_none () && &binding.pattern is Pattern::Binding name && binds (&name.text) =
+      it.local name.span (held.clone ())
+    ()
 
   pub chain : &Self -> usize -> Vec Provenance
   chain index =
@@ -73,12 +83,19 @@ pub data Store
   pub sites : &[crate::instantiation::Instantiation]
   sites = it.sites.as_slice ()
 
+  pub locals : &[(Span, Ty)]
+  locals = it.locals.as_slice ()
+
 pub Store::new : Self
 Store::new = Store {
   constraints = Vec::new (),
   next = 0,
   sites = Vec::new (),
+  locals = Vec::new (),
 }
+
+pub(crate) binds : &str -> bool
+binds name = name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
 
 test "the index walk and the provenance walk are the same length"
   mut s = Store::new ()
@@ -161,6 +178,11 @@ test "a root constraint's chain is one long"
     right = Ty::named "u64",
   }) (0, 3) Reason::LiteralKind
   assert_eq! \-> (s.chain root).len () \-> 1
+
+test "an unascribed binding is recorded with the type it was given"
+  mut s = Store::new ()
+  s.local (4, 9) (Ty::named "u64")
+  assert_eq! \-> s.locals () \-> &[((4, 9), Ty::named "u64")]
 
 test "a fresh hole uses the next variable"
   mut s = Store::new ()

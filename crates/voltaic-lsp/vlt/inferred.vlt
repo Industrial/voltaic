@@ -12,12 +12,22 @@ pub(crate) data Unsigned
   pub(crate) named     Span
 
 pub(crate) unsigned : &str -> Vec Unsigned
-unsigned source =
-  Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
+unsigned source = (analyse source).0
+
+pub(crate) analyse : &str -> (Vec Unsigned, Vec (Span, String))
+analyse source =
+  Ok parsed = voltaic_parser::parse_source source else return (Vec::new (), Vec::new ())
   mut program = parsed
   voltaic_driver::settle_members $ &mut program
   found      = voltaic_lattice::walk $ &program
   outcome    = voltaic_lattice::solve_with (&found.store) (&found.known)
+  mut locals = Vec::new ()
+  mut it0 = found.store.locals ().iter ()
+  loop
+    Some local = it0.next () else break
+    typed = outcome.resolved $ &local.1
+    | typed.holes ().is_empty () =
+      locals.push (local.0, typed.to_string ())
   mut listed = Vec::new ()
   mut it = found.definitions.iter ()
   loop
@@ -33,7 +43,7 @@ unsigned source =
         item = definition.span,
         named,
       })
-  listed
+  (listed, locals)
 
 pub(crate) declaration : &Program -> Span -> Option Span
 declaration program at =
@@ -61,18 +71,28 @@ indentation source at =
 
 pub(crate) hints : &str -> Range -> Vec InlayHint
 hints source within =
-  low       = offset_of source within.start
-  high      = offset_of source within.end
-  mut found = Vec::new ()
-  mut it = (unsigned source).into_iter ()
+  low = offset_of source within.start
+  high = offset_of source within.end
+  (definitions, locals) = analyse source
+  mut labelled = Vec::new ()
+  mut it = definitions.into_iter ()
   loop
     Some one = it.next () else break
-    at = one.named.1
+    labelled.push (one.named.1, one.judgement)
+  mut it1 = locals.into_iter ()
+  loop
+    Some local = it1.next () else break
+    labelled.push (local.0.1, local.1)
+  mut found = Vec::new ()
+  mut it2 = labelled.into_iter ()
+  loop
+    Some hint = it2.next () else break
+    at = hint.0
     | at < low || at > high =
       continue
     found.push (InlayHint {
       position = position_of source at,
-      label = InlayHintLabel::String $ format! \-> ": {one.judgement}",
+      label = InlayHintLabel::String $ format! \-> ": {hint.1}",
       kind = Some InlayHintKind::TYPE,
       text_edits = None,
       tooltip = None,
