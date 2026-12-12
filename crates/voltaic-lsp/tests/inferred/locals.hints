@@ -1,0 +1,4 @@
+sum : u64
+doubled : u64
+across : f64
+ready : bool

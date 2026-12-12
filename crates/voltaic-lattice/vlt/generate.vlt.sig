@@ -40,7 +40,6 @@ statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mu
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty ! mut field + mut found + mut last @ b shared, store shared, env shared
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () @ pattern shared, seen owned, store owned, env owned
 is_rest : &Pattern -> bool @ __vlt_a0 shared
-binds : &str -> bool @ name shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mut field + mut found + mut last @ condition shared, store shared, env shared
 widened : &Expr -> bool @ __vlt_a0 shared
 deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ e shared, store owned, env owned
