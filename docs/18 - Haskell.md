@@ -851,6 +851,16 @@ follows the declared order, and it is erased: the emitted call is positional. A 
 out-of-order, unnamed or unseen label is `VLT0137`. The row stays as the record of what this
 document decided; `docs/GRAMMAR.md`'s *Argument labels* row is the construct as it stands.
 
+**Corrected 2026-12-12 (#146): the broadcast operators are back, without `.(`.** The
+*Broadcasting* row above deleted doc 03 §10.2's `.+` family and `.(` together. The owner
+reinstated the four arithmetic operators `.+ .- .* ./` on #146, built in and each one token.
+Doc 03's mandatory borrow marker and `RDX0054` stay deleted: Lattice now reads both operands'
+types (doc 90–92) and chooses the lowering itself, a zip over slices and `Vec`s behind one
+`assert_eq!` on the lengths, `std::array::from_fn` over two arrays, or a map when exactly one
+side is a number, and anything it cannot type is refused as `VLT0139` rather than guessed.
+`.(` and `.%` stay deleted. The row stays as the record of what this document decided;
+`docs/GRAMMAR.md`'s *Broadcasting* row is the construct as it stands.
+
 ### 7.1 What it does to doc 03 §20's estimate
 
 Directional, by the same method as §20 and no more reliable than that table was. The three

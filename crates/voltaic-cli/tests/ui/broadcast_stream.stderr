@@ -1,0 +1,7 @@
+error[VLT0139]: `std::ops::Range<i64>` is an iterator, whose length `.+` cannot check, and a `zip` would silently drop the longer side's tail
+  --> broadcast_stream.vlt:5:17
+  |
+5 | offsets r xs = (r .+ xs).collect ()
+  |                 ^^^^^^^
+  = help: collect it first, or write the `zip` yourself, as in `(a.zip b).map (\p -> p.0 * p.1)`
+

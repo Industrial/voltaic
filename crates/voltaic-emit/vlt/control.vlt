@@ -148,7 +148,12 @@ emit_case scrutinee arms indent =
     is_block =
       | body is Expr::Block { .. } = true
       | _                          = false
-    | !is_block && arm.ty.is_none () = out.push ','
+    wrapped = !is_block && arm.ty.is_none () && overlong (&out) (indent + RUST_INDENT + RUST_INDENT)
+    | wrapped                                    =
+      text      = out.split_off ((out.rfind " => ").map_or (out.len ()) (\at -> at + 4))
+      inner_pad = " ".repeat (indent + RUST_INDENT + RUST_INDENT)
+      out.push_str (&format! \-> "{{\n{inner_pad}{(text.trim_start ())}\n{arm_pad}}}")
+    | !is_block && !wrapped && arm.ty.is_none () = out.push ','
 
     | &arm.trailing is Some t && t.kind == voltaic_ast::TriviaKind::LineComment =
       out.push_str " //"
@@ -191,6 +196,15 @@ arm_after_lets lets arm indent =
   pad_to (&mut out) (indent + RUST_INDENT)
   out.push '}'
   out
+
+overlong : &str -> usize -> bool
+overlong text inner =
+  last = (text.rsplit '\n').next ().unwrap_or text
+  Some at = last.find " => " else return false
+  body = last.len () - at - 4
+  last.len () + 1 > MAX_WIDTH && inner + body <= MAX_WIDTH
+
+pub(crate) const MAX_WIDTH : usize = 100
 
 pub(crate) catch_fallback : &Expr -> &Expr -> usize -> String
 catch_fallback subject fallback indent =

@@ -9861,14 +9861,23 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
     case 336:
       ACCEPT_TOKEN(sym_operator);
       if (lookahead == '.') ADVANCE(353);
+      if (lookahead == '*' ||
+          lookahead == '+' ||
+          ('-' <= lookahead && lookahead <= '/')) ADVANCE(323);
       END_STATE();
     case 337:
       ACCEPT_TOKEN(sym_operator);
       if (lookahead == '.') ADVANCE(275);
+      if (lookahead == '*' ||
+          lookahead == '+' ||
+          ('-' <= lookahead && lookahead <= '/')) ADVANCE(323);
       END_STATE();
     case 338:
       ACCEPT_TOKEN(sym_operator);
       if (lookahead == '.') ADVANCE(273);
+      if (lookahead == '*' ||
+          lookahead == '+' ||
+          ('-' <= lookahead && lookahead <= '/')) ADVANCE(323);
       END_STATE();
     case 339:
       ACCEPT_TOKEN(sym_operator);

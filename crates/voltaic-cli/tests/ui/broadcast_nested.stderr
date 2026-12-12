@@ -1,0 +1,7 @@
+error[VLT0139]: the left operand of `.+` is itself a broadcast, which is an iterator whose length cannot be checked
+  --> broadcast_nested.vlt:4:16
+  |
+4 | fused a b c = (a .* b .+ c).collect ()
+  |                ^^^^^^^^^^^
+  = help: collect the inner broadcast into a named `Vec` first and broadcast over that, or write the whole chain with `zip` and `map`
+

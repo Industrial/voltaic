@@ -19,6 +19,7 @@ impl Table {
         (match self.cell(line) {
             Some(__vlt_held) => __vlt_held,
             None => return None,
-        }).checked_mul(2)
+        })
+        .checked_mul(2)
     }
 }

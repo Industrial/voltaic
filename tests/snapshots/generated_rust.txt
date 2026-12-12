@@ -42,6 +42,41 @@ struct Point {
 fn borrowed_chain(p: &Option<Point>) -> Option<&i32> {
     Some(&p.as_ref()?.x)
 }
+=== benchmarks/pairs/broadcast_arrays.vlt
+// #146's bench pair for two arrays. The `.rs` half is `std::array::from_fn`
+// written by hand over two borrows; the generated half puts both arrays in
+// one `[&a, &b]` so rustc checks their lengths match, and that binding must
+// be free. Borrowing in the hand half matches the generated closure's
+// captures: indexing `a` and `b` directly compiles to the same instructions
+// with different alias metadata.
+
+fn broadcast_arrays(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
+    match [&a, &b] {
+        [__vlt_l, __vlt_r] => {
+            std::array::from_fn::<_, 4, _>(|__vlt_i| &__vlt_l[__vlt_i] + &__vlt_r[__vlt_i])
+        }
+    }
+}
+=== benchmarks/pairs/broadcast_scaled.vlt
+// #146's bench pair for a broadcast with a number on one side. The `.rs` half
+// is the chain a person writes by hand, `prices.iter().map(move |x| x * rate)`,
+// and the generated `match` that evaluates `rate` once must cost nothing
+// beside it. The `move` matters to the comparison and not to the code: a
+// closure that borrows `rate` compiles to the same instructions with
+// different alias metadata.
+//
+// The zip form has no pair: its `assert_eq!` carries a panic location, and
+// the location names the file and line it was written on, which differ
+// between the two halves by construction. Comparing them would need the
+// location normalised away, and a comparison that ignores a constant is
+// weaker than the one this corpus asserts.
+
+fn broadcast_scaled(prices: &[f64], rate: f64) -> f64 {
+    (match (&prices, rate) {
+        (__vlt_l, __vlt_s) => __vlt_l.iter().map(move |__vlt_x| __vlt_x * __vlt_s),
+    })
+    .sum()
+}
 === benchmarks/pairs/comprehension.vlt
 // A comprehension with a guard lowers to `filter_map`, because the closure an
 // adaptor receives is handed the *value* — doc 03 §3.2's own spelling.
@@ -269,6 +304,24 @@ fn make_prefixer() -> Box<dyn Fn(&str) -> String> {
 fn main() {
     let shout = make_prefixer();
     println!("{}", shout("there"));
+}
+=== crates/voltaic-cli/tests/check/broadcast_unequal_arrays.vlt
+// #146: two arrays of different lengths. Voltaic does not compare the lengths
+// itself: the lowering puts both arrays in one `[&a, &b]`, so rustc's own
+// mismatched-types error refuses it, reported against the `.+` here.
+//
+// The broadcast is on line 7, column 14.
+fn uneven(a: [i32; 3], b: [i32; 4]) -> [i32; 3] {
+    match [&a, &b] {
+        [__vlt_l, __vlt_r] => {
+            std::array::from_fn::<_, 3, _>(|__vlt_i| &__vlt_l[__vlt_i] + &__vlt_r[__vlt_i])
+        }
+    }
+}
+
+fn main() {
+    let sums = uneven([1, 2, 3], [1, 2, 3, 4]);
+    println!("{sums:?}");
 }
 === crates/voltaic-cli/tests/check/clause_scope.vlt
 // Leaf v5, gap G4: a parameter takes its name from the equations, and an
@@ -6435,6 +6488,18 @@ impl Percent {
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/bound_clause_shape.vlt
 !! rejected VLT0120
+=== crates/voltaic-cli/tests/ui/broadcast_foreign.vlt
+!! rejected VLT0139
+=== crates/voltaic-cli/tests/ui/broadcast_nested.vlt
+!! rejected VLT0139
+=== crates/voltaic-cli/tests/ui/broadcast_scalars.vlt
+!! rejected VLT0139
+=== crates/voltaic-cli/tests/ui/broadcast_section.vlt
+!! rejected VLT0139
+=== crates/voltaic-cli/tests/ui/broadcast_stream.vlt
+!! rejected VLT0139
+=== crates/voltaic-cli/tests/ui/broadcast_unknown.vlt
+!! rejected VLT0139
 === crates/voltaic-cli/tests/ui/cast_stray_star.vlt
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/chain_past_a_closure.vlt

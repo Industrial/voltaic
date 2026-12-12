@@ -80,6 +80,7 @@ walk program =
   mut definitions = built.1
   raise_receivers (definitions.as_mut_slice ()) program
   solved = crate::driver::solve_with (&store) (&known)
+  crate::broadcast::raise_panics (definitions.as_mut_slice ()) (&store) (&solved)
   raise_rows (definitions.as_mut_slice ()) program (&solved)
   constants = published_constants program
   Report {
@@ -450,7 +451,7 @@ plain_statement e store env =
   | _                    = expr_type e store env
 
 expr_type e store env =
-  | e is _ && env.deep && widened e                                                   = deeper e store env
+  | e is _ && widened e && (env.deep || crate::broadcast::holds e)                    = deeper e store env
   | e is Expr::Num { .. }                                                             = store.fresh_hole ()
   | e is Expr::Bool { .. }                                                            = Ty::named "bool"
   | e is Expr::Char { .. }                                                            = Ty::named "char"
@@ -488,6 +489,8 @@ expr_type e store env =
   | e is Expr::Binary { op, lhs, rhs, span, .. }                                      =
     left  = expr_type lhs store env
     right = expr_type rhs store env
+    | op.is_broadcast () =
+      return crate::broadcast::record e left right store
     binary_type (*op) left right (*span) store
   | e is Expr::Call { callee, args, .. } && is_method_ref callee && !args.is_empty () = store.fresh_hole ()
   | e is Expr::Call { callee, args, span, .. }                                        =

@@ -814,6 +814,14 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["<=", "«id»", "<"]),
   },
   Covers {
+    row: "Broadcasting .+ .- .* ./",
+    spelling: "`prices .* quantities` and `a .+ b`, a broadcast between two names (#146)",
+    witness: Witness::All(&[
+      Witness::Toks(&["«id»", ".*", "«id»"]),
+      Witness::Toks(&["«id»", ".+", "«id»"]),
+    ]),
+  },
+  Covers {
     row: "Method calls, field access",
     // **§11.6's finding, fixed.** Until plan 57 this witness was `«id» . «id»`
     // plus a left section — *field access only* — so it would have stayed

@@ -1,0 +1,71 @@
+// Broadcasting, #146: `.+ .- .* ./` apply an arithmetic operator element by
+// element. Lattice reads both operands' types and picks the lowering, and a
+// broadcast it cannot type is refused rather than guessed.
+
+// Two slices or `Vec`s zip. One `assert_eq!` on the lengths comes first,
+// because `zip` alone would silently drop the longer side's tail, so this
+// function's row says `panic`. The result is an iterator, and the caller
+// collects or sums it.
+fn revenue(prices: &[f64], quantities: &[f64]) -> f64 {
+    (match (&prices, &quantities) {
+        (__vlt_l, __vlt_r) => {
+            assert_eq!(__vlt_l.len(), __vlt_r.len());
+            let __vlt_z = __vlt_l.iter().zip(__vlt_r.iter());
+            __vlt_z.map(|__vlt_p| __vlt_p.0 * __vlt_p.1)
+        }
+    })
+    .sum()
+}
+
+fn spread(highs: Vec<i64>, lows: Vec<i64>) -> Vec<i64> {
+    (match (&highs, &lows) {
+        (__vlt_l, __vlt_r) => {
+            assert_eq!(__vlt_l.len(), __vlt_r.len());
+            let __vlt_z = __vlt_l.iter().zip(__vlt_r.iter());
+            __vlt_z.map(|__vlt_p| __vlt_p.0 - __vlt_p.1)
+        }
+    })
+    .collect()
+}
+
+// A number on one side maps over the other, so nothing can mismatch.
+fn discounted(prices: &[f64], rate: f64) -> Vec<f64> {
+    (match (&prices, rate) {
+        (__vlt_l, __vlt_s) => __vlt_l.iter().map(move |__vlt_x| __vlt_x * __vlt_s),
+    })
+    .collect()
+}
+
+fn reciprocals(xs: &[f64]) -> Vec<f64> {
+    (match (&xs, 1.0) {
+        (__vlt_l, __vlt_s) => __vlt_l.iter().map(move |__vlt_x| __vlt_s / __vlt_x),
+    })
+    .collect()
+}
+
+// Two arrays build an array with `std::array::from_fn`, and both must have
+// the same length: a mismatch is a rustc error reported against this file.
+fn summed(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
+    match [&a, &b] {
+        [__vlt_l, __vlt_r] => {
+            std::array::from_fn::<_, 3, _>(|__vlt_i| &__vlt_l[__vlt_i] + &__vlt_r[__vlt_i])
+        }
+    }
+}
+
+fn tripled(a: [i32; 3]) -> [i32; 3] {
+    match (&a, 3) {
+        (__vlt_l, __vlt_s) => std::array::from_fn::<_, 3, _>(|__vlt_i| &__vlt_l[__vlt_i] * __vlt_s),
+    }
+}
+
+fn main() {
+    println!("{}", revenue(&[1.5, 2.0], &[2.0, 3.0]));
+    println!("{:?}", spread(vec![10, 20], vec![3, 5]));
+    println!("{:?}", discounted(&[10.0, 20.0], 0.5));
+    println!("{:?}", reciprocals(&[2.0, 4.0]));
+    let a = [1, 2, 3];
+    let b = [10, 20, 30];
+    println!("{:?}", summed(a, b));
+    println!("{:?}", tripled(a));
+}
