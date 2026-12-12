@@ -127,6 +127,32 @@ fn the_column_is_exact_on_a_verbatim_line() {
   );
 }
 
+/// A comment line inside a function body does not pull the error onto
+/// itself (Industrial/voltaic#470).
+///
+/// `tests/check/comment_in_body.vlt` has `-- …` on line 8 and `c + "x"` on
+/// line 9. `emit_trivia` marked each comment it wrote and left that mark set,
+/// so the statement emitted after it was attributed to the comment's line and
+/// the error landed one line too high, on `8:5`.
+#[test]
+fn a_comment_in_a_body_does_not_shift_the_error() {
+  if support::skip_without_rustc("a_comment_in_a_body_does_not_shift_the_error") {
+    return;
+  }
+  let checked = check("comment_in_body");
+  assert!(!checked.success, "a type error must fail the check");
+  assert!(
+    checked.stderr.contains("comment_in_body.vlt:9:5"),
+    "should point at the `+` on line 9, not the comment above it:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("9 |   c + \"x\""),
+    "the quoted source line should be the expression:\n{}",
+    checked.stderr
+  );
+}
+
 /// Criterion 4: on a restructured line the statement is underlined, not a
 /// clamped column.
 ///

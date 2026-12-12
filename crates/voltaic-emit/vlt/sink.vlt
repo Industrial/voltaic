@@ -448,6 +448,7 @@ test "pop removes the line it removes"
 
 pub(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
 emit_trivia out trivia indent =
+  saved = out.current
   mut it = trivia.into_iter ()
   loop
     Some t = it.next () else break
@@ -480,6 +481,8 @@ emit_trivia out trivia indent =
       _dropped = writeln! \-> out \-> "\#![{t.text}]"
     | t.kind is TriviaKind::BlankLines      =
       | !out.is_empty () && !out.ends_with "{{\n" && !out.ends_with "\n\n" = out.push '\n'
+  | saved is Some span = out.mark span
+  | saved is None      = out.unmark ()
   ()
 
 pub(crate) emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> ()

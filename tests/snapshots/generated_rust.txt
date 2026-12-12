@@ -401,6 +401,20 @@ fn add(a: i32, b: i32) -> i32 {
 fn main() {
     println!("{}", add(1, 2));
 }
+=== crates/voltaic-cli/tests/check/comment_in_body.vlt
+// Industrial/voltaic#470: a comment line inside a function body must not
+// pull rustc's error onto itself. The `+` below the comment is at line 9,
+// column 5; `check.rs` asserts it, so keep this header four lines long.
+// Before the fix the comment's mark leaked onto the statement after it.
+fn add(a: i32, b: i32) -> i32 {
+    let c = a + b;
+    // the line rustc's error used to land on
+    c + "x"
+}
+
+fn main() {
+    println!("{}", add(1, 2));
+}
 === crates/voltaic-cli/tests/check/discarded_result.vlt
 // Plan 55 criterion 7's witness: a discarded `Result` is reported against the
 // `.vlt`, and it is rustc's warning carried back rather than a Voltaic lint.

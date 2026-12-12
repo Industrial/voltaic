@@ -1,0 +1,14 @@
+-- Industrial/voltaic#470: a comment line inside a function body must not
+-- pull rustc's error onto itself. The `+` below the comment is at line 9,
+-- column 5; `check.rs` asserts it, so keep this header four lines long.
+-- Before the fix the comment's mark leaked onto the statement after it.
+add : i32 -> i32 -> i32
+add a b =
+  c = a + b
+  -- the line rustc's error used to land on
+  c + "x"
+
+main : ()
+main =
+  println! \-> "{(add 1 2)}"
+  ()
