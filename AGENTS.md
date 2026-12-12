@@ -618,7 +618,10 @@ result, which is why they are written down rather than rediscovered.
   published source. The rule that an `instance` sits in its `class`'s file is **kept**, by
   the owner's decision on #79 Q4, because nothing here needs it lifted. A template that calls
   an unpublished helper beside it is `VLT0135`; publish the helper or keep the template in
-  the caller.
+  the caller. Since #262 an `import other_crate::a::both` copies it from the **committed**
+  `crates/other-crate/vlt/a.vlt.sig` (its `| ` lines, and `|! both names helper` for an
+  escape), never from the upstream `.vlt`, so a stale sidecar copies a stale body: refresh it
+  with `voltaic sig --emit` after editing an exported template.
 
 - **`module <keyword>` cannot parse, and the diagnostic cascades past the cause.** `class`,
   `data`, `test`, `type` and `errors` are all keywords, so a module may not be named after

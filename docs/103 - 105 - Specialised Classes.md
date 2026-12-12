@@ -385,7 +385,7 @@ and `Expr::Do` is added at the same nine.
   diagnostic at the bind row, never a clone.
 - **id_effect's `Effect`.** **Done after 0.4.0 (#78)**: §6.5. Its `Send + 'static` bounds make some closures unwritable; again
   a diagnostic at the row.
-- **Cross-file and cross-crate templates.** **Cross-file done after 0.4.0 (#79)**: §6.6. Templates are erased in the file that declares
+- **Cross-file and cross-crate templates.** **Cross-file done after 0.4.0 (#79), cross-crate (#262)**: §6.6. Templates are erased in the file that declares
   them, so a call from another file would name a function that is never emitted — rustc's
   `E0425`. Fixing it means publishing templates in the `.vlt.sig` sidecar. Milestone 1 also
   inherits `AGENTS.md`'s rule that an `instance` must sit in its `class`'s file.
@@ -644,12 +644,27 @@ compiler crate publishes any, so the g2 seed never meets one.
   `a.vlt` re-emits every caller.
 - **Kept** (Q4): an `instance` still sits in its `class`'s file. Class and instances travel
   together in the published source, so the feature does not need the rule lifted.
-- **Cross-crate** (resolution through `crates/<name>/vlt/*.vlt.sig`'s `| ` section) is its
-  own ticket, as is a stale-sidecar check for it.
+- **Across crates** (#262) an `import other_crate::module::both` reads the published source
+  from `crates/other-crate/vlt/module.vlt.sig`'s `| ` lines, the **committed sidecar and
+  never the upstream `.vlt`** (plan 100 leaf 2), and copies it exactly as a sibling's. The
+  crate directory is the import's head with `_` spelled `-`, as for `upstream`; the workspace
+  is the directory holding `crates/` and `Cargo.toml` above the importing file. An import
+  with no module segment (`other_crate::both`, a root re-export) is not followed, nor is a
+  sidecar with no `| ` section, so the import stays an ordinary `use`.
+- **The escape check is computed when the sidecar is written**, because the importer of
+  another crate cannot see the unpublished items beside a template. Each escape is one
+  `|! <template> names <item>` line after the published source, and an import of that
+  template is `VLT0135`, as within a crate. Within a crate the check still reads the sibling's
+  `.vlt`, which is always fresh.
+- **Not covered:** the importer trusts the committed sidecar, so a sidecar older than its
+  `.vlt` copies the older body; `VLT0901` (`voltaic sig`, `voltaic gen --check`) is what keeps
+  it current. A `.vlt.sig` is already an input of its dependents' moon hash
+  (`dependency_sources`, row 104 leaf 5), so a refreshed sidecar re-checks every consumer.
 
 Fixtures: `crates/voltaic-cli/tests/cross_file_template.rs` with
-`tests/cross_file_template/`, and `tests/ui/template_escape.vlt` with
-`tests/ui/escaped/home.vlt`.
+`tests/cross_file_template/`, `tests/ui/template_escape.vlt` with
+`tests/ui/escaped/home.vlt`, and `crates/voltaic-cli/tests/cross_crate_template.rs` with
+`tests/cross_crate_template/` (a two-crate scratch workspace).
 ---
 
 ## 7. Leaves

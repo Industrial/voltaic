@@ -45,7 +45,37 @@ sidecar_text rendered input =
       out.push ' '
       out.push_str line
     out.push '\n'
+  kinded    = crate::lowering::kinded_classes $ &program
+  templates = templates_of (&program) (kinded.as_slice ())
+  mut it1 = (escapes (&program) (kinded.as_slice ()) (templates.as_slice ())).into_iter ()
+  loop
+    Some pair = it1.next () else break
+    out.push_str (&format! \-> "|! {pair.0} names {pair.1}\n")
   out
+
+read_published : &str -> (String, Vec (String, String))
+read_published text =
+  mut source  = String::new ()
+  mut escaped = Vec::new ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    | line.strip_prefix "|! " is Some record =
+      mut words = record.split_whitespace ()
+      template  = words.next ().unwrap_or ""
+      verb      = words.next ().unwrap_or ""
+      name      = words.next ().unwrap_or ""
+      | verb == "names" && !name.is_empty () =
+        escaped.push (template.to_string (), name.to_string ())
+      continue
+
+    | line == "|" =
+      source.push '\n'
+      continue
+    Some kept = line.strip_prefix "| " else continue
+    source.push_str kept
+    source.push '\n'
+  (source, escaped)
 
 published : &Item -> &[String] -> bool
 published item kinded =
@@ -74,7 +104,8 @@ import_templates program from =
     refused = Vec::new (),
     text = String::new (),
   }
-  Some root = crate_root from else return found
+  root          = crate_root from
+  workspace     = crate::resolve::workspace_above from
   mut offset    = end_of program
   own_kinded    = crate::lowering::kinded_classes program
   own_instances = crate::lowering::declared_instances program
@@ -82,18 +113,22 @@ import_templates program from =
   loop
     Some item = it.next () else break
     Item::Import decl = item else continue
-    Some target = sibling (&root) (&decl.path) else continue
-    Ok source = std::fs::read_to_string $ &target.0 else continue
-    Ok home = voltaic_parser::parse_source $ &source else continue
+    reached =
+      | decl.path.starts_with "crate::" =
+        root.as_ref ().and_then (\at -> sibling_home at (&decl.path))
+      | _ =
+        workspace.as_ref ().and_then (\at -> upstream_home at (&decl.path))
+    Some found_home = reached else continue
+    source = found_home.source
+    home   = found_home.program
     kinded = crate::lowering::kinded_classes $ &home
     | kinded.is_empty () =
       continue
     templates           = templates_of (&home) (kinded.as_slice ())
-    wanted : Vec String = (target.1.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
+    wanted : Vec String = (found_home.names.iter ().filter (\n -> templates.contains n || kinded.contains n)).cloned ().collect ()
     | wanted.is_empty () =
       continue
-    escaped = escapes (&home) (kinded.as_slice ()) (templates.as_slice ())
-    | escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad =
+    | found_home.escaped.iter ().find (\e -> wanted.contains (&e.0)) is Some bad =
       found.refused.push (Unresolved {
         name = bad.0.clone (),
         shown = format! \-> "`{bad.0}` is a template in `{(home_path $ &decl.path)}`, and it names `{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `{bad.1}` or none",
@@ -173,6 +208,50 @@ names_in tail =
   trimmed = tail.trim ()
   inner   = ((trimmed.strip_prefix '{').and_then (\t -> t.strip_suffix '}')).unwrap_or trimmed
   (((inner.split ',').map (\n -> n.trim ().to_string ())).filter (\n -> !n.is_empty ())).collect ()
+
+data Home
+  source  String
+  program Program
+  names   (Vec String)
+  escaped (Vec (String, String))
+
+sibling_home : &Path -> &str -> Option Home
+sibling_home root path =
+  target = (sibling root path)?
+  Ok source = std::fs::read_to_string $ &target.0 else return None
+  Ok program = voltaic_parser::parse_source $ &source else return None
+  kinded    = crate::lowering::kinded_classes $ &program
+  templates = templates_of (&program) (kinded.as_slice ())
+  escaped   = escapes (&program) (kinded.as_slice ()) (templates.as_slice ())
+  Some (Home {
+    source,
+    program,
+    names = target.1,
+    escaped,
+  })
+
+upstream_home : &Path -> &str -> Option Home
+upstream_home workspace path =
+  named    = (crate::resolve::crate_of path)?
+  split    = (path.split_once "::")?
+  inner    = (split.1.rsplit_once "::")?
+  mut file = ((workspace.join "crates").join named).join "vlt"
+  mut it = inner.0.split "::"
+  loop
+    Some segment = it.next () else break
+    file := file.join segment
+  file.set_extension "vlt.sig"
+  Ok text = std::fs::read_to_string $ &file else return None
+  read = read_published $ &text
+  | read.0.trim ().is_empty () =
+    return None
+  Ok program = voltaic_parser::parse_source $ &read.0 else return None
+  Some (Home {
+    source = read.0,
+    program,
+    names = names_in inner.1,
+    escaped = read.1,
+  })
 
 sibling : &Path -> &str -> Option (PathBuf, Vec String)
 sibling root path =
