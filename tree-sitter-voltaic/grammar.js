@@ -1252,7 +1252,20 @@ module.exports = grammar({
 
 		// §1.2's flat rule: a run of operands and operators. Not a precedence
 		// cascade, and not a mistake — see the file header.
-		_expression: ($) => prec.left(repeat1($._expression_part)),
+		_expression: ($) =>
+			prec.left(repeat1(choice($._expression_part, $.argument_label))),
+
+		// #148: `transfer from: a to: b`. A label is a name glued to its `:`
+		// (`token.immediate`), so the spaced `e : T` stays an `ascription`. A
+		// path's or a turbofish's `::` is the longer token where the label's
+		// `:` would start, so it wins the match. A map comprehension's key is
+		// read by `_unlabelled_expression` below.
+		argument_label: ($) =>
+			seq(field("name", $.identifier), token.immediate(":")),
+
+		// Inside `{ … }` a glued `k:` is a map key, never a label, which is
+		// the compiler's rule too: `{p.name: p.age | p in people}`.
+		_unlabelled_expression: ($) => prec.left(repeat1($._expression_part)),
 
 		_expression_part: ($) =>
 			choice(
@@ -1542,8 +1555,8 @@ module.exports = grammar({
 				),
 				seq(
 					"{",
-					field("element", $._expression),
-					optional(seq(":", field("value", $._expression))),
+					field("element", $._unlabelled_expression),
+					optional(seq(":", field("value", $._unlabelled_expression))),
 					"|",
 					sep1(choice($.generator, $._expression), ","),
 					"}",

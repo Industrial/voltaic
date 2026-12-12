@@ -306,6 +306,9 @@ head_text expr indent source =
     loop
       Some arg = it.next () else break
       out.push ' '
+      | ArityScope::label_of (arg.span ()) is Some label =
+        out.push_str (&label)
+        out.push_str ": "
       out.push_str (&argument arg indent source)
     out
   | _ =
@@ -365,7 +368,7 @@ leads_a_chain expr =
 
 pub(crate) takes_a_dollar : &Expr -> &[Expr] -> bool
 takes_a_dollar callee args =
-  | args.len () != 1 =
+  | args.len () != 1 || labelled args =
     return false
   named =
     | callee is Expr::Ident ident =
@@ -382,11 +385,14 @@ pub(crate) folds_a_dollar : &Expr -> &[Expr] -> bool
 folds_a_dollar callee args =
   Expr::Ident ident = callee else return false
   Some arity = ArityScope::arity_of $ &ident.text else return false
-  | args.len () < 2 || args.len () > arity || args.iter ().any is_hole =
+  | args.len () < 2 || args.len () > arity || args.iter ().any is_hole || labelled args =
     return false
   | args.len () == 2 && args[0] is Expr::Unit { .. } =
     return false
   is_compound $ unparen $ &args[args.len () - 1]
+
+pub(crate) labelled : &[Expr] -> bool
+labelled args = args.iter ().any (\arg -> (ArityScope::label_of $ arg.span ()).is_some ())
 
 pub(crate) is_compound : &Expr -> bool
 is_compound (Expr::Call { args, .. } or Expr::Dot { args, .. }) = !args.iter ().any is_hole

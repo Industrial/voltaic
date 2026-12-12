@@ -50,6 +50,8 @@ pub(crate) data Parser
   pub(crate) implicit_receiver bool
   pub(crate) member_owner (Option String)
   pub(crate) queued (Vec Item)
+  pub(crate) in_braces bool
+  pub(crate) labels (Vec crate::label::LabelUse)
 
   pub(crate) run : mut Self -> usize -> Result Program (Vec ParseError)
   run src_len =
@@ -59,8 +61,10 @@ pub(crate) data Parser
         items = items.clone (),
         span = (0, src_len),
         trailing = Vec::new (),
+        labels = Vec::new (),
       }
       it.r#errors.extend (check_callback_tails $ &probe)
+      it.r#errors.extend (crate::label::check_labels (items.as_slice ()) (it.labels.as_slice ()))
 
     | it.r#errors.is_empty () =
       trailing = it.eof_trivia ()
@@ -68,6 +72,7 @@ pub(crate) data Parser
         items,
         span = (0, src_len),
         trailing,
+        labels = crate::label::arg_labels $ it.labels.as_slice (),
       })
     Err it.r#errors
 
@@ -1097,6 +1102,8 @@ Parser::new toks = Parser {
   implicit_receiver = false,
   member_owner = None,
   queued = Vec::new (),
+  in_braces = false,
+  labels = Vec::new (),
 }
 
 one_scrutinee : &[Option (Vec TokenKind)] -> &[(Option Condition, Block, usize, Vec Trivia)] -> bool

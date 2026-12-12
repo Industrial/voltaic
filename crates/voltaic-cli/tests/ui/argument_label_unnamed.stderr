@@ -1,0 +1,7 @@
+error[VLT0137]: parameter 1 of `pick` has no name, so it cannot be labelled `choice:`
+  --> argument_label_unnamed.vlt:9:17
+  |
+9 |   chosen = pick choice: None fallback: 3
+  |                 ^^^^^^^
+  = help: a position has a name only when every equation of `pick` binds it with the same plain identifier. A pattern, a receiver, equations that bind it differently, or an argument past the parameters the equations take cannot be labelled, so drop the label
+

@@ -842,6 +842,15 @@ is the sequence rather than the token: **a specification retained a construct wh
 enabling token a later document spent**, and three plans found the consequence
 before one took it. Plan 51's cross-checks exist to make that visible sooner.
 
+**Corrected 2026-12-12 (#148): labelled arguments are back.** The *Labelled arguments* row
+above deleted doc 03 §8.2 together with its best-effort `RDX0051`. The owner reinstated them on
+#148. A label is glued to its `:` (`transfer from: a to: b`), told from the spaced ascription
+`e : T` by adjacency and never read inside `{ … }`. It is checked against the equations of a
+function defined in the same file, so the check is exact where doc 03's was best-effort, it
+follows the declared order, and it is erased: the emitted call is positional. A wrong,
+out-of-order, unnamed or unseen label is `VLT0137`. The row stays as the record of what this
+document decided; `docs/GRAMMAR.md`'s *Argument labels* row is the construct as it stands.
+
 ### 7.1 What it does to doc 03 §20's estimate
 
 Directional, by the same method as §20 and no more reliable than that table was. The three

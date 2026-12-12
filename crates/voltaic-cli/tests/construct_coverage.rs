@@ -845,6 +845,11 @@ const WITNESSES: &[Covers] = &[
     ]),
   },
   Covers {
+    row: "Argument labels",
+    spelling: "`transfer from: 1 to: 2 amount: 3`, two labelled arguments in a row (#148)",
+    witness: Witness::Toks(&["«id»", ":", "«int»", "«id»", ":", "«int»"]),
+  },
+  Covers {
     row: "Indexing",
     spelling: "`(row ())[0]`",
     witness: Witness::Toks(&[")", "[", "«int»", "]"]),

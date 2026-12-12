@@ -1,5 +1,21 @@
 [
   {
+    "type": "argument_label",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "ascription",
     "named": true,
     "fields": {},
@@ -32,6 +48,10 @@
         "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -130,6 +150,10 @@
         "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -309,6 +333,10 @@
         "required": true,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -458,6 +486,10 @@
         "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -721,6 +753,10 @@
       "required": false,
       "types": [
         {
+          "type": "argument_label",
+          "named": true
+        },
+        {
           "type": "ascription",
           "named": true
         },
@@ -919,6 +955,10 @@
         "required": true,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -1108,6 +1148,10 @@
       "required": false,
       "types": [
         {
+          "type": "argument_label",
+          "named": true
+        },
+        {
           "type": "ascription",
           "named": true
         },
@@ -1206,6 +1250,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "argument_label",
+          "named": true
+        },
         {
           "type": "ascription",
           "named": true
@@ -1339,6 +1387,10 @@
         "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -1508,6 +1560,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "argument_label",
+          "named": true
+        },
         {
           "type": "ascription",
           "named": true
@@ -1690,6 +1746,10 @@
         "required": true,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -1801,6 +1861,10 @@
       "required": false,
       "types": [
         {
+          "type": "argument_label",
+          "named": true
+        },
+        {
           "type": "ascription",
           "named": true
         },
@@ -1895,6 +1959,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "argument_label",
+          "named": true
+        },
         {
           "type": "ascription",
           "named": true
@@ -2006,6 +2074,10 @@
         "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -2369,6 +2441,10 @@
       "required": false,
       "types": [
         {
+          "type": "argument_label",
+          "named": true
+        },
+        {
           "type": "ascription",
           "named": true
         },
@@ -2548,6 +2624,10 @@
         "required": true,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -2674,6 +2754,10 @@
         "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -3021,6 +3105,10 @@
         "required": true,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -3164,6 +3252,10 @@
       "required": false,
       "types": [
         {
+          "type": "argument_label",
+          "named": true
+        },
+        {
           "type": "ascription",
           "named": true
         },
@@ -3304,6 +3396,10 @@
         "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -3504,6 +3600,10 @@
         "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -3813,6 +3913,10 @@
       "required": false,
       "types": [
         {
+          "type": "argument_label",
+          "named": true
+        },
+        {
           "type": "ascription",
           "named": true
         },
@@ -4083,6 +4187,10 @@
         "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
           {
             "type": "as",
             "named": false
@@ -4369,6 +4477,10 @@
         "required": false,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -4573,6 +4685,10 @@
         "required": true,
         "types": [
           {
+            "type": "argument_label",
+            "named": true
+          },
+          {
             "type": "as",
             "named": false
           },
@@ -4688,6 +4804,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "argument_label",
+          "named": true
+        },
         {
           "type": "ascription",
           "named": true

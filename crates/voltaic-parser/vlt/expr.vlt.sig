@@ -17,7 +17,7 @@ retired_coalesce : &Parser -> Option<ParseError> ! none @ p shared
 retired_catch : &Parser -> Option<ParseError> ! none @ p shared
 parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned, min shared
 parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError @ p shared
-postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned, lhs owned
+postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p unique, lhs owned
 glued_mode : &Parser -> Option<Ident> ! none @ p shared
 prefix : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned
 starts_argument : &TokenKind -> bool @ __vlt_a0 shared
