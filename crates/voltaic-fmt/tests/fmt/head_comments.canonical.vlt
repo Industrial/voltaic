@@ -9,15 +9,14 @@ grade score =
   | score is 1 =
     -- after a one-expression arm's head
     "one"
-  | _ =
-    "many"
+  | _          = "many"
 
 sign : i32 -> &'static str
 sign n =
   | n > 0 =
     -- after an `if` condition
     "positive"
-  | _ =
+  | _     =
     -- after `else`
     "not positive"
 

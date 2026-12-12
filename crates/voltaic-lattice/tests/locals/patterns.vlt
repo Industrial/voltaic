@@ -27,44 +27,32 @@ guarded n
   | _                   = 0
 
 sides n =
-  | make n is Circle _ =
-    0
-  | make n is Rect _ count =
-    count
+  | make n is Circle _     = 0
+  | make n is Rect _ count = count
 
 radius n =
-  | make n is Circle r =
-    r
-  | _ =
-    0.0
+  | make n is Circle r = r
+  | _                  = 0.0
 
 borrowed s =
-  | pick s is Rect width _ =
-    width
-  | _ =
-    &0.0
+  | pick s is Rect width _ = width
+  | _                      = &0.0
 
 untagged n =
   (Tagged flag _) = tag n
   flag
 
 opened n =
-  | found n is Some v =
-    v
-  | _ =
-    0
+  | found n is Some v = v
+  | _                 = 0
 
 unwrapped n =
-  | parsed n is Ok v =
-    v
-  | parsed n is Err _ =
-    0
+  | parsed n is Ok v  = v
+  | parsed n is Err _ = 0
 
 errored n =
-  | parsed n is Err e =
-    e
-  | parsed n is Ok _ =
-    panic! \-> "ok"
+  | parsed n is Err e = e
+  | parsed n is Ok _  = panic! \-> "ok"
 
 guarded_some n
   | found n is Some v = v

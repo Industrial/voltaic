@@ -22,7 +22,7 @@ tokens text =
     | !(i < chars.len ()) =
       break
     c = chars[i]
-    | c == ' ' =
+    | c == ' '       =
       | !word.is_empty () =
         out.push (Tok {
           text = word.clone (),
@@ -35,7 +35,7 @@ tokens text =
         word_spaced := pending
         pending := false
       word.push c
-    | _ =
+    | _              =
       | !word.is_empty () =
         out.push (Tok {
           text = word.clone (),
@@ -48,11 +48,10 @@ tokens text =
       })
       pending := false
     i += 1
-  | !word.is_empty () =
-    out.push (Tok {
-      text = word,
-      spaced = word_spaced,
-    })
+  | !word.is_empty () = out.push (Tok {
+    text = word,
+    spaced = word_spaced,
+  })
   out
 
 is_open : &Tok -> bool
@@ -76,7 +75,7 @@ close_of toks open hi =
   mut depth : i32 = 0
   mut i           = open
   loop
-    | !(i < hi) =
+    | !(i < hi)                                                          =
       break
     | toks[i].text == "(" || toks[i].text == "[" || toks[i].text == "{{" =
       depth += 1
@@ -84,8 +83,7 @@ close_of toks open hi =
       depth -= 1
       | depth == 0 =
         return i
-    | _ =
-      ()
+    | _                                                                  = ()
     i += 1
   hi
 
@@ -101,15 +99,14 @@ is_single toks lo hi =
     t = &toks[i]
     | t.text == "(" || t.text == "[" || t.text == "{{" || t.text == "<" =
       depth += 1
-    | t.text == ")" || t.text == "]" || t.text == "}}" =
+    | t.text == ")" || t.text == "]" || t.text == "}}"                  =
       depth -= 1
-    | t.text == ">" =
+    | t.text == ">"                                                     =
       | !(i > lo && toks[i - 1].text == "-") =
         depth -= 1
-    | t.text == "," && depth == 0 =
+    | t.text == "," && depth == 0                                       =
       return false
-    | _ =
-      ()
+    | _                                                                 = ()
     i += 1
   true
 
@@ -121,10 +118,9 @@ render toks lo hi =
     | !(i < hi) =
       break
     t = &toks[i]
-    | t.spaced && i > lo =
-      out.push ' '
+    | t.spaced && i > lo = out.push ' '
 
-    | is_open t =
+    | is_open t                               =
       close = close_of toks i hi
       | close >= hi =
         out.push_str (&t.text)
@@ -140,17 +136,15 @@ render toks lo hi =
       loop
         | !starts_arg toks k hi =
           break
-        | is_open $ &toks[k] =
+        | is_open $ &toks[k]    =
           close = close_of toks k hi
           | close >= hi =
             break
           inner = render toks (k + 1) close
-          | toks[k].text == "(" && is_single toks (k + 1) close =
-            args.push inner
-          | _ =
-            args.push (format! \-> "{toks[k].text}{inner}{toks[close].text}")
+          | toks[k].text == "(" && is_single toks (k + 1) close = args.push inner
+          | _                                                   = args.push (format! \-> "{toks[k].text}{inner}{toks[close].text}")
           k := close + 1
-        | _ =
+        | _                     =
           args.push (toks[k].text.clone ())
           k += 1
       | args.is_empty () =
@@ -159,7 +153,7 @@ render toks lo hi =
         continue
       out.push_str (&format! \-> "{t.text}<{(args.join ", ")}>")
       i := k
-    | _ =
+    | _                                       =
       out.push_str (&t.text)
       i += 1
   out
@@ -190,17 +184,16 @@ matching chars open =
     c = chars[i]
     | c == '(' || c == '[' || c == '{' || c == '<' =
       depth += 1
-    | c == ')' || c == ']' || c == '}' =
+    | c == ')' || c == ']' || c == '}'             =
       depth -= 1
       | depth == 0 =
         return i
-    | c == '>' =
+    | c == '>'                                     =
       | !(i > open && chars[i - 1] == '-') =
         depth -= 1
         | depth == 0 =
           return i
-    | _ =
-      ()
+    | _                                            = ()
     i += 1
   chars.len ()
 
@@ -214,17 +207,16 @@ split_args chars lo hi =
     | !(i < hi) =
       break
     c = chars[i]
-    | c == ',' && depth == 0 =
+    | c == ',' && depth == 0                                                           =
       parts.push (current.trim ().to_string ())
       current.clear ()
-    | c == '(' || c == '[' || c == '{' || c == '<' =
+    | c == '(' || c == '[' || c == '{' || c == '<'                                     =
       depth += 1
       current.push c
     | c == ')' || c == ']' || c == '}' || c == '>' && !(i > lo && chars[i - 1] == '-') =
       depth -= 1
       current.push c
-    | _ =
-      current.push c
+    | _                                                                                = current.push c
     i += 1
   parts.push (current.trim ().to_string ())
   parts
@@ -267,9 +259,8 @@ spelled text =
         | close < chars.len () =
           args = split_args (&chars) (j + 1) close
           inner : Vec String = (args.iter ().map (\a -> spelled a)).collect ()
-          | args.iter ().any (\a -> has_no_spelling a) =
-            out.push_str (&format! \-> "{word}<{(inner.join ", ")}>")
-          | _ =
+          | args.iter ().any (\a -> has_no_spelling a) = out.push_str (&format! \-> "{word}<{(inner.join ", ")}>")
+          | _                                          =
             out.push_str (&word)
             mut it = inner.iter ()
             loop
@@ -280,7 +271,7 @@ spelled text =
           continue
       out.push_str (&word)
       i := j
-    | _ =
+    | _              =
       out.push c
       i += 1
   out

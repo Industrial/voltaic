@@ -72,31 +72,30 @@ parse_sig_args args =
         | !DENIABLE.contains (&effect) =
           return Err $ format! \-> "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
 
-        | !deny.contains (&effect.to_string ()) =
-          deny.push (effect.to_string ())
+        | !deny.contains (&effect.to_string ()) = deny.push (effect.to_string ())
       index += 2
       continue
 
     | arg == "--require-signatures" =
       require := true
       index += 1
-    | arg == "--emit" =
+    | arg == "--emit"               =
       emit := true
       index += 1
-    | arg == "--semver" =
+    | arg == "--semver"             =
       | index + 1 >= args.len () =
         return Err $ "error: `--semver` needs the sidecar to compare against".to_string ()
       against := Some $ PathBuf::from $ &args[index + 1]
       index += 2
-    | arg == "--verify" =
+    | arg == "--verify"             =
       verify := true
       index += 1
-    | arg == "--why" =
+    | arg == "--why"                =
       | index + 1 >= args.len () =
         return Err $ "error: `--why` needs the name of a definition".to_string ()
       why := Some $ args[index + 1].clone ()
       index += 2
-    | _ =
+    | _                             =
       | arg.starts_with '-' =
         help = usage ()
         return Err $ format! \-> "error: unknown flag `{arg}`\n\n{help}"
@@ -194,10 +193,8 @@ built_at at shown source = ~built_with false at shown source
 built_with : bool -> &Path -> &str -> &str -> Result voltaic_lattice::Sidecar String
 built_with accepting at shown source =
   mut program =
-    | accepting =
-      (voltaic_parser::parse_source_accepting_self source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
-    | _ =
-      (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
+    | accepting = (voltaic_parser::parse_source_accepting_self source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
+    | _         = (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members_at (&mut program) at
   found   = walk $ &program
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -220,7 +217,7 @@ sidecar_disagreement input source =
     | recorded == expected =
       return Ok None
     Ok $ Some $ stale_sidecar input source $ format! \-> "{shown} disagrees with its source"
-  | (std::fs::read_to_string $ &target) is Err _ =
+  | (std::fs::read_to_string $ &target) is Err _       =
     | !publishes input =
       return Ok None
     Ok $ Some $ stale_sidecar input source $ format! \-> "{shown} is missing"
@@ -263,9 +260,8 @@ require_one input =
     Some one = it.next () else break
     at = voltaic_diag::line_col (&source) one.span.0
     eprintln! \-> "{shown}:{at.0}:{at.1}: `{one.name}` is published with no written signature"
-    | &one.signature is Some written =
-      eprintln! \-> "  write  {one.name} : {written}"
-    | _ =
+    | &one.signature is Some written = eprintln! \-> "  write  {one.name} : {written}"
+    | _                              =
       eprintln! \-> "  inferred  {one.name} : {one.inferred}"
       eprintln! \-> "  no signature to suggest: the type still has holes, which have no Rust spelling"
   Ok $ missing.len ()
@@ -299,8 +295,7 @@ gather input found =
   loop
     Some entry = it.next () else break
     path = entry.path ()
-    | path.is_dir () || path.extension ().is_some_and (\e -> e == "vlt") =
-      gather (&path) found
+    | path.is_dir () || path.extension ().is_some_and (\e -> e == "vlt") = gather (&path) found
   ()
 
 deny_one : &PathBuf -> &[String] -> Result usize String
@@ -341,8 +336,7 @@ semver input older =
   | count == 0 =
     println! \-> "{(.len changes)} change(s), none breaking"
     Ok ()
-  | _ =
-    Err $ format! \-> "error: {count} breaking change(s) of {(.len changes)}"
+  | _          = Err $ format! \-> "error: {count} breaking change(s) of {(.len changes)}"
 
 self_free : &voltaic_lattice::Ty -> &voltaic_lattice::Inferred -> voltaic_lattice::Ty
 self_free written definition =
@@ -368,8 +362,7 @@ verify_one input =
       expanded = found.known.expand (&self_free written definition)
       | voltaic_lattice::congruent (&inferred) (&expanded) =
         tally.agreed += 1
-      | _ =
-        tally.differed.push (format! \-> "{shown}: {definition.name}", expanded.to_string (), inferred.to_string ())
+      | _                                                  = tally.differed.push (format! \-> "{shown}: {definition.name}", expanded.to_string (), inferred.to_string ())
   Ok tally
 
 report : &PathBuf -> Option (&str) -> Result () String
@@ -386,14 +379,11 @@ report input why =
     Some definition = it.next () else break
     resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
     shown_row =
-      | definition.row.is_empty () =
-        String::new ()
-      | _ =
-        format! \-> " ! {definition.row}"
+      | definition.row.is_empty () = String::new ()
+      | _                          = format! \-> " ! {definition.row}"
     shown_modes =
-      | definition.modes.is_empty () =
-        String::new ()
-      | _ =
+      | definition.modes.is_empty () = String::new ()
+      | _                            =
         every = (definition.modes.iter ().map (\m -> format! \-> "{(voltaic_lattice::shown_binder (&m.0))} {m.1}")).collect () : Vec String
         format! \-> " @ {(.join ", " (.as_slice every))}"
     println! \-> "{definition.name} : {resolved}{shown_row}{shown_modes}"
@@ -406,7 +396,7 @@ report input why =
       loop
         Some at = it.next () else break
         print! \-> "{(voltaic_lattice::rendered at (&found.store) (&source))}"
-    | _ =
+    | _                                  =
       return Err $ format! \-> "error: {shown} has no definition called `{name}`"
 
   conflicting = outcome.contradictions (&found.store)
@@ -415,16 +405,12 @@ report input why =
     Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
     eprintln! \-> "error: {shown}: {(voltaic_lattice::summarise (&held.obligation))}"
-    | why.is_none () =
-      eprint! \-> "{(voltaic_lattice::rendered failure.at (&found.store) (&source))}"
+    | why.is_none () = eprint! \-> "{(voltaic_lattice::rendered failure.at (&found.store) (&source))}"
   undischarged = outcome.failures.len () - conflicting.len ()
-  | undischarged > 0 =
-    eprintln! \-> "note: {undischarged} obligation(s) Lattice could not discharge, which is a gap in Lattice rather than in {shown}"
+  | undischarged > 0 = eprintln! \-> "note: {undischarged} obligation(s) Lattice could not discharge, which is a gap in Lattice rather than in {shown}"
 
-  | conflicting.is_empty () =
-    Ok ()
-  | _ =
-    Err $ format! \-> "error: {shown}: {(.len conflicting)} contradiction(s)"
+  | conflicting.is_empty () = Ok ()
+  | _                       = Err $ format! \-> "error: {shown}: {(.len conflicting)} contradiction(s)"
 
 listing : &[PathBuf] -> Result () String
 listing inputs =
@@ -441,10 +427,8 @@ listing inputs =
   document.insert ("files".to_string ()) (Value::Array files)
   text = (serde_json::to_string_pretty $ &Value::Object document).map_err (\e -> format! \-> "error: cannot write the JSON: {e}")
   println! \-> "{text}"
-  | contradictions == 0 =
-    Ok ()
-  | _ =
-    Err $ format! \-> "error: {contradictions} contradiction(s)"
+  | contradictions == 0 = Ok ()
+  | _                   = Err $ format! \-> "error: {contradictions} contradiction(s)"
 
 listed_one : &PathBuf -> Result (Value, usize) String
 listed_one input =
@@ -495,8 +479,7 @@ touching definition store =
     mut it1 = constraint.1.holes ().into_iter ()
     loop
       Some hole = it1.next () else break
-      | wanted.contains (&hole) && !hits.contains (&constraint.0) =
-        hits.push constraint.0
+      | wanted.contains (&hole) && !hits.contains (&constraint.0) = hits.push constraint.0
   hits
 
 test "sig refuses an empty argument list"

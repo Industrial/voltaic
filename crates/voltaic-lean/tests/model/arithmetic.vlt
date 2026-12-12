@@ -18,17 +18,13 @@ instance Counter
   pub capped : &Self -> u32 -> u32
   capped it limit =
     reached = it.next ()
-    | reached > limit =
-      limit
-    | _ =
-      reached
+    | reached > limit = limit
+    | _               = reached
 
   pub settle : &Self -> u32 -> u32
   settle it limit =
-    | it.count > limit =
-      it.count - limit
-    | _ =
-      limit - it.count
+    | it.count > limit = it.count - limit
+    | _                = limit - it.count
 
 pub double : u32 -> u32
 double n = n * 2

@@ -24,21 +24,15 @@ instance Table
 
   pub has : &Self -> usize -> bool
   has it line =
-    | it.row line is Some _ =
-      true
-    | it.row line is None =
-      false
+    | it.row line is Some _ = true
+    | it.row line is None   = false
 
   pub weight_or : &Self -> usize -> u32 -> u32
   weight_or it line fallback =
-    | it.weight_of line is Some weight =
-      weight
-    | it.weight_of line is None =
-      fallback
+    | it.weight_of line is Some weight = weight
+    | it.weight_of line is None        = fallback
 
   pub doubled_weight : &Self -> usize -> u32 -> u32
   doubled_weight it line fallback =
-    | it.weight_of line is Some weight =
-      weight + weight
-    | it.weight_of line is None =
-      fallback
+    | it.weight_of line is Some weight = weight + weight
+    | it.weight_of line is None        = fallback

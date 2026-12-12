@@ -18,10 +18,8 @@ data Counter
     first + value
 
   over_three =
-    | it.bump () > 2 =
-      true
-    | _ =
-      false
+    | it.bump () > 2 = true
+    | _                = false
 
 main : ()
 main =

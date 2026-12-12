@@ -7,10 +7,8 @@ pub data Block
 
   pub sole_expression : Option (&Expr)
   sole_expression =
-    | stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () =
-      Some $ &stmt.expr
-    | _ =
-      None
+    | stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () = Some $ &stmt.expr
+    | _                                                                                                                           = None
 
 @derive Debug Clone PartialEq Eq
 pub data Stmt
@@ -21,18 +19,13 @@ pub data Stmt
 
   pub where_entry_name : Option String
   where_entry_name =
-    | &expr is Expr::Binding b =
-      | b.pattern.binders ().as_slice () is [one] =
-        Some $ one.clone ()
-      | _ =
-        None
+    | &expr is Expr::Binding b         =
+      | b.pattern.binders ().as_slice () is [one] = Some $ one.clone ()
+      | _                                         = None
     | &expr is Expr::Item { item, .. } =
-      | item.as_ref () is Item::Fn decl =
-        Some $ decl.name.text.clone ()
-      | _ =
-        None
-    | _ =
-      None
+      | item.as_ref () is Item::Fn decl = Some $ decl.name.text.clone ()
+      | _                               = None
+    | _                                     = None
 
 @derive Debug Clone PartialEq Eq
 pub data Binding
@@ -53,18 +46,14 @@ pub data Condition
     mut it = operands.iter ()
     loop
       Some operand = it.next () else break
-      | operand is ConditionOperand::Expr held =
-        found.push held
-      | operand is ConditionOperand::Pattern { source, .. } =
-        found.push source
+      | operand is ConditionOperand::Expr held              = found.push held
+      | operand is ConditionOperand::Pattern { source, .. } = found.push source
     found
 
   pub has_pattern : bool
   has_pattern = operands.iter ().any (\o ->
-    | o is ConditionOperand::Pattern { .. } =
-      true
-    | _ =
-      false)
+    | o is ConditionOperand::Pattern { .. } = true
+    | _                                     = false)
 
 pub Condition::plain : Expr -> Self
 Condition::plain expr = Condition {

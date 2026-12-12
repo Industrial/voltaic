@@ -136,6 +136,7 @@ union Bits
   f f32
 
 type Grid = Vec (Vec u8)
+type Step = fn(u32)->u32
 
 pub(crate) type Depth = f64
 
@@ -145,7 +146,7 @@ const LIMIT : u32 = 10
 
 static NAME : &str = "voltaic"
 
-pub const ORIGIN : (i32, i32) = (0, 0)
+pub const ORIGIN : (i32 ,i32) = (0, 0)
 
 -- 6. Errors. Heads are padded to one column, two spaces before the message.
 
@@ -176,7 +177,7 @@ class Scale t
   scale : &Self -> t -> Self
 
 type Item Square = f64
-type Pair<T> Square = (T, T)
+type Pair<T> Square = (T,T)
 
 const SIDES Square : u32 = 4
 
@@ -425,12 +426,9 @@ statements n =
 
 conditionals : Option i32 -> &'static str
 conditionals o =
-  | o is Some v && v > 2 =
-    "big"
-  | o is Some _ =
-    "small"
-  | _ =
-    "nothing"
+  | o is Some v && v > 2 = "big"
+  | o is Some _          = "small"
+  | _                    = "nothing"
 
 guarded : Option i32 -> i32
 guarded o =
@@ -448,7 +446,7 @@ loops xs =
       continue 'outer
     | i == 9 =
       break 'outer
-    | _ =
+    | _      =
       sum += i
   loop
     Some v = stack.pop () else break
@@ -480,16 +478,16 @@ callbacks n =
 
 describe : Option u32 -> &'static str
 describe o =
-  | o is Some 0 = "zero"
+  | o is Some 0          = "zero"
   | o is Some n && n > 5 = "big"  -- a trailing comment keeps two spaces
-  | o is Some (1..=3) = "small"
-  | o is Some n =
+  | o is Some (1..=3)    = "small"
+  | o is Some n          =
     n : Option u32 = n
     "typed"
-  | o is Some _ =
+  | o is Some _          =
     log 1
     "other"
-  | o is None = "none"
+  | o is None            = "none"
 
 -- 13. Patterns.
 
@@ -545,6 +543,8 @@ box_area p =
 clamp : i32 -> i32
 clamp n =
   capped =
-    | n > 100 = 100
-    | _ = n
+    | n > 100 =
+      100
+    | _ =
+      n
   capped

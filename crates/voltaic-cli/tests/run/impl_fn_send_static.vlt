@@ -8,12 +8,10 @@ data Effect
 instance (Effect a e)
   flat_map : Self -> impl FnOnce(a) -> Effect b e + Send + 'static -> Effect b e
   flat_map it f =
-    | it.value is Ok v =
-      f v
-    | it.value is Err x =
-      Effect {
-        value = Err x,
-      }
+    | it.value is Ok v  = f v
+    | it.value is Err x = Effect {
+      value = Err x,
+    }
 
 main : ()
 main =

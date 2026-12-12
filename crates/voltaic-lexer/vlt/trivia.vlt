@@ -35,7 +35,5 @@ pub data TriviaKind
 
   pub is_doc : bool
   is_doc =
-    | it is DocComment or InnerDocComment =
-      true
-    | _ =
-      false
+    | it is DocComment or InnerDocComment = true
+    | _                                     = false

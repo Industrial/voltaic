@@ -1,10 +1,8 @@
 -- The handler: a request path in, a response body out.
 pub respond : &str -> String
 respond path =
-  | path.strip_prefix "/hello/" is Some name =
-    format! \-> "hello, {name}"
-  | path.strip_prefix "/hello/" is None =
-    String::from "not found"
+  | path.strip_prefix "/hello/" is Some name = format! \-> "hello, {name}"
+  | path.strip_prefix "/hello/" is None      = String::from "not found"
 
 test "greets the name in the path"
   assert_eq! \-> respond "/hello/voltaic" \-> "hello, voltaic"

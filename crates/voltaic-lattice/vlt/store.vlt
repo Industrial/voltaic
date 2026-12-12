@@ -32,8 +32,7 @@ pub data Store
 
   pub unascribed : &mut Self -> &Binding -> &Ty -> ()
   unascribed binding held =
-    | binding.ty.is_none () && &binding.pattern is Pattern::Binding name && binds (&name.text) =
-      it.local name.span (held.clone ())
+    | binding.ty.is_none () && &binding.pattern is Pattern::Binding name && binds (&name.text) = it.local name.span (held.clone ())
     ()
 
   pub chain : &Self -> usize -> Vec Provenance
@@ -42,8 +41,7 @@ pub data Store
     mut each = (it.chain_indices index).into_iter ()
     loop
       Some i = each.next () else break
-      | constraints.get i is Some c =
-        walked.push c.provenance
+      | constraints.get i is Some c = walked.push c.provenance
     walked
 
   pub chain_indices : usize -> Vec usize
@@ -55,7 +53,7 @@ pub data Store
       | constraints.get i is Some c =
         walked.push i
         cursor := c.provenance.derived_from
-      | _ =
+      | _                                =
         cursor := None
     walked
 

@@ -3,27 +3,22 @@ import voltaic_ast::Span
 pub(crate) bound_in : &mut Item -> Vec (String, Span)
 bound_in item =
   names = RefCell::new $ Vec::new ()
-  | item is Item::Test t =
-    block_scopes (&t.body) $ &names
+  | item is Item::Test t = block_scopes (&t.body) $ &names
 
-  | item is Item::Fn f =
-    bound_fn f $ &names
+  | item is Item::Fn f           = bound_fn f $ &names
   | item is Item::Instance block =
     mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        bound_fn f $ &names
+      | member is ClassMember::Method f = bound_fn f $ &names
     ()
-  | item is Item::Class block =
+  | item is Item::Class block    =
     mut it = block.members.iter_mut ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        bound_fn f $ &names
+      | member is ClassMember::Method f = bound_fn f $ &names
     ()
-  | _ =
-    crate::visit::rewrite_item item (Pass::Binders $ &names)
+  | _                            = crate::visit::rewrite_item item (Pass::Binders $ &names)
   names.into_inner ()
 
 pub(crate) bound_in_fn : &mut FnDecl -> Vec (String, Span)
@@ -48,7 +43,7 @@ clause_scopes f names =
     loop
       Some stmt = it1.next () else break
       end := stmt.span.1.max end
-    | &clause.body is ClauseBody::Plain block =
+    | &clause.body is ClauseBody::Plain block  =
       end := (extent block).1.max end
     | &clause.body is ClauseBody::Guarded rows =
       mut it1 = rows.iter ()
@@ -65,8 +60,7 @@ clause_scopes f names =
     loop
       Some stmt = it1.next () else break
       scoped (introduced $ &stmt.expr) whole names
-    | &clause.body is ClauseBody::Plain block =
-      block_scopes block names
+    | &clause.body is ClauseBody::Plain block  = block_scopes block names
     | &clause.body is ClauseBody::Guarded rows =
       mut it1 = rows.iter ()
       loop
@@ -100,15 +94,12 @@ block_scopes body names =
 
 extent : &Block -> Span
 extent body =
-  | body.stmts.last () is Some last =
-    (body.span.0, last.span.1.max body.span.1)
-  | body.stmts.last () is None =
-    body.span
+  | body.stmts.last () is Some last = (body.span.0, last.span.1.max body.span.1)
+  | body.stmts.last () is None      = body.span
 
 row_scopes : &Guard -> &RefCell (Vec (String, Span)) -> ()
 row_scopes row names =
-  | &row.condition is Some condition =
-    condition_scopes condition (extent $ &row.body) names
+  | &row.condition is Some condition = condition_scopes condition (extent $ &row.body) names
   block_scopes (&row.body) names
   ()
 
@@ -117,18 +108,14 @@ condition_scopes condition body names =
   mut it = condition.operands.iter ()
   loop
     Some operand = it.next () else break
-    | operand is ConditionOperand::Pattern { pattern, source } =
-      scoped (pattern.binders ()) (source.span ().1, body.1) names
+    | operand is ConditionOperand::Pattern { pattern, source } = scoped (pattern.binders ()) (source.span ().1, body.1) names
   ()
 
 owned_blocks : &Expr -> Vec (&Block)
 owned_blocks e =
-  | e is Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } =
-    [body] : Vec (&Block)
-  | e is Expr::Binding b =
-    b.r#otherwise.iter ().collect ()
-  | _ =
-    e.statement_blocks ()
+  | e is Expr::Do { body, .. } or Expr::Block { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } = [body] : Vec (&Block)
+  | e is Expr::Binding b                                                                                                                                                                     = b.r#otherwise.iter ().collect ()
+  | _                                                                                                                                                                                        = e.statement_blocks ()
 
 pub(crate) bound_site : &Expr -> &RefCell (Vec (String, Span)) -> ()
 bound_site e names =
@@ -136,42 +123,36 @@ bound_site e names =
   loop
     Some body = it.next () else break
     block_scopes body names
-  | e is Expr::Lambda { params, body, .. } =
+  | e is Expr::Lambda { params, body, .. }            =
     mut it = params.iter ()
     loop
       Some p = it.next () else break
       names.borrow_mut ().push (p.name.text.clone (), body.span ())
     ()
-  | e is Expr::Case { arms, .. } =
+  | e is Expr::Case { arms, .. }                      =
     mut it = arms.iter ()
     loop
       Some arm = it.next () else break
       covered = (arm.span.0, arm.body.span ().1.max arm.span.1)
       scoped (arm.pattern.binders ()) covered names
-      | &arm.r#guard is Some condition =
-        condition_scopes condition covered names
+      | &arm.r#guard is Some condition = condition_scopes condition covered names
     ()
-  | e is Expr::If { condition, then_block, .. } =
-    condition_scopes condition (extent then_block) names
-  | e is Expr::For { binder, body, .. } =
-    names.borrow_mut ().push (binder.text.clone (), extent body)
+  | e is Expr::If { condition, then_block, .. }       = condition_scopes condition (extent then_block) names
+  | e is Expr::For { binder, body, .. }               = names.borrow_mut ().push (binder.text.clone (), extent body)
   | e is Expr::Comprehension { qualifiers, span, .. } =
     mut it = qualifiers.iter ()
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { name, .. } =
-        names.borrow_mut ().push (name.text.clone (), *span)
+      | q is Qualifier::Draw { name, .. } = names.borrow_mut ().push (name.text.clone (), *span)
     ()
-  | e is Expr::Ladder { rows, .. } =
+  | e is Expr::Ladder { rows, .. }                    =
     mut it = rows.iter ()
     loop
       Some row = it.next () else break
       row_scopes row names
     ()
-  | e is Expr::Item { item, .. } =
-    | item.as_ref () is Item::Fn f =
-      clause_scopes f names
+  | e is Expr::Item { item, .. }                      =
+    | item.as_ref () is Item::Fn f = clause_scopes f names
     ()
-  | _ =
-    ()
+  | _                                                 = ()
   ()

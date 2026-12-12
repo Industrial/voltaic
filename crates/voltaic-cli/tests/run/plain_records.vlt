@@ -70,10 +70,8 @@ rebuilt label =
 
 area : &Shape -> f64
 area s =
-  | s is Circle { radius } =
-    3.0 * radius
-  | s is Rect { w, h } =
-    w * h
+  | s is Circle { radius } = 3.0 * radius
+  | s is Rect { w, h }     = w * h
 
 main : ()
 main =

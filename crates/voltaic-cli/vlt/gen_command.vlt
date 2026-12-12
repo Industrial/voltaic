@@ -39,19 +39,18 @@ parse_gen_args args =
   mut it = args.into_iter ()
   loop
     Some arg = it.next () else break
-    | arg.as_str () is "--workspace" =
+    | arg.as_str () is "--workspace"                =
       workspace := true
-    | arg.as_str () is "--check" =
+    | arg.as_str () is "--check"                    =
       check := true
-    | arg.as_str () is "--rustfmt" =
+    | arg.as_str () is "--rustfmt"                  =
       rustfmt := true
-    | arg.as_str () is "--plain" =
+    | arg.as_str () is "--plain"                    =
       plain := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | arg.as_str () is path =
-      paths.push (PathBuf::from path)
+    | arg.as_str () is path                         = paths.push (PathBuf::from path)
   | workspace =
     | !paths.is_empty () =
       return Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string ()
@@ -109,8 +108,7 @@ gen_command args =
         shown = target.display ().to_string ()
         return Err $ format! \-> "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
       label = shown_under (&source) $ job.base.as_deref ()
-      | voltaic_driver::emit_file (&source) (&label) is Err found =
-        diagnostics.extend found
+      | voltaic_driver::emit_file (&source) (&label) is Err found  = diagnostics.extend found
       | voltaic_driver::emit_file (&source) (&label) is Ok emitted =
         warnings.extend (emitted.warnings.clone ())
         write_pair (&target) (&emitted) parsed.rustfmt parsed.check $ &mut tally
@@ -170,19 +168,17 @@ workspace_jobs root =
   loop
     Some dir = it.next () else break
     vlt = dir.join "vlt"
-    | vlt.is_dir () =
-      planned.push (Job {
-        src = vlt,
-        out = dir.join "src",
-        base = Some $ root.to_path_buf (),
-      })
+    | vlt.is_dir () = planned.push (Job {
+      src = vlt,
+      out = dir.join "src",
+      base = Some $ root.to_path_buf (),
+    })
     tests = dir.join "tests"
-    | tests.is_dir () =
-      planned.push (Job {
-        src = tests.clone (),
-        out = tests,
-        base = Some $ root.to_path_buf (),
-      })
+    | tests.is_dir () = planned.push (Job {
+      src = tests.clone (),
+      out = tests,
+      base = Some $ root.to_path_buf (),
+    })
   Ok planned
 
 shown_under : &Path -> Option (&Path) -> String
@@ -210,10 +206,8 @@ settle target content check tally =
   shown = target.display ().to_string ()
   | check =
     state =
-      | target.exists () =
-        "stale"
-      | _ =
-        "missing"
+      | target.exists () = "stale"
+      | _                = "missing"
     tally.drift.push (format! \-> "{state}: {shown}")
     return Ok ()
   ((voltaic_driver::write_changed target content).map_err (\e -> format! \-> "error: cannot write {shown}: {e}"))?
@@ -235,10 +229,8 @@ formatted : &Path -> &str -> Result String String
 formatted target text =
   parent = target.parent ().unwrap_or (Path::new "")
   dir =
-    | parent.as_os_str ().is_empty () =
-      Path::new "."
-    | _ =
-      parent
+    | parent.as_os_str ().is_empty () = Path::new "."
+    | _                               = parent
   shown = target.display ().to_string ()
   ((std::fs::create_dir_all dir).map_err (\e -> format! \-> "error: cannot create the directory for {shown}: {e}"))?
   spawned   = ((((((Command::new "rustfmt").args (["--edition", "2024", "--emit", "stdout"])).current_dir dir).stdin (Stdio::piped ())).stdout (Stdio::piped ())).stderr (Stdio::piped ())).spawn ()

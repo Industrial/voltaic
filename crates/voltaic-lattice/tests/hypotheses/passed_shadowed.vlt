@@ -3,6 +3,6 @@ scan xs i =
   | i < xs.len () =
     f xs
     probe i
-  | _ =
+  | _             =
     xs = g ()
     h xs

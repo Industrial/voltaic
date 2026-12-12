@@ -8521,6 +8521,94 @@ type Third = u8;
 fn main() {
     ();
 }
+=== crates/voltaic-fmt/tests/fmt/ladder_rows.canonical.vlt
+// F3, ladders: a ladder (`x =` then `| c = e` rows) follows the guard rule.
+// A one-expression body moves onto its row, the `=` signs of one ladder share
+// a column, and a block body or a statement stays indented under its row. A
+// last row whose body carries a comment keeps the body indented, because the
+// comment after an inline last row belongs to the statement, not the row.
+
+fn classify(n: i32) -> i32 {
+    let sign = if n > 0 {
+        1
+    } else if n < 0 {
+        -1
+    } else {
+        0
+    };
+    sign
+}
+
+fn pick(o: Option<u32>) -> u32 {
+    let v = match o {
+        Some(a) => a + 1, // one more
+        _ => 0,
+    };
+    v
+}
+
+fn kept(n: u32) -> u32 {
+    let w = if n > 1_000 {
+        1_000
+    } else {
+        let m = n + 1;
+        m - 1
+    };
+    let x = if n > 1 {
+        n
+    } else {
+        9 // stays below
+    };
+    w + x
+}
+
+fn statement(n: u32) -> u32 {
+    if n > 1 { n + 1 } else { 0 }
+}
+=== crates/voltaic-fmt/tests/fmt/ladder_rows.vlt
+// F3, ladders: a ladder (`x =` then `| c = e` rows) follows the guard rule.
+// A one-expression body moves onto its row, the `=` signs of one ladder share
+// a column, and a block body or a statement stays indented under its row. A
+// last row whose body carries a comment keeps the body indented, because the
+// comment after an inline last row belongs to the statement, not the row.
+
+fn classify(n: i32) -> i32 {
+    let sign = if n > 0 {
+        1
+    } else if n < 0 {
+        -1
+    } else {
+        0
+    };
+    sign
+}
+
+fn pick(o: Option<u32>) -> u32 {
+    let v = match o {
+        Some(a) => a + 1, // one more
+        _ => 0,
+    };
+    v
+}
+
+fn kept(n: u32) -> u32 {
+    let w = if n > 1_000 {
+        1_000
+    } else {
+        let m = n + 1;
+        m - 1
+    };
+    let x = if n > 1 {
+        n
+    } else {
+        9 // stays below
+    };
+    w + x
+}
+
+fn statement(n: u32) -> u32 {
+    if n > 1 { n + 1 } else { 0 }
+}
 === crates/voltaic-fmt/tests/fmt/lambda_params.canonical.vlt
 // A lambda parameter with a type is written `\x : u32 -> body`, which is the
 // only spelling the parser reads. The printer used to bracket it as
@@ -9706,6 +9794,64 @@ fn tally(xs: Vec<u32>) -> u32 {
         _ => 10,
     };
     total + bonus // the answer
+}
+=== crates/voltaic-fmt/tests/fmt/type_text.canonical.vlt
+// F1, all type text: outside a signature too, every `->` and `=>` has one
+// space each side, and a comma is followed by one space and preceded by none.
+// Signatures get the same commas. Spelling and case are never changed.
+
+type Step = fn(u32) -> u32;
+
+type Pair = (u32, u32);
+
+const IDENTITY: fn(u32) -> u32 = same;
+
+struct Holder {
+    step: Box<dyn Fn(u32) -> u32>,
+    pair: (u32, u32),
+}
+
+fn same(x: u32) -> u32 {
+    x
+}
+
+fn swap(p: (u32, u32)) -> (u32, u32) {
+    (p.1, p.0)
+}
+
+fn local(n: u32) -> u32 {
+    let step: fn(u32) -> u32 = same;
+    let pair: (u32, u32) = (n, n);
+    step(pair.0)
+}
+=== crates/voltaic-fmt/tests/fmt/type_text.vlt
+// F1, all type text: outside a signature too, every `->` and `=>` has one
+// space each side, and a comma is followed by one space and preceded by none.
+// Signatures get the same commas. Spelling and case are never changed.
+
+type Step = fn(u32)->u32;
+
+type Pair = (u32,u32);
+
+const IDENTITY: fn(u32)->u32 = same;
+
+struct Holder {
+    step: Box<dyn Fn(u32)->u32>,
+    pair: (u32 ,u32),
+}
+
+fn same(x: u32) -> u32 {
+    x
+}
+
+fn swap(p: (u32,u32)) -> (u32 , u32) {
+    (p.1, p.0)
+}
+
+fn local(n: u32) -> u32 {
+    let step: fn(u32)->u32 = same;
+    let pair: (u32,u32) = (n, n);
+    step(pair.0)
 }
 === crates/voltaic-fmt/tests/fmt/union_header.canonical.vlt
 // D2: a `union` header is headless, like `data`.
@@ -11059,6 +11205,8 @@ union Bits {
 
 type Grid = Vec<Vec<u8>>;
 
+type Step = fn(u32) -> u32;
+
 pub(crate) type Depth = f64;
 
 // 5. Constants.
@@ -11710,6 +11858,8 @@ union Bits {
 
 type Grid = Vec<Vec<u8>>;
 
+type Step = fn(u32)->u32;
+
 pub(crate) type Depth = f64;
 
 // 5. Constants.
@@ -11718,7 +11868,7 @@ const LIMIT: u32 = 10;
 
 static NAME: &str = "voltaic";
 
-pub const ORIGIN: (i32, i32) = (0, 0);
+pub const ORIGIN: (i32 ,i32) = (0, 0);
 
 // 6. Errors. Heads are padded to one column, two spaces before the message.
 
@@ -11777,7 +11927,7 @@ trait Scale<T> {
 
 impl Container for Square {
     type Item = f64;
-    type Pair<T> = (T, T);
+    type Pair<T> = (T,T);
 
     const SIDES: u32 = 4;
 

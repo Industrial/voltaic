@@ -9,8 +9,7 @@ pub pairs : &Path -> Vec Pair
 pairs root =
   dir = root.join "benchmarks/pairs"
   entries =
-    | (std::fs::read_dir $ &dir) is Ok e =
-      e
+    | (std::fs::read_dir $ &dir) is Ok e  = e
     | (std::fs::read_dir $ &dir) is Err _ =
       return Vec::new ()
   mut stems : Vec String = ((((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> path.extension ().is_some_and (\x -> x == "vlt"))).filter_map (\path -> path.file_stem ().map (\s -> s.to_string_lossy ().into_owned ()))).collect ()
@@ -26,9 +25,8 @@ pairs root =
       continue
     read = (std::fs::read_to_string $ &rust_path).ok ()
     function =
-      | read.and_then (\text -> first_public_function $ &text) is Some f =
-        f
-      | read.and_then (\text -> first_public_function $ &text) is None =
+      | read.and_then (\text -> first_public_function $ &text) is Some f = f
+      | read.and_then (\text -> first_public_function $ &text) is None   =
         continue
     found.push (Pair {
       stem,
@@ -44,9 +42,8 @@ first_public_function text =
   loop
     Some line = it.next () else break
     rest =
-      | line.trim_start ().strip_prefix "pub fn " is Some r =
-        r
-      | line.trim_start ().strip_prefix "pub fn " is None =
+      | line.trim_start ().strip_prefix "pub fn " is Some r = r
+      | line.trim_start ().strip_prefix "pub fn " is None   =
         continue
     name : String = (rest.chars ().take_while (\c -> c.is_alphanumeric () || *c == '_')).collect ()
     | !name.is_empty () =

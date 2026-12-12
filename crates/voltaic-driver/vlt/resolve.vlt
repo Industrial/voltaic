@@ -43,8 +43,7 @@ gather dir into =
       gather (&path) into
       continue
 
-    | path.to_string_lossy ().ends_with ".vlt.sig" =
-      into.push path
+    | path.to_string_lossy ().ends_with ".vlt.sig" = into.push path
   ()
 
 pub upstream : &Program -> &Path -> Declarations
@@ -57,21 +56,18 @@ upstream program from =
     Some item = it.next () else break
     Item::Import decl = item else continue
     Some named = import_crate $ decl.path.as_str () else continue
-    | !crates.contains (&named) =
-      crates.push named
-  | !crates.contains (&"crate".to_string ()) =
-    crates.push $ "crate".to_string ()
+    | !crates.contains (&named) = crates.push named
+  | !crates.contains (&"crate".to_string ()) = crates.push $ "crate".to_string ()
   mut it0 = crates.into_iter ()
   loop
     Some named = it0.next () else break
     mut paths : Vec PathBuf = Vec::new ()
     | named == "crate" =
-      | vlt_above from is Some dir =
-        gather (&dir) $ &mut paths
+      | vlt_above from is Some dir = gather (&dir) $ &mut paths
       own = own_sidecar from
       paths.retain (\p -> p != &own)
       paths.sort ()
-    | _ =
+    | _                =
       paths := sidecars_of (&root) $ named.as_str ()
     mut it1 = paths.into_iter ()
     loop
@@ -92,27 +88,20 @@ upstream program from =
       loop
         Some m = it2.next () else break
         kind =
-          | m.is_field =
-            MemberKind::Field
-          | _ =
-            MemberKind::Method
+          | m.is_field = MemberKind::Field
+          | _          = MemberKind::Method
         ty =
-          | m.is_field =
-            voltaic_lattice::Ty::Nil
-          | shape_named (shapes.as_slice ()) (m.name.as_str ()) == Some 1 =
-            voltaic_lattice::Ty::named "Result"
-          | shape_named (shapes.as_slice ()) (m.name.as_str ()) == Some 2 =
-            voltaic_lattice::Ty::named "Option"
-          | _ =
-            voltaic_lattice::Ty::Nil
+          | m.is_field                                                    = voltaic_lattice::Ty::Nil
+          | shape_named (shapes.as_slice ()) (m.name.as_str ()) == Some 1 = voltaic_lattice::Ty::named "Result"
+          | shape_named (shapes.as_slice ()) (m.name.as_str ()) == Some 2 = voltaic_lattice::Ty::named "Option"
+          | _                                                             = voltaic_lattice::Ty::Nil
         known.members.push (voltaic_lattice::Member {
           owner = m.owner.clone (),
           name = m.name.clone (),
           ty,
           kind,
         })
-        | !known.types.as_slice ().contains (&m.owner.clone ()) =
-          known.types.push (m.owner.clone ())
+        | !known.types.as_slice ().contains (&m.owner.clone ()) = known.types.push (m.owner.clone ())
       mut it3 = published.published.iter ()
       loop
         Some p = it3.next () else break
@@ -131,8 +120,7 @@ shapes_by_name published =
     | found.iter ().position (\f -> f.0 == p.name) is Some at =
       | found[at].1 != shape =
         found[at].1 := 3
-    | _ =
-      found.push (p.name.clone (), shape)
+    | _                                                       = found.push (p.name.clone (), shape)
   found
 
 returned_shape : &str -> Option u8
@@ -141,19 +129,14 @@ returned_shape judgement =
   typed = (head.split " ! ").next ()
   ret   = (typed.rsplit " -> ").next ().unwrap_or typed
   text  = ret.trim ()
-  | text.starts_with "Result<" =
-    Some 1
-  | text.starts_with "Option<" =
-    Some 2
-  | _ =
-    None
+  | text.starts_with "Result<" = Some 1
+  | text.starts_with "Option<" = Some 2
+  | _                          = None
 
 shape_named : &[(String, u8)] -> &str -> Option u8
 shape_named shapes name =
-  | shapes.iter ().find (\f -> f.0 == name) is Some held && (held.1 == 1 || held.1 == 2) =
-    Some held.1
-  | _ =
-    None
+  | shapes.iter ().find (\f -> f.0 == name) is Some held && (held.1 == 1 || held.1 == 2) = Some held.1
+  | _                                                                                    = None
 
 pub qualified_in : &Path -> Vec (String, u8)
 qualified_in from =
@@ -193,8 +176,7 @@ qualify found path head =
     | p.name.contains "::" =
       continue
     found.push (format! \-> "@{head}::{p.name}", shape)
-    | head == "crate" =
-      found.push (format! \-> "@crate::{stem}::{p.name}", shape)
+    | head == "crate" = found.push (format! \-> "@crate::{stem}::{p.name}", shape)
   ()
 
 fallible_shape : &str -> Option u8
@@ -205,16 +187,11 @@ fallible_shape judgement =
   row       = parts.next ().unwrap_or ""
   ret       = (typed.rsplit " -> ").next ().unwrap_or typed
   text      = ret.trim ()
-  | text.starts_with "Result<" =
-    Some 1
-  | text.starts_with "Option<" =
-    Some 2
-  | row.split_whitespace ().any (\w -> w == "fail") =
-    Some 1
-  | row.split_whitespace ().any (\w -> w == "none") =
-    Some 2
-  | _ =
-    None
+  | text.starts_with "Result<"                      = Some 1
+  | text.starts_with "Option<"                      = Some 2
+  | row.split_whitespace ().any (\w -> w == "fail") = Some 1
+  | row.split_whitespace ().any (\w -> w == "none") = Some 2
+  | _                                               = None
 
 pub upstream_requirements : &Program -> &Path -> Vec Requirement
 upstream_requirements program from =
@@ -273,8 +250,7 @@ requirement_sidecars program from =
     | seen.as_slice ().contains (&named) =
       continue
     seen.push (named.clone ())
-    | &root is Some at =
-      found.extend (sidecars_of at $ named.as_str ())
+    | &root is Some at = found.extend (sidecars_of at $ named.as_str ())
   found.retain (\p -> p != &own)
   found.sort ()
   found
@@ -326,7 +302,5 @@ test "a program with no crate-qualified import resolves nothing"
 import_crate : &str -> Option String
 import_crate path =
   head = (path.split_once "::").map_or path (\pair -> pair.0)
-  | head == "crate" =
-    Some $ "crate".to_string ()
-  | _ =
-    ~crate_of path
+  | head == "crate" = Some $ "crate".to_string ()
+  | _               = ~crate_of path

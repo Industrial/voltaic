@@ -48,69 +48,50 @@ pub data Pattern
 
   pub span : Span
   span =
-    | it is Binding ident =
-      ident.span
-    | it is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } =
-      *span
-    | it is Or alts =
+    | it is Binding ident                                                                                                                                                                                                                                                      = ident.span
+    | it is Literal { span, .. } or Wildcard span or Range { span, .. } or Apply { span, .. } or Tuple { span, .. } or Slice { span, .. } or Record { span, .. } or As { span, .. } or Rest span or NamedRest { span, .. } or RefBinding { span, .. } or Receiver { span, .. } = *span
+    | it is Or alts                                                                                                                                                                                                                                                            =
       lo = alts.first ().map_or 0 (\a -> a.span ().0)
       hi = alts.last ().map_or 0 (\a -> a.span ().1)
       (lo, hi)
 
   pub is_irrefutable : bool
   is_irrefutable =
-    | it is Binding _ or Wildcard _ =
-      true
-    | _ =
-      false
+    | it is Binding _ or Wildcard _ = true
+    | _                               = false
 
   pub rust_text : String
   rust_text =
-    | it is Binding ident =
-      rust_word $ &ident.text
-    | it is Literal { text, .. } =
-      text.clone ()
-    | it is Wildcard _ =
-      "_".to_string ()
-    | it is Range { lo, hi, inclusive, .. } =
+    | it is Binding ident                     = rust_word $ &ident.text
+    | it is Literal { text, .. }              = text.clone ()
+    | it is Wildcard _                        = "_".to_string ()
+    | it is Range { lo, hi, inclusive, .. }   =
       marker =
-        | *inclusive =
-          "..="
-        | _ =
-          ".."
+        | *inclusive = "..="
+        | _          = ".."
       format! \-> "{lo}{marker}{hi}"
-    | it is Tuple { items, .. } =
+    | it is Tuple { items, .. }               =
       inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
-      | items.len () == 1 =
-        format! \-> "({inner},)"
-      | _ =
-        format! \-> "({inner})"
-    | it is Slice { items, .. } =
+      | items.len () == 1 = format! \-> "({inner},)"
+      | _                 = format! \-> "({inner})"
+    | it is Slice { items, .. }               =
       inner = (((items.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
       format! \-> "[{inner}]"
     | it is Record { path, fields, rest, .. } =
       mut parts : Vec String = (fields.iter ().map (\p -> p.rust_text ())).collect ()
-      | *rest =
-        parts.push ("..".to_string ())
+      | *rest = parts.push ("..".to_string ())
       format! \-> "{path} {{ {(.join ", " parts)} }}"
-    | it is As { name, inner, .. } =
-      format! \-> "{(rust_word (&name.text))} @ {(.rust_text inner)}"
-    | it is Rest _ =
-      "..".to_string ()
-    | it is NamedRest { name, .. } =
-      format! \-> "{(rust_word (&name.text))} @ .."
-    | it is RefBinding { name, mutable, .. } =
-      | *mutable =
-        format! \-> "ref mut {(rust_word (&name.text))}"
-      | _ =
-        format! \-> "ref {(rust_word (&name.text))}"
-    | it is Apply { path, args, .. } =
+    | it is As { name, inner, .. }            = format! \-> "{(rust_word (&name.text))} @ {(.rust_text inner)}"
+    | it is Rest _                            = "..".to_string ()
+    | it is NamedRest { name, .. }            = format! \-> "{(rust_word (&name.text))} @ .."
+    | it is RefBinding { name, mutable, .. }  =
+      | *mutable = format! \-> "ref mut {(rust_word (&name.text))}"
+      | _        = format! \-> "ref {(rust_word (&name.text))}"
+    | it is Apply { path, args, .. }          =
       inner = (((args.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join ", "
       format! \-> "{path}({inner})"
-    | it is Or alts =
-      (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join " | "
-    | it is Receiver { .. } =
-      "self".to_string ()
+    | it is Or alts                           = (((alts.iter ().map (\p -> p.rust_text ())).collect () : Vec String)).join " | "
+    | it is Receiver { .. }                   = "self".to_string ()
 
   pub binders : Vec String
   binders =
@@ -120,36 +101,32 @@ pub data Pattern
 
   collect_binders : &Self -> &mut Vec String -> ()
   collect_binders into =
-    | it is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } =
-      into.push (name.text.clone ())
-    | it is As { name, inner, .. } =
+    | it is Binding name or NamedRest { name, .. } or RefBinding { name, .. } or Receiver { binder = name, .. } = into.push (name.text.clone ())
+    | it is As { name, inner, .. }                                                                              =
       into.push (name.text.clone ())
       inner.collect_binders into
-    | it is Apply { args, .. } =
+    | it is Apply { args, .. }                                                                                  =
       mut each = args.into_iter ()
       loop
         Some arg = each.next () else break
         arg.collect_binders into
-    | it is Tuple { items, .. } or Slice { items, .. } =
+    | it is Tuple { items, .. } or Slice { items, .. }                                                          =
       mut each = items.into_iter ()
       loop
         Some item = each.next () else break
         item.collect_binders into
-    | it is Or items =
+    | it is Or items                                                                                            =
       mut each = items.into_iter ()
       loop
         Some item = each.next () else break
         item.collect_binders into
-    | it is Record { fields, .. } =
+    | it is Record { fields, .. }                                                                               =
       mut each = fields.into_iter ()
       loop
         Some field = each.next () else break
-        | &field.pattern is Some pattern =
-          pattern.collect_binders into
-        | &field.pattern is None =
-          into.push (field.name.text.clone ())
-    | it is Literal { .. } or Wildcard _ or Range { .. } or Rest _ =
-      ()
+        | &field.pattern is Some pattern = pattern.collect_binders into
+        | &field.pattern is None         = into.push (field.name.text.clone ())
+    | it is Literal { .. } or Wildcard _ or Range { .. } or Rest _                                              = ()
     ()
 
 @derive Debug Clone PartialEq Eq
@@ -159,7 +136,5 @@ pub data RecordPatternField
 
   pub rust_text : String
   rust_text =
-    | &it.pattern is Some pattern =
-      format! \-> "{name.text}: {(.rust_text pattern)}"
-    | &it.pattern is None =
-      name.text.clone ()
+    | &it.pattern is Some pattern = format! \-> "{name.text}: {(.rust_text pattern)}"
+    | &it.pattern is None         = name.text.clone ()

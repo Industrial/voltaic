@@ -35,8 +35,7 @@ instantiate_with scheme store =
   loop
     Some v = it.next () else break
     replacement = store.fresh_hole ()
-    | replacement != Ty::hole (*v) =
-      fresh.bind (*v) replacement
+    | replacement != Ty::hole (*v) = fresh.bind (*v) replacement
   made = fresh.resolve (&scheme.body)
   (made, fresh)
 

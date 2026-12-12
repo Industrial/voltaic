@@ -880,10 +880,8 @@ describe n =
   lifted : Level = max n LIMIT
 
   shade =
-    | lifted > LIMIT =
-      Deep
-    | _ =
-      Pale
+    | lifted > LIMIT = Deep
+    | _              = Pale
 
   "{.name shade} {LIMIT} {Negative 2} {shade | ?}"
 
@@ -1074,12 +1072,9 @@ tail_len row =
 
 origin_label : &Point -> i32
 origin_label p =
-  | p is Point { x = 0, y, .. } =
-    *y
-  | p is Point { x, y = 0, .. } =
-    *x
-  | p is Point { x, y, .. } =
-    *x + *y
+  | p is Point { x = 0, y, .. } = *y
+  | p is Point { x, y = 0, .. } = *x
+  | p is Point { x, y, .. }     = *x + *y
 
 label_of : &Point -> &String
 label_of p =
@@ -1088,17 +1083,13 @@ label_of p =
 
 area : &Shape -> i32
 area s =
-  | s is Circle { radius } =
-    3 * *radius * *radius
-  | s is Rect { w, h } =
-    *w * *h
+  | s is Circle { radius } = 3 * *radius * *radius
+  | s is Rect { w, h }     = *w * *h
 
 describe : &Shape -> i32
 describe s =
-  | s is whole @ Rect { w, h } =
-    *w + *h + area whole
-  | s is other =
-    area other
+  | s is whole @ Rect { w, h } = *w + *h + area whole
+  | s is other                 = area other
 
 first_of : (i32, i32) -> i32
 first_of (a, _) = a
@@ -1194,10 +1185,8 @@ applied op = (op.f) op.seed
 
 folded : Strategy -> i32 -> i32 -> i32
 folded s a b =
-  | s is Fold f =
-    f a b
-  | s is Keep =
-    a
+  | s is Fold f = f a b
+  | s is Keep   = a
 
 lifted : i32 -> (fn(i32) -> i32) -> i32
 lifted x g = g x
@@ -1359,30 +1348,22 @@ main =
 ```voltaic
 classify : i32 -> ()
 classify n =
-  | n > 0 =
-    println! \-> "positive"
-  | n < 0 =
-    println! \-> "negative"
-  | _ =
-    println! \-> "zero"
+  | n > 0 = println! \-> "positive"
+  | n < 0 = println! \-> "negative"
+  | _     = println! \-> "zero"
   ()
 
 tier : i32 -> &'static str
 tier n =
-  | n > 9 =
-    "big"
-  | _ =
-    "small"
+  | n > 9 = "big"
+  | _     = "small"
 
 labelled : i32 -> &'static str
 labelled n =
   out =
-    | n > 9 =
-      "big"
-    | n > 4 =
-      "middling"
-    | _ =
-      "small"
+    | n > 9 = "big"
+    | n > 4 = "middling"
+    | _     = "small"
   out
 
 bracketed : i32 -> String
@@ -1396,10 +1377,8 @@ show s =
 bracketed_block : i32 -> ()
 bracketed_block n =
   shown =
-    | n > 9 =
-      "big"
-    | _ =
-      "small"
+    | n > 9 = "big"
+    | _     = "small"
   show shown
   ()
 
@@ -1821,10 +1800,8 @@ main =
   println! \-> "{joined}"
 
   guarded =
-    | a > b =
-      unreachable!
-    | _ =
-      a + b
+    | a > b = unreachable!
+    | _     = a + b
   println! \-> "{guarded}"
 
   sum = loud! \->
@@ -1870,36 +1847,27 @@ main =
 ```voltaic
 label : u32 -> &'static str
 label age =
-  | age is n && n > 65 =
-    "senior"
+  | age is n && n > 65    = "senior"
   @allow unreachable_patterns
-  | age is 18..=64 =
-    "adult"  -- the working years
-  | age is 13 or 14 or 15 =
-    "young"
-  | age is 0..13 =
-    "child"
-  | _ =
-    "teen"
+  | age is 18..=64        = "adult"  -- the working years
+  | age is 13 or 14 or 15 = "young"
+  | age is 0..13          = "child"
+  | _                     = "teen"
 
 describe : char -> &'static str
 describe c =
   kind =
-    | c is 'a' or 'e' or 'i' or 'o' or 'u' =
-      "vowel"
-    | _ =
-      "consonant"
+    | c is 'a' or 'e' or 'i' or 'o' or 'u' = "vowel"
+    | _                                    = "consonant"
   kind
 
 grade : u32 -> &'static str
 grade score =
-  | score is 0 =
+  | score is 0      =
     base = "none"
     base
-  | score is 1..=59 =
-    "fail"
-  | _ =
-    "pass"
+  | score is 1..=59 = "fail"
+  | _               = "pass"
 
 evens : u32 -> u32
 evens limit =
@@ -1909,8 +1877,7 @@ evens limit =
     Some n = it.next () else break
     | n % 2 is 0 =
       count += 1
-    | _ =
-      ()
+    | _          = ()
   count
 
 main : ()
@@ -2011,24 +1978,24 @@ settled : u64 -> u64
 settled n =
   adjusted =
     | n > 5 = n - 5
-    | _ = n
+    | _     = n
   adjusted * 2
 
 named : Option u64 -> &'static str
 named held =
   shown =
     | held is Some _n = "some"
-    | _ = "none"
+    | _               = "none"
   shown
 
 graded : u64 -> u64 -> &'static str
 graded spend floor =
   inner =
     | floor > 100 = "high"
-    | _ = "low"
+    | _           = "low"
   outer =
     | spend > 1_000 = inner
-    | _ = "small"
+    | _             = "small"
   outer
 
 doubled : u64 -> u64
@@ -2038,7 +2005,7 @@ reported : u64 -> u64
 reported n =
   chosen =
     | n > 100 = 100
-    | _ = n
+    | _       = n
   doubled chosen
 
 main : ()
@@ -2062,12 +2029,9 @@ first_or o fallback =
 
 describe : Option i32 -> &'static str
 describe o =
-  | o is Some v && v > 2 =
-    "big"
-  | o is Some _ =
-    "small"
-  | _ =
-    "nothing"
+  | o is Some v && v > 2 = "big"
+  | o is Some _          = "small"
+  | _                    = "nothing"
 
 total : Vec i32 -> i32
 total xs =
@@ -2085,12 +2049,9 @@ halve o =
 
 unwrap_nested : Option (Option i32) -> i32
 unwrap_nested o =
-  | o is y && y is Some (Some v) =
-    v
-  | o is y && y is Some _ =
-    -1
-  | _ =
-    -2
+  | o is y && y is Some (Some v) = v
+  | o is y && y is Some _        = -1
+  | _                            = -2
 
 label : Option i32 -> &'static str
 label (Some _) = "present"

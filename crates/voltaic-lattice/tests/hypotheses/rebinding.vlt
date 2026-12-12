@@ -3,5 +3,4 @@ grow xs i =
   | i < xs.len =
     i = 7
     probe xs i
-  | _ =
-    0
+  | _          = 0

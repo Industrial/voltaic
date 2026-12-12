@@ -264,6 +264,7 @@ fn normalise(node: Node) -> Node {
       match name.as_str() {
         "Call" => call(fields),
         "Dot" => dot(fields),
+        "TypeExpr" => Node::Struct(name, fields.into_iter().map(type_spacing).collect()),
         _ => Node::Struct(name, fields),
       }
     }
@@ -276,6 +277,33 @@ fn normalise(node: Node) -> Node {
         .collect(),
     )),
     atom => atom,
+  }
+}
+
+/// A type's text with the spaces around `->`, `=>` and `,` removed.
+///
+/// Industrial/voltaic#119's F1 prints every type with ` -> `, ` => ` and `, `,
+/// and a type's text is kept as written, so `fn(u32)->u32` re-parses as
+/// `fn(u32) -> u32`. Rust reads both as one type; only that spacing is folded.
+fn type_spacing((field, value): (String, Node)) -> (String, Node) {
+  let Node::Atom(text) = value else {
+    return (field, value);
+  };
+  if field != "text" {
+    return (field, Node::Atom(text));
+  }
+  let mut folded = text;
+  loop {
+    let mut next = folded.clone();
+    for punct in ["->", "=>", ","] {
+      next = next
+        .replace(&format!(" {punct}"), punct)
+        .replace(&format!("{punct} "), punct);
+    }
+    if next == folded {
+      return (field, Node::Atom(folded));
+    }
+    folded = next;
   }
 }
 

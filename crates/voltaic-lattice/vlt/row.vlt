@@ -37,8 +37,7 @@ pub data Row
     mut each = it.effects.iter ()
     loop
       Some e = each.next () else break
-      | !e.is_fallible () =
-        effects.insert (e.clone ())
+      | !e.is_fallible () = effects.insert (e.clone ())
     Row {
       effects,
       variables = it.variables.clone (),

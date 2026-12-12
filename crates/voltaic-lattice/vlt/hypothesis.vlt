@@ -15,13 +15,10 @@ hypotheses declaration at =
     mut it1 = clause.refinements.iter ()
     loop
       Some refined = it1.next () else break
-      | admitted (&refined.predicate) is Some p =
-        spread p $ &mut held
+      | admitted (&refined.predicate) is Some p = spread p $ &mut held
     found =
-      | &clause.body is ClauseBody::Plain block =
-        in_block block at (&mut held) $ &steady
-      | &clause.body is ClauseBody::Guarded rows =
-        in_rows rows at (&mut held) $ &steady
+      | &clause.body is ClauseBody::Plain block  = in_block block at (&mut held) $ &steady
+      | &clause.body is ClauseBody::Guarded rows = in_rows rows at (&mut held) $ &steady
     | found =
       return held
   Vec::new ()
@@ -32,11 +29,10 @@ steady_in declaration clause =
   mut it = declaration.sig.params.iter ().zip (clause.patterns.iter ())
   loop
     Some pair = it.next () else break
-    | &pair.0.ty is Some written && unchanging (&written.text) && pair.1 is Pattern::Binding name =
-      found.push (name.text.clone ())
+    | &pair.0.ty is Some written && unchanging (&written.text) && pair.1 is Pattern::Binding name = found.push (name.text.clone ())
   mut names      = Vec::new ()
   mut understood = clause.wheres.iter ().all (\s -> touch (&s.expr) (&mut names) $ &found)
-  | &clause.body is ClauseBody::Plain block =
+  | &clause.body is ClauseBody::Plain block  =
     understood := understood && touch_block block (&mut names) (&found)
   | &clause.body is ClauseBody::Guarded rows =
     understood := understood && touch_rows rows (&mut names) (&found)
@@ -72,17 +68,14 @@ kept e steady =
 
 pub admitted : &Expr -> Option Predicate
 admitted e =
-  | e is Expr::Paren { inner, .. } =
-    ~admitted inner
-  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Not =
-    Some $ (admitted operand).negated ()
+  | e is Expr::Paren { inner, .. }                                                          = ~admitted inner
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Not                             = Some $ (admitted operand).negated ()
   | e is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::And || *op == BinaryOp::Or) =
     pair = vec! \-> admitted lhs \-> admitted rhs
     | *op == BinaryOp::And =
       return Some $ Predicate::All pair
     Some $ Predicate::Any pair
-  | _ =
-    ~(read e).ok ()
+  | _                                                                                       = ~(read e).ok ()
 
 contains : Span -> usize -> bool
 contains span at = span.0 <= at && at < span.1
@@ -92,10 +85,8 @@ holds block at = block.stmts.iter ().any (\s -> contains (s.expr.span ()) at)
 
 source_of : &ConditionOperand -> &Expr
 source_of operand =
-  | operand is ConditionOperand::Expr held =
-    held
-  | operand is ConditionOperand::Pattern { source, .. } =
-    source
+  | operand is ConditionOperand::Expr held              = held
+  | operand is ConditionOperand::Pattern { source, .. } = source
 
 within : &Condition -> usize -> bool
 within condition at = condition.operands.iter ().any (\o -> contains ((source_of o).span ()) at)
@@ -114,8 +105,7 @@ in_block block at held steady =
 
 after_binding : &Expr -> &mut Vec Predicate -> ()
 after_binding e held =
-  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n =
-    held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n = held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
   ()
 
 listed : &Expr -> Option i64
@@ -125,10 +115,8 @@ listed _ = None
 
 after_exit : &Expr -> &mut Vec Predicate -> &[String] -> ()
 after_exit e held steady =
-  | e is Expr::If { condition, then_block, r#otherwise, .. } && r#otherwise.is_none () && leaves then_block =
-    refute condition held steady
-  | _ =
-    ()
+  | e is Expr::If { condition, then_block, r#otherwise, .. } && r#otherwise.is_none () && leaves then_block = refute condition held steady
+  | _                                                                                                       = ()
   ()
 
 leaves : &Block -> bool
@@ -148,7 +136,7 @@ number text =
 
 matched : &Pattern -> &Term -> Option Predicate
 matched pattern subject =
-  | pattern is Pattern::Literal { text, .. } =
+  | pattern is Pattern::Literal { text, .. }            =
     value = number text
     Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::literal value)
   | pattern is Pattern::Range { lo, hi, inclusive, .. } =
@@ -158,26 +146,21 @@ matched pattern subject =
     | *inclusive =
       top := Comparison::AtMost
     Some $ Predicate::All $ vec! \-> Predicate::compare (subject.clone ()) Comparison::AtLeast (Term::literal low) \-> Predicate::compare (subject.clone ()) top (Term::literal high)
-  | _ =
-    None
+  | _                                                   = None
 
 skip_arm : &CaseArm -> Option (&Term) -> &mut Vec Predicate -> &[String] -> ()
 skip_arm arm subject held steady =
   | &arm.r#guard is Some condition =
-    | arm.pattern is Pattern::Wildcard _ =
-      refute condition held steady
-    | _ =
-      forget_condition held condition steady
+    | arm.pattern is Pattern::Wildcard _ = refute condition held steady
+    | _                                  = forget_condition held condition steady
     return ()
 
-  | subject is Some t && matched (&arm.pattern) t is Some p =
-    spread (p.negated ()) held
+  | subject is Some t && matched (&arm.pattern) t is Some p = spread (p.negated ()) held
   ()
 
 range_of : &str -> &Expr -> Option Predicate
 range_of binder source =
-  | source is Expr::Paren { inner, .. } =
-    ~range_of binder inner
+  | source is Expr::Paren { inner, .. }                                                                        = ~range_of binder inner
   | source is Expr::Binary { op, lhs, rhs, .. } && (*op == BinaryOp::Range || *op == BinaryOp::RangeInclusive) =
     low    = (term_of lhs).ok ()
     high   = (term_of rhs).ok ()
@@ -189,8 +172,7 @@ range_of binder source =
       top := Comparison::AtMost
     item = Term::variable binder
     Some $ Predicate::All $ vec! \-> Predicate::compare low Comparison::AtMost (item.clone ()) \-> Predicate::compare item top high
-  | _ =
-    None
+  | _                                                                                                          = None
 
 counted : &str -> &Expr -> &Block -> &[String] -> Vec String
 counted binder source body steady =
@@ -206,8 +188,7 @@ counted binder source body steady =
 bounds_of binder source body held steady =
   | range_of binder source is Some bounds =
     mut names = Vec::new ()
-    | touch_block body (&mut names) steady && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m)) =
-      spread bounds held
+    | touch_block body (&mut names) steady && !bounds.mentions ().iter ().any (\m -> root_of m != binder && names.contains (&root_of m)) = spread bounds held
   ()
 
 in_rows : &[Guard] -> usize -> &mut Vec Predicate -> &[String] -> bool
@@ -253,7 +234,7 @@ in_expr e at held steady =
   | !contains (e.span ()) at =
     return false
 
-  | e is Expr::If { condition, then_block, r#otherwise, .. } =
+  | e is Expr::If { condition, then_block, r#otherwise, .. }        =
     | within condition at =
       return in_condition condition at held steady
 
@@ -265,7 +246,7 @@ in_expr e at held steady =
       refute condition held steady
       return in_block other at held steady
     true
-  | e is Expr::Case { scrutinee, arms, .. } =
+  | e is Expr::Case { scrutinee, arms, .. }                         =
     | contains (scrutinee.span ()) at =
       return in_expr scrutinee at held steady
     forget held scrutinee steady
@@ -274,18 +255,17 @@ in_expr e at held steady =
     loop
       Some arm = it.next () else break
       | contains arm.span at =
-        | &subject is Some t && matched (&arm.pattern) t is Some p =
-          spread p held
+        | &subject is Some t && matched (&arm.pattern) t is Some p = spread p held
         return in_arm arm at held steady
       skip_arm arm (subject.as_ref ()) held steady
     true
-  | e is Expr::Ladder { rows, .. } =
+  | e is Expr::Ladder { rows, .. }                                  =
     in_rows rows at held steady
     true
   | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } =
     in_block body at held steady
     true
-  | e is Expr::For { binder, source, body, .. } =
+  | e is Expr::For { binder, source, body, .. }                     =
     | contains (source.span ()) at =
       return in_expr source at held steady
     forget held source steady
@@ -295,24 +275,23 @@ in_expr e at held steady =
     bounds_of (&binder.text) source body held $ &inner
     in_block body at held $ &inner
     true
-  | e is Expr::Loop { body, .. } =
+  | e is Expr::Loop { body, .. }                                    =
     forget_block held body steady
     in_block body at held steady
     true
-  | e is Expr::Lambda { params, body, .. } =
+  | e is Expr::Lambda { params, body, .. }                          =
     forget held body steady
     names = (params.iter ().map (\p -> p.name.text.clone ())).collect () : Vec String
     drop_names held $ &names
     in_expr body at held steady
     true
-  | e is Expr::Binding b =
+  | e is Expr::Binding b                                            =
     | contains (b.value.span ()) at =
       return in_expr (&b.value) at held steady
     forget held (&b.value) steady
-    | &b.r#otherwise is Some other =
-      in_block other at held steady
+    | &b.r#otherwise is Some other = in_block other at held steady
     true
-  | _ =
+  | _                                                               =
     | e is Expr::Assign { .. } && operands e is Some list =
       mut it = list.iter ()
       loop
@@ -321,8 +300,7 @@ in_expr e at held steady =
           mut it1 = list.iter ()
           loop
             Some other = it1.next () else break
-            | other.span () != child.span () =
-              forget held other steady
+            | other.span () != child.span () = forget held other steady
           return in_expr child at held steady
       return true
 
@@ -347,7 +325,7 @@ assume condition held steady =
 
 assume_operand : &ConditionOperand -> &mut Vec Predicate -> &[String] -> ()
 assume_operand operand held steady =
-  | operand is ConditionOperand::Expr source =
+  | operand is ConditionOperand::Expr source                 =
     conjuncts source held
     forget held source steady
   | operand is ConditionOperand::Pattern { pattern, source } =
@@ -361,32 +339,28 @@ refute condition held steady =
   mut it = condition.operands.iter ()
   loop
     Some operand = it.next () else break
-    | operand is ConditionOperand::Expr source =
-      | admitted source is Some p =
-        parts.push p
-      | _ =
+    | operand is ConditionOperand::Expr source    =
+      | admitted source is Some p = parts.push p
+      | _                         =
         whole := false
     | operand is ConditionOperand::Pattern { .. } =
       whole := false
-  | whole =
-    spread ((Predicate::All parts).negated ()) held
+  | whole = spread ((Predicate::All parts).negated ()) held
   forget_condition held condition steady
   ()
 
 conjuncts e held =
-  | e is Expr::Paren { inner, .. } =
-    conjuncts inner held
+  | e is Expr::Paren { inner, .. }                                 = conjuncts inner held
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::And =
     conjuncts lhs held
     conjuncts rhs held
-  | _ =
-    | admitted e is Some p =
-      spread p held
+  | _                                                              =
+    | admitted e is Some p = spread p held
   ()
 
 spread : Predicate -> &mut Vec Predicate -> ()
 spread p held =
-  | p is Predicate::All parts =
+  | p is Predicate::All parts                      =
     mut it = parts.into_iter ()
     loop
       Some part = it.next () else break
@@ -396,8 +370,7 @@ spread p held =
     loop
       Some part = it.next () else break
       spread part held
-  | p is other =
-    held.push other
+  | p is other                                     = held.push other
   ()
 
 root_of : &str -> String
@@ -413,10 +386,8 @@ drop_names held names =
 
 settle : &mut Vec Predicate -> bool -> &[String] -> ()
 settle held understood names =
-  | understood =
-    drop_names held names
-  | _ =
-    held.clear ()
+  | understood = drop_names held names
+  | _          = held.clear ()
   ()
 
 forget held e steady =
@@ -439,38 +410,26 @@ forget_condition held condition steady =
 
 operands : &Expr -> Option (Vec (&Expr))
 operands e =
-  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
-    Some $ Vec::new ()
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    Some ([inner.as_ref ()] : Vec (&Expr))
-  | e is Expr::Field { recv, .. } =
-    Some ([recv.as_ref ()] : Vec (&Expr))
-  | e is Expr::Unary { operand, .. } =
-    Some ([operand.as_ref ()] : Vec (&Expr))
-  | e is Expr::Binary { lhs, rhs, .. } =
-    Some ([lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr))
-  | e is Expr::Index { recv, index, .. } =
-    Some ([recv.as_ref (), index.as_ref ()] : Vec (&Expr))
-  | e is Expr::Assign { target, value, .. } =
-    Some ([target.as_ref (), value.as_ref ()] : Vec (&Expr))
-  | e is Expr::Call { callee, args, .. } =
+  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } = Some $ Vec::new ()
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }                                                                     = Some ([inner.as_ref ()] : Vec (&Expr))
+  | e is Expr::Field { recv, .. }                                                                                                                                                                                               = Some ([recv.as_ref ()] : Vec (&Expr))
+  | e is Expr::Unary { operand, .. }                                                                                                                                                                                            = Some ([operand.as_ref ()] : Vec (&Expr))
+  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                                                                                          = Some ([lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr))
+  | e is Expr::Index { recv, index, .. }                                                                                                                                                                                        = Some ([recv.as_ref (), index.as_ref ()] : Vec (&Expr))
+  | e is Expr::Assign { target, value, .. }                                                                                                                                                                                     = Some ([target.as_ref (), value.as_ref ()] : Vec (&Expr))
+  | e is Expr::Call { callee, args, .. }                                                                                                                                                                                        =
     mut out = [callee.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     Some out
-  | e is Expr::Dot { recv, args, .. } =
+  | e is Expr::Dot { recv, args, .. }                                                                                                                                                                                           =
     mut out = [recv.as_ref ()] : Vec (&Expr)
     out.extend (args.iter ())
     Some out
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    Some $ items.iter ().collect ()
-  | e is Expr::MacroCall { args, .. } =
-    Some $ args.iter ().collect ()
-  | e is Expr::StrInterp { parts, .. } =
-    Some $ interpolated parts
-  | e is Expr::Return { value, .. } or Expr::Break { value, .. } =
-    Some $ (value.iter ().map (\v -> v.as_ref ())).collect ()
-  | _ =
-    None
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                                                                                                  = Some $ items.iter ().collect ()
+  | e is Expr::MacroCall { args, .. }                                                                                                                                                                                           = Some $ args.iter ().collect ()
+  | e is Expr::StrInterp { parts, .. }                                                                                                                                                                                          = Some $ interpolated parts
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                                                                                                                                                = Some $ (value.iter ().map (\v -> v.as_ref ())).collect ()
+  | _                                                                                                                                                                                                                           = None
 
 interpolated : &[StrInterpPart] -> Vec (&Expr)
 interpolated parts =
@@ -478,22 +437,16 @@ interpolated parts =
   mut it = parts.iter ()
   loop
     Some part = it.next () else break
-    | part is StrInterpPart::Interp { expr, .. } =
-      out.push expr
+    | part is StrInterpPart::Interp { expr, .. } = out.push expr
   out
 
 name_root : &Expr -> &mut Vec String -> ()
 name_root e out =
-  | e is Expr::Ident name =
-    out.push (name.text.clone ())
-  | e is Expr::Field { recv, .. } or Expr::Index { recv, .. } =
-    name_root recv out
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } =
-    name_root inner out
-  | e is Expr::Unary { op, operand, .. } && *op != UnaryOp::Ref =
-    name_root operand out
-  | _ =
-    ()
+  | e is Expr::Ident name                                         = out.push (name.text.clone ())
+  | e is Expr::Field { recv, .. } or Expr::Index { recv, .. }     = name_root recv out
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } = name_root inner out
+  | e is Expr::Unary { op, operand, .. } && *op != UnaryOp::Ref   = name_root operand out
+  | _                                                             = ()
   ()
 
 passed : &[Expr] -> &mut Vec String -> &[String] -> bool
@@ -501,8 +454,7 @@ passed args out steady =
   mut it = args.iter ()
   loop
     Some arg = it.next () else break
-    | !kept arg steady =
-      name_root arg out
+    | !kept arg steady = name_root arg out
 
     | !touch arg out steady =
       return false
@@ -522,8 +474,7 @@ touch_condition condition out steady =
   mut it = condition.operands.iter ()
   loop
     Some operand = it.next () else break
-    | operand is ConditionOperand::Pattern { pattern, .. } =
-      out.extend (pattern.binders ())
+    | operand is ConditionOperand::Pattern { pattern, .. } = out.extend (pattern.binders ())
 
     | !touch (source_of operand) out steady =
       return false
@@ -543,60 +494,50 @@ touch_rows rows out steady =
 
 touch : &Expr -> &mut Vec String -> &[String] -> bool
 touch e out steady =
-  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } =
-    true
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    touch inner out steady
-  | e is Expr::Field { recv, .. } =
-    touch recv out steady
-  | e is Expr::Unary { op, operand, .. } =
-    | *op == UnaryOp::RefMut || *op == UnaryOp::RawMut =
-      name_root operand out
+  | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } = true
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }                                                                     = touch inner out steady
+  | e is Expr::Field { recv, .. }                                                                                                                                                                                               = touch recv out steady
+  | e is Expr::Unary { op, operand, .. }                                                                                                                                                                                        =
+    | *op == UnaryOp::RefMut || *op == UnaryOp::RawMut = name_root operand out
     touch operand out steady
-  | e is Expr::Binary { lhs, rhs, .. } =
-    touch lhs out steady && touch rhs out steady
-  | e is Expr::Index { recv, index, .. } =
-    touch recv out steady && touch index out steady
-  | e is Expr::Call { callee, args, .. } =
+  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                                                                                          = touch lhs out steady && touch rhs out steady
+  | e is Expr::Index { recv, index, .. }                                                                                                                                                                                        = touch recv out steady && touch index out steady
+  | e is Expr::Call { callee, args, .. }                                                                                                                                                                                        =
     name_root callee out
     touch callee out steady && passed args out steady
-  | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args =
-    touch recv out steady
-  | e is Expr::Dot { recv, args, .. } =
-    | !kept recv steady =
-      name_root recv out
+  | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args                                                                                                                                          = touch recv out steady
+  | e is Expr::Dot { recv, args, .. }                                                                                                                                                                                           =
+    | !kept recv steady = name_root recv out
     touch recv out steady && passed args out steady
-  | e is Expr::MacroCall { args, .. } =
-    passed args out steady
-  | e is Expr::StrInterp { parts, .. } =
+  | e is Expr::MacroCall { args, .. }                                                                                                                                                                                           = passed args out steady
+  | e is Expr::StrInterp { parts, .. }                                                                                                                                                                                          =
     mut it = (interpolated parts).into_iter ()
     loop
       Some inner = it.next () else break
       | !touch inner out steady =
         return false
     true
-  | e is Expr::Assign { target, value, .. } =
+  | e is Expr::Assign { target, value, .. }                                                                                                                                                                                     =
     name_root target out
     touch target out steady && touch value out steady
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    passed items out steady
-  | e is Expr::Return { value, .. } or Expr::Break { value, .. } =
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                                                                                                  = passed items out steady
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                                                                                                                                                =
     | value is Some inner =
       return touch inner out steady
     true
-  | e is Expr::Binding b =
+  | e is Expr::Binding b                                                                                                                                                                                                        =
     out.extend (b.pattern.binders ())
     | &b.r#otherwise is Some other && !touch_block other out steady =
       return false
     touch (&b.value) out steady
-  | e is Expr::If { condition, then_block, r#otherwise, .. } =
+  | e is Expr::If { condition, then_block, r#otherwise, .. }                                                                                                                                                                    =
     | !(touch_condition condition out steady && touch_block then_block out steady) =
       return false
 
     | r#otherwise is Some other =
       return touch_block other out steady
     true
-  | e is Expr::Case { scrutinee, arms, .. } =
+  | e is Expr::Case { scrutinee, arms, .. }                                                                                                                                                                                     =
     | !touch scrutinee out steady =
       return false
     mut it = arms.iter ()
@@ -609,18 +550,15 @@ touch e out steady =
       | !touch (&arm.body) out steady =
         return false
     true
-  | e is Expr::Ladder { rows, .. } =
-    touch_rows rows out steady
-  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::Loop { body, .. } =
-    touch_block body out steady
-  | e is Expr::For { binder, source, body, .. } =
+  | e is Expr::Ladder { rows, .. }                                                                                                                                                                                              = touch_rows rows out steady
+  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::Loop { body, .. }                                                                                                                                  = touch_block body out steady
+  | e is Expr::For { binder, source, body, .. }                                                                                                                                                                                 =
     out.push (binder.text.clone ())
     touch source out steady && touch_block body out steady
-  | e is Expr::Lambda { params, body, .. } =
+  | e is Expr::Lambda { params, body, .. }                                                                                                                                                                                      =
     mut it = params.iter ()
     loop
       Some p = it.next () else break
       out.push (p.name.text.clone ())
     touch body out steady
-  | _ =
-    false
+  | _                                                                                                                                                                                                                           = false

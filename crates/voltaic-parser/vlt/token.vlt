@@ -22,7 +22,7 @@ expr_from_tokens tokens span =
   expr = parse_expr (&mut p) 0
   | p.labels.first () is Some one =
     return Err $ ParseError::with_help voltaic_diag::Code::ArgumentLabel "an interpolation cannot label an argument" "a string hole sits inside `{{ … }}`, where a label is refused. Bind the call to a name before the string and interpolate the name" one.label.span
-  | !p.at_eof () =
+  | !p.at_eof ()                  =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}}` was expected here" (p.peek_span ())
   Ok expr
 
@@ -31,10 +31,8 @@ flush_word out word var subject =
   | word.is_empty () =
     return ()
 
-  | word == var =
-    out.push_str subject
-  | _ =
-    out.push_str word
+  | word == var = out.push_str subject
+  | _           = out.push_str word
   word.clear ()
   ()
 
@@ -68,12 +66,9 @@ reserved_word p =
   keyword = p.peek_span ()
   p.advance ()
   labelled =
-    | p.peek ().kind is TokenKind::Label _ =
-      true
-    | _ =
-      false
-  | labelled =
-    p.advance ()
+    | p.peek ().kind is TokenKind::Label _ = true
+    | _                                    = false
+  | labelled = p.advance ()
 
   | p.check (&TokenKind::Newline) =
     _dropped = block_expr p None keyword.0
@@ -98,23 +93,16 @@ rust_string_body text =
   mut it = text.chars ()
   loop
     Some ch = it.next () else break
-    | ch is '\\' =
-      out.push_str "\\\\"
-    | ch is '"' =
-      out.push_str "\\\""
-    | ch is '\n' =
-      out.push_str "\\n"
-    | ch is '\r' =
-      out.push_str "\\r"
-    | ch is '\t' =
-      out.push_str "\\t"
-    | ch is '\0' =
-      out.push_str "\\0"
+    | ch is '\\'                                          = out.push_str "\\\\"
+    | ch is '"'                                           = out.push_str "\\\""
+    | ch is '\n'                                          = out.push_str "\\n"
+    | ch is '\r'                                          = out.push_str "\\r"
+    | ch is '\t'                                          = out.push_str "\\t"
+    | ch is '\0'                                          = out.push_str "\\0"
     | ch is c && (c.is_ascii_control () || c == '\u{7f}') =
       point = u32::from c
       out.push_str (&format! \-> "\\x{point | 02X}")
-    | _ =
-      out.push ch
+    | _                                                   = out.push ch
   out
 
 pub(crate) scan_run : &[Stmt] -> bool -> &mut Vec ParseError -> ()
@@ -130,8 +118,7 @@ scan_run stmts in_tail problems =
       scan_run (&stmts[from..n]) true problems
       return ()
 
-    | in_tail && &stmt.expr is Expr::Return { .. } =
-      problems.push (ParseError::r#with Code::ReturnInCallbackTail "`return` here returns from the closure `with` generates, not from the enclosing function — doc 03 §7.6. Use `?` to propagate, or restructure so the value is the callback's" stmt.span)
+    | in_tail && &stmt.expr is Expr::Return { .. } = problems.push (ParseError::r#with Code::ReturnInCallbackTail "`return` here returns from the closure `with` generates, not from the enclosing function — doc 03 §7.6. Use `?` to propagate, or restructure so the value is the callback's" stmt.span)
     mut it1 = stmt.expr.statement_blocks ().into_iter ()
     loop
       Some nested = it1.next () else break
@@ -151,165 +138,89 @@ substitute_var sig var subject =
 
 pub(crate) token_text : &TokenKind -> String
 token_text kind =
-  | kind is TokenKind::Ident t =
-    t.clone ()
-  | kind is TokenKind::Kw kw =
-    kw.text ().to_string ()
-  | kind is TokenKind::Int t or TokenKind::Float t =
-    t.clone ()
-  | kind is TokenKind::Char c =
-    format! \-> "{c | ?}"
-  | kind is TokenKind::Byte b =
+  | kind is TokenKind::Ident t                      = t.clone ()
+  | kind is TokenKind::Kw kw                        = kw.text ().to_string ()
+  | kind is TokenKind::Int t or TokenKind::Float t  = t.clone ()
+  | kind is TokenKind::Char c                       = format! \-> "{c | ?}"
+  | kind is TokenKind::Byte b                       =
     value = *b
     ch    = char::from value
     format! \-> "b{ch | ?}"
-  | kind is TokenKind::Str { raw, .. } =
-    raw.clone ()
-  | kind is TokenKind::Label name =
-    format! \-> "'{name}"
+  | kind is TokenKind::Str { raw, .. }              = raw.clone ()
+  | kind is TokenKind::Label name                   = format! \-> "'{name}"
   | kind is TokenKind::MacroBody { open, code, .. } =
     close =
-      | open is '(' =
-        ')'
-      | open is '[' =
-        ']'
-      | _ =
-        '}'
+      | open is '(' = ')'
+      | open is '[' = ']'
+      | _           = '}'
     format! \-> "{open}{code}{close}"
-  | kind is TokenKind::ColonColon =
-    "::".to_string ()
-  | kind is TokenKind::Lt =
-    "<".to_string ()
-  | kind is TokenKind::Gt =
-    ">".to_string ()
-  | kind is TokenKind::Shr =
-    ">>".to_string ()
-  | kind is TokenKind::Compose =
-    ">>>".to_string ()
-  | kind is TokenKind::LParen =
-    "(".to_string ()
-  | kind is TokenKind::RParen =
-    ")".to_string ()
-  | kind is TokenKind::LBracket =
-    "[".to_string ()
-  | kind is TokenKind::RBracket =
-    "]".to_string ()
-  | kind is TokenKind::LBrace =
-    "{{".to_string ()
-  | kind is TokenKind::RBrace =
-    "}}".to_string ()
-  | kind is TokenKind::Comma =
-    ",".to_string ()
-  | kind is TokenKind::Semi =
-    ";".to_string ()
-  | kind is TokenKind::Amp =
-    "&".to_string ()
-  | kind is TokenKind::Star =
-    "*".to_string ()
-  | kind is TokenKind::Plus =
-    "+".to_string ()
-  | kind is TokenKind::Arrow =
-    "->".to_string ()
-  | kind is TokenKind::Colon =
-    ":".to_string ()
-  | kind is TokenKind::Eq =
-    "=".to_string ()
-  | kind is TokenKind::Bang =
-    "!".to_string ()
-  | kind is TokenKind::Dot =
-    ".".to_string ()
-  | kind is TokenKind::Question =
-    "?".to_string ()
-  | kind is TokenKind::FatArrow =
-    "=>".to_string ()
-  | kind is TokenKind::DrawArrow =
-    "<-".to_string ()
-  | kind is TokenKind::ComposeBack =
-    "<<<".to_string ()
-  | kind is TokenKind::Coalesce =
-    "??".to_string ()
-  | kind is TokenKind::CoalesceEq =
-    "??=".to_string ()
-  | kind is TokenKind::DotDotDot =
-    "...".to_string ()
-  | kind is TokenKind::DotDot =
-    "..".to_string ()
-  | kind is TokenKind::DotDotEq =
-    "..=".to_string ()
-  | kind is TokenKind::DotParen =
-    ".(".to_string ()
-  | kind is TokenKind::DotPlus =
-    ".+".to_string ()
-  | kind is TokenKind::DotMinus =
-    ".-".to_string ()
-  | kind is TokenKind::DotStar =
-    ".*".to_string ()
-  | kind is TokenKind::DotSlash =
-    "./".to_string ()
-  | kind is TokenKind::DotPercent =
-    ".%".to_string ()
-  | kind is TokenKind::AmpColon =
-    "&:".to_string ()
-  | kind is TokenKind::Backslash =
-    "\\".to_string ()
-  | kind is TokenKind::Dollar =
-    "$".to_string ()
-  | kind is TokenKind::At =
-    "@".to_string ()
-  | kind is TokenKind::AtAt =
-    "@@".to_string ()
-  | kind is TokenKind::ColonEq =
-    ":=".to_string ()
-  | kind is TokenKind::Minus =
-    "-".to_string ()
-  | kind is TokenKind::Slash =
-    "/".to_string ()
-  | kind is TokenKind::Percent =
-    "%".to_string ()
-  | kind is TokenKind::PlusEq =
-    "+=".to_string ()
-  | kind is TokenKind::MinusEq =
-    "-=".to_string ()
-  | kind is TokenKind::StarEq =
-    "*=".to_string ()
-  | kind is TokenKind::SlashEq =
-    "/=".to_string ()
-  | kind is TokenKind::PercentEq =
-    "%=".to_string ()
-  | kind is TokenKind::CaretEq =
-    "^=".to_string ()
-  | kind is TokenKind::AmpEq =
-    "&=".to_string ()
-  | kind is TokenKind::OrEq =
-    "|=".to_string ()
-  | kind is TokenKind::ShlEq =
-    "<<=".to_string ()
-  | kind is TokenKind::ShrEq =
-    ">>=".to_string ()
-  | kind is TokenKind::EqEq =
-    "==".to_string ()
-  | kind is TokenKind::Ne =
-    "!=".to_string ()
-  | kind is TokenKind::Le =
-    "<=".to_string ()
-  | kind is TokenKind::Ge =
-    ">=".to_string ()
-  | kind is TokenKind::AndAnd =
-    "&&".to_string ()
-  | kind is TokenKind::OrOr =
-    "||".to_string ()
-  | kind is TokenKind::Or =
-    "|".to_string ()
-  | kind is TokenKind::Caret =
-    "^".to_string ()
-  | kind is TokenKind::Tilde =
-    "~".to_string ()
-  | kind is TokenKind::Shl =
-    "<<".to_string ()
-  | kind is TokenKind::UserOp text =
-    text.clone ()
-  | kind is other =
-    format! \-> "{other | ?}"
+  | kind is TokenKind::ColonColon                   = "::".to_string ()
+  | kind is TokenKind::Lt                           = "<".to_string ()
+  | kind is TokenKind::Gt                           = ">".to_string ()
+  | kind is TokenKind::Shr                          = ">>".to_string ()
+  | kind is TokenKind::Compose                      = ">>>".to_string ()
+  | kind is TokenKind::LParen                       = "(".to_string ()
+  | kind is TokenKind::RParen                       = ")".to_string ()
+  | kind is TokenKind::LBracket                     = "[".to_string ()
+  | kind is TokenKind::RBracket                     = "]".to_string ()
+  | kind is TokenKind::LBrace                       = "{{".to_string ()
+  | kind is TokenKind::RBrace                       = "}}".to_string ()
+  | kind is TokenKind::Comma                        = ",".to_string ()
+  | kind is TokenKind::Semi                         = ";".to_string ()
+  | kind is TokenKind::Amp                          = "&".to_string ()
+  | kind is TokenKind::Star                         = "*".to_string ()
+  | kind is TokenKind::Plus                         = "+".to_string ()
+  | kind is TokenKind::Arrow                        = "->".to_string ()
+  | kind is TokenKind::Colon                        = ":".to_string ()
+  | kind is TokenKind::Eq                           = "=".to_string ()
+  | kind is TokenKind::Bang                         = "!".to_string ()
+  | kind is TokenKind::Dot                          = ".".to_string ()
+  | kind is TokenKind::Question                     = "?".to_string ()
+  | kind is TokenKind::FatArrow                     = "=>".to_string ()
+  | kind is TokenKind::DrawArrow                    = "<-".to_string ()
+  | kind is TokenKind::ComposeBack                  = "<<<".to_string ()
+  | kind is TokenKind::Coalesce                     = "??".to_string ()
+  | kind is TokenKind::CoalesceEq                   = "??=".to_string ()
+  | kind is TokenKind::DotDotDot                    = "...".to_string ()
+  | kind is TokenKind::DotDot                       = "..".to_string ()
+  | kind is TokenKind::DotDotEq                     = "..=".to_string ()
+  | kind is TokenKind::DotParen                     = ".(".to_string ()
+  | kind is TokenKind::DotPlus                      = ".+".to_string ()
+  | kind is TokenKind::DotMinus                     = ".-".to_string ()
+  | kind is TokenKind::DotStar                      = ".*".to_string ()
+  | kind is TokenKind::DotSlash                     = "./".to_string ()
+  | kind is TokenKind::DotPercent                   = ".%".to_string ()
+  | kind is TokenKind::AmpColon                     = "&:".to_string ()
+  | kind is TokenKind::Backslash                    = "\\".to_string ()
+  | kind is TokenKind::Dollar                       = "$".to_string ()
+  | kind is TokenKind::At                           = "@".to_string ()
+  | kind is TokenKind::AtAt                         = "@@".to_string ()
+  | kind is TokenKind::ColonEq                      = ":=".to_string ()
+  | kind is TokenKind::Minus                        = "-".to_string ()
+  | kind is TokenKind::Slash                        = "/".to_string ()
+  | kind is TokenKind::Percent                      = "%".to_string ()
+  | kind is TokenKind::PlusEq                       = "+=".to_string ()
+  | kind is TokenKind::MinusEq                      = "-=".to_string ()
+  | kind is TokenKind::StarEq                       = "*=".to_string ()
+  | kind is TokenKind::SlashEq                      = "/=".to_string ()
+  | kind is TokenKind::PercentEq                    = "%=".to_string ()
+  | kind is TokenKind::CaretEq                      = "^=".to_string ()
+  | kind is TokenKind::AmpEq                        = "&=".to_string ()
+  | kind is TokenKind::OrEq                         = "|=".to_string ()
+  | kind is TokenKind::ShlEq                        = "<<=".to_string ()
+  | kind is TokenKind::ShrEq                        = ">>=".to_string ()
+  | kind is TokenKind::EqEq                         = "==".to_string ()
+  | kind is TokenKind::Ne                           = "!=".to_string ()
+  | kind is TokenKind::Le                           = "<=".to_string ()
+  | kind is TokenKind::Ge                           = ">=".to_string ()
+  | kind is TokenKind::AndAnd                       = "&&".to_string ()
+  | kind is TokenKind::OrOr                         = "||".to_string ()
+  | kind is TokenKind::Or                           = "|".to_string ()
+  | kind is TokenKind::Caret                        = "^".to_string ()
+  | kind is TokenKind::Tilde                        = "~".to_string ()
+  | kind is TokenKind::Shl                          = "<<".to_string ()
+  | kind is TokenKind::UserOp text                  = text.clone ()
+  | kind is other                                   = format! \-> "{other | ?}"
 
 test "respells the tokens a type can contain"
   assert_eq! \-> token_text $ &TokenKind::Ident ("Vec".into ()) \-> "Vec"
@@ -329,10 +240,8 @@ test "respells every operator the lexer produces"
   loop
     Some tok = it.next () else break
     skip =
-      | tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
-        true
-      | _ =
-        false
+      | tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof = true
+      | _                                                                                          = false
     | skip =
       continue
     slice   = &SOURCE[tok.span.0..tok.span.1]

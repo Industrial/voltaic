@@ -16,55 +16,37 @@ pub data Effect
 
   pub label : &Self -> &'static str
   label =
-    | it is Effect::Fails _ =
-      "fail"
-    | it is Effect::Absent =
-      "none"
-    | it is Effect::Suspends =
-      "async"
-    | it is Effect::Performs =
-      "io"
-    | it is Effect::Mutates _ =
-      "mut"
-    | it is Effect::Panics =
-      "panic"
-    | it is Effect::Diverges =
-      "diverge"
+    | it is Effect::Fails _   = "fail"
+    | it is Effect::Absent    = "none"
+    | it is Effect::Suspends  = "async"
+    | it is Effect::Performs  = "io"
+    | it is Effect::Mutates _ = "mut"
+    | it is Effect::Panics    = "panic"
+    | it is Effect::Diverges  = "diverge"
 
   pub is_fallible : bool
   is_fallible =
-    | it is Effect::Fails _ =
-      true
-    | it is Effect::Absent =
-      true
-    | _ =
-      false
+    | it is Effect::Fails _ = true
+    | it is Effect::Absent  = true
+    | _                       = false
 
   pub error_type : Option (&Ty)
   error_type =
-    | it is Effect::Fails t =
-      Some t
-    | _ =
-      None
+    | it is Effect::Fails t = Some t
+    | _                       = None
 
   pub region : Option (&str)
   region =
-    | it is Effect::Mutates r =
-      Some r
-    | _ =
-      None
+    | it is Effect::Mutates r = Some r
+    | _                         = None
 
 instance Display Effect
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it is Effect::Fails t =
-      write! \-> f \-> "fail {t}"
-    | it is Effect::Mutates r && r == "self" =
-      write! \-> f \-> "mut it"
-    | it is Effect::Mutates r =
-      write! \-> f \-> "mut {r}"
-    | it is other =
-      write! \-> f \-> "{(.label other)}"
+    | it is Effect::Fails t                  = write! \-> f \-> "fail {t}"
+    | it is Effect::Mutates r && r == "self" = write! \-> f \-> "mut it"
+    | it is Effect::Mutates r                = write! \-> f \-> "mut {r}"
+    | it is other                            = write! \-> f \-> "{(.label other)}"
 
 test "every effect in the alphabet has a label"
   every = [Effect::Fails (Ty::named "String"), Effect::Absent, Effect::Suspends, Effect::Performs, Effect::Mutates $ "self".to_string (), Effect::Panics, Effect::Diverges]

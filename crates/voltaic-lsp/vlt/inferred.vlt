@@ -26,8 +26,7 @@ analyse source =
   loop
     Some local = it0.next () else break
     typed = outcome.resolved $ &local.1
-    | typed.holes ().is_empty () =
-      locals.push (local.0, typed.to_string ())
+    | typed.holes ().is_empty () = locals.push (local.0, typed.to_string ())
   mut listed = Vec::new ()
   mut it = found.definitions.iter ()
   loop
@@ -35,14 +34,13 @@ analyse source =
     | definition.written.is_some () =
       continue
 
-    | declaration (&program) definition.span is Some named =
-      listed.push (Unsigned {
-        name = definition.name.clone (),
-        judgement = voltaic_lattice::judgement_of definition (&outcome),
-        signature = voltaic_lattice::signature_of definition (&outcome),
-        item = definition.span,
-        named,
-      })
+    | declaration (&program) definition.span is Some named = listed.push (Unsigned {
+      name = definition.name.clone (),
+      judgement = voltaic_lattice::judgement_of definition (&outcome),
+      signature = voltaic_lattice::signature_of definition (&outcome),
+      item = definition.span,
+      named,
+    })
   (listed, locals)
 
 pub(crate) declaration : &Program -> Span -> Option Span
@@ -50,7 +48,7 @@ declaration program at =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn decl =
+    | item is Item::Fn decl        =
       | decl.span == at =
         return Some decl.name.span
     | item is Item::Instance block =
@@ -59,8 +57,7 @@ declaration program at =
         Some member = it1.next () else break
         | member is ClassMember::Method decl && decl.span == at =
           return Some decl.name.span
-    | _ =
-      ()
+    | _                            = ()
   None
 
 pub(crate) indentation : &str -> usize -> String

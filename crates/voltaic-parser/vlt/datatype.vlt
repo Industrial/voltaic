@@ -27,8 +27,7 @@ trailing_message p =
     owned = raw.clone ()
     p.advance ()
     Ok $ Some owned
-  | _ =
-    Ok None
+  | _                                             = Ok None
 
 pub(crate) lowercase_name : &TokenKind -> bool
 lowercase_name (TokenKind::Ident text) = text.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
@@ -46,18 +45,18 @@ at_record_block p =
 
 pub(crate) constructor_fields : &mut Parser -> Result (ConstructorFields, Vec Visibility) ParseError
 constructor_fields p =
-  | at_record_block p =
+  | at_record_block p            =
     p.advance ()
     p.advance ()
     mut fields = Vec::new ()
     loop
       p.skip_separators ()
-      | p.check (&TokenKind::Dedent) =
+      | p.check (&TokenKind::Dedent)                                     =
         break
       | p.member_owner.is_some () && (member_line p || signature_line p) =
         lower_member p (&fields) $ &(field_args $ &fields)
         continue
-      | p.member_owner.is_some () && class_line p =
+      | p.member_owner.is_some () && class_line p                        =
         class_block p $ &fields
         continue
       fields.push (field_decl p)
@@ -89,7 +88,7 @@ constructor_fields p =
       visibilities.push (visibility p)
       types.push (capture_type p "expected a field type" TypeStop::Greedy)
       p.expect (&TokenKind::RParen) "expected `)` to close the field"
-    | _ =
+    | _      =
       visibilities.push Visibility::Private
       types.push (capture_type p "expected a field type" TypeStop::Atom)
   | types.is_empty () =
@@ -110,8 +109,7 @@ data_decl p leading start visibility =
   mut derives = Vec::new ()
   mut depth : usize = 0
   loop
-    | depth > 0 =
-      p.skip_separators ()
+    | depth > 0                                     = p.skip_separators ()
     | constructors.is_empty () && at_record_block p =
       p.member_owner := Some $ name.text.clone ()
       shape = constructor_fields p
@@ -245,10 +243,8 @@ pub(crate) error_variant : &mut Parser -> Result ErrorVariant ParseError
 error_variant p =
   start = p.peek_span ().0
   is_from =
-    | &p.peek ().kind is TokenKind::Ident text && text == "from" =
-      true
-    | _ =
-      false
+    | &p.peek ().kind is TokenKind::Ident text && text == "from" = true
+    | _                                                          = false
   read =
     | is_from =
       p.advance ()
@@ -256,7 +252,7 @@ error_variant p =
       (p.expect (&TokenKind::Kw Keyword::As) "expected `as` between the type and the variant's name")?
       named = p.ident "expected the variant's name after `as`"
       (named, vec! \-> ty, true)
-    | _ =
+    | _       =
       named       = p.ident "expected a variant name"
       mut payload = Vec::new ()
       loop
@@ -265,9 +261,8 @@ error_variant p =
         payload.push (capture_type p "expected a payload type" TypeStop::Atom)
       (named, payload, false)
   message =
-    | &p.peek ().kind is TokenKind::Str { raw, .. } =
-      raw.clone ()
-    | _ =
+    | &p.peek ().kind is TokenKind::Str { raw, .. } = raw.clone ()
+    | _                                             =
       return Err $ ParseError::expected "expected the variant's `Display` message, as a string literal" (p.peek_span ())
   p.advance ()
   (p.newline_with_trailing "expected a line break after the variant")?
@@ -333,8 +328,7 @@ generalise sig constraints reserved =
   | sig.r#given.is_some () =
     return ()
   mut texts : Vec (&str) = (sig.params.iter ().filter_map (\param -> param.ty.as_ref ().map (\t -> t.text.as_str ()))).collect ()
-  | &sig.ret is Some ret =
-    texts.push (ret.text.as_str ())
+  | &sig.ret is Some ret = texts.push (ret.text.as_str ())
   found : Vec String = ((type_vars $ &texts).into_iter ().filter (\v -> !reserved.contains v)).collect ()
   sig.bounds := ((constraints.iter ().filter (\c -> !reserved.contains (&c.var.text))).map (\c -> (rust_generic $ &c.var.text, c.trait_name.text.clone ()))).collect ()
   | found.is_empty () =
@@ -361,12 +355,9 @@ generalise_data d =
   mut it = (&d.constructors).into_iter ()
   loop
     Some c = it.next () else break
-    | &c.fields is ConstructorFields::Unit =
-      ()
-    | &c.fields is ConstructorFields::Tuple ts =
-      texts.extend (ts.iter ().map (\t -> t.text.clone ()))
-    | &c.fields is ConstructorFields::Record fs =
-      texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
+    | &c.fields is ConstructorFields::Unit      = ()
+    | &c.fields is ConstructorFields::Tuple ts  = texts.extend (ts.iter ().map (\t -> t.text.clone ()))
+    | &c.fields is ConstructorFields::Record fs = texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
   refs : Vec (&str) = (texts.iter ().map String::as_str).collect ()
   found             = type_vars $ &refs
   | found.is_empty () =
@@ -376,12 +367,9 @@ generalise_data d =
   loop
     Some c = it.next () else break
     types : Vec (&mut String) =
-      | &mut c.fields is ConstructorFields::Unit =
-        Vec::new ()
-      | &mut c.fields is ConstructorFields::Tuple ts =
-        (ts.iter_mut ().map (\t -> &mut t.text)).collect ()
-      | &mut c.fields is ConstructorFields::Record fs =
-        (fs.iter_mut ().map (\f -> &mut f.ty.text)).collect ()
+      | &mut c.fields is ConstructorFields::Unit      = Vec::new ()
+      | &mut c.fields is ConstructorFields::Tuple ts  = (ts.iter_mut ().map (\t -> &mut t.text)).collect ()
+      | &mut c.fields is ConstructorFields::Record fs = (fs.iter_mut ().map (\f -> &mut f.ty.text)).collect ()
     mut it1 = types.into_iter ()
     loop
       Some text = it1.next () else break
@@ -400,25 +388,19 @@ newtype_shape decl =
     message = format! \-> "a `newtype` has exactly one constructor, and this declaration has {count} — write `data` for a choice between constructors"
     return Err $ ParseError::r#with Code::NewtypeShape message decl.constructors[1].span
   shape : (Span, Vec Span) =
-    | decl.constructors.first () is None =
-      (decl.name.span, Vec::new ())
+    | decl.constructors.first () is None      = (decl.name.span, Vec::new ())
     | decl.constructors.first () is Some only =
       spans =
-        | &only.fields is ConstructorFields::Unit =
-          Vec::new ()
-        | &only.fields is ConstructorFields::Tuple types =
-          (types.iter ().map (\t -> t.span)).collect ()
-        | &only.fields is ConstructorFields::Record field_decls =
-          (field_decls.iter ().map (\f -> f.span)).collect ()
+        | &only.fields is ConstructorFields::Unit               = Vec::new ()
+        | &only.fields is ConstructorFields::Tuple types        = (types.iter ().map (\t -> t.span)).collect ()
+        | &only.fields is ConstructorFields::Record field_decls = (field_decls.iter ().map (\f -> f.span)).collect ()
       (only.span, spans)
   blame  = shape.0
   fields = shape.1
   n      = fields.len ()
-  | n is 1 =
-    Ok ()
-  | n is 0 =
-    Err $ ParseError::r#with Code::NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
-  | _ =
+  | n is 1 = Ok ()
+  | n is 0 = Err $ ParseError::r#with Code::NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
+  | _      =
     message = format! \-> "a `newtype` wraps exactly one field, and this declaration wraps {n} — write `data` for a constructor with more than one field"
     Err $ ParseError::r#with Code::NewtypeShape message fields[1]
 
@@ -431,21 +413,20 @@ retired_template p =
       break
     kind = p.peek ().kind.clone ()
     p.advance ()
-    | kind is TokenKind::Indent =
+    | kind is TokenKind::Indent                                                 =
       depth += 1
-    | kind is TokenKind::Dedent =
+    | kind is TokenKind::Dedent                                                 =
       depth -= 1
       | depth <= 0 =
         break
     | kind is TokenKind::Newline && depth == 0 && !p.check (&TokenKind::Indent) =
       break
-    | _ =
-      ()
+    | _                                                                         = ()
   ParseError::with_help Code::RetiredSpelling ("`deriving template` was deleted by plan 98".to_string ()) "write the `impl` per type with receiver equations, as in `fmt (m Meters) f = Display::fmt (&m.0) f`, or name a class constraint as the receiver, `describe (s impl Display) = …`, for one impl over every type that satisfies it. Forwarding to each declaration's own fields has no replacement (docs/DECLINED.md)" at
 
 vis_width : &Parser -> usize
 vis_width p =
-  | !p.check (&TokenKind::Kw Keyword::Pub) =
+  | !p.check (&TokenKind::Kw Keyword::Pub)                         =
     return 0
   | !(p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::LParen) =
     return 1
@@ -500,7 +481,7 @@ class_line p =
   mut i : usize = 1
   loop
     Some t = p.peek_at i else return false
-    | t.kind == TokenKind::Newline =
+    | t.kind == TokenKind::Newline                                                      =
       return (p.peek_at (i + 1)).is_some_and (\n -> n.kind == TokenKind::Indent)
     | t.kind == TokenKind::Eof || t.kind == TokenKind::Eq || t.kind == TokenKind::Colon =
       return false
@@ -517,7 +498,7 @@ class_block p fields =
     p.skip_separators ()
     | p.check (&TokenKind::Dedent) || p.check (&TokenKind::Eof) =
       break
-    | member_line p || signature_line p =
+    | member_line p || signature_line p                         =
       lower_member p fields $ &field_args fields
       continue
     p.r#errors.push $ ParseError::r#with Code::ExpectedName "expected a member of the class" (p.peek_span ())
@@ -525,7 +506,7 @@ class_block p fields =
   _      = p.expect (&TokenKind::Dedent) "expected the class block to end"
   mut at = from
   loop
-    | at >= p.queued.len () =
+    | at >= p.queued.len ()               =
       break
     | &mut p.queued[at] is Item::Fn found =
       found.class_block := Some $ named.clone ()
@@ -575,9 +556,9 @@ receiver_slot head =
       depth += 1
     | t.kind == TokenKind::RParen || t.kind == TokenKind::RBracket =
       depth := depth.saturating_sub 1
-    | t.kind == TokenKind::Arrow && depth == 0 =
+    | t.kind == TokenKind::Arrow && depth == 0                     =
       arrows += 1
-    | t.kind == TokenKind::Kw Keyword::SelfValue && depth == 0 =
+    | t.kind == TokenKind::Kw Keyword::SelfValue && depth == 0     =
       return arrows
   0
 
@@ -589,7 +570,7 @@ receiver_at taken slot =
     | left == 0 =
       break
     Some t = taken.get index else break
-    | t.kind == TokenKind::Eq =
+    | t.kind == TokenKind::Eq                                      =
       break
     | t.kind == TokenKind::LParen || t.kind == TokenKind::LBracket =
       mut depth : usize = 0
@@ -603,7 +584,7 @@ receiver_at taken slot =
 
         | depth == 0 =
           break
-    | _ =
+    | _                                                            =
       index += 1
     left -= 1
   index
@@ -619,12 +600,9 @@ constructor_args constructors =
   mut it = constructors.iter ()
   loop
     Some c = it.next () else break
-    | &c.fields is ConstructorFields::Unit =
-      ()
-    | &c.fields is ConstructorFields::Tuple ts =
-      texts.extend (ts.iter ().map (\t -> t.text.clone ()))
-    | &c.fields is ConstructorFields::Record fs =
-      texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
+    | &c.fields is ConstructorFields::Unit      = ()
+    | &c.fields is ConstructorFields::Tuple ts  = texts.extend (ts.iter ().map (\t -> t.text.clone ()))
+    | &c.fields is ConstructorFields::Record fs = texts.extend (fs.iter ().map (\f -> f.ty.text.clone ()))
   refs : Vec (&str) = (texts.iter ().map String::as_str).collect ()
   type_vars $ &refs
 
@@ -675,21 +653,20 @@ member_tokens taken owner args fields slot =
       out.extend $ owner_type owner args t.span
       out.push $ synthetic TokenKind::RParen t.span false
 
-    | t.kind == TokenKind::Indent =
+    | t.kind == TokenKind::Indent                                                                              =
       depth += 1
-    | t.kind == TokenKind::Dedent =
+    | t.kind == TokenKind::Dedent                                                                              =
       depth := depth.saturating_sub 1
       hidden.retain (\h -> h.1 <= depth)
-    | t.kind == TokenKind::Newline && !(taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Indent) =
-      hidden.retain (\h -> h.1 <= depth)
-    | t.kind == TokenKind::LParen || t.kind == TokenKind::LBracket =
+    | t.kind == TokenKind::Newline && !(taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Indent) = hidden.retain (\h -> h.1 <= depth)
+    | t.kind == TokenKind::LParen || t.kind == TokenKind::LBracket                                             =
       parens += 1
-    | t.kind == TokenKind::RParen || t.kind == TokenKind::RBracket =
+    | t.kind == TokenKind::RParen || t.kind == TokenKind::RBracket                                             =
       parens := parens.saturating_sub 1
       hidden.retain (\h -> h.2 <= parens)
-    | t.kind == TokenKind::LBrace =
+    | t.kind == TokenKind::LBrace                                                                              =
       braces += 1
-    | t.kind == TokenKind::RBrace =
+    | t.kind == TokenKind::RBrace                                                                              =
       braces := braces.saturating_sub 1
 
     | !in_head =
@@ -709,7 +686,7 @@ member_tokens taken owner args fields slot =
     after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
     labelled  = braces > 0 && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
     covered   = skips.contains (&index) || hides (&hidden) (&t.kind) index
-    | t.kind == TokenKind::Eq =
+    | t.kind == TokenKind::Eq                              =
       in_head := false
       out.push (t.clone ())
     | &t.kind is TokenKind::Str { parts, raw } && !in_head =
@@ -719,16 +696,14 @@ member_tokens taken owner args fields slot =
         raw = raw.clone (),
       }
       out.push shown
-    | named && !after_dot && in_head =
-      | &t.kind is TokenKind::Ident text =
-        hidden.push $ (text.clone (), 0, 0, 0)
+    | named && !after_dot && in_head                       =
+      | &t.kind is TokenKind::Ident text = hidden.push $ (text.clone (), 0, 0, 0)
       out.push (t.clone ())
-    | named && !after_dot && !labelled && !covered =
+    | named && !after_dot && !labelled && !covered         =
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
       out.push $ synthetic TokenKind::Dot t.span false
       out.push $ synthetic (t.kind.clone ()) t.span false
-    | _ =
-      out.push (t.clone ())
+    | _                                                    = out.push (t.clone ())
     index += 1
   | it_bound taken =
     return Ok out
@@ -745,12 +720,12 @@ it_bound taken =
   mut index : usize = 0
   loop
     Some t = taken.get index else break
-    | t.kind == TokenKind::Eq || t.kind == TokenKind::Or =
+    | t.kind == TokenKind::Eq || t.kind == TokenKind::Or                                         =
       in_head := false
       in_guard := t.kind == TokenKind::Or
     | t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
       in_guard := false
-    | it_named (&t.kind) && (in_head || it_binding taken index in_guard) =
+    | it_named (&t.kind) && (in_head || it_binding taken index in_guard)                         =
       return true
     index += 1
   false
@@ -776,10 +751,8 @@ it_self taken =
         raw = raw.clone (),
       }
       out.push shown
-    | it_named (&t.kind) && !after_dot =
-      out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
-    | _ =
-      out.push (t.clone ())
+    | it_named (&t.kind) && !after_dot         = out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
+    | _                                        = out.push (t.clone ())
     index += 1
   out
 
@@ -789,13 +762,11 @@ it_parts parts =
   mut walk = parts.iter ()
   loop
     Some part = walk.next () else break
-    | part is StrPart::Interp { tokens, spec } =
-      out.push $ StrPart::Interp {
-        tokens = it_self tokens,
-        spec = spec.clone (),
-      }
-    | _ =
-      out.push $ part.clone ()
+    | part is StrPart::Interp { tokens, spec } = out.push $ StrPart::Interp {
+      tokens = it_self tokens,
+      spec = spec.clone (),
+    }
+    | _                                        = out.push $ part.clone ()
   out
 
 hides : &[(String, usize, usize, usize)] -> &TokenKind -> usize -> bool
@@ -821,39 +792,37 @@ binders taken index starts fields =
     mut at = index + 1
     loop
       Some t = taken.get at else return Vec::new ()
-      | t.kind == TokenKind::Arrow =
+      | t.kind == TokenKind::Arrow   =
         break
       | t.kind == TokenKind::Newline =
         return Vec::new ()
-      | binder_at taken at fields =
-        found.push $ (at, at, 1)
+      | binder_at taken at fields    = found.push $ (at, at, 1)
       at += 1
     mut spread : Vec (usize, usize, usize) = Vec::new ()
     loop
       Some f = found.get (spread.len ()) else break
       spread.push $ (f.0, at, 1)
     return spread
-  | !starts =
+  | !starts                            =
     return Vec::new ()
-  | first.kind == TokenKind::Or =
+  | first.kind == TokenKind::Or        =
     mut found : Vec (usize, usize, usize) = Vec::new ()
     mut in_pattern = false
     mut inner : usize = 0
     mut at = index + 1
     loop
       Some t = taken.get at else break
-      | t.kind == TokenKind::LBrace =
+      | t.kind == TokenKind::LBrace                                                                                                         =
         inner += 1
-      | t.kind == TokenKind::RBrace =
+      | t.kind == TokenKind::RBrace                                                                                                         =
         inner := inner.saturating_sub 1
       | t.kind == TokenKind::Eq && inner == 0 || t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent =
         break
-      | t.kind == TokenKind::Kw Keyword::Is =
+      | t.kind == TokenKind::Kw Keyword::Is                                                                                                 =
         in_pattern := true
-      | (t.kind == TokenKind::AndAnd || t.kind == TokenKind::OrOr) && inner == 0 =
+      | (t.kind == TokenKind::AndAnd || t.kind == TokenKind::OrOr) && inner == 0                                                            =
         in_pattern := false
-      | in_pattern && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)) =
-        found.push $ (at, at, 1)
+      | in_pattern && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq))         = found.push $ (at, at, 1)
       at += 1
     return found
   mut found : Vec (usize, usize, usize) = Vec::new ()
@@ -862,18 +831,17 @@ binders taken index starts fields =
   mut at = index
   loop
     Some t = taken.get at else return Vec::new ()
-    | t.kind == TokenKind::LBrace =
+    | t.kind == TokenKind::LBrace                                                                                                                                              =
       inner += 1
-    | t.kind == TokenKind::RBrace =
+    | t.kind == TokenKind::RBrace                                                                                                                                              =
       inner := inner.saturating_sub 1
-    | t.kind == TokenKind::Eq && inner == 0 =
+    | t.kind == TokenKind::Eq && inner == 0                                                                                                                                    =
       break
     | inner == 0 && (t.kind == TokenKind::ColonEq || t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Dedent || t.kind == TokenKind::Arrow) =
       return Vec::new ()
-    | t.kind == TokenKind::Colon && inner == 0 =
+    | t.kind == TokenKind::Colon && inner == 0                                                                                                                                 =
       typed := true
-    | !typed && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)) =
-      found.push $ (at, at, 0)
+    | !typed && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq))                                                  = found.push $ (at, at, 0)
     at += 1
   mut settled : Vec (usize, usize, usize) = Vec::new ()
   loop
@@ -887,13 +855,11 @@ hole_parts parts fields =
   mut it = parts.iter ()
   loop
     Some part = it.next () else break
-    | part is StrPart::Interp { tokens, spec } =
-      out.push $ StrPart::Interp {
-        tokens = hole_tokens tokens fields,
-        spec = spec.clone (),
-      }
-    | _ =
-      out.push $ part.clone ()
+    | part is StrPart::Interp { tokens, spec } = out.push $ StrPart::Interp {
+      tokens = hole_tokens tokens fields,
+      spec = spec.clone (),
+    }
+    | _                                        = out.push $ part.clone ()
   out
 
 hole_tokens : &[Token] -> &[FieldDecl] -> Vec Token
@@ -912,12 +878,11 @@ hole_tokens taken fields =
         raw = raw.clone (),
       }
       out.push shown
-    | named && !after_dot && !labelled =
+    | named && !after_dot && !labelled         =
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
       out.push $ synthetic TokenKind::Dot t.span false
       out.push $ synthetic (t.kind.clone ()) t.span false
-    | _ =
-      out.push (t.clone ())
+    | _                                        = out.push (t.clone ())
     index += 1
   out
 
@@ -978,7 +943,6 @@ lower_member p fields args =
       marked.visibility := chosen.clone ()
       marked.span := (public_start, marked.span.1)
     p.queued.push $ Item::Fn marked
-  | found is Err e =
-    p.r#errors.push (e.clone ())
+  | found is Err e   = p.r#errors.push (e.clone ())
   p.r#errors.extend (sub.r#errors.split_off 0)
   ()

@@ -15,8 +15,7 @@ value_ifs source =
     | at == 0 =
       break
     at -= 1
-    | value_if_head (&lines[at]) is Some head =
-      lift (&mut lines) at $ &head
+    | value_if_head (&lines[at]) is Some head = lift (&mut lines) at $ &head
   lines.join "\n"
 
 pub(crate) case_ladders : &str -> &mut Vec (usize, String) -> String
@@ -27,8 +26,7 @@ case_ladders source refused =
     | at == 0 =
       break
     at -= 1
-    | case_head (&lines[at]) is Some head =
-      ladder (&mut lines) at (&head) refused
+    | case_head (&lines[at]) is Some head = ladder (&mut lines) at (&head) refused
   lines.join "\n"
 
 pub(crate) refusals : &str -> Vec (usize, String)
@@ -53,8 +51,7 @@ if_refusals source =
     body = line.trim_start ()
     ind  = indent line
     | value_if_head line is Some head =
-      | !head.4 =
-        note (&mut found) (i - 1) MULTI_LINE
+      | !head.4 = note (&mut found) (i - 1) MULTI_LINE
       continue
 
     | body.starts_with "if " && !(split_comment $ &body[3..body.len ()]).2 =
@@ -65,8 +62,7 @@ if_refusals source =
       note (&mut found) (i - 1) MULTI_LINE
       continue
 
-    | if_inside line ind =
-      note (&mut found) (i - 1) IN_EXPRESSION
+    | if_inside line ind = note (&mut found) (i - 1) IN_EXPRESSION
   found
 
 if_inside : &str -> usize -> bool
@@ -280,16 +276,13 @@ ladder lines at head refused =
     | !is_comment text && first.is_none () =
       first := Some $ k - 1
 
-    | !is_comment text && indent text == ind + 2 =
-      arms.push (k - 1)
+    | !is_comment text && indent text == ind + 2 = arms.push (k - 1)
   | shallow || arms.is_empty () || first != arms.first ().copied () =
     note refused at CASE_ARMS
     return ()
   scrutinee =
-    | has_top (&head.2) $ &["&&", "||", "$", "\\", " is ", "|>", " or ", ".."] =
-      format! \-> "({head.2})"
-    | _ =
-      head.2.clone ()
+    | has_top (&head.2) $ &["&&", "||", "$", "\\", " is ", "|>", " or ", ".."] = format! \-> "({head.2})"
+    | _                                                                        = head.2.clone ()
   | arms.len () == 1 =
     note refused at CASE_LONE
     return ()
@@ -306,7 +299,7 @@ ladder lines at head refused =
     | arm_rows (&scrutinee) (&parts) (ind + 2) is Some made =
       entry = (k, made)
       rows.push entry
-    | _ =
+    | _                                                     =
       note refused at CASE_TYPED
       return ()
   stmt = head.1.is_empty ()
@@ -341,11 +334,9 @@ ladder lines at head refused =
   sep_after            = end < lines.len () && !lines[end].trim ().is_empty () && indent (&lines[end]) == ind && lines[end].trim_start ().starts_with "| "
   mut tail             = lines.split_off end
   lines.truncate at
-  | sep_before =
-    lines.push (String::new ())
+  | sep_before = lines.push (String::new ())
   lines.extend shifted
-  | sep_after =
-    lines.push (String::new ())
+  | sep_after = lines.push (String::new ())
   lines.append (&mut tail)
   ()
 
@@ -374,22 +365,15 @@ arm_rows scrutinee parts width =
     name    = last_name pattern
     made.push (format! \-> "{pad}| {scrutinee} is {pattern} =")
     made.push (format! \-> "{inner}{name} : {kind} = {name}")
-    | !parts.2.is_empty () =
-      made.push (format! \-> "{inner}{parts.2}")
+    | !parts.2.is_empty () = made.push (format! \-> "{inner}{parts.2}")
     return Some made
   condition =
-    | parts.0 == "_" && parts.1.is_none () =
-      "_".to_string ()
-    | &parts.1 is Some guard && has_top guard (&["||", "$", "\\"]) =
-      format! \-> "{scrutinee} is {parts.0} && ({guard})"
-    | &parts.1 is Some guard =
-      format! \-> "{scrutinee} is {parts.0} && {guard}"
-    | _ =
-      format! \-> "{scrutinee} is {parts.0}"
-  | parts.2.is_empty () =
-    made.push (format! \-> "{pad}| {condition} =")
-  | _ =
-    made.push (format! \-> "{pad}| {condition} = {parts.2}")
+    | parts.0 == "_" && parts.1.is_none ()                         = "_".to_string ()
+    | &parts.1 is Some guard && has_top guard (&["||", "$", "\\"]) = format! \-> "{scrutinee} is {parts.0} && ({guard})"
+    | &parts.1 is Some guard                                       = format! \-> "{scrutinee} is {parts.0} && {guard}"
+    | _                                                            = format! \-> "{scrutinee} is {parts.0}"
+  | parts.2.is_empty () = made.push (format! \-> "{pad}| {condition} =")
+  | _                   = made.push (format! \-> "{pad}| {condition} = {parts.2}")
   Some made
 
 last_name : &str -> Option String
@@ -458,7 +442,7 @@ outside text =
 
         | bytes[i] == b'\\' =
           i += 2
-        | _ =
+        | _                 =
           i += 1
       i += 1
       continue
@@ -466,7 +450,7 @@ outside text =
     | bytes[i] == b'\'' && i + 2 < n && (bytes[i + 2] == b'\'' || bytes[i + 1] == b'\\' && i + 3 < n && bytes[i + 3] == b'\'') =
       | bytes[i + 1] == b'\\' =
         i += 4
-      | _ =
+      | _                     =
         i += 3
       continue
     byte = bytes[i]
@@ -474,8 +458,7 @@ outside text =
       depth += 1
     | byte == b')' || byte == b']' || byte == b'}' =
       depth -= 1
-    | _ =
-      ()
+    | _                                            = ()
     entry = (i, depth)
     out.push entry
     i += 1
@@ -504,10 +487,8 @@ contains_outside text wanted =
 
 starts_at : &str -> usize -> &str -> bool
 starts_at text at needle =
-  | text.as_bytes ().get (at..at + needle.len ()) is Some window =
-    window == needle.as_bytes ()
-  | _ =
-    false
+  | text.as_bytes ().get (at..at + needle.len ()) is Some window = window == needle.as_bytes ()
+  | _                                                            = false
 
 word_at : &str -> &str -> Option usize
 word_at text needle =

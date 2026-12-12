@@ -17,10 +17,8 @@ pair : u32 -> (u32, bool)
 pair n = (n, n > 2)
 
 tested n =
-  | pair n is (m, true) =
-    m
-  | _ =
-    0
+  | pair n is (m, true) = m
+  | _                   = 0
 
 lambda_bound name =
   check = \extra ->

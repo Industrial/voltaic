@@ -13,12 +13,9 @@ instance Colour
 
   pub text : Self -> &'static str
   text it =
-    | it is Red =
-      "red"
-    | it is Green =
-      "green"
-    | it is Blue =
-      "blue"
+    | it is Red   = "red"
+    | it is Green = "green"
+    | it is Blue  = "blue"
 
   pub is_warm : Self -> bool
   is_warm it = it == Colour::Red

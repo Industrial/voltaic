@@ -15,17 +15,14 @@ verifiable program =
   mut it = program.items.iter_mut ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f =
-      lower_fn f
+    | item is Item::Fn f           = lower_fn f
     | item is Item::Instance block =
       mut it1 = block.members.iter_mut ()
       loop
         Some member = it1.next () else break
-        | member is ClassMember::Method f =
-          lower_fn f
+        | member is ClassMember::Method f = lower_fn f
       ()
-    | _ =
-      ()
+    | _                            = ()
   ()
 
 lower_fn : &mut FnDecl -> ()
@@ -59,10 +56,8 @@ lower_try e flavour =
     span = at,
   })
   *e :=
-    | flavour is Flavour::Optional =
-      option_match held at
-    | flavour is Flavour::Fallible =
-      result_match held at
+    | flavour is Flavour::Optional = option_match held at
+    | flavour is Flavour::Fallible = result_match held at
   ()
 
 option_match : Expr -> Span -> Expr

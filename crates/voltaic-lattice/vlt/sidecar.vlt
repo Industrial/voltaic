@@ -66,37 +66,25 @@ pub data Change
 
   pub is_breaking : bool
   is_breaking =
-    | it is Change::Added _ =
-      false
-    | it is Change::Removed _ =
-      true
-    | it is Change::Widened { .. } =
-      false
-    | it is Change::Narrowed { .. } =
-      true
+    | it is Change::Added _         = false
+    | it is Change::Removed _       = true
+    | it is Change::Widened { .. }  = false
+    | it is Change::Narrowed { .. } = true
 
   pub name : &Self -> &str
   name =
-    | it is Change::Added n =
-      n
-    | it is Change::Removed n =
-      n
-    | it is Change::Widened { name, .. } =
-      name
-    | it is Change::Narrowed { name, .. } =
-      name
+    | it is Change::Added n               = n
+    | it is Change::Removed n             = n
+    | it is Change::Widened { name, .. }  = name
+    | it is Change::Narrowed { name, .. } = name
 
 instance Display Change
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it is Change::Added n =
-      write! \-> f \-> "added    {n}"
-    | it is Change::Removed n =
-      write! \-> f \-> "removed  {n}"
-    | it is Change::Widened { name, before, after, .. } =
-      write! \-> f \-> "widened  {name}\n  was {before}\n  now {after}"
-    | it is Change::Narrowed { name, before, after, .. } =
-      write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
+    | it is Change::Added n                              = write! \-> f \-> "added    {n}"
+    | it is Change::Removed n                            = write! \-> f \-> "removed  {n}"
+    | it is Change::Widened { name, before, after, .. }  = write! \-> f \-> "widened  {name}\n  was {before}\n  now {after}"
+    | it is Change::Narrowed { name, before, after, .. } = write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
 
 @derive Debug Clone PartialEq Eq
 pub data Judgement
@@ -113,8 +101,7 @@ Judgement::read text =
     mut it = halves.1.split ", "
     loop
       Some part = it.next () else break
-      | part.trim ().rsplit_once ' ' is Some pair =
-        modes.push (read_binder $ pair.0.trim (), pair.1.trim ().to_string ())
+      | part.trim ().rsplit_once ' ' is Some pair = modes.push (read_binder $ pair.0.trim (), pair.1.trim ().to_string ())
   mut ty = head.trim ().to_string ()
   mut row : Vec String = Vec::new ()
   | top_level_split head " ! " is Some halves =
@@ -167,7 +154,7 @@ narrows before after =
   mut it = now.modes.iter ()
   loop
     Some entry = it.next () else break
-    | was.modes.iter ().find (\m -> m.0 == entry.0) is None =
+    | was.modes.iter ().find (\m -> m.0 == entry.0) is None      =
       return true
     | was.modes.iter ().find (\m -> m.0 == entry.0) is Some held =
       | mode_rank (&entry.1) > mode_rank (&held.1) =
@@ -177,8 +164,7 @@ narrows before after =
 pub judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
 judgement_of definition outcome =
   mut shown = annotated (&definition.judged outcome) (&definition.row) $ &definition.name
-  | !definition.row.is_empty () =
-    shown.push_str (&format! \-> " ! {definition.row}")
+  | !definition.row.is_empty () = shown.push_str (&format! \-> " ! {definition.row}")
 
   | !definition.modes.is_empty () =
     every = (definition.modes.iter ().map (\m -> format! \-> "{(shown_binder (&m.0))} {m.1}")).collect () : Vec String
@@ -272,8 +258,7 @@ of_report found outcome =
       name = m.name.clone (),
       is_field = m.kind == crate::declarations::MemberKind::Field,
     }
-    | !members.as_slice ().contains (&row) =
-      members.push row
+    | !members.as_slice ().contains (&row) = members.push row
   mut requirements : Vec Required = Vec::new ()
   mut it = found.known.requirements.iter ()
   loop
@@ -283,8 +268,7 @@ of_report found outcome =
       name = r.name.clone (),
       signature = r.head.as_ref ().and_then head_text,
     }
-    | !requirements.as_slice ().contains (&row) =
-      requirements.push row
+    | !requirements.as_slice ().contains (&row) = requirements.push row
   Sidecar {
     published = rows,
     members,
@@ -315,18 +299,14 @@ render_sidecar sidecar =
   loop
     Some m = it.next () else break
     kind =
-      | m.is_field =
-        "field"
-      | _ =
-        "method"
+      | m.is_field = "field"
+      | _          = "method"
     out.push_str (&format! \-> "{m.owner}.{m.name} {kind}\n")
   mut it = sidecar.requirements.iter ()
   loop
     Some r = it.next () else break
-    | &r.signature is Some written =
-      out.push_str (&format! \-> "{r.class_name}.{r.name} requires {written}\n")
-    | &r.signature is None =
-      out.push_str (&format! \-> "{r.class_name}.{r.name} requires\n")
+    | &r.signature is Some written = out.push_str (&format! \-> "{r.class_name}.{r.name} requires {written}\n")
+    | &r.signature is None         = out.push_str (&format! \-> "{r.class_name}.{r.name} requires\n")
   out
 
 pub read_sidecar : &str -> Sidecar
@@ -354,12 +334,11 @@ read_sidecar text =
 
     | trimmed.split_once ' ' is Some halves && halves.0.split_once '.' is Some path =
       rows_kind = halves.1.trim ()
-      | rows_kind == "field" || rows_kind == "method" =
-        members.push (Member {
-          owner = path.0.to_string (),
-          name = path.1.to_string (),
-          is_field = rows_kind == "field",
-        })
+      | rows_kind == "field" || rows_kind == "method" = members.push (Member {
+        owner = path.0.to_string (),
+        name = path.1.to_string (),
+        is_field = rows_kind == "field",
+      })
   Sidecar {
     published = rows,
     members,
@@ -390,28 +369,24 @@ compare before after =
   mut it = before.published.iter ()
   loop
     Some row = it.next () else break
-    | after.find (&row.name) is None =
-      found.push (Change::Removed $ row.name.clone ())
+    | after.find (&row.name) is None     = found.push (Change::Removed $ row.name.clone ())
     | after.find (&row.name) is Some now =
       | now.judgement != row.judgement =
-        | narrows (&row.judgement) $ &now.judgement =
-          found.push (Change::Narrowed {
-            name = row.name.clone (),
-            before = row.judgement.clone (),
-            after = now.judgement.clone (),
-          })
-        | _ =
-          found.push (Change::Widened {
-            name = row.name.clone (),
-            before = row.judgement.clone (),
-            after = now.judgement.clone (),
-          })
+        | narrows (&row.judgement) $ &now.judgement = found.push (Change::Narrowed {
+          name = row.name.clone (),
+          before = row.judgement.clone (),
+          after = now.judgement.clone (),
+        })
+        | _                                         = found.push (Change::Widened {
+          name = row.name.clone (),
+          before = row.judgement.clone (),
+          after = now.judgement.clone (),
+        })
       ()
   mut it = after.published.iter ()
   loop
     Some row = it.next () else break
-    | (before.find (&row.name)).is_none () =
-      found.push (Change::Added $ row.name.clone ())
+    | (before.find (&row.name)).is_none () = found.push (Change::Added $ row.name.clone ())
   found
 
 @derive Debug Clone PartialEq Eq
@@ -427,13 +402,12 @@ unwritten found outcome =
   mut it = found.definitions.iter ()
   loop
     Some definition = it.next () else break
-    | definition.published && !definition.opaque && definition.written.is_none () && !definition.receiverless =
-      missing.push (Unwritten {
-        name = definition.name.clone (),
-        inferred = judgement_of definition outcome,
-        signature = signature_of definition outcome,
-        span = definition.span,
-      })
+    | definition.published && !definition.opaque && definition.written.is_none () && !definition.receiverless = missing.push (Unwritten {
+      name = definition.name.clone (),
+      inferred = judgement_of definition outcome,
+      signature = signature_of definition outcome,
+      span = definition.span,
+    })
   missing
 
 pub breaking : &[Change] -> usize

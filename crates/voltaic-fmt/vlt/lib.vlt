@@ -3,6 +3,7 @@ module format
 module item_text
 module pattern_text
 module stmt_text
+module type_text
 
 pub import expr_text::expr_text
 pub import format::{Render, format, format_items}

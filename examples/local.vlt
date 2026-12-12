@@ -53,10 +53,8 @@ describe n =
   lifted : Level = max n LIMIT
 
   shade =
-    | lifted > LIMIT =
-      Deep
-    | _ =
-      Pale
+    | lifted > LIMIT = Deep
+    | _              = Pale
 
   "{.name shade} {LIMIT} {Negative 2} {shade | ?}"
 

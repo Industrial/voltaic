@@ -1,9 +1,6 @@
 pick : i64 -> Option i64 -> i64
 pick n m =
   | n > 0 =
-    | m is Some n =
-      probe n
-    | m is None =
-      other n
-  | _ =
-    0
+    | m is Some n = probe n
+    | m is None   = other n
+  | _     = 0

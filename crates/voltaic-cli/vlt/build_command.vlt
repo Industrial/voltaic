@@ -7,8 +7,7 @@ import crate::run::usage
 pub(crate) build_command : &[String] -> Result () String
 build_command args =
   parsed = parse_build_args args
-  | crate::migrate_command::sdx_note (&parsed.input) is Some note =
-    eprintln! \-> "{note}"
+  | crate::migrate_command::sdx_note (&parsed.input) is Some note = eprintln! \-> "{note}"
   shown  = parsed.input.display ().to_string ()
   source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
 
@@ -21,8 +20,7 @@ build_command args =
     rendered = voltaic_diag::render (&warnings) parsed.plain
     eprint! \-> "{rendered}"
 
-  | parsed.verifiable =
-    voltaic_driver::verifiable $ &mut program
+  | parsed.verifiable = voltaic_driver::verifiable $ &mut program
 
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&source) (&shown)
@@ -86,23 +84,23 @@ parse_build_args args =
     | !(i < args.len ()) =
       break
 
-    | args[i].as_str () is "-o" or "--output" =
+    | args[i].as_str () is "-o" or "--output"           =
       path = (args.get (i + 1)).ok_or_else (\-> "error: -o requires a path".to_string ())
       output := Some $ PathBuf::from path
       i += 2
-    | args[i].as_str () is "--plain" =
+    | args[i].as_str () is "--plain"                    =
       plain := true
       i += 1
-    | args[i].as_str () is "--verifiable" =
+    | args[i].as_str () is "--verifiable"               =
       verifiable := true
       i += 1
-    | args[i].as_str () is "--no-refine" =
+    | args[i].as_str () is "--no-refine"                =
       refine := false
       i += 1
     | args[i].as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | args[i].as_str () is path =
+    | args[i].as_str () is path                         =
       | input.is_some () =
         return Err $ format! \-> "error: unexpected second input `{path}`"
       input := Some $ PathBuf::from path

@@ -61,12 +61,9 @@ tail_len row =
 -- use site rather than hidden in the lowering.
 origin_label : &Point -> i32
 origin_label p =
-  | p is Point { x = 0, y, .. } =
-    *y
-  | p is Point { x, y = 0, .. } =
-    *x
-  | p is Point { x, y, .. } =
-    *x + *y
+  | p is Point { x = 0, y, .. } = *y
+  | p is Point { x, y = 0, .. } = *x
+  | p is Point { x, y, .. }     = *x + *y
 
 -- A pun binding a field that is not `Copy`, which the pattern borrows rather
 -- than moves — so `label` reaches the caller without a clone.
@@ -79,20 +76,16 @@ label_of p =
 -- destructuring.
 area : &Shape -> i32
 area s =
-  | s is Circle { radius } =
-    3 * *radius * *radius
-  | s is Rect { w, h } =
-    *w * *h
+  | s is Circle { radius } = 3 * *radius * *radius
+  | s is Rect { w, h }     = *w * *h
 
 -- §6.4's as-pattern. `@`'s one remaining meaning after doc 18 §4.3 dropped
 -- `@name` and `@@name`, and Haskell's spelling too. The bound name is used
 -- **beside** the bindings from the pattern it names, which is the whole point.
 describe : &Shape -> i32
 describe s =
-  | s is whole @ Rect { w, h } =
-    *w + *h + area whole
-  | s is other =
-    area other
+  | s is whole @ Rect { w, h } = *w + *h + area whole
+  | s is other                 = area other
 
 -- Every form works in an equation's **row** too, parenthesised where
 -- juxtaposition would be ambiguous — plan 22 §10.2's rule.

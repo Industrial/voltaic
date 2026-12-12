@@ -15,44 +15,34 @@ pair n = (n, n > 2)
 
 make : u32 -> Shape
 make n =
-  | n > 2 =
-    Circle 1.5
-  | _ =
-    Rect 2.0 n
+  | n > 2 = Circle 1.5
+  | _     = Rect 2.0 n
 
 found : u32 -> Option u32
 found n =
-  | n > 2 =
-    Some n
-  | _ =
-    None
+  | n > 2 = Some n
+  | _     = None
 
 parsed : u32 -> Result u32 bool
 parsed n =
-  | n > 2 =
-    Ok n
-  | _ =
-    Err true
+  | n > 2 = Ok n
+  | _     = Err true
 
 guarded n
   | pair n is (m, true) = m
   | _                   = 0
 
 radius n =
-  | make n is Circle r =
-    r
-  | _ =
-    0.0
+  | make n is Circle r = r
+  | _                  = 0.0
 
 opened n
   | found n is Some v = v
   | _                 = 0
 
 errored n =
-  | parsed n is Err e =
-    e
-  | parsed n is Ok _ =
-    false
+  | parsed n is Err e = e
+  | parsed n is Ok _  = false
 
 main : ()
 main =

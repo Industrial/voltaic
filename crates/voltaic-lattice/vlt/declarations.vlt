@@ -27,7 +27,7 @@ Requirement::of_class c =
   mut it = c.members.iter ()
   loop
     Some member = it.next () else break
-    | member is ClassMember::Method f =
+    | member is ClassMember::Method f                       =
       stated = c.heads.iter ().rev ().find (\pair -> pair.0 == f.name.text)
       found.push (Requirement {
         class_name = c.name.text.clone (),
@@ -44,8 +44,7 @@ Requirement::of_class c =
         defaulted = value.is_some (),
       })
       ()
-    | member is ClassMember::AssocType { .. } =
-      ()
+    | member is ClassMember::AssocType { .. }               = ()
   found
 
 @derive Debug Clone PartialEq Eq
@@ -116,8 +115,7 @@ pub data Declarations
     mut each = (it.requires class_name).into_iter ()
     loop
       Some requirement = each.next () else break
-      | !requirement.defaulted && (it.member owner (&requirement.name)).is_none () =
-        absent.push (requirement.name.clone ())
+      | !requirement.defaulted && (it.member owner (&requirement.name)).is_none () = absent.push (requirement.name.clone ())
     absent
 
   pub len : usize
@@ -144,8 +142,7 @@ expand_within t known seen =
       deeper.push (name.clone ())
       return expand_within defined known deeper
     Ty::applied name ((args.iter ().map (\a -> expand_within a known $ seen.clone ())).collect ())
-  | _ =
-    t.clone ()
+  | _                               = t.clone ()
 
 pub collect : &Program -> Declarations
 collect program =
@@ -153,12 +150,11 @@ collect program =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Class c && crate::kind::is_higher_kinded c =
-      found.kinded.push (c.name.text.clone ())
+    | item is Item::Class c && crate::kind::is_higher_kinded c = found.kinded.push (c.name.text.clone ())
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Data d =
+    | item is Item::Data d         =
       found.types.push (d.name.text.clone ())
       mut it1 = d.constructors.iter ()
       loop
@@ -174,7 +170,7 @@ collect program =
               kind = MemberKind::Field,
             })
           ()
-        | &constructor.fields is ConstructorFields::Tuple every =
+        | &constructor.fields is ConstructorFields::Tuple every   =
           mut it2 = every.iter ().enumerate ()
           loop
             Some pair = it2.next () else break
@@ -185,10 +181,9 @@ collect program =
               kind = MemberKind::Field,
             })
           ()
-        | &constructor.fields is ConstructorFields::Unit =
-          ()
+        | &constructor.fields is ConstructorFields::Unit          = ()
       ()
-    | item is Item::Class c =
+    | item is Item::Class c        =
       found.types.push (c.name.text.clone ())
       found.requirements.extend (Requirement::of_class c)
       ()
@@ -198,30 +193,27 @@ collect program =
       mut it1 = block.members.iter ()
       loop
         Some member = it1.next () else break
-        | !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written =
-          found.members.push (Member {
-            owner = owner.clone (),
-            name = f.name.text.clone (),
-            ty = annotation::read written,
-            kind = MemberKind::Method,
-          })
+        | !kinded && member is ClassMember::Method f && f.sig.ret.as_ref () is Some written = found.members.push (Member {
+          owner = owner.clone (),
+          name = f.name.text.clone (),
+          ty = annotation::read written,
+          kind = MemberKind::Method,
+        })
 
-        | !kinded && member is ClassMember::AssocConst { name, ty, .. } =
-          found.members.push (Member {
-            owner = owner.clone (),
-            name = name.text.clone (),
-            ty = annotation::read ty,
-            kind = MemberKind::Constant,
-          })
+        | !kinded && member is ClassMember::AssocConst { name, ty, .. } = found.members.push (Member {
+          owner = owner.clone (),
+          name = name.text.clone (),
+          ty = annotation::read ty,
+          kind = MemberKind::Constant,
+        })
       ()
-    | item is Item::Type a =
+    | item is Item::Type a         =
       found.aliases.push (Alias {
         name = a.name.text.clone (),
         ty = annotation::read $ &a.ty,
       })
       ()
-    | _ =
-      ()
+    | _                            = ()
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"

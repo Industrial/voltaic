@@ -1,9 +1,6 @@
 scan : i64 -> i64 -> i64 -> i64
 scan i j n =
   | i >= 0 =
-    | i * j < n =
-      probe i j
-    | _ =
-      other i j
-  | _ =
-    0
+    | i * j < n = probe i j
+    | _         = other i j
+  | _      = 0

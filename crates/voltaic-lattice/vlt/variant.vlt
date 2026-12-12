@@ -31,33 +31,29 @@ variants_of program =
       mut it1 = d.constructors.iter ()
       loop
         Some c = it1.next () else break
-        | &c.fields is ConstructorFields::Tuple every =
-          found.push (Variant {
-            name = c.name.text.clone (),
-            owner = d.name.text.clone (),
-            generics = d.generics.clone (),
-            fields = (every.iter ().map annotation::read).collect (),
-            labels = None,
-          })
+        | &c.fields is ConstructorFields::Tuple every = found.push (Variant {
+          name = c.name.text.clone (),
+          owner = d.name.text.clone (),
+          generics = d.generics.clone (),
+          fields = (every.iter ().map annotation::read).collect (),
+          labels = None,
+        })
 
-        | &c.fields is ConstructorFields::Record every =
-          found.push (Variant {
-            name = c.name.text.clone (),
-            owner = d.name.text.clone (),
-            generics = d.generics.clone (),
-            fields = (every.iter ().map (\f -> annotation::read $ &f.ty)).collect (),
-            labels = Some $ (every.iter ().map (\f -> f.name.text.clone ())).collect (),
-          })
+        | &c.fields is ConstructorFields::Record every = found.push (Variant {
+          name = c.name.text.clone (),
+          owner = d.name.text.clone (),
+          generics = d.generics.clone (),
+          fields = (every.iter ().map (\f -> annotation::read $ &f.ty)).collect (),
+          labels = Some $ (every.iter ().map (\f -> f.name.text.clone ())).collect (),
+        })
   prelude = [("Some", "Option", "T"), ("Ok", "Result", "T"), ("Err", "Result", "E")]
   mut it = prelude.into_iter ()
   loop
     Some held = it.next () else break
     | !declares_constructor program held.0 =
       generics =
-        | held.1 == "Option" =
-          vec! \-> "T".to_string ()
-        | _ =
-          vec! \-> "T".to_string () \-> "E".to_string ()
+        | held.1 == "Option" = vec! \-> "T".to_string ()
+        | _                  = vec! \-> "T".to_string () \-> "E".to_string ()
       found.push (Variant {
         name = held.0.to_string (),
         owner = held.1.to_string (),
@@ -86,10 +82,8 @@ named_by variants path record =
   pieces : Vec (&str) = (path.split "::").collect ()
   named = pieces.last ().copied ()?
   owner =
-    | pieces.len () > 1 =
-      Some pieces[pieces.len () - 2]
-    | _ =
-      None
+    | pieces.len () > 1 = Some pieces[pieces.len () - 2]
+    | _                 = None
   matching : Vec (&Variant) = (variants.iter ().filter (\v -> v.name == named && v.labels.is_some () == record && owner.is_none_or (\o -> o == v.owner || o == "Self"))).collect ()
   | matching.len () != 1 =
     return None
@@ -97,7 +91,5 @@ named_by variants path record =
 
 pub(crate) declares_constructor : &Program -> &str -> bool
 declares_constructor program name = program.items.iter ().any (\item ->
-  | item is Item::Data d =
-    d.constructors.iter ().any (\c -> c.name.text == name)
-  | _ =
-    false)
+  | item is Item::Data d = d.constructors.iter ().any (\c -> c.name.text == name)
+  | _                    = false)

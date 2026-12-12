@@ -146,14 +146,11 @@ migrate_one path source verdict strict original =
     taken = target.display ().to_string ()
     return Err $ format! \-> "{taken} already exists"
   noted = (judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason)
-  | noted is Some note =
-    println! \-> "  review: {note}"
+  | noted is Some note = println! \-> "  review: {note}"
   (replace (&target) $ &migrated)?
-  | (crate::sig_command::sidecar_path path).exists () =
-    crate::sig_command::write_sidecar $ &target
+  | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar $ &target
 
-  | renaming =
-    (std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove {shown}: {e}")
+  | renaming = (std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove {shown}: {e}")
   Ok true
 
 pub(crate) rewritten : &Path -> &str -> Result String String
@@ -172,17 +169,17 @@ interpolation_files files dry_run =
     shown  = path.display ().to_string ()
     source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
     moved  = voltaic_driver::legacy_interpolation $ &source
-    | moved == source =
+    | moved == source                                   =
       continue
     | (voltaic_parser::parse_source $ &moved).is_err () =
       println! \-> "{shown}: refused: the rewritten source does not parse"
       refused.push shown
       continue
-    | dry_run =
+    | dry_run                                           =
       println! \-> "{shown}: would rewrite"
       written += 1
       continue
-    | replace path (&moved) is Err reason =
+    | replace path (&moved) is Err reason               =
       println! \-> "{shown}: refused: {reason}"
       refused.push shown
       continue
@@ -237,15 +234,13 @@ unheader_one path dry_run =
   | comment_lines (&source) != comment_lines (&migrated) =
     return Err $ String::from "a comment inside an `instance` block did not survive the rewrite"
   noted = compared path (&source) $ &migrated
-  | noted is Some note =
-    println! \-> "{shown}: review: {note}"
+  | noted is Some note = println! \-> "{shown}: review: {note}"
 
   | dry_run =
     println! \-> "{shown}: would rewrite"
     return Ok true
   (replace path $ &migrated)?
-  | (crate::sig_command::sidecar_path path).exists () =
-    crate::sig_command::write_sidecar path
+  | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar path
   println! \-> "{shown}: rewritten"
   Ok true
 
@@ -292,10 +287,8 @@ members_text spread source column =
   printed = voltaic_fmt::format_items (&spread.items) source
   pad     = " ".repeat column
   lines : Vec String = ((printed.trim_end_matches '\n').lines ().enumerate ().map (\pair ->
-    | pair.0 == 0 || pair.1.is_empty () =
-      pair.1.to_string ()
-    | _ =
-      format! \-> "{pad}{pair.1}")).collect ()
+    | pair.0 == 0 || pair.1.is_empty () = pair.1.to_string ()
+    | _                                 = format! \-> "{pad}{pair.1}")).collect ()
   lines.join "\n"
 
 pub(crate) compared : &Path -> &str -> &str -> Result (Option String) String
@@ -308,7 +301,7 @@ compared path original migrated =
   | uncommented (&before) == uncommented (&after) =
     return Ok $ Some $ String::from "the generated Rust differs only in where a comment sits"
 
-  | regrouped (&before) == regrouped (&after) =
+  | regrouped (&before) == regrouped (&after)   =
     return Ok $ Some $ String::from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
   | compounded (&before) == compounded (&after) =
     return Ok $ Some $ String::from "the generated Rust differs only in `x = x op v` becoming `x op= v`"
@@ -344,12 +337,9 @@ compound_with indent place rest op =
   weak   = [" + ", " - ", " << ", " >> ", " & ", " | ", " ^ ", " == ", " != ", " < ", " > ", " <= ", " >= ", " && ", " || ", " as "]
   strong = [" * ", " / ", " % "]
   | rest.strip_prefix (prefix.as_str ()) is Some tail =
-    | weak.iter ().any (\bar -> tail.contains bar) || (op == "*" || op == "/" || op == "%") && strong.iter ().any (\bar -> tail.contains bar) =
-      None
-    | _ =
-      Some $ format! \-> "{indent}{place} {op}= {tail}"
-  | _ =
-    None
+    | weak.iter ().any (\bar -> tail.contains bar) || (op == "*" || op == "/" || op == "%") && strong.iter ().any (\bar -> tail.contains bar) = None
+    | _                                                                                                                                       = Some $ format! \-> "{indent}{place} {op}= {tail}"
+  | _                                                 = None
 
 regrouped : &str -> Vec String
 regrouped text =
@@ -400,17 +390,13 @@ judged path original migrated strict binary =
 
 spelling_note : &Path -> &str -> &str -> bool -> Option String
 spelling_note path original migrated strict =
-  | strict || (gate path original migrated).passed () =
-    None
-  | _ =
-    Some $ String::from "the generated Rust differs from the original in spelling only (whitespace, parentheses, braces, commas, import order); `--strict` demands byte identity"
+  | strict || (gate path original migrated).passed () = None
+  | _                                                 = Some $ String::from "the generated Rust differs from the original in spelling only (whitespace, parentheses, braces, commas, import order); `--strict` demands byte identity"
 
 pub(crate) settled : &str -> bool
 settled text =
-  | voltaic_parser::parse_source_accepting_self text is Ok program =
-    voltaic_fmt::format (&program) text == text
-  | voltaic_parser::parse_source_accepting_self text is Err _ =
-    false
+  | voltaic_parser::parse_source_accepting_self text is Ok program = voltaic_fmt::format (&program) text == text
+  | voltaic_parser::parse_source_accepting_self text is Err _      = false
 
 sidecar_change : &Path -> &str -> &str -> Result (Option String) String
 sidecar_change path original migrated =
@@ -450,12 +436,9 @@ staged_sidecar binary path staged =
   ran = ((((Command::new binary).arg "sig").arg "--emit").arg staged).output ()
   Ok output = ran else return ~recorded_sidecar path
   read = std::fs::read_to_string $ crate::sig_command::sidecar_path staged
-  | !output.status.success () =
-    ~recorded_sidecar path
-  | read is Ok text =
-    Some text
-  | _ =
-    ~recorded_sidecar path
+  | !output.status.success () = ~recorded_sidecar path
+  | read is Ok text           = Some text
+  | _                         = ~recorded_sidecar path
 
 recorded_note : &Path -> &str -> Option String -> Result (Option String) String
 recorded_note path migrated sidecar =
@@ -555,8 +538,7 @@ walk_into dir found =
       (walk_into (&path) found)?
       continue
 
-    | is_source $ &path =
-      found.push path
+    | is_source $ &path = found.push path
   Ok ()
 
 pub(crate) is_source : &Path -> bool
@@ -600,35 +582,34 @@ parse_migrate_args args =
       wants_original := false
       continue
 
-    | arg.as_str () is "--dry-run" =
+    | arg.as_str () is "--dry-run"                  =
       dry_run := true
-    | arg.as_str () is "--strict" =
+    | arg.as_str () is "--strict"                   =
       strict := true
-    | arg.as_str () is "--headers" =
+    | arg.as_str () is "--headers"                  =
       headers := true
-    | arg.as_str () is "--simplify" =
+    | arg.as_str () is "--simplify"                 =
       simplify := true
-    | arg.as_str () is "--imports" =
+    | arg.as_str () is "--imports"                  =
       imports := true
-    | arg.as_str () is "--it" =
+    | arg.as_str () is "--it"                       =
       respell_it := true
-    | arg.as_str () is "--receivers" =
+    | arg.as_str () is "--receivers"                =
       receivers := true
-    | arg.as_str () is "--members" =
+    | arg.as_str () is "--members"                  =
       members := true
-    | arg.as_str () is "--interpolation" =
+    | arg.as_str () is "--interpolation"            =
       interpolation := true
-    | arg.as_str () is "--propagate" =
+    | arg.as_str () is "--propagate"                =
       propagate := true
-    | arg.as_str () is "--original" =
+    | arg.as_str () is "--original"                 =
       wants_original := true
-    | arg.as_str () is "--review" =
+    | arg.as_str () is "--review"                   =
       wants_review := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | arg.as_str () is path =
-      inputs.push (PathBuf::from path)
+    | arg.as_str () is path                         = inputs.push (PathBuf::from path)
 
   | wants_review =
     return Err $ String::from "error: --review needs a path for the checklist"

@@ -50,10 +50,8 @@ at_least floor level = level >= floor
 
 pub is_round : &Shape -> bool
 is_round shape =
-  | shape is Circle _ =
-    true
-  | shape is Dot or Rect { .. } =
-    false
+  | shape is Circle _           = true
+  | shape is Dot or Rect { .. } = false
 
 pub unit : Marker
 unit = Marker

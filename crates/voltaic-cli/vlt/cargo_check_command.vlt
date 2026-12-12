@@ -39,12 +39,9 @@ cargo_check_command args =
   mut it = stdout.lines ()
   loop
     Some line = it.next () else break
-    | compiler_message line (&here) is Some (Reported::Located found) =
-      diagnostics.push found
-    | compiler_message line (&here) is Some (Reported::Loose text) =
-      loose.push text
-    | compiler_message line (&here) is None =
-      ()
+    | compiler_message line (&here) is Some (Reported::Located found) = diagnostics.push found
+    | compiler_message line (&here) is Some (Reported::Loose text)    = loose.push text
+    | compiler_message line (&here) is None                           = ()
 
   | !diagnostics.is_empty () =
     rendered = voltaic_diag::render (&diagnostics) parsed.plain
@@ -55,14 +52,12 @@ cargo_check_command args =
     eprint! \-> "{text}"
 
   stderr = String::from_utf8_lossy $ &out.stderr
-  | diagnostics.is_empty () && loose.is_empty () =
-    eprint! \-> "{stderr}"
-  | _ =
+  | diagnostics.is_empty () && loose.is_empty () = eprint! \-> "{stderr}"
+  | _                                            =
     mut it = stderr.lines ()
     loop
       Some line = it.next () else break
-      | !line.starts_with ' ' =
-        eprintln! \-> "{line}"
+      | !line.starts_with ' ' = eprintln! \-> "{line}"
 
   | out.status.success () =
     return Ok ()
@@ -108,15 +103,11 @@ compiler_message line here =
   start = number_at span "byte_start"
   end = (number_at span "byte_end").max (start + 1)
   note =
-    | (map_beside $ &generated).is_file () =
-      Some $ "this is on a line Voltaic generated, so it has no place in your source".to_string ()
-    | _ =
-      help
+    | (map_beside $ &generated).is_file () = Some $ "this is on a line Voltaic generated, so it has no place in your source".to_string ()
+    | _                                    = help
   severity =
-    | level == "warning" =
-      voltaic_diag::Severity::Warning
-    | _ =
-      voltaic_diag::Severity::Error
+    | level == "warning" = voltaic_diag::Severity::Warning
+    | _                  = voltaic_diag::Severity::Error
   source = (std::fs::read_to_string $ &generated).unwrap_or_default ()
   Some $ Reported::Located (Diagnostic {
     code = DiagnosticCode::Foreign $ rustc.code.clone ().unwrap_or_else (\-> level.clone ()),

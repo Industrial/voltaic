@@ -60,14 +60,12 @@ attach_items items known =
   mut scan = taken.iter ()
   loop
     Some item = scan.next () else break
-    | item is Item::Class c =
-      ahead.push (requirements_of c)
-    | _ =
-      ()
+    | item is Item::Class c = ahead.push (requirements_of c)
+    | _                     = ()
   mut it = taken.into_iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f =
+    | item is Item::Fn f                          =
       chosen = f.class_block.clone ()
       pool   = pool_for (&chosen) (classes.as_slice ()) $ ahead.as_slice ()
       mut it1 = (split_receivers f).into_iter ()
@@ -90,7 +88,7 @@ attach_items items known =
           leading = c.leading,
         },
       }) None
-    | item is Item::Type a && a.owner.is_some () =
+    | item is Item::Type a && a.owner.is_some ()  =
       owner = a.owner.clone ().expect "the guard checked the owner"
       place items (&mut blocks) (classes.as_slice ()) (Placed {
         name = a.name.text.clone (),
@@ -104,21 +102,19 @@ attach_items items known =
           leading = a.leading,
         },
       }) None
-    | item is Item::Class c =
+    | item is Item::Class c                       =
       classes.push (requirements_of $ &c)
       items.push (Item::Class c)
-    | item is Item::Module m =
+    | item is Item::Module m                      =
       mut inner = m
       | &mut inner.items is Some nested =
         _ = attach_items nested $ classes.clone ()
       items.push (Item::Module inner)
-    | item is other =
-      items.push other
+    | item is other                               = items.push other
   mut it = blocks.iter ()
   loop
     Some block = it.next () else break
-    | &mut items[block.at] is Item::Instance held =
-      unbind_target_vars held
+    | &mut items[block.at] is Item::Instance held = unbind_target_vars held
   blocks
 
 unbind_target_vars : &mut InstanceDecl -> ()
@@ -129,8 +125,7 @@ unbind_target_vars block =
   mut it = block.members.iter_mut ()
   loop
     Some member = it.next () else break
-    | member is ClassMember::Method f =
-      f.sig.generics.retain (\g -> !vars.contains g)
+    | member is ClassMember::Method f = f.sig.generics.retain (\g -> !vars.contains g)
   ()
 
 member_of : FnDecl -> &[Known] -> &mut Vec Item -> Option Placed
@@ -141,10 +136,8 @@ member_of f classes items =
     bound = ~found.1.text.strip_prefix "impl "
     param = type_parameter $ &found.2
     target =
-      | bound.is_some () =
-        target_of (&param) found.1.span
-      | _ =
-        target_of (&found.1.text) found.1.span
+      | bound.is_some () = target_of (&param) found.1.span
+      | _                = target_of (&found.1.text) found.1.span
     return Some (Placed {
       name = decl.name.text.clone (),
       target,
@@ -262,13 +255,11 @@ requirements_of c =
   mut it = c.members.iter ()
   loop
     Some member = it.next () else break
-    | member is ClassMember::Method f =
-      names.push (f.name.text.clone ())
+    | member is ClassMember::Method f                    = names.push (f.name.text.clone ())
     | member is ClassMember::AssocConst { name, ty, .. } =
       names.push (name.text.clone ())
       constants.push (name.text.clone (), ty.clone ())
-    | member is ClassMember::AssocType { name, .. } =
-      names.push (name.text.clone ())
+    | member is ClassMember::AssocType { name, .. }      = names.push (name.text.clone ())
   Known {
     class_name = c.name.text.clone (),
     names,
@@ -311,7 +302,7 @@ class_args written =
   mut it = inner.chars ()
   loop
     Some c = it.next () else break
-    | c == ',' && depth == 0 =
+    | c == ',' && depth == 0           =
       args.push (piece.trim ().to_string ())
       piece := String::new ()
       continue
@@ -320,8 +311,7 @@ class_args written =
     | c == '>' || c == ')' || c == ']' =
       depth -= 1
     piece.push c
-  | !piece.trim ().is_empty () =
-    args.push (piece.trim ().to_string ())
+  | !piece.trim ().is_empty () = args.push (piece.trim ().to_string ())
   args
 
 written_args : &Option String -> &Option String -> Vec String
@@ -344,10 +334,8 @@ class_block_problems items known =
   mut scan = items.iter ()
   loop
     Some item = scan.next () else break
-    | item is Item::Class c =
-      classes.push (requirements_of c)
-    | _ =
-      ()
+    | item is Item::Class c = classes.push (requirements_of c)
+    | _                     = ()
   mut found : Vec (String, String, Span) = Vec::new ()
   mut it = items.iter ()
   loop
@@ -355,18 +343,14 @@ class_block_problems items known =
     | item is Item::Fn f && &f.class_block is Some written =
       named  = class_head written
       member = f.name.text.clone ()
-      | !classes.iter ().any (\k -> k.class_name == named) =
-        found.push (named.clone (), format! \-> "`{named}` is not a class, so `{member}` cannot be implemented under it", f.span)
-      | !classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == &member)) =
-        found.push (named.clone (), format! \-> "`{member}` is not a member of the class `{named}`", f.span)
+      | !classes.iter ().any (\k -> k.class_name == named)                                                                                         = found.push (named.clone (), format! \-> "`{named}` is not a class, so `{member}` cannot be implemented under it", f.span)
+      | !classes.iter ().any (\k -> k.class_name == named && k.names.iter ().any (\n -> n == &member))                                             = found.push (named.clone (), format! \-> "`{member}` is not a member of the class `{named}`", f.span)
       | classes.iter ().rev ().find (\k -> k.class_name == named) is Some held && held.params.is_some_and (\n -> n != (class_args written).len ()) =
         wanted = held.params.unwrap_or_default ()
         count  = (class_args written).len ()
         found.push (named.clone (), format! \-> "`{named}` takes {wanted} type arguments and the block gives it {count}, so `{member}` cannot be implemented under it", f.span)
-    | item is Item::Module m && &m.items is Some nested =
-      found.extend (class_block_problems (nested.as_slice ()) $ classes.clone ())
-    | _ =
-      ()
+    | item is Item::Module m && &m.items is Some nested    = found.extend (class_block_problems (nested.as_slice ()) $ classes.clone ())
+    | _                                                    = ()
   found
 
 target_of : &str -> Span -> TypeApp
@@ -399,18 +383,14 @@ as_member decl at target =
     Some clause = it.next () else break
     Some slot = clause.patterns.get_mut at else continue
     named =
-      | slot is Pattern::Receiver { binder, .. } =
-        Some $ binder.clone ()
-      | slot is Pattern::Wildcard span =
-        Some (Ident {
-          text = "self".to_string (),
-          span = *span,
-        })
-      | _ =
-        None
+      | slot is Pattern::Receiver { binder, .. } = Some $ binder.clone ()
+      | slot is Pattern::Wildcard span           = Some (Ident {
+        text = "self".to_string (),
+        span = *span,
+      })
+      | _                                        = None
     Some binder = named else continue
-    | binder.text != "self" && !binders.contains (&binder.text) =
-      binders.push (binder.text.clone ())
+    | binder.text != "self" && !binders.contains (&binder.text) = binders.push (binder.text.clone ())
     *slot := Pattern::Binding (Ident {
       text = "self".to_string (),
       span = binder.span,
@@ -431,15 +411,11 @@ it_items items =
   mut each = items.iter_mut ()
   loop
     Some item = each.next () else break
-    | item is Item::Instance block =
-      it_members $ &mut block.members
-    | item is Item::Class c =
-      it_members $ &mut c.members
-    | item is Item::Module m =
-      | &mut m.items is Some nested =
-        it_items nested
-    | _ =
-      ()
+    | item is Item::Instance block = it_members $ &mut block.members
+    | item is Item::Class c        = it_members $ &mut c.members
+    | item is Item::Module m       =
+      | &mut m.items is Some nested = it_items nested
+    | _                            = ()
   ()
 
 it_members : &mut [ClassMember] -> ()
@@ -447,8 +423,7 @@ it_members members =
   mut each = members.iter_mut ()
   loop
     Some member = each.next () else break
-    | member is ClassMember::Method decl =
-      it_receiver decl
+    | member is ClassMember::Method decl = it_receiver decl
   ()
 
 it_receiver : &mut FnDecl -> ()
@@ -456,11 +431,9 @@ it_receiver decl =
   signed   = decl.sig.params.iter ().position (\p -> ["self", "&self", "&mut self", "mut self"].contains (&p.name.text.as_str ()))
   unsigned = signed.is_none () && unsigned_it decl
   at =
-    | signed is Some found =
-      found
-    | unsigned =
-      0
-    | _ =
+    | signed is Some found = found
+    | unsigned             = 0
+    | _                    =
       return ()
   | unsigned && decl.sig.params.get_mut 0 is Some first =
     first.name.text := "self".to_string ()
@@ -475,8 +448,7 @@ it_receiver decl =
         text = "self".to_string (),
         span = binder.span,
       })
-  | wanted =
-    rename_receivers decl $ &["it".to_string ()]
+  | wanted = rename_receivers decl $ &["it".to_string ()]
   ()
 
 unsigned_it : &FnDecl -> bool
@@ -485,10 +457,8 @@ unsigned_it decl =
     return false
   Some clause = decl.clauses.first () else return false
   Some slot = clause.patterns.first () else return false
-  | slot is Pattern::Binding binder =
-    binder.text == "it"
-  | _ =
-    false
+  | slot is Pattern::Binding binder = binder.text == "it"
+  | _                               = false
 
 rename_receivers : &mut FnDecl -> &[String] -> ()
 rename_receivers decl binders =
@@ -573,8 +543,7 @@ group_starts f =
       held := key
       continue
     Some named = key else continue
-    | held.as_ref () is Some was && was != &named =
-      starts.push pair.0
+    | held.as_ref () is Some was && was != &named = starts.push pair.0
     held := Some named
   starts
 
@@ -600,8 +569,6 @@ rename_params decl clause =
     Some pair = it.next () else break
     Some param = decl.sig.params.get_mut pair.0 else continue
     param.name.text :=
-      | pair.1 is Pattern::Binding binder or Pattern::Receiver { binder, .. } =
-        binder.text.clone ()
-      | _ =
-        format! \-> "__vlt_a{pair.0}"
+      | pair.1 is Pattern::Binding binder or Pattern::Receiver { binder, .. } = binder.text.clone ()
+      | _                                                                     = format! \-> "__vlt_a{pair.0}"
   ()

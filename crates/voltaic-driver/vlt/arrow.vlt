@@ -16,12 +16,9 @@ arrows program =
 refusal : Span -> String -> bool -> Unresolved
 refusal span text curried =
   shown =
-    | curried =
-      format! \-> "`{text}` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position"
-    | nested_arrow $ &text =
-      format! \-> "`{text}` has an arrow type nested inside it, and Rust has no spelling for that: only a parameter's own outermost arrow is lowered, to `impl Fn(A) -> B`"
-    | _ =
-      format! \-> "`{text}` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`"
+    | curried              = format! \-> "`{text}` is a curried arrow in one parameter, and Rust has no spelling for it: `impl Fn(A) -> impl Fn(B) -> C` is not valid in that position"
+    | nested_arrow $ &text = format! \-> "`{text}` has an arrow type nested inside it, and Rust has no spelling for that: only a parameter's own outermost arrow is lowered, to `impl Fn(A) -> B`"
+    | _                    = format! \-> "`{text}` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`"
   Unresolved {
     name = text.clone (),
     shown,
@@ -40,25 +37,21 @@ nested_arrow text =
       break
     c      = chars[i]
     closes = c == ')' || c == ']' || c == '>' && !(i > 0 && chars[i - 1] == '-')
-    | c == '(' || c == '<' || c == '[' =
-      starts.push (i + 1)
+    | c == '(' || c == '<' || c == '['            = starts.push (i + 1)
     | (c == ',' || closes) && !starts.is_empty () =
       start            = starts[starts.len () - 1]
       element : String = chars[start..i].iter ().collect ()
       | voltaic_arrow $ &element =
         return true
       starts.truncate (starts.len () - 1)
-      | c == ',' =
-        starts.push (i + 1)
-    | _ =
-      ()
+      | c == ',' = starts.push (i + 1)
+    | _                                           = ()
     i += 1
   false
 
 note : &RefCell (Vec (Span, String, bool)) -> &TypeExpr -> ()
 note found ty =
-  | voltaic_arrow (&ty.text) || nested_arrow (&ty.text) =
-    found.borrow_mut ().push (ty.span, ty.text.clone (), false)
+  | voltaic_arrow (&ty.text) || nested_arrow (&ty.text) = found.borrow_mut ().push (ty.span, ty.text.clone (), false)
   ()
 
 fn_arrows : &FnDecl -> &RefCell (Vec (Span, String, bool)) -> ()
@@ -67,41 +60,32 @@ fn_arrows f found =
   loop
     Some p = it.next () else break
     Some ty = &p.ty else continue
-    | curried_arrow $ &ty.text =
-      found.borrow_mut ().push (ty.span, ty.text.clone (), true)
-    | nested_arrow $ &ty.text =
-      found.borrow_mut ().push (ty.span, ty.text.clone (), false)
-  | &f.sig.ret is Some ret =
-    note found ret
+    | curried_arrow $ &ty.text = found.borrow_mut ().push (ty.span, ty.text.clone (), true)
+    | nested_arrow $ &ty.text  = found.borrow_mut ().push (ty.span, ty.text.clone (), false)
+  | &f.sig.ret is Some ret = note found ret
   ()
 
 item_arrows : &Item -> &RefCell (Vec (Span, String, bool)) -> ()
 item_arrows item found =
-  | item is Item::Fn f =
-    fn_arrows f found
+  | item is Item::Fn f           = fn_arrows f found
   | item is Item::Instance block =
     mut it = block.members.iter ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        fn_arrows f found
-      | _ =
-        ()
-  | item is Item::Class c =
+      | member is ClassMember::Method f = fn_arrows f found
+      | _                               = ()
+  | item is Item::Class c        =
     mut it = c.members.iter ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        fn_arrows f found
-      | member is ClassMember::AssocConst { ty, .. } =
-        note found ty
-      | _ =
-        ()
-  | item is Item::Data d =
+      | member is ClassMember::Method f              = fn_arrows f found
+      | member is ClassMember::AssocConst { ty, .. } = note found ty
+      | _                                            = ()
+  | item is Item::Data d         =
     mut it = d.constructors.iter ()
     loop
       Some c = it.next () else break
-      | &c.fields is ConstructorFields::Tuple types =
+      | &c.fields is ConstructorFields::Tuple types   =
         mut it1 = types.iter ()
         loop
           Some ty = it1.next () else break
@@ -111,29 +95,22 @@ item_arrows item found =
         loop
           Some field = it1.next () else break
           note found $ &field.ty
-      | _ =
-        ()
-  | item is Item::Type a =
-    note found $ &a.ty
-  | item is Item::Const c =
-    note found $ &c.ty
-  | item is Item::Module m =
+      | _                                             = ()
+  | item is Item::Type a         = note found $ &a.ty
+  | item is Item::Const c        = note found $ &c.ty
+  | item is Item::Module m       =
     | &m.items is Some inner =
       mut it = inner.iter ()
       loop
         Some nested = it.next () else break
         item_arrows nested found
     ()
-  | _ =
-    ()
+  | _                            = ()
 
 pub(crate) arrow_site : &mut Expr -> &RefCell (Vec (Span, String, bool)) -> ()
 arrow_site e found =
-  | e is Expr::Binding b =
-    | &b.ty is Some ty =
-      note found ty
+  | e is Expr::Binding b          =
+    | &b.ty is Some ty = note found ty
     ()
-  | e is Expr::Ascribe { ty, .. } =
-    note found ty
-  | _ =
-    ()
+  | e is Expr::Ascribe { ty, .. } = note found ty
+  | _                             = ()

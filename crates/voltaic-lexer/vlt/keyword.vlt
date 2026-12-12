@@ -42,84 +42,45 @@ pub data Keyword
 
   pub text : Self -> &'static str
   text =
-    | it is Mut =
-      "mut"
-    | it is Const =
-      "const"
-    | it is Static =
-      "static"
-    | it is Type =
-      "type"
-    | it is Impl =
-      "impl"
-    | it is Class =
-      "class"
-    | it is Instance =
-      "instance"
-    | it is Module =
-      "module"
-    | it is Data =
-      "data"
-    | it is Newtype =
-      "newtype"
-    | it is Deriving =
-      "deriving"
-    | it is Errors =
-      "errors"
-    | it is Else =
-      "else"
-    | it is With =
-      "with"
-    | it is Loop =
-      "loop"
-    | it is Do =
-      "do"
-    | it is Break =
-      "break"
-    | it is Continue =
-      "continue"
-    | it is Return =
-      "return"
-    | it is Is =
-      "is"
-    | it is Where =
-      "where"
-    | it is Given =
-      "given"
-    | it is Or =
-      "or"
-    | it is As =
-      "as"
-    | it is Dyn =
-      "dyn"
-    | it is Fn =
-      "fn"
-    | it is Move =
-      "move"
-    | it is Async =
-      "async"
-    | it is Import =
-      "import"
-    | it is Pub =
-      "pub"
-    | it is SelfValue =
-      "self"
-    | it is SelfType =
-      "Self"
-    | it is True =
-      "true"
-    | it is False =
-      "false"
-    | it is Test =
-      "test"
-    | it is Rust =
-      "rust"
-    | it is Unsafe =
-      "unsafe"
-    | it is Extern =
-      "extern"
-    | it is Union =
-      "union"
+    | it is Mut       = "mut"
+    | it is Const     = "const"
+    | it is Static    = "static"
+    | it is Type      = "type"
+    | it is Impl      = "impl"
+    | it is Class     = "class"
+    | it is Instance  = "instance"
+    | it is Module    = "module"
+    | it is Data      = "data"
+    | it is Newtype   = "newtype"
+    | it is Deriving  = "deriving"
+    | it is Errors    = "errors"
+    | it is Else      = "else"
+    | it is With      = "with"
+    | it is Loop      = "loop"
+    | it is Do        = "do"
+    | it is Break     = "break"
+    | it is Continue  = "continue"
+    | it is Return    = "return"
+    | it is Is        = "is"
+    | it is Where     = "where"
+    | it is Given     = "given"
+    | it is Or        = "or"
+    | it is As        = "as"
+    | it is Dyn       = "dyn"
+    | it is Fn        = "fn"
+    | it is Move      = "move"
+    | it is Async     = "async"
+    | it is Import    = "import"
+    | it is Pub       = "pub"
+    | it is SelfValue = "self"
+    | it is SelfType  = "Self"
+    | it is True      = "true"
+    | it is False     = "false"
+    | it is Test      = "test"
+    | it is Rust      = "rust"
+    | it is Unsafe    = "unsafe"
+    | it is Extern    = "extern"
+    | it is Union     = "union"
 
 pub Keyword::from_text : &str -> Option Self
 Keyword::from_text "mut"      = Some Mut

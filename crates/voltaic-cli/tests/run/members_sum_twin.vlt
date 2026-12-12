@@ -5,24 +5,18 @@ data Shape
 
 sides : &Self -> u32
 sides (it Shape) =
-  | it is Circle _ =
-    0
-  | _ =
-    4
+  | it is Circle _ = 0
+  | _              = 4
 
 scaled : &Self -> u32 -> u32
 scaled (it Shape) n =
-  | it is Circle r =
-    r * n
-  | it is Square s =
-    s * n * n
+  | it is Circle r = r * n
+  | it is Square s = s * n * n
 
 size : &Self -> u32
 size (it Shape) =
-  | it is Circle r =
-    r + 0
-  | it is Square s =
-    s + 0
+  | it is Circle r = r + 0
+  | it is Square s = s + 0
 
 data Light
   = Red
@@ -30,10 +24,8 @@ data Light
 
 code : &Self -> u32
 code (it Light) =
-  | it is Red =
-    1
-  | _ =
-    2
+  | it is Red = 1
+  | _         = 2
 
 main : ()
 main =

@@ -9,12 +9,9 @@ pub data Class
 instance Display Class
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it is Class::Auto =
-      write! \-> f \-> "auto"
-    | it is Class::Review =
-      write! \-> f \-> "review"
-    | it is Class::Manual =
-      write! \-> f \-> "manual"
+    | it is Class::Auto   = write! \-> f \-> "auto"
+    | it is Class::Review = write! \-> f \-> "review"
+    | it is Class::Manual = write! \-> f \-> "manual"
 
 @derive Debug Clone Copy PartialEq Eq
 pub data Position
@@ -221,12 +218,9 @@ is_literal _ = false
 pub hits : &str -> &Marker -> bool
 hits text marker =
   needle = marker.needle.as_str ()
-  | marker.position is Position::AtEnd =
-    text.trim_end ().ends_with needle && mentions text needle
-  | marker.position is Position::AtStart =
-    opens_a_statement text needle
-  | marker.position is Position::Anywhere =
-    mentions text needle
+  | marker.position is Position::AtEnd    = text.trim_end ().ends_with needle && mentions text needle
+  | marker.position is Position::AtStart  = opens_a_statement text needle
+  | marker.position is Position::Anywhere = mentions text needle
 
 pub opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =
@@ -395,6 +389,5 @@ test "the marker table covers all three classes"
   mut it = (markers ()).iter ()
   loop
     Some marker = it.next () else break
-    | !seen.contains (&marker.kind) =
-      seen.push marker.kind
+    | !seen.contains (&marker.kind) = seen.push marker.kind
   assert_eq! \-> seen.len () \-> 3 \-> "a table missing a class would report that class as absent"

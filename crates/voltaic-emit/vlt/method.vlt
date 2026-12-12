@@ -48,19 +48,15 @@ pub data MemberTable
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
-      | item is Item::Fn decl =
+      | item is Item::Fn decl       =
         | decl.owner.is_some () || decl.sig.params.first ().is_some_and (\p -> p.name.text == "self") =
           names.insert (decl.name.text.clone ())
           ()
-      | item is Item::Instance decl =
-        it.gather_members (&decl.members)
-      | item is Item::Class decl =
-        it.gather_members (&decl.members)
-      | item is Item::Module decl =
-        | &decl.items is Some inner =
-          it.gather inner
-      | _ =
-        ()
+      | item is Item::Instance decl = it.gather_members (&decl.members)
+      | item is Item::Class decl    = it.gather_members (&decl.members)
+      | item is Item::Module decl   =
+        | &decl.items is Some inner = it.gather inner
+      | _                           = ()
     ()
 
   gather_members : &mut Self -> &[ClassMember] -> ()
@@ -71,8 +67,7 @@ pub data MemberTable
       | member is ClassMember::Method decl =
         names.insert (decl.name.text.clone ())
         ()
-      | _ =
-        ()
+      | _                                  = ()
     ()
 
 pub MemberTable::from_items : &[Item] -> Self

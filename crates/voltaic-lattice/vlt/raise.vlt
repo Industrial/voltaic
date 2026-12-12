@@ -70,8 +70,7 @@ effect_parameters definitions program outcome =
           entries.push ((crate::infer_mode::binder_of $ &p.1.name.text).to_string (), crate::row::Row::variable held)
           rank += 1
         rest := args[1].clone ()
-      | !entries.is_empty () =
-        found.push (f.name.text.clone (), entries)
+      | !entries.is_empty () = found.push (f.name.text.clone (), entries)
   found
 
 parameters_of : &[(String, Vec (String, crate::row::Row))] -> &str -> Vec (String, crate::row::Row)
@@ -121,22 +120,18 @@ call_edges program =
 pub(crate) methods_of : &Item -> Vec (&voltaic_ast::FnDecl)
 methods_of item =
   mut found = Vec::new ()
-  | item is Item::Fn f =
-    found.push f
+  | item is Item::Fn f           = found.push f
   | item is Item::Instance block =
     mut it = block.members.iter ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        found.push f
-  | item is Item::Class block =
+      | member is ClassMember::Method f = found.push f
+  | item is Item::Class block    =
     mut it = block.members.iter ()
     loop
       Some member = it.next () else break
-      | member is ClassMember::Method f =
-        found.push f
-  | _ =
-    ()
+      | member is ClassMember::Method f = found.push f
+  | _                            = ()
   found
 
 receiver_mode : &[Inferred] -> &str -> Option crate::mode::Mode

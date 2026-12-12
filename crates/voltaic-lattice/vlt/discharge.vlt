@@ -7,10 +7,8 @@ pub data Discharge
 
   pub removes : &Effect -> bool
   removes effect =
-    | it is Discharge::Handler =
-      effect.error_type ().is_some ()
-    | _ =
-      effect.is_fallible ()
+    | it is Discharge::Handler = effect.error_type ().is_some ()
+    | _                          = effect.is_fallible ()
 
   pub applied : &Self -> &Row -> Row
   applied subject =
@@ -18,10 +16,8 @@ pub data Discharge
     mut each = subject.effects ().into_iter ()
     loop
       Some e = each.next () else break
-      | !it.removes e =
-        kept.push (e.clone ())
-    | *it == Discharge::Must =
-      kept.push Effect::Panics
+      | !it.removes e = kept.push (e.clone ())
+    | *it == Discharge::Must = kept.push Effect::Panics
     mut found = Row::from_effects kept
     mut each = subject.variables ().into_iter ()
     loop
@@ -35,10 +31,8 @@ pub data Discharge
     | layers == 0 =
       return None
 
-    | it is Discharge::Must =
-      Some Lowering::Unwrap
-    | it is Discharge::Reify =
-      Some Lowering::Reified
+    | it is Discharge::Must     = Some Lowering::Unwrap
+    | it is Discharge::Reify    = Some Lowering::Reified
     | it is Discharge::Fallback =
       | layers > 1 || fallback.holds (&Effect::Diverges) =
         return Some Lowering::Match
@@ -46,7 +40,7 @@ pub data Discharge
       | fallback.is_empty () =
         return Some Lowering::UnwrapOr
       Some Lowering::UnwrapOrElse
-    | it is Discharge::Handler =
+    | it is Discharge::Handler  =
       | layers > 1 || fallback.holds (&Effect::Diverges) =
         return Some Lowering::Match
       Some Lowering::UnwrapOrElse

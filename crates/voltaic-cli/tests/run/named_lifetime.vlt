@@ -19,22 +19,16 @@ strip : &str -> &str
 strip s = s.trim ()
 
 longer a b =
-  | width a >= width b =
-    a
-  | _ =
-    b
+  | width a >= width b = a
+  | _                  = b
 
 keep text noise =
-  | width noise > 3 =
-    text
-  | _ =
-    strip text
+  | width noise > 3 = text
+  | _               = strip text
 
 answer n =
-  | n > width "abc" =
-    "yes"
-  | _ =
-    "no"
+  | n > width "abc" = "yes"
+  | _               = "no"
 
 main : ()
 main =

@@ -1,0 +1,38 @@
+-- F3, ladders: a ladder (`x =` then `| c = e` rows) follows the guard rule.
+-- A one-expression body moves onto its row, the `=` signs of one ladder share
+-- a column, and a block body or a statement stays indented under its row. A
+-- last row whose body carries a comment keeps the body indented, because the
+-- comment after an inline last row belongs to the statement, not the row.
+
+classify : i32 -> i32
+classify n =
+  sign =
+    | n > 0 = 1
+    | n < 0 = -1
+    | _     = 0
+  sign
+
+pick : Option u32 -> u32
+pick o =
+  v =
+    | o is Some a = a + 1  -- one more
+    | _           = 0
+  v
+
+kept : u32 -> u32
+kept n =
+  w =
+    | n > 1_000 = 1_000
+    | _         =
+      m = n + 1
+      m - 1
+  x =
+    | n > 1 = n
+    | _     =
+      9  -- stays below
+  w + x
+
+statement : u32 -> u32
+statement n =
+  | n > 1 = n + 1
+  | _     = 0

@@ -21,8 +21,7 @@ errors Oops
 -- typed binding's pattern does not: `e : T = …` reads it through the same path.
 explain : Result i32 Oops -> String
 explain parsed =
-  | parsed is Ok v =
-    "ok {v}"
+  | parsed is Ok v  = "ok {v}"
   | parsed is Err e =
     e : Oops = e
     "error: {e}"

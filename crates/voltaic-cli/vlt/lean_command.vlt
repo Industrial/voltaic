@@ -21,8 +21,7 @@ lean_command args =
   | &parsed.out is Some target =
     written = target.display ().to_string ()
     (std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write {written}: {e}")
-  | &parsed.out is None =
-    print! \-> "{result.text}"
+  | &parsed.out is None        = print! \-> "{result.text}"
   eprintln! \-> "{(~summary (&result))}"
   Ok ()
 
@@ -50,10 +49,8 @@ summary result =
   mut it = (&result.outcomes).into_iter ()
   loop
     Some outcome = it.next () else break
-    | &outcome.reason is Some reason =
-      out.push_str (&format! \-> "\n  not modelled: {outcome.kind} {outcome.name}: {reason}")
-    | &outcome.reason is None =
-      ()
+    | &outcome.reason is Some reason = out.push_str (&format! \-> "\n  not modelled: {outcome.kind} {outcome.name}: {reason}")
+    | &outcome.reason is None        = ()
   out
 
 @derive Debug Clone PartialEq Eq
@@ -79,16 +76,16 @@ parse_lean_args args =
       wants_out := false
       continue
 
-    | arg.as_str () is "--out" =
+    | arg.as_str () is "--out"                      =
       wants_out := true
-    | arg.as_str () is "--plain" =
+    | arg.as_str () is "--plain"                    =
       plain := true
-    | arg.as_str () is "--prelude" =
+    | arg.as_str () is "--prelude"                  =
       prelude := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | arg.as_str () is path =
+    | arg.as_str () is path                         =
       input := Some $ PathBuf::from path
 
   | wants_out =

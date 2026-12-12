@@ -35,7 +35,7 @@ enclosing definitions at =
       | best is Some held =
         | definition.span.1 - definition.span.0 < held.span.1 - held.span.0 =
           best := Some definition
-      | _ =
+      | _                 =
         best := Some definition
   best
 
@@ -48,24 +48,18 @@ boundary owner at =
 stated : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Outcome -> String
 stated owner obligation outcome =
   named =
-    | owner is Some definition =
-      format! \-> "`{definition.name}` "
-    | _ =
-      String::new ()
-  | obligation is Obligation::Unify { left, right, .. } =
-    format! \-> "{named}cannot be both {(.resolved left outcome)} and {(.resolved right outcome)}"
-  | obligation is Obligation::Arithmetic { lhs, rhs, .. } =
-    format! \-> "{named}cannot be both {(.resolved lhs outcome)} and {(.resolved rhs outcome)}"
-  | _ =
-    format! \-> "{named}{(voltaic_lattice::summarise obligation)}"
+    | owner is Some definition = format! \-> "`{definition.name}` "
+    | _                        = String::new ()
+  | obligation is Obligation::Unify { left, right, .. }   = format! \-> "{named}cannot be both {(.resolved left outcome)} and {(.resolved right outcome)}"
+  | obligation is Obligation::Arithmetic { lhs, rhs, .. } = format! \-> "{named}cannot be both {(.resolved lhs outcome)} and {(.resolved rhs outcome)}"
+  | _                                                     = format! \-> "{named}{(voltaic_lattice::summarise obligation)}"
 
 sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec (Span, String)
 sides store at_index obligation outcome at =
   mut found = Vec::new ()
   | obligation is Obligation::Unify { left, right, .. } =
     found.push (at, format! \-> "required {(.resolved right outcome)} here")
-    | opposing store at_index is Some other =
-      found.push (other.0, format! \-> "inferred {(.resolved left outcome)} here, {other.1}")
+    | opposing store at_index is Some other = found.push (other.0, format! \-> "inferred {(.resolved left outcome)} here, {other.1}")
   found
 
 opposing : &voltaic_lattice::Store -> usize -> Option (Span, String)
@@ -101,18 +95,15 @@ signature definition outcome =
 inferred_signature : Option (&Inferred) -> &voltaic_lattice::Outcome -> Vec String
 inferred_signature owner outcome =
   mut found = Vec::new ()
-  | owner is Some definition =
-    found.push (format! \-> "`{definition.name}`'s inferred signature is `{(signature definition outcome)}`")
+  | owner is Some definition = found.push (format! \-> "`{definition.name}`'s inferred signature is `{(signature definition outcome)}`")
   found
 
 advice : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String
 advice owner obligation provenance outcome =
   reason = provenance.reason.phrasing ()
   why =
-    | owner is Some definition =
-      format! \-> "Run `voltaic sig --why {definition.name}` for the constraint chain."
-    | _ =
-      "Run `voltaic sig --why` for the constraint chain.".to_string ()
+    | owner is Some definition = format! \-> "Run `voltaic sig --why {definition.name}` for the constraint chain."
+    | _                        = "Run `voltaic sig --why` for the constraint chain.".to_string ()
   | provenance.reason == Reason::Ascribed && obligation is Obligation::Unify { left, right, .. } =
     return format! \-> "{reason}. Either change `{(.resolved right outcome)}` in the ascription to `{(.resolved left outcome)}`, or change the expression it pins to a value of type `{(.resolved right outcome)}`. {why}"
   format! \-> "{reason}. {why}"

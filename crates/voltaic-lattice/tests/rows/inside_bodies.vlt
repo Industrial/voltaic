@@ -23,18 +23,15 @@ in_loop =
 
 in_condition : u8
 in_condition =
-  | (std::env::var "HOME").is_ok () =
-    1
-  | _ =
-    0
+  | (std::env::var "HOME").is_ok () = 1
+  | _                               = 0
 
 in_case : Option u8 -> u8
 in_case held =
   | held is Some n =
     println! \-> "{n}"
     n
-  | held is None =
-    0
+  | held is None   = 0
 
 in_comprehension : Vec String -> Vec bool
 in_comprehension paths = [(std::fs::read_to_string p).is_ok () | p in paths]

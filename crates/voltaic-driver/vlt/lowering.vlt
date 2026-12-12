@@ -14,19 +14,14 @@ pub data Lowering
 
   pub access : Option Access
   access =
-    | it is Lowering::Parameter held =
-      Some $ *held
-    | it is Lowering::Stacked { access, .. } =
-      Some $ *access
-    | _ =
-      None
+    | it is Lowering::Parameter held         = Some $ *held
+    | it is Lowering::Stacked { access, .. } = Some $ *access
+    | _                                        = None
 
   pub base : Option (&str)
   base =
-    | it is Lowering::Stacked { base, .. } =
-      Some $ base.as_str ()
-    | _ =
-      None
+    | it is Lowering::Stacked { base, .. } = Some $ base.as_str ()
+    | _                                      = None
 
 @derive Debug Clone Copy PartialEq Eq
 pub data Access
@@ -35,10 +30,8 @@ pub data Access
 
   pub reference : Self -> &'static str
   reference =
-    | it is Access::Exclusive =
-      "&mut "
-    | it is Access::Borrowed =
-      "&"
+    | it is Access::Exclusive = "&mut "
+    | it is Access::Borrowed  = "&"
 
 @derive Debug Clone PartialEq Eq
 pub data Pure
@@ -90,13 +83,10 @@ oracles program =
   loop
     Some item = it.next () else break
     | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
-      | read block (&owner) is Ok one =
-        | found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) =
-          refused.push (shape_refusal (format! \-> "`{one.constructor}` already has an instance of `{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
-        | _ =
-          found.push one
-      | read block (&owner) is Err problem =
-        refused.push (shape_refusal problem.0 problem.1)
+      | read block (&owner) is Ok one      =
+        | found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) = refused.push (shape_refusal (format! \-> "`{one.constructor}` already has an instance of `{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
+        | _                                                                                      = found.push one
+      | read block (&owner) is Err problem = refused.push (shape_refusal problem.0 problem.1)
   (found, refused)
 
 pub(crate) declared_instances : &Program -> Vec (String, String)
@@ -106,15 +96,13 @@ declared_instances program =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
-      found.push (owner, block.target.head.text.clone ())
+    | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner = found.push (owner, block.target.head.text.clone ())
   found
 
 pub erase : &mut Program -> ()
 erase program =
   kinded = kinded_classes program
-  | !kinded.is_empty () =
-    erase_from program $ kinded.as_slice ()
+  | !kinded.is_empty () = erase_from program $ kinded.as_slice ()
   ()
 
 erase_from : &mut Program -> &[String] -> ()
@@ -124,12 +112,10 @@ erase_from program kinded =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | erased (&item) kinded =
-      carried.extend (relocated $ voltaic_ast::leading $ &item)
-    | _ =
+    | erased (&item) kinded = carried.extend (relocated $ voltaic_ast::leading $ &item)
+    | _                     =
       mut kept = item
-      | !carried.is_empty () =
-        prepend (&mut kept) $ std::mem::take $ &mut carried
+      | !carried.is_empty () = prepend (&mut kept) $ std::mem::take $ &mut carried
       program.items.push kept
   | !carried.is_empty () =
     carried.append (&mut program.trailing)
@@ -142,8 +128,7 @@ kinded_classes program =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Class declared && voltaic_lattice::is_higher_kinded declared =
-      found.push (declared.name.text.clone ())
+    | item is Item::Class declared && voltaic_lattice::is_higher_kinded declared = found.push (declared.name.text.clone ())
   found
 
 kinded_class : &InstanceDecl -> &[String] -> Option String
@@ -164,16 +149,13 @@ relocated leading = (leading.iter ().filter_map relocate).collect ()
 
 relocate : &Trivia -> Option Trivia
 relocate t =
-  | t.kind is TriviaKind::Attribute or TriviaKind::InnerAttribute =
-    None
-  | t.kind is TriviaKind::DocComment =
-    Some (Trivia {
-      kind = TriviaKind::LineComment,
-      text = t.text.clone (),
-      span = t.span,
-    })
-  | _ =
-    Some $ t.clone ()
+  | t.kind is TriviaKind::Attribute or TriviaKind::InnerAttribute = None
+  | t.kind is TriviaKind::DocComment                              = Some (Trivia {
+    kind = TriviaKind::LineComment,
+    text = t.text.clone (),
+    span = t.span,
+  })
+  | _                                                             = Some $ t.clone ()
 
 prepend : &mut Item -> Vec Trivia -> ()
 prepend item carried =
@@ -185,34 +167,20 @@ prepend item carried =
 
 leading_mut : &mut Item -> &mut Vec Trivia
 leading_mut item =
-  | item is Item::Fn f =
-    &mut f.leading
-  | item is Item::Data d =
-    &mut d.leading
-  | item is Item::Type a =
-    &mut a.leading
-  | item is Item::Class c =
-    &mut c.leading
-  | item is Item::Instance i =
-    &mut i.leading
-  | item is Item::Errors e =
-    &mut e.leading
-  | item is Item::Test t =
-    &mut t.leading
-  | item is Item::Import i =
-    &mut i.leading
-  | item is Item::Module m =
-    &mut m.leading
-  | item is Item::Const c =
-    &mut c.leading
-  | item is Item::InlineRust r =
-    &mut r.leading
-  | item is Item::Extern e =
-    &mut e.leading
-  | item is Item::PatternSynonym p =
-    &mut p.leading
-  | item is Item::OperatorDecl o =
-    &mut o.leading
+  | item is Item::Fn f             = &mut f.leading
+  | item is Item::Data d           = &mut d.leading
+  | item is Item::Type a           = &mut a.leading
+  | item is Item::Class c          = &mut c.leading
+  | item is Item::Instance i       = &mut i.leading
+  | item is Item::Errors e         = &mut e.leading
+  | item is Item::Test t           = &mut t.leading
+  | item is Item::Import i         = &mut i.leading
+  | item is Item::Module m         = &mut m.leading
+  | item is Item::Const c          = &mut c.leading
+  | item is Item::InlineRust r     = &mut r.leading
+  | item is Item::Extern e         = &mut e.leading
+  | item is Item::PatternSynonym p = &mut p.leading
+  | item is Item::OperatorDecl o   = &mut o.leading
 
 pub(crate) read : &InstanceDecl -> &str -> Result Oracle (String, Span)
 read block owner =
@@ -225,10 +193,8 @@ read block owner =
   | access.as_ref ().is_some_and (\a -> a.base ().is_none ()) && block.target.args.len () != 1 =
     return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance {owner} (State s)`", block.target.span)
   modifiers =
-    | form == "closure" =
-      modifiers_of (&form) (&words[1..words.len ()]) attribute.1
-    | _ =
-      Vec::new ()
+    | form == "closure" = modifiers_of (&form) (&words[1..words.len ()]) attribute.1
+    | _                 = Vec::new ()
   | trait_bound (&block.target.head.text) is Some _ && !block.target.args.is_empty () =
     return Err (format! \-> "`{block.target.head.text}` is a trait, written as `impl {block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
 
@@ -239,17 +205,13 @@ read block owner =
     return Err (format! \-> "`{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
   Some bind = member block "bind" else return Err (format! \-> "this instance of `{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
   read_as =
-    | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) =
-      "statement".to_string ()
-    | _ =
-      form.clone ()
+    | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) = "statement".to_string ()
+    | _                                                         = form.clone ()
   shape    = (bind_shape bind $ &read_as).map_err (\e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
   lowering = access.unwrap_or shape
   pure =
-    | member block "pure" is Some f =
-      Some $ pure_shape f
-    | member block "pure" is None =
-      None
+    | member block "pure" is Some f = Some $ pure_shape f
+    | member block "pure" is None   = None
   Ok (Oracle {
     r#class = owner.to_string (),
     constructor = block.target.head.text.clone (),
@@ -268,20 +230,13 @@ stacked_refusal form read_as message =
 
 access_of : &str -> &[&str] -> Span -> Result (Option Lowering) (String, Span)
 access_of form modifiers at =
-  | (form, modifiers) is ("parameter", ["mut"]) =
-    Ok $ Some $ Lowering::Parameter Access::Exclusive
-  | (form, modifiers) is ("parameter", ["ref"]) =
-    Ok $ Some $ Lowering::Parameter Access::Borrowed
-  | (form, modifiers) is ("parameter", ["mut", base]) && is_name base =
-    Ok $ Some $ stacked Access::Exclusive base
-  | (form, modifiers) is ("parameter", ["ref", base]) && is_name base =
-    Ok $ Some $ stacked Access::Borrowed base
-  | (form, modifiers) is ("parameter", _) =
-    Err ("`parameter` lowering names how the state is passed, `parameter, mut` for `&mut` or `parameter, ref` for `&`, and optionally the statement-form base it stacks over, `parameter, mut, Result`".to_string (), at)
-  | (form, modifiers) is ("closure", _) or (_, []) =
-    Ok None
-  | _ =
-    Err (format! \-> "`{form}` lowering takes no modifier", at)
+  | (form, modifiers) is ("parameter", ["mut"])                       = Ok $ Some $ Lowering::Parameter Access::Exclusive
+  | (form, modifiers) is ("parameter", ["ref"])                       = Ok $ Some $ Lowering::Parameter Access::Borrowed
+  | (form, modifiers) is ("parameter", ["mut", base]) && is_name base = Ok $ Some $ stacked Access::Exclusive base
+  | (form, modifiers) is ("parameter", ["ref", base]) && is_name base = Ok $ Some $ stacked Access::Borrowed base
+  | (form, modifiers) is ("parameter", _)                             = Err ("`parameter` lowering names how the state is passed, `parameter, mut` for `&mut` or `parameter, ref` for `&`, and optionally the statement-form base it stacks over, `parameter, mut, Result`".to_string (), at)
+  | (form, modifiers) is ("closure", _) or (_, [])                    = Ok None
+  | _                                                                 = Err (format! \-> "`{form}` lowering takes no modifier", at)
 
 modifiers_of : &str -> &[&str] -> Span -> Result (Vec String) (String, Span)
 modifiers_of form words at =
@@ -309,8 +264,7 @@ lowering_of leading at owner =
   mut it = leading.into_iter ()
   loop
     Some t = it.next () else break
-    | t.kind == TriviaKind::Attribute && lowering_word (t.text.trim ()) is Some word =
-      found.push (word, t.span)
+    | t.kind == TriviaKind::Attribute && lowering_word (t.text.trim ()) is Some word = found.push (word, t.span)
   | found.len () > 1 =
     return Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string (), found[1].1)
   Some one = found.pop () else return Err (format! \-> "this instance of the higher-kinded class `{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
@@ -330,7 +284,7 @@ stray_member block =
   mut it = block.members.iter ()
   loop
     Some m = it.next () else break
-    | m is ClassMember::Method f =
+    | m is ClassMember::Method f                                                       =
       | f.name.text != "bind" && f.name.text != "pure" =
         return Some $ f.name.clone ()
     | m is ClassMember::AssocType { name, .. } or ClassMember::AssocConst { name, .. } =
@@ -398,12 +352,9 @@ is_applied_bind body m k =
 
 closure_method : &Expr -> &str -> &str -> Option Ident
 closure_method body m k =
-  | body is Expr::Dot { recv, name, args, .. } && args.len () == 1 && names_local (&args[0]) k && names_local recv m =
-    Some $ name.clone ()
-  | body is Expr::Call { callee, args, .. } && args.len () == 2 && names_local (&args[0]) k && names_local (&args[1]) m =
-    ~method_ref callee
-  | _ =
-    None
+  | body is Expr::Dot { recv, name, args, .. } && args.len () == 1 && names_local (&args[0]) k && names_local recv m    = Some $ name.clone ()
+  | body is Expr::Call { callee, args, .. } && args.len () == 2 && names_local (&args[0]) k && names_local (&args[1]) m = ~method_ref callee
+  | _                                                                                                                   = None
 
 method_ref : &Expr -> Option Ident
 method_ref e =
@@ -445,47 +396,34 @@ equation f =
     Pattern::Binding name = p else return None
     names.push (name.text.as_str ())
   block = clause.body.plain ()?
-  | block.stmts.as_slice () is [one] =
-    Some (names, &one.expr)
-  | _ =
-    None
+  | block.stmts.as_slice () is [one] = Some (names, &one.expr)
+  | _                                = None
 
 uses : &Expr -> &str -> Option usize
 uses e name =
-  | e is Expr::Ident id =
-    Some $ usize::from $ id.text == name
-  | e is Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } =
-    Some 0
-  | e is Expr::Call { callee, args, .. } =
-    Some $ uses callee name + all_uses (args.as_slice ()) name
-  | e is Expr::Dot { recv, args, .. } =
-    Some $ uses recv name + all_uses (args.as_slice ()) name
-  | e is Expr::Index { recv, index, .. } =
-    Some $ uses recv name + uses index name
-  | e is Expr::Binary { lhs, rhs, .. } =
-    Some $ uses lhs name + uses rhs name
-  | e is Expr::Field { recv, .. } =
-    ~uses recv name
-  | e is Expr::Unary { operand, .. } =
-    ~uses operand name
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } =
-    ~uses inner name
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. } =
-    ~all_uses (items.as_slice ()) name
-  | e is Expr::Record { head, fields, base, .. } =
+  | e is Expr::Ident id                                                                                                                                     = Some $ usize::from $ id.text == name
+  | e is Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } = Some 0
+  | e is Expr::Call { callee, args, .. }                                                                                                                    = Some $ uses callee name + all_uses (args.as_slice ()) name
+  | e is Expr::Dot { recv, args, .. }                                                                                                                       = Some $ uses recv name + all_uses (args.as_slice ()) name
+  | e is Expr::Index { recv, index, .. }                                                                                                                    = Some $ uses recv name + uses index name
+  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                      = Some $ uses lhs name + uses rhs name
+  | e is Expr::Field { recv, .. }                                                                                                                           = ~uses recv name
+  | e is Expr::Unary { operand, .. }                                                                                                                        = ~uses operand name
+  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } = ~uses inner name
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                              = ~all_uses (items.as_slice ()) name
+  | e is Expr::Record { head, fields, base, .. }                                                                                                            =
     mut total = uses head name
     mut it = fields.iter ()
     loop
       Some field = it.next () else break
       | &field.value is Some value =
         total += uses value name
-      | field.name.text == name =
+      | field.name.text == name    =
         total += 1
     | base is Some spread =
       total += uses spread name
     Some total
-  | _ =
-    None
+  | _                                                                                                                                                       = None
 
 all_uses : &[Expr] -> &str -> Option usize
 all_uses items name =

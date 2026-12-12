@@ -32,10 +32,8 @@ argument_label p =
 pub(crate) record_labels : &mut Parser -> &Expr -> Vec (usize, Ident, Span) -> ()
 record_labels p built labelled =
   callee =
-    | built is Expr::Call { callee, .. } && callee.as_ref () is Expr::Ident named =
-      Some $ named.text.clone ()
-    | _ =
-      None
+    | built is Expr::Call { callee, .. } && callee.as_ref () is Expr::Ident named = Some $ named.text.clone ()
+    | _                                                                           = None
   mut it = labelled.into_iter ()
   loop
     Some one = it.next () else break
@@ -67,8 +65,7 @@ check_labels items uses =
     | seen.contains (&one.label.span) =
       continue
     seen.push one.label.span
-    | label_error items one is Some refused =
-      found.push refused
+    | label_error items one is Some refused = found.push refused
   found
 
 label_error : &[Item] -> &LabelUse -> Option ParseError
@@ -80,10 +77,8 @@ label_error items one =
   functions_named items name $ &mut candidates
   | candidates.len () != 1 =
     placed =
-      | candidates.is_empty () =
-        "is not defined in this file"
-      | _ =
-        "is defined more than once in this file"
+      | candidates.is_empty () = "is not defined in this file"
+      | _                      = "is defined more than once in this file"
     return Some $ ParseError::with_help Code::ArgumentLabel (format! \-> "`{name}` {placed}, so the label `{label}:` cannot be checked") "a label is checked against the callee's parameter names and then erased, and Voltaic sees those names only for one function of that name defined in the same file. A label it cannot check would be a silent claim, so drop it" at
   f = candidates[0]
   Some expected = parameter_name f one.position else return Some $ ParseError::with_help Code::ArgumentLabel (format! \-> "parameter {(one.position + 1)} of `{name}` has no name, so it cannot be labelled `{label}:`") (format! \-> "a position has a name only when every equation of `{name}` binds it with the same plain identifier. A pattern, a receiver, equations that bind it differently, or an argument past the parameters the equations take cannot be labelled, so drop the label") at
@@ -99,13 +94,10 @@ functions_named items name found =
   mut it = items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f && f.name.text == name && f.owner.is_none () && !f.member =
-      found.push f
-    | item is Item::Module m =
-      | &m.items is Some inner =
-        functions_named inner name found
-    | _ =
-      ()
+    | item is Item::Fn f && f.name.text == name && f.owner.is_none () && !f.member = found.push f
+    | item is Item::Module m                                                       =
+      | &m.items is Some inner = functions_named inner name found
+    | _                                                                            = ()
   ()
 
 parameter_name : &FnDecl -> usize -> Option String

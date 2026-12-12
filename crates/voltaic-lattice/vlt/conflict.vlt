@@ -33,15 +33,14 @@ conflicts_in f definitions =
     | written != Mode::Shared =
       continue
     binder = crate::infer_mode::binder_of $ &p.name.text
-    | mutated_at f binder definitions is Some used =
-      found.push (ModeConflict {
-        name = f.name.text.clone (),
-        binder = binder.to_string (),
-        written,
-        demanded = Mode::Unique,
-        pinned = pin_span f p,
-        used,
-      })
+    | mutated_at f binder definitions is Some used = found.push (ModeConflict {
+      name = f.name.text.clone (),
+      binder = binder.to_string (),
+      written,
+      demanded = Mode::Unique,
+      pinned = pin_span f p,
+      used,
+    })
   found
 
 written_pin : &Param -> Option Mode

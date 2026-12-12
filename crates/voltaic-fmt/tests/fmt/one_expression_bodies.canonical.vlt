@@ -7,10 +7,8 @@ double n = n * 2
 
 describe : u32 -> &'static str
 describe n =
-  | n > 9 =
-    "many"
-  | _ =
-    "some"
+  | n > 9 = "many"
+  | _     = "some"
 
 noted : u32 -> u32
 noted n = n + 1  -- the comment travels to the `=` line
@@ -26,10 +24,8 @@ sum_to n =
 
 pick : bool -> u32
 pick b =
-  | b =
-    1
-  | _ =
-    0
+  | b = 1
+  | _ = 0
 
 inline : u32 -> u32
 inline n = n - 1

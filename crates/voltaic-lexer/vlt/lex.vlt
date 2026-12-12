@@ -79,10 +79,8 @@ pub(crate) data Lexer
     | opens_a_rust_block =
       base       = *indents.last ().expect "the base level is never popped"
       body_start = cur.pos ()
-      | scan_rust_block (&mut cur) base is Some code =
-        it.push (TokenKind::RustBlock code) (body_start, cur.pos ()) true
-      | scan_rust_block (&mut cur) base is None =
-        ()
+      | scan_rust_block (&mut cur) base is Some code = it.push (TokenKind::RustBlock code) (body_start, cur.pos ()) true
+      | scan_rust_block (&mut cur) base is None      = ()
     Ok ()
 
   scan_macro_body : Result () LexError
@@ -90,14 +88,10 @@ pub(crate) data Lexer
     mark   = cur.mark ()
     spaced = cur.eat_spaces () > 0
     opener =
-      | cur.peek () is Some '{' =
-        Some '{'
-      | cur.peek () is Some '(' =
-        Some '('
-      | cur.peek () is Some '[' =
-        Some '['
-      | _ =
-        None
+      | cur.peek () is Some '{' = Some '{'
+      | cur.peek () is Some '(' = Some '('
+      | cur.peek () is Some '[' = Some '['
+      | _                            = None
     | opener is Some open =
       at = cur.pos ()
       (scan_token_tree $ &mut cur)?
@@ -113,14 +107,12 @@ pub(crate) data Lexer
     cur.reset_to mark
     base       = *indents.last ().expect "the base level is never popped"
     body_start = cur.pos ()
-    | scan_rust_block (&mut cur) base is Some code =
-      it.push (TokenKind::MacroBody {
-        open = '{',
-        code,
-        indented = true,
-      }) (body_start, cur.pos ()) true
-    | _ =
-      cur.reset_to body_start
+    | scan_rust_block (&mut cur) base is Some code = it.push (TokenKind::MacroBody {
+      open = '{',
+      code,
+      indented = true,
+    }) (body_start, cur.pos ()) true
+    | _                                                 = cur.reset_to body_start
     Ok ()
 
   scan_token : &mut Self -> Result TokenKind LexError
@@ -144,10 +136,8 @@ pub(crate) data Lexer
     | ch == 'r' && cur.peek_at 1 == Some '"' =
       return ~scan_raw_string $ &mut cur
     byte_prefix =
-      | cur.peek_at 1 is Some '"' or Some '\'' =
-        true
-      | _ =
-        false
+      | cur.peek_at 1 is Some '"' or Some '\'' = true
+      | _                                           = false
     | ch == 'b' && byte_prefix =
       return ~scan_byte $ &mut cur
 
@@ -158,16 +148,13 @@ pub(crate) data Lexer
       span = cur.eat_while is_ident_continue
       text = cur.slice span
       word =
-        | Keyword::from_text text is Some kw =
-          TokenKind::Kw kw
-        | Keyword::from_text text is None =
-          TokenKind::Ident $ text.to_string ()
+        | Keyword::from_text text is Some kw = TokenKind::Kw kw
+        | Keyword::from_text text is None    = TokenKind::Ident $ text.to_string ()
       return Ok word
 
     | (scan_operator $ &mut cur) is Some kind =
       return Ok kind
-    | (scan_operator $ &mut cur) is None =
-      ()
+    | (scan_operator $ &mut cur) is None      = ()
 
     start = cur.pos ()
     cur.bump ()
@@ -187,19 +174,16 @@ pub(crate) data Lexer
     | cur.starts_with "\#[" || cur.starts_with "\#![" =
       inner = cur.starts_with "\#!["
       opener =
-        | inner =
-          "\#!["
-        | _ =
-          "\#["
+        | inner = "\#!["
+        | _     = "\#["
       cur.eat opener
       mut depth : i32 = 1
       loop
         | !(depth > 0) =
           break
         ch =
-          | cur.bump () is Some c =
-            c
-          | cur.bump () is None =
+          | cur.bump () is Some c = c
+          | cur.bump () is None   =
             return Err (LexError {
               code = Code::UnterminatedAttribute,
               help = None,
@@ -210,8 +194,7 @@ pub(crate) data Lexer
           depth += 1
         | ch is ']' =
           depth -= 1
-        | _ =
-          ()
+        | _         = ()
       return Err (LexError {
         code = Code::RetiredSpelling,
         help = Some $ "write `@...` for `#[...]` and `@!...` for `#![...]`: `@derive Debug` is `#[derive(Debug)]`, and `voltaic migrate` respells it".to_string (),
@@ -232,10 +215,8 @@ pub(crate) data Lexer
     line  = rest.lines ().next ().unwrap_or ""
     inner = line.starts_with "@!"
     skip =
-      | inner =
-        2
-      | _ =
-        1
+      | inner = 2
+      | _     = 1
     body = (line.get (skip..line.len ())).unwrap_or ""
     Some text = attribute_text body else return false
     following   = (rest.lines ().skip 1).find (\l -> !l.trim ().is_empty () && !l.trim_start ().starts_with "--")
@@ -244,10 +225,8 @@ pub(crate) data Lexer
       return false
     cur.eat_while (\c -> c != '\n' && c != '\r')
     marker =
-      | inner =
-        TriviaKind::InnerAttribute
-      | _ =
-        TriviaKind::Attribute
+      | inner = TriviaKind::InnerAttribute
+      | _     = TriviaKind::Attribute
     pending.push (Trivia::comment marker text (start, cur.pos ()))
     true
 
@@ -286,9 +265,8 @@ pub(crate) data Lexer
       return Ok true
 
     found =
-      | (scan_comment $ cur.rest ()) is Some pair =
-        pair
-      | (scan_comment $ cur.rest ()) is None =
+      | (scan_comment $ cur.rest ()) is Some pair = pair
+      | (scan_comment $ cur.rest ()) is None      =
         return Ok false
     kind   = found.0
     marker = found.1
@@ -303,27 +281,23 @@ pub(crate) data Lexer
 
     | !at_line_start && toks.last ().is_some_and (\t -> !t.kind.is_structural ()) =
       trailing := Some trivium
-    | _ =
-      pending.push trivium
+    | _                                                                                     = pending.push trivium
     Ok true
 
   track_delims : &TokenKind -> usize -> ()
   track_delims kind start =
-    | kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
-      open_delims.push (start, indents.len ())
+    | kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace = open_delims.push (start, indents.len ())
     | kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
       mark =
-        | open_delims.pop () is Some opened =
-          opened.1
-        | open_delims.pop () is None =
+        | open_delims.pop () is Some opened = opened.1
+        | open_delims.pop () is None        =
           return ()
       loop
         | !(indents.len () > mark) =
           break
         indents.pop ()
         it.push TokenKind::Dedent (start, start) false
-    | _ =
-      ()
+    | _                                                                     = ()
     ()
 
   line_starts_with_with : bool
@@ -373,17 +347,16 @@ pub(crate) data Lexer
 
       | cur.peek () == Some '@' && it.scan_at () =
         (it.sync_indent width line_start)?
-        | cur.peek () == Some '\n' =
-          cur.bump ()
+        | cur.peek () == Some '\n' = cur.bump ()
         continue
 
-      | cur.peek () is None =
+      | cur.peek () is None                             =
         return Ok ()
-      | cur.peek () is Some '\n' =
+      | cur.peek () is Some '\n'                        =
         cur.bump ()
         it.push_blank line_start (cur.pos ())
         continue
-      | cur.peek () is Some '\r' =
+      | cur.peek () is Some '\r'                        =
         cur.bump ()
         continue
       | cur.peek () is Some '#' or Some '-' or Some '{' =
@@ -394,17 +367,16 @@ pub(crate) data Lexer
         | toks.last ().is_some_and (\t -> t.span.0 >= before) =
           return ~it.sync_indent width line_start
 
-        | cur.peek () == Some '\n' =
-          cur.bump ()
+        | cur.peek () == Some '\n' = cur.bump ()
         continue
-      | cur.peek () is Some _ =
+      | cur.peek () is Some _                           =
         return ~it.sync_indent width line_start
 
   measure_indent : &mut Self -> Result usize LexError
   measure_indent =
     mut width : usize = 0
     loop
-      | cur.peek () is Some ' ' =
+      | cur.peek () is Some ' '  =
         cur.bump ()
         width += 1
       | cur.peek () is Some '\t' =
@@ -416,16 +388,14 @@ pub(crate) data Lexer
           message = "tab in indentation; Voltaic indents with spaces".to_string (),
           span = (start, cur.pos ()),
         })
-      | _ =
+      | _                             =
         return Ok width
 
   sync_indent : usize -> usize -> Result () LexError
   sync_indent width line_start =
     closes =
-      | cur.peek () is Some ')' or Some ']' or Some '}' =
-        true
-      | _ =
-        false
+      | cur.peek () is Some ')' or Some ']' or Some '}' = true
+      | _                                                    = false
     | !open_delims.is_empty () && closes =
       return Ok ()
 
@@ -461,8 +431,7 @@ pub(crate) data Lexer
         message = "unbalanced delimiter: this is never closed".to_string (),
         span = (pos, pos + 1),
       })
-    | open_delims.first () is None =
-      ()
+    | open_delims.first () is None        = ()
     it.end_of_line ()
     end = cur.pos ()
     loop
@@ -478,10 +447,8 @@ pub(crate) data Lexer
     | !kind.is_structural () =
       at_line_start := false
     leading =
-      | kind.is_structural () =
-        Vec::new ()
-      | _ =
-        std::mem::take $ &mut pending
+      | kind.is_structural () = Vec::new ()
+      | _                     = std::mem::take $ &mut pending
     toks.push (Token {
       kind,
       span,
@@ -495,8 +462,7 @@ pub(crate) data Lexer
   push_blank start end =
     | pending.last_mut () is Some t && t.kind == TriviaKind::BlankLines =
       t.span.1 := end
-    | _ =
-      pending.push (Trivia::blank (start, end))
+    | _                                                                      = pending.push (Trivia::blank (start, end))
     ()
 
 pub(crate) Lexer::new : &'a str -> Self

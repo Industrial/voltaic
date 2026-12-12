@@ -8,10 +8,8 @@ import crate::diagnostic::Diagnostic
 pub render : &[Diagnostic] -> bool -> String
 render diagnostics plain =
   parts : Vec String =
-    | plain =
-      (diagnostics.iter ().map plain_one).collect ()
-    | _ =
-      (diagnostics.iter ().map graphical_one).collect ()
+    | plain = (diagnostics.iter ().map plain_one).collect ()
+    | _     = (diagnostics.iter ().map graphical_one).collect ()
   parts.join "\n"
 
 anchor_span : &str -> Span -> Span
@@ -23,8 +21,7 @@ anchor_span source span =
     i = pair.0
     c = pair.1
     (i, i + c.len_utf8 ())
-  | trimmed.char_indices ().next_back () is None =
-    span
+  | trimmed.char_indices ().next_back () is None      = span
 
 clamped_width source span column =
   wanted = caret_width source span
@@ -70,10 +67,8 @@ plain_one d =
   line = at.0
   col  = at.1
   level =
-    | d.severity is Severity::Error =
-      "error"
-    | d.severity is Severity::Warning =
-      "warning"
+    | d.severity is Severity::Error   = "error"
+    | d.severity is Severity::Warning = "warning"
   mut out = format! \-> "{level}[{(.text d.code)}]: {d.message}\n"
   _       = writeln! \-> out \-> "  --> {d.path}:{line}:{col}"
   | snippet_line (&d.source) line col is Some found =
@@ -113,8 +108,7 @@ plain_one d =
 explained : &Diagnostic -> Option String
 explained d =
   mut lines = d.notes.clone ()
-  | &d.help is Some help =
-    lines.push (help.clone ())
+  | &d.help is Some help = lines.push (help.clone ())
 
   | lines.is_empty () =
     return None

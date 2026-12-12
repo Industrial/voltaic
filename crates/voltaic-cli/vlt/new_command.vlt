@@ -35,7 +35,7 @@ template = [("Cargo.toml", include_str! \-> "../template/Cargo.toml.in"), ("buil
 
 pub(crate) occupied : &Path -> bool
 occupied root =
-  | root.is_file () =
+  | root.is_file ()                      =
     return true
   | std::fs::read_dir root is Ok entries =
     return entries.count () > 0

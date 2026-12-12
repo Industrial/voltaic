@@ -19,8 +19,7 @@ emit_file_with source label for_verifier =
   | !analysis.open.is_empty () =
     return Err $ crate::annotate::refusals source (&text) (analysis.open.as_slice ())
   warnings = crate::lint::lint source (&text) (Some $ &program)
-  | for_verifier =
-    crate::verifiable::verifiable $ &mut program
+  | for_verifier = crate::verifiable::verifiable $ &mut program
   scope   = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) (&text) label
   drop scope
@@ -40,14 +39,12 @@ compile_tree src out =
     source = src.join (&rel)
     target = out.join (rel.with_extension "rs")
     label  = source.display ().to_string ()
-    | emit_file (&source) (&label) is Ok emitted =
-      | settle (&target) (&emitted) is Ok () =
+    | emit_file (&source) (&label) is Ok emitted   =
+      | settle (&target) (&emitted) is Ok ()     =
         compiled.inputs.push source
         compiled.outputs.push target
-      | settle (&target) (&emitted) is Err found =
-        diagnostics.extend found
-    | emit_file (&source) (&label) is Err reported =
-      diagnostics.extend reported
+      | settle (&target) (&emitted) is Err found = diagnostics.extend found
+    | emit_file (&source) (&label) is Err reported = diagnostics.extend reported
   | !diagnostics.is_empty () =
     return Err diagnostics
   mut it = (orphans src out).into_iter ()
@@ -80,8 +77,7 @@ write_changed target content =
   | !differs target content =
     return Ok false
 
-  | target.parent () is Some dir =
-    (std::fs::create_dir_all dir)?
+  | target.parent () is Some dir = (std::fs::create_dir_all dir)?
   (std::fs::write target content)?
   Ok true
 
@@ -93,8 +89,7 @@ vlt_tree root =
   mut it = files.into_iter ()
   loop
     Some path = it.next () else break
-    | path.strip_prefix root is Ok rel =
-      found.push (rel.to_path_buf ())
+    | path.strip_prefix root is Ok rel = found.push (rel.to_path_buf ())
   found.sort ()
   found
 
@@ -112,8 +107,7 @@ orphans src out =
     | source.is_file () =
       continue
     generated = map.with_extension ""
-    | generated.is_file () =
-      found.push generated
+    | generated.is_file () = found.push generated
     found.push (map.clone ())
   found
 
@@ -152,6 +146,5 @@ gather dir suffix into =
       gather (&path) suffix into
       continue
 
-    | path.to_string_lossy ().ends_with suffix =
-      into.push path
+    | path.to_string_lossy ().ends_with suffix = into.push path
   ()

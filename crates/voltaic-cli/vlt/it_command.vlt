@@ -15,7 +15,7 @@ it_command files dry_run =
     Some path = each.next () else break
     shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-    | it_one path (&source) dry_run is Ok result =
+    | it_one path (&source) dry_run is Ok result  =
       moved += result.0
       | result.0 > 0 =
         changed += 1
@@ -36,8 +36,7 @@ it_command files dry_run =
       run += 1
     println! \-> "kept: {reason}: {run}"
     at += run
-  | dry_run =
-    println! \-> "dry run: nothing was written"
+  | dry_run = println! \-> "dry run: nothing was written"
   Ok ()
 
 it_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
@@ -48,26 +47,22 @@ it_one path source dry_run =
   mut at = 0
   loop
     Some eq = found.get at else break
-    | eq.captured =
-      left.push $ format! \-> "`it` is already bound in `{eq.name}`"
-    | _ =
-      wanted.push at
+    | eq.captured = left.push $ format! \-> "`it` is already bound in `{eq.name}`"
+    | _           = wanted.push at
     at += 1
   | wanted.is_empty () =
     return Ok (0, left)
-  | !settled source =
+  | !settled source    =
     return Err $ String::from "not a formatter fixpoint before the respell"
   mut allowed : Vec usize = Vec::new ()
-  | gated path source (&found) (&wanted) is Ok _ =
-    allowed.extend (wanted.clone ())
-  | _ =
+  | gated path source (&found) (&wanted) is Ok _ = allowed.extend (wanted.clone ())
+  | _                                            =
     mut pending = wanted.iter ()
     loop
       Some one = pending.next () else break
       mut trial = allowed.clone ()
       trial.push $ *one
-      | gated path source (&found) (&trial) is Ok _ =
-        allowed.push $ *one
+      | gated path source (&found) (&trial) is Ok _    = allowed.push $ *one
       | gated path source (&found) (&trial) is Err why =
         name = found[*one].name.clone ()
         left.push $ format! \-> "respelling `{name}` is refused: {why}"
@@ -76,8 +71,7 @@ it_one path source dry_run =
   migrated = (gated path source (&found) $ &allowed)?
   | !dry_run =
     (replace path (&migrated))?
-    | (crate::sig_command::sidecar_path path).exists () =
-      crate::sig_command::write_sidecar path
+    | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar path
   Ok (allowed.len (), left)
 
 data Equation
@@ -123,7 +117,7 @@ equations source =
   Ok tokens = voltaic_lexer::lex source else return found
   mut i = 0
   loop
-    | i >= tokens.len () =
+    | i >= tokens.len ()      =
       break
     | !opens_line (&tokens) i =
       i += 1
@@ -133,11 +127,11 @@ equations source =
     mut eq    = 0
     mut seen  = false
     loop
-      | j >= tokens.len () || ends_line (&tokens[j]) =
+      | j >= tokens.len () || ends_line (&tokens[j])  =
         break
-      | opens $ &tokens[j] =
+      | opens $ &tokens[j]                            =
         depth += 1
-      | closes $ &tokens[j] =
+      | closes $ &tokens[j]                           =
         depth -= 1
       | tokens[j].kind == TokenKind::Eq && depth == 0 =
         eq := j
@@ -155,18 +149,14 @@ equations source =
     loop
       | k >= tokens.len () || tokens[k].kind == TokenKind::Eof || k > eq && opens_line (&tokens) k && column source tokens[k].span.0 <= indent =
         break
-      | ident_is (&tokens[k]) "self" =
-        edits.push (tokens[k].span.0, tokens[k].span.1, "it".to_string ())
-      | &tokens[k].kind is TokenKind::Ident word && word == "it" =
+      | ident_is (&tokens[k]) "self"                                                                                                           = edits.push (tokens[k].span.0, tokens[k].span.1, "it".to_string ())
+      | &tokens[k].kind is TokenKind::Ident word && word == "it"                                                                               =
         captured := true
-      | source[tokens[k].span.0..source.len ()].starts_with '"' =
-        edits.extend $ string_edits source tokens[k].span.0 tokens[k].span.1
+      | source[tokens[k].span.0..source.len ()].starts_with '"'                                                                                = edits.extend $ string_edits source tokens[k].span.0 tokens[k].span.1
       k += 1
     name =
-      | &tokens[h].kind is TokenKind::Ident word =
-        word.clone ()
-      | _ =
-        String::new ()
+      | &tokens[h].kind is TokenKind::Ident word = word.clone ()
+      | _                                        = String::new ()
     found.push $ Equation {
       name,
       edits,
@@ -200,24 +190,21 @@ string_edits source from to =
     after = start + 5
     at := after
     tail = &text[after..text.len ()]
-    | start > 0 && &text[start - 1..start] == "{{" =
+    | start > 0 && &text[start - 1..start] == "{{"                                  =
       continue
-    | tail.chars ().next ().is_some_and (\c -> !(c.is_alphanumeric () || c == '_')) =
-      out.push (from + start + 1, from + after, "it".to_string ())
+    | tail.chars ().next ().is_some_and (\c -> !(c.is_alphanumeric () || c == '_')) = out.push (from + start + 1, from + after, "it".to_string ())
   out
 
 pub(crate) named : &Token -> bool
 named token =
-  | &token.kind is TokenKind::Ident _ =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::Ident _ = true
+  | _                                 = false
 
 has_self : &[Token] -> usize -> usize -> bool
 has_self tokens from to =
   mut j = from
   loop
-    | j >= to =
+    | j >= to                      =
       break
     | ident_is (&tokens[j]) "self" =
       return true
@@ -226,45 +213,32 @@ has_self tokens from to =
 
 structural : &Token -> bool
 structural token =
-  | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent = true
+  | _                                                                           = false
 
 pub(crate) ends_line : &Token -> bool
 ends_line token =
-  | &token.kind is TokenKind::Newline or TokenKind::Eof =
-    true
-  | _ =
-    structural token
+  | &token.kind is TokenKind::Newline or TokenKind::Eof = true
+  | _                                                   = structural token
 
 pub(crate) opens_line : &[Token] -> usize -> bool
 opens_line tokens i =
-  | structural (&tokens[i]) || tokens[i].kind == TokenKind::Eof =
-    false
-  | i == 0 =
-    true
-  | _ =
-    structural $ &tokens[i - 1]
+  | structural (&tokens[i]) || tokens[i].kind == TokenKind::Eof = false
+  | i == 0                                                      = true
+  | _                                                           = structural $ &tokens[i - 1]
 
 pub(crate) opens : &Token -> bool
 opens token =
-  | &token.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace = true
+  | _                                                                            = false
 
 pub(crate) closes : &Token -> bool
 closes token =
-  | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
-    true
-  | _ =
-    false
+  | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace = true
+  | _                                                                            = false
 
 pub(crate) column : &str -> usize -> usize
 column source at =
   head = &source[0..at]
-  | head.rfind '\n' is Some n =
-    at - n - 1
-  | _ =
-    at
+  | head.rfind '\n' is Some n = at - n - 1
+  | _                         = at

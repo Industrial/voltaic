@@ -3,10 +3,8 @@
 pub lean_name : &str -> String
 lean_name text =
   plain = (text.strip_prefix "r#").unwrap_or text
-  | reserved plain =
-    format! \-> "«{plain}»"
-  | _ =
-    plain.to_string ()
+  | reserved plain = format! \-> "«{plain}»"
+  | _              = plain.to_string ()
 
 pub lean_path : &str -> String
 lean_path key =
@@ -30,10 +28,8 @@ pub(crate) argument : &str -> String
 argument text =
   bare   = !text.contains ' '
   closed = text.starts_with '(' || text.starts_with '"' || text.starts_with '{' || text.starts_with '['
-  | bare || closed =
-    text.to_string ()
-  | _ =
-    format! \-> "({text})"
+  | bare || closed = text.to_string ()
+  | _              = format! \-> "({text})"
 
 pub(crate) applied : &str -> &[String] -> String
 applied head parts =
@@ -84,10 +80,8 @@ enclosed_action text =
 
 pub(crate) returned : &str -> String
 returned text =
-  | enclosed_action text is Some inner =
-    inner
-  | enclosed_action text is None =
-    format! \-> "pure {(argument text)}"
+  | enclosed_action text is Some inner = inner
+  | enclosed_action text is None       = format! \-> "pure {(argument text)}"
 
 test "wraps a reserved word in guillemets"
   assert_eq! \-> lean_name "at" \-> "«at»"
