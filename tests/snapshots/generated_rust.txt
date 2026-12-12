@@ -499,6 +499,39 @@ fn main() {
 fn main() {
     println!("case x of |> $ dyn move ref *const \\n -> n @name");
 }
+=== crates/voltaic-cli/tests/cross_crate_template/monad.vlt
+// Doc 103 §6.6: a higher-kinded class, its instance and a template in crate
+// `monads`, published in this file's `.vlt.sig`. Another crate copies the
+// template from that sidecar, never from this file.
+=== crates/voltaic-cli/tests/cross_crate_template/tagged.vlt
+// The home of `tagged`, a template that calls `tag`, a helper beside it that
+// is not published with it. Its sidecar records that, because the crate that
+// imports it sees only the sidecar.
+
+fn tag(n: u8) -> u8 {
+    n + 1
+}
+=== crates/voltaic-cli/tests/cross_crate_template/tagging.vlt
+// `tagged` names `tag`, which is not published with it, so its copy here
+// would call this file's `tag` instead. The import is refused.
+use monads::tagged::tagged;
+
+fn tag(n: u8) -> u8 {
+    n * 100
+}
+
+pub fn shown(x: Option<u8>) -> Option<u8> {
+    tagged(x)
+}
+=== crates/voltaic-cli/tests/cross_crate_template/user.vlt
+// Doc 103 §6.6: `both` is a template of crate `monads`. Its copy at `Option`
+// is written here, in the caller, from `monad.vlt.sig`'s published section,
+// and the import of the erased template is dropped from the Rust.
+use monads::monad::both;
+
+pub fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    both(x, y)
+}
 === crates/voltaic-cli/tests/cross_file_class/circle.vlt
 use geo::shape::Shape;
 
