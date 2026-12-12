@@ -832,3 +832,21 @@ and with the sidecar absent the same instance still emits `-> &str` — the
 negative that a silent regression would look like. Seven requirement lines
 appeared in the compiler's own sidecars and no judgement changed, so the
 compiler's generated Rust is untouched.
+
+### 10.17 A refined type publishes its predicate (Industrial/voltaic#52)
+
+Owner ruling 2026-12-12 on #52's question 4: the predicate is exported in the linear
+form the solver holds, verbatim, and JSON Schema is produced only for single-variable
+bounds. **One more line kind, additively**, after the requirement lines:
+
+```
+Port refines it.0 >= 1 and it.0 <= 49151 by Port::parse
+```
+
+The type, `refines`, `voltaic_lattice::Predicate`'s `Display` of the predicate, `by`, and
+the checking constructor. Like a requirement line it has no ` : `, and its first word has
+no `.`, so a reader that predates it, the g2 seed's included, skips it. `voltaic sig
+--json` carries the same facts as a `refinements` list on a file that has any (`type`,
+`check`, `predicate`, `schema`, `unmapped`), so the `voltaic-sig/1` shape of every other
+file is unchanged. Doc 95 §10.13 is the design; `crates/voltaic-cli/tests/sidecar/refined.vlt`
+and `sig_json/refined.vlt` pin both forms. `--semver` does not yet compare these lines.

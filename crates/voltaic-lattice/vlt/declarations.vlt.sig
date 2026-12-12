@@ -35,6 +35,7 @@ Declarations.types field
 Declarations.aliases field
 Declarations.kinded field
 Declarations.fallible field
+Declarations.refinements field
 Declarations.alias method
 Declarations.expand method
 Declarations.is_higher_kinded method

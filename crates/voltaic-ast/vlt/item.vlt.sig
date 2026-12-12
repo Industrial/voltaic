@@ -86,6 +86,7 @@ DataDecl.is_union field
 DataDecl.visibility field
 DataDecl.span field
 DataDecl.leading field
+DataDecl.refinement field
 ErrorVariant.name field
 ErrorVariant.fields field
 ErrorVariant.from field

@@ -1154,6 +1154,12 @@ const WITNESSES: &[Covers] = &[
     spelling: "`head (xs where xs.len > 0) = xs[0]`",
     witness: Witness::Toks(&["(", "«id»", "where"]),
   },
+  // --- refined types at the boundary (#52) ---
+  Covers {
+    row: "Refined types at the boundary",
+    spelling: "`data Port u16 where it.0 >= 1`",
+    witness: Witness::Toks(&["data", "«id»", "«id»", "where"]),
+  },
 ];
 
 fn witness_for(row: &str) -> Option<&'static Covers> {

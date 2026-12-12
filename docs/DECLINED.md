@@ -178,6 +178,18 @@ admitting a construct at all, not a quality to aim for.
 > built and rejected. Doc 95 §10.1 is the account; it is the strongest form this
 > boundary could take.
 
+> **One exception to erasure, ruled 2026-12-12 (Industrial/voltaic#52).** Plan 97 leaf 5
+> erases every refinement: the generated Rust carries no check derived from a predicate.
+> That stays the default. The exception is a refined `data` whose author names a
+> **checking constructor**, `@voltaic::refine check = Port::parse` above
+> `data Port u16 where it.0 >= 1 && it.0 <= 49151`. The runtime check is the author's own
+> function, called by the author's own code at the boundary the author marks, so the
+> compiler still inserts nothing: the solver proves that the function builds a `Port`
+> only where the predicate holds, and assumes the predicate on the `Some` / `Ok` branch of
+> a call to it. Inferring the boundary from the `io` row, and generating the check, both
+> remain declined; #156's generated `new` for a ranged `data` is ruled under this same
+> exception. The fragment is unchanged. Doc 95 §10.13 is the account.
+
 ## Declined because it would need a higher-rank or higher-kinded system
 
 | Construct | From | Reason |

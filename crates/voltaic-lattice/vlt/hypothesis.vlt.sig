@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 hypotheses : &FnDecl -> usize -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole @ declaration shared, at shared
+hypotheses_checked : &FnDecl -> usize -> &[Checked] -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole @ declaration shared, at shared, checks shared
 steady_in : &FnDecl -> &Clause -> Vec<String> ! mut body + mut understood @ declaration shared, clause shared
 unchanging : &str -> bool ! mut body @ text shared
 kept : &Expr -> &[String] -> bool @ e shared, steady owned
@@ -8,7 +9,10 @@ contains : Span -> usize -> bool @ span shared, at shared
 holds : &Block -> usize -> bool @ block shared, at shared
 source_of : &ConditionOperand -> &Expr @ operand shared
 within : &Condition -> usize -> bool @ condition shared, at shared
-in_block : &Block -> usize -> &mut Vec<Predicate> -> &[String] -> bool ! mut top + mut whole @ block shared, at owned, held owned, steady owned
+in_block : &Block -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> bool ! mut top + mut whole @ block shared, at owned, held owned, steady owned, checks owned
+after_check : &Expr -> &mut Vec<Predicate> -> &[Checked] -> () @ e shared, held shared, checks shared
+vouched : &Pattern -> &Expr -> &[Checked] -> Option<Predicate> ! none @ pattern shared, source shared, checks shared
+called : &Expr -> Option<String> ! none @ e shared
 after_binding : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
 listed : &Expr -> Option<i64> ! none @ __vlt_a0 shared
 after_exit : &Expr -> &mut Vec<Predicate> -> &[String] -> () ! mut whole @ e shared, held shared, steady shared
@@ -20,12 +24,12 @@ skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> &[String] -> () !
 range_of : &str -> &Expr -> Option<Predicate> ! none + mut top @ binder shared, source shared
 counted : &str -> &Expr -> &Block -> &[String] -> Vec<String> ! none + mut top @ binder shared, source shared, body shared, steady shared
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> &[String] -> () ! mut top @ binder shared, source shared, body shared, held shared, steady shared
-in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> &[String] -> bool ! mut top + mut whole @ rows shared, at owned, held owned, steady owned
-in_condition : &Condition -> usize -> &mut Vec<Predicate> -> &[String] -> bool ! mut top + mut whole @ condition shared, at owned, held owned, steady owned
-in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> &[String] -> bool ! mut top + mut whole @ arm shared, at owned, held owned, steady owned
-in_expr : &Expr -> usize -> &mut Vec<Predicate> -> &[String] -> bool ! mut top + mut whole @ e shared, at owned, held owned, steady owned
-assume : &Condition -> &mut Vec<Predicate> -> &[String] -> () @ condition shared, held shared, steady shared
-assume_operand : &ConditionOperand -> &mut Vec<Predicate> -> &[String] -> () @ operand shared, held shared, steady shared
+in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> bool ! mut top + mut whole @ rows shared, at owned, held owned, steady owned, checks owned
+in_condition : &Condition -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> bool ! mut top + mut whole @ condition shared, at owned, held owned, steady owned, checks owned
+in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> Option<Predicate> -> bool ! mut top + mut whole @ arm shared, at owned, held owned, steady owned, checks owned, granted shared
+in_expr : &Expr -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> bool ! mut top + mut whole @ e shared, at owned, held owned, steady owned, checks owned
+assume : &Condition -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> () @ condition shared, held shared, steady shared, checks shared
+assume_operand : &ConditionOperand -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> () @ operand shared, held shared, steady shared, checks shared
 refute : &Condition -> &mut Vec<Predicate> -> &[String] -> () ! mut whole @ condition shared, held shared, steady shared
 conjuncts : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
 spread : Predicate -> &mut Vec<Predicate> -> () @ p shared, held shared

@@ -9,6 +9,19 @@ pub data Trivia
   pub is_opaque : bool
   is_opaque = kind == TriviaKind::Attribute && text.trim () == "voltaic::opaque"
 
+  pub refine_check : Option (&str)
+  refine_check =
+    | kind != TriviaKind::Attribute =
+      return None
+    rest  = (text.trim ().strip_prefix "voltaic::refine")?
+    inner = ((rest.strip_prefix '(').and_then (\r -> r.strip_suffix ')'))?
+    named = (inner.trim ().strip_prefix "check")?
+    value = (named.trim_start ().strip_prefix '=')?
+    Some $ value.trim ()
+
+  pub is_refine_hook : bool
+  is_refine_hook = kind == TriviaKind::Attribute && (text.trim () == "voltaic::refine" || text.trim ().starts_with "voltaic::refine(")
+
 pub(crate) Trivia::comment : TriviaKind -> String -> Span -> Self
 Trivia::comment kind text span = Trivia {
   kind,

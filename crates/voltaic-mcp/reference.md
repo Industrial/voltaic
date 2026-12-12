@@ -167,6 +167,7 @@ Voltaic is written in `.vlt` files and transpiles to ordinary Rust (`.vrs`). Lay
 | Error types and conversions | `SUGARED` | `examples/errors.vlt`, `examples/error_data.vlt` — a `data` whose variants carry a trailing string literal is an error type (row 99 wave 5, doc 86 §4.4); the `errors` keyword, the one declaration that emits more than one Rust item, still parses in 2.0.0 and it stays a keyword: wave 4 (#289) settled on 39 keywords, not eleven, and #320 took it to 38 (`docs/DECLINED.md`) |
 | Tests | `SUGARED` | `examples/testing.vlt` — `test "name"`, gathered into one `#[cfg(test)]` module per file |
 | Refined parameters | `SUGARED` | `tests/refine/refined_caller.vlt` — **added 2026-12-07** (#36), row 97 having shipped the surface with no row here. **Rust has no refinement types**: `head (xs where xs.len > 0) = xs[0]` emits `fn head(xs: &[i64]) -> i64` with the predicate gone: `crates/voltaic-cli/tests/refine.rs` builds each program with and without its refinements and asserts the two `.vrs` are byte-identical. The predicate is a proof obligation on every caller, discharged by Z3 over QF_LIA plus `.len` (doc 95); a caller's own refinement is a hypothesis, so the obligation moves to its callers. A predicate outside the fragment is `VLT0801`, a solver `unknown` (or no solver) `VLT0802`, and a call that does not establish the predicate, or a refined function used other than as a direct call, `VLT0803` (the `refinement_*` cases under `crates/voltaic-cli/tests/ui/`). Staged in `tests/refine/` rather than `examples/`, because building it needs Z3 |
+| Refined types at the boundary | `SUGARED` | `tests/refine/checked_port.vlt` — **added 2026-12-12** (#52). A `data` with one unnamed field states its predicate after `where`, about the field as `it.0`, and names the function that checks a value at run time: `@voltaic::refine check = Port::parse` above `data Port u16 where it.0 >= 1 && it.0 <= 49151`. The attribute and the `where` emit nothing (`struct Port(u16);`); the check is the author's own function, which must return `Option Port` or `Result Port _`. Every construction `Port e` is proved like a call to a refined function, and the predicate holds of `p` on the `Some` / `Ok` branch of a call to the check, as `\| Port::parse s is Some p =` or `(Some p) = Port::parse s else …`. A refined type with no check, a check with no predicate, a check returning anything else or a type with more than one field is `VLT0804`; a construction not proved is `VLT0803`. The sidecar publishes `Port refines it.0 >= 1 and it.0 <= 49151 by Port::parse`. The one exception to erasure (doc 95 §10.13, `docs/DECLINED.md`) |
 
 ## 2. Constructs a program cannot write
 
@@ -2244,6 +2245,7 @@ test "halves evenly"
 | `VLT0801` | refinement outside fragment |
 | `VLT0802` | refinement unanswered |
 | `VLT0803` | refinement unproved |
+| `VLT0804` | refinement check shape |
 | `VLT0501` | ambiguous name |
 | `VLT0310` | missing member |
 | `VLT0701` | nothing to discharge |

@@ -170,13 +170,24 @@ instance Display Predicate
     | it is Predicate::All every                   =
       | every.is_empty () =
         return write! \-> f \-> "true"
-      shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
+      shown = (every.iter ().map conjunct).collect () : Vec String
       write! \-> f \-> "{(.join " and " (.as_slice shown))}"
     | it is Predicate::Any every                   =
       | every.is_empty () =
         return write! \-> f \-> "false"
       shown = (every.iter ().map (\p -> p.to_string ())).collect () : Vec String
       write! \-> f \-> "{(.join " or " (.as_slice shown))}"
+
+conjunct : &Predicate -> String
+conjunct p =
+  | p is Predicate::Any every && every.len () > 1 =
+    return format! \-> "({p})"
+  p.to_string ()
+
+test "a disjunction inside a conjunction keeps its parentheses"
+  either = Predicate::Any $ vec! \-> Predicate::compare (Term::variable "i") Comparison::Same (Term::literal 0) \-> Predicate::compare (Term::variable "i") Comparison::AtLeast (Term::literal 5)
+  p      = Predicate::All $ vec! \-> Predicate::compare (Term::variable "i") Comparison::AtMost (Term::literal 100) \-> either
+  assert_eq! \-> p.to_string () \-> "i <= 100 and (i == 0 or i >= 5)"
 
 test "a literal term is constant and prints as itself"
   t = Term::literal 7

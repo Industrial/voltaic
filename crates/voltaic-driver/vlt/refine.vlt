@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{LEN, LOGIC, Session, Verdict, hypotheses, query, read_predicate, term_of}
+import voltaic_lattice::{Checked, LEN, LOGIC, Problem, Session, Verdict, checked_types, hypotheses_checked, query, read_predicate, term_of}
 
 import crate::visit::rewrite_item
 
@@ -47,6 +47,14 @@ refine_in program solver cache =
   mut queries = Queries::default ()
   mut open = Vec::new ()
   mut table : BTreeMap String Refined = BTreeMap::new ()
+  mut checks : Vec Checked = Vec::new ()
+  mut it = (checked_types program).into_iter ()
+  loop
+    Some found = it.next () else break
+    | found is Err problem = open.push $ refused $ &problem
+    | found is Ok vouched  =
+      table.insert (vouched.constructor.clone ()) (constructed $ &vouched)
+      checks.push vouched
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -81,9 +89,6 @@ refine_in program solver cache =
     found    = RefCell::new $ Vec::new ()
     rewrite_item (&mut copy) (Pass::Uses $ &found)
     uses = found.into_inner ()
-    owner =
-      | item is Item::Fn f = Some f
-      | _                  = None
     called : Vec Span = ((uses.iter ().filter (\u -> u.args.is_some ())).map (\u -> u.span)).collect ()
     mut it1 = uses.iter ()
     loop
@@ -92,8 +97,26 @@ refine_in program solver cache =
       | one.args.is_none () && called.contains (&one.span) =
         continue
       fresh += 1
-      | checked one refined owner session fresh (cache.as_deref ()) (&mut queries) is Some problem = open.push problem
+      held =
+        | ~owner_at item one.at is Some f = hypotheses_checked f one.at (checks.as_slice ())
+        | _                               = Vec::new ()
+      | checked one refined (held.as_slice ()) session fresh (cache.as_deref ()) (&mut queries) is Some problem = open.push problem
   (open, queries)
+
+owner_at : &Item -> usize -> Option (&FnDecl)
+owner_at (Item::Fn f) _ = Some f
+owner_at (Item::Instance block) at = ~member_at (block.members.as_slice ()) at
+owner_at _ _ = None
+
+member_at : &[ClassMember] -> usize -> Option (&FnDecl)
+member_at members at =
+  mut it = members.iter ()
+  loop
+    Some member = it.next () else break
+    | member is ClassMember::Method f && f.span.0 <= at && at < f.span.1 =
+      return Some f
+    | _                                                                  = ()
+  None
 
 remembered_verdict : &mut Session -> &[Predicate] -> &Predicate -> Option (&Path) -> &mut Queries -> Verdict
 remembered_verdict session held goal cache queries =
@@ -169,6 +192,27 @@ declared f open =
     goals,
     written,
   })
+
+constructed : &Checked -> Refined
+constructed vouched = Refined {
+  name = vouched.constructor.clone (),
+  arity = 1,
+  goals = vec! \-> vouched.demanded $ &placeholder 0,
+  written = vec! \-> vouched.predicate.to_string (),
+}
+
+refused : &Problem -> Unresolved
+refused problem =
+  code =
+    | problem.fragment = Code::RefinementOutsideFragment
+    | _                = Code::RefinementCheckShape
+  Unresolved {
+    name = String::new (),
+    shown = problem.message.clone (),
+    span = problem.span,
+    code,
+    related = Vec::new (),
+  }
 
 outside : &str -> &str -> &str -> Span -> Unresolved
 outside function subterm rule span = Unresolved {
@@ -258,14 +302,11 @@ argument mention arg index fresh =
     return term
   Term::variable $ &reroot mention (&format! \-> "__vlt_c{fresh}_{index}")
 
-checked : &Use -> &Refined -> Option (&FnDecl) -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
-checked one refined owner session fresh cache queries =
+checked : &Use -> &Refined -> &[Predicate] -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
+checked one refined held session fresh cache queries =
   Some args = &one.args else return Some $ unchecked one refined
   | args.len () < refined.arity =
     return Some $ unchecked one refined
-  mut held = Vec::new ()
-  | owner is Some f =
-    held := hypotheses f one.at
   mut it = refined.goals.iter ().enumerate ()
   loop
     Some pair = it.next () else break
@@ -280,8 +321,8 @@ checked one refined owner session fresh cache queries =
       map.insert (mention.clone ()) (argument (&mention) arg at fresh)
     wanted  = substituted goal $ &map
     written = &refined.written[pair.0]
-    | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Proved                                       = ()
-    | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Refuted                                      =
+    | remembered_verdict session held (&wanted) cache queries is Verdict::Proved                                       = ()
+    | remembered_verdict session held (&wanted) cache queries is Verdict::Refuted                                      =
       return Some (Unresolved {
         name = refined.name.clone (),
         shown = format! \-> "this call does not establish `{written}`, which `{refined.name}` requires: what is known here does not rule out `{(wanted.negated ())}`",
@@ -289,7 +330,7 @@ checked one refined owner session fresh cache queries =
         code = Code::RefinementUnproved,
         related = Vec::new (),
       })
-    | remembered_verdict session (held.as_slice ()) (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
+    | remembered_verdict session held (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
       return Some (Unresolved {
         name = refined.name.clone (),
         shown = format! \-> "the refinement `{written}` of `{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: {reason}",

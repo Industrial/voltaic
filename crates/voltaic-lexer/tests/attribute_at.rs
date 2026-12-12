@@ -45,6 +45,27 @@ fn a_word_then_a_string_is_a_key_value() {
   assert_eq!(one("@doc \"text\"\nf () = 1\n"), "doc = \"text\"");
 }
 
+/// Industrial/voltaic#52: `@voltaic::refine check = Port::parse` names a
+/// function, so the value after `=` is a path rather than a string.
+#[test]
+fn a_word_equals_a_path_is_a_key_value() {
+  assert_eq!(
+    one("@voltaic::refine check = Port::parse\ndata Port = Port u16\n"),
+    "voltaic::refine(check = Port::parse)"
+  );
+  assert_eq!(
+    voltaic_lexer::attribute_spelling("voltaic::refine(check = Port::parse)"),
+    Some("voltaic::refine check = Port::parse".to_string()),
+    "the formatter writes it back the way it was written"
+  );
+}
+
+#[test]
+fn a_stray_equals_is_not_an_attribute() {
+  assert!(attributes("@count = 1\nf () = 1\n").is_empty());
+  assert!(attributes("@voltaic::refine check =\nf () = 1\n").is_empty());
+}
+
 #[test]
 fn a_spaced_group_is_a_call() {
   assert_eq!(

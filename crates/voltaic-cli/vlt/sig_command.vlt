@@ -448,6 +448,8 @@ listed_one input =
   mut file = Map::new ()
   file.insert ("file".to_string ()) (Value::String shown)
   file.insert ("definitions".to_string ()) (Value::Array definitions)
+  refinements = (found.known.refinements.iter ().map refinement).collect () : Vec Value
+  | !refinements.is_empty () = file.insert ("refinements".to_string ()) (Value::Array refinements)
   entry = Value::Object file
   Ok (entry, conflicting.len ())
 
@@ -460,6 +462,23 @@ judgement definition outcome =
   entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))
   entry.insert ("row".to_string ()) (Value::Array row)
   entry.insert ("modes".to_string ()) (Value::Array modes)
+  Value::Object entry
+
+refinement : &voltaic_lattice::Checked -> Value
+refinement checked =
+  schema     = voltaic_lattice::schema_of (&checked.predicate) voltaic_lattice::SUBJECT
+  mut bounds = Map::new ()
+  mut it = schema.keywords.iter ()
+  loop
+    Some pair = it.next () else break
+    bounds.insert (pair.0.clone ()) (Value::from pair.1)
+  unmapped  = (schema.unmapped.iter ().map (\u -> Value::String $ u.clone ())).collect () : Vec Value
+  mut entry = Map::new ()
+  entry.insert ("type".to_string ()) (Value::String $ checked.type_name.clone ())
+  entry.insert ("check".to_string ()) (Value::String $ checked.check.clone ())
+  entry.insert ("predicate".to_string ()) (Value::String $ checked.predicate.to_string ())
+  entry.insert ("schema".to_string ()) (Value::Object bounds)
+  entry.insert ("unmapped".to_string ()) (Value::Array unmapped)
   Value::Object entry
 
 parameter_mode : &str -> &voltaic_lattice::Mode -> Value

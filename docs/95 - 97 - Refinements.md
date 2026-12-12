@@ -174,6 +174,11 @@ The emitted `.vrs` contains no trace of the predicate: no assertion, no `debug_a
 no comment. Asserted by text search over the goldens. A refinement that emitted a
 runtime check would be a worse `Option`.
 
+> **One exception, ruled 2026-12-12 (Industrial/voltaic#52), §10.13.** A refined `data`
+> whose author names a checking constructor has a runtime check, and it is the author's
+> own function: the compiler still inserts nothing, and erasure stays the default for
+> every other program.
+
 ### Leaf 6 — `tests/refine/` and `VLT08xx` fixtures
 
 The corpus of accepted and rejected predicates, and a UI fixture per code.
@@ -208,6 +213,14 @@ The corpus of accepted and rejected predicates, and a UI fixture per code.
 - **Refinements on `data` fields.** Invariants on a type rather than on a parameter.
   Same reason: the obligation moves to every constructor and every mutation, which is
   a larger design than this row.
+
+  > **Narrowed 2026-12-12 (Industrial/voltaic#52), §10.13.** One shape is admitted: a
+  > `data` with one unnamed field, refined by `where`, naming its checking constructor.
+  > The obligation is on every construction, which the solver proves. Mutation needs
+  > no rule of its own, because the predicate is never an invariant of every value of
+  > the type: it is a hypothesis only on the check's `Some` / `Ok` branch, and §10.4's
+  > walk drops it at anything that may change the binder. Records, several fields and
+  > several constructors stay here.
 
 ---
 
@@ -580,3 +593,89 @@ more queries for it to touch.
 nothing to do with the solver. The figures above were taken with the throughput corpus
 pointed at `tests/refine/`, and `benchmarks/REPORT.md`'s Refinements table was updated
 from them by hand.
+
+### 10.13 Refinements at the boundary: the one exception to erasure (#52)
+
+The owner's ruling of 2026-12-12 on Industrial/voltaic#52 accepted its triage's five
+recommendations. They are this section's design, so they are restated here rather than
+cited.
+
+1. **The exception.** Leaf 5's erasure stays the default. A runtime check exists only
+   where the author names a **checking constructor**, and #156's generated `new` for a
+   ranged `data` is ruled under the same exception. `crates/voltaic-cli/tests/refine.rs`
+   keeps passing for every program without such a declaration.
+2. **The hook.** A `data` with one unnamed field carries the predicate after `where`,
+   about that field as `it.0`, and names its checking constructor with an attribute:
+
+   ```
+   @voltaic::refine check = Port::parse
+   data Port u16 where it.0 >= 1 && it.0 <= 49151
+   ```
+
+   The compiler checks only that `Port::parse` exists in the file and returns
+   `Option Port` or `Result Port _`; Lattice assumes the predicate on the `Some` / `Ok`
+   branch of a call to it.
+3. **The boundary is marked by the author**, at the call to the checking constructor. It
+   is not inferred from the `io` row, which would make the lowering depend on effect
+   inference and would leave nothing in the source showing where data enters.
+4. **The export.** The sidecar line carries the linear form verbatim; JSON Schema is
+   produced only for single-variable bounds.
+5. **Order.** This lands before #156, which reuses the checking-constructor path and the
+   predicate printer (shared later with #58).
+
+**What the predicate does, written once.** `voltaic_lattice::checked_types` reads every
+refined `data` into a `Checked` (type, constructor, check, predicate over `it.0`), and
+refuses every other shape as `VLT0804` (a refinement with no check, a check with no
+refinement, a check that is missing or returns anything but `Option T` / `Result T _`, a
+type with more than one field or constructor) or `VLT0801` (a predicate outside the
+fragment, or one that mentions anything but `it.0`). The refinement stage then uses it
+twice:
+
+| Where | What the stage does |
+|---|---|
+| every construction `Port e` | a call to a refined function of one parameter whose goal is the predicate with `it.0` replaced by `e`, proved with §10.4's hypotheses at the call. Inside `Port::parse`, the guard `\| n >= 1 && n <= 49151 =` is the hypothesis that proves `Port n`; `Port 0` elsewhere is `VLT0803`, and `Port` passed as a value is `VLT0803` as for any refined function |
+| the `Some` / `Ok` branch of a call to `Port::parse` | `hypotheses_checked` adds the predicate with `it.0` replaced by `p.0`, at a ladder row `\| Port::parse s is Some p =` and after a binding `(Some p) = Port::parse s else …`. A refined function such as `listen (port where port.0 >= 1)` is proved there without a second check |
+
+So the check the author writes is proved to establish the predicate, the values inside
+the program are proved to satisfy it, and nothing is emitted: `tests/refine/checked_port.vlt`
+builds to byte-identical Rust with the type's `where` and its attribute cut away, which
+`refine.rs` asserts as it does for parameters. Only its search for `Option<` is skipped for
+such a program, because the `Option` is the author's.
+
+**The predicate is never an invariant of the type.** A `Port` parameter gets no hypothesis,
+and neither does a `Port` built any other way. That is the one-sided rule of §10.4: the
+check's branch is the only place the predicate is known to hold of a value, and anything
+that may change the binder (`:=` to its field, `&mut`, a method call, passing it on)
+drops it. A type-wide invariant would need every value of the type to have come through a
+proved construction, which a derive (`Default`), inline Rust or another crate can bypass.
+The binder also has no written type, so §10.11's narrowing does not reach it: the first
+call it is passed to forgets the predicate, and `checked_port.vlt` makes one refined call
+per branch for that reason. Keeping it across calls would need the binder's type from
+Lattice, which is the same open step §10.11 names for unannotated parameters.
+
+**The export.** `voltaic_lattice::Predicate`'s `Display` is the printer: the linear form
+the solver holds (`it.0 >= 1 and it.0 <= 49151`). The sidecar gains one line kind, after
+the requirement lines:
+
+```
+Port refines it.0 >= 1 and it.0 <= 49151 by Port::parse
+```
+
+It has no ` : ` and its first word has no `.`, so an older reader skips it. `voltaic sig
+--json` adds a `refinements` list to a file that has any, each with `type`, `check`,
+`predicate`, a `schema` object and an `unmapped` list. `voltaic_lattice::schema_of` maps a
+comparison whose difference has a single variable with coefficient ±1 — `it.0` or
+`len it.0` — to `minimum`, `exclusiveMinimum`, `maximum`, `exclusiveMaximum`, `const`,
+`minLength` or `maxLength`, splits conjunctions, and lists anything else (a disjunction, a
+scaled variable, a second name) verbatim as unmapped. #156 and #58 call the same two
+functions.
+
+**The fragment is unchanged.** The predicate is read by the same `fragment::read`, the
+solver script still declares `(set-logic QF_LIA)`, and the type-level predicate adds no
+construct to it.
+
+Tests: `crates/voltaic-lattice/tests/contract.rs` (the reading, the refusals, the granted
+hypotheses and the schema, over `tests/contract/`), `tests/refine/checked_port.vlt` (runs,
+and rejects `0` and `50000` at decode), `crates/voltaic-cli/tests/ui/refinement_construction.vlt`
+(`VLT0803`), `refinement_check_shape.vlt` and `refinement_unchecked_type.vlt` (`VLT0804`),
+`crates/voltaic-cli/tests/sidecar/refined.vlt` and `sig_json/refined.vlt`.

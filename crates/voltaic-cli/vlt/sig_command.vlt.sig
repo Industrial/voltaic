@@ -24,6 +24,7 @@ report : &PathBuf -> Option<&str> -> Result<(), String> ! fail String + io + pan
 listing : &[PathBuf] -> Result<(), String> ! fail String + io + mut contradictions + panic @ inputs shared
 listed_one : &PathBuf -> Result<(Value, usize), String> ! fail String + io + panic @ input shared
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value @ definition shared, outcome shared
+refinement : &voltaic_lattice::Checked -> Value @ checked shared
 parameter_mode : &str -> &voltaic_lattice::Mode -> Value @ parameter shared, mode shared
 touching : &voltaic_lattice::Inferred -> &voltaic_lattice::Store -> Vec<usize> @ definition shared, store shared
 DENIABLE : &[&str]

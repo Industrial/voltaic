@@ -155,6 +155,7 @@ pub data DataDecl
   pub visibility   Visibility
   pub span         Span
   pub leading      (Vec Trivia)
+  pub refinement   (Option Refinement)
 
 @derive Debug Clone PartialEq Eq
 pub data ErrorVariant

@@ -3,6 +3,7 @@
 import voltaic_lexer::{Span, Trivia}
 
 import crate::ParseError
+import crate::expr::parse_expr
 import crate::item::{rewritten, visibility}
 import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_vars}
 
@@ -107,10 +108,25 @@ data_decl p leading start visibility =
   name = p.ident "expected a type name after `data`"
   mut constructors = Vec::new ()
   mut derives = Vec::new ()
+  mut refinement = None
   mut depth : usize = 0
   loop
-    | depth > 0                                     = p.skip_separators ()
-    | constructors.is_empty () && at_record_block p =
+    | depth > 0                                                                                                   = p.skip_separators ()
+    | depth == 0 && !constructors.is_empty () && refinement.is_none () && p.check (&TokenKind::Kw Keyword::Where) =
+      at = p.peek_span ()
+      p.advance ()
+      predicate = parse_expr p 0
+      refinement := Some (Refinement {
+        param = 0,
+        name = Ident {
+          text = "it".to_string (),
+          span = at,
+        },
+        span = (at.0, predicate.span ().1),
+        predicate,
+      })
+      continue
+    | constructors.is_empty () && at_record_block p                                                               =
       p.member_owner := Some $ name.text.clone ()
       shape = constructor_fields p
       p.member_owner := None
@@ -190,6 +206,7 @@ data_decl p leading start visibility =
     visibility,
     span = (start, p.prev_span ().1),
     leading,
+    refinement,
   }
   generalise_data $ &mut decl
   (newtype_shape $ &decl)?
