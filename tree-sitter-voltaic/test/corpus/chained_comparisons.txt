@@ -1,0 +1,30 @@
+================================================================
+a comparison chain is a flat run with no ERROR
+================================================================
+
+between i n = 0 <= i < n
+
+falling a b c = a > b >= c
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    body: (number)
+    body: (operator)
+    body: (identifier)
+    body: (operator)
+    body: (identifier))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)))

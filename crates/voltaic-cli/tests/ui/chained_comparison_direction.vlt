@@ -1,0 +1,4 @@
+-- #147: a comparison chain runs in one direction. `<` then `>` says nothing a
+-- reader can check at a glance, so it is refused with the `&&` spelling.
+outside : u32 -> bool
+outside i = 0 < i > 10

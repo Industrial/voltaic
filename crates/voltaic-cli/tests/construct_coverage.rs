@@ -809,6 +809,11 @@ const WITNESSES: &[Covers] = &[
     ]),
   },
   Covers {
+    row: "Chained comparisons",
+    spelling: "`0 <= i < n`, two comparisons in one run with a name between them (#147)",
+    witness: Witness::Toks(&["<=", "«id»", "<"]),
+  },
+  Covers {
     row: "Method calls, field access",
     // **§11.6's finding, fixed.** Until plan 57 this witness was `«id» . «id»`
     // plus a left section — *field access only* — so it would have stayed

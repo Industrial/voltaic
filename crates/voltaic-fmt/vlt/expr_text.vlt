@@ -70,6 +70,8 @@ expr_text expr required indent source =
     Expr::Lambda { params, body, .. } = rhs.as_ref () else return String::new ()
     power = op.power ()
     format! \-> "{(operand lhs power indent source)} else {(params[0].name.text.clone ())} -> {(expr_text body 0 indent source)}"
+  | expr is Expr::Binary { .. } && expr.comparison_chain ().is_some () =
+    chain_text expr indent source
   | expr is Expr::Binary { op, lhs, rhs, .. } =
     power = op.power ()
     format! \-> "{(operand lhs power indent source)} {(.voltaic_text op)} {(operand rhs (power + 1) indent source)}"
@@ -497,10 +499,23 @@ operand expr required indent source =
   | _ =
     format! \-> "({(expr_text expr 0 indent source)})"
 
+chain_text : &Expr -> usize -> &str -> String
+chain_text expr indent source =
+  Some (first, links) = expr.comparison_chain () else return String::new ()
+  power    = BinaryOp::Lt.power ()
+  mut text = operand first power indent source
+  mut it = links.iter ()
+  loop
+    Some link = it.next () else break
+    text := format! \-> "{text} {(.voltaic_text link.0)} {(operand link.1 (power + 1) indent source)}"
+  text
+
 pub(crate) power_of : &Expr -> Option u8
 power_of expr =
   | expr is Expr::Call { .. } && (receiver_first expr).is_some () =
     Some u8::MAX
+  | expr is Expr::Binary { .. } && expr.comparison_chain ().is_some () =
+    Some $ BinaryOp::And.power () + 1
   | expr is Expr::Binary { op, .. } =
     Some $ op.power ()
   | expr is Expr::Cast { .. } =

@@ -236,6 +236,25 @@ pub data Expr
     | _ =
       false
 
+  pub comparison_chain : Option (&Expr, Vec (BinaryOp, &Expr))
+  comparison_chain =
+    Expr::Binary { op = BinaryOp::And, lhs, rhs, .. } = it else return None
+    Expr::Binary { op = last, lhs = middle, rhs = right, .. } = rhs.as_ref () else return None
+    | last.compare_method ().is_none () =
+      return None
+    mut found =
+      | lhs.comparison_chain () is Some nested =
+        nested
+      | lhs.as_ref () is Expr::Binary { op, lhs = first, rhs = second, .. } && op.compare_method ().is_some () =
+        (first.as_ref (), vec! \-> (*op, second.as_ref ()))
+      | _ =
+        return None
+    shared = found.1.last ()? .1
+    | shared.span () != middle.span () || shared != middle.as_ref () =
+      return None
+    found.1.push (*last, right.as_ref ())
+    Some found
+
   pub statement_blocks : Vec (&crate::Block)
   statement_blocks =
     | it is If { then_block, r#otherwise, .. } =
@@ -398,6 +417,15 @@ pub data BinaryOp
       Some Ge
     | it is Ge =
       Some Le
+    | _ =
+      None
+
+  pub ascends : Self -> Option bool
+  ascends =
+    | it is Lt or Le =
+      Some true
+    | it is Gt or Ge =
+      Some false
     | _ =
       None
 

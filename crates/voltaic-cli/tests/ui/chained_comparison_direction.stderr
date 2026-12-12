@@ -1,0 +1,7 @@
+error[VLT0125]: `<` followed by `>` does not chain
+  --> chained_comparison_direction.vlt:4:19
+  |
+4 | outside i = 0 < i > 10
+  |                   ^
+  = help: a comparison chains only in one direction, as in `a < b <= c` or `a > b >= c`. Write the conjunction, `a < b && b > c`, or parenthesise the comparison you mean as a `bool`
+

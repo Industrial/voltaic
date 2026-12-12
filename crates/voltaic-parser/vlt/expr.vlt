@@ -112,6 +112,21 @@ operator_chains p spelling =
   | _ =
     false
 
+previous_comparison : &Expr -> BinaryOp -> Option (BinaryOp, Expr)
+previous_comparison lhs next =
+  | next.compare_method ().is_none () =
+    None
+  | lhs.comparison_chain () is Some (_, links) =
+    last = links.last ()
+    Some (last.0, last.1.clone ())
+  | lhs is Expr::Binary { op, rhs, .. } && op.compare_method ().is_some () =
+    Some (*op, rhs.as_ref ().clone ())
+  | _ =
+    None
+
+unchainable : BinaryOp -> BinaryOp -> Span -> ParseError
+unchainable before next at = ParseError::with_help Code::NonAssociativeOperator (format! \-> "`{(.voltaic_text before)}` followed by `{(.voltaic_text next)}` does not chain") (format! \-> "a comparison chains only in one direction, as in `a < b <= c` or `a > b >= c`. Write the conjunction, `a {(.voltaic_text before)} b && b {(.voltaic_text next)} c`, or parenthesise the comparison you mean as a `bool`") at
+
 pub(crate) at_pipe : &Parser -> bool
 at_pipe p =
   | p.check (&TokenKind::Or) && p.peek_at 1 is Some gt && &gt.kind is TokenKind::Gt =
@@ -232,6 +247,12 @@ parse_expr p min =
       return Ok lhs
     | rung.1 < min || rung.0 == BinaryOp::Else && p.bare_else =
       return Ok lhs
+    previous = previous_comparison (&lhs) rung.0
+    | &previous is Some (before, _) && (rung.0.ascends ().is_none () || before.ascends () != rung.0.ascends ()) =
+      at = p.peek_span ()
+      p.advance ()
+      _skipped = parse_expr p rung.2
+      return Err $ unchainable (*before) rung.0 at
     p.advance ()
     rhs =
       | rung.0 == BinaryOp::Else && handler_head p =
@@ -239,6 +260,20 @@ parse_expr p min =
       | _ =
         parse_expr p rung.2
     span = (lhs.span ().0, rhs.span ().1)
+    | previous is Some (_, middle) =
+      link = Expr::Binary {
+        op = rung.0,
+        span = (middle.span ().0, rhs.span ().1),
+        lhs = Box::new middle,
+        rhs = Box::new rhs,
+      }
+      lhs := Expr::Binary {
+        op = BinaryOp::And,
+        lhs = Box::new lhs,
+        rhs = Box::new link,
+        span,
+      }
+      continue
     lhs := Expr::Binary {
       op = rung.0,
       lhs = Box::new lhs,

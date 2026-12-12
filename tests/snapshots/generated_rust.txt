@@ -2445,6 +2445,35 @@ fn main() {
     println!("{}", negated(1));
     println!("{}", compared(1, 2));
 }
+=== crates/voltaic-cli/tests/run/chained_comparison.vlt
+// #147, run. A comparison chain reads as it does in mathematics: `0 <= i < n`
+// is `0 <= i && i < n`. A middle operand that is not a plain name or literal
+// is evaluated once, so each `probe` prints at most once, and a later operand
+// is not evaluated when an earlier comparison already failed.
+fn probe(n: u32) -> u32 {
+    println!("probe {n}");
+    n
+}
+
+fn main() {
+    let i = 3;
+    let n = 10;
+    let inside = 0 <= i && i < n;
+    let outside = 0 <= 12 && 12 < n;
+    let once = {
+        let __vlt_m1 = &probe(5);
+        1 < *__vlt_m1 && *__vlt_m1 <= 5
+    };
+    let falling = {
+        let __vlt_m1 = &probe(4);
+        9 > *__vlt_m1 && *__vlt_m1 >= 4 && 4 > 1
+    };
+    let short = {
+        let __vlt_m1 = &probe(6);
+        10 < *__vlt_m1 && *__vlt_m1 < probe(7)
+    };
+    println!("{inside} {outside} {once} {falling} {short}");
+}
 === crates/voltaic-cli/tests/run/comprehension_containers.vlt
 // Braces choose the container of a comprehension (#314): `{..}` a BTreeSet,
 // `{k: v ..}` a BTreeMap, and an ascription overrides the default.
@@ -6188,6 +6217,10 @@ fn shown(text: &str) -> Result<u64, String> {
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/chain_past_a_closure.vlt
 !! rejected VLT0115
+=== crates/voltaic-cli/tests/ui/chained_comparison_direction.vlt
+!! rejected VLT0125
+=== crates/voltaic-cli/tests/ui/chained_comparison_equality.vlt
+!! rejected VLT0125
 === crates/voltaic-cli/tests/ui/class_block_arguments.vlt
 !! rejected VLT0310
 === crates/voltaic-cli/tests/ui/class_block_unknown.vlt
