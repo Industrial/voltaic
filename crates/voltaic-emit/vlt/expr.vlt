@@ -286,6 +286,8 @@ emit_expr e indent =
     left  = emit_expr lhs indent
     right = emit_expr rhs indent
     format! \-> "{target}({left}, {right})"
+  | e is Expr::Binary { .. } && e.comparison_chain ().is_some () =
+    emit_chain e indent
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Coalesce =
     coalesce lhs rhs indent
   | e is Expr::Binary { op, lhs, rhs, .. } && *op == BinaryOp::Catch =
@@ -551,6 +553,39 @@ ends_in_cast (Expr::Cast { .. }) = true
 ends_in_cast (Expr::Binary { rhs, .. }) = ends_in_cast rhs
 ends_in_cast (Expr::Unary { operand, .. }) = ends_in_cast operand
 ends_in_cast _ = false
+
+emit_chain : &Expr -> usize -> String
+emit_chain e indent =
+  Some (first, links) = e.comparison_chain () else return String::new ()
+  chain_from (left_of (&links[0].0) first indent) (&links) 0 indent
+
+chain_from : String -> &[(BinaryOp, &Expr)] -> usize -> usize -> String
+chain_from left links at indent =
+  op      = links[at].0
+  operand = links[at].1
+  text    = op.rust_text ().unwrap_or "<"
+  | at + 1 == links.len () =
+    return format! \-> "{left} {text} {(emit_expr operand indent)}"
+  | plain_operand operand =
+    middle = emit_expr operand indent
+    rest   = chain_from (middle.clone ()) links (at + 1) indent
+    return format! \-> "{left} {text} {middle} && {rest}"
+  inner_pad = " ".repeat (indent + RUST_INDENT)
+  close_pad = " ".repeat indent
+  name      = format! \-> "__vlt_m{at + 1}"
+  bound     = emit_expr operand $ indent + RUST_INDENT
+  held =
+    | wraps_as_receiver operand =
+      format! \-> "&({bound})"
+    | _ =
+      format! \-> "&{bound}"
+  rest = chain_from (format! \-> "*{name}") links (at + 1) $ indent + RUST_INDENT
+  format! \-> "{{\n{inner_pad}let {name} = {held};\n{inner_pad}{left} {text} *{name} && {rest}\n{close_pad}}}"
+
+plain_operand : &Expr -> bool
+plain_operand (Expr::Ident _ or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::SelfField { .. }) = true
+plain_operand (Expr::Paren { inner, .. }) = plain_operand inner
+plain_operand _ = false
 
 left_of : &BinaryOp -> &Expr -> usize -> String
 left_of op lhs indent =

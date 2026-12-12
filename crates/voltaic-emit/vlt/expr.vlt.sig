@@ -28,6 +28,9 @@ emit_section : &Section -> usize -> String ! mut chain + mut taken @ section sha
 sole_expression : &Guard -> usize -> Option<String> ! none @ row shared, indent shared
 parenthesised_field : &Expr -> bool @ callee shared
 ends_in_cast : &Expr -> bool @ __vlt_a0 shared
+emit_chain : &Expr -> usize -> String ! none + mut chain + mut taken @ e shared, indent owned
+chain_from : String -> &[(BinaryOp, &Expr)] -> usize -> usize -> String ! none + mut chain + mut taken @ left shared, links shared, at shared, indent shared
+plain_operand : &Expr -> bool @ __vlt_a0 shared
 left_of : &BinaryOp -> &Expr -> usize -> String ! none + mut chain + mut taken @ op shared, lhs owned, indent owned
 unparen : &Expr -> &Expr @ expr shared
 ident : &str -> Expr @ text shared

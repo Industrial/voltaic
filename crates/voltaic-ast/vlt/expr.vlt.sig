@@ -2,6 +2,7 @@
 span : Expr -> Span @ it shared
 is_statement_form : Expr -> bool @ it shared
 is_control_flow : Expr -> bool @ it shared
+comparison_chain : Expr -> Option<(&Expr, Vec<(BinaryOp, &Expr)>)> ! none @ it shared
 statement_blocks : Expr -> Vec<&crate::Block> @ it shared
 rust_text : BinaryOp -> Option<&str> ! none @ it shared
 voltaic_text : BinaryOp -> &str @ it shared
@@ -9,6 +10,7 @@ power : BinaryOp -> u8 @ it shared
 is_range : BinaryOp -> bool @ it shared
 compare_method : BinaryOp -> Option<&str> ! none @ it shared
 flipped : BinaryOp -> Option<BinaryOp> ! none @ it shared
+ascends : BinaryOp -> Option<bool> ! none @ it shared
 rust_text : UnaryOp -> &str @ it shared
 Expr.callee field
 Expr.args field
@@ -69,6 +71,7 @@ Expr.body_span field
 Expr.span method
 Expr.is_statement_form method
 Expr.is_control_flow method
+Expr.comparison_chain method
 Expr.statement_blocks method
 BinaryOp.rust_text method
 BinaryOp.voltaic_text method
@@ -76,6 +79,7 @@ BinaryOp.power method
 BinaryOp.is_range method
 BinaryOp.compare_method method
 BinaryOp.flipped method
+BinaryOp.ascends method
 CaseArm.pattern field
 CaseArm.ty field
 CaseArm.r#guard field

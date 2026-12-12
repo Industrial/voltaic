@@ -6,6 +6,8 @@ atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mu
 binary_op : &mut Parser -> Option<BinaryOp> ! none @ p shared
 digit_precedence : &str -> Option<u8> ! none @ __vlt_a0 shared
 operator_chains : &Parser -> &Ident -> bool @ p shared, spelling shared
+previous_comparison : &Expr -> BinaryOp -> Option<(BinaryOp, Expr)> ! none @ lhs shared, next shared
+unchainable : BinaryOp -> BinaryOp -> Span -> ParseError @ before shared, next shared, at owned
 at_pipe : &Parser -> bool @ p shared
 retired_pipe : &Parser -> ParseError @ p shared
 opens_an_indented_body : &Parser -> bool @ p shared
