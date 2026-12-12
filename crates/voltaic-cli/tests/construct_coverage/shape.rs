@@ -402,7 +402,7 @@ pub(crate) fn has_an_associated_function(file: &Source) -> bool {
       && file.tokens[index + 1].ws_before
     {
       let mut arrow = false;
-      let mut receiver = false;
+      let mut receiver = opens_with_a_receiver(file, index + 2);
       let mut at = index + 2;
       while at < file.tokens.len()
         && !matches!(
@@ -428,37 +428,41 @@ pub(crate) fn has_an_associated_function(file: &Source) -> bool {
   false
 }
 
-/// A **marked receiver** that is not the first parameter — plan 67.
+/// The **receiver written as its type** — plan 67, respelled by #320.
 ///
-/// `self` in a type is the receiver at whatever position it is written, and
-/// the whole of plan 67 §1.2 is that the position carries no meaning. So the
-/// witness is the shape the old positional rule could not express: a signature
-/// line whose spine reaches `self` **after** at least one `->`.
-///
-/// Built from what makes the construct different rather than from its own
-/// spelling, which is plan 66's lesson about hollow witnesses: `Toks(["&",
-/// "self"])` would be satisfied by `area : &self -> f64`, the one-argument
-/// receiver-first shape the corpus has had all along, and the decoy would be
-/// the row it is meant to distinguish itself from.
-pub(crate) fn has_a_late_receiver(file: &Source) -> bool {
-  (1..file.spellings.len()).any(|index| {
-    if file.spellings[index] != "self" {
+/// Plan 67 marked the receiver with `self` at any position. #320 deleted the
+/// `self` keyword, so the receiver is the signature's first type, spelled
+/// `&Self` or `&mut Self` (and `Self` or `mut Self` by value), and a later
+/// position has no spelling at all. The witness is a spaced type colon followed
+/// by a borrowed `Self` and an arrow, which is the receiver and nothing else:
+/// `-> Self` as a result, the associated function's shape, does not match.
+pub(crate) fn has_a_receiver_type(file: &Source) -> bool {
+  (0..file.spellings.len()).any(|index| {
+    if file.spellings[index] != ":" || !file.tokens[index].ws_before {
       return false;
     }
-    // Walk back to the type colon that opened this signature, counting the
-    // arrows on the way. A line break before one means this `self` is in an
-    // expression rather than in a type.
-    let mut arrows = 0usize;
-    for before in (0..index).rev() {
-      match file.spellings[before].as_str() {
-        "->" => arrows += 1,
-        ":" if file.tokens[before].ws_before => return arrows > 0,
-        "«nl»" | "«indent»" | "«dedent»" | "=" => return false,
-        _ => {}
-      }
+    let ahead = |n: usize| file.spellings.get(index + n).map(String::as_str);
+    match (ahead(1), ahead(2), ahead(3), ahead(4)) {
+      (Some("&"), Some("Self"), Some("->"), _) => true,
+      (Some("&"), Some("mut"), Some("Self"), Some("->")) => true,
+      _ => false,
     }
-    false
   })
+}
+
+/// Whether a member signature's spine, from `at`, opens with the receiver:
+/// `Self`, `&Self`, `&mut Self` or `mut Self` before the first `->` (#320).
+fn opens_with_a_receiver(file: &Source, at: usize) -> bool {
+  let mut at = at;
+  while file
+    .spellings
+    .get(at)
+    .is_some_and(|s| s == "&" || s == "mut")
+  {
+    at += 1;
+  }
+  file.spellings.get(at).is_some_and(|s| s == "Self")
+    && file.spellings.get(at + 1).is_some_and(|s| s == "->")
 }
 
 /// A **class with parameters of its own** — plan 67 leaf 2, `trait From<T>`'s

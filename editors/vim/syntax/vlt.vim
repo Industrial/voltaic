@@ -48,7 +48,7 @@ syn match   vltNumber       "\<0[xX][0-9a-fA-F_]\+\>"
 syn match   vltNumber       "\<0[bB][01_]\+\>"
 syn match   vltNumber       "\<0[oO][0-7_]\+\>"
 syn keyword vltBoolean      true false
-syn keyword vltSelf         self Self
+syn keyword vltSelf         Self
 
 " Keywords. One list, derived from the grammar — see the header.
 "

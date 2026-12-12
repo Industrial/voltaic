@@ -10,11 +10,11 @@ data PX
   value Option a
 
 
-and_then : self -> impl FnOnce(a) -> PX b -> PX b
-and_then (self PX a) f =
-  | self.value is Some v =
+and_then : Self -> impl FnOnce(a) -> PX b -> PX b
+and_then (it PX a) f =
+  | it.value is Some v =
     f v
-  | self.value is None =
+  | it.value is None =
     PX {
       value = None,
     }
@@ -23,11 +23,11 @@ data X
   value Option a
 
 
-and_then : self -> impl FnOnce(a) -> X b -> X b
-and_then (self X a) f =
-  | self.value is Some v =
+and_then : Self -> impl FnOnce(a) -> X b -> X b
+and_then (it X a) f =
+  | it.value is Some v =
     f v
-  | self.value is None =
+  | it.value is None =
     X {
       value = None,
     }

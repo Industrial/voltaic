@@ -453,7 +453,17 @@ it_members members =
 
 it_receiver : &mut FnDecl -> ()
 it_receiver decl =
-  Some at = decl.sig.params.iter ().position (\p -> ["self", "&self", "&mut self", "mut self"].contains (&p.name.text.as_str ())) else return ()
+  signed   = decl.sig.params.iter ().position (\p -> ["self", "&self", "&mut self", "mut self"].contains (&p.name.text.as_str ()))
+  unsigned = signed.is_none () && unsigned_it decl
+  at =
+    | signed is Some found =
+      found
+    | unsigned =
+      0
+    | _ =
+      return ()
+  | unsigned && decl.sig.params.get_mut 0 is Some first =
+    first.name.text := "self".to_string ()
   mut wanted = false
   mut each = decl.clauses.iter_mut ()
   loop
@@ -468,6 +478,17 @@ it_receiver decl =
   | wanted =
     rename_receivers decl $ &["it".to_string ()]
   ()
+
+unsigned_it : &FnDecl -> bool
+unsigned_it decl =
+  | decl.sig.params.iter ().any (\p -> p.ty.is_some ()) =
+    return false
+  Some clause = decl.clauses.first () else return false
+  Some slot = clause.patterns.first () else return false
+  | slot is Pattern::Binding binder =
+    binder.text == "it"
+  | _ =
+    false
 
 rename_receivers : &mut FnDecl -> &[String] -> ()
 rename_receivers decl binders =

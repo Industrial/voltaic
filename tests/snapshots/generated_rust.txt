@@ -1387,104 +1387,7 @@ pub(in crate::deep) fn quad(n: u32) -> u32 {
 === crates/voltaic-cli/tests/migrate/export_pub.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.migrated.vlt
-use std::fmt::{Display, Formatter, Result};
-
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Square {
-    side: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Circle {
-    radius: f64,
-}
-
-trait Shape {
-    fn area(&self) -> f64;
-
-    fn describe(&self) -> &'static str {
-        "a shape"
-    }
-}
-
-trait Container {
-    type Item;
-
-    const SLOTS: usize;
-
-    fn first(&self) -> Self::Item;
-}
-
-impl Shape for Square {
-    // The square's shape.
-    fn area(&self) -> f64 {
-        // The square's shape.
-        self.side * self.side
-    }
-
-    // A square says so.
-    fn describe(&self) -> &'static str {
-        // A square says so.
-        "a square"
-    }
-}
-
-impl Shape for Circle {
-    fn area(&self) -> f64 {
-        3.0 * self.radius * self.radius
-    }
-}
-
-impl Container for Square {
-    type Item = f64;
-
-    const SLOTS: usize = 1;
-
-    fn first(&self) -> Self::Item {
-        self.side
-    }
-}
-
-impl Square {
-    /// How many corners a square has.
-    pub const CORNERS: u32 = 4;
-
-    pub fn unit() -> Self {
-        Square { side: 1.0 }
-    }
-
-    pub fn perimeter(&self) -> f64 {
-        4.0 * self.side
-    }
-}
-
-impl Display for Square {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        write!(f, "square {}", self.side)
-    }
-}
-
-#[cfg(test)]
-impl Circle {
-    fn diameter(&self) -> f64 {
-        2.0 * self.radius
-    }
-}
-
-fn main() {
-    let s = Square::unit();
-    let c = Circle { radius: 1.0 };
-    println!(
-        "{} {} {} {} {} {} {} {s}",
-        s.area(),
-        c.area(),
-        s.describe(),
-        s.first(),
-        s.perimeter(),
-        Square::CORNERS,
-        Square::SLOTS
-    );
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/imports.migrated.vlt
@@ -1625,95 +1528,11 @@ fn main() {
     println!("{} {} {}", c.current(), c.plus(5), c.label());
 }
 === crates/voltaic-cli/tests/migrate/it.vlt
-// A receiver equation spelled with `self`; the word in a string or comment stays.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Square {
-    side: f64,
-}
-
-impl Square {
-    fn area(&self) -> f64 {
-        self.side * self.side
-    }
-
-    fn perimeter(&self) -> f64 {
-        4.0 * self.side
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn current(&self) -> u32 {
-        self.value
-    }
-
-    fn label(&self) -> String {
-        format!("self is {}", self.value)
-    }
-
-    fn bump(&mut self) {
-        self.value += 1;
-    }
-
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-}
-
-fn main() {
-    let s = Square { side: 2.0 };
-    println!("{} {}", s.area(), s.perimeter());
-    println!("{}", s.area());
-    let mut c = Counter { value: 1 };
-    c.bump();
-    println!("{} {} {}", c.current(), c.plus(5), c.label());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/it_capture.migrated.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn twice(&self) -> u32 {
-        let it = self.value;
-        it + it
-    }
-
-    fn current(&self) -> u32 {
-        self.value
-    }
-}
-
-fn main() {
-    let c = Counter { value: 1 };
-    println!("{} {}", c.twice(), c.current());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/it_capture.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn twice(&self) -> u32 {
-        let it = self.value;
-        it + it
-    }
-
-    fn current(&self) -> u32 {
-        self.value
-    }
-}
-
-fn main() {
-    let c = Counter { value: 1 };
-    println!("{} {}", c.twice(), c.current());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/it_pub.migrated.vlt
 // A public receiver equation, bare or restricted, is respelled with it as well.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -1736,26 +1555,7 @@ fn main() {
     println!("{} {}", c.current(), c.plus(2));
 }
 === crates/voltaic-cli/tests/migrate/it_pub.vlt
-// A public receiver equation, bare or restricted, is respelled with it as well.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    pub fn current(&self) -> u32 {
-        self.value
-    }
-
-    pub(crate) fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-}
-
-fn main() {
-    let c = Counter { value: 1 };
-    println!("{} {}", c.current(), c.plus(2));
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/ladder_pipe.migrated.vlt
 // Voltaic 1 spellings from vci's caps.vlt (#310): a `|>` chain inside an `if`
 // condition, and a `case` whose scrutinee is a `|>` chain, beside `succeed`.
@@ -1838,394 +1638,27 @@ fn main() {
     println!("{} {}", c.current(), c.plus(5));
 }
 === crates/voltaic-cli/tests/migrate/members.vlt
-// The receiver-equation twin of members_under_type.vlt: the same program, written
-// the long way; both emit the same Rust.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Square {
-    side: f64,
-}
-
-impl Square {
-    fn area(&self) -> f64 {
-        self.side * self.side
-    }
-
-    fn perimeter(&self) -> f64 {
-        4.0 * self.side
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn current(&self) -> u32 {
-        self.value
-    }
-
-    fn bump(&mut self) {
-        self.value += 1;
-    }
-
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-}
-
-fn main() {
-    let s = Square { side: 2.0 };
-    println!("{} {}", s.area(), s.perimeter());
-    println!("{}", s.area());
-    let mut c = Counter { value: 1 };
-    c.bump();
-    println!("{} {}", c.current(), c.plus(5));
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_class.migrated.vlt
-trait Tally {
-    fn total(&self) -> i32;
-    fn bump(&self, __vlt_a1: i32) -> i32;
-
-    fn label(&self) -> i32 {
-        0
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: i32,
-}
-
-impl Counter {
-    fn extra(&self) -> i32 {
-        self.value + 1
-    }
-}
-
-impl Tally for Counter {
-    fn total(&self) -> i32 {
-        self.value * 2
-    }
-
-    fn bump(&self, by: i32) -> i32 {
-        self.value + by
-    }
-
-    fn label(&self) -> i32 {
-        7
-    }
-}
-
-fn main() {
-    let c = Counter { value: 4 };
-    println!("{} {} {} {}", c.total(), c.bump(3), c.label(), c.extra());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_class.vlt
-trait Tally {
-    fn total(&self) -> i32;
-    fn bump(&self, __vlt_a1: i32) -> i32;
-
-    fn label(&self) -> i32 {
-        0
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: i32,
-}
-
-impl Tally for Counter {
-    fn total(&self) -> i32 {
-        self.value * 2
-    }
-
-    fn bump(&self, by: i32) -> i32 {
-        self.value + by
-    }
-
-    fn label(&self) -> i32 {
-        7
-    }
-}
-
-impl Counter {
-    fn extra(&self) -> i32 {
-        self.value + 1
-    }
-}
-
-fn main() {
-    let c = Counter { value: 4 };
-    println!("{} {} {} {}", c.total(), c.bump(3), c.label(), c.extra());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_generic.migrated.vlt
-struct Cursor<'a> {
-    text: &'a str,
-    pos: usize,
-}
-
-impl<'a> Cursor<'a> {
-    fn rest(&self) -> &str {
-        self.text
-    }
-
-    fn at(&self) -> usize {
-        self.pos
-    }
-}
-
-struct Holder<A> {
-    item: A,
-}
-
-impl<A> Holder<A> {
-    fn first(&self) -> &A {
-        &self.item
-    }
-}
-
-fn main() {
-    let c = Cursor {
-        text: "hello",
-        pos: 2,
-    };
-    println!("{} {}", c.rest(), c.at());
-    let h = Holder { item: 7 };
-    println!("{}", h.first());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_generic.vlt
-struct Cursor<'a> {
-    text: &'a str,
-    pos: usize,
-}
-
-impl<'a> Cursor<'a> {
-    fn rest(&self) -> &str {
-        self.text
-    }
-
-    fn at(&self) -> usize {
-        self.pos
-    }
-}
-
-struct Holder<A> {
-    item: A,
-}
-
-impl<A> Holder<A> {
-    fn first(&self) -> &A {
-        &self.item
-    }
-}
-
-fn main() {
-    let c = Cursor {
-        text: "hello",
-        pos: 2,
-    };
-    println!("{} {}", c.rest(), c.at());
-    let h = Holder { item: 7 };
-    println!("{}", h.first());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_generic_apart.migrated.vlt
-struct Cursor<'a> {
-    text: &'a str,
-    pos: usize,
-}
-
-impl<'a> Cursor<'a> {
-    fn rest(&self) -> &str {
-        self.text
-    }
-
-    fn at(&self) -> usize {
-        self.pos
-    }
-}
-
-fn twice(n: usize) -> usize {
-    n * 2
-}
-
-fn main() {
-    let c = Cursor {
-        text: "hello",
-        pos: twice(1),
-    };
-    println!("{} {}", c.rest(), c.at());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_generic_apart.vlt
-struct Cursor<'a> {
-    text: &'a str,
-    pos: usize,
-}
-
-impl<'a> Cursor<'a> {
-    fn rest(&self) -> &str {
-        self.text
-    }
-
-    fn at(&self) -> usize {
-        self.pos
-    }
-}
-
-fn twice(n: usize) -> usize {
-    n * 2
-}
-
-fn main() {
-    let c = Cursor {
-        text: "hello",
-        pos: twice(1),
-    };
-    println!("{} {}", c.rest(), c.at());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_newtype.migrated.vlt
-// Receiver equations for members_newtype.vlt.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-#[repr(transparent)]
-struct Meters(f64);
-
-impl Meters {
-    fn doubled(&self) -> f64 {
-        self.0 * 2.0
-    }
-}
-
-union Word {
-    whole: u32,
-    halves: u16,
-}
-
-impl Word {
-    fn read(&self) -> u32 {
-        unsafe { self.whole }
-    }
-}
-
-fn main() {
-    let m = Meters(1.5);
-    let w = Word { whole: 7 };
-    println!("{} {}", m.doubled(), w.read());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_newtype.vlt
-// Receiver equations for members_newtype.vlt.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-#[repr(transparent)]
-struct Meters(f64);
-
-impl Meters {
-    fn doubled(&self) -> f64 {
-        self.0 * 2.0
-    }
-}
-
-union Word {
-    whole: u32,
-    halves: u16,
-}
-
-impl Word {
-    fn read(&self) -> u32 {
-        unsafe { self.whole }
-    }
-}
-
-fn main() {
-    let m = Meters(1.5);
-    let w = Word { whole: 7 };
-    println!("{} {}", m.doubled(), w.read());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_nonfirst.migrated.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn minus(&self, n: u32) -> u32 {
-        self.value - n
-    }
-
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-
-    fn between(&self, low: u32, high: u32) -> u32 {
-        self.value + low + high
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Pair {
-    left: u32,
-    right: u32,
-}
-
-impl Pair {
-    fn combine(&self, extra: u32) -> u32 {
-        self.left + self.right + extra
-    }
-}
-
-fn main() {
-    let c = Counter { value: 9 };
-    let p = Pair { left: 1, right: 2 };
-    println!(
-        "{} {} {} {}",
-        c.minus(1),
-        c.plus(2),
-        c.between(1, 2),
-        p.combine(4)
-    );
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_nonfirst.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn minus(&self, n: u32) -> u32 {
-        self.value - n
-    }
-
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-
-    fn between(&self, low: u32, high: u32) -> u32 {
-        self.value + low + high
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Pair {
-    left: u32,
-    right: u32,
-}
-
-impl Pair {
-    fn combine(&self, extra: u32) -> u32 {
-        self.left + self.right + extra
-    }
-}
-
-fn main() {
-    let c = Counter { value: 9 };
-    let p = Pair { left: 1, right: 2 };
-    println!(
-        "{} {} {} {}",
-        c.minus(1),
-        c.plus(2),
-        c.between(1, 2),
-        p.combine(4)
-    );
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_partial.migrated.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -2255,225 +1688,17 @@ fn main() {
     println!("{} {}", s.area(), c.shifted(5));
 }
 === crates/voltaic-cli/tests/migrate/members_partial.vlt
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Square {
-    side: f64,
-}
-
-impl Square {
-    fn area(&self) -> f64 {
-        self.side * self.side
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: i32,
-}
-
-impl Counter {
-    fn shifted(&self, value: i32) -> i32 {
-        self.value + value
-    }
-}
-
-fn main() {
-    let s = Square { side: 2.0 };
-    let c = Counter { value: 1 };
-    println!("{} {}", s.area(), c.shifted(5));
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_renamed.migrated.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-
-    fn twice(&self) -> u32 {
-        self.value * 2
-    }
-
-    fn capture(&self) -> u32 {
-        let it = 3;
-        self.value + it
-    }
-}
-
-fn main() {
-    let c = Counter { value: 9 };
-    println!("{} {} {}", c.plus(2), c.twice(), c.capture());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_renamed.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-}
-
-impl Counter {
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-
-    fn twice(&self) -> u32 {
-        self.value * 2
-    }
-
-    fn capture(&self) -> u32 {
-        let it = 3;
-        self.value + it
-    }
-}
-
-fn main() {
-    let c = Counter { value: 9 };
-    println!("{} {} {}", c.plus(2), c.twice(), c.capture());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_sum.migrated.vlt
-// Receiver equations for members_sum.vlt.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Shape {
-    Circle(u32),
-    Square(u32),
-}
-#[allow(unused_imports)]
-use Shape::*;
-
-impl Shape {
-    fn sides(&self) -> u32 {
-        match self {
-            Circle(_) => 0,
-            _ => 4,
-        }
-    }
-
-    fn scaled(&self, n: u32) -> u32 {
-        match self {
-            Circle(r) => r * n,
-            Square(s) => s * n * n,
-        }
-    }
-
-    fn size(&self) -> u32 {
-        match self {
-            Circle(r) => r,
-            Square(s) => s,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Light {
-    Red,
-    Green,
-}
-#[allow(unused_imports)]
-use Light::*;
-
-impl Light {
-    fn code(&self) -> u32 {
-        match self {
-            Red => 1,
-            _ => 2,
-        }
-    }
-}
-
-fn main() {
-    let a = Circle(2);
-    let b = Square(3);
-    println!(
-        "{} {} {} {} {} {}",
-        a.sides(),
-        b.sides(),
-        a.size(),
-        b.size(),
-        a.scaled(2),
-        b.scaled(3)
-    );
-    println!("{} {}", Red.code(), Green.code());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_sum.vlt
-// Receiver equations for members_sum.vlt.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Shape {
-    Circle(u32),
-    Square(u32),
-}
-#[allow(unused_imports)]
-use Shape::*;
-
-impl Shape {
-    fn sides(&self) -> u32 {
-        match self {
-            Circle(_) => 0,
-            _ => 4,
-        }
-    }
-
-    fn scaled(&self, n: u32) -> u32 {
-        match self {
-            Circle(r) => r * n,
-            Square(s) => s * n * n,
-        }
-    }
-
-    fn size(&self) -> u32 {
-        match self {
-            Circle(r) => r,
-            Square(s) => s,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Light {
-    Red,
-    Green,
-}
-#[allow(unused_imports)]
-use Light::*;
-
-impl Light {
-    fn code(&self) -> u32 {
-        match self {
-            Red => 1,
-            _ => 2,
-        }
-    }
-}
-
-fn main() {
-    let a = Circle(2);
-    let b = Square(3);
-    println!(
-        "{} {} {} {} {} {}",
-        a.sides(),
-        b.sides(),
-        a.size(),
-        b.size(),
-        a.scaled(2),
-        b.scaled(3)
-    );
-    println!("{} {}", Red.code(), Green.code());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_unit.vlt
-// A unit data has no member block: its receiver equation stays.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Silent;
-
-impl Silent {
-    fn report(&self) -> u32 {
-        0
-    }
-}
-
-fn main() {
-    println!("{}", Silent.report());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/multi_pipe.migrated.vlt
 // A multi-line `|>` chain: `voltaic migrate` joins it upward and parenthesises it.
 fn evens_doubled(xs: Vec<u32>) -> usize {
@@ -2658,42 +1883,7 @@ fn main() {
     println!("{}", c.total());
 }
 === crates/voltaic-cli/tests/migrate/receivers.vlt
-// Member receivers spelled with self: a borrowed one is implicit, an owned one is a receiver equation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: u32,
-    step: u32,
-}
-
-impl Counter {
-    fn current(&self) -> u32 {
-        self.value
-    }
-
-    fn bump(&mut self) {
-        self.value += self.step;
-    }
-
-    fn plus(&self, n: u32) -> u32 {
-        self.value + n
-    }
-
-    fn total(self) -> u32 {
-        self.value
-    }
-
-    fn shifted(self, n: u32) -> u32 {
-        self.value + n
-    }
-}
-
-fn main() {
-    let mut c = Counter { value: 1, step: 2 };
-    c.bump();
-    println!("{} {}", c.current(), c.plus(5));
-    println!("{}", c.shifted(4));
-    println!("{}", c.total());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/receivers_mode.migrated.vlt
 // A written &mut self that the body never mutates would be inferred as &self: the Rust would differ, so it is refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -2716,26 +1906,7 @@ fn main() {
     println!("{} {}", g.read(), g.twice());
 }
 === crates/voltaic-cli/tests/migrate/receivers_mode.vlt
-// A written &mut self that the body never mutates would be inferred as &self: the Rust would differ, so it is refused.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Gauge {
-    level: u32,
-}
-
-impl Gauge {
-    fn read(&mut self) -> u32 {
-        self.level
-    }
-
-    fn twice(&self) -> u32 {
-        self.level * 2
-    }
-}
-
-fn main() {
-    let mut g = Gauge { level: 3 };
-    println!("{} {}", g.read(), g.twice());
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/retired.migrated.vlt
 // Seven spellings row 99 deleted: `otherwise`, `guard`, `until`, `while`, `for`, `if`
 // (as a statement and as a value), and `case`/`of`. The tree can no longer read this
@@ -2851,6 +2022,46 @@ fn anonymous(__vlt_a0: ()) -> &'static str {
     label().unwrap_or("anonymous")
 }
 === crates/voltaic-cli/tests/migrate/retired_else.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/retired_self.migrated.vlt
+// `self` stopped being a keyword (#320): `voltaic migrate` respells it, `it` in an
+// equation and a body, `Self` in a signature. The word in a string or comment stays.
+use std::fmt::{self, Write};
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn label(&self) -> String {
+        format!("self is {}", self.value)
+    }
+
+    fn bump(&mut self) {
+        self.value += 1;
+    }
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    let mut c = Counter { value: 1 };
+    c.bump();
+    println!("{} {}", s.area(), c.label());
+    let _ = fmt::Error;
+}
+=== crates/voltaic-cli/tests/migrate/retired_self.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/retired_try.migrated.vlt
 // `try` deleted (#332 PR 3): `voltaic migrate` drops the keyword from a function-tail `try`,
@@ -4405,7 +3616,7 @@ fn main() {
     println!("{} {} {}", c.shifted(5), c.scored(), c.looped());
 }
 === crates/voltaic-cli/tests/run/members_mut_self.vlt
-// A receiver taken by value and rebound mutably is written as its type, `mut Self` (#320). The twin is members_mut_self_twin.vlt, spelled `mut self`; both emit the same Rust.
+// A receiver taken by value and rebound mutably is written as its type, `mut Self` (#320). The twin is members_mut_self_twin.vlt, a receiver equation; both emit the same Rust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Tally {
     n: u32,
@@ -4429,7 +3640,7 @@ fn main() {
     println!("{} {head}", u.n);
 }
 === crates/voltaic-cli/tests/run/members_mut_self_twin.vlt
-// The `mut self` twin of members_mut_self.vlt (#320): both emit the same Rust.
+// The receiver-equation twin of members_mut_self.vlt (#320): `mut Self` first in the signature, the receiver named `it`; both emit the same Rust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Tally {
     n: u32,
@@ -7132,6 +6343,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_pipeline_section.vlt
 !! rejected VLT0116
+=== crates/voltaic-cli/tests/ui/retired_self.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_spelling.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_try.vlt

@@ -33,10 +33,16 @@
 use voltaic_lattice::{Mode, walk};
 use voltaic_parser::parse_source;
 
+/// Read through `parse_source_accepting_self` because the two fixtures it
+/// reads keep the retired `self` binder (#320): this crate walks a parsed
+/// program without the driver's `attach`, which is what turns an instance
+/// member's `it` into the receiver, so here only `self` is one. The surface
+/// spelling is the driver's concern and `cursor_modes.rs` covers it there.
 fn report_of(path: &str) -> voltaic_lattice::Report {
   let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
   let source = std::fs::read_to_string(root.join(path)).expect("should read the corpus file");
-  let program = parse_source(&source).expect("the corpus should parse");
+  let program =
+    voltaic_parser::parse_source_accepting_self(&source).expect("the corpus should parse");
   walk(&program)
 }
 
@@ -228,7 +234,7 @@ fn each_mode_lowers_to_the_rust_form_doc_86_names() {
 /// `@ source owned`; with `false`, **all 110 sidecars regenerate unchanged**.
 #[test]
 fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
-  let source = "data H = H { pub items : Vec u64 }\n\ninstance H\n  take : usize -> &self -> usize\n  take at self = self.items.len ().min at\n\n  pub via_last : usize -> &self -> usize\n  via_last at self = .take at self\n\n  pub via_dot : usize -> &self -> usize\n  via_dot at self = self.take at\n";
+  let source = "data H = H { pub items : Vec u64 }\n\ninstance H\n  take : usize -> &Self -> usize\n  take at it = it.items.len ().min at\n\n  pub via_last : usize -> &Self -> usize\n  via_last at it = .take at it\n\n  pub via_dot : usize -> &Self -> usize\n  via_dot at it = it.take at\n";
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = voltaic_lattice::walk(&program);
   let modes = |name: &str| {

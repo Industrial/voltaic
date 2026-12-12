@@ -9,9 +9,9 @@ scored : &Self -> i32
 scored (it Counter) = weigh it
 
 looped : &Self -> i32
-looped (self Counter) =
+looped (c Counter) =
   mut it = 3
-  it += self.value
+  it += c.value
   it
 
 weigh : &Counter -> i32

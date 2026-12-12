@@ -26,10 +26,10 @@ instance Shape Circle
   scaled it k = k * it.radius
 
 instance Square
-  pub perimeter self = 4.0 * self.side
+  pub perimeter it = 4.0 * it.side
 
-  shadowed self k =
-    w = self.side + k
+  shadowed it k =
+    w = it.side + k
     s = w
     s * 2.0
 

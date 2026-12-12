@@ -365,7 +365,8 @@ fn reparse(text: &str, context: &str) -> Option<(Expr, String)> {
   // Not `__vlt_`: that prefix is the compiler's, and `VLT0301` refuses it in
   // source (plan 101 §10.15).
   let whole = format!("{prelude}fmt_probe : ()\nfmt_probe =\n  fmt_probe_value = {text}\n  ()\n");
-  let program = voltaic_parser::parse_source(&whole).ok()?;
+  // A receiver prints as `self` inside an isolated expression (#320).
+  let program = voltaic_parser::parse_source_accepting_self(&whole).ok()?;
   let found = binding_values(&program).first().map(|e| (*e).clone())?;
   Some((found, whole))
 }

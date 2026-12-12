@@ -5,5 +5,5 @@
 -- type that satisfies the constraint.
 deriving template Forward
   instance Display Target
-    fmt : &self -> &mut Formatter<'_> -> Result
-    fmt self f = Display::fmt (&self.Field0) f
+    fmt : &Self -> &mut Formatter<'_> -> Result
+    fmt it f = Display::fmt (&it.Field0) f

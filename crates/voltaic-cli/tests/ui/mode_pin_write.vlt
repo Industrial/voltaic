@@ -8,9 +8,9 @@ data Counter
   value u32
 
 
-bump : &self -> ()
-bump (self Counter) =
-  self.value += 1
+bump : &Self -> ()
+bump (it Counter) =
+  it.value += 1
   ()
 
 main : ()

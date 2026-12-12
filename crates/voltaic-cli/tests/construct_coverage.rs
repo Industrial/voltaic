@@ -71,13 +71,13 @@ use std::path::PathBuf;
 
 use crate::corpus::{Covers, Source, Witness, corpus};
 use crate::shape::{
-  has_a_binding_else_tail, has_a_block_valued_binding, has_a_late_receiver,
-  has_a_local_declaration, has_a_parameterised_class, has_an_associated_function,
-  has_associated_const, has_async_marker, has_const_item, has_const_marker, has_doc_comment,
-  has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
-  has_line_comment, has_lowering_attribute, has_outer_attribute, has_raw_ident,
-  has_receiver_pattern, has_shadowing, has_signature_line, has_static_item, has_tight_path,
-  has_triple_quoted, has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
+  has_a_binding_else_tail, has_a_block_valued_binding, has_a_local_declaration,
+  has_a_parameterised_class, has_a_receiver_type, has_an_associated_function, has_associated_const,
+  has_async_marker, has_const_item, has_const_marker, has_doc_comment, has_extern_marker,
+  has_fenced_comment, has_ident, has_inner_attribute, has_interpolation, has_line_comment,
+  has_lowering_attribute, has_outer_attribute, has_raw_ident, has_receiver_pattern, has_shadowing,
+  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
+  has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -776,17 +776,17 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "The receiver, marked in a type",
-    spelling: "`minus : u32 -> &self -> u32` — the marker, past the first type",
+    spelling: "`plus : &Self -> u32 -> u32` — the receiver as its type, first (#320)",
     witness: Witness::Shape(
-      "a member signature whose `self` marker follows at least one `->`",
-      has_a_late_receiver,
+      "a signature whose first type is `&Self` or `&mut Self`",
+      has_a_receiver_type,
     ),
   },
   Covers {
     row: "Associated functions",
     spelling: "`start : u32 -> Self`, called `Counter::start 3`",
     witness: Witness::Shape(
-      "a `class` or `instance` member with a spine and no `self` marker",
+      "a `class` or `instance` member with a spine and no receiver first",
       has_an_associated_function,
     ),
   },

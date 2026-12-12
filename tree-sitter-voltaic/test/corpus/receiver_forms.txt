@@ -12,7 +12,7 @@ Reader::over src = Reader {
 
 rest (r Reader<'a>) = r.pos
 describe (s impl Display) = s
-describe (self u8) = self
+describe (it u8) = it
 
 ------------------------------------------------------------------
 

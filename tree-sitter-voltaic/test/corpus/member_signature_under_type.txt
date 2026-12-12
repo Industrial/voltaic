@@ -5,7 +5,7 @@ a signed member written under its type
 data Tally
   value u64
 
-  and_then : self -> impl Fn(u64) -> Tally -> Tally
+  and_then : Self -> impl Fn(u64) -> Tally -> Tally
   and_then f = f value
 
 ----------------------------------------------------------------
@@ -21,7 +21,7 @@ data Tally
       (signature
         (identifier)
         (signature_type
-          (identifier)
+          (type_identifier)
           (identifier)
           (type_identifier)
           (identifier)

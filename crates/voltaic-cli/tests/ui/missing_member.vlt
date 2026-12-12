@@ -8,9 +8,9 @@ data Square
 
 
 class Shape
-  area : &self -> f64
-  scaled : &self -> f64 -> f64
-  describe : &self -> &'static str
-  describe self = "a shape"
+  area : &Self -> f64
+  scaled : &Self -> f64 -> f64
+  describe : &Self -> &'static str
+  describe it = "a shape"
 
 area (s Square) = s.side * s.side

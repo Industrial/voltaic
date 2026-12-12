@@ -230,6 +230,21 @@ fn export_is_respelled_to_pub_against_the_recorded_rust() {
   );
 }
 
+/// `self` stopped being a keyword (#320): `it` in an equation and a body,
+/// `Self` in a signature, and `{self}` in an import stays. The tree still reads
+/// the original through `parse_source_accepting_self`, so the gate compares the
+/// generated Rust of both sides and no recorded `.vrs` is needed.
+#[test]
+fn self_is_respelled_to_it_and_self_type_with_the_rust_unchanged() {
+  let dir = scratch("retired_self", &[("retired_self.vlt", "retired_self.vlt")]);
+  let out = voltaic(&["migrate", "retired_self.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("retired_self.vlt")),
+    read(&fixture("retired_self.migrated.vlt"))
+  );
+}
+
 /// `#[...]` and `#![...]` (#318) are respelled to `@...` and `@!...`.
 #[test]
 fn hash_attributes_are_respelled_to_at_against_the_recorded_rust() {

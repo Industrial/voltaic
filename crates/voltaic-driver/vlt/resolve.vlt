@@ -239,7 +239,7 @@ upstream_requirements program from =
 head_of : &str -> &str -> &str -> Option voltaic_ast::SignatureHead
 head_of class_name name written =
   source = format! \-> "class {class_name}\n  {name} : {written}\n"
-  Ok program = voltaic_parser::parse_source $ &source else return None
+  Ok program = voltaic_parser::parse_source_accepting_self $ &source else return None
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break

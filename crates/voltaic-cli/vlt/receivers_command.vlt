@@ -118,11 +118,11 @@ class_edits source wide =
       | colon && c > i && named (&tokens[c - 1]) && c + 3 < e =
         a = c + 1
         at =
-          | tokens[a].kind == TokenKind::Kw Keyword::SelfValue && tokens[a + 1].kind == TokenKind::Arrow =
+          | ident_is (&tokens[a]) "self" && tokens[a + 1].kind == TokenKind::Arrow =
             a
-          | tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::SelfValue && tokens[a + 2].kind == TokenKind::Arrow =
+          | tokens[a].kind == TokenKind::Amp && ident_is (&tokens[a + 1]) "self" && tokens[a + 2].kind == TokenKind::Arrow =
             a + 1
-          | tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::Mut && tokens[a + 2].kind == TokenKind::Kw Keyword::SelfValue && tokens[a + 3].kind == TokenKind::Arrow =
+          | tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::Mut && ident_is (&tokens[a + 2]) "self" && tokens[a + 3].kind == TokenKind::Arrow =
             a + 2
           | _ =
             0
@@ -189,7 +189,7 @@ gated path source edits =
   mut sorted = edits.to_vec ()
   sorted.sort_by_key (\e -> (e.0, e.1))
   spliced  = splice source (&sorted)
-  program  = (voltaic_parser::parse_source $ &spliced).map_err (\_ -> String::from "the rewritten source does not parse")
+  program  = (voltaic_parser::parse_source_accepting_self $ &spliced).map_err (\_ -> String::from "the rewritten source does not parse")
   migrated = voltaic_fmt::format (&program) (&spliced)
   | !settled (&migrated) =
     return Err $ String::from "the rewritten source is not a formatter fixpoint"
@@ -260,7 +260,7 @@ signature tokens from to =
       level += 1
     | closes $ &tokens[j] =
       level -= 1
-    | tokens[j].kind == TokenKind::Kw Keyword::SelfValue =
+    | ident_is (&tokens[j]) "self" =
       selfs += 1
     | tokens[j].kind == TokenKind::Arrow && level == 0 =
       chunks.push (start, j)
@@ -282,9 +282,9 @@ signature tokens from to =
       break
     a = chunks[n].0
     b = chunks[n].1
-    | b - a == 1 && tokens[a].kind == TokenKind::Kw Keyword::SelfValue =
+    | b - a == 1 && ident_is (&tokens[a]) "self" =
       recv := n
-    | b - a == 2 && tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::SelfValue || b - a == 3 && tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::Mut && tokens[a + 2].kind == TokenKind::Kw Keyword::SelfValue =
+    | b - a == 2 && tokens[a].kind == TokenKind::Amp && ident_is (&tokens[a + 1]) "self" || b - a == 3 && tokens[a].kind == TokenKind::Amp && tokens[a + 1].kind == TokenKind::Kw Keyword::Mut && ident_is (&tokens[a + 2]) "self" =
       recv := n
       by_ref := true
     n += 1
@@ -344,7 +344,7 @@ equals tokens from =
       return j
     j += 1
 
-ident_is : &Token -> &str -> bool
+pub(crate) ident_is : &Token -> &str -> bool
 ident_is token text =
   | &token.kind is TokenKind::Ident word =
     word == text
@@ -422,7 +422,7 @@ ref_piece source tokens sig heads region =
     mut skip = tokens.len ()
     | explicit =
       u = params[sig.recv]
-      | u.1 - u.0 != 1 || !(tokens[u.0].kind == TokenKind::Kw Keyword::SelfValue || ident_is (&tokens[u.0]) "it" || ident_is (&tokens[u.0]) "_") =
+      | u.1 - u.0 != 1 || !(ident_is (&tokens[u.0]) "self" || ident_is (&tokens[u.0]) "it" || ident_is (&tokens[u.0]) "_") =
         return refused (&sig.name) $ String::from "the receiver is named otherwise"
       skip := u.0
       stop =
@@ -438,7 +438,7 @@ ref_piece source tokens sig heads region =
     loop
       | j >= end =
         break
-      | tokens[j].kind == TokenKind::Kw Keyword::SelfValue =
+      | ident_is (&tokens[j]) "self" =
         used := true
         plain.push (tokens[j].span.0, tokens[j].span.1, "it".to_string ())
         | j + 2 < tokens.len () && tokens[j + 1].kind == TokenKind::Dot && &tokens[j + 2].kind is TokenKind::Ident field && !method_next tokens (j + 3) && !bound_elsewhere tokens (*head) end field (j + 2) =
@@ -543,7 +543,7 @@ owned_piece source tokens from sig heads region =
     receiver = format! \-> "(it {ty})"
     | explicit =
       u = params[sig.recv]
-      | u.1 - u.0 != 1 || !(tokens[u.0].kind == TokenKind::Kw Keyword::SelfValue || ident_is (&tokens[u.0]) "it") =
+      | u.1 - u.0 != 1 || !(ident_is (&tokens[u.0]) "self" || ident_is (&tokens[u.0]) "it") =
         return refused (&sig.name) $ String::from "the receiver is named otherwise"
       skip := u.0
       local.push (tokens[u.0].span.0 - begin, tokens[u.0].span.1 - begin, receiver)
@@ -558,7 +558,7 @@ owned_piece source tokens from sig heads region =
     loop
       | j >= end =
         break
-      | tokens[j].kind == TokenKind::Kw Keyword::SelfValue =
+      | ident_is (&tokens[j]) "self" =
         local.push (tokens[j].span.0 - begin, tokens[j].span.1 - begin, "it".to_string ())
       | &tokens[j].kind is TokenKind::Ident word && fields.contains (&word.clone ()) && !explicit && !(tokens[j - 1].kind == TokenKind::Dot) && !(tokens[j + 1].kind == TokenKind::Eq || tokens[j + 1].kind == TokenKind::ColonEq || tokens[j + 1].kind == TokenKind::Colon) =
         local.push (tokens[j].span.0 - begin, tokens[j].span.0 - begin, "it.".to_string ())

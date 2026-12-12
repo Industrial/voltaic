@@ -2,7 +2,7 @@ data Square
   side f64
 
 instance Shape Square
-  area self = self.side * self.side
+  area it = it.side * it.side
 
 class Shape
   area : &Self -> f64

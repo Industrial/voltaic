@@ -40,7 +40,7 @@ instance (Reader 'a)
     pos = 1,
   }
 
-  rest self = self.src.len () - self.pos
+  rest it = it.src.len () - it.pos
 
 main : ()
 main =

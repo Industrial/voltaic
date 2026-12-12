@@ -1218,7 +1218,7 @@ module.exports = grammar({
 				2,
 				seq(
 					"(",
-					field("binder", choice($.identifier, $.self_expression)),
+					field("binder", $.identifier),
 					field(
 						"type",
 						choice(
@@ -1777,7 +1777,9 @@ module.exports = grammar({
 		_path_text: (_) =>
 			token(/[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*/),
 
-		self_expression: (_) => token(choice("self", "Self")),
+		// `Self` only: `self` stopped being a keyword at #320 and is an
+		// identifier here, which the compiler refuses as `VLT0118`.
+		self_expression: (_) => token("Self"),
 		label: (_) => token(/'[a-z_][A-Za-z0-9_]*/),
 		lifetime: (_) => token(/'[a-z_][A-Za-z0-9_]*/),
 

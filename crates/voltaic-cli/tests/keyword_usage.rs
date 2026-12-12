@@ -38,7 +38,9 @@ use std::path::{Path, PathBuf};
 /// A Voltaic keyword spelling one of these is doing the shielding job even if
 /// no construct uses it, so it may not be culled until the emitter escapes
 /// identifiers. `crate`, `self`, `Self` and `super` cannot be escaped with `r#`
-/// at all, so those must stay reserved permanently.
+/// at all, so those must stay reserved permanently. `self` is no longer a
+/// keyword (#320), and the parser refuses it as `VLT0118` everywhere but an
+/// import and a `self::` path, which shields the output the same way.
 const RUST_KEYWORDS: &[&str] = &[
   "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate", "do",
   "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let",
@@ -173,10 +175,11 @@ fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
   assert_eq!(
     spellings.len(),
-    39,
-    "the keyword count is 39, not doc 97's eleven (docs/DECLINED.md, #289 wave 4): every \
+    38,
+    "the keyword count is 38, not doc 97's eleven (docs/DECLINED.md, #289 wave 4): every \
      remaining keyword spells a construct the parser reads, and the decisions that keep \
-     them are recorded; a cull or an addition changes this number on purpose"
+     them are recorded; #320 deleted `self`, which took doc 86 section 9.1's count to ten. \
+     A cull or an addition changes this number on purpose"
   );
   let consumed = consumed_by_the_parser();
 

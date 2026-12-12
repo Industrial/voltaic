@@ -3773,17 +3773,8 @@
             "type": "FIELD",
             "name": "binder",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "identifier"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "self_expression"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "identifier"
             }
           },
           {
@@ -5866,17 +5857,8 @@
     "self_expression": {
       "type": "TOKEN",
       "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "self"
-          },
-          {
-            "type": "STRING",
-            "value": "Self"
-          }
-        ]
+        "type": "STRING",
+        "value": "Self"
       }
     },
     "label": {

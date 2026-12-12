@@ -3,10 +3,10 @@ data Square
 
 
 class Shape
-  area : &self -> f64
+  area : &Self -> f64
 
 instance Shape Square
-  area self = self.side * self.side
+  area it = it.side * it.side
 
 main : ()
 main =

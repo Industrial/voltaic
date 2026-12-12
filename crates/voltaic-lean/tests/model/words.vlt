@@ -11,7 +11,7 @@ instance Colour
   from_text ("blue" or "azure") = Some Blue
   from_text _ = None
 
-  pub text : self -> &'static str
+  pub text : Self -> &'static str
   text it =
     | it is Red =
       "red"
@@ -20,5 +20,5 @@ instance Colour
     | it is Blue =
       "blue"
 
-  pub is_warm : self -> bool
+  pub is_warm : Self -> bool
   is_warm it = it == Colour::Red

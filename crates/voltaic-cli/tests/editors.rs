@@ -901,7 +901,7 @@ fn textmate_alternatives(pattern: &str) -> Vec<String> {
 /// fails instead of passing vacuously.
 fn grammar_keywords() -> Vec<String> {
   /// Has its own capture in `highlights.scm`, so it is not a `@keyword`:
-  /// `true`/`false` are `(boolean)`, `self` is `(self_expression)`, `do` is
+  /// `true`/`false` are `(boolean)`, `Self` is `(self_expression)`, `do` is
   /// `(reserved_word)`, and `voltaic` is the grammar's own name. `export` is a
   /// *regex* in `grammar.js` rather than a literal — matched by
   /// `(visibility)` — so it is not in the derived set at all.
@@ -912,7 +912,7 @@ fn grammar_keywords() -> Vec<String> {
   /// node the query can name is `(reserved_word)` — and this scan reads
   /// literals, so it finds `"do"` and would ask for a `"do"` node that does
   /// not exist.
-  const NOT_KEYWORDS: &[&str] = &["true", "false", "self", "voltaic", "do"];
+  const NOT_KEYWORDS: &[&str] = &["true", "false", "voltaic", "do"];
 
   let text =
     std::fs::read_to_string(grammar_dir().join("grammar.js")).expect("should read the grammar");

@@ -5,12 +5,12 @@ a class declares associated types, and an instance defines them
 class Container
   type Item
   type Pair<T>
-  first : &self -> Self::Item
+  first : &Self -> Self::Item
 
 instance Container Square
   type Item = f64
   type Pair<T> = (T, T)
-  first self = self.side
+  first it = it.side
 
 ----------------------------------------------------------------
 
@@ -26,7 +26,7 @@ instance Container Square
       (signature
         (identifier)
         (signature_type
-          (identifier)
+          (type_identifier)
           (type_identifier)
           (type_identifier)))))
   (instance_declaration

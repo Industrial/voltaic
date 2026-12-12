@@ -33,7 +33,7 @@
 
 ; `do` — reserved, and the production of no rule, so it is a node of its own.
 ; `editors.rs`'s `NOT_KEYWORDS` names it for that reason, as it names `true`,
-; `false` and `self`.
+; `false`.
 (reserved_word) @keyword
 
 ; Plan 90. A declared operator is an operator, however it is spelled.
@@ -41,7 +41,7 @@
 
 (visibility) @keyword
 
-; `self` and `Self` are one token, not two keywords.
+; `Self` is its own token, not a keyword. `self` is an identifier since #320.
 (self_expression) @variable.builtin
 
 ; ---------------------------------------------------------------- literals

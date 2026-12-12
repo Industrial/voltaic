@@ -1,14 +1,14 @@
--- The `mut self` twin of members_mut_self.vlt (#320): both emit the same Rust.
+-- The receiver-equation twin of members_mut_self.vlt (#320): `mut Self` first in the signature, the receiver named `it`; both emit the same Rust.
 data Tally
   n u32
 
-  bumped : u32 -> mut self -> Self
-  bumped k =
-    n += k
-    it
+bumped : mut Self -> u32 -> Self
+bumped (it Tally) k =
+  it.n += k
+  it
 
-  first : &u32
-  first = &n
+first : &Self -> &u32
+first (it Tally) = &it.n
 
 main : ()
 main =

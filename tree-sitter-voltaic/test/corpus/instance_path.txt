@@ -3,8 +3,8 @@ an instance whose class is named by path
 ================================================================
 
 instance std::fmt::Display Pt
-  fmt : &self -> u8
-  fmt self = 0
+  fmt : &Self -> u8
+  fmt it = 0
 
 ----------------------------------------------------------------
 
@@ -16,7 +16,7 @@ instance std::fmt::Display Pt
       (signature
         (identifier)
         (signature_type
-          (identifier)
+          (type_identifier)
           (identifier)))
       (equation
         (identifier)

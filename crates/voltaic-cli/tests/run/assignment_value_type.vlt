@@ -17,8 +17,8 @@ data Sq
     side := k
     ()
 
-grow (self Sq) k =
-  self.side += k
+grow (it Sq) k =
+  it.side += k
   ()
 
 main : ()

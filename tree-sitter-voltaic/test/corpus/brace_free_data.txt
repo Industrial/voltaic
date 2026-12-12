@@ -59,7 +59,7 @@ data Square
   side f64
 
   Shape
-    area : &self -> f64
+    area : &Self -> f64
     area = side * side
 
 ----------------------------------------------------------------
@@ -77,7 +77,7 @@ data Square
         (signature
           (identifier)
           (signature_type
-            (identifier)
+            (type_identifier)
             (identifier)))
         (equation
           (identifier)
