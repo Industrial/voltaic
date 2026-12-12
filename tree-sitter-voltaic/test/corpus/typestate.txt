@@ -1,0 +1,56 @@
+================================================================
+a state-indexed record with a per-state block (#142)
+================================================================
+
+@states
+data DoorState = Open | Closed
+
+data DoorState s => Door s
+  name String
+
+  Door Closed
+    open : Self -> Door Open
+    open = Door {
+      name = it.name,
+    }
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (data_declaration
+    name: (type_identifier)
+    (constructor
+      name: (type_identifier))
+    (constructor
+      name: (type_identifier)))
+  (data_declaration
+    (constraints
+      (type_identifier)
+      (identifier))
+    name: (type_identifier)
+    (identifier)
+    (record_fields
+      (field_declaration
+        name: (identifier)
+        type: (type_expression
+          (type_identifier)))
+      (class_block
+        class: (type_identifier)
+        (type_expression
+          (type_identifier))
+        (signature
+          name: (identifier)
+          type: (signature_type
+            (type_identifier)
+            (type_identifier)
+            (type_identifier)))
+        (equation
+          name: (identifier)
+          body: (record_literal
+            path: (type_identifier)
+            (record_literal_field
+              name: (identifier)
+              value: (identifier)
+              value: (operator)
+              value: (identifier))))))))

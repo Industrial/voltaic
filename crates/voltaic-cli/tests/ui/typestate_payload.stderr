@@ -1,0 +1,7 @@
+error[VLT0142]: a constructor of a `@states` declaration carries no fields
+  --> typestate_payload.vlt:5:5
+  |
+5 |   = Open u8
+  |     ^^^^^^^
+  = help: each constructor is one state, lowered to a zero-sized struct, as in `@states data DoorState = Open | Closed`
+

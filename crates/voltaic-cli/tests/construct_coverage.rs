@@ -375,6 +375,11 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["union"]),
   },
   Covers {
+    row: "Typestate: state-indexed types",
+    spelling: "`data DoorState s => Door s`, a record indexed by a `@states` declaration (#142)",
+    witness: Witness::Toks(&["data", "«id»", "«id»", "=>", "«id»", "«id»"]),
+  },
+  Covers {
     row: "Type aliases",
     spelling: "`type Depth = f64`",
     witness: Witness::Toks(&["type", "«id»", "="]),

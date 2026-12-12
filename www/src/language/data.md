@@ -93,6 +93,20 @@ private means *visible in the defining module and its descendants* — the same
 rule as Rust's, which matters when flattening a module tree moves an item away
 from the code that used it.
 
+## Typestate
+
+```voltaic
+{{#include ../../../examples/typestate.vlt}}
+```
+
+`@states` makes each constructor a zero-sized struct and the declaration a
+sealed trait over them. `data DoorState s => Door s` is then a record whose
+type says which state it is in: `Door Open` and `Door Closed` are different
+types, a block headed `Door Closed` holds the members that exist only in that
+state, and calling one in another state is rustc's `E0599`, reported against
+the `.vlt`. The state costs nothing at run time: it is a `PhantomData` field
+the compiler fills in, and every state shares the record's fields.
+
 ## Constants, aliases, unit and tuple structs
 
 ```voltaic

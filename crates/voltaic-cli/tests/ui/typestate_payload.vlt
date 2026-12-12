@@ -1,0 +1,9 @@
+-- #142: each constructor of a `@states` declaration is one state, lowered to a
+-- zero-sized struct, so it carries no fields.
+@states
+data DoorState
+  = Open u8
+  | Closed
+
+main : ()
+main = ()

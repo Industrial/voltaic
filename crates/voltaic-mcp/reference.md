@@ -37,6 +37,7 @@ Voltaic is written in `.vlt` files and transpiles to ordinary Rust (`.vrs`). Lay
 | Unit structs | `SUGARED` | `examples/data.vlt` — `data Marker = Marker` |
 | Enums, variants, discriminants | `SUGARED` | `examples/data.vlt` — anything other than one self-named constructor is an `enum` |
 | Unions | `SUGARED` | `examples/reachability.vlt` — `union`, plan 45 leaf 4 |
+| Typestate: state-indexed types | `SUGARED` | `examples/typestate.vlt` — #142, on the owner's rulings of 2026-12-12. `@states data DoorState = Open \| Closed` declares the states: one zero-sized `struct` per constructor, carrying the declaration's derives, and a **sealed** trait `DoorState` that they implement, so no other crate can add a state. `data DoorState s => Door s` is a record indexed by the state: `struct Door<S: DoorState>` with a private `__vlt_s: std::marker::PhantomData<S>` field, which the emitter adds to every `Door { … }` literal and every `Door { … }` pattern (as `..`) in the file, so the author never writes it. The use-site spelling is `Door Open` (#321 row 11d). A member under the type is generic over the state, `impl<S: DoorState> Door<S>`; a block headed `Door Open` holds the members of that state, `impl Door<Open>` (#320's members, one block per state). Every `impl` of `Door` with a variable state gets the bound. Voltaic adds no state check: a call in the wrong state is rustc's `E0599`, reported against the `.vlt` with help naming the block the member is written under (`crates/voltaic-cli/tests/check/wrong_state.vlt`). A constructor of a `@states` declaration with fields, a field under a state block, and a state-indexed type that is not one record are each `VLT0142` (`crates/voltaic-cli/tests/ui/typestate_field.vlt` and its two `typestate_` neighbours). The literal and pattern fill-in is per file: a `Door` built in another file must go through a function of this one |
 | Type aliases | `PASSTHROUGH` | `examples/generic.vlt` — `type` and the type verbatim |
 | `const` and `static` items | `SUGARED` | `examples/constants.vlt` |
 | Traits | `SUGARED` | `examples/class.vlt` — `class`, with default bodies, associated types and consts, supertraits |
@@ -522,6 +523,58 @@ main =
   println! \-> "{(depth (Meters 1.5))}"
   println! \-> "{(warmer (Celsius 20.0))}"
   println! \-> "{(label Marker)}"
+  ()
+```
+
+### `examples/typestate.vlt`
+
+```voltaic
+@states
+data DoorState
+  = Open
+  | Closed
+
+@derive Debug
+data DoorState s => Door s
+  name   String
+  opened u32
+
+  label : String
+  label = name.clone ()
+
+  Door Closed
+    open : Self -> Door Open
+    open = Door {
+      name = it.name,
+      opened = it.opened + 1,
+    }
+
+  Door Open
+    close : Self -> Door Closed
+    close = Door {
+      name = it.name,
+      opened = it.opened,
+    }
+
+shut : String -> Door Closed
+shut name = Door {
+  name,
+  opened = 0,
+}
+
+times : DoorState s => &Door s -> u32
+times (Door { opened }) = *opened
+
+main : ()
+main =
+  door = shut $ "front".to_string ()
+  println! \-> "{door.label ()} is closed"
+  opened = door.open ()
+  println! \-> "{opened.label ()} is open"
+  closed = opened.close ()
+  println! \-> "{closed.label ()} opened {(times (&closed))} time"
+  bare = (String::new (), 0u32)
+  println! \-> "{(std::mem::size_of_val (&closed) == std::mem::size_of_val (&bare))}"
   ()
 ```
 
@@ -2330,3 +2383,4 @@ test "halves evenly"
 | `VLT0137` | argument label |
 | `VLT0138` | binary pattern shape |
 | `VLT0139` | broadcast shape |
+| `VLT0142` | state shape |

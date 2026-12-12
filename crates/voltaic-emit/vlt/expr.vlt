@@ -534,6 +534,7 @@ emit_with_map program source source_path =
   _arity    = ArityScope::enter $ ArityTable::from_items $ &program.items
   _bindings = BindingScope::enter $ BindingTable::from_items $ &program.items
   _synonyms = SynonymScope::enter $ SynonymTable::from_items $ &program.items
+  _phantoms = crate::pattern::PhantomScope::enter $ crate::pattern::PhantomTable::from_items $ &program.items
   _members  = crate::method::MemberScope::enter $ crate::method::MemberTable::from_items $ &program.items
   mut out   = Sink::new source
   emit_items (&mut out) (&program.items) 0

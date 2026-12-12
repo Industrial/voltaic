@@ -11,6 +11,7 @@ module signature
 module support
 module token
 module type_class
+module typestate
 module where_clause
 
 pub import juxtapose::juxtaposed

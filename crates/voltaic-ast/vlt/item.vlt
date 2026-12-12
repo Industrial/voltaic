@@ -156,6 +156,30 @@ pub data DataDecl
   pub span         Span
   pub leading      (Vec Trivia)
   pub refinement   (Option Refinement)
+  pub params       (Vec Ident)
+  pub bounds       (Vec Constraint)
+
+  pub is_states : bool
+  is_states = leading.iter ().any (\t -> t.kind == TriviaKind::Attribute && t.text.trim () == "states")
+
+  pub phantoms : Vec String
+  phantoms =
+    mut found : Vec String = Vec::new ()
+    mut walk = params.iter ()
+    loop
+      Some param = walk.next () else break
+      named = param.text.to_uppercase ()
+      used  = constructors.iter ().any (\c -> mentions_word (&c.fields) $ &named)
+      | !used = found.push named
+    found
+
+mentions_word : &ConstructorFields -> &str -> bool
+mentions_word fields word =
+  texts : Vec (&str) =
+    | fields is ConstructorFields::Unit      = Vec::new ()
+    | fields is ConstructorFields::Tuple ts  = (ts.iter ().map (\t -> t.text.as_str ())).collect ()
+    | fields is ConstructorFields::Record fs = (fs.iter ().map (\f -> f.ty.text.as_str ())).collect ()
+  texts.iter ().any (\text -> (text.split (\c -> !(char::is_alphanumeric c || c == '_'))).any (\w -> w == word))
 
 @derive Debug Clone PartialEq Eq
 pub data ErrorVariant
