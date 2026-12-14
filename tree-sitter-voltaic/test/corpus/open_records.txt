@@ -1,0 +1,43 @@
+================================================================
+an open record in a signature (#143)
+================================================================
+
+greet : &{ name String .. } -> String
+greet r = r.name.clone ()
+
+size : { start u32 end (Vec u8) .. } -> u32
+size r = r.start
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type
+      (identifier)
+      (type_identifier)
+      (type_identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (parenthesized))
+  (signature
+    name: (identifier)
+    type: (signature_type
+      (identifier)
+      (identifier)
+      (identifier)
+      (type_identifier)
+      (identifier)
+      (identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    body: (operator)
+    body: (identifier)))

@@ -50,7 +50,7 @@ pub import generate::{Inferred, Report, walk}
 pub import hypothesis::{admitted, hypotheses, hypotheses_checked}
 pub import infer_mode::{Demand, demands_of, mode_of}
 pub import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path}
-pub import instantiation::Instantiation
+pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
 pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
 pub import mode::Mode

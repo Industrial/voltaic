@@ -359,6 +359,183 @@ fn render() -> String {
   .unwrap();
   writeln!(out, "|---|---|---|---:|---:|").unwrap();
   out.push_str(&per_copy);
+  out.push_str(&open_record_section());
+  out
+}
+
+/// A parameter's type is an open record, `{ name String .. }` (#143).
+fn is_open_record(signature: &str) -> bool {
+  signature.contains('{') && signature.contains("..")
+}
+
+/// Every function a `.vlt` declares over an open record, in source order.
+fn open_records(text: &str) -> Vec<Template> {
+  let lines: Vec<&str> = text.lines().collect();
+  let mut out = Vec::new();
+  for (i, line) in lines.iter().enumerate() {
+    if line.starts_with(char::is_whitespace) {
+      continue;
+    }
+    let Some((name, signature)) = line.split_once(" : ") else {
+      continue;
+    };
+    let name = name.strip_prefix("pub ").unwrap_or(name);
+    if name.contains(char::is_whitespace) || !is_open_record(signature) {
+      continue;
+    }
+    let clause = format!("{name} ");
+    let body = lines[i + 1..]
+      .iter()
+      .take_while(|l| l.is_empty() || l.starts_with(char::is_whitespace) || l.starts_with(&clause));
+    let vlt_lines = 1
+      + body
+        .filter(|l| {
+          let t = l.trim();
+          !t.is_empty() && !t.starts_with("--")
+        })
+        .count();
+    out.push(Template {
+      name: name.to_string(),
+      vlt_lines,
+    });
+  }
+  out
+}
+
+/// The top-level item whose first line is `lines[i]`: its lines and bytes, to
+/// the closing brace in column 0.
+fn item_from(lines: &[&str], i: usize) -> (usize, usize) {
+  let end = lines[i..]
+    .iter()
+    .position(|l| *l == "}")
+    .expect("a top-level item closes in column 0");
+  let item = &lines[i..=i + end];
+  (item.len(), item.iter().map(|l| l.len() + 1).sum())
+}
+
+/// How `name` was lowered in `rust`, and what that cost: the kind, the number
+/// of items, and their lines and bytes.
+///
+/// A copied function is its copies, `fn __vlt_<name>_<record>`. A function
+/// lowered through a trait is the generic function, the trait its bound names
+/// and every impl of that trait; a trait two functions share is counted for
+/// each.
+fn lowering(rust: &str, name: &str) -> (&'static str, usize, usize, usize) {
+  let lines: Vec<&str> = rust.lines().collect();
+  let copy = format!("fn __vlt_{name}_");
+  let copies: Vec<usize> = (0..lines.len())
+    .filter(|&i| {
+      lines[i]
+        .strip_prefix("pub ")
+        .unwrap_or(lines[i])
+        .starts_with(&copy)
+    })
+    .collect();
+  if !copies.is_empty() {
+    let (mut n, mut b) = (0, 0);
+    for &i in &copies {
+      let (l, bytes) = item_from(&lines, i);
+      n += l;
+      b += bytes;
+    }
+    return ("copies", copies.len(), n, b);
+  }
+  let head = format!("fn {name}<");
+  let Some(at) = lines
+    .iter()
+    .position(|l| l.strip_prefix("pub ").unwrap_or(l).starts_with(&head))
+  else {
+    return ("—", 0, 0, 0);
+  };
+  let bound = lines[at..]
+    .iter()
+    .find_map(|l| l.trim().split_once(": __vlt_record_").map(|(_, rest)| rest))
+    .map(|rest| format!("__vlt_record_{}", rest.trim_end_matches(',')))
+    .expect("a trait-lowered function names its trait");
+  let (mut n, mut b) = item_from(&lines, at);
+  let mut items = 1;
+  for (i, line) in lines.iter().enumerate() {
+    let opens = line.strip_prefix("pub ").unwrap_or(line) == format!("trait {bound} {{")
+      || line.starts_with(&format!("impl {bound} for "));
+    if opens {
+      let (l, bytes) = item_from(&lines, i);
+      n += l;
+      b += bytes;
+      items += 1;
+    }
+  }
+  ("trait", items, n, b)
+}
+
+fn open_record_section() -> String {
+  let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+  let mut rows = String::new();
+  for corpus in CORPORA {
+    let dir = crate_dir.join(corpus);
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
+      .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+      .map(|e| e.expect("should read an entry").path())
+      .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+      .collect();
+    paths.sort();
+    for source in paths {
+      let text = std::fs::read_to_string(&source).expect("should read the fixture");
+      let declared = open_records(&text);
+      if declared.is_empty() {
+        continue;
+      }
+      let rust = support::transpile_path(&source).rust.clone();
+      let shown = source
+        .strip_prefix(crate_dir)
+        .expect("a fixture under the crate")
+        .display()
+        .to_string();
+      for function in &declared {
+        let (kind, items, lines, bytes) = lowering(&rust, &function.name);
+        writeln!(
+          rows,
+          "| `{shown}` | `{}` | {} | {kind} | {items} | {lines} | {bytes} | {} |",
+          function.name,
+          function.vlt_lines,
+          ratio(lines, function.vlt_lines)
+        )
+        .unwrap();
+      }
+    }
+  }
+  let mut out = String::new();
+  writeln!(out).unwrap();
+  writeln!(out, "## Open records").unwrap();
+  writeln!(out).unwrap();
+  writeln!(
+    out,
+    "Each function over an open record (#143) and the lowering it got. A `trait`"
+  )
+  .unwrap();
+  writeln!(
+    out,
+    "function is one generic over a generated field-access trait, counted as the"
+  )
+  .unwrap();
+  writeln!(
+    out,
+    "function, the trait and one impl per record; a trait two functions share is"
+  )
+  .unwrap();
+  writeln!(
+    out,
+    "counted for each. A `copies` function moves a field out of a record it owns,"
+  )
+  .unwrap();
+  writeln!(out, "and is counted as its copies, one per record.").unwrap();
+  writeln!(out).unwrap();
+  writeln!(
+    out,
+    "| Fixture | Function | `.vlt` lines | Lowering | Items | `.rs` lines | `.rs` bytes | Expansion |"
+  )
+  .unwrap();
+  writeln!(out, "|---|---|---:|---|---:|---:|---:|---:|").unwrap();
+  out.push_str(&rows);
   out
 }
 
@@ -396,6 +573,21 @@ fn the_corpus_produces_copies() {
     .map(|f| copies(&support::transpile_path(f).rust).len())
     .sum();
   assert!(total > 0, "no fixture produced a specialised copy");
+}
+
+/// Both lowerings of an open record are in the corpus, so the report's open
+/// record table cannot go empty without failing here (#143).
+#[test]
+fn the_corpus_reports_both_open_record_lowerings() {
+  let section = open_record_section();
+  assert!(
+    section.contains("| trait |"),
+    "no trait-lowered open record:\n{section}"
+  );
+  assert!(
+    section.contains("| copies |"),
+    "no copied open record:\n{section}"
+  );
 }
 
 /// The readers above say what they claim to, on shapes the corpus holds.

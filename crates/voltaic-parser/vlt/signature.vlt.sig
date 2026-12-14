@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 can_end_a_type : &TokenKind -> bool @ __vlt_a0 shared
-capture_type : &mut Parser -> &str -> TypeStop -> Result<TypeExpr, ParseError> ! fail ParseError + mut closed_a_named_group + mut depth + mut group_followed_a_name + mut prev_kind + mut prev_was_a_name @ p shared, message owned, stop shared
+capture_type : &mut Parser -> &str -> TypeStop -> Result<TypeExpr, ParseError> ! fail ParseError + mut closed_a_named_group + mut depth + mut group_followed_a_name + mut prev_kind + mut prev_was_a_name + mut shown + panic @ p shared, message owned, stop shared
+open_record : &mut Parser -> Result<String, ParseError> ! fail ParseError + mut closed_a_named_group + mut depth + mut group_followed_a_name + mut prev_kind + mut prev_was_a_name + mut shown + panic @ p shared
 clause : Vec<Pattern> -> &Ident -> bool -> &mut Parser -> Result<Clause, ParseError> ! fail ParseError + panic @ row owned, name shared, returns_unit shared, p shared
 settle_rung : Guard -> Guard @ rung owned
 lone_expression : &Block -> Option<Block> ! none @ block shared
@@ -17,4 +18,4 @@ id : &str -> Pattern @ text shared
 signature_only : &[TypeExpr] -> Span -> Signature ! panic @ spine shared, span owned
 starts_a_field_type : &TokenKind -> bool @ __vlt_a0 shared
 type_app : &mut Parser -> Result<TypeApp, ParseError> ! fail ParseError + mut head + panic @ p shared
-type_vars : &[&str] -> Vec<String> ! mut i @ types shared
+type_vars : &[&str] -> Vec<String> ! mut depth + mut i @ types shared

@@ -2451,6 +2451,10 @@
           "value": "&"
         },
         {
+          "type": "STRING",
+          "value": ".."
+        },
+        {
           "type": "SYMBOL",
           "name": "_type_punctuation"
         },

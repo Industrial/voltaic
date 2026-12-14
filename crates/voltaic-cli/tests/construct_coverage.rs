@@ -380,6 +380,11 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["data", "«id»", "«id»", "=>", "«id»", "«id»"]),
   },
   Covers {
+    row: "Open records",
+    spelling: "`{ name String .. }`, a parameter over any record with the named fields (#143)",
+    witness: Witness::Toks(&["{", "«id»", "«id»", "..", "}"]),
+  },
+  Covers {
     row: "Type aliases",
     spelling: "`type Depth = f64`",
     witness: Witness::Toks(&["type", "«id»", "="]),

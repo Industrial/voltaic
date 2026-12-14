@@ -802,6 +802,11 @@ module.exports = grammar({
 				// a field, and the field's type opens with this literal `&`, which
 				// the lexer prefers to the one inside `_type_punctuation`.
 				"&",
+				// #143's open record, `{ name String .. }`: the `..` that stands for
+				// the fields the function does not read. A literal here rather than
+				// in `_type_punctuation`, because `..` is already a token of its own
+				// (a rest pattern's) and the lexer prefers it to two `.`s.
+				"..",
 				$._type_punctuation,
 				// #141's unit after a number type, `f64 m/s²`.
 				$.unit_separator,

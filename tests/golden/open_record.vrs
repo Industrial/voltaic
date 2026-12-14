@@ -1,0 +1,92 @@
+// Open records (#143): a function over any record that has the fields it names.
+// `{ name String .. }` is a parameter's type: the fields the function reads, each
+// with its type, then `..` for every field it does not. Each field type is an
+// atom, as in a `data` declaration, so a compound one takes parentheses.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct User {
+    name: String,
+    age: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Company {
+    name: String,
+    staff: u32,
+}
+
+// A borrowed record lowers to one generated field-access trait, with one impl per
+// record this file calls it with, so `greet` is written once and compiled for
+// each record by rustc's own monomorphisation. No `dyn`, no lookup at run time.
+fn greet<R>(r: &R) -> String
+where
+    R: __vlt_record_name,
+{
+    format!("hello, {}", *r.__vlt_name())
+}
+
+#[allow(non_camel_case_types)]
+trait __vlt_record_name {
+    fn __vlt_name(&self) -> &String;
+}
+
+impl __vlt_record_name for User {
+    fn __vlt_name(&self) -> &String {
+        &self.name
+    }
+}
+
+impl __vlt_record_name for Company {
+    fn __vlt_name(&self) -> &String {
+        &self.name
+    }
+}
+
+// A record taken by value whose body only reads `Copy` fields still goes
+// through the trait.
+fn adult<R>(r: R) -> bool
+where
+    R: __vlt_record_age,
+{
+    (*r.__vlt_age()) >= 18
+}
+
+#[allow(non_camel_case_types)]
+trait __vlt_record_age {
+    fn __vlt_age(&self) -> &u32;
+}
+
+impl __vlt_record_age for User {
+    fn __vlt_age(&self) -> &u32 {
+        &self.age
+    }
+}
+
+// A body that moves a field out of a record it owns cannot go through a `&self`
+// accessor, so `into_name` is copied once per record instead:
+// `__vlt_into_name_user` and `__vlt_into_name_company`.
+fn __vlt_into_name_user(r: User) -> String {
+    r.name
+}
+
+fn __vlt_into_name_company(r: Company) -> String {
+    r.name
+}
+
+fn main() {
+    let ada = User {
+        name: "Ada".to_string(),
+        age: 36,
+    };
+    let acme = Company {
+        name: "Acme".to_string(),
+        staff: 12,
+    };
+    println!("{}", greet(&ada));
+    println!("{}", greet(&acme));
+    println!("{}", adult(ada.clone()));
+    println!(
+        "{} and {}",
+        __vlt_into_name_user(ada),
+        __vlt_into_name_company(acme)
+    );
+}

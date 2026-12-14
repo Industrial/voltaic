@@ -24,6 +24,7 @@ capture_type p message stop =
   mut prev_was_a_name = false
   mut closed_a_named_group = false
   mut prev_kind = TokenKind::Eof
+  mut records : Vec (String, String) = Vec::new ()
   loop
     kind = &p.peek ().kind
     arrow_continues =
@@ -69,6 +70,18 @@ capture_type p message stop =
     | kind is TokenKind::Dollar =
       return Err $ ParseError::with_help Code::ExpectedType "`$` has no place in a type" "a type is Rust's own spelling, and `$name` is a macro variable that only a `macro_rules!` body can hold. Write the type itself, such as `&str`" (p.peek_span ())
 
+    | kind is TokenKind::LBrace =
+      spaced = !text.is_empty () && p.peek ().ws_before
+      record = (open_record p)?
+      | spaced = text.push ' '
+      placeholder = format! \-> "__vlt_record{records.len ()}"
+      text.push_str (&placeholder)
+      records.push (placeholder, record)
+      prev_kind := TokenKind::RParen
+      prev_was_a_name := false
+      closed_a_named_group := false
+      continue
+
     | kind is TokenKind::LParen                                                              =
       | depth == 0 =
         group_followed_a_name := prev_was_a_name && !p.peek ().ws_before
@@ -99,10 +112,39 @@ capture_type p message stop =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
   | text.contains '<' && crate::juxtapose::juxtaposed (&text) != text =
     return Err $ ParseError::with_help Code::RetiredSpelling ("type arguments in `<…>` are no longer a spelling".to_string ()) "write the arguments by juxtaposition: `Vec<i32>` is `Vec i32`, `Map<K, V>` is `Map K V`, and a compound argument takes parentheses, as in `Vec (Vec i32)`. Lifetimes, const arguments and associated-type bindings (`Iterator<Item = X>`) have no juxtaposed spelling and keep `<…>`" (start, p.prev_span ().1)
+  mut shown = ungrouped $ &(juxtapose $ &text)
+  mut it = records.iter ()
+  loop
+    Some held = it.next () else break
+    shown := shown.replace (&held.0) (&held.1)
   Ok (TypeExpr {
-    text = ungrouped $ &(juxtapose $ &text),
+    text = shown,
     span = (start, p.prev_span ().1),
   })
+
+pub(crate) open_record : &mut Parser -> Result String ParseError
+open_record p =
+  start = p.peek_span ().0
+  p.advance ()
+  mut fields : Vec String = Vec::new ()
+  mut names : Vec String  = Vec::new ()
+  loop
+    | p.check (&TokenKind::DotDot) =
+      p.advance ()
+      break
+
+    | p.check (&TokenKind::RBrace) =
+      return Err $ ParseError::with_help Code::ExpectedType "an open record ends in `..`" "`..` stands for the fields a record has and this function does not read. A record type with no `..` would be closed, and a closed record is a `data` declaration: write `{{ name String .. }}`" (p.peek_span ())
+    Some name = p.try_ident () else return Err $ ParseError::with_help Code::ExpectedType "expected a field name or `..` in this record type" "an open record names each field it reads with its type, one after another, then `..`: `{{ name String age u32 .. }}`. A compound field type takes parentheses, as in `{{ tags (Vec String) .. }}`" (p.peek_span ())
+    | names.contains (&name.text) =
+      return Err $ ParseError::r#with Code::ExpectedType (format! \-> "`{name.text}` is named twice in this record type") name.span
+    ty = (capture_type p "expected the field's type" TypeStop::Atom)?
+    fields.push $ format! \-> "{name.text}: {ty.text}, "
+    names.push name.text
+  | fields.is_empty () =
+    return Err $ ParseError::with_help Code::ExpectedType "this record type names no field" "an open record names the fields a function reads: `{{ name String .. }}`. A function that reads none takes any type, which is a type variable" (start, p.prev_span ().1)
+  (p.expect (&TokenKind::RBrace) "expected `}}` to close the record type")?
+  Ok $ format! \-> "{{ {(fields.concat ())}.. }}"
 
 pub(super) clause : Vec Pattern -> &Ident -> bool -> &mut Parser -> Result Clause ParseError
 clause row name returns_unit p =
@@ -494,6 +536,22 @@ type_vars types =
     loop
       | !(i < n) =
         break
+
+      | chars[i] == '{' =
+        mut depth = 0
+        loop
+          | !(i < n) =
+            break
+
+          | chars[i] == '{' =
+            depth += 1
+
+          | chars[i] == '}' =
+            depth -= 1
+          i += 1
+          | depth == 0 =
+            break
+        continue
 
       | !is_word chars[i] =
         i += 1

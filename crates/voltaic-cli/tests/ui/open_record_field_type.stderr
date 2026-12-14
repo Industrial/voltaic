@@ -1,0 +1,11 @@
+error[VLT0311]: `User`'s field `age` is `u32`, and `years` reads it as `u64`: its parameter is `{ age u64 .. }`
+  --> open_record_field_type.vlt:15:19
+   |
+15 |   println! \-> "{(years (&u))}"
+   |                   ^^^^^
+  --> open_record_field_type.vlt:6:9
+  |
+6 | years : &{ age u64 .. } -> u64
+  |         ^^^^^^^^^^^^^^^ `years`'s record type
+  = help: a record reaches a function over an open record only if it has every field the record type names, at the type it names. Add the field to the record, or call the function with a record that has it (#143).
+

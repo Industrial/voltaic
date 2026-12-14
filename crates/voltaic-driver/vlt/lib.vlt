@@ -18,6 +18,7 @@ module legacy
 module lint
 module lowering
 module names
+module open_record
 module members
 module migrate
 module parameter

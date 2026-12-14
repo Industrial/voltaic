@@ -7,7 +7,7 @@ import crate::constraint::Obligation
 import crate::driver::{arrow_of, borrowed_numeric}
 import crate::raise::{raise_receivers, raise_rows}
 import crate::reason::Reason
-import crate::scheme::Scheme
+import crate::scheme::{Scheme, generic_functions, generic_schemes, quantified, reads_records}
 import crate::store::{Store, binds}
 import crate::ty::Ty
 import crate::variable::Variable
@@ -61,7 +61,7 @@ walk program =
   known = crate::declarations::collect program
   schematic = templates program $ &known
   mut skipped : Vec String = (schematic.iter ().map (\t -> t.0.clone ())).collect ()
-  generic = generic_functions program $ skipped.as_slice ()
+  generic = generic_functions program (skipped.as_slice ())
   skipped.extend (generic.iter ().map (\g -> g.0.clone ()))
   mut globals = written_globals program $ skipped.as_slice ()
   mut built   = infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
@@ -103,17 +103,20 @@ published_constants program =
 data Scope
   values   (Vec (String, Ty))
   schemes  (Vec (String, Scheme, Vec Variable))
-  generic  (Vec (String, Scheme))
+  generic  (Vec crate::scheme::Generic)
   variants (std::rc::Rc (Vec Variant))
   deep     bool
+  borrows  bool
 
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec Inferred)
 infer_all program globals schematic generic known =
   mut store = Store::measuring $ &program.units
-  mut scope = scope_of schematic globals (!known.kinded.is_empty ()) $ &mut store
-  scope.generic := generic_schemes generic $ &mut store
+  records   = reads_records program
+  mut scope = scope_of schematic globals (!known.kinded.is_empty () || records) $ &mut store
+  scope.borrows := records
+  scope.generic := generic_schemes generic (&mut store)
   scope.variants := std::rc::Rc::new $ variants_of program
-  | scope.deep = scope.generic.extend (prelude_constructors program $ &mut store)
+  | scope.deep = scope.generic.extend ((prelude_constructors program $ &mut store).into_iter ().map (\c -> (c.0, c.1, Vec::new ())))
   mut definitions = Vec::new ()
   mut it = program.items.iter ()
   loop
@@ -203,61 +206,8 @@ scope_of schematic globals deep store =
     generic = Vec::new (),
     variants = std::rc::Rc::new $ Vec::new (),
     deep,
+    borrows = false,
   }
-
-generic_functions : &Program -> &[String] -> Vec (String, Signature)
-generic_functions program skipped =
-  mut found = Vec::new ()
-  mut it = program.items.iter ()
-  loop
-    Some item = it.next () else break
-    | item is Item::Fn f && !skipped.contains (&f.name.text) && !(annotation::type_variables $ &f.sig).is_empty () && (signature_type (&f.sig) None).is_some () = found.push (f.name.text.clone (), f.sig.clone ())
-  found
-
-generic_schemes : &[(String, Signature)] -> &mut Store -> Vec (String, Scheme)
-generic_schemes generic store =
-  mut found = Vec::new ()
-  mut it = generic.iter ()
-  loop
-    Some held = it.next () else break
-    | signature_type (&held.1) None is Some written =
-      mut variables = Vec::new ()
-      mut it1 = (annotation::type_variables $ &held.1).into_iter ()
-      loop
-        Some name = it1.next () else break
-        variables.push (name, store.fresh_hole ())
-      body = quantified (&written) (variables.as_slice ()) store
-      found.push (held.0.clone (), crate::scheme::generalise (&body) (&[]))
-  found
-
-quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
-quantified t variables store =
-  | t is Ty::Con { name, args, .. }   =
-    | args.is_empty () =
-      | variables.iter ().find (\v -> &v.0 == name) is Some held =
-        return held.1.clone ()
-
-      | variables.iter ().any (\v -> mentions name $ &v.0) =
-        return store.fresh_hole ()
-    mut inner = Vec::new ()
-    mut it = args.iter ()
-    loop
-      Some a = it.next () else break
-      inner.push (quantified a variables store)
-    Ty::applied name inner
-  | t is Ty::Apply { head, args, .. } =
-    mut inner = Vec::new ()
-    mut it = args.iter ()
-    loop
-      Some a = it.next () else break
-      inner.push (quantified a variables store)
-    Ty::apply (*head) inner
-  | _                                 = t.clone ()
-
-mentions : &str -> &str -> bool
-mentions text word = (text.split separates).any (\piece -> piece == word)
-
-separates c = !c.is_alphanumeric () && c != '_'
 
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec (String, Variable)
 constructors_under sig known store =
@@ -367,7 +317,7 @@ row_of sig clauses =
     found := found.join (&crate::row::Row::single raised)
   found
 
-signature_type : &voltaic_ast::Signature -> Option (&str) -> Option Ty
+pub(crate) signature_type : &voltaic_ast::Signature -> Option (&str) -> Option Ty
 signature_type sig owner =
   declared   = sig.ret.as_ref ()?
   mut params = Vec::new ()
@@ -837,9 +787,11 @@ deeper e store env =
   | e is Expr::Try { inner, .. }                                                                                                                                   =
     _ = expr_type inner store env
     store.fresh_hole ()
-  | e is Expr::Unary { operand, .. }                                                                                                                               =
-    _ = expr_type operand store env
-    store.fresh_hole ()
+  | e is Expr::Unary { op, operand, .. }                                                                                                                           =
+    inner = expr_type operand store env
+    | env.borrows && *op == voltaic_ast::UnaryOp::Ref    = Ty::applied "&" (vec! \-> inner)
+    | env.borrows && *op == voltaic_ast::UnaryOp::RefMut = Ty::applied "&mut" (vec! \-> inner)
+    | _                                                  = store.fresh_hole ()
   | e is Expr::Index { recv, index, .. }                                                                                                                           =
     _ = expr_type recv store env
     _ = expr_type index store env
@@ -993,7 +945,9 @@ lookup name span store env =
   loop
     Some held = it.next () else break
     | held.0 == name =
-      return crate::scheme::instantiate (&held.1) store
+      made = crate::scheme::instantiate_with (&held.1) store
+      store.used name span ((held.2.iter ().map (\v -> (v.0.clone (), made.1.resolve (&v.1)))).collect ())
+      return made.0
   mut it = env.schemes.iter ()
   loop
     Some held = it.next () else break
