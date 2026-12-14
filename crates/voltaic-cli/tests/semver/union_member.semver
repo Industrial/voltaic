@@ -1,0 +1,5 @@
+exit: failure
+narrowed load
+  was &str -> Result<u16, LoadError> ! fail ParseError + fail std::num::ParseIntError @ text shared
+  now &str -> Result<u16, LoadError> ! fail ParseError + fail RangeError + fail std::num::ParseIntError @ text shared
+error: 1 breaking change(s) of 1

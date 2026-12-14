@@ -68,6 +68,20 @@ a *construct* and kept as a *shape*: identical output, one construct fewer. The
 keyword is still accepted while both forms are exercised, and
 `examples/errors.vlt` above is the older spelling of this same type.
 
+## An unwritten error type is inferred
+
+```voltaic
+{{#include ../../../examples/error_union.vlt}}
+```
+
+A function with no written signature whose `?` sites raise several error types
+gets one generated enum, named after it: `load` above returns
+`Result<u16, LoadError>`, and `LoadError` has a variant per member (`Parse`,
+`Range`, `ParseInt`), a `From` impl per member so each `?` converts unchanged,
+and `Display` and `std::error::Error`. One member is the error itself, and a
+callee's union is one variant of its caller's. Write the error type and it is
+respected. Not yet under implicit propagation: there, write the signature.
+
 ## `.unwrap` is discouraged, not forbidden
 
 `.unwrap` raises `VLT1001`; `.must` is the spelling that says the panic is

@@ -4,10 +4,9 @@ judged : Inferred -> &crate::driver::Outcome -> Ty @ it owned, outcome shared
 self_free : &Ty -> &Inferred -> Ty @ t shared, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : Report -> &str -> Option<&Inferred> ! none @ it shared, name shared
-walk : &Program -> Report ! mut built + mut field + mut found + mut globals + mut last + mut rounds + mut scope @ program shared
+walk : &Program -> Report ! mut built + mut field + mut found + mut globals + mut last + mut rounds + mut scope + mut united @ program owned
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut field + mut found + mut last + mut scope @ program shared, globals shared, schematic shared, generic shared, known shared
-prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)> @ program shared, store shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> ! none @ program shared, known shared
 scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals shared, deep owned, store shared
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
@@ -24,6 +23,7 @@ where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope ! mut field 
 block_type : &Block -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ block owned, store owned, env owned
 plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mut found + mut last @ e owned, store owned, env owned
 expr_type : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ e owned, store owned, env owned
+tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut found + mut last @ inner shared, span shared, store shared, env shared
 record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty> ! none + mut field + mut found + mut last @ head shared, fields shared, base shared, span shared, store shared, env shared
 field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty ! none + mut field + mut found + mut last @ field shared, store owned, env owned
 constructor_path : &Expr -> Option<&str> ! none @ head shared
@@ -64,6 +64,7 @@ Report.store field
 Report.definitions field
 Report.known field
 Report.constants field
+Report.unions field
 Report.find method
 Scope.values field
 Scope.schemes field
