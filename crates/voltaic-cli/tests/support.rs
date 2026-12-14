@@ -101,6 +101,37 @@ pub fn generations() -> Vec<(String, u32, String)> {
   out
 }
 
+/// Whether `path` is a Voltaic source: a `.vlt`, or a literate `.vlt.md`
+/// (Industrial/voltaic#158), whose `voltaic` blocks are the program.
+pub fn is_source(path: &Path) -> bool {
+  path.extension().is_some_and(|x| x == "vlt") || is_literate(path)
+}
+
+/// Whether `path` is a literate source. `Path::extension` of `a.vlt.md` is
+/// `md`, so this is a suffix test on the name.
+pub fn is_literate(path: &Path) -> bool {
+  path
+    .file_name()
+    .is_some_and(|n| n.to_string_lossy().ends_with(".vlt.md"))
+}
+
+/// `path` with its source suffix, `.vlt` or `.vlt.md`, replaced by `ext`: a
+/// literate `tour.vlt.md` keeps its expectation in `tour.stdout`, not
+/// `tour.vlt.stdout`, the same name `voltaic build` gives its `.vrs`.
+pub fn beside(path: &Path, ext: &str) -> PathBuf {
+  let name = path.file_name().expect("a name").to_string_lossy();
+  match name.strip_suffix(".vlt.md") {
+    Some(stem) => path.with_file_name(format!("{stem}.{ext}")),
+    None => path.with_extension(ext),
+  }
+}
+
+/// Whether a `.vlt` or a `.vlt.md` sits at `path` with its extension replaced:
+/// the reverse of [`beside`], for the checks that an expectation has a source.
+pub fn has_source(expectation: &Path) -> bool {
+  expectation.with_extension("vlt").exists() || expectation.with_extension("vlt.md").exists()
+}
+
 pub struct Case {
   pub rust: String,
   vrs: PathBuf,
@@ -311,7 +342,8 @@ pub fn transpile(example: &str) -> Case {
 /// Plan 08 (`docs/13 - 08 - Run Expectations.md`) leaf 1: the run corpus is
 /// under `tests/run/`, not `examples/`, so it needs a path rather than a name.
 pub fn transpile_path(source: &Path) -> Case {
-  let tag = source
+  let stem = beside(source, "vrs");
+  let tag = stem
     .file_stem()
     .expect("a stem")
     .to_str()
@@ -323,7 +355,8 @@ pub fn transpile_path(source: &Path) -> Case {
 /// an outside verifier. The scratch tag is suffixed so a case built both ways
 /// in one test run does not share a directory.
 pub fn transpile_path_verifiable(source: &Path) -> Case {
-  let stem = source
+  let named = beside(source, "vrs");
+  let stem = named
     .file_stem()
     .expect("a stem")
     .to_str()

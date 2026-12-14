@@ -18,6 +18,7 @@ module ladder
 module legacy
 module linear
 module lint
+module literate
 module lowering
 module names
 module open_record
@@ -53,6 +54,7 @@ pub import fold::fold_dollars
 pub import judge::{judge, judgements}
 pub import legacy::legacy_interpolation
 pub import lint::lint
+pub import literate::{is_literate, literate_twin, replace_suffix, source_stem, translate, voltaic_text}
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import members::{Moved, members, members_among}
 pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}

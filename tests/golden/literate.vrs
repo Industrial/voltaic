@@ -1,0 +1,55 @@
+//! # A literate program
+//!
+//! This file is Markdown. Voltaic compiles the fenced `voltaic` blocks, in order, as
+//! one module, and keeps the prose: before the first block it becomes the module's
+//! documentation, between blocks it documents the item that follows.
+
+use std::fmt::Write as _;
+
+/// ## Triangular numbers
+///
+/// The `n`th triangular number is the sum of the first `n` whole numbers. Gauss's
+/// closed form avoids the loop:
+///
+/// ```text
+/// triangle n = n * (n + 1) / 2
+/// ```
+///
+/// That fence has no language, so it stays an illustration and never becomes a
+/// doctest.
+
+fn triangle(n: u64) -> u64 {
+    n * (n + 1) / 2
+}
+
+/// A block marked `ignore` is shown but not compiled:
+///
+/// ```voltaic ignore
+/// triangle n = sum [1 .. n]
+/// ```
+///
+/// ## A table of them
+///
+/// Builds one line per number, so the output is easy to check by eye.
+
+fn table(count: u64) -> String {
+    let mut out = String::new();
+    let mut n = 1;
+    loop {
+        if n > count {
+            break;
+        }
+        let t = triangle(n);
+        let _written = writeln!(out, "{n}: {t}");
+        n += 1;
+    }
+    out
+}
+
+/// The entry point prints the first five.
+
+fn main() {
+    print!("{}", table(5));
+}
+
+// Prose after the last block has no item to document, so it stays a plain comment.

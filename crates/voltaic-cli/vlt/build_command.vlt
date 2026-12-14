@@ -8,8 +8,10 @@ pub(crate) build_command : &[String] -> Result () String
 build_command args =
   parsed = parse_build_args args
   | crate::migrate_command::sdx_note (&parsed.input) is Some note = eprintln! \-> "{note}"
-  shown  = parsed.input.display ().to_string ()
-  source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  shown = parsed.input.display ().to_string ()
+  (twin_clash (&parsed.input) $ &parsed.output)?
+  raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  source = voltaic_driver::voltaic_text (&parsed.input) raw
 
   mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain)
   analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
@@ -42,8 +44,21 @@ pub(crate) data BuildArgs
   pub(crate) verifiable bool
   pub(crate) refine     bool
 
+pub(crate) twin_clash : &Path -> &Path -> Result () String
+twin_clash input output =
+  | output != default_output input =
+    return Ok ()
+  Some twin = voltaic_driver::literate_twin input else return Ok ()
+  shown      = input.display ()
+  twin_shown = twin.display ()
+  out_shown  = output.display ()
+  Err $ format! \-> "error: {shown} and {twin_shown} would both be built to {out_shown}; rename one of them, or pass -o"
+
 pub(crate) default_output : &Path -> PathBuf
 default_output input =
+  | voltaic_driver::is_literate input =
+    return voltaic_driver::replace_suffix input "vrs"
+
   | input.extension ().is_some_and (\e -> e == "vlt" || e == "sdx") =
     return input.with_extension "vrs"
   mut name = input.as_os_str ().to_os_string ()
@@ -53,6 +68,12 @@ default_output input =
 test "maps vlt to vrs"
   assert_eq! \-> default_output $ Path::new "main.vlt" \-> PathBuf::from "main.vrs"
   assert_eq! \-> default_output $ Path::new "a/b/main.vlt" \-> PathBuf::from "a/b/main.vrs"
+
+test "maps a literate file to vrs, dropping both suffixes"
+  assert_eq! \-> default_output $ Path::new "notes/tour.vlt.md" \-> PathBuf::from "notes/tour.vrs"
+
+test "a plain markdown file is not literate"
+  assert_eq! \-> default_output $ Path::new "README.md" \-> PathBuf::from "README.md.vrs"
 
 test "appends to an unexpected extension rather than replacing it"
   assert_eq! \-> default_output $ Path::new "notes.txt" \-> PathBuf::from "notes.txt.vrs"

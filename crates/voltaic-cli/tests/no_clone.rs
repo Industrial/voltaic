@@ -92,7 +92,10 @@ fn no_golden_has_more_clones_than_its_example() {
       .expect("a stem")
       .to_string_lossy()
       .to_string();
-    let source = root.join("examples").join(format!("{stem}.vlt"));
+    // A literate example's golden has the same stem (Industrial/voltaic#158).
+    let plain = root.join("examples").join(format!("{stem}.vlt"));
+    let literate = root.join("examples").join(format!("{stem}.vlt.md"));
+    let source = if literate.exists() { literate } else { plain };
     assert!(
       source.exists(),
       "{} has no example at {}",

@@ -371,9 +371,12 @@ fn render(root: &Path) -> String {
   );
 
   out.push_str("\n---\n\n## Corpora\n\n| Corpus | Files | What it asserts |\n|---|---:|---|\n");
-  let examples = count(&root.join("examples"), ".vlt");
+  // A literate `.vlt.md` is an example and a UI case too, with its own golden
+  // or `.stderr` (Industrial/voltaic#158).
+  let examples = count(&root.join("examples"), ".vlt") + count(&root.join("examples"), ".vlt.md");
   let golden = count(&root.join("tests/golden"), ".vrs");
-  let ui = count(&root.join("crates/voltaic-cli/tests/ui"), ".vlt");
+  let ui = count(&root.join("crates/voltaic-cli/tests/ui"), ".vlt")
+    + count(&root.join("crates/voltaic-cli/tests/ui"), ".vlt.md");
   let unreachable = count(&root.join("tests/unreachable"), ".vlt");
   let pairs = count(&root.join("benchmarks/pairs"), ".vlt");
   let explain = count(&root.join("crates/voltaic-cli/tests/explain"), ".why");
@@ -382,9 +385,9 @@ fn render(root: &Path) -> String {
   let run = count(&root.join("crates/voltaic-cli/tests/run"), ".stdout");
   let _ = writeln!(
     out,
-    "| `examples/*.vlt` | {examples} | the CI-checked source of truth for what works |\n\
+    "| `examples/*.vlt`, `*.vlt.md` | {examples} | the CI-checked source of truth for what works |\n\
      | `tests/golden/*.vrs` | {golden} | the generated Rust, as exact text |\n\
-     | `crates/voltaic-cli/tests/ui/*.vlt` | {ui} | the diagnostic a bad program gets |\n\
+     | `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | {ui} | the diagnostic a bad program gets |\n\
      | `crates/voltaic-cli/tests/lint/*.vlt` | {lint} | the warning a questionable program gets |\n\
      | `crates/voltaic-cli/tests/run/*.stdout` | {run} | what a program prints |\n\
      | `crates/voltaic-cli/tests/explain/*.why` | {explain} | the constraint chain behind an inference |\n\

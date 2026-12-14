@@ -103,7 +103,7 @@ gen_command args =
     loop
       Some rel = it1.next () else break
       source = job.src.join (&rel)
-      target = job.out.join (rel.with_extension "rs")
+      target = job.out.join (voltaic_driver::replace_suffix (&rel) "rs")
       | job.src == job.out && target.is_file () && !(map_beside $ &target).is_file () =
         shown = target.display ().to_string ()
         return Err $ format! \-> "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
