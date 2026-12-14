@@ -40,7 +40,9 @@ fn names(query: &Query, offset: usize) -> Vec<String> {
 #[test]
 fn a_let_binding_has_the_type_of_its_value() {
   let (source, query) = fixture("positions");
-  let typed = query.type_at(at(&source, "held =", 0)).expect("a binding");
+  let typed = query
+    .type_at(at(&source, "\n  held", 0) + 3)
+    .expect("a binding");
   assert_eq!(typed.name, "held");
   assert_eq!(typed.ty.to_string(), "usize");
   assert_eq!(&source[typed.span.0..typed.span.1], "held");
@@ -122,7 +124,7 @@ fn scope_holds_the_parameters_the_earlier_bindings_and_the_top_level() {
 #[test]
 fn a_binding_is_not_in_scope_before_it() {
   let (source, query) = fixture("positions");
-  let scope = names(&query, at(&source, "held =", 0));
+  let scope = names(&query, at(&source, "\n  held", 0) + 3);
   assert!(scope.contains(&"name".to_string()), "{scope:?}");
   assert!(!scope.contains(&"held".to_string()), "{scope:?}");
   assert!(!scope.contains(&"total".to_string()), "{scope:?}");
