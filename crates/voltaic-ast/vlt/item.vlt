@@ -86,6 +86,36 @@ pub data Clause
   pub leading     (Vec Trivia)
   pub refinements (Vec Refinement)
 
+pub const INTEGER_WIDTHS : &[(&str, i128, i128)] = &[("u8", 0, 255), ("u16", 0, 65535), ("u32", 0, 4294967295), ("u64", 0, 18446744073709551615), ("u128", 0, i128::MAX), ("i8", -128, 127), ("i16", -32768, 32767), ("i32", -2147483648, 2147483647), ("i64", -9223372036854775808, 9223372036854775807), ("i128", i128::MIN, i128::MAX)]
+
+@derive Debug Clone PartialEq Eq
+pub data IntRange
+  pub low  String
+  pub high String
+  pub repr (Option Ident)
+  pub span Span
+
+  pub bounds : Option (i128, i128)
+  bounds =
+    least = (integer_value $ &low)?
+    most  = (integer_value $ &high)?
+    Some (least, most)
+
+  pub width : Option String
+  width =
+    | &repr is Some written =
+      return Some $ written.text.clone ()
+    bounds = it.bounds ()?
+    signed = bounds.0.is_negative ()
+    found  = INTEGER_WIDTHS.iter ().find (\w -> w.1.is_negative () == signed && w.1 <= bounds.0 && bounds.1 <= w.2)
+    found.map (\w -> w.0.to_string ())
+
+pub integer_value : &str -> Option i128
+integer_value text = (text.replace "_" "").parse ().ok ()
+
+pub width_limits : &str -> Option (i128, i128)
+width_limits name = (INTEGER_WIDTHS.iter ().find (\w -> w.0 == name)).map (\w -> (w.1, w.2))
+
 @derive Debug Clone PartialEq Eq
 pub data Refinement
   pub param     usize
@@ -161,6 +191,7 @@ pub data DataDecl
   pub refinement   (Option Refinement)
   pub params       (Vec Ident)
   pub bounds       (Vec Constraint)
+  pub range        (Option IntRange)
 
   pub is_states : bool
   is_states = leading.iter ().any (\t -> t.kind == TriviaKind::Attribute && t.text.trim () == "states")

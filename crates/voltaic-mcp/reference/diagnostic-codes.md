@@ -63,6 +63,8 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0802` | refinement unanswered |
 | `VLT0803` | refinement unproved |
 | `VLT0804` | refinement check shape |
+| `VLT0805` | range literal |
+| `VLT0156` | range shape |
 | `VLT0501` | ambiguous name |
 | `VLT0310` | missing member |
 | `VLT0701` | nothing to discharge |

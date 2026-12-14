@@ -27,6 +27,7 @@ module members
 module migrate
 module parameter
 module publish
+module ranged
 module realign
 module refine
 module remap

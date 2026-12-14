@@ -178,6 +178,7 @@ emit_data out d indent =
       | d.constructors.first () is None   = &[]
     emit_fields out fields shown indent true
     crate::via::emit_via out d indent
+    crate::int_range::emit_int_range out d indent
     return ()
   pad out indent
   vis       = d.visibility.rust_text ()

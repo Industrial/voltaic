@@ -18,6 +18,8 @@ sites : Store -> &[crate::instantiation::Instantiation] @ it shared
 locals : Store -> &[crate::query::Local] @ it shared
 broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it shared, found owned
 broadcasts : Store -> &[crate::broadcast::Broadcast] @ it shared
+literal_hole : Store -> Span -> Ty ! none + mut it @ it unique, span owned
+literals : Store -> &[(Span, Ty)] @ it shared
 used : Store -> &str -> Span -> Vec<(String, Ty)> -> () ! none @ it shared, function shared, span owned, variables owned
 uses : Store -> &[crate::instantiation::Use] @ it shared
 new : Store
@@ -30,6 +32,7 @@ Store.locals field
 Store.broadcasts field
 Store.units field
 Store.uses field
+Store.literals field
 Store.push method
 Store.require method
 Store.require_from method
@@ -49,6 +52,8 @@ Store.sites method
 Store.locals method
 Store.broadcast method
 Store.broadcasts method
+Store.literal_hole method
+Store.literals method
 Store.used method
 Store.uses method
 Store.new method

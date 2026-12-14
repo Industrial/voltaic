@@ -14,8 +14,12 @@ hypotheses_checked declaration at checks =
   mut it = declaration.clauses.iter ()
   loop
     Some clause = it.next () else break
-    steady   = steady_in declaration clause
+    steady   = steady_in declaration clause checks
     mut held = Vec::new ()
+    mut it1 = declaration.sig.params.iter ().zip (clause.patterns.iter ())
+    loop
+      Some pair = it1.next () else break
+      | &pair.0.ty is Some written && pair.1 is Pattern::Binding name && ranged_of checks (&written.text) is Some one = spread (one.granted $ &name.text) $ &mut held
     mut it1 = clause.refinements.iter ()
     loop
       Some refined = it1.next () else break
@@ -27,13 +31,16 @@ hypotheses_checked declaration at checks =
       return held
   Vec::new ()
 
-steady_in : &FnDecl -> &Clause -> Vec String
-steady_in declaration clause =
+ranged_of : &'a [Checked] -> &str -> Option (&'a Checked)
+ranged_of checks written = checks.iter ().find (\c -> c.ranged && c.type_name == written.trim ())
+
+steady_in : &FnDecl -> &Clause -> &[Checked] -> Vec String
+steady_in declaration clause checks =
   mut found = Vec::new ()
   mut it = declaration.sig.params.iter ().zip (clause.patterns.iter ())
   loop
     Some pair = it.next () else break
-    | &pair.0.ty is Some written && unchanging (&written.text) && pair.1 is Pattern::Binding name = found.push (name.text.clone ())
+    | &pair.0.ty is Some written && (unchanging (&written.text) || (ranged_of checks $ &written.text).is_some ()) && pair.1 is Pattern::Binding name = found.push (name.text.clone ())
   mut names      = Vec::new ()
   mut understood = clause.wheres.iter ().all (\s -> touch (&s.expr) (&mut names) $ &found)
   | &clause.body is ClauseBody::Plain block  =

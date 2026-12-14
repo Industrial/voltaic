@@ -1,0 +1,3 @@
+-- VLT0156: a written representation too narrow for the range (#156).
+
+data Wide = 0..=300 u8

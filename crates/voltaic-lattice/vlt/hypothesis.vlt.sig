@@ -1,7 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 hypotheses : &FnDecl -> usize -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared
 hypotheses_checked : &FnDecl -> usize -> &[Checked] -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared, checks shared
-steady_in : &FnDecl -> &Clause -> Vec<String> ! mut body + mut understood + diverge @ declaration shared, clause shared
+ranged_of : &[Checked] -> &str -> Option<&Checked> ! none @ checks shared, written shared
+steady_in : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! none + mut body + mut understood + diverge @ declaration shared, clause shared, checks shared
 unchanging : &str -> bool ! mut body @ text shared
 kept : &Expr -> &[String] -> bool @ e shared, steady owned
 admitted : &Expr -> Option<Predicate> ! none @ e shared

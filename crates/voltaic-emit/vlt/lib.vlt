@@ -3,6 +3,7 @@ module control
 module datatype
 module emit
 module expr
+module int_range
 module item
 module method
 module pattern

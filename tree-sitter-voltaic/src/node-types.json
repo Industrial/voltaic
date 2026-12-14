@@ -1833,6 +1833,10 @@
           "named": true
         },
         {
+          "type": "int_range",
+          "named": true
+        },
+        {
           "type": "record_fields",
           "named": true
         },
@@ -3230,6 +3234,42 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "int_range",
+    "named": true,
+    "fields": {
+      "high": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "low": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "repr": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {

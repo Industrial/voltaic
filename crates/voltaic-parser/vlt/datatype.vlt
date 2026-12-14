@@ -4,6 +4,7 @@ import voltaic_lexer::{Span, Trivia}
 
 import crate::ParseError
 import crate::expr::parse_expr
+import crate::int_range::{at_int_range, int_range}
 import crate::item::{rewritten, visibility}
 import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_vars}
 import crate::type_class::constraints
@@ -119,6 +120,21 @@ data_decl p leading start visibility =
   mut derives       = Vec::new ()
   mut refinement    = None
   mut depth : usize = 0
+  mut range         = None
+  | at_int_range p =
+    found = int_range p
+    | found.width () is Some width = constructors.push (Constructor {
+      name = name.clone (),
+      fields = ConstructorFields::Tuple $ vec! \-> TypeExpr {
+        text = width,
+        span = found.span,
+      },
+      field_visibility = vec! \-> Visibility::Private,
+      message = None,
+      leading = Vec::new (),
+      span = found.span,
+    })
+    range := Some found
   loop
     | depth > 0                                                                                                   = p.skip_separators ()
     | depth == 0 && !constructors.is_empty () && refinement.is_none () && p.check (&TokenKind::Kw Keyword::Where) =
@@ -204,13 +220,14 @@ data_decl p leading start visibility =
     Some _closer = it.next () else break
     p.skip_separators ()
     p.expect (&TokenKind::Dedent) "expected the declaration to end"
+  ranged = range.is_some () && !constructors.is_empty ()
   mut decl = DataDecl {
     name,
     generics = Vec::new (),
     constructors,
     derives,
     no_copy,
-    is_newtype,
+    is_newtype = is_newtype || ranged,
     is_union,
     visibility,
     span = (start, p.prev_span ().1),
@@ -218,6 +235,7 @@ data_decl p leading start visibility =
     refinement,
     params,
     bounds,
+    range,
   }
   p.member_params := Vec::new ()
   generalise_data $ &mut decl

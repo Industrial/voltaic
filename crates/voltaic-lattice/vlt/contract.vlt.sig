@@ -3,6 +3,7 @@ granted : Checked -> &str -> Predicate ! mut out + diverge @ it shared, binder s
 demanded : Checked -> &str -> Predicate ! mut out + diverge @ it shared, name owned
 checked_types : &Program -> Vec<Result<Checked, Problem>> @ program shared
 checked_type : &DataDecl -> &Program -> Option<Result<Checked, Problem>> ! none @ d shared, program shared
+ranged_check : &DataDecl -> Option<Checked> ! none @ d shared
 single_field : &DataDecl -> bool @ d shared
 problem : String -> Span -> bool -> Problem @ message owned, span owned, fragment owned
 checker : &Program -> &str -> Option<&FnDecl> ! none @ program shared, check shared
@@ -22,6 +23,7 @@ Checked.constructor field
 Checked.check field
 Checked.predicate field
 Checked.span field
+Checked.ranged field
 Checked.granted method
 Checked.demanded method
 Problem.message field
