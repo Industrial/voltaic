@@ -2417,3 +2417,4 @@ test "halves evenly"
 | `VLT0142` | state shape |
 | `VLT0143` | record shape |
 | `VLT0311` | missing field |
+| `VLT0602` | linear value |

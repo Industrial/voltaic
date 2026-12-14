@@ -35,10 +35,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 2271 | 0 |
 | `voltaic-bench` | 569 | 399 |
-| `voltaic-cli` | 5682 | 20231 |
-| `voltaic-diag` | 1170 | 125 |
-| `voltaic-driver` | 16331 | 2010 |
-| `voltaic-emit` | 5266 | 4813 |
+| `voltaic-cli` | 5682 | 20281 |
+| `voltaic-diag` | 1173 | 125 |
+| `voltaic-driver` | 17532 | 2010 |
+| `voltaic-emit` | 5270 | 4813 |
 | `voltaic-fmt` | 3637 | 2800 |
 | `voltaic-fuzz` | 73 | 409 |
 | `voltaic-lattice` | 11914 | 3808 |
@@ -48,7 +48,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-mcp` | 447 | 1054 |
 | `voltaic-parser` | 10265 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **63446** | **40694** |
+| **total** | **64654** | **40744** |
 
 ---
 
@@ -69,9 +69,9 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt` | 77 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 76 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt` | 153 | the diagnostic a bad program gets |
+| `examples/*.vlt` | 78 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 77 | the generated Rust, as exact text |
+| `crates/voltaic-cli/tests/ui/*.vlt` | 163 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 108 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
@@ -79,7 +79,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 16 | generated and hand-written Rust, as identical IR |
 
-**77 examples and 76 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "77 examples, all green" would be rounding up by exactly one file.
+**78 examples and 77 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "78 examples, all green" would be rounding up by exactly one file.
 
 ---
 
