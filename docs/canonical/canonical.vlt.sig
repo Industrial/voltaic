@@ -12,7 +12,7 @@ pick : Option<T> -> Option<T> ! none @ o owned
 largest : Option<T> -> T @ o shared
 first_of : [u8; N] -> u8 @ xs shared
 total : I -> u64 @ xs shared
-fib : u64 -> u64 @ n shared
+fib : u64 -> u64 ! diverge @ n shared
 sign : i32 -> i32 @ n shared
 scaled : u32 -> u32 @ n shared
 fast : u32 -> u32 @ x owned
@@ -36,11 +36,11 @@ records : Point -> Point @ base owned
 comprehension : Vec<u32> -> Vec<u32> @ xs shared
 macros : u32 -> () ! io @ n shared
 operators : Point -> Point @ p owned
-blocks : u32 -> u32 ! async + diverge @ n owned
+blocks : u32 -> u32 ! async @ n owned
 statements : u32 -> u32 ! async + mut _ + mut counter @ n shared
 conditionals : Option<i32> -> &str @ o shared
 guarded : Option<i32> -> i32 @ o shared
-loops : Vec<i32> -> i32 ! mut sum @ xs shared
+loops : Vec<i32> -> i32 ! mut sum + diverge @ xs shared
 returning : Vec<u32> -> Option<u32> ! none @ xs shared
 callbacks : u32 -> u32 @ n shared
 describe : Option<u32> -> &str @ o shared

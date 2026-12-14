@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-application : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p shared
-has_no_fields : &Expr -> bool @ __vlt_a0 shared
-field_of_a_closure : &Expr -> Option<Span> ! none @ e shared
-atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p shared
+application : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p shared
+has_no_fields : &Expr -> bool ! diverge @ __vlt_a0 shared
+field_of_a_closure : &Expr -> Option<Span> ! none + diverge @ e shared
+atom : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p shared
 binary_op : &mut Parser -> Option<BinaryOp> ! none @ p shared
 digit_precedence : &str -> Option<u8> ! none @ __vlt_a0 shared
 operator_chains : &Parser -> &Ident -> bool @ p shared, spelling shared
@@ -15,15 +15,15 @@ retired_try : &Parser -> ParseError @ p shared
 retired_composition : &Parser -> Option<ParseError> ! none @ p shared
 retired_coalesce : &Parser -> Option<ParseError> ! none @ p shared
 retired_catch : &Parser -> Option<ParseError> ! none @ p shared
-parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned, min shared
-parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError @ p shared
-postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p unique, lhs owned
+parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p owned, min shared
+parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError + diverge @ p shared
+postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p unique, lhs owned
 glued_mode : &Parser -> Option<Ident> ! none @ p shared
-prefix : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p owned
+prefix : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p owned
 starts_argument : &TokenKind -> bool @ __vlt_a0 shared
 unary_op : &mut Parser -> Option<UnaryOp> ! none @ p shared
 user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)> ! none @ p shared
-group : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic @ p shared, start owned
+group : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p shared, start owned
 ABOVE_AND_AND : u8
 CAST_POWER : u8
 MODE_NAMES : &[&str]

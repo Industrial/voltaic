@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_written : Obligation -> bool @ it shared
-holes : Constraint -> Vec<Variable> @ it shared
+holes : Constraint -> Vec<Variable> ! diverge @ it shared
 types : Constraint -> Vec<&Ty> @ it shared
 new : Obligation -> Provenance -> Constraint @ obligation owned, provenance owned
 Obligation.left field

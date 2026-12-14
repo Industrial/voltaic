@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-find : Sidecar -> &str -> Option<&Published> ! none @ it shared, name shared
-member : Sidecar -> &str -> &str -> Option<&Member> ! none @ it shared, owner shared, name shared
+find : Sidecar -> &str -> Option<&Published> ! none + diverge @ it shared, name shared
+member : Sidecar -> &str -> &str -> Option<&Member> ! none + diverge @ it shared, owner shared, name shared
 declares : Sidecar -> &str -> bool @ it shared, owner shared
 len : Sidecar -> usize @ it shared
 is_empty : Sidecar -> bool @ it shared
@@ -11,23 +11,23 @@ fmt : Change -> &mut Formatter<'_> -> Result @ it shared, f shared
 read : &str -> Judgement ! mut depth + mut head + mut previous + mut row + mut ty @ text shared
 top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared
 mode_rank : &str -> u8 @ __vlt_a0 shared
-narrows : &str -> &str -> bool @ before shared, after shared
-judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest @ definition shared, outcome shared
+narrows : &str -> &str -> bool ! diverge @ before shared, after shared
+judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest + diverge @ definition shared, outcome shared
 shown_binder : &str -> &str @ name owned
 read_binder : &str -> String @ name shared
 read_effect : &str -> String @ text shared
-annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest @ typed shared, row shared, owner shared
+annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest + diverge @ typed shared, row shared, owner shared
 marked : &crate::row::Row -> &str -> usize -> Option<String> ! none @ row shared, owner shared, index shared
 parameter_text : &Ty -> Option<String> -> String @ param shared, mark shared
-signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String> ! none @ definition shared, outcome shared
-of_report : &Report -> &crate::driver::Outcome -> Sidecar ! mut index + mut rest @ found shared, outcome owned
+signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String> ! none + diverge @ definition shared, outcome shared
+of_report : &Report -> &crate::driver::Outcome -> Sidecar ! mut index + mut rest + diverge @ found shared, outcome owned
 head_text : &voltaic_ast::SignatureHead -> Option<String> ! none @ head shared
 render_sidecar : &Sidecar -> String @ sidecar shared
 read_sidecar : &str -> Sidecar @ text shared
 refines_line : &str -> Option<Refines> ! none @ line shared
 required_line : &str -> Option<Required> ! none @ line shared
-compare : &Sidecar -> &Sidecar -> Vec<Change> ! none @ before shared, after shared
-unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none + mut index + mut rest @ found shared, outcome owned
+compare : &Sidecar -> &Sidecar -> Vec<Change> ! none + diverge @ before shared, after shared
+unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none + mut index + mut rest + diverge @ found shared, outcome owned
 breaking : &[Change] -> usize @ every shared
 HEADER : &str
 Published.name field

@@ -3,16 +3,16 @@ plus : Term -> &Term -> Term @ it shared, other shared
 scaled : Term -> i64 -> Term @ it shared, factor shared
 minus : Term -> &Term -> Term @ it shared, other shared
 is_constant : Term -> bool @ it shared
-mentions : Term -> Vec<&String> @ it shared
+mentions : Term -> Vec<&String> ! diverge @ it shared
 literal : i64 -> Term @ constant owned
 variable : &str -> Term @ name shared
 length_of : &str -> Term @ name shared
 fmt : Term -> &mut Formatter<'_> -> Result @ it shared, f shared
 label : Comparison -> &str @ it shared
-negated : Comparison -> Comparison @ it shared
-negated : Predicate -> Predicate @ it shared
-mentions : Predicate -> Vec<String> @ it shared
-collect_mentions : Predicate -> &mut Vec<String> -> () @ it shared, out shared
+negated : Comparison -> Comparison ! diverge @ it shared
+negated : Predicate -> Predicate ! diverge @ it shared
+mentions : Predicate -> Vec<String> ! diverge @ it shared
+collect_mentions : Predicate -> &mut Vec<String> -> () ! diverge @ it shared, out shared
 always : Predicate
 never : Predicate
 compare : Term -> Comparison -> Term -> Predicate @ left owned, op owned, right owned

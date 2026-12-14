@@ -1,47 +1,47 @@
 # voltaic 2 signature sidecar — generated, do not edit
-check : &Program -> Vec<Unresolved> ! none + mut at + mut c + mut total @ program shared
+check : &Program -> Vec<Unresolved> ! none + mut at + mut c + mut total + diverge @ program shared
 is_linear_mark : &Trivia -> bool @ t shared
-gather : &mut Check -> &[Item] -> () @ c shared, items shared
+gather : &mut Check -> &[Item] -> () ! diverge @ c shared, items shared
 misplaced : Span -> Unresolved @ span owned
 is_receiver : &Param -> bool @ p shared
 is_receiver_pattern : &Pattern -> bool @ __vlt_a0 shared
 callee_of : &FnDecl -> Option<String> -> Callee @ f shared, owner shared
-check_items : &mut Check -> &[Item] -> () ! none + mut at + mut c + mut total @ c unique, items shared
-check_fn : &mut Check -> &FnDecl -> () ! none + mut at + mut c + mut total @ c unique, f shared
-walk_block : &mut Check -> &Block -> Hand -> () ! none + mut at + mut c + mut total @ c shared, block shared, how shared
-walk_block_from : &mut Check -> &Block -> Hand -> usize -> &str -> () ! none + mut at + mut c + mut total @ c shared, block shared, how shared, mark shared, closing shared
-walk_statement : &mut Check -> &Expr -> () ! none + mut at + mut c + mut total @ c shared, e shared
-walk_expr : &mut Check -> &Expr -> Hand -> () ! none + mut at + mut c + mut total @ c unique, e shared, how shared
-walk_call : &mut Check -> &Expr -> &[Expr] -> () ! none + mut at + mut c + mut total @ c shared, callee shared, args shared
-walk_method : &mut Check -> &Expr -> &str -> &[Expr] -> () ! none + mut at + mut c + mut total @ c shared, recv shared, name shared, args shared
+check_items : &mut Check -> &[Item] -> () ! none + mut at + mut c + mut total + diverge @ c unique, items shared
+check_fn : &mut Check -> &FnDecl -> () ! none + mut at + mut c + mut total + diverge @ c unique, f shared
+walk_block : &mut Check -> &Block -> Hand -> () ! none + mut at + mut c + mut total + diverge @ c shared, block shared, how shared
+walk_block_from : &mut Check -> &Block -> Hand -> usize -> &str -> () ! none + mut at + mut c + mut total + diverge @ c shared, block shared, how shared, mark shared, closing shared
+walk_statement : &mut Check -> &Expr -> () ! none + mut at + mut c + mut total + diverge @ c shared, e shared
+walk_expr : &mut Check -> &Expr -> Hand -> () ! none + mut at + mut c + mut total + diverge @ c unique, e shared, how shared
+walk_call : &mut Check -> &Expr -> &[Expr] -> () ! none + mut at + mut c + mut total + diverge @ c shared, callee shared, args shared
+walk_method : &mut Check -> &Expr -> &str -> &[Expr] -> () ! none + mut at + mut c + mut total + diverge @ c shared, recv shared, name shared, args shared
 method_taker : bool -> Option<&Callee> -> usize -> &str -> Taker @ collects shared, member owned, at owned, name owned
-give : &mut Check -> &Expr -> Taker -> &str -> () ! none + mut at + mut c + mut total @ c shared, arg shared, taker shared, target shared
+give : &mut Check -> &Expr -> Taker -> &str -> () ! none + mut at + mut c + mut total + diverge @ c shared, arg shared, taker shared, target shared
 taker_of : Option<&Callee> -> usize -> &str -> Taker @ found shared, at shared, target shared
 written_taker : &str -> Option<&str> -> &[String] -> Taker @ param shared, ty shared, generics shared
-walk_record : &mut Check -> &Expr -> &[FieldInit] -> Option<&Expr> -> () ! none + mut at + mut c + mut total @ c shared, head shared, fields shared, base shared
-put_all : &mut Check -> &[Expr] -> &str -> &str -> () ! none + mut at + mut c + mut total @ c shared, items shared, what shared, help shared
-put : &mut Check -> &Expr -> bool -> &str -> &str -> () ! none + mut at + mut c + mut total @ c shared, value shared, allowed shared, what shared, help shared
-walk_if : &mut Check -> &Condition -> &Block -> Option<&Block> -> Span -> Hand -> () ! none + mut at + mut c + mut total @ c unique, condition shared, then_block shared, otherwise shared, at owned, how shared
-walk_condition : &mut Check -> &Condition -> Vec<(Pattern, (String, bool))> ! none + mut at + mut c + mut total @ c shared, condition shared
-bind_all : &mut Check -> Vec<(Pattern, (String, bool))> -> () ! mut c @ c shared, binds shared
-walk_case : &mut Check -> &Expr -> &[CaseArm] -> Hand -> () ! none + mut at + mut c + mut total @ c unique, scrutinee shared, arms shared, how shared
-walk_guard : &mut Check -> Option<&Condition> -> () ! mut at + mut c + mut total @ c shared, guard shared
-walk_rows : &mut Check -> &[Guard] -> Hand -> Span -> () ! none + mut at + mut c + mut total @ c unique, rows shared, how shared, at owned
-walk_loop : &mut Check -> &Block -> () ! none + mut at + mut c + mut total @ c unique, body shared
-walk_binding : &mut Check -> &voltaic_ast::Binding -> () ! none + mut at + mut c + mut total @ c unique, b shared
-walk_assign : &mut Check -> &Expr -> &Expr -> () ! none + mut at + mut c + mut total @ c shared, target shared, value shared
+walk_record : &mut Check -> &Expr -> &[FieldInit] -> Option<&Expr> -> () ! none + mut at + mut c + mut total + diverge @ c shared, head shared, fields shared, base shared
+put_all : &mut Check -> &[Expr] -> &str -> &str -> () ! none + mut at + mut c + mut total + diverge @ c shared, items shared, what shared, help shared
+put : &mut Check -> &Expr -> bool -> &str -> &str -> () ! none + mut at + mut c + mut total + diverge @ c shared, value shared, allowed shared, what shared, help shared
+walk_if : &mut Check -> &Condition -> &Block -> Option<&Block> -> Span -> Hand -> () ! none + mut at + mut c + mut total + diverge @ c unique, condition shared, then_block shared, otherwise shared, at owned, how shared
+walk_condition : &mut Check -> &Condition -> Vec<(Pattern, (String, bool))> ! none + mut at + mut c + mut total + diverge @ c shared, condition shared
+bind_all : &mut Check -> Vec<(Pattern, (String, bool))> -> () ! mut c + diverge @ c shared, binds shared
+walk_case : &mut Check -> &Expr -> &[CaseArm] -> Hand -> () ! none + mut at + mut c + mut total + diverge @ c unique, scrutinee shared, arms shared, how shared
+walk_guard : &mut Check -> Option<&Condition> -> () ! mut at + mut c + mut total + diverge @ c shared, guard shared
+walk_rows : &mut Check -> &[Guard] -> Hand -> Span -> () ! none + mut at + mut c + mut total + diverge @ c unique, rows shared, how shared, at owned
+walk_loop : &mut Check -> &Block -> () ! none + mut at + mut c + mut total + diverge @ c unique, body shared
+walk_binding : &mut Check -> &voltaic_ast::Binding -> () ! none + mut at + mut c + mut total + diverge @ c unique, b shared
+walk_assign : &mut Check -> &Expr -> &Expr -> () ! none + mut at + mut c + mut total + diverge @ c shared, target shared, value shared
 overwritten : &mut Check -> &str -> Span -> () @ c shared, named shared, at shared
-bind_pattern : &mut Check -> &Pattern -> String -> bool -> () ! mut c @ c shared, pattern shared, ty shared, wrapped shared
+bind_pattern : &mut Check -> &Pattern -> String -> bool -> () ! mut c + diverge @ c shared, pattern shared, ty shared, wrapped shared
 is_wildcard : &Pattern -> bool @ __vlt_a0 shared
 merge : &mut Check -> Vec<(Option<Vec<Held>>, Span, String)> -> &str -> () ! mut c @ c unique, ends shared, construct shared
-nested : &mut Check -> &Item -> () ! none + mut at + mut c + mut total @ c unique, item shared
+nested : &mut Check -> &Item -> () ! none + mut at + mut c + mut total + diverge @ c unique, item shared
 captured : &mut Check -> &Expr -> () @ c shared, e shared
 hatch : &mut Check -> &str -> () @ c shared, code shared
 exit_all : &mut Check -> Span -> &str -> usize -> () @ c shared, at shared, what shared, floor shared
 close_scope : &mut Check -> usize -> Span -> &str -> () @ c shared, mark shared, at shared, closing shared
-yield_of : &Check -> &Expr -> Option<(String, bool)> ! none @ c owned, __vlt_a1 shared
-tail_yield : &Check -> &Block -> Option<(String, bool)> ! none @ c shared, block shared
-yield_of_call : &Check -> &Expr -> &[Expr] -> Option<(String, bool)> ! none @ c shared, callee shared, args shared
+yield_of : &Check -> &Expr -> Option<(String, bool)> ! none + diverge @ c owned, __vlt_a1 shared
+tail_yield : &Check -> &Block -> Option<(String, bool)> ! none + diverge @ c shared, block shared
+yield_of_call : &Check -> &Expr -> &[Expr] -> Option<(String, bool)> ! none + diverge @ c shared, callee shared, args shared
 returned : &Check -> &Callee -> Option<(String, bool)> ! none @ c shared, k shared
 linear_type : &Check -> &str -> Option<&str> -> Option<(String, bool)> ! none @ c shared, text shared, owner shared
 resolved : &str -> Option<&str> -> String @ word shared, owner shared

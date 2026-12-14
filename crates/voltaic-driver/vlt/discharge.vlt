@@ -181,7 +181,7 @@ lower_else e plan =
     | shape == Some 1 = Row::single $ Effect::Fails $ Ty::named "_"
     | shape == Some 2 = Row::single Effect::Absent
     | _               = voltaic_lattice::expr_row_with (lhs.as_ref ()) (known.as_slice ())
-  spoken = voltaic_lattice::expr_row_with (rhs.as_ref ()) (known.as_slice ())
+  spoken = voltaic_lattice::escape_row_with (rhs.as_ref ()) (known.as_slice ())
   fallback =
     | rhs.as_ref () is Expr::Return { .. } = spoken.join (&Row::single Effect::Diverges)
     | _                                    = spoken

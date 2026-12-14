@@ -4,14 +4,14 @@ sidecar_text : String -> &Path -> String ! io @ rendered owned, input shared
 read_published : &str -> (String, Vec<(String, String)>) @ text shared
 published : &Item -> &[String] -> bool @ item owned, kinded owned
 slice : &str -> Span -> &str @ source shared, at shared
-import_templates : &Program -> &Path -> Imported ! mut climbed + mut end + mut here + mut offset @ program shared, from shared
-inject : &mut Program -> &Path -> Vec<Unresolved> ! mut changed + mut climbed + mut end + mut here + mut offset @ program shared, from shared
+import_templates : &Program -> &Path -> Imported ! mut climbed + mut end + mut here + mut offset + diverge @ program shared, from shared
+inject : &mut Program -> &Path -> Vec<Unresolved> ! mut changed + mut climbed + mut end + mut here + mut offset + diverge @ program shared, from shared
 pruned : ImportDecl -> &[String] -> Option<ImportDecl> ! none + mut changed @ decl owned, erased shared
 names_in : &str -> Vec<String> @ tail shared
 sibling_home : &Path -> &str -> Option<Home> ! none + io + mut file @ root shared, path shared
 upstream_home : &Path -> &str -> Option<Home> ! none + io + mut file @ workspace shared, path shared
 sibling : &Path -> &str -> Option<(PathBuf, Vec<String>)> ! none + mut file @ root shared, path shared
-crate_root : &Path -> Option<PathBuf> ! none + mut climbed + mut here @ from shared
+crate_root : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
 end_of : &Program -> usize ! mut end @ program shared
 templates_of : &Program -> &[String] -> Vec<String> @ program shared, kinded shared
 escapes : &Program -> &[String] -> &[String] -> Vec<(String, String)> @ program shared, kinded shared, templates shared

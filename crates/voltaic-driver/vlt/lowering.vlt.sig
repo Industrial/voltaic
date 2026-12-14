@@ -7,7 +7,7 @@ lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table
 trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
-oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut total @ program shared
+oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut total + diverge @ program shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared
 erase : &mut Program -> () ! none + mut program @ program shared
 erase_from : &mut Program -> &[String] -> () ! none + mut program @ program unique, kinded shared
@@ -18,7 +18,7 @@ relocated : &[Trivia] -> Vec<Trivia> ! none @ leading shared
 relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
-read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut total @ block shared, owner shared
+read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut total + diverge @ block shared, owner shared
 stacked_refusal : &str -> &str -> String -> String @ form shared, read_as shared, message owned
 access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)> ! fail (String, Span) + none @ form owned, modifiers owned, at owned
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)> ! fail (String, Span) @ form shared, words shared, at owned
@@ -36,10 +36,10 @@ is_applied_bind : &Expr -> &str -> &str -> bool @ body shared, m shared, k share
 closure_method : &Expr -> &str -> &str -> Option<Ident> ! none @ body shared, m shared, k shared
 method_ref : &Expr -> Option<Ident> ! none @ e shared
 names_local : &Expr -> &str -> bool @ e shared, name shared
-pure_shape : &FnDecl -> Result<Pure, (String, Span)> ! fail (String, Span) + mut total @ f shared
+pure_shape : &FnDecl -> Result<Pure, (String, Span)> ! fail (String, Span) + mut total + diverge @ f shared
 equation : &FnDecl -> Option<(Vec<&str>, &Expr)> ! none @ f shared
-uses : &Expr -> &str -> Option<usize> ! none + mut total @ e shared, name shared
-all_uses : &[Expr] -> &str -> Option<usize> ! none + mut total @ items shared, name shared
+uses : &Expr -> &str -> Option<usize> ! none + mut total + diverge @ e shared, name shared
+all_uses : &[Expr] -> &str -> Option<usize> ! none + mut total + diverge @ items shared, name shared
 shape_refusal : String -> Span -> Unresolved @ message owned, span owned
 TRAITS : &[(&str, &str)]
 Lowering.0 field

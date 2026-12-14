@@ -776,3 +776,15 @@ tests in `rows.rs` cover it:
 ### 10.16 Voltaic 3's effect surface, closed out (Industrial/voltaic#332 PR 3)
 
 `try` is retired (VLT0118, #332 PR 3): a block in which `?` returns from the block is a function that returns the `Option` or `Result`. `voltaic migrate` drops the keyword from a function-tail `try`; a `try` bound to a name becomes a helper function. `?` stays legal: it is the spelling for a call whose fallibility the finder cannot see (foreign-type chains, `?` before `is`/`else`), and deleting it is declined for 3.0. Propagation stays opt-in per file (`#![voltaic::propagate]`), because defaulting it on would change the meaning of unmigrated files. `<-` stays as `do`'s bind. The `try_block` benchmark pair measured only the keyword's closure lowering and is dropped with it. Doc 97 wave 7 records the same decision.
+
+### 10.17 `diverge` means "may not return" (Industrial/voltaic#153, 2026-12-14)
+
+Two statements above are corrected by plan 108 (`docs/106 - 108 - Total Functions.md`).
+§10.14's *"a loop catches its own `break` and `continue`"* still holds for what it was for,
+but a `loop` now **adds** `diverge` instead of only removing its body's: every `loop`
+diverges in v1, a cursor over a collection (`Expr::For`) does not, and recursion that is not
+structural on one argument diverges too. `break` and `continue` no longer put `diverge` in a
+row at all. §10.13's fallback rule, *a fallback that holds `diverge` lowers to a `match`*, is
+kept by asking a separate question: `escape_row_with` answers with the old rules, so a
+callee's or a loop's divergence never changes how an `else` is lowered. "Rows only grow" still
+holds but for one row: the regenerated sidecars gain `diverge`, and only `docs/canonical/canonical.vlt`'s `blocks` loses it, because its `break 'outer` leaves a labelled block and never diverged.

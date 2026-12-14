@@ -1378,6 +1378,25 @@ fn greeting() -> String {
 fn twice(n: u64) -> u64 {
     n + n
 }
+=== crates/voltaic-cli/tests/deny/partial.vlt
+fn countdown(n: u64) -> u64 {
+    if n == 0 { 0 } else { countdown(n - 1) }
+}
+
+fn spins(n: u64) -> u64 {
+    let mut i = 0;
+    loop {
+        if i == n {
+            break;
+        }
+        i += 1;
+    }
+    i
+}
+
+fn caller(n: u64) -> u64 {
+    countdown(n)
+}
 === crates/voltaic-cli/tests/deny/pure.vlt
 fn twice(n: u64) -> u64 {
     n + n
@@ -1389,6 +1408,28 @@ fn square(n: u64) -> u64 {
 
 fn both(n: u64) -> u64 {
     square(twice(n))
+}
+=== crates/voltaic-cli/tests/deny/total.vlt
+enum Tree {
+    Leaf,
+    Node(Box<Tree>, u64, Box<Tree>),
+}
+#[allow(unused_imports)]
+use Tree::*;
+
+fn total(__vlt_a0: &Tree) -> u64 {
+    match __vlt_a0 {
+        Node(left, value, right) => total(left) + *value + total(right),
+        _ => 0,
+    }
+}
+
+fn sums(xs: Vec<u64>) -> u64 {
+    let mut found = 0;
+    for x in xs.iter() {
+        found += *x;
+    }
+    found
 }
 === crates/voltaic-cli/tests/explain/across.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -12511,6 +12552,68 @@ fn twice(n: u64) -> u64 {
 
 fn larger() -> u64 {
     std::cmp::max(1, 2)
+}
+=== crates/voltaic-lattice/tests/rows/termination.vlt
+enum Tree {
+    Leaf,
+    Node(Box<Tree>, u64, Box<Tree>),
+}
+#[allow(unused_imports)]
+use Tree::*;
+
+fn total(__vlt_a0: &Tree) -> u64 {
+    match __vlt_a0 {
+        Node(left, value, right) => total(left) + *value + total(right),
+        _ => 0,
+    }
+}
+
+fn mixed(tree: &Tree, n: u64) -> u64 {
+    match tree {
+        Node(left, _, _) if n > 0 => mixed(left, n) + mixed(tree, n - 1),
+        _ => n,
+    }
+}
+
+fn countdown(n: u64) -> u64 {
+    if n == 0 { 0 } else { countdown(n - 1) }
+}
+
+fn ping(n: u64) -> u64 {
+    if n == 0 { 0 } else { pong(n - 1) }
+}
+
+fn pong(n: u64) -> u64 {
+    ping(n)
+}
+
+fn spins(n: u64) -> u64 {
+    let mut i = 0;
+    loop {
+        if i == n {
+            break;
+        }
+        i += 1;
+    }
+    i
+}
+
+fn sums(xs: Vec<u64>) -> u64 {
+    for x in xs.iter() {
+        println!("{x}");
+    }
+    0
+}
+
+fn forever(xs: Vec<u64>) -> u64 {
+    for x in xs.iter().cycle() {
+        println!("{x}");
+    }
+    0
+}
+
+fn caller(n: u64) -> u64 {
+    countdown(n)
 }
 === crates/voltaic-lattice/tests/tuples/alias.vlt
 use voltaic_diag::Span;

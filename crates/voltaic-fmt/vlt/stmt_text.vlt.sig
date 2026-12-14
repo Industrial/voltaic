@@ -1,26 +1,26 @@
 # voltaic 2 signature sidecar — generated, do not edit
-stmt_text : &Stmt -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ stmt owned, indent owned, source owned
-stmts_text : &[Stmt] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ stmts shared, indent shared, source shared
+stmt_text : &Stmt -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ stmt owned, indent owned, source owned
+stmts_text : &[Stmt] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ stmts shared, indent shared, source shared
 binding_run_head : &Stmt -> &str -> &str -> Option<usize> ! none @ stmt shared, printed shared, source shared
-column_targets : &[Option<usize>] -> Vec<usize> ! mut at + mut end + mut j + mut out @ heads shared
-stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>) ! none + mut at + mut end + mut i + mut j + mut out + mut widest @ stmt shared, indent owned, source owned
+column_targets : &[Option<usize>] -> Vec<usize> ! mut at + mut end + mut j + mut out + diverge @ heads shared
+stmt_parts : &Stmt -> usize -> &str -> (String, Option<String>) ! none + mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ stmt shared, indent owned, source owned
 comment_text : &Option<Trivia> -> Option<String> ! none @ trailing shared
 aligned_text : &[(String, Option<String>)] -> String ! mut widest @ lines shared
 last_width : &str -> usize @ text shared
 binding_head : &Binding -> usize -> &str -> String @ binding shared, indent shared, source shared
-binding_text : &Binding -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ binding shared, indent shared, source shared
+binding_text : &Binding -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ binding shared, indent shared, source shared
 bracketed_binder : &str -> bool @ text shared
-block_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ block shared, indent owned, source owned
-case_text : &Expr -> &[CaseArm] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest @ scrutinee shared, arms shared, indent owned, source shared
+block_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ block shared, indent owned, source owned
+case_text : &Expr -> &[CaseArm] -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ scrutinee shared, arms shared, indent owned, source shared
 on_its_row : &Expr -> bool -> bool @ expr shared, commented_last shared
 aligned_rows : &[(String, Option<String>)] -> String @ rows shared
 compound_op : &BinaryOp -> bool @ __vlt_a0 shared
 pure_place : &Expr -> bool @ expr shared
 compound_text : &Expr -> &Expr -> usize -> &str -> Option<String> ! none @ target shared, value shared, indent shared, source shared
-code_text : &Expr -> usize -> &str -> String ! none + mut at + mut end + mut i + mut j + mut out + mut widest @ expr shared, indent owned, source owned
+code_text : &Expr -> usize -> &str -> String ! none + mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ expr shared, indent owned, source owned
 condition_text : &Condition -> usize -> &str -> String @ condition shared, indent shared, source shared
-ladder_text : &Expr -> usize -> &str -> String @ expr shared, indent shared, source shared
-ladder_rows : &Expr -> usize -> &str -> &mut Vec<(String, Option<String>)> -> () @ expr shared, indent owned, source owned, rows shared
+ladder_text : &Expr -> usize -> &str -> String ! diverge @ expr shared, indent shared, source shared
+ladder_rows : &Expr -> usize -> &str -> &mut Vec<(String, Option<String>)> -> () ! diverge @ expr shared, indent owned, source owned, rows shared
 ladder_arm : &Block -> bool -> usize -> &str -> String @ body owned, last shared, indent owned, source owned
 chained_row : &Block -> Option<&Expr> ! none @ block shared
 indent_text : usize -> String @ indent owned
