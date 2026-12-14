@@ -61,7 +61,7 @@ fn vlt_in(dir: &Path) -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -101,7 +101,7 @@ fn every_run_case_prints_its_expectation() {
     // here — without this the corpus checked nothing at all about them.
     case.run_tests();
     let actual = case.run();
-    let expected_path = source.with_extension("stdout");
+    let expected_path = support::beside(source, "stdout");
 
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
@@ -145,7 +145,7 @@ fn every_run_case_prints_the_same_under_the_verifier_lowering() {
       lowered += 1;
     }
     let actual = case.run();
-    let expected_path = source.with_extension("stdout");
+    let expected_path = support::beside(source, "stdout");
     let expected = std::fs::read_to_string(&expected_path)
       .unwrap_or_else(|e| panic!("{name} has no .stdout ({e})"));
     assert_eq!(
@@ -177,7 +177,7 @@ fn every_case_is_a_complete_pair() {
 
   for source in cases() {
     assert!(
-      source.with_extension("stdout").exists(),
+      support::beside(&source, "stdout").exists(),
       "{} has no .stdout beside it; add one with VOLTAIC_UPDATE=1, or list the \
        program in CANNOT_RUN with a reason",
       label(&source)
@@ -189,7 +189,7 @@ fn every_case_is_a_complete_pair() {
       let path = entry.expect("should read an entry").path();
       if path.extension().is_some_and(|x| x == "stdout") {
         assert!(
-          path.with_extension("vlt").exists(),
+          support::has_source(&path),
           "{} has no .vlt beside it",
           path.display()
         );
@@ -230,7 +230,9 @@ fn every_case_documents_itself_and_keeps_its_comments() {
     assert!(
       // `--`, not `#`: doc 18 §5.1 took Haskell's comment syntax, which is
       // what retired four of doc 03 §4.1's six meanings of `#`.
-      text.lines().any(|l| l.trim_start().starts_with("--")),
+      // A literate case explains itself in its prose, which is every line
+      // outside a block; the assertion below holds it to reaching the Rust.
+      text.lines().any(|l| l.trim_start().starts_with("--")) || support::is_literate(&source),
       "{name} should explain in a comment what it is demonstrating"
     );
     assert!(

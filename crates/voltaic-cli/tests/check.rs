@@ -34,10 +34,15 @@ impl Drop for Checked {
   }
 }
 
+/// `tests/check/<name>.vlt`, or the literate `<name>.vlt.md` when that is the
+/// one that exists (Industrial/voltaic#158).
 fn fixture(name: &str) -> PathBuf {
-  Path::new(env!("CARGO_MANIFEST_DIR"))
-    .join("tests/check")
-    .join(format!("{name}.vlt"))
+  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/check");
+  let literate = dir.join(format!("{name}.vlt.md"));
+  if literate.is_file() {
+    return literate;
+  }
+  dir.join(format!("{name}.vlt"))
 }
 
 /// Copy a fixture into a scratch directory and run `voltaic check --plain`.
@@ -48,8 +53,9 @@ fn fixture(name: &str) -> PathBuf {
 fn check(name: &str) -> Checked {
   let dir = std::env::temp_dir().join(format!("voltaic-check-{name}-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should create a scratch directory");
-  let vlt = dir.join(format!("{name}.vlt"));
-  std::fs::copy(fixture(name), &vlt).expect("should copy the fixture");
+  let source = fixture(name);
+  let vlt = dir.join(source.file_name().expect("a name"));
+  std::fs::copy(&source, &vlt).expect("should copy the fixture");
 
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("check")
@@ -93,6 +99,36 @@ fn a_type_error_is_reported_against_the_vlt() {
   assert!(
     checked.stderr.contains("verbatim.vlt:5:13"),
     "should point at verbatim.vlt line 5 column 13:\n{}",
+    checked.stderr
+  );
+  assert!(
+    !checked.stderr.contains(".vrs"),
+    "the user should never be shown the generated file here:\n{}",
+    checked.stderr
+  );
+}
+
+/// Industrial/voltaic#158: rustc's error in a literate file lands on the
+/// Markdown line, at the column it has in the block.
+///
+/// `tests/check/literate.vlt.md` has `add a b = a + "x"` on **line 8** of the
+/// Markdown, inside its first `voltaic` block; the `+` is at column 13, the
+/// same column it has in `verbatim.vlt`, because a code line is copied as it is.
+#[test]
+fn a_rustc_error_in_a_literate_file_lands_on_its_markdown_line() {
+  if support::skip_without_rustc("a_rustc_error_in_a_literate_file_lands_on_its_markdown_line") {
+    return;
+  }
+  let checked = check("literate");
+  assert!(!checked.success, "a type error must fail the check");
+  assert!(
+    checked.stderr.contains("error[E0277]"),
+    "rustc's own code should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("literate.vlt.md:8:13"),
+    "should point at literate.vlt.md line 8 column 13:\n{}",
     checked.stderr
   );
   assert!(
@@ -658,7 +694,8 @@ fn every_check_fixture_is_used() {
   let source = std::fs::read_to_string(&this).expect("should read check.rs");
   for entry in std::fs::read_dir(&dir).expect("should read tests/check") {
     let path = entry.expect("should read an entry").path();
-    let stem = path.file_stem().expect("a stem").to_string_lossy();
+    let named = support::beside(&path, "vlt");
+    let stem = named.file_stem().expect("a stem").to_string_lossy();
     assert!(
       source.contains(&format!("check(\"{stem}\")"))
         || source.contains(&format!("fixture(\"{stem}\")")),

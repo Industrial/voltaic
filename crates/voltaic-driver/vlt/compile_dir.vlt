@@ -2,6 +2,7 @@
 
 import crate::cache::cache_key
 import crate::check::{diagnose, io_diagnostic}
+import crate::literate::{clash, voltaic_text}
 
 pub compile_dir : &Path -> &Path -> Result Compiled (Vec Diagnostic)
 compile_dir src out = ~compile_dir_with src out (&Silent)
@@ -9,7 +10,10 @@ compile_dir src out = ~compile_dir_with src out (&Silent)
 pub(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> Result Outcome (Vec Diagnostic)
 compile_file source out store fingerprint =
   path = source.display ().to_string ()
-  text = (std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read {path}: {e}"))
+  | clash source is Some message =
+    return Err $ vec! \-> io_diagnostic (&path) message
+  raw  = (std::fs::read_to_string source).map_err (\e -> vec! \-> io_diagnostic (&path) (format! \-> "cannot read {path}: {e}"))
+  text = voltaic_text source raw
 
   imported =
     | (voltaic_parser::parse_source $ &text) is Ok parsed = (crate::publish::import_templates (&parsed) source).text
@@ -48,7 +52,7 @@ pub(crate) data Outcome
 
 pub(crate) write_outputs : &Path -> &Path -> &str -> &Cached -> Result PathBuf (Vec Diagnostic)
 write_outputs source out path content =
-  stem   = source.file_stem ().map_or_else (\-> "generated".to_string ()) (\s -> s.to_string_lossy ().to_string ())
+  stem   = (crate::literate::source_stem source).unwrap_or_else (\-> "generated".to_string ())
   target = out.join (format! \-> "{stem}.rs")
 
   out_shown = out.display ().to_string ()
@@ -93,7 +97,7 @@ test "an empty run asks for no reruns"
 pub(crate) vlt_in : &Path -> Vec PathBuf
 vlt_in dir =
   Ok entries = std::fs::read_dir dir else return Vec::new ()
-  mut found : Vec PathBuf = (((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx"))).collect ()
+  mut found : Vec PathBuf = (((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && (p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx") || crate::literate::is_literate p))).collect ()
   found.sort ()
   found
 
@@ -132,6 +136,11 @@ test "finds vlt files and sorts them"
 test "ignores other extensions"
   dir = Dir::r#with "mixed" (&["keep.vlt", "skip.rs", "skip.vrs", "skip.md"])
   assert_eq! \-> (vlt_in $ &dir.0).len () \-> 1
+
+test "finds literate files beside vlt files"
+  dir = Dir::r#with "literate" (&["b.vlt", "a.vlt.md", "README.md"])
+  found : Vec String = ((vlt_in $ &dir.0).iter ().map (\p -> (p.file_name ().expect "a name").to_string_lossy ().to_string ())).collect ()
+  assert_eq! \-> found \-> vec! \-> "a.vlt.md" \-> "b.vlt"
 
 test "yields nothing for a missing directory"
   found = vlt_in $ std::path::Path::new "/nonexistent/voltaic"

@@ -13,7 +13,8 @@ check_command args =
 
   | crate::migrate_command::sdx_note (&parsed.input) is Some note = eprintln! \-> "{note}"
   shown  = parsed.input.display ().to_string ()
-  source = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  source = voltaic_driver::voltaic_text (&parsed.input) raw
 
   outcome = voltaic_driver::check (&parsed.input) (&source)
   ~report (&outcome) parsed.plain

@@ -2,6 +2,8 @@
 
 import voltaic_ast::{Span, TriviaKind}
 
+import crate::literate::voltaic_text
+
 @derive Debug Clone
 pub data Imported
   pub items   (Vec Item)
@@ -31,7 +33,8 @@ published_source program source =
 
 pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
-  Ok source = std::fs::read_to_string input else return rendered
+  Ok raw = std::fs::read_to_string input else return rendered
+  source = voltaic_text input raw
   Ok program = voltaic_parser::parse_source $ &source else return rendered
   text = published_source (&program) $ &source
   | text.is_empty () =

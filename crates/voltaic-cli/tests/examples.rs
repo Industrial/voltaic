@@ -18,12 +18,13 @@ fn workspace_root() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Every `.vlt` under `examples/`, sorted so failures report in a stable order.
+/// Every `.vlt` and literate `.vlt.md` under `examples/`, sorted so failures
+/// report in a stable order.
 fn examples() -> Vec<String> {
   let mut found: Vec<String> = std::fs::read_dir(workspace_root().join("examples"))
     .expect("examples/ should exist")
     .map(|e| e.expect("should read a directory entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .map(|p| {
       p.file_name()
         .expect("a file name")
@@ -48,7 +49,7 @@ fn every_example_has_a_golden_expectation() {
   let golden = workspace_root().join("tests/golden");
   let missing: Vec<String> = parseable()
     .into_iter()
-    .filter(|e| !golden.join(Path::new(e).with_extension("vrs")).is_file())
+    .filter(|e| !golden.join(support::beside(Path::new(e), "vrs")).is_file())
     .collect();
   assert!(
     missing.is_empty(),
@@ -104,7 +105,7 @@ fn every_example_matches_its_golden_and_is_deterministic() {
       "{example} should transpile identically twice"
     );
 
-    let expected_path = golden_dir.join(Path::new(&example).with_extension("vrs"));
+    let expected_path = golden_dir.join(support::beside(Path::new(&example), "vrs"));
     if updating {
       let changed = std::fs::read_to_string(&expected_path)
         .map(|prev| prev != first)
