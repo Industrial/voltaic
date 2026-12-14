@@ -22,10 +22,12 @@ module mode
 module prelude
 module predicate
 module provenance
+module query
 module raise
 module reason
 module row
 module scheme
+module scope
 module solver
 module sidecar
 module store
@@ -60,6 +62,7 @@ pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
 pub import mode::Mode
 pub import predicate::{Comparison, LEN, Predicate, Term}
 pub import provenance::Provenance
+pub import query::{Local, Named, Query, Site, Typing}
 pub import raise::{parameters_of, row_scope}
 pub import reason::Reason
 pub import row::Row

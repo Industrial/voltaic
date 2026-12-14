@@ -4,8 +4,8 @@ require : Store -> Obligation -> Span -> Reason -> usize ! none @ it shared, obl
 require_from : Store -> usize -> Obligation -> Span -> Reason -> usize ! none @ it shared, parent owned, obligation owned, span owned, reason owned
 at : Store -> usize -> Option<&Constraint> ! none @ it shared, index shared
 site : Store -> Span -> Ty -> () ! none @ it shared, span owned, constructor owned
-local : Store -> Span -> Ty -> () ! none @ it shared, span owned, held owned
-unascribed : Store -> &Binding -> &Ty -> () ! none @ it shared, binding shared, held shared
+bind : Store -> &str -> Span -> Ty -> crate::query::Site -> Span -> () ! none @ it shared, name shared, span owned, held owned, site owned, visible owned
+let_bound : Store -> &Binding -> () ! mut found @ it shared, binding shared
 chain : Store -> usize -> Vec<Provenance> ! none + mut cursor + diverge @ it shared, index shared
 chain_indices : Store -> usize -> Vec<usize> ! none + mut cursor + diverge @ it shared, index shared
 fresh : Store -> Variable ! mut it @ it unique
@@ -15,7 +15,7 @@ is_empty : Store -> bool @ it shared
 variables : Store -> u32 @ it shared
 all : Store -> &[Constraint] @ it shared
 sites : Store -> &[crate::instantiation::Instantiation] @ it shared
-locals : Store -> &[(Span, Ty)] @ it shared
+locals : Store -> &[crate::query::Local] @ it shared
 broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it shared, found owned
 broadcasts : Store -> &[crate::broadcast::Broadcast] @ it shared
 used : Store -> &str -> Span -> Vec<(String, Ty)> -> () ! none @ it shared, function shared, span owned, variables owned
@@ -35,8 +35,8 @@ Store.require method
 Store.require_from method
 Store.at method
 Store.site method
-Store.local method
-Store.unascribed method
+Store.bind method
+Store.let_bound method
 Store.chain method
 Store.chain_indices method
 Store.fresh method

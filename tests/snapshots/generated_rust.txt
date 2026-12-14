@@ -12449,6 +12449,8 @@ fn lambda_bound(name: &str) -> &str {
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/modes/statement_forms.vlt
 !! rejected VLT0118
+=== crates/voltaic-lattice/tests/query/positions.vlt
+!! rejected VLT0128
 === crates/voltaic-lattice/tests/records/deep.vlt
 !! rejected VLT0128
 === crates/voltaic-lattice/tests/records/literals.vlt
