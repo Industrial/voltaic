@@ -613,6 +613,13 @@ const WITNESSES: &[Covers] = &[
     spelling: "`over (.addr.zip.code) doubled target`",
     witness: Witness::Toks(&["over", "(", "."]),
   },
+  // #154's `par`: the two tokens the parser's dispatch reads, the word and
+  // then `[`. `par` alone would be satisfied by a function of that name.
+  Covers {
+    row: "Parallel comprehension par [...]",
+    spelling: "`par [square n | n in 1..21]`",
+    witness: Witness::Toks(&["par", "["]),
+  },
   // Plan 96 leaf 5: a mode glued to its operand. `@clone` alone could be a
   // `self.clone` field read after an application, so the witness wants the
   // `unique` form, which `tests/run/mode_ascription.vlt` writes as a receiver.

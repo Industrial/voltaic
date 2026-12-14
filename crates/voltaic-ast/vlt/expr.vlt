@@ -115,6 +115,7 @@ pub data Expr
     element    (Box Expr)
     qualifiers (Vec Qualifier)
     container  crate::Container
+    parallel   bool
     span       Span
   | If
     condition   crate::Condition

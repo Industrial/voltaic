@@ -13,6 +13,8 @@ overlong : &str -> usize -> bool @ text shared, inner shared
 catch_fallback : &Expr -> &Expr -> usize -> String @ subject shared, fallback shared, indent shared
 emit_comprehension : &Expr -> &[Qualifier] -> Container -> usize -> String @ element owned, qualifiers owned, container shared, indent owned
 emit_comprehension_into : &Expr -> &[Qualifier] -> &str -> usize -> String @ element shared, qualifiers shared, collected shared, indent owned
+emit_parallel : &Expr -> &[Qualifier] -> usize -> String ! mut local @ element owned, qualifiers owned, indent owned
+drawn : &Qualifier -> bool @ __vlt_a0 shared
 condition_head : &str -> &Condition -> usize -> String @ keyword shared, condition shared, indent shared
 breaks : &Condition -> bool @ condition shared
 control_text : &Expr -> usize -> String ! diverge @ expr shared, indent shared

@@ -108,7 +108,15 @@ written_parameters name sig =
       rank += 1
   found
 
-parameters_of : &[(String, Vec (String, crate::row::Row))] -> &str -> Vec (String, crate::row::Row)
+pub type RowTable = Vec (String, crate::row::Row)
+
+pub row_scope : &[Inferred] -> &[crate::error_union::ErrorUnion] -> &Program -> &crate::driver::Outcome -> (RowTable, Vec (String, RowTable))
+row_scope definitions unions program outcome =
+  mut known = row_table definitions unions
+  known.extend (crate::infer_row::io_imports program)
+  (known, effect_parameters definitions program outcome)
+
+pub parameters_of : &[(String, Vec (String, crate::row::Row))] -> &str -> Vec (String, crate::row::Row)
 parameters_of parameters name =
   mut it = parameters.iter ()
   loop

@@ -1,7 +1,7 @@
 import std::cell::RefCell
 
 import crate::binding::{bind_block, binding_text, do_block, member_word}
-import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_unsafe_block, try_block, unlowerable}
+import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_parallel, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
 import crate::sink::{RUST_INDENT, double_braces, emit_trailing_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
@@ -199,6 +199,7 @@ emit_expr e indent =
   | e is Expr::Unit { .. }                                                        = "()".to_string ()
   | e is Expr::Try { inner, .. }                                                  = format! \-> "{receiver inner indent}?"
   | e is Expr::List { items, .. }                                                 = format! \-> "[{expr_list items indent}]"
+  | e is Expr::Comprehension { element, qualifiers, parallel = true, .. }         = emit_parallel element qualifiers indent
   | e is Expr::Comprehension { element, qualifiers, container, .. }               = emit_comprehension element qualifiers (*container) indent
   | e is Expr::StrLit { value, .. }                                               = rust_escapes value
   | e is Expr::StrInterp { parts, .. }                                            =

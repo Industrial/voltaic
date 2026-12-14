@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
-import crate::expr::{chain, emit_expr, expr_list, sole_expression, unparen}
+import crate::expr::{chain, emit_expr, expr_list, receiver, sole_expression, unparen}
 import crate::item::{emit_body, emit_item}
 import crate::pattern::{arm_pattern_text, field_lets, pattern_text}
 import crate::sink::{RUST_INDENT, emit_inline_comment, emit_trivia, nest, pad, pad_to}
@@ -243,6 +243,41 @@ emit_comprehension_into element qualifiers collected indent =
   mut segments = built.1
   segments.push (collected.to_string ())
   chain (&built.0) (&segments) indent
+
+pub(crate) emit_parallel : &Expr -> &[Qualifier] -> usize -> String
+emit_parallel element qualifiers indent =
+  Some at = qualifiers.iter ().position drawn else return emit_comprehension element qualifiers Container::Seq indent
+  Qualifier::Draw {
+    name,
+    source,
+  } = &qualifiers[at] else return emit_comprehension element qualifiers Container::Seq indent
+  mut local = qualifiers.to_vec ()
+  local[at] := Qualifier::Draw {
+    name = name.clone (),
+    source = Expr::Ident (Ident {
+      text = "__vlt_part".to_string (),
+      span = source.span (),
+    }),
+  }
+  inner = indent + RUST_INDENT
+  items = chain (&receiver source inner) (&[".into_iter()".to_string (), ".collect()".to_string ()]) inner
+  work = emit_comprehension_into element (local.as_slice ()) ".collect()" $ indent + RUST_INDENT * 4
+  rows : Vec (usize, String) = vec! \-> (1, format! \-> "let __vlt_items: Vec<_> = {items};") \-> (1, "let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);".to_string ()) \-> (1, "let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);".to_string ()) \-> (1, "let mut __vlt_rest = __vlt_items.into_iter();".to_string ()) \-> (1, "std::thread::scope(|__vlt_scope| {{".to_string ()) \-> (2, "let mut __vlt_workers = Vec::new();".to_string ()) \-> (2, "loop {{".to_string ()) \-> (3, "let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();".to_string ()) \-> (3, "if __vlt_part.is_empty() {{".to_string ()) \-> (4, "break;".to_string ()) \-> (3, "}}".to_string ()) \-> (3, "__vlt_workers.push(__vlt_scope.spawn(|| {{".to_string ()) \-> (4, format! \-> "let __vlt_done: Vec<_> = {work};") \-> (4, "__vlt_done".to_string ()) \-> (3, "}}));".to_string ()) \-> (2, "}}".to_string ()) \-> (2, "__vlt_workers".to_string ()) \-> (3, ".into_iter()".to_string ()) \-> (3, ".flat_map(|__vlt_worker| match __vlt_worker.join() {{".to_string ()) \-> (4, "Ok(__vlt_done) => __vlt_done,".to_string ()) \-> (4, "Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),".to_string ()) \-> (3, "}})".to_string ()) \-> (3, ".collect()".to_string ()) \-> (1, "}})".to_string ())
+  mut out = String::from "{{"
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
+    out.push '\n'
+    pad_to (&mut out) (indent + RUST_INDENT * row.0)
+    out.push_str (&row.1)
+  out.push '\n'
+  pad_to (&mut out) indent
+  out.push '}'
+  out
+
+drawn : &Qualifier -> bool
+drawn (Qualifier::Draw { .. }) = true
+drawn _ = false
 
 pub(crate) condition_head : &str -> &Condition -> usize -> String
 condition_head keyword condition indent =

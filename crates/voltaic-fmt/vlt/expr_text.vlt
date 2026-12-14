@@ -94,6 +94,7 @@ expr_text expr required indent source =
   | expr is Expr::List { items, .. }                                                                                                         = format! \-> "[{(list_text items indent source)}]"
   | expr is Expr::ArrayRepeat { value, count, .. }                                                                                           = format! \-> "[{(expr_text value (above_bitor ()) indent source)}; {(expr_text count 0 indent source)}]"
   | expr is Expr::Record { head, fields, base, .. }                                                                                          = record_text head fields (base.as_deref ()) indent source
+  | expr is Expr::Comprehension { element, qualifiers, container, parallel = true, .. }                                                      = format! \-> "par {(comprehension_text element qualifiers (*container) indent source)}"
   | expr is Expr::Comprehension { element, qualifiers, container, .. }                                                                       = comprehension_text element qualifiers (*container) indent source
   | expr is Expr::Try { inner, .. }                                                                                                          =
     head = receiver inner indent source

@@ -18,6 +18,9 @@ for_class : &[Ident] -> MethodContext @ params shared
 for_instance : &[&str] -> MethodContext @ names shared
 opens_a_section : &TokenKind -> bool @ __vlt_a0 shared
 opens_an_over : &Parser -> bool @ p shared
+opens_a_par : &Parser -> bool @ p shared
+parallel : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared, start owned
+draws : &Qualifier -> bool @ __vlt_a0 shared
 optional_chaining : Span -> ParseError @ span owned
 over_update : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared, start owned
 path_or_ident : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through + diverge @ p shared

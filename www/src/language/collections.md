@@ -14,6 +14,21 @@ A comprehension builds a collection from a generator, optional filters, and an
 expression. The two levels are the simple form and the nested form; the second
 exists because a flat comprehension over a nested source reads as a bug.
 
+## Parallel comprehensions
+
+```voltaic
+{{#include ../../../examples/parallel.vlt}}
+```
+
+`par` before a list comprehension runs its body on several threads and keeps
+the order the sequential comprehension gives. The source is cut into one chunk
+per core and each chunk runs on its own thread inside `std::thread::scope`, so
+nothing outside `std` is needed. The body may only panic: one that prints,
+writes through `mut`, suspends, fails or may not return is refused with
+`VLT0154`, because those are the effects threads would race on or that would
+need a runtime. A panic in a worker reaches the caller with its own message.
+`par` is a word only directly before `[`.
+
 ## Broadcasting
 
 ```voltaic
