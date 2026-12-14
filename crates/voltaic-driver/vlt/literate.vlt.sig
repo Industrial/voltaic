@@ -6,6 +6,7 @@ literate_twin : &Path -> Option<PathBuf> ! none @ path shared
 clash : &Path -> Option<String> ! none @ path shared
 voltaic_text : &Path -> String -> String ! mut end + mut first + mut i + mut k + mut last + mut open + diverge @ path shared, text owned
 translate : &str -> String ! mut end + mut first + mut i + mut k + mut last + mut open + diverge @ text shared
+code_blocks : &str -> Vec<(usize, usize)> ! mut i + mut open + diverge @ text shared
 roles_of : &[&str] -> Vec<Role> ! mut open @ lines shared
 inside : bool -> Role -> Role @ counted shared, role owned
 fence_of : &str -> usize -> Option<(char, usize, String)> ! none @ trimmed shared, indent shared

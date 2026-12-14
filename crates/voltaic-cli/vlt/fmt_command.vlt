@@ -40,12 +40,15 @@ fmt_command args =
     Some path = it.next () else break
     shown  = path.display ().to_string ()
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+    text   = voltaic_driver::voltaic_text path (source.clone ())
 
-    program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain)
+    program = (voltaic_parser::parse_source $ &text).map_err (\failure -> voltaic_diag::render (&diagnose path (&text) (&failure)) parsed.plain)
 
-    formatted = voltaic_fmt::format (&program) (&source)
+    formatted =
+      | voltaic_driver::is_literate path = format_literate $ &source
+      | _                                = voltaic_fmt::format (&program) (&text)
     | parsed.check =
-      | (crate::sig_command::sidecar_disagreement path (&source))? is Some found = stale.push found
+      | (crate::sig_command::sidecar_disagreement path (&text))? is Some found = stale.push found
     | _            = crate::sig_command::write_sidecar path
     | formatted == source =
       continue
@@ -63,6 +66,31 @@ fmt_command args =
   indented : Vec String = (unformatted.iter ().map (\p -> format! \-> "  {p}")).collect ()
   listed = indented.join "\n"
   Err $ format! \-> "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
+
+pub(crate) format_literate : &str -> String
+format_literate source =
+  lines : Vec (&str) = (source.split '\n').collect ()
+  mut out : Vec String = Vec::new ()
+  mut at = 0
+  mut it = (voltaic_driver::code_blocks source).into_iter ()
+  loop
+    Some block = it.next () else break
+    out.extend (lines[at..block.0].iter ().map (\l -> l.to_string ()))
+    code      = lines[block.0..block.1].join "\n"
+    formatted = format_block $ &code
+    out.extend ((formatted.split '\n').map (\l -> l.to_string ()))
+    at := block.1
+  out.extend (lines[at..lines.len ()].iter ().map (\l -> l.to_string ()))
+  out.join "\n"
+
+format_block : &str -> String
+format_block code =
+  | code.trim ().is_empty () =
+    return code.to_string ()
+  source = format! \-> "{code}\n"
+  Ok program = voltaic_parser::parse_source $ &source else return code.to_string ()
+  formatted = voltaic_fmt::format (&program) (&source)
+  (formatted.trim_end_matches '\n').to_string ()
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data FmtArgs
