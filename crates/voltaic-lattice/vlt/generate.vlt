@@ -270,7 +270,7 @@ one f owner store scope under =
   Inferred {
     name = f.name.text.clone (),
     ty = whole,
-    row = row_of (&f.sig) $ f.clauses.as_slice (),
+    row = crate::raise::row_of (&f.name.text) (&f.sig) (f.clauses.as_slice ()),
     modes = modes_of (&f.sig) $ f.clauses.as_slice (),
     written,
     written_modes = written_modes_of $ &f.sig,
@@ -303,16 +303,6 @@ written_modes_of sig =
     binder = (crate::infer_mode::binder_of $ &p.name.text).to_string ()
     | crate::mode::Mode::of_receiver (&p.name.text) is Some receiver = found.push (binder, receiver)
     | p.ty.as_ref () is Some written                                 = found.push (binder, crate::mode::Mode::of_written $ &annotation::read written)
-  found
-
-row_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> crate::row::Row
-row_of sig clauses =
-  mut found = crate::infer_row::clause_row clauses
-  | sig.is_async =
-    found := found.join (&crate::row::Row::single crate::effect::Effect::Suspends)
-
-  | sig.ret.as_ref () is Some written && crate::infer_row::fail_of (&annotation::read written) is Some raised =
-    found := found.join (&crate::row::Row::single raised)
   found
 
 pub(crate) signature_type : &voltaic_ast::Signature -> Option (&str) -> Option Ty

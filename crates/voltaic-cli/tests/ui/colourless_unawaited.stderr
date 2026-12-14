@@ -1,0 +1,7 @@
+error[VLT0707]: this call reaches `retry_async`, the async copy of `retry`, and nothing awaits it
+  --> colourless_unawaited.vlt:17:11
+   |
+17 | fetched = retry 3 fetch
+   |           ^^^^^^^^^^^^^
+  = help: the call's row is `async` once `retry`'s effect variable is instantiated, so it reaches the async copy, and Voltaic inserts no await the author did not write. Mark it with `<-`, as in `got <- retry …`, or call `retry_async` by name to hold the future as a value (#152).
+

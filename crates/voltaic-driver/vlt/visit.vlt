@@ -19,6 +19,7 @@ pub data Pass
   | Broadcast &'a crate::broadcast::Plan
   | Record &'a crate::open_record::Plan
   | Rename &'a crate::open_record::Renames
+  | Colour &'a crate::colourless::Plan
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
@@ -274,6 +275,7 @@ apply_pass e pass =
   | pass is Pass::Broadcast plan      = crate::broadcast::lower_site e plan
   | pass is Pass::Record plan         = crate::open_record::record_site e plan
   | pass is Pass::Rename renames      = crate::open_record::rename_site e renames
+  | pass is Pass::Colour plan         = crate::colourless::colour_site e plan
 
 pub(crate) blank_number : &mut Expr -> ()
 blank_number e =

@@ -327,15 +327,21 @@ curried_arrow text =
   (arrow_at $ text[at + 2..text.len ()].trim ()).is_some ()
 
 param_type : &str -> String
-param_type text =
+param_type text = arrow_param text "Fn"
+
+pub async_param_type : &str -> String
+async_param_type text = arrow_param text "AsyncFn"
+
+arrow_param : &str -> &str -> String
+arrow_param text family =
   Some at = arrow_at text else return text.to_string ()
   left  = text[0..at].trim ()
   right = text[at + 2..text.len ()].trim ()
   | left.contains "Fn(" || left.contains "FnMut(" || left.contains "FnOnce(" || left.contains "fn(" = text.to_string ()
   | left.starts_with '(' && left.ends_with ')'                                                      =
     inner = left[1..left.len () - 1].trim ()
-    format! \-> "impl Fn({inner}) -> {right}"
-  | _                                                                                               = format! \-> "impl Fn({left}) -> {right}"
+    format! \-> "impl {family}({inner}) -> {right}"
+  | _                                                                                               = format! \-> "impl {family}({left}) -> {right}"
 
 pub(crate) signature : &Signature -> usize -> String
 signature sig indent =

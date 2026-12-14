@@ -15,5 +15,5 @@ pub import binding::sequenced
 pub import datatype::is_copy
 pub import emit::emit
 pub import expr::emit_with_map
-pub import item::{curried_arrow, voltaic_arrow}
+pub import item::{async_param_type, curried_arrow, voltaic_arrow}
 pub import method::{MethodScope, MethodTable}

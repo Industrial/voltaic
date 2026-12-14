@@ -152,6 +152,27 @@ in Voltaic**, filed as one — not a mistake on your part.
 `async` and `await` as Rust's, with no executor supplied. Pick one from
 crates.io — the same answer Voltaic gives for every library question.
 
+### One function, sync or async
+
+A function whose only `async` comes from the callback it is passed is written
+once. Mark each call of the callback with `<-`, write no `async` marker, and
+Voltaic emits two copies: `retry`, which takes an `impl Fn` and drops the mark,
+and `async fn retry_async`, which takes an `impl AsyncFn` and keeps it as
+`.await`. Each call site gets the copy its callback's row asks for, and a call
+that reaches the async copy is marked with `<-` too, because Voltaic inserts no
+await you did not write.
+
+```voltaic
+{{#include ../../../examples/colourless.vlt}}
+```
+
+A function that calls itself with its own callback is refused (`VLT0706`): its
+async copy would be a recursive `async fn`, which Rust builds only behind
+`Box::pin`, and Voltaic inserts no allocation you did not write. A call that
+reaches the async copy without `<-` is `VLT0707`, and a function whose
+`_async` name is already taken is `VLT0708`. `docs/107 - 109 - Colourless
+Async.md` has the details.
+
 ---
 
 The full statement, with every decision and its reasoning, is `docs/03 - Voltaic Surface Design.md`

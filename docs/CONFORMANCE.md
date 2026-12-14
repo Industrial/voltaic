@@ -53,7 +53,7 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | `voltaic-bench` | 6 | 0 | 0% |
 | `voltaic-cli` | 17 | 0 | 0% |
 | `voltaic-diag` | 5 | 0 | 0% |
-| `voltaic-driver` | 42 | 0 | 0% |
+| `voltaic-driver` | 43 | 0 | 0% |
 | `voltaic-emit` | 13 | 0 | 0% |
 | `voltaic-fmt` | 7 | 1 | 14% |
 | `voltaic-fuzz` | 2 | 0 | 0% |

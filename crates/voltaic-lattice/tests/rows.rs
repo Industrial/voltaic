@@ -721,3 +721,44 @@ fn a_sidecar_judgement_with_a_variable_reads_back() {
   assert_eq!(read.ty, "(u64 -> u64 ! e) -> Vec<u64> -> Vec<u64>");
   assert_eq!(read.row, vec!["io".to_string(), "e".to_string()]);
 }
+
+/// #152: a function that awaits only its callback is `e`, not `async`: the
+/// suspension is the instantiated variable's, decided at each call site.
+#[test]
+fn awaiting_a_callback_is_the_callbacks_row_not_async() {
+  let rows = rows_of_fixture("colourless");
+  assert_eq!(row_in(&rows, "retry"), "fail String + e");
+  assert_eq!(
+    row_in(&rows, "doubled"),
+    "fail String + e",
+    "passing the callback on to a colourless function keeps the variable"
+  );
+}
+
+/// #152: the call site instantiates the variable, so the caller's row is
+/// `async` for an async callback and sync for a sync one.
+#[test]
+fn a_call_site_instantiates_the_awaited_variable() {
+  let rows = rows_of_fixture("colourless");
+  assert!(
+    row_in(&rows, "fetched").contains("async"),
+    "{}",
+    row_in(&rows, "fetched")
+  );
+  assert!(
+    !row_in(&rows, "direct").contains("async"),
+    "{}",
+    row_in(&rows, "direct")
+  );
+}
+
+/// #152: an await of a concrete future is still `async`, beside a variable.
+#[test]
+fn awaiting_a_concrete_future_is_still_async() {
+  let rows = rows_of_fixture("colourless");
+  assert!(
+    row_in(&rows, "concrete").contains("async"),
+    "{}",
+    row_in(&rows, "concrete")
+  );
+}
