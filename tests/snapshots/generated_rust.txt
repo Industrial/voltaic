@@ -119,6 +119,67 @@ fn shifted(xs: Vec<i32>) -> i32 {
 fn sub(a: i32, b: i32) -> i32 {
     a - b
 }
+=== benchmarks/pairs/open_record.vlt
+// #143: a function over an open record costs what a function written once per
+// record costs. `span` lowers to a generic over a generated field-access trait
+// with one impl per record; the `.rs` half writes the same function twice, by
+// hand, once for each record. `total` compiles to the same optimised IR.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Segment {
+    start: u32,
+    end: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Window {
+    start: u32,
+    end: u32,
+    title: u32,
+}
+
+fn span<R>(r: &R) -> u32
+where
+    R: __vlt_record_start_end,
+{
+    (*r.__vlt_end()) - (*r.__vlt_start())
+}
+
+#[allow(non_camel_case_types)]
+trait __vlt_record_start_end {
+    fn __vlt_start(&self) -> &u32;
+    fn __vlt_end(&self) -> &u32;
+}
+
+impl __vlt_record_start_end for Segment {
+    fn __vlt_start(&self) -> &u32 {
+        &self.start
+    }
+
+    fn __vlt_end(&self) -> &u32 {
+        &self.end
+    }
+}
+
+impl __vlt_record_start_end for Window {
+    fn __vlt_start(&self) -> &u32 {
+        &self.start
+    }
+
+    fn __vlt_end(&self) -> &u32 {
+        &self.end
+    }
+}
+
+fn total(n: u32) -> u32 {
+    span(&Segment {
+        start: n,
+        end: n + 4,
+    }) + span(&Window {
+        start: n,
+        end: n + 9,
+        title: 0,
+    })
+}
 === benchmarks/pairs/section.vlt
 // A section inside a pipeline. The generated closure is the **method** form
 // doc 18 §4 requires — `|__vlt_1| __vlt_1.gt(&1)` — because an adaptor hands
@@ -5182,6 +5243,83 @@ fn main() {
     println!("{}", keep("  padded  ", "abcd"));
     println!("{}", answer(5));
 }
+=== crates/voltaic-cli/tests/run/open_record_lowerings.vlt
+// #143: both lowerings of an open record, each at two records. `tally` borrows
+// its record and becomes one generic over a field-access trait with two impls;
+// `title_of` moves a field out of a record it owns and is copied once per
+// record. `docs/COPY_SIZE.md` reports what each costs in Rust.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Invoice {
+    label: String,
+    lines: u32,
+    total: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Ticket {
+    label: String,
+    lines: u32,
+}
+
+fn tally<R>(r: &R) -> String
+where
+    R: __vlt_record_label_lines,
+{
+    format!("{}: {}", *r.__vlt_label(), *r.__vlt_lines())
+}
+
+#[allow(non_camel_case_types)]
+trait __vlt_record_label_lines {
+    fn __vlt_label(&self) -> &String;
+    fn __vlt_lines(&self) -> &u32;
+}
+
+impl __vlt_record_label_lines for Invoice {
+    fn __vlt_label(&self) -> &String {
+        &self.label
+    }
+
+    fn __vlt_lines(&self) -> &u32 {
+        &self.lines
+    }
+}
+
+impl __vlt_record_label_lines for Ticket {
+    fn __vlt_label(&self) -> &String {
+        &self.label
+    }
+
+    fn __vlt_lines(&self) -> &u32 {
+        &self.lines
+    }
+}
+
+fn __vlt_title_of_invoice(r: Invoice) -> String {
+    r.label
+}
+
+fn __vlt_title_of_ticket(r: Ticket) -> String {
+    r.label
+}
+
+fn main() {
+    let invoice = Invoice {
+        label: "invoice".to_string(),
+        lines: 3,
+        total: 120,
+    };
+    let ticket = Ticket {
+        label: "ticket".to_string(),
+        lines: 1,
+    };
+    println!("{}", tally(&invoice));
+    println!("{}", tally(&ticket));
+    println!(
+        "{} {}",
+        __vlt_title_of_invoice(invoice),
+        __vlt_title_of_ticket(ticket)
+    );
+}
 === crates/voltaic-cli/tests/run/or_pattern.vlt
 // Rust's or-pattern spelling: `1 | 2` in a pattern. A `|` that follows a
 // pattern on the same line joins alternatives, so it never meets the `|` that
@@ -7593,6 +7731,14 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0111
 === crates/voltaic-cli/tests/ui/non_associative_operator.vlt
 !! rejected VLT0125
+=== crates/voltaic-cli/tests/ui/open_record_closed.vlt
+!! rejected VLT0104
+=== crates/voltaic-cli/tests/ui/open_record_field_type.vlt
+!! rejected VLT0311
+=== crates/voltaic-cli/tests/ui/open_record_missing_field.vlt
+!! rejected VLT0311
+=== crates/voltaic-cli/tests/ui/open_record_published_copy.vlt
+!! rejected VLT0143
 === crates/voltaic-cli/tests/ui/operator_precedence.vlt
 !! rejected VLT0124
 === crates/voltaic-cli/tests/ui/operator_shape.vlt

@@ -1,0 +1,13 @@
+error[VLT0104]: an open record ends in `..`
+  --> open_record_closed.vlt:3:24
+  |
+3 | label : &{ name String } -> String
+  |                        ^
+  = help: `..` stands for the fields a record has and this function does not read. A record type with no `..` would be closed, and a closed record is a `data` declaration: write `{ name String .. }`
+
+error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
+  --> open_record_closed.vlt:4:1
+  |
+4 | label r = r.name.clone ()
+  | ^
+

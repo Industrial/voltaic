@@ -1,0 +1,11 @@
+error[VLT0311]: `Point` has no field `name`, and `label` reads it: its parameter is `{ name String .. }`
+  --> open_record_missing_field.vlt:17:19
+   |
+17 |   println! \-> "{(label (&p))}"
+   |                   ^^^^^
+  --> open_record_missing_field.vlt:8:9
+  |
+8 | label : &{ name String .. } -> String
+  |         ^^^^^^^^^^^^^^^^^^^ `label`'s record type
+  = help: a record reaches a function over an open record only if it has every field the record type names, at the type it names. Add the field to the record, or call the function with a record that has it (#143).
+

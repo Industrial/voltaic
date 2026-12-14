@@ -125,3 +125,16 @@ In the order the tables above list the templates.
 | `tests/run/statement_multi_clause.vlt` | `paired` | `__vlt_paired_result` | 13 | 310 |
 | `tests/run/statement_multi_clause.vlt` | `paired` | `__vlt_paired_option` | 6 | 247 |
 | `tests/run/template_positions.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
+
+## Open records
+
+Each function over an open record (#143) and the lowering it got. A `trait`
+function is one generic over a generated field-access trait, counted as the
+function, the trait and one impl per record; a trait two functions share is
+counted for each. A `copies` function moves a field out of a record it owns,
+and is counted as its copies, one per record.
+
+| Fixture | Function | `.vlt` lines | Lowering | Items | `.rs` lines | `.rs` bytes | Expansion |
+|---|---|---:|---|---:|---:|---:|---:|
+| `tests/run/open_record_lowerings.vlt` | `tally` | 2 | trait | 4 | 28 | 585 | 14.0× |
+| `tests/run/open_record_lowerings.vlt` | `title_of` | 2 | copies | 2 | 6 | 126 | 3.0× |

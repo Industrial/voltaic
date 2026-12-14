@@ -5046,6 +5046,11 @@
     }
   },
   {
+    "type": "rest_pattern",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "return_statement",
     "named": true,
     "fields": {},
@@ -5984,6 +5989,10 @@
     "named": false
   },
   {
+    "type": "..",
+    "named": false
+  },
+  {
     "type": "...",
     "named": false
   },
@@ -6269,10 +6278,6 @@
   },
   {
     "type": "reserved_word",
-    "named": true
-  },
-  {
-    "type": "rest_pattern",
     "named": true
   },
   {

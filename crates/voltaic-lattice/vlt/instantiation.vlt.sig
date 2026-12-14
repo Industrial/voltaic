@@ -5,3 +5,6 @@ Instantiation.span field
 Instantiation.constructor field
 Instantiation.is_ground method
 Instantiation.at method
+Use.function field
+Use.span field
+Use.variables field

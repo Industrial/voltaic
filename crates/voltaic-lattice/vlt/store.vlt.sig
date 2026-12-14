@@ -18,6 +18,8 @@ sites : Store -> &[crate::instantiation::Instantiation] @ it shared
 locals : Store -> &[(Span, Ty)] @ it shared
 broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it shared, found owned
 broadcasts : Store -> &[crate::broadcast::Broadcast] @ it shared
+used : Store -> &str -> Span -> Vec<(String, Ty)> -> () ! none @ it shared, function shared, span owned, variables owned
+uses : Store -> &[crate::instantiation::Use] @ it shared
 new : Store
 measuring : &[voltaic_ast::Dimension] -> Store @ units shared
 binds : &str -> bool @ name shared
@@ -27,6 +29,7 @@ Store.sites field
 Store.locals field
 Store.broadcasts field
 Store.units field
+Store.uses field
 Store.push method
 Store.require method
 Store.require_from method
@@ -46,5 +49,7 @@ Store.sites method
 Store.locals method
 Store.broadcast method
 Store.broadcasts method
+Store.used method
+Store.uses method
 Store.new method
 Store.measuring method

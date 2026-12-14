@@ -1,0 +1,7 @@
+error[VLT0143]: `into_name` moves a field out of its record, so it is copied once per record, and a copy cannot be published
+  --> open_record_published_copy.vlt:6:17
+  |
+6 | pub into_name : { name String .. } -> String
+  |                 ^^^^^^^^^^^^^^^^^^
+  = help: a copy is made in the file that calls it, once per record, so it has no one name another file could import. Take the parameter by reference, `&{ .. }`, and read the field through it: that lowers to one generic function another file can call. Or keep the function private (#143).
+

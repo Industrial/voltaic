@@ -10,11 +10,6 @@ infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -
 prelude_constructors : &Program -> &mut Store -> Vec<(String, Scheme)> @ program shared, store shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> ! none @ program shared, known shared
 scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals shared, deep owned, store shared
-generic_functions : &Program -> &[String] -> Vec<(String, Signature)> ! none @ program shared, skipped shared
-generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme)> @ generic shared, store shared
-quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty @ t shared, variables shared, store shared
-mentions : &str -> &str -> bool @ text shared, word shared
-separates : char -> bool @ c shared
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
@@ -50,7 +45,7 @@ str_ref : Ty
 binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
 is_comparison : BinaryOp -> bool @ __vlt_a0 shared
 is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared
-lookup : &str -> Span -> &mut Store -> &Scope -> Ty @ name shared, span shared, store owned, env shared
+lookup : &str -> Span -> &mut Store -> &Scope -> Ty @ name shared, span shared, store shared, env shared
 GLOBAL_ROUNDS : u32
 Inferred.name field
 Inferred.ty field
@@ -75,3 +70,4 @@ Scope.schemes field
 Scope.generic field
 Scope.variants field
 Scope.deep field
+Scope.borrows field
