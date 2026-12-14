@@ -51,7 +51,7 @@ expr_row_with e known =
   | e is Expr::Try { inner, .. } && tried known                                                     = (tried_inner inner known).join (&expr_row_with inner known)
   | e is Expr::Try { inner, .. }                                                                    = (expr_row_with inner known).discharge_fallible ()
   | e is Expr::TryBlock { body, .. }                                                                = (block_row_with body known).discharge_fallible ()
-  | e is Expr::Await { value, .. }                                                                  = (expr_row_with value known).join (&Row::single Effect::Suspends)
+  | e is Expr::Await { value, .. }                                                                  = awaited $ expr_row_with value known
   | e is Expr::AsyncBlock { body, .. }                                                              = (block_row_with body known).join (&Row::single Effect::Suspends)
   | e is Expr::MacroCall { name, args, .. }                                                         =
     mut found = Row::empty ()
@@ -204,6 +204,16 @@ expr_row_with e known =
   | e is Expr::Loop { body, .. }                                                                    = (block_row_with body known).join (&Row::single Effect::Diverges)
   | e is Expr::Continue { .. }                                                                      = escape known
   | _                                                                                               = Row::empty ()
+
+pub awaited : Row -> Row
+awaited reached =
+  | reached.variables ().is_empty () = reached.join (&Row::single Effect::Suspends)
+  | _                                = reached
+
+pub call_row : &str -> &[Expr] -> &[(String, Row)] -> Row
+call_row name args known =
+  passed : Vec Row = (args.iter ().map (\a -> argument_row a known)).collect ()
+  (called name known).instantiated name (passed.as_slice ())
 
 argument_row argument known =
   | argument is Expr::Lambda { body, .. } = expr_row_with body known

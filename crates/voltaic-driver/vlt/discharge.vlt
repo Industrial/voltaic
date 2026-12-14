@@ -453,6 +453,7 @@ pub(crate) skips : &Expr -> Pass -> bool
 skips e step =
   | step is Pass::Verifiable _                            = crate::verifiable::is_boundary e
   | step is Pass::Propagate _ && e is Expr::Lambda { .. } = true
+  | step is Pass::Colour _ && e is Expr::Do { .. }        = true
   | _                                                     = false
 
 @derive Debug Clone PartialEq Eq

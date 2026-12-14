@@ -1,0 +1,7 @@
+error[VLT0707]: this call of `op` is not awaited, and the async copy takes `op` as an `async` function
+  --> colourless_parameter.vlt:8:36
+  |
+8 |   | _                            = op 1
+  |                                    ^^^^
+  = help: mark every call of an effect-polymorphic parameter with `<-`: the sync copy drops the mark and the async copy keeps it as `.await`, so each suspension point is written down (#152).
+

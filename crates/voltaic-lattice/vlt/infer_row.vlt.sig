@@ -5,6 +5,8 @@ block_row : &Block -> Row ! mut found + diverge @ block owned
 block_row_with : &Block -> &[(String, Row)] -> Row ! mut found + diverge @ block shared, known shared
 expr_row : &Expr -> Row ! mut found + diverge @ e owned
 expr_row_with : &Expr -> &[(String, Row)] -> Row ! mut found + diverge @ e shared, known owned
+awaited : Row -> Row @ reached owned
+call_row : &str -> &[Expr] -> &[(String, Row)] -> Row @ name owned, args shared, known shared
 argument_row : &Expr -> &[(String, Row)] -> Row ! mut found + diverge @ argument shared, known owned
 condition_row_with : &Condition -> &[(String, Row)] -> Row ! mut found + diverge @ condition shared, known shared
 all_rows_with : &[Expr] -> &[(String, Row)] -> Row ! mut found + diverge @ items shared, known shared

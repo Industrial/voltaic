@@ -77,6 +77,85 @@ fn broadcast_scaled(prices: &[f64], rate: f64) -> f64 {
     })
     .sum()
 }
+=== benchmarks/pairs/colourless_async.vlt
+// #152's async half: the same `retry`, reached with an async callback, is
+// the copy `async fn retry_async` taking `impl AsyncFn`. `retry_fetch` drives
+// it with the nine-line executor the run corpus uses, so the state machine is
+// inlined into the function compared. The `.rs` half is the async copy
+// written by hand.
+
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+fn retry_fetch(attempts: u32) -> Result<u64, String> {
+    block_on(fetched(attempts))
+}
+
+async fn retry_async(attempts: u32, op: impl AsyncFn(u32) -> Result<u64, String>) -> Result<u64, String> {
+    let mut tried = 0;
+    loop {
+        let got = op(tried).await;
+        if got.is_ok() || tried + 1 >= attempts {
+            break got;
+        }
+        tried += 1;
+    }
+}
+
+async fn fetch(n: u32) -> Result<u64, String> {
+    if n < 2 {
+        Err("busy".to_string())
+    } else {
+        Ok(u64::from(n))
+    }
+}
+
+async fn fetched(attempts: u32) -> Result<u64, String> {
+    let got = retry_async(attempts, fetch).await;
+    got
+}
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+=== benchmarks/pairs/colourless_sync.vlt
+// #152's sync half: `retry` is written once over its callback's colour, and
+// `retry_flaky` reaches its sync copy. The `.rs` half is that copy written by
+// hand, `impl Fn` and no `.await`.
+
+fn retry_flaky(attempts: u32) -> Result<u64, String> {
+    retry(attempts, flaky)
+}
+
+fn retry(attempts: u32, op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String> {
+    let mut tried = 0;
+    loop {
+        let got = op(tried);
+        if got.is_ok() || tried + 1 >= attempts {
+            break got;
+        }
+        tried += 1;
+    }
+}
+
+fn flaky(n: u32) -> Result<u64, String> {
+    if n < 2 {
+        Err("busy".to_string())
+    } else {
+        Ok(u64::from(n))
+    }
+}
 === benchmarks/pairs/comprehension.vlt
 // A comprehension with a guard lowers to `filter_map`, because the closure an
 // adaptor receives is handed the *value* — doc 03 §3.2's own spelling.
@@ -7825,6 +7904,14 @@ impl Percent {
 !! rejected VLT0310
 === crates/voltaic-cli/tests/ui/class_block_unknown.vlt
 !! rejected VLT0310
+=== crates/voltaic-cli/tests/ui/colourless_collision.vlt
+!! rejected VLT0708
+=== crates/voltaic-cli/tests/ui/colourless_parameter.vlt
+!! rejected VLT0707
+=== crates/voltaic-cli/tests/ui/colourless_recursion.vlt
+!! rejected VLT0706
+=== crates/voltaic-cli/tests/ui/colourless_unawaited.vlt
+!! rejected VLT0707
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/copy_name_collision.vlt
@@ -12315,6 +12402,45 @@ fn lambda_bound(name: &str) -> &str {
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/records/mismatch.vlt
 !! rejected VLT0128
+=== crates/voltaic-lattice/tests/rows/colourless.vlt
+// #152: an await of a call whose row holds an effect variable adds no `async`.
+
+fn retry(attempts: u32, op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String> {
+    let got = op(attempts);
+    got
+}
+
+async fn retry_async(attempts: u32, op: impl AsyncFn(u32) -> Result<u64, String>) -> Result<u64, String> {
+    let got = op(attempts).await;
+    got
+}
+
+fn doubled(op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String> {
+    let got = retry(3, op);
+    got
+}
+
+async fn fetch(n: u32) -> Result<u64, String> {
+    Ok(u64::from(n))
+}
+
+fn flaky(n: u32) -> Result<u64, String> {
+    Ok(u64::from(n))
+}
+
+async fn fetched() -> Result<u64, String> {
+    let got = retry_async(3, fetch).await;
+    got
+}
+
+fn direct() -> Result<u64, String> {
+    retry(3, flaky)
+}
+
+fn concrete(op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String> {
+    let got = fetch(1).await;
+    op(2)
+}
 === crates/voltaic-lattice/tests/rows/deep_chain.vlt
 fn level_1() -> String {
     level_2()

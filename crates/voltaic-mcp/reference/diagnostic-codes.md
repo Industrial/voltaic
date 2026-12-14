@@ -79,3 +79,6 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0311` | missing field |
 | `VLT0602` | linear value |
 | `VLT0151` | via shape |
+| `VLT0706` | async recursion |
+| `VLT0707` | unawaited copy |
+| `VLT0708` | copy name collision |
