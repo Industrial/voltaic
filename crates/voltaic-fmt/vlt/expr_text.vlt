@@ -2,7 +2,7 @@
 
 import crate::format::ArityScope
 import crate::stmt_text::{aligned_rows, block_text, case_text, code_text, condition_text, indent_text, ladder_arm, ladder_text}
-import crate::type_text::type_words
+import crate::type_text::{type_words, written_type}
 
 pub expr_text : &Expr -> u8 -> usize -> &str -> String
 expr_text expr required indent source =
@@ -83,7 +83,8 @@ expr_text expr required indent source =
   | expr is Expr::MacroCall { name, args, .. }                                                                                               = macro_call_text name args indent source
   | expr is Expr::RustHatch { code, .. }                                                                                                     = rust_hatch_text code indent
   | expr is Expr::MacroVerbatim { name, open, body, indented, .. }                                                                           = macro_verbatim_text name (*open) body (*indented) indent
-  | expr is Expr::Ascribe { inner, ty, .. }                                                                                                  = format! \-> "{(operand inner 0 indent source)} : {(type_words (&ty.text))}"
+  | expr is Expr::Ascribe { inner, ty, .. }                                                                                                  = format! \-> "{(operand inner 0 indent source)} : {(written_type ty source)}"
+  | expr is Expr::Quantity { value, unit, .. }                                                                                               = format! \-> "{(expr_text value 0 indent source)} {unit.text}"
   | expr is Expr::Cast { inner, ty, .. }                                                                                                     = format! \-> "{(operand inner 24 indent source)} as {(type_words (&ty.text))}"
   | expr is Expr::ModeAscribe { inner, mode, .. }                                                                                            = format! \-> "{(operand inner u8::MAX indent source)}@{mode.text}"
   | expr is Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. }                    = literal_text expr source
@@ -419,7 +420,7 @@ power_of expr =
   | expr is Expr::Field { .. } or Expr::Index { .. } or Expr::Unary { .. } or Expr::Try { .. } or Expr::MethodRef { .. } or Expr::ModeAscribe { .. }                                                                                                                      = Some u8::MAX
   | expr is Expr::Path { .. } or Expr::Ident _ or Expr::SelfField { .. } or Expr::SelfType { .. }                                                                                                                                                                         = Some u8::MAX
   | expr is Expr::RawLit { text, .. } && text == ".."                                                                                                                                                                                                                     = None
-  | expr is Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. }                                                                                                                            = Some u8::MAX
+  | expr is Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Quantity { .. } or Expr::Bool { .. } or Expr::Char { .. }                                                                                                   = Some u8::MAX
   | expr is Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Unit { .. }                                                                                                                                                                      = Some u8::MAX
   | expr is Expr::Paren { inner, .. }                                                                                                                                                                                                                                     = ~power_of inner
   | expr is Expr::Record { .. } or Expr::Comprehension { .. } or Expr::Section { .. }                                                                                                                                                                                     = Some u8::MAX

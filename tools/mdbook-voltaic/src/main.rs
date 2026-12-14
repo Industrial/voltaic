@@ -367,7 +367,10 @@ fn token_class(kind: &TokenKind) -> Option<&'static str> {
     | TokenKind::Caret
     | TokenKind::Tilde
     | TokenKind::Shl
-    | TokenKind::Shr => Some(OPERATOR),
+    | TokenKind::Shr
+    // #141's unit spellings, `m/s²` and `kg·m`.
+    | TokenKind::Superscript(_)
+    | TokenKind::MiddleDot => Some(OPERATOR),
 
     TokenKind::LParen
     | TokenKind::RParen

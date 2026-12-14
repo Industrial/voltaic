@@ -5,7 +5,7 @@ import crate::expr_text::expr_text
 import crate::format::{import_group, merged_imports}
 import crate::pattern_text::{pattern_argument, pattern_text}
 import crate::stmt_text::{block_text, column_targets, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
-import crate::type_text::{field_type, signature_spacing, signature_types, type_words}
+import crate::type_text::{field_type, signature_spacing, signature_types, type_words, written_type}
 
 pub item_text : &Item -> usize -> &str -> String
 item_text item indent source = item_text_led item (voltaic_ast::leading item) indent source
@@ -31,7 +31,7 @@ item_text_led item lead indent source =
     | item is Item::Type decl           =
       generics = decl.generics.clone ().unwrap_or_default ()
       owner    = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
-      format! \-> "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(type_words (&decl.ty.text))}"
+      format! \-> "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(written_type (&decl.ty) source)}"
     | item is Item::Class decl          = class_text decl indent source
     | item is Item::Instance decl       = instance_text decl indent source
     | item is Item::Errors decl         = errors_text decl indent
@@ -61,6 +61,10 @@ item_text_led item lead indent source =
         | _                  = format! \-> "{decl.name.text} {(.join " " params)}"
       format! \-> "pattern {spelled} = {(pattern_text (&decl.body))}"
     | item is Item::OperatorDecl decl   = format! \-> "{(.keyword decl.fixity)} {decl.precedence} {decl.spelling.text} = {decl.target}"
+    | item is Item::UnitDecl decl       =
+      head = format! \-> "{(visibility_text (&decl.visibility))}unit {decl.name.text}"
+      | &decl.definition is Some unit = format! \-> "{head} = {unit.text}"
+      | _                             = head
   out.push_str (&body)
   out
 
@@ -164,7 +168,7 @@ const_text decl source =
   value = expr_text (&decl.value) 0 0 source
   vis   = visibility_text $ &decl.visibility
   owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
-  format! \-> "{vis}{keyword} {decl.name.text}{owner} : {(type_words (&decl.ty.text))} = {value}"
+  format! \-> "{vis}{keyword} {decl.name.text}{owner} : {(written_type (&decl.ty) source)} = {value}"
 
 pub(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =
@@ -561,8 +565,8 @@ tight_word text =
   trimmed = text.trim_start ()
   parts   = split_visibility trimmed
   word    = parts.1.split_whitespace ().next ().unwrap_or ""
-  | ["type", "const", "data", "newtype", "infixl", "infixr", "infix", "module"].contains (&word) = Some $ format! \-> "{word} {parts.0}"
-  | _                                                                                            = None
+  | ["type", "const", "data", "newtype", "infixl", "infixr", "infix", "module", "unit"].contains (&word) = Some $ format! \-> "{word} {parts.0}"
+  | _                                                                                                    = None
 
 pub(crate) signature_key : &str -> String
 signature_key text =

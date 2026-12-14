@@ -6,7 +6,7 @@ byte_literal : u8 -> String @ value shared
 compound_assign : &mut Parser -> Option<BinaryOp> ! none @ p shared
 constructor_path : &mut Parser -> Option<String> ! none @ p shared
 field_init : &mut Parser -> Result<FieldInit, ParseError> ! fail ParseError @ p shared
-interpolated_string : &[StrPart] -> Span -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned
+interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned, units owned
 lambda : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
 handler_head : &Parser -> bool @ p shared
 handler : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared

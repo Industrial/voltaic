@@ -19,9 +19,32 @@ raw_words ty source =
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
   as_written = raw_words ty source
+  | measured $ &as_written =
+    return type_spacing $ &as_written
+
   | same_words (&as_written) $ &ty.text =
     return type_words $ &as_written
   type_words $ &ty.text
+
+pub(crate) written_type : &TypeExpr -> &str -> String
+written_type ty source =
+  as_written = raw_words ty source
+  | measured $ &as_written = type_spacing $ &as_written
+  | _                      = type_words $ &ty.text
+
+measured : &str -> bool
+measured text =
+  Ok tokens = voltaic_lexer::lex text else return false
+  mut numeric = false
+  mut it = (&tokens).into_iter ()
+  loop
+    Some token = it.next () else break
+    | &token.kind is TokenKind::Ident _ && numeric && token.ws_before =
+      return true
+    numeric :=
+      | &token.kind is TokenKind::Ident word = voltaic_ast::primitive_type word && word != "bool" && word != "char" && word != "str"
+      | _                                    = false
+  false
 
 pub(crate) signature_types : &str -> String
 signature_types line =

@@ -2,6 +2,7 @@
 parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic @ toks owned, src_len unique
 parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut parser + mut running + mut it + mut settled + mut sig + panic @ toks shared, src_len shared
 run : Parser -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic @ it unique, src_len owned
+rest : Parser -> &[Token] @ it shared
 program : Parser -> Vec<Item> ! mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic @ it unique
 items_until_dedent : Parser -> Result<Vec<Item>, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic @ it unique
 item : Parser -> Result<Item, ParseError> ! fail ParseError + mut decl + mut equation + mut it + mut settled + mut sig + panic @ it unique
@@ -81,7 +82,9 @@ Parser.member_params field
 Parser.queued field
 Parser.in_braces field
 Parser.labels field
+Parser.units field
 Parser.run method
+Parser.rest method
 Parser.program method
 Parser.items_until_dedent method
 Parser.item method

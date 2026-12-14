@@ -352,11 +352,14 @@ fn reparse(text: &str, context: &str) -> Option<(Expr, String)> {
   // Only the declarations, not the functions they alias: parsing never resolves
   // the target, so a prelude of `infixl` lines is enough and pulling in the
   // aliased definitions would make the probe a copy of the corpus file.
+  //
+  // #141's `unit` declarations travel for the same reason: without them the
+  // probe reads `2.0 s` as a call of `2.0`.
   let prelude: String = context
     .lines()
     .filter(|line| {
       let word = line.split_whitespace().next().unwrap_or("");
-      matches!(word, "infix" | "infixl" | "infixr")
+      matches!(word, "infix" | "infixl" | "infixr" | "unit")
     })
     .map(|line| format!("{line}\n"))
     .collect();

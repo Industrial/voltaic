@@ -181,6 +181,7 @@ leading_mut item =
   | item is Item::Extern e         = &mut e.leading
   | item is Item::PatternSynonym p = &mut p.leading
   | item is Item::OperatorDecl o   = &mut o.leading
+  | item is Item::UnitDecl u       = &mut u.leading
 
 pub(crate) read : &InstanceDecl -> &str -> Result Oracle (String, Span)
 read block owner =

@@ -25,6 +25,12 @@ pub data Obligation
   | Element
     collection Ty
     element    Ty
+  | Measured
+    lhs     Ty
+    rhs     Ty
+    result  Ty
+    product bool
+    units   (Vec voltaic_ast::Dimension)
 
   pub is_written : bool
   is_written =
@@ -63,6 +69,7 @@ pub data Constraint
     | &obligation is Obligation::Payload { recv, shape, field, result, .. } = vec! \-> recv \-> shape \-> field \-> result
     | &obligation is Obligation::Arithmetic { lhs, rhs, result, .. }        = vec! \-> lhs \-> rhs \-> result
     | &obligation is Obligation::Element { collection, element, .. }        = vec! \-> collection \-> element
+    | &obligation is Obligation::Measured { lhs, rhs, result, .. }          = vec! \-> lhs \-> rhs \-> result
 
 pub Constraint::new : Obligation -> Provenance -> Self
 Constraint::new obligation provenance = Constraint {

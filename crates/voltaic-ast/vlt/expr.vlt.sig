@@ -59,6 +59,7 @@ Expr.section field
 Expr.scrutinee field
 Expr.arms field
 Expr.rows field
+Expr.unit field
 Expr.0 field
 Expr.item field
 Expr.pattern field

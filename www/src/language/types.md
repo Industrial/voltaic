@@ -108,6 +108,29 @@ inferring that generality would be a choice rather than a computation.
 `impl Iterator<Item = X>` or `impl Future<Output = X>`. The full design is
 `docs/103 - 105 - Specialised Classes.md`.
 
+## Units of measure
+
+```voltaic
+{{#include ../../../examples/units.vlt}}
+```
+
+`unit m` declares a unit and `unit N = kg·m/s²` derives one. A quantity is a
+number and its unit, `9.81 m/s²`, and a type puts the unit after its number
+type, `f64 m/s`. A unit is written without spaces, so `x / s` is still
+division. Each unit becomes a `#[repr(transparent)]` newtype with the operator
+impls the file needs, so seconds passed where metres belong is a rustc error on
+your line, and the compiled code is plain `f64` arithmetic.
+
+The same program in ASCII, which means the same thing and generates the same
+Rust:
+
+```voltaic
+{{#include ../../../examples/units_ascii.vlt}}
+```
+
+`voltaic fmt` keeps whichever spelling you wrote. The design, including how a
+unit's Rust name is chosen, is `docs/104 - 106 - Units of Measure.md`.
+
 ## What inference does, and what it does not
 
 Voltaic infers types, parameter modes and effect rows, and that is what lets a

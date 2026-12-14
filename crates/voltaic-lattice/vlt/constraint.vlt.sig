@@ -16,6 +16,8 @@ Obligation.lhs field
 Obligation.rhs field
 Obligation.collection field
 Obligation.element field
+Obligation.product field
+Obligation.units field
 Obligation.is_written method
 Constraint.obligation field
 Constraint.provenance field

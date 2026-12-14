@@ -4,11 +4,12 @@ import crate::ty::Ty
 
 @derive Debug Clone Default
 pub data Store
-  constraints (Vec Constraint)
-  next        u32
-  sites       (Vec crate::instantiation::Instantiation)
-  locals      (Vec (Span, Ty))
-  broadcasts  (Vec crate::broadcast::Broadcast)
+  constraints      (Vec Constraint)
+  next             u32
+  sites            (Vec crate::instantiation::Instantiation)
+  locals           (Vec (Span, Ty))
+  broadcasts       (Vec crate::broadcast::Broadcast)
+  pub(crate) units (Vec voltaic_ast::Dimension)
 
   pub push : &mut Self -> Obligation -> Provenance -> usize
   push obligation provenance =
@@ -98,6 +99,13 @@ Store::new = Store {
   sites = Vec::new (),
   locals = Vec::new (),
   broadcasts = Vec::new (),
+  units = Vec::new (),
+}
+
+pub(crate) Store::measuring : &[voltaic_ast::Dimension] -> Self
+Store::measuring units = Store {
+  units = units.to_vec (),
+  ...Store::new ()
 }
 
 pub(crate) binds : &str -> bool

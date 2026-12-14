@@ -7,8 +7,8 @@ import crate::block::block_expr
 import crate::expr::parse_expr
 import crate::item::rewritten
 
-pub(crate) expr_from_tokens : &[Token] -> Span -> Result Expr ParseError
-expr_from_tokens tokens span =
+pub(crate) expr_from_tokens : &[Token] -> Span -> &mut crate::unit::UnitTable -> Result Expr ParseError
+expr_from_tokens tokens span units =
   mut toks = tokens.to_vec ()
   toks.push (Token {
     kind = TokenKind::Eof,
@@ -19,7 +19,9 @@ expr_from_tokens tokens span =
   })
   mut p = Parser::new $ &toks
   p.in_braces := true
+  p.units := units.clone ()
   expr = parse_expr (&mut p) 0
+  *units := p.units.clone ()
   | p.labels.first () is Some one =
     return Err $ ParseError::with_help voltaic_diag::Code::ArgumentLabel "an interpolation cannot label an argument" "a string hole sits inside `{{ … }}`, where a label is refused. Bind the call to a name before the string and interpolate the name" one.label.span
   | !p.at_eof ()                  =
@@ -223,6 +225,8 @@ token_text kind =
   | kind is TokenKind::Tilde                        = "~".to_string ()
   | kind is TokenKind::Shl                          = "<<".to_string ()
   | kind is TokenKind::UserOp text                  = text.clone ()
+  | kind is TokenKind::Superscript text             = text.clone ()
+  | kind is TokenKind::MiddleDot                    = "·".to_string ()
   | kind is other                                   = format! \-> "{other | ?}"
 
 test "respells the tokens a type can contain"

@@ -375,10 +375,11 @@ prefix p =
   | p.peek ().kind.clone () is TokenKind::Int text or TokenKind::Float text                        =
     span = p.peek_span ()
     p.advance ()
-    Ok (Expr::Num {
+    number = Expr::Num {
       text,
       span,
-    })
+    }
+    Ok $ crate::unit::measured_literal p number
   | p.peek ().kind.clone () is TokenKind::Str { parts, raw }                                       =
     span = p.peek_span ()
     p.advance ()
@@ -390,7 +391,7 @@ prefix p =
         interpolates := true
       | _                              = ()
     | interpolates =
-      return ~interpolated_string (&parts) span
+      return ~interpolated_string (&parts) span (&mut p.units)
 
     | raw.starts_with "\"\"\"" =
       mut joined = String::new ()

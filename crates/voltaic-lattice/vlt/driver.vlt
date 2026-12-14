@@ -79,24 +79,24 @@ grounded store subst =
 
 is_arithmetic : &Store -> usize -> bool
 is_arithmetic store at =
-  | store.at at is Some held && &held.obligation is Obligation::Arithmetic { .. } =
-    return true
-  false
+  Some held = store.at at else return false
+  | &held.obligation is Obligation::Arithmetic { .. } or Obligation::Measured { .. } = true
+  | _                                                                                = false
 
 apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec Failure -> &mut Vec usize -> ()
 apply at c known settle subst failures deferred =
-  | &c.obligation is Obligation::Unify { left, right, .. }                  =
+  | &c.obligation is Obligation::Unify { left, right, .. }                     =
     | unify (&known.expand left) (&known.expand right) subst is Err m = failures.push (Failure {
       at,
       mismatch = m,
     })
-  | &c.obligation is Obligation::Callable { callee, args, result, .. }      =
+  | &c.obligation is Obligation::Callable { callee, args, result, .. }         =
     expected = known.expand (&arrow_of (args.as_slice ()) result)
     | unify (&known.expand callee) (&expected) subst is Err m = failures.push (Failure {
       at,
       mismatch = m,
     })
-  | &c.obligation is Obligation::Member { recv, name, result, .. }          =
+  | &c.obligation is Obligation::Member { recv, name, result, .. }             =
     resolved = subst.resolve recv
     bound    = c.provenance.reason == Reason::ElementOf
     | tuple_element (&resolved) name bound is Some element                              =
@@ -110,7 +110,7 @@ apply at c known settle subst failures deferred =
         mismatch = m,
       })
     | !bound                                                                            = deferred.push at
-  | &c.obligation is Obligation::Payload { recv, shape, field, result, .. } =
+  | &c.obligation is Obligation::Payload { recv, shape, field, result, .. }    =
     resolved = known.expand (&subst.resolve recv)
     under    = beneath $ &resolved
     target   = under.clone ().unwrap_or resolved
@@ -127,7 +127,7 @@ apply at c known settle subst failures deferred =
           at,
           mismatch = m,
         })
-  | &c.obligation is Obligation::Element { collection, element, .. }        =
+  | &c.obligation is Obligation::Element { collection, element, .. }           =
     resolved = known.expand (&subst.resolve collection)
     Some drawn = resolved.drawn () else
       | !settle && pending (&resolved) = deferred.push at
@@ -136,7 +136,20 @@ apply at c known settle subst failures deferred =
       at,
       mismatch = m,
     })
-  | &c.obligation is Obligation::Arithmetic { lhs, rhs, result, .. }        =
+  | &c.obligation is Obligation::Measured { lhs, rhs, result, product, units } =
+    l = known.expand (&subst.resolve lhs)
+    r = known.expand (&subst.resolve rhs)
+    | !settle && (pending (&l) || pending (&r)) =
+      deferred.push at
+      return ()
+    mut it = (crate::measure::settled (&l) (&r) result (*product) units).into_iter ()
+    loop
+      Some pair = it.next () else break
+      | unify (&pair.0) (&pair.1) subst is Err m = failures.push (Failure {
+        at,
+        mismatch = m,
+      })
+  | &c.obligation is Obligation::Arithmetic { lhs, rhs, result, .. }           =
     l       = known.expand (&subst.resolve lhs)
     r       = known.expand (&subst.resolve rhs)
     numeric = borrowed_numeric (&l) || borrowed_numeric (&r)

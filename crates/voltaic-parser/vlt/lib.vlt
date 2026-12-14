@@ -12,6 +12,7 @@ module support
 module token
 module type_class
 module typestate
+module unit
 module where_clause
 
 pub import juxtapose::juxtaposed

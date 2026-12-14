@@ -643,6 +643,11 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     // starts with `ref` and a name or `mut`; a variable called `ref` elsewhere
     // is unaffected.
     "ref",
+    // #141's `unit`, the tenth: a declaration only at the left margin, where
+    // `unit m` ends its line or `unit N =` names a unit expression. `unit x =
+    // pure x` is still an equation, and a member called `unit` is still legal
+    // and mis-coloured, `from`'s cost again.
+    "unit",
   ];
 
   // The oracle's own floor: a `from_text` that stopped matching would

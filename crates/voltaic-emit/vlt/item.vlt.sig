@@ -9,7 +9,7 @@ generics : &TypeApp -> &[Constraint] -> String @ target shared, constraints shar
 emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> () @ out shared, i shared, indent shared
 emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> () @ out shared, r shared, indent shared
 is_shareable : &Expr -> bool @ __vlt_a0 shared
-emit : ?232 -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it shared, __vlt_a1 shared, __vlt_a2 shared
+emit : ?234 -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it shared, __vlt_a1 shared, __vlt_a2 shared
 emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut index + mut name + mut written @ out shared, item shared, indent shared
 emit : Item -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
 emit : FnDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned

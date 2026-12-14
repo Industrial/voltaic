@@ -128,6 +128,9 @@ module.exports = grammar({
 		[$.parenthesized_pattern, $.type_expression],
 		[$._signature_part, $.type_expression],
 		[$._signature_group, $.type_expression],
+		// #141: `unit N = kg·m` declares a unit and `unit x = pure x` defines a
+		// function named `unit`; what follows the `=` decides.
+		[$.unit_declaration, $._pattern],
 	],
 
 	rules: {
@@ -163,6 +166,9 @@ module.exports = grammar({
 				// that trap twice; the compiler hit the same thing from the other
 				// side, where the *clause loop* claimed the line.
 				$.operator_declaration,
+				// #141, before `equation` for `pattern_synonym`'s reason: `unit m`
+				// is a name and a parameter to a grammar that does not know better.
+				$.unit_declaration,
 				$.signature,
 				$.equation,
 				$.attribute,
@@ -481,6 +487,44 @@ module.exports = grammar({
 				$._newline,
 			),
 
+		// #141: `unit m`, and a derived unit `unit N = kg·m/s²`. The compiler reads
+		// `unit` contextually, so it joins `infixl` and `pattern` in
+		// `COLOURED_BUT_NOT_A_KEYWORD`.
+		unit_declaration: ($) =>
+			seq(
+				optional($.visibility),
+				"unit",
+				field("name", choice($.identifier, $.type_identifier)),
+				optional(seq("=", field("definition", $.unit_expression))),
+				$._newline,
+			),
+
+		// A unit is written without spaces, `m/s²` or `m/s^2`, so every
+		// separator and power is `token.immediate`: `9.81 m/s² * t` keeps its
+		// spaced `*` as arithmetic, which is the compiler's rule too.
+		unit_expression: ($) =>
+			prec.left(
+				seq($._unit_factor, repeat(seq($.unit_separator, $._unit_factor))),
+			),
+
+		_unit_factor: ($) =>
+			prec.left(
+				seq(choice($.identifier, $.type_identifier), optional($.unit_power)),
+			),
+
+		unit_separator: (_) => token.immediate(prec(1, choice("/", "*", "·"))),
+
+		unit_power: ($) =>
+			choice(
+				token.immediate(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/),
+				seq(token.immediate("^"), optional(token.immediate("-")), $.number),
+			),
+
+		// `9.81 m/s²`: a number with its unit. Above a bare number followed by a
+		// name, because the compiler reads a declared unit there first.
+		quantity: ($) =>
+			prec(1, seq(field("value", $.number), field("unit", $.unit_expression))),
+
 		user_operator: (_) =>
 			choice(
 				"<+>",
@@ -669,7 +713,10 @@ module.exports = grammar({
 				// Plan 98 (#31): `Square::unit : Self`, the signature of a member that
 				// takes no `self`.
 				optional(seq(field("owner", $.type_identifier), "::")),
-				field("name", choice($.identifier, $.type_identifier)),
+				field(
+					"name",
+					choice($.identifier, $.type_identifier, alias("unit", $.identifier)),
+				),
 				":",
 				field("type", $.signature_type),
 				$._newline,
@@ -756,6 +803,9 @@ module.exports = grammar({
 				// the lexer prefers to the one inside `_type_punctuation`.
 				"&",
 				$._type_punctuation,
+				// #141's unit after a number type, `f64 m/s²`.
+				$.unit_separator,
+				$.unit_power,
 			),
 
 		_type_punctuation: (_) =>
@@ -803,7 +853,10 @@ module.exports = grammar({
 				// Plan 98 (#31): `Square::unit = …`, a member that takes no `self`,
 				// defined the way it is called.
 				optional(seq(field("owner", $.type_identifier), "::")),
-				field("name", choice($.identifier, $.type_identifier)),
+				field(
+					"name",
+					choice($.identifier, $.type_identifier, alias("unit", $.identifier)),
+				),
 				field("parameters", repeat($._pattern)),
 				choice(
 					seq(
@@ -1322,6 +1375,7 @@ module.exports = grammar({
 				$.identifier,
 				$.type_identifier,
 				$.self_expression,
+				$.quantity,
 				$.number,
 				$.string,
 				$.raw_string,
@@ -1740,6 +1794,9 @@ module.exports = grammar({
 				$.type_identifier,
 				$.path,
 				$.identifier,
+				// #141: a number type with its unit, `f64 m/s²`. Below the bare
+				// name, so a typed lambda parameter `\x : u32 y` still ends at `u32`.
+				prec.dynamic(-1, seq($.identifier, $.unit_expression)),
 				// `&'static str`, `&mut String`: the lifetime and the `mut` are both
 				// optional and both precede the type.
 				seq("&", optional($.lifetime), optional("mut"), $.type_expression),

@@ -168,6 +168,7 @@ emit_inline_rust out r indent =
 pub(crate) is_shareable : &Expr -> bool
 is_shareable (Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Path { .. } or Expr::Unit { .. }) = true
 is_shareable (Expr::Paren { inner, .. }) = is_shareable inner
+is_shareable (Expr::Quantity { value, .. }) = is_shareable value
 is_shareable (Expr::Unary { operand, .. }) = is_shareable operand
 is_shareable (Expr::Tuple { items, .. } or Expr::List { items, .. }) = items.iter ().all is_shareable
 is_shareable _ = false
@@ -197,6 +198,7 @@ emit_item out item indent =
   | item is Item::OperatorDecl o                                                           =
     out.unmark ()
     emit_trivia out (&o.leading) indent
+  | item is Item::UnitDecl u                                                               = crate::unit::emit_unit_decl out u indent
   | item is Item::Test _                                                                   = unreachable! \-> "tests are gathered, not emitted in place"
   ()
 
