@@ -39,12 +39,12 @@ Builds one line per number, so the output is easy to check by eye.
 table : u64 -> String
 table count =
   mut out = String::new ()
-  mut n = 1
+  mut n   = 1
   loop
     | n > count =
       break
-    t = triangle n
-    _written = writeln! out "{n}: {t}"
+    t        = triangle n
+    _written = writeln! \-> out \-> "{n}: {t}"
     n += 1
   out
 ~~~
@@ -54,7 +54,7 @@ The entry point prints the first five.
 ```voltaic
 main : ()
 main =
-  print! "{(table 5)}"
+  print! \-> "{(table 5)}"
   ()
 ```
 

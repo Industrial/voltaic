@@ -72,6 +72,26 @@ translate text =
       i := end
   out.join "\n"
 
+pub code_blocks : &str -> Vec (usize, usize)
+code_blocks text =
+  lines : Vec (&str) = (text.split '\n').collect ()
+  roles = roles_of $ lines.as_slice ()
+  mut found = Vec::new ()
+  mut i = 0
+  loop
+    | !(i < roles.len ()) =
+      break
+    start = i
+    loop
+      | !(i < roles.len ()) || roles[i] != Role::Code =
+        break
+      i += 1
+    | i == start =
+      i += 1
+      continue
+    found.push (start, i)
+  found
+
 roles_of : &[&str] -> Vec Role
 roles_of lines =
   mut roles = Vec::new ()

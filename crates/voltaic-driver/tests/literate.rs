@@ -100,6 +100,38 @@ fn the_translation_keeps_every_line_where_it_was() {
   }
 }
 
+/// `code_blocks`, which `voltaic fmt` formats, names exactly the lines the
+/// translation copies as code: inside a block a line is kept as it is, outside
+/// every block it is empty or a comment.
+#[test]
+fn the_code_blocks_are_the_lines_the_translation_keeps() {
+  for source in cases() {
+    let markdown = std::fs::read_to_string(&source).expect("should read the case");
+    let translated = voltaic_driver::translate(&markdown);
+    let blocks = voltaic_driver::code_blocks(&markdown);
+    assert!(
+      !blocks.is_empty() || !markdown.contains("```voltaic\n"),
+      "{}",
+      source.display()
+    );
+    for (line, (before, after)) in markdown.split('\n').zip(translated.split('\n')).enumerate() {
+      let inside = blocks
+        .iter()
+        .any(|(start, end)| (*start..*end).contains(&line));
+      if inside {
+        assert_eq!(before, after, "{} line {}", source.display(), line + 1);
+      } else {
+        assert!(
+          after.is_empty() || after.starts_with("--"),
+          "{} line {}: `{after}` is outside every block but is not a comment",
+          source.display(),
+          line + 1
+        );
+      }
+    }
+  }
+}
+
 /// No case is left without its Markdown, and no Markdown without its case.
 #[test]
 fn every_expectation_has_its_case() {

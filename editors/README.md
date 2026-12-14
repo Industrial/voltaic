@@ -14,6 +14,10 @@ build step beyond compiling the tree-sitter parser. Plan 49
 
 Install steps live in each client's own README, not here.
 
+A literate `*.vlt.md` file is Markdown: its ```` ```voltaic ```` blocks are highlighted by the
+editor's Markdown grammar injecting Voltaic by the block's info string, and
+`tree-sitter-voltaic` injects nothing itself (`docs/110 - 112 - Literate Source Files.md`).
+
 ## What "CI-checked" means here, per client
 
 Plan 49 §1.4. Four of the five editors are not installed on the machine this

@@ -111,7 +111,27 @@ in `tests/golden/tour.vrs`) and `has_source`.
 
 ## 6. `voltaic fmt` and editors
 
-PR 2. See §9 once it lands.
+`voltaic fmt tour.vlt.md` (PR 2) formats each counted block in place and leaves every other
+line byte-identical: prose, fences, ```` ```voltaic ignore ```` snippets and other languages'
+blocks. `voltaic_driver::code_blocks` names each block's code lines from the same roles the
+translation uses, and `format_literate` in `fmt_command.vlt` formats each one on its own with
+the canonical formatter and splices the result back. A block is a run of top-level items, so
+it parses alone; one that does not is left as it was, after the whole page has been parsed
+once through the translation so that a syntax error is still reported at its Markdown line.
+`fmt --check` compares the page as a whole.
+
+Blocks are formatted independently, so `import` merging and blank-line rules act within a
+block and never across the prose between two. A block's own leading or trailing blank lines
+are formatted away, which is the one way the line count of a page can change under `fmt`.
+
+`vlt-fmt.sh` gathers `*.vlt` only. The literate examples are held to the formatter by
+`every_literate_example_is_formatted` in `crates/voltaic-cli/tests/fmt_literate.rs`, beside
+the corpus there: `messy.vlt.md` and the exact page `fmt` makes of it, a check that every line
+outside a block is unchanged, and a check that the result is a fixed point.
+
+Editors (ruling 8): `editors/README.md` says that a Markdown grammar highlights a
+```` ```voltaic ```` block by injecting by its info string, and `tree-sitter-voltaic` is
+unchanged.
 
 ## 7. Not done here
 
@@ -134,3 +154,5 @@ PR 2. See §9 once it lands.
 - `--test check`: the remapped rustc error at `literate.vlt.md:8:13`.
 - The inline tests of `literate.vlt`, `build_command.vlt`, `watch_command.vlt` and
   `compile_dir.vlt`.
+- `--test fmt_literate`: the formatted page, the prose untouched, a fixed point, and every
+  literate example formatted.
