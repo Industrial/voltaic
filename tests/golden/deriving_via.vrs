@@ -1,0 +1,103 @@
+// Deriving via (#151): borrow an instance through a wrapper type.
+//
+// `@derive Ord via Reverse` above a one-field `data` writes an impl that
+// builds the wrapper around a reference to the field and asks it, so an
+// ordering such as "highest score first" is written once, as a wrapper, and
+// reused by every type that wants it. The impl is
+// `Reverse(&self.0).cmp(&Reverse(&other.0))`: a reference, so the field is
+// never moved or copied.
+use std::cmp::Reverse;
+
+use std::fmt::Display;
+
+// Scores sort highest first. Delegating any of `PartialEq`, `Eq`,
+// `PartialOrd`, `Ord` and `Hash` takes all five out of the derives computed
+// for the type, so a derived comparison never disagrees with a delegated one;
+// `Debug`, `Clone` and `Copy` are still computed.
+#[derive(Debug, Clone, Copy)]
+struct Score(u32);
+
+impl PartialEq for Score {
+    fn eq(&self, other: &Self) -> bool {
+        Reverse(&self.0).eq(&Reverse(&other.0))
+    }
+}
+
+impl Eq for Score {}
+
+impl PartialOrd for Score {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(std::cmp::Ord::cmp(self, other))
+    }
+}
+
+impl Ord for Score {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        Reverse(&self.0).cmp(&Reverse(&other.0))
+    }
+}
+
+// A record field is reached by its name: `Reverse(&self.at)`.
+#[derive(Debug, Clone, Copy)]
+struct Deadline {
+    at: u64,
+}
+
+impl PartialEq for Deadline {
+    fn eq(&self, other: &Self) -> bool {
+        Reverse(&self.at).eq(&Reverse(&other.at))
+    }
+}
+
+impl Eq for Deadline {}
+
+impl PartialOrd for Deadline {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(std::cmp::Ord::cmp(self, other))
+    }
+}
+
+impl Ord for Deadline {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        Reverse(&self.at).cmp(&Reverse(&other.at))
+    }
+}
+
+impl std::hash::Hash for Deadline {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        std::hash::Hash::hash(&Reverse(&self.at), state);
+    }
+}
+
+// A wrapper declared here qualifies when its one field's type is its own type
+// parameter, so it can be built around a reference.
+struct Shouted<A>(A);
+
+impl<A: Display> Display for Shouted<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}!", self.0.to_string().to_uppercase())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Greeting(String);
+
+impl std::fmt::Display for Greeting {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(&Shouted(&self.0), f)
+    }
+}
+
+fn main() {
+    let mut scores = [Score(3), Score(10), Score(7)];
+    scores.sort();
+    let shown: Vec<String> = scores.iter().map(|s| s.0.to_string()).collect();
+    let joined = shown.join(" ");
+    println!("{joined}");
+    println!("{}", Score(1) > Score(2));
+    let soon = Deadline { at: 5 };
+    let late = Deadline { at: 9 };
+    println!("{}", soon.max(late).at);
+    let hello = Greeting(String::from("hello"));
+    println!("{hello}");
+}

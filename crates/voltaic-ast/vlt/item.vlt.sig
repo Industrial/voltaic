@@ -8,6 +8,7 @@ powers : Fixity -> u8 -> (u8, u8) @ it shared, precedence shared
 keyword : Fixity -> &str @ it shared
 from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
 leading : &Item -> &[Trivia] @ item shared
+via_derive : &Trivia -> Option<(Vec<String>, Vec<String>)> ! none @ t shared
 primitive_type : &str -> bool @ __vlt_a0 shared
 returns_unit : Signature -> bool @ it shared
 rust_text : TypeApp -> String @ it shared

@@ -65,7 +65,7 @@ field_types d =
   found
 
 pub(crate) writes_its_own_derives : &DataDecl -> bool
-writes_its_own_derives d = d.leading.iter ().any (\t -> t.text.as_str ().trim ().starts_with "derive(")
+writes_its_own_derives d = d.leading.iter ().any (\t -> t.text.as_str ().trim ().starts_with "derive(" && (voltaic_ast::via_derive t).is_none ())
 
 pub(crate) writes_derive : &DataDecl -> &str -> bool
 writes_derive d name =
@@ -73,7 +73,7 @@ writes_derive d name =
   mut it = (&d.leading).into_iter ()
   loop
     Some t = it.next () else break
-    | t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> (n.trim_end_matches ')').trim () == name) =
+    | (voltaic_ast::via_derive t).is_none () && t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> (n.trim_end_matches ')').trim () == name) =
       found := true
   found
 
@@ -99,6 +99,8 @@ computed_derives d =
     Some allowed = supported $ text.as_str () else return Vec::new ()
     kept.retain (\name -> allowed.contains name)
   | d.no_copy = kept.retain (\name -> *name != "Copy")
+  delegated = crate::via::delegated d
+  kept.retain (\name -> !delegated.iter ().any (\c -> c == name))
   kept
 
 pub is_copy : &DataDecl -> bool
@@ -144,7 +146,8 @@ emit_data out d indent =
     crate::typestate::emit_states out d indent
     return ()
   out.mark d.span
-  emit_trivia out (&d.leading) indent
+  written : Vec voltaic_ast::Trivia = (d.leading.iter ().filter (\t -> (voltaic_ast::via_derive t).is_none ())).cloned ().collect ()
+  emit_trivia out (&written) indent
   computed = computed_derives d
   builtin : Vec (&str) =
     | d.derives.is_empty () = computed.as_slice ().to_vec ()
@@ -174,6 +177,7 @@ emit_data out d indent =
       | d.constructors.first () is Some c = c.field_visibility.as_slice ()
       | d.constructors.first () is None   = &[]
     emit_fields out fields shown indent true
+    crate::via::emit_via out d indent
     return ()
   pad out indent
   vis       = d.visibility.rust_text ()

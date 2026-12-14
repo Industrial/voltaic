@@ -1,0 +1,7 @@
+error[VLT0151]: `Folded` has no reference form: it is not a one-field `data` over its own type parameter, so `Folded(&self.0)` cannot be built
+  --> via_no_reference.vlt:5:1
+  |
+5 | @derive Debug via Folded
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: the wrapper is built as `W(&self.0)`, so it must be a one-field `data` whose field's type is its own type parameter, as `data Folded a` holding an `a` is, or `std::cmp::Reverse` (#151).
+

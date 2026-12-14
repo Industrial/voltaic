@@ -310,6 +310,16 @@ leading item =
   | item is Item::PatternSynonym p = &p.leading
   | item is Item::OperatorDecl o   = &o.leading
 
+pub via_derive : &Trivia -> Option (Vec String, Vec String)
+via_derive t =
+  | t.kind != TriviaKind::Attribute =
+    return None
+  list = ((t.text.trim ().strip_prefix "derive(").and_then (\s -> s.strip_suffix ")"))?
+  names : Vec String = ((list.split ',').map (\n -> n.trim ().to_string ())).collect ()
+  at = (names.iter ().position (\n -> n == "via"))?
+  parts = names.split_at at
+  Some (parts.0.to_vec (), (parts.1.iter ().skip 1).cloned ().collect ())
+
 @derive Debug Clone PartialEq Eq
 pub data ModuleDecl
   pub name       Ident
